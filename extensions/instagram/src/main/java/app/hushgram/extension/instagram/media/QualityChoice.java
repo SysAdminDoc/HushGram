@@ -47,8 +47,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * loading slower than it plays while little is buffered, the next choice takes the rung below, and
  * so on while it still can't keep up. For {@link #HELD_DOWN_MS} after a step down, new videos start
  * no higher than the rung it took, so a slow connection stalls one video and not each one, and then
- * at the chosen quality again. A video under the chosen rung that keeps loading well ahead of itself
- * climbs back a rung at a time, though not again onto a rung it climbed to and then fell behind on,
+ * at the chosen quality again. A video under the chosen rung that keeps loading well ahead of itself,
+ * or keeps its buffer full while it plays on, climbs back a rung at a time, though not again onto a rung it climbed to and then fell behind on,
  * and the rung it climbs to lifts that hold for new videos too, so one slow stretch doesn't leave
  * the next two minutes of videos low (#761). Data saver's lowest rung has nothing below it to take. With
  * {@link Settings#PLAYBACK_QUALITY_STEPS_DOWN} off, a video keeps the chosen quality however the
@@ -91,6 +91,15 @@ public final class QualityChoice {
 
     /** A choice that loaded at least this many times the time it took is well ahead. */
     static final int AHEAD_BY = 2;
+
+    /**
+     * A choice with at least this much buffered, in microseconds, after the video played the whole
+     * time since the last one and loaded at least that much, is well ahead too. Instagram's player
+     * keeps about six seconds buffered and chooses once for each five-second chunk, so a rung that
+     * keeps up shows about that much at every choice and never loads twice its time; one that can't
+     * keep up shows two seconds or less.
+     */
+    static final long STEADY_BUFFER_US = 4_500_000L;
 
     /** Choices well ahead, since the video last stalled, was seeked or changed rung, before the next one steps up. */
     static final int AHEAD_TO_STEP_UP = 3;
@@ -197,9 +206,10 @@ public final class QualityChoice {
 
         /**
          * Whether the kept rung has loaded well ahead long enough to try the one above: {@link
-         * #AHEAD_TO_STEP_UP} choices that each loaded {@link #AHEAD_BY} times the time they took,
-         * with no stall or seek between, at least {@link #STEP_UP_AFTER_MS} after the video started
-         * or changed rung, and at least {@link #LOW_BUFFER_US} buffered now.
+         * #AHEAD_TO_STEP_UP} choices that each loaded {@link #AHEAD_BY} times the time they took or
+         * kept up with {@link #STEADY_BUFFER_US} buffered, with no stall or seek between, at least
+         * {@link #STEP_UP_AFTER_MS} after the video started or changed rung, and at least {@link
+         * #LOW_BUFFER_US} buffered now.
          */
         boolean wellAhead(long bufferedUs, long nowMs) {
             return ahead >= AHEAD_TO_STEP_UP && nowMs - changedAtMs >= STEP_UP_AFTER_MS && bufferedUs >= LOW_BUFFER_US;
@@ -246,7 +256,8 @@ public final class QualityChoice {
             behind = !fellShort ? 0 : loadedUs * 2 < tookUs ? BEHIND_IN_A_ROW : behind + 1;
             if (playedUs + KEEP_UP_SLACK_US < tookUs) {
                 ahead = 0;
-            } else if (played && tookUs > 0 && loadedUs >= AHEAD_BY * tookUs) {
+            } else if (played && tookUs > 0 && (loadedUs >= AHEAD_BY * tookUs
+                    || (bufferedUs >= STEADY_BUFFER_US && loadedUs + KEEP_UP_SLACK_US >= tookUs))) {
                 ahead++;
             }
             return behind >= BEHIND_IN_A_ROW;

@@ -472,6 +472,33 @@ public class QualityChoiceTest {
     }
 
     /**
+     * Instagram's player chooses once for each five-second chunk and keeps about six seconds
+     * buffered, so a rung that keeps up never loads twice its time; its buffer is full at every
+     * choice instead. These are a feed video's choices on the #761 device check: 1080p at 1.2 Mbit
+     * steps down, the connection comes back, and 720p sits at a full buffer, loops once, and climbs
+     * back. Before, it stayed at 720p for good.
+     */
+    @Test
+    public void aVideoKeepingItsBufferFullStepsBackUp() {
+        Settings.PLAYBACK_QUALITY.save(PlaybackQuality.HIGHEST);
+        Evaluator video = new Evaluator(REEL);
+        assertEquals("1080p", firstChoice(video, 0));
+        assertEquals("1080p", choice(video, 15193, 3176, 1828));
+        assertEquals("1080p", choice(video, 22018, 8143, 1865));
+        assertEquals("1080p can't keep up", "720p", choice(video, 30132, 14796, 217));
+        assertEquals("720p", choice(video, 30362, 14796, 217));
+        assertEquals("720p", choice(video, 34395, 15463, 4554));
+        assertEquals("720p", choice(video, 37945, 19031, 5991));
+        assertEquals("720p", choice(video, 42615, 23700, 6326));
+        assertEquals("the video loops", "720p", choice(video, 46898, 0, 0));
+        assertEquals("720p", choice(video, 47021, 123, 5005));
+        assertEquals("720p", choice(video, 57415, 10495, 5502));
+        assertEquals("third full buffer in a row since the loop", "1080p", choice(video, 61931, 15011, 5991));
+        assertTrue(statusLine(), statusLine().contains(QualityChoice.STEPPED_UP + " 1"));
+        assertEquals("new videos start at the chosen quality again", "1080p", firstChoice(new Evaluator(REEL), 62000));
+    }
+
+    /**
      * A video that started under the hold climbs a rung at a time, ten seconds apart, and each rung
      * it reaches lets new videos start that high. A connection that only just keeps up with a rung
      * leaves it there.
@@ -492,12 +519,14 @@ public class QualityChoiceTest {
         choice(held, 5000, 0, 1000);
         assertEquals("one rung up", "720p", plays(held, "640p", 5000, 10, 0, 1000, 2500));
         assertEquals("new videos start at that rung", "720p", firstChoice(new Evaluator(REEL), 15500));
-        // 720p loads just ahead of itself, under twice its time, and stays.
-        assertEquals("720p", plays(held, "720p", 15000, 15, 10000, 16000, 1500));
+        // 720p loads less than it plays, draining the buffer however full it is, then only what it
+        // plays with the buffer short of full, and stays.
+        assertEquals("720p", plays(held, "720p", 15000, 13, 10000, 16000, 100));
+        assertEquals("720p", plays(held, "720p", 28000, 15, 23000, 4300, 1000));
         assertFalse(statusLine(), statusLine().contains(QualityChoice.STEPPED_UP + " 2"));
         // Then twice as fast, three choices in a row, and on up to the chosen 1080p.
-        assertEquals("1080p", plays(held, "720p", 30000, 3, 25000, 23500, 2000));
-        assertEquals("1080p", firstChoice(new Evaluator(REEL), 33500));
+        assertEquals("1080p", plays(held, "720p", 43000, 3, 38000, 4300, 2000));
+        assertEquals("1080p", firstChoice(new Evaluator(REEL), 46500));
     }
 
     /**
