@@ -100,6 +100,26 @@ public enum PlaybackQuality {
         return below;
     }
 
+    /**
+     * The next rung among [labels] over [label]'s and no higher than [ceiling], or null when none is
+     * or [label] states no quality.
+     */
+    @Nullable
+    static String above(@Nullable Iterable<String> labels, @Nullable String label, int ceiling) {
+        int from = qualityOf(label);
+        if (labels == null || from <= 0) return null;
+        String above = null;
+        int aboveQuality = Integer.MAX_VALUE;
+        for (String other : labels) {
+            int quality = qualityOf(other);
+            if (quality > from && quality <= ceiling && quality < aboveQuality) {
+                above = other;
+                aboveQuality = quality;
+            }
+        }
+        return above;
+    }
+
     /** Whether a rung of quality [a] suits [ceiling] better than one of [b]. */
     private static boolean better(int a, int b, int ceiling) {
         boolean fitsA = a <= ceiling;

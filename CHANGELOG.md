@@ -80,6 +80,7 @@ Every HushGram release, newest first.
 
 ### Bug Fixes
 
+* With `Drop quality to keep playing` on, a video that dropped a quality now climbs back once your connection catches up, and new videos start at your quality again instead of staying low for two minutes. Reported in #761.
 * On feed videos someone you follow reposted, the seek bar's button and the time under the tags button now sit past the reposter's picture and note in the bottom corner instead of on them. Reported in #891.
 * With `Hide the Like button` on, the buttons under a feed post now move over to fill the heart's spot, so the comment button sits at the left edge instead of next to an empty gap. Reported in #877.
 * With `Full-size Reels icon` or a bigger `Tab icon size`, the tab bar's icons are now sharp. They were drawn small and then stretched, which left them soft. Reported in #826.

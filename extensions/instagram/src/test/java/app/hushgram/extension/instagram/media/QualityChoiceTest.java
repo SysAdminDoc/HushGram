@@ -424,6 +424,149 @@ public class QualityChoiceTest {
         assertEquals("640p", firstChoice(new Evaluator(REEL), 592000));
     }
 
+    @Test
+    public void theRungAboveIsTheNextHigherLabelUnderTheCeiling() {
+        assertEquals("1080p", PlaybackQuality.above(Arrays.asList(REEL), "720p", Integer.MAX_VALUE));
+        assertEquals("270p", PlaybackQuality.above(Arrays.asList(REEL), "240p", 1080));
+        assertNull("nothing over the highest", PlaybackQuality.above(Arrays.asList(REEL), "1080p", Integer.MAX_VALUE));
+        assertNull("nothing between it and the ceiling", PlaybackQuality.above(Arrays.asList(REEL), "720p", 1079));
+        assertEquals("720P", PlaybackQuality.above(Arrays.asList("HD", null, "720P", "406p", "1080p"), "406p", 1080));
+        assertNull(PlaybackQuality.above(Arrays.asList(REEL), "HD", 1080));
+        assertNull(PlaybackQuality.above(null, "720p", 1080));
+    }
+
+    /**
+     * Plays [video] from [atMs] for [seconds] seconds, one choice a second, each loading [loadedMs]
+     * of video and playing a second of it from [positionMs] with [bufferedMs] buffered at the
+     * start; then the rung it keeps to. Asserts it keeps [rung] up to the last choice.
+     */
+    private static String plays(Evaluator video, String rung, long atMs, int seconds, long positionMs, long bufferedMs, long loadedMs) {
+        for (int second = 1; second < seconds; second++) {
+            assertEquals("at " + (atMs + second * 1000L), rung,
+                    choice(video, atMs + second * 1000L, positionMs + second * 1000L, bufferedMs + second * (loadedMs - 1000L)));
+        }
+        return choice(video, atMs + seconds * 1000L, positionMs + seconds * 1000L, bufferedMs + seconds * (loadedMs - 1000L));
+    }
+
+    /**
+     * The acceptance (#761): a video that stepped down climbs back to the chosen quality once the
+     * connection loads well ahead of it again, and new videos start at the chosen quality from
+     * then on. Before, it stayed on the lower rung, and new videos started under it for two minutes
+     * after the last step down, so on a connection that dips now and then most videos played low.
+     */
+    @Test
+    public void aVideoThatCatchesUpStepsBackUp() {
+        Settings.PLAYBACK_QUALITY.save(PlaybackQuality.HIGHEST);
+        Evaluator video = new Evaluator(REEL);
+        assertEquals("1080p", firstChoice(video, 0));
+        choice(video, 0, 0, 2000);
+        choice(video, 1000, 1000, 1600);
+        assertEquals("720p", choice(video, 2000, 2000, 1200));
+        assertEquals("new videos start under it", "720p", firstChoice(new Evaluator(REEL), 2500));
+
+        // The connection comes back: each second loads three seconds of 720p. The step up waits
+        // out the first ten seconds after the step down.
+        assertEquals("back up", "1080p", plays(video, "720p", 2000, 10, 2000, 1200, 3000));
+        assertTrue(statusLine(), statusLine().contains(QualityChoice.STEPPED_UP + " 1"));
+        assertEquals("new videos start at the chosen quality again", "1080p", firstChoice(new Evaluator(REEL), 12500));
+    }
+
+    /**
+     * A video that started under the hold climbs a rung at a time, ten seconds apart, and each rung
+     * it reaches lets new videos start that high. A connection that only just keeps up with a rung
+     * leaves it there.
+     */
+    @Test
+    public void aHeldVideoClimbsARungAtATime() {
+        Settings.PLAYBACK_QUALITY.save(PlaybackQuality.HIGHEST);
+        Evaluator slow = new Evaluator(REEL);
+        firstChoice(slow, 0);
+        choice(slow, 0, 0, 2000);
+        choice(slow, 1000, 1000, 1600);
+        choice(slow, 2000, 2000, 1200);
+        choice(slow, 3000, 3000, 800);
+        assertEquals("640p", choice(slow, 4000, 4000, 400));
+
+        Evaluator held = new Evaluator(REEL);
+        assertEquals("640p", firstChoice(held, 5000));
+        choice(held, 5000, 0, 1000);
+        assertEquals("one rung up", "720p", plays(held, "640p", 5000, 10, 0, 1000, 2500));
+        assertEquals("new videos start at that rung", "720p", firstChoice(new Evaluator(REEL), 15500));
+        // 720p loads just ahead of itself, under twice its time, and stays.
+        assertEquals("720p", plays(held, "720p", 15000, 15, 10000, 16000, 1500));
+        assertFalse(statusLine(), statusLine().contains(QualityChoice.STEPPED_UP + " 2"));
+        // Then twice as fast, three choices in a row, and on up to the chosen 1080p.
+        assertEquals("1080p", plays(held, "720p", 30000, 3, 25000, 23500, 2000));
+        assertEquals("1080p", firstChoice(new Evaluator(REEL), 33500));
+    }
+
+    /**
+     * A rung a video climbed back to and fell behind on again is out of its reach for the rest of
+     * it, so a connection right on the edge of it doesn't swing the video up and down.
+     */
+    @Test
+    public void aRungItFellOffAgainStaysOutOfReach() {
+        Settings.PLAYBACK_QUALITY.save(PlaybackQuality.HIGHEST);
+        Evaluator video = new Evaluator(REEL);
+        firstChoice(video, 0);
+        choice(video, 0, 0, 2000);
+        choice(video, 1000, 1000, 1600);
+        assertEquals("720p", choice(video, 2000, 2000, 1200));
+        assertEquals("1080p", plays(video, "720p", 2000, 10, 2000, 1200, 3000));
+        // 1080p can't keep up after all: half a second a second drains the 21 seconds buffered.
+        assertEquals("720p", plays(video, "1080p", 12000, 38, 12000, 21200, 500));
+        assertEquals("720p", plays(video, "720p", 50000, 30, 50000, 2200, 3000));
+        assertTrue(statusLine(), statusLine().contains(QualityChoice.STEPPED_UP + " 1"));
+        assertTrue(statusLine(), statusLine().contains(QualityChoice.STEPPED_DOWN + " 2"));
+    }
+
+    /**
+     * Fast loads count only while the video plays on: its first seconds often come from Instagram's
+     * cache, and a stall or a seek starts the count over.
+     */
+    @Test
+    public void aCachedStartAStallOrASeekDoesntStepUp() {
+        Settings.PLAYBACK_QUALITY.save(PlaybackQuality.HIGHEST);
+        Evaluator slow = new Evaluator(REEL);
+        firstChoice(slow, 0);
+        choice(slow, 0, 0, 2000);
+        choice(slow, 1000, 1000, 1600);
+        choice(slow, 2000, 2000, 1200);
+
+        Evaluator held = new Evaluator(REEL);
+        assertEquals("720p", firstChoice(held, 3000));
+        // The cached start loads five seconds at once, and again: too early to count.
+        choice(held, 3000, 0, 5000);
+        assertEquals("720p", plays(held, "720p", 3000, 5, 0, 5000, 4000));
+        // A stall or a pause: the position holds while the clock runs.
+        assertEquals("720p", choice(held, 11000, 5200, 19800));
+        assertEquals("720p", choice(held, 12000, 6200, 21800));
+        assertEquals("720p", choice(held, 13000, 7200, 23800));
+        // A seek forward: the count starts over again.
+        assertEquals("720p", choice(held, 14000, 30000, 3000));
+        assertEquals("720p", choice(held, 15000, 31000, 5000));
+        assertEquals("720p", choice(held, 16000, 32000, 7000));
+        assertEquals("third in a row since the seek", "1080p", choice(held, 17000, 33000, 9000));
+    }
+
+    /** With under three seconds buffered, a video waits to step up, however fast its last loads were. */
+    @Test
+    public void aThinBufferWaitsToStepUp() {
+        Settings.PLAYBACK_QUALITY.save(PlaybackQuality.HIGHEST);
+        Evaluator video = new Evaluator(REEL);
+        firstChoice(video, 0);
+        choice(video, 0, 0, 2000);
+        choice(video, 1000, 1000, 1600);
+        assertEquals("720p", choice(video, 2000, 2000, 1200));
+        // Ten seconds playing right at the loaded edge, then three fast loads in a row.
+        assertEquals("720p", plays(video, "720p", 2000, 10, 2000, 1200, 1000));
+        assertEquals("720p", choice(video, 12250, 12250, 1700));
+        assertEquals("720p", choice(video, 12500, 12500, 2200));
+        assertEquals("720p", choice(video, 12750, 12750, 2700));
+        assertFalse(statusLine(), statusLine().contains(QualityChoice.STEPPED_UP));
+        assertEquals("once three seconds are buffered", "1080p", choice(video, 13000, 13000, 3200));
+    }
+
     /** A setter that keeps no track for the rung below is reported, and the video keeps the rung it had. */
     @Test
     public void aSetterThatKeepsNothingBelowIsReported() {

@@ -47,7 +47,10 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * loading slower than it plays while little is buffered, the next choice takes the rung below, and
  * so on while it still can't keep up. For {@link #HELD_DOWN_MS} after a step down, new videos start
  * no higher than the rung it took, so a slow connection stalls one video and not each one, and then
- * at the chosen quality again. Data saver's lowest rung has nothing below it to take. With
+ * at the chosen quality again. A video under the chosen rung that keeps loading well ahead of itself
+ * climbs back a rung at a time, though not again onto a rung it climbed to and then fell behind on,
+ * and the rung it climbs to lifts that hold for new videos too, so one slow stretch doesn't leave
+ * the next two minutes of videos low (#761). Data saver's lowest rung has nothing below it to take. With
  * {@link Settings#PLAYBACK_QUALITY_STEPS_DOWN} off, a video keeps the chosen quality however the
  * connection does, and no hold applies (#761).
  *
@@ -82,6 +85,18 @@ public final class QualityChoice {
 
     /** How long after a step down new videos start no higher than the rung it took. */
     static final long HELD_DOWN_MS = 120_000L;
+
+    /** Counted under the patch's name for each step back up to the rung above. */
+    static final String STEPPED_UP = "video stepped back up a rung";
+
+    /** A choice that loaded at least this many times the time it took is well ahead. */
+    static final int AHEAD_BY = 2;
+
+    /** Choices well ahead, since the video last stalled, was seeked or changed rung, before the next one steps up. */
+    static final int AHEAD_TO_STEP_UP = 3;
+
+    /** How long after a video starts or changes rung before it may step up: its first seconds often come from Instagram's cache. */
+    static final long STEP_UP_AFTER_MS = 10_000L;
 
     /** Choices logged one by one before the log only counts them. */
     static final int LOGGED_ONE_BY_ONE = 40;
@@ -155,17 +170,47 @@ public final class QualityChoice {
     private static final class Pin {
         /** The label of the rung kept now. */
         String label;
+        /** The label the chosen quality plays, which a step up climbs back to and never past. */
+        final String wanted;
         /** False for data saver's lowest rung, which stays, and while the step-down switch is off. */
         final boolean stepsDown;
         boolean played;
         int behind;
+        /** Choices well ahead since the video last stalled, was seeked or changed rung. */
+        int ahead;
+        /** The quality of the rung the last step up took; 0 before any. */
+        int climbed;
+        /** The lowest rung this video climbed back to and fell behind on again, which a step up stays under; 0 before any. */
+        int fellBackAt;
+        /** When the video started or last changed rung, on the {@link #choosing} clock. */
+        long changedAtMs;
         long atMs = -1;
         long positionUs;
         long bufferedUs;
 
-        Pin(String label, boolean stepsDown) {
+        Pin(String label, String wanted, boolean stepsDown, long nowMs) {
             this.label = label;
+            this.wanted = wanted;
             this.stepsDown = stepsDown;
+            this.changedAtMs = nowMs;
+        }
+
+        /**
+         * Whether the kept rung has loaded well ahead long enough to try the one above: {@link
+         * #AHEAD_TO_STEP_UP} choices that each loaded {@link #AHEAD_BY} times the time they took,
+         * with no stall or seek between, at least {@link #STEP_UP_AFTER_MS} after the video started
+         * or changed rung, and at least {@link #LOW_BUFFER_US} buffered now.
+         */
+        boolean wellAhead(long bufferedUs, long nowMs) {
+            return ahead >= AHEAD_TO_STEP_UP && nowMs - changedAtMs >= STEP_UP_AFTER_MS && bufferedUs >= LOW_BUFFER_US;
+        }
+
+        /** Notes a change to the rung with [label] at [nowMs], after which the counts start over. */
+        void changed(String label, long nowMs) {
+            this.label = label;
+            behind = 0;
+            ahead = 0;
+            changedAtMs = nowMs;
         }
 
         /**
@@ -175,6 +220,10 @@ public final class QualityChoice {
          * A choice that loaded under half the time it took is a video already stalling, and counts for
          * the whole row. A position that went back, or moved further than the time allows, is a seek
          * or a loop and starts the count over.
+         *
+         * <p>It also counts the choices well ahead toward {@link #wellAhead}. A video held up or
+         * paused, its position short of the time, starts that count over too. A gap where Instagram
+         * stopped loading with enough buffered and the video played on is neither.
          */
         boolean fallingBehind(long positionUs, long bufferedUs, long nowMs) {
             long lastMs = atMs;
@@ -188,12 +237,18 @@ public final class QualityChoice {
             long playedUs = positionUs - lastPositionUs;
             if (playedUs < 0 || playedUs > tookUs + SEEK_SLACK_US) {
                 behind = 0;
+                ahead = 0;
                 return false;
             }
             if (playedUs > 0) played = true;
             long loadedUs = playedUs + bufferedUs - lastBufferedUs;
             boolean fellShort = played && bufferedUs < LOW_BUFFER_US && loadedUs + KEEP_UP_SLACK_US < tookUs;
             behind = !fellShort ? 0 : loadedUs * 2 < tookUs ? BEHIND_IN_A_ROW : behind + 1;
+            if (playedUs + KEEP_UP_SLACK_US < tookUs) {
+                ahead = 0;
+            } else if (played && tookUs > 0 && loadedUs >= AHEAD_BY * tookUs) {
+                ahead++;
+            }
             return behind >= BEHIND_IN_A_ROW;
         }
     }
@@ -254,7 +309,7 @@ public final class QualityChoice {
             }
             HookStatus.bound(FAMILY, "labelled tracks");
             HookStatus.counted(FAMILY, APPLIED);
-            pins.put(evaluator, new Pin(picked, stepsDown));
+            pins.put(evaluator, new Pin(picked, wanted, stepsDown, nowMs));
             if (saving) DataSaver.countVideo();
             log(quality.fileValue + " started a video at " + picked + " of " + String.join(", ", labels)
                     + (picked.equals(wanted) ? "." : ", held under " + held + "p since a step down."));
@@ -282,35 +337,76 @@ public final class QualityChoice {
             Pin pin = pins.get(evaluator);
             if (pin == null || !pin.stepsDown) return;
             synchronized (pin) {
-                if (!pin.fallingBehind(positionUs, bufferedUs, nowMs)) return;
-                String from = pin.label;
-                String lower = PlaybackQuality.below(labels(access.formats(evaluator)), from);
-                if (lower == null) return;
-                access.setCustomQuality(evaluator, lower);
-                if (access.customTrack(evaluator) == null) {
-                    access.setCustomQuality(evaluator, from);
-                    HookStatus.missingMember(FAMILY, "track kept by", "the custom-quality setter", "lower label");
-                    return;
+                if (pin.fallingBehind(positionUs, bufferedUs, nowMs)) {
+                    stepDown(evaluator, pin, positionUs, bufferedUs, nowMs);
+                } else if (pin.wellAhead(bufferedUs, nowMs)) {
+                    stepUp(evaluator, pin, positionUs, bufferedUs, nowMs);
                 }
-                pin.label = lower;
-                pin.behind = 0;
-                // Instagram chooses again at once for the new rung while the video still waits, so
-                // it's judged only once it plays again.
-                pin.played = false;
-                hold(PlaybackQuality.qualityOf(lower), nowMs);
-                HookStatus.counted(FAMILY, STEPPED_DOWN);
-                Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE, () -> PREFIX + "stepped " + from + " down to "
-                        + lower + " with " + bufferedUs / 1000 + " ms buffered at " + positionUs / 1000 + " ms.");
             }
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "each choice", failure);
         }
     }
 
+    /** Keeps [pin]'s evaluator to the rung below, when there's one, and holds new videos under it. */
+    private static void stepDown(Object evaluator, Pin pin, long positionUs, long bufferedUs, long nowMs) {
+        String from = pin.label;
+        String lower = PlaybackQuality.below(labels(access.formats(evaluator)), from);
+        if (lower == null) return;
+        access.setCustomQuality(evaluator, lower);
+        if (access.customTrack(evaluator) == null) {
+            access.setCustomQuality(evaluator, from);
+            HookStatus.missingMember(FAMILY, "track kept by", "the custom-quality setter", "lower label");
+            return;
+        }
+        pin.changed(lower, nowMs);
+        // A rung this video climbed back to and fell behind on again is out of reach for the rest of it.
+        int fell = PlaybackQuality.qualityOf(from);
+        if (fell == pin.climbed) pin.fellBackAt = pin.fellBackAt > 0 ? Math.min(pin.fellBackAt, fell) : fell;
+        // Instagram chooses again at once for the new rung while the video still waits, so
+        // it's judged only once it plays again.
+        pin.played = false;
+        hold(PlaybackQuality.qualityOf(lower), nowMs);
+        HookStatus.counted(FAMILY, STEPPED_DOWN);
+        Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE, () -> PREFIX + "stepped " + from + " down to "
+                + lower + " with " + bufferedUs / 1000 + " ms buffered at " + positionUs / 1000 + " ms.");
+    }
+
+    /**
+     * Keeps [pin]'s evaluator to the rung above, no higher than the chosen one and under any rung it
+     * climbed to and fell behind on again, and lets new videos start that high too.
+     */
+    private static void stepUp(Object evaluator, Pin pin, long positionUs, long bufferedUs, long nowMs) {
+        // Counted afresh either way, so a video with nothing above doesn't look again each choice.
+        pin.ahead = 0;
+        int ceiling = PlaybackQuality.qualityOf(pin.wanted);
+        if (pin.fellBackAt > 0) ceiling = Math.min(ceiling, pin.fellBackAt - 1);
+        String from = pin.label;
+        String higher = PlaybackQuality.above(labels(access.formats(evaluator)), from, ceiling);
+        if (higher == null) return;
+        access.setCustomQuality(evaluator, higher);
+        if (access.customTrack(evaluator) == null) {
+            access.setCustomQuality(evaluator, from);
+            HookStatus.missingMember(FAMILY, "track kept by", "the custom-quality setter", "higher label");
+            return;
+        }
+        pin.changed(higher, nowMs);
+        pin.climbed = PlaybackQuality.qualityOf(higher);
+        lift(pin.climbed);
+        HookStatus.counted(FAMILY, STEPPED_UP);
+        Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE, () -> PREFIX + "stepped " + from + " back up to "
+                + higher + " with " + bufferedUs / 1000 + " ms buffered at " + positionUs / 1000 + " ms.");
+    }
+
     /** Notes a step down to [quality] at [nowMs]; one still held keeps the lower of the two. */
     private static synchronized void hold(int quality, long nowMs) {
         heldQuality = heldUnder(nowMs) > 0 ? Math.min(heldQuality, quality) : quality;
         heldAtMs = nowMs;
+    }
+
+    /** Raises a hold under [quality] to it, since a video just kept up there; the hold ends when it would have. */
+    private static synchronized void lift(int quality) {
+        if (heldQuality > 0 && quality > heldQuality) heldQuality = quality;
     }
 
     /** The quality new videos start no higher than at [nowMs], or 0 when no step down is that recent. */
