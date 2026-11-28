@@ -261,6 +261,23 @@ public class WebManifestTest {
     }
 
     @Test
+    public void theWebsiteIsAskedAsADesktopBrowser() throws Exception {
+        // A phone browser's manifest stops at 1080p; a reel the website has at 1440p 60 fps only shows it to a desktop.
+        Website site = new Website();
+        site.home.add(homePage(TOKEN));
+        site.query.add(answer(reel(WEB)));
+        assertEquals(WEB, new WebManifest(site, () -> 1_000L).manifest(REEL, REEL));
+
+        assertEquals(2, site.sent.size());
+        for (Sent request : site.sent) {
+            String agent = request.headers.get("User-Agent");
+            assertEquals("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+                + "Chrome/146.0.0.0 Safari/537.36", agent);
+            assertFalse("a phone browser gets the smaller manifest", agent.contains("Mobile") || agent.contains("Android"));
+        }
+    }
+
+    @Test
     public void aCarouselPageIsFoundByItsOwnNumber() throws Exception {
         long post = 3900000000000000001L;
         long page = 3900000000000000002L;

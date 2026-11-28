@@ -49,9 +49,13 @@ final class WebManifest {
     static final String APP_ID = "936619743392459";
     static final String ASBD_ID = "359341";
 
-    /** What Chrome on any Android phone sends since its user agent reduction, so no phone is named. */
-    static final String USER_AGENT = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) "
-        + "Chrome/146.0.0.0 Mobile Safari/537.36";
+    /**
+     * What Chrome on any Windows PC sends since its user agent reduction, so no machine is named. The
+     * website caps a phone browser's manifest at 1080p, while a desktop one also gets the 1440p
+     * pictures, a 60 fps one among them when the reel has it (#546).
+     */
+    static final String USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+        + "Chrome/146.0.0.0 Safari/537.36";
 
     /** Where the home page keeps the token the query sends back, in its server-side config. */
     static final String LSD_MARKER = "[\"LSD\",[],{\"token\":\"";
