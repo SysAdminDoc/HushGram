@@ -87,6 +87,7 @@ public final class BlockedPosts {
             Function<Object, String> reader = userIdForTests;
             String id = reader != null ? reader.apply(account) : userId(account);
             if (id == null || id.isEmpty()) return;
+            Logger.printDebug(() -> "Blocked posts: the block of " + id + " went through");
             Utils.runOnMainThreadNowOrLater(() -> take(id));
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.BLOCKED_POSTS, HOOK, failure);
@@ -101,15 +102,19 @@ public final class BlockedPosts {
         }
         if (lists.isEmpty()) return;
         BiConsumer<Object, String> removal = removalForTests;
+        int taken = 0;
         for (Object list : lists) {
             try {
                 if (removal != null) removal.accept(list, id);
                 else remove(list, id);
+                taken++;
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.BLOCKED_POSTS, HOOK, failure);
             }
         }
         HookStatus.counted(FamilyNames.BLOCKED_POSTS, REMOVED);
+        int listsTaken = taken;
+        Logger.printDebug(() -> "Blocked posts: took " + id + "'s posts out of " + listsTaken + " of " + lists.size() + " Home lists");
     }
 
     /**
