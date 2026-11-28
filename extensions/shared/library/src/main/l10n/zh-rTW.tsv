@@ -834,6 +834,9 @@ Takes the gift button off the right end of the comment box. The box itself stays
 # context: Comments: a Hide comments switch (#869) that hides the round (i) info button some comment sheets draw at the top right, just above the first comment. Write (i) as is.
 Hide the (i) button in comments	隱藏留言中的 (i) 按鈕
 Takes the (i) button off the top right of a post's or reel's comments, and the row with an (i) that can sit above a reel's first comment. Not every post has them.	移除貼文或 Reels 留言右上角的 (i) 按鈕，以及可能出現在 Reels 第一則留言上方、帶有 (i) 的那一列。不是每則貼文都有。
+# context: Comments: a Hide comments switch (#869) that hides the row "18 comments from Facebook" at the end of a post's comments, which opens the comments people left on Facebook. Keep Facebook as is.
+Hide comments from Facebook	隱藏來自 Facebook 的留言
+Takes the row that opens a post's comments from Facebook, like 18 comments from Facebook, out of its comments. Not every post has one.	從貼文的留言中移除開啟其 Facebook 留言的那一列，例如「18 則來自 Facebook 的留言」。不是每則貼文都有。
 # context: Comments: the switch that hides the row of quick emoji above the comment box (#248). Comment box is the field where you type a comment.
 Hide the emoji row	隱藏表情符號列
 Takes the row of quick emoji off above the comment box. The box itself stays.	移除留言輸入框上方的快速表情符號列，輸入框本身仍會保留。

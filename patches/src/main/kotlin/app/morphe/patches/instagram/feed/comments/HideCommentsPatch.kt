@@ -40,8 +40,9 @@ internal const val COMMENT_COUNT_LABEL = ", shouldShowCommentCountInUfi="
  * changes until one is turned on. Reply comes off both comment lines the app has, the composable
  * one and the component row a post's comments sheet draws on 454. When neither matches, the patch
  * goes in without the Reply part and settings leave its switch out, and the same goes for the
- * heart when the row's like column doesn't match, and for the AI label when the name line's read
- * of it doesn't. The comment box changes no code: the extension sets its row gone while a screen
+ * heart when the row's like column doesn't match, for the AI label when the name line's read
+ * of it doesn't, and for the row of comments from Facebook (#869) when the comment list's adds of
+ * it don't. The comment box changes no code: the extension sets its row gone while a screen
  * shows it.
  */
 @Suppress("unused")
@@ -49,7 +50,7 @@ val hideCommentsPatch = bytecodePatch(
     name = "Hide comments",
     description = "Takes the Comment button and the comment count off posts in your feed. Other switches take " +
         "Reply, the heart and like count, or AI labels off each comment, and the comment box, its gift button, " +
-        "the Meta AI search suggestion or the (i) button off the comments. " +
+        "the Meta AI search suggestion, the (i) button or the row of comments from Facebook off the comments. " +
         "All start off. Turn them on in HushGram settings > Comments.",
     default = true,
 ) {
@@ -63,6 +64,7 @@ val hideCommentsPatch = bytecodePatch(
         requireStatusMethod(COMMENT_LIKES_STATUS)
         requireStatusMethod(COMMENT_AI_LABEL_STATUS)
         requireStatusMethod(COMMENT_ABOUT_BUTTON_STATUS)
+        requireStatusMethod(COMMENT_FACEBOOK_ROW_STATUS)
         val state = findFeedCommentState()
         val reply = findCommentReplyOrWarn()
         val rowReply = findCommentRowReplyOrWarn()
@@ -70,6 +72,7 @@ val hideCommentsPatch = bytecodePatch(
         val aiLabel = findCommentAiLabelOrWarn()
         val about = findCommentAboutOrWarn()
         val aboutRow = findCommentAboutRowOrWarn()
+        val facebookRow = findCommentFacebookRowOrWarn()
         prepareFeedComments(state)()
         reply?.let { hideCommentReply(it) }
         rowReply?.let { hideCommentRowReply(it) }
@@ -77,10 +80,12 @@ val hideCommentsPatch = bytecodePatch(
         aiLabel?.let { hideCommentAiLabel(it) }
         about?.let { hideCommentAbout(it) }
         aboutRow?.let { hideCommentAboutRow(it) }
+        facebookRow?.let { hideCommentFacebookRow(it) }
         if (reply != null || rowReply != null) enableStatus(COMMENT_REPLY_STATUS)
         if (rowLikes != null) enableStatus(COMMENT_LIKES_STATUS)
         if (aiLabel != null) enableStatus(COMMENT_AI_LABEL_STATUS)
         if (about != null || aboutRow != null) enableStatus(COMMENT_ABOUT_BUTTON_STATUS)
+        if (facebookRow != null) enableStatus(COMMENT_FACEBOOK_ROW_STATUS)
         enableStatus("hideComments")
     }
 }

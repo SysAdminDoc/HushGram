@@ -2133,6 +2133,9 @@ Takes the gift button off the right end of the comment box. The box itself stays
 # context: Comments: a Hide comments switch (#869) that hides the round (i) info button some comment sheets draw at the top right, just above the first comment. Write (i) as is.
 Hide the (i) button in comments	إخفاء زر (i) في التعليقات
 Takes the (i) button off the top right of a post's or reel's comments, and the row with an (i) that can sit above a reel's first comment. Not every post has them.	يزيل زر (i) من أعلى يمين تعليقات منشور أو Reel، والصف الذي فيه (i) وقد يظهر فوق أول تعليق في Reel. ليس لكل منشور هذان العنصران.
+# context: Comments: a Hide comments switch (#869) that hides the row "18 comments from Facebook" at the end of a post's comments, which opens the comments people left on Facebook. Keep Facebook as is.
+Hide comments from Facebook	إخفاء التعليقات من Facebook
+Takes the row that opens a post's comments from Facebook, like 18 comments from Facebook, out of its comments. Not every post has one.	يزيل من تعليقات المنشور الصف الذي يفتح تعليقاته على Facebook، مثل 18 تعليقًا من Facebook. ليس لكل منشور هذا الصف.
 Takes the heart and the like count off each comment in a post's or reel's comments.	يزيل القلب وعدد الإعجابات من كل تعليق في تعليقات منشور أو Reel.
 # context: Comments: a Hide comments switch that takes AI labels like AI-generated profile off the line with a commenter's name and time in a comment sheet (#787). AI-generated profile is a label Instagram shows there, use this language's Instagram words for it if you know them.
 Hide AI labels on comments	إخفاء تصنيفات الذكاء الاصطناعي في التعليقات

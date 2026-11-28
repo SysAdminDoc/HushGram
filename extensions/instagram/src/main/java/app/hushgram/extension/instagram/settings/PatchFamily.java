@@ -261,7 +261,8 @@ public enum PatchFamily {
     VOICE_MESSAGE(FamilyNames.VOICE_MESSAGE, "voiceMessage", null, Settings.DOWNLOAD_VOICE_MESSAGES),
     HIDE_COMMENTS(FamilyNames.HIDE_COMMENTS, "hideComments", null, Settings.HIDE_COMMENTS, Settings.HIDE_COMMENT_REPLY,
             Settings.HIDE_COMMENT_LIKES, Settings.HIDE_COMMENT_AI_LABELS, Settings.HIDE_COMMENT_BOX,
-            Settings.HIDE_COMMENT_SEARCH_PROMPT, Settings.HIDE_COMMENT_GIFT_BUTTON, Settings.HIDE_COMMENT_ABOUT_BUTTON),
+            Settings.HIDE_COMMENT_SEARCH_PROMPT, Settings.HIDE_COMMENT_GIFT_BUTTON, Settings.HIDE_COMMENT_ABOUT_BUTTON,
+            Settings.HIDE_COMMENT_FACEBOOK_ROW),
     COMMENT_EMOJI_ROW(FamilyNames.COMMENT_EMOJI_ROW, "commentEmojiRow", null, Settings.HIDE_COMMENT_EMOJI_ROW),
     COMMENT_KEYBOARD(FamilyNames.COMMENT_KEYBOARD, "commentKeyboard", null, Settings.COMMENT_KEYBOARD_DOWN),
     COMMENT_GIFS(FamilyNames.COMMENT_GIFS, "commentGifs", null, Settings.HIDE_COMMENT_GIFS),
@@ -601,6 +602,23 @@ public enum PatchFamily {
         return HIDE_COMMENTS.inBuild() && SettingsStatus.commentAboutButton();
     }
 
+    /** Whether a test says this build can leave the comments from Facebook row out, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean commentFacebookRowForTests;
+
+    /**
+     * Whether this build can leave the row opening a post's comments from Facebook out of its comments.
+     * Hide comments goes in without it when the comment list's adds of that row have moved, so that
+     * switch isn't offered then.
+     */
+    public static boolean commentFacebookRowInBuild() {
+        Boolean forced = commentFacebookRowForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(HIDE_COMMENTS);
+        return HIDE_COMMENTS.inBuild() && SettingsStatus.commentFacebookRow();
+    }
+
     /** Whether a test says this build can offer Interested everywhere, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean interestedEverywhereForTests;
@@ -825,6 +843,9 @@ public enum PatchFamily {
                 }
                 if (family == HIDE_COMMENTS && !commentAboutButtonInBuild()) {
                     lines.add("  Hide the (i) button in comments: not in this build (the row above a sheet's comments didn't match)");
+                }
+                if (family == HIDE_COMMENTS && !commentFacebookRowInBuild()) {
+                    lines.add("  Hide comments from Facebook: not in this build (the comment list's row from Facebook didn't match)");
                 }
                 if (family == MENU_ITEMS && !interestedEverywhereInBuild()) {
                     lines.add("  Interested on every post and reel: not in this build (the reel menu's follow test or the post menu's flags didn't match)");

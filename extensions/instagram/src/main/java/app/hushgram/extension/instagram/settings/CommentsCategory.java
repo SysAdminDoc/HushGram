@@ -83,6 +83,10 @@ final class CommentsCategory {
                     comments.addPreference(toggle(context, Settings.HIDE_COMMENT_ABOUT_BUTTON, L10n.t("Hide the (i) button in comments"),
                             L10n.t("Takes the (i) button off the top right of a post's or reel's comments, and the row with an (i) that can sit above a reel's first comment. Not every post has them.")));
                 }
+                if (PatchFamily.commentFacebookRowInBuild()) {
+                    comments.addPreference(toggle(context, Settings.HIDE_COMMENT_FACEBOOK_ROW, L10n.t("Hide comments from Facebook"),
+                            L10n.t("Takes the row that opens a post's comments from Facebook, like 18 comments from Facebook, out of its comments. Not every post has one.")));
+                }
                 comments.addPreference(onFlip(toggle(context, Settings.HIDE_COMMENT_BOX, L10n.t("Hide the comment box"),
                         L10n.t("Takes the comment box, with your picture and Post, off the bottom of a post's or reel's comments. Turn it off when you want to comment.")),
                         CommentBox::switchChanged));

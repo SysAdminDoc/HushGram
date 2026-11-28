@@ -3855,6 +3855,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hide_comment_about_button", FALSE);
 
     /**
+     * A post's or reel's comments leave out the row that opens its comments from Facebook, "18
+     * comments from Facebook" in English (#869, {@link app.hushgram.extension.instagram.feed.CommentFacebookRow}).
+     * Read as the comment list is built, so the next comments opened change. Off to start.
+     */
+    public static final BooleanSetting HIDE_COMMENT_FACEBOOK_ROW =
+            new BooleanSetting("hushgram_hide_comment_facebook_row", FALSE);
+
+    /**
      * The comment sheet leaves out the row of quick emoji above the comment box
      * ({@link app.hushgram.extension.instagram.feed.CommentEmojiRow}). Read before each frame of a
      * resumed screen, so it needs no restart. Off to start.

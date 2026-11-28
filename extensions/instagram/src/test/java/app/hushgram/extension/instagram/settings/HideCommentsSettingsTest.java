@@ -47,6 +47,7 @@ public class HideCommentsSettingsTest {
         Settings.HIDE_COMMENT_SEARCH_PROMPT.resetToDefault();
         Settings.HIDE_COMMENT_GIFT_BUTTON.resetToDefault();
         Settings.HIDE_COMMENT_ABOUT_BUTTON.resetToDefault();
+        Settings.HIDE_COMMENT_FACEBOOK_ROW.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
@@ -60,6 +61,7 @@ public class HideCommentsSettingsTest {
         PatchFamily.commentLikesForTests = null;
         PatchFamily.commentAiLabelForTests = null;
         PatchFamily.commentAboutButtonForTests = null;
+        PatchFamily.commentFacebookRowForTests = null;
         Settings.HIDE_COMMENTS.resetToDefault();
         Settings.HIDE_COMMENT_REPLY.resetToDefault();
         Settings.HIDE_COMMENT_LIKES.resetToDefault();
@@ -68,6 +70,7 @@ public class HideCommentsSettingsTest {
         Settings.HIDE_COMMENT_SEARCH_PROMPT.resetToDefault();
         Settings.HIDE_COMMENT_GIFT_BUTTON.resetToDefault();
         Settings.HIDE_COMMENT_ABOUT_BUTTON.resetToDefault();
+        Settings.HIDE_COMMENT_FACEBOOK_ROW.resetToDefault();
         Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
     }
     private void open(boolean installed) throws Exception {
@@ -87,6 +90,7 @@ public class HideCommentsSettingsTest {
         assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_COMMENT_SEARCH_PROMPT.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_COMMENT_GIFT_BUTTON.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_COMMENT_ABOUT_BUTTON.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_COMMENT_FACEBOOK_ROW.key));
     }
     @Test public void theSwitchSitsUnderCommentsAndStartsOff() throws Exception {
         open(true);
@@ -100,7 +104,8 @@ public class HideCommentsSettingsTest {
         assertFalse(Settings.HIDE_COMMENTS.get());
         assertEquals(Arrays.asList(Settings.HIDE_COMMENTS, Settings.HIDE_COMMENT_REPLY, Settings.HIDE_COMMENT_LIKES,
                 Settings.HIDE_COMMENT_AI_LABELS, Settings.HIDE_COMMENT_BOX, Settings.HIDE_COMMENT_SEARCH_PROMPT,
-                Settings.HIDE_COMMENT_GIFT_BUTTON, Settings.HIDE_COMMENT_ABOUT_BUTTON), PatchFamily.HIDE_COMMENTS.switches);
+                Settings.HIDE_COMMENT_GIFT_BUTTON, Settings.HIDE_COMMENT_ABOUT_BUTTON, Settings.HIDE_COMMENT_FACEBOOK_ROW),
+                PatchFamily.HIDE_COMMENTS.switches);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_COMMENTS.key));
         row.setChecked(true);
         assertTrue(Settings.HIDE_COMMENTS.get());
@@ -220,7 +225,7 @@ public class HideCommentsSettingsTest {
         PreferenceCategory section = categoryHolding(page.getPreferenceScreen(), row);
         assertNotNull(section);
         assertEquals("Comments", section.getTitle().toString());
-        assertEquals("right after the (i) button's switch", Settings.HIDE_COMMENT_ABOUT_BUTTON.key,
+        assertEquals("right after the comments from Facebook switch", Settings.HIDE_COMMENT_FACEBOOK_ROW.key,
                 section.getPreference(indexOf(section, row) - 1).getKey());
         assertFalse(row.isChecked());
         assertFalse(Settings.HIDE_COMMENT_BOX.get());
@@ -300,10 +305,53 @@ public class HideCommentsSettingsTest {
         assertNotNull(page.getPreferenceScreen().findPreference(Settings.HIDE_COMMENT_SEARCH_PROMPT.key));
         assertNotNull(page.getPreferenceScreen().findPreference(Settings.HIDE_COMMENT_GIFT_BUTTON.key));
         PreferenceCategory section = categoryHolding(page.getPreferenceScreen(), box);
-        assertEquals(Settings.HIDE_COMMENT_SEARCH_PROMPT.key, section.getPreference(indexOf(section, box) - 1).getKey());
+        SwitchPreference facebook = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.HIDE_COMMENT_FACEBOOK_ROW.key);
+        assertNotNull("the comments from Facebook switch stays", facebook);
+        assertEquals(Settings.HIDE_COMMENT_SEARCH_PROMPT.key, section.getPreference(indexOf(section, facebook) - 1).getKey());
+        assertEquals(Settings.HIDE_COMMENT_FACEBOOK_ROW.key, section.getPreference(indexOf(section, box) - 1).getKey());
         List<String> report = PatchFamily.reportLines(EnumSet.of(PatchFamily.HIDE_COMMENTS), false);
         assertTrue(report.toString(), report.contains(
                 "  Hide the (i) button in comments: not in this build (the row above a sheet's comments didn't match)"));
+    }
+    /**
+     * #869: the comments from Facebook switch sits right after the (i) button's, the other row the
+     * comment list can hold that isn't a comment, and starts off. The list reads it as it's built, so
+     * no restart prompt.
+     */
+    @Test public void theFacebookRowSwitchFollowsTheAboutButtonAndStartsOff() throws Exception {
+        open(true);
+        SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.HIDE_COMMENT_FACEBOOK_ROW.key);
+        assertNotNull(row);
+        assertEquals("Hide comments from Facebook", row.getTitle().toString());
+        assertEquals("Takes the row that opens a post's comments from Facebook, like 18 comments from Facebook, out of "
+                + "its comments. Not every post has one.", row.getSummary().toString());
+        PreferenceCategory section = categoryHolding(page.getPreferenceScreen(), row);
+        assertNotNull(section);
+        assertEquals("Comments", section.getTitle().toString());
+        assertEquals(Settings.HIDE_COMMENT_ABOUT_BUTTON.key, section.getPreference(indexOf(section, row) - 1).getKey());
+        assertFalse(row.isChecked());
+        assertFalse(Settings.HIDE_COMMENT_FACEBOOK_ROW.get());
+        assertFalse(Settings.HIDE_COMMENT_FACEBOOK_ROW.rebootApp);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_COMMENT_FACEBOOK_ROW.key));
+        row.setChecked(true);
+        assertTrue(Settings.HIDE_COMMENT_FACEBOOK_ROW.get());
+        assertFalse("each keeps its own value", Settings.HIDE_COMMENT_ABOUT_BUTTON.get());
+        List<String> report = PatchFamily.reportLines(EnumSet.of(PatchFamily.HIDE_COMMENTS), false);
+        for (String line : report) assertFalse(report.toString(), line.contains("Hide comments from Facebook: not in this build"));
+    }
+    /** A build whose comment list's adds of the row moved keeps the other switches, leaves out that one and says so. */
+    @Test public void aBuildWithoutTheFacebookRowKeepsTheRest() throws Exception {
+        PatchFamily.commentFacebookRowForTests = false;
+        open(true);
+        assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_COMMENT_FACEBOOK_ROW.key));
+        SwitchPreference box = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.HIDE_COMMENT_BOX.key);
+        assertNotNull(box);
+        assertNotNull(page.getPreferenceScreen().findPreference(Settings.HIDE_COMMENT_ABOUT_BUTTON.key));
+        PreferenceCategory section = categoryHolding(page.getPreferenceScreen(), box);
+        assertEquals(Settings.HIDE_COMMENT_ABOUT_BUTTON.key, section.getPreference(indexOf(section, box) - 1).getKey());
+        List<String> report = PatchFamily.reportLines(EnumSet.of(PatchFamily.HIDE_COMMENTS), false);
+        assertTrue(report.toString(), report.contains(
+                "  Hide comments from Facebook: not in this build (the comment list's row from Facebook didn't match)"));
     }
     private static int indexOf(PreferenceGroup group, Preference row) {
         for (int i = 0; i < group.getPreferenceCount(); i++) if (group.getPreference(i) == row) return i;

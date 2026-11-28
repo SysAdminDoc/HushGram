@@ -831,6 +831,9 @@ Takes the gift button off the right end of the comment box. The box itself stays
 # context: Comments: a Hide comments switch (#869) that hides the round (i) info button some comment sheets draw at the top right, just above the first comment. Write (i) as is.
 Hide the (i) button in comments	Yorumlardaki (i) düğmesini gizle
 Takes the (i) button off the top right of a post's or reel's comments, and the row with an (i) that can sit above a reel's first comment. Not every post has them.	Bir gönderinin ya da reels videosunun yorumlarında sağ üstteki (i) düğmesini ve bir reels videosunun ilk yorumunun üstünde çıkabilen (i) işaretli satırı kaldırır. Her gönderide olmaz.
+# context: Comments: a Hide comments switch (#869) that hides the row "18 comments from Facebook" at the end of a post's comments, which opens the comments people left on Facebook. Keep Facebook as is.
+Hide comments from Facebook	Facebook'taki yorumları gizle
+Takes the row that opens a post's comments from Facebook, like 18 comments from Facebook, out of its comments. Not every post has one.	Bir gönderinin yorumlarından, Facebook'taki yorumlarını açan satırı (ör. Facebook'tan 18 yorum) kaldırır. Her gönderide olmaz.
 # context: Comments: the switch that hides the row of quick emoji above the comment box (#248). Comment box is the field where you type a comment.
 Hide the emoji row	Emoji satırını gizle
 Takes the row of quick emoji off above the comment box. The box itself stays.	Yorum kutusunun üstündeki hızlı emoji satırını kaldırır. Kutunun kendisi kalır.

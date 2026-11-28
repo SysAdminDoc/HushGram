@@ -545,6 +545,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by Hide comments when the comment list's adds of its comments from Facebook row were found too. */
+    public static boolean commentFacebookRow() {
+        return false;
+    }
+
     public static boolean commentEmojiRow() {
         return false;
     }
