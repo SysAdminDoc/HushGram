@@ -32,6 +32,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 
+import com.instagram.common.ui.widget.reboundviewpager.ReboundViewPager;
 import com.instagram.ui.widget.framelayout.MediaFrameLayout;
 
 import java.util.concurrent.TimeUnit;
@@ -385,6 +386,31 @@ public class AmbientLightTest {
         Settings.AMBIENT_LIGHT_BLEND.save(false);
         frame();
         assertNull(AmbientLight.edgesForTests(media));
+    }
+
+    @Test
+    public void aCarouselPageFadesOnlyAtItsTopAndBottom() {
+        // A feed carousel's page sits in Instagram's pager, and the page beside it carries the picture on (#906).
+        row.removeView(media);
+        ReboundViewPager pager = new ReboundViewPager(activity);
+        pager.addView(media, new FrameLayout.LayoutParams(WIDTH, MEDIA));
+        row.addView(pager, new FrameLayout.LayoutParams(WIDTH, MEDIA));
+        shadowOf(Looper.getMainLooper()).idle();
+        on();
+        Settings.AMBIENT_LIGHT_BLEND.save(true);
+        int strength = 255 - AmbientLight.STRENGTH;
+        // Part way through a swipe either way, with the list showing beside the page.
+        for (float slid : new float[] {-WIDTH / 5f, WIDTH / 5f}) {
+            media.setTranslationX(slid);
+            frame();
+            Drawable edges = AmbientLight.edgesForTests(media);
+            assertNotNull("slid " + slid, edges);
+            Bitmap drawn = Bitmap.createBitmap(WIDTH, MEDIA, Bitmap.Config.ARGB_8888);
+            edges.draw(new Canvas(drawn));
+            assertEquals("slid " + slid + ", the top still fades", strength, Color.alpha(drawn.getPixel(WIDTH / 2, 0)), 8);
+            assertEquals("slid " + slid + ", the left side doesn't", 0, Color.alpha(drawn.getPixel(0, MEDIA / 2)));
+            assertEquals("slid " + slid + ", nor the right", 0, Color.alpha(drawn.getPixel(WIDTH - 1, MEDIA / 2)));
+        }
     }
 
     @Test
