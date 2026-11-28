@@ -89,6 +89,12 @@ public class WebManifestTest {
             + "\" bandwidth=\"" + bandwidth + "\">" + base(name, domain) + "</Representation>";
     }
 
+    /** A picture that states its frame rate, as Instagram's manifests do. */
+    private static String rated(String codecs, int width, int height, long bandwidth, int fps, String name, String domain) {
+        return "<Representation codecs=\"" + codecs + "\" width=\"" + width + "\" height=\"" + height
+            + "\" bandwidth=\"" + bandwidth + "\" frameRate=\"" + fps + "\">" + base(name, domain) + "</Representation>";
+    }
+
     private static String sound(String codecs, long bandwidth, String name, String domain) {
         return "<Representation codecs=\"" + codecs + "\" bandwidth=\"" + bandwidth + "\">" + base(name, domain)
             + "</Representation>";
@@ -189,8 +195,12 @@ public class WebManifestTest {
     }
 
     private String reelSave(PostDetails details) throws InterruptedException {
+        return reelSave(APP, details);
+    }
+
+    private String reelSave(String app, PostDetails details) throws InterruptedException {
         LogBufferManager.clearLogBuffer();
-        assertTrue(MediaSave.saveVideo(context, Collections.emptyList(), APP, details));
+        assertTrue(MediaSave.saveVideo(context, Collections.emptyList(), app, details));
         long deadline = System.nanoTime() + 20_000_000_000L;
         while (MediaSave.savesInFlight() > 0) {
             assertTrue("a save never finished", System.nanoTime() < deadline);
@@ -378,6 +388,62 @@ public class WebManifestTest {
             video(AV1, 1080, 1920, 1_400_000, "a1080", "fbcdn.net")
                 + video("avc1.64001f", 720, 1280, 1_200_000, "h720", "fbcdn.net"), ""))));
         assertFalse("no picture at all", WebManifest.wanted(Collections.emptyList()));
+    }
+
+    @Test
+    public void aThirtyFpsPictureAsksTheWebsiteForASmootherOne() {
+        assertTrue("the app's VP9 at 30 fps (#546)", WebManifest.wanted(DashManifest.parse(manifest(
+            rated(VP9, 1080, 1920, 801_000, 30, "v1080", "fbcdn.net"), ""))));
+        assertTrue("H.264 at 30 fps", WebManifest.wanted(DashManifest.parse(manifest(
+            rated("avc1.64001f", 720, 1280, 1_200_000, 30, "h720", "fbcdn.net"), ""))));
+        assertTrue("AV1 at 30 fps beside a smaller VP9", WebManifest.wanted(DashManifest.parse(manifest(
+            rated(AV1, 1080, 1920, 1_400_000, 30, "a1080", "fbcdn.net")
+                + rated(VP9, 720, 1280, 564_000, 30, "v720", "fbcdn.net"), ""))));
+        assertFalse("VP9 at 60 fps is as smooth as it gets", WebManifest.wanted(DashManifest.parse(manifest(
+            rated(VP9, 1080, 1920, 1_900_000, 60, "v1080", "fbcdn.net")
+                + rated(VP9, 720, 1280, 564_000, 30, "v720", "fbcdn.net"), ""))));
+        assertTrue("AV1 at 60 fps with no VP9 still asks for VP9", WebManifest.wanted(DashManifest.parse(manifest(
+            rated(AV1, 1080, 1920, 1_900_000, 60, "a1080", "fbcdn.net"), ""))));
+
+        // The website's larger 60 fps VP9 joins the app's 30 fps one, and the pick takes it.
+        List<DashManifest.Track> app = DashManifest.parse(manifest(
+            rated(VP9, 720, 1280, 564_000, 30, "v720", "fbcdn.net") + rated(VP9, 1080, 1920, 801_000, 30, "v1080", "fbcdn.net"),
+            sound("mp4a.40.5", 76_000, "he", "fbcdn.net")));
+        List<DashManifest.Track> web = DashManifest.parse(manifest(
+            rated(VP9, 1080, 1920, 2_100_000, 60, "w1080", "cdninstagram.com")
+                + rated(VP9, 1440, 2560, 3_900_000, 60, "w1440", "cdninstagram.com"),
+            sound("mp4a.40.5", 76_000, "he", "cdninstagram.com")));
+        List<DashManifest.Track> merged = WebManifest.merged(app, web);
+        assertEquals("the app's two pictures and sound, and the website's", app.size() + web.size(), merged.size());
+        DashManifest.Track best = DashManifest.bestVideo(merged, true);
+        assertEquals(1440, best.shortSide());
+        assertEquals(60, best.frameRate);
+    }
+
+    @Test
+    public void aThirtyFpsReelIsSavedFromTheWebsitesSixtyFpsVp9() throws Exception {
+        String app = manifest(rated(VP9, 1080, 1920, 801_000, 30, "v1080", "fbcdn.net"),
+            sound("mp4a.40.42", 84_000, "xhe", "fbcdn.net"));
+        String smooth = manifest(rated(VP9, 1080, 1920, 2_100_000, 60, "w1080", "cdninstagram.com"),
+            sound("mp4a.40.5", 76_000, "he", "cdninstagram.com"));
+        Website site = new Website();
+        site.home.add(homePage(TOKEN));
+        site.query.add(answer(reel(smooth)));
+        WebManifest.forTests = new WebManifest(site, () -> 1_000L);
+
+        Settings.ASK_FOR_VP9.save(true);
+        String report = reelSave(app, reelDetails());
+        assertTrue(report, report.contains("the website offers VP9 of the video, adding its 2 VP9 and sound track(s) "
+            + "beside the app's own"));
+        assertTrue(report, report.contains("saving the video from its DASH manifest: video/mp4 " + VP9
+            + " 1080x1920 2100kbps 60fps"));
+
+        // A story, with no post to ask about, says why it would have asked.
+        report = reelSave(app, PostDetails.of(Long.toString(REEL)).withPostId(null));
+        assertTrue(report, report.contains("the manifest of the video is at 30 fps and it has no public post to ask "
+            + "the website for VP9"));
+        assertTrue(report, report.contains("saving the video from its DASH manifest: video/mp4 " + VP9
+            + " 1080x1920 801kbps 30fps"));
     }
 
     @Test

@@ -27,9 +27,10 @@ import java.util.function.LongSupplier;
  * The DASH manifest Instagram's website plays a public post or reel from, for Ask for VP9 instead
  * of AV1 (#546). The app's manifest can come as AV1 only even with the device status saying the
  * phone has no AV1 decoder, while the website, which can't count on AV1 in a browser, offers the
- * same video as VP9 at full size. A save whose own manifest would be AV1 asks the website, logged
- * out, the way its post page does: the home page for its LSD token and cookies, then the post's
- * GraphQL query by media id.
+ * same video as VP9 at full size. The website also has a 60 fps reel at 60 fps when the app gets it at
+ * 30 fps only, as VP9 or AV1. A save whose own manifest would be AV1, or no smoother than
+ * {@link #STANDARD_FPS}, asks the website, logged out, the way its post page does: the home page for
+ * its LSD token and cookies, then the post's GraphQL query by media id.
  *
  * <p>The query answers only with a browser's fetch headers ({@code Sec-Fetch-Site},
  * {@code -Mode} and {@code -Dest}); without them it hands back an HTML page, whatever the TLS. A
@@ -57,6 +58,9 @@ final class WebManifest {
 
     /** The home page runs about 540 KB and a reel's query about 400 KB; more is something else. */
     static final int MAX_BODY = 4 * 1024 * 1024;
+
+    /** The frame rate the app's manifest comes at even for a 60 fps reel, which the website may have smoother (#546). */
+    static final int STANDARD_FPS = 30;
 
     static final long SESSION_MS = 10 * 60 * 1000L;
     static final int CONNECT_TIMEOUT_MS = 10_000;
@@ -114,9 +118,10 @@ final class WebManifest {
 
     /**
      * [tracks], the app's manifest of the media [details] names, with the website's VP9 pictures
-     * and sound added when the app's best picture is AV1 and it has no VP9. The pick ranks AV1 over
-     * VP9 at one size and frame rate, so the app's AV1 pictures go when the website's largest VP9
-     * is at least as large. Answers [tracks] itself when the website isn't asked or has no VP9.
+     * and sound added when the app's best picture is AV1 and it has no VP9, or is no smoother than
+     * {@link #STANDARD_FPS}. The pick ranks AV1 over VP9 at one size and frame rate, so the app's AV1
+     * pictures go when the website's largest VP9 is at least as large. Answers [tracks] itself when
+     * the website isn't asked or has no VP9.
      */
     static List<DashManifest.Track> withVp9(String label, List<DashManifest.Track> tracks, PostDetails details) {
         WebManifest web = forTests;
@@ -130,8 +135,9 @@ final class WebManifest {
             long media = ExternalDownload.pk(details == null ? null : details.videoId);
             long post = details == null || !details.hasShortcode() ? 0 : pk(details.shortcode);
             if (media <= 0 || post <= 0) {
-                MediaSave.info(() -> "the manifest of " + label + " is AV1 and it has no public post to ask the "
-                    + "website for VP9");
+                String why = reason(tracks);
+                MediaSave.info(() -> "the manifest of " + label + " " + why + " and it has no public post to ask "
+                    + "the website for VP9");
                 return tracks;
             }
             String manifest = web.manifest(post, media);
@@ -146,19 +152,23 @@ final class WebManifest {
             }
             List<DashManifest.Track> merged = merged(tracks, found);
             if (merged == tracks) {
-                MediaSave.info(() -> "the website has no VP9 of " + label + " either: " + found);
+                String also = hasVp9(tracks) ? "" : " either";
+                MediaSave.info(() -> "the website has no VP9 of " + label + also + ": " + found);
                 return tracks;
             }
             int added = 0;
             boolean av1Left = false;
+            boolean av1Before = false;
             for (DashManifest.Track track : merged) {
                 if (!tracks.contains(track)) added++;
                 av1Left |= track.isVideo() && isAv1(track);
             }
+            for (DashManifest.Track track : tracks) av1Before |= track.isVideo() && isAv1(track);
             int count = added;
-            boolean beside = av1Left;
+            String where = av1Left ? " beside the app's larger AV1" : av1Before ? " in place of the app's AV1"
+                : " beside the app's own";
             MediaSave.info(() -> "the website offers VP9 of " + label + ", adding its " + count + " VP9 and sound "
-                + "track(s)" + (beside ? " beside the app's larger AV1" : " in place of the app's AV1"));
+                + "track(s)" + where);
             return merged;
         } catch (Throwable t) {
             MediaSave.failure(() -> "asking the website for VP9 of " + label + " failed", t);
@@ -166,13 +176,30 @@ final class WebManifest {
         }
     }
 
-    /** Whether [tracks]' best picture is AV1 and none is VP9, so the website could do better. */
+    /**
+     * Whether the website could do better than [tracks]: their best picture is AV1 and none is VP9,
+     * or it states a frame rate no higher than {@link #STANDARD_FPS}, which the website may have
+     * smoother (#546).
+     */
     static boolean wanted(List<DashManifest.Track> tracks) {
-        for (DashManifest.Track track : tracks) {
-            if (track.isVideo() && isVp9(track)) return false;
-        }
         DashManifest.Track best = DashManifest.bestVideo(tracks, true);
-        return best != null && isAv1(best);
+        if (best == null) return false;
+        if (best.frameRate > 0 && best.frameRate <= STANDARD_FPS) return true;
+        return !hasVp9(tracks) && isAv1(best);
+    }
+
+    /** Whether any picture among [tracks] is VP9. */
+    private static boolean hasVp9(List<DashManifest.Track> tracks) {
+        for (DashManifest.Track track : tracks) {
+            if (track.isVideo() && isVp9(track)) return true;
+        }
+        return false;
+    }
+
+    /** Why [tracks] would ask the website, for the log: their best picture is AV1, or its frame rate. */
+    private static String reason(List<DashManifest.Track> tracks) {
+        DashManifest.Track best = DashManifest.bestVideo(tracks, true);
+        return best == null || isAv1(best) ? "is AV1" : "is at " + best.frameRate + " fps";
     }
 
     /**
