@@ -1979,6 +1979,8 @@ public final class GlassTabBar {
         private long sheetLookedAt = -SHEET_LOOK_MS;
         /** The bottom margin {@link #liftSheets} gave the sheet holder and each of its neighbours. */
         private final WeakHashMap<View, Integer> sheetLifts = new WeakHashMap<>();
+        /** The strip in a lifted sheet's color under it, down to the window's foot (#906). */
+        final SheetFoot sheetFoot = new SheetFoot();
         /** Instagram's story viewer (#224) and open chat (#632) in the bar's window, as last found. */
         private final ShownOnTop story = new ShownOnTop(STORY_ROOT);
         private final ShownOnTop chat = new ShownOnTop(CHAT_ROOT);
@@ -2504,16 +2506,25 @@ public final class GlassTabBar {
          * bar (#209). Giving Instagram the real height while a sheet showed moved every screen under it,
          * and the Reels viewer's video stopped on its cover (#222), so the room goes on the sheet holder
          * and its neighbours, such as a sheet's footer, as a bottom margin. The dimmed backdrop still
-         * covers the window. Set ahead of the next sheet, since the holder stays once Instagram adds it.
+         * covers the window, and {@link SheetFoot} paints the room under a sheet in the sheet's color
+         * (#906). Set ahead of the next sheet, since the holder stays once Instagram adds it.
          * Returns whether anything moved.
          */
         private boolean liftSheets() {
-            if (!floating && sheetLifts.isEmpty()) return false;
+            if (!floating && sheetLifts.isEmpty()) {
+                sheetFoot.hide();
+                return false;
+            }
             View holder = sheetHolder();
-            if (holder == null || !(holder.getParent() instanceof ViewGroup)) return false;
+            if (holder == null || !(holder.getParent() instanceof ViewGroup)) {
+                sheetFoot.hide();
+                return false;
+            }
             int wanted = HushgramPause.isPaused() ? 0 : sheetRoom(floating);
             int dimmer = id(holder.getContext(), SHEET_DIMMER);
             int moved = sheetsAboveTheNavigationBar((ViewGroup) holder.getParent(), dimmer, wanted, sheetLifts);
+            Integer given = sheetLifts.get(holder);
+            sheetFoot.follow(holder, given == null ? 0 : given);
             if (moved == 0) return false;
             HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_SHEETS_LIFTED);
             movedForReels("lifted the sheets", moved, wanted);
@@ -3191,6 +3202,7 @@ public final class GlassTabBar {
         @Override public void onViewDetachedFromWindow(@NonNull View view) {
             if (scrollHide != null) scrollHide.restoreNow();
             showAgain();
+            sheetFoot.hide();
             bar.getViewTreeObserver().removeOnPreDrawListener(this);
             // A catch-up waiting in the queue would hold this bar after it's gone; the next frame
             // after it comes back arranges another.
@@ -3209,6 +3221,7 @@ public final class GlassTabBar {
             if (shrinking != null) shrinking.cancel();
             if (!liquid) scaleTo(1f);
             putIconsBack();
+            sheetFoot.hide();
             pill.discard();
         }
 

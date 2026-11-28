@@ -934,6 +934,145 @@ public class GlassTabBarTest {
         }
     }
 
+    /**
+     * #906: a sheet the floating pill keeps above the navigation bar stopped there with its background, and
+     * the screen under it showed through the navigation bar. The room under it is now painted in the sheet's
+     * color on the window's overlay, from where the holder cuts the sheet off, and the strip goes with the
+     * sheet. A button in the middle of the sheet's bottom doesn't change the color, a sheet with no opaque
+     * bottom gets no strip, a sheet taller than the holder, as the share sheet is, gets one from the
+     * holder's bottom in the color it shows there, and a paused HushGram gives no room and so no strip.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = 29, qualifiers = "en-rUS-w411dp-h891dp-xhdpi")
+    public void theRoomUnderASheetOverTheFloatingPillIsPaintedInTheSheetsColor() {
+        GlassTabBar.resetForTests();
+        HookStatus.clear();
+        int holderId = 0x7f0b0122;
+        int dimmerId = 0x7f0b0124;
+        int full = ViewGroup.LayoutParams.MATCH_PARENT;
+        Map<String, Integer> ids = ReflectionHelpers.getStaticField(GlassTabBar.class, "IDS");
+        Integer previousHolder;
+        Integer previousDimmer;
+        synchronized (ids) {
+            previousHolder = ids.put(GlassTabBar.SHEET_HOLDER, holderId);
+            previousDimmer = ids.put(GlassTabBar.SHEET_DIMMER, dimmerId);
+        }
+        try (GlassHost host = new GlassHost(Color.WHITE, true, GlassHeight.STANDARD, false, false)) {
+            int nav = host.dp(24);
+            host.controller.pause().resume();
+            host.frame();
+            assertEquals(0, GlassTabBar.navBarHeight(nav));
+            host.frame();
+
+            FrameLayout sheets = new FrameLayout(host.activity);
+            View dimmer = new View(host.activity);
+            dimmer.setId(dimmerId);
+            dimmer.setBackgroundColor(0x66000000);
+            sheets.addView(dimmer, new FrameLayout.LayoutParams(full, full));
+            FrameLayout holder = new FrameLayout(host.activity);
+            holder.setId(holderId);
+            sheets.addView(holder, new FrameLayout.LayoutParams(full, full));
+            host.root.addView(sheets, new FrameLayout.LayoutParams(full, full));
+            for (int i = 0; i < 4; i++) host.frame();
+            assertEquals("the holder stops above the navigation bar", nav, bottomMargin(holder));
+            SheetFoot foot = ReflectionHelpers.getField(host.glass(), "sheetFoot");
+            assertNull("no sheet yet, no strip", foot.shown());
+
+            int color = 0xff262626;
+            FrameLayout sheet = new FrameLayout(host.activity);
+            sheet.setBackgroundColor(color);
+            View button = new View(host.activity);
+            button.setBackgroundColor(0xff0095f6);
+            sheet.addView(button, new FrameLayout.LayoutParams(host.dp(60), host.dp(20), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+            holder.addView(sheet, new FrameLayout.LayoutParams(full, host.dp(60), Gravity.BOTTOM));
+            host.frame();
+            host.frame();
+            Rect strip = foot.shown();
+            assertNotNull("a sheet came up on the room, and the room is painted", strip);
+            int[] at = new int[2];
+            sheets.getLocationInWindow(at);
+            int bottom = at[1] + sheets.getHeight();
+            assertEquals("from the sheet's bottom", bottom - nav, strip.top);
+            assertEquals("down to the foot", bottom, strip.bottom);
+            assertEquals(at[0], strip.left);
+            assertEquals(at[0] + sheets.getWidth(), strip.right);
+            assertEquals("in the sheet's color, not the button's at the middle", color, foot.strip.getColor());
+            View decor = host.activity.getWindow().getDecorView();
+            Bitmap shot = Bitmap.createBitmap(decor.getWidth(), decor.getHeight(), Bitmap.Config.ARGB_8888);
+            decor.draw(new Canvas(shot));
+            assertEquals("the window shows the sheet's color under the sheet", color, shot.getPixel(strip.left + 5, strip.bottom - 2));
+            assertEquals(color, shot.getPixel(strip.centerX(), strip.top + 1));
+
+            sheet.setTranslationY(host.dp(10));
+            host.frame();
+            strip = foot.shown();
+            assertNotNull("a sliding sheet keeps its strip", strip);
+            assertEquals("from the holder's bottom, where the holder cuts the sheet off", bottom - nav, strip.top);
+            assertEquals(bottom, strip.bottom);
+            sheet.setTranslationY(host.dp(60));
+            host.frame();
+            assertNull("a sheet slid out of the holder leaves nothing to cover", foot.shown());
+            sheet.setTranslationY(0f);
+            host.frame();
+            assertNotNull(foot.shown());
+
+            holder.removeView(sheet);
+            host.frame();
+            assertNull("the sheet went, and its strip with it", foot.shown());
+            View clear = new View(host.activity);
+            holder.addView(clear, new FrameLayout.LayoutParams(full, host.dp(60), Gravity.BOTTOM));
+            for (int i = 0; i < SheetFoot.LOOKS + 2; i++) host.frame();
+            assertNull("a see-through sheet gets no strip", foot.shown());
+            holder.removeView(clear);
+            holder.addView(sheet, new FrameLayout.LayoutParams(full, host.dp(60), Gravity.BOTTOM));
+            host.frame();
+            host.frame();
+            assertNotNull(foot.shown());
+
+            // The share sheet is taller than the holder and slides up inside it, so its own bottom is
+            // off the screen. Its strip runs from the holder's bottom, in the color it shows there.
+            holder.removeView(sheet);
+            host.frame();
+            int shareColor = 0xfff0f0fa;
+            FrameLayout share = new FrameLayout(host.activity);
+            share.setBackgroundColor(shareColor);
+            View offScreen = new View(host.activity);
+            offScreen.setBackgroundColor(0xff0095f6);
+            share.addView(offScreen, new FrameLayout.LayoutParams(full, host.dp(40), Gravity.BOTTOM));
+            share.setTranslationY(host.dp(20));
+            holder.addView(share, new FrameLayout.LayoutParams(full, host.dp(2000), Gravity.TOP));
+            host.frame();
+            host.frame();
+            strip = foot.shown();
+            assertNotNull("a sheet taller than the holder gets its strip", strip);
+            sheets.getLocationInWindow(at);
+            bottom = at[1] + sheets.getHeight();
+            assertEquals("from the holder's bottom", bottom - nav, strip.top);
+            assertEquals("down to the foot", bottom, strip.bottom);
+            assertEquals("in the color the sheet shows there, not its own bottom's off the screen", shareColor, foot.strip.getColor());
+            share.setTranslationY(host.dp(2000));
+            host.frame();
+            assertNull("slid below the holder, it leaves nothing to cover", foot.shown());
+
+            String report = String.join("\n", HookStatus.report());
+            assertTrue(report, report.contains(SheetFoot.COUNT_PAINTED));
+
+            PauseForTests.pause(HushgramPause.Reason.SWITCH);
+            host.frame();
+            host.frame();
+            assertNull("a paused HushGram gives the sheet no room, so no strip", foot.shown());
+        } finally {
+            PauseForTests.resume();
+            synchronized (ids) {
+                if (previousHolder == null) ids.remove(GlassTabBar.SHEET_HOLDER);
+                else ids.put(GlassTabBar.SHEET_HOLDER, previousHolder);
+                if (previousDimmer == null) ids.remove(GlassTabBar.SHEET_DIMMER);
+                else ids.put(GlassTabBar.SHEET_DIMMER, previousDimmer);
+            }
+        }
+    }
+
     private static int bottomMargin(View view) {
         return ((ViewGroup.MarginLayoutParams) view.getLayoutParams()).bottomMargin;
     }
