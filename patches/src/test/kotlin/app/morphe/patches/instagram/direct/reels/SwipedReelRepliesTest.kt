@@ -15,10 +15,12 @@ import app.morphe.patches.instagram.direct.seen.visualCode
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -63,7 +65,7 @@ class SwipedReelRepliesTest {
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
         val wanted = listOf(COLLECTED, REPLY_TO, REPLY_INFO).map { it.substringAfter("->") } +
             listOf("messageOf(Ljava/lang/Object;)Ljava/lang/String;", "count(Ljava/lang/Object;)I", "item(Ljava/lang/Object;I)Ljava/lang/Object;",
-                OWN_MESSAGE.substringAfter("->"))
+                OWN_MESSAGE.substringAfter("->"), CARRIES_MESSAGE.substringAfter("->"))
         for (hook in wanted) assertTrue("$hook is not in the extension: $declared", hook in declared)
         val notice = ExtensionDex.classDef(CHAT_REELS_NOTICE).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
@@ -281,6 +283,8 @@ class SwipedReelRepliesTest {
         assertTrue("null when the reel carries nothing", nulls.any { code.getOrNull(it + 1)?.opcode == Opcode.RETURN_OBJECT })
         assertTrue("static", AccessFlags.STATIC.isSet(bridge.accessFlags))
 
+        assertCarriesMessage(context)
+
         assertEquals("two builders reading the same way agree", "$source->build", context(builders = listOf("message", "message")).let {
             it.findReelMessage(collector, it.findReplyBar(collector)).builder
         })
@@ -325,6 +329,29 @@ class SwipedReelRepliesTest {
         assertFalse("nothing is set on the sender", code.any { it.opcode == Opcode.IPUT_OBJECT || it.opcode == Opcode.IPUT_WIDE })
         assertTrue("the info is built", initCall in code.mapNotNull { it.text() })
         assertEquals("the info, or null", 2, code.count { it.opcode == Opcode.RETURN_OBJECT })
+        assertCarriesMessage(context)
+    }
+
+    /**
+     * "Stop after the chat's reels" leaves a suggested reel out of a page past the chat's own (#804),
+     * telling the two apart by the chat message a reel item carries: 1 for an item whose message id is
+     * there and not empty, 0 for any other item and any other object, which the instance-of turns away
+     * before the cast.
+     */
+    private fun assertCarriesMessage(context: BytecodePatchContext) {
+        val bridge = context.mutableClassDefBy(CHAT_REELS).methods.single { it.name == "carriesMessage" }
+        assertTrue("static", AccessFlags.STATIC.isSet(bridge.accessFlags))
+        assertEquals("I", bridge.returnType)
+        val code = bridge.visualCode()
+        assertEquals(listOf(Opcode.INSTANCE_OF, Opcode.IF_EQZ, Opcode.CHECK_CAST, Opcode.IGET_OBJECT), code.take(4).map { it.opcode })
+        assertEquals(listOf(item, null, item, "$item->message:Ljava/lang/String;"), code.take(4).map { it.text() })
+        assertTrue("an empty id counts as none", "Ljava/lang/String;->isEmpty()Z" in code.mapNotNull { it.text() })
+        val answers = code.indices.filter { code[it].opcode == Opcode.RETURN }.map { (code[it - 1] as NarrowLiteralInstruction).narrowLiteral }
+        assertEquals("1 for the chat's, 0 for anything else", listOf(1, 0), answers)
+        val none = code.size - 2
+        val skips = code.filter { it.opcode == Opcode.IF_EQZ || it.opcode == Opcode.IF_NEZ }
+        assertEquals("every check skips to the 0", 3, skips.size)
+        for (skip in skips) assertEquals(none, (skip as BuilderOffsetInstruction).target.location.index)
     }
 
     @Test

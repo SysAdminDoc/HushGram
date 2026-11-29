@@ -1526,6 +1526,7 @@ internal class ReelMessage(
 )
 
 internal const val OWN_MESSAGE = "$CHAT_REELS->ownMessage(Ljava/lang/Object;)Ljava/lang/Object;"
+internal const val CARRIES_MESSAGE = "$CHAT_REELS->carriesMessage(Ljava/lang/Object;)I"
 
 /** How far before Instagram's build of an info its reads of the reel's fields may sit. */
 private const val BUILD_WINDOW = 40
@@ -1671,7 +1672,8 @@ internal fun BytecodePatchContext.findReelMessageOrWarn(collector: ReelCollector
  * chat, built as Instagram's data source builds it, from the message id, the first sender and the time
  * the reel item carries, with an empty second String and list. Null when the reel carries no message,
  * no sender or no time. Nothing is sent: the reply bar and its quick reactions only learn which message
- * they answer.
+ * they answer. Also writes [CARRIES_MESSAGE], 1 when a reel item carries a message id and 0 for any other
+ * object, which "Stop after the chat's reels" uses to leave suggested reels out of a page past the chat's.
  */
 internal fun BytecodePatchContext.buildRepliesFromReels(found: ReelMessage) {
     // 456.1's sender is made empty and given the user and the time, 457's takes both in its constructor.
@@ -1719,6 +1721,25 @@ internal fun BytecodePatchContext.buildRepliesFromReels(found: ReelMessage) {
             :none
             const/4 v0, 0x0
             return-object v0
+        """,
+    )
+    // A page past the chat's reels cut to them needs to tell the chat's reels from suggested ones.
+    fillStub(
+        CHAT_REELS, "carriesMessage", "I", 2,
+        """
+            instance-of v0, p0, ${found.item}
+            if-eqz v0, :none
+            check-cast p0, ${found.item}
+            iget-object v0, p0, ${found.message}
+            if-eqz v0, :none
+            invoke-virtual { v0 }, Ljava/lang/String;->isEmpty()Z
+            move-result v0
+            if-nez v0, :none
+            const/4 v0, 0x1
+            return v0
+            :none
+            const/4 v0, 0x0
+            return v0
         """,
     )
 }

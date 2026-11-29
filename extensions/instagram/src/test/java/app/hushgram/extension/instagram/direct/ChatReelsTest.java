@@ -41,6 +41,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.function.ToIntFunction;
 
 import app.hushgram.extension.instagram.direct.ViewerConfigs.Source;
 import app.hushgram.extension.instagram.settings.FamilyNames;
@@ -79,8 +80,13 @@ public class ChatReelsTest {
         ChatReels.covered();
         ChatReels.forgetSent();
         ChatReels.forgetComment();
+        ChatReels.forgetReplies();
+        ChatReels.forgetViewers();
         ViewerConfigs.reset();
     }
+
+    /** Whether a test reel carries its chat message: yes for one named "c...", no for any other. */
+    private static final ToIntFunction<Object> CARRIES = item -> String.valueOf(item).startsWith("c") ? 1 : 0;
 
     /** The patch is in Manager's default selection, so its switch starts off. */
     @Test
@@ -353,6 +359,75 @@ public class ChatReelsTest {
             throw new IllegalStateException("no media");
         }));
         assertTrue("the stub's page stands", ChatReels.leaveOutSent(items, CHAT) == items);
+    }
+
+    /** [media] as a page of [config]'s viewer, where a reel named "c..." carries its chat message and any other doesn't. */
+    private static List<?> stopPage(Object config, String... media) {
+        return ChatReels.pageOf(Arrays.asList(media), config, String::valueOf, CARRIES);
+    }
+
+    /**
+     * With "Stop after the chat's reels" on, a suggested reel that comes in past the chat's own is left
+     * out of that page and of the viewer's later ones, whichever way it comes in (#804).
+     */
+    @Test
+    public void theStopLeavesSuggestedReelsOutPastTheChatsOwn() {
+        List<String> items = Arrays.asList("c1", "s1");
+        assertSame("off, the page stands", items, ChatReels.pageOf(items, CHAT, String::valueOf, item -> 0));
+
+        Settings.STOP_AFTER_CHAT_REELS.save(true);
+        assertEquals(Arrays.asList("c1", "c2"), stopPage(CHAT, "c1", "c2", "s1", "s2"));
+        assertEquals("a later page of suggested reels", Collections.emptyList(), stopPage(CHAT, "s3"));
+        assertEquals("a later page's own reel", Collections.singletonList("c3"), stopPage(CHAT, "s4", "c3"));
+        assertTrue(HookStatus.report().toString(), HookStatus.report().toString().contains(ChatReels.PAST_CHAT));
+
+        ViewerConfigs.Config other = new ViewerConfigs.Config(Source.DIRECT, THREAD);
+        assertEquals("another viewer, before its chat's reels", Arrays.asList("s1", "c1"), stopPage(other, "s1", "c1", "s2"));
+        assertEquals("a Blend's viewer holding the chat", Collections.singletonList("c1"), stopPage(CHATS_BLEND, "c1", "s1"));
+        List<String> tab = Arrays.asList("c1", "s1");
+        assertSame("the Reels tab", tab, ChatReels.pageOf(tab, CLIPS_TAB, String::valueOf, CARRIES));
+        assertSame("a search", tab, ChatReels.pageOf(tab, SEARCH, String::valueOf, CARRIES));
+        assertEquals("a null item past the chat's", Collections.singletonList("c1"), stopPage(CHAT, "c1", null));
+    }
+
+    /**
+     * The chat's own reels always pass the stop: the ones carrying their message, the ones the chat's
+     * loaded messages hold (the reels the viewer opened with), and the ones you sent, which "Only
+     * received reels" alone leaves out (#804).
+     */
+    @Test
+    public void theChatsOwnReelsAlwaysPassTheStop() {
+        Settings.STOP_AFTER_CHAT_REELS.save(true);
+        Object chat = new Object();
+        ChatReels.rememberReply(chat, "r1", "a1", "info a1");
+        ChatReels.rememberReply(chat, "r2", "a2", "info a2");
+        ChatReels.rememberSent("c9", "b9");
+        ChatReels.rememberSent("r2", "a2");
+        assertEquals("received and sent, carried and remembered", Arrays.asList("r1", "c1", "r2", "c9"),
+            stopPage(CHAT, "r1", "c1", "s1", "r2", "c9", "s2"));
+        assertEquals("remembered ones alone", Arrays.asList("r1", "r2"), stopPage(new ViewerConfigs.Config(Source.DIRECT, THREAD), "r1", "r2"));
+
+        Settings.ONLY_RECEIVED_CHAT_REELS.save(true);
+        assertEquals("only received leaves out the sent ones", Arrays.asList("r1", "c1"), stopPage(CHAT, "r1", "c1", "s1", "r2", "c9", "s2"));
+    }
+
+
+    /** An unwritten bridge, a failing read, a pause or the stubs keep the page. */
+    @Test
+    public void theStopKeepsThePageWhenItCantTell() {
+        Settings.STOP_AFTER_CHAT_REELS.save(true);
+        List<String> items = Arrays.asList("c1", "s1");
+        assertSame("an unwritten bridge", items, ChatReels.pageOf(items, CHAT, String::valueOf, item -> -1));
+        assertSame("a failing bridge", items, ChatReels.pageOf(items, CHAT, String::valueOf, item -> {
+            throw new IllegalStateException("not a reel");
+        }));
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertSame("paused", items, ChatReels.pageOf(items, CHAT, String::valueOf, CARRIES));
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        assertTrue("the stubs' page stands", ChatReels.leaveOutSent(items, CHAT) == items);
+        assertEquals("nothing was had while it couldn't tell", Collections.singletonList("s1"), stopPage(CHAT, "s1"));
     }
 
     /** Only the latest sent reels are remembered. */
