@@ -14,6 +14,7 @@ import androidx.annotation.Nullable;
 import java.lang.ref.WeakReference;
 import java.util.function.LongSupplier;
 
+import app.hushgram.extension.instagram.reels.BurnInGuard;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Utils;
@@ -77,12 +78,15 @@ public final class LikeHeartGrowth {
 
     /**
      * Injected first thing in the call that starts a keyframes drawable playing, with the drawable.
-     * Only the heart's kind counts, and only while the switch is on. Never throws.
+     * Only the heart's kind counts. Burn-in guard hears of every heart ({@link BurnInGuard#heartPlayed},
+     * #937), and the growth only while the switch is on. Never throws.
      */
     public static void played(@Nullable Object drawable) {
         try {
             if (!isHeart(drawable)) return;
             HookStatus.invoked(FamilyNames.LIKE_ANIMATION);
+            // Burn-in guard draws it bright over dimmed controls (#937), whatever this switch says.
+            BurnInGuard.heartPlayed(drawable);
             if (!enabled()) return;
             tap(drawable, clock.getAsLong());
         } catch (Throwable failure) {
