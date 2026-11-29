@@ -6,7 +6,7 @@ Every HushGram release, newest first.
 
 ### Features
 
-* `Material 3 switches` is new under Settings entry, right below `Instagram settings page`. The switches on HushGram's settings page turn into Android's Material 3 ones: an outline with a small handle while off, a filled track with a bigger handle while on. They take the colors of whichever look the page has (black, light or Instagram's). Starts off. Asked for in #923.
+* `Material 3 switches` is new under Settings entry, below `Instagram settings page`. HushGram's switches turn into Android's Material 3 style, an outlined track while off and a filled one while on, in the colors of the page's look. Starts off. Asked for in #923.
 * `Hide the cover before a reel plays` is new under Reels. A reel stays black until its video starts instead of flashing its cover first. Starts off. Asked for in #740.
 * `Seek bar right above the gesture line` is new under Reels. On reels that reach the bottom of the screen with gesture navigation, the seek bar sits just above the gesture line. Starts off. Asked for in #903.
 * `Don't reply on comment tap` is new under Comments, below `Back closes the comment photo`. Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does. Starts off. Asked for in #917.
@@ -176,7 +176,7 @@ Every HushGram release, newest first.
 * With `Backgrounds in the accent color` on, the outlines around the account switcher's cards and its Accounts Center button take a faint shade of your color, and the Add account button's circle matches your page. They kept Meta's blue gray. Reported in #187.
 * With `Backgrounds in the accent color` on in light mode, your chat list's rows and the band behind its search bar take your color's light shade instead of white, and so do Meta's menus and a chat's page. Reported in #187.
 * With `Glass in chats` on, the message bar's glass takes the color a chat theme gives the bar, as Instagram's own bar does. It stayed white in light mode and black in dark mode. Reported in #683.
-* When a chat's header folds HushGram's buttons into More, the `Mark as read button in chats` check mark stays on the bar beside More while there's a Seen to send, as long as the chat's name keeps a little room. On a narrower phone More gets a blue dot instead, and Mark as read is the first line in it. Reported in #924.
+* With a crowded chat header, the `Mark as read button in chats` check mark stays on the bar beside More while there's a Seen to send. On narrow phones it moves into More, which gets a blue dot. Reported in #924.
 
 ### Improvements
 
@@ -191,7 +191,7 @@ Every HushGram release, newest first.
 * If starting a call recording closes Instagram, `Record calls` turns itself off the next time Instagram opens and says so, so a call doesn't close it again. Reported in #831.
 * In Morphe Manager, `Full resolution photos` now sits under Downloads, so the Feed group stays short. Its switches are still on the Feed settings page.
 * With `Explore without personalization` on, Explore no longer shows Instagram's message saying the suggestions aren't personalized each time it opens. Asked for in #311.
-* `Mark a chat seen when you reply` now counts more than typed text. Sending a GIF, a sticker, a photo or video, a voice message, the heart or a shared reel or post marks the chat seen too. Reactions still go by `Mark a chat seen when you react`. Asked for in #922.
+* `Mark a chat seen when you reply` now counts more than typed text. Sending a GIF, a sticker, a photo or a voice message marks the chat seen too. Reactions still go by `Mark a chat seen when you react`. Asked for in #922.
 
 ## 0.0.22 (2026-11-22)
 
