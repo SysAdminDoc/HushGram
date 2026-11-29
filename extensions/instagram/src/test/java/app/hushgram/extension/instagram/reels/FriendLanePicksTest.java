@@ -226,7 +226,7 @@ public class FriendLanePicksTest {
     public void anUnpatchedViewerIsNeverAskedAndNothingThrows() {
         assertFalse("nothing to ask on a build the patch didn't fill", FriendLanePicks.PAGER.ask());
         assertFalse(FriendLanePicks.nextPage());
-        assertTrue(HookStatus.report().toString(), !HookStatus.report().toString().contains("Friends tab next page"));
+        assertTrue(HookStatus.report().toString(), !HookStatus.report().toString().contains("Friends tab picks next page"));
     }
 
     /** #503: the reel a pick-less page kept showed between the picked ones, so the tab never looked filtered. */

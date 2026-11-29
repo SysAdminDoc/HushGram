@@ -52,8 +52,14 @@ class FriendLanePicksFixtureTest {
             "socialContexts(Ljava/lang/Object;)Ljava/util/List;", "faces(Ljava/lang/Object;)Ljava/util/List;",
             "sourceUser(Ljava/lang/Object;)Ljava/lang/Object;", "topLikers(Ljava/lang/Object;)Ljava/util/List;",
             "username(Ljava/lang/Object;)Ljava/lang/String;",
-        ) + FRIEND_LANE_PAGE_STUBS.map { (name, shape) -> "$name(${shape.first.joinToString("")})${shape.second}" }) {
+        )) {
             assertTrue("$wanted is not in the extension: $declared", wanted in declared)
+        }
+        val shared = ExtensionDex.classDef(REELS_ADDS).methods
+            .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
+            .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+        for (wanted in REELS_VIEWER_PAGE_STUBS.map { (name, shape) -> "$name(${shape.first.joinToString("")})${shape.second}" }) {
+            assertTrue("$wanted is not in $REELS_ADDS: $shared", wanted in shared)
         }
     }
 
@@ -71,9 +77,9 @@ class FriendLanePicksFixtureTest {
         for (bundle in bundles) {
             val label = bundle.parentFile.name.takeIf { bundle.name == "base.apk" } ?: bundle.name
             val classes = pagesClasses(bundle)
-            val context = PatchContexts.of(classes + ExtensionDex.classDef(FRIEND_LANE_PICKS))
+            val context = PatchContexts.of(classes + ExtensionDex.classDef(FRIEND_LANE_PICKS) + ExtensionDex.classDef(REELS_ADDS))
             val inserts = context.findReelsItemInserts("Clean up Reels", FRIEND_LANE_PICKS)
-            val pages = context.findFriendLanePages(inserts)
+            val pages = context.findReelsViewerPages(inserts)
 
             assertEquals("$label: the load", "Lkotlin/jvm/functions/Function0;", pages.load.type)
             assertEquals("$label: the registries", "Ljava/util/Map;", pages.registries.type)
@@ -96,8 +102,8 @@ class FriendLanePicksFixtureTest {
                 assertTrue("$label: and runs it", code.drop(read).any { it.methodText() == "Lkotlin/jvm/functions/Function0;->invoke()Ljava/lang/Object;" })
             }
 
-            context.fillFriendLanePages(pages, inserts)
-            val stubs = context.mutableClassDefBy(FRIEND_LANE_PICKS).methods
+            context.fillReelsViewerPages(pages, inserts)
+            val stubs = context.mutableClassDefBy(REELS_ADDS).methods
             fun body(name: String) = stubs.single { it.name == name }.code()
             assertEquals("$label: the registries", listOf(pages.registries.toString()), body("viewerRegistries").mapNotNull { it.fieldText() })
             assertEquals("$label: the lock", listOf(pages.lock.toString()), body("viewerRegistriesLock").mapNotNull { it.fieldText() })
@@ -125,16 +131,55 @@ class FriendLanePicksFixtureTest {
         val type = contextType(classes)
         val bare = PatchContexts.of(
             classes.filter { classDef -> classDef.type == type || classDef.fields.none { it.type == type } } +
-                ExtensionDex.classDef(FRIEND_LANE_PICKS),
+                ExtensionDex.classDef(FRIEND_LANE_PICKS) + ExtensionDex.classDef(REELS_ADDS),
         )
-        val failure = assertThrows(PatchException::class.java) { bare.findFriendLanePages(inserts) }
+        val failure = assertThrows(PatchException::class.java) { bare.findReelsViewerPages(inserts) }
         assertTrue(failure.message, failure.message!!.startsWith("Clean up Reels: expected one registry holding a $type"))
-        assertNull(bare.findFriendLanePagesOrWarn(inserts))
+        assertNull(bare.findReelsViewerPagesOrWarn(inserts))
+        val named = assertThrows(PatchException::class.java) { bare.findReelsViewerPages(inserts, LOW_VIEWS) }
+        assertTrue(named.message, named.message!!.startsWith("$LOW_VIEWS: expected one registry holding a $type"))
+
+        // A filter on such a build goes in, and an add it empties asks nothing.
+        bare.askForReelsPages(inserts, LOW_VIEWS)
+        assertTrue("left as built", bare.registriesStub().none { it.opcode == Opcode.SGET_OBJECT })
 
         val noStubs = PatchContexts.of(classes)
-        val refused = assertThrows(PatchException::class.java) { noStubs.findFriendLanePages(inserts) }
-        assertEquals("Clean up Reels: the extension has no $FRIEND_LANE_PICKS", refused.message)
+        val refused = assertThrows(PatchException::class.java) { noStubs.findReelsViewerPages(inserts) }
+        assertEquals("Clean up Reels: the extension has no $REELS_ADDS", refused.message)
+        noStubs.askForReelsPages(inserts, LOW_VIEWS)
     }
+
+    /**
+     * #921: every Reels tab filter that can empty a later add asks for the stubs, and the first one
+     * fills them. The ones after find them filled and leave them, so the stubs go in once whichever
+     * filters are on.
+     */
+    @Test
+    fun theFiltersFillTheViewerStubsOnce() {
+        val bundle = Fixtures.files { it.extension == "apks" }.first()
+        val context = PatchContexts.of(pagesClasses(bundle) + ExtensionDex.classDef(FRIEND_LANE_PICKS) + ExtensionDex.classDef(REELS_ADDS))
+        val inserts = context.findReelsItemInserts("Clean up Reels", FRIEND_LANE_PICKS)
+        val pages = context.findReelsViewerPages(inserts)
+        assertTrue("built as a stub", context.registriesStub().none { it.opcode == Opcode.SGET_OBJECT })
+
+        context.askForReelsPages(inserts, LOW_VIEWS)
+        val filled = context.mutableClassDefBy(REELS_ADDS).methods.single { it.name == "viewerRegistries" }
+        assertEquals(listOf(pages.registries.toString()), context.registriesStub().mapNotNull { it.fieldText() })
+        for (load in listOf("viewerRegistriesLock", "viewerContext", "viewerModule", "loadNextPage")) {
+            val body = context.mutableClassDefBy(REELS_ADDS).methods.single { it.name == load }.code()
+            assertTrue("$load is filled", body.any { it.fieldText() != null })
+        }
+
+        context.askForReelsPages(inserts, "Hide AI-labeled reels")
+        context.askForReelsPages(inserts, "Download any reel, Hide reels by sound")
+        assertTrue(
+            "a later filter leaves the filled stubs",
+            filled === context.mutableClassDefBy(REELS_ADDS).methods.single { it.name == "viewerRegistries" },
+        )
+    }
+
+    private fun BytecodePatchContext.registriesStub(): List<Instruction> =
+        mutableClassDefBy(REELS_ADDS).methods.single { it.name == "viewerRegistries" }.code()
 
     @Test
     fun eachDeclaredBuildReadsTheFriendsNamedOnAPost() {
@@ -272,6 +317,9 @@ class FriendLanePicksFixtureTest {
 
     private companion object {
         const val PANDO_SOCIAL_CONTEXT = "Lcom/instagram/api/schemas/ImmutablePandoSocialContextInfo;"
+
+        /** A Reels tab filter that asks for the viewer stubs, as its warnings name it. */
+        const val LOW_VIEWS = "Hide reels with few views"
 
         /** Instagram's own check for the next page as you scroll, a witness to which field is the load. */
         const val TRIGGER = "android_purge_26_q3_ClipsViewerContextRegistry_triggerLoadNextPage"

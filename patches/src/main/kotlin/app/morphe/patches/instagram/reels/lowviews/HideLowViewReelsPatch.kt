@@ -20,6 +20,7 @@ import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.instagram.profile.friendship.FRIENDSHIP_STATUS_KEY
 import app.morphe.patches.instagram.profile.friendship.RELATIONSHIP
 import app.morphe.patches.instagram.profile.friendship.holdsString
+import app.morphe.patches.instagram.reels.cleanup.askForReelsPages
 import app.morphe.patches.instagram.reels.live.ReelsItemInserts
 import app.morphe.patches.instagram.reels.live.ReelsSingleInsert
 import app.morphe.patches.instagram.reels.live.filterReelsItemInserts
@@ -93,6 +94,7 @@ val hideLowViewReelsPatch = bytecodePatch(
         val inserts = findReelsItemInserts(PATCH, LOW_VIEW_REELS)
         val singles = findReelsSingleInserts(inserts, PATCH, LOW_VIEW_REELS)
         hideLowViewReels(page, reads, inserts, singles)
+        askForReelsPages(inserts, PATCH)
         enableStatus("lowViewReels")
     }
 }

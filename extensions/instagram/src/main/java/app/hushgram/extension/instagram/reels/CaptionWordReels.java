@@ -166,7 +166,8 @@ public final class CaptionWordReels {
      * Injected first thing where the Reels viewer's data source adds a list, with its module name and
      * [held], how many items it holds already. Answers the list without the reels {@link #page} would
      * take out, keeping the first reel while the viewer holds nothing and a list that would lose every
-     * reel while it holds one ({@link ReelsAdds}). Never throws.
+     * reel while it holds one ({@link ReelsAdds}). A later add that loses every reel has the viewer
+     * asked for its next page. Never throws.
      */
     public static List<?> added(List<?> items, String module, int held) {
         return added(items, module, held, PATCHED, CaptionWordReels::wordsWhenOn, CaptionLanguage::ruleWhenOn);
@@ -250,8 +251,9 @@ public final class CaptionWordReels {
             // A list that changed size while it was read isn't one this can rebuild.
             if (at != size) return items;
             if (matched == 0) return items;
-            if (matched == reels && ReelsAdds.keepsWhole(held, size, wholeBehindOpening, route, "Caption word reels")) {
-                return items;
+            if (matched == reels) {
+                if (ReelsAdds.keepsWhole(held, size, wholeBehindOpening, route, "Caption word reels")) return items;
+                ReelsAdds.emptied(held, wholeBehindOpening, module, route, FamilyNames.CAPTION_WORD_REELS, "Caption word reels");
             }
 
             List<Object> kept = new ArrayList<>(size - matched);

@@ -147,7 +147,7 @@ public final class FriendLanePicks {
     }
 
     static final Pager PAGER = () -> {
-        if (!(viewerRegistries() instanceof Map)) return false;
+        if (!(ReelsAdds.viewerRegistries() instanceof Map)) return false;
         Utils.runOnMainThreadDelayed(FriendLanePicks::nextPage, ASK_AFTER_MS);
         return true;
     };
@@ -474,34 +474,11 @@ public final class FriendLanePicks {
     }
 
     /**
-     * Has the viewer showing the Friends tab load its next page, the way it does as you near the end.
-     * Instagram keeps, for each account, the one Reels viewer on screen, and this asks it only when the
-     * data source behind it is the Friends tab's. True once it's been asked. Runs on the main thread,
-     * where the viewer keeps its own state. Never throws.
+     * Has the viewer showing the Friends tab load its next page, the way it does as you near the end
+     * ({@link ReelsAdds#nextPage}). True once it's been asked. Runs on the main thread. Never throws.
      */
     static boolean nextPage() {
-        try {
-            Object registries = viewerRegistries();
-            Object lock = viewerRegistriesLock();
-            if (!(registries instanceof Map) || lock == null) return false;
-            List<Object> found;
-            synchronized (lock) {
-                found = new ArrayList<>(((Map<?, ?>) registries).values());
-            }
-            for (Object registry : found) {
-                Object context = registry == null ? null : viewerContext(registry);
-                if (context == null || !FRIENDS_LANE.equals(viewerModule(context))) continue;
-                if (loadNextPage(context)) {
-                    Logger.printDebug(() -> "Friends tab picks: asked the Friends tab for its next page");
-                    return true;
-                }
-            }
-            Logger.printDebug(() -> "Friends tab picks: no Friends tab on screen to ask for its next page");
-            return false;
-        } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.REEL_DECLUTTER, "Friends tab next page", failure);
-            return false;
-        }
+        return ReelsAdds.nextPage(FRIENDS_LANE, FamilyNames.REEL_DECLUTTER, "Friends tab picks");
     }
 
     /** Forgets the friends named in this run, as a restart does, for tests. The kept ones stay kept. */
@@ -588,30 +565,5 @@ public final class FriendLanePicks {
     /** Filled in by the patch: the user's username, or null. */
     public static String username(Object user) {
         return null;
-    }
-
-    /** Filled in by the patch: Instagram's map of each account's Reels viewer registry, or null. */
-    public static Object viewerRegistries() {
-        return null;
-    }
-
-    /** Filled in by the patch: the lock Instagram holds around that map, or null. */
-    public static Object viewerRegistriesLock() {
-        return null;
-    }
-
-    /** Filled in by the patch: the viewer a registry holds as the one on screen, or null. */
-    public static Object viewerContext(Object registry) {
-        return null;
-    }
-
-    /** Filled in by the patch: the module name of the data source behind a viewer, or null for any other. */
-    public static String viewerModule(Object context) {
-        return null;
-    }
-
-    /** Filled in by the patch: runs the viewer's own load of its next page. False when it has none. */
-    public static boolean loadNextPage(Object context) {
-        return false;
     }
 }

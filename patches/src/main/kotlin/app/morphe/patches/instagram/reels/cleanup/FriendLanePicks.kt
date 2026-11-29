@@ -177,15 +177,18 @@ internal fun BytecodePatchContext.pickFriends(
     page: ReelsPageSites,
     reads: FriendPicksReads,
     inserts: ReelsItemInserts,
-    pages: FriendLanePages? = null,
+    pages: ReelsViewerPages? = null,
 ) {
     fillFriendPicks(page, reads)
-    pages?.let { fillFriendLanePages(it, inserts) }
+    pages?.let { fillReelsViewerPages(it, inserts) }
     filterReelsPage(page, FRIEND_PICKS_FILTER)
     filterReelsItemInserts(inserts, FRIEND_PICKS_ADDED)
 }
 
-/** What a Reels viewer's context prints first, the class [findFriendLanePages] starts from. */
+/** The extension class every Reels tab filter shares, holding the stubs that ask a viewer for its next page. */
+internal const val REELS_ADDS = "$EXTENSION_PACKAGE/reels/ReelsAdds;"
+
+/** What a Reels viewer's context prints first, the class [findReelsViewerPages] starts from. */
 internal const val VIEWER_CONTEXT_LABEL = "ClipsViewerContext(viewerSessionId="
 
 /** The labels the context's toString prints its data source and its load of the next page after. */
@@ -195,8 +198,8 @@ internal const val VIEWER_LOAD_LABEL = ", loadNextPage="
 private const val FUNCTION0 = "Lkotlin/jvm/functions/Function0;"
 private const val MAP = "Ljava/util/Map;"
 
-/** The extension's stubs that ask the Friends tab for its next page, with their parameters and answer. */
-internal val FRIEND_LANE_PAGE_STUBS = mapOf(
+/** [REELS_ADDS]' stubs that ask a Reels viewer for its next page, with their parameters and answer. */
+internal val REELS_VIEWER_PAGE_STUBS = mapOf(
     "viewerRegistries" to (emptyList<String>() to "Ljava/lang/Object;"),
     "viewerRegistriesLock" to (emptyList<String>() to "Ljava/lang/Object;"),
     "viewerContext" to (listOf("Ljava/lang/Object;") to "Ljava/lang/Object;"),
@@ -207,12 +210,13 @@ private const val STRING_BUILDER = "Ljava/lang/StringBuilder;"
 private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
 
 /**
- * How the Friends tab's viewer is asked for its next page (#503). Instagram keeps a registry per
- * account, [registry], in the static map [registries] under [lock], and each holds the viewer on
- * screen in [current], a [context] whose [items] is the data source the viewer shows and whose [load]
- * is the viewer's own load of its next page.
+ * How a Reels viewer is asked for its next page: the Friends tab's (#503) and the Reels tab's when a
+ * filter leaves an add no reel (#921). Instagram keeps a registry per account, [registry], in the
+ * static map [registries] under [lock], and each holds the viewer on screen in [current], a [context]
+ * whose [items] is the data source the viewer shows and whose [load] is the viewer's own load of its
+ * next page, the one its scroll runs.
  */
-internal class FriendLanePages(
+internal class ReelsViewerPages(
     val context: String,
     val items: FieldReference,
     val load: FieldReference,
@@ -223,15 +227,17 @@ internal class FriendLanePages(
 )
 
 /**
- * Finds [FriendLanePages]: the viewer context is the class whose toString prints [VIEWER_CONTEXT_LABEL],
+ * Finds [ReelsViewerPages]: the viewer context is the class whose toString prints [VIEWER_CONTEXT_LABEL],
  * and that toString names its data source and next page load, read as the fields it appends after
  * their labels. The data source has to be the Reels viewer's that [inserts] found, and the load a
  * Function0. The registry is the one class holding a context of its own, with one static Map, one
  * static Object and a static getter taking a UserSession. Everything the extension reads is public.
+ * A failure names [patch].
  */
-internal fun BytecodePatchContext.findFriendLanePages(inserts: ReelsItemInserts): FriendLanePages {
-    val extension = classDefByOrNull(FRIEND_LANE_PICKS) ?: refuse("the extension has no $FRIEND_LANE_PICKS")
-    for ((stub, shape) in FRIEND_LANE_PAGE_STUBS) {
+internal fun BytecodePatchContext.findReelsViewerPages(inserts: ReelsItemInserts, patch: String = PATCH): ReelsViewerPages {
+    fun refuse(detail: String): Nothing = throw PatchException("$patch: $detail")
+    val extension = classDefByOrNull(REELS_ADDS) ?: refuse("the extension has no $REELS_ADDS")
+    for ((stub, shape) in REELS_VIEWER_PAGE_STUBS) {
         val (parameters, returns) = shape
         if (extension.methods.none { it.isStaticStub(stub, parameters, returns) }) {
             refuse("the extension has no static $stub(${parameters.joinToString("")})$returns to fill")
@@ -243,8 +249,8 @@ internal fun BytecodePatchContext.findFriendLanePages(inserts: ReelsItemInserts)
     val printer = printers.singleOrNull()
         ?: refuse("expected one toString printing $VIEWER_CONTEXT_LABEL, found ${printers.size}")
     val context = printer.definingClass
-    val items = appendedAfter(printer, VIEWER_ITEMS_LABEL)
-    val load = appendedAfter(printer, VIEWER_LOAD_LABEL)
+    val items = appendedAfter(printer, VIEWER_ITEMS_LABEL, patch)
+    val load = appendedAfter(printer, VIEWER_LOAD_LABEL, patch)
     if (load.type != FUNCTION0) refuse("$context's ${load.name} after $VIEWER_LOAD_LABEL is a ${load.type}, not a $FUNCTION0")
     if (!isA(inserts.dataSource, items.type)) {
         refuse("the Reels viewer's data source ${inserts.dataSource} isn't the $context's ${items.type}")
@@ -282,23 +288,49 @@ internal fun BytecodePatchContext.findFriendLanePages(inserts: ReelsItemInserts)
         val declared = owner.fields.single { it.name == read.name && it.type == read.type }
         if (!AccessFlags.PUBLIC.isSet(declared.accessFlags)) refuse("$read isn't public, so the extension can't reach it")
     }
-    return FriendLanePages(context, items, load, registry.type, registries, lock, current)
+    return ReelsViewerPages(context, items, load, registry.type, registries, lock, current)
 }
 
-/** [findFriendLanePages], or null with a warning, leaving the picks to keep a reel where a list leaves none. */
-internal fun BytecodePatchContext.findFriendLanePagesOrWarn(inserts: ReelsItemInserts): FriendLanePages? = try {
-    findFriendLanePages(inserts)
+/**
+ * [findReelsViewerPages] for [patch], or null with a warning saying [without], what that patch does
+ * instead when a list leaves its viewer no reel.
+ */
+internal fun BytecodePatchContext.findReelsViewerPagesOrWarn(
+    inserts: ReelsItemInserts,
+    patch: String = PATCH,
+    without: String = "a Friends tab list with none of the picks keeps a reel",
+): ReelsViewerPages? = try {
+    findReelsViewerPages(inserts, patch)
 } catch (refusal: PatchException) {
-    patchLog.warning("${refusal.message}. $PATCH goes in, and a Friends tab list with none of the picks keeps a reel.")
+    patchLog.warning("${refusal.message}. $patch goes in, and $without.")
     null
+}
+
+/**
+ * Has a Reels tab add that [patch]'s filter leaves without a reel ask the viewer for its next page
+ * (#921): fills [REELS_ADDS]' stubs, once for every filter that shares them. A build where the viewer
+ * can't be found gets a warning, and such an add leaves the tab on its loading placeholder.
+ */
+internal fun BytecodePatchContext.askForReelsPages(inserts: ReelsItemInserts, patch: String) {
+    if (reelsViewerPagesFilled()) return
+    findReelsViewerPagesOrWarn(inserts, patch, "a list that leaves the Reels tab no reel leaves it on its loading placeholder")
+        ?.let { fillReelsViewerPages(it, inserts) }
+}
+
+/** Whether another patch filled [REELS_ADDS]' stubs already: its registries stub reads the map. */
+private fun BytecodePatchContext.reelsViewerPagesFilled(): Boolean {
+    if (classDefByOrNull(REELS_ADDS) == null) return false
+    val stub = mutableClassDefBy(REELS_ADDS).methods.firstOrNull { it.name == "viewerRegistries" } ?: return false
+    return stub.implementation?.instructions?.any { it.opcode == Opcode.SGET_OBJECT } == true
 }
 
 /**
  * The field [printer] appends right after the label [label]: the label is loaded once, appended on
  * its own, and the next append takes one register, which the printer read off itself from a field
- * of its own class.
+ * of its own class. A failure names [patch].
  */
-private fun BytecodePatchContext.appendedAfter(printer: Method, label: String): FieldReference {
+private fun BytecodePatchContext.appendedAfter(printer: Method, label: String, patch: String): FieldReference {
+    fun refuse(detail: String): Nothing = throw PatchException("$patch: $detail")
     val owner = printer.definingClass
     val code = printer.implementation?.instructions?.toList().orEmpty()
     val loads = code.indices.filter { stringLoadedAt(code, it) == label }
@@ -351,14 +383,14 @@ private fun BytecodePatchContext.isA(type: String, wanted: String): Boolean {
 }
 
 /**
- * Fills the stubs that ask the Friends tab's viewer for its next page: the registries map and its
+ * Fills [REELS_ADDS]' stubs that ask a Reels viewer for its next page: the registries map and its
  * lock, a registry's viewer on screen, the module name of the data source behind a viewer, read
  * through [inserts]' module field when it's the Reels viewer's, and a viewer's load, run when it has
  * one.
  */
-internal fun BytecodePatchContext.fillFriendLanePages(pages: FriendLanePages, inserts: ReelsItemInserts) {
+internal fun BytecodePatchContext.fillReelsViewerPages(pages: ReelsViewerPages, inserts: ReelsItemInserts) {
     fillStub(
-        FRIEND_LANE_PICKS, "viewerRegistries", OBJECT, 1,
+        REELS_ADDS, "viewerRegistries", OBJECT, 1,
         """
             sget-object v0, ${pages.registries}
             return-object v0
@@ -366,7 +398,7 @@ internal fun BytecodePatchContext.fillFriendLanePages(pages: FriendLanePages, in
         emptyList(),
     )
     fillStub(
-        FRIEND_LANE_PICKS, "viewerRegistriesLock", OBJECT, 1,
+        REELS_ADDS, "viewerRegistriesLock", OBJECT, 1,
         """
             sget-object v0, ${pages.lock}
             return-object v0
@@ -374,7 +406,7 @@ internal fun BytecodePatchContext.fillFriendLanePages(pages: FriendLanePages, in
         emptyList(),
     )
     fillStub(
-        FRIEND_LANE_PICKS, "viewerContext", OBJECT, 2,
+        REELS_ADDS, "viewerContext", OBJECT, 2,
         """
             instance-of v0, p0, ${pages.registry}
             if-eqz v0, :none
@@ -387,7 +419,7 @@ internal fun BytecodePatchContext.fillFriendLanePages(pages: FriendLanePages, in
         """,
     )
     fillStub(
-        FRIEND_LANE_PICKS, "viewerModule", STRING, 2,
+        REELS_ADDS, "viewerModule", STRING, 2,
         """
             instance-of v0, p0, ${pages.context}
             if-eqz v0, :none
@@ -404,7 +436,7 @@ internal fun BytecodePatchContext.fillFriendLanePages(pages: FriendLanePages, in
         """,
     )
     fillStub(
-        FRIEND_LANE_PICKS, "loadNextPage", "Z", 2,
+        REELS_ADDS, "loadNextPage", "Z", 2,
         """
             instance-of v0, p0, ${pages.context}
             if-eqz v0, :none

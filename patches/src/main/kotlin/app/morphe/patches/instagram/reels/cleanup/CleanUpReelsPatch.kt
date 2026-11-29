@@ -127,7 +127,7 @@ val cleanUpReelsPatch = bytecodePatch(
         val friendPicks = findFriendPicks()
         val reelsPage = findReelsPage(PATCH)
         val reelsInserts = findReelsItemInserts(PATCH, FRIEND_LANE_PICKS)
-        val friendPages = findFriendLanePagesOrWarn(reelsInserts)
+        val friendPages = findReelsViewerPagesOrWarn(reelsInserts)
         val cameraButton = findCameraButton()
         val authorPhoto = findAuthorPhoto()
         hideReelParts()

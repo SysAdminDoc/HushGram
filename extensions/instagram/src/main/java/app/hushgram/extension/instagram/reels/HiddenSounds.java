@@ -132,7 +132,7 @@ public final class HiddenSounds {
      * [held], how many items it holds already. Answers the list without the reels whose sound is
      * hidden, keeping the first reel while the viewer holds nothing and a list that would lose every
      * reel while it holds one ({@link ReelsAdds}), and [items] itself whenever {@link #page} would.
-     * Never throws.
+     * A later add that loses every reel has the viewer asked for its next page. Never throws.
      */
     public static List<?> added(List<?> items, String module, int held) {
         return added(items, module, held, PATCHED, HiddenSounds::hiddenWhenOn);
@@ -197,8 +197,9 @@ public final class HiddenSounds {
             // A list that changed size while it was read isn't one this can rebuild.
             if (at != size) return items;
             if (matched == 0) return items;
-            if (matched == reels && ReelsAdds.keepsWhole(held, size, wholeBehindOpening, route, "Hidden sounds")) {
-                return items;
+            if (matched == reels) {
+                if (ReelsAdds.keepsWhole(held, size, wholeBehindOpening, route, "Hidden sounds")) return items;
+                ReelsAdds.emptied(held, wholeBehindOpening, module, route, FamilyNames.REEL_DOWNLOAD, "Hidden sounds");
             }
 
             List<Object> kept = new ArrayList<>(size - matched);

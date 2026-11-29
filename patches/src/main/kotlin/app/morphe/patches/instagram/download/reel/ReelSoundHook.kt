@@ -12,6 +12,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.soundBridges
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.patchLog
+import app.morphe.patches.instagram.reels.cleanup.askForReelsPages
 import app.morphe.patches.instagram.reels.live.ReelsItemInserts
 import app.morphe.patches.instagram.reels.live.ReelsSingleInsert
 import app.morphe.patches.instagram.reels.live.filterReelsItemInserts
@@ -59,6 +60,7 @@ internal fun BytecodePatchContext.addSoundButtonWhereItFits(site: ReelButtonSite
         val inserts = findReelsItemInserts(SOUND_PATCH, HIDDEN_SOUNDS)
         val singles = findReelsSingleInserts(inserts, SOUND_PATCH, HIDDEN_SOUNDS)
         addSoundButton(site, starts, page, writeSound, inserts, singles)
+        askForReelsPages(inserts, "$SOUND_PATCH, Hide reels by sound")
     } catch (unknown: PatchException) {
         patchLog.warning("${unknown.message}. $SOUND_PATCH goes in without Hide reels by sound.")
     }

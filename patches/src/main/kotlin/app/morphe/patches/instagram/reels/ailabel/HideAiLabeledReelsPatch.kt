@@ -15,6 +15,7 @@ import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
+import app.morphe.patches.instagram.reels.cleanup.askForReelsPages
 import app.morphe.patches.instagram.reels.live.ReelsItemInserts
 import app.morphe.patches.instagram.reels.live.ReelsSingleInsert
 import app.morphe.patches.instagram.reels.live.filterReelsItemInserts
@@ -79,6 +80,7 @@ val hideAiLabeledReelsPatch = bytecodePatch(
         val inserts = findReelsItemInserts(PATCH, AI_LABELED_REELS)
         val singles = findReelsSingleInserts(inserts, PATCH, AI_LABELED_REELS)
         hideAiLabeledReels(page, label, inserts, singles)
+        askForReelsPages(inserts, PATCH)
         enableStatus("aiLabeledReels")
     }
 }

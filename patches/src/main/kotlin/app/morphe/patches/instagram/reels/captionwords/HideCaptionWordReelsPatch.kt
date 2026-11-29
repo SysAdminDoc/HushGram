@@ -34,6 +34,7 @@ import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
+import app.morphe.patches.instagram.reels.cleanup.askForReelsPages
 import app.morphe.patches.instagram.reels.live.ReelsItemInserts
 import app.morphe.patches.instagram.reels.live.ReelsSingleInsert
 import app.morphe.patches.instagram.reels.live.filterReelsItemInserts
@@ -94,6 +95,7 @@ val hideCaptionWordReelsPatch = bytecodePatch(
         val search = findSearchSectionPages()
         val keyword = findKeywordResults()
         hideCaptionWordReels(page, caption, inserts, singles)
+        askForReelsPages(inserts, PATCH)
         comments?.let { hideCommentWords(it) }
         search.forEach { filterSearchSections(it) }
         keyword.forEach { filterKeywordResults(it) }

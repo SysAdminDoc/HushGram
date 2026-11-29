@@ -518,6 +518,7 @@ public final class LowViewReels {
      * outside the numbers (#921). The next add comes while it holds that reel alone, and is judged
      * whole, but an add that would lose every reel then stays as it came: emptied, it leaves the tab on
      * Instagram's loading placeholder, which asks for no more pages until the user scrolls back to it.
+     * A later add that loses every reel has the viewer asked for its next page ({@link ReelsAdds#emptied}).
      * Reels from accounts the user follows stay. Answers [items] itself for any other
      * viewer, when nothing goes, when the switch is off or paused, or when anything goes wrong. Never
      * throws.
@@ -611,6 +612,9 @@ public final class LowViewReels {
                 Logger.printDebug(() -> "Low view reels: kept all " + whole + " " + label
                         + " reels, the viewer holds only the reel it opened on");
                 return items;
+            }
+            if (matched == reels) {
+                ReelsAdds.emptied(held, wholeBehindOpening, module, route, FamilyNames.LOW_VIEW_REELS, "Low view reels");
             }
 
             List<Object> kept = new ArrayList<>(size - matched);

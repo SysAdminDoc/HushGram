@@ -11,6 +11,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -283,6 +284,41 @@ public class HiddenSoundsTest {
         assertEquals(0, single(lake, REELS_TAB, 3));
         assertEquals("another viewer inserts as it would", 0, single(next, "clips_viewer_clips_profile", 3));
         assertEquals(0, single(null, REELS_TAB, 3));
+    }
+
+    /**
+     * A later add that loses every reel to the hidden sounds would leave the tab on Instagram's loading
+     * placeholder, so the viewer is asked for its next page, once. An add that keeps a reel, matches
+     * nothing, comes while the viewer holds the opening reel or nothing, a lone insert and another
+     * viewer never ask (#921).
+     */
+    @Test
+    public void anAddLosingEveryReelAsksTheViewerForItsNextPage() {
+        List<String> asked = new ArrayList<>();
+        ReelsAdds.pager = (module, family, name) -> asked.add(module + "|" + family);
+        ReelsAdds.forgetAsks();
+        try {
+            Clip next = clip("111");
+            Clip lake = clip("333");
+            assertEquals(Arrays.asList("placeholder"), added(Arrays.asList(next, clip("222"), "placeholder"), 2));
+            assertEquals(Collections.singletonList(REELS_TAB + "|" + FamilyNames.REEL_DOWNLOAD), asked);
+
+            assertEquals(Arrays.asList(lake), added(Arrays.asList(next, lake), 5));
+            List<?> clean = Arrays.asList(lake);
+            assertSame(clean, added(clean, 5));
+            List<?> behindOpening = Arrays.asList(next);
+            assertSame(behindOpening, added(behindOpening, 1));
+            added(Arrays.asList(next, next), 0);
+            assertEquals(1, single(next, REELS_TAB, 5));
+            assertSame(behindOpening, HiddenSounds.added(behindOpening, "clips_viewer_clips_profile", 5, reader,
+                    HiddenSounds::hiddenWhenOn));
+            assertEquals("nothing else asks", 1, asked.size());
+            String report = FeedFilterCounters.report().toString();
+            assertTrue(report, report.contains(ReelsAdds.ASKED + " 1"));
+        } finally {
+            ReelsAdds.pager = ReelsAdds.PAGER;
+            ReelsAdds.forgetAsks();
+        }
     }
 
     /** Off, another viewer or a throwing reader, an add comes back as it came; the stubs as built keep every reel. */

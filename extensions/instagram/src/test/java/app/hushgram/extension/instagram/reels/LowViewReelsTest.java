@@ -11,7 +11,9 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -786,6 +788,44 @@ public class LowViewReelsTest {
         assertEquals("a reel inserted on its own still goes", 1, single(next, REELS_TAB, 1));
         assertEquals("a viewer holding more empties the add", Arrays.asList("placeholder"), added(matching, REELS_TAB, 2));
         assertEquals(0, added(bare, REELS_TAB, 2).size());
+    }
+
+    /**
+     * #921's stall: a later add where every reel is outside the numbers would leave the tab on
+     * Instagram's loading placeholder, which asks for no more pages, so the viewer is asked for its next
+     * page, once. An add that keeps a reel, has none outside the numbers, comes while the viewer holds
+     * the opening reel or nothing, a lone insert and another viewer never ask.
+     */
+    @Test
+    public void anAddLosingEveryReelAsksTheViewerForItsNextPage() {
+        List<String> asked = new ArrayList<>();
+        ReelsAdds.pager = (module, family, name) -> asked.add(module + "|" + family);
+        ReelsAdds.forgetAsks();
+        try {
+            Clip next = clip(2, false);
+            Clip good = fine();
+            assertEquals(Arrays.asList("placeholder"),
+                    added(Arrays.asList(next, clip(3, false), "placeholder"), REELS_TAB, 2));
+            assertEquals(Collections.singletonList(REELS_TAB + "|" + FamilyNames.LOW_VIEW_REELS), asked);
+
+            assertEquals(Arrays.asList(good), added(Arrays.asList(next, good), REELS_TAB, 5));
+            List<?> inside = Arrays.asList(good);
+            assertSame(inside, added(inside, REELS_TAB, 5));
+            List<?> behindOpening = Arrays.asList(next);
+            assertSame(behindOpening, added(behindOpening, REELS_TAB, 1));
+            added(Arrays.asList(next, next), REELS_TAB, 0);
+            assertEquals(1, single(next, REELS_TAB, 5));
+            assertSame(behindOpening, added(behindOpening, "clips_viewer_clips_profile", 5));
+            Clip followed = clip(4, true);
+            List<?> kept = Arrays.asList(followed);
+            assertSame("a followed author's reel stays, so the add keeps a reel", kept, added(kept, REELS_TAB, 5));
+            assertEquals("nothing else asks", 1, asked.size());
+            String report = report();
+            assertTrue(report, report.contains(ReelsAdds.ASKED + " 1"));
+        } finally {
+            ReelsAdds.pager = ReelsAdds.PAGER;
+            ReelsAdds.forgetAsks();
+        }
     }
 
     @Test
