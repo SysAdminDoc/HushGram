@@ -3944,6 +3944,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_comment_keyboard_down", FALSE);
 
     /**
+     * Back on a photo opened from a comment closes the photo and leaves the comments sheet open
+     * ({@link app.hushgram.extension.instagram.comment.CommentPhotoBack}), instead of closing the
+     * sheet under the photo (#916). Read at each Back, so it needs no restart. On to start.
+     */
+    public static final BooleanSetting COMMENT_PHOTO_BACK =
+            new BooleanSetting("hushgram_comment_photo_back", TRUE);
+
+    /**
      * The Follow and Subscribe buttons beside the author's name on a feed post
      * ({@link app.hushgram.extension.instagram.feed.FeedFollowButton}). Read before each frame of a
      * resumed screen, so it needs no restart. Off to start.

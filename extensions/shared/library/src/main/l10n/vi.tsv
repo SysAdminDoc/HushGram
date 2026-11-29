@@ -847,6 +847,9 @@ Searching...	Đang tìm...
 No more matches	Không còn kết quả nào
 Open comments without the keyboard	Mở bình luận mà không bật bàn phím
 Comments open with the keyboard down. A tap in the comment box, or on Reply, still brings it up.	Bình luận mở với bàn phím thu xuống. Nhấn vào ô bình luận hoặc Trả lời vẫn gọi bàn phím lên.
+# context: Comments: the switch that makes Back close a photo opened from a comment before the comments sheet under it (#916). Back is the system Back button or gesture
+Back closes the comment photo	Quay lại đóng ảnh trong bình luận
+Back on a photo you opened from a comment closes the photo and leaves the comments open, instead of closing the comments under it.	Quay lại trên ảnh bạn mở từ một bình luận sẽ đóng ảnh và giữ bình luận mở, thay vì đóng phần bình luận bên dưới.
 Hide Follow on posts	Ẩn Theo dõi trên bài viết
 Takes the Follow and Subscribe buttons off the top of posts in your feed. The name, time and menu stay.	Gỡ các nút Theo dõi và Đăng ký khỏi đầu bài viết trong bảng feed. Tên, thời gian và menu vẫn giữ.
 # context: Feed: the switch that hides only the Subscribe button beside the author's name on a post, leaving Follow where it is (#622). Subscribe and Follow are the labels Instagram uses on those buttons.

@@ -30,7 +30,7 @@ final class CommentsCategory {
         if (build.contains(PatchFamily.COMMENT_COPY) || build.contains(PatchFamily.COMMENT_PHOTO)
                 || build.contains(PatchFamily.HIDE_COMMENTS) || build.contains(PatchFamily.COMMENT_EMOJI_ROW)
                 || build.contains(PatchFamily.COMMENT_KEYBOARD) || build.contains(PatchFamily.COMMENT_GIFS)
-                || build.contains(PatchFamily.COMMENT_SEARCH)) {
+                || build.contains(PatchFamily.COMMENT_SEARCH) || build.contains(PatchFamily.COMMENT_PHOTO_BACK)) {
             PreferenceCategory comments = category(screen, L10n.t("Comments"), SettingsIcons.COMMENTS,
                     L10n.t("Copy, save or hide comments."));
             if (build.contains(PatchFamily.COMMENT_COPY)) {
@@ -102,6 +102,10 @@ final class CommentsCategory {
             if (build.contains(PatchFamily.COMMENT_KEYBOARD)) {
                 comments.addPreference(toggle(context, Settings.COMMENT_KEYBOARD_DOWN, L10n.t("Open comments without the keyboard"),
                         L10n.t("Comments open with the keyboard down. A tap in the comment box, or on Reply, still brings it up.")));
+            }
+            if (build.contains(PatchFamily.COMMENT_PHOTO_BACK)) {
+                comments.addPreference(toggle(context, Settings.COMMENT_PHOTO_BACK, L10n.t("Back closes the comment photo"),
+                        L10n.t("Back on a photo you opened from a comment closes the photo and leaves the comments open, instead of closing the comments under it.")));
             }
             if (build.contains(PatchFamily.COMMENT_GIFS)) {
                 comments.addPreference(onFlip(toggle(context, Settings.HIDE_COMMENT_GIFS, L10n.t("Hide GIFs in comments"),

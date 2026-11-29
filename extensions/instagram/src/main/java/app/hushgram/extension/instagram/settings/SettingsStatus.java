@@ -567,6 +567,10 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean commentPhotoBack() {
+        return false;
+    }
+
     public static boolean feedFollow() {
         return false;
     }

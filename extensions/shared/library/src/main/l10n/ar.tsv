@@ -434,6 +434,9 @@ Comment	تعليق
 Comment copied	تم نسخ التعليق
 Comments	التعليقات
 Comments open with the keyboard down. A tap in the comment box, or on Reply, still brings it up.	تُفتح التعليقات ولوحة المفاتيح للأسفل. النقر داخل حقل التعليق أو على رد يُظهرها.
+# context: Comments: the switch that makes Back close a photo opened from a comment before the comments sheet under it (#916). Back is the system Back button or gesture
+Back closes the comment photo	زر الرجوع يغلق صورة التعليق
+Back on a photo you opened from a comment closes the photo and leaves the comments open, instead of closing the comments under it.	الضغط على رجوع في صورة فتحتها من تعليق يغلق الصورة ويُبقي التعليقات مفتوحة، بدلًا من إغلاق التعليقات تحتها.
 Comments per 1,000 views	التعليقات لكل 1000 مشاهدة
 Compact	مضغوط
 Confirm PIN	تأكيد رمز PIN

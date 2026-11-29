@@ -851,6 +851,9 @@ Searching...	Mencari...
 No more matches	Tidak ada hasil lagi
 Open comments without the keyboard	Buka komentar tanpa keyboard
 Comments open with the keyboard down. A tap in the comment box, or on Reply, still brings it up.	Komentar terbuka dengan keyboard tersembunyi. Mengetuk kotak komentar, atau Balas, tetap memunculkannya.
+# context: Comments: the switch that makes Back close a photo opened from a comment before the comments sheet under it (#916). Back is the system Back button or gesture
+Back closes the comment photo	Kembali menutup foto komentar
+Back on a photo you opened from a comment closes the photo and leaves the comments open, instead of closing the comments under it.	Kembali pada foto yang kamu buka dari komentar akan menutup foto itu dan membiarkan komentar tetap terbuka, bukan menutup komentar di bawahnya.
 # context: Feed: the switch that hides the Follow and Subscribe buttons beside the author's name on a post (#248). Follow and Subscribe are the labels Instagram uses on those buttons.
 Hide Follow on posts	Sembunyikan Ikuti di postingan
 Takes the Follow and Subscribe buttons off the top of posts in your feed. The name, time and menu stay.	Menghapus tombol Ikuti dan Berlangganan di bagian atas postingan di feed Anda. Nama, waktu, dan menu tetap ada.

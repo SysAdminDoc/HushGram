@@ -854,6 +854,9 @@ Searching...	搜索中...
 No more matches	没有更多结果
 Open comments without the keyboard	打开评论时不弹出键盘
 Comments open with the keyboard down. A tap in the comment box, or on Reply, still brings it up.	打开评论时不显示键盘。点击评论输入框或“回复”仍会弹出键盘。
+# context: Comments: the switch that makes Back close a photo opened from a comment before the comments sheet under it (#916). Back is the system Back button or gesture
+Back closes the comment photo	返回时关闭评论照片
+Back on a photo you opened from a comment closes the photo and leaves the comments open, instead of closing the comments under it.	在从评论打开的照片上按返回，会关闭照片并保留评论，而不是关闭下方的评论。
 # context: Feed: the switch that hides the Follow and Subscribe buttons beside the author's name on a post (#248). Follow and Subscribe are the labels Instagram uses on those buttons.
 Hide Follow on posts	隐藏帖子上的关注按钮
 Takes the Follow and Subscribe buttons off the top of posts in your feed. The name, time and menu stay.	移除动态首页帖子顶端的“关注”与“订阅”按钮。名称、时间与菜单仍会保留。

@@ -851,6 +851,9 @@ Searching...	Aranıyor...
 No more matches	Başka eşleşme yok
 Open comments without the keyboard	Yorumları klavyesiz aç
 Comments open with the keyboard down. A tap in the comment box, or on Reply, still brings it up.	Yorumlar klavye kapalıyken açılır. Yorum kutusuna ya da Yanıtla'ya dokunmak klavyeyi yine açar.
+# context: Comments: the switch that makes Back close a photo opened from a comment before the comments sheet under it (#916). Back is the system Back button or gesture
+Back closes the comment photo	Geri, yorum fotoğrafını kapatır
+Back on a photo you opened from a comment closes the photo and leaves the comments open, instead of closing the comments under it.	Bir yorumdan açtığın fotoğrafta Geri, altındaki yorumları kapatmak yerine fotoğrafı kapatır ve yorumları açık bırakır.
 # context: Feed: the switch that hides the Follow and Subscribe buttons beside the author's name on a post (#248). Follow and Subscribe are the labels Instagram uses on those buttons.
 Hide Follow on posts	Gönderilerde Takip Et'i gizle
 Takes the Follow and Subscribe buttons off the top of posts in your feed. The name, time and menu stay.	Akışındaki gönderilerin üstünden Takip Et ve Abone Ol düğmelerini kaldırır. Ad, saat ve menü kalır.

@@ -3281,6 +3281,16 @@ once-call Lapp/hushgram/extension/instagram/comment/CommentGifReply;->selecting(
 # lands on the 454 fixture.
 once-call Lapp/hushgram/extension/instagram/comment/CommentGifPick;->picked(Ljava/lang/String;Ljava/lang/Object;)I in instance (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; pooled holding comment_image_
 
+# Back closes the comment photo (#916): the photo viewer a comment's picture opens (0TRo.A01 on 457)
+# hands CommentPhotoBack itself and its activity's bottom sheet controller right before it asks for
+# the back dispatcher, and the controller's Back (04hD.A0t on 457, which IgFragmentActivity's
+# onBackPressed asks before the dispatcher) asks CommentPhotoBack first. Left out, Back closes the
+# comments under the photo again; twice or elsewhere, it isn't the hook the patch wrote.
+# CommentPhotoBackPatchTest checks where both land on each 457 build.
+once-call Lapp/hushgram/extension/instagram/comment/CommentPhotoBack;->opened(Ljava/lang/Object;Ljava/lang/Object;)V in instance (Landroid/app/Activity;*Lcom/instagram/common/typedurl/ImageUrl;*)V holding const:0x7f0e0730 const:0x7f0b19b5
+start-call Lapp/hushgram/extension/instagram/comment/CommentPhotoBack;->photoOver(Ljava/lang/Object;)Ljava/lang/Object; in instance ()Z holding LX/*;->onBackPressed()Z LX/*;->*(Landroidx/fragment/app/Fragment;LX/*;LX/*;)V LX/*;->*(LX/*;DJ)V
+once-call Lapp/hushgram/extension/instagram/comment/CommentPhotoBack;->photoOver(Ljava/lang/Object;)Ljava/lang/Object; in instance ()Z holding LX/*;->onBackPressed()Z LX/*;->*(Landroidx/fragment/app/Fragment;LX/*;LX/*;)V LX/*;->*(LX/*;DJ)V
+
 # Hide suggested people on profiles hands the action row's show flag for its inline row of
 # suggestions to ProfileSuggestions right after the read, and the person-plus button to it right
 # after Instagram sets the button up, both in the one method loading the binder message below

@@ -851,6 +851,9 @@ Searching...	Buscando...
 No more matches	No hay más coincidencias
 Open comments without the keyboard	Abrir los comentarios sin el teclado
 Comments open with the keyboard down. A tap in the comment box, or on Reply, still brings it up.	Los comentarios se abren con el teclado oculto. Tocar el cuadro de comentario, o Responder, lo sigue mostrando.
+# context: Comments: the switch that makes Back close a photo opened from a comment before the comments sheet under it (#916). Back is the system Back button or gesture
+Back closes the comment photo	Atrás cierra la foto del comentario
+Back on a photo you opened from a comment closes the photo and leaves the comments open, instead of closing the comments under it.	Atrás en una foto que abriste desde un comentario cierra la foto y deja los comentarios abiertos, en lugar de cerrar los comentarios que hay debajo.
 # context: Feed: the switch that hides the Follow and Subscribe buttons beside the author's name on a post (#248). Follow and Subscribe are the labels Instagram uses on those buttons.
 Hide Follow on posts	Ocultar Seguir en las publicaciones
 Takes the Follow and Subscribe buttons off the top of posts in your feed. The name, time and menu stay.	Quita los botones Seguir y Suscribirse de la parte superior de las publicaciones de tu feed. El nombre, la hora y el menú se quedan.

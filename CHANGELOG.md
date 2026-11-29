@@ -91,6 +91,7 @@ Every HushGram release, newest first.
 
 ### Bug Fixes
 
+* Back on a photo you opened from a comment now closes the photo and leaves the comments open, where it closed the comments under it. It's `Back closes the comment photo` under Comments. Starts on. Reported in #916.
 * With `Drop quality to keep playing` on, a video that dropped a quality now climbs back once your connection catches up, and new videos start at your quality again instead of staying low for two minutes. Reported in #761.
 * With `Ask for VP9 instead of AV1` on, saving a public reel or post can take Instagram's website copy when it's sharper or smoother, up to 1440p at 60 fps. Stories keep the app's copy. Reported in #546.
 * With `Glass tab bar` and `Show content behind the tab bar` on, a sheet like Share now runs down under the navigation bar in its own color, where the dimmed screen behind it used to show through. Reported in #906.
