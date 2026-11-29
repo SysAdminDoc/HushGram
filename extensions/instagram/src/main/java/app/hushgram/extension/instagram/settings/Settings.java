@@ -328,6 +328,22 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hide_story_follow", FALSE);
 
     /**
+     * The line under a story's name crediting the camera tool or effect it was made with, like Layout
+     * or Boomerang, is left out ({@link app.hushgram.extension.instagram.stories.StoryHeaderLines}).
+     * Read as each story's header lines are picked. Off to start (#866).
+     */
+    public static final BooleanSetting HIDE_STORY_CAMERA_CREDIT =
+            new BooleanSetting("hushgram_hide_story_camera_credit", FALSE);
+
+    /**
+     * The See translation line under a story's name is left out
+     * ({@link app.hushgram.extension.instagram.stories.StoryHeaderLines}). Read as each story's header
+     * lines are picked. Off to start (#866).
+     */
+    public static final BooleanSetting HIDE_STORY_TRANSLATION =
+            new BooleanSetting("hushgram_hide_story_translation", FALSE);
+
+    /**
      * A feed post's footer and each comment show the date and time they went up instead of how
      * long ago ({@link app.hushgram.extension.instagram.feed.PostTime}), the way a story's exact
      * time writes it. Read as each time is written, so a change shows on posts and comments loaded

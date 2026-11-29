@@ -3216,3 +3216,11 @@ A reel's comments open with its caption at the top, the way a post's comments do
 Keep your place in comments	Deine Stelle in den Kommentaren behalten
 # context: Comments settings > summary of Keep your place in comments (#895)
 Opening the same post's or reel's comments again takes you back to where you left off in them.	Öffnest du die Kommentare desselben Beitrags oder Reels noch einmal, landest du wieder dort, wo du aufgehört hast.
+# context: Stories settings, under Hide Follow on stories; hides the line under a story's name that names the camera tool (Layout, Boomerang) or effect it was made with (#866)
+Hide camera credits on stories	Kamera-Hinweise in Storys ausblenden
+# context: Stories settings > summary of Hide camera credits on stories; Layout and Boomerang are Instagram's camera tool names, keep Instagram's own label for them in your language (#866)
+Takes the line naming the camera tool or effect a story was made with, like Layout or Boomerang, out from under the name. The story stays.	Entfernt die Zeile unter dem Namen, die das Kamera-Tool oder den Effekt einer Story nennt, etwa Layout oder Boomerang. Die Story bleibt.
+# context: Stories settings, under Hide camera credits on stories; See translation is Instagram's own link under a story's name, use Instagram's label for it in your language (#866)
+Hide See translation on stories	Übersetzung anzeigen in Storys ausblenden
+# context: Stories settings > summary of Hide See translation on stories; See translation is Instagram's own link, use Instagram's label for it in your language (#866)
+Takes the See translation line out from under a story's name. The story stays as it was posted.	Entfernt die Zeile Übersetzung anzeigen unter dem Namen einer Story. Die Story bleibt, wie sie gepostet wurde.

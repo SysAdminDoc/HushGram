@@ -18,6 +18,8 @@ import app.morphe.patches.instagram.misc.extension.requireLocals
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.extension.uniqueMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
+import app.morphe.patches.instagram.stories.headerlines.findStoryHeaderLines
+import app.morphe.patches.instagram.stories.headerlines.hideStoryHeaderLines
 import app.morphe.patches.instagram.stories.seen.BIND_BUTTON
 import app.morphe.patches.instagram.stories.seen.StoryHeaderBinderFingerprint
 import app.morphe.patches.instagram.stories.seen.ViewHolderFingerprint
@@ -46,12 +48,17 @@ private const val VIEW = "Landroid/view/View;"
  * of that id into the header's row of buttons. The extension keeps it gone while the header is on
  * screen, so it leaves no gap, and never taps or calls anything on it. In the default selection
  * with its switch off, since it changes how Instagram looks.
+ *
+ * Two more switches clean up the same header (#866): the camera tool credit and See translation
+ * under a story's name ([hideStoryHeaderLines]). Everything both parts need is found before either
+ * changes anything.
  */
 @Suppress("unused")
 val hideStoryFollowPatch = bytecodePatch(
     name = "Hide Follow on stories",
     description = "Takes the Follow button off the top of stories from accounts you don't follow. The name, " +
-        "time and menu stay. Starts off. Turn it on in HushGram settings > Stories.",
+        "time and menu stay. Two more switches take the camera credit (like Layout or Boomerang) and See " +
+        "translation out from under a story's name. All start off. Turn them on in HushGram settings > Stories.",
 ) {
     category("Stories")
     dependsOn(settingsPatch, instagramExtensionPatch)
@@ -59,7 +66,10 @@ val hideStoryFollowPatch = bytecodePatch(
 
     execute {
         requireStatusMethod("storyFollow")
-        hideStoryFollow()
+        val follow = findStoryFollow()
+        val lines = findStoryHeaderLines()
+        hookStoryFollow(follow)
+        hideStoryHeaderLines(lines)
         enableStatus("storyFollow")
     }
 }

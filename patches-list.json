@@ -2002,7 +2002,7 @@
     },
     {
       "name": "Hide Follow on stories",
-      "description": "Takes the Follow button off the top of stories from accounts you don't follow. The name, time and menu stay. Starts off. Turn it on in HushGram settings > Stories.",
+      "description": "Takes the Follow button off the top of stories from accounts you don't follow. The name, time and menu stay. Two more switches take the camera credit (like Layout or Boomerang) and See translation out from under a story's name. All start off. Turn them on in HushGram settings > Stories.",
       "category": "Stories",
       "use": true,
       "dependencies": [

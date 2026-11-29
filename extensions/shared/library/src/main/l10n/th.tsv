@@ -3213,3 +3213,11 @@ A reel's comments open with its caption at the top, the way a post's comments do
 Keep your place in comments	จำตำแหน่งที่อ่านค้างไว้ในความคิดเห็น
 # context: Comments settings > summary of Keep your place in comments (#895)
 Opening the same post's or reel's comments again takes you back to where you left off in them.	เปิดความคิดเห็นของโพสต์หรือรีลส์เดิมอีกครั้ง จะกลับไปยังจุดที่คุณอ่านค้างไว้
+# context: Stories settings, under Hide Follow on stories; hides the line under a story's name that names the camera tool (Layout, Boomerang) or effect it was made with (#866)
+Hide camera credits on stories	ซ่อนเครดิตกล้องในสตอรี่
+# context: Stories settings > summary of Hide camera credits on stories; Layout and Boomerang are Instagram's camera tool names, keep Instagram's own label for them in your language (#866)
+Takes the line naming the camera tool or effect a story was made with, like Layout or Boomerang, out from under the name. The story stays.	เอาบรรทัดใต้ชื่อที่บอกเครื่องมือกล้องหรือเอฟเฟกต์ที่ใช้สร้างสตอรี่ เช่น Layout หรือ Boomerang ออก ส่วนสตอรี่ยังอยู่เหมือนเดิม
+# context: Stories settings, under Hide camera credits on stories; See translation is Instagram's own link under a story's name, use Instagram's label for it in your language (#866)
+Hide See translation on stories	ซ่อนดูคำแปลในสตอรี่
+# context: Stories settings > summary of Hide See translation on stories; See translation is Instagram's own link, use Instagram's label for it in your language (#866)
+Takes the See translation line out from under a story's name. The story stays as it was posted.	เอาบรรทัดดูคำแปลใต้ชื่อสตอรี่ออก สตอรี่ยังเป็นเหมือนตอนที่โพสต์

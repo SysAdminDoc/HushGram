@@ -9,7 +9,6 @@ import android.app.Activity;
 import android.preference.PreferenceGroup;
 import android.preference.SwitchPreference;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.EnumSet;
 import org.junit.After;
 import org.junit.Before;
@@ -92,7 +91,8 @@ public class StoryFollowSettingsTest {
         assertFalse(row.isChecked());
         assertFalse(Settings.HIDE_STORY_FOLLOW.get());
         assertFalse("each bind reads the switch, so no restart prompt", Settings.HIDE_STORY_FOLLOW.rebootApp);
-        assertEquals(Collections.singletonList(Settings.HIDE_STORY_FOLLOW), PatchFamily.STORY_FOLLOW.switches);
+        assertEquals("its own switch leads, the header line switches (#866) follow", Settings.HIDE_STORY_FOLLOW,
+                PatchFamily.STORY_FOLLOW.switches.get(0));
         assertEquals("Hide Follow on stories", PatchFamily.STORY_FOLLOW.patchName);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_STORY_FOLLOW.key));
 

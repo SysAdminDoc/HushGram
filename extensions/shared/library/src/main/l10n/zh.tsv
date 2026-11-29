@@ -3219,3 +3219,11 @@ A reel's comments open with its caption at the top, the way a post's comments do
 Keep your place in comments	记住评论的阅读位置
 # context: Comments settings > summary of Keep your place in comments (#895)
 Opening the same post's or reel's comments again takes you back to where you left off in them.	再次打开同一帖子或 Reels 的评论时，会回到你上次看到的地方.
+# context: Stories settings, under Hide Follow on stories; hides the line under a story's name that names the camera tool (Layout, Boomerang) or effect it was made with (#866)
+Hide camera credits on stories	隐藏快拍上的相机标注
+# context: Stories settings > summary of Hide camera credits on stories; Layout and Boomerang are Instagram's camera tool names, keep Instagram's own label for them in your language (#866)
+Takes the line naming the camera tool or effect a story was made with, like Layout or Boomerang, out from under the name. The story stays.	去掉名称下方标注快拍所用相机工具或特效的那一行，比如 Layout 或 Boomerang。快拍本身会保留.
+# context: Stories settings, under Hide camera credits on stories; See translation is Instagram's own link under a story's name, use Instagram's label for it in your language (#866)
+Hide See translation on stories	隐藏快拍上的查看翻译
+# context: Stories settings > summary of Hide See translation on stories; See translation is Instagram's own link, use Instagram's label for it in your language (#866)
+Takes the See translation line out from under a story's name. The story stays as it was posted.	去掉快拍名称下方的“查看翻译”那一行。快拍保持发布时的样子.

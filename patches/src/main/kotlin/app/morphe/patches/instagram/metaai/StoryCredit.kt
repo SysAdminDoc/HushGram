@@ -45,12 +45,12 @@ internal class StoryCreditCheck(val type: String, val name: String, val paramete
  * ordinal. It's the one such method that calls ordinal and switches. Fails when there isn't
  * exactly one, since that's an update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findStoryCreditCheck(): StoryCreditCheck {
+internal fun BytecodePatchContext.findStoryCreditCheck(patch: String = "Hide Meta AI"): StoryCreditCheck {
     // A new fingerprint each time: it searches the patcher's current run, and a test makes several.
     val matches = Fingerprint(returnType = "Z", custom = { method, _ -> method.isStoryCreditCheck() })
         .matchAllOrNull().orEmpty().map { it.originalMethod }
     val check = matches.singleOrNull()
-        ?: throw PatchException("Hide Meta AI: ${matches.size} methods decide a story header's lines (instance, ${STORY_CREDIT_PARAMETERS.joinToString()}), not one")
+        ?: throw PatchException("$patch: ${matches.size} methods decide a story header's lines (instance, ${STORY_CREDIT_PARAMETERS.joinToString()}), not one")
     return StoryCreditCheck(check.definingClass, check.name, check.parameterTypes.map(CharSequence::toString))
 }
 
@@ -74,19 +74,21 @@ internal fun Method.isStoryCreditCheck(): Boolean {
  * the line. The extension answers no for every other kind, and with the switch off or paused, so
  * those take Instagram's own path, and the early answer depends only on the kind handed in. The
  * kind is read at the method's entry, before anything can reuse its register, and the method's
- * first local is free there. Nothing jumps back to its first instruction.
+ * first local is free there. Nothing jumps back to its first instruction. Hide Follow on stories
+ * (#866) puts its own [ask] in the same way for its header line switches, ahead of whichever went
+ * in first.
  */
-internal fun BytecodePatchContext.holdStoryCredit(check: StoryCreditCheck) {
+internal fun BytecodePatchContext.holdStoryCredit(check: StoryCreditCheck, ask: String = STORY_CREDIT, patch: String = "Hide Meta AI") {
     val method = mutableClassDefBy(check.type).methods.single {
         it.name == check.name && it.returnType == "Z" && it.parameterTypes.map(CharSequence::toString) == check.parameters
     }
-    method.requireLocals("Hide Meta AI", 1)
-    if (0 in method.jumpTargets()) throw PatchException("Hide Meta AI: something jumps back to the story header check's first instruction")
+    method.requireLocals(patch, 1)
+    if (0 in method.jumpTargets()) throw PatchException("$patch: something jumps back to the story header check's first instruction")
     val kind = method.parameterRegister(STORY_CREDIT_PARAMETERS.indexOf(ATTRIBUTION_TYPE))
     method.addInstructionsWithLabels(
         0,
         """
-            invoke-static/range { $kind .. $kind }, $STORY_CREDIT
+            invoke-static/range { $kind .. $kind }, $ask
             move-result v0
             if-eqz v0, :check
             const/4 v0, 0x0

@@ -258,6 +258,12 @@ final class StoriesCategory {
             stories.add(toggle(context, Settings.HIDE_STORY_FOLLOW, L10n.t("Hide Follow on stories"),
                     L10n.t("Takes the Follow button off the top of stories from accounts you don't follow. "
                             + "The name, time and menu stay.")));
+            stories.add(toggle(context, Settings.HIDE_STORY_CAMERA_CREDIT, L10n.t("Hide camera credits on stories"),
+                    L10n.t("Takes the line naming the camera tool or effect a story was made with, like Layout or "
+                            + "Boomerang, out from under the name. The story stays.")));
+            stories.add(toggle(context, Settings.HIDE_STORY_TRANSLATION, L10n.t("Hide See translation on stories"),
+                    L10n.t("Takes the See translation line out from under a story's name. The story stays as it was "
+                            + "posted.")));
         }
         if (build.contains(PatchFamily.STORY_SEEN)) {
             stories.add(toggle(context, Settings.VIEW_STORIES_ANONYMOUSLY, L10n.t("View stories anonymously"),
