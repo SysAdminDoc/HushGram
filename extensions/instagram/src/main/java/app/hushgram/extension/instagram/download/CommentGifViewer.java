@@ -308,6 +308,7 @@ public final class CommentGifViewer {
             // "Remove favorite" mid-word on a 720 pixel screen.
             LinearLayout tools = new LinearLayout(activity);
             tools.setOrientation(LinearLayout.HORIZONTAL);
+            tools.setBaselineAligned(false);
             tools.setBackgroundColor(ScreenColors.DEFAULT.background);
             tools.setPaddingRelative(Dim.dp(16), Dim.dp(12), Dim.dp(16), 0);
             if (shownName != null) {
@@ -369,9 +370,12 @@ public final class CommentGifViewer {
             dialog.setOnShowListener(shown -> root.requestApplyInsets());
         }
 
-        /** An even share of the row, with a gap before every button but the first. */
+        /**
+         * An even share of the row, with a gap before every button but the first. Every button takes the row's
+         * height, so one whose label wraps doesn't stand taller than the one beside it.
+         */
         private static LinearLayout.LayoutParams action(LinearLayout row) {
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
             if (row.getChildCount() > 0) params.setMarginStart(Dim.dp(8));
             return params;
         }

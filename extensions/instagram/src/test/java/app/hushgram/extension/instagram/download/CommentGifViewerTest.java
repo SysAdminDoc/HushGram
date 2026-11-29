@@ -15,7 +15,10 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.text.Layout;
+import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
 import org.junit.Rule;
 import org.junit.Test;
@@ -23,6 +26,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -134,6 +138,48 @@ public class CommentGifViewerTest {
                 new CommentGifViewer.Details("Happy Dance", null), false);
         assertEquals(1, ((ViewGroup) nameOnly.copy.getParent()).getChildCount());
         assertNotSame(nameOnly.copy.getParent(), nameOnly.close.getParent());
+    }
+
+    /**
+     * #931: on a narrow screen (the 720 pixel emulator) "Remove favorite" wraps. It may only break between words,
+     * and Copy name beside it is just as tall instead of a shorter button next to a taller one. The width comes
+     * from the label's own measured words, so the label wraps whatever fonts the test machine has.
+     */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void aWrappedFavoriteLabelBreaksBetweenWordsAndKeepsTheRowOneHeight() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        CommentGifViewer.Favorite favorite = new CommentGifViewer.Favorite() {
+            @Override public boolean isFavorite() { return true; }
+            @Override public void toggle(Context context) { }
+        };
+        CommentGifViewer.Screen screen = new CommentGifViewer.Screen(activity,
+                new CommentGifViewer.Details("Cristiano Ronaldo GIF by Sou Eu Na Vida", favorite), false);
+        assertEquals("Remove favorite", screen.favorite.getText().toString());
+        ViewGroup tools = (ViewGroup) screen.favorite.getParent();
+        float whole = screen.favorite.getPaint().measureText("Remove favorite");
+        float word = screen.favorite.getPaint().measureText("favorite");
+        int textRoom = Math.round((whole + word) / 2);
+        int buttonWidth = textRoom + screen.favorite.getTotalPaddingLeft() + screen.favorite.getTotalPaddingRight();
+        int gap = ((ViewGroup.MarginLayoutParams) screen.favorite.getLayoutParams()).getMarginStart();
+        int width = 2 * buttonWidth + gap + tools.getPaddingLeft() + tools.getPaddingRight();
+        ViewGroup root = (ViewGroup) tools.getParent();
+        root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(width * 3, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, root.getMeasuredWidth(), root.getMeasuredHeight());
+
+        assertEquals("the label wraps at this width", 2, screen.favorite.getLineCount());
+        for (TextView button : Arrays.asList(screen.copy, screen.favorite, screen.close)) {
+            Layout lines = button.getLayout();
+            assertNotNull(lines);
+            CharSequence text = button.getText();
+            for (int line = 0; line < lines.getLineCount() - 1; line++) {
+                int end = lines.getLineEnd(line);
+                assertTrue(text + " breaks mid-word after \"" + text.subSequence(0, end) + "\"",
+                        Character.isWhitespace(text.charAt(end - 1)));
+            }
+        }
+        assertEquals("Copy name and Favorite are one height", screen.favorite.getHeight(), screen.copy.getHeight());
+        assertEquals(screen.copy.getTop(), screen.favorite.getTop());
     }
 
     /** Without details, or with a blank name and no favorite, the screen is the GIF and Close, as before. */
