@@ -3279,3 +3279,6 @@ On reels that run to the bottom of the screen with gesture navigation, the seek 
 Hide the cover before a reel plays	Ocultar la portada antes de que empiece un reel
 # context: Reels settings > summary of Hide the cover before a reel plays; Full screen Reels is the switch of that name, said as each language says it in Show the whole reel's summary (#740)
 A reel stays black until its video starts, instead of showing its cover picture first. Works without Full screen Reels.	Un reel se queda en negro hasta que empieza su video, en lugar de mostrar primero su portada. Funciona sin Reels a pantalla completa.
+# context: Settings entry > Material 3 switches, the row under Instagram settings page, and its summary; the handle is the round knob that slides (#923)
+Material 3 switches	Interruptores Material 3
+Android's Material 3 switches on this page. They're outlined with a small handle when off, and filled with a bigger handle when on.	Los interruptores Material 3 de Android en esta página. Apagados tienen borde y un botón pequeño, y encendidos se rellenan con un botón más grande.

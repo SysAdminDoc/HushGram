@@ -3278,3 +3278,6 @@ On reels that run to the bottom of the screen with gesture navigation, the seek 
 Hide the cover before a reel plays	릴스 재생 전 커버 숨기기
 # context: Reels settings > summary of Hide the cover before a reel plays; Full screen Reels is the switch of that name, said as each language says it in Show the whole reel's summary (#740)
 A reel stays black until its video starts, instead of showing its cover picture first. Works without Full screen Reels.	릴스가 커버 사진을 먼저 보여 주는 대신 동영상이 시작될 때까지 검은 화면으로 유지됩니다. 릴스 전체 화면 없이도 작동합니다.
+# context: Settings entry > Material 3 switches, the row under Instagram settings page, and its summary; the handle is the round knob that slides (#923)
+Material 3 switches	Material 3 스위치
+Android's Material 3 switches on this page. They're outlined with a small handle when off, and filled with a bigger handle when on.	이 페이지의 스위치를 Android의 Material 3 스타일로 표시합니다. 꺼져 있으면 테두리와 작은 핸들, 켜져 있으면 채워진 트랙과 더 큰 핸들로 보입니다.

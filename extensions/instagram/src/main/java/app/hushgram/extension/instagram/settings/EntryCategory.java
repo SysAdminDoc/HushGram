@@ -88,6 +88,14 @@ final class EntryCategory {
             return true;
         });
         entry.addPreference(instagram);
+        SwitchPreference material = toggle(context, Settings.SETTINGS_MATERIAL_SWITCHES, L10n.t("Material 3 switches"),
+                L10n.t("Android's Material 3 switches on this page. They're outlined with a small handle when off, and filled with a bigger handle when on."));
+        material.setOnPreferenceChangeListener((preference, value) -> {
+            // Posted, so the rows redraw with the value this change saves.
+            Utils.runOnMainThread(page::applyLook);
+            return true;
+        });
+        entry.addPreference(material);
         // The header those pages put at the top: its logo and name can be your own (#872).
         entry.addPreference(mark(page.settingsLogoRow(context), SettingsIcons.STORIES));
         entry.addPreference(mark(page.settingsNameRow(context), SettingsIcons.WRITING));

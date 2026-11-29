@@ -19,10 +19,12 @@ import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.DrawableContainer;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
 import android.preference.Preference;
 import android.preference.PreferenceCategory;
@@ -412,12 +414,17 @@ public final class ScreenColors {
             int[][] states = {{-android.R.attr.state_enabled, android.R.attr.state_checked},
                     {-android.R.attr.state_enabled}, {android.R.attr.state_checked}, {}};
             Switch toggle = (Switch) widget;
-            toggle.setThumbDrawable(flat ? instagramThumb(row) : squareThumb(row));
-            toggle.setTrackDrawable(flat ? instagramTrack(row) : squareTrack(row));
-            toggle.setSwitchMinWidth(dp(row, flat ? INSTAGRAM_TRACK_WIDTH_DP : 40));
+            // Material 3 switches (#923) go with any of the looks, in its colours.
+            boolean material = Utils.settingsReady() && Settings.SETTINGS_MATERIAL_SWITCHES.savedValue();
+            toggle.setThumbDrawable(material ? materialThumb(row) : flat ? instagramThumb(row) : squareThumb(row));
+            toggle.setTrackDrawable(material ? materialTrack(row, states) : flat ? instagramTrack(row) : squareTrack(row));
+            toggle.setSwitchMinWidth(dp(row, material || flat ? INSTAGRAM_TRACK_WIDTH_DP : 40));
             toggle.setSplitTrack(false);
-            toggle.setThumbTintList(new ColorStateList(states, new int[]{half(onAccent), half(offThumb()), onAccent, offThumb()}));
-            toggle.setTrackTintList(new ColorStateList(states, new int[]{half(accent), half(switchOff), accent, switchOff}));
+            int handleOff = material ? switchOff : offThumb();
+            toggle.setThumbTintList(new ColorStateList(states, new int[]{half(onAccent), half(handleOff), onAccent, handleOff}));
+            // Material's track carries its own fill and outline for each state, so no tint goes over them.
+            toggle.setTrackTintList(material ? null
+                    : new ColorStateList(states, new int[]{half(accent), half(switchOff), accent, switchOff}));
         }
         paintChevron(row, preference);
         ImageView icon = row.findViewById(android.R.id.icon);
@@ -500,6 +507,67 @@ public final class ScreenColors {
         pill.setColor(Color.WHITE);
         LayerDrawable track = new LayerDrawable(new Drawable[]{pill});
         // From the rounded pixel sizes, so two slid handles and this never come to more than the pill.
+        int slid = dp(row, INSTAGRAM_HANDLE_DP) - 2 * dp(row, INSTAGRAM_HANDLE_SIDE_DP);
+        int side = (width - 2 * slid) / 2;
+        track.setPadding(side, 0, side, 0);
+        return track;
+    }
+
+    /** Material 3's handle (#923): 16 across while off, 24 while on, in a 24 box so it slides as Instagram's does. */
+    static final int MATERIAL_HANDLE_OFF_DP = 16;
+    static final int MATERIAL_HANDLE_ON_DP = 24;
+    /** The outline round Material 3's track. */
+    static final int MATERIAL_OUTLINE_DP = 2;
+
+    /**
+     * Material 3's handle, small while off and full size while on. Both sizes sit centred in a box as
+     * big as Instagram's handle, so the switch measures and slides the same, and the constant size
+     * gives the switch a width to measure before it has said whether it's on.
+     */
+    private static Drawable materialThumb(View row) {
+        StateListDrawable thumb = new StateListDrawable();
+        thumb.addState(new int[]{android.R.attr.state_checked}, materialHandle(row, MATERIAL_HANDLE_ON_DP));
+        thumb.addState(new int[]{}, materialHandle(row, MATERIAL_HANDLE_OFF_DP));
+        Drawable.ConstantState shared = thumb.getConstantState();
+        if (shared instanceof DrawableContainer.DrawableContainerState) {
+            ((DrawableContainer.DrawableContainerState) shared).setConstantSize(true);
+        }
+        return thumb;
+    }
+
+    private static Drawable materialHandle(View row, int sizeDp) {
+        GradientDrawable handle = new GradientDrawable();
+        handle.setShape(GradientDrawable.OVAL);
+        handle.setColor(Color.WHITE);
+        LayerDrawable box = new LayerDrawable(new Drawable[]{handle});
+        int boxSize = dp(row, INSTAGRAM_HANDLE_DP);
+        int size = dp(row, sizeDp);
+        int before = (boxSize - size) / 2;
+        int after = boxSize - size - before;
+        box.setLayerSize(0, size, size);
+        box.setLayerInset(0, before, before, after, after);
+        box.setLayerGravity(0, Gravity.CENTER);
+        int side = dp(row, INSTAGRAM_HANDLE_SIDE_DP);
+        box.setPadding(side, 0, side, 0);
+        return box;
+    }
+
+    /**
+     * Material 3's track: Instagram's 52 by 32 pill, filled in the accent with the same outline while
+     * on, and while off an outline in the off colour, which the handle shares, round the row's own
+     * surface. That colour clears 3:1 on every surface the look has; the darker icon surface under
+     * it came to 2.9:1 on the black look. A switch on a row that takes no taps shows them all at
+     * half strength.
+     */
+    private Drawable materialTrack(View row, int[][] states) {
+        GradientDrawable pill = new GradientDrawable();
+        pill.setCornerRadius(dp(row, INSTAGRAM_TRACK_HEIGHT_DP / 2));
+        int width = dp(row, INSTAGRAM_TRACK_WIDTH_DP);
+        pill.setSize(width, dp(row, INSTAGRAM_TRACK_HEIGHT_DP));
+        pill.setColor(new ColorStateList(states, new int[]{half(accent), Color.TRANSPARENT, accent, Color.TRANSPARENT}));
+        pill.setStroke(dp(row, MATERIAL_OUTLINE_DP),
+                new ColorStateList(states, new int[]{half(accent), half(switchOff), accent, switchOff}));
+        LayerDrawable track = new LayerDrawable(new Drawable[]{pill});
         int slid = dp(row, INSTAGRAM_HANDLE_DP) - 2 * dp(row, INSTAGRAM_HANDLE_SIDE_DP);
         int side = (width - 2 * slid) / 2;
         track.setPadding(side, 0, side, 0);

@@ -195,6 +195,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_settings_instagram_look", FALSE);
 
     /**
+     * Material 3's switch on HushGram's page (#923): an outlined track with a small handle while off,
+     * filled with a full size handle while on, in the colours of whichever look is on. Off to start.
+     * A settings-page choice, read saved even during Pause.
+     */
+    public static final BooleanSetting SETTINGS_MATERIAL_SWITCHES =
+            new BooleanSetting("hushgram_settings_material_switches", FALSE);
+
+    /**
      * A name of your own at the top of HushGram's page and on its bar, in place of HushGram (#872).
      * The row saves it cleaned, one line of at most {@link SettingsHeader#MAX_NAME} characters, and
      * blank shows HushGram. A settings-page choice, read saved even during Pause.

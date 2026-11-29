@@ -316,8 +316,10 @@ public class SettingsHeaderLookTest {
         assertNotNull(logo);
         PreferenceGroup entry = (PreferenceGroup) logo.getParent();
         assertEquals("Settings entry", entry.getTitle().toString());
-        int look = indexIn(entry, page.findPreference(Settings.SETTINGS_INSTAGRAM_LOOK.key));
+        // Material 3 switches (#923) is the last of the look switches.
+        int look = indexIn(entry, page.findPreference(Settings.SETTINGS_MATERIAL_SWITCHES.key));
         assertTrue(look >= 0);
+        assertEquals(indexIn(entry, page.findPreference(Settings.SETTINGS_INSTAGRAM_LOOK.key)) + 1, look);
         assertEquals("right under the look switches", look + 1, indexIn(entry, logo));
         assertEquals(look + 2, indexIn(entry, name));
         assertEquals(look + 3, indexIn(entry, reset));

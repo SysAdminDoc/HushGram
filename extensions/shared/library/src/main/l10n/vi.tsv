@@ -3194,3 +3194,6 @@ On reels that run to the bottom of the screen with gesture navigation, the seek 
 Hide the cover before a reel plays	Ẩn ảnh bìa trước khi reel phát
 # context: Reels settings > summary of Hide the cover before a reel plays; Full screen Reels is the switch of that name, said as each language says it in Show the whole reel's summary (#740)
 A reel stays black until its video starts, instead of showing its cover picture first. Works without Full screen Reels.	Reel giữ màu đen cho tới khi video bắt đầu, thay vì hiện ảnh bìa trước. Hoạt động không cần Reels toàn màn hình.
+# context: Settings entry > Material 3 switches, the row under Instagram settings page, and its summary; the handle is the round knob that slides (#923)
+Material 3 switches	Công tắc Material 3
+Android's Material 3 switches on this page. They're outlined with a small handle when off, and filled with a bigger handle when on.	Công tắc Material 3 của Android trên trang này. Khi tắt có viền và nút gạt nhỏ, khi bật được tô màu với nút gạt lớn hơn.

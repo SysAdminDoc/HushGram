@@ -6,6 +6,7 @@ Every HushGram release, newest first.
 
 ### Features
 
+* `Material 3 switches` is new under Settings entry, right below `Instagram settings page`. The switches on HushGram's settings page turn into Android's Material 3 ones: an outline with a small handle while off, a filled track with a bigger handle while on. They take the colors of whichever look the page has (black, light or Instagram's). Starts off. Asked for in #923.
 * `Hide the cover before a reel plays` is new under Reels. A reel stays black until its video starts instead of flashing its cover first. Starts off. Asked for in #740.
 * `Seek bar right above the gesture line` is new under Reels. On reels that reach the bottom of the screen with gesture navigation, the seek bar sits just above the gesture line. Starts off. Asked for in #903.
 * `Don't reply on comment tap` is new under Comments, below `Back closes the comment photo`. Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does. Starts off. Asked for in #917.
