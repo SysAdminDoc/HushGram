@@ -8,11 +8,13 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -287,5 +289,126 @@ public class SearchDatesTest {
         List<Object> empty = new ArrayList<>();
         SearchDates.keep(empty);
         assertTrue(empty.isEmpty());
+    }
+
+    /** An item of the For you tab holding a post, the way the tab's setter reads one. */
+    static final class Tile {
+        final Post post;
+
+        Tile(Post post) {
+            this.post = post;
+        }
+    }
+
+    /** A section of the For you tab: a row of tiles, the way the tab's section builder holds them. */
+    static final class Section {
+        final List<Object> tiles;
+
+        Section(Object... tiles) {
+            this.tiles = tiles == null ? null : Arrays.asList(tiles);
+        }
+    }
+
+    /** Stands in for the tile reader the patch fills: a tile's post, dated. */
+    private static final Function<Object, Long> TILE_DATED = tile -> tile instanceof Tile ? DATED.apply(((Tile) tile).post) : null;
+
+    /** Stands in for the section reader the patch fills: a section's tiles. */
+    private static final Function<Object, List<?>> TILES = section -> section instanceof Section ? ((Section) section).tiles : null;
+
+    /**
+     * The week's posts as For you sections, in a list Instagram won't let anyone change: a row of
+     * accounts, a row inside the picked days, a row with one post before them, a row after them, and
+     * a section that holds no tiles.
+     */
+    private List<Object> sections(Map<String, Post> named) {
+        week(named);
+        return Collections.unmodifiableList(Arrays.asList(
+                new Section("an account", "another account"),
+                new Section(new Tile(named.get("first")), new Tile(named.get("middle"))),
+                new Section(new Tile(named.get("before")), new Tile(named.get("first"))),
+                new Section(new Tile(named.get("after"))),
+                new Section((Object[]) null)));
+    }
+
+    /** Off, the builder answers Instagram's own list, and the hook still counts as reached. */
+    @Test
+    public void sectionsOffAnswerTheSameList() {
+        Settings.SEARCH_DATE_FROM.save("2026-11-02");
+        Settings.SEARCH_DATE_TO.save("2026-11-03");
+        List<Object> sections = sections(new HashMap<>());
+        assertSame(sections, SearchDates.keptSections(sections, TILES, TILE_DATED));
+        assertTrue(HookStatus.missing(FamilyNames.EXPLORE_GRID).toString(), HookStatus.missing(FamilyNames.EXPLORE_GRID).isEmpty());
+    }
+
+    /**
+     * On, the builder answers a copy without each section holding a post outside the picked days,
+     * whole, so its in range post goes too; the accounts and the empty section stay, and
+     * Instagram's list stays whole.
+     */
+    @Test
+    public void sectionsOnAnswerAFilteredCopyAndInstagramsListStays() {
+        Settings.FILTER_SEARCH_BY_DATE.save(true);
+        Settings.SEARCH_DATE_FROM.save("2026-11-02");
+        Settings.SEARCH_DATE_TO.save("2026-11-03");
+        List<Object> sections = sections(new HashMap<>());
+        List<Object> before = new ArrayList<>(sections);
+
+        List<?> kept = SearchDates.keptSections(sections, TILES, TILE_DATED);
+
+        assertEquals(Arrays.asList(before.get(0), before.get(1), before.get(4)), kept);
+        assertEquals(before, sections);
+        String report = FeedFilterCounters.report().toString();
+        assertTrue(report, report.contains("3 removed"));
+    }
+
+    /** Picked the other way round, the days still cover the same range. */
+    @Test
+    public void sectionsTakeTheDaysEitherWayRound() {
+        Settings.FILTER_SEARCH_BY_DATE.save(true);
+        Settings.SEARCH_DATE_FROM.save("2026-11-03");
+        Settings.SEARCH_DATE_TO.save("2026-11-02");
+        List<Object> sections = sections(new HashMap<>());
+        assertEquals(Arrays.asList(sections.get(0), sections.get(1), sections.get(4)),
+                SearchDates.keptSections(sections, TILES, TILE_DATED));
+    }
+
+    /** On with every post in range, the builder answers Instagram's own list. */
+    @Test
+    public void sectionsAllInRangeAnswerTheSameList() {
+        Settings.FILTER_SEARCH_BY_DATE.save(true);
+        Settings.SEARCH_DATE_FROM.save("2026-11-01");
+        Settings.SEARCH_DATE_TO.save("2026-11-04");
+        List<Object> sections = sections(new HashMap<>());
+        assertSame(sections, SearchDates.keptSections(sections, TILES, TILE_DATED));
+    }
+
+    /** Before the patch fills the readers no section has tiles and no tile a date, so the real hook answers Instagram's list. */
+    @Test
+    public void unfilledReadersKeepEverySection() {
+        Settings.FILTER_SEARCH_BY_DATE.save(true);
+        Settings.SEARCH_DATE_FROM.save("2026-11-02");
+        Settings.SEARCH_DATE_TO.save("2026-11-03");
+        List<Object> sections = sections(new HashMap<>());
+        assertNull(SearchDateReader.sectionTiles(sections.get(1)));
+        assertNull(SearchDateReader.tileTakenAt(((Section) sections.get(1)).tiles.get(0)));
+        assertSame(sections, SearchDates.keepSections(sections));
+    }
+
+    /** A read that throws answers Instagram's list and is reported; null and empty lists pass untouched. */
+    @Test
+    public void aSectionThrowFailsOpenAndIsReported() {
+        Settings.FILTER_SEARCH_BY_DATE.save(true);
+        Settings.SEARCH_DATE_FROM.save("2026-11-02");
+        Settings.SEARCH_DATE_TO.save("2026-11-03");
+        List<Object> sections = sections(new HashMap<>());
+        assertSame(sections, SearchDates.keptSections(sections, TILES, tile -> {
+            throw new IllegalStateException("read");
+        }));
+        String missing = HookStatus.missing(FamilyNames.EXPLORE_GRID).toString();
+        assertTrue(missing, missing.contains("'" + SearchDates.POSTS + "'"));
+
+        assertNull(SearchDates.keepSections(null));
+        List<Object> empty = new ArrayList<>();
+        assertSame(empty, SearchDates.keepSections(empty));
     }
 }

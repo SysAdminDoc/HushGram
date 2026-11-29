@@ -23,6 +23,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
@@ -44,6 +45,19 @@ internal const val SEARCH_TAKEN_AT = "taken_at"
 internal const val RESULTS_SESSION = "Lcom/instagram/common/session/UserSession;"
 internal const val RESULTS_SEARCH_CONTEXT = "Lcom/instagram/search/common/analytics/SearchContext;"
 private const val LIST = "Ljava/util/List;"
+
+/** A string the class holding the For you tab's list loads: the surface name of a search's top results. */
+internal const val TOP_SERP = "top_serp"
+
+/** Handed the sections a keyword search's For you tab was built into, and answers the sections it shows. */
+internal const val KEEP_SECTIONS = "$SEARCH_DATES->keepSections(Ljava/util/List;)Ljava/util/List;"
+
+/** The stub the patch fills with the For you tab's read of a tile's post, dated through [TAKEN_AT_STUB]. */
+internal const val TILE_TAKEN_AT_STUB = "tileTakenAt"
+
+/** The stub the patch fills with the read of a For you section's tiles. */
+internal const val SECTION_TILES_STUB = "sectionTiles"
+internal const val SECTION_TILES_SHAPE = "(Ljava/lang/Object;)Ljava/util/List;"
 private const val LONG = "Ljava/lang/Long;"
 
 /**
@@ -182,6 +196,194 @@ internal fun BytecodePatchContext.filterSearchDates(sites: SearchDateSites) {
     )
 
     builder.addInstructions(sites.at, "invoke-static/range { v${sites.list} .. v${sites.list} }, $KEEP_POSTS")
+}
+
+/**
+ * The For you tab's section builder (its class, name and parameters), the index of its one return
+ * and the register that return answers, the section class's tiles field, and the post field of each
+ * kind of tile the tab's setter reads a post off (smali field references), in the order it reads them.
+ */
+internal class SearchTileSites(
+    val builderType: String,
+    val builderName: String,
+    val builderParameters: List<String>,
+    val at: Int,
+    val sections: Int,
+    val tiles: String,
+    val posts: List<String>,
+)
+
+/**
+ * A keyword search's For you tab comes from the search repository, not the results grid builder
+ * [findSearchDates] hooks, so on 457 that builder never sees it. Its view model builds the tab into
+ * sections (a row of the grid, a row of accounts, of audio, of tags), each holding its tiles and
+ * their places in the row worked out already, and the grid and its cells are both read off that
+ * list of sections. So the filter goes where the builder answers them.
+ *
+ * Finds the one instance method taking a list and a boolean and answering nothing, in a class
+ * loading [TOP_SERP], that reads a [post] off the list's tiles: the view model's setter for the
+ * tab's clips viewer, which tells each kind of tile apart with instance-of, casts it and reads its
+ * post field. Each kind's field has to be a public instance field of a public class, since the tile
+ * stub reads it too. Then, in that class, the one static loading [TOP_SERP] that takes the class and
+ * answers a list: the section builder. Its first parameter is a section, whose one instance list
+ * field (public, of a public class, and read by the builder) holds its tiles. The filter goes in
+ * before the builder's one return, where nothing may jump. Fails before anything changes when any of
+ * it isn't so.
+ */
+internal fun BytecodePatchContext.findSearchTiles(post: String): SearchTileSites {
+    val setters = classesLoadingString(TOP_SERP).flatMap { classDef ->
+        classDef.methods.filter { method ->
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+                method.parameterTypes.map(CharSequence::toString) == listOf(LIST, "Z") &&
+                method.tilePostReads(post).isNotEmpty()
+        }.map { classDef to it }
+    }
+    val (model, setter) = setters.singleOrNull() ?: refuse(
+        "expected one For you list setter reading $post off its tiles in a class loading $TOP_SERP, found ${setters.size}",
+    )
+    val reads = setter.tilePostReads(post)
+    for (read in reads) {
+        val owner = classDefByOrNull(read.definingClass)
+        val field = owner?.fields?.singleOrNull { it.name == read.name && it.type == read.type }
+        if (owner == null || field == null || !AccessFlags.PUBLIC.isSet(owner.accessFlags) ||
+            !AccessFlags.PUBLIC.isSet(field.accessFlags) || AccessFlags.STATIC.isSet(field.accessFlags)
+        ) {
+            refuse("the tile post $read isn't a public field")
+        }
+    }
+
+    val builders = model.methods.filter { method ->
+        val parameters = method.parameterTypes.map(CharSequence::toString)
+        AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == LIST && model.type in parameters &&
+            parameters.first().startsWith("L") && loadsString(method, TOP_SERP)
+    }
+    val builder = builders.singleOrNull()
+        ?: refuse("expected one For you section builder in ${model.type} loading $TOP_SERP, found ${builders.size}")
+    val where = "${builder.definingClass}->${builder.name}"
+    val code = builder.implementation!!.instructions.toList()
+    val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
+    val at = returns.singleOrNull() ?: refuse("expected $where to answer its sections once, found ${returns.size} returns")
+    if (at in builder.jumpTargets()) refuse("something in $where jumps to its return")
+
+    val section = builder.parameterTypes.first().toString()
+    val sectionClass = classDefByOrNull(section)
+    val lists = sectionClass?.fields?.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == LIST }.orEmpty()
+    val tiles = lists.singleOrNull()
+    if (sectionClass == null || tiles == null || !AccessFlags.PUBLIC.isSet(sectionClass.accessFlags) ||
+        !AccessFlags.PUBLIC.isSet(tiles.accessFlags)
+    ) {
+        refuse("the section $section has no one public list of tiles, found ${lists.size} lists")
+    }
+    val tilesField = "$section->${tiles.name}:$LIST"
+    val readsTiles = code.any {
+        it.opcode == Opcode.IGET_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).toString() == tilesField
+    }
+    if (!readsTiles) refuse("$where never reads $tilesField")
+
+    val reader = classDefByOrNull(SEARCH_DATE_READER) ?: refuse("the extension has no $SEARCH_DATE_READER")
+    val stub = reader.methods.singleOrNull {
+        it.name == TILE_TAKEN_AT_STUB && AccessFlags.STATIC.isSet(it.accessFlags) && it.dateShape() == TAKEN_AT_SHAPE
+    } ?: refuse("$SEARCH_DATE_READER has no static $TILE_TAKEN_AT_STUB$TAKEN_AT_SHAPE")
+    if (stub.implementation == null) refuse("$SEARCH_DATE_READER->$TILE_TAKEN_AT_STUB has no code to fill")
+    val sectionStub = reader.methods.singleOrNull {
+        it.name == SECTION_TILES_STUB && AccessFlags.STATIC.isSet(it.accessFlags) && it.dateShape() == SECTION_TILES_SHAPE
+    } ?: refuse("$SEARCH_DATE_READER has no static $SECTION_TILES_STUB$SECTION_TILES_SHAPE")
+    if (sectionStub.implementation == null) refuse("$SEARCH_DATE_READER->$SECTION_TILES_STUB has no code to fill")
+
+    return SearchTileSites(
+        builder.definingClass, builder.name, builder.parameterTypes.map(CharSequence::toString), at,
+        (code[at] as OneRegisterInstruction).registerA, tilesField, reads.map { it.toString() },
+    )
+}
+
+/**
+ * Fills [SEARCH_DATE_READER]'s tile stub with the setter's own read of a tile's post, one kind of
+ * tile after another, handed to the post stub [filterSearchDates] fills, and its section stub with
+ * the read of a section's tiles, and has the section builder hand the sections it answers to
+ * [KEEP_SECTIONS] and answer what that keeps instead.
+ */
+internal fun BytecodePatchContext.filterSearchTiles(sites: SearchTileSites) {
+    val builder = mutableClassDefBy(sites.builderType).methods.single {
+        it.name == sites.builderName && it.parameterTypes.map(CharSequence::toString) == sites.builderParameters
+    }
+    // Another hook going in first would move the return.
+    val answer = builder.implementation!!.instructions.elementAtOrNull(sites.at)
+    if (answer == null || answer.opcode != Opcode.RETURN_OBJECT || (answer as OneRegisterInstruction).registerA != sites.sections) {
+        refuse("${sites.builderType}->${sites.builderName} changed before the For you filter went in")
+    }
+
+    // D8 compiles each stub's `return null` into p0 alone, so each gets the local it reads into.
+    val methods = mutableClassDefBy(SEARCH_DATE_READER).methods
+    val original = methods.single { it.name == TILE_TAKEN_AT_STUB && it.dateShape() == TAKEN_AT_SHAPE }
+    val stub = original.cloneMutable(additionalRegisters = (2 - original.implementation!!.registerCount).coerceAtLeast(0))
+    methods.remove(original)
+    methods.add(stub)
+    val kinds = sites.posts.withIndex().joinToString("\n") { (at, field) ->
+        val kind = field.substringBefore("->")
+        """
+            instance-of v0, p0, $kind
+            if-eqz v0, :not_kind_$at
+            check-cast p0, $kind
+            iget-object v0, p0, $field
+            invoke-static { v0 }, $SEARCH_DATE_READER->$TAKEN_AT_STUB$TAKEN_AT_SHAPE
+            move-result-object v0
+            return-object v0
+            :not_kind_$at
+        """.trimIndent()
+    }
+    stub.addInstructionsWithLabels(0, "$kinds\nconst/4 v0, 0x0\nreturn-object v0")
+
+    val section = sites.tiles.substringBefore("->")
+    val originalSection = methods.single { it.name == SECTION_TILES_STUB && it.dateShape() == SECTION_TILES_SHAPE }
+    val sectionStub = originalSection.cloneMutable(
+        additionalRegisters = (2 - originalSection.implementation!!.registerCount).coerceAtLeast(0),
+    )
+    methods.remove(originalSection)
+    methods.add(sectionStub)
+    sectionStub.addInstructionsWithLabels(
+        0,
+        """
+            instance-of v0, p0, $section
+            if-eqz v0, :not_a_section
+            check-cast p0, $section
+            iget-object v0, p0, ${sites.tiles}
+            return-object v0
+            :not_a_section
+            const/4 v0, 0x0
+            return-object v0
+        """,
+    )
+
+    builder.addInstructions(
+        sites.at,
+        """
+            invoke-static/range { v${sites.sections} .. v${sites.sections} }, $KEEP_SECTIONS
+            move-result-object v${sites.sections}
+        """,
+    )
+}
+
+/**
+ * The post fields this method reads off a tile it told apart first: an instance-of of a register
+ * against a class, an if-eqz on its answer, a check-cast of that register to the class, then an
+ * iget-object of the class's [post] field off it. Distinct, in the order they're read.
+ */
+private fun Method.tilePostReads(post: String): List<FieldReference> {
+    val code = implementation?.instructions?.toList() ?: return emptyList()
+    return code.indices.mapNotNull { at ->
+        val test = code[at].takeIf { it.opcode == Opcode.INSTANCE_OF } ?: return@mapNotNull null
+        val kind = ((test as ReferenceInstruction).reference as TypeReference).type
+        val tile = (test as TwoRegisterInstruction).registerB
+        val branch = code.getOrNull(at + 1)?.takeIf { it.opcode == Opcode.IF_EQZ } ?: return@mapNotNull null
+        if ((branch as OneRegisterInstruction).registerA != test.registerA) return@mapNotNull null
+        val cast = code.getOrNull(at + 2)?.takeIf { it.opcode == Opcode.CHECK_CAST } ?: return@mapNotNull null
+        if ((cast as OneRegisterInstruction).registerA != tile || ((cast as ReferenceInstruction).reference as TypeReference).type != kind) {
+            return@mapNotNull null
+        }
+        val read = code.getOrNull(at + 3)?.takeIf { it.opcode == Opcode.IGET_OBJECT } ?: return@mapNotNull null
+        val field = (read as ReferenceInstruction).reference as FieldReference
+        field.takeIf { (read as TwoRegisterInstruction).registerB == tile && it.definingClass == kind && it.type == post }
+    }.distinct()
 }
 
 /**

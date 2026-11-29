@@ -1666,6 +1666,13 @@ once-call Lapp/hushgram/extension/instagram/explore/SearchRecommendations;->last
 # and loads end_of_serp_recommendation (457's LX/0I6R;->A02 on 386314341). Left out, the switch does
 # nothing. SearchDatesHookTest checks the declared builds.
 once-call Lapp/hushgram/extension/instagram/explore/SearchDates;->keep(Ljava/util/List;)V in instance (Lcom/instagram/common/session/UserSession;*Lcom/instagram/search/common/analytics/SearchContext;*)Ljava/util/List; pooled holding end_of_serp_recommendation
+# A keyword search's For you tab gets its items from the search repository instead, built into
+# sections (a row of the grid, of accounts, of audio, of tags) by one static of its view model, so
+# the switch also hands SearchDates.keepSections(List) the sections right before that builder
+# answers them and answers what it keeps: the static taking a section, the view model and three
+# lists that loads top_serp and search_longform_hero (457's LX/0I0w;->A0F on 386314286). The grid
+# and its cells are both read off that answer. Left out, the For you tab shows every date.
+once-call Lapp/hushgram/extension/instagram/explore/SearchDates;->keepSections(Ljava/util/List;)Ljava/util/List; in static (LX/*;LX/*;Ljava/util/List;Ljava/util/List;Ljava/util/List;Z)Ljava/util/List; pooled holding top_serp search_longform_hero
 #
 # Explore without personalization (#311) asks ExploreMenu first in the ten-minute timer, the one
 # instance ()Z method loading explore_dsa_experience_expired (some builds may pool it), and nowhere

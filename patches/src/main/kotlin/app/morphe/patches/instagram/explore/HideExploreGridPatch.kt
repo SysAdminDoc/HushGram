@@ -66,8 +66,8 @@ private val FIELD_WRITES = setOf(
  * and a third the You may also like posts below search results (SearchRecommendations.kt). A
  * fourth keeps the grid and has [HIDE_GRID] take the sections built around a tall reel out of each
  * page (#880). A fifth keeps only the search results posted between a From and a To day, filtering
- * the posts Instagram sent back (SearchDates.kt, #898). Everything is found before anything is
- * written.
+ * the posts Instagram sent back, in the results grid and in a keyword search's For you tab
+ * (SearchDates.kt, #898). Everything is found before anything is written.
  */
 @Suppress("unused")
 val hideExploreGridPatch = bytecodePatch(
@@ -90,8 +90,10 @@ val hideExploreGridPatch = bytecodePatch(
         val search = findSearchSuggestions()
         val recommendations = findSearchRecommendations()
         val dates = findSearchDates()
-        // First, since its hook goes in at an index the finder read off the stock code.
+        val tiles = findSearchTiles(dates.post)
+        // First, since their hooks go in at indexes the finders read off the stock code.
         filterSearchDates(dates)
+        filterSearchTiles(tiles)
         emptyExplorePages(parser)
         hideLoadMoreRow(row, adapter)
         hideSearchSuggestions(search)

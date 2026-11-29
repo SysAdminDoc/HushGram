@@ -5,6 +5,7 @@
 package app.hushgram.extension.instagram.explore;
 
 import java.text.DateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
@@ -28,6 +29,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * page is a list of units, and the grid of posts and reels is one of them. Its builder copies the
  * unit's posts into a new list before it makes a tile of each, and the patch hands that list to
  * {@link #keep}, which takes out the posts Instagram dates outside the From day through the To day.
+ * The For you tab of a keyword search gets its items another way, from the search repository, built
+ * into sections, and the patch hands those to {@link #keepSections} as their builder answers them.
  * So this filters what Instagram sent back: a search can come back short, or with no posts at all.
  * Accounts, tags and places have no date and stay, and so does a post that doesn't say when it was
  * posted. The patch fills {@link SearchDateReader} with Instagram's own read of a post's taken_at.
@@ -59,21 +62,92 @@ public final class SearchDates {
         keepDated(posts, SearchDateReader::takenAt);
     }
 
-    /** [keep] with [takenAt] reading each post's date, so a test can stand in for the filled reader. */
-    static void keepDated(List<?> posts, Function<Object, Long> takenAt) {
-        if (posts == null || posts.isEmpty()) return;
+    /**
+     * Injected right before the builder of a keyword search's For you tab answers the sections the
+     * tab shows: rows of the grid, and rows of accounts, audio, tags and places. Answers a copy
+     * without each section holding a post dated outside the range while the switch is on, and the
+     * list Instagram built otherwise. Never throws.
+     */
+    public static List<?> keepSections(List<?> sections) {
+        return keptSections(sections, SearchDateReader::sectionTiles, SearchDateReader::tileTakenAt);
+    }
+
+    /**
+     * [keepSections] with [tilesOf] reading a section's tiles and [takenAt] a tile's date, so a test
+     * can stand in for the filled reader. Instagram works out each tile's place in its section when
+     * it builds the section, so a section goes whole or stays whole: one holding any post dated
+     * outside the range goes with all its posts, and one with no dated post (a row of accounts)
+     * stays.
+     */
+    static List<?> keptSections(List<?> sections, Function<Object, List<?>> tilesOf, Function<Object, Long> takenAt) {
+        if (sections == null || sections.isEmpty()) return sections;
+        try {
+            HookStatus.invoked(FamilyNames.EXPLORE_GRID);
+            FeedFilterCounters.sawList(ROUTE, sections.size());
+            if (!switchedOn()) return sections;
+            long[] range = range(Settings.SEARCH_DATE_FROM.get(), Settings.SEARCH_DATE_TO.get(),
+                    System.currentTimeMillis(), TimeZone.getDefault());
+            List<Object> kept = new ArrayList<>(sections.size());
+            int dated = 0;
+            int removed = 0;
+            for (Object section : sections) {
+                List<?> tiles = section == null ? null : tilesOf.apply(section);
+                int posts = 0;
+                boolean goes = false;
+                if (tiles != null) {
+                    for (Object tile : tiles) {
+                        Long seconds = tile == null ? null : takenAt.apply(tile);
+                        if (seconds == null || seconds <= 0) continue;
+                        posts++;
+                        goes |= outside(seconds, range[0], range[1]);
+                    }
+                }
+                dated += posts;
+                if (goes) {
+                    removed += posts;
+                } else {
+                    kept.add(section);
+                }
+            }
+            int left = removed;
+            int of = dated;
+            Logger.printDebug(() -> "Search dates: left out " + left + " of the " + of + " dated posts in "
+                    + sections.size() + " For you sections");
+            if (removed == 0) return sections;
+            FeedFilterCounters.removed(ROUTE, removed, POSTS);
+            return kept;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.EXPLORE_GRID, POSTS, failure);
+            return sections;
+        }
+    }
+
+    /** Whether [seconds] dates a post outside the range from [startMs] up to [endMs]. */
+    private static boolean outside(long seconds, long startMs, long endMs) {
+        long at = seconds * 1000L;
+        return at < startMs || at >= endMs;
+    }
+
+    /**
+     * [keep] with [takenAt] reading each post's date, so a test can stand in for the filled reader.
+     * Answers how many posts went.
+     */
+    static int keepDated(List<?> posts, Function<Object, Long> takenAt) {
+        if (posts == null || posts.isEmpty()) return 0;
         try {
             HookStatus.invoked(FamilyNames.EXPLORE_GRID);
             FeedFilterCounters.sawList(ROUTE, posts.size());
-            if (!switchedOn()) return;
+            if (!switchedOn()) return 0;
             long[] range = range(Settings.SEARCH_DATE_FROM.get(), Settings.SEARCH_DATE_TO.get(),
                     System.currentTimeMillis(), TimeZone.getDefault());
             int removed = keepWithin(posts, range[0], range[1], takenAt);
-            if (removed == 0) return;
+            if (removed == 0) return 0;
             FeedFilterCounters.removed(ROUTE, removed, POSTS);
             Logger.printDebug(() -> "Search dates: left out " + removed + " of the posts Instagram sent");
+            return removed;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.EXPLORE_GRID, POSTS, failure);
+            return 0;
         }
     }
 
@@ -89,9 +163,7 @@ public final class SearchDates {
         for (int i = 0; i < all.length; i++) {
             if (all[i] == null) continue;
             Long seconds = takenAt.apply(all[i]);
-            if (seconds == null || seconds <= 0) continue;
-            long at = seconds * 1000L;
-            if (at >= startMs && at < endMs) continue;
+            if (seconds == null || seconds <= 0 || !outside(seconds, startMs, endMs)) continue;
             out[i] = true;
             removed++;
         }
