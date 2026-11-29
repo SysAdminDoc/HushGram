@@ -88,6 +88,17 @@ public final class CommentGifReply {
         }
     }
 
+    /** The selection a menu for [comment] was opened from, or null when the last one was another comment's. */
+    static Selection selectionFor(Object comment) {
+        Selection selection = latest;
+        return selection != null && comment != null && selection.comment.get() == comment ? selection : null;
+    }
+
+    /** Instagram's own Reply and GIF send, for a favorite GIF sent the same way. */
+    static Composer composer() {
+        return COMPOSER;
+    }
+
     public static List<?> rows(List<?> rows, Object comment, Context context) {
         return rows(rows, comment, context, NATIVE, COMPOSER);
     }
@@ -170,33 +181,44 @@ public final class CommentGifReply {
                 Object screen = selection.screen.get();
                 Activity activity = activity(context);
                 Object info = composer.info(gif);
-                if (screen == null || activity == null || info == null) {
-                    failed();
-                    return null;
-                }
-                Object before = composer.target(screen);
-                composer.reply(screen, selection.id, selection.parent);
-                Object target = composer.target(screen);
-                if (target == null || target == before) {
-                    HookStatus.counted(FamilyNames.COMMENT_PHOTO, NO_TARGET);
-                    failed();
-                    return null;
-                }
-                composer.send(screen, activity, info);
-                HookStatus.counted(FamilyNames.COMMENT_PHOTO, SENT);
+                send(selection, screen, activity, info, context, composer);
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.COMMENT_PHOTO, "gif reply", failure);
-                failed();
+                failed(context);
             }
             return null;
         }
+    }
 
-        private void failed() {
-            try {
-                Utils.showToastShort(L10n.t(context, "Couldn't reply with this GIF"));
-            } catch (Throwable feedbackFailure) {
-                HookStatus.threw(FamilyNames.COMMENT_PHOTO, "gif reply feedback", feedbackFailure);
-            }
+    /**
+     * Instagram's Reply on [selection]'s comment on [screen], then its GIF send of [info] from
+     * [activity]. Reply makes a new target each time it takes a comment, so the same target as
+     * before means it didn't, and nothing is sent. Answers whether it sent, after saying it
+     * couldn't when it didn't. Throws what the screen throws.
+     */
+    static boolean send(Selection selection, Object screen, Activity activity, Object info, Context context, Composer composer) {
+        if (screen == null || activity == null || info == null) {
+            failed(context);
+            return false;
+        }
+        Object before = composer.target(screen);
+        composer.reply(screen, selection.id, selection.parent);
+        Object target = composer.target(screen);
+        if (target == null || target == before) {
+            HookStatus.counted(FamilyNames.COMMENT_PHOTO, NO_TARGET);
+            failed(context);
+            return false;
+        }
+        composer.send(screen, activity, info);
+        HookStatus.counted(FamilyNames.COMMENT_PHOTO, SENT);
+        return true;
+    }
+
+    static void failed(Context context) {
+        try {
+            Utils.showToastShort(L10n.t(context, "Couldn't reply with this GIF"));
+        } catch (Throwable feedbackFailure) {
+            HookStatus.threw(FamilyNames.COMMENT_PHOTO, "gif reply feedback", feedbackFailure);
         }
     }
 }

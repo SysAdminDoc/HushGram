@@ -19,6 +19,7 @@ import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
+import app.hushgram.extension.shared.settings.HushgramPause;
 
 /**
  * Helper for the Open comment GIFs full screen patch (#918): a tap on a comment's GIF or sticker
@@ -51,8 +52,8 @@ public final class CommentGifFullScreen {
         /** The files of [comment]'s own GIF or sticker, empty when it has none. */
         List<CommentPhotoDownload.GifFile> files(Object comment);
 
-        /** Opens the viewer for [files] over [activity]. Answers whether it opened. */
-        boolean open(Activity activity, List<CommentPhotoDownload.GifFile> files);
+        /** Opens the viewer for [comment]'s [files] over [activity]. Answers whether it opened. */
+        boolean open(Activity activity, Object comment, List<CommentPhotoDownload.GifFile> files);
     }
 
     private static final Screen SCREEN = new Screen() {
@@ -65,8 +66,8 @@ public final class CommentGifFullScreen {
             return gif == null ? Collections.emptyList() : CommentPhoto.gifFiles(gif);
         }
 
-        public boolean open(Activity activity, List<CommentPhotoDownload.GifFile> files) {
-            return CommentGifViewer.open(activity, files);
+        public boolean open(Activity activity, Object comment, List<CommentPhotoDownload.GifFile> files) {
+            return CommentGifViewer.open(activity, files, details(activity, comment));
         }
     };
 
@@ -93,7 +94,7 @@ public final class CommentGifFullScreen {
                 HookStatus.counted(FamilyNames.COMMENT_GIF_FULL_SCREEN, COUNT_NO_FILE);
                 return 0;
             }
-            if (!screen.open(shown, files)) return 0;
+            if (!screen.open(shown, comment, files)) return 0;
             HookStatus.counted(FamilyNames.COMMENT_GIF_FULL_SCREEN, COUNT_OPENED);
             return 1;
         } catch (Throwable failure) {
@@ -123,6 +124,30 @@ public final class CommentGifFullScreen {
             if (covers(group.getChildAt(child), id, x, y)) return true;
         }
         return false;
+    }
+
+    /**
+     * What the viewer shows under [comment]'s GIF: its name when Name on full screen GIFs is on, and
+     * the Favorite button when Favorite comment GIFs is on. Null for neither. Never throws.
+     */
+    static CommentGifViewer.Details details(Activity activity, Object comment) {
+        String name = null;
+        try {
+            if (Utils.settingsReady() && !HushgramPause.isPaused() && Settings.SHOW_FULL_SCREEN_GIF_NAMES.get()) {
+                Object gif = CommentPhoto.gifOrSticker(comment);
+                Object title = gif == null ? null : CommentPhotoNative.gifTitle(gif);
+                if (title instanceof String) name = (String) title;
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.COMMENT_GIF_FULL_SCREEN, "full screen GIF name", failure);
+        }
+        return details(name, CommentGifFavorites.toggleFor(activity, comment));
+    }
+
+    /** [name] and [favorite] as the viewer's details, or null when there's neither. */
+    static CommentGifViewer.Details details(String name, CommentGifViewer.Favorite favorite) {
+        boolean named = name != null && !name.trim().isEmpty();
+        return named || favorite != null ? new CommentGifViewer.Details(named ? name : null, favorite) : null;
     }
 
     private static boolean switchedOn() {

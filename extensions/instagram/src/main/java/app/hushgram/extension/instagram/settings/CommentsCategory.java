@@ -63,6 +63,10 @@ final class CommentsCategory {
                     comments.addPreference(toggle(context, Settings.SEND_SAVED_GIFS, L10n.t("Send saved GIFs as GIFs"),
                             L10n.t("A comment GIF you saved with Save comment photo, picked from your gallery in the comment box, goes up right away as the same GIF, animated. Other pictures go up as before.")));
                 }
+                if (PatchFamily.commentGifFavoritesInBuild()) {
+                    comments.addPreference(toggle(context, Settings.FAVORITE_COMMENT_GIFS, L10n.t("Favorite comment GIFs"),
+                            L10n.t("A comment GIF's menu can add it to your favorites, and any comment's menu gets Reply with a favorite GIF.")));
+                }
             }
             if (build.contains(PatchFamily.HIDE_COMMENTS)) {
                 comments.addPreference(toggle(context, Settings.HIDE_COMMENTS, L10n.t("Hide comments"),
@@ -117,6 +121,8 @@ final class CommentsCategory {
             if (build.contains(PatchFamily.COMMENT_GIF_FULL_SCREEN)) {
                 comments.addPreference(toggle(context, Settings.COMMENT_GIF_FULL_SCREEN, L10n.t("Open comment GIFs full screen"),
                         L10n.t("Tapping a GIF in a comment opens it full screen instead of starting a reply.")));
+                comments.addPreference(toggle(context, Settings.SHOW_FULL_SCREEN_GIF_NAMES, L10n.t("Name on full screen GIFs"),
+                        L10n.t("A GIF you open full screen shows its name under it, with Copy name.")));
             }
             if (build.contains(PatchFamily.COMMENT_TRANSLATE)) {
                 comments.addPreference(toggle(context, Settings.AUTO_TRANSLATE_COMMENTS, L10n.t("Translate comments automatically"),

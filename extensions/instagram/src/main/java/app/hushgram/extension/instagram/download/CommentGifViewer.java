@@ -13,6 +13,7 @@ import android.graphics.Rect;
 import android.graphics.drawable.Animatable;
 import android.graphics.drawable.AnimatedImageDrawable;
 import android.graphics.drawable.Drawable;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -42,6 +43,9 @@ import app.hushgram.extension.shared.ui.Dim;
  * large as the screen allows, with View profile picture's pinch zoom, drag and double tap. Back or
  * Close shuts it.
  *
+ * <p>A GIF can come with {@link Details}: its name, shown under it with Copy name (#931), and a
+ * Favorite button that keeps it in the favorite GIFs or takes it out again.
+ *
  * <p>The file is fetched the way Save comment photo fetches it, by {@link Downloader} from Meta's
  * media servers only (Instagram's own copy, never Giphy's), into the saves' work folder, read into
  * memory and deleted at once, so nothing is left behind. The animated WebP comes first, as the
@@ -60,31 +64,58 @@ public final class CommentGifViewer {
     /** Counted when the GIF played. Fixed text. */
     static final String SHOWN = "comment GIF shown";
 
+    /** A GIF's Favorite button: whether it's a favorite now, and the tap that changes that. */
+    public interface Favorite {
+        boolean isFavorite();
+
+        /** Adds the GIF to the favorites, or takes it out, and says so in a toast. Never throws. */
+        void toggle(Context context);
+    }
+
+    /** What the screen shows of a GIF besides the GIF itself. Either part may be missing. */
+    public static final class Details {
+        @Nullable final String name;
+        @Nullable final Favorite favorite;
+
+        public Details(@Nullable String name, @Nullable Favorite favorite) {
+            this.name = name == null || name.trim().isEmpty() ? null : name.trim();
+            this.favorite = favorite;
+        }
+    }
+
     /**
      * Opens the viewer over [activity] and starts fetching the first of [files]' addresses that
      * comes. Answers whether it opened, false when no file is on Meta's servers. Never throws.
      */
     public static boolean open(Activity activity, List<CommentPhotoDownload.GifFile> files) {
+        return open(activity, files, null);
+    }
+
+    /** {@link #open(Activity, List)} with [details] under the GIF. Never throws. */
+    public static boolean open(Activity activity, List<CommentPhotoDownload.GifFile> files, @Nullable Details details) {
         try {
-            List<String> addresses = addresses(files);
-            if (addresses.isEmpty() || activity == null || activity.isFinishing() || activity.isDestroyed()) return false;
-            Context application = activity.getApplicationContext();
-            Screen screen = new Screen(activity);
-            screen.dialog.show();
-            ProfilePictureViewer.Watch watch = screen.watch;
-            boolean queued = Utils.runOnBackgroundThread(() -> {
-                Drawable gif = load(application, addresses, watch);
-                Utils.runOnMainThread(() -> screen.shown(gif));
-            });
-            if (!queued) {
-                screen.dialog.dismiss();
-                return false;
-            }
-            return true;
+            return show(activity, addresses(files), details);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.COMMENT_GIF_FULL_SCREEN, "open comment GIF", failure);
             return false;
         }
+    }
+
+    private static boolean show(Activity activity, List<String> addresses, @Nullable Details details) {
+        if (addresses.isEmpty() || activity == null || activity.isFinishing() || activity.isDestroyed()) return false;
+        Context application = activity.getApplicationContext();
+        Screen screen = new Screen(activity, details);
+        screen.dialog.show();
+        ProfilePictureViewer.Watch watch = screen.watch;
+        boolean queued = Utils.runOnBackgroundThread(() -> {
+            Drawable gif = load(application, addresses, watch);
+            Utils.runOnMainThread(() -> screen.shown(gif));
+        });
+        if (!queued) {
+            screen.dialog.dismiss();
+            return false;
+        }
+        return true;
     }
 
     /**
@@ -113,6 +144,25 @@ public final class CommentGifViewer {
             byte[] bytes = fetch(application, address, progress);
             Drawable drawable = bytes == null ? null : decode(bytes);
             if (drawable != null) return drawable;
+        }
+        return null;
+    }
+
+    /**
+     * The first of [addresses] on Meta's media servers that fetches and reads as a picture, as its
+     * bytes, or null. For a favorite GIF's preview. Blocking. Never throws.
+     */
+    @Nullable
+    public static byte[] fetchPicture(Context application, List<String> addresses) {
+        try {
+            ProfilePictureViewer.Watch watch = new ProfilePictureViewer.Watch();
+            for (String address : addresses) {
+                if (address == null || MediaUrlPolicy.shapeRefusal(address) != null) continue;
+                byte[] bytes = fetch(application, address, watch);
+                if (bytes != null && decode(bytes) != null) return bytes;
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.COMMENT_PHOTO, "favorite GIF preview", failure);
         }
         return null;
     }
@@ -157,16 +207,39 @@ public final class CommentGifViewer {
         }
     }
 
+    /** Copies [name] and says so, or says it couldn't. Never throws. */
+    static void copyName(Context context, String name) {
+        try {
+            Utils.setClipboard(context, L10n.t(context, "GIF name"), name);
+            Utils.showToastShort(L10n.t(context, "GIF name copied"));
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.COMMENT_GIF_FULL_SCREEN, "copy full screen GIF name", failure);
+            try {
+                Utils.showToastShort(L10n.t(context, "Couldn't copy the GIF name"));
+            } catch (Throwable feedback) {
+                HookStatus.threw(FamilyNames.COMMENT_GIF_FULL_SCREEN, "copy full screen GIF name feedback", feedback);
+            }
+        }
+    }
+
+    /** The label of the Favorite button for [favorite] as it is now. */
+    static String favoriteLabel(Context context, Favorite favorite) {
+        return favorite.isFavorite() ? L10n.t(context, "Remove favorite") : L10n.t(context, "Favorite");
+    }
+
     /** The full screen dialog and what it shows. Made and used on the main thread. */
     static final class Screen {
         final Dialog dialog;
         final ProfilePictureViewer.ZoomView picture;
         final ProgressBar spinner;
         final TextView close;
+        @Nullable final TextView name;
+        @Nullable final TextView copy;
+        @Nullable final TextView favorite;
         final ProfilePictureViewer.Watch watch = new ProfilePictureViewer.Watch();
         private final Activity activity;
 
-        Screen(Activity activity) {
+        Screen(Activity activity, @Nullable Details details) {
             this.activity = activity;
             dialog = new Dialog(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
             LinearLayout root = new LinearLayout(activity);
@@ -185,16 +258,55 @@ public final class CommentGifViewer {
             spinner.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
             preview.addView(spinner, new FrameLayout.LayoutParams(Dim.dp(48), Dim.dp(48), Gravity.CENTER));
 
+            String shownName = details == null ? null : details.name;
+            if (shownName != null) {
+                name = new TextView(activity);
+                name.setText(shownName);
+                name.setTextColor(ScreenColors.DEFAULT.heading);
+                name.setTextSize(16);
+                name.setMaxLines(2);
+                name.setEllipsize(TextUtils.TruncateAt.END);
+                name.setGravity(Gravity.CENTER_HORIZONTAL);
+                name.setTextIsSelectable(false);
+                name.setPaddingRelative(Dim.dp(16), Dim.dp(12), Dim.dp(16), 0);
+                root.addView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT));
+            } else {
+                name = null;
+            }
+
             LinearLayout bar = new LinearLayout(activity);
             bar.setOrientation(LinearLayout.HORIZONTAL);
             bar.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
             bar.setBackgroundColor(ScreenColors.DEFAULT.background);
             bar.setPaddingRelative(Dim.dp(16), Dim.dp(12), Dim.dp(16), Dim.dp(16));
+            if (shownName != null) {
+                copy = new Button(activity);
+                copy.setText(L10n.t(activity, "Copy name"));
+                ScreenColors.styleAction(copy, false);
+                copy.setOnClickListener(view -> copyName(activity, shownName));
+                bar.addView(copy, action(bar));
+            } else {
+                copy = null;
+            }
+            Favorite kept = details == null ? null : details.favorite;
+            if (kept != null) {
+                favorite = new Button(activity);
+                favorite.setText(favoriteLabel(activity, kept));
+                ScreenColors.styleAction(favorite, false);
+                favorite.setOnClickListener(view -> {
+                    kept.toggle(activity);
+                    favorite.setText(favoriteLabel(activity, kept));
+                });
+                bar.addView(favorite, action(bar));
+            } else {
+                favorite = null;
+            }
             close = new Button(activity);
             close.setText(L10n.t(activity, "Close"));
             ScreenColors.styleAction(close, false);
             close.setOnClickListener(view -> dialog.dismiss());
-            bar.addView(close, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            bar.addView(close, action(bar));
             root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -215,6 +327,13 @@ public final class CommentGifViewer {
                 if (shown instanceof Animatable) ((Animatable) shown).stop();
             });
             dialog.setOnShowListener(shown -> root.requestApplyInsets());
+        }
+
+        /** An even share of the bar, with a gap before every button but the first. */
+        private static LinearLayout.LayoutParams action(LinearLayout bar) {
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+            if (bar.getChildCount() > 0) params.setMarginStart(Dim.dp(8));
+            return params;
         }
 
         void shown(@Nullable Drawable gif) {

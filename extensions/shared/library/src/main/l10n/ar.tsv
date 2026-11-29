@@ -2835,3 +2835,26 @@ A reel stays black until its video starts, instead of showing its cover picture 
 # context: Settings entry > Material 3 switches, the row under Instagram settings page, and its summary; the handle is the round knob that slides (#923)
 Material 3 switches	مفاتيح Material 3
 Android's Material 3 switches on this page. They're outlined with a small handle when off, and filled with a bigger handle when on.	مفاتيح Material 3 من Android في هذه الصفحة. تظهر بإطار ومقبض صغير عند إيقافها، وممتلئة بمقبض أكبر عند تشغيلها.
+# context: Comments settings, after Send saved GIFs as GIFs, and its summary; Reply with a favorite GIF is the menu row this switch adds, said as on that row (#931)
+Favorite comment GIFs	صور GIF المفضلة من التعليقات
+A comment GIF's menu can add it to your favorites, and any comment's menu gets Reply with a favorite GIF.	يمكن لقائمة GIF في التعليق إضافته إلى مفضلتك، وتحصل قائمة أي تعليق على الرد باستخدام GIF مفضل.
+# context: a selected comment's menu rows: a GIF's Add to or Remove from favorite GIFs, and on any comment Reply with a favorite GIF, which opens the list of favorites (#931)
+Add to favorite GIFs	إضافة إلى صور GIF المفضلة
+Remove from favorite GIFs	إزالة من صور GIF المفضلة
+Reply with a favorite GIF	الرد باستخدام GIF مفضل
+# context: short messages after a GIF is added to or removed from the favorites, when 100 are kept already, and when the change failed (#931)
+Added to favorite GIFs	تمت الإضافة إلى صور GIF المفضلة
+Removed from favorite GIFs	تمت الإزالة من صور GIF المفضلة
+No room for more favorite GIFs	لا مكان لمزيد من صور GIF المفضلة
+Couldn't update favorite GIFs	تعذّر تحديث صور GIF المفضلة
+# context: the full screen list of favorite GIFs: its title, each row's Remove button, and the name a GIF with no name of its own shows (#931)
+Favorite GIFs	صور GIF المفضلة
+Remove	إزالة
+GIF	GIF
+# context: Comments settings, after Open comment GIFs full screen, and its summary; Copy name is the button under a full screen GIF that copies its name (#931)
+Name on full screen GIFs	الاسم على صور GIF بملء الشاشة
+A GIF you open full screen shows its name under it, with Copy name.	يظهر اسم GIF الذي تفتحه بملء الشاشة أسفله، مع نسخ الاسم.
+# context: buttons under a full screen comment GIF: copy its name, add it to the favorite GIFs, take it out of them (#931)
+Copy name	نسخ الاسم
+Favorite	إضافة إلى المفضلة
+Remove favorite	إزالة من المفضلة

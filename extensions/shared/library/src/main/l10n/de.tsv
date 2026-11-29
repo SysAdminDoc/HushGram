@@ -3298,3 +3298,26 @@ A reel stays black until its video starts, instead of showing its cover picture 
 # context: Settings entry > Material 3 switches, the row under Instagram settings page, and its summary; the handle is the round knob that slides (#923)
 Material 3 switches	Material-3-Schalter
 Android's Material 3 switches on this page. They're outlined with a small handle when off, and filled with a bigger handle when on.	Die Material-3-Schalter von Android auf dieser Seite. Aus haben sie einen Rahmen und einen kleinen Griff, an sind sie gefüllt und haben einen größeren Griff.
+# context: Comments settings, after Send saved GIFs as GIFs, and its summary; Reply with a favorite GIF is the menu row this switch adds, said as on that row (#931)
+Favorite comment GIFs	Kommentar-GIFs als Favoriten
+A comment GIF's menu can add it to your favorites, and any comment's menu gets Reply with a favorite GIF.	Das Menü eines Kommentar-GIFs kann es zu deinen Favoriten hinzufügen, und das Menü jedes Kommentars bekommt Mit einem Favoriten-GIF antworten.
+# context: a selected comment's menu rows: a GIF's Add to or Remove from favorite GIFs, and on any comment Reply with a favorite GIF, which opens the list of favorites (#931)
+Add to favorite GIFs	Zu den Favoriten-GIFs hinzufügen
+Remove from favorite GIFs	Aus den Favoriten-GIFs entfernen
+Reply with a favorite GIF	Mit einem Favoriten-GIF antworten
+# context: short messages after a GIF is added to or removed from the favorites, when 100 are kept already, and when the change failed (#931)
+Added to favorite GIFs	Zu den Favoriten-GIFs hinzugefügt
+Removed from favorite GIFs	Aus den Favoriten-GIFs entfernt
+No room for more favorite GIFs	Kein Platz für weitere Favoriten-GIFs
+Couldn't update favorite GIFs	Favoriten-GIFs konnten nicht aktualisiert werden
+# context: the full screen list of favorite GIFs: its title, each row's Remove button, and the name a GIF with no name of its own shows (#931)
+Favorite GIFs	Favoriten-GIFs
+Remove	Entfernen
+GIF	GIF
+# context: Comments settings, after Open comment GIFs full screen, and its summary; Copy name is the button under a full screen GIF that copies its name (#931)
+Name on full screen GIFs	Name bei Vollbild-GIFs
+A GIF you open full screen shows its name under it, with Copy name.	Ein GIF, das du im Vollbild öffnest, zeigt darunter seinen Namen, mit Namen kopieren.
+# context: buttons under a full screen comment GIF: copy its name, add it to the favorite GIFs, take it out of them (#931)
+Copy name	Namen kopieren
+Favorite	Favorit
+Remove favorite	Favorit entfernen

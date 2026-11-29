@@ -3297,3 +3297,26 @@ A reel stays black until its video starts, instead of showing its cover picture 
 # context: Settings entry > Material 3 switches, the row under Instagram settings page, and its summary; the handle is the round knob that slides (#923)
 Material 3 switches	Material 3 스위치
 Android's Material 3 switches on this page. They're outlined with a small handle when off, and filled with a bigger handle when on.	이 페이지의 스위치를 Android의 Material 3 스타일로 표시합니다. 꺼져 있으면 테두리와 작은 핸들, 켜져 있으면 채워진 트랙과 더 큰 핸들로 보입니다.
+# context: Comments settings, after Send saved GIFs as GIFs, and its summary; Reply with a favorite GIF is the menu row this switch adds, said as on that row (#931)
+Favorite comment GIFs	즐겨찾는 댓글 GIF
+A comment GIF's menu can add it to your favorites, and any comment's menu gets Reply with a favorite GIF.	댓글 GIF의 메뉴에서 즐겨찾기에 추가할 수 있고, 모든 댓글의 메뉴에 즐겨찾는 GIF로 답글 달기가 생깁니다.
+# context: a selected comment's menu rows: a GIF's Add to or Remove from favorite GIFs, and on any comment Reply with a favorite GIF, which opens the list of favorites (#931)
+Add to favorite GIFs	즐겨찾는 GIF에 추가
+Remove from favorite GIFs	즐겨찾는 GIF에서 삭제
+Reply with a favorite GIF	즐겨찾는 GIF로 답글 달기
+# context: short messages after a GIF is added to or removed from the favorites, when 100 are kept already, and when the change failed (#931)
+Added to favorite GIFs	즐겨찾는 GIF에 추가했습니다
+Removed from favorite GIFs	즐겨찾는 GIF에서 삭제했습니다
+No room for more favorite GIFs	즐겨찾는 GIF를 더 추가할 수 없습니다
+Couldn't update favorite GIFs	즐겨찾는 GIF를 업데이트하지 못했습니다
+# context: the full screen list of favorite GIFs: its title, each row's Remove button, and the name a GIF with no name of its own shows (#931)
+Favorite GIFs	즐겨찾는 GIF
+Remove	삭제
+GIF	GIF
+# context: Comments settings, after Open comment GIFs full screen, and its summary; Copy name is the button under a full screen GIF that copies its name (#931)
+Name on full screen GIFs	전체 화면 GIF에 이름 표시
+A GIF you open full screen shows its name under it, with Copy name.	전체 화면으로 연 GIF 아래에 이름과 이름 복사가 표시됩니다.
+# context: buttons under a full screen comment GIF: copy its name, add it to the favorite GIFs, take it out of them (#931)
+Copy name	이름 복사
+Favorite	즐겨찾기
+Remove favorite	즐겨찾기 삭제

@@ -6,6 +6,8 @@ package app.hushgram.extension.instagram.comment;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
@@ -29,6 +31,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import android.content.Context;
+
+import app.hushgram.extension.instagram.download.CommentGifViewer;
 import app.hushgram.extension.instagram.download.CommentPhotoDownload;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
@@ -67,7 +72,7 @@ public class CommentGifFullScreenTest {
             return files;
         }
 
-        public boolean open(Activity activity, List<CommentPhotoDownload.GifFile> files) {
+        public boolean open(Activity activity, Object comment, List<CommentPhotoDownload.GifFile> files) {
             openedOver = activity;
             opened.add(files);
             return opens;
@@ -89,6 +94,8 @@ public class CommentGifFullScreenTest {
     public void restore() {
         tap.recycle();
         Settings.COMMENT_GIF_FULL_SCREEN.resetToDefault();
+        Settings.SHOW_FULL_SCREEN_GIF_NAMES.resetToDefault();
+        Settings.FAVORITE_COMMENT_GIFS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -214,5 +221,29 @@ public class CommentGifFullScreenTest {
     @Test
     public void aScreenWithoutTheGifViewHasNoGif() {
         assertFalse(CommentGifFullScreen.onGifView(activity, 120f, 240f));
+    }
+
+    /** #931: the viewer gets a name or a Favorite button only when there's one, and nothing at all with neither. */
+    @Test
+    public void theViewerGetsDetailsOnlyWhenThereAreSome() {
+        CommentGifViewer.Favorite favorite = new CommentGifViewer.Favorite() {
+            public boolean isFavorite() { return false; }
+            public void toggle(Context context) { }
+        };
+        assertNull(CommentGifFullScreen.details((String) null, null));
+        assertNull("a blank name is no name", CommentGifFullScreen.details("  ", null));
+        assertNotNull(CommentGifFullScreen.details("Happy Dance", null));
+        assertNotNull(CommentGifFullScreen.details((String) null, favorite));
+        assertNotNull(CommentGifFullScreen.details("Happy Dance", favorite));
+    }
+
+    /** Both switches off, as they start, a comment's GIF opens with no name and no Favorite button, and nothing is read. */
+    @Test
+    public void bothSwitchesOffShowJustTheGif() {
+        assertEquals(Boolean.FALSE, Settings.SHOW_FULL_SCREEN_GIF_NAMES.defaultValue);
+        assertNull(CommentGifFullScreen.details(activity, comment));
+        Settings.SHOW_FULL_SCREEN_GIF_NAMES.save(true);
+        assertNull("a comment that isn't Instagram's has no name to show", CommentGifFullScreen.details(activity, comment));
+        assertFalse("nothing failed on the way", HookStatus.report().toString().contains("full screen GIF name"));
     }
 }

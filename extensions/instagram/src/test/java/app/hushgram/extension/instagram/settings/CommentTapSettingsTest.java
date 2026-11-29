@@ -8,6 +8,7 @@ import static org.junit.Assert.*;
 import android.app.Activity;
 import android.preference.PreferenceGroup;
 import android.preference.SwitchPreference;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import org.junit.After;
@@ -38,6 +39,7 @@ public class CommentTapSettingsTest {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
         Settings.COMMENT_TAP_NO_REPLY.resetToDefault();
         Settings.COMMENT_GIF_FULL_SCREEN.resetToDefault();
+        Settings.SHOW_FULL_SCREEN_GIF_NAMES.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
@@ -49,6 +51,7 @@ public class CommentTapSettingsTest {
         PatchFamily.inBuildForTests = null;
         Settings.COMMENT_TAP_NO_REPLY.resetToDefault();
         Settings.COMMENT_GIF_FULL_SCREEN.resetToDefault();
+        Settings.SHOW_FULL_SCREEN_GIF_NAMES.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
@@ -107,7 +110,7 @@ public class CommentTapSettingsTest {
         assertFalse("each tap reads the switch, so no restart prompt", Settings.COMMENT_TAP_NO_REPLY.rebootApp);
         assertFalse("each tap reads the switch, so no restart prompt", Settings.COMMENT_GIF_FULL_SCREEN.rebootApp);
         assertEquals(Collections.singletonList(Settings.COMMENT_TAP_NO_REPLY), PatchFamily.COMMENT_TAP_REPLY.switches);
-        assertEquals(Collections.singletonList(Settings.COMMENT_GIF_FULL_SCREEN), PatchFamily.COMMENT_GIF_FULL_SCREEN.switches);
+        assertEquals(Arrays.asList(Settings.COMMENT_GIF_FULL_SCREEN, Settings.SHOW_FULL_SCREEN_GIF_NAMES), PatchFamily.COMMENT_GIF_FULL_SCREEN.switches);
         assertEquals("Don't reply on comment tap", PatchFamily.COMMENT_TAP_REPLY.patchName);
         assertEquals("Open comment GIFs full screen", PatchFamily.COMMENT_GIF_FULL_SCREEN.patchName);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.COMMENT_TAP_NO_REPLY.key));
@@ -121,6 +124,34 @@ public class CommentTapSettingsTest {
         PauseForTests.pause(app.hushgram.extension.shared.settings.HushgramPause.Reason.SWITCH);
         assertFalse(Settings.COMMENT_TAP_NO_REPLY.get());
         assertFalse(Settings.COMMENT_GIF_FULL_SCREEN.get());
+    }
+    /** #931: the GIF's name in the full screen viewer has its own switch, right after the GIF switch, off to start. */
+    @Test public void theNameSwitchFollowsTheGifSwitchAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.COMMENT_GIF_FULL_SCREEN));
+        SwitchPreference gif = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.COMMENT_GIF_FULL_SCREEN.key);
+        SwitchPreference name = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.SHOW_FULL_SCREEN_GIF_NAMES.key);
+        assertNotNull(name);
+        assertEquals("Name on full screen GIFs", name.getTitle().toString());
+        assertEquals("A GIF you open full screen shows its name under it, with Copy name.", name.getSummary().toString());
+        PreferenceGroup comments = gif.getParent();
+        assertSame(comments, name.getParent());
+        assertEquals("right after the GIF switch", indexOf(comments, gif) + 1, indexOf(comments, name));
+        assertFalse(name.isChecked());
+        assertFalse(Settings.SHOW_FULL_SCREEN_GIF_NAMES.get());
+        assertFalse("each GIF reads the switch, so no restart prompt", Settings.SHOW_FULL_SCREEN_GIF_NAMES.rebootApp);
+        assertEquals("hushgram_show_full_screen_gif_names", Settings.SHOW_FULL_SCREEN_GIF_NAMES.key);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SHOW_FULL_SCREEN_GIF_NAMES.key));
+        controller.close();
+        controller = null;
+        open(EnumSet.of(PatchFamily.COMMENT_TAP_REPLY));
+        assertNull("no viewer, no name switch", page.getPreferenceScreen().findPreference(Settings.SHOW_FULL_SCREEN_GIF_NAMES.key));
+    }
+    /** Paused, the name switch answers off too. */
+    @Test public void pausedReadsTheNewSwitchesOff() throws Exception {
+        Settings.SHOW_FULL_SCREEN_GIF_NAMES.save(true);
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(app.hushgram.extension.shared.settings.HushgramPause.Reason.SWITCH);
+        assertFalse(Settings.SHOW_FULL_SCREEN_GIF_NAMES.get());
     }
     private static int indexOf(PreferenceGroup group, SwitchPreference row) {
         for (int i = 0; i < group.getPreferenceCount(); i++) if (group.getPreference(i) == row) return i;

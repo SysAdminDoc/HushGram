@@ -49,7 +49,8 @@ val saveCommentPhotoPatch = bytecodePatch(
         "you get that file instead, and an MP4 goes in Movies/Instagram like a video. It can also add a GIF " +
         "reply to a comment with a GIF, sending that same GIF back as your reply, or show a comment GIF's or " +
         "sticker's name in that menu. A GIF it saved, picked again from your gallery in a comment, goes up " +
-        "animated instead of as a still. Starts off. Turn it on in HushGram settings > Comments.",
+        "animated instead of as a still. Favorite comment GIFs keeps GIFs you like in a list on your phone, " +
+        "to send again as a reply from any comment's menu. Starts off. Turn it on in HushGram settings > Comments.",
     default = true,
 ) {
     category("Downloads")

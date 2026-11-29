@@ -3298,3 +3298,26 @@ A reel stays black until its video starts, instead of showing its cover picture 
 # context: Settings entry > Material 3 switches, the row under Instagram settings page, and its summary; the handle is the round knob that slides (#923)
 Material 3 switches	Sakelar Material 3
 Android's Material 3 switches on this page. They're outlined with a small handle when off, and filled with a bigger handle when on.	Sakelar Material 3 Android di halaman ini. Saat mati bergaris tepi dengan tuas kecil, dan saat menyala terisi penuh dengan tuas yang lebih besar.
+# context: Comments settings, after Send saved GIFs as GIFs, and its summary; Reply with a favorite GIF is the menu row this switch adds, said as on that row (#931)
+Favorite comment GIFs	GIF komentar favorit
+A comment GIF's menu can add it to your favorites, and any comment's menu gets Reply with a favorite GIF.	Menu GIF komentar bisa menambahkannya ke favorit, dan menu setiap komentar mendapat Balas dengan GIF favorit.
+# context: a selected comment's menu rows: a GIF's Add to or Remove from favorite GIFs, and on any comment Reply with a favorite GIF, which opens the list of favorites (#931)
+Add to favorite GIFs	Tambahkan ke GIF favorit
+Remove from favorite GIFs	Hapus dari GIF favorit
+Reply with a favorite GIF	Balas dengan GIF favorit
+# context: short messages after a GIF is added to or removed from the favorites, when 100 are kept already, and when the change failed (#931)
+Added to favorite GIFs	Ditambahkan ke GIF favorit
+Removed from favorite GIFs	Dihapus dari GIF favorit
+No room for more favorite GIFs	Tidak ada ruang untuk GIF favorit lagi
+Couldn't update favorite GIFs	Tidak bisa memperbarui GIF favorit
+# context: the full screen list of favorite GIFs: its title, each row's Remove button, and the name a GIF with no name of its own shows (#931)
+Favorite GIFs	GIF favorit
+Remove	Hapus
+GIF	GIF
+# context: Comments settings, after Open comment GIFs full screen, and its summary; Copy name is the button under a full screen GIF that copies its name (#931)
+Name on full screen GIFs	Nama pada GIF layar penuh
+A GIF you open full screen shows its name under it, with Copy name.	GIF yang dibuka dalam layar penuh menampilkan namanya di bawahnya, dengan Salin nama.
+# context: buttons under a full screen comment GIF: copy its name, add it to the favorite GIFs, take it out of them (#931)
+Copy name	Salin nama
+Favorite	Favorit
+Remove favorite	Hapus favorit

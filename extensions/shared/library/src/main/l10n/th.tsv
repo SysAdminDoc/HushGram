@@ -3295,3 +3295,26 @@ A reel stays black until its video starts, instead of showing its cover picture 
 # context: Settings entry > Material 3 switches, the row under Instagram settings page, and its summary; the handle is the round knob that slides (#923)
 Material 3 switches	สวิตช์ Material 3
 Android's Material 3 switches on this page. They're outlined with a small handle when off, and filled with a bigger handle when on.	สวิตช์ Material 3 ของ Android ในหน้านี้ เมื่อปิดจะมีเส้นขอบและปุ่มเลื่อนเล็ก เมื่อเปิดจะเต็มสีและปุ่มเลื่อนใหญ่ขึ้น
+# context: Comments settings, after Send saved GIFs as GIFs, and its summary; Reply with a favorite GIF is the menu row this switch adds, said as on that row (#931)
+Favorite comment GIFs	GIF โปรดจากความคิดเห็น
+A comment GIF's menu can add it to your favorites, and any comment's menu gets Reply with a favorite GIF.	เมนูของ GIF ในความคิดเห็นเพิ่ม GIF นั้นเป็นรายการโปรดได้ และเมนูของทุกความคิดเห็นจะมี ตอบกลับด้วย GIF โปรด
+# context: a selected comment's menu rows: a GIF's Add to or Remove from favorite GIFs, and on any comment Reply with a favorite GIF, which opens the list of favorites (#931)
+Add to favorite GIFs	เพิ่มใน GIF โปรด
+Remove from favorite GIFs	นำออกจาก GIF โปรด
+Reply with a favorite GIF	ตอบกลับด้วย GIF โปรด
+# context: short messages after a GIF is added to or removed from the favorites, when 100 are kept already, and when the change failed (#931)
+Added to favorite GIFs	เพิ่มใน GIF โปรดแล้ว
+Removed from favorite GIFs	นำออกจาก GIF โปรดแล้ว
+No room for more favorite GIFs	เพิ่ม GIF โปรดไม่ได้อีกแล้ว
+Couldn't update favorite GIFs	ไม่สามารถอัปเดต GIF โปรดได้
+# context: the full screen list of favorite GIFs: its title, each row's Remove button, and the name a GIF with no name of its own shows (#931)
+Favorite GIFs	GIF โปรด
+Remove	นำออก
+GIF	GIF
+# context: Comments settings, after Open comment GIFs full screen, and its summary; Copy name is the button under a full screen GIF that copies its name (#931)
+Name on full screen GIFs	ชื่อบน GIF แบบเต็มจอ
+A GIF you open full screen shows its name under it, with Copy name.	GIF ที่คุณเปิดแบบเต็มจอจะแสดงชื่อไว้ด้านล่าง พร้อม คัดลอกชื่อ
+# context: buttons under a full screen comment GIF: copy its name, add it to the favorite GIFs, take it out of them (#931)
+Copy name	คัดลอกชื่อ
+Favorite	รายการโปรด
+Remove favorite	นำออกจากรายการโปรด

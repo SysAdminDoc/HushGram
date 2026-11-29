@@ -3213,3 +3213,26 @@ A reel stays black until its video starts, instead of showing its cover picture 
 # context: Settings entry > Material 3 switches, the row under Instagram settings page, and its summary; the handle is the round knob that slides (#923)
 Material 3 switches	Công tắc Material 3
 Android's Material 3 switches on this page. They're outlined with a small handle when off, and filled with a bigger handle when on.	Công tắc Material 3 của Android trên trang này. Khi tắt có viền và nút gạt nhỏ, khi bật được tô màu với nút gạt lớn hơn.
+# context: Comments settings, after Send saved GIFs as GIFs, and its summary; Reply with a favorite GIF is the menu row this switch adds, said as on that row (#931)
+Favorite comment GIFs	GIF bình luận yêu thích
+A comment GIF's menu can add it to your favorites, and any comment's menu gets Reply with a favorite GIF.	Menu của GIF trong bình luận có thể thêm nó vào mục yêu thích, và menu của mọi bình luận có thêm Trả lời bằng GIF yêu thích.
+# context: a selected comment's menu rows: a GIF's Add to or Remove from favorite GIFs, and on any comment Reply with a favorite GIF, which opens the list of favorites (#931)
+Add to favorite GIFs	Thêm vào GIF yêu thích
+Remove from favorite GIFs	Xóa khỏi GIF yêu thích
+Reply with a favorite GIF	Trả lời bằng GIF yêu thích
+# context: short messages after a GIF is added to or removed from the favorites, when 100 are kept already, and when the change failed (#931)
+Added to favorite GIFs	Đã thêm vào GIF yêu thích
+Removed from favorite GIFs	Đã xóa khỏi GIF yêu thích
+No room for more favorite GIFs	Không còn chỗ cho thêm GIF yêu thích
+Couldn't update favorite GIFs	Không cập nhật được GIF yêu thích
+# context: the full screen list of favorite GIFs: its title, each row's Remove button, and the name a GIF with no name of its own shows (#931)
+Favorite GIFs	GIF yêu thích
+Remove	Xóa
+GIF	GIF
+# context: Comments settings, after Open comment GIFs full screen, and its summary; Copy name is the button under a full screen GIF that copies its name (#931)
+Name on full screen GIFs	Tên trên GIF toàn màn hình
+A GIF you open full screen shows its name under it, with Copy name.	GIF bạn mở toàn màn hình sẽ hiện tên bên dưới, kèm Sao chép tên.
+# context: buttons under a full screen comment GIF: copy its name, add it to the favorite GIFs, take it out of them (#931)
+Copy name	Sao chép tên
+Favorite	Yêu thích
+Remove favorite	Bỏ yêu thích

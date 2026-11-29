@@ -75,6 +75,26 @@ public final class CommentPhotoDownload {
             this.height = height;
         }
 
+        /** The address of the rendition's GIF file, or null. */
+        public String gifAddress() {
+            return gif;
+        }
+
+        /** The address of the rendition's WebP file, or null. */
+        public String webpAddress() {
+            return webp;
+        }
+
+        /** The width the rendition states, 0 when it states none. */
+        public int width() {
+            return width;
+        }
+
+        /** The height the rendition states, 0 when it states none. */
+        public int height() {
+            return height;
+        }
+
         String address(Snapshot.Format format) {
             switch (format) {
                 case GIF: return gif;

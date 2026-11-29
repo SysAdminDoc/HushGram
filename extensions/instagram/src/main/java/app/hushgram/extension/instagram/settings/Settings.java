@@ -3831,6 +3831,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_send_saved_gifs", FALSE);
 
     /**
+     * A comment GIF's menu can keep it in HushGram's favorite GIFs, and any comment's menu gets
+     * Reply with a favorite GIF once there are some
+     * ({@link app.hushgram.extension.instagram.comment.CommentGifFavorites}, #931). Read at each
+     * menu, so it needs no restart. Off to start.
+     */
+    public static final BooleanSetting FAVORITE_COMMENT_GIFS =
+            new BooleanSetting("hushgram_favorite_comment_gifs", FALSE);
+
+    /**
      * The menu on someone's profile gets Save profile picture
      * ({@link app.hushgram.extension.instagram.download.ProfilePicture}). Off until enabled.
      */
@@ -4038,6 +4047,13 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting COMMENT_GIF_FULL_SCREEN =
             new BooleanSetting("hushgram_comment_gif_full_screen", FALSE);
+
+    /**
+     * A GIF opened full screen shows its name under it, with Copy name (#931). Read each time the
+     * screen opens, so it needs no restart. Off to start.
+     */
+    public static final BooleanSetting SHOW_FULL_SCREEN_GIF_NAMES =
+            new BooleanSetting("hushgram_show_full_screen_gif_names", FALSE);
 
     /**
      * Comments Instagram offers to translate are translated as they show, one a second, as if See

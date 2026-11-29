@@ -6,6 +6,7 @@ package app.hushgram.extension.instagram.settings;
 
 import static org.junit.Assert.*;
 import android.app.Activity;
+import android.preference.PreferenceGroup;
 import android.preference.SwitchPreference;
 import java.util.EnumSet;
 import java.util.List;
@@ -49,6 +50,8 @@ public class CommentPhotoSettingsTest {
         PatchFamily.commentGifReplyForTests = null;
         PatchFamily.commentGifNameForTests = null;
         PatchFamily.commentGifPickForTests = null;
+        PatchFamily.commentGifFavoritesForTests = null;
+        Settings.FAVORITE_COMMENT_GIFS.resetToDefault();
         Settings.SAVE_COMMENT_PHOTOS.resetToDefault();
         Settings.REPLY_WITH_COMMENT_GIFS.resetToDefault();
         Settings.SHOW_COMMENT_GIF_NAMES.resetToDefault();
@@ -186,5 +189,41 @@ public class CommentPhotoSettingsTest {
         open(EnumSet.of(PatchFamily.COMMENT_PHOTO));
         assertNotNull(page.getPreferenceScreen().findPreference(Settings.SAVE_COMMENT_PHOTOS.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.SHOW_COMMENT_GIF_NAMES.key));
+    }
+    /** #931: favorite comment GIFs is Save's last switch, off to start, with its own key. */
+    @Test public void theFavoritesSwitchSitsLastWithSaveAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.COMMENT_COPY, PatchFamily.COMMENT_PHOTO));
+        SwitchPreference photo = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.SAVE_COMMENT_PHOTOS.key);
+        SwitchPreference favorites = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.FAVORITE_COMMENT_GIFS.key);
+        assertNotNull(favorites);
+        assertEquals("Favorite comment GIFs", favorites.getTitle().toString());
+        assertEquals("A comment GIF's menu can add it to your favorites, and any comment's menu gets Reply with a favorite GIF.",
+                favorites.getSummary().toString());
+        assertSame(photo.getParent(), favorites.getParent());
+        PreferenceGroup comments = favorites.getParent();
+        int at = -1;
+        for (int i = 0; i < comments.getPreferenceCount(); i++) if (comments.getPreference(i) == favorites) at = i;
+        assertEquals("right after Send saved GIFs as GIFs", Settings.SEND_SAVED_GIFS.key, comments.getPreference(at - 1).getKey());
+        assertFalse(favorites.isChecked());
+        assertFalse(Settings.FAVORITE_COMMENT_GIFS.get());
+        assertEquals("hushgram_favorite_comment_gifs", Settings.FAVORITE_COMMENT_GIFS.key);
+        assertTrue(PatchFamily.COMMENT_PHOTO.switches.contains(Settings.FAVORITE_COMMENT_GIFS));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.FAVORITE_COMMENT_GIFS.key));
+        Settings.FAVORITE_COMMENT_GIFS.save(true);
+        assertFalse("the GIF reply stays its own switch", Settings.REPLY_WITH_COMMENT_GIFS.get());
+    }
+    /** Without Copy comment, whose row the favorites borrow, or the GIF send, the switch isn't offered and the report says so. */
+    @Test public void aBuildWithoutTheirRowsOrSendKeepsSaveWithoutTheFavorites() throws Exception {
+        open(EnumSet.of(PatchFamily.COMMENT_PHOTO));
+        assertNotNull(page.getPreferenceScreen().findPreference(Settings.SAVE_COMMENT_PHOTOS.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.FAVORITE_COMMENT_GIFS.key));
+        controller.close();
+        controller = null;
+        PatchFamily.commentGifFavoritesForTests = false;
+        open(EnumSet.of(PatchFamily.COMMENT_COPY, PatchFamily.COMMENT_PHOTO));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.FAVORITE_COMMENT_GIFS.key));
+        List<String> report = PatchFamily.reportLines(EnumSet.of(PatchFamily.COMMENT_PHOTO), false);
+        assertTrue(report.toString(), report.contains("  Favorite comment GIFs: not in this build "
+                + "(the comment screen's Reply or GIF send, or Copy username's row, didn't match)"));
     }
 }

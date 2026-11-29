@@ -6,20 +6,32 @@ package app.hushgram.extension.instagram.download;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
+import android.content.ClipboardManager;
+import android.content.Context;
+
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
 import java.util.Arrays;
 import java.util.Collections;
 
+import app.hushgram.extension.shared.SettingsContextRule;
+
 /** Which of a comment GIF's addresses the full screen viewer tries, and in what order. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {28, 37})
 public class CommentGifViewerTest {
+    @Rule public final SettingsContextRule settings = new SettingsContextRule();
+
     private static final String WEBP = "https://scontent-lga3-1.cdninstagram.com/v/g.webp?se=1";
     private static final String GIF = "https://scontent-lga3-1.cdninstagram.com/v/g.gif?se=1";
 
@@ -50,5 +62,45 @@ public class CommentGifViewerTest {
                 new CommentPhotoDownload.GifFile("https://media4.giphy.com/a.gif", null, null, 0, 0))).isEmpty());
         assertFalse(CommentGifViewer.open(null, Collections.singletonList(
                 new CommentPhotoDownload.GifFile("https://media4.giphy.com/a.gif", null, null, 0, 0))));
+    }
+
+    /** #931: with a name and a favorite, the GIF shows its name, Copy name copies it, and Favorite flips. */
+    @Test
+    public void detailsShowTheNameWithCopyAndAFavoriteButton() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        boolean[] kept = { false };
+        CommentGifViewer.Favorite favorite = new CommentGifViewer.Favorite() {
+            @Override public boolean isFavorite() { return kept[0]; }
+            @Override public void toggle(Context context) { kept[0] = !kept[0]; }
+        };
+        CommentGifViewer.Screen screen = new CommentGifViewer.Screen(activity,
+                new CommentGifViewer.Details("  Happy Dance  ", favorite));
+        assertNotNull(screen.name);
+        assertEquals("trimmed", "Happy Dance", screen.name.getText().toString());
+        assertEquals("Copy name", screen.copy.getText().toString());
+        screen.copy.performClick();
+        ClipboardManager clipboard = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+        assertEquals("Happy Dance", clipboard.getPrimaryClip().getItemAt(0).getText().toString());
+        assertEquals("Favorite", screen.favorite.getText().toString());
+        screen.favorite.performClick();
+        assertTrue(kept[0]);
+        assertEquals("the label follows the tap", "Remove favorite", screen.favorite.getText().toString());
+        screen.favorite.performClick();
+        assertFalse(kept[0]);
+        assertEquals("Favorite", screen.favorite.getText().toString());
+        assertEquals("Close", screen.close.getText().toString());
+    }
+
+    /** Without details, or with a blank name and no favorite, the screen is the GIF and Close, as before. */
+    @Test
+    public void noDetailsShowJustClose() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        for (CommentGifViewer.Details details : Arrays.asList(null, new CommentGifViewer.Details("   ", null))) {
+            CommentGifViewer.Screen screen = new CommentGifViewer.Screen(activity, details);
+            assertNull(screen.name);
+            assertNull(screen.copy);
+            assertNull(screen.favorite);
+            assertNotNull(screen.close);
+        }
     }
 }
