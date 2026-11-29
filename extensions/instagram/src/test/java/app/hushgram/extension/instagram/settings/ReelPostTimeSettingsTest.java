@@ -50,6 +50,7 @@ public class ReelPostTimeSettingsTest {
         Settings.OPEN_REEL_LINKS_FIRST.resetToDefault();
         Settings.HIDE_LINK_SHARER.resetToDefault();
         Settings.REEL_ABOVE_COMMENTS.resetToDefault();
+        Settings.REEL_ABOVE_SHEETS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
@@ -63,6 +64,7 @@ public class ReelPostTimeSettingsTest {
         Settings.REEL_POST_TIME_SECONDS.resetToDefault();
         Settings.REEL_POST_TIME_AGO.resetToDefault();
         Settings.REEL_ABOVE_COMMENTS.resetToDefault();
+        Settings.REEL_ABOVE_SHEETS.resetToDefault();
         Settings.HIDE_LINK_SHARER.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
@@ -146,8 +148,10 @@ public class ReelPostTimeSettingsTest {
         assertEquals("right after Keep the reel speed", Settings.REEL_ABOVE_COMMENTS.key, keys[speed + 1]);
         assertEquals("then the sound button", Settings.SOUND_BUTTON_ON_REEL.key, keys[speed + 2]);
         assertEquals("then the comments under the reel", Settings.COMMENTS_UNDER_REEL.key, keys[speed + 3]);
-        assertEquals("then Open reel links", Settings.OPEN_REEL_LINKS_FIRST.key, keys[speed + 4]);
-        assertEquals(Arrays.asList(Settings.REEL_ABOVE_COMMENTS, Settings.SOUND_BUTTON_ON_REEL, Settings.COMMENTS_UNDER_REEL),
+        assertEquals("then the reel above other sheets", Settings.REEL_ABOVE_SHEETS.key, keys[speed + 4]);
+        assertEquals("then Open reel links", Settings.OPEN_REEL_LINKS_FIRST.key, keys[speed + 5]);
+        assertEquals(Arrays.asList(Settings.REEL_ABOVE_COMMENTS, Settings.SOUND_BUTTON_ON_REEL, Settings.COMMENTS_UNDER_REEL,
+                        Settings.REEL_ABOVE_SHEETS),
                 PatchFamily.REEL_ABOVE_COMMENTS.switches);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REEL_ABOVE_COMMENTS.key));
         controller.close();
@@ -186,6 +190,30 @@ public class ReelPostTimeSettingsTest {
         open(EnumSet.of(PatchFamily.KEEP_REEL_SPEED));
         assertNull(page.getPreferenceScreen().findPreference(Settings.COMMENTS_UNDER_REEL.key));
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.COMMENTS_UNDER_REEL.key));
+    }
+    /** Keep the reel above other sheets (#939) sits on Reels under Move comments up to the reel, off to start, and only in a build with the patch. */
+    @Test public void reelAboveSheetsSwitchStartsOffUnderTheCommentsUnderTheReel() throws Exception {
+        open(EnumSet.of(PatchFamily.KEEP_REEL_SPEED, PatchFamily.REEL_ABOVE_COMMENTS));
+        SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.REEL_ABOVE_SHEETS.key);
+        assertNotNull(row);
+        assertEquals("Keep the reel above other sheets", row.getTitle().toString());
+        assertEquals("Likes and plays, Share and the More menu open part way up on a reel, like its comments, "
+                + "with the reel still playing above them.", row.getSummary().toString());
+        assertFalse(row.isChecked());
+        PreferenceGroup reels = row.getParent();
+        assertEquals("Reels", reels.getTitle().toString());
+        String[] keys = new String[reels.getPreferenceCount()];
+        for (int i = 0; i < keys.length; i++) keys[i] = reels.getPreference(i).getKey();
+        int under = Arrays.asList(keys).indexOf(Settings.COMMENTS_UNDER_REEL.key);
+        assertTrue(Arrays.toString(keys), under >= 0);
+        assertEquals("right under Move comments up to the reel", Settings.REEL_ABOVE_SHEETS.key, keys[under + 1]);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REEL_ABOVE_SHEETS.key));
+        row.setChecked(true);
+        assertTrue("the switch saves", Settings.REEL_ABOVE_SHEETS.get());
+        controller.close();
+        open(EnumSet.of(PatchFamily.KEEP_REEL_SPEED));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.REEL_ABOVE_SHEETS.key));
+        assertFalse(ConfigurationBackup.eligible().containsKey(Settings.REEL_ABOVE_SHEETS.key));
     }
     /** Without the other Reels patches, Reels still opens for these two rows alone. */
     @Test public void reelTimeAloneStillGetsReels() throws Exception {

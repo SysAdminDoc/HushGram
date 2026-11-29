@@ -5169,6 +5169,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_comments_under_reel", FALSE);
 
     /**
+     * A reel's Likes and plays list, Share sheet and More menu open part way up the way its comments
+     * do, with the reel shrunk above them and still playing (#939,
+     * {@link app.hushgram.extension.instagram.reels.ReelAboveSheets}). Read as each sheet opens. Off
+     * to start.
+     */
+    public static final BooleanSetting REEL_ABOVE_SHEETS =
+            new BooleanSetting("hushgram_reel_above_sheets", FALSE);
+
+    /**
      * A Reels viewer opened from a link skips the reels Instagram kept on the phone, so the linked
      * reel is the first one it shows (#606, {@link app.hushgram.extension.instagram.reels.ReelLinks}).
      * Read as each viewer sets up. Starts on.

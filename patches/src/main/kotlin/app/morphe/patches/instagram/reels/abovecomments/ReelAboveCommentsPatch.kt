@@ -108,13 +108,18 @@ private const val LOCATION_IN_WINDOW = "Landroid/view/View;->getLocationInWindow
  * bottom sheet. Its one instance (ZF)V method sets its height as a share of its room, telling its
  * listeners only when asked; stubs call it with them left out, and its one ()I method reading that
  * room.
+ *
+ * Keep the reel above other sheets (#939) opens the Likes and plays list, the Share sheet and the
+ * More menu the way the comments open, with the reel shrunk above them; see ReelAboveSheets.kt. Each
+ * of the three that doesn't fit a build stays out with a warning, and the rest goes in.
  */
 @Suppress("unused")
 val reelAboveCommentsPatch = bytecodePatch(
     name = "Control the reel above comments",
     description = "With a reel's comments open, a tap on the reel above them pauses or plays it and a hold plays it " +
         "at 2x, and the comments stay open. The sound button can sit on the reel's corner, and the comments can move " +
-        "up to a landscape reel. All start off. Turn them on in HushGram settings > Reels.",
+        "up to a landscape reel. Likes, Share and the More menu can open part way up too, with the reel playing above " +
+        "them. All start off. Turn them on in HushGram settings > Reels.",
 ) {
     // Reels and Playback are at the limit, and the tap lands on a reel with its comments open.
     category("Comments")
@@ -123,7 +128,10 @@ val reelAboveCommentsPatch = bytecodePatch(
 
     execute {
         requireStatusMethod("reelAboveComments")
+        // Found first, so a sheet that doesn't fit stays out before anything changes.
+        val sheets = findReelAboveSheets()
         reelAboveComments()
+        reelAboveSheets(sheets)
         enableStatus("reelAboveComments")
     }
 }

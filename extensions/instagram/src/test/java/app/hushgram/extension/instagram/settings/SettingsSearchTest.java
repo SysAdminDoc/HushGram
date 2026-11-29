@@ -249,6 +249,16 @@ public class SettingsSearchTest {
         }
     }
 
+    /** #939: Keep the reel above other sheets is found by the sheets' other names. */
+    @Test public void optionsFindsTheReelAboveOtherSheets() throws Exception {
+        open(PatchFamily.REEL_ABOVE_COMMENTS, PatchFamily.SPOOF_LOCATION);
+        for (String query : new String[]{"options", "three dots", "send", "share", "likes"}) {
+            page.searchSettings(query);
+            assertNotNull(query, visible(Settings.REEL_ABOVE_SHEETS.key));
+            assertNull(query, visible(Settings.SPOOF_LOCATION.key));
+        }
+    }
+
     /** #680: the band Keep the comment bar's space leaves under a reel is found by what it looks like. */
     @Test public void aBlackBarUnderAReelFindsTheSwitchThatLeavesIt() throws Exception {
         Settings.HIDE_REEL_COMMENT_BAR_EVERYWHERE.save(true);
