@@ -84,7 +84,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * only there. A reel on the Reels tab lights its bands the same way, and Instagram's tab bar under
  * it, which covers that view's glow, draws the same glow over its own colour: in its background, or
  * round a docked glass pill through what the pill paints there ({@link #drawUnderPill}). A floating
- * pill has the host's glow round it already.
+ * pill has the host's glow round it already. With Move story controls off the story on, a story's
+ * controls sit in its bands, so its glow reaches {@link #BANDS_FILLED} times as far and fills them (#902).
  *
  * <p>Two views between a story's picture and the glow paint over it themselves (#630). The frame sits
  * in Instagram's media layout, which is black, so with Rounded corners on stories the frame's cut
@@ -164,6 +165,12 @@ public final class AmbientLight {
 
     /** The glow's alpha right at the picture's edge, out of 255. It falls to nothing at the ring's outer edge. */
     static final int STRENGTH = 150;
+
+    /**
+     * How many times its deepest band a story's glow reaches while its controls sit in the bands
+     * (#902), so the glow is still about half as strong at the window's edges as at the picture.
+     */
+    static final int BANDS_FILLED = 3;
 
     /** A copy whose channels moved less than this on average leaves the glow as it is. */
     static final int CHANGE = 6;
@@ -1733,10 +1740,13 @@ public final class AmbientLight {
             // reel's reaches the host's edges too, past the tab bar, which draws the host's glow, and a
             // reel with no host fills its stage's bands the same way, so a reel opened from a profile or
             // the Reels tab glows like one opened from a link (#689).
+            // With Move story controls off the story on, the story's controls sit in its bands (#902),
+            // so its glow fills them out to the window's edges instead of fading out on the way.
+            int fill = story && Settings.STORY_CONTROLS_OFF_STORY.get() ? BANDS_FILLED : 1;
             if ((story || kind == Kind.REEL) && !onHost.isEmpty()) {
-                reach = Math.max(reach, farthest(onHost, band));
+                reach = Math.max(reach, farthest(onHost, band) * fill);
             } else if ((story || kind == Kind.REEL) && !at.isEmpty()) {
-                reach = Math.max(reach, farthest(at, stage));
+                reach = Math.max(reach, farthest(at, stage) * fill);
             }
             int cut = -1;
             View foot = footer == null ? null : footer.get();

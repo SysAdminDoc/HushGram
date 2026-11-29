@@ -115,6 +115,7 @@ public class AmbientStoryLightTest {
         Settings.AMBIENT_LIGHT_SPEED.resetToDefault();
         Settings.ROUNDED_STORY_CORNERS.resetToDefault();
         Settings.ROUNDED_CORNER_SIZE.resetToDefault();
+        Settings.STORY_CONTROLS_OFF_STORY.resetToDefault();
     }
 
     @After
@@ -233,6 +234,33 @@ public class AmbientStoryLightTest {
         assertEquals("nothing behind the picture", 0, Color.alpha(drawn.getPixel(WIDTH / 2, HEIGHT / 2)));
         String report = HookStatus.report().toString();
         assertTrue(report, report.contains(AmbientLight.COUNT_STORIES + " 1"));
+    }
+
+    /**
+     * With Move story controls off the story on, the controls sit in the bands (#902), so the glow
+     * fills them out to the window's edges. Without it, it fades out by the time it gets there.
+     */
+    @Test
+    public void withTheControlsOffTheStoryTheGlowFillsTheBands() {
+        photo.setImageDrawable(picture(90, 160));
+        laidOut();
+        storiesOn();
+        advance(AmbientSpeed.MEDIUM.fadeMillis);
+        int fadedTop = glowOnly().getPixel(WIDTH / 2, 1);
+        int fadedBottom = glowOnly().getPixel(WIDTH / 2, HEIGHT - 2);
+        assertTrue("fades out at the top edge: " + hex(fadedTop), Color.alpha(fadedTop) < 10);
+        assertTrue("and the bottom edge: " + hex(fadedBottom), Color.alpha(fadedBottom) < 10);
+
+        Settings.STORY_CONTROLS_OFF_STORY.save(true);
+        frame();
+        advance(AmbientSpeed.MEDIUM.fadeMillis);
+
+        Bitmap drawn = glowOnly();
+        int top = drawn.getPixel(WIDTH / 2, 1);
+        int bottom = drawn.getPixel(WIDTH / 2, HEIGHT - 2);
+        assertTrue("the top band glows to its edge: " + hex(top), Color.alpha(top) > 50 && Color.blue(top) > 30);
+        assertTrue("the bottom band too: " + hex(bottom), Color.alpha(bottom) > 50 && Color.red(bottom) > 30);
+        assertEquals("nothing behind the picture", 0, Color.alpha(drawn.getPixel(WIDTH / 2, HEIGHT / 2)));
     }
 
     @Test
