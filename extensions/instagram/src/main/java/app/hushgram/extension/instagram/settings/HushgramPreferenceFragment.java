@@ -5962,6 +5962,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             case GRADIENT: return L10n.t("Instagram gradient on dark");
             case RETRO: return L10n.t("Retro Instagram");
             case PINK: return L10n.t("Instagram in pink");
+            case GLASS: return L10n.t("Instagram in glass");
             default: return L10n.t("Instagram's own");
         }
     }

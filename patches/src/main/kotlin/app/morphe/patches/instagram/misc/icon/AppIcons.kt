@@ -82,6 +82,14 @@ private val GRADIENT = """
 </shape>
 """.trimStart()
 
+/** Instagram's own tile: yellow to pink to purple, bottom left corner to top right. */
+private val INSTAGRAM_GRADIENT = """
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:type="linear" android:angle="45" android:startColor="#FFFFB000" android:centerColor="#FFFF0069" android:endColor="#FF7638FA" />
+</shape>
+""".trimStart()
+
 internal val HUSHGRAM_ICONS = listOf(
     HushgramIcon("hushgram", GRADIENT, instagramGlyph = false),
     HushgramIcon("dark", solid("#FF000000"), instagramGlyph = true),
@@ -98,6 +106,10 @@ internal val HUSHGRAM_ICONS = listOf(
     HushgramIcon("retro", solid(RETRO_CREAM), instagramGlyph = false, art = "retro.png", artThemed = false),
     // Instagram's glyph in a deep pink on pale pink, the colors of the picture asked for in #470.
     HushgramIcon("pink", solid("#FFF4DDE5"), instagramGlyph = true, glyphTint = "#FFCD4B6F"),
+    // Instagram's glyph drawn as frosted glass, 55dp across like the gradient one, on Instagram's own
+    // gradient (#885). The glass is see-through, which a themed layer would show faint, so themed icons
+    // take Instagram's glyph.
+    HushgramIcon("glass", INSTAGRAM_GRADIENT, instagramGlyph = false, art = "glass.png", artThemed = false),
 )
 
 /** HushGram's H and ribbon in front of an icon. */

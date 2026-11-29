@@ -137,7 +137,8 @@ class AppIconsTest {
      * light one a black copy of that glyph on white (#353), its themed layer still Instagram's glyph. The
      * hand-drawn one (#406) is the picture the patch carries on white, which is its themed layer too. The
      * retro camera fills its square, so its themed layer is Instagram's glyph (#437). The pink one (#470)
-     * is a deep pink copy of the glyph on pale pink.
+     * is a deep pink copy of the glyph on pale pink. The glass one (#885) is the glyph drawn as frosted
+     * glass on Instagram's own gradient, its themed layer Instagram's glyph.
      */
     @Test
     fun eachIconHasItsBackgroundAndItsFront() {
@@ -152,6 +153,7 @@ class AppIconsTest {
                 "mipmap-anydpi/hushgram_icon_light.xml", "mipmap-anydpi/hushgram_icon_sketch.xml",
                 "mipmap-anydpi/hushgram_icon_gradient.xml", "mipmap-anydpi/hushgram_icon_retro.xml",
                 "drawable/hushgram_icon_pink_background.xml", "drawable/hushgram_icon_pink_glyph.xml", "mipmap-anydpi/hushgram_icon_pink.xml",
+                "drawable/hushgram_icon_glass_background.xml", "mipmap-anydpi/hushgram_icon_glass.xml",
             ),
             files.keys,
         )
@@ -168,6 +170,12 @@ class AppIconsTest {
             listOf("@drawable/hushgram_icon_retro_background", "@drawable/hushgram_icon_retro_art", "@drawable/ig_launcher_monochrome"), layers("retro"))
         assertEquals("the pink one is Instagram's glyph tinted deep pink, its themed layer still Instagram's glyph",
             listOf("@drawable/hushgram_icon_pink_background", "@drawable/hushgram_icon_pink_glyph", "@drawable/ig_launcher_monochrome"), layers("pink"))
+        assertEquals("the glass glyph is see-through, so themed icons take Instagram's glyph",
+            listOf("@drawable/hushgram_icon_glass_background", "@drawable/hushgram_icon_glass_art", "@drawable/ig_launcher_monochrome"), layers("glass"))
+        val glassTile = parse(files.getValue("drawable/hushgram_icon_glass_background.xml")).elements("gradient").single()
+        assertEquals("Instagram's own yellow to pink to purple, bottom left to top right",
+            listOf("45", "#FFFFB000", "#FFFF0069", "#FF7638FA"),
+            listOf("android:angle", "android:startColor", "android:centerColor", "android:endColor").map(glassTile::getAttribute))
         assertEquals("#FFF4DDE5", parse(files.getValue("drawable/hushgram_icon_pink_background.xml")).elements("solid").single().getAttribute("android:color"))
         val pink = parse(files.getValue("drawable/hushgram_icon_pink_glyph.xml"))
         assertEquals("#FFCD4B6F", pink.documentElement.getAttribute("android:tint"))
@@ -200,7 +208,7 @@ class AppIconsTest {
     fun theHandDrawnPictureComesWithThePatch() {
         val art = artFiles()
         assertEquals(
-            listOf("sketch", "gradient", "retro").map { "drawable-nodpi/hushgram_icon_${it}_art.png" },
+            listOf("sketch", "gradient", "retro", "glass").map { "drawable-nodpi/hushgram_icon_${it}_art.png" },
             art.keys.toList(),
         )
         for ((path, bytes) in art) {
@@ -231,7 +239,7 @@ class AppIconsTest {
             assertTrue("$path has ink, $inked", inked > 1000)
             assertTrue("$path has real transparent pixels, $clear", clear > inked / 4)
             assertTrue("$path inside the safe circle, $farthest dp", farthest < 33)
-            if (path.contains("_gradient_")) {
+            if (path.contains("_gradient_") || path.contains("_glass_")) {
                 assertTrue("$path fills the safe circle, so it isn't small on the home screen (#327), $farthest dp", farthest > 31)
             }
         }

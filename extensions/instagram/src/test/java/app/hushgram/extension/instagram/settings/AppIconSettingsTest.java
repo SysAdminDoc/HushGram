@@ -93,7 +93,7 @@ public class AppIconSettingsTest {
         List<String> entries = new ArrayList<>();
         for (CharSequence entry : row.getEntries()) entries.add(entry.toString());
         assertEquals(Arrays.asList("Instagram's own", "HushGram", "Instagram on black", "Instagram on plum",
-                "Instagram in black on white", "Hand-drawn Instagram", "Instagram gradient on dark", "Retro Instagram", "Instagram in pink"), entries);
+                "Instagram in black on white", "Hand-drawn Instagram", "Instagram gradient on dark", "Retro Instagram", "Instagram in pink", "Instagram in glass"), entries);
         assertEquals(AppIconChoice.INSTAGRAM, Settings.APP_ICON.get());
         assertEquals("INSTAGRAM", row.getValue());
         assertTrue(row.getSummary().toString(), row.getSummary().toString().startsWith("Instagram's own. "));
@@ -123,6 +123,10 @@ public class AppIconSettingsTest {
         ShadowLooper.idleMainLooper();
         assertEquals(AppIconChoice.PINK, Settings.APP_ICON.savedValue());
         assertTrue(row.getSummary().toString(), row.getSummary().toString().startsWith("Instagram in pink. "));
+        row.setValue("GLASS");
+        ShadowLooper.idleMainLooper();
+        assertEquals(AppIconChoice.GLASS, Settings.APP_ICON.savedValue());
+        assertTrue(row.getSummary().toString(), row.getSummary().toString().startsWith("Instagram in glass. "));
 
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.APP_ICON.key));
     }
