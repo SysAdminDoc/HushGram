@@ -611,9 +611,14 @@ internal class ReelsSingleInsert(val type: String, val descriptor: String, val d
  * it, an instance (item, int)Z with no switch (a Redex merge of several methods dispatches on one),
  * three locals for the hook and nothing jumping to its first instruction. Its field is the one it
  * reads off this and casts straight to [sites]' data source, read from Instagram's own code. The
- * extension needs a static single(Object, String, int)int.
+ * [extension] needs a static single(Object, String, int)int. A failure names [patch].
  */
-internal fun BytecodePatchContext.findReelsSingleInserts(sites: ReelsItemInserts): List<ReelsSingleInsert> {
+internal fun BytecodePatchContext.findReelsSingleInserts(
+    sites: ReelsItemInserts,
+    patch: String = PATCH,
+    extension: String = LIVE_REELS,
+): List<ReelsSingleInsert> {
+    fun refuse(detail: String): Nothing = throw PatchException("$patch: $detail")
     val found = REELS_SINGLE_INSERT_TRACES.map { trace ->
         val traced = classesLoadingString(trace).flatMap { it.methods }.filter { loadsString(it, trace) }
         val insert = traced.singleOrNull() ?: refuse("expected one method loading $trace, found ${traced.size}")
@@ -645,21 +650,26 @@ internal fun BytecodePatchContext.findReelsSingleInserts(sites: ReelsItemInserts
             ?: refuse("expected ${insert.describe()} to read one field of its own as ${sites.dataSource}, found ${fields.map { it.name }}")
         ReelsSingleInsert(insert.definingClass, "${insert.name}(${parameters.joinToString("")})Z", field)
     }
-    if (classDefByOrNull(LIVE_REELS)?.methods?.none { it.isStaticStub("single", listOf(OBJECT, STRING, "I"), "I") } != false) {
+    if (classDefByOrNull(extension)?.methods?.none { it.isStaticStub("single", listOf(OBJECT, STRING, "I"), "I") } != false) {
         refuse("the extension has no static single(Object, String, int)int")
     }
     return found
 }
 
 /**
- * Hands the item each of [inserts] takes to [LIVE_SINGLE_FILTER] first thing, with the module name
- * and size of the data source it goes into, and answers false, as Instagram's insert does for a
- * position it can't take, when the filter says the item is a live to leave out. An adapter whose
- * field holds something else inserts as it would. The return is gated on the item, so the rest of
- * the insert runs for anything that isn't a live. Nothing jumps to the first instruction and the
- * locals hold nothing yet, so the hook borrows v0 to v2.
+ * Hands the item each of [inserts] takes to [filter] first thing, with the module name and size of
+ * the data source it goes into, and answers false, as Instagram's insert does for a position it can't
+ * take, when the filter says the item is one to leave out. An adapter whose field holds something
+ * else inserts as it would. The return is gated on the item, so the rest of the insert runs for
+ * anything the filter lets in. Nothing jumps to the first instruction and the locals hold nothing
+ * yet, so the hook borrows v0 to v2. A second patch's hook goes in ahead of the first and falls
+ * through into it.
  */
-internal fun BytecodePatchContext.filterReelsSingleInserts(sites: ReelsItemInserts, inserts: List<ReelsSingleInsert>) {
+internal fun BytecodePatchContext.filterReelsSingleInserts(
+    sites: ReelsItemInserts,
+    inserts: List<ReelsSingleInsert>,
+    filter: String = LIVE_SINGLE_FILTER,
+) {
     for (insert in inserts) {
         val method = mutableClassDefBy(insert.type).methods.single {
             "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == insert.descriptor
@@ -677,7 +687,7 @@ internal fun BytecodePatchContext.filterReelsSingleInserts(sites: ReelsItemInser
                 move-result v1
                 iget-object v0, v0, ${sites.moduleField}
                 move-object/from16 v2, $item
-                invoke-static { v2, v0, v1 }, $LIVE_SINGLE_FILTER
+                invoke-static { v2, v0, v1 }, $filter
                 move-result v0
                 if-eqz v0, :insert
                 const/4 v0, 0x0

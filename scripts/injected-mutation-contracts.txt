@@ -3649,6 +3649,12 @@ shared-call Lapp/hushgram/extension/instagram/reels/SeenReels;->added(Ljava/util
 once-call Lapp/hushgram/extension/instagram/reels/LiveReels;->single(Ljava/lang/Object;Ljava/lang/String;I)I in instance (L*;I)Z holding ClipsStandaloneAdapterDataSource:insertItem
 once-call Lapp/hushgram/extension/instagram/reels/LiveReels;->single(Ljava/lang/Object;Ljava/lang/String;I)I in instance (L*;I)Z holding ClipsStandaloneAdapterDataSource:insertItemGranular
 
+# Hide reels with few views asks about the same single inserts (#921), through LowViewReels.single,
+# once in each, ahead of the live hook when both are on. Left out, an old or little-liked reel the
+# adapter inserts on its own stays in the Reels tab.
+once-call Lapp/hushgram/extension/instagram/reels/LowViewReels;->single(Ljava/lang/Object;Ljava/lang/String;I)I in instance (L*;I)Z holding ClipsStandaloneAdapterDataSource:insertItem
+once-call Lapp/hushgram/extension/instagram/reels/LowViewReels;->single(Ljava/lang/Object;Ljava/lang/String;I)I in instance (L*;I)Z holding ClipsStandaloneAdapterDataSource:insertItemGranular
+
 # Show a reel's exact time hands the Reels title and the list of its column's parts to
 # ReelPostTime.line just before the title makes that column (the one method loading the title's
 # render marker below), once, so the line with the time goes in after the name row and Instagram's

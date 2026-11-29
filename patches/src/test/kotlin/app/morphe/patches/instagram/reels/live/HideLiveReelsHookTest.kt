@@ -18,6 +18,7 @@ import app.morphe.patches.instagram.reels.cleanup.FRIEND_LANE_PICKS
 import app.morphe.patches.instagram.reels.cleanup.FRIEND_PICKS_ADDED
 import app.morphe.patches.instagram.reels.lowviews.LOW_VIEW_ADDED_FILTER
 import app.morphe.patches.instagram.reels.lowviews.LOW_VIEW_REELS
+import app.morphe.patches.instagram.reels.lowviews.LOW_VIEW_SINGLE_FILTER
 import app.morphe.patches.instagram.reels.suggested.TO_CLIPS_ITEM
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -530,9 +531,42 @@ class HideLiveReelsHookTest {
     }
 
     /**
-     * Each of [singles] starts with the hook: this's data source field read and checked for the data
-     * source's type, the size and module name read off it, the item handed in with them, and a false
-     * answer when the filter says so. Both branches land on Instagram's first instruction, whose code
+     * Hide reels with few views hands the same single inserts to its own filter (#921). With Hide lives
+     * in Reels on too, its hook goes in ahead of the live one and falls through into it, on the declared
+     * build and each other build.
+     */
+    @Test
+    fun fewViewsFilterTheSingleInsertsAheadOfLives() {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } +
+            Fixtures.otherBuilds()
+        var checked = 0
+        for (bundle in bundles) {
+            val markers = listOf(REELS_INSERT_TRACE, REELS_ADD_ITEM) + REELS_SINGLE_INSERT_TRACES
+            val kept = markers.flatMap { FixtureDex.classesLoading(bundle, it) }.distinctBy { it.type }
+            val context = PatchContexts.of(kept + ExtensionDex.classDef(LIVE_REELS) + ExtensionDex.classDef(LOW_VIEW_REELS))
+
+            val sites = context.findReelsItemInserts()
+            val lives = context.findReelsSingleInserts(sites)
+            val fewViews = context.findReelsSingleInserts(sites, "Hide reels with few views", LOW_VIEW_REELS)
+            assertEquals("${bundle.name}: the same inserts", lives.map { it.descriptor }, fewViews.map { it.descriptor })
+            context.filterReelsSingleInserts(sites, lives)
+            context.filterReelsSingleInserts(sites, fewViews, LOW_VIEW_SINGLE_FILTER)
+
+            assertSingleInsertsFiltered(
+                bundle.name, kept.single { it.type == lives[0].type }, context, sites, fewViews,
+                listOf(LOW_VIEW_SINGLE_FILTER, LIVE_SINGLE_FILTER),
+            )
+            checked++
+        }
+        assertEquals("every build is read", Fixtures.BUILDS, checked)
+    }
+
+    /**
+     * Each of [singles] starts with one hook for each of [filters], the first one first: this's data
+     * source field read and checked for the data source's type, the size and module name read off it,
+     * the item handed in with them, and a false answer when the filter says so. Both of a hook's
+     * branches land on the next hook, and the last one's on Instagram's first instruction, whose code
      * follows unchanged.
      */
     private fun assertSingleInsertsFiltered(
@@ -541,49 +575,55 @@ class HideLiveReelsHookTest {
         context: BytecodePatchContext,
         sites: ReelsItemInserts,
         singles: List<ReelsSingleInsert>,
+        filters: List<String> = listOf(LIVE_SINGLE_FILTER),
     ) {
         fun Method.descriptor() = "$name(${parameterTypes.joinToString("")})$returnType"
         for (single in singles) {
             val before = stock.methods.single { it.descriptor() == single.descriptor }
             val after = context.mutableClassDefBy(single.type).methods.single { it.descriptor() == single.descriptor }
-            val code = after.code()
-            assertEquals(
-                "$what: ${single.descriptor}'s hook",
-                listOf(
-                    Opcode.MOVE_OBJECT_FROM16 to null, Opcode.IGET_OBJECT to single.dataSource.toString(),
-                    Opcode.INSTANCE_OF to sites.dataSource, Opcode.IF_EQZ to null, Opcode.CHECK_CAST to sites.dataSource,
-                    Opcode.INVOKE_VIRTUAL to sites.size.toString(), Opcode.MOVE_RESULT to null,
-                    Opcode.IGET_OBJECT to sites.moduleField.toString(), Opcode.MOVE_OBJECT_FROM16 to null,
-                    Opcode.INVOKE_STATIC to LIVE_SINGLE_FILTER, Opcode.MOVE_RESULT to null, Opcode.IF_EQZ to null,
-                    Opcode.CONST_4 to null, Opcode.RETURN to null,
-                ),
-                code.take(14).map { it.opcode to it.referenceText() },
-            )
-            val self = code[0] as TwoRegisterInstruction
-            val held = code[1] as TwoRegisterInstruction
-            val module = code[7] as TwoRegisterInstruction
-            val handed = code[8] as TwoRegisterInstruction
-            val filter = code[9] as FiveRegisterInstruction
-            assertEquals("$what: ${single.descriptor} reads this", after.localRegisterCount(), self.registerB)
-            assertEquals("$what: ${single.descriptor} reads the field off this", self.registerA, held.registerB)
-            assertEquals("$what: ${single.descriptor} asks the data source its size", held.registerA, (code[5] as FiveRegisterInstruction).registerC)
-            assertEquals("$what: ${single.descriptor} reads the module name off the data source", held.registerA, module.registerB)
-            assertEquals("$what: ${single.descriptor} hands the item in", after.parameterRegisterNumber(0), handed.registerB)
-            assertEquals(
-                "$what: ${single.descriptor} hands the filter the item, the module name and the size",
-                listOf(handed.registerA, module.registerA, (code[6] as OneRegisterInstruction).registerA),
-                listOf(filter.registerC, filter.registerD, filter.registerE),
-            )
-            val answer = (code[10] as OneRegisterInstruction).registerA
-            assertEquals("$what: ${single.descriptor} tests the filter's answer", answer, (code[11] as OneRegisterInstruction).registerA)
-            assertEquals("$what: ${single.descriptor} answers false", 0, (code[12] as NarrowLiteralInstruction).narrowLiteral)
-            assertEquals("$what: ${single.descriptor} returns that false", (code[12] as OneRegisterInstruction).registerA,
-                (code[13] as OneRegisterInstruction).registerA)
-            for (branch in listOf(3, 11)) {
-                assertEquals("$what: ${single.descriptor}'s branch $branch lands on Instagram's insert", 14,
-                    (code[branch] as BuilderOffsetInstruction).target.location.index)
+            val all = after.code()
+            for ((hook, filtered) in filters.withIndex()) {
+                val start = hook * SINGLE_HOOK_SIZE
+                val code = all.drop(start)
+                assertEquals(
+                    "$what: ${single.descriptor}'s hook $hook",
+                    listOf(
+                        Opcode.MOVE_OBJECT_FROM16 to null, Opcode.IGET_OBJECT to single.dataSource.toString(),
+                        Opcode.INSTANCE_OF to sites.dataSource, Opcode.IF_EQZ to null, Opcode.CHECK_CAST to sites.dataSource,
+                        Opcode.INVOKE_VIRTUAL to sites.size.toString(), Opcode.MOVE_RESULT to null,
+                        Opcode.IGET_OBJECT to sites.moduleField.toString(), Opcode.MOVE_OBJECT_FROM16 to null,
+                        Opcode.INVOKE_STATIC to filtered, Opcode.MOVE_RESULT to null, Opcode.IF_EQZ to null,
+                        Opcode.CONST_4 to null, Opcode.RETURN to null,
+                    ),
+                    code.take(SINGLE_HOOK_SIZE).map { it.opcode to it.referenceText() },
+                )
+                val self = code[0] as TwoRegisterInstruction
+                val held = code[1] as TwoRegisterInstruction
+                val module = code[7] as TwoRegisterInstruction
+                val handed = code[8] as TwoRegisterInstruction
+                val filter = code[9] as FiveRegisterInstruction
+                assertEquals("$what: ${single.descriptor} reads this", after.localRegisterCount(), self.registerB)
+                assertEquals("$what: ${single.descriptor} reads the field off this", self.registerA, held.registerB)
+                assertEquals("$what: ${single.descriptor} asks the data source its size", held.registerA, (code[5] as FiveRegisterInstruction).registerC)
+                assertEquals("$what: ${single.descriptor} reads the module name off the data source", held.registerA, module.registerB)
+                assertEquals("$what: ${single.descriptor} hands the item in", after.parameterRegisterNumber(0), handed.registerB)
+                assertEquals(
+                    "$what: ${single.descriptor} hands the filter the item, the module name and the size",
+                    listOf(handed.registerA, module.registerA, (code[6] as OneRegisterInstruction).registerA),
+                    listOf(filter.registerC, filter.registerD, filter.registerE),
+                )
+                val answer = (code[10] as OneRegisterInstruction).registerA
+                assertEquals("$what: ${single.descriptor} tests the filter's answer", answer, (code[11] as OneRegisterInstruction).registerA)
+                assertEquals("$what: ${single.descriptor} answers false", 0, (code[12] as NarrowLiteralInstruction).narrowLiteral)
+                assertEquals("$what: ${single.descriptor} returns that false", (code[12] as OneRegisterInstruction).registerA,
+                    (code[13] as OneRegisterInstruction).registerA)
+                for (branch in listOf(3, 11)) {
+                    assertEquals("$what: ${single.descriptor}'s hook $hook branch $branch lands past it", start + SINGLE_HOOK_SIZE,
+                        (code[branch] as BuilderOffsetInstruction).target.location.index)
+                }
             }
-            assertEquals("$what: ${single.descriptor}'s own code is kept", kinds(before.code()), kinds(code.drop(14)))
+            assertEquals("$what: ${single.descriptor}'s own code is kept", kinds(before.code()),
+                kinds(all.drop(filters.size * SINGLE_HOOK_SIZE)))
         }
     }
 
@@ -1066,3 +1106,6 @@ class HideLiveReelsHookTest {
 
     private fun Instruction.string(): String? = (reference() as? StringReference)?.string
 }
+
+/** The instructions one filter's hook puts at the top of a single insert. */
+private const val SINGLE_HOOK_SIZE = 14

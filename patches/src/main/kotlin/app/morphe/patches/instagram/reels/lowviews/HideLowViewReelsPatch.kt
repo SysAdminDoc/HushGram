@@ -21,8 +21,11 @@ import app.morphe.patches.instagram.profile.friendship.FRIENDSHIP_STATUS_KEY
 import app.morphe.patches.instagram.profile.friendship.RELATIONSHIP
 import app.morphe.patches.instagram.profile.friendship.holdsString
 import app.morphe.patches.instagram.reels.live.ReelsItemInserts
+import app.morphe.patches.instagram.reels.live.ReelsSingleInsert
 import app.morphe.patches.instagram.reels.live.filterReelsItemInserts
+import app.morphe.patches.instagram.reels.live.filterReelsSingleInserts
 import app.morphe.patches.instagram.reels.live.findReelsItemInserts
+import app.morphe.patches.instagram.reels.live.findReelsSingleInserts
 import app.morphe.patches.instagram.reels.partnership.ReelsPageSites
 import app.morphe.patches.instagram.reels.partnership.fillReelsItemMedia
 import app.morphe.patches.instagram.reels.partnership.fillStub
@@ -37,6 +40,7 @@ private const val PATCH = "Hide reels with few views"
 internal const val LOW_VIEW_REELS = "$EXTENSION_PACKAGE/reels/LowViewReels;"
 internal const val LOW_VIEW_PAGE_FILTER = "$LOW_VIEW_REELS->page(Ljava/util/List;Ljava/lang/String;)Ljava/util/List;"
 internal const val LOW_VIEW_ADDED_FILTER = "$LOW_VIEW_REELS->added(Ljava/util/List;Ljava/lang/String;I)Ljava/util/List;"
+internal const val LOW_VIEW_SINGLE_FILTER = "$LOW_VIEW_REELS->single(Ljava/lang/Object;Ljava/lang/String;I)I"
 
 /** The tree-backed class behind [RELATIONSHIP], whose getters are named by the hash of their field. */
 internal const val PANDO_RELATIONSHIP = "Lcom/instagram/api/schemas/ImmutablePandoRelationshipInfoDict;"
@@ -87,7 +91,8 @@ val hideLowViewReelsPatch = bytecodePatch(
         val page = findReelsPage(PATCH)
         val reads = findLowViewReels()
         val inserts = findReelsItemInserts(PATCH, LOW_VIEW_REELS)
-        hideLowViewReels(page, reads, inserts)
+        val singles = findReelsSingleInserts(inserts, PATCH, LOW_VIEW_REELS)
+        hideLowViewReels(page, reads, inserts, singles)
         enableStatus("lowViewReels")
     }
 }
@@ -196,11 +201,17 @@ private fun getterBody(name: String, returns: String = INTEGER) = """
 
 /**
  * Fills the extension's item stub and the ten post stubs, then hands each Reels page to
- * [LOW_VIEW_PAGE_FILTER] where the page and its fallback meet, and each list the viewer's data source
- * takes in to [LOW_VIEW_ADDED_FILTER] first thing. The page filter keeps a page whole when every reel
- * on it would go, and the data source's filter takes those out once the viewer holds reels (#780).
+ * [LOW_VIEW_PAGE_FILTER] where the page and its fallback meet, each list the viewer's data source
+ * takes in to [LOW_VIEW_ADDED_FILTER] first thing, and each reel the Reels adapter inserts on its own
+ * to [LOW_VIEW_SINGLE_FILTER] (#921). The page filter keeps a page whole when every reel on it would
+ * go, and the data source's filter takes those out once the viewer holds reels (#780).
  */
-internal fun BytecodePatchContext.hideLowViewReels(page: ReelsPageSites, reads: LowViewReads, inserts: ReelsItemInserts) {
+internal fun BytecodePatchContext.hideLowViewReels(
+    page: ReelsPageSites,
+    reads: LowViewReads,
+    inserts: ReelsItemInserts,
+    singles: List<ReelsSingleInsert>,
+) {
     fillReelsItemMedia(LOW_VIEW_REELS, page)
     fillStub(LOW_VIEW_REELS, "playCount", INTEGER, 1, reads.playCount)
     fillStub(LOW_VIEW_REELS, "igPlayCount", INTEGER, 1, reads.igPlayCount)
@@ -214,4 +225,5 @@ internal fun BytecodePatchContext.hideLowViewReels(page: ReelsPageSites, reads: 
     fillStub(LOW_VIEW_REELS, "saveCount", INTEGER, 1, reads.saveCount)
     filterReelsPage(page, LOW_VIEW_PAGE_FILTER)
     filterReelsItemInserts(inserts, LOW_VIEW_ADDED_FILTER)
+    filterReelsSingleInserts(inserts, singles, LOW_VIEW_SINGLE_FILTER)
 }

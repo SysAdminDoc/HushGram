@@ -43,6 +43,7 @@ class HideLowViewReelsHookTest {
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
         for (wanted in listOf(
             LOW_VIEW_PAGE_FILTER.substringAfter("->"), LOW_VIEW_ADDED_FILTER.substringAfter("->"),
+            LOW_VIEW_SINGLE_FILTER.substringAfter("->"),
             "media(Ljava/lang/Object;)Ljava/lang/Object;",
             "playCount(Ljava/lang/Object;)Ljava/lang/Integer;", "igPlayCount(Ljava/lang/Object;)Ljava/lang/Integer;",
             "viewCount(Ljava/lang/Object;)Ljava/lang/Integer;", "likeCount(Ljava/lang/Object;)Ljava/lang/Integer;",

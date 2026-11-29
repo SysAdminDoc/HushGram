@@ -5,6 +5,7 @@
 package app.hushgram.extension.instagram.reels;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,7 +35,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * user follows stays. A page where every reel would go keeps every item, since Instagram keeps an
  * empty page as the tab's end, and the report counts it. Once the viewer holds reels, {@link #added}
  * takes those reels out where its data source takes the page in, even when none stay, so short
- * pages of one to three reels don't slip through whole (#780). Newest first puts the reels a page keeps in the order they
+ * pages of one to three reels don't slip through whole (#780), and {@link #single} does the same for the
+ * reels Instagram's adapter inserts one at a time (#921). Newest first puts the reels a page keeps in the order they
  * were posted, newest on top, in the places reels held. Off, paused, before the settings are read, or
  * when anything throws, the page comes back as it came, the same list.
  *
@@ -50,6 +52,9 @@ public final class LowViewReels {
 
     /** The diagnostic counter route of the lists the Reels viewer's data source adds once it holds reels. */
     static final String ADDED_ROUTE = "Low view reels added";
+
+    /** The diagnostic counter route of the reels Instagram's Reels adapter inserts one at a time (#921). */
+    static final String INSERTED_ROUTE = "Low view reels inserted";
 
     /** The reason, and kind, of an item whose view count is under the minimum. */
     static final String BELOW = "below the minimum";
@@ -436,7 +441,9 @@ public final class LowViewReels {
                     reels++;
                     posts[at] = media;
                     why = rules.reason(reader, media, nowSeconds, ROUTE);
-                    if (why != null && reader.followed(media)) {
+                    boolean followed = why != null && reader.followed(media);
+                    judged("page", reader, media, nowSeconds, why, followed);
+                    if (followed) {
                         FeedFilterCounters.sawKind(ROUTE, FOLLOWED);
                         why = null;
                     }
@@ -504,6 +511,36 @@ public final class LowViewReels {
     }
 
     static List<?> added(List<?> items, String module, int held, Reader reader, Supplier<Rules> rulesOf, LongSupplier now) {
+        return judgedOnceHeld(items, module, held, reader, rulesOf, now, ADDED_ROUTE, "added", "reels items added");
+    }
+
+    /**
+     * Injected first thing where Instagram's Reels adapter inserts one reel among the others, with the
+     * module name of the data source it goes into and [held], how many items that holds already. These
+     * inserts skip the data source's list add, so {@link #added} never sees them, and old or little-liked
+     * reels came in this way (#921). Answers 1 when {@link #added} would take the reel out of a list of
+     * one, so the insert answers false as it does for a position it can't take, and 0 to let it in: off,
+     * paused, another viewer, a viewer holding one item or none, a followed author, or anything going
+     * wrong. Never throws.
+     */
+    public static int single(Object item, String module, int held) {
+        return single(item, module, held, PATCHED, LowViewReels::rulesWhenOn, LowViewReels::nowSeconds);
+    }
+
+    static int single(Object item, String module, int held, Reader reader, Supplier<Rules> rulesOf, LongSupplier now) {
+        if (item == null) return 0;
+        List<?> kept = judgedOnceHeld(Collections.singletonList(item), module, held, reader, rulesOf, now, INSERTED_ROUTE,
+                "inserted", "reels item inserted");
+        return kept != null && kept.isEmpty() ? 1 : 0;
+    }
+
+    /**
+     * [items] without the reels outside the numbers once the viewer holds more than one item, counted
+     * under [route]; [label] names the reels in the debug log and [where] names the hook when it throws.
+     * See {@link #added}.
+     */
+    private static List<?> judgedOnceHeld(List<?> items, String module, int held, Reader reader, Supplier<Rules> rulesOf,
+            LongSupplier now, String route, String label, String where) {
         if (items == null) return null;
         try {
             if (held <= 1 || !PaidPartnershipReels.pickedByInstagram(module)) return items;
@@ -511,7 +548,7 @@ public final class LowViewReels {
             if (size == 0) return items;
             Rules rules = rulesOf.get();
             if (rules == null || !rules.anything()) return items;
-            FeedFilterCounters.sawList(ADDED_ROUTE, size);
+            FeedFilterCounters.sawList(route, size);
             long nowSeconds = now.getAsLong();
 
             boolean[] goes = new boolean[size];
@@ -521,9 +558,11 @@ public final class LowViewReels {
             for (Object item : items) {
                 if (at >= size) return items;
                 Object media = item == null ? null : reader.media(item);
-                String why = media == null ? null : rules.reason(reader, media, nowSeconds, ADDED_ROUTE);
-                if (why != null && reader.followed(media)) {
-                    FeedFilterCounters.sawKind(ADDED_ROUTE, FOLLOWED);
+                String why = media == null ? null : rules.reason(reader, media, nowSeconds, route);
+                boolean followed = why != null && reader.followed(media);
+                if (media != null) judged(label, reader, media, nowSeconds, why, followed);
+                if (followed) {
+                    FeedFilterCounters.sawKind(route, FOLLOWED);
                     why = null;
                 }
                 if (why != null) {
@@ -541,17 +580,36 @@ public final class LowViewReels {
                 if (!goes[at]) kept.add(items.get(at));
             }
             for (Map.Entry<String, Integer> reason : reasons.entrySet()) {
-                FeedFilterCounters.removed(ADDED_ROUTE, reason.getValue(), reason.getKey());
+                FeedFilterCounters.removed(route, reason.getValue(), reason.getKey());
             }
             for (int count = 0; count < matched; count++) HookStatus.counted(FamilyNames.LOW_VIEW_REELS, REMOVED);
             int left = kept.size();
             int removed = matched;
-            Logger.printDebug(() -> "Low view reels: took " + removed + " of " + size + " added reels out, " + left + " left");
+            Logger.printDebug(() -> "Low view reels: took " + removed + " of " + size + " " + label + " reels out, " + left + " left");
             return kept;
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.LOW_VIEW_REELS, "reels items added", failure);
+            HookStatus.threw(FamilyNames.LOW_VIEW_REELS, where, failure);
             return items;
         }
+    }
+
+    /**
+     * Logs, with debug logging on, what [label]'s hook read off one reel and what it made of it: [why]
+     * it's outside the numbers, or null, and whether a [followed] author keeps it anyway.
+     */
+    private static void judged(String label, Reader reader, Object media, long nowSeconds, String why, boolean followed) {
+        Logger.printDebug(() -> "Low view reels: " + label + " reel, " + describe(reader, media, nowSeconds) + ": "
+                + (why == null ? "inside the numbers" : followed ? "followed, kept though " + why : why));
+    }
+
+    /** A reel's views, likes and age in days for the debug log, "none" for a count it doesn't carry. */
+    static String describe(Reader reader, Object media, long nowSeconds) {
+        long views = reader.views(media);
+        long likes = reader.likes(media);
+        long posted = reader.postedAt(media);
+        return "views " + (views == NO_COUNT ? "none" : String.valueOf(views))
+                + ", likes " + (likes == NO_COUNT ? "none" : String.valueOf(likes))
+                + ", " + (posted <= 0 ? "no post time" : ((nowSeconds - posted) / DAY_SECONDS) + " days old");
     }
 
     /**

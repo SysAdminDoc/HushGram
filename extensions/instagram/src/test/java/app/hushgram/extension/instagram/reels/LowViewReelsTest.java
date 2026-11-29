@@ -778,4 +778,68 @@ public class LowViewReelsTest {
         String missing = HookStatus.missing(FamilyNames.LOW_VIEW_REELS).toString();
         assertTrue(missing, missing.contains("reels items added"));
     }
+
+    private int single(Object item, String module, int held) {
+        return LowViewReels.single(item, module, held, reader, LowViewReels::rulesWhenOn, () -> NOW);
+    }
+
+    /**
+     * #921's numbers: 100,000 views, 100 likes for each 1,000 views and a month at most. A reel with no
+     * view count, 10 likes and two months up is judged by its age alone, and the reel Instagram's adapter
+     * inserts on its own goes too, which nothing filtered before.
+     */
+    @Test
+    public void anOldReelInsertedOnItsOwnGoesOnceTheViewerHoldsReels() {
+        Settings.MIN_REEL_VIEWS.save(100_000);
+        Settings.MIN_REEL_LIKES_PER_1000.save(100);
+        Settings.MAX_REEL_AGE_DAYS.save(30);
+        Clip old = clip(LowViewReels.NO_COUNT, 10, false).posted(NOW - 61 * DAY);
+        Clip fresh = clip(LowViewReels.NO_COUNT, 10, false).posted(NOW - 2 * DAY);
+        assertEquals(1, single(old, REELS_TAB, 4));
+        assertEquals(0, single(fresh, REELS_TAB, 4));
+        String report = report();
+        assertTrue(report, report.contains(LowViewReels.INSERTED_ROUTE));
+        assertTrue(report, report.contains(LowViewReels.TOO_OLD));
+        assertTrue(report, report.contains(LowViewReels.NO_VIEWS));
+        assertEquals(Arrays.asList(fresh), added(Arrays.asList(old, fresh), REELS_TAB, 4));
+    }
+
+    /** An insert the list filters would leave alone gets in: early on, another viewer, off, paused, followed, or a failure. */
+    @Test
+    public void aSingleInsertGetsInWhereTheListFiltersWouldKeepIt() {
+        Settings.MAX_REEL_AGE_DAYS.save(30);
+        Clip old = fine().posted(NOW - 61 * DAY);
+        assertEquals(0, single(old, REELS_TAB, 1));
+        assertEquals(0, single(old, "clips_viewer_clips_profile", 9));
+        assertEquals(0, single(clip(1, 0, true).posted(NOW - 61 * DAY), REELS_TAB, 9));
+        assertEquals(0, single("not a reels item", REELS_TAB, 9));
+        assertEquals(0, single(null, REELS_TAB, 9));
+        Settings.HIDE_LOW_VIEW_REELS.save(false);
+        assertEquals(0, single(old, REELS_TAB, 9));
+        Settings.HIDE_LOW_VIEW_REELS.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertEquals(0, single(old, REELS_TAB, 9));
+        PauseForTests.resume();
+        assertEquals(1, single(old, REELS_TAB, 9));
+
+        LowViewReels.Reader broken = new Reader() {
+            @Override
+            public long postedAt(Object media) {
+                throw new IllegalStateException("boom");
+            }
+        };
+        assertEquals(0, LowViewReels.single(old, REELS_TAB, 9, broken, LowViewReels::rulesWhenOn, () -> NOW));
+        String missing = HookStatus.missing(FamilyNames.LOW_VIEW_REELS).toString();
+        assertTrue(missing, missing.contains("reels item inserted"));
+    }
+
+    /** The debug log names what decided a reel: its views, likes and age, "none" for what it doesn't carry. */
+    @Test
+    public void theDebugLineSaysWhatTheReelCarries() {
+        Post old = new Post(LowViewReels.NO_COUNT, 10, false);
+        old.postedAt = NOW - 61 * DAY;
+        assertEquals("views none, likes 10, 61 days old", LowViewReels.describe(reader, old, NOW));
+        assertEquals("views 1234, likes none, no post time",
+                LowViewReels.describe(reader, new Post(1234, LowViewReels.NO_COUNT, false), NOW));
+    }
 }
