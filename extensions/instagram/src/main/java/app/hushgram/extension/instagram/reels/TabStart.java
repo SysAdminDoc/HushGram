@@ -51,7 +51,11 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * bar (Messages is on some), opens Home.
  *
  * <p>Home leaves the start to Instagram, which reopens on Reels after a session that ended there.
- * Always Home swaps that Reels landing for Home and touches nothing else.
+ * Always Home swaps that Reels landing for Home and touches nothing else. For Always Home a start
+ * also counts when Android ended the process in the background but kept its task, which some
+ * phones do all the time (#929): the icon then brings the launcher's activity back with its saved
+ * state as the first activity of a new process. A rotation or a theme change recreates it with
+ * saved state too, but in the same process, and stays where it was.
  */
 public final class TabStart {
     /** The names of the tabs Instagram lands on when nothing asks for another. */
@@ -66,12 +70,17 @@ public final class TabStart {
     private static final int UNKNOWN = 0;
     private static final int LAUNCHER = 1;
     private static final int OTHER = 2;
+    /** The launcher's activity brought back with its saved state, as the first activity in a new process. */
+    private static final int RESTORED = 3;
 
     /** Whether the last start's activity came from the launcher. Decided by that activity. */
     private static volatile int firstStart = UNKNOWN;
 
     /** Instagram's activities created and not yet destroyed. Only the main thread touches it. */
     private static int alive;
+
+    /** Instagram's activities created in this process, destroyed or not. Only the main thread touches it. */
+    private static int createdInProcess;
 
     /** The names of the tabs on the bar, as the tab list hook last answered. Null until a list is built. */
     @Nullable
@@ -134,6 +143,7 @@ public final class TabStart {
 
     /** Counts an activity in, and when none was alive, records it as a new start. */
     static void activityCreated(@Nullable Intent intent, @Nullable Bundle savedState) {
+        createdInProcess++;
         if (alive++ == 0) noteStart(intent, savedState);
     }
 
@@ -144,8 +154,15 @@ public final class TabStart {
 
     /** Records how a start's activity was started, which opens a new landing decision. */
     static void noteStart(@Nullable Intent intent, @Nullable Bundle savedState) {
-        firstStart = fromLauncher(intent, savedState) ? LAUNCHER : OTHER;
-        HookStatus.counted(FamilyNames.REELS_TAB, firstStart == LAUNCHER ? "Started from the icon" : "Started another way");
+        if (fromLauncher(intent, savedState)) {
+            firstStart = LAUNCHER;
+        } else if (savedState != null && createdInProcess <= 1 && fromLauncher(intent, null)) {
+            firstStart = RESTORED;
+        } else {
+            firstStart = OTHER;
+        }
+        HookStatus.counted(FamilyNames.REELS_TAB, firstStart == LAUNCHER ? "Started from the icon"
+                : firstStart == RESTORED ? "Restored in a new process" : "Started another way");
         decided = false;
         answeredEarly = false;
         resumedAt = -1;
@@ -263,7 +280,7 @@ public final class TabStart {
             if (!again) HookStatus.counted(FamilyNames.REELS_TAB, "Start tab skipped, first tab asked was " + asked.name());
             return null;
         }
-        if (firstStart != LAUNCHER) {
+        if (firstStart != LAUNCHER && !(firstStart == RESTORED && choice == StartTab.ALWAYS_HOME)) {
             HookStatus.counted(FamilyNames.REELS_TAB, "Start tab skipped, not from the icon");
             return null;
         }
@@ -312,6 +329,7 @@ public final class TabStart {
         ReelsTab.forgetHomeForTests();
         firstStart = UNKNOWN;
         alive = 0;
+        createdInProcess = 0;
         onTheBar = null;
         listSinceStart = false;
         tabEnum = null;

@@ -154,6 +154,46 @@ public class TabStartTest {
     }
 
     /**
+     * #929: Android can end Instagram's process in the background and keep its task, which some
+     * phones do all the time. The icon then brings the launcher's activity back with its saved state
+     * as the first activity of a new process, and Instagram reopens on Reels. Always Home counts that
+     * as a start. A rotation recreates it with saved state in the same process and stays on Reels, a
+     * link's restore stays, and the other choices leave a restore alone.
+     */
+    @Test
+    public void alwaysHomeSendsARestoreInANewProcessToHome() {
+        Settings.START_TAB.save(StartTab.ALWAYS_HOME);
+        TabStart.activityCreated(launcher(), new Bundle());
+        assertSame("asked ahead of the list", Tab.FEED, ReelsTab.tab(Tab.CLIPS));
+        ReelsTab.tabs(BAR);
+        TabStart.noteResumed();
+        ShadowSystemClock.advanceBy(Duration.ofMillis(TabStart.STARTUP_MS + 1));
+        assertSame("a tap on Reels", Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
+
+        TabStart.activityDestroyed();
+        TabStart.activityCreated(launcher(), new Bundle());
+        ReelsTab.tabs(BAR);
+        assertSame("a rotation on Reels", Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
+
+        TabStart.forgetForTests();
+        TabStart.activityCreated(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.instagram.com/reel/abc/")),
+                new Bundle());
+        ReelsTab.tabs(BAR);
+        assertSame("a reel link's restore", Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
+
+        TabStart.forgetForTests();
+        Settings.START_TAB.save(StartTab.SEARCH);
+        TabStart.activityCreated(launcher(), new Bundle());
+        ReelsTab.tabs(BAR);
+        assertSame("Search leaves a restore", Tab.FEED, ReelsTab.tab(Tab.FEED));
+
+        String report = String.join(" | ", HookStatus.report());
+        assertTrue(report, report.contains("Start tab applied 1"));
+        assertTrue(report, report.contains("Restored in a new process 2"));
+        assertTrue(report, report.contains("Started another way 2"));
+    }
+
+    /**
      * #55: the icon's first activity asks for Reels before the tab list is built, and with Tab order
      * reordering the bar no switch follows it, so Always Home swaps that first ask. A Home asked that
      * early still waits for the list, and a reel opened by a link stays.
@@ -297,11 +337,6 @@ public class TabStartTest {
         Settings.START_TAB.save(StartTab.ALWAYS_HOME);
         Intent link = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.instagram.com/reel/abc/"));
         assertSame("a reel opened by a link", Tab.CLIPS, coldStart(link, BAR, Tab.CLIPS));
-
-        TabStart.forgetForTests();
-        TabStart.noteStart(launcher(), new Bundle());
-        ReelsTab.tabs(BAR);
-        assertSame("a restored activity", Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
 
         TabStart.forgetForTests();
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
