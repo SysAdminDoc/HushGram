@@ -1632,6 +1632,25 @@ public class BackgroundPlayTest {
         assertTrue("it plays on in the window: " + players.calls, players.calls.isEmpty());
     }
 
+    /**
+     * The screen back on over the window (#497): Instagram's Reels viewer resuming behind the window
+     * takes the audio focus, and the window's video would pause for it. That focus is Instagram's
+     * own, so the pause is held and the video plays on.
+     */
+    @Test
+    public void aFocusPauseAsTheScreenComesBackIsHeld() {
+        assumeTrue("no pre-stop callback before Android 10", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
+        windowWithTheScreenOff();
+
+        BackgroundPlay.interactiveForTests = true;
+        controller.start().resume();
+        assertTrue("the focus pause is held", BackgroundPlay.hold(player, "pip_audio_focus_loss"));
+        idleFor(BackgroundPlay.WAKE_SETTLE_MS);
+
+        assertEquals(BackgroundPlay.Phase.IDLE, BackgroundPlay.phase());
+        assertTrue("it plays on in the window: " + players.calls, players.calls.isEmpty());
+    }
+
     /** The window opened full screen as the screen came back on: its resume ends the session at once, playing. */
     @Test
     public void aWindowOpenedFullScreenAsTheScreenCameBackEndsAtOnce() {

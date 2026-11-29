@@ -100,9 +100,11 @@ public final class BackgroundPlay {
     /**
      * How long a window session outlasts the screen coming back on with the window up. Instagram's
      * screen starts its fragments then and pauses the video in the window as it shows again (#497),
-     * so its pauses are held this much longer before the session ends with the video playing.
+     * so its pauses are held this much longer before the session ends with the video playing. Its
+     * Reels viewer behind the window also takes the audio focus up to about a second in, and the
+     * window's pause for that focus is held too.
      */
-    static final long WAKE_SETTLE_MS = 1_500;
+    static final long WAKE_SETTLE_MS = 2_500;
 
     /** The reason the pause stub hands Instagram's pause, the one its fragment gives. */
     static final String PAUSE_REASON = "fragment_paused";
@@ -625,8 +627,19 @@ public final class BackgroundPlay {
             }
             if (!on()) return endBeforePause(player, "the switch is off");
             if (reason != null && reason.toLowerCase(Locale.ROOT).contains("focus")) {
+                // As the screen comes back on with the window up, the focus goes to Instagram's own
+                // Reels viewer resuming behind the window (#497), not to another app, so the window
+                // plays on through it. Its focus stays Instagram's either way.
+                boolean ownScreen;
                 synchronized (LOCK) {
-                    pauseOnPurposeLocked();
+                    ownScreen = waking;
+                    if (!ownScreen) pauseOnPurposeLocked();
+                }
+                if (ownScreen) {
+                    HookStatus.counted(FamilyNames.BACKGROUND_PLAY, KEPT);
+                    log(() -> "kept the window's video playing through Instagram's own screen taking the audio focus"
+                            + " as the screen came back on (" + reason + ")");
+                    return true;
                 }
                 log(() -> "let a pause for the audio focus through (" + reason + ")");
                 return false;
