@@ -3130,6 +3130,10 @@ Stories open with sound with the phone on silent or vibrate too. Only the media 
 Move story controls off the story	Dời nút điều khiển ra khỏi tin
 # context: Stories > summary of Move story controls off the story; the name is the account name row at the top of a story, the progress bar the segments over it, the reply box the Send message box (#902)
 Where a story leaves black space above and below it, the name and progress bar move up into it and the reply box moves down to the bottom.	Khi tin để lại khoảng đen phía trên và phía dưới, tên và thanh tiến trình chuyển lên khoảng đó, còn ô trả lời chuyển xuống dưới cùng.
+# context: Stories > title of a switch under Move story controls off the story that keeps the progress bar (the segments) on top of the account name row once both move up (#902)
+Progress bar above the name	Thanh tiến trình trên tên
+# context: Stories > summary of Progress bar above the name; without it the name row goes on top and the progress bar under it (#902)
+When the name and progress bar move up, the progress bar stays on top with the name under it.	Khi tên và thanh tiến trình chuyển lên, thanh tiến trình ở trên và tên ở dưới.
 # context: Reels > title of the switch that hides the caption text on reels only, right before Expand captions on reels (#893)
 Hide captions on reels	Ẩn chú thích trên reel
 # context: Reels > summary of Hide captions on reels; posts in your feed are the photo and video posts on Home, whose captions stay (#893)

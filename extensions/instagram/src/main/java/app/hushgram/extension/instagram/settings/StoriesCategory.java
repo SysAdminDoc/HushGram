@@ -254,6 +254,9 @@ final class StoriesCategory {
             stories.add(toggle(context, Settings.STORY_CONTROLS_OFF_STORY, L10n.t("Move story controls off the story"),
                     L10n.t("Where a story leaves black space above and below it, the name and progress bar move up "
                             + "into it and the reply box moves down to the bottom.")));
+            stories.add(toggle(context, Settings.STORY_PROGRESS_ABOVE_NAME, L10n.t("Progress bar above the name"),
+                    L10n.t("When the name and progress bar move up, the progress bar stays on top with the name "
+                            + "under it.")));
         }
         if (build.contains(PatchFamily.STORY_TIME)) {
             stories.add(toggle(context, Settings.SHOW_STORY_TIME, L10n.t("Show a story's exact time"),

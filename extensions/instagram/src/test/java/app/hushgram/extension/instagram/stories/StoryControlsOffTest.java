@@ -128,6 +128,7 @@ public class StoryControlsOffTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         Settings.KEEP_STORY_BUTTONS_BELOW.resetToDefault();
+        Settings.STORY_PROGRESS_ABOVE_NAME.resetToDefault();
         Settings.STORY_CONTROLS_OFF_STORY.save(true);
         HookStatus.clear();
     }
@@ -137,6 +138,7 @@ public class StoryControlsOffTest {
         StoryButtonsRoom.resetForTests();
         Settings.KEEP_STORY_BUTTONS_BELOW.resetToDefault();
         Settings.STORY_CONTROLS_OFF_STORY.resetToDefault();
+        Settings.STORY_PROGRESS_ABOVE_NAME.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -211,6 +213,33 @@ public class StoryControlsOffTest {
         assertEquals("the order stays", 0f, row.getTranslationY(), 0f);
         assertEquals(0f, progress.getTranslationY(), 0f);
         assertFalse(media.getClipChildren());
+    }
+
+    @Test
+    public void progressAboveTheNameKeepsInstagramsOrderUpThere() {
+        Settings.STORY_PROGRESS_ABOVE_NAME.save(true);
+        open(141);
+        assertEquals("the header still comes off the card", -141f, header.getTranslationY(), 0f);
+        assertEquals("the bar stays on top", 0f, progress.getTranslationY(), 0f);
+        assertEquals("the name row stays under it", 0f, row.getTranslationY(), 0f);
+        assertEquals("the bar starts where Instagram put it", pageTop - 141 + 15, top(progress));
+        assertEquals("the name row ends on the card", top(media), top(row) + row.getHeight());
+        assertFalse("the card still lets the header draw above it", media.getClipChildren());
+    }
+
+    @Test
+    public void progressAboveTheNameIsReadEachFrame() {
+        open(141);
+        assertEquals("the name goes on top first", -4f, row.getTranslationY(), 0f);
+        Settings.STORY_PROGRESS_ABOVE_NAME.save(true);
+        frame();
+        assertEquals("then they go back", 0f, row.getTranslationY(), 0f);
+        assertEquals(0f, progress.getTranslationY(), 0f);
+        assertEquals("the header stays up", -141f, header.getTranslationY(), 0f);
+        Settings.STORY_PROGRESS_ABOVE_NAME.save(false);
+        frame();
+        assertEquals("and swap again", -4f, row.getTranslationY(), 0f);
+        assertEquals(120f, progress.getTranslationY(), 0f);
     }
 
     @Test

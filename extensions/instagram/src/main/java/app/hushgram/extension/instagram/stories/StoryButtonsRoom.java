@@ -51,7 +51,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * story card leaves above and below it. The header over the card's top, {@link #HEADER} with the
  * progress bar and the name and music row, moves up into the space between the system's bars and
  * the card, as far as there's room, and when all of it fits the name row goes on top with the
- * progress bar right under it, against the card. The toolbar moves down until the row's box sits
+ * progress bar right under it, against the card, unless Progress bar above the name keeps them in
+ * Instagram's order. The toolbar moves down until the row's box sits
  * on the system's bars, out of the strip of black it leaves under itself, so a seek bar placed
  * above the row follows it off the story. Views that would clip the header on its way up let it
  * draw past their tops while it's up there, and get their clipping back when it comes down.
@@ -577,7 +578,8 @@ public final class StoryButtonsRoom {
 
         /**
          * Moves the page's header up off the story into the space above it (#902), and when all of it
-         * fits, puts the name row over the progress bar. Answers how far up it went.
+         * fits, puts the name row over the progress bar unless Progress bar above the name keeps
+         * Instagram's order. Answers how far up it went.
          */
         private int raise(Page held, View page, View media, int storyTop) {
             View header = held.header.get();
@@ -598,7 +600,7 @@ public final class StoryButtonsRoom {
             int ceiling = ceiling(header, barsTop(page), clipping);
             int up = lift(reach, storyTopInWindow - ceiling, empty);
             int went = -place(header, -up);
-            swap(held, went > 0 && went == reach);
+            swap(held, went > 0 && went == reach && !Settings.STORY_PROGRESS_ABOVE_NAME.get());
             if (went <= 0) return 0;
             int drawnFrom = headerTopInWindow - went + empty;
             for (ViewGroup group : clipping) {

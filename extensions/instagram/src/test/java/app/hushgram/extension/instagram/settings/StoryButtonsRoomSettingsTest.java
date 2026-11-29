@@ -45,6 +45,7 @@ public class StoryButtonsRoomSettingsTest {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
         Settings.KEEP_STORY_BUTTONS_BELOW.resetToDefault();
         Settings.STORY_CONTROLS_OFF_STORY.resetToDefault();
+        Settings.STORY_PROGRESS_ABOVE_NAME.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
@@ -56,6 +57,7 @@ public class StoryButtonsRoomSettingsTest {
         PatchFamily.inBuildForTests = null;
         Settings.KEEP_STORY_BUTTONS_BELOW.resetToDefault();
         Settings.STORY_CONTROLS_OFF_STORY.resetToDefault();
+        Settings.STORY_PROGRESS_ABOVE_NAME.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
@@ -85,9 +87,11 @@ public class StoryButtonsRoomSettingsTest {
         assertEquals(Arrays.toString(keys), Settings.HIDE_STORY_COMMENTS.key, keys[at - 2]);
         assertEquals(Arrays.toString(keys), Settings.HIDE_STORY_SHARE_BUTTON.key, keys[at - 3]);
         assertEquals(Arrays.toString(keys), Settings.STORY_CONTROLS_OFF_STORY.key, keys[at + 1]);
-        assertEquals(Arrays.toString(keys), Settings.SHOW_STORY_TIME.key, keys[at + 2]);
+        assertEquals(Arrays.toString(keys), Settings.STORY_PROGRESS_ABOVE_NAME.key, keys[at + 2]);
+        assertEquals(Arrays.toString(keys), Settings.SHOW_STORY_TIME.key, keys[at + 3]);
         assertEquals("Keep story buttons below the story", PatchFamily.STORY_BUTTONS_ROOM.patchName);
-        assertEquals(Arrays.asList(Settings.KEEP_STORY_BUTTONS_BELOW, Settings.STORY_CONTROLS_OFF_STORY),
+        assertEquals(Arrays.asList(Settings.KEEP_STORY_BUTTONS_BELOW, Settings.STORY_CONTROLS_OFF_STORY,
+                        Settings.STORY_PROGRESS_ABOVE_NAME),
                 PatchFamily.STORY_BUTTONS_ROOM.switches);
 
         ((SwitchPreference) row).setChecked(false);
@@ -116,6 +120,29 @@ public class StoryButtonsRoomSettingsTest {
         assertFalse("off while paused", Settings.STORY_CONTROLS_OFF_STORY.get());
         assertTrue(Settings.STORY_CONTROLS_OFF_STORY.savedValue());
     }
+    @Test public void progressBarAboveTheNameSitsUnderMoveStoryControlsAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.STORY_BUTTONS_ROOM));
+        Preference row = page.getPreferenceScreen().findPreference(Settings.STORY_PROGRESS_ABOVE_NAME.key);
+        assertNotNull(row);
+        assertEquals("Progress bar above the name", row.getTitle().toString());
+        assertEquals("When the name and progress bar move up, the progress bar stays on top with the name under it.",
+                row.getSummary().toString());
+        assertEquals("Stories", ((PreferenceGroup) row.getParent()).getTitle().toString());
+        assertFalse(((SwitchPreference) row).isChecked());
+        assertFalse(Settings.STORY_PROGRESS_ABOVE_NAME.get());
+        assertFalse("it only means something with the controls moved off the story",
+                Settings.STORY_PROGRESS_ABOVE_NAME.isAvailable());
+        Settings.STORY_CONTROLS_OFF_STORY.save(true);
+        assertTrue(Settings.STORY_PROGRESS_ABOVE_NAME.isAvailable());
+
+        ((SwitchPreference) row).setChecked(true);
+        assertTrue(Settings.STORY_PROGRESS_ABOVE_NAME.get());
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.STORY_PROGRESS_ABOVE_NAME.key));
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertFalse("off while paused", Settings.STORY_PROGRESS_ABOVE_NAME.get());
+        assertTrue(Settings.STORY_PROGRESS_ABOVE_NAME.savedValue());
+    }
     @Test public void aSavedSwitchAnswersOffWhilePaused() throws Exception {
         open(EnumSet.of(PatchFamily.STORY_BUTTONS_ROOM));
         assertTrue(Settings.KEEP_STORY_BUTTONS_BELOW.get());
@@ -130,5 +157,7 @@ public class StoryButtonsRoomSettingsTest {
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.KEEP_STORY_BUTTONS_BELOW.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.STORY_CONTROLS_OFF_STORY.key));
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.STORY_CONTROLS_OFF_STORY.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.STORY_PROGRESS_ABOVE_NAME.key));
+        assertFalse(ConfigurationBackup.eligible().containsKey(Settings.STORY_PROGRESS_ABOVE_NAME.key));
     }
 }

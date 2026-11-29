@@ -552,6 +552,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_story_controls_off_story", FALSE);
 
     /**
+     * Under {@link #STORY_CONTROLS_OFF_STORY}: with the whole header up above the story, the progress
+     * bar stays on top with the name row under it, the order Instagram draws them in, instead of the
+     * name row going on top ({@link app.hushgram.extension.instagram.stories.StoryButtonsRoom}, #902).
+     * Read before each frame. Off to start.
+     */
+    public static final BooleanSetting STORY_PROGRESS_ABOVE_NAME =
+            new BooleanSetting("hushgram_story_progress_above_name", FALSE, parent(STORY_CONTROLS_OFF_STORY));
+
+    /**
      * The font files picked in settings show up in the story text editor alongside Instagram's own fonts
      * ({@link app.hushgram.extension.instagram.stories.StoryFonts}). Read each time the editor lists
      * its fonts. Off to start, and turned on when a font is added.
