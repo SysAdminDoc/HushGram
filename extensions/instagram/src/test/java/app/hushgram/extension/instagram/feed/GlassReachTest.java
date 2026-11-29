@@ -15,9 +15,11 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Insets;
 import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.widget.FrameLayout;
 
 import org.junit.After;
@@ -498,6 +500,22 @@ public class GlassReachTest {
         assertEquals(0, list.getPaddingTop());
         assertTrue(list.getClipToPadding());
         for (ViewGroup group : new ViewGroup[] {source, panel, screen}) assertTrue(group.getClipChildren());
+    }
+
+    /**
+     * #900: the system window top counts more than the status bar (from Android 15 a camera cutout reaching lower
+     * than it, standing in here as a caption bar), while Instagram lays its headers out below the status bar alone.
+     */
+    @Test
+    @Config(sdk = 37)
+    public void theStatusBarIsReadWithoutWhatReachesLowerThanIt() {
+        WindowInsets insets = new WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.statusBars(), Insets.of(0, 128, 0, 0))
+                .setInsets(WindowInsets.Type.captionBar(), Insets.of(0, 136, 0, 0))
+                .build();
+        assertEquals(136, insets.getSystemWindowInsetTop());
+
+        assertEquals(128, GlassReach.statusBarTop(insets));
     }
 
     @Test

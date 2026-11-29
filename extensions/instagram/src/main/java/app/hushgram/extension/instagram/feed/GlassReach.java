@@ -4,6 +4,7 @@
  */
 package app.hushgram.extension.instagram.feed;
 
+import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -69,7 +70,18 @@ final class GlassReach {
 
     static int statusBar(View view) {
         WindowInsets insets = view.getRootWindowInsets();
-        return insets == null ? 0 : insets.getSystemWindowInsetTop();
+        return insets == null ? 0 : statusBarTop(insets);
+    }
+
+    /**
+     * The status bar's own height in [insets]. Instagram lays a header out just below the status bar, while the
+     * system window top it gets from Android 15 on counts a camera cutout too, and a cutout reaching lower than
+     * the status bar made that top deeper than any header ever sat: a chat's messages never ran on under its
+     * glass top bar there, which showed solid (#900).
+     */
+    static int statusBarTop(WindowInsets insets) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return insets.getInsets(WindowInsets.Type.statusBars()).top;
+        return insets.getSystemWindowInsetTop();
     }
 
     /**
