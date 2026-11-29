@@ -111,6 +111,9 @@ public final class ThreadSeen {
 
         String composerThread(Object source);
 
+        /** The keys of the chats [task] is a message sent into, or null when it's no such message. */
+        List<?> sentChats(Object task);
+
         void sendSeen(Object session, String thread, String message, String sender);
 
         void clearUnread(Object session, Object key);
@@ -176,6 +179,13 @@ public final class ThreadSeen {
         @Override
         public String composerThread(Object source) {
             return InstagramChats.composerThread(source);
+        }
+
+        @Override
+        public List<?> sentChats(Object task) {
+            if (!InstagramChats.isSentMessage(task)) return null;
+            Object keys = InstagramChats.sentChats(task);
+            return keys instanceof List ? (List<?>) keys : null;
         }
 
         @Override
@@ -334,8 +344,6 @@ public final class ThreadSeen {
 
     static void replied(Object session, Object source, boolean sent, BooleanSupplier on, Chats chats,
                         LongSupplier clock) {
-        String id = null;
-        Pending held = null;
         try {
             HookStatus.invoked(FamilyNames.THREAD_SEEN);
             if (!sent) return;
@@ -343,19 +351,65 @@ public final class ThreadSeen {
             if (!on.getAsBoolean() && !anyHeld(own)) return;
             String account = chats.accountId(session);
             String thread = chats.composerThread(source);
-            if (isEmpty(account) || isEmpty(thread)) return;
-            if (!forChat(own, account, thread, on, Settings.MARK_SEEN_ON_REPLY::get)) return;
-            id = account + "\n" + thread;
-            synchronized (LOCK) {
-                held = PENDING.get(id);
-                if (held == null || !held.reply) return;
-                PENDING.remove(id);
-            }
-            if (!letGo(id, held, session, chats, clock, REPLY)) return;
+            if (!replyLetsGo(own, account, thread, session, on, chats, clock)) return;
             Logger.printDebug(() -> "Messages: a reply marked its chat seen");
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.THREAD_SEEN, REPLY, t);
         }
+    }
+
+    /**
+     * Called once Instagram's mutation queue has answered whether it took a task, with the account's
+     * session, the task and the answer (non-zero when taken). Everything sent into a chat is such a
+     * task: typed text, a GIF, a sticker, a photo or video from the gallery or the camera, a voice
+     * message, the heart and a shared post or reel. With Mark a chat seen when you reply on, one of
+     * them lets the receipt held for each chat it goes to through, as a typed reply does. Anything
+     * else the queue takes, a reaction or a seen receipt among them, is left alone. Only a chat whose
+     * receipt this process held is touched, and anything that can't be read leaves the receipt held.
+     * Never throws.
+     */
+    public static void sent(Object session, Object task, int taken) {
+        sentFrom(session, task, taken != 0, ThreadSeen::marksOnReply, INSTAGRAM, CLOCK);
+    }
+
+    static void sentFrom(Object session, Object task, boolean taken, BooleanSupplier on, Chats chats,
+                         LongSupplier clock) {
+        try {
+            HookStatus.invoked(FamilyNames.THREAD_SEEN);
+            if (!taken || task == null) return;
+            SeenChoices own = chosen();
+            if (!on.getAsBoolean() && !anyHeld(own)) return;
+            List<?> keys = chats.sentChats(task);
+            if (keys == null || keys.isEmpty()) return;
+            String account = chats.accountId(session);
+            if (isEmpty(account)) return;
+            boolean went = false;
+            for (Object key : keys.toArray()) {
+                if (replyLetsGo(own, account, chats.threadId(key), session, on, chats, clock)) went = true;
+            }
+            if (went) Logger.printDebug(() -> "Messages: something sent marked its chat seen");
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.THREAD_SEEN, REPLY, t);
+        }
+    }
+
+    /**
+     * Lets the receipt held for [thread] on [account] through, when a reply may: the chat follows Mark
+     * a chat seen when you reply ([on]) or holds by its own choice with that setting on, and its
+     * receipt was held while the setting was on. True when the receipt went.
+     */
+    private static boolean replyLetsGo(SeenChoices own, String account, String thread, Object session,
+                                       BooleanSupplier on, Chats chats, LongSupplier clock) {
+        if (isEmpty(account) || isEmpty(thread)) return false;
+        if (!forChat(own, account, thread, on, Settings.MARK_SEEN_ON_REPLY::get)) return false;
+        String id = account + "\n" + thread;
+        Pending held;
+        synchronized (LOCK) {
+            held = PENDING.get(id);
+            if (held == null || !held.reply) return false;
+            PENDING.remove(id);
+        }
+        return letGo(id, held, session, chats, clock, REPLY);
     }
 
     /**

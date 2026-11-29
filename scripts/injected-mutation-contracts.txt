@@ -221,6 +221,14 @@ once-call Lapp/hushgram/extension/instagram/direct/ThreadSeen;->keepUnread(Ljava
 # out, a reply never lets the held receipt go; twice or elsewhere, it isn't the hook the patch wrote.
 # NativeReplySeenTest checks on every 453 fixture where it lands.
 once-call Lapp/hushgram/extension/instagram/direct/ThreadSeen;->replied(Ljava/lang/Object;Ljava/lang/Object;I)V in instance (Landroid/text/Editable;Ljava/lang/Long;Ljava/lang/String;)Z pooled holding direct_composer_send_text direct_schedule_message
+# Everything else you send counts as a reply too (#922): ThreadSeen.sent(Object, Object, I) gets the
+# account, the queued task and whether the queue took it, right before the mutation queue's dispatch
+# answers (05hy.A0H on 386314341), the instance method taking one task and answering Z that traces
+# MutationManager.dispatch. GIFs, stickers, photos and videos, voice messages, the heart and shared
+# reels are all tasks it takes. Left out, only typed text lets the held receipt go; twice or
+# elsewhere, it isn't the hook the patch wrote. NativeReplySeenTest checks on every 457 fixture where
+# it lands.
+once-call Lapp/hushgram/extension/instagram/direct/ThreadSeen;->sent(Ljava/lang/Object;Ljava/lang/Object;I)V in instance (L*;)Z pooled holding MutationManager.dispatch
 # Mark a chat seen when you react (#772) hands ThreadSeen.reacted(Object, Object, Object, String, I)
 # the account, the chat key, the message, its id and whether the reaction is added, right after the
 # reaction sender looks the message up by the key and the id (05Fg.A0b on 386214575), the one

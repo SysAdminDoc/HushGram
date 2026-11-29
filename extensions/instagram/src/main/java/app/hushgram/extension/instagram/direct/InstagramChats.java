@@ -67,6 +67,20 @@ public final class InstagramChats {
         return null;
     }
 
+    /**
+     * Whether a task Instagram's mutation queue took is a message sent into a chat: typed text, a GIF,
+     * a sticker, a photo or video, a voice message, the heart or something shared. False for anything
+     * else the queue takes, a reaction or a seen receipt among them, and when the patch didn't write it.
+     */
+    public static boolean isSentMessage(Object task) {
+        return false;
+    }
+
+    /** The keys of the chats a message sent through the queue goes to, a List. Null when the patch didn't write it. */
+    public static Object sentChats(Object message) {
+        return null;
+    }
+
     /** A message's id. */
     public static String messageId(Object message) {
         return null;

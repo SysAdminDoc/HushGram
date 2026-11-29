@@ -191,6 +191,7 @@ Every HushGram release, newest first.
 * If starting a call recording closes Instagram, `Record calls` turns itself off the next time Instagram opens and says so, so a call doesn't close it again. Reported in #831.
 * In Morphe Manager, `Full resolution photos` now sits under Downloads, so the Feed group stays short. Its switches are still on the Feed settings page.
 * With `Explore without personalization` on, Explore no longer shows Instagram's message saying the suggestions aren't personalized each time it opens. Asked for in #311.
+* `Mark a chat seen when you reply` now counts more than typed text. Sending a GIF, a sticker, a photo or video, a voice message, the heart or a shared reel or post marks the chat seen too. Reactions still go by `Mark a chat seen when you react`. Asked for in #922.
 
 ## 0.0.22 (2026-11-22)
 

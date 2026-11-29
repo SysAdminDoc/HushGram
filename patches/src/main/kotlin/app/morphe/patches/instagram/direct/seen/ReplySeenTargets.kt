@@ -12,7 +12,9 @@ import app.morphe.patches.instagram.misc.extension.freeLocalsAt
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
+import app.morphe.patches.instagram.misc.extension.requireParameterIntact
 import app.morphe.patches.instagram.misc.extension.requireThisIntact
+import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -25,6 +27,12 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
 internal const val REPLIED = "$THREAD_SEEN->replied(Ljava/lang/Object;Ljava/lang/Object;I)V"
+internal const val SENT = "$THREAD_SEEN->sent(Ljava/lang/Object;Ljava/lang/Object;I)V"
+
+/** The name the text message's queued task answers, which Redex pools on some builds. */
+internal const val SEND_TEXT_MESSAGE = "send_text_message"
+private const val CHAT_KEYS = "Ljava/util/List;"
+private const val ONE_CHAT = "Ljava/util/Collections;->singletonList(Ljava/lang/Object;)Ljava/util/List;"
 
 private const val EDITABLE = "Landroid/text/Editable;"
 private const val LONG_TYPE = "Ljava/lang/Long;"
@@ -196,6 +204,146 @@ internal fun writeReplySeen(found: ReplySeenTargets) {
             iget-object v$a, v$a, ${found.source}
             move/from16 v$c, v${found.answer}
             invoke-static { v$b, v$a, v$c }, $REPLIED
+        """,
+    )
+    found.bridges.forEach { it.stub.addInstructions(0, it.body) }
+}
+
+/**
+ * What Mark a chat seen when you reply needs to count everything else you send (a GIF, a sticker, a
+ * photo or video, a voice message, the heart, a shared post or reel), resolved before any edit. All
+ * of them, typed text too, are tasks Instagram's mutation queue takes through its one dispatch.
+ */
+internal data class SentSeenTargets(
+    val dispatch: MutableMethod,
+    /** The dispatch's one return, which answers whether the queue took the task, and its register. */
+    val returnAt: Int,
+    val answer: Int,
+    /** Where the queue keeps the account it belongs to. */
+    val session: FieldReference,
+    /** The class every message sent into a chat extends, and its list of the chats' keys. */
+    val message: String,
+    val chats: FieldReference,
+    val scratch: List<Int>,
+    val bridges: List<ChatBridge>,
+)
+
+/**
+ * The queue's dispatch: an instance method taking a [task], the class the seen receipt's handler
+ * takes its task as, and answering whether the queue took it, traced as MutationManager.dispatch.
+ */
+private fun BytecodePatchContext.mutationDispatches(task: String): List<Method> = classesLoadingString(DISPATCH_ANCHOR).flatMap { owner ->
+    owner.methods.filter { method ->
+        !method.static() && method.returnType == "Z" && method.parameterTypes.map(Any::toString) == listOf(task) &&
+            loadsString(method, DISPATCH_ANCHOR)
+    }
+}
+
+/**
+ * The class every message Instagram sends into a chat extends (0AvD on 386314341), and the field
+ * it keeps the keys of the chats it goes to in: the task class the text message's task extends,
+ * found by the name it answers, send_text_message. It extends [task] itself, has one List field and
+ * a constructor that takes a single chat key and stores it there as a list of one. A reaction, a
+ * seen receipt or a forward is a task of another kind. Null unless all of that holds and the class
+ * and the field are public, so the extension can read them.
+ */
+private fun BytecodePatchContext.messageBase(task: String, classes: Map<String, ClassDef>): Pair<ClassDef, FieldReference>? {
+    val texts = classesLoadingString(SEND_TEXT_MESSAGE).filter { text ->
+        text.methods.any { !it.static() && it.parameterTypes.isEmpty() && it.returnType == STRING && loadsString(it, SEND_TEXT_MESSAGE) }
+    }
+    val base = texts.mapNotNull { it.superclass }.distinct().mapNotNull { classes[it] }.filter { it.superclass == task }
+        .singleOrNull() ?: return null
+    val list = base.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == CHAT_KEYS }.singleOrNull() ?: return null
+    val filled = base.methods.any { init ->
+        init.name == "<init>" && init.parameterTypes.any { it.toString() == THREAD_KEY } && init.storesOneChat(list)
+    }
+    if (!filled || !base.publicClass() || !AccessFlags.PUBLIC.isSet(list.accessFlags)) return null
+    return base to list
+}
+
+/** Whether this constructor stores Collections.singletonList's answer in [list], nothing rewriting it on the way. */
+private fun Method.storesOneChat(list: FieldReference): Boolean {
+    val code = implementation?.instructions?.toList() ?: return false
+    return code.indices.any { at ->
+        if (code[at].call()?.key() != ONE_CHAT) return@any false
+        val result = code.getOrNull(at + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } as? OneRegisterInstruction ?: return@any false
+        val rest = code.drop(at + 2)
+        val putAt = rest.indexOfFirst { put ->
+            put.opcode == Opcode.IPUT_OBJECT && (put as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction).registerA == result.registerA &&
+                put.field()?.let { it.definingClass == definingClass && it.name == list.name && it.type == list.type } == true
+        }
+        putAt >= 0 && rest.take(putAt).none { it.writes(result.registerA) }
+    }
+}
+
+/**
+ * Resolves the mutation queue's dispatch, the field it keeps the account in, its return and the
+ * class of the messages sent into a chat with the list of chats they go to. Null when this build
+ * doesn't show them, which leaves only typed text counting as a reply, as before. Throws when two
+ * methods answer for the dispatch, or when the dispatch rewrites the task or itself before it
+ * answers, since the hook reads both there.
+ */
+internal fun BytecodePatchContext.findSentSeen(seen: ThreadSeenTargets): SentSeenTargets? {
+    val matches = mutationDispatches(seen.handler.parameterTypes[2].toString())
+    if (matches.isEmpty()) return null
+    if (matches.size != 1) {
+        throw app.morphe.patcher.patch.PatchException(
+            "$THREAD_SEEN_PATCH: expected one mutation queue dispatch, found ${matches.joinToString { it.key() }}",
+        )
+    }
+    val found = matches.single()
+    val classes = HashMap<String, ClassDef>()
+    classDefForEach { classes[it.type] = it }
+    val owner = classes[found.definingClass] ?: return null
+    val session = owner.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == USER_SESSION }.singleOrNull() ?: return null
+    val (message, chats) = messageBase(found.parameterTypes.single().toString(), classes) ?: return null
+    val extension = classes[THREAD_SEEN] ?: return null
+    requireHook(extension, "sent", listOf(OBJECT, OBJECT, "I"), "V")
+
+    val dispatch = mutableClassDefBy(found.definingClass).methods.single { it.key() == found.key() }
+    val code = dispatch.implementation?.instructions?.toList() ?: return null
+    val returnAt = code.indices.filter { code[it].opcode == Opcode.RETURN }.singleOrNull() ?: return null
+    // The hook goes after the queue lets go of its lock, outside every try block: no handler of
+    // the dispatch covers the return or the instruction before it.
+    val flow = ControlFlow.of(dispatch)
+    if (flow.exceptional[returnAt].isNotEmpty() || returnAt == 0 || flow.exceptional[returnAt - 1].isNotEmpty()) return null
+    val answer = (code[returnAt] as OneRegisterInstruction).registerA
+    dispatch.requireThisIntact(THREAD_SEEN_PATCH, listOf(returnAt))
+    dispatch.requireParameterIntact(THREAD_SEEN_PATCH, 0, listOf(returnAt))
+    val scratch = dispatch.freeLocalsAt(THREAD_SEEN_PATCH, returnAt, 3)
+
+    val bridges = chatBridges(listOf(
+        Triple("isSentMessage", listOf(OBJECT), "Z") to """
+            instance-of p0, p0, ${message.type}
+            return p0
+        """,
+        Triple("sentChats", listOf(OBJECT), OBJECT) to """
+            check-cast p0, ${message.type}
+            iget-object p0, p0, $chats
+            return-object p0
+        """,
+    ))
+    return SentSeenTargets(dispatch, returnAt, answer, session, message.type, chats, scratch, bridges)
+}
+
+/**
+ * Once the queue answers whether it took a task, hands the extension the account, the task and
+ * the answer, so a message sent into a chat lets that chat's held receipt through. The task is the
+ * dispatch's parameter, which [findSentSeen] made sure nothing rewrites before the return.
+ */
+internal fun writeSentSeen(found: SentSeenTargets) {
+    val dispatch = found.dispatch
+    val (a, b, c) = found.scratch
+    val self = dispatch.localRegisterCount()
+    val task = dispatch.parameterRegisterNumber(0)
+    dispatch.addInstructionsAtControlFlowLabel(
+        found.returnAt,
+        """
+            move-object/from16 v$a, v$self
+            iget-object v$b, v$a, ${found.session}
+            move-object/from16 v$a, v$task
+            move/from16 v$c, v${found.answer}
+            invoke-static { v$b, v$a, v$c }, $SENT
         """,
     )
     found.bridges.forEach { it.stub.addInstructions(0, it.body) }

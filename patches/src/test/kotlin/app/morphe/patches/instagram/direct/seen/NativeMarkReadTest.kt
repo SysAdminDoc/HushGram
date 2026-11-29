@@ -81,7 +81,9 @@ class NativeMarkReadTest {
         assertEquals("the summary's own check, taking the account's id, the item's and its sender's", read.unread.definingClass, read.seen.definingClass)
         // The reaction sender sits in this slice on some builds; NativeReactSeenTest checks its hook.
         val react = context.findReactSeen(found)?.send
-        val hooked = listOfNotNull(seen.handler, found.builder, found.action, found.together, unread.lifecycle, read.unread, read.seen, react)
+        // So may the mutation queue's dispatch; NativeReplySeenTest checks the hook there.
+        val sent = context.findSentSeen(seen)?.dispatch
+        val hooked = listOfNotNull(seen.handler, found.builder, found.action, found.together, unread.lifecycle, read.unread, read.seen, react, sent)
             .map { "${it.definingClass}->${it.name}(" }
         val before = classes.mapValues { snapshot(it.value.methods) }
         context.readWithoutSeenReceipt()
@@ -107,8 +109,9 @@ class NativeMarkReadTest {
             assertEquals("native $type changed", original.filterNot { (name, _) -> hooked.any(name::startsWith) },
                 now.filterNot { (name, _) -> hooked.any(name::startsWith) })
         }
-        // The reply's bridges are written only where the composer's send is in the slice, which this
-        // one leaves out; NativeReplySeenTest writes and checks them on a slice that has it.
+        // The reply's bridges are written only where the composer's send, or the text message's task,
+        // is in the slice, which this one leaves out; NativeReplySeenTest writes and checks them on a
+        // slice that has it.
         assertBridgesCallInstagram(context.mutableClassDefBy(INSTAGRAM_CHATS).methods.filter { it.name !in REPLY_BRIDGES }, classes)
     }
 
@@ -141,7 +144,7 @@ class NativeMarkReadTest {
 
     companion object {
         private val cached = FixtureCache<Map<String, ClassDef>>()
-        private val REPLY_BRIDGES = setOf("composerThread", "receiptSender") + NativeLocalCursorTest.CURSOR_BRIDGES
+        private val REPLY_BRIDGES = setOf("composerThread", "receiptSender", "isSentMessage", "sentChats") + NativeLocalCursorTest.CURSOR_BRIDGES
 
         /**
          * The chat receipt's classes, plus the chat menu's enum, the classes whose methods take it or
