@@ -18,6 +18,7 @@ import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -349,4 +350,4 @@ internal fun BytecodePatchContext.letBigScreensTurn(sites: List<OrientationSite>
     }
 }
 
-private fun Method.instructions(): List<Instruction> = implementation?.instructions?.toList() ?: emptyList()
+private fun Method.instructions(): List<Instruction> = readOnly().implementation?.instructions?.toList() ?: emptyList()

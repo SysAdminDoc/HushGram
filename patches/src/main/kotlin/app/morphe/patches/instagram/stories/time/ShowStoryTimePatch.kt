@@ -23,6 +23,7 @@ import app.morphe.patches.instagram.misc.flags.answerFlagLoads
 import app.morphe.patches.instagram.misc.flags.findFlagLoads
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -178,7 +179,7 @@ internal fun BytecodePatchContext.showStoryTime(sites: StoryTimeSites) {
     answerFlagLoads(listOf(sites.header to RELATIVE_HEADER))
 }
 
-private fun Method.instructions(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.instructions(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Instruction.methodReference(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 

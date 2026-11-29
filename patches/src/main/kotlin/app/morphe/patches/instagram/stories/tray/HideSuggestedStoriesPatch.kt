@@ -26,6 +26,7 @@ import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.instagram.stories.seen.userIdGetter
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -513,7 +514,7 @@ private fun BytecodePatchContext.mutableMethod(site: MethodSite) = mutableClassD
     it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters
 }
 
-private fun Method.strings(): Set<String> = implementation?.instructions?.mapNotNull { it.string() }?.toSet() ?: emptySet()
+private fun Method.strings(): Set<String> = readOnly().implementation?.instructions?.mapNotNull { it.string() }?.toSet() ?: emptySet()
 
 private fun Instruction.string(): String? = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 

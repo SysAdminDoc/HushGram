@@ -16,6 +16,7 @@ import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.instagram.misc.settings.sendToStandIn
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -66,7 +67,7 @@ internal fun BytecodePatchContext.routeComponentCalls(): Int {
     var sent = 0
     for (type in calling) {
         for (method in mutableClassDefBy(type).methods) {
-            val sites = method.implementation?.instructions?.withIndex()?.mapNotNull { (index, instruction) ->
+            val sites = method.readOnly().implementation?.instructions?.withIndex()?.mapNotNull { (index, instruction) ->
                 instruction.componentCall()?.let { index to it }
             }.orEmpty()
             // From the end, though a stand-in is the same size as the call it replaces.

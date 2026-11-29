@@ -5,6 +5,7 @@
 package app.morphe.patches.instagram.misc.extension
 
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -97,7 +98,7 @@ internal fun BytecodePatchContext.stringLoadedAt(code: List<Instruction>, at: In
     return pooledString(pool, number.narrowLiteral)
 }
 
-private fun Method.strings(): Set<String> = implementation?.instructions?.mapNotNull { instruction ->
+private fun Method.strings(): Set<String> = readOnly().implementation?.instructions?.mapNotNull { instruction ->
     if (instruction.opcode != Opcode.CONST_STRING && instruction.opcode != Opcode.CONST_STRING_JUMBO) null
     else ((instruction as ReferenceInstruction).reference as StringReference).string
 }?.toSet().orEmpty()

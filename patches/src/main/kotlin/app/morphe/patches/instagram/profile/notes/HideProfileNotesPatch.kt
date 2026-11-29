@@ -17,6 +17,7 @@ import app.morphe.patches.instagram.misc.flags.findFlagLoads
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -186,5 +187,5 @@ private fun Method.loads(literal: Long): Boolean = implementation?.instructions?
     it.opcode == Opcode.CONST_WIDE && (it as WideLiteralInstruction).wideLiteral == literal
 } == true
 
-private fun Method.strings(): Set<String> = implementation?.instructions
+private fun Method.strings(): Set<String> = readOnly().implementation?.instructions
     ?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }?.toSet() ?: emptySet()

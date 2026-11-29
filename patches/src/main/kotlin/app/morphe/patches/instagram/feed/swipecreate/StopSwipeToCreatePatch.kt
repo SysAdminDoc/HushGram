@@ -26,6 +26,7 @@ import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.extension.requireThisIntact
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -339,7 +340,7 @@ internal fun BytecodePatchContext.stopSwipeToCreate(site: SwipeToCreateSite) {
     )
 }
 
-private fun Method.instructions(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.instructions(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Instruction.stringLoaded(): String? =
     if (opcode != Opcode.CONST_STRING && opcode != Opcode.CONST_STRING_JUMBO) null

@@ -27,6 +27,7 @@ import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.instagram.reels.sound.VIEWER_CONFIG
 import app.morphe.patches.instagram.reels.sound.VIEWER_SOURCE
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -330,7 +331,7 @@ private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
             it.returnType == method.returnType
     }
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 /** Where this method loads [FLASH_SYNC_FLAG]. */
 private fun Method.syncFlagLoads(): List<Int> {

@@ -25,6 +25,7 @@ import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -324,7 +325,7 @@ private fun Method.loads(literal: Long): Boolean = implementation?.instructions?
     it.opcode == Opcode.CONST_WIDE && (it as WideLiteralInstruction).wideLiteral == literal
 } == true
 
-private fun Method.readsBoolean(): Boolean = implementation?.instructions?.any {
+private fun Method.readsBoolean(): Boolean = readOnly().implementation?.instructions?.any {
     val called = (it as? ReferenceInstruction)?.reference as? MethodReference
     it.opcode == Opcode.INVOKE_INTERFACE && called != null && called.definingClass == CONFIGS &&
         called.parameterTypes.map(CharSequence::toString) == listOf("J") && called.returnType == "Z"

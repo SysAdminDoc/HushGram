@@ -24,6 +24,7 @@ import app.morphe.patches.instagram.misc.flags.findFlagReads
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -219,7 +220,7 @@ private fun BytecodePatchContext.wrapperCalls(read: FlagRead): List<FlagRead> {
     val calls = mutableListOf<FlagRead>()
     classesCalling(read.type, read.name).forEach { classDef ->
         classDef.methods.forEach { method ->
-            val code = method.implementation?.instructions?.toList() ?: return@forEach
+            val code = method.readOnly().implementation?.instructions?.toList() ?: return@forEach
             code.forEachIndexed { index, instruction ->
                 val call = instruction.methodReference() ?: return@forEachIndexed
                 if (instruction.opcode != Opcode.INVOKE_STATIC && instruction.opcode != Opcode.INVOKE_STATIC_RANGE) return@forEachIndexed
@@ -602,7 +603,7 @@ internal fun BytecodePatchContext.passThrough(site: HookSite, hook: String) {
     )
 }
 
-private fun Method.strings(): Set<String> = implementation?.instructions
+private fun Method.strings(): Set<String> = readOnly().implementation?.instructions
     ?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }?.toSet() ?: emptySet()
 
 private fun Instruction.methodReference(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference

@@ -802,7 +802,7 @@ fun BytecodePatchContext.forEachLiteralValueInstruction(
 
     classDefForEach { classDef ->
         classDef.methods.forEach { method ->
-            method.implementation?.instructions?.let { instructions ->
+            method.readOnly().implementation?.instructions?.let { instructions ->
                 matchingIndexes.clear()
 
                 instructions.forEachIndexed { index, instruction ->

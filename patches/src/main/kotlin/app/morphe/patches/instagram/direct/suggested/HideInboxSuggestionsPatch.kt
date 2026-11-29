@@ -20,6 +20,7 @@ import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -120,7 +121,7 @@ internal fun BytecodePatchContext.findInboxUnitsSet(): UnitsSite {
     }
     val (type, loader) = found.singleOrNull() ?: refuse("expected one method holding $PREFETCHED, found ${found.size}")
     val where = "$type->${loader.name}"
-    val sets = loader.implementation!!.instructions.mapNotNull { instruction ->
+    val sets = loader.readOnly().implementation!!.instructions.mapNotNull { instruction ->
         if (instruction.opcode != Opcode.INVOKE_VIRTUAL && instruction.opcode != Opcode.INVOKE_VIRTUAL_RANGE) return@mapNotNull null
         instruction.methodReference()?.takeIf {
             it.parameterTypes.map(CharSequence::toString) == UNITS_SET && it.returnType == "V"

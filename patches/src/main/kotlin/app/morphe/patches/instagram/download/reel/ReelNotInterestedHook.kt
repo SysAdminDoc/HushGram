@@ -18,6 +18,7 @@ import app.morphe.patches.instagram.misc.extension.classesAccessing
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.patchLog
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -76,7 +77,7 @@ internal class NotInterestedSite(
 
 private fun refuseNotInterested(detail: String): Nothing = throw PatchException("$NI_PATCH, the Not interested button beside a reel: $detail")
 
-internal fun Method.readsSeeFewer() = implementation?.instructions?.any { instruction ->
+internal fun Method.readsSeeFewer() = readOnly().implementation?.instructions?.any { instruction ->
     instruction.opcode == Opcode.SGET_OBJECT && ((instruction as ReferenceInstruction).reference as? FieldReference)
         ?.let { it.definingClass == OPTION && it.name == SEE_FEWER } == true
 } == true

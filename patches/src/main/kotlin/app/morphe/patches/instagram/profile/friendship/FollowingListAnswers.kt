@@ -12,6 +12,7 @@ import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
 import app.morphe.util.ControlFlow
 import app.morphe.util.namedRegisters
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -93,7 +94,7 @@ internal fun BytecodePatchContext.findFollowAnswers(): FollowAnswers {
     classDefForEach { classDef ->
         if (classDef.type !in holders || classDef.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
         classDef.methods.forEach { method ->
-            val code = method.implementation?.instructions?.toList() ?: return@forEach
+            val code = method.readOnly().implementation?.instructions?.toList() ?: return@forEach
             val loaded = code.indices.mapNotNullTo(HashSet()) { stringLoadedAt(code, it) }
             if (NON_RECIP_FOLLOWERS in loaded) fetches += classDef to method
             if (FRIENDSHIP_STATUSES in loaded) parsers += classDef to method

@@ -11,6 +11,7 @@ import app.morphe.patches.instagram.misc.extension.classesReadingType
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -200,7 +201,7 @@ private fun read(method: Method): PaddingRead? {
     return PaddingRead(method, at + 1, list, value)
 }
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList() ?: emptyList()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList() ?: emptyList()
 
 /** Whether this writes [register], or a wide value over it. */
 private fun Instruction.writes(register: Int): Boolean {

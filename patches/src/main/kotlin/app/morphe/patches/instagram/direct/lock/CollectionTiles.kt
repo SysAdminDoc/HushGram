@@ -12,6 +12,7 @@ import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.patchLog
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -86,7 +87,7 @@ internal fun hookCollectionTiles(sites: List<CollectionTileSite>) {
 
 private fun Instruction.isThumbnailId() = (this as? NarrowLiteralInstruction)?.narrowLiteral == SAVED_COLLECTION_THUMBNAIL
 
-private fun Method.loadsThumbnail(): Boolean = implementation?.instructions?.any { it.isThumbnailId() } == true
+private fun Method.loadsThumbnail(): Boolean = readOnly().implementation?.instructions?.any { it.isThumbnailId() } == true
 
 private fun Method.sameShape(other: Method) = name == other.name && returnType == other.returnType &&
     parameterTypes.map(CharSequence::toString) == other.parameterTypes.map(CharSequence::toString)

@@ -20,6 +20,7 @@ import app.morphe.patches.instagram.misc.profilesaved.EXPLORE_ACTION_BAR
 import app.morphe.patches.instagram.misc.profilesaved.EXPLORE_SAVED_STUB
 import app.morphe.patches.instagram.reels.tab.TOASTING_BADGE
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -582,4 +583,4 @@ private fun Method.key(): String = "$name(${parameterTypes.joinToString("")})$re
 
 private fun Instruction.called(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()

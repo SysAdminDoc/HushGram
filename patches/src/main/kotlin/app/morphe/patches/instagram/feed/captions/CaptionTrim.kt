@@ -14,6 +14,7 @@ import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.misc.extension.requireParameterIntact
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -143,6 +144,6 @@ private fun Instruction.trimCall(): MethodReference? =
     if (opcode == Opcode.INVOKE_STATIC || opcode == Opcode.INVOKE_STATIC_RANGE) (this as ReferenceInstruction).reference as? MethodReference
     else null
 
-private fun Method.trimCode(): List<Instruction> = implementation?.instructions?.toList() ?: emptyList()
+private fun Method.trimCode(): List<Instruction> = readOnly().implementation?.instructions?.toList() ?: emptyList()
 
 private fun refuseTrim(detail: String): Nothing = throw PatchException("$TRIM_PATCH: $detail")

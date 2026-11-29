@@ -27,6 +27,7 @@ import app.morphe.patches.instagram.misc.extension.uniqueMethod
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.namedRegisters
 import app.morphe.util.reachingWrites
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -188,7 +189,7 @@ internal fun BytecodePatchContext.findMarkRead(seen: ThreadSeenTargets): MarkRea
     val classes = mutableListOf<ClassDef>()
     classDefForEach { classes += it }
     val byType = classes.associateBy { it.type }
-    val methods = classes.asSequence().flatMap { it.methods.asSequence() }.filter { it.implementation != null }.toList()
+    val methods = classes.asSequence().flatMap { it.methods.asSequence().map(Method::readOnly) }.filter { it.implementation != null }.toList()
 
     val menuInit = uniqueMethod(THREAD_SEEN_PATCH, "chat menu action enum", ChatMenuActionsFingerprint)
     val menu = byType[menuInit.definingClass] ?: refuse("chat menu action enum is missing")

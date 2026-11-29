@@ -18,6 +18,7 @@ import app.morphe.patches.instagram.misc.extension.parameterRegister
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.misc.extension.requireParameterIntact
 import app.morphe.patches.instagram.misc.extension.requireThisIntact
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -293,7 +294,7 @@ internal fun hookStoryAnswers(found: StoryAnswerTargets) {
     )
 }
 
-private fun Method.answerCode(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.answerCode(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Instruction.answerCall(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 

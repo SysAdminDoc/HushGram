@@ -28,6 +28,7 @@ import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.extension.requireThisIntact
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -407,7 +408,7 @@ private fun BytecodePatchContext.tabChangeCalling(update: Method): Method {
  */
 private fun tabGetterBeside(host: ClassDef, isTab: MethodReference, tab: String): MethodReference {
     val where = "${host.type}->${isTab.name}"
-    fun Method.firstObjectRead() = implementation?.instructions?.firstOrNull { it.opcode == Opcode.IGET_OBJECT }?.field()
+    fun Method.firstObjectRead() = readOnly().implementation?.instructions?.firstOrNull { it.opcode == Opcode.IGET_OBJECT }?.field()
     val question = host.methods.singleOrNull { it.matches(isTab) } ?: refuse("$where isn't in ${host.type}")
     val stack = question.firstObjectRead() ?: refuse("$where reads no field of the host")
     val getters = host.methods.filter { method ->

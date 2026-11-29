@@ -14,6 +14,7 @@ import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.stories.autoadvance.STORY_VIEWER
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -224,7 +225,7 @@ internal fun BytecodePatchContext.keepStoriesNew(found: StoryRingTargets) {
     )
 }
 
-private fun Method.body(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.body(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Instruction.calledMethod(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 

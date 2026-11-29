@@ -17,6 +17,7 @@ import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.parameterRegister
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -359,7 +360,7 @@ private fun BytecodePatchContext.visibleSpinnerAsk(policy: String): MethodRefere
 private fun BytecodePatchContext.adapterPolicyField(adapter: String, policyTypes: Set<String>): Pair<FieldReference, MethodReference> {
     val found = policyTypes.flatMap { classesCallingInto(it) }.distinctBy { it.type }.flatMap { classDef ->
         classDef.methods.flatMap { method ->
-            val code = method.implementation?.instructions?.toList().orEmpty()
+            val code = method.readOnly().implementation?.instructions?.toList().orEmpty()
             code.indices.mapNotNull { at -> lazyPolicyRead(code, at, adapter, policyTypes) }
         }
     }.distinctBy { (field, getter) -> "$field $getter" }

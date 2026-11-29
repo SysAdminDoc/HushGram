@@ -12,6 +12,7 @@ import app.morphe.patcher.methodCall
 import app.morphe.patcher.newInstance
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -84,7 +85,7 @@ private fun Method.numbersFor(value: String): Set<Int> {
     if (!AccessFlags.STATIC.isSet(accessFlags) || returnType != STRING || parameterTypes.map(Any::toString) != listOf("I")) {
         return emptySet()
     }
-    val code = implementation?.instructions?.toList() ?: return emptySet()
+    val code = readOnly().implementation?.instructions?.toList() ?: return emptySet()
     val address = IntArray(code.size + 1)
     code.forEachIndexed { index, instruction -> address[index + 1] = address[index] + instruction.codeUnits }
     val answered = HashSet<Int>()
@@ -104,7 +105,7 @@ private fun Method.numbersFor(value: String): Set<Int> {
 
 /** Whether this method asks [pool] for one of [numbers], a constant handed to the call ([poolAsks]). */
 private fun Method.asksPool(pool: Method, numbers: Set<Int>): Boolean {
-    val code = implementation?.instructions?.toList() ?: return false
+    val code = readOnly().implementation?.instructions?.toList() ?: return false
     return poolAsks(code).any { (at, number) ->
         val called = (code[at] as ReferenceInstruction).reference as MethodReference
         called.definingClass == pool.definingClass && called.name == pool.name && number in numbers
@@ -224,7 +225,7 @@ private class PurgeIndex(classes: List<ClassDef>) {
     fun add(classDef: ClassDef) {
         val markers = ArrayList<Pair<String, String>>()
         for (method in classDef.methods) {
-            for (instruction in method.implementation?.instructions ?: continue) {
+            for (instruction in method.readOnly().implementation?.instructions ?: continue) {
                 if (instruction.opcode != Opcode.CONST_STRING && instruction.opcode != Opcode.CONST_STRING_JUMBO) continue
                 val string = ((instruction as ReferenceInstruction).reference as StringReference).string
                 if (string.startsWith("android_purge_")) {

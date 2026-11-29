@@ -11,6 +11,7 @@ import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -184,6 +185,6 @@ private fun Method.isPublicStatic() = AccessFlags.PUBLIC.isSet(accessFlags) && A
 
 private fun MethodReference.sig() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
-private fun Method.body(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.body(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: the empty profile prompt: $detail")

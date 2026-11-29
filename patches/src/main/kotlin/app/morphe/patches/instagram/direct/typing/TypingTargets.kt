@@ -20,6 +20,7 @@ import app.morphe.patches.instagram.misc.extension.requireFreeAt
 import app.morphe.patches.instagram.misc.extension.requireParameterIntact
 import app.morphe.patches.instagram.misc.extension.uniqueMethod
 import app.morphe.util.ControlFlow
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -52,7 +53,7 @@ internal data class TypingTargets(val service: MutableMethod, val sender: Method
 
 private fun refuse(why: String): Nothing = throw PatchException("$TYPING_PATCH: $why")
 private fun <T> List<T>.one(what: String): T = singleOrNull() ?: refuse("expected one $what, found $size")
-private fun Method.code() = implementation?.instructions?.toList().orEmpty()
+private fun Method.code() = readOnly().implementation?.instructions?.toList().orEmpty()
 private fun Instruction.call() = (this as? ReferenceInstruction)?.reference as? MethodReference
 private fun Instruction.string() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 private fun Method.key() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"

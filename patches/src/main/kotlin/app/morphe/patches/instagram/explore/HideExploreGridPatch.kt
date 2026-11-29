@@ -19,6 +19,7 @@ import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -360,7 +361,7 @@ private val CONSTRUCTOR_CALLS = setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT
 private fun Instruction.calls(method: MethodReference) =
     ((this as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == method.toString()
 
-private fun Method.strings(): Set<String> = implementation?.instructions
+private fun Method.strings(): Set<String> = readOnly().implementation?.instructions
     ?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
     ?.toSet() ?: emptySet()
 

@@ -32,6 +32,7 @@ import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.instagram.reels.partnership.fillStub
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
@@ -695,7 +696,7 @@ private fun List<Method>.single(what: String, player: String, wanted: (Method) -
 
 private fun Method.takes(vararg types: String) = parameterTypes.map(Any::toString) == types.toList()
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList() ?: emptyList()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList() ?: emptyList()
 
 private fun Instruction.methodReference() = (this as? ReferenceInstruction)?.reference as? MethodReference
 

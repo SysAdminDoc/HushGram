@@ -21,6 +21,7 @@ import app.morphe.patches.instagram.misc.extension.requireThisIntact
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -257,4 +258,4 @@ private fun Instruction.field(): String? = ((this as? ReferenceInstruction)?.ref
 
 private fun Method.recorderShape(): String = "(${parameterTypes.joinToString("")})$returnType"
 
-private fun Method.recorderCode(): List<Instruction> = implementation?.instructions?.toList() ?: emptyList()
+private fun Method.recorderCode(): List<Instruction> = readOnly().implementation?.instructions?.toList() ?: emptyList()

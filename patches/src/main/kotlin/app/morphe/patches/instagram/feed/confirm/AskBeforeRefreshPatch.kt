@@ -26,6 +26,7 @@ import app.morphe.patches.instagram.misc.extension.requireThisIntact
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -155,7 +156,7 @@ internal fun BytecodePatchContext.findPullEnd(): PullEndTarget {
             it.name == "onAnimationEnd" && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(ANIMATION) &&
                 !AccessFlags.STATIC.isSet(it.accessFlags)
         } ?: return@classDefForEach
-        val code = end.implementation?.instructions?.toList().orEmpty()
+        val code = end.readOnly().implementation?.instructions?.toList().orEmpty()
         code.indices.filter { code[it].reads(listener) }.forEach { sites += end to it }
     }
     val (end, read) = sites.singleOrNull()
@@ -386,7 +387,7 @@ private fun ClassDef.buildsTabs(): Boolean = superclass == ENUM && RELOADING_TAB
     fields.any { AccessFlags.STATIC.isSet(it.accessFlags) && it.type == type && enumConstantName(this, it) == name }
 }
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 /** The extension's static [name](Object) answering [returns], or null. */
 private fun ClassDef.objectStub(name: String, returns: String): Method? = methods.singleOrNull {

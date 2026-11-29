@@ -26,6 +26,7 @@ import app.morphe.util.entryReads
 import app.morphe.util.extendsClass
 import app.morphe.util.literalReads
 import app.morphe.util.namedRegisters
+import app.morphe.util.readOnly
 import app.morphe.util.readsAfter
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -670,7 +671,7 @@ private fun BytecodePatchContext.requireEveryRouteToTheRequest(
     classDefForEach { classDef ->
         if (classDef.type.startsWith(EXTENSION_ROOT) || classDef.type !in calling) return@classDefForEach
         for (method in classDef.methods) {
-            method.implementation?.instructions?.forEachIndexed { index, instruction ->
+            method.readOnly().implementation?.instructions?.forEachIndexed { index, instruction ->
                 if (instruction.methodReference()?.sameAs(request) == true) callers += method to index
             }
         }
@@ -989,7 +990,7 @@ internal fun StorySeenTargets.fillStubs() {
     )
 }
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Instruction.methodReference(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 

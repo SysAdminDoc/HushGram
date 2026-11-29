@@ -757,6 +757,17 @@
     },
     {
       "paths": [
+        "patches/src/main/kotlin/app/morphe/util/ReadOnlyMethods.kt",
+        "patches/src/test/kotlin/app/morphe/util/ReadOnlyMethodsTest.kt"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/hushfeed",
+      "commit": "0fec701a2e4a5505443c725e96f34b530547c3ce",
+      "license": "GPL-3.0-only",
+      "changes": "Hushfeed's read-only method view, as it was. The doc comments name hushfeed's issue and HushGram's patcher 2.6.0, and the test imports addInstruction from the patcher's extensions."
+    },
+    {
+      "paths": [
         "extensions/shared/library/src/main/java/app/hushgram/extension/shared/settings/preference/ReopenSettingsAfterRestart.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/shared/settings/preference/ReopenSettingsAfterRestartTest.java",
         "extensions/shared/library/src/main/java/app/hushgram/extension/shared/settings/preference/ReportProblem.java",

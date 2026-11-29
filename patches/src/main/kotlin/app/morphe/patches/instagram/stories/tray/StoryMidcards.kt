@@ -16,6 +16,7 @@ import app.morphe.patches.instagram.misc.extension.freeLocalsAt
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
@@ -274,7 +275,7 @@ private fun MethodReference.matches(other: MethodReference): Boolean =
 private fun Method.reference(): MethodReference =
     ImmutableMethodReference(definingClass, name, parameterTypes.map(CharSequence::toString), returnType)
 
-private fun Method.calls(): List<MethodReference> = implementation?.instructions
+private fun Method.calls(): List<MethodReference> = readOnly().implementation?.instructions
     ?.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }.orEmpty()
 
 private fun Method.parameters(): List<String> = parameterTypes.map(CharSequence::toString)

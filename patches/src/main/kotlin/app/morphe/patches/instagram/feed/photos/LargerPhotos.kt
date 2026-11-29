@@ -19,6 +19,7 @@ import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.uniqueMethod
 import app.morphe.patches.instagram.misc.settings.declaredInHierarchy
 import app.morphe.patches.shared.misc.extension.EXTENSION_CLASS_DESCRIPTOR
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -280,7 +281,7 @@ private fun Instruction.writesTo(register: Int): Boolean {
 private fun Instruction.intFieldRead(): FieldReference? =
     ((this as? ReferenceInstruction)?.reference as? FieldReference)?.takeIf { opcode == Opcode.IGET && it.type == "I" }
 
-private fun Method.instructions(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.instructions(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Instruction.methodText(): String? = ((this as? ReferenceInstruction)?.reference as? MethodReference)?.toString()
 

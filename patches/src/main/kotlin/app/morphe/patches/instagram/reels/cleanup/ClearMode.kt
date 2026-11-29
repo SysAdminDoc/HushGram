@@ -29,6 +29,7 @@ import app.morphe.patches.instagram.misc.extension.requireThisIntact
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.instagram.misc.extension.typesMarked
 import app.morphe.util.ControlFlow
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -1328,7 +1329,7 @@ private fun BytecodePatchContext.changing(method: Method): MutableMethod =
             it.returnType == method.returnType
     }
 
-private fun Method.body(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.body(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Method.isStatic(): Boolean = AccessFlags.STATIC.isSet(accessFlags)
 

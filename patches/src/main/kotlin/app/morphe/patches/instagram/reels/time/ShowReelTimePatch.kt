@@ -32,6 +32,7 @@ import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.instagram.reels.suggested.TO_CLIPS_ITEM
 import app.morphe.patches.instagram.reels.suggested.reelsItemConverter
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -533,7 +534,7 @@ private fun Method.branchesOnZero(type: String, field: String): Boolean {
     }
 }
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList() ?: refuse("${describe()} has no body")
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList() ?: refuse("${describe()} has no body")
 
 private fun Method.parameters(): List<String> = parameterTypes.map(Any::toString)
 

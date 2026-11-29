@@ -20,6 +20,7 @@ import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -337,7 +338,7 @@ private fun Instruction.asks(check: Method) = called()?.let { call ->
         call.parameterTypes.map(CharSequence::toString) == check.parameterTypes.map(CharSequence::toString)
 } == true
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 private fun Instruction.called() = (this as? ReferenceInstruction)?.reference as? MethodReference
 private fun Instruction.type() = ((this as ReferenceInstruction).reference as TypeReference).type
 

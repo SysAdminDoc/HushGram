@@ -26,6 +26,7 @@ import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.instagram.reels.doubletap.turnOffDoubleTapLikePatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -477,7 +478,7 @@ private fun MethodReference.isLinkRequestSchedule(): Boolean = returnType == "I"
 private fun Method.calls(): List<MethodReference> =
     implementation?.instructions?.mapNotNull { it.method() } ?: emptyList()
 
-private fun Method.staticCalls(): List<MethodReference> = implementation?.instructions
+private fun Method.staticCalls(): List<MethodReference> = readOnly().implementation?.instructions
     ?.filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
     ?.mapNotNull { it.method() } ?: emptyList()
 
@@ -497,7 +498,7 @@ private fun Method.isStatic() = AccessFlags.STATIC.isSet(accessFlags)
 private fun Method.isPool() = isStatic() && returnType == STRING && parameters() == listOf("I")
 
 /** A Redex-merged method: it reads its own class's `$t` to pick which of the merged bodies runs. */
-private fun Method.isMerged() = implementation?.instructions?.any { instruction ->
+private fun Method.isMerged() = readOnly().implementation?.instructions?.any { instruction ->
     ((instruction as? ReferenceInstruction)?.reference as? FieldReference)?.let { it.definingClass == definingClass && it.name == "\$t" } == true
 } == true
 

@@ -31,6 +31,7 @@ import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.misc.extension.uniqueMethod
 import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -127,7 +128,7 @@ internal object InboxBadgeFingerprint : Fingerprint(
  * [wrappers] (the store's helpers that read and wrap them, see [wrappedSummaryRead]).
  */
 internal fun Method.badgeReadAt(wrappers: Set<String> = emptySet()): Int? {
-    val code = implementation?.instructions?.toList() ?: return null
+    val code = readOnly().implementation?.instructions?.toList() ?: return null
     if (code.none { (it.visualReference() as? TypeReference)?.type == LINKED_HASH_SET }) return null
     if (code.none { (it.visualReference() as? MethodReference)?.returnType == THREAD_KEY }) return null
     val at = code.indices.filter { index ->

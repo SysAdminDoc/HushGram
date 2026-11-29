@@ -207,6 +207,7 @@ Every HushGram release, newest first.
 * With `Explore without personalization` on, Explore no longer shows Instagram's message saying the suggestions aren't personalized each time it opens. Asked for in #311.
 * `Mark a chat seen when you reply` now counts more than typed text. Sending a GIF, a sticker, a photo or a voice message marks the chat seen too. Reactions still go by `Mark a chat seen when you react`. Asked for in #922.
 * `Start Home on Following` now opens Home on Following every time Instagram starts, even when you picked For you last time. A pick from the top of Home holds until Instagram closes. Asked for in #925.
+* Patching takes less memory and finishes a little faster. Patches that only look through Instagram's code no longer make an editable copy of every method they read, so a patcher that's short on memory is less likely to run out.
 
 ## 0.0.22 (2026-11-22)
 

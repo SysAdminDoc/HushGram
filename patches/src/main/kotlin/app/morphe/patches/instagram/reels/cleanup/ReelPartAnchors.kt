@@ -12,6 +12,7 @@ import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.markers
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.misc.extension.typesMarked
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -343,7 +344,7 @@ internal class ReelPartFinder(private val context: BytecodePatchContext) {
 /** Where [this] method is, for a message. */
 private fun Method.at() = "$definingClass->$name"
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 /** A static `(I)String` method: the shape of Redex's pools of shared strings. */
 internal fun Method.isStringPool() = AccessFlags.STATIC.isSet(accessFlags) && returnType == "Ljava/lang/String;" &&

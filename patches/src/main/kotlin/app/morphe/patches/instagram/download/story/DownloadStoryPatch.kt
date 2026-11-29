@@ -45,6 +45,7 @@ import app.morphe.patches.instagram.stories.zoom.findViewerPlayback
 import app.morphe.patches.instagram.stories.zoom.viewerInvoke
 import app.morphe.util.extendsClass
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -144,7 +145,7 @@ internal fun BytecodePatchContext.offerDownloadOnEveryStory(withButton: Boolean 
         if (CLICK_LISTENER in classDef.interfaces) {
             listeners += classDef.methods.filter { method ->
                 method.name == "onClick" && method.returnType == "V" && method.parameterTypes.map(Any::toString) == CLICK_PARAMETERS &&
-                    method.implementation?.instructions?.any {
+                    method.readOnly().implementation?.instructions?.any {
                         (it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE) && it.methodReference()?.returnType == LABEL_ARRAY
                     } == true
             }

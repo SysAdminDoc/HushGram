@@ -13,6 +13,7 @@ import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.requireLocals
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -72,7 +73,7 @@ internal fun BytecodePatchContext.findCameraButton(): CameraButtonSite {
 
 private fun ClassDef.sourceFields() = fields.filter { it.type == CLIPS_VIEWER_SOURCE && !AccessFlags.STATIC.isSet(it.accessFlags) }
 
-private fun Method.loadsCameraButtonId() = implementation?.instructions?.any {
+private fun Method.loadsCameraButtonId() = readOnly().implementation?.instructions?.any {
     it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).narrowLiteral == CAMERA_BUTTON_ID
 } ?: false
 

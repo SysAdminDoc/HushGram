@@ -33,6 +33,7 @@ import app.morphe.patches.instagram.stories.zoom.ViewerPlayback
 import app.morphe.patches.instagram.stories.zoom.findViewerPlayback
 import app.morphe.patches.instagram.stories.zoom.viewerInvoke
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -425,7 +426,7 @@ internal fun BytecodePatchContext.hookStoryHold(hold: StoryHold, stubs: Map<Stri
 
 private fun Method.call() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 /** Where this method first loads [BIND_MEDIA], held or asked of a string pool, or -1. */
 private fun BytecodePatchContext.bindMediaAt(method: Method): Int {

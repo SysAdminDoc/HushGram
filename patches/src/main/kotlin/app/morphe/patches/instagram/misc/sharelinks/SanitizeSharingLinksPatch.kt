@@ -22,6 +22,7 @@ import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.instagram.misc.settings.sendToStandIn
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.iface.Method
@@ -309,7 +310,7 @@ internal fun BytecodePatchContext.rerouteLinkExits(exits: List<LinkExit>): Int {
     val calling = exits.flatMapTo(HashSet()) { exit -> classesCalling(exit.definingClass, exit.name).map { it.type } }
     classDefForEach { classDef ->
         if (classDef.type !in calling || classDef.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
-        if (classDef.methods.any { method -> method.exitSites(exits).isNotEmpty() }) owners += classDef.type
+        if (classDef.methods.any { method -> method.readOnly().exitSites(exits).isNotEmpty() }) owners += classDef.type
     }
     return owners.sumOf { type ->
         mutableClassDefBy(type).methods.sumOf { method -> method.rerouteExits(exits) }
@@ -317,7 +318,7 @@ internal fun BytecodePatchContext.rerouteLinkExits(exits: List<LinkExit>): Int {
 }
 
 private fun MutableMethod.rerouteExits(exits: List<LinkExit>): Int {
-    val sites = exitSites(exits)
+    val sites = readOnly().exitSites(exits)
     sites.asReversed().forEach { (index, exit) -> sendToStandIn(index, exit.standIn) }
     return sites.size
 }

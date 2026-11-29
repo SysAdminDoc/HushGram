@@ -17,6 +17,7 @@ import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.reels.autoscroll.SCROLLER_SHOULD_SCROLL_FLAG
 import app.morphe.patches.instagram.reels.autoscroll.methodsLoadingScrollFlag
 import app.morphe.patches.instagram.reels.partnership.fillStub
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -136,7 +137,7 @@ internal fun BytecodePatchContext.holdAutoScroll(check: AutoScrollCheck) {
 
 private fun Method.checkParameters(): List<String> = parameterTypes.map(CharSequence::toString)
 
-private fun Method.checkCode() = implementation?.instructions?.toList().orEmpty()
+private fun Method.checkCode() = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.checkField(): FieldReference? =
     (this as? ReferenceInstruction)?.reference as? FieldReference

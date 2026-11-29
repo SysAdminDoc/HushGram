@@ -13,6 +13,7 @@ import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -218,7 +219,7 @@ internal fun BytecodePatchContext.holdAskMetaAiBox(site: AskBoxSite) {
     method.replaceInstruction(site.addView, "invoke-static { v$row, v$box }, $ASK_META_AI_BOX")
 }
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 private fun Instruction.wide(): Long? = (this as? WideLiteralInstruction)?.wideLiteral
 private fun Instruction.methodReference(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 private fun Instruction.reference(): String? = (this as? ReferenceInstruction)?.reference?.toString()

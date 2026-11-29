@@ -16,6 +16,7 @@ import app.morphe.patches.instagram.misc.extension.freeLocalsAt
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -110,7 +111,7 @@ private class ResetCall(val at: Int, val controller: Int, val free: List<Int>, v
 
 private fun refuseLock(detail: String): Nothing = throw PatchException("$LOCK_PATCH: $detail")
 
-private fun Method.code() = implementation?.instructions?.toList().orEmpty()
+private fun Method.code() = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Method.signature() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 

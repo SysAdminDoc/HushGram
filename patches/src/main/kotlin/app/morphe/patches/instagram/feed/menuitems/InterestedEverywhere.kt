@@ -21,6 +21,7 @@ import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.util.ControlFlow
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -81,7 +82,7 @@ internal class InterestedPlan(val reels: List<InterestedHook>, val post: Interes
 
 /** Whether [method] reads [INTERESTED], the quick look before anything is worked out. */
 private fun readsInterested(method: Method) =
-    method.implementation?.instructions?.any { it.opcode == Opcode.SGET_OBJECT && it.reference()?.toString() == INTERESTED } == true
+    method.readOnly().implementation?.instructions?.any { it.opcode == Opcode.SGET_OBJECT && it.reference()?.toString() == INTERESTED } == true
 
 /**
  * Where [method] tests whether you follow a reel's account right before adding Interested (457's
@@ -173,7 +174,7 @@ internal fun BytecodePatchContext.findInterested(): InterestedPlan = discovering
     val reels = mutableListOf<Method>()
     val makers = mutableListOf<Pair<Method, Int>>()
     classDefForEach { classDef ->
-        for (method in classDef.methods) {
+        for (method in classDef.methods.map(Method::readOnly)) {
             if (method.implementation == null) continue
             if (readsInterested(method) && followTestsIn(method).size == 1) reels += method
             writtenParameter(method, flag)?.let { makers += method to it }

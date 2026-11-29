@@ -31,6 +31,7 @@ import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -160,7 +161,7 @@ internal fun BytecodePatchContext.findStoryMenuItems(): MenuPart {
         "expected one class named $HELPER_NAME, found " + if (helpers.isEmpty()) "none" else helpers.joinToString { it.type },
     )
     val type = helper.type
-    val statics = helper.methods.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null }
+    val statics = helper.methods.map(Method::readOnly).filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null }
     val builders = statics.filter { it.returnType == LABEL_ARRAY && type in it.parameterTypes.map(Any::toString) }
     if (builders.isEmpty()) refuse("$type builds no story menu from its labels")
     builders.firstOrNull { builder -> builder.code().none { it.opcode == Opcode.RETURN_OBJECT } }?.let {

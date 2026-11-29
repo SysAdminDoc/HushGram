@@ -10,6 +10,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.classesCalling
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -60,7 +61,7 @@ internal fun standIn(call: MethodReference): String =
  * after it stays right.
  */
 internal fun MutableMethod.rerouteShortcutCalls(): Int {
-    val sites = (implementation ?: return 0).instructions.withIndex().mapNotNull { (index, instruction) ->
+    val sites = (readOnly().implementation ?: return 0).instructions.withIndex().mapNotNull { (index, instruction) ->
         instruction.shortcutCall()?.let { index to it }
     }
     sites.asReversed().forEach { (index, call) -> sendToStandIn(index, standIn(call)) }

@@ -16,6 +16,7 @@ import app.morphe.patches.instagram.profile.threads.BAR_GROUP
 import app.morphe.patches.instagram.profile.threads.PROFILE_ACTION_BAR
 import app.morphe.patches.instagram.profile.threads.USER_DETAIL
 import app.morphe.patches.instagram.profile.threads.USER_SESSION
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -245,7 +246,7 @@ internal fun BytecodePatchContext.applyProfileExtras(site: ProfileExtrasSite) {
     )
 }
 
-private fun Method.instructions(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.instructions(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 private fun Instruction.call() = (this as? ReferenceInstruction)?.reference as? MethodReference
 private fun Instruction.field() = (this as? ReferenceInstruction)?.reference as? FieldReference
 private fun Instruction.arguments(): List<Int> = when (this) {

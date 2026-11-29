@@ -33,6 +33,7 @@ import app.morphe.patches.instagram.profile.friendship.findProfileUser
 import app.morphe.patches.instagram.profile.friendship.instanceFields
 import app.morphe.patches.instagram.stories.seen.hashedIdGetters
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -569,7 +570,7 @@ internal fun BytecodePatchContext.hideProfileLinks(found: ProfileLinks) {
 /** The registers these parameter types take: two for a long or a double, one for the rest. */
 private fun List<String>.slots(): Int = sumOf { type: String -> if (type == "J" || type == "D") 2 else 1 }
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Instruction.methodReference(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 

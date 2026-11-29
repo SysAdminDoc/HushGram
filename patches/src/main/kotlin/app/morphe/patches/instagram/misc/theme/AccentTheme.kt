@@ -21,6 +21,7 @@ import app.morphe.patches.instagram.misc.settings.MERGED_LOGO_BAR
 import app.morphe.patches.instagram.reels.tab.MAIN_FEED_ACTION_BAR
 import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.readOnly
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -1319,6 +1320,6 @@ private fun Instruction.calls(definingClass: String, name: String): Boolean =
         it.definingClass == definingClass && it.name == name
     } == true
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Method.where(): String = "$definingClass->$name"

@@ -9,6 +9,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.util.ControlFlow
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -86,7 +87,7 @@ internal fun BytecodePatchContext.foldSummaryRows(rows: List<HookSite>) = rows.f
 private fun Method.makesRow(): Boolean =
     parameterTypes.map(CharSequence::toString) == listOf(INFLATER, GROUP) && returnType.startsWith("L") && returnType != ROW_VIEW
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 private fun Instruction.literal(): Int? = (this as? NarrowLiteralInstruction)?.takeIf { opcode.setsRegister() }?.narrowLiteral
 private fun Instruction.methodReference(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 private fun Instruction.arguments(): List<Int> = when (this) {

@@ -27,6 +27,7 @@ import app.morphe.patches.instagram.misc.settings.sendToStandIn
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -178,7 +179,7 @@ internal fun BytecodePatchContext.optionIndexes(vararg ids: Int): List<Int> {
     classDefForEach { classDef ->
         if (table != null) return@classDefForEach
         val initializer = classDef.methods.firstOrNull { it.name == "<clinit>" } ?: return@classDefForEach
-        if (initializer.implementation?.instructions?.none { it is ArrayPayload && it.elementWidth == 4 } != false) return@classDefForEach
+        if (initializer.readOnly().implementation?.instructions?.none { it is ArrayPayload && it.elementWidth == 4 } != false) return@classDefForEach
         val listed = classDef.listedIds(initializer, helpers = true)
         if (listed.size >= OPTION_TABLE_MIN && ids.all { it in listed }) table = listed
     }

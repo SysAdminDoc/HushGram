@@ -11,6 +11,7 @@ import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -155,7 +156,7 @@ internal fun BytecodePatchContext.commentTaps(patch: String): List<CommentTapSit
 private fun onlyWrite(code: List<Instruction>, register: Int): Instruction? =
     code.filter { it.writes(register) }.singleOrNull()
 
-internal fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+internal fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 internal fun Instruction.call(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 internal fun Instruction.field(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference
 private fun MethodReference.parameters(): List<String> = parameterTypes.map(Any::toString)

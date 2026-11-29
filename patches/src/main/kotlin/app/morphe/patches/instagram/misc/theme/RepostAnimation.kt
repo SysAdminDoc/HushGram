@@ -15,6 +15,7 @@ import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireParameterIntact
 import app.morphe.patches.instagram.misc.extension.requireThisIntact
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -130,7 +131,7 @@ internal fun BytecodePatchContext.tintRepostAnimation() {
     loader.addInstructions(0, "invoke-static/range { v$context .. v$raw }, $REPOST_LOAD")
 }
 
-private fun Method.keyframesCode(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.keyframesCode(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 /** Whether this calls [drawable]'s constructor. */
 private fun Instruction.makes(drawable: String): Boolean {

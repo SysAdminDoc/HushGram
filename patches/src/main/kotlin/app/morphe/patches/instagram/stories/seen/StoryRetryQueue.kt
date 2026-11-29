@@ -19,6 +19,7 @@ import app.morphe.patches.instagram.misc.extension.requireThisIntact
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
 import app.morphe.util.ControlFlow
 import app.morphe.util.namedRegisters
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedClassDef
@@ -988,7 +989,7 @@ private fun Method.code(): List<Instruction> = executableBody()?.instructions?.t
 
 /** This method's body, refusing one a native or abstract method carries, which never runs. */
 private fun Method.executableBody(): MethodImplementation? {
-    val body = implementation ?: return null
+    val body = readOnly().implementation ?: return null
     if (AccessFlags.NATIVE.isSet(accessFlags) || AccessFlags.ABSTRACT.isSet(accessFlags)) refuseQueue("$name has no executable DEX body")
     return body
 }

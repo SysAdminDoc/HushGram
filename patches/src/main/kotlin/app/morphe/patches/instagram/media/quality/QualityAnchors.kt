@@ -7,6 +7,7 @@
 package app.morphe.patches.instagram.media.quality
 
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -78,7 +79,7 @@ private val Instruction.call: MethodReference?
 private val Instruction.field: FieldReference?
     get() = (this as? ReferenceInstruction)?.reference as? FieldReference
 
-internal fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+internal fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun MethodReference.parameters() = parameterTypes.map(CharSequence::toString)
 

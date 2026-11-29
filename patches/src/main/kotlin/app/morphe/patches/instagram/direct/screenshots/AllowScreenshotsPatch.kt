@@ -24,6 +24,7 @@ import app.morphe.patches.instagram.misc.extension.uniqueMethod
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -59,7 +60,7 @@ internal fun Method.setsSecureFlag(): Boolean {
 
 /** The indexes of [method]'s virtual calls to Window.setFlags or Window.addFlags. */
 internal fun Method.windowFlagCalls(): List<Int> =
-    implementation?.instructions?.toList().orEmpty().withIndex().filter { (_, instruction) ->
+    readOnly().implementation?.instructions?.toList().orEmpty().withIndex().filter { (_, instruction) ->
         (instruction.opcode == Opcode.INVOKE_VIRTUAL || instruction.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
             (instruction as ReferenceInstruction).reference.toString() in WINDOW_FLAG_STAND_INS
     }.map { it.index }
@@ -137,11 +138,11 @@ internal fun BytecodePatchContext.routeWindowFlags(): Int {
     }
     classDefForEach { classDef ->
         if (classDef.type !in calling) return@classDefForEach
-        if (!classDef.type.startsWith(EXTENSION_ROOT)) classDef.methods.filterTo(callers) { it.windowFlagCalls().isNotEmpty() }
+        if (!classDef.type.startsWith(EXTENSION_ROOT)) classDef.methods.asSequence().map(Method::readOnly).filterTo(callers) { it.windowFlagCalls().isNotEmpty() }
     }
     if (callers.isEmpty()) refuse("found no Window.setFlags or Window.addFlags call")
     val moves = callers.map { caller ->
-        val code = caller.implementation!!.instructions.toList()
+        val code = caller.readOnly().implementation!!.instructions.toList()
         caller to caller.windowFlagCalls().map { index -> index to caller.standInFor(code[index]) }
     }
     var routed = 0

@@ -10,6 +10,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -146,6 +147,6 @@ private const val OBJECT = "Ljava/lang/Object;"
 
 private fun Instruction.typeMade(): String = ((this as ReferenceInstruction).reference as TypeReference).type
 
-private fun Method.instructionList(): List<Instruction> = implementation?.instructions?.toList() ?: emptyList()
+private fun Method.instructionList(): List<Instruction> = readOnly().implementation?.instructions?.toList() ?: emptyList()
 
 private fun Method.at() = "$definingClass->$name"

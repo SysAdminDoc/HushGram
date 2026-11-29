@@ -24,6 +24,7 @@ import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -535,7 +536,7 @@ private fun Method.qualityField(owner: String): FieldReference? {
 }
 
 /** Calls Bitmap.compress, or hands a compress format to the helper some builds moved that call into. */
-private fun Method.compressesBitmap(): Boolean = implementation?.instructions?.any { instruction ->
+private fun Method.compressesBitmap(): Boolean = readOnly().implementation?.instructions?.any { instruction ->
     when (val reference = (instruction as? ReferenceInstruction)?.reference) {
         is MethodReference -> reference.definingClass == BITMAP && reference.name == "compress" ||
             reference.parameterTypes.any { it.toString() == COMPRESS_FORMAT }

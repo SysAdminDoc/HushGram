@@ -27,6 +27,7 @@ import app.morphe.patches.instagram.stories.mentions.findStoryPages
 import app.morphe.patches.instagram.stories.time.STORY_ITEM
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -277,7 +278,7 @@ private fun Method.parameters(): List<String> = parameterTypes.map(Any::toString
 
 private fun Method.shape(): String = "(${parameters().joinToString("")})$returnType"
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Method.returns(): List<Int> = code().let { code -> code.indices.filter { code[it].opcode == Opcode.RETURN_VOID } }
 

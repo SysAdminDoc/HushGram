@@ -11,6 +11,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.util.ControlFlow
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -49,7 +50,7 @@ internal fun BytecodePatchContext.findFlagReads(patch: String, flags: List<Long>
     classDefForEach { classDef ->
         if (classDef.type !in loading) return@classDefForEach
         classDef.methods.forEach { method ->
-            val code = method.implementation?.instructions?.toList() ?: return@forEach
+            val code = method.readOnly().implementation?.instructions?.toList() ?: return@forEach
             code.forEachIndexed { index, instruction ->
                 if (instruction.opcode != Opcode.CONST_WIDE) return@forEachIndexed
                 val flag = (instruction as WideLiteralInstruction).wideLiteral
@@ -186,7 +187,7 @@ internal fun BytecodePatchContext.findFlagLoads(patch: String, flag: Long, answe
     classDefForEach { classDef ->
         if (classDef.type !in loading) return@classDefForEach
         classDef.methods.forEach { method ->
-            val code = method.implementation?.instructions?.toList() ?: return@forEach
+            val code = method.readOnly().implementation?.instructions?.toList() ?: return@forEach
             val at = code.indices.filter {
                 code[it].opcode == Opcode.CONST_WIDE && (code[it] as WideLiteralInstruction).wideLiteral == flag
             }

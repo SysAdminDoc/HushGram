@@ -12,6 +12,7 @@ import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.reels.cleanup.UFI_ID
 import app.morphe.patches.instagram.reels.cleanup.loadsLiteral
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -170,6 +171,6 @@ private fun Method.sameShape(other: Method): Boolean =
 
 private fun Instruction.called(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Method.where(): String = "$definingClass->$name"

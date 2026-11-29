@@ -22,6 +22,7 @@ import app.morphe.patches.instagram.misc.extension.requireThisIntact
 import app.morphe.patches.instagram.reels.fullscreen.POST_HEIGHT
 import app.morphe.patches.instagram.reels.fullscreen.POST_WIDTH
 import app.morphe.patches.instagram.reels.fullscreen.findPostSize
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -430,7 +431,7 @@ internal fun BytecodePatchContext.addReelsPipTurns(patch: String, receiver: Meth
     )
 }
 
-private fun Method.stillsCode(): List<Instruction> = implementation?.instructions?.toList() ?: emptyList()
+private fun Method.stillsCode(): List<Instruction> = readOnly().implementation?.instructions?.toList() ?: emptyList()
 
 private fun Instruction.stillsCall(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 

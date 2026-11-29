@@ -39,6 +39,7 @@ import app.morphe.patches.instagram.misc.extension.uniqueMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -76,7 +77,7 @@ private fun refuse(why: String): Nothing = throw PatchException("$PREVIEW_CHATS_
 private fun <T> List<T>.one(what: String): T = singleOrNull() ?: refuse("expected one $what, found $size")
 private fun Method.parameters() = parameterTypes.map(Any::toString)
 private fun Method.static() = AccessFlags.STATIC.isSet(accessFlags)
-private fun Method.code() = implementation?.instructions?.toList() ?: emptyList()
+private fun Method.code() = readOnly().implementation?.instructions?.toList() ?: emptyList()
 private fun Instruction.call() = (this as? ReferenceInstruction)?.reference as? MethodReference
 private fun Instruction.field() = (this as? ReferenceInstruction)?.reference as? FieldReference
 private fun MethodReference.signature() = "$name(${parameterTypes.joinToString("")})$returnType"
@@ -149,7 +150,7 @@ internal fun BytecodePatchContext.findPreview(): PreviewTargets {
     val classes = mutableListOf<ClassDef>()
     classDefForEach { classes += it }
     val byType = classes.associateBy { it.type }
-    val methods = classes.asSequence().flatMap { it.methods.asSequence() }.filter { it.implementation != null }.toList()
+    val methods = classes.asSequence().flatMap { it.methods.asSequence().map(Method::readOnly) }.filter { it.implementation != null }.toList()
 
     val menuInit = uniqueMethod(PREVIEW_CHATS_PATCH, "chat menu action enum", ChatMenuActionsFingerprint)
     val menu = menuInit.definingClass

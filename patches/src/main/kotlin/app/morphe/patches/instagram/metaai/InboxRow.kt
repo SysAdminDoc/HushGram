@@ -17,6 +17,7 @@ import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
 import app.morphe.util.isConditionalBranchInstruction
 import app.morphe.util.reachingWrites
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -236,7 +237,7 @@ private fun List<Instruction>.castsToModel(register: Int, model: String): Boolea
     }
 }
 
-private fun Method.rowCode(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.rowCode(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 private fun Instruction.rowReference(): String? = (this as? ReferenceInstruction)?.reference?.toString()
 private fun Instruction.rowString(): String? = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 private fun Instruction.rowField(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference

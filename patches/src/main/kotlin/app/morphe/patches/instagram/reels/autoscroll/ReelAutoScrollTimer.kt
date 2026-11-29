@@ -12,6 +12,7 @@ import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
 import app.morphe.util.ControlFlow
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -332,7 +333,7 @@ private val RECEIVER_COPIES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM1
 private val STATIC_CALLS = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)
 private val DIRECT_CALLS = setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE)
 private fun Method.concreteTimer() = implementation != null && !AccessFlags.NATIVE.isSet(accessFlags) && !AccessFlags.ABSTRACT.isSet(accessFlags)
-private fun Method.timerCode() = implementation?.instructions?.toList().orEmpty()
+private fun Method.timerCode() = readOnly().implementation?.instructions?.toList().orEmpty()
 private fun Method.timerParameters() = parameterTypes.map(CharSequence::toString)
 private fun Instruction.timerString() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 private fun Instruction.timerMethod() = (this as? ReferenceInstruction)?.reference as? MethodReference

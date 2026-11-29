@@ -18,6 +18,7 @@ import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.instagram.reels.scrolling.reelsPager
 import app.morphe.patches.instagram.reels.scrolling.reelsPagerSetup
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -102,6 +103,6 @@ internal fun BytecodePatchContext.applyBlurReelBars(site: ReelPagerStore) {
     viewer.addInstructions(store + 1, "invoke-static { v${site.pager} }, $BLUR_PAGER_HOOK")
 }
 
-private fun Method.instructions(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.instructions(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Instruction.fieldReference(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference

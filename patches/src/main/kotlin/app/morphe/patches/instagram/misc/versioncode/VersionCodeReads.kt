@@ -15,6 +15,7 @@ import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.util.ControlFlow
+import app.morphe.util.readOnly
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -458,6 +459,6 @@ private fun Instruction.arguments(): List<Int>? = when (this) {
 private fun Instruction.method(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 private fun Instruction.field(): String? = ((this as? ReferenceInstruction)?.reference as? FieldReference)?.toString()
 private fun Instruction.string(): String? = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-private fun Method.strings(): List<String> = implementation?.instructions?.mapNotNull { it.string() }.orEmpty()
+private fun Method.strings(): List<String> = readOnly().implementation?.instructions?.mapNotNull { it.string() }.orEmpty()
 
 internal fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")

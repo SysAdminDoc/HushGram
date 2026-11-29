@@ -13,6 +13,7 @@ import app.morphe.patches.instagram.misc.extension.methodsCalling
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.util.ControlFlow
 import app.morphe.util.getFreeRegisterProvider
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -930,7 +931,7 @@ internal fun requirePublicField(type: ClassDef, field: FieldReference) {
         refuse("native field isn't public: $field")
     }
 }
-internal fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+internal fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 internal fun Method.strings(): List<String> = code().mapNotNull { (it.reference() as? StringReference)?.string }
 internal fun Instruction.reference() = (this as? ReferenceInstruction)?.reference
 internal fun Instruction.call() = reference() as? MethodReference

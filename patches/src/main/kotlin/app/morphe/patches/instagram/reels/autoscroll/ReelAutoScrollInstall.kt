@@ -15,6 +15,7 @@ import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
+import app.morphe.util.readOnly
 import app.morphe.util.readsAfter
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -263,7 +264,7 @@ private fun Method.installParameters(): List<String> = parameterTypes.map(CharSe
 
 private fun Method.installText() = "$definingClass->$name(${installParameters().joinToString("")})$returnType"
 
-private fun Method.installCode(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.installCode(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun FieldReference.installText() = "$definingClass->$name:$type"
 

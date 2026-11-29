@@ -30,6 +30,7 @@ import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireParameterIntact
 import app.morphe.patches.instagram.misc.extension.uniqueMethod
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -104,7 +105,7 @@ internal fun BytecodePatchContext.findHiddenChatMenu(): HiddenChatMenuTargets {
     requireUnofferedRow(menuInit, menu)
 
     val methods = mutableListOf<Method>()
-    classDefForEach { owner -> owner.methods.filterTo(methods) { it.implementation != null } }
+    classDefForEach { owner -> owner.methods.asSequence().map(Method::readOnly).filterTo(methods) { it.implementation != null } }
 
     // The builder, where the row goes in: Instagram's own list of a chat's rows, the one Preview
     // chats offers its row in. The menu that shows them gets a read-only copy. Preview's offer stays

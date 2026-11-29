@@ -16,6 +16,7 @@ import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.profile.threads.BAR_GROUP
 import app.morphe.patches.instagram.profile.threads.PROFILE_ACTION_BAR
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -170,7 +171,7 @@ private fun MethodReference.fillsBar(): Boolean {
         BAR_FILLER.zip(takes).all { (wanted, taken) -> wanted?.equals(taken) ?: taken.startsWith("L") }
 }
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Instruction.referenceText(): String? = (this as? ReferenceInstruction)?.reference?.toString()
 

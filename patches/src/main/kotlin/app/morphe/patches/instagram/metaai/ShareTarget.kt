@@ -12,6 +12,7 @@ import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -194,7 +195,7 @@ private fun BytecodePatchContext.isMetaAiAction(type: String): Boolean {
     return classDef.methods.any { loadsString(it, MUSE_GRID) } && classDef.methods.any { loadsString(it, HATCH_TARGET) }
 }
 
-private fun Method.targetStrings(): Set<String> = implementation?.instructions
+private fun Method.targetStrings(): Set<String> = readOnly().implementation?.instructions
     ?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }?.toSet() ?: emptySet()
 
 /** A static (int)String pool of shared strings, which holds names without building anything. */

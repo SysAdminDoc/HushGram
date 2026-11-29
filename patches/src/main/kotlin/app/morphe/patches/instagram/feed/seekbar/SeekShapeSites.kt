@@ -14,6 +14,7 @@ import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -168,6 +169,6 @@ private fun shapeRefuse(detail: String): Nothing = throw PatchException("$SHAPES
 
 private fun Method.shapeOf(): String = "(${parameterTypes.joinToString("")})$returnType"
 
-private fun Method.codeOf(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.codeOf(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Instruction.calledOf(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference

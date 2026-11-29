@@ -20,6 +20,7 @@ import app.morphe.patches.instagram.reels.profiletabbar.OPEN_PROFILE_PAGE
 import app.morphe.patches.instagram.reels.profiletabbar.SHORT_DRAMA_PROFILE
 import app.morphe.patches.instagram.reels.profiletabbar.authorProfileOpeners
 import app.morphe.util.RegisterLiveness
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -269,8 +270,8 @@ private fun BytecodePatchContext.superclasses(tab: ClassDef): List<ClassDef> {
     return found
 }
 
-private fun Method.strings(): Set<String> = implementation?.instructions
+private fun Method.strings(): Set<String> = readOnly().implementation?.instructions
     ?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }?.toSet().orEmpty()
 
-private fun Method.calls(): List<String> = implementation?.instructions
+private fun Method.calls(): List<String> = readOnly().implementation?.instructions
     ?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString() }.orEmpty()

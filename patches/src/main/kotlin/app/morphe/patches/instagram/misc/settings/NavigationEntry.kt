@@ -13,6 +13,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.util.ControlFlow
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -50,7 +51,7 @@ internal data class NavigationEntryTargets(
 
 internal fun BytecodePatchContext.navigationEntryTargets(): NavigationEntryTargets {
     fun refuse(why: String): Nothing = throw PatchException("Navigation settings: $why")
-    fun Method.code() = implementation?.instructions?.toList().orEmpty()
+    fun Method.code() = readOnly().implementation?.instructions?.toList().orEmpty()
     fun Method.strings() = code().mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
     // The enum, the factory and the tab field's writers come from the patcher's indexes (#60); only
     // the subclass check below needs every class, and it reads no code.

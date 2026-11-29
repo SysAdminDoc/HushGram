@@ -24,6 +24,7 @@ import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.instagram.misc.extension.uniqueMethod
 import app.morphe.util.ControlFlow
 import app.morphe.util.namedRegisters
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -71,7 +72,7 @@ internal data class VisualSeenTargets(
 
 private fun refuse(why: String): Nothing = throw PatchException("$PATCH: $why")
 private fun <T> List<T>.one(what: String): T = singleOrNull() ?: refuse("expected one $what, found $size")
-internal fun Method.visualCode() = implementation?.instructions?.toList().orEmpty()
+internal fun Method.visualCode() = readOnly().implementation?.instructions?.toList().orEmpty()
 internal fun Instruction.visualReference() = (this as? ReferenceInstruction)?.reference
 internal fun Instruction.visualString() = (visualReference() as? StringReference)?.string
 private fun Instruction.call() = visualReference() as? MethodReference

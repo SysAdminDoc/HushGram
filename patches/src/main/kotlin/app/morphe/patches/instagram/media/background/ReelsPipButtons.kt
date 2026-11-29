@@ -15,6 +15,7 @@ import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.parameterRegister
 import app.morphe.patches.instagram.misc.extension.requireLocals
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -170,7 +171,7 @@ internal fun BytecodePatchContext.addReelsPipSkips(patch: String, sites: ReelsPi
 private fun Instruction.loadsSkipFlag(): Boolean =
     opcode == Opcode.CONST_WIDE && (this as WideLiteralInstruction).wideLiteral == PIP_SKIP_FLAG
 
-private fun Method.pipCode(): List<Instruction> = implementation?.instructions?.toList() ?: emptyList()
+private fun Method.pipCode(): List<Instruction> = readOnly().implementation?.instructions?.toList() ?: emptyList()
 
 private fun Instruction.setsPipActions(): Boolean {
     if (opcode != Opcode.INVOKE_VIRTUAL) return false
