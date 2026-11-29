@@ -430,7 +430,8 @@ public final class ReelButtonRow {
                 right = Math.max(right, at[0] + original.getWidth());
             }
             // A count sits right under its button in the column, and stays under it in the row. A small
-            // button flush under that count is a button of its own.
+            // button flush under that count is a button of its own. The view count (#936) sits under the
+            // comment count, or under the Comment button when that count is hidden, and stays with them.
             int[] slotOf = new int[count];
             float[] slotWide = new float[count];
             float[] slotTall = new float[count];
@@ -438,7 +439,8 @@ public final class ReelButtonRow {
             View head = null;
             for (int i = 0; i < count; i++) {
                 View original = buttons.get(i).original;
-                boolean under = head != null && buttons.get(i - 1).original == head
+                boolean under = head != null
+                        && (buttons.get(i - 1).original == head || ReelViewCount.isViewCount(original.getContentDescription()))
                         && original.getHeight() <= head.getHeight() * COUNT_SHORTER
                         && Math.abs(tops[i] - tops[i - 1] - buttons.get(i - 1).original.getHeight()) <= gap;
                 if (!under) {

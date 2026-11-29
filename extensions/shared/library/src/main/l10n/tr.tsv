@@ -1410,6 +1410,14 @@ Hide share counts on reels	Reels'te paylaşım sayılarını gizle
 Takes away the number under the Share button beside a reel. The button stays.	Reel'in yanındaki Paylaş düğmesinin altındaki sayıyı kaldırır. Düğme kalır.
 Hide save counts on reels	Reels'te kaydetme sayılarını gizle
 Takes away the number under the Save button beside a reel. The button stays.	Reel'in yanındaki Kaydet düğmesinin altındaki sayıyı kaldırır. Düğme kalır.
+# context: switch in HushGram settings > Reels, under Hide save counts on reels (#936). It shows how many times a reel was played, under the number of comments in the column of buttons beside the reel.
+Show view counts on reels	Reels'te izlenme sayısını göster
+# context: the summary under Show view counts on reels; the comment count is the number under the Comment button beside a reel
+Shows how many times a reel was played, under its comment count. Instagram sends that number with only some reels, so the rest show none.	Bir reel'in kaç kez oynatıldığını yorum sayısının altında gösterir. Instagram bu sayıyı yalnızca bazı reels ile gönderir, diğerlerinde sayı görünmez.
+# context: what a screen reader says for the view count under a reel's comments, one view; %1$s is the number
+%1$s view	%1$s izlenme
+# context: the same for any other number of views (the other plural form); %1$s is the number
+%1$s views	%1$s izlenme
 Hide the pause icon on reels	Reels'te duraklatma simgesini gizle
 A paused reel shows just its frame, without the big pause icon and the sound button over it. Tap the reel to play it again.	Duraklatılan bir reel, üzerinde büyük duraklatma simgesi ve ses düğmesi olmadan yalnızca karesini gösterir. Yeniden oynatmak için reel'e dokun.
 Keep clear mode on	Temiz mod açık kalsın

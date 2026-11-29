@@ -311,7 +311,7 @@ public enum PatchFamily {
             Settings.REEL_BUTTONS_IN_A_ROW,
             Settings.HIDE_REEL_SAVE_BUTTON, Settings.HIDE_REEL_LIKE_COUNT, Settings.HIDE_REEL_COMMENT_COUNT,
             Settings.HIDE_REEL_REPOST_COUNT, Settings.HIDE_REEL_SHARE_COUNT, Settings.HIDE_REEL_SAVE_COUNT,
-            Settings.HIDE_REEL_PAUSE_ICON, Settings.HIDE_REEL_AUTHOR_PHOTO, Settings.KEEP_REEL_CLEAR_MODE, Settings.QUIET_REEL_CLEAR_MODE,
+            Settings.SHOW_REEL_VIEW_COUNT, Settings.HIDE_REEL_PAUSE_ICON, Settings.HIDE_REEL_AUTHOR_PHOTO, Settings.KEEP_REEL_CLEAR_MODE, Settings.QUIET_REEL_CLEAR_MODE,
             Settings.CLEAR_MODE_SEEK_BAR, Settings.PINCH_CLEAR_MODE, Settings.HIDE_CLEAR_MODE_EXIT_BUTTON,
             Settings.SHOW_REELS_FRIENDS_TAB, Settings.PICK_FRIENDS_TAB),
     KEEP_REELS_TOP_BAR(FamilyNames.KEEP_REELS_TOP_BAR, "keepReelsTopBar", null, Settings.KEEP_REELS_TOP_BAR),

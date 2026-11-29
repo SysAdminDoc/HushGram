@@ -148,6 +148,7 @@ public class ReelButtonRowTest {
 
     private static void resetAll() {
         ReelButtonRow.resetForTests();
+        ReelViewCount.forgetForTests();
         Settings.REEL_BUTTONS_IN_A_ROW.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
@@ -324,6 +325,74 @@ public class ReelButtonRowTest {
                 drawnLeft(standIn(small)), EPSILON);
         assertEquals("the share count stays under share", drawnTop(standIn(share)) + BUTTON * scale,
                 drawnTop(standIn(shareCount)), EPSILON);
+    }
+
+    /**
+     * Show view counts on reels (#936) puts the view count under the comment count, or right under
+     * Comment when that count is hidden. Either way it stays in Comment's place in the row, under
+     * what's above it, and doesn't take a place of its own.
+     */
+    @Test
+    public void aViewCountStaysUnderComment() {
+        View commentCount = new View(activity);
+        commentCount.setClickable(true);
+        commentCount.setContentDescription("Comment number is 2");
+        column.addView(commentCount, column.indexOfChild(comment) + 1, new LinearLayout.LayoutParams(BUTTON, COUNT));
+        View views = new View(activity);
+        views.setClickable(true);
+        views.setContentDescription(ReelViewCount.description(1234));
+        column.addView(views, column.indexOfChild(commentCount) + 1, new LinearLayout.LayoutParams(BUTTON, COUNT));
+        layout();
+        on();
+        settle();
+
+        assertEquals(Arrays.asList(like, likeCount, comment, commentCount, views, share, shareCount, download, more), originals());
+        float scale = standIn(like).getScaleX();
+        assertEquals("the comment count under Comment", drawnTop(standIn(comment)) + BUTTON * scale,
+                drawnTop(standIn(commentCount)), EPSILON);
+        assertEquals("the view count under the comment count", drawnTop(standIn(commentCount)) + COUNT * scale,
+                drawnTop(standIn(views)), EPSILON);
+        assertEquals("in Comment's place", drawnLeft(standIn(comment)), drawnLeft(standIn(views)), EPSILON);
+        assertEquals("Share keeps the place after Comment's", drawnLeft(standIn(comment)) + (BUTTON + gap) * scale,
+                drawnLeft(standIn(share)), EPSILON);
+    }
+
+    /** With the comment count hidden, the view count sits right under Comment, in Comment's place. */
+    @Test
+    public void aViewCountRightUnderCommentStaysUnderIt() {
+        View views = new View(activity);
+        views.setClickable(true);
+        views.setContentDescription(ReelViewCount.description(1));
+        column.addView(views, column.indexOfChild(comment) + 1, new LinearLayout.LayoutParams(BUTTON, COUNT));
+        layout();
+        on();
+        settle();
+
+        assertEquals(Arrays.asList(like, likeCount, comment, views, share, shareCount, download, more), originals());
+        float scale = standIn(like).getScaleX();
+        assertEquals("right under Comment", drawnTop(standIn(comment)) + BUTTON * scale, drawnTop(standIn(views)), EPSILON);
+        assertEquals("in Comment's place", drawnLeft(standIn(comment)), drawnLeft(standIn(views)), EPSILON);
+    }
+
+    /** A count of the same size that isn't a view count, under a count, still gets a place of its own. */
+    @Test
+    public void aCountUnderACountThatIsNotAViewCountGetsItsOwnPlace() {
+        View commentCount = new View(activity);
+        commentCount.setClickable(true);
+        commentCount.setContentDescription("Comment number is 2");
+        column.addView(commentCount, column.indexOfChild(comment) + 1, new LinearLayout.LayoutParams(BUTTON, COUNT));
+        View other = new View(activity);
+        other.setClickable(true);
+        other.setContentDescription("1,234 plays");
+        column.addView(other, column.indexOfChild(commentCount) + 1, new LinearLayout.LayoutParams(BUTTON, COUNT));
+        layout();
+        on();
+        settle();
+
+        float scale = standIn(like).getScaleX();
+        assertEquals("on the row's line", drawnTop(standIn(like)), drawnTop(standIn(other)), EPSILON);
+        assertEquals("a gap after Comment's place", drawnLeft(standIn(comment)) + (BUTTON + gap) * scale,
+                drawnLeft(standIn(other)), EPSILON);
     }
 
     @Test

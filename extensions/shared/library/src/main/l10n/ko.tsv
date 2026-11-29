@@ -1409,6 +1409,14 @@ Hide share counts on reels	릴스의 공유 수 숨기기
 Takes away the number under the Share button beside a reel. The button stays.	릴스 옆 공유 버튼 아래의 숫자를 없앱니다. 버튼은 그대로 있습니다.
 Hide save counts on reels	릴스의 저장 수 숨기기
 Takes away the number under the Save button beside a reel. The button stays.	릴스 옆 저장 버튼 아래의 숫자를 없앱니다. 버튼은 그대로 있습니다.
+# context: switch in HushGram settings > Reels, under Hide save counts on reels (#936). It shows how many times a reel was played, under the number of comments in the column of buttons beside the reel.
+Show view counts on reels	릴스의 조회수 표시
+# context: the summary under Show view counts on reels; the comment count is the number under the Comment button beside a reel
+Shows how many times a reel was played, under its comment count. Instagram sends that number with only some reels, so the rest show none.	릴스가 재생된 횟수를 댓글 수 아래에 표시합니다. Instagram은 일부 릴스에만 이 숫자를 보내므로 나머지에는 표시되지 않습니다.
+# context: what a screen reader says for the view count under a reel's comments, one view; %1$s is the number
+%1$s view	조회수 %1$s회
+# context: the same for any other number of views (the other plural form); %1$s is the number
+%1$s views	조회수 %1$s회
 Hide the pause icon on reels	릴스의 일시정지 아이콘 숨기기
 A paused reel shows just its frame, without the big pause icon and the sound button over it. Tap the reel to play it again.	일시정지한 릴스에 큰 일시정지 아이콘과 소리 버튼 없이 화면만 보입니다. 릴스를 탭하면 다시 재생됩니다.
 Keep clear mode on	클리어 모드 유지

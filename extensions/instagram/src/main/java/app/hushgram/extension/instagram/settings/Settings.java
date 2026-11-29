@@ -4518,6 +4518,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hide_reel_save_count", FALSE);
 
     /**
+     * How many times a reel was played, under its comment count in the column beside it, when
+     * Instagram sent the number with the reel and its poster didn't hide counts. Off to start (#936).
+     */
+    public static final BooleanSetting SHOW_REEL_VIEW_COUNT =
+            new BooleanSetting("hushgram_show_reel_view_count", FALSE);
+
+    /**
      * The big pause icon a paused reel shows in its middle, and the sound button beside it. The
      * paused reel shows just its frame, and a tap still plays it. Off to start (#686).
      */

@@ -95,15 +95,23 @@ public class ReelLikeCommentButtonsSettingsTest {
         open(EnumSet.of(PatchFamily.REEL_DECLUTTER));
         assertRow(Settings.HIDE_REEL_MORE_BUTTON, "Hide the More button on reels", "the menu they open", -1);
     }
-    /** Hide the pause icon on reels (#686) comes after the Save and More buttons' switches and the five count switches. */
+    /** Hide the pause icon on reels (#686) comes after the Save and More buttons' switches, the five count switches and the view count's. */
     @Test public void thePauseIconSwitchFollowsTheSaveSwitchAndStartsOff() throws Exception {
         open(EnumSet.of(PatchFamily.REEL_DECLUTTER));
-        assertRow(Settings.HIDE_REEL_PAUSE_ICON, "Hide the pause icon on reels", "Tap the reel to play it again.", -7);
+        assertRow(Settings.HIDE_REEL_PAUSE_ICON, "Hide the pause icon on reels", "Tap the reel to play it again.", -8);
     }
     /** Reel buttons in a row (#904) comes right after the pause icon's switch, before Burn-in guard. */
     @Test public void theButtonRowSwitchFollowsThePauseIconSwitchAndStartsOff() throws Exception {
         open(EnumSet.of(PatchFamily.REEL_DECLUTTER));
-        assertRow(Settings.REEL_BUTTONS_IN_A_ROW, "Reel buttons in a row", "next to the author's name", -8);
+        assertRow(Settings.REEL_BUTTONS_IN_A_ROW, "Reel buttons in a row", "next to the author's name", -9);
+    }
+    /** Show view counts on reels (#936) comes right after the count switches, under Hide save counts on reels. */
+    @Test public void theViewCountSwitchFollowsTheSaveCountSwitchAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.REEL_DECLUTTER));
+        assertRow(Settings.SHOW_REEL_VIEW_COUNT, "Show view counts on reels", "under its comment count", -7);
+        Preference row = page.getPreferenceScreen().findPreference(Settings.SHOW_REEL_VIEW_COUNT.key);
+        assertEquals("Shows how many times a reel was played, under its comment count. Instagram sends that number "
+                + "with only some reels, so the rest show none.", row.getSummary().toString());
     }
     /** The count-only switches (#719) follow the Save and More buttons' switches, one per button, in the column's order. */
     @Test public void theCountSwitchesFollowTheSaveSwitchAndStartOff() throws Exception {
@@ -137,5 +145,6 @@ public class ReelLikeCommentButtonsSettingsTest {
         assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_REEL_PAUSE_ICON.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_REEL_MORE_BUTTON.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.REEL_BUTTONS_IN_A_ROW.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.SHOW_REEL_VIEW_COUNT.key));
     }
 }

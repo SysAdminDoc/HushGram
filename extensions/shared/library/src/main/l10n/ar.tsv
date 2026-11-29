@@ -2111,6 +2111,14 @@ Takes Suggested for you and the Discover people button off profiles, yours inclu
 Takes away the number under the Comment button beside a reel. The button stays.	يزيل الرقم أسفل زر التعليق بجانب Reel. يبقى الزر.
 Takes away the number under the Repost button beside a reel. The button stays.	يزيل الرقم أسفل زر إعادة النشر بجانب Reel. يبقى الزر.
 Takes away the number under the Save button beside a reel. The button stays.	يزيل الرقم أسفل زر الحفظ بجانب Reel. يبقى الزر.
+# context: switch in HushGram settings > Reels, under Hide save counts on reels (#936). It shows how many times a reel was played, under the number of comments in the column of buttons beside the reel.
+Show view counts on reels	إظهار عدد المشاهدات في الـReels
+# context: the summary under Show view counts on reels; the comment count is the number under the Comment button beside a reel
+Shows how many times a reel was played, under its comment count. Instagram sends that number with only some reels, so the rest show none.	يُظهر عدد مرات تشغيل الـReel تحت عدد تعليقاته. لا يرسل Instagram هذا الرقم إلا مع بعض الـReels، فلا يظهر شيء في البقية.
+# context: what a screen reader says for the view count under a reel's comments, one view; %1$s is the number
+%1$s view	%1$s مشاهدة
+# context: the same for any other number of views (the other plural form); %1$s is the number
+%1$s views	%1$s مشاهدة
 Takes away the number under the Share button beside a reel. The button stays.	يزيل الرقم أسفل زر المشاركة بجانب Reel. يبقى الزر.
 Takes away the number under the heart beside a reel. The heart stays.	يزيل الرقم أسفل القلب بجانب Reel. يبقى القلب.
 Takes away the round button a reel shows in clear mode, so a pinch is how you leave it. The button stays while Pinch to zoom is on.	يزيل الزر الدائري الذي يظهره Reel في الوضع الواضح، بحيث يصبح القرص هو طريقة الخروج منه. يبقى الزر ما دام خيار القرص للتكبير مفعّلًا.

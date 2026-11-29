@@ -1410,6 +1410,14 @@ Hide share counts on reels	Sembunyikan jumlah bagikan di reel
 Takes away the number under the Share button beside a reel. The button stays.	Menghapus angka di bawah tombol Bagikan di samping reel. Tombolnya tetap ada.
 Hide save counts on reels	Sembunyikan jumlah simpan di reel
 Takes away the number under the Save button beside a reel. The button stays.	Menghapus angka di bawah tombol Simpan di samping reel. Tombolnya tetap ada.
+# context: switch in HushGram settings > Reels, under Hide save counts on reels (#936). It shows how many times a reel was played, under the number of comments in the column of buttons beside the reel.
+Show view counts on reels	Tampilkan jumlah tayangan di reel
+# context: the summary under Show view counts on reels; the comment count is the number under the Comment button beside a reel
+Shows how many times a reel was played, under its comment count. Instagram sends that number with only some reels, so the rest show none.	Menampilkan berapa kali reel diputar, di bawah jumlah komentarnya. Instagram hanya mengirim angka itu bersama sebagian reel, jadi sisanya tidak menampilkan apa pun.
+# context: what a screen reader says for the view count under a reel's comments, one view; %1$s is the number
+%1$s view	%1$s tayangan
+# context: the same for any other number of views (the other plural form); %1$s is the number
+%1$s views	%1$s tayangan
 Hide the pause icon on reels	Sembunyikan ikon jeda di reel
 A paused reel shows just its frame, without the big pause icon and the sound button over it. Tap the reel to play it again.	Reel yang dijeda hanya menampilkan gambarnya, tanpa ikon jeda besar dan tombol suara di atasnya. Ketuk reel untuk memutarnya lagi.
 Keep clear mode on	Tetap aktifkan mode bersih

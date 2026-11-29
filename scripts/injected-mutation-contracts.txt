@@ -639,8 +639,15 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideLikeCount(
 # On 455 the button's constructor takes more between its ColorFilter and the session.
 start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideCommentButton()Z in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; calling instance LX/*;-><init>(Landroid/graphics/ColorFilter;*Lcom/instagram/common/session/UserSession;*)V class-holding const:0x7f0b3b57
 once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideCommentButton()Z in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; calling instance LX/*;-><init>(Landroid/graphics/ColorFilter;*Lcom/instagram/common/session/UserSession;*)V class-holding const:0x7f0b3b57
-start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideCommentCount()Z in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; holding ufi_count
-once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideCommentCount()Z in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; holding ufi_count
+start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideCommentCount()Z in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; calling static LX/*;->*(LX/*;Ljava/lang/Object;I)Ljava/lang/String; holding ufi_count
+once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideCommentCount()Z in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; calling static LX/*;->*(LX/*;Ljava/lang/Object;I)Ljava/lang/String; holding ufi_count
+# Show view counts on reels (#936) adds a copy of the comment count's builder to the clips UFI. The copy
+# asks state(Object) for the count's state, label(String) for its text and description(Object) for what
+# a screen reader says, once each, where the stock builder reads the model's comment count and describes
+# it with the static call the comment count's two rules above tell the stock builder by.
+once-call Lapp/hushgram/extension/instagram/reels/ReelViewCount;->state(Ljava/lang/Object;)Ljava/lang/Object; in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; calling static Lapp/hushgram/extension/instagram/reels/ReelViewCount;->label(Ljava/lang/String;)Ljava/lang/String; holding ufi_count
+once-call Lapp/hushgram/extension/instagram/reels/ReelViewCount;->label(Ljava/lang/String;)Ljava/lang/String; in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; calling static Lapp/hushgram/extension/instagram/reels/ReelViewCount;->state(Ljava/lang/Object;)Ljava/lang/Object; holding ufi_count
+once-call Lapp/hushgram/extension/instagram/reels/ReelViewCount;->description(Ljava/lang/Object;)Ljava/lang/String; in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; calling static Lapp/hushgram/extension/instagram/reels/ReelViewCount;->state(Ljava/lang/Object;)Ljava/lang/Object; holding ufi_count
 # The count-only switches (#719) ask the same hooks, and two more: hideRepostCount() first thing in the
 # repost count's builder, the one of the Save builders' shape loading the count's text name (the save
 # count's loads its own), and shareCount(Object) once in the column's render, right before it adds the

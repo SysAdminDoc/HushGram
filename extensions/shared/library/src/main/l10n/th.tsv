@@ -1399,6 +1399,14 @@ Hide share counts on reels	ซ่อนจำนวนแชร์ในรี�
 Takes away the number under the Share button beside a reel. The button stays.	นำตัวเลขใต้ปุ่มแชร์ข้างรีลส์ออก ปุ่มยังอยู่
 Hide save counts on reels	ซ่อนจำนวนบันทึกในรีลส์
 Takes away the number under the Save button beside a reel. The button stays.	นำตัวเลขใต้ปุ่มบันทึกข้างรีลส์ออก ปุ่มยังอยู่
+# context: switch in HushGram settings > Reels, under Hide save counts on reels (#936). It shows how many times a reel was played, under the number of comments in the column of buttons beside the reel.
+Show view counts on reels	แสดงยอดดูในรีลส์
+# context: the summary under Show view counts on reels; the comment count is the number under the Comment button beside a reel
+Shows how many times a reel was played, under its comment count. Instagram sends that number with only some reels, so the rest show none.	แสดงจำนวนครั้งที่รีลส์ถูกเล่นใต้จำนวนความคิดเห็น Instagram ส่งตัวเลขนี้มากับรีลส์บางรายการเท่านั้น รายการอื่นจึงไม่แสดง
+# context: what a screen reader says for the view count under a reel's comments, one view; %1$s is the number
+%1$s view	ยอดดู %1$s ครั้ง
+# context: the same for any other number of views (the other plural form); %1$s is the number
+%1$s views	ยอดดู %1$s ครั้ง
 Hide the pause icon on reels	ซ่อนไอคอนหยุดชั่วคราวในรีลส์
 A paused reel shows just its frame, without the big pause icon and the sound button over it. Tap the reel to play it again.	รีลส์ที่หยุดไว้จะแสดงแค่ภาพ ไม่มีไอคอนหยุดชั่วคราวขนาดใหญ่และปุ่มเสียงทับอยู่ แตะรีลส์เพื่อเล่นต่อ
 Keep clear mode on	เปิดโหมดล้างหน้าจอค้างไว้

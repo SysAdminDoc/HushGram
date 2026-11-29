@@ -1410,6 +1410,14 @@ Hide share counts on reels	Nascondi il numero di condivisioni sui reel
 Takes away the number under the Share button beside a reel. The button stays.	Toglie il numero sotto il pulsante Condividi accanto a un reel. Il pulsante resta.
 Hide save counts on reels	Nascondi il numero di salvataggi sui reel
 Takes away the number under the Save button beside a reel. The button stays.	Toglie il numero sotto il pulsante Salva accanto a un reel. Il pulsante resta.
+# context: switch in HushGram settings > Reels, under Hide save counts on reels (#936). It shows how many times a reel was played, under the number of comments in the column of buttons beside the reel.
+Show view counts on reels	Mostra le visualizzazioni sui reel
+# context: the summary under Show view counts on reels; the comment count is the number under the Comment button beside a reel
+Shows how many times a reel was played, under its comment count. Instagram sends that number with only some reels, so the rest show none.	Mostra quante volte è stato riprodotto un reel, sotto il numero di commenti. Instagram invia quel numero solo con alcuni reel, quindi gli altri non ne mostrano nessuno.
+# context: what a screen reader says for the view count under a reel's comments, one view; %1$s is the number
+%1$s view	%1$s visualizzazione
+# context: the same for any other number of views (the other plural form); %1$s is the number
+%1$s views	%1$s visualizzazioni
 Hide the pause icon on reels	Nascondi l'icona di pausa sui reel
 A paused reel shows just its frame, without the big pause icon and the sound button over it. Tap the reel to play it again.	Un reel in pausa mostra solo il suo fotogramma, senza la grande icona di pausa e il pulsante dell'audio sopra. Tocca il reel per riprodurlo di nuovo.
 Keep clear mode on	Mantieni attiva la modalità pulita

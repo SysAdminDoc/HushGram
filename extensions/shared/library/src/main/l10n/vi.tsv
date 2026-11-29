@@ -1381,6 +1381,14 @@ Hide share counts on reels	Ẩn số lượt chia sẻ trên reel
 Takes away the number under the Share button beside a reel. The button stays.	Gỡ con số dưới nút Chia sẻ bên cạnh reel. Nút vẫn giữ nguyên.
 Hide save counts on reels	Ẩn số lượt lưu trên reel
 Takes away the number under the Save button beside a reel. The button stays.	Gỡ con số dưới nút Lưu bên cạnh reel. Nút vẫn giữ nguyên.
+# context: switch in HushGram settings > Reels, under Hide save counts on reels (#936). It shows how many times a reel was played, under the number of comments in the column of buttons beside the reel.
+Show view counts on reels	Hiện lượt xem trên reel
+# context: the summary under Show view counts on reels; the comment count is the number under the Comment button beside a reel
+Shows how many times a reel was played, under its comment count. Instagram sends that number with only some reels, so the rest show none.	Hiện số lần một reel đã được phát, bên dưới số bình luận. Instagram chỉ gửi con số đó kèm một số reel, nên những reel còn lại không hiện gì.
+# context: what a screen reader says for the view count under a reel's comments, one view; %1$s is the number
+%1$s view	%1$s lượt xem
+# context: the same for any other number of views (the other plural form); %1$s is the number
+%1$s views	%1$s lượt xem
 Hide the pause icon on reels	Ẩn biểu tượng tạm dừng trên reel
 A paused reel shows just its frame, without the big pause icon and the sound button over it. Tap the reel to play it again.	Reel đang tạm dừng chỉ hiện khung hình, không còn biểu tượng tạm dừng lớn và nút âm thanh đè lên. Nhấn vào reel để phát tiếp.
 Keep clear mode on	Giữ chế độ xem sạch luôn bật

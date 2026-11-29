@@ -1386,6 +1386,14 @@ Hide share counts on reels	隐藏 Reels 上的分享数
 Takes away the number under the Share button beside a reel. The button stays.	移除 Reel 旁分享按钮下方的数字。按钮会保留。
 Hide save counts on reels	隐藏 Reels 上的保存数
 Takes away the number under the Save button beside a reel. The button stays.	移除 Reel 旁保存按钮下方的数字。按钮会保留。
+# context: switch in HushGram settings > Reels, under Hide save counts on reels (#936). It shows how many times a reel was played, under the number of comments in the column of buttons beside the reel.
+Show view counts on reels	在 Reels 上显示观看次数
+# context: the summary under Show view counts on reels; the comment count is the number under the Comment button beside a reel
+Shows how many times a reel was played, under its comment count. Instagram sends that number with only some reels, so the rest show none.	在评论数下方显示 Reel 被播放的次数。Instagram 只会随部分 Reels 发送这个数字，其余的不会显示.
+# context: what a screen reader says for the view count under a reel's comments, one view; %1$s is the number
+%1$s view	%1$s 次观看
+# context: the same for any other number of views (the other plural form); %1$s is the number
+%1$s views	%1$s 次观看
 Hide the pause icon on reels	隐藏 Reels 上的暂停图标
 A paused reel shows just its frame, without the big pause icon and the sound button over it. Tap the reel to play it again.	暂停的 Reel 只显示画面，不会再盖上大大的暂停图标和声音按钮。点一下 Reel 即可继续播放。
 Keep clear mode on	保持清爽模式

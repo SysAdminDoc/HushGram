@@ -265,6 +265,9 @@ final class ReelsCategory {
                     L10n.t("Takes away the number under the Share button beside a reel. The button stays.")));
             reels.add(toggle(context, Settings.HIDE_REEL_SAVE_COUNT, L10n.t("Hide save counts on reels"),
                     L10n.t("Takes away the number under the Save button beside a reel. The button stays.")));
+            reels.add(toggle(context, Settings.SHOW_REEL_VIEW_COUNT, L10n.t("Show view counts on reels"),
+                    L10n.t("Shows how many times a reel was played, under its comment count. Instagram sends that "
+                            + "number with only some reels, so the rest show none.")));
             reels.add(toggle(context, Settings.HIDE_REEL_PAUSE_ICON, L10n.t("Hide the pause icon on reels"),
                     L10n.t("A paused reel shows just its frame, without the big pause icon and the sound button over "
                             + "it. Tap the reel to play it again.")));
