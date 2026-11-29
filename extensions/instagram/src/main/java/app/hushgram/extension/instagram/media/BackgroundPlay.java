@@ -923,9 +923,9 @@ public final class BackgroundPlay {
     }
 
     /**
-     * The screen coming back on with the window up. Instagram's screen starts its fragments now and
-     * pauses the window's video as it does (#497), so the session holds those pauses a moment longer
-     * and ends at {@link #settled}.
+     * The screen coming back on with the window up. Instagram's screen starts and resumes its
+     * fragments now, still in the window, and pauses the window's video as it does (#497), so the
+     * session holds those pauses a moment longer and ends at {@link #settled}.
      */
     private static void woke() {
         synchronized (LOCK) {
@@ -1026,13 +1026,19 @@ public final class BackgroundPlay {
     static void resumed(Activity screen) {
         Object player;
         boolean same;
+        boolean window;
         synchronized (LOCK) {
             resumedScreen = new WeakReference<>(screen);
             if (phase == Phase.IDLE) return;
             player = heldLocked();
             same = leavingScreen != null && leavingScreen.get() == screen;
+            window = same && windowScreenOff;
         }
-        if (same) {
+        // The window's screen resumes for a moment as the screen comes back on (#497), still in its
+        // window; the session ends once that settles. Opened full screen, it ends here as before.
+        if (window && inPictureInPicture(screen)) {
+            woke();
+        } else if (same) {
             end(false, "Instagram came back");
         } else {
             // Another Instagram screen opened over the video's: Instagram meant to pause it.
