@@ -686,6 +686,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_feed_seek_button", FALSE);
 
     /**
+     * No seek bar, toggle button or time on a feed post that isn't a video but plays a song, a photo or a
+     * carousel of photos (#912, {@link app.hushgram.extension.instagram.feed.FeedSeekBar}). Videos keep theirs.
+     * Read as the bar updates. Off to start.
+     */
+    public static final BooleanSetting FEED_SEEK_SKIP_MUSIC_PHOTOS =
+            new BooleanSetting("hushgram_feed_seek_bar_skip_music_photos", FALSE, parentsAny(FEED_SEEK_BAR, FEED_SEEK_BUTTON));
+
+    /**
      * How the seek bar on feed videos looks (#471, {@link app.hushgram.extension.instagram.feed.GlassSeekBar}):
      * solid white, as it always was, see-through, or white on frosted glass that blurs the video under it.
      * Starts solid. Read as the bar updates. Either switch above it gives it a bar to dress, since

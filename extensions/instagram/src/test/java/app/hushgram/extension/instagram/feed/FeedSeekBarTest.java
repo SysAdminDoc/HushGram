@@ -82,6 +82,12 @@ public class FeedSeekBarTest {
         boolean viewThrows;
         boolean pauses = true;
         SeekSheet sheet;
+        /** The media_type of the post the player has, 0 for one that can't be told. */
+        int type;
+
+        @Override public int postType(Object of) {
+            return type;
+        }
 
         @Override public SeekSheet sheet(Object of) {
             return sheet;
@@ -177,6 +183,7 @@ public class FeedSeekBarTest {
         Settings.FEED_SEEK_TIME_LEFT.resetToDefault();
         Settings.FEED_SEEK_TIME_UNDER_TAGS.resetToDefault();
         Settings.FEED_SEEK_TIME_TOP.resetToDefault();
+        Settings.FEED_SEEK_SKIP_MUSIC_PHOTOS.resetToDefault();
         HookStatus.clear();
     }
 
@@ -196,6 +203,7 @@ public class FeedSeekBarTest {
         Settings.FEED_SEEK_BUTTON.resetToDefault();
         Settings.FEED_SEEK_BAR_LOOK.resetToDefault();
         Settings.FEED_SEEK_BAR_ON_EDGE.resetToDefault();
+        Settings.FEED_SEEK_SKIP_MUSIC_PHOTOS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -222,6 +230,76 @@ public class FeedSeekBarTest {
         tick();
         assertNull(FeedSeekBar.barForTests());
         assertEquals("only the video and its icons", 2, first.getChildCount());
+    }
+
+    /**
+     * With No seek bar on photos with music on (#912), the song of a photo post or a carousel gets no bar,
+     * no toggle button and no time, and the overlay says so once.
+     */
+    @Test
+    public void aPhotosSongGetsNoBarWithTheSwitchOn() {
+        assertEquals(Boolean.FALSE, Settings.FEED_SEEK_SKIP_MUSIC_PHOTOS.defaultValue);
+        Settings.FEED_SEEK_BAR.save(true);
+        Settings.FEED_SEEK_BUTTON.save(true);
+        Settings.FEED_SEEK_TIME.save(true);
+        Settings.FEED_SEEK_SKIP_MUSIC_PHOTOS.save(true);
+        for (int type : new int[] {1, 8}) {
+            stand.type = type;
+            FeedSeekBar.progress(player, 3000, 15000);
+            tick();
+            assertNull("type " + type, FeedSeekBar.barForTests());
+            assertNull("type " + type, FeedSeekBar.buttonForTests());
+            assertNull("type " + type, FeedSeekBar.timeForTests());
+            assertEquals("only the video and its icons", 2, first.getChildCount());
+        }
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(FeedSeekBar.SONG_LEFT_BARE + " 1"));
+    }
+
+    /** Videos keep their bar with the switch on, and so does a post whose kind can't be told. */
+    @Test
+    public void videosKeepTheirBarWithTheSwitchOn() {
+        Settings.FEED_SEEK_BAR.save(true);
+        Settings.FEED_SEEK_SKIP_MUSIC_PHOTOS.save(true);
+        stand.type = 2;
+        FeedSeekBar.progress(player, 3000, 15000);
+        tick();
+        assertEquals(View.VISIBLE, bar().getVisibility());
+        FeedSeekBar.resetForTests();
+        FeedSeekBar.playerForTests(stand);
+        stand.type = 0;
+        FeedSeekBar.progress(player, 3000, 15000);
+        tick();
+        assertEquals(View.VISIBLE, bar().getVisibility());
+        assertFalse(HookStatus.report().toString().contains(FeedSeekBar.SONG_LEFT_BARE));
+    }
+
+    /** With the switch off, a photo's song keeps the bar it always had. */
+    @Test
+    public void withTheSwitchOffAPhotosSongKeepsItsBar() {
+        Settings.FEED_SEEK_BAR.save(true);
+        stand.type = 1;
+        FeedSeekBar.progress(player, 3000, 15000);
+        tick();
+        assertEquals(View.VISIBLE, bar().getVisibility());
+    }
+
+    /** The player moving from a video to a photo's song hides the bar it had, and moving back shows it. */
+    @Test
+    public void thePlayerMovingToAPhotosSongHidesItsBar() {
+        Settings.FEED_SEEK_BAR.save(true);
+        Settings.FEED_SEEK_SKIP_MUSIC_PHOTOS.save(true);
+        stand.type = 2;
+        FeedSeekBar.progress(player, 3000, 15000);
+        tick();
+        SeekBar seek = bar();
+        assertEquals(View.VISIBLE, seek.getVisibility());
+        stand.type = 1;
+        tick();
+        assertEquals(View.GONE, seek.getVisibility());
+        stand.type = 2;
+        tick();
+        assertEquals(View.VISIBLE, bar().getVisibility());
     }
 
     /** The toggle button (#437) is a small view after the video, and its tap shows or hides the bar. */

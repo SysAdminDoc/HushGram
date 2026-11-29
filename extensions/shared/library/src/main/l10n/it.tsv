@@ -3204,3 +3204,7 @@ Full name	Nome completo
 Full name copied	Nome completo copiato
 # context: Toast when Copy full name couldn't put the account's full name on the clipboard (#912)
 Couldn't copy the full name	Impossibile copiare il nome completo
+# context: Feed settings, under Seek bar button on feed videos; photo posts that play a song, a carousel of photos included, get no seek bar (#912)
+No seek bar on photos with music	Nessuna barra di scorrimento nelle foto con musica
+# context: Feed settings > summary of No seek bar on photos with music; the button is Seek bar button on feed videos and the time is Time on the seek bar (#912)
+Photo posts that play a song don't get the seek bar, its button or the time. Videos keep theirs.	I post di foto che riproducono una canzone non hanno la barra di scorrimento, il suo pulsante né il tempo. I video li mantengono.

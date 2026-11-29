@@ -63,6 +63,14 @@ final class FeedSeekReader {
         return null;
     }
 
+    /**
+     * Filled in by the patch: [media]'s media_type, 1 for a photo, 2 for a video and 8 for a carousel, or 0
+     * when it has none or the build's getter couldn't be told (#912).
+     */
+    static int mediaType(Object media) {
+        return 0;
+    }
+
     /** Filled in by the patch: [media]'s picture strip, by the names in Instagram's JSON, or null when it has none. */
     @Nullable
     static Map<?, ?> sheet(Object media) {

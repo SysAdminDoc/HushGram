@@ -3203,3 +3203,7 @@ Full name	전체 이름
 Full name copied	전체 이름을 복사했습니다
 # context: Toast when Copy full name couldn't put the account's full name on the clipboard (#912)
 Couldn't copy the full name	전체 이름을 복사할 수 없습니다
+# context: Feed settings, under Seek bar button on feed videos; photo posts that play a song, a carousel of photos included, get no seek bar (#912)
+No seek bar on photos with music	음악이 있는 사진에는 탐색 막대 없음
+# context: Feed settings > summary of No seek bar on photos with music; the button is Seek bar button on feed videos and the time is Time on the seek bar (#912)
+Photo posts that play a song don't get the seek bar, its button or the time. Videos keep theirs.	노래가 재생되는 사진 게시물에는 탐색 막대, 그 버튼, 시간이 표시되지 않습니다. 동영상은 그대로 유지됩니다.

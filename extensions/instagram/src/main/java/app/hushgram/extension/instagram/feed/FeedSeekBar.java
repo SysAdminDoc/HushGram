@@ -94,6 +94,10 @@ public final class FeedSeekBar {
     static final String COUNT_SEEKS = "feed seeks";
     static final String COUNT_TOGGLES = "feed seek bar toggles";
     static final String COUNT_TIME_FLIPS = "feed seek time flips";
+    static final String SONG_LEFT_BARE = "songs on photo posts left without a bar";
+
+    /** A post's media_type when it's a video (#912). */
+    static final int VIDEO = 2;
 
     /** The gap between the bar and the time over it (#711). */
     static final int TIME_GAP_DP = 2;
@@ -145,6 +149,8 @@ public final class FeedSeekBar {
         boolean play(Object player);
         /** The picture strip of the post the player has now, for the preview while a drag moves. */
         @Nullable default SeekSheet sheet(Object player) { return null; }
+        /** The media_type of the post the player has now (#912), 0 when it can't be told. */
+        default int postType(Object player) { return 0; }
     }
 
     static final Player PATCHED = new Player() {
@@ -153,6 +159,10 @@ public final class FeedSeekBar {
         @Override public boolean pause(Object player) { return FeedSeekReader.pause(player, null) != null; }
         @Override public boolean play(Object player) { return FeedSeekReader.play(player, null, null, null) != null; }
         @Override public SeekSheet sheet(Object player) { return SeekSheet.ofMedia(FeedSeekReader.media(player)); }
+        @Override public int postType(Object player) {
+            Object media = FeedSeekReader.media(player);
+            return media == null ? 0 : FeedSeekReader.mediaType(media);
+        }
     };
 
     private static Player feed = PATCHED;
@@ -228,6 +238,17 @@ public final class FeedSeekBar {
         Overlay overlay = current;
         TextView label = overlay == null || overlay.removed || overlay.timeOnTop ? null : overlay.time;
         return label != null && label.getVisibility() == View.VISIBLE && label.getParent() != null ? label : null;
+    }
+
+    /**
+     * Whether [owner] has a post that isn't a video, a photo or a carousel of photos playing its song, and
+     * No seek bar on photos with music is on (#912). Instagram plays such a song through the feed's video
+     * player, so it got a bar too. A post whose kind can't be told keeps its bar.
+     */
+    static boolean songOnAPhoto(Object owner) {
+        if (!Settings.FEED_SEEK_SKIP_MUSIC_PHOTOS.get()) return false;
+        int type = feed.postType(owner);
+        return type != 0 && type != VIDEO;
     }
 
     /** Whether a video gets an overlay at all: the bar or its toggle button is wanted. */
@@ -333,6 +354,8 @@ public final class FeedSeekBar {
         /** Whether the drag under way paused the video, which letting go then plays on. */
         boolean held;
         boolean removed;
+        /** Whether this overlay counted a song on a photo it left bare (#912) yet. */
+        boolean songCounted;
         /** Where a drag over a post with no picture strip moves the video next, where it last did, and when. */
         int follow = -1;
         int followed = -1;
@@ -380,7 +403,12 @@ public final class FeedSeekBar {
 
         void update(Object owner) {
             if (removed) return;
-            View view = active() && duration > 0 ? feed.view(owner) : null;
+            boolean song = active() && songOnAPhoto(owner);
+            if (song && !songCounted) {
+                songCounted = true;
+                HookStatus.counted(FamilyNames.FEED_SEEK_BAR, SONG_LEFT_BARE);
+            }
+            View view = active() && duration > 0 && !song ? feed.view(owner) : null;
             // The view is the video's cover, which Instagram hides while the video plays, so it's the
             // frame holding the cover and the video that has to be on screen.
             FrameLayout frame = view != null && view.getParent() instanceof FrameLayout ? (FrameLayout) view.getParent() : null;

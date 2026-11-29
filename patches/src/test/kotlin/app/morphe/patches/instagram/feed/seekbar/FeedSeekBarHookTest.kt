@@ -147,6 +147,7 @@ class FeedSeekBarHookTest {
         fun first(name: String) = reader.methods.single { it.name == name }.code().first().opcode
         assertEquals("the post's own strip is still read", Opcode.CHECK_CAST, first("sheet"))
         assertEquals("the reel strip's stub answers null as shipped", Opcode.CONST_4, first("scrubberSheet"))
+        assertEquals("the post's kind is still read", Opcode.CHECK_CAST, first("mediaType"))
     }
 
     private fun builds(bundle: File, label: String): FeedSeekSites {
@@ -194,6 +195,13 @@ class FeedSeekBarHookTest {
                 "${sheet.builder.definingClass}->${sheet.builder.name}($SPRITESHEET_INFO)Ljava/util/Map;",
             ),
             stub("sheet").mapNotNull { it.method()?.toString() },
+        )
+        val type = sheet.mediaType ?: throw AssertionError("$label: no media_type getter")
+        assertEquals("$label: the type stub starts at the post", Opcode.CHECK_CAST, stub("mediaType").first().opcode)
+        assertEquals(
+            "$label: the type stub asks the post for its media_type, then unboxes it",
+            listOf("$FEED_MEDIA->${type.name}()Ljava/lang/Integer;", "Ljava/lang/Integer;->intValue()I"),
+            stub("mediaType").mapNotNull { it.method()?.toString() },
         )
         val scrubber = stub("scrubberSheet").mapNotNull { it.method() }
         assertEquals("$label: the reel strip stub starts at the post", Opcode.CHECK_CAST, stub("scrubberSheet").first().opcode)

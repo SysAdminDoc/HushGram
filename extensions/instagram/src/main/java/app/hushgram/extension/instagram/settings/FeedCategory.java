@@ -317,6 +317,8 @@ final class FeedCategory {
             feed.addPreference(feedSeekBarLookRow(context));
             feed.addPreference(seekShapeRow(context));
             feed.addPreference(feedSeekShapeRow(context));
+            feed.addPreference(toggle(context, Settings.FEED_SEEK_SKIP_MUSIC_PHOTOS, L10n.t("No seek bar on photos with music"),
+                    L10n.t("Photo posts that play a song don't get the seek bar, its button or the time. Videos keep theirs.")));
             feed.addPreference(toggle(context, Settings.SEEK_PREVIEW, L10n.t("Preview while you drag a seek bar"),
                     L10n.t("Shows the time above your finger while you drag a seek bar on a feed video, story or reel, "
                             + "and a small picture of that moment when Instagram has one for the video.")));
