@@ -19,10 +19,12 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -36,9 +38,11 @@ import org.junit.Test
  * Translate comments automatically (#920): on every 457 build the patch finds the one comment row
  * and the two caption headers whose See translation it can ask for the way their taps do, hands each
  * to the extension first in its render, and fills the bridges that read what they show and ask for it.
+ * The See translation link under a feed caption goes to the extension each time it's drawn.
  */
 class AutoTranslateCommentsPatchTest {
     private val enumType = "Ljava/lang/Enum;"
+    private val media = "Lcom/instagram/feed/media/Media;"
 
     /** A build without the comment rows stops the patch, naming it, with its status left off. */
     @Test
@@ -121,7 +125,7 @@ class AutoTranslateCommentsPatchTest {
             val captionStock = captions.associate { it.row to context.classDefBy(it.row).methods.single { m -> m.sameSignature(it.render) }.code() }
             assertTrue("${bundle.name}: a header shows its first string as the caption as written", captions.any { shows(context.classDefBy(it.row), it) })
 
-            context.fillTranslateBridges(rows, captions)
+            context.fillTranslateBridges(rows, captions, emptyList())
             context.noteShownComments(rows, captions)
 
             val render = context.classDefBy(row.row).methods.single { it.sameSignature(row.render) }
@@ -186,6 +190,119 @@ class AutoTranslateCommentsPatchTest {
                 assertTrue("$at: with the flag its tap hands over", translate.any { it.field() == caption.handed.toString() })
             }
         }
+    }
+
+    /**
+     * Each 457 build has one See translation link under a feed caption (LX/06Es on 386314341,
+     * LX/06Ek on 386314286, LX/06Pw on 386314340). It gets an updateDrawState that hands it to the
+     * extension first and then draws it as its superclass does, and nothing else of it changes. The
+     * bridges read its state, its post's ID through the fields its onClick reads and the caption's
+     * text, and ask through its onClick, with no view, only while its state is Original.
+     */
+    @Test
+    fun eachBuildFindsTheFeedCaptionLinkAndHooksItsDraw() {
+        val bundles = bundles()
+        assertEquals("every 457 build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
+        for (bundle in bundles) {
+            val loading = FixtureDex.classesLoadingAny(bundle, setOf("PartiallyTranslated"))
+            val enums = loading.filter { it.superclass == enumType }.mapTo(HashSet()) { it.type }
+            val readers = touching(bundle, enums)
+            val post = FixtureDex.classes(bundle, setOf(media)).values
+            val named = post.flatMap { it.methods }.filter { it.parameterTypes.isEmpty() }.flatMap { method ->
+                val types = method.implementation?.instructions?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? TypeReference)?.type }.orEmpty()
+                if (types.isEmpty()) emptyList() else types + method.returnType
+            }.toSet()
+            val holders = readers.filter { reader -> reader.fields.any { it.type in enums } && reader.fields.any { it.type == media } }
+            val classes = FixtureDex.withStringPools(bundle, loading + readers + post + FixtureDex.classes(bundle, named).values +
+                superclasses(bundle, holders.mapNotNull { it.superclass }.toSet())) +
+                ExtensionDex.classDef(AUTO_TRANSLATE_NATIVE) + ExtensionDex.classDef(SETTINGS_STATUS)
+            val context = PatchContexts.of(classes)
+            val footers = context.captionFooters("test")
+            assertSame("${bundle.name}: read once", footers, context.captionFooters("again"))
+            val footer = footers.single()
+            val where = "${bundle.name} ${footer.span}"
+
+            val span = context.classDefBy(footer.span)
+            assertEquals(where, footer.span, footer.state.definingClass)
+            assertEquals(where, footer.span, footer.media.definingClass)
+            assertTrue(where, footer.state.type in enums)
+            assertEquals(where, footer.state.type, footer.original.definingClass)
+            assertEquals(where, footer.state.type, footer.original.type)
+            assertEquals(where, media, footer.media.type)
+            assertEquals(where, media, footer.post.definingClass)
+            assertEquals(where, footer.post.type, footer.id.definingClass)
+            assertEquals(where, "Ljava/lang/String;", footer.id.type)
+            assertEquals(where, media, footer.caption.definingClass)
+            assertTrue(where, footer.caption.parameterTypes.isEmpty())
+            assertEquals(where, footer.caption.returnType, footer.text.definingClass)
+            assertEquals(where, "Ljava/lang/String;", footer.text.returnType)
+            assertEquals(where, span.superclass, footer.draw)
+            assertEquals(where, "onClick", footer.click.name)
+            assertEquals(where, listOf("Landroid/view/View;"), footer.click.parameterTypes.map(Any::toString))
+            assertTrue("$where: Instagram makes the link with its state", readers.any { reader ->
+                reader.methods.any { method -> method.implementation?.instructions?.any { it.opcode == Opcode.NEW_INSTANCE &&
+                    ((it as ReferenceInstruction).reference as TypeReference).type == footer.span } == true }
+            })
+            val stock = span.methods.associate { "${it.name}${it.parameterTypes.joinToString("")}" to it.code().unpadded() }
+            assertTrue("$where: no draw of its own", span.methods.none { it.name == "updateDrawState" })
+
+            context.fillTranslateBridges(emptyList(), emptyList(), footers)
+            context.noteShownFooters(footers)
+
+            val patched = context.classDefBy(footer.span).methods
+            assertEquals("$where: the rest as it was", stock, patched.filter { it.name != "updateDrawState" }
+                .associate { "${it.name}${it.parameterTypes.joinToString("")}" to it.code().unpadded() })
+            val draw = patched.single { it.name == "updateDrawState" }
+            assertEquals(where, listOf("Landroid/text/TextPaint;"), draw.parameterTypes.map(Any::toString))
+            assertEquals(where, "V", draw.returnType)
+            assertEquals(where, AccessFlags.PUBLIC.value, draw.accessFlags)
+            assertEquals(where, 2, draw.implementation!!.registerCount)
+            val drawn = draw.code()
+            assertEquals(where, listOf(Opcode.INVOKE_STATIC_RANGE, Opcode.INVOKE_SUPER, Opcode.RETURN_VOID), drawn.map { it.opcode })
+            assertEquals(SHOWN, drawn[0].method())
+            assertEquals("$where: the link alone, p0", listOf(0, 1), (drawn[0] as RegisterRangeInstruction).let { listOf(it.startRegister, it.registerCount) })
+            assertEquals(where, "${footer.draw}->updateDrawState(Landroid/text/TextPaint;)V", drawn[1].method())
+            assertEquals("$where: p0 and p1", listOf(2, 0, 1), (drawn[1] as FiveRegisterInstruction).let { listOf(it.registerCount, it.registerC, it.registerD) })
+
+            val native = context.classDefBy(AUTO_TRANSLATE_NATIVE).methods
+            fun bridge(name: String): List<Instruction> = native.single { it.name == name }.code()
+            fun checks(code: List<Instruction>) = code.any { it.opcode == Opcode.INSTANCE_OF && (it as ReferenceInstruction).reference.toString() == footer.span }
+            assertTrue("$where: the link is its own caption", checks(bridge("comment")) && bridge("comment").any { it.opcode == Opcode.RETURN_OBJECT })
+            assertTrue(where, bridge("state").any { it.field() == footer.state.toString() })
+            val first = bridge("first")
+            for (field in listOf(footer.media, footer.post, footer.id)) assertTrue("$where: first reads $field", first.any { it.field() == field.toString() })
+            assertTrue("$where: no second string", !checks(bridge("second")))
+            val text = bridge("text")
+            assertTrue(where, text.any { it.field() == footer.media.toString() })
+            assertTrue(where, text.any { it.method() == footer.caption.toString() })
+            assertTrue(where, text.any { it.method() == footer.text.toString() && it.opcode == Opcode.INVOKE_INTERFACE })
+            val translate = bridge("translate")
+            val ask = translate.single { it.method() == footer.click.toString() }
+            assertEquals(Opcode.INVOKE_VIRTUAL, ask.opcode)
+            val view = (ask as FiveRegisterInstruction).registerD
+            val self = native.single { it.name == "translate" }.implementation!!.registerCount - 1
+            assertEquals("$where: the link, then no view", self, ask.registerC)
+            val before = translate.subList(0, translate.indexOf(ask))
+            assertEquals("$where: no view", 0, (before.last { (it as? OneRegisterInstruction)?.registerA == view } as NarrowLiteralInstruction).narrowLiteral)
+            assertTrue("$where: only while it shows as written", before.any { it.field() == footer.original.toString() } && before.any { it.field() == footer.state.toString() })
+        }
+    }
+
+    private fun bundles(): List<File> {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        return versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } + Fixtures.otherBuilds()
+    }
+
+    /** [types] and the classes above them in the bundle. */
+    private fun superclasses(bundle: File, types: Set<String>): List<ClassDef> {
+        val found = LinkedHashMap<String, ClassDef>()
+        var next = types
+        while (next.isNotEmpty()) {
+            val read = FixtureDex.classes(bundle, next - found.keys)
+            found.putAll(read)
+            next = read.values.mapNotNull { it.superclass }.toSet() - found.keys
+        }
+        return found.values.toList()
     }
 
     /** What a caption header reads, and where, the way its own tap hands it to its translate call. */

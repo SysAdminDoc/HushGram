@@ -8,6 +8,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.instagram.feed.commenttap.ACTIVITY
 import app.morphe.patches.instagram.feed.commenttap.call
 import app.morphe.patches.instagram.feed.commenttap.code
@@ -16,6 +17,7 @@ import app.morphe.patches.instagram.feed.commenttap.sameAs
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesAccessing
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
+import app.morphe.patches.instagram.misc.extension.classesReadingType
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -31,10 +33,19 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 
 internal const val AUTO_TRANSLATE_STATUS = "autoTranslateComments"
 
@@ -87,24 +98,30 @@ internal class TranslateRow(
  * [SHOW_TRANSLATION] constants in. It is the enum whose static initializer names all four states.
  */
 internal fun BytecodePatchContext.translationStates(patch: String): Pair<FieldReference, FieldReference> {
-    val found = classesLoadingString(SHOW_TRANSLATION).filter { it.superclass == ENUM }.mapNotNull { enum ->
+    val found = enumConstants(SHOW_TRANSLATION, STATE_NAMES, listOf(SHOW_ORIGINAL, SHOW_TRANSLATION))
+    val (original, translated) = found.singleOrNull()
+        ?: throw PatchException("$patch: expected one enum naming the four comment translation states, found ${found.size}")
+    return original to translated
+}
+
+/**
+ * For each enum loading [anchor] whose static initializer names every one of [names] once, the
+ * static fields it stores its constants named [wanted] in, each the first store of its own type
+ * right after the name.
+ */
+private fun BytecodePatchContext.enumConstants(anchor: String, names: List<String>, wanted: List<String>): List<List<FieldReference>> =
+    classesLoadingString(anchor).filter { it.superclass == ENUM }.mapNotNull { enum ->
         val clinit = enum.methods.singleOrNull { it.name == "<clinit>" } ?: return@mapNotNull null
         val code = clinit.code()
         val loads = code.indices.mapNotNull { at -> stringLoadedAt(code, at)?.let { it to at } }
-        if (STATE_NAMES.any { name -> loads.count { it.first == name } != 1 }) return@mapNotNull null
-        fun constant(name: String): FieldReference? {
+        if (names.any { name -> loads.count { it.first == name } != 1 }) return@mapNotNull null
+        wanted.map { name ->
             val at = loads.single { it.first == name }.second
             val store = (at + 1 until minOf(code.size, at + 1 + CONSTANT_REACH)).firstOrNull { code[it].opcode == Opcode.SPUT_OBJECT }
-                ?: return null
-            return code[store].field()?.takeIf { it.definingClass == enum.type && it.type == enum.type }
+                ?: return@mapNotNull null
+            code[store].field()?.takeIf { it.definingClass == enum.type && it.type == enum.type } ?: return@mapNotNull null
         }
-        val original = constant(SHOW_ORIGINAL) ?: return@mapNotNull null
-        val translated = constant(SHOW_TRANSLATION) ?: return@mapNotNull null
-        original to translated
     }
-    return found.singleOrNull()
-        ?: throw PatchException("$patch: expected one enum naming the four comment translation states, found ${found.size}")
-}
 
 /**
  * Finds every comment row whose See translation can be asked for the way its tap asks. A tap on See
@@ -408,8 +425,188 @@ private fun captionGateAt(code: List<Instruction>, at: Int, captionType: String,
     return flag to state
 }
 
+/**
+ * The See translation link under a post's caption in the feed and in a profile's posts, the end of
+ * the caption's footer ("2 days ago • See translation"). [span] is the link's class, one Instagram
+ * makes only where it offers to translate the caption, holding the post ([media]) and the caption's
+ * translation state at the time the link was made ([state]). Its [click] is its onClick, which
+ * never reads the view it's handed and hands the post, [state] and the post's [id] (read through
+ * [post]) to the feed's event bus, which asks for the translation when [state] is [original].
+ * [draw] is the class the span's updateDrawState comes from. [caption] is the post's caption
+ * getter and [text] the caption's text as written.
+ */
+internal class CaptionFooter(
+    val span: String,
+    val draw: String,
+    val click: MethodReference,
+    val state: FieldReference,
+    val media: FieldReference,
+    val post: FieldReference,
+    val id: FieldReference,
+    val caption: MethodReference,
+    val text: MethodReference,
+    val original: FieldReference,
+)
+
+/** The names of the four constants of the feed caption's translation state. */
+internal const val CAPTION_ORIGINAL = "Original"
+private val CAPTION_STATE_NAMES = listOf(CAPTION_ORIGINAL, "Translated", "Loading", "PartiallyTranslated")
+
+private const val MEDIA = "Lcom/instagram/feed/media/Media;"
+private const val VIEW = "Landroid/view/View;"
+private const val TEXT_PAINT = "Landroid/text/TextPaint;"
+private const val DRAW = "updateDrawState"
+private const val PANDO_TREE = "Lcom/facebook/pando/TreeJNI;"
+private const val PANDO_STRING = "getStringValueByHashCode"
+
+/**
+ * Finds the link that shows See translation under a feed post's caption: `LX/06Es` on 386314341,
+ * `LX/06Ek` on 386314286 and `LX/06Pw` on 386314340. Its state is the enum naming the four caption
+ * translation states (`LX/05Fl` on 386314341), and its class is the one keeping exactly one of them
+ * and one post, whose onClick never reads its view and builds an event from the post, the state and
+ * the post's ID, the ID read off the post right there, and hands the event to one of its own fields.
+ * The caption's text is read the way Instagram's own caption reads do, through the post's getter
+ * loading "caption" ([captionText]). Fails naming [patch] before anything changes when no link, or
+ * more than one, is that shape.
+ */
+internal fun BytecodePatchContext.findCaptionFooters(patch: String): List<CaptionFooter> {
+    val states = enumConstants(CAPTION_STATE_NAMES.last(), CAPTION_STATE_NAMES, listOf(CAPTION_ORIGINAL))
+    val original = states.singleOrNull()?.single()
+        ?: throw PatchException("$patch: expected one enum naming the four caption translation states, found ${states.size}")
+    val (caption, text) = captionText(patch)
+    val footers = classesReadingType(original.definingClass).mapNotNull { span -> footerOf(span, original, caption, text) }
+    return footers.takeIf { it.size == 1 }
+        ?: throw PatchException("$patch: expected one link showing See translation under a feed caption, found ${footers.map { it.span }}")
+}
+
+/** [span] as a [CaptionFooter], or null when it isn't that shape. */
+private fun BytecodePatchContext.footerOf(span: ClassDef, original: FieldReference, caption: MethodReference, text: MethodReference): CaptionFooter? {
+    if (AccessFlags.ABSTRACT.isSet(span.accessFlags) || AccessFlags.INTERFACE.isSet(span.accessFlags)) return null
+    val fields = span.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
+    val state = fields.singleOrNull { it.type == original.definingClass }?.asReference(span.type) ?: return null
+    val media = fields.singleOrNull { it.type == MEDIA }?.asReference(span.type) ?: return null
+    val click = span.methods.singleOrNull {
+        it.name == "onClick" && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(VIEW) &&
+            it.implementation != null && !AccessFlags.STATIC.isSet(it.accessFlags)
+    } ?: return null
+    val code = click.code()
+    val self = click.implementation!!.registerCount - 2
+    if (code.any { it.mentions(self + 1) }) return null
+    val built = code.indices.filter { at ->
+        val made = code[at].call() ?: return@filter false
+        (code[at].opcode == Opcode.INVOKE_DIRECT || code[at].opcode == Opcode.INVOKE_DIRECT_RANGE) && made.name == "<init>" &&
+            made.parameterTypes.map(Any::toString).let { it.size == 6 && it[0] == MEDIA && it[1] == state.type && it.drop(3) == listOf(STRING, STRING, "Z") }
+    }
+    val at = built.singleOrNull() ?: return null
+    val handed = code[at].registers().takeIf { it.size == 7 } ?: return null
+    fun writer(register: Int, before: Int): Instruction? = (before - 1 downTo 0).firstOrNull { code[it].writes(register) }?.let { code[it] }
+    fun readOff(register: Int, before: Int, from: Int): FieldReference? = writer(register, before)
+        ?.takeIf { it.opcode == Opcode.IGET_OBJECT && (it as TwoRegisterInstruction).registerB == from }?.field()
+    if (!readOff(handed[1], at, self).sameAs(media) || !readOff(handed[2], at, self).sameAs(state)) return null
+    val idAt = (at - 1 downTo 0).firstOrNull { code[it].writes(handed[4]) } ?: return null
+    val id = code[idAt].takeIf { it.opcode == Opcode.IGET_OBJECT }?.field()?.takeIf { it.type == STRING } ?: return null
+    val holder = (code[idAt] as TwoRegisterInstruction).registerB
+    val postAt = (idAt - 1 downTo 0).firstOrNull { code[it].writes(holder) } ?: return null
+    val post = code[postAt].takeIf { it.opcode == Opcode.IGET_OBJECT }?.field()
+        ?.takeIf { it.definingClass == MEDIA && it.type == id.definingClass } ?: return null
+    if (!readOff((code[postAt] as TwoRegisterInstruction).registerB, postAt, self).sameAs(media)) return null
+    val posted = (at + 1 until code.size).any { send ->
+        val target = code[send].registers()
+        code[send].opcode == Opcode.INVOKE_VIRTUAL && target.size == 2 && target[1] == handed[0] &&
+            readOff(target[0], send, self)?.definingClass == span.type
+    }
+    if (!posted) return null
+    val draw = span.superclass ?: return null
+    if (span.methods.none { it.isDraw() } && drawnBy(draw) == null) return null
+    return CaptionFooter(span.type, draw, ImmutableMethodReference(span.type, click.name, click.parameterTypes, "V"),
+        state, media, post, id, caption, text, original)
+}
+
+/** Whether this is an instance updateDrawState(TextPaint) with code that a subclass may override. */
+private fun Method.isDraw() = name == DRAW && returnType == "V" && parameterTypes.map(Any::toString) == listOf(TEXT_PAINT) &&
+    implementation != null && !AccessFlags.STATIC.isSet(accessFlags) && !AccessFlags.FINAL.isSet(accessFlags) &&
+    !AccessFlags.PRIVATE.isSet(accessFlags)
+
+/** The first of [type] and its app superclasses declaring [isDraw], or null when none does. */
+private fun BytecodePatchContext.drawnBy(type: String): String? {
+    var at: String? = type
+    while (at != null) {
+        val classDef = classDefByOrNull(at) ?: return null
+        if (classDef.methods.any { it.isDraw() }) return at
+        at = classDef.superclass
+    }
+    return null
+}
+
+/**
+ * The post's caption getter, its one method taking nothing that loads "caption" and answers an
+ * interface a Pando tree class it names implements, and that interface's read of the caption's
+ * text, the one the tree class answers by reading its "text" string. `Media.A32` and `LX/08PR.DnR`
+ * on 386314341.
+ */
+private fun BytecodePatchContext.captionText(patch: String): Pair<MethodReference, MethodReference> {
+    val media = classDefByOrNull(MEDIA) ?: throw PatchException("$patch: no $MEDIA")
+    val found = media.methods.filter {
+        it.parameterTypes.isEmpty() && it.implementation != null && !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType.startsWith("L")
+    }.mapNotNull { getter ->
+        val code = getter.code()
+        if (code.indices.none { stringLoadedAt(code, it) == "caption" }) return@mapNotNull null
+        val caption = classDefByOrNull(getter.returnType)?.takeIf { AccessFlags.INTERFACE.isSet(it.accessFlags) } ?: return@mapNotNull null
+        val tree = code.mapNotNull { (it as? ReferenceInstruction)?.reference as? TypeReference }
+            .filter { it.type != caption.type }.mapNotNull { classDefByOrNull(it.type) }
+            .filter { caption.type in it.interfaces }.distinctBy { it.type }.singleOrNull() ?: return@mapNotNull null
+        val read = tree.methods.singleOrNull { it.readsText() } ?: return@mapNotNull null
+        caption.methods.singleOrNull { it.name == read.name && it.parameterTypes.isEmpty() && it.returnType == STRING } ?: return@mapNotNull null
+        ImmutableMethodReference(MEDIA, getter.name, emptyList(), getter.returnType) to
+            ImmutableMethodReference(caption.type, read.name, emptyList(), STRING)
+    }
+    return found.singleOrNull() ?: throw PatchException("$patch: expected one caption getter on $MEDIA, found ${found.size}")
+}
+
+/** Whether this takes nothing and answers its Pando tree's "text" string. */
+private fun Method.readsText(): Boolean {
+    if (parameterTypes.isNotEmpty() || returnType != STRING || AccessFlags.STATIC.isSet(accessFlags)) return false
+    val code = code()
+    return code.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == "text".hashCode() } &&
+        code.any { call -> call.call()?.let { it.definingClass == PANDO_TREE && it.name == PANDO_STRING } == true }
+}
+
+/**
+ * Gives each footer link an updateDrawState that hands the link to [SHOWN] first and then draws it
+ * as before, so the link is noted each time Instagram draws the caption's footer. A link declaring
+ * its own gets the hook first in it instead.
+ */
+internal fun BytecodePatchContext.noteShownFooters(footers: List<CaptionFooter>) {
+    for (footer in footers) {
+        val span = mutableClassDefBy(footer.span)
+        val own = span.methods.singleOrNull { it.isDraw() }
+        if (own != null) {
+            if (0 in own.jumpTargets()) throw PatchException("$PATCH: ${footer.span}->$DRAW jumps back to its start")
+            own.addInstructions(0, "invoke-static/range { p0 .. p0 }, $SHOWN")
+            continue
+        }
+        span.methods.add(
+            ImmutableMethod(
+                footer.span, DRAW, listOf(ImmutableMethodParameter(TEXT_PAINT, null, null)), "V",
+                AccessFlags.PUBLIC.value, null, emptySet(),
+                ImmutableMethodImplementation(2, emptyList(), null, null),
+            ).toMutable().apply {
+                addInstructions(
+                    0,
+                    """
+                        invoke-static/range { p0 .. p0 }, $SHOWN
+                        invoke-super { p0, p1 }, ${footer.draw}->$DRAW($TEXT_PAINT)V
+                        return-void
+                    """,
+                )
+            },
+        )
+    }
+}
+
 private val rowsFound = java.util.WeakHashMap<BytecodePatchContext, List<TranslateRow>>()
 private val captionsFound = java.util.WeakHashMap<BytecodePatchContext, List<CaptionRow>>()
+private val footersFound = java.util.WeakHashMap<BytecodePatchContext, List<CaptionFooter>>()
 
 /** [findTranslateRows], read once per patching from the stock code. A refusal isn't kept. */
 internal fun BytecodePatchContext.translateRows(patch: String): List<TranslateRow> =
@@ -420,6 +617,10 @@ internal fun BytecodePatchContext.captionRows(patch: String): List<CaptionRow> {
     val comments = translateRows(patch)
     return synchronized(captionsFound) { captionsFound.getOrPut(this) { findCaptionRows(patch, comments) } }
 }
+
+/** [findCaptionFooters], read once per patching from the stock code. A refusal isn't kept. */
+internal fun BytecodePatchContext.captionFooters(patch: String): List<CaptionFooter> =
+    synchronized(footersFound) { footersFound.getOrPut(this) { findCaptionFooters(patch) } }
 
 /**
  * First in each comment row's and caption header's render, hands the row to [SHOWN], which notes
@@ -439,19 +640,23 @@ internal fun BytecodePatchContext.noteShownComments(rows: List<TranslateRow>, ca
 }
 
 /**
- * Fills [AUTO_TRANSLATE_NATIVE]'s reads of [rows], [captions] and what they show, each a run of
- * instance-of checks answering null, or 0, for anything else:
- * - comment(row), a comment row's comment or a caption header's caption;
- * - state(comment), its translation state, or null unless Instagram offers a translation;
- * - first(comment) and second(comment), the two strings the row's tap hands over, a comment's IDs
- *   and a caption's text and its other string, and text(comment), what it says as written;
+ * Fills [AUTO_TRANSLATE_NATIVE]'s reads of [rows], [captions], [footers] and what they show, each
+ * a run of instance-of checks answering null, or 0, for anything else:
+ * - comment(row), a comment row's comment, a caption header's caption, or a footer link itself;
+ * - state(comment), its translation state, or null unless Instagram offers a translation (a footer
+ *   link is only made where it does, so its state is the one it was made with);
+ * - first(comment) and second(comment), the two strings the row's tap hands over, a comment's IDs,
+ *   a caption's text and its other string, and a footer's post ID and nothing, and text(comment),
+ *   what it says as written;
  * - translate(row), which asks for the translation the way a tap on See translation does, only
  *   while the row has its actions (and a comment row its screen) and what it shows offers a
- *   translation still showing as written, and answers 1 when it asked.
+ *   translation still showing as written, and answers 1 when it asked. A footer link asks through
+ *   its own onClick, with no view, which it never reads.
  */
-internal fun BytecodePatchContext.fillTranslateBridges(rows: List<TranslateRow>, captions: List<CaptionRow>) {
+internal fun BytecodePatchContext.fillTranslateBridges(rows: List<TranslateRow>, captions: List<CaptionRow>, footers: List<CaptionFooter>) {
     val comments = rows.distinctBy { it.comment.type }
     val models = captions.distinctBy { it.caption.type }
+    val links = footers.distinctBy { it.span }
 
     fillStub(AUTO_TRANSLATE_NATIVE, "comment", OBJECT, 2, buildString {
         for ((index, held) in (rows.map { it.comment } + captions.map { it.caption }).withIndex()) {
@@ -461,6 +666,12 @@ internal fun BytecodePatchContext.fillTranslateBridges(rows: List<TranslateRow>,
             appendLine("iget-object v0, p0, $held")
             appendLine("return-object v0")
             appendLine(":next_$index")
+        }
+        links.forEachIndexed { index, link ->
+            appendLine("instance-of v0, p0, ${link.span}")
+            appendLine("if-eqz v0, :link_$index")
+            appendLine("return-object p0")
+            appendLine(":link_$index")
         }
         appendLine("const/4 v0, 0x0")
         appendLine("return-object v0")
@@ -477,6 +688,14 @@ internal fun BytecodePatchContext.fillTranslateBridges(rows: List<TranslateRow>,
             appendLine("iget-object v0, p0, $state")
             appendLine("return-object v0")
             appendLine(":next_$index")
+        }
+        links.forEachIndexed { index, link ->
+            appendLine("instance-of v0, p0, ${link.span}")
+            appendLine("if-eqz v0, :link_$index")
+            appendLine("check-cast p0, ${link.span}")
+            appendLine("iget-object v0, p0, ${link.state}")
+            appendLine("return-object v0")
+            appendLine(":link_$index")
         }
         appendLine(":none")
         appendLine("const/4 v0, 0x0")
@@ -498,6 +717,28 @@ internal fun BytecodePatchContext.fillTranslateBridges(rows: List<TranslateRow>,
                 appendLine("return-object v0")
                 appendLine(":next_$index")
             }
+            links.forEachIndexed { index, link ->
+                if (name == "second") return@forEachIndexed
+                appendLine("instance-of v0, p0, ${link.span}")
+                appendLine("if-eqz v0, :link_$index")
+                appendLine("check-cast p0, ${link.span}")
+                appendLine("iget-object v0, p0, ${link.media}")
+                appendLine("if-eqz v0, :none")
+                if (name == "first") {
+                    appendLine("iget-object v0, v0, ${link.post}")
+                    appendLine("if-eqz v0, :none")
+                    appendLine("iget-object v0, v0, ${link.id}")
+                } else {
+                    appendLine("invoke-virtual { v0 }, ${link.caption}")
+                    appendLine("move-result-object v0")
+                    appendLine("if-eqz v0, :none")
+                    appendLine("invoke-interface { v0 }, ${link.text}")
+                    appendLine("move-result-object v0")
+                }
+                appendLine("return-object v0")
+                appendLine(":link_$index")
+            }
+            appendLine(":none")
             appendLine("const/4 v0, 0x0")
             appendLine("return-object v0")
         })
@@ -549,6 +790,21 @@ internal fun BytecodePatchContext.fillTranslateBridges(rows: List<TranslateRow>,
             appendLine("return v0")
             appendLine(":caption_$index")
         }
+        links.forEachIndexed { index, link ->
+            appendLine("instance-of v0, p0, ${link.span}")
+            appendLine("if-eqz v0, :link_$index")
+            appendLine("check-cast p0, ${link.span}")
+            appendLine("iget-object v1, p0, ${link.state}")
+            appendLine("sget-object v2, ${link.original}")
+            appendLine("if-ne v1, v2, :none")
+            appendLine("iget-object v1, p0, ${link.media}")
+            appendLine("if-eqz v1, :none")
+            appendLine("const/4 v1, 0x0")
+            appendLine("invoke-virtual { p0, v1 }, ${link.click}")
+            appendLine("const/4 v0, 0x1")
+            appendLine("return v0")
+            appendLine(":link_$index")
+        }
         appendLine(":none")
         appendLine("const/4 v0, 0x0")
         appendLine("return v0")
@@ -561,21 +817,36 @@ private fun com.android.tools.smali.dexlib2.iface.Field.asReference(definingClas
 private fun Instruction.writes(register: Int) = opcode.setsRegister() &&
     (this as? OneRegisterInstruction)?.let { it.registerA == register || opcode.setsWideRegister() && it.registerA + 1 == register } == true
 
+/** The registers a call hands over, in order. */
+private fun Instruction.registers(): List<Int> = when (this) {
+    is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
+    is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+    else -> emptyList()
+}
+
+/** Whether this reads or writes [register] in any of its operands. */
+private fun Instruction.mentions(register: Int): Boolean = when (this) {
+    is RegisterRangeInstruction, is FiveRegisterInstruction -> register in registers()
+    else -> (this as? OneRegisterInstruction)?.registerA == register || (this as? TwoRegisterInstruction)?.registerB == register ||
+        (this as? ThreeRegisterInstruction)?.registerC == register
+}
+
 /**
- * Comments Instagram offers to translate, and the caption at the top of a post's comments, are
- * translated as they show, as if See translation had been tapped (#920). See AutoTranslate in the
- * extension.
+ * Comments Instagram offers to translate, and a post's caption where Instagram shows See translation
+ * under it, are translated as they show, as if See translation had been tapped (#920). See
+ * AutoTranslate in the extension.
  *
- * Each comment row's and caption header's render goes to the extension first, which reads the
- * translation state and asks for a translation the way the row's own See translation does, through
+ * Each comment row's and caption header's render goes to the extension first, and so does the See
+ * translation link under a feed caption each time it's drawn. The extension reads the translation
+ * state and asks for a translation the way the row's or link's own See translation does, through
  * Instagram's own translate call, one at a time. In the default selection with its switch off.
  */
 @Suppress("unused")
 val autoTranslateCommentsPatch = bytecodePatch(
     name = "Translate comments automatically",
-    description = "Comments Instagram offers to translate, and the caption above them, are translated as they " +
-        "show, as if you'd tapped See translation, one a second. You can list languages to leave alone. Starts " +
-        "off. Turn it on in HushGram settings > Comments.",
+    description = "Comments and post captions Instagram offers to translate are translated as they show, as if " +
+        "you'd tapped See translation, one a second. You can list languages to leave alone. Starts off. Turn it " +
+        "on in HushGram settings > Comments.",
 ) {
     category("Comments")
     dependsOn(settingsPatch, instagramExtensionPatch)
@@ -585,8 +856,10 @@ val autoTranslateCommentsPatch = bytecodePatch(
         requireStatusMethod(AUTO_TRANSLATE_STATUS)
         val rows = translateRows(PATCH)
         val captions = captionRows(PATCH)
-        fillTranslateBridges(rows, captions)
+        val footers = captionFooters(PATCH)
+        fillTranslateBridges(rows, captions, footers)
         noteShownComments(rows, captions)
+        noteShownFooters(footers)
         enableStatus(AUTO_TRANSLATE_STATUS)
     }
 }

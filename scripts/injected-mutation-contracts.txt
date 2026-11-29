@@ -3361,6 +3361,12 @@ start-call Lapp/hushgram/extension/instagram/comment/AutoTranslate;->shown(Ljava
 once-call Lapp/hushgram/extension/instagram/comment/AutoTranslate;->shown(Ljava/lang/Object;)V in instance (LX/*;)LX/*; pooled holding caption_divider
 start-call Lapp/hushgram/extension/instagram/comment/AutoTranslate;->shown(Ljava/lang/Object;)V in instance (LX/*;)LX/*; holding const:0x3d226120
 once-call Lapp/hushgram/extension/instagram/comment/AutoTranslate;->shown(Ljava/lang/Object;)V in instance (LX/*;)LX/*; holding const:0x3d226120
+# The See translation link under a feed post's caption (06Es on 386314341, 06Ek on 386314286, 06Pw
+# on 386314340) gets an updateDrawState of its own that hands the link to the same hook first, then
+# draws it as its superclass does. The link's class loads its font's name and builds the event its
+# tap posts. Left out, a feed caption isn't translated with the switch on.
+start-call Lapp/hushgram/extension/instagram/comment/AutoTranslate;->shown(Ljava/lang/Object;)V in instance (Landroid/text/TextPaint;)V pooled class-holding sans-serif-medium LX/*;-><init>(Lcom/instagram/feed/media/Media;LX/*;LX/*;Ljava/lang/String;Ljava/lang/String;Z)V
+once-call Lapp/hushgram/extension/instagram/comment/AutoTranslate;->shown(Ljava/lang/Object;)V in instance (Landroid/text/TextPaint;)V pooled class-holding sans-serif-medium LX/*;-><init>(Lcom/instagram/feed/media/Media;LX/*;LX/*;Ljava/lang/String;Ljava/lang/String;Z)V
 
 # Hide suggested people on profiles hands the action row's show flag for its inline row of
 # suggestions to ProfileSuggestions right after the read, and the person-plus button to it right

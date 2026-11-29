@@ -26,8 +26,11 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * isn't yours, and only then does a row show See translation. The patch hands each comment row to
  * {@link #shown} as Instagram builds it, which happens as the row comes on screen and again when the
  * comment changes. The header with the post's caption at the top of the comments goes the same way:
- * its caption is one more item on the line, asked for through the header's own See translation. A comment still showing as written goes on a short line, and the line asks for
- * one translation at a time through the row's own translate call, the same one its See translation
+ * its caption is one more item on the line, asked for through the header's own See translation. So
+ * does a post's caption in the feed: the patch hands over its See translation link each time
+ * Instagram draws it, and the line asks through the link's own tap, keyed by the post. A comment
+ * still showing as written goes on a short line, and the line asks for one translation at a time
+ * through the row's own translate call, the same one its See translation
  * makes: never a second while one is out, never sooner than {@link #GAP_MILLIS} after the last, and
  * never twice for one comment. A comment that already shows a translation, or had one asked for, by
  * a tap or by this, is never asked for again, so See original stays put.
@@ -62,6 +65,11 @@ public final class AutoTranslate {
     static final String ORIGINAL = "SHOW_ORIGINAL";
     static final String TRANSLATION = "SHOW_TRANSLATION";
     static final String RETRY = "RETRY_TRANSLATION";
+
+    /** The names of a feed caption's translation states that the line reads as a comment's. */
+    static final String CAPTION_ORIGINAL = "Original";
+    static final String CAPTION_TRANSLATED = "Translated";
+    static final String CAPTION_PARTLY_TRANSLATED = "PartiallyTranslated";
 
     /** Between a comment's two IDs in its key: no ID holds it. */
     private static final String SEPARATOR = String.valueOf((char) 0);
@@ -219,8 +227,14 @@ public final class AutoTranslate {
             if (!(state instanceof Enum)) return;
             String key = keyOf(host.first(comment), host.second(comment));
             if (key == null) return;
-            String name = ((Enum<?>) state).name();
-            String text = ORIGINAL.equals(name) ? host.text(comment) : null;
+            String name = stateName(((Enum<?>) state).name());
+            String text = null;
+            if (ORIGINAL.equals(name)) {
+                synchronized (LINE) {
+                    if (LINE.done.containsKey(key) || key.equals(LINE.out)) return;
+                }
+                text = host.text(comment);
+            }
             long now = SystemClock.uptimeMillis();
             boolean start;
             synchronized (LINE) {
@@ -231,6 +245,17 @@ public final class AutoTranslate {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.COMMENT_TRANSLATE, SHOWN, failure);
         }
+    }
+
+    /**
+     * A state's name as the line reads it: a feed caption's Original, Translated and
+     * PartiallyTranslated read as a comment's {@link #ORIGINAL} and {@link #TRANSLATION}, and
+     * every other name as it is.
+     */
+    static String stateName(String name) {
+        if (CAPTION_ORIGINAL.equals(name)) return ORIGINAL;
+        if (CAPTION_TRANSLATED.equals(name) || CAPTION_PARTLY_TRANSLATED.equals(name)) return TRANSLATION;
+        return name;
     }
 
     /** A comment's key from the two IDs its tap hands over, or null without the first. */
