@@ -5973,7 +5973,7 @@
     },
     {
       "name": "Search comments",
-      "description": "Adds a search box above a post's comments. Type a word or a name and the comments scroll to the next one that has it, loading more as they go. The arrows step forward and back through the matches. Replies you haven't opened aren't searched. Starts off. Turn it on in HushGram settings > Comments.",
+      "description": "Adds a search box above a post's comments. Type a word or a name and the comments scroll to the next one that has it, loading more as they go. The arrows step forward and back through the matches. Replies you haven't opened aren't searched. A second switch opens the same post's or reel's comments where you left off. Both start off. Turn them on in HushGram settings > Comments.",
       "category": "Comments",
       "use": true,
       "dependencies": [

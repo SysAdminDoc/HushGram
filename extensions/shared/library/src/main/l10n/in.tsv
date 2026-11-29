@@ -3212,3 +3212,7 @@ Photo posts that play a song don't get the seek bar, its button or the time. Vid
 Caption at the top of reel comments	Keterangan di atas komentar reel
 # context: Reels settings > summary of Caption at the top of reel comments; a post's comments already start with its caption (#893)
 A reel's comments open with its caption at the top, the way a post's comments do.	Komentar reel terbuka dengan keterangannya di atas, seperti komentar postingan.
+# context: Comments settings, under Search comments; reopening the same post's or reel's comments scrolls back to where you were (#895)
+Keep your place in comments	Ingat posisi kamu di komentar
+# context: Comments settings > summary of Keep your place in comments (#895)
+Opening the same post's or reel's comments again takes you back to where you left off in them.	Membuka lagi komentar postingan atau reel yang sama membawamu kembali ke tempat terakhir kamu baca.

@@ -31,7 +31,9 @@ internal const val COMMENT_SEARCH_SHOWN = "$EXTENSION_PACKAGE/comment/CommentSea
  * comments the only way to find one is to scroll. Each comments sheet screen's onViewCreated hands
  * the screen and its view to the extension before it returns, and the extension puts a search box
  * above the list: Enter or the arrows scroll the list to the next or previous comment holding the
- * words or name typed in, loading more as they go.
+ * words or name typed in, loading more as they go. Keep your place in comments (#895) rides on the
+ * same call: the extension follows the list's scrolling and, when the same post's comments open
+ * again, scrolls the new list back there.
  *
  * The call goes before each return rather than first, since Pure black dark mode's call is the
  * first instruction of the same methods, and by then the view the screen made is complete. The
@@ -43,8 +45,8 @@ val searchCommentsPatch = bytecodePatch(
     name = "Search comments",
     description = "Adds a search box above a post's comments. Type a word or a name and the comments scroll to " +
         "the next one that has it, loading more as they go. The arrows step forward and back through the " +
-        "matches. Replies you haven't opened aren't searched. Starts off. " +
-        "Turn it on in HushGram settings > Comments.",
+        "matches. Replies you haven't opened aren't searched. A second switch opens the same post's or reel's " +
+        "comments where you left off. Both start off. Turn them on in HushGram settings > Comments.",
     default = true,
 ) {
     category("Comments")

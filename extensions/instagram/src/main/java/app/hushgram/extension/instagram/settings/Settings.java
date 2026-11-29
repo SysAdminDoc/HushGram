@@ -3912,6 +3912,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_comment_search", FALSE);
 
     /**
+     * Opening the same post's or reel's comments again scrolls back to where you were in them
+     * ({@link app.hushgram.extension.instagram.comment.CommentPlace}), riding on Search comments' call
+     * from each comments screen. Read as each comments sheet opens. Off to start (#895).
+     */
+    public static final BooleanSetting COMMENT_KEEP_PLACE =
+            new BooleanSetting("hushgram_comment_keep_place", FALSE);
+
+    /**
      * The comment sheet opens without bringing the keyboard up on its own
      * ({@link app.hushgram.extension.instagram.feed.CommentKeyboard}). A tap in the box still brings
      * it up. Read each time a sheet opens, so it needs no restart. Off to start.

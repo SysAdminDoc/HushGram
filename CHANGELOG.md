@@ -14,6 +14,7 @@ Every HushGram release, newest first.
 * `Copy username and bio` now adds `Copy full name` too, between the other two. It copies the name a profile shows above its bio, exactly as the account has it. Asked for in #912.
 * `Hide captions on reels` is new under Reels, above `Expand captions on reels`. It takes the caption off reels and leaves it on posts in your feed. Starts off. Asked for in #893.
 * `Caption at the top of reel comments` is new under Reels, below `Hide captions on reels`. A reel's comments open with its caption as the first row, the way a post's comments already do. Starts off. Asked for in #893.
+* `Keep your place in comments` is new under Comments, below `Search comments`. Opening the same post's or reel's comments again scrolls back to where you left off, loading more on the way. Starts off. Asked for in #895.
 * `Move story controls off the story` is new under Stories. Where a story leaves black space above and below it, the name and progress bar move up into it and the reply box drops to the bottom. Starts off. Asked for in #902.
 * `Hide people until you search` is new under Sharing. The people on the share sheet stay hidden until you type in its search bar, so a tap meant for Copy link can't land on someone. Starts off. Asked for in #899.
 * `Turn on Hold Share to send` is new under Sharing. Holding a post's Share button opens Instagram's row of people to send it to, on accounts Instagram hasn't turned it on for. Experimental. Starts off. Asked for in #889.

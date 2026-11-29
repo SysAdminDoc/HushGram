@@ -3215,3 +3215,7 @@ Photo posts that play a song don't get the seek bar, its button or the time. Vid
 Caption at the top of reel comments	Reels 留言頂端顯示說明文字
 # context: Reels settings > summary of Caption at the top of reel comments; a post's comments already start with its caption (#893)
 A reel's comments open with its caption at the top, the way a post's comments do.	Reels 的留言會像貼文留言一樣，在頂端顯示說明文字。
+# context: Comments settings, under Search comments; reopening the same post's or reel's comments scrolls back to where you were (#895)
+Keep your place in comments	記住留言的閱讀位置
+# context: Comments settings > summary of Keep your place in comments (#895)
+Opening the same post's or reel's comments again takes you back to where you left off in them.	再次開啟同一則貼文或 Reels 的留言時，會回到你上次看到的地方。
