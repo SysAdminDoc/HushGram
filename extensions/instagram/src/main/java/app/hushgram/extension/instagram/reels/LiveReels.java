@@ -80,7 +80,7 @@ public final class LiveReels {
     }
 
     static List<?> page(List<?> items, String module, Function<Object, Object> preview, Predicate<Object> placeholder, BooleanSupplier on) {
-        return without(items, module, false, ROUTE, PAGE_KEPT, "reels page", preview, placeholder, on);
+        return without(items, module, false, ReelsAdds.PAGE, ROUTE, PAGE_KEPT, "reels page", preview, placeholder, on);
     }
 
     /**
@@ -96,7 +96,7 @@ public final class LiveReels {
 
     static List<?> added(List<?> items, String module, int held, Function<Object, Object> preview, Predicate<Object> placeholder,
             BooleanSupplier on) {
-        return without(items, module, held > 0, ADDED_ROUTE, FIRST_KEPT, "reels items added", preview, placeholder, on);
+        return without(items, module, held > 0, held, ADDED_ROUTE, FIRST_KEPT, "reels items added", preview, placeholder, on);
     }
 
     /**
@@ -113,7 +113,7 @@ public final class LiveReels {
     static int single(Object item, String module, int held, Function<Object, Object> preview, Predicate<Object> placeholder,
             BooleanSupplier on) {
         if (item == null) return 0;
-        List<?> kept = without(Collections.singletonList(item), module, held > 0, INSERTED_ROUTE, FIRST_KEPT,
+        List<?> kept = without(Collections.singletonList(item), module, held > 0, ReelsAdds.PAGE, INSERTED_ROUTE, FIRST_KEPT,
                 "reels item inserted", preview, placeholder, on);
         return kept.isEmpty() ? 1 : 0;
     }
@@ -121,9 +121,11 @@ public final class LiveReels {
     /**
      * [items] without the lives [preview] finds, counted under [route]. A list of only lives, or of
      * lives and the placeholders [placeholder] finds, comes back whole, counted as [keptWhole], unless
-     * [allMayGo]. [where] names the hook when it throws.
+     * [allMayGo]. A list the viewer adds while it holds [added] items that loses every item but its
+     * placeholders has the viewer asked for its next page ({@link ReelsAdds#emptied}); pages and single
+     * inserts pass {@link ReelsAdds#PAGE}. [where] names the hook when it throws.
      */
-    private static List<?> without(List<?> items, String module, boolean allMayGo, String route, String keptWhole,
+    private static List<?> without(List<?> items, String module, boolean allMayGo, int added, String route, String keptWhole,
             String where, Function<Object, Object> preview, Predicate<Object> placeholder, BooleanSupplier on) {
         if (items == null) return null;
         try {
@@ -149,6 +151,10 @@ public final class LiveReels {
             if (lives + placeholders == size && !allMayGo) {
                 FeedFilterCounters.sawKind(route, keptWhole);
                 Logger.printDebug(() -> route + ": kept a list of " + size + " lives");
+                return items;
+            }
+            if (lives + placeholders == size
+                    && ReelsAdds.emptied(added, true, module, route, FamilyNames.LIVE_REELS, "Live reels")) {
                 return items;
             }
 

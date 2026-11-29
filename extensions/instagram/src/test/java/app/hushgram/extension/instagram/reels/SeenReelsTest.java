@@ -192,6 +192,43 @@ public class SeenReelsTest {
         assertNull(SeenReels.added(null, REELS_TAB, 4, ON, IDS));
     }
 
+    /**
+     * An add that loses every reel has the viewer asked for its next page, so the tab doesn't stand on
+     * Instagram's loading placeholder (#921), and once the asks in a row run out the next such add stays
+     * whole (#934). An add that keeps a reel, or comes while the viewer holds one item, asks nothing.
+     */
+    @Test
+    public void anAddThatLosesEveryReelAsksForMore() {
+        List<String> asked = new ArrayList<>();
+        ReelsAdds.forgetAsks();
+        ReelsAdds.pager = (module, family, name) -> asked.add(module + "|" + family);
+        try {
+            SeenReels.watched("111", ON);
+            SeenReels.watched("222", ON);
+            Object loading = new Object();
+            Clip fresh = clip("333");
+            assertEquals(Arrays.asList(fresh, loading), SeenReels.added(items(clip("111"), fresh, loading), REELS_TAB, 3, ON, IDS));
+            assertEquals("a reel left asks nothing", Collections.emptyList(), asked);
+
+            for (int ask = 0; ask < ReelsAdds.MOST_ASKS; ask++) {
+                assertEquals(Collections.singletonList(loading),
+                        SeenReels.added(items(clip("111"), clip("222"), loading), REELS_TAB, 3, ON, IDS));
+            }
+            assertEquals(ReelsAdds.MOST_ASKS, asked.size());
+            assertEquals(REELS_TAB + "|" + FamilyNames.SEEN_REELS, asked.get(0));
+
+            List<Object> whole = items(clip("111"), clip("222"), loading);
+            assertSame("the add after the asks run out stays whole", whole, SeenReels.added(whole, REELS_TAB, 3, ON, IDS));
+            assertEquals("and asks nothing", ReelsAdds.MOST_ASKS, asked.size());
+            String report = FeedFilterCounters.report().toString();
+            assertTrue(report, report.contains(ReelsAdds.ASKED + " " + ReelsAdds.MOST_ASKS));
+            assertTrue(report, report.contains(ReelsAdds.ASKS_SPENT + " 1"));
+        } finally {
+            ReelsAdds.pager = ReelsAdds.PAGER;
+            ReelsAdds.forgetAsks();
+        }
+    }
+
     /** A reader that throws keeps the page and the list added, and says the hook threw. */
     @Test
     public void aReaderThatThrowsKeepsTheReels() {

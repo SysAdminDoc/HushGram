@@ -11,6 +11,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -250,6 +251,43 @@ public class LiveReelsTest {
         assertSame("the placeholder alone isn't touched", alone, added(alone, REELS_TAB, 0));
         assertEquals("a null isn't a placeholder", Collections.singletonList(null),
                 added(Arrays.asList(live(), null), REELS_TAB, 0));
+    }
+
+    /**
+     * An add of only lives and the placeholder, once the viewer holds two or more items, has the viewer
+     * asked for its next page rather than standing on the placeholder (#921), and once the asks in a
+     * row run out the next such add stays whole (#934). An add that keeps a reel, one while the viewer
+     * holds a single item, a page and an item inserted on its own ask nothing.
+     */
+    @Test
+    public void anAddOfOnlyLivesAsksForMore() {
+        List<String> asked = new ArrayList<>();
+        ReelsAdds.forgetAsks();
+        ReelsAdds.pager = (module, family, name) -> asked.add(module + "|" + family);
+        try {
+            Clip loading = placeholder();
+            Clip reel = reel();
+            assertEquals(Arrays.asList(reel, loading), added(Arrays.asList(live(), reel, loading), REELS_TAB, 4));
+            assertEquals(Collections.singletonList(loading), added(Arrays.asList(live(), loading), REELS_TAB, 1));
+            assertEquals(1, LiveReels.single(live(), REELS_TAB, 4, preview, PLACEHOLDER, LiveReels::switchedOn));
+            assertEquals(Collections.emptyList(), asked);
+
+            List<Clip> items = Arrays.asList(live(), live(), loading);
+            for (int ask = 0; ask < ReelsAdds.MOST_ASKS; ask++) {
+                assertEquals(Collections.singletonList(loading), added(items, REELS_TAB, 4));
+            }
+            assertEquals(ReelsAdds.MOST_ASKS, asked.size());
+            assertEquals(REELS_TAB + "|" + FamilyNames.LIVE_REELS, asked.get(0));
+
+            assertSame("the add after the asks run out stays whole", items, added(items, REELS_TAB, 4));
+            assertEquals("and asks nothing", ReelsAdds.MOST_ASKS, asked.size());
+            String report = FeedFilterCounters.report().toString();
+            assertTrue(report, report.contains(ReelsAdds.ASKED + " " + ReelsAdds.MOST_ASKS));
+            assertTrue(report, report.contains(ReelsAdds.ASKS_SPENT + " 1"));
+        } finally {
+            ReelsAdds.pager = ReelsAdds.PAGER;
+            ReelsAdds.forgetAsks();
+        }
     }
 
     /** A list the viewer's data source adds loses its lives and keeps the rest in order, counted on its own route. */

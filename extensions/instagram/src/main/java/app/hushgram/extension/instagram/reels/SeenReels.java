@@ -172,7 +172,8 @@ public final class SeenReels {
      * already. {@link #page} keeps a page whole when every reel on it was seen, and the Reels tab's
      * pages hold one to three reels, so this takes those out once the viewer holds more than one
      * item, even when nothing else in the list stays: one item may be no more than the placeholder
-     * Instagram shows while a page loads, so the viewer always keeps a reel to stand on. Answers
+     * Instagram shows while a page loads, so the viewer always keeps a reel to stand on. An add that
+     * loses every reel has the viewer asked for its next page ({@link ReelsAdds#emptied}). Answers
      * [items] itself for any other viewer, before that, when nothing goes, when the switch is off or
      * paused, or when anything goes wrong. Never throws.
      */
@@ -192,6 +193,9 @@ public final class SeenReels {
             int[] counts = mark(items, ids, goes, ADDED_ROUTE);
             if (counts == null || counts[0] == 0) return items;
             int matched = counts[0];
+            if (matched == counts[1] && ReelsAdds.emptied(held, true, module, ADDED_ROUTE, FamilyNames.SEEN_REELS, "Seen reels")) {
+                return items;
+            }
             List<Object> kept = keep(items, goes, matched);
             FeedFilterCounters.removed(ADDED_ROUTE, matched, SEEN);
             int left = kept.size();
