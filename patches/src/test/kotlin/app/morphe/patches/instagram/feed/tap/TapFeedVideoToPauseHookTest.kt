@@ -133,6 +133,12 @@ class TapFeedVideoToPauseHookTest {
                 assertEquals("$what: the spot's fields", listOf("I", "I", "F", "F"), spotFields.map { it.type })
                 assertEquals("$what: the point's own fields", setOf(point), spotFields.map { it.definingClass }.toSet())
                 assertEquals("$what: four different fields", 4, spotFields.map { it.name }.toSet().size)
+                // The cover image over the video, which the paused icon goes over (#926): the item's holder's View.
+                val cover = found.cover
+                assertNotNull("$what: the video's cover", cover)
+                assertEquals("$what: the holder is the playing item's", found.itemField.type, cover!!.holder.definingClass)
+                assertEquals("$what: and asked for the cover", cover.holder.type, cover.cover.definingClass)
+                assertEquals("$what: a View", "Landroid/view/View;", cover.cover.returnType)
                 val handoff = found.handoff
                 assertNotNull("$what: the controller's tap hands the playing video over to Reels", handoff)
                 assertEquals("$what: the hand-off takes the module's name", listOf("Ljava/lang/String;"),

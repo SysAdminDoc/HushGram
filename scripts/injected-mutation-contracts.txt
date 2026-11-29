@@ -4801,6 +4801,10 @@ start-call Lapp/hushgram/extension/instagram/feed/FeedTapPause;->tapped(Ljava/la
 once-call Lapp/hushgram/extension/instagram/feed/FeedTapPause;->tapped(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z in instance (Landroid/view/View;Lcom/instagram/feed/media/Media;L*;L*;L*;L*;L*;IZ)V holding FeedMediaTapHandlerV2-softError
 first-call Lapp/hushgram/extension/instagram/feed/FeedPlayerReader;->pause(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; outside Lapp/hushgram/extension/
 first-call Lapp/hushgram/extension/instagram/feed/FeedPlayerReader;->start(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; outside Lapp/hushgram/extension/
+# The reader's cover, which the patch fills with the playing item's holder's cover image (06v5.A0A's
+# 09ue.CNH on 457's 386314286), is how the paused icon finds the video's frame (#926). Left unfilled,
+# a tap still pauses but shows no icon.
+first-call Lapp/hushgram/extension/instagram/feed/FeedPlayerReader;->coverOf(Ljava/lang/Object;)Ljava/lang/Object; outside Lapp/hushgram/extension/
 # A press held past Instagram's hold delay skips that handler for its class's press entry, the one
 # instance (View, Media, two objects) void method there (00G1.A06 on 451's 385713073; on 453 it takes
 # the post's holder too, 01Bc.A05 on 385914283), which opens Reels. It asks FeedTapPause.pressed

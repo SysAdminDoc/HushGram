@@ -5,13 +5,18 @@
 package app.hushgram.extension.instagram.feed;
 
 import android.content.res.Resources;
+import android.graphics.Rect;
 import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
 
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.function.Function;
 
+import app.hushgram.extension.instagram.media.PausedIcon;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
@@ -73,6 +78,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * middle third of the video before anything else, whether or not the pause switch is on: the playing video pauses
  * while the finger stays down, and the lift plays it again, whichever of the tap, the Reels launcher or the release
  * hears of it first. Hold for 2x keeps the left and right thirds.
+ *
+ * <p>A tap's pause shows Instagram's paused icon in the middle of the video ({@link PausedIcon}, #926), as the Reels
+ * tab does, until the video plays again. A held press's pause doesn't, as the Reels tab's hold doesn't.
  *
  * <p>Everything else is left to Instagram: a sponsored post, a photo, a carousel on a photo, a video
  * the controller doesn't have playing, a feed with no video controller. So is every tap or press while
@@ -195,6 +203,10 @@ public final class FeedTapPause {
         /** The tapped view's width and height and the tap's x and y in it, a float[] of four, from Instagram's [point]. */
         @Nullable
         Object spotOf(Object point);
+
+        /** The cover image laid over the controller's video, whose parent is the video's frame, or null. */
+        @Nullable
+        Object coverOf(Object controller);
     }
 
     /** {@link FeedPlayerReader}'s stubs, which the patch fills in. */
@@ -241,6 +253,10 @@ public final class FeedTapPause {
 
         @Override public Object spotOf(Object point) {
             return FeedPlayerReader.spotOf(point, null, null, null);
+        }
+
+        @Override public Object coverOf(Object controller) {
+            return FeedPlayerReader.coverOf(controller);
         }
     }
 
@@ -481,6 +497,8 @@ public final class FeedTapPause {
             String gesture = TAP.equals(hook) ? "a tap" : OPEN.equals(hook) ? "a tap opening Reels" : "a held press";
             Logger.printDebug(() -> "Feed video: " + gesture + (wasPlaying ? " paused it" : " played it"));
             unfilled(feed.mark(state, wasPlaying), "the post state's note");
+            if (wasPlaying) showPaused(feed, target.controller);
+            else PausedIcon.hide();
             return true;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FEED_TAP_PAUSE, hook, failure);
@@ -671,6 +689,32 @@ public final class FeedTapPause {
         return null;
     }
 
+    /**
+     * Shows Instagram's paused icon in the middle of the video the [controller] has (#926), over the frame its cover
+     * image sits in, until the controller's player plays again or the controller moves on to another video.
+     */
+    private static void showPaused(Videos feed, Object controller) {
+        Object cover = feed.coverOf(controller);
+        if (unfilled(cover, "the video's cover") || !(cover instanceof View)) return;
+        View image = (View) cover;
+        ViewParent frame = image.getParent();
+        if (!(frame instanceof ViewGroup)) return;
+        ViewGroup host = (ViewGroup) frame;
+        PausedIcon.show(host, new PausedIcon.Spot() {
+            @Override
+            public Rect where() {
+                if (feed.coverOf(controller) != image || image.getParent() != host) return null;
+                return new Rect(0, 0, host.getWidth(), host.getHeight());
+            }
+
+            @Override
+            public boolean playing() {
+                Object player = feed.playerOf(controller);
+                return player == null || player == NOT_PATCHED || !Boolean.FALSE.equals(feed.playing(player));
+            }
+        });
+    }
+
     /** Whether [value] is a stub's unfilled answer, which is reported as the member the build is missing. */
     private static boolean unfilled(@Nullable Object value, String what) {
         if (value != NOT_PATCHED) return false;
@@ -681,6 +725,7 @@ public final class FeedTapPause {
     /** Puts the patched reader back and forgets a held press. For tests. */
     static void resetForTests() {
         videos = new Patched();
+        PausedIcon.hide();
         held = null;
         heldFast = null;
         heldStill = null;

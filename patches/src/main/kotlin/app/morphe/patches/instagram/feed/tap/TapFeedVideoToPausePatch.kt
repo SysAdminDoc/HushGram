@@ -14,6 +14,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.ads.adDetailsGetter
 import app.morphe.patches.instagram.feed.headerline.branchesOnto
+import app.morphe.patches.instagram.feed.seekbar.COVER_REPORT
 import app.morphe.patches.instagram.feed.sound.FEED_CONTROLLER_STRING
 import app.morphe.patches.instagram.feed.sound.writesReaching
 import app.morphe.patches.instagram.media.taptoplay.findPlayInternal
@@ -66,7 +67,7 @@ internal const val FEED_PLAYER_READER = "$EXTENSION_PACKAGE/feed/FeedPlayerReade
 /** The reader's stubs the patch fills in, each (name, parameter count). */
 internal val FEED_PLAYER_STUBS = listOf(
     "controllerOf" to 1, "controllerOfLauncher" to 1, "shownOf" to 1, "pageOf" to 2, "adDetailsOf" to 1, "playerOf" to 1,
-    "playing" to 1, "pause" to 2, "start" to 4, "mark" to 2, "spotOf" to 4,
+    "playing" to 1, "pause" to 2, "start" to 4, "mark" to 2, "spotOf" to 4, "coverOf" to 1,
 )
 
 /** The point's constructor: the tapped view's width and height, the tap's x and y in it, and a flag. */
@@ -197,12 +198,15 @@ val tapFeedVideoToPausePatch = bytecodePatch(
  *           Reels before it asks the launcher, null on a build whose tap has none
  * @property spot where on the video a tap landed, read from the handler's point, null on a build whose
  *           point differs
+ * @property cover the cover image laid over the controller's video, which the paused icon goes over (#926), null
+ *           on a build whose holder differs
  */
 internal class FeedTap(
     val handler: Method,
     val tap: Method,
     val handoff: Handoff?,
     val spot: TapSpot?,
+    val cover: VideoCover?,
     val press: Method,
     val release: Method,
     val launcher: Method,
@@ -279,6 +283,35 @@ private fun BytecodePatchContext.findTapSpot(point: String): TapSpot? {
     }
     if (!handed) return null
     return TapSpot(point, fields[0], fields[1], fields[2], fields[3])
+}
+
+/** The video's [holder] on the controller's item, and the holder's getter of the [cover] image laid over the video (#926). */
+internal class VideoCover(val holder: FieldReference, val cover: MethodReference)
+
+/**
+ * Where the paused icon goes over a feed video (#926). The controller's progress callback, its one instance (int, int,
+ * boolean) method loading [COVER_REPORT] (06mP.GAd on 457's 386314286), asks one interface for a View, the cover image
+ * laid over the video, whose parent is the video's frame, and asks it of the one field of the [item]'s class it reads
+ * with that interface's type, the video's holder. Null on a build that differs or keeps any of it out of the extension's
+ * reach, which leaves the stub unfilled: the pause works as before, with no icon.
+ */
+private fun BytecodePatchContext.findVideoCover(controller: ClassDef, item: FieldReference): VideoCover? {
+    val callback = controller.methods.singleOrNull { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.map(Any::toString) == listOf("I", "I", "Z") &&
+            method.returnType == "V" && loadsString(method, COVER_REPORT)
+    } ?: return null
+    val code = callback.code()
+    val covers = code.filter { it.opcode == Opcode.INVOKE_INTERFACE || it.opcode == Opcode.INVOKE_INTERFACE_RANGE }
+        .mapNotNull { it.methodReference() }.filter { it.parameterTypes.isEmpty() && it.returnType == VIEW }
+        .distinctBy(Any::toString)
+    val cover = covers.singleOrNull() ?: return null
+    val holders = code.filter { it.opcode == Opcode.IGET_OBJECT }.mapNotNull { it.fieldReference() }
+        .filter { it.definingClass == item.type && it.type == cover.definingClass }.distinctBy(Any::toString)
+    val holder = holders.singleOrNull() ?: return null
+    val itemClass = classDefByOrNull(item.type)?.takeIf { it.isPublic() && it.declares(holder) } ?: return null
+    val holderClass = classDefByOrNull(cover.definingClass) ?: return null
+    if (!holderClass.isPublic() || !AccessFlags.INTERFACE.isSet(holderClass.accessFlags) || !itemClass.isPublic()) return null
+    return VideoCover(holder, cover)
 }
 
 /**
@@ -607,6 +640,7 @@ internal fun BytecodePatchContext.findFeedTap(): FeedTap {
         tap = tap,
         handoff = handoff,
         spot = findTapSpot(point),
+        cover = findVideoCover(controllerClass, itemField),
         press = press,
         release = release,
         launcher = launcher.method,
@@ -889,6 +923,23 @@ internal fun BytecodePatchContext.applyFeedTapPause(found: FeedTap) {
                 const/4 p3, 0x3
                 aput p2, p1, p3
                 return-object p1
+            """,
+        )
+    }
+    // Answers an Object: the cover image over the controller's video, or null while it has no item or holder.
+    found.cover?.let { cover ->
+        stub("coverOf").addInstructionsWithLabels(
+            0,
+            """
+                check-cast p0, ${found.controller}
+                iget-object p0, p0, ${found.itemField}
+                if-eqz p0, :none
+                iget-object p0, p0, ${cover.holder}
+                if-eqz p0, :none
+                invoke-interface { p0 }, ${cover.cover}
+                move-result-object p0
+                :none
+                return-object p0
             """,
         )
     }

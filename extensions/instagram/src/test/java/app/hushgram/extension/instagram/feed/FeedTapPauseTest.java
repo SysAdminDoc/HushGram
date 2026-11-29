@@ -6,14 +6,22 @@ package app.hushgram.extension.instagram.feed;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.graphics.drawable.Drawable;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowSystemClock;
@@ -21,6 +29,7 @@ import org.robolectric.shadows.ShadowSystemClock;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
+import app.hushgram.extension.instagram.media.PausedIconForTests;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.PatchFamily;
 import app.hushgram.extension.instagram.settings.Settings;
@@ -116,6 +125,71 @@ public class FeedTapPauseTest {
         @Override public Object spotOf(Object point) {
             return spot;
         }
+
+        /** The cover image over the video, none unless a test puts one in. */
+        Object cover;
+
+        @Override public Object coverOf(Object controller) {
+            return cover;
+        }
+    }
+
+    /** A video's frame on the screen, 400 by 300, holding its cover image, which a tap's pause finds it by. */
+    private FrameLayout frameWithCover() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        FrameLayout frame = new FrameLayout(activity);
+        View image = new View(activity);
+        frame.addView(image, new FrameLayout.LayoutParams(400, 300));
+        activity.setContentView(frame, new ViewGroup.LayoutParams(400, 300));
+        frame.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(300, View.MeasureSpec.EXACTLY));
+        frame.layout(0, 0, 400, 300);
+        feed.cover = image;
+        return frame;
+    }
+
+    /**
+     * #926: a tap that pauses the video shows Instagram's paused icon in the middle of the video's frame, and the tap
+     * that plays it takes it away. A video that plays again by itself, or a controller that moved on to another video,
+     * takes it away before the next frame.
+     */
+    @Test
+    public void aPauseShowsThePausedIconUntilTheVideoPlays() {
+        Settings.TAP_FEED_VIDEO_TO_PAUSE.save(true);
+        FrameLayout frame = frameWithCover();
+
+        assertTrue(tap());
+        Drawable icon = PausedIconForTests.showing();
+        assertNotNull("the pause shows the icon", icon);
+        assertEquals("in the middle of the frame", 200, icon.getBounds().centerX());
+        assertEquals("in the middle of the frame", 150, icon.getBounds().centerY());
+        assertTrue(tap());
+        assertNull("the play takes it away", PausedIconForTests.showing());
+
+        assertTrue(tap());
+        assertNotNull(PausedIconForTests.showing());
+        feed.playing = Boolean.TRUE;
+        frame.getViewTreeObserver().dispatchOnPreDraw();
+        assertNull("a video playing again by itself takes it away", PausedIconForTests.showing());
+
+        assertTrue(tap());
+        assertNotNull(PausedIconForTests.showing());
+        feed.cover = new Object();
+        frame.getViewTreeObserver().dispatchOnPreDraw();
+        assertNull("a controller on another video takes it away", PausedIconForTests.showing());
+        assertTrue(HookStatus.missing(FamilyNames.FEED_TAP_PAUSE).toString(), HookStatus.missing(FamilyNames.FEED_TAP_PAUSE).isEmpty());
+    }
+
+    /** #926: a build whose cover the patch couldn't reach still pauses, with no icon, and reports the cover missing. */
+    @Test
+    public void aPauseWithoutTheCoverStillPauses() {
+        Settings.TAP_FEED_VIDEO_TO_PAUSE.save(true);
+        feed.cover = FeedTapPause.NOT_PATCHED;
+        assertTrue(tap());
+        assertEquals("pauses", 1, feed.pauses);
+        assertNull(PausedIconForTests.showing());
+        String missing = HookStatus.missing(FamilyNames.FEED_TAP_PAUSE).toString();
+        assertTrue(missing, missing.contains("the video's cover"));
     }
 
     /** Instagram's point for a tap, which the fake reads [Feed#spot] for. */

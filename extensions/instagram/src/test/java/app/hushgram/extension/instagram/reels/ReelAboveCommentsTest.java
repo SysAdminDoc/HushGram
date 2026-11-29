@@ -6,11 +6,13 @@ package app.hushgram.extension.instagram.reels;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -28,6 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
+import app.hushgram.extension.instagram.media.PausedIconForTests;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
@@ -94,6 +97,14 @@ public class ReelAboveCommentsTest {
         @Override
         public void speed(Object controller, float speed) {
             calls.add("speed " + speed);
+        }
+
+        /** The window root the paused icon goes over, none unless a test puts one in. */
+        View host;
+
+        @Override
+        public View host(Object manager) {
+            return host;
         }
     }
 
@@ -162,6 +173,51 @@ public class ReelAboveCommentsTest {
         assertEquals("a tap on a paused reel isn't kept", 1, tap(0, 300, 200));
         assertEquals(List.of("pause", "resume"), sheet.calls);
         assertTrue(statusLine(), String.join("\n", HookStatus.report()).contains(ReelAboveComments.TAPPED));
+    }
+
+    /**
+     * #926: a tap that pauses the reel shows Instagram's paused icon in the middle of the reel, over the window, and
+     * the tap that plays it takes it away. A reel that plays again by itself, or a sheet that closes, takes it away
+     * before the next frame.
+     */
+    @Test
+    public void aPauseShowsThePausedIconOverTheReelUntilItPlays() {
+        View root = activity.getWindow().getDecorView();
+        sheet.host = root;
+        int[] at = new int[2];
+        root.getLocationOnScreen(at);
+
+        tap(0, 300, 200);
+        Drawable icon = PausedIconForTests.showing();
+        assertNotNull("the pause shows the icon", icon);
+        assertEquals("in the middle of the reel", REEL.centerX() - at[0], icon.getBounds().centerX());
+        assertEquals("in the middle of the reel", REEL.centerY() - at[1], icon.getBounds().centerY());
+        tap(0, 300, 200);
+        assertNull("the play takes it away", PausedIconForTests.showing());
+
+        tap(0, 300, 200);
+        assertNotNull(PausedIconForTests.showing());
+        sheet.reel = new Rect(100, 50, 600, 300);
+        root.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals("it follows the reel as the sheet moves", 175 - at[1], PausedIconForTests.showing().getBounds().centerY());
+        sheet.playing = 1;
+        root.getViewTreeObserver().dispatchOnPreDraw();
+        assertNull("a reel playing again by itself takes it away", PausedIconForTests.showing());
+
+        sheet.playing = 1;
+        tap(0, 300, 200);
+        assertNotNull(PausedIconForTests.showing());
+        sheet.open = false;
+        root.getViewTreeObserver().dispatchOnPreDraw();
+        assertNull("a closed sheet takes it away", PausedIconForTests.showing());
+    }
+
+    /** #926: with no window to draw in, the pause is made all the same. */
+    @Test
+    public void aPauseWithNowhereToDrawStillPauses() {
+        assertEquals(1, tap(0, 300, 200));
+        assertEquals(List.of("pause"), sheet.calls);
+        assertNull(PausedIconForTests.showing());
     }
 
     @Test

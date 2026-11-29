@@ -16,6 +16,7 @@ import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
 
+import app.hushgram.extension.instagram.media.PausedIcon;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
@@ -82,9 +83,20 @@ public final class ReelAboveComments {
         void resume(Object controller);
 
         void speed(Object controller, float speed);
+
+        /** The view the paused icon is drawn over the reel in, the reel's window's root, or null. */
+        @Nullable
+        View host(Object manager);
     }
 
     static final Sheet PATCHED = new Sheet() {
+        @Nullable
+        @Override
+        public View host(Object manager) {
+            View media = mediaView(manager);
+            return media == null ? null : media.getRootView();
+        }
+
         @Override
         public boolean open(Object manager) {
             return sheetOpen(manager) != 0;
@@ -218,8 +230,13 @@ public final class ReelAboveComments {
             if (controller == null) return false;
             int playing = sheet.playing(controller);
             if (playing < 0) return false;
-            if (playing > 0) sheet.pause(controller);
-            else sheet.resume(controller);
+            if (playing > 0) {
+                sheet.pause(controller);
+                showPaused(sheet, manager, controller);
+            } else {
+                sheet.resume(controller);
+                PausedIcon.hide();
+            }
             tapDown = down;
             HookStatus.bound(FAMILY, "tap");
             HookStatus.counted(FAMILY, TAPPED);
@@ -299,8 +316,39 @@ public final class ReelAboveComments {
         if (ending == null) return;
         Sheet sheet = access;
         sheet.speed(ending.controller, ending.speedBefore);
-        if (ending.played) sheet.pause(ending.controller);
+        if (ending.played) {
+            sheet.pause(ending.controller);
+            Object manager = ending.manager.get();
+            if (manager != null) showPaused(sheet, manager, ending.controller);
+        }
         Logger.printDebug(() -> "Reel above comments: the hold ended, back to " + ending.speedBefore + "x");
+    }
+
+    /**
+     * Shows Instagram's paused icon in the middle of the reel above the [manager]'s sheet (#926), in its window's
+     * overlay, following the reel as the sheet moves, until the reel plays again or the sheet closes.
+     */
+    private static void showPaused(Sheet sheet, Object manager, Object controller) {
+        View host = sheet.host(manager);
+        if (host == null) return;
+        PausedIcon.show(host, new PausedIcon.Spot() {
+            @Nullable
+            @Override
+            public Rect where() {
+                if (!sheet.open(manager)) return null;
+                Rect reel = sheet.reel(manager);
+                if (reel == null) return null;
+                int[] at = new int[2];
+                host.getLocationOnScreen(at);
+                reel.offset(-at[0], -at[1]);
+                return reel;
+            }
+
+            @Override
+            public boolean playing() {
+                return sheet.playing(controller) != 0;
+            }
+        });
     }
 
     /** A finger down on the reel, played at 2x if it stays there for the long-press time. */
@@ -339,8 +387,11 @@ public final class ReelAboveComments {
                 if (playing < 0) return;
                 float before = ReelSpeed.playing();
                 boolean played = playing == 0;
-                if (played) sheet.resume(controller);
-                held = new Held(controller, before, played);
+                if (played) {
+                    sheet.resume(controller);
+                    PausedIcon.hide();
+                }
+                held = new Held(sheetManager, controller, before, played);
                 holdDown = downTime;
                 sheet.speed(controller, HOLD_SPEED);
                 HookStatus.bound(FAMILY, "hold");
@@ -354,11 +405,13 @@ public final class ReelAboveComments {
 
     /** A hold playing the reel at 2x: the speed to put back, and whether the hold played a paused reel. */
     private static final class Held {
+        final WeakReference<Object> manager;
         final Object controller;
         final float speedBefore;
         final boolean played;
 
-        Held(Object controller, float speedBefore, boolean played) {
+        Held(Object manager, Object controller, float speedBefore, boolean played) {
+            this.manager = new WeakReference<>(manager);
             this.controller = controller;
             this.speedBefore = speedBefore;
             this.played = played;
@@ -410,6 +463,7 @@ public final class ReelAboveComments {
         if (waiting != null && handler != null) handler.removeCallbacks(waiting);
         held = null;
         lastSheet = null;
+        PausedIcon.hide();
         holdDown = NONE;
         tapDown = NONE;
         access = PATCHED;

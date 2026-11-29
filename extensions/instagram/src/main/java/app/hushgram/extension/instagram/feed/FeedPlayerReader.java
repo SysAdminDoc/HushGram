@@ -86,4 +86,10 @@ final class FeedPlayerReader {
     static Object spotOf(Object point, @Nullable Object spare1, @Nullable Object spare2, @Nullable Object spare3) {
         return FeedTapPause.NOT_PATCHED;
     }
+
+    /** Filled in by the patch: the cover image laid over the controller's video, whose parent is the video's frame, or null. */
+    @Nullable
+    static Object coverOf(Object controller) {
+        return FeedTapPause.NOT_PATCHED;
+    }
 }
