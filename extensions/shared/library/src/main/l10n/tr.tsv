@@ -2401,6 +2401,9 @@ Photo and carousel reels go in Instagram's small window for reels too. A carouse
 # context: a switch on the Playback page under Picture in picture for reels; Android's own name for picture in picture, and it keeps moving on to the next stories inside the small window
 Picture in picture for stories	Hikayeler için pencere içinde pencere
 Leaving Instagram while a story plays shrinks it into a small window over your other apps, where it keeps going through the stories.	Bir hikaye oynarken Instagram'dan çıkınca, diğer uygulamalarının üstünde küçük bir pencereye dönüşür ve orada hikayeler devam eder.
+# context: Playback settings switch under Picture in picture for stories (#497)
+Keep the window playing with the screen off	Ekran kapalıyken pencere oynamaya devam etsin
+A reel or story playing in its small window keeps going when you turn the screen off. A notification lets you pause or stop it.	Küçük penceresinde oynayan bir reels veya hikaye, ekranı kapattığında devam eder. Bir bildirimle duraklatabilir veya durdurabilirsin.
 # context: a switch on the Profiles page under Mark who doesn't follow you back; it means the mark goes on each profile picture of your own Following list
 Show it on the profile picture	Profil fotoğrafında göster
 Puts a green check on the picture of each account that follows you back and a red cross on each one that doesn't, instead of the words.	Seni geri takip eden her hesabın fotoğrafına yeşil bir onay işareti, etmeyenlerinkine kırmızı bir çarpı koyar, yazının yerine.

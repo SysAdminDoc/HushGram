@@ -2404,6 +2404,9 @@ Photo and carousel reels go in Instagram's small window for reels too. A carouse
 # context: a switch on the Playback page under Picture in picture for reels; Android's own name for picture in picture, and it keeps moving on to the next stories inside the small window
 Picture in picture for stories	限時動態子母畫面
 Leaving Instagram while a story plays shrinks it into a small window over your other apps, where it keeps going through the stories.	在限時動態播放時離開 Instagram，它會縮成浮在其他應用程式上方的小視窗，並在其中繼續播放限時動態.
+# context: Playback settings switch under Picture in picture for stories (#497)
+Keep the window playing with the screen off	螢幕關閉時小視窗繼續播放
+A reel or story playing in its small window keeps going when you turn the screen off. A notification lets you pause or stop it.	在小視窗中播放的 Reel 或限時動態，在你關閉螢幕後會繼續播放，通知可讓你暫停或停止播放.
 # context: a switch on the Profiles page under Mark who doesn't follow you back; it means the mark goes on each profile picture of your own Following list
 Show it on the profile picture	顯示在大頭貼照上
 Puts a green check on the picture of each account that follows you back and a red cross on each one that doesn't, instead of the words.	在有回追你的帳號大頭貼照上加綠色勾勾，在未回追的帳號上加紅色叉叉，取代文字。

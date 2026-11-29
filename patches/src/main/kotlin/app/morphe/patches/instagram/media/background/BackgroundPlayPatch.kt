@@ -135,7 +135,8 @@ val backgroundPlayPatch = bytecodePatch(
     name = "Keep playing in the background",
     description = "A video or reel playing with sound keeps going when you leave Instagram or turn the screen off, " +
         "with a notification to pause or stop it. Two more switches play reels or stories in a small window when " +
-        "you leave instead. Starts off. Turn it on in HushGram settings > Playback.",
+        "you leave instead, and another keeps that window playing with the screen off. All start off. Turn them " +
+        "on in HushGram settings > Playback.",
 ) {
     category("Playback")
     dependsOn(settingsPatch, instagramExtensionPatch, backgroundPlayServicePatch)

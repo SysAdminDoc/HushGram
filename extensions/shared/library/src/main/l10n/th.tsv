@@ -2386,6 +2386,9 @@ Photo and carousel reels go in Instagram's small window for reels too. A carouse
 # context: a switch on the Playback page under Picture in picture for reels; Android's own name for picture in picture, and it keeps moving on to the next stories inside the small window
 Picture in picture for stories	การแสดงภาพซ้อนภาพสำหรับสตอรี่
 Leaving Instagram while a story plays shrinks it into a small window over your other apps, where it keeps going through the stories.	การออกจาก Instagram ขณะที่สตอรี่กำลังเล่นจะย่อขนาดเป็นหน้าต่างขนาดเล็กทับบนแอปอื่นๆ ของคุณ และเล่นสตอรี่ต่อไปเรื่อยๆ ในหน้าต่างนั้น
+# context: Playback settings switch under Picture in picture for stories (#497)
+Keep the window playing with the screen off	เล่นต่อในหน้าต่างเมื่อปิดหน้าจอ
+A reel or story playing in its small window keeps going when you turn the screen off. A notification lets you pause or stop it.	รีลส์หรือสตอรี่ที่เล่นอยู่ในหน้าต่างเล็กจะเล่นต่อไปเมื่อคุณปิดหน้าจอ โดยการแจ้งเตือนจะช่วยให้คุณหยุดชั่วคราวหรือหยุดเล่นได้
 # context: a switch on the Profiles page under Mark who doesn't follow you back; it means the mark goes on each profile picture of your own Following list
 Show it on the profile picture	แสดงบนรูปโปรไฟล์
 Puts a green check on the picture of each account that follows you back and a red cross on each one that doesn't, instead of the words.	แสดงเครื่องหมายถูกสีเขียวบนรูปภาพของแต่ละบัญชีที่ติดตามคุณกลับ และเครื่องหมายกากบาทสีแดงบนแต่ละบัญชีที่ไม่ติดตามกลับ แทนการใช้ข้อความ

@@ -215,6 +215,8 @@ public final class StoriesPip {
             // A viewer whose screen stopped plays nothing, whether or not its fragment said so.
             if (!held && viewerScreen != null && viewerScreen.get() == screen) viewerPaused = true;
         }
+        // The screen going off stops it too, and Keep the window playing with the screen off keeps the window's story.
+        if (held && BackgroundPlay.keepsWindow(screen)) return;
         if (held) end(true, "the window closed");
     }
 

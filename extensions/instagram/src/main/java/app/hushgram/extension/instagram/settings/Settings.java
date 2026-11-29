@@ -5530,6 +5530,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_keep_playing_in_background", FALSE);
 
     /**
+     * A reel or story playing in a picture in picture window keeps playing when the screen goes off
+     * with the window up, with the same media notification (#497,
+     * {@link app.hushgram.extension.instagram.media.BackgroundPlay#armWindow}). Works without
+     * {@link #KEEP_PLAYING_IN_BACKGROUND}. Read as the screen goes off. Off to start.
+     */
+    public static final BooleanSetting KEEP_WINDOW_PLAYING_SCREEN_OFF =
+            new BooleanSetting("hushgram_keep_window_playing_screen_off", FALSE);
+
+    /**
      * Turns on Instagram's own picture in picture window for reels, which a server flag keeps off
      * (#572, {@link app.hushgram.extension.instagram.media.ReelsPip}). Read as the Reels viewer opens
      * and as you leave it. Off to start.

@@ -6,6 +6,7 @@ Every HushGram release, newest first.
 
 ### Features
 
+* `Keep the window playing with the screen off` is new under Playback. A reel or story in its small window keeps going when you turn the screen off, and the notification can pause or stop it. Starts off. Asked for in #497.
 * `Line up the seek bar` is new under Reels. A reel's seek bar gets rounded ends and lines up with the name on the left and the buttons on the right. The time sits at its right end. Starts off. Asked for in #914.
 * `Filter search results by date` is new under Explore, with `From` and `To` days below it, both today to start. It filters only what Instagram sent, so a search can come back short. Starts off. Asked for in #898.
 * `App icon` adds `Instagram in glass`, Instagram's glyph drawn as frosted glass on Instagram's own gradient. Themed icons show the usual glyph. Asked for in #885.

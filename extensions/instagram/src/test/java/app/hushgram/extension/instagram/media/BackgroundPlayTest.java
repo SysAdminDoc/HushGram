@@ -7,9 +7,11 @@ package app.hushgram.extension.instagram.media;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.os.Build;
 import android.os.Looper;
 import android.os.SystemClock;
 
@@ -1551,6 +1553,58 @@ public class BackgroundPlayTest {
         controller.start().resume();
         assertEquals(BackgroundPlay.Phase.IDLE, BackgroundPlay.phase());
         assertTrue(players.calls.isEmpty());
+    }
+
+    /**
+     * Keep the window playing with the screen off (#497): a video in the picture in picture window
+     * plays on as the screen goes off, its service started before the screen stops, and the screen
+     * coming back on ends the session with the window still playing. It needs only its own switch.
+     */
+    @Test
+    public void theWindowKeepsPlayingWithTheScreenOff() {
+        assumeTrue("no pre-stop callback before Android 10", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
+        Settings.KEEP_PLAYING_IN_BACKGROUND.save(false);
+        Settings.KEEP_WINDOW_PLAYING_SCREEN_OFF.save(true);
+        try {
+            BackgroundPlay.watch(RuntimeEnvironment.getApplication());
+            playing(player, 1f);
+            BackgroundPlay.interactiveForTests = true;
+            screen.pip = true;
+            controller.pause();
+            assertEquals("going into the window keeps nothing", BackgroundPlay.Phase.IDLE, BackgroundPlay.phase());
+
+            BackgroundPlay.interactiveForTests = false;
+            controller.stop();
+            assertEquals(BackgroundPlay.Phase.BACKGROUND, BackgroundPlay.phase());
+            assertEquals("one start, while the window still showed", 1, BackgroundPlay.serviceStartsForTests);
+            assertTrue("the stop's pause is held", BackgroundPlay.hold(player, "fragment_paused"));
+            assertTrue(BackgroundPlay.keepsWindow(screen));
+
+            BackgroundPlay.interactiveForTests = true;
+            controller.start();
+            assertEquals(BackgroundPlay.Phase.IDLE, BackgroundPlay.phase());
+            assertFalse(BackgroundPlay.keepsWindow(screen));
+            assertTrue("it plays on in the window", players.calls.isEmpty());
+        } finally {
+            Settings.KEEP_WINDOW_PLAYING_SCREEN_OFF.resetToDefault();
+        }
+    }
+
+    /** With the window's switch off, the screen going off over the window keeps nothing, as before. */
+    @Test
+    public void theWindowsSwitchOffKeepsNothing() {
+        assumeTrue("no pre-stop callback before Android 10", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
+        BackgroundPlay.watch(RuntimeEnvironment.getApplication());
+        playing(player, 1f);
+        BackgroundPlay.interactiveForTests = true;
+        screen.pip = true;
+        controller.pause();
+        BackgroundPlay.interactiveForTests = false;
+        controller.stop();
+
+        assertEquals(BackgroundPlay.Phase.IDLE, BackgroundPlay.phase());
+        assertEquals(0, BackgroundPlay.serviceStartsForTests);
+        assertFalse(BackgroundPlay.hold(player, "fragment_paused"));
     }
 
     /** A pause with the screen on, like scrolling to another tab, keeps nothing. */

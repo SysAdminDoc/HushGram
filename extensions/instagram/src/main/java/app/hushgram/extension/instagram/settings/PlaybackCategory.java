@@ -87,6 +87,10 @@ final class PlaybackCategory {
                         L10n.t("Picture in picture for stories"),
                         L10n.t("Leaving Instagram while a story plays shrinks it into a small window over your other "
                                 + "apps, where it keeps going through the stories.")));
+                playback.addPreference(toggle(context, Settings.KEEP_WINDOW_PLAYING_SCREEN_OFF,
+                        L10n.t("Keep the window playing with the screen off"),
+                        L10n.t("A reel or story playing in its small window keeps going when you turn the screen off. "
+                                + "A notification lets you pause or stop it.")));
             }
             if (build.contains(PatchFamily.RESUME_LONG_VIDEOS)) {
                 playback.addPreference(toggle(context, Settings.RESUME_LONG_VIDEOS, L10n.t("Resume long videos"),
