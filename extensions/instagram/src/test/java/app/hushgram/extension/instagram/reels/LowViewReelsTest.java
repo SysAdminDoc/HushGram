@@ -731,16 +731,72 @@ public class LowViewReelsTest {
         assertTrue(report, report.contains(LowViewReels.BELOW));
     }
 
-    /** Before the viewer holds more than its placeholder, the page filter decides, so the tab never starts empty. */
+    /**
+     * The first add brings the tab's head pages in while the viewer holds nothing, since the data source
+     * drops its placeholder before it adds, and pages where every reel would go come in whole. It keeps
+     * the reel the tab opens on, so the tab never starts empty, and loses the other reels outside the
+     * numbers (#921).
+     */
     @Test
-    public void theFirstAddAndOtherViewersAreLeftToThePage() {
+    public void theFirstAddKeepsOnlyTheReelTheTabOpensOn() {
+        Clip opening = clip(1, false);
+        Clip next = clip(2, false);
+        Clip good = fine();
+        assertEquals(Arrays.asList(opening, good), added(Arrays.asList(opening, next, good), REELS_TAB, 0));
+        assertEquals(Arrays.asList(opening), added(Arrays.asList(opening, next), REELS_TAB, 0));
+        String report = report();
+        assertTrue(report, report.contains(LowViewReels.OPENING_KEPT));
+        assertTrue(report, report.contains(LowViewReels.ADDED_ROUTE));
+
+        List<?> alone = Arrays.asList(opening);
+        assertSame("a lone opening reel stays", alone, added(alone, REELS_TAB, 0));
+        assertEquals("a placeholder ahead of it isn't the reel the tab opens on",
+                Arrays.asList("placeholder", opening), added(Arrays.asList("placeholder", opening, next), REELS_TAB, 0));
+        assertEquals("the placeholder Instagram adds after the reels stays",
+                Arrays.asList(opening, "placeholder"), added(Arrays.asList(opening, next, "placeholder"), REELS_TAB, 0));
+        Clip followed = clip(3, true);
+        assertEquals("a followed opening reel stays by itself and the next one goes",
+                Arrays.asList(followed), added(Arrays.asList(followed, next), REELS_TAB, 0));
+    }
+
+    /**
+     * Once the first add has lost every reel but the one the tab opens on, the viewer holds that reel
+     * alone when the next add comes. That add is judged whole, its first reel too, unless it would lose
+     * every reel: emptied, it leaves the tab on Instagram's loading placeholder, which asks for no more
+     * pages, so it stays as it came. A reel inserted on its own still goes, and later adds empty (#921).
+     */
+    @Test
+    public void theAddBehindTheOpeningReelLosesItsMatchesUnlessNoneWouldStay() {
+        Clip next = clip(2, false);
+        Clip after = clip(3, false);
+        Clip good = fine();
+        assertEquals(Arrays.asList(good), added(Arrays.asList(next, after, good), REELS_TAB, 1));
+        String judged = report();
+        assertFalse(judged, judged.contains(LowViewReels.OPENING_KEPT));
+        assertFalse(judged, judged.contains(LowViewReels.ADD_KEPT));
+
+        List<?> matching = Arrays.asList(next, after, "placeholder");
+        assertSame("an add that would lose every reel stays", matching, added(matching, REELS_TAB, 1));
+        List<?> bare = Arrays.asList(next, after);
+        assertSame(bare, added(bare, REELS_TAB, 1));
+        String report = report();
+        assertTrue(report, report.contains(LowViewReels.ADD_KEPT));
+        assertFalse(report, report.contains(LowViewReels.OPENING_KEPT));
+
+        assertEquals("a reel inserted on its own still goes", 1, single(next, REELS_TAB, 1));
+        assertEquals("a viewer holding more empties the add", Arrays.asList("placeholder"), added(matching, REELS_TAB, 2));
+        assertEquals(0, added(bare, REELS_TAB, 2).size());
+    }
+
+    @Test
+    public void otherViewersAndListsInsideTheNumbersAreLeftAlone() {
         List<?> items = Arrays.asList(clip(1, false), clip(2, false));
-        assertSame(items, added(items, REELS_TAB, 0));
-        assertSame(items, added(items, REELS_TAB, 1));
         assertSame(items, added(items, "clips_viewer_clips_profile", 9));
+        assertSame(items, added(items, "clips_viewer_clips_profile", 0));
         assertSame(items, added(items, null, 9));
         List<?> inside = Arrays.asList(fine(), fine());
         assertSame("nothing goes", inside, added(inside, REELS_TAB, 9));
+        assertSame("nothing goes", inside, added(inside, REELS_TAB, 0));
         assertNull(added(null, REELS_TAB, 9));
     }
 
@@ -809,7 +865,7 @@ public class LowViewReelsTest {
     public void aSingleInsertGetsInWhereTheListFiltersWouldKeepIt() {
         Settings.MAX_REEL_AGE_DAYS.save(30);
         Clip old = fine().posted(NOW - 61 * DAY);
-        assertEquals(0, single(old, REELS_TAB, 1));
+        assertEquals(0, single(old, REELS_TAB, 0));
         assertEquals(0, single(old, "clips_viewer_clips_profile", 9));
         assertEquals(0, single(clip(1, 0, true).posted(NOW - 61 * DAY), REELS_TAB, 9));
         assertEquals(0, single("not a reels item", REELS_TAB, 9));

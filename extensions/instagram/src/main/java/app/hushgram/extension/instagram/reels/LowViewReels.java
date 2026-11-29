@@ -36,7 +36,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * empty page as the tab's end, and the report counts it. Once the viewer holds reels, {@link #added}
  * takes those reels out where its data source takes the page in, even when none stay, so short
  * pages of one to three reels don't slip through whole (#780), and {@link #single} does the same for the
- * reels Instagram's adapter inserts one at a time (#921). Newest first puts the reels a page keeps in the order they
+ * reels Instagram's adapter inserts one at a time (#921). The first add, which brings the tab's head
+ * pages in while the viewer holds nothing yet, keeps the reel the tab opens on and loses the others
+ * outside the numbers (#921). Newest first puts the reels a page keeps in the order they
  * were posted, newest on top, in the places reels held. Off, paused, before the settings are read, or
  * when anything throws, the page comes back as it came, the same list.
  *
@@ -109,6 +111,15 @@ public final class LowViewReels {
 
     /** The kind counted for a page left whole because every reel in it matched. */
     static final String PAGE_KEPT = "page kept whole";
+
+    /** The kind counted for the reel a viewer opens on, kept though it's outside the numbers (#921). */
+    static final String OPENING_KEPT = "opening reel kept";
+
+    /**
+     * The kind counted for an add left whole because every reel in it matched while the viewer held only
+     * the reel it opened on; emptied, it leaves the tab on Instagram's loading placeholder (#921).
+     */
+    static final String ADD_KEPT = "add kept behind the opening reel";
 
     /** The kind counted for a page whose reels Newest first put in a new order. */
     static final String NEWEST_FIRST = "page put newest first";
@@ -500,18 +511,23 @@ public final class LowViewReels {
      * inserts one among them, with the viewer's module name and [held], how many items it holds
      * already. {@link #page} keeps a page whole when every reel on it would go, and the Reels tab's
      * pages hold one to three reels, so with a length or age set most short or old reels came through
-     * that way (#780). Once the viewer holds more than one item, every reel outside the numbers goes
-     * here, even when nothing else in the list stays: one item may be no more than the placeholder
-     * Instagram shows while a page loads, so the viewer always keeps a reel to stand on. Reels from
-     * accounts the user follows stay. Answers [items] itself for any other viewer, before that, when
-     * nothing goes, when the switch is off or paused, or when anything goes wrong. Never throws.
+     * that way (#780). Once the viewer holds an item, every reel outside the numbers goes here, even
+     * when nothing else in the list stays. The data source drops the placeholder it shows while a page
+     * loads before it adds, so the first add, which brings in the tab's head pages, comes while it
+     * holds nothing; that add keeps its first reel, the one the tab opens on, and loses only the others
+     * outside the numbers (#921). The next add comes while it holds that reel alone, and is judged
+     * whole, but an add that would lose every reel then stays as it came: emptied, it leaves the tab on
+     * Instagram's loading placeholder, which asks for no more pages until the user scrolls back to it.
+     * Reels from accounts the user follows stay. Answers [items] itself for any other
+     * viewer, when nothing goes, when the switch is off or paused, or when anything goes wrong. Never
+     * throws.
      */
     public static List<?> added(List<?> items, String module, int held) {
         return added(items, module, held, PATCHED, LowViewReels::rulesWhenOn, LowViewReels::nowSeconds);
     }
 
     static List<?> added(List<?> items, String module, int held, Reader reader, Supplier<Rules> rulesOf, LongSupplier now) {
-        return judgedOnceHeld(items, module, held, reader, rulesOf, now, ADDED_ROUTE, "added", "reels items added");
+        return judgedOnceHeld(items, module, held, reader, rulesOf, now, ADDED_ROUTE, "added", "reels items added", true);
     }
 
     /**
@@ -520,8 +536,8 @@ public final class LowViewReels {
      * inserts skip the data source's list add, so {@link #added} never sees them, and old or little-liked
      * reels came in this way (#921). Answers 1 when {@link #added} would take the reel out of a list of
      * one, so the insert answers false as it does for a position it can't take, and 0 to let it in: off,
-     * paused, another viewer, a viewer holding one item or none, a followed author, or anything going
-     * wrong. Never throws.
+     * paused, another viewer, a viewer holding nothing yet (the reel is the one it opens on), a
+     * followed author, or anything going wrong. Never throws.
      */
     public static int single(Object item, String module, int held) {
         return single(item, module, held, PATCHED, LowViewReels::rulesWhenOn, LowViewReels::nowSeconds);
@@ -530,34 +546,43 @@ public final class LowViewReels {
     static int single(Object item, String module, int held, Reader reader, Supplier<Rules> rulesOf, LongSupplier now) {
         if (item == null) return 0;
         List<?> kept = judgedOnceHeld(Collections.singletonList(item), module, held, reader, rulesOf, now, INSERTED_ROUTE,
-                "inserted", "reels item inserted");
+                "inserted", "reels item inserted", false);
         return kept != null && kept.isEmpty() ? 1 : 0;
     }
 
     /**
-     * [items] without the reels outside the numbers once the viewer holds more than one item, counted
-     * under [route]; [label] names the reels in the debug log and [where] names the hook when it throws.
-     * See {@link #added}.
+     * [items] without the reels outside the numbers, counted under [route]; [label] names the reels in
+     * the debug log and [where] names the hook when it throws. While the viewer holds nothing, [held],
+     * the first reel stays whatever it is, so the viewer always has one to open on. With [wholeBehindOpening],
+     * a list that would lose every reel while the viewer holds one item comes back as it came. See
+     * {@link #added}.
      */
     private static List<?> judgedOnceHeld(List<?> items, String module, int held, Reader reader, Supplier<Rules> rulesOf,
-            LongSupplier now, String route, String label, String where) {
+            LongSupplier now, String route, String label, String where, boolean wholeBehindOpening) {
         if (items == null) return null;
         try {
-            if (held <= 1 || !PaidPartnershipReels.pickedByInstagram(module)) return items;
+            if (!PaidPartnershipReels.pickedByInstagram(module)) return items;
             int size = items.size();
             if (size == 0) return items;
             Rules rules = rulesOf.get();
             if (rules == null || !rules.anything()) return items;
             FeedFilterCounters.sawList(route, size);
             long nowSeconds = now.getAsLong();
+            boolean opening = held <= 0;
+            if (held <= 1) {
+                Logger.printDebug(() -> "Low view reels: " + label + " " + size + " items while the viewer holds " + held);
+            }
 
             boolean[] goes = new boolean[size];
             Map<String, Integer> reasons = new LinkedHashMap<>();
             int matched = 0;
+            int reels = 0;
             int at = 0;
+            boolean first = true;
             for (Object item : items) {
                 if (at >= size) return items;
                 Object media = item == null ? null : reader.media(item);
+                if (media != null) reels++;
                 String why = media == null ? null : rules.reason(reader, media, nowSeconds, route);
                 boolean followed = why != null && reader.followed(media);
                 if (media != null) judged(label, reader, media, nowSeconds, why, followed);
@@ -565,6 +590,12 @@ public final class LowViewReels {
                     FeedFilterCounters.sawKind(route, FOLLOWED);
                     why = null;
                 }
+                if (why != null && opening && first) {
+                    FeedFilterCounters.sawKind(route, OPENING_KEPT);
+                    Logger.printDebug(() -> "Low view reels: kept the first " + label + " reel, the one the viewer opens on");
+                    why = null;
+                }
+                if (media != null) first = false;
                 if (why != null) {
                     matched++;
                     Integer before = reasons.get(why);
@@ -574,6 +605,13 @@ public final class LowViewReels {
             }
             // A list that changed size while it was read isn't one this can rebuild.
             if (at != size || matched == 0) return items;
+            if (wholeBehindOpening && held == 1 && matched == reels) {
+                FeedFilterCounters.sawKind(route, ADD_KEPT);
+                int whole = reels;
+                Logger.printDebug(() -> "Low view reels: kept all " + whole + " " + label
+                        + " reels, the viewer holds only the reel it opened on");
+                return items;
+            }
 
             List<Object> kept = new ArrayList<>(size - matched);
             for (at = 0; at < size; at++) {
