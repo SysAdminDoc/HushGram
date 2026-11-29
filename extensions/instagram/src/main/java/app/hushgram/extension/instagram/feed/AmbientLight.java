@@ -1130,6 +1130,19 @@ public final class AmbientLight {
                 drop(media, light);
                 continue;
             }
+            if (light.kind == Kind.REEL && media instanceof ImageView) {
+                ViewGroup roomier = reelPhotoStageOf((ImageView) media, stage);
+                if (roomier != null && roomier != stage) {
+                    // A photo reel's layout can settle after its light went on: the view the picture had
+                    // room in comes down to the picture's own size with no layout pass for the walk to
+                    // see, and the glow on it never showed (#905). The light moves out to a view with room.
+                    Activity owner = light.owner.get();
+                    View anchor = light.anchor.get();
+                    drop(media, light);
+                    if (owner != null) light(owner, media, Kind.REEL, anchor, roomier);
+                    continue;
+                }
+            }
             Glow glow = glowOn(stage);
             Glow bands = host == null ? null : glowOn(host);
             dressBar(light, host);

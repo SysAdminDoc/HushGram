@@ -1010,6 +1010,51 @@ public class AmbientLightTest {
         assertGlowsAboveAndBelow((ViewGroup) root.getChildAt(0), photo);
     }
 
+    /**
+     * A one photo reel as 457 lays it out on its first open: the photo's frame, then the reel's video
+     * layout round the picture, which is taller than the photo for a moment and then comes down to its
+     * size with no layout pass. The glow went on that layout, and once it was the photo's size there
+     * was nowhere left for it to show (#905). It moves out to the page.
+     */
+    @Test
+    public void aPhotoReelWhoseLayoutSettlesToThePhotoMovesItsGlowOut() {
+        int photoFrame = View.generateViewId();
+        AmbientLight.reelIdForTests(activity, ReelCorners.PHOTO_FRAME, photoFrame);
+        FrameLayout reelRoot = new FrameLayout(activity);
+        FrameLayout page = new FrameLayout(activity);
+        reelRoot.addView(page, new FrameLayout.LayoutParams(WIDTH, REEL));
+        FrameLayout frame = new FrameLayout(activity);
+        frame.setId(photoFrame);
+        FrameLayout layout = new FrameLayout(activity);
+        ImageView photo = new ImageView(activity);
+        photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        photo.setImageDrawable(new ColorDrawable(Color.GRAY));
+        layout.addView(photo, new FrameLayout.LayoutParams(WIDTH, REEL / 2));
+        frame.addView(layout, match());
+        page.addView(frame, new FrameLayout.LayoutParams(WIDTH, REEL / 2 + REEL / 8, Gravity.CENTER));
+        activity.setContentView(reelRoot);
+        root = reelRoot;
+        shadowOf(Looper.getMainLooper()).idle();
+
+        on();
+
+        assertEquals(1, AmbientLight.litForTests());
+        assertTrue("the layout leaves the photo room for now: " + layout.getBackground(),
+                layout.getBackground() instanceof AmbientLight.Glow);
+
+        // Instagram lays the reel's views out itself, so the window doesn't lay out again before the next frame.
+        frame.setLayoutParams(new FrameLayout.LayoutParams(WIDTH, REEL / 2, Gravity.CENTER));
+        frame.layout(0, REEL / 4, WIDTH, REEL * 3 / 4);
+        layout.layout(0, 0, WIDTH, REEL / 2);
+        frame();
+
+        assertEquals(1, AmbientLight.litForTests());
+        assertNull("the layout the photo's size wears no glow", layout.getBackground());
+        // The light on the page takes its first copy on the next tick.
+        advance(AmbientSpeed.MEDIUM.sampleMillis);
+        assertGlowsAboveAndBelow(page, photo);
+    }
+
     /** [stage] wears the glow, and its bands above and below [media], the middle of the reel, show its top and bottom. */
     private void assertGlowsAboveAndBelow(ViewGroup stage, View media) {
         assertTrue(String.valueOf(stage.getBackground()), stage.getBackground() instanceof AmbientLight.Glow);
