@@ -3274,3 +3274,7 @@ Next story	下一个快拍
 Reel buttons in a row	Reels 按钮排成一行
 # context: Reels settings > summary of Reel buttons in a row; Burn-in guard and Keep clear mode on are switches on the same page (#904)
 Moves the column of buttons beside a reel into a row next to the author's name, so they're off the video. They still fade in clear mode and with Burn-in guard.	将 Reels 旁的按钮栏改为排在作者名称旁的一行，不再挡住视频。在清爽模式和防烙印保护下仍会淡出.
+# context: Reels settings, after Seek bar on photos with music; the gesture line is the system's gesture navigation handle at the foot of the screen (#903)
+Seek bar right above the gesture line	进度条紧贴手势条上方
+# context: Reels settings > summary of Seek bar right above the gesture line; a swipe up from the gesture area goes to the phone's home screen (#903)
+On reels that run to the bottom of the screen with gesture navigation, the seek bar sits just above the gesture line instead of a little higher, clear of where a swipe up goes home. A drag that starts on the bar's lower edge can then take you home.	使用手势导航时，在延伸到屏幕底部的 Reels 上，进度条会紧贴在手势条上方，而不是稍高一点、避开上滑会回到主屏幕的区域。从进度条下边缘开始的拖动可能会把你带回主屏幕。

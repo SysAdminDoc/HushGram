@@ -405,6 +405,10 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.PHOTO_REEL_SEEK_BAR, L10n.t("Seek bar on photos with music"),
                     L10n.t("Reels that are a photo with a song get the same seek bar and time as a video reel, "
                             + "following the song. Drag it to seek.")));
+            reels.add(toggle(context, Settings.REEL_SEEK_ON_GESTURE_LINE, L10n.t("Seek bar right above the gesture line"),
+                    L10n.t("On reels that run to the bottom of the screen with gesture navigation, the seek bar sits just "
+                            + "above the gesture line instead of a little higher, clear of where a swipe up goes home. "
+                            + "A drag that starts on the bar's lower edge can then take you home.")));
             reels.add(toggle(context, Settings.HIDE_REEL_SEEK_BAR, L10n.t("Hide the seek bar on reels"),
                     L10n.t("Takes the seek bar off the bottom of every reel, long ones too. Drag sideways along "
                             + "the bottom edge of a reel to bring it back and seek. Keep a seek bar and the seek bar looks above win over it. "

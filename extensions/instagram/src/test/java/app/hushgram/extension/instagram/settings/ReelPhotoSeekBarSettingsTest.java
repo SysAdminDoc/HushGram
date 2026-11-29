@@ -114,4 +114,41 @@ public class ReelPhotoSeekBarSettingsTest {
         assertTrue(PatchFamily.REEL_SEEK_BAR.switches.contains(Settings.REEL_SEEK_LINE_UP));
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REEL_SEEK_LINE_UP.key));
     }
+
+    /**
+     * Seek bar right above the gesture line (#903) sits right after Seek bar on photos with music, starts off,
+     * needs no restart and says a drag from the bar's lower edge can go home.
+     */
+    @Test public void onTheGestureLineIsItsOwnSwitchAfterPhotosAndStartsOff() throws Exception {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_SEEK_BAR);
+        controller = Robolectric.buildActivity(Activity.class).setup();
+        HushgramPreferenceFragment page = new HushgramPreferenceFragment();
+        controller.get().getFragmentManager().beginTransaction().add(android.R.id.content, page).commitNow();
+        Utils.awaitBackgroundTasksForTests();
+
+        Preference row = page.getPreferenceScreen().findPreference(Settings.REEL_SEEK_ON_GESTURE_LINE.key);
+        assertNotNull(row);
+        assertTrue(row instanceof SwitchPreference);
+        assertEquals("Seek bar right above the gesture line", row.getTitle().toString());
+        assertEquals("On reels that run to the bottom of the screen with gesture navigation, the seek bar sits just "
+                + "above the gesture line instead of a little higher, clear of where a swipe up goes home. "
+                + "A drag that starts on the bar's lower edge can then take you home.",
+                row.getSummary().toString());
+        PreferenceGroup reels = (PreferenceGroup) row.getParent();
+        assertEquals("Reels", reels.getTitle().toString());
+        int photo = -1;
+        int line = -1;
+        for (int i = 0; i < reels.getPreferenceCount(); i++) {
+            String key = reels.getPreference(i).getKey();
+            if (Settings.PHOTO_REEL_SEEK_BAR.key.equals(key)) photo = i;
+            if (Settings.REEL_SEEK_ON_GESTURE_LINE.key.equals(key)) line = i;
+        }
+        assertEquals("right after Seek bar on photos with music", photo + 1, line);
+        assertFalse(((SwitchPreference) row).isChecked());
+        assertFalse(Settings.REEL_SEEK_ON_GESTURE_LINE.get());
+        assertEquals(Boolean.FALSE, Settings.REEL_SEEK_ON_GESTURE_LINE.defaultValue);
+        assertFalse("read as the bar is measured, so no restart", Settings.REEL_SEEK_ON_GESTURE_LINE.rebootApp);
+        assertTrue(PatchFamily.REEL_SEEK_BAR.switches.contains(Settings.REEL_SEEK_ON_GESTURE_LINE));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REEL_SEEK_ON_GESTURE_LINE.key));
+    }
 }

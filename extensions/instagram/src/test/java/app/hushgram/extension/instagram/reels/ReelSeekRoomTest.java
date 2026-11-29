@@ -269,6 +269,16 @@ public class ReelSeekRoomTest {
         assertEquals(0, ReelSeekRoom.strip(0, 0, 0));
     }
 
+    /** #903: with the bar on the gesture line only the navigation bar counts, where the phone reports one. */
+    @Test
+    public void onTheGestureLineOnlyTheNavigationBarCounts() {
+        assertEquals("off, the gesture area", 84, ReelSeekRoom.strip(63, 84, 135, false));
+        assertEquals("on, the bar alone", 63, ReelSeekRoom.strip(63, 84, 135, true));
+        assertEquals("no bar reported keeps the gesture area", 84, ReelSeekRoom.strip(0, 84, 135, true));
+        assertEquals("nothing reported keeps the height taken", 135, ReelSeekRoom.strip(0, 0, 135, true));
+        assertEquals("three buttons are the same either way", 126, ReelSeekRoom.strip(126, 126, 135, true));
+    }
+
     /** Raised alone, the bar would land on the caption over it (#633). */
     @Test
     public void theCaptionGoesUpWithTheBarAndBackDown() {

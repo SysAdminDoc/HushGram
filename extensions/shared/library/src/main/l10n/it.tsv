@@ -3271,3 +3271,7 @@ Next story	Storia successiva
 Reel buttons in a row	Pulsanti dei reel in fila
 # context: Reels settings > summary of Reel buttons in a row; Burn-in guard and Keep clear mode on are switches on the same page (#904)
 Moves the column of buttons beside a reel into a row next to the author's name, so they're off the video. They still fade in clear mode and with Burn-in guard.	Sposta la colonna di pulsanti accanto a un reel in una fila vicino al nome dell'autore, così non coprono il video. Si attenuano comunque nella modalità pulita e con Protezione burn-in.
+# context: Reels settings, after Seek bar on photos with music; the gesture line is the system's gesture navigation handle at the foot of the screen (#903)
+Seek bar right above the gesture line	Barra di avanzamento subito sopra la barra dei gesti
+# context: Reels settings > summary of Seek bar right above the gesture line; a swipe up from the gesture area goes to the phone's home screen (#903)
+On reels that run to the bottom of the screen with gesture navigation, the seek bar sits just above the gesture line instead of a little higher, clear of where a swipe up goes home. A drag that starts on the bar's lower edge can then take you home.	Nei reel che arrivano fino in fondo allo schermo con la navigazione tramite gesti, la barra di avanzamento sta subito sopra la barra dei gesti invece che un po' più in alto, lontano dalla zona in cui uno scorrimento verso l'alto porta alla schermata Home. Un trascinamento che parte dal bordo inferiore della barra può quindi portarti alla schermata Home.

@@ -3270,3 +3270,7 @@ Next story	다음 스토리
 Reel buttons in a row	릴스 버튼을 한 줄로
 # context: Reels settings > summary of Reel buttons in a row; Burn-in guard and Keep clear mode on are switches on the same page (#904)
 Moves the column of buttons beside a reel into a row next to the author's name, so they're off the video. They still fade in clear mode and with Burn-in guard.	릴스 옆의 버튼 열을 작성자 이름 옆 한 줄로 옮겨 동영상을 가리지 않게 합니다. 클리어 모드와 번인 방지에서는 여전히 흐려집니다.
+# context: Reels settings, after Seek bar on photos with music; the gesture line is the system's gesture navigation handle at the foot of the screen (#903)
+Seek bar right above the gesture line	탐색 바를 제스처 바 바로 위에
+# context: Reels settings > summary of Seek bar right above the gesture line; a swipe up from the gesture area goes to the phone's home screen (#903)
+On reels that run to the bottom of the screen with gesture navigation, the seek bar sits just above the gesture line instead of a little higher, clear of where a swipe up goes home. A drag that starts on the bar's lower edge can then take you home.	제스처 탐색을 쓸 때 화면 맨 아래까지 이어지는 릴스에서, 탐색 바가 위로 스와이프하면 홈으로 가는 영역을 피해 조금 위에 있는 대신 제스처 바 바로 위에 놓입니다. 바의 아래쪽 가장자리에서 시작한 드래그는 홈 화면으로 이동할 수 있습니다.

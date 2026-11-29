@@ -2808,3 +2808,7 @@ Next story	القصة التالية
 Reel buttons in a row	أزرار Reels في صف
 # context: Reels settings > summary of Reel buttons in a row; Burn-in guard and Keep clear mode on are switches on the same page (#904)
 Moves the column of buttons beside a reel into a row next to the author's name, so they're off the video. They still fade in clear mode and with Burn-in guard.	ينقل عمود الأزرار بجانب الـ reel إلى صف بجوار اسم صاحبه، فلا تغطي الفيديو. وتظل تتلاشى في الوضع الصافي ومع الحماية من الاحتراق.
+# context: Reels settings, after Seek bar on photos with music; the gesture line is the system's gesture navigation handle at the foot of the screen (#903)
+Seek bar right above the gesture line	شريط التقدم فوق شريط الإيماءات مباشرة
+# context: Reels settings > summary of Seek bar right above the gesture line; a swipe up from the gesture area goes to the phone's home screen (#903)
+On reels that run to the bottom of the screen with gesture navigation, the seek bar sits just above the gesture line instead of a little higher, clear of where a swipe up goes home. A drag that starts on the bar's lower edge can then take you home.	في مقاطع Reels التي تمتد إلى أسفل الشاشة مع التنقل بالإيماءات، يكون شريط التقدم فوق شريط الإيماءات مباشرة بدلًا من أعلى قليلًا بعيدًا عن المنطقة التي يعيدك فيها السحب لأعلى إلى الشاشة الرئيسية. قد يعيدك السحب الذي يبدأ من الحافة السفلية للشريط إلى الشاشة الرئيسية.

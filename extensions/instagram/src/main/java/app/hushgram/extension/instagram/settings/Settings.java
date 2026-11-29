@@ -4990,6 +4990,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_photo_reel_seek_bar", FALSE);
 
     /**
+     * A reel's seek bar at the window's foot is kept out of the navigation bar alone, so it sits right on
+     * the gesture line, rather than out of the taller area the system keeps for its gestures (#903,
+     * {@link app.hushgram.extension.instagram.reels.ReelSeekRoom#strip(int, int, int)}). The lowest pixels
+     * of the bar are then in that area, where a drag can go home. Read each time the bar is measured, so
+     * no restart. Off to start.
+     */
+    public static final BooleanSetting REEL_SEEK_ON_GESTURE_LINE =
+            new BooleanSetting("hushgram_reel_seek_on_gesture_line", FALSE);
+
+    /**
      * Instagram's seek bar stays hidden on every ordinary reel until you drag sideways across it (#680): no reel
      * counts as long enough for the bar that always shows, each gets the kind that drag brings up
      * ({@link app.hushgram.extension.instagram.reels.ReelSeekBar#hidden}), and the drag is on for every reel

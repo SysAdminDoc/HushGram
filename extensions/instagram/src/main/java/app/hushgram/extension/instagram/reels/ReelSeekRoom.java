@@ -17,6 +17,7 @@ import java.util.WeakHashMap;
 
 import app.hushgram.extension.instagram.misc.GlassTabBar;
 import app.hushgram.extension.instagram.settings.FamilyNames;
+import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 
@@ -263,7 +264,16 @@ public final class ReelSeekRoom {
      * the bar is taken to have ({@link FullScreenBars#unreportedNavHeight}).
      */
     public static int strip(int nav, int gestures, int unreported) {
-        int measured = Math.max(nav, gestures);
+        return strip(nav, gestures, unreported, Utils.settingsReady() && Settings.REEL_SEEK_ON_GESTURE_LINE.get());
+    }
+
+    /**
+     * {@link #strip(int, int, int)}, with [line] the switch that puts the bar right on the gesture line (#903):
+     * then the navigation bar alone counts where the phone reports one, and the rest of the gesture area is
+     * left under the bar. A phone reporting no bar keeps the gesture area, or the height it's taken to have.
+     */
+    static int strip(int nav, int gestures, int unreported, boolean line) {
+        int measured = line && nav > 0 ? nav : Math.max(nav, gestures);
         return measured > 0 ? measured : Math.max(0, unreported);
     }
 }

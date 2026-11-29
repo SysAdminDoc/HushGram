@@ -4714,6 +4714,29 @@ public class GlassTabBarTest {
     }
 
     /**
+     * #903: Seek bar right above the gesture line takes the pill's lift and the seek bar's room down to the
+     * navigation bar alone, together, so neither adds to the other's.
+     */
+    @Test
+    public void onTheGestureLineThePillAndTheRoomStopAtTheNavigationBar() {
+        Settings.REEL_SEEK_ON_GESTURE_LINE.save(true);
+        try {
+            int lift = GlassTabBar.intoTheSeekBarsStrip(1600, 1600, 48, 64, 63);
+            assertEquals("past the bar alone", 48, lift);
+            int room = ReflectionHelpers.callStaticMethod(ReelSeekRoom.class, "liftFor",
+                    ReflectionHelpers.ClassParameter.from(int.class, 1600 - lift),
+                    ReflectionHelpers.ClassParameter.from(int.class, 1600),
+                    ReflectionHelpers.ClassParameter.from(int.class, ReelSeekRoom.strip(48, 64, 63)));
+            assertEquals("the room has nothing to add", 0, room);
+            assertEquals("a phone reporting no bar keeps the gesture area", 64,
+                    GlassTabBar.intoTheSeekBarsStrip(1600, 1600, 0, 64, 63));
+        } finally {
+            Settings.REEL_SEEK_ON_GESTURE_LINE.resetToDefault();
+        }
+        assertEquals("off again", 64, GlassTabBar.intoTheSeekBarsStrip(1600, 1600, 48, 64, 63));
+    }
+
+    /**
      * #466, #467: with a Reels auto-hide the reel runs behind the pill, so it keeps one size as the pill
      * slides instead of growing into its slot, and leaves no black band while it's away (#335).
      */

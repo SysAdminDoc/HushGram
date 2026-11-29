@@ -3271,3 +3271,7 @@ Next story	Sonraki hikaye
 Reel buttons in a row	Reels düğmeleri tek sırada
 # context: Reels settings > summary of Reel buttons in a row; Burn-in guard and Keep clear mode on are switches on the same page (#904)
 Moves the column of buttons beside a reel into a row next to the author's name, so they're off the video. They still fade in clear mode and with Burn-in guard.	Bir reelin yanındaki düğme sütununu sahibinin adının yanında tek bir sıraya taşır, böylece videonun üstünde durmazlar. Temiz modda ve Ekran yanığı korumasıyla yine solarlar.
+# context: Reels settings, after Seek bar on photos with music; the gesture line is the system's gesture navigation handle at the foot of the screen (#903)
+Seek bar right above the gesture line	İlerleme çubuğu hareket çubuğunun hemen üstünde
+# context: Reels settings > summary of Seek bar right above the gesture line; a swipe up from the gesture area goes to the phone's home screen (#903)
+On reels that run to the bottom of the screen with gesture navigation, the seek bar sits just above the gesture line instead of a little higher, clear of where a swipe up goes home. A drag that starts on the bar's lower edge can then take you home.	Hareketle gezinme açıkken ekranın altına kadar uzanan reel'lerde ilerleme çubuğu, yukarı kaydırmanın ana ekrana götürdüğü alanın dışında biraz daha yukarıda değil, hareket çubuğunun hemen üstünde durur. Çubuğun alt kenarından başlayan bir sürükleme seni ana ekrana götürebilir.

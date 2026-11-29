@@ -6,6 +6,7 @@ Every HushGram release, newest first.
 
 ### Features
 
+* `Seek bar right above the gesture line` is new under Reels. On reels that reach the bottom of the screen with gesture navigation, the seek bar sits just above the gesture line. Starts off. Asked for in #903.
 * `Don't reply on comment tap` is new under Comments, below `Back closes the comment photo`. Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does. Starts off. Asked for in #917.
 * `Translate comments automatically` is new under Comments. Comments Instagram offers to translate are translated as they show, one a second, as if you'd tapped See translation. `Languages to leave alone` keeps the ones you list as written. Starts off. Asked for in #920.
 * `Open comment GIFs full screen` is new under Comments. Tapping a GIF in a comment opens it full screen instead of starting a reply. Starts off. Asked for in #918.
