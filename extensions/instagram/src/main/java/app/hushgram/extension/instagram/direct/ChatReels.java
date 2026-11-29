@@ -18,6 +18,7 @@ import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -96,6 +97,7 @@ public final class ChatReels {
     private static final List<WeakReference<Object>> HAD_CHATS_REEL = new ArrayList<>();
     /** Whether a page cut to the chat's reels has been logged in this process. */
     private static volatile boolean pastLogged;
+    private static volatile boolean insertLogged;
 
     /** How many chats keep their reels' messages for the reply bar at most. */
     static final int CHATS_KEPT = 4;
@@ -373,6 +375,31 @@ public final class ChatReels {
         }
     }
 
+    /**
+     * Whether the adapter of a viewer whose ClipsViewerConfig is [config] puts in [item], one reel at
+     * a position: 1 yes, 0 to leave it out. The adapter's inserts of one reel (insertItem,
+     * insertItemGranular and the one for a capability) go past its add, update and insert of a page,
+     * so a reel coming in one at a time is asked the way a page's reels are
+     * ({@link #leaveOutSent(List, Object)}): with "Stop after the chat's reels" on, a suggested reel
+     * put in after the chat's last one is left out (#804). 1 for any other viewer, with both switches
+     * off, while HushGram is paused, before the settings are ready and on any failure. Never throws.
+     */
+    public static int insertsReel(@Nullable Object item, @Nullable Object config) {
+        return insertOf(item, config, ChatReels::mediaId, ChatReels::carriesMessage);
+    }
+
+    /** {@link #insertsReel(Object, Object)}, reading the reel's media id with [ids] and with [carries] whether it carries its message. */
+    static int insertOf(@Nullable Object item, @Nullable Object config, Function<Object, String> ids, ToIntFunction<Object> carries) {
+        if (item == null) return 1;
+        List<?> kept = pageOf(Collections.singletonList(item), config, ids, carries);
+        if (kept == null || !kept.isEmpty()) return 1;
+        if (!insertLogged) {
+            insertLogged = true;
+            Logger.printDebug(() -> "Chat reels: a reel put in at a position was left out");
+        }
+        return 0;
+    }
+
     /** Whether any reel is remembered as sent by the viewer in a chat. */
     private static boolean anySent() {
         synchronized (SENT) {
@@ -421,6 +448,7 @@ public final class ChatReels {
             HAD_CHATS_REEL.clear();
         }
         pastLogged = false;
+        insertLogged = false;
     }
 
     /**

@@ -430,6 +430,62 @@ public class ChatReelsTest {
         assertEquals("nothing was had while it couldn't tell", Collections.singletonList("s1"), stopPage(CHAT, "s1"));
     }
 
+    /**
+     * A reel the adapter puts in on its own at a position is asked the way a page's reels are: past
+     * the chat's own reels a suggested one stays out, and the chat's own, carried, remembered or sent,
+     * still go in (#804).
+     */
+    @Test
+    public void aReelPutInOnItsOwnIsAskedTheWayAPageIs() {
+        assertEquals("off, it goes in", 1, ChatReels.insertOf("s1", CHAT, String::valueOf, CARRIES));
+
+        Settings.STOP_AFTER_CHAT_REELS.save(true);
+        assertEquals("a suggested reel before the chat's", 1, ChatReels.insertOf("s1", CHAT, String::valueOf, CARRIES));
+        assertEquals("the chat's reel", 1, ChatReels.insertOf("c1", CHAT, String::valueOf, CARRIES));
+        assertEquals("a suggested reel after it", 0, ChatReels.insertOf("s2", CHAT, String::valueOf, CARRIES));
+        assertEquals("the chat's next reel", 1, ChatReels.insertOf("c2", CHAT, String::valueOf, CARRIES));
+        assertEquals("a null reel", 1, ChatReels.insertOf(null, CHAT, String::valueOf, CARRIES));
+        assertEquals("the Reels tab", 1, ChatReels.insertOf("s3", CLIPS_TAB, String::valueOf, CARRIES));
+        assertEquals("a search", 1, ChatReels.insertOf("s3", SEARCH, String::valueOf, CARRIES));
+        assertTrue(HookStatus.report().toString(), HookStatus.report().toString().contains(ChatReels.PAST_CHAT));
+
+        ViewerConfigs.Config paged = new ViewerConfigs.Config(Source.DIRECT, THREAD);
+        assertEquals(Collections.singletonList("c1"), stopPage(paged, "c1", "s1"));
+        assertEquals("after a page of the chat's", 0, ChatReels.insertOf("s2", paged, String::valueOf, CARRIES));
+
+        Object chat = new Object();
+        ChatReels.rememberReply(chat, "r1", "a1", "info a1");
+        ChatReels.rememberSent("r2", "a2");
+        ChatReels.rememberReply(chat, "r2", "a2", "info a2");
+        ViewerConfigs.Config remembered = new ViewerConfigs.Config(Source.DIRECT, THREAD);
+        assertEquals("a remembered reel", 1, ChatReels.insertOf("r1", remembered, String::valueOf, CARRIES));
+        assertEquals("a remembered one you sent", 1, ChatReels.insertOf("r2", remembered, String::valueOf, CARRIES));
+        assertEquals("then a suggested one", 0, ChatReels.insertOf("s1", remembered, String::valueOf, CARRIES));
+
+        Settings.ONLY_RECEIVED_CHAT_REELS.save(true);
+        assertEquals("only received leaves out the one you sent", 0, ChatReels.insertOf("r2", remembered, String::valueOf, CARRIES));
+        assertEquals("and keeps the received one", 1, ChatReels.insertOf("r1", remembered, String::valueOf, CARRIES));
+    }
+
+    /** An unwritten bridge, a failing read, a pause or the stubs put the reel in. */
+    @Test
+    public void aReelPutInOnItsOwnGoesInWhenItCantTell() {
+        Settings.STOP_AFTER_CHAT_REELS.save(true);
+        assertEquals(Collections.singletonList("c1"), stopPage(CHAT, "c1"));
+        assertEquals("an unwritten bridge", 1, ChatReels.insertOf("s1", CHAT, String::valueOf, item -> -1));
+        assertEquals("a failing bridge", 1, ChatReels.insertOf("s1", CHAT, String::valueOf, item -> {
+            throw new IllegalStateException("not a reel");
+        }));
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertEquals("paused", 1, ChatReels.insertOf("s1", CHAT, String::valueOf, CARRIES));
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        assertEquals("the stubs", 1, ChatReels.insertsReel("s1", CHAT));
+        assertEquals("no config", 1, ChatReels.insertsReel("s1", null));
+        assertEquals("back on, it stays out", 0, ChatReels.insertOf("s1", CHAT, String::valueOf, CARRIES));
+    }
+
     /** Only the latest sent reels are remembered. */
     @Test
     public void onlyTheLatestSentReelsAreRemembered() {

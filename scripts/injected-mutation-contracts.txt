@@ -1215,6 +1215,14 @@ once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->received(Ljava/la
 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->leaveOutSent(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List; in instance (Ljava/util/List;Z)V holding ClipsViewerAdapter.addClipsItems
 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->leaveOutSent(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List; in instance (Ljava/util/List;Z)V calling instance LX/*;->*(Ljava/util/List;Z)V class-holding ClipsViewerAdapter.addClipsItems
 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->leaveOutSent(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List; in instance (Ljava/util/List;I)V holding insertItems()
+# The adapter's two inserts of one reel at a position (0Bz0.A0b, insertItem, and A0c, insertItemGranular, on
+# 457's 386314286) put a reel straight into its reels past the add, update and insert, so each hands its reel
+# and the viewer's config to ChatReels.insertsReel first too and answers false for one it leaves out (#804).
+# Hide lives in Reels hooks the same two first thing, so neither hook is held first. Left out, a suggested
+# reel put in that way plays after a chat's last one with Stop after the chat's reels on; twice or
+# elsewhere, some other reel goes missing.
+once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->insertsReel(Ljava/lang/Object;Ljava/lang/Object;)I in instance (L*;I)Z holding ClipsStandaloneAdapterDataSource:insertItem
+once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->insertsReel(Ljava/lang/Object;Ljava/lang/Object;)I in instance (L*;I)Z holding ClipsStandaloneAdapterDataSource:insertItemGranular
 # Swipe through a chat's reels (#488) also hands ChatReels.collected each reply info the same collector
 # builds (0W3G), with the message's wrapper and the collector, one per chat (#658), right after its
 # constructor. The reply bar's hint update

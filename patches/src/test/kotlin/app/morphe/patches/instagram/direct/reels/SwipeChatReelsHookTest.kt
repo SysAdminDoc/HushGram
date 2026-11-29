@@ -11,6 +11,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
+import app.morphe.patches.instagram.reels.live.REELS_SINGLE_INSERT_TRACES
 import app.morphe.patches.instagram.reels.scrolling.PAGER_VIEW_LOOKUP
 import app.morphe.patches.instagram.reels.scrolling.SET_USER_INPUT
 import app.morphe.patches.instagram.reels.scrolling.VIEW_PAGER
@@ -63,6 +64,7 @@ class SwipeChatReelsHookTest {
     private val item = "Lfixture/Item;"
     private val adapter = "Lfixture/Adapter;"
     private val adapterItems = "Lfixture/Items;"
+    private val reelItem = "Lfixture/Reel;"
     private val tapped = "Landroid/view/View;"
     private val bounds = "Landroid/graphics/RectF;"
 
@@ -72,7 +74,7 @@ class SwipeChatReelsHookTest {
         val declared = ExtensionDex.classDef(CHAT_REELS).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        for (hook in listOf(CHAIN, STOP, STOP_CACHED, PLACEHOLDER, OPEN, REFRESH)) assertTrue("$hook is not in the extension: $declared", hook.substringAfter("->") in declared)
+        for (hook in listOf(CHAIN, STOP, STOP_CACHED, PLACEHOLDER, OPEN, REFRESH, INSERTS_REEL)) assertTrue("$hook is not in the extension: $declared", hook.substringAfter("->") in declared)
         val exit = ExtensionDex.classDef(CHAT_REELS_EXIT).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
@@ -1172,6 +1174,117 @@ class SwipeChatReelsHookTest {
     }
 
     /**
+     * The adapter's two inserts of one reel at a position each hand the reel and the viewer's config to
+     * the extension first and answer false for a reel it leaves out (#804). They put a reel straight into
+     * the adapter's reels, past the add, the update and the insert of a page.
+     */
+    @Test
+    fun theSingleInsertsAskForEachReelFirst() {
+        val context = PatchContexts.of(adapterClasses(singles = REELS_SINGLE_INSERT_TRACES))
+        val found = context.findPlaceholders()
+        val inserts = context.findSingleReelInserts(found)
+        assertEquals("both inserts", listOf("single0", "single1"), inserts.map { it.name })
+        val stock = inserts.map { insert -> insert.code().map { it.opcode } }
+
+        context.leaveOutSingleReels(found, inserts)
+
+        val methods = context.mutableClassDefBy(adapter).methods
+        inserts.forEachIndexed { index, insert ->
+            assertAsksForTheReel("stand-in ${insert.name}", methods.single { it.name == insert.name }, found, stock[index])
+        }
+        for (name in listOf("add", "update", "insert", "inserted", "shimmer", "scroll")) {
+            assertTrue("$name was touched", methods.single { it.name == name }.code().none { it.referenceText() == INSERTS_REEL })
+        }
+    }
+
+    /** A build the single insert finder can't read fails at patch time, saying what it found, before anything is written. */
+    @Test
+    fun aBuildTheSingleInsertFinderCantReadFailsBeforeAnythingChanges() {
+        val (insertItem, granular) = REELS_SINGLE_INSERT_TRACES
+        val both = REELS_SINGLE_INSERT_TRACES
+        val single = "$adapter->single0"
+        val shape = "isn't an instance insert handed a reel and a position"
+        val cases = listOf(
+            adapterClasses(singles = listOf(granular)) to "expected one method loading \"$insertItem\", found 0",
+            adapterClasses(singles = listOf(insertItem, insertItem, granular)) to "expected one method loading \"$insertItem\", found 2",
+            adapterClasses(singles = listOf(granular), elsewhere = listOf(insertItem)) to "Lfixture/Other;->single0 isn't in the adapter $adapter",
+            adapterClasses(singles = both, singleStatic = true) to "$single(${reelItem}I)Z $shape",
+            adapterClasses(singles = both, singleReturns = "V") to "$single(${reelItem}I)V $shape",
+            adapterClasses(singles = both, singleTakes = listOf("I", "I")) to "$single(II)Z $shape",
+            adapterClasses(singles = both, singleTakes = listOf(reelItem)) to "$single($reelItem)Z $shape",
+            adapterClasses(singles = both, singleLocals = 1) to "$single has fewer than two locals for the hook",
+            adapterClasses(singles = both, singleEntered = true) to "a jump or exception handler enters $single at its first instruction",
+        )
+        for ((classes, expected) in cases) {
+            val context = PatchContexts.of(classes)
+            val failure = assertThrows(expected, PatchException::class.java) { context.leaveOutSingleReels() }
+            assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
+            val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
+                .filter { method -> method.code().any { it.referenceText() == INSERTS_REEL } }
+            assertTrue("$expected: something was written to $written", written.isEmpty())
+        }
+    }
+
+    /** In each declared build and each other build the adapter's two inserts of one reel ask first (#804). */
+    @Test
+    fun eachBuildAsksForEachReelPutInOnItsOwn() {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } +
+            Fixtures.otherBuilds()
+        var checked = 0
+        for (bundle in bundles) {
+            val loading = (listOf(ADD_REELS) + REELS_SINGLE_INSERT_TRACES).flatMap { FixtureDex.classesLoading(bundle, it) }.distinctBy { it.type }
+            val context = PatchContexts.of(FixtureDex.withStringPools(bundle, loading))
+            val found = context.findPlaceholders()
+            val inserts = context.findSingleReelInserts(found)
+            val stock = inserts.map { insert -> insert.code().map { it.opcode } }
+
+            context.leaveOutSingleReels(found, inserts)
+
+            assertEquals("${bundle.name}: on the adapter", setOf(found.add.definingClass), inserts.map { it.definingClass }.toSet())
+            inserts.forEachIndexed { index, insert -> assertAsksForTheReel("${bundle.name} ${insert.name}", insert, found, stock[index]) }
+            val hooked = loading.map { it.type }.flatMap { type -> context.mutableClassDefBy(type).methods }
+            assertEquals("${bundle.name}: inserts hooked", 2, hooked.count { method -> method.code().any { it.referenceText() == INSERTS_REEL } })
+            checked++
+        }
+        assertEquals("every build is read", Fixtures.BUILDS, checked)
+    }
+
+    /**
+     * First thing in an insert of one reel: the adapter's config read, the reel handed to the hook with
+     * it, and a false answer when the hook leaves the reel out. No config and a reel the hook keeps both
+     * land on Instagram's own first instruction, whose code follows as it was ([stock]).
+     */
+    private fun assertAsksForTheReel(what: String, insert: Method, found: Placeholders, stock: List<Opcode>) {
+        val code = insert.code()
+        val self = insert.implementation!!.registerCount - 3
+        assertEquals("$what: hooks", 1, code.count { it.referenceText() == INSERTS_REEL })
+        assertEquals("$what: the adapter's copy", Opcode.MOVE_OBJECT_FROM16, code[0].opcode)
+        assertEquals("$what: the adapter", self, (code[0] as TwoRegisterInstruction).registerB)
+        assertEquals("$what: the config", found.config, code[1].referenceText())
+        assertEquals("$what: the config test", Opcode.IF_EQZ, code[2].opcode)
+        assertEquals("$what: the reel's copy", Opcode.MOVE_OBJECT_FROM16, code[3].opcode)
+        assertEquals("$what: the reel", self + 1, (code[3] as TwoRegisterInstruction).registerB)
+        assertEquals("$what: the hook", INSERTS_REEL, code[4].referenceText())
+        val hook = code[4] as FiveRegisterInstruction
+        val handed = listOf((code[3] as TwoRegisterInstruction).registerA, (code[1] as TwoRegisterInstruction).registerA)
+        assertEquals("$what: handed the reel and the config", handed, listOf(hook.registerC, hook.registerD))
+        assertEquals("$what: its answer", Opcode.MOVE_RESULT, code[5].opcode)
+        assertEquals("$what: the answer's test", Opcode.IF_NEZ, code[6].opcode)
+        assertEquals("$what: tests the answer", (code[5] as OneRegisterInstruction).registerA, (code[6] as OneRegisterInstruction).registerA)
+        assertEquals("$what: false", Opcode.CONST_4, code[7].opcode)
+        assertEquals("$what: false's value", 0L, (code[7] as WideLiteralInstruction).wideLiteral)
+        assertEquals("$what: answered", Opcode.RETURN, code[8].opcode)
+        assertEquals("$what: false answered", (code[7] as OneRegisterInstruction).registerA, (code[8] as OneRegisterInstruction).registerA)
+        val address = IntArray(code.size + 1)
+        code.forEachIndexed { index, instruction -> address[index + 1] = address[index] + instruction.codeUnits }
+        for (at in listOf(2, 6)) {
+            assertEquals("$what: $at goes on to Instagram", 9, address.indexOf(address[at] + (code[at] as OffsetInstruction).codeOffset))
+        }
+        assertEquals("$what: Instagram's code after it", stock.filter { it != Opcode.NOP }, code.drop(9).map { it.opcode }.filter { it != Opcode.NOP })
+    }
+
+    /**
      * First thing in the add: the adapter's config read, which the hook is handed with the flag, and
      * the answer back in the flag. A config that isn't there lands on Instagram's own first
      * instruction with the flag untouched, as does the answer. First thing in the placeholder: no
@@ -1239,6 +1352,13 @@ class SwipeChatReelsHookTest {
         updateLocals: Int = 2,
         handed: List<String> = listOf("items"),
         insertions: Int = 1,
+        singles: List<String> = emptyList(),
+        singleStatic: Boolean = false,
+        singleReturns: String = "Z",
+        singleTakes: List<String> = listOf(reelItem, "I"),
+        singleLocals: Int = 2,
+        singleEntered: Boolean = false,
+        elsewhere: List<String> = emptyList(),
     ): List<ClassDef> {
         val scratch = "v${locals - 1}"
         val name = if (adds == 0) "$ADD_REELS:addToDataSource" else ADD_REELS
@@ -1273,7 +1393,21 @@ class SwipeChatReelsHookTest {
         // Instagram's insert listener takes reels and an int too and reads other fields.
         val inserted = method(adapter, "inserted", listOf("Ljava/util/List;", "I"), "V", 2, final, "iget-object v0, p0, $adapter->watcher:$adapterItems\nreturn-void")
         val scroll = method(adapter, "scroll", listOf("Ljava/lang/Integer;"), "V", 1, final, "const/4 v0, 0x0\nreturn-void")
-        return listOf(classDef(adapter, puts + shows + update + inserts + inserted + scroll))
+        // Instagram's inserts of one reel at a position each load their trace name.
+        fun single(owner: String, index: Int, trace: String): Method {
+            val done = if (singleReturns == "V") "return-void" else "const/4 v0, 0x1\nreturn v0"
+            val body = """
+                ${if (singleEntered) ":top" else ""}
+                const-string v0, "$trace"
+                ${if (singleEntered) "goto :top" else done}
+            """
+            val singleFlags = final or (if (singleStatic) AccessFlags.STATIC.value else 0)
+            return method(owner, "single$index", singleTakes, singleReturns, singleLocals, singleFlags, body)
+        }
+        val own = singles.mapIndexed { index, trace -> single(adapter, index, trace) }
+        val other = elsewhere.mapIndexed { index, trace -> single("Lfixture/Other;", index, trace) }
+        val others = if (other.isEmpty()) emptyList() else listOf(classDef("Lfixture/Other;", other))
+        return listOf(classDef(adapter, puts + shows + update + inserts + inserted + scroll + own)) + others
     }
 
     /** The chat reels test gets its flag answered through the extension, and nothing else changes. */
