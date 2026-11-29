@@ -70,6 +70,7 @@ public class BackgroundPlayTest {
     public void restore() {
         BackgroundPlay.resetForTests();
         Settings.KEEP_PLAYING_IN_BACKGROUND.resetToDefault();
+        Settings.KEEP_WINDOW_PLAYING_SCREEN_OFF.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -1582,12 +1583,88 @@ public class BackgroundPlayTest {
 
             BackgroundPlay.interactiveForTests = true;
             controller.start();
+            assertTrue("the screen's start pauses it, and that's held too", BackgroundPlay.hold(player, "fragment_started"));
+            assertTrue(BackgroundPlay.keepsWindow(screen));
+            idleFor(BackgroundPlay.WAKE_SETTLE_MS);
             assertEquals(BackgroundPlay.Phase.IDLE, BackgroundPlay.phase());
             assertFalse(BackgroundPlay.keepsWindow(screen));
-            assertTrue("it plays on in the window", players.calls.isEmpty());
+            assertTrue("it plays on in the window: " + players.calls, players.calls.isEmpty());
         } finally {
             Settings.KEEP_WINDOW_PLAYING_SCREEN_OFF.resetToDefault();
         }
+    }
+
+    /** The screen back on over the window: a video that paused anyway, some way no hook saw, plays again. */
+    @Test
+    public void aWindowVideoThatPausedAsTheScreenCameBackPlaysAgain() {
+        assumeTrue("no pre-stop callback before Android 10", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
+        windowWithTheScreenOff();
+
+        BackgroundPlay.interactiveForTests = true;
+        controller.start();
+        players.playing.remove(player);
+        idleFor(BackgroundPlay.WAKE_SETTLE_MS);
+
+        assertEquals(BackgroundPlay.Phase.IDLE, BackgroundPlay.phase());
+        assertEquals(List.of("play"), players.calls);
+        assertEquals(List.of(player), players.played);
+    }
+
+    /** One the notification paused stays paused when the screen comes back on. */
+    @Test
+    public void aWindowVideoPausedOnPurposeStaysPaused() {
+        assumeTrue("no pre-stop callback before Android 10", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
+        windowWithTheScreenOff();
+        assertFalse("a pause for the audio focus goes through", BackgroundPlay.hold(player, "audio_focus_loss"));
+        players.playing.remove(player);
+
+        BackgroundPlay.interactiveForTests = true;
+        controller.start();
+        idleFor(BackgroundPlay.WAKE_SETTLE_MS);
+
+        assertEquals(BackgroundPlay.Phase.IDLE, BackgroundPlay.phase());
+        assertTrue("not played again: " + players.calls, players.played.isEmpty());
+    }
+
+    /**
+     * The window closed while the screen came back on: its pause was held, so its video is paused
+     * then. And a screen gone dark again before then keeps the session as it was.
+     */
+    @Test
+    public void aWindowClosedAsTheScreenCameBackPausesAndADarkScreenKeepsIt() {
+        assumeTrue("no pre-stop callback before Android 10", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
+        windowWithTheScreenOff();
+        BackgroundPlay.interactiveForTests = true;
+        controller.start();
+        BackgroundPlay.interactiveForTests = false;
+        idleFor(BackgroundPlay.WAKE_SETTLE_MS);
+        assertEquals("dark again, it holds on", BackgroundPlay.Phase.BACKGROUND, BackgroundPlay.phase());
+        assertTrue(BackgroundPlay.keepsWindow(screen));
+        assertTrue(players.calls.isEmpty());
+
+        BackgroundPlay.interactiveForTests = true;
+        controller.stop().start();
+        assertTrue(BackgroundPlay.hold(player, "fragment_paused"));
+        screen.pip = false;
+        idleFor(BackgroundPlay.WAKE_SETTLE_MS);
+
+        assertEquals(BackgroundPlay.Phase.IDLE, BackgroundPlay.phase());
+        assertEquals(List.of("pause"), players.calls);
+    }
+
+    /** A video playing in the picture in picture window, held as the screen goes off with the window's switch on. */
+    private void windowWithTheScreenOff() {
+        Settings.KEEP_PLAYING_IN_BACKGROUND.save(false);
+        Settings.KEEP_WINDOW_PLAYING_SCREEN_OFF.save(true);
+        BackgroundPlay.watch(RuntimeEnvironment.getApplication());
+        playing(player, 1f);
+        BackgroundPlay.interactiveForTests = true;
+        screen.pip = true;
+        controller.pause();
+        BackgroundPlay.interactiveForTests = false;
+        controller.stop();
+        assertEquals(BackgroundPlay.Phase.BACKGROUND, BackgroundPlay.phase());
+        assertTrue(BackgroundPlay.keepsWindow(screen));
     }
 
     /** With the window's switch off, the screen going off over the window keeps nothing, as before. */
