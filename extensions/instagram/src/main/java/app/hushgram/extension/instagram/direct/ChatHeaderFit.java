@@ -5,6 +5,11 @@
 package app.hushgram.extension.instagram.direct;
 
 import android.content.res.ColorStateList;
+import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.view.Gravity;
@@ -51,6 +56,11 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * the answer before it and the bar doesn't flip between the two. Each of ours says whether it's wanted
  * through {@link #show}, and stays hidden while the row is folded. With no name in the header nothing
  * folds, as before.
+ *
+ * <p>The check mark is the one button that says something just by showing up: the chat has a Seen held.
+ * Folded into More it said nothing, so the button looked gone (#924). While it's wanted it stays on the
+ * bar beside More whenever the two leave the name {@link #CHECK_NAME_ROOM_DP}, and only the others fold.
+ * Where even that doesn't fit, More wears a dot while Mark as read is in it.
  */
 final class ChatHeaderFit {
     static final String MORE_TAG = "hushgram_chat_more";
@@ -61,6 +71,13 @@ final class ChatHeaderFit {
     static final String[] OURS = {MarkReadButton.TAG, SeenChoiceButton.TAG, ChatPager.BUTTON_TAG};
     /** The room the chat's name keeps beside the buttons. */
     static final int NAME_ROOM_DP = 80;
+    /**
+     * The room the name gives up to while a Seen is held, so the check mark keeps its place on the bar:
+     * one button's width, the picture and the name's first letters still there.
+     */
+    static final int CHECK_NAME_ROOM_DP = 48;
+    /** Instagram's unread blue, the color of the dot on an unread chat in its inbox. */
+    static final int HELD_DOT_COLOR = 0xFF0095F6;
     static final String STEP = "chat header fit";
     /** Fits in a row, each changing it, past which the row is left as it is until a fit changes nothing. */
     private static final int MOST_CHANGES = 3;
@@ -112,12 +129,17 @@ final class ChatHeaderFit {
         dirty(row);
     }
 
-    /** Says whether [button] is wanted, and shows it, or keeps it hidden while its row is folded into More. */
+    /**
+     * Says whether [button] is wanted, and shows it, or keeps it hidden while its row is folded into More.
+     * A check mark already showing beside More stays for the row's next fit to decide.
+     */
     static void show(View button, boolean wanted) {
         WANTED.put(button, wanted);
         ViewParent parent = button.getParent();
         LinearLayout row = parent instanceof LinearLayout ? (LinearLayout) parent : null;
-        int visibility = wanted && (row == null || !folded(row)) ? View.VISIBLE : View.GONE;
+        boolean folded = row != null && folded(row);
+        boolean besideMore = folded && wanted && isCheck(button) && button.getVisibility() == View.VISIBLE;
+        int visibility = wanted && (!folded || besideMore) ? View.VISIBLE : View.GONE;
         if (button.getVisibility() != visibility) button.setVisibility(visibility);
         if (row != null) dirty(row);
     }
@@ -182,20 +204,36 @@ final class ChatHeaderFit {
             return true;
         }
         if (row.getWidth() <= 0) return false;
-        boolean fold = wanted.size() >= 2 && crowded(row, wanted, more);
+        boolean fold = wanted.size() >= 2 && crowded(row, wanted, more, NAME_ROOM_DP);
+        View kept = fold ? checkBesideMore(row, wanted, more) : null;
+        // The check mark and one other button take the same room as the check mark and More.
+        if (kept != null && wanted.size() == 2) {
+            fold = false;
+            kept = null;
+        }
         boolean changed = false;
         if (fold && more == null) {
             more = makeMore(row);
-            if (more == null) fold = false;
-            else changed = true;
+            if (more == null) {
+                fold = false;
+                kept = null;
+            } else {
+                changed = true;
+            }
         }
-        for (View button : ours) changed |= setShown(button, !fold && wanted(button));
+        boolean was = more != null && more.getVisibility() == View.VISIBLE;
+        View check = child(row, MarkReadButton.TAG);
+        boolean keptBefore = was && check != null && check.getVisibility() == View.VISIBLE;
+        for (View button : ours) changed |= setShown(button, button == kept || (!fold && wanted(button)));
         if (more != null) {
-            boolean was = more.getVisibility() == View.VISIBLE;
             changed |= setShown(more, fold);
-            if (was != fold) {
+            // A dot only draws over More, so it needs no new layout.
+            markHeld(more, fold && kept == null && heldInside(row));
+            // The name's room can move after the first fold (the picture laid out late), taking the check mark in or out.
+            if (was != fold || (fold && keptBefore != (kept != null))) {
                 if (!fold) dismiss();
-                final String how = fold ? "folded " + wanted.size() + " buttons into More" : "unfolded, the bar has room";
+                final String how = fold ? "folded " + (kept == null ? wanted.size() : wanted.size() - 1) + " buttons into More"
+                        + (kept == null ? "" : ", the check mark stays beside it") : "unfolded, the bar has room";
                 log(how);
             }
         }
@@ -203,10 +241,39 @@ final class ChatHeaderFit {
     }
 
     /**
-     * Whether [wanted], each as wide as it asks, would leave the chat's name less room than it should get,
-     * or wouldn't fit beside Instagram's own buttons at all.
+     * The check mark, when it's wanted and it and More leave the name {@link #CHECK_NAME_ROOM_DP} beside
+     * Instagram's buttons, else null. More isn't there before the first fold, and it asks for what the
+     * check mark does, both made by {@link ChatPager#addHeaderButton}.
      */
-    static boolean crowded(LinearLayout row, List<View> wanted, @Nullable View more) {
+    @Nullable
+    private static View checkBesideMore(LinearLayout row, List<View> wanted, @Nullable View more) {
+        View check = child(row, MarkReadButton.TAG);
+        if (check == null || !wanted.contains(check)) return null;
+        List<View> pair = new ArrayList<>(2);
+        pair.add(check);
+        pair.add(more != null ? more : check);
+        return crowded(row, pair, more, CHECK_NAME_ROOM_DP) ? null : check;
+    }
+
+    /** Whether More holds Mark as read: the check mark is wanted and folded away. */
+    private static boolean heldInside(LinearLayout row) {
+        View check = child(row, MarkReadButton.TAG);
+        return check != null && wanted(check) && check.getVisibility() != View.VISIBLE;
+    }
+
+    /** Puts the held dot on More, or takes it off. */
+    private static void markHeld(View more, boolean held) {
+        Drawable now = more.getForeground();
+        if (held == now instanceof HeldDot) return;
+        more.setForeground(held ? new HeldDot(more.getResources().getDisplayMetrics().density) : null);
+    }
+
+    /**
+     * Whether [wanted], each as wide as it asks, would leave the chat's name less than [nameDp] (or less
+     * than Instagram's own buttons leave it, when that's smaller), or wouldn't fit beside Instagram's own
+     * buttons at all.
+     */
+    static boolean crowded(LinearLayout row, List<View> wanted, @Nullable View more, int nameDp) {
         int room = room(row);
         if (room < 0) return false;
         int theirs = row.getPaddingLeft() + row.getPaddingRight();
@@ -217,9 +284,9 @@ final class ChatHeaderFit {
         }
         int ourWidth = 0;
         for (View button : wanted) ourWidth += asked(button);
-        int floor = Math.min(dp(row, NAME_ROOM_DP), Math.max(0, room - theirs));
+        int floor = Math.min(dp(row, nameDp), Math.max(0, room - theirs));
         boolean crowded = theirs + ourWidth + floor > room;
-        if (crowded != folded(row)) {
+        if (nameDp == NAME_ROOM_DP && crowded != folded(row)) {
             final String line = String.format(Locale.US, "room %d, Instagram's buttons %d, ours %d, the name keeps %d",
                     room, theirs, ourWidth, floor);
             log(line);
@@ -289,8 +356,9 @@ final class ChatHeaderFit {
     }
 
     /**
-     * Opens what the folded buttons do under More: Mark as read while the chat's receipt is held, the chat's
-     * three Seen choices with its own checked, and the chat menu's lines.
+     * Opens what the folded buttons do under More: Mark as read while the chat's receipt is held and the
+     * check mark isn't beside More, the chat's three Seen choices with its own checked, and the chat menu's
+     * lines.
      */
     static void openMore(View anchor) {
         ViewParent parent = anchor.getParent();
@@ -300,7 +368,7 @@ final class ChatHeaderFit {
         Menu menu = popup.getMenu();
         final List<Runnable> actions = new ArrayList<>();
         final View check = child(row, MarkReadButton.TAG);
-        if (check != null && wanted(check)) {
+        if (check != null && wanted(check) && check.getVisibility() != View.VISIBLE) {
             MenuItem item = menu.add(GROUP_ACTIONS, actions.size(), actions.size(), L10n.t("Mark as read"));
             actions.add(check::callOnClick);
             Drawable glyph = ChatPager.icon(anchor.getContext(), MarkReadButton.ICONS);
@@ -349,6 +417,10 @@ final class ChatHeaderFit {
         return false;
     }
 
+    private static boolean isCheck(View child) {
+        return MarkReadButton.TAG.equals(child.getTag());
+    }
+
     /** Whether [button] is wanted; one that never said is wanted while it shows. */
     private static boolean wanted(View button) {
         Boolean said = WANTED.get(button);
@@ -377,6 +449,40 @@ final class ChatHeaderFit {
 
     private static void log(final String line) {
         Logger.diagnosticDebug(DiagnosticCategory.OTHER, STEP, () -> line);
+    }
+
+    /**
+     * The dot More wears while Mark as read is folded into it, in {@link #HELD_DOT_COLOR} at the glyph's
+     * top end. It's More's foreground, so the call buttons' tint never reaches it.
+     */
+    static final class HeldDot extends Drawable {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final float radius;
+        private final float reach;
+
+        HeldDot(float density) {
+            paint.setColor(HELD_DOT_COLOR);
+            radius = 4 * density;
+            reach = 10 * density;
+        }
+
+        @Override public void draw(Canvas canvas) {
+            Rect box = getBounds();
+            float end = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? -reach : reach;
+            canvas.drawCircle(box.exactCenterX() + end, box.exactCenterY() - reach, radius, paint);
+        }
+
+        @Override public void setAlpha(int alpha) {
+            paint.setAlpha(alpha);
+        }
+
+        @Override public void setColorFilter(@Nullable ColorFilter filter) {
+            paint.setColorFilter(filter);
+        }
+
+        @Override public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
     }
 
     /** Forgets every row and button. For tests. */

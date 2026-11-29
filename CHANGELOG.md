@@ -175,6 +175,7 @@ Every HushGram release, newest first.
 * With `Backgrounds in the accent color` on, the outlines around the account switcher's cards and its Accounts Center button take a faint shade of your color, and the Add account button's circle matches your page. They kept Meta's blue gray. Reported in #187.
 * With `Backgrounds in the accent color` on in light mode, your chat list's rows and the band behind its search bar take your color's light shade instead of white, and so do Meta's menus and a chat's page. Reported in #187.
 * With `Glass in chats` on, the message bar's glass takes the color a chat theme gives the bar, as Instagram's own bar does. It stayed white in light mode and black in dark mode. Reported in #683.
+* When a chat's header folds HushGram's buttons into More, the `Mark as read button in chats` check mark stays on the bar beside More while there's a Seen to send, as long as the chat's name keeps a little room. On a narrower phone More gets a blue dot instead, and Mark as read is the first line in it. Reported in #924.
 
 ### Improvements
 

@@ -30,6 +30,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.shadows.ShadowLog;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowPopupMenu;
 import org.robolectric.shadows.ShadowToast;
@@ -236,6 +237,7 @@ public class ChatHeaderFitTest {
         assertFalse(shows(ours(MarkReadButton.TAG)));
         assertFalse(shows(ours(SeenChoiceButton.TAG)));
         assertFalse(shows(ours(ChatPager.BUTTON_TAG)));
+        assertTrue("More says a Seen is held", more.getForeground() instanceof ChatHeaderFit.HeldDot);
         assertCallButtonsFit();
         assertEquals("the name gets what's left of the bar", wide - 2 * BUTTON - 4 * BUTTON, nameArea.getWidth());
     }
@@ -254,9 +256,12 @@ public class ChatHeaderFitTest {
         assertTrue("the name has room: " + nameArea.getWidth(), nameArea.getWidth() >= 240);
     }
 
-    /** At 420dp the eye and the menu fit, and the check mark showing up for a held receipt is one too many. */
+    /**
+     * At 420dp the eye and the menu fit, and the check mark showing up for a held receipt is one too many.
+     * The eye and the menu fold, and the check mark stays on the bar beside More, where it's seen (#924).
+     */
     @Test
-    public void theCheckMarkComingAndGoingFoldsAndUnfolds() {
+    public void theCheckMarkComingAndGoingStaysBesideMore() {
         header(420);
         open();
         assertFalse(shows(more()));
@@ -266,14 +271,19 @@ public class ChatHeaderFitTest {
 
         held();
         assertTrue(shows(more()));
-        assertFalse(shows(ours(MarkReadButton.TAG)));
+        assertTrue("the check mark stays on the bar", shows(ours(MarkReadButton.TAG)));
         assertFalse(shows(ours(SeenChoiceButton.TAG)));
         assertFalse(shows(ours(ChatPager.BUTTON_TAG)));
+        assertNull("no dot, the check mark is right there", more().getForeground());
         assertCallButtonsFit();
+        assertEquals("the name keeps 84dp", wide - 2 * BUTTON - 5 * BUTTON, nameArea.getWidth());
 
         Menu menu = tapMore();
-        assertEquals("Mark as read", titles(menu).get(0));
-        assertTrue(menu.performIdentifierAction(menu.getItem(0).getItemId(), 0));
+        assertEquals("Mark as read is on the bar, not in More", "Use the HushGram setting", titles(menu).get(0));
+        assertEquals(5, menu.size());
+        ShadowPopupMenu.getLatestPopupMenu().dismiss();
+
+        assertTrue(ours(MarkReadButton.TAG).performClick());
         settle();
         assertEquals("Marked as read", String.valueOf(ShadowToast.getTextOfLatestToast()));
         assertFalse("let go through Instagram's own sender", ThreadSeen.hasHeld("a1", "t1", 0));
@@ -282,6 +292,99 @@ public class ChatHeaderFitTest {
         assertTrue(shows(ours(ChatPager.BUTTON_TAG)));
         assertFalse(shows(ours(MarkReadButton.TAG)));
         assertCallButtonsFit();
+    }
+
+    /** At 384dp the check mark and More leave the name one button's room, and the check mark keeps its place. */
+    @Test
+    public void theCheckMarkStaysWhileTheNameKeepsOneButtonOfRoom() {
+        header(384);
+        open();
+        held();
+
+        assertTrue(shows(more()));
+        assertTrue(shows(ours(MarkReadButton.TAG)));
+        assertFalse(shows(ours(SeenChoiceButton.TAG)));
+        assertFalse(shows(ours(ChatPager.BUTTON_TAG)));
+        assertCallButtonsFit();
+        assertEquals("the name keeps 48dp", BUTTON, nameArea.getWidth());
+    }
+
+    /**
+     * The picture lays out wider after the first fold, as Instagram's header can: the name's room drops under
+     * one button, so the check mark goes into More with the dot, and the diagnostics say so.
+     */
+    @Test
+    public void theCheckMarkFoldsWhenTheNameLosesItsRoomLater() {
+        BaseSettings.DEBUG.save(true);
+        try {
+            header(400);
+            open();
+            held();
+            assertTrue(shows(ours(MarkReadButton.TAG)));
+            assertNull(more().getForeground());
+
+            ShadowLog.reset();
+            View picture = bar.getChildAt(1);
+            picture.getLayoutParams().width = BUTTON + 60;
+            picture.requestLayout();
+            ChatHeaderFit.dirty(row);
+            settle();
+
+            assertTrue(shows(more()));
+            assertFalse("the check mark went into More", shows(ours(MarkReadButton.TAG)));
+            assertTrue(more().getForeground() instanceof ChatHeaderFit.HeldDot);
+            assertCallButtonsFit();
+            assertTrue("the diagnostics name the change", logged("folded 3 buttons into More"));
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
+        }
+    }
+
+    private static boolean logged(String text) {
+        for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+            if (item.msg != null && item.msg.contains(text)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * At 360dp not even the check mark and More fit, so all three fold, and More wears a dot while Mark as
+     * read is in it, which goes once the receipt does.
+     */
+    @Test
+    public void aNarrowPhoneDotsMoreWhileASeenIsHeld() {
+        header(360);
+        open();
+        assertTrue("the eye and the menu fold on their own here", shows(more()));
+        assertNull("nothing held, no dot", more().getForeground());
+
+        held();
+        assertFalse(shows(ours(MarkReadButton.TAG)));
+        assertTrue(more().getForeground() instanceof ChatHeaderFit.HeldDot);
+
+        Menu menu = tapMore();
+        assertEquals("Mark as read", titles(menu).get(0));
+        assertTrue(menu.performIdentifierAction(menu.getItem(0).getItemId(), 0));
+        settle();
+        assertEquals("Marked as read", String.valueOf(ShadowToast.getTextOfLatestToast()));
+        assertTrue("the eye and the menu stay folded", shows(more()));
+        assertNull("the dot went with the receipt", more().getForeground());
+    }
+
+    /** With the chat menu off, the check mark and the eye fit side by side where the check mark and More would. */
+    @Test
+    public void theCheckMarkAndTheEyeShareTheBarWithoutMore() {
+        Settings.JUMP_IN_CHAT.save(false);
+        header(400);
+        open();
+        assertTrue(shows(ours(SeenChoiceButton.TAG)));
+
+        held();
+        assertFalse("no More for one button", shows(more()));
+        assertTrue(shows(ours(MarkReadButton.TAG)));
+        assertTrue(shows(ours(SeenChoiceButton.TAG)));
+        assertCallButtonsFit();
+        assertEquals("the name keeps 64dp", wide - 2 * BUTTON - 5 * BUTTON, nameArea.getWidth());
     }
 
     @Test
