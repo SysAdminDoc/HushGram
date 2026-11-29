@@ -442,7 +442,7 @@ Don't reply on comment tap	عدم الرد عند النقر على تعليق
 Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.	النقر على تعليق لم يعد يفتح شريط الرد ولوحة المفاتيح. زر الرد تحت التعليق ما زال يفعل ذلك.
 # context: Comments: the switch that makes a tap on a GIF or sticker inside a comment open it full screen, zoomable, instead of starting a reply (#918)
 Open comment GIFs full screen	فتح صور GIF في التعليقات بملء الشاشة
-Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.	النقر على صورة GIF أو ملصق في تعليق يفتحه بملء الشاشة حيث يمكنك التكبير، بدلًا من بدء رد.
+Tapping a GIF in a comment opens it full screen instead of starting a reply.	النقر على صورة GIF في تعليق يفتحها بملء الشاشة بدلًا من بدء رد.
 # context: Comments: the switch that translates comments as they show, one a second, as if See translation had been tapped (#920). See translation is Instagram's own link under a comment, use Instagram's label for it in your language
 Translate comments automatically	ترجمة التعليقات تلقائيًا
 Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.	تُترجم التعليقات التي يعرض Instagram ترجمتها عند ظهورها، كأنك نقرت على عرض الترجمة، تعليقًا واحدًا كل ثانية.

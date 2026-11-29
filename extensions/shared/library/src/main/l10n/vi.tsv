@@ -855,7 +855,7 @@ Don't reply on comment tap	Không trả lời khi chạm vào bình luận
 Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.	Chạm vào bình luận sẽ không còn mở thanh trả lời và bàn phím. Nút Trả lời dưới bình luận vẫn mở như cũ.
 # context: Comments: the switch that makes a tap on a GIF or sticker inside a comment open it full screen, zoomable, instead of starting a reply (#918)
 Open comment GIFs full screen	Mở GIF trong bình luận toàn màn hình
-Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.	Chạm vào GIF hoặc nhãn dán trong bình luận sẽ mở nó toàn màn hình để bạn phóng to, thay vì bắt đầu trả lời.
+Tapping a GIF in a comment opens it full screen instead of starting a reply.	Chạm vào GIF trong bình luận sẽ mở nó toàn màn hình thay vì bắt đầu trả lời.
 # context: Comments: the switch that translates comments as they show, one a second, as if See translation had been tapped (#920). See translation is Instagram's own link under a comment, use Instagram's label for it in your language
 Translate comments automatically	Tự động dịch bình luận
 Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.	Những bình luận Instagram đề nghị dịch sẽ được dịch khi hiện ra, như thể bạn đã chạm Xem bản dịch, mỗi giây một bình luận.

@@ -858,7 +858,7 @@ Don't reply on comment tap	댓글을 탭해도 답글 열지 않기
 Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.	댓글을 탭해도 더 이상 답글 입력란과 키보드가 열리지 않습니다. 댓글 아래의 답글 달기는 그대로 작동합니다.
 # context: Comments: the switch that makes a tap on a GIF or sticker inside a comment open it full screen, zoomable, instead of starting a reply (#918)
 Open comment GIFs full screen	댓글 GIF 전체 화면으로 열기
-Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.	댓글의 GIF나 스티커를 탭하면 답글을 시작하는 대신 확대할 수 있는 전체 화면으로 열립니다.
+Tapping a GIF in a comment opens it full screen instead of starting a reply.	댓글의 GIF를 탭하면 답글을 시작하는 대신 전체 화면으로 열립니다.
 # context: Comments: the switch that translates comments as they show, one a second, as if See translation had been tapped (#920). See translation is Instagram's own link under a comment, use Instagram's label for it in your language
 Translate comments automatically	댓글 자동 번역
 Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.	Instagram이 번역을 제공하는 댓글이 표시될 때 번역 보기를 탭한 것처럼 1초에 하나씩 번역됩니다.

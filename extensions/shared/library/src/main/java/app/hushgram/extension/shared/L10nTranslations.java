@@ -4778,8 +4778,8 @@ public final class L10nTranslations {
                     "\u0627\u0646\u0642\u0631 \u0644\u0639\u0631\u0636 \u0643\u0644 %1$d\u060c \u0623\u0648 \u0627\u0628\u062d\u062b \u0639\u0646\u0647\u0627.");
             table.put("Tap to turn it back on.",
                     "\u0627\u0646\u0642\u0631 \u0644\u0625\u0639\u0627\u062f\u0629 \u062a\u0634\u063a\u064a\u0644\u0647.");
-            table.put("Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.",
-                    "\u0627\u0644\u0646\u0642\u0631 \u0639\u0644\u0649 \u0635\u0648\u0631\u0629 GIF \u0623\u0648 \u0645\u0644\u0635\u0642 \u0641\u064a \u062a\u0639\u0644\u064a\u0642 \u064a\u0641\u062a\u062d\u0647 \u0628\u0645\u0644\u0621 \u0627\u0644\u0634\u0627\u0634\u0629 \u062d\u064a\u062b \u064a\u0645\u0643\u0646\u0643 \u0627\u0644\u062a\u0643\u0628\u064a\u0631\u060c \u0628\u062f\u0644\u064b\u0627 \u0645\u0646 \u0628\u062f\u0621 \u0631\u062f.");
+            table.put("Tapping a GIF in a comment opens it full screen instead of starting a reply.",
+                    "\u0627\u0644\u0646\u0642\u0631 \u0639\u0644\u0649 \u0635\u0648\u0631\u0629 GIF \u0641\u064a \u062a\u0639\u0644\u064a\u0642 \u064a\u0641\u062a\u062d\u0647\u0627 \u0628\u0645\u0644\u0621 \u0627\u0644\u0634\u0627\u0634\u0629 \u0628\u062f\u0644\u064b\u0627 \u0645\u0646 \u0628\u062f\u0621 \u0631\u062f.");
             table.put("Tapping a call button in a chat asks first, so a stray tap doesn't ring anyone. Call starts it, Cancel doesn't.",
                     "\u0627\u0644\u0646\u0642\u0631 \u0639\u0644\u0649 \u0632\u0631 \u0627\u0644\u0627\u062a\u0635\u0627\u0644 \u0641\u064a \u0645\u062d\u0627\u062f\u062b\u0629 \u064a\u0637\u0644\u0628 \u0627\u0644\u062a\u0623\u0643\u064a\u062f \u0623\u0648\u0644\u064b\u0627\u060c \u062d\u062a\u0649 \u0644\u0627 \u064a\u062a\u0635\u0644 \u0623\u062d\u062f \u0628\u0627\u0644\u062e\u0637\u0623. \u0627\u0644\u0627\u062a\u0635\u0627\u0644 \u064a\u0628\u062f\u0623\u0647\u060c \u0648\u0627\u0644\u0625\u0644\u063a\u0627\u0621 \u0644\u0627.");
             table.put("Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.",
@@ -10256,8 +10256,8 @@ public final class L10nTranslations {
                     "Tippe, um alle %1$d zu sehen oder sie zu durchsuchen.");
             table.put("Tap to turn it back on.",
                     "Zum Wiedereinschalten tippen.");
-            table.put("Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.",
-                    "Ein Tippen auf ein GIF oder einen Sticker in einem Kommentar \u00f6ffnet es im Vollbild, wo du hineinzoomen kannst, statt eine Antwort zu beginnen.");
+            table.put("Tapping a GIF in a comment opens it full screen instead of starting a reply.",
+                    "Ein Tippen auf ein GIF in einem Kommentar \u00f6ffnet es im Vollbild, statt eine Antwort zu beginnen.");
             table.put("Tapping a call button in a chat asks first, so a stray tap doesn't ring anyone. Call starts it, Cancel doesn't.",
                     "Ein Tippen auf einen Anruf-Button in einem Chat fragt erst nach, damit ein versehentliches Tippen niemanden anruft. Anrufen startet ihn, Abbrechen nicht.");
             table.put("Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.",
@@ -15734,8 +15734,8 @@ public final class L10nTranslations {
                     "Toca para ver los %1$d o buscar entre ellos.");
             table.put("Tap to turn it back on.",
                     "Toca para volver a activarlo.");
-            table.put("Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.",
-                    "Tocar un GIF o un sticker en un comentario lo abre en pantalla completa, donde puedes hacer zoom, en lugar de empezar una respuesta.");
+            table.put("Tapping a GIF in a comment opens it full screen instead of starting a reply.",
+                    "Tocar un GIF en un comentario lo abre en pantalla completa en lugar de empezar una respuesta.");
             table.put("Tapping a call button in a chat asks first, so a stray tap doesn't ring anyone. Call starts it, Cancel doesn't.",
                     "Tocar un bot\u00f3n de llamada en un chat pregunta primero, para que un toque sin querer no llame a nadie. Llamar la inicia, Cancelar no.");
             table.put("Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.",
@@ -21212,8 +21212,8 @@ public final class L10nTranslations {
                     "Ketuk untuk melihat semua %1$d atau mencarinya.");
             table.put("Tap to turn it back on.",
                     "Ketuk untuk mengaktifkan HushGram lagi.");
-            table.put("Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.",
-                    "Mengetuk GIF atau stiker di komentar membukanya dalam layar penuh, tempat kamu bisa memperbesar, bukan memulai balasan.");
+            table.put("Tapping a GIF in a comment opens it full screen instead of starting a reply.",
+                    "Mengetuk GIF di komentar membukanya dalam layar penuh, bukan memulai balasan.");
             table.put("Tapping a call button in a chat asks first, so a stray tap doesn't ring anyone. Call starts it, Cancel doesn't.",
                     "Mengetuk tombol panggilan di chat akan bertanya dulu, jadi ketukan tak sengaja tidak menelepon siapa pun. Telepon memulainya, Batal tidak.");
             table.put("Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.",
@@ -26690,8 +26690,8 @@ public final class L10nTranslations {
                     "Tocca per vederli tutti e %1$d o cercarli.");
             table.put("Tap to turn it back on.",
                     "Tocca per riattivarlo.");
-            table.put("Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.",
-                    "Toccare una GIF o uno sticker in un commento lo apre a schermo intero, dove puoi ingrandire, invece di iniziare una risposta.");
+            table.put("Tapping a GIF in a comment opens it full screen instead of starting a reply.",
+                    "Toccare una GIF in un commento la apre a schermo intero invece di iniziare una risposta.");
             table.put("Tapping a call button in a chat asks first, so a stray tap doesn't ring anyone. Call starts it, Cancel doesn't.",
                     "Toccare un pulsante di chiamata in una chat chiede prima, cos\u00ec un tocco accidentale non fa squillare nessuno. Chiama la avvia, Annulla no.");
             table.put("Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.",
@@ -32168,8 +32168,8 @@ public final class L10nTranslations {
                     "\ud0ed\ud558\uba74 %1$d\uac1c \ubaa8\ub450 \ubcf4\uac70\ub098 \uac80\uc0c9\ud560 \uc218 \uc788\uc2b5\ub2c8\ub2e4.");
             table.put("Tap to turn it back on.",
                     "\ud0ed\ud558\uc5ec \uc774\uac83\uc744 \ub2e4\uc2dc \ud65c\uc131\ud654\ud558\uc138\uc694");
-            table.put("Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.",
-                    "\ub313\uae00\uc758 GIF\ub098 \uc2a4\ud2f0\ucee4\ub97c \ud0ed\ud558\uba74 \ub2f5\uae00\uc744 \uc2dc\uc791\ud558\ub294 \ub300\uc2e0 \ud655\ub300\ud560 \uc218 \uc788\ub294 \uc804\uccb4 \ud654\uba74\uc73c\ub85c \uc5f4\ub9bd\ub2c8\ub2e4.");
+            table.put("Tapping a GIF in a comment opens it full screen instead of starting a reply.",
+                    "\ub313\uae00\uc758 GIF\ub97c \ud0ed\ud558\uba74 \ub2f5\uae00\uc744 \uc2dc\uc791\ud558\ub294 \ub300\uc2e0 \uc804\uccb4 \ud654\uba74\uc73c\ub85c \uc5f4\ub9bd\ub2c8\ub2e4.");
             table.put("Tapping a call button in a chat asks first, so a stray tap doesn't ring anyone. Call starts it, Cancel doesn't.",
                     "\ucc44\ud305\uc5d0\uc11c \ud1b5\ud654 \ubc84\ud2bc\uc744 \ub204\ub974\uba74 \uba3c\uc800 \ubb3c\uc5b4\ubcf4\ubbc0\ub85c \uc2e4\uc218\ub85c \ub20c\ub7ec\ub3c4 \uc544\ubb34\uc5d0\uac8c\ub3c4 \uc804\ud654\uac00 \uac78\ub9ac\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4. \ud1b5\ud654\ub97c \ub204\ub974\uba74 \uc2dc\uc791\ub418\uace0, \ucde8\uc18c\ub97c \ub204\ub974\uba74 \uc2dc\uc791\ub418\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4.");
             table.put("Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.",
@@ -37646,8 +37646,8 @@ public final class L10nTranslations {
                     "Toque para ver todos os %1$d ou pesquisar.");
             table.put("Tap to turn it back on.",
                     "Toque para reativar.");
-            table.put("Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.",
-                    "Tocar em um GIF ou figurinha em um coment\u00e1rio abre em tela cheia, onde voc\u00ea pode dar zoom, em vez de come\u00e7ar uma resposta.");
+            table.put("Tapping a GIF in a comment opens it full screen instead of starting a reply.",
+                    "Tocar em um GIF em um coment\u00e1rio o abre em tela cheia em vez de come\u00e7ar uma resposta.");
             table.put("Tapping a call button in a chat asks first, so a stray tap doesn't ring anyone. Call starts it, Cancel doesn't.",
                     "Tocar em um bot\u00e3o de chamada em uma conversa pergunta antes, para que um toque sem querer n\u00e3o ligue para ningu\u00e9m. Ligar inicia a chamada, Cancelar n\u00e3o.");
             table.put("Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.",
@@ -43124,8 +43124,8 @@ public final class L10nTranslations {
                     "\u0e41\u0e15\u0e30\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e14\u0e39\u0e17\u0e31\u0e49\u0e07\u0e2b\u0e21\u0e14 %1$d \u0e23\u0e32\u0e22\u0e01\u0e32\u0e23 \u0e2b\u0e23\u0e37\u0e2d\u0e04\u0e49\u0e19\u0e2b\u0e32");
             table.put("Tap to turn it back on.",
                     "\u0e41\u0e15\u0e30\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e40\u0e1b\u0e34\u0e14\u0e43\u0e0a\u0e49\u0e07\u0e32\u0e19\u0e2d\u0e35\u0e01\u0e04\u0e23\u0e31\u0e49\u0e07");
-            table.put("Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.",
-                    "\u0e01\u0e32\u0e23\u0e41\u0e15\u0e30 GIF \u0e2b\u0e23\u0e37\u0e2d\u0e2a\u0e15\u0e34\u0e01\u0e40\u0e01\u0e2d\u0e23\u0e4c\u0e43\u0e19\u0e04\u0e27\u0e32\u0e21\u0e04\u0e34\u0e14\u0e40\u0e2b\u0e47\u0e19\u0e08\u0e30\u0e40\u0e1b\u0e34\u0e14\u0e41\u0e1a\u0e1a\u0e40\u0e15\u0e47\u0e21\u0e08\u0e2d\u0e0b\u0e36\u0e48\u0e07\u0e0b\u0e39\u0e21\u0e44\u0e14\u0e49 \u0e41\u0e17\u0e19\u0e17\u0e35\u0e48\u0e08\u0e30\u0e40\u0e23\u0e34\u0e48\u0e21\u0e15\u0e2d\u0e1a\u0e01\u0e25\u0e31\u0e1a");
+            table.put("Tapping a GIF in a comment opens it full screen instead of starting a reply.",
+                    "\u0e01\u0e32\u0e23\u0e41\u0e15\u0e30 GIF \u0e43\u0e19\u0e04\u0e27\u0e32\u0e21\u0e04\u0e34\u0e14\u0e40\u0e2b\u0e47\u0e19\u0e08\u0e30\u0e40\u0e1b\u0e34\u0e14\u0e41\u0e1a\u0e1a\u0e40\u0e15\u0e47\u0e21\u0e08\u0e2d \u0e41\u0e17\u0e19\u0e17\u0e35\u0e48\u0e08\u0e30\u0e40\u0e23\u0e34\u0e48\u0e21\u0e15\u0e2d\u0e1a\u0e01\u0e25\u0e31\u0e1a");
             table.put("Tapping a call button in a chat asks first, so a stray tap doesn't ring anyone. Call starts it, Cancel doesn't.",
                     "\u0e01\u0e32\u0e23\u0e41\u0e15\u0e30\u0e1b\u0e38\u0e48\u0e21\u0e42\u0e17\u0e23\u0e43\u0e19\u0e41\u0e0a\u0e17\u0e08\u0e30\u0e16\u0e32\u0e21\u0e01\u0e48\u0e2d\u0e19 \u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e1b\u0e49\u0e2d\u0e07\u0e01\u0e31\u0e19\u0e01\u0e32\u0e23\u0e42\u0e17\u0e23\u0e2b\u0e32\u0e1c\u0e39\u0e49\u0e2d\u0e37\u0e48\u0e19\u0e42\u0e14\u0e22\u0e44\u0e21\u0e48\u0e44\u0e14\u0e49\u0e15\u0e31\u0e49\u0e07\u0e43\u0e08 \u0e01\u0e32\u0e23\u0e41\u0e15\u0e30 \"\u0e42\u0e17\u0e23\" \u0e08\u0e30\u0e40\u0e23\u0e34\u0e48\u0e21\u0e01\u0e32\u0e23\u0e42\u0e17\u0e23 \u0e01\u0e32\u0e23\u0e41\u0e15\u0e30 \"\u0e22\u0e01\u0e40\u0e25\u0e34\u0e01\" \u0e08\u0e30\u0e44\u0e21\u0e48\u0e42\u0e17\u0e23");
             table.put("Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.",
@@ -48602,8 +48602,8 @@ public final class L10nTranslations {
                     "%1$d de\u011fi\u015fikli\u011fin hepsini g\u00f6rmek veya aramak i\u00e7in dokun.");
             table.put("Tap to turn it back on.",
                     "Yeniden a\u00e7mak i\u00e7in dokun.");
-            table.put("Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.",
-                    "Bir yorumdaki GIF'e veya \u00e7\u0131kartmaya dokunmak, yan\u0131t ba\u015flatmak yerine onu yak\u0131nla\u015ft\u0131rabilece\u011fin tam ekranda a\u00e7ar.");
+            table.put("Tapping a GIF in a comment opens it full screen instead of starting a reply.",
+                    "Bir yorumdaki GIF'e dokunmak, yan\u0131t ba\u015flatmak yerine onu tam ekranda a\u00e7ar.");
             table.put("Tapping a call button in a chat asks first, so a stray tap doesn't ring anyone. Call starts it, Cancel doesn't.",
                     "Bir sohbette arama d\u00fc\u011fmesine dokunmak \u00f6nce sorar, b\u00f6ylece yanl\u0131\u015fl\u0131kla bir dokunu\u015f kimseyi aramaz. Ara ba\u015flat\u0131r, \u0130ptal ba\u015flatmaz.");
             table.put("Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.",
@@ -54080,8 +54080,8 @@ public final class L10nTranslations {
                     "Nh\u1ea5n \u0111\u1ec3 xem c\u1ea3 %1$d m\u1ee5c ho\u1eb7c t\u00ecm ki\u1ebfm.");
             table.put("Tap to turn it back on.",
                     "Nh\u1ea5n \u0111\u1ec3 b\u1eadt l\u1ea1i.");
-            table.put("Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.",
-                    "Ch\u1ea1m v\u00e0o GIF ho\u1eb7c nh\u00e3n d\u00e1n trong b\u00ecnh lu\u1eadn s\u1ebd m\u1edf n\u00f3 to\u00e0n m\u00e0n h\u00ecnh \u0111\u1ec3 b\u1ea1n ph\u00f3ng to, thay v\u00ec b\u1eaft \u0111\u1ea7u tr\u1ea3 l\u1eddi.");
+            table.put("Tapping a GIF in a comment opens it full screen instead of starting a reply.",
+                    "Ch\u1ea1m v\u00e0o GIF trong b\u00ecnh lu\u1eadn s\u1ebd m\u1edf n\u00f3 to\u00e0n m\u00e0n h\u00ecnh thay v\u00ec b\u1eaft \u0111\u1ea7u tr\u1ea3 l\u1eddi.");
             table.put("Tapping a call button in a chat asks first, so a stray tap doesn't ring anyone. Call starts it, Cancel doesn't.",
                     "Nh\u1ea5n n\u00fat g\u1ecdi trong cu\u1ed9c tr\u00f2 chuy\u1ec7n s\u1ebd h\u1ecfi tr\u01b0\u1edbc, \u0111\u1ec3 l\u1ee1 ch\u1ea1m kh\u00f4ng l\u00e0m ai \u0111\u1ed5 chu\u00f4ng. G\u1ecdi s\u1ebd b\u1eaft \u0111\u1ea7u, H\u1ee7y th\u00ec kh\u00f4ng.");
             table.put("Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.",
@@ -59558,8 +59558,8 @@ public final class L10nTranslations {
                     "\u8f7b\u89e6\u5373\u53ef\u67e5\u770b\u5168\u90e8 %1$d \u9879\uff0c\u6216\u8fdb\u884c\u641c\u7d22\u3002");
             table.put("Tap to turn it back on.",
                     "\u70b9\u51fb\u5373\u53ef\u91cd\u65b0\u542f\u7528\u3002");
-            table.put("Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.",
-                    "\u70b9\u6309\u8bc4\u8bba\u4e2d\u7684 GIF \u6216\u8d34\u7eb8\u4f1a\u5168\u5c4f\u6253\u5f00\u5e76\u53ef\u653e\u5927\uff0c\u800c\u4e0d\u662f\u5f00\u59cb\u56de\u590d\u3002");
+            table.put("Tapping a GIF in a comment opens it full screen instead of starting a reply.",
+                    "\u70b9\u6309\u8bc4\u8bba\u4e2d\u7684 GIF \u4f1a\u5168\u5c4f\u6253\u5f00\uff0c\u800c\u4e0d\u662f\u5f00\u59cb\u56de\u590d\u3002");
             table.put("Tapping a call button in a chat asks first, so a stray tap doesn't ring anyone. Call starts it, Cancel doesn't.",
                     "\u70b9\u51fb\u804a\u5929\u4e2d\u7684\u901a\u8bdd\u6309\u94ae\u65f6\u5148\u8be2\u95ee\uff0c\u907f\u514d\u8bef\u89e6\u62e8\u53f7\u3002\u201c\u62e8\u6253\u201d\u4f1a\u5f00\u59cb\u901a\u8bdd\uff0c\u201c\u53d6\u6d88\u201d\u5219\u4e0d\u4f1a\u3002");
             table.put("Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.",
@@ -65036,8 +65036,8 @@ public final class L10nTranslations {
                     "\u8f15\u89f8\u5373\u53ef\u67e5\u770b\u5168\u90e8 %1$d \u9805\uff0c\u6216\u9032\u884c\u641c\u5c0b\u3002");
             table.put("Tap to turn it back on.",
                     "\u9ede\u64ca\u5373\u53ef\u91cd\u65b0\u555f\u7528\u3002");
-            table.put("Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.",
-                    "\u9ede\u6309\u7559\u8a00\u4e2d\u7684 GIF \u6216\u8cbc\u5716\u6703\u4ee5\u5168\u87a2\u5e55\u958b\u555f\u4e26\u53ef\u653e\u5927\uff0c\u800c\u4e0d\u662f\u958b\u59cb\u56de\u8986\u3002");
+            table.put("Tapping a GIF in a comment opens it full screen instead of starting a reply.",
+                    "\u9ede\u6309\u7559\u8a00\u4e2d\u7684 GIF \u6703\u4ee5\u5168\u87a2\u5e55\u958b\u555f\uff0c\u800c\u4e0d\u662f\u958b\u59cb\u56de\u8986\u3002");
             table.put("Tapping a call button in a chat asks first, so a stray tap doesn't ring anyone. Call starts it, Cancel doesn't.",
                     "\u9ede\u64ca\u804a\u5929\u4e2d\u7684\u901a\u8a71\u6309\u9215\u6642\u5148\u8a62\u554f\uff0c\u907f\u514d\u8aa4\u89f8\u64a5\u865f\u3002\u300c\u64a5\u6253\u300d\u6703\u958b\u59cb\u901a\u8a71\uff0c\u300c\u53d6\u6d88\u300d\u5247\u4e0d\u6703\u3002");
             table.put("Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.",

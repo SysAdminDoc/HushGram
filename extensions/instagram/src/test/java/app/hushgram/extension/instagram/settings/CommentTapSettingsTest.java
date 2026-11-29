@@ -92,8 +92,8 @@ public class CommentTapSettingsTest {
         assertEquals("Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.",
                 tap.getSummary().toString());
         assertEquals("Open comment GIFs full screen", gif.getTitle().toString());
-        assertEquals("Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of "
-                + "starting a reply.", gif.getSummary().toString());
+        assertEquals("Tapping a GIF in a comment opens it full screen instead of starting a reply.",
+                gif.getSummary().toString());
         PreferenceGroup comments = tap.getParent();
         assertEquals("Comments", comments.getTitle().toString());
         assertSame(comments, gif.getParent());

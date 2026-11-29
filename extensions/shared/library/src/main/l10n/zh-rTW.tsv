@@ -862,7 +862,7 @@ Don't reply on comment tap	點按留言時不回覆
 Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.	點按留言不再開啟回覆列和鍵盤。留言下方的回覆仍然可以使用。
 # context: Comments: the switch that makes a tap on a GIF or sticker inside a comment open it full screen, zoomable, instead of starting a reply (#918)
 Open comment GIFs full screen	以全螢幕開啟留言 GIF
-Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.	點按留言中的 GIF 或貼圖會以全螢幕開啟並可放大，而不是開始回覆。
+Tapping a GIF in a comment opens it full screen instead of starting a reply.	點按留言中的 GIF 會以全螢幕開啟，而不是開始回覆。
 # context: Comments: the switch that translates comments as they show, one a second, as if See translation had been tapped (#920). See translation is Instagram's own link under a comment, use Instagram's label for it in your language
 Translate comments automatically	自動翻譯留言
 Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.	Instagram 提供翻譯的留言會在顯示時自動翻譯，就像你點了查看翻譯一樣，每秒一則。

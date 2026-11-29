@@ -70,8 +70,8 @@ internal fun BytecodePatchContext.openGifsFullScreen(sites: List<CommentTapSite>
 @Suppress("unused")
 val commentGifFullScreenPatch = bytecodePatch(
     name = "Open comment GIFs full screen",
-    description = "Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of " +
-        "starting a reply. Starts off. Turn it on in HushGram settings > Comments.",
+    description = "Tapping a GIF in a comment opens it full screen instead of starting a reply. " +
+        "Starts off. Turn it on in HushGram settings > Comments.",
 ) {
     category("Comments")
     dependsOn(settingsPatch, instagramExtensionPatch, saveCommentPhotoPatch)

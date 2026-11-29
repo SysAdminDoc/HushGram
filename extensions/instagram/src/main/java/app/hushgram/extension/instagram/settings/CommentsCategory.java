@@ -116,7 +116,7 @@ final class CommentsCategory {
             }
             if (build.contains(PatchFamily.COMMENT_GIF_FULL_SCREEN)) {
                 comments.addPreference(toggle(context, Settings.COMMENT_GIF_FULL_SCREEN, L10n.t("Open comment GIFs full screen"),
-                        L10n.t("Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.")));
+                        L10n.t("Tapping a GIF in a comment opens it full screen instead of starting a reply.")));
             }
             if (build.contains(PatchFamily.COMMENT_TRANSLATE)) {
                 comments.addPreference(toggle(context, Settings.AUTO_TRANSLATE_COMMENTS, L10n.t("Translate comments automatically"),

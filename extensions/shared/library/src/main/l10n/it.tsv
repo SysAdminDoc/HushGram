@@ -859,7 +859,7 @@ Don't reply on comment tap	Non rispondere toccando un commento
 Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.	Toccare un commento non apre più la barra di risposta e la tastiera. Rispondi sotto il commento lo fa ancora.
 # context: Comments: the switch that makes a tap on a GIF or sticker inside a comment open it full screen, zoomable, instead of starting a reply (#918)
 Open comment GIFs full screen	Apri le GIF dei commenti a schermo intero
-Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.	Toccare una GIF o uno sticker in un commento lo apre a schermo intero, dove puoi ingrandire, invece di iniziare una risposta.
+Tapping a GIF in a comment opens it full screen instead of starting a reply.	Toccare una GIF in un commento la apre a schermo intero invece di iniziare una risposta.
 # context: Comments: the switch that translates comments as they show, one a second, as if See translation had been tapped (#920). See translation is Instagram's own link under a comment, use Instagram's label for it in your language
 Translate comments automatically	Traduci i commenti automaticamente
 Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.	I commenti che Instagram offre di tradurre vengono tradotti quando appaiono, come se avessi toccato Visualizza traduzione, uno al secondo.

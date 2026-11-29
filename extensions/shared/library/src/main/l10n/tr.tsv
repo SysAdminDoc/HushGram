@@ -859,7 +859,7 @@ Don't reply on comment tap	Yoruma dokununca yanıtlama
 Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.	Bir yoruma dokunmak artık yanıt çubuğunu ve klavyeyi açmaz. Yorumun altındaki Yanıtla hâlâ açar.
 # context: Comments: the switch that makes a tap on a GIF or sticker inside a comment open it full screen, zoomable, instead of starting a reply (#918)
 Open comment GIFs full screen	Yorum GIF'lerini tam ekran aç
-Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.	Bir yorumdaki GIF'e veya çıkartmaya dokunmak, yanıt başlatmak yerine onu yakınlaştırabileceğin tam ekranda açar.
+Tapping a GIF in a comment opens it full screen instead of starting a reply.	Bir yorumdaki GIF'e dokunmak, yanıt başlatmak yerine onu tam ekranda açar.
 # context: Comments: the switch that translates comments as they show, one a second, as if See translation had been tapped (#920). See translation is Instagram's own link under a comment, use Instagram's label for it in your language
 Translate comments automatically	Yorumları otomatik çevir
 Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.	Instagram'ın çevirmeyi önerdiği yorumlar göründükçe, Çeviriyi gör'e dokunmuşsun gibi, saniyede bir çevrilir.

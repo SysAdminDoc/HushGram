@@ -859,7 +859,7 @@ Don't reply on comment tap	Jangan balas saat komentar diketuk
 Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.	Mengetuk komentar tidak lagi membuka bilah balasan dan keyboard. Balas di bawah komentar tetap membukanya.
 # context: Comments: the switch that makes a tap on a GIF or sticker inside a comment open it full screen, zoomable, instead of starting a reply (#918)
 Open comment GIFs full screen	Buka GIF komentar dalam layar penuh
-Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.	Mengetuk GIF atau stiker di komentar membukanya dalam layar penuh, tempat kamu bisa memperbesar, bukan memulai balasan.
+Tapping a GIF in a comment opens it full screen instead of starting a reply.	Mengetuk GIF di komentar membukanya dalam layar penuh, bukan memulai balasan.
 # context: Comments: the switch that translates comments as they show, one a second, as if See translation had been tapped (#920). See translation is Instagram's own link under a comment, use Instagram's label for it in your language
 Translate comments automatically	Terjemahkan komentar otomatis
 Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.	Komentar yang ditawarkan Instagram untuk diterjemahkan langsung diterjemahkan saat muncul, seolah kamu mengetuk Lihat Terjemahan, satu per detik.
