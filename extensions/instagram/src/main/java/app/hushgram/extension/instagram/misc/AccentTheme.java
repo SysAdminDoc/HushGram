@@ -519,21 +519,29 @@ public final class AccentTheme {
      * one's, leaving the last ones if any can't be read.
      */
     private static void rememberSurfaces(Resources resources, Resources.Theme theme, String app, boolean dark) {
+        int[] surfaces = surfacesOf(resources, theme, app);
+        if (surfaces == null) return;
+        if (dark) {
+            darkSurfaces = surfaces;
+        } else {
+            lightSurfaces = surfaces;
+        }
+    }
+
+    /** The shades [theme] holds for {@link #SURFACE_ATTRIBUTES}, or null if any can't be read. */
+    @Nullable
+    private static int[] surfacesOf(Resources resources, Resources.Theme theme, String app) {
         int[] surfaces = new int[SURFACE_ATTRIBUTES.length];
         TypedValue value = new TypedValue();
         for (int step = 0; step < surfaces.length; step++) {
             int attr = id(resources, SURFACE_ATTRIBUTES[step], "attr", app);
             if (attr == 0 || !theme.resolveAttribute(attr, value, true)
                     || value.type < TypedValue.TYPE_FIRST_COLOR_INT || value.type > TypedValue.TYPE_LAST_COLOR_INT) {
-                return;
+                return null;
             }
             surfaces[step] = value.data;
         }
-        if (dark) {
-            darkSurfaces = surfaces;
-        } else {
-            lightSurfaces = surfaces;
-        }
+        return surfaces;
     }
 
     /** Sets what {@link #rememberSurfaces} keeps for a dark theme, for tests. */
@@ -618,15 +626,7 @@ public final class AccentTheme {
         Context app = context != null ? context : Utils.getContext();
         if (app == null) return null;
         Resources resources = app.getResources();
-        String style = null;
-        if (Settings.CLASSIC_COLORS.get()) {
-            style = classicStyle(dark);
-        } else if (Settings.ACCENT_BACKGROUNDS.get() && showsDark(app) == dark) {
-            AccentHue hue = AccentColor.picked();
-            // A typed color's style holds stand-ins until its table is in the assets, as in applyAccent.
-            if (hue == AccentHue.CUSTOM && !CustomAccent.load(app, customNames)) hue = null;
-            if (hue != null) style = backgroundStyle(hue, dark);
-        }
+        String style = surfaceStyle(app, dark, customNames, false);
         if (style == null) return null;
         String pkg = Utils.resourcePackage(app);
         int id = id(resources, style, "style", pkg);
@@ -635,6 +635,88 @@ public final class AccentTheme {
         theme.applyStyle(id, true);
         rememberSurfaces(resources, theme, pkg, dark);
         return dark ? paintedSurfaces() : paintedLightSurfaces();
+    }
+
+    /**
+     * The style a [dark] theme or a light one takes its shades from: Classic colors' for either, or the
+     * picked color's backgrounds, which only for the kind of screen the app will show unless [whicheverShows].
+     * Null when none of that holds.
+     */
+    @Nullable
+    private static String surfaceStyle(Context app, boolean dark, @Nullable String customNames, boolean whicheverShows) {
+        if (Settings.CLASSIC_COLORS.get()) return classicStyle(dark);
+        if (!Settings.ACCENT_BACKGROUNDS.get() || !whicheverShows && showsDark(app) != dark) return null;
+        AccentHue hue = AccentColor.picked();
+        // A typed color's style holds stand-ins until its table is in the assets, as in applyAccent.
+        if (hue == AccentHue.CUSTOM && !CustomAccent.load(app, customNames)) hue = null;
+        return hue == null ? null : backgroundStyle(hue, dark);
+    }
+
+    /** The style and shades {@link #darkSchemeSurface} last read while no dark theme was styled, or null. */
+    @Nullable
+    private static volatile Object[] schemeSurfaces;
+
+    /**
+     * Injected after each read of a dark gray in the set-up of Instagram's dark Compose color scheme,
+     * the one its dark screens' message list, search band and headers take their fills from. That
+     * scheme is built once, from the palettes as they stood, and {@link #composeSurface} gives the
+     * palettes the picked color's dark backgrounds only when a dark screen shows, since a light one
+     * writes its text in those grays. Instagram switches to dark without a restart (a dark mode
+     * schedule, the quick settings tile), so after a light start the scheme kept Instagram's black
+     * under a colored page and the Messages rows showed black until the next start (#683). This
+     * scheme only ever paints a dark screen, so a dark gray is answered as the dark theme's shade
+     * whichever screen shows, read from the style without keeping it while no dark theme is styled.
+     * Keeps the alpha. Answers [value] itself for any other color, with the switches off or anything
+     * thrown.
+     */
+    public static long darkSchemeSurface(long value) {
+        return schemeSurface(value, null);
+    }
+
+    /** {@link #darkSchemeSurface(long)}, reading the style through [context] (the app's when null). */
+    static long schemeSurface(long value, @Nullable Context context) {
+        try {
+            HookStatus.invoked(FamilyNames.ACCENT_COLOR);
+            if ((value & 0xffffffffL) != 0) return value;
+            int argb = (int) (value >>> 32);
+            int step = surfaceStep(argb & 0xffffff);
+            if (step < 0) return value;
+            int[] surfaces = paintedSurfaces();
+            if (surfaces == null) surfaces = unstyledDarkSurfaces(context);
+            if (surfaces == null) return value;
+            HookStatus.counted(FamilyNames.ACCENT_COLOR, SURFACES);
+            return (long) (argb & 0xff000000 | surfaces[step] & 0xffffff) << 32;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.ACCENT_COLOR, "Compose dark scheme", failure);
+            return value;
+        }
+    }
+
+    /** The shades the dark style holds for {@link #SURFACE_ATTRIBUTES}, read through [context] and not kept, or null. */
+    @Nullable
+    private static int[] unstyledDarkSurfaces(@Nullable Context context) {
+        if (!Utils.settingsReady()) return null;
+        Context app = context != null ? context : Utils.getContext();
+        if (app == null) return null;
+        String style = surfaceStyle(app, true, customColors(), true);
+        if (style == null) return null;
+        String pkg = Utils.resourcePackage(app);
+        String key = pkg + "/" + style;
+        Object[] last = schemeSurfaces;
+        if (last != null && key.equals(last[0])) return (int[]) last[1];
+        Resources resources = app.getResources();
+        int id = id(resources, style, "style", pkg);
+        if (id == 0) return null;
+        Resources.Theme theme = resources.newTheme();
+        theme.applyStyle(id, true);
+        int[] surfaces = surfacesOf(resources, theme, pkg);
+        if (surfaces != null) schemeSurfaces = new Object[]{key, surfaces};
+        return surfaces;
+    }
+
+    /** Forgets what {@link #darkSchemeSurface} read, for tests. */
+    static void schemeSurfacesForTests() {
+        schemeSurfaces = null;
     }
 
     /**

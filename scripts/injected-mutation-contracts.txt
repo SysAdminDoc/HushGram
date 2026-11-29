@@ -2985,6 +2985,12 @@ once-call Lapp/hushgram/extension/instagram/misc/AccentColor;->value(ILandroid/u
 # wrapper the tab bar inflates its buttons in off the main thread. Left out, the tab bar's dots and
 # counts stay red with Badges in the accent color on (#315). The util has one return.
 shared-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->apply(Landroid/content/Context;)V in static (Landroid/content/Context;)V holding Failed\sto\sapply\stheme\sto\sActivity\sbecause\stheme\sprovider\snot\sinitialized
+# Instagram's dark Compose color scheme is built once in a static initializer (05Pz on 386314286)
+# from the palettes' grays, a flag picking BasePrismColorsV2's or BasePrismColors' for each slot, so
+# Accent color hands each of its 50 reads of a dark gray to AccentTheme.darkSchemeSurface right after
+# the read. Left out, a live switch to dark after a light start leaves the Messages rows black under
+# the accent's page until the next start (#683). ComposeSurfacesTest checks every build.
+once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->darkSchemeSurface(J)J in static ()V sites 50 holding Lcom/instagram/compose/core/theme/BasePrismColors;->GRAY_9:J Lcom/instagram/compose/core/theme/BasePrismColors;->BLACK:J Lcom/instagram/compose/core/theme/BasePrismColors;->GRAY_10:J Lcom/instagram/compose/core/theme/BasePrismColorsV2;->GRAY_1300:J Lcom/instagram/compose/core/theme/BasePrismColorsV2;->GRAY_1500:J
 # Home's newer header (MergedFeedsActionBar) reads the color it tints its heart and Create buttons
 # with through Context.getColor in its constructor, so Accent color hands that color to
 # AccentTheme.headerIcons right before the constructor keeps it, once. The header loads no strings

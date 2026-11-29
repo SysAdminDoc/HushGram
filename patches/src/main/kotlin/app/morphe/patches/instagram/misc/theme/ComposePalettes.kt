@@ -4,9 +4,11 @@
  */
 package app.morphe.patches.instagram.misc.theme
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.misc.extension.classesLoading
+import app.morphe.patches.instagram.misc.extension.classesTouching
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -136,6 +138,87 @@ internal fun BytecodePatchContext.swapComposeSurfaces() {
         }
         for (at in returns.asReversed()) setUp.addInstructionsAtControlFlowLabel(at, repaint)
     }
+}
+
+internal const val DARK_SCHEME_SURFACE = "$ACCENT_THEME->darkSchemeSurface(J)J"
+
+/** The [PALETTE_SURFACES] fields a light screen paints with. The others are the grays a dark one does. */
+internal val LIGHT_PALETTE_SURFACES = setOf("WHITE", "GRAY_1", "GRAY_0200", "GRAY_0300")
+
+/**
+ * The fewest dark grays a static initializer reads to be taken for a dark color scheme's set-up. 457's
+ * reads 50, and the next most, the light scheme's, 12 (its text).
+ */
+private const val DARK_SCHEME_READS = 10
+
+/** A dark Compose color scheme's set-up, [method], and the indexes of its `sget-wide`s of a palette's dark gray. */
+internal class DarkScheme(val method: Method, val reads: List<Int>)
+
+/**
+ * The set-ups of Instagram's dark Compose color schemes (#683). Its dark screens' message list, search
+ * band and headers take their fills from a scheme built once, in a static initializer, out of the
+ * palettes' grays, with a flag picking BasePrismColorsV2's or BasePrismColors' for each slot. A
+ * scheme's set-up is a static initializer reading at least [DARK_SCHEME_READS] of the palettes' dark
+ * grays and three times as many of them as of the white and light grays: a light scheme reads about
+ * as many of each, its text being dark gray. The classes read are the ones the index names for
+ * reading a dark gray. Refuses with none, or without the extension's hook.
+ */
+internal fun BytecodePatchContext.findDarkSchemes(): List<DarkScheme> {
+    val classes = PALETTE_SURFACES.flatMap { (type, fields) ->
+        fields.filter { it !in LIGHT_PALETTE_SURFACES }.flatMap { classesTouching(type, it) }
+    }.distinctBy { it.type }
+    val schemes = classes.flatMap { classDef -> classDef.methods.filter { it.name == "<clinit>" } }.mapNotNull { setUp ->
+        val (dark, light) = setUp.surfaceReads()
+        if (dark.size >= DARK_SCHEME_READS && dark.size >= light.size * 3) DarkScheme(setUp, dark) else null
+    }
+    if (schemes.isEmpty()) refuse("no dark Compose color scheme is built from the palettes' grays")
+    if (classDefByOrNull(ACCENT_THEME)?.methods?.any {
+            "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == DARK_SCHEME_SURFACE &&
+                AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)
+        } != true
+    ) {
+        refuse("the extension has no public static $DARK_SCHEME_SURFACE")
+    }
+    return schemes
+}
+
+/**
+ * Each dark gray [schemes] read goes through AccentTheme.darkSchemeSurface right after the read, in the
+ * same register, so the scheme holds the accent's dark shades even when it was built on a light screen
+ * (#683). The hook goes in after the read and not at the next instruction's label: the flag's other
+ * branch reads its own gray and jumps back onto that next instruction, past this hook, and is hooked
+ * after its own read. Each set-up is read again as it stands now, in case another patch changed it.
+ */
+internal fun BytecodePatchContext.hookDarkSchemes(schemes: List<DarkScheme> = findDarkSchemes()) {
+    for (type in schemes.map { it.method.definingClass }.distinct()) {
+        val setUp = mutableClassDefBy(type).methods.single { it.name == "<clinit>" }
+        val reads = setUp.surfaceReads().first
+        if (reads.isEmpty()) refuse("$type's set-up no longer reads a dark gray")
+        val code = setUp.implementation!!.instructions.toList()
+        for (at in reads.asReversed()) {
+            val register = (code[at] as OneRegisterInstruction).registerA
+            setUp.addInstructions(
+                at + 1,
+                """
+                    invoke-static/range { v$register .. v${register + 1} }, $DARK_SCHEME_SURFACE
+                    move-result-wide v$register
+                """,
+            )
+        }
+    }
+}
+
+/** The indexes of this method's `sget-wide`s of a palette's dark gray, then of its white and light grays. */
+internal fun Method.surfaceReads(): Pair<List<Int>, List<Int>> {
+    val dark = ArrayList<Int>()
+    val light = ArrayList<Int>()
+    for ((at, instruction) in implementation?.instructions?.withIndex() ?: emptyList()) {
+        if (instruction.opcode != Opcode.SGET_WIDE) continue
+        val field = (instruction as ReferenceInstruction).reference as FieldReference
+        if (PALETTE_SURFACES[field.definingClass]?.contains(field.name) != true) continue
+        if (field.name in LIGHT_PALETTE_SURFACES) light += at else dark += at
+    }
+    return dark to light
 }
 
 /** The accent blues this method stores into its own class's static longs as Compose colors, in order. */
