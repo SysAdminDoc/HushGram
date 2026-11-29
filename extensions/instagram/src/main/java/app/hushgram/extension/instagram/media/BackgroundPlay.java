@@ -68,8 +68,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * <p>Keep the window playing with the screen off, a switch of its own, holds a video playing in a
  * picture in picture window the same way when the screen goes off with the window up
  * ({@link #armWindow}): the window's screen is already paused, and the screen going off stops it.
- * The screen coming back on ends that session {@link #WAKE_SETTLE_MS} later, with the video still
- * playing in the window, since Instagram's screen pauses it as it starts again.
+ * The screen coming back on ends that session with the video still playing in the window.
  *
  * <p>The patch writes the bodies of {@link #playing}, {@link #pause}, {@link #play},
  * {@link #release} and {@link #engine}. Every hook runs on the main thread, and none of them ever
@@ -96,13 +95,6 @@ public final class BackgroundPlay {
      * pause from Instagram, so a waiting story takes over at the service's check.
      */
     static final long STALLED_MS = 6_000;
-
-    /**
-     * How long a window session outlasts the screen coming back on with the window up. Instagram's
-     * screen starts its fragments then and pauses the video in the window as it shows again (#497),
-     * so its pauses are held this much longer before the session ends with the video playing.
-     */
-    static final long WAKE_SETTLE_MS = 1_500;
 
     /** The reason the pause stub hands Instagram's pause, the one its fragment gives. */
     static final String PAUSE_REASON = "fragment_paused";
@@ -208,11 +200,6 @@ public final class BackgroundPlay {
      * up, so being in picture in picture doesn't end this session.
      */
     private static boolean windowScreenOff;
-    /**
-     * True from the screen coming back on with the window up until {@link #WAKE_SETTLE_MS} later,
-     * when {@link #settled} ends the window's session (#497).
-     */
-    private static boolean waking;
     /** True once this session started the notification's service before its screen stopped. */
     private static boolean serviceEarly;
     /**
@@ -906,8 +893,7 @@ public final class BackgroundPlay {
 
     /**
      * The video's screen starting again. With a release held, the session ends here, so the
-     * release goes through before the screen's fragments start and take a player back. With the
-     * window up through a dark screen, the session ends a moment later instead ({@link #woke}).
+     * release goes through before the screen's fragments start and take a player back.
      */
     static void restarted(Activity screen) {
         boolean ours;
@@ -919,56 +905,7 @@ public final class BackgroundPlay {
         }
         if (ours) end(false, "Instagram came back");
         // The window never left the screen; it only went dark, and plays on there now.
-        else if (window) woke();
-    }
-
-    /**
-     * The screen coming back on with the window up. Instagram's screen starts its fragments now and
-     * pauses the window's video as it does (#497), so the session holds those pauses a moment longer
-     * and ends at {@link #settled}.
-     */
-    private static void woke() {
-        synchronized (LOCK) {
-            if (waking) return;
-            waking = true;
-        }
-        log(() -> "the screen came back on with the window up, so its video is kept going a moment longer");
-        Utils.runOnMainThreadDelayed(BackgroundPlay::settled, WAKE_SETTLE_MS);
-    }
-
-    /**
-     * Ends the window's session once the screen has been back on {@link #WAKE_SETTLE_MS}, with the
-     * video playing, and plays it again if a pause got to it anyway and you didn't pause it yourself.
-     * A screen that went dark again keeps the session, and a window that closed meanwhile ends it
-     * paused, as picture in picture closing does.
-     */
-    static void settled() {
-        Object player;
-        Activity screen;
-        boolean purpose;
-        synchronized (LOCK) {
-            if (!waking) return;
-            waking = false;
-            if (phase == Phase.IDLE || !windowScreenOff) return;
-            player = heldLocked();
-            screen = leavingScreen != null ? leavingScreen.get() : null;
-            purpose = pausedOnPurpose;
-        }
-        if (screen == null) {
-            end(true, "the window's screen is gone");
-            return;
-        }
-        if (!interactive(screen)) return;
-        if (!inPictureInPicture(screen)) {
-            end(true, "the window closed as the screen came back on");
-            return;
-        }
-        boolean again = player != null && !purpose && !isPlaying(player);
-        end(false, "the screen came back on with the window up");
-        if (again) {
-            playThrough(player);
-            log(() -> "played the window's video again, since it paused as the screen came back on");
-        }
+        else if (window) end(false, "the screen came back on with the window up");
     }
 
     /**
@@ -1072,7 +1009,6 @@ public final class BackgroundPlay {
             if (phase == Phase.IDLE) return new ArrayList<>();
             wasBackground = phase == Phase.BACKGROUND || serviceEarly;
             windowScreenOff = false;
-            waking = false;
             serviceEarly = false;
             player = heldLocked();
             claimed = taker != null ? taker.get() : null;
@@ -1534,7 +1470,6 @@ public final class BackgroundPlay {
             releasedWhileEnding.clear();
             endingNow = false;
             windowScreenOff = false;
-            waking = false;
             serviceEarly = false;
         }
         SpringSteps.resetForTests();
