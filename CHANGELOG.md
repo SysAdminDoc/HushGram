@@ -192,6 +192,7 @@ Every HushGram release, newest first.
 * With `Full screen Messages` hiding the status bar, a chat with a theme no longer keeps a dark band across the top where the bar was. Reported in #187.
 * With `Backgrounds in the accent color` on, the outlines around the account switcher's cards and its Accounts Center button take a faint shade of your color, and the Add account button's circle matches your page. They kept Meta's blue gray. Reported in #187.
 * With `Backgrounds in the accent color` on in light mode, your chat list's rows and the band behind its search bar take your color's light shade instead of white, and so do Meta's menus and a chat's page. Reported in #187.
+* With `Accent color` on, your profile's dashboard card, and other pages Instagram sends from its server, take your color. Their blue turns your color, and their text, gray text and backgrounds follow the matching switches. Reported in #8.
 * With `Glass in chats` on, the message bar's glass takes the color a chat theme gives the bar, as Instagram's own bar does. It stayed white in light mode and black in dark mode. Reported in #683.
 * With a crowded chat header, the `Mark as read button in chats` check mark stays on the bar beside More while there's a Seen to send. On narrow phones it moves into More, which gets a blue dot. Reported in #924.
 * `Always Home` under `Start tab` now also opens Home when Android closed Instagram in the background and you open it from its icon. It came back on Reels, and some phones close apps like that all the time. Reported in #929.
