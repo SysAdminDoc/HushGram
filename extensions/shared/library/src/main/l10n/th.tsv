@@ -626,6 +626,8 @@ Bigger seek bar on reels	แถบเลื่อนเวลาขนาดใ�
 Makes the seek bar thicker, with a round white handle and the time above it, over a soft dark fade so it shows on any video. Drag it to seek. It also keeps the bar on short reels.	ทำให้แถบเลื่อนเวลาหนาขึ้น พร้อมปุ่มควบคุมทรงกลมสีขาวและเวลาด้านบน บนพื้นหลังสีเข้มแบบไล่ระดับที่นุ่มนวลเพื่อให้มองเห็นได้บนทุกวิดีโอ ลากเพื่อเลื่อนตำแหน่ง และยังคงแสดงแถบบนรีลส์สั้นๆ อีกด้วย
 Seek bar like DM videos	แถบเลื่อนเวลาเหมือนวิดีโอใน DM
 Gives reels the seek bar of a video in a chat, a thin gray line that turns white as it plays, with a big round white handle. The time shows above it. Drag it to seek. When Bigger seek bar on reels is on too, this look wins. It also keeps the bar on short reels.	แสดงแถบเลื่อนเวลาของวิดีโอในแชทให้กับรีลส์ ซึ่งเป็นเส้นบางสีเทาที่จะเปลี่ยนเป็นสีขาวขณะเล่น พร้อมปุ่มควบคุมทรงกลมสีขาวขนาดใหญ่ เวลาจะแสดงอยู่ด้านบน ลากเพื่อเลื่อนตำแหน่ง หากเปิด "แถบเลื่อนเวลาขนาดใหญ่ขึ้นบนรีลส์" ไว้ด้วย รูปลักษณ์นี้จะมีความสำคัญกว่า และยังคงแสดงแถบบนรีลส์สั้นๆ อีกด้วย
+Line up the seek bar	จัดแนวแถบเลื่อนเวลา
+Gives the seek bar on reels rounded ends and the same gap on each side, so it starts where the name and caption start and ends at the edge of the buttons. The time sits at its right end.	ทำให้แถบเลื่อนเวลาใน Reels มีปลายมนและเว้นระยะเท่ากันทั้งสองข้าง โดยเริ่มตรงที่ชื่อและคำบรรยายเริ่ม และสิ้นสุดที่ขอบของปุ่ม เวลาจะอยู่ที่ปลายด้านขวาของแถบ
 Seek bar on photos with music	แถบเลื่อนเวลาบนรูปภาพพร้อมเพลง
 Reels that are a photo with a song get the same seek bar and time as a video reel, following the song. Drag it to seek.	รีลส์ที่เป็นรูปภาพพร้อมเพลงจะได้รับแถบเลื่อนเวลาและเวลาเหมือนกับวิดีโอรีลส์ โดยเป็นไปตามเพลง ลากเพื่อเลื่อนตำแหน่ง
 Hide the seek bar on reels	ซ่อนแถบเลื่อนเวลาบนรีลส์

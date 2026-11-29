@@ -4830,6 +4830,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_dm_reel_seek_bar", FALSE);
 
     /**
+     * A reel's seek bar gets rounded ends and the same gap on each side, starting where the reel's name
+     * and caption start, and the time label moves to its right end with it (#914,
+     * {@link app.hushgram.extension.instagram.reels.ReelSeekLineUp}). Read as the bar updates, so no
+     * restart. Off to start.
+     */
+    public static final BooleanSetting REEL_SEEK_LINE_UP =
+            new BooleanSetting("hushgram_reel_seek_line_up", FALSE);
+
+    /**
      * A reel that's a photo with a song gets the seek bar and the time label of a video reel (#10),
      * sized from the song's player ({@link app.hushgram.extension.instagram.reels.ReelSeekBar}). On its
      * own switch since it asks nothing of video reels. Decided as each reel shows, so no restart. Off to start.

@@ -1823,6 +1823,8 @@ Seek bar	شريط التقدم
 Seek bar button on feed videos	زر شريط التقدم في فيديوهات الخلاصة
 Seek bar like DM videos	شريط تقدم مثل فيديوهات الرسائل المباشرة
 Seek bar look	مظهر شريط التقدم
+Line up the seek bar	محاذاة شريط التمرير
+Gives the seek bar on reels rounded ends and the same gap on each side, so it starts where the name and caption start and ends at the edge of the buttons. The time sits at its right end.	يمنح شريط التمرير في المقاطع أطرافًا مستديرة ومسافة متساوية على كل جانب، فيبدأ من حيث يبدأ الاسم والشرح وينتهي عند حافة الأزرار. ويظهر الوقت عند نهايته.
 Seek bar on feed videos	شريط التقدم في فيديوهات الخلاصة
 Seek bar on photos with music	شريط التقدم في الصور مع الموسيقى
 Seek bar on stories	شريط التقدم في القصص

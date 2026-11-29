@@ -47,6 +47,7 @@ public class ReelPhotoSeekBarSettingsTest {
         Utils.awaitBackgroundTasksForTests();
         PatchFamily.inBuildForTests = null;
         Settings.PHOTO_REEL_SEEK_BAR.resetToDefault();
+        Settings.REEL_SEEK_LINE_UP.resetToDefault();
         Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
     }
 
@@ -65,19 +66,52 @@ public class ReelPhotoSeekBarSettingsTest {
                 + "following the song. Drag it to seek.", row.getSummary().toString());
         PreferenceGroup reels = (PreferenceGroup) row.getParent();
         assertEquals("Reels", reels.getTitle().toString());
-        int dm = -1;
+        int lineUp = -1;
         int photo = -1;
         for (int i = 0; i < reels.getPreferenceCount(); i++) {
             String key = reels.getPreference(i).getKey();
-            if (Settings.DM_REEL_SEEK_BAR.key.equals(key)) dm = i;
+            if (Settings.REEL_SEEK_LINE_UP.key.equals(key)) lineUp = i;
             if (Settings.PHOTO_REEL_SEEK_BAR.key.equals(key)) photo = i;
         }
-        assertEquals("right after Seek bar like DM videos", dm + 1, photo);
+        assertEquals("right after Line up the seek bar", lineUp + 1, photo);
         assertFalse(((SwitchPreference) row).isChecked());
         assertFalse(Settings.PHOTO_REEL_SEEK_BAR.get());
         assertEquals(Boolean.FALSE, Settings.PHOTO_REEL_SEEK_BAR.defaultValue);
         assertFalse("read as each reel binds, so no restart", Settings.PHOTO_REEL_SEEK_BAR.rebootApp);
         assertTrue(PatchFamily.REEL_SEEK_BAR.switches.contains(Settings.PHOTO_REEL_SEEK_BAR));
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.PHOTO_REEL_SEEK_BAR.key));
+    }
+
+    /** Line up the seek bar (#914) sits right after Seek bar like DM videos, starts off and needs no restart. */
+    @Test public void lineUpIsItsOwnSwitchAfterTheDmLookAndStartsOff() throws Exception {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_SEEK_BAR);
+        controller = Robolectric.buildActivity(Activity.class).setup();
+        HushgramPreferenceFragment page = new HushgramPreferenceFragment();
+        controller.get().getFragmentManager().beginTransaction().add(android.R.id.content, page).commitNow();
+        Utils.awaitBackgroundTasksForTests();
+
+        Preference row = page.getPreferenceScreen().findPreference(Settings.REEL_SEEK_LINE_UP.key);
+        assertNotNull(row);
+        assertTrue(row instanceof SwitchPreference);
+        assertEquals("Line up the seek bar", row.getTitle().toString());
+        assertEquals("Gives the seek bar on reels rounded ends and the same gap on each side, so it starts where "
+                + "the name and caption start and ends at the edge of the buttons. The time sits at its right end.",
+                row.getSummary().toString());
+        PreferenceGroup reels = (PreferenceGroup) row.getParent();
+        assertEquals("Reels", reels.getTitle().toString());
+        int dm = -1;
+        int lineUp = -1;
+        for (int i = 0; i < reels.getPreferenceCount(); i++) {
+            String key = reels.getPreference(i).getKey();
+            if (Settings.DM_REEL_SEEK_BAR.key.equals(key)) dm = i;
+            if (Settings.REEL_SEEK_LINE_UP.key.equals(key)) lineUp = i;
+        }
+        assertEquals("right after Seek bar like DM videos", dm + 1, lineUp);
+        assertFalse(((SwitchPreference) row).isChecked());
+        assertFalse(Settings.REEL_SEEK_LINE_UP.get());
+        assertEquals(Boolean.FALSE, Settings.REEL_SEEK_LINE_UP.defaultValue);
+        assertFalse("read as the bar updates, so no restart", Settings.REEL_SEEK_LINE_UP.rebootApp);
+        assertTrue(PatchFamily.REEL_SEEK_BAR.switches.contains(Settings.REEL_SEEK_LINE_UP));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REEL_SEEK_LINE_UP.key));
     }
 }

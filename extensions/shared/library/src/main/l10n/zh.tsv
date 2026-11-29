@@ -634,6 +634,8 @@ Bigger seek bar on reels	加大 Reels 进度条
 Makes the seek bar thicker, with a round white handle and the time above it, over a soft dark fade so it shows on any video. Drag it to seek. It also keeps the bar on short reels.	加粗进度条，加入白色圆形拖动钮与上方时间，并以柔和的深色渐变为背景，让任何视频上都清楚可见。拖动即可跳转，也会保留短 Reels 的进度条。
 Seek bar like DM videos	使用消息视频样式的进度条
 Gives reels the seek bar of a video in a chat, a thin gray line that turns white as it plays, with a big round white handle. The time shows above it. Drag it to seek. When Bigger seek bar on reels is on too, this look wins. It also keeps the bar on short reels.	让 Reels 使用聊天视频的进度条：播放时由灰转白的细线，搭配大型白色圆形拖动钮，上方显示时间。拖动即可跳转。同时启用“加大 Reels 进度条”时，会优先使用此样式。也会保留短 Reels 的进度条。
+Line up the seek bar	对齐进度条
+Gives the seek bar on reels rounded ends and the same gap on each side, so it starts where the name and caption start and ends at the edge of the buttons. The time sits at its right end.	让 Reels 的进度条两端变圆、左右留出相同间距，从名称和说明文字开始的位置起，到按钮边缘为止。时间显示在进度条右端。
 Seek bar on photos with music	在含音乐的照片上显示进度条
 Reels that are a photo with a song get the same seek bar and time as a video reel, following the song. Drag it to seek.	照片搭配歌曲的 Reels 会显示与视频 Reels 相同的进度条和时间，并跟着歌曲前进。拖动即可跳转。
 Hide the seek bar on reels	隐藏 Reels 的进度条
