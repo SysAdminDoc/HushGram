@@ -2707,6 +2707,16 @@ Adds Select all beside Select on the photo and video grids in Your activity, lik
 Hide tall reels in Explore	إخفاء مقاطع Reels الطويلة في الاستكشاف
 # context: Explore > summary of Hide tall reels in Explore; the few posts are the small tiles sharing the tall reel's block of the grid; pull down means the swipe down that refreshes the Explore grid (#880)
 Leaves the reels that take up two rows out of the Explore grid, with the few posts beside each one. Pull down on Explore to refresh it.	يستبعد مقاطع Reels التي تشغل صفين من شبكة الاستكشاف، مع المنشورات القليلة بجانب كل منها. اسحب للأسفل في الاستكشاف لتحديثه.
+# context: Explore > title of the switch that keeps only the search results posted between two days, below Hide tall reels in Explore; search results are the posts Instagram shows for a search (#898)
+Filter search results by date	تصفية نتائج البحث حسب التاريخ
+# context: Explore > summary of Filter search results by date; From and To are the two rows right below it, so use the same words as their titles in this language (#898)
+Keeps only the search results posted from the From day through the To day, both today to start. It filters what Instagram sent back, so a search can show few posts or none.	يبقي فقط نتائج البحث المنشورة من يوم «من» حتى يوم «إلى»، وكلاهما اليوم في البداية. يصفّي ما أرسله Instagram، لذا قد يعرض البحث منشورات قليلة أو لا شيء.
+# context: Explore > title of the row below Filter search results by date that picks the first day of posts to keep; a short label like a date range's start (#898)
+From	من
+# context: Explore > title of the row below From that picks the last day of posts to keep; a short label like a date range's end (#898)
+To	إلى
+# context: Explore > what the From and To rows show when no day is picked, and the date picker's button that sets the row back to today (#898)
+Today	اليوم
 # context: Stories > title of the switch that stops a tap on the left or right side of a story from moving to the previous or next story, below Stop swipe up to reply (#887)
 Stop story side taps	إيقاف النقر على جانبي القصة
 # context: Stories > summary of Stop story side taps; the one before or after means the previous or next story; swipe means the sideways swipe that moves to the next person's stories (#887)

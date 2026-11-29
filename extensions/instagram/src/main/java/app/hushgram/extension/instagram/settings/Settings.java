@@ -2058,6 +2058,22 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hide_search_recommendations", FALSE);
 
     /**
+     * Search results keep only the posts Instagram dates from {@link #SEARCH_DATE_FROM} through
+     * {@link #SEARCH_DATE_TO} ({@link app.hushgram.extension.instagram.explore.SearchDates}, #898).
+     * It filters what Instagram sent back. Off to start.
+     */
+    public static final BooleanSetting FILTER_SEARCH_BY_DATE =
+            new BooleanSetting("hushgram_filter_search_by_date", FALSE);
+
+    /** The first day search results keep, saved as yyyy-MM-dd, or blank for today. */
+    public static final StringSetting SEARCH_DATE_FROM =
+            new StringSetting("hushgram_search_date_from", "", parent(FILTER_SEARCH_BY_DATE));
+
+    /** The last day search results keep, saved as yyyy-MM-dd, or blank for today. */
+    public static final StringSetting SEARCH_DATE_TO =
+            new StringSetting("hushgram_search_date_to", "", parent(FILTER_SEARCH_BY_DATE));
+
+    /**
      * What you open from search stays out of Recent, in the app's cache and on Instagram's side
      * ({@link app.hushgram.extension.instagram.explore.RecentSearches}). Read at each save. Off to start.
      */

@@ -43,6 +43,13 @@ final class ExploreCategory {
                         L10n.t("Hide tall reels in Explore"),
                         L10n.t("Leaves the reels that take up two rows out of the Explore grid, with the few posts "
                                 + "beside each one. Pull down on Explore to refresh it.")));
+                explore.addPreference(toggle(context, Settings.FILTER_SEARCH_BY_DATE,
+                        L10n.t("Filter search results by date"),
+                        L10n.t("Keeps only the search results posted from the From day through the To day, both "
+                                + "today to start. It filters what Instagram sent back, so a search can show few posts "
+                                + "or none.")));
+                explore.addPreference(page.searchDateRow(context, Settings.SEARCH_DATE_FROM, L10n.t("From")));
+                explore.addPreference(page.searchDateRow(context, Settings.SEARCH_DATE_TO, L10n.t("To")));
             }
             if (build.contains(PatchFamily.RECENT_SEARCHES)) {
                 explore.addPreference(toggle(context, Settings.DONT_SAVE_RECENT_SEARCHES,

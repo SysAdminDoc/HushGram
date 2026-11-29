@@ -1644,6 +1644,13 @@ once-call Lapp/hushgram/extension/instagram/explore/SearchRecommendations;->unit
 start-call Lapp/hushgram/extension/instagram/explore/SearchRecommendations;->lastPage(Ljava/lang/Object;)Z in instance ()Z class-holding LX/*;->A04:LX/*; LX/*;->A06:Z LX/*;->A0E:Z LX/*;->A07:Ljava/lang/String; LX/*;->A08:Ljava/lang/String; LX/*;->A0A:Ljava/util/List; LX/*;->A0B:Ljava/util/List; LX/*;->A0D:Z LX/*;->*()Ljava/util/ArrayList;
 once-call Lapp/hushgram/extension/instagram/explore/SearchRecommendations;->lastPage(Ljava/lang/Object;)Z in instance ()Z class-holding LX/*;->A04:LX/*; LX/*;->A06:Z LX/*;->A0E:Z LX/*;->A07:Ljava/lang/String; LX/*;->A08:Ljava/lang/String; LX/*;->A0A:Ljava/util/List; LX/*;->A0B:Ljava/util/List; LX/*;->A0D:Z LX/*;->*()Ljava/util/ArrayList;
 #
+# Its fifth switch, Filter search results by date (#898), hands SearchDates.keep(List) the list the
+# results grid builder copied a grid unit's posts into, right before the builder walks it for the
+# tiles: the one instance method answering a list that takes the session first and a SearchContext
+# and loads end_of_serp_recommendation (457's LX/0I6R;->A02 on 386314341). Left out, the switch does
+# nothing. SearchDatesHookTest checks the declared builds.
+once-call Lapp/hushgram/extension/instagram/explore/SearchDates;->keep(Ljava/util/List;)V in instance (Lcom/instagram/common/session/UserSession;*Lcom/instagram/search/common/analytics/SearchContext;*)Ljava/util/List; pooled holding end_of_serp_recommendation
+#
 # Explore without personalization (#311) asks ExploreMenu first in the ten-minute timer, the one
 # instance ()Z method loading explore_dsa_experience_expired (some builds may pool it), and nowhere
 # else. Explore's onResume asks unpersonalize once and counts the reload once, both in the hook in

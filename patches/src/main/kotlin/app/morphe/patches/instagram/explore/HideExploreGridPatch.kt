@@ -65,15 +65,18 @@ private val FIELD_WRITES = setOf(
  * leaves the suggested accounts out of what shows when you tap the search bar (SearchSuggestions.kt),
  * and a third the You may also like posts below search results (SearchRecommendations.kt). A
  * fourth keeps the grid and has [HIDE_GRID] take the sections built around a tall reel out of each
- * page (#880). Everything is found before anything is written.
+ * page (#880). A fifth keeps only the search results posted between a From and a To day, filtering
+ * the posts Instagram sent back (SearchDates.kt, #898). Everything is found before anything is
+ * written.
  */
 @Suppress("unused")
 val hideExploreGridPatch = bytecodePatch(
     name = "Hide the Explore grid",
     description = "Empties the grid of posts and reels on the Search tab. Search, recent searches and results " +
         "stay. Two more switches hide the suggested accounts that show when you tap the search bar and the You " +
-        "may also like posts below search results. Another keeps the grid but leaves out its tall reels. Starts " +
-        "off. Turn it on in HushGram settings > Explore.",
+        "may also like posts below search results. Another keeps the grid but leaves out its tall reels, and " +
+        "another keeps only the search results posted between two days you pick. Starts off. Turn it on in " +
+        "HushGram settings > Explore.",
 ) {
     category("Interface")
     dependsOn(settingsPatch, instagramExtensionPatch)
@@ -86,6 +89,9 @@ val hideExploreGridPatch = bytecodePatch(
         val adapter = findExploreAdapter(findExploreFragment(), row)
         val search = findSearchSuggestions()
         val recommendations = findSearchRecommendations()
+        val dates = findSearchDates()
+        // First, since its hook goes in at an index the finder read off the stock code.
+        filterSearchDates(dates)
         emptyExplorePages(parser)
         hideLoadMoreRow(row, adapter)
         hideSearchSuggestions(search)

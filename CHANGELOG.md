@@ -6,6 +6,7 @@ Every HushGram release, newest first.
 
 ### Features
 
+* `Filter search results by date` is new under Explore, with `From` and `To` days below it, both today to start. It filters only what Instagram sent, so a search can come back short. Starts off. Asked for in #898.
 * `App icon` adds `Instagram in glass`, Instagram's glyph drawn as frosted glass on Instagram's own gradient. Themed icons show the usual glyph. Asked for in #885.
 * `Hide comments from Facebook` is new under Comments, below `Hide the (i) button in comments`. It takes the row that opens a post's comments from Facebook, like 18 comments from Facebook, out of its comments. Starts off. Asked for in #869.
 * `Move story controls off the story` is new under Stories. Where a story leaves black space above and below it, the name and progress bar move up into it and the reply box drops to the bottom. Starts off. Asked for in #902.
