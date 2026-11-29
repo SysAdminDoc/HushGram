@@ -302,6 +302,30 @@ public class ReelButtonRowTest {
         assertEquals(BUTTONS_END, drawnLeft(standIn(more)) + BUTTON, EPSILON);
     }
 
+    /**
+     * A small button flush under a count, as Instagram 457 puts one under the share count, gets its
+     * own place in the row. Only the count right under a button stays under it.
+     */
+    @Test
+    public void aSmallButtonUnderACountGetsItsOwnPlace() {
+        View small = new View(activity);
+        small.setClickable(true);
+        small.setContentDescription("Small");
+        column.addView(small, column.indexOfChild(shareCount) + 1, new LinearLayout.LayoutParams(53, 53));
+        layout();
+        on();
+        settle();
+
+        assertEquals(Arrays.asList(like, likeCount, comment, share, shareCount, small, download, more), originals());
+        ReelButtonRow.Button first = standIn(like);
+        float scale = first.getScaleX();
+        assertEquals("on the row's line, not under the share count", drawnTop(first), drawnTop(standIn(small)), EPSILON);
+        assertEquals("a gap after share's place", drawnLeft(standIn(share)) + (BUTTON + gap) * scale,
+                drawnLeft(standIn(small)), EPSILON);
+        assertEquals("the share count stays under share", drawnTop(standIn(share)) + BUTTON * scale,
+                drawnTop(standIn(shareCount)), EPSILON);
+    }
+
     @Test
     public void theRowFollowsTheNameWhenItMoves() {
         on();
