@@ -3278,3 +3278,7 @@ Moves the column of buttons beside a reel into a row next to the author's name, 
 Seek bar right above the gesture line	进度条紧贴手势条上方
 # context: Reels settings > summary of Seek bar right above the gesture line; a swipe up from the gesture area goes to the phone's home screen (#903)
 On reels that run to the bottom of the screen with gesture navigation, the seek bar sits just above the gesture line instead of a little higher, clear of where a swipe up goes home. A drag that starts on the bar's lower edge can then take you home.	使用手势导航时，在延伸到屏幕底部的 Reels 上，进度条会紧贴在手势条上方，而不是稍高一点、避开上滑会回到主屏幕的区域。从进度条下边缘开始的拖动可能会把你带回主屏幕。
+# context: Reels settings, after Show the whole reel; the cover is the still picture Instagram shows for a reel before its video plays, as in Full size covers (#740)
+Hide the cover before a reel plays	Reels 播放前隐藏封面
+# context: Reels settings > summary of Hide the cover before a reel plays; Full screen Reels is the switch of that name, said as each language says it in Show the whole reel's summary (#740)
+A reel stays black until its video starts, instead of showing its cover picture first. Works without Full screen Reels.	Reels 会保持黑色直到视频开始播放，而不是先显示封面图片。不需要打开全屏幕 Reels。

@@ -38,6 +38,7 @@ public class FullScreenBarsSettingsTest {
         Settings.FULL_SCREEN_REELS.resetToDefault();
         Settings.FILL_REEL_SCREEN.resetToDefault();
         Settings.FIT_REEL_SCREEN.resetToDefault();
+        Settings.HIDE_REEL_COVER.resetToDefault();
         Settings.FULL_SCREEN_HOME.resetToDefault();
         Settings.FULL_SCREEN_MESSAGES.resetToDefault();
         Settings.FULL_SCREEN_STORIES.resetToDefault();
@@ -58,6 +59,7 @@ public class FullScreenBarsSettingsTest {
         Settings.FULL_SCREEN_REELS.resetToDefault();
         Settings.FILL_REEL_SCREEN.resetToDefault();
         Settings.FIT_REEL_SCREEN.resetToDefault();
+        Settings.HIDE_REEL_COVER.resetToDefault();
         Settings.FULL_SCREEN_HOME.resetToDefault();
         Settings.FULL_SCREEN_MESSAGES.resetToDefault();
         Settings.FULL_SCREEN_STORIES.resetToDefault();
@@ -309,6 +311,40 @@ public class FullScreenBarsSettingsTest {
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
         assertFalse(Settings.FIT_REEL_SCREEN.get());
         assertTrue(Settings.FIT_REEL_SCREEN.savedValue());
+    }
+
+    /**
+     * #740: Hide the cover before a reel plays sits right under Show the whole reel, comes with Full screen Reels and
+     * Home, starts off, needs no other switch and no restart, is backed up and answers off while paused.
+     */
+    @Test public void hideTheCoverSitsUnderShowTheWholeReelAndStandsAlone() throws Exception {
+        open(EnumSet.of(PatchFamily.FULL_SCREEN_BARS));
+        android.preference.Preference fit = page.getPreferenceScreen().findPreference(Settings.FIT_REEL_SCREEN.key);
+        android.preference.Preference row = page.getPreferenceScreen().findPreference(Settings.HIDE_REEL_COVER.key);
+        assertNotNull(row);
+        PreferenceGroup group = (PreferenceGroup) fit.getParent();
+        assertSame(group, row.getParent());
+        int at = -1;
+        for (int i = 0; i < group.getPreferenceCount(); i++) {
+            if (group.getPreference(i) == fit) at = i;
+        }
+        assertSame("right under Show the whole reel", row, group.getPreference(at + 1));
+        assertEquals("Hide the cover before a reel plays", row.getTitle().toString());
+        assertEquals("A reel stays black until its video starts, instead of showing its cover picture first. Works "
+                + "without Full screen Reels.", row.getSummary().toString());
+        assertTrue(PatchFamily.FULL_SCREEN_BARS.switches.contains(Settings.HIDE_REEL_COVER));
+        assertFalse(Settings.HIDE_REEL_COVER.defaultValue);
+        assertFalse("each bind reads the switch, so no restart prompt", Settings.HIDE_REEL_COVER.rebootApp);
+        assertFalse(Settings.FULL_SCREEN_REELS.get());
+        assertTrue("needs no other switch", Settings.HIDE_REEL_COVER.isAvailable());
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_REEL_COVER.key));
+
+        Settings.HIDE_REEL_COVER.save(true);
+        assertTrue(Settings.HIDE_REEL_COVER.get());
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertFalse(Settings.HIDE_REEL_COVER.get());
+        assertTrue(Settings.HIDE_REEL_COVER.savedValue());
     }
 
     /**

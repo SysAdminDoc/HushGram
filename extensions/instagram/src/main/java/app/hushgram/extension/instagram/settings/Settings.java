@@ -2363,6 +2363,14 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting FIT_REEL_SCREEN =
             new BooleanSetting("hushgram_fit_reel_screen", FALSE);
 
+    /**
+     * A video reel stays black until its video starts instead of showing its cover picture first (#740,
+     * {@link app.hushgram.extension.instagram.reels.ReelCover}). A cover Instagram puts on top stays. Read as
+     * each reel binds, so no restart. Off to start.
+     */
+    public static final BooleanSetting HIDE_REEL_COVER =
+            new BooleanSetting("hushgram_hide_reel_cover", FALSE);
+
     /** The same on Home, while its tab is selected and Reels isn't showing. Off to start. */
     public static final BooleanSetting FULL_SCREEN_HOME =
             new BooleanSetting("hushgram_full_screen_home", FALSE);

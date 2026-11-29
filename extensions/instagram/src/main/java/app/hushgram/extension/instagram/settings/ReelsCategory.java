@@ -356,6 +356,9 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.FIT_REEL_SCREEN, L10n.t("Show the whole reel"),
                     L10n.t("Every reel fits inside the screen, with black bars where its shape differs, so nothing is "
                             + "cut off at the sides. Works without Full screen Reels and wins over Fill the screen.")));
+            reels.add(toggle(context, Settings.HIDE_REEL_COVER, L10n.t("Hide the cover before a reel plays"),
+                    L10n.t("A reel stays black until its video starts, instead of showing its cover picture first. "
+                            + "Works without Full screen Reels.")));
         }
         if (build.contains(PatchFamily.KEEP_REEL_SPEED)) {
             reels.add(toggle(context, Settings.KEEP_REEL_SPEED, L10n.t("Keep the reel speed"),

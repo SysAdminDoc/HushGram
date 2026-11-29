@@ -3190,3 +3190,7 @@ Moves the column of buttons beside a reel into a row next to the author's name, 
 Seek bar right above the gesture line	Thanh tua ngay trên thanh cử chỉ
 # context: Reels settings > summary of Seek bar right above the gesture line; a swipe up from the gesture area goes to the phone's home screen (#903)
 On reels that run to the bottom of the screen with gesture navigation, the seek bar sits just above the gesture line instead of a little higher, clear of where a swipe up goes home. A drag that starts on the bar's lower edge can then take you home.	Trên các reel kéo dài tới đáy màn hình khi dùng thao tác bằng cử chỉ, thanh tua nằm ngay trên thanh cử chỉ thay vì cao hơn một chút, tránh vùng mà vuốt lên sẽ về màn hình chính. Khi đó, thao tác kéo bắt đầu từ mép dưới của thanh có thể đưa bạn về màn hình chính.
+# context: Reels settings, after Show the whole reel; the cover is the still picture Instagram shows for a reel before its video plays, as in Full size covers (#740)
+Hide the cover before a reel plays	Ẩn ảnh bìa trước khi reel phát
+# context: Reels settings > summary of Hide the cover before a reel plays; Full screen Reels is the switch of that name, said as each language says it in Show the whole reel's summary (#740)
+A reel stays black until its video starts, instead of showing its cover picture first. Works without Full screen Reels.	Reel giữ màu đen cho tới khi video bắt đầu, thay vì hiện ảnh bìa trước. Hoạt động không cần Reels toàn màn hình.

@@ -58,7 +58,7 @@ class ReelFillHookTest {
     @Test
     fun theHookIsInTheExtension() {
         for (hook in listOf(FILL_HOOK, FIT_HOOK, FIT_VIDEO_HOOK, FIT_BOX_HOOK, STORY_HOOK, WIDE_HOOK, STORY_BOUND_HOOK, STORY_FRAME_HOOK,
-            SHARES_POST_HOOK)) {
+            SHARES_POST_HOOK, COVER_BOUND_HOOK)) {
             val method = ExtensionDex.classDef(hook.substringBefore("->")).methods.single {
                 "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == hook.substringAfter("->")
             }
@@ -191,6 +191,62 @@ class ReelFillHookTest {
         assertEquals("$label: a no reaches the gravity", hand + 1, flow.normal[gravity + 2].first())
         assertEquals("$label: and no post", hand + 1, flow.normal[gravity + 5].first())
         native.assertPreserved(label, bind, (gravity..hand).toSet())
+    }
+
+    /**
+     * #740: right after the reel video binder tells its holder whether the cover goes on top of the
+     * video (setCoverPrioritized), the holder's own getImagePlaceHolder fetches the cover into a free
+     * local and ReelCover.bound gets it with that answer. Instagram's next instruction follows as it was.
+     */
+    @Test
+    fun eachDeclaredBuildHandsTheReelCoverOver() = eachDeclaredBundle(::handsTheCoverOver)
+
+    private fun handsTheCoverOver(bundle: File, label: String) {
+        val loading = FixtureDex.classesLoading(bundle, REEL_BIND_TRACE)
+        fun binderIn(context: app.morphe.patcher.patch.BytecodePatchContext) =
+            loading.map { it.type }.toSet().flatMap { context.mutableClassDefBy(it).methods }.single { context.loadsString(it, REEL_BIND_TRACE) }
+        fun Instruction.ordersTheCover() = opcode == Opcode.INVOKE_VIRTUAL &&
+            ((this as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                it.name == "setCoverPrioritized" && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Z")
+            } == true
+        val stock = binderIn(PatchContexts.of(FixtureDex.withStringPools(bundle, loading))).code()
+        val holderType = ((stock.single { it.ordersTheCover() } as ReferenceInstruction).reference as MethodReference).definingClass
+        val holders = FixtureDex.classes(bundle, setOf(holderType)).values
+        val getter = holders.single().methods.single { it.name == "getImagePlaceHolder" && it.parameterTypes.isEmpty() }
+        assertEquals("$label: the holder's getter answers its cover", "Lcom/instagram/common/ui/widget/imageview/IgImageView;", getter.returnType)
+        val context = PatchContexts.of(FixtureDex.withStringPools(bundle, (loading + holders).distinctBy { it.type }))
+        val bind = binderIn(context)
+        val before = bind.code()
+        val call = before.indices.single { before[it].ordersTheCover() }
+        val invoke = before[call] as FiveRegisterInstruction
+        assertEquals("$label: the call names the holder and the answer", 2, invoke.registerCount)
+        val holder = invoke.registerC
+        val onTop = invoke.registerD
+        val locals = bind.implementation!!.registerCount - bind.parameterTypes.size - 1
+        val native = NeutralNativePath(bind)
+
+        context.hideReelCover()
+
+        val code = bind.code()
+        assertEquals("$label: three instructions added", before.count { it.opcode != Opcode.NOP } + 3, code.count { it.opcode != Opcode.NOP })
+        assertEquals("$label: one hand-over", 1, code.count { it.referenceText() == COVER_BOUND_HOOK })
+        assertTrue("$label: the order call where it was", code[call].ordersTheCover())
+        val at = call + 1
+        assertEquals("$label: the cover fetched", Opcode.INVOKE_VIRTUAL, code[at].opcode)
+        assertEquals("$label: by the holder's own getter", getter.toReference().toString(), code[at].referenceText())
+        assertEquals("$label: off the holder", listOf(holder), (code[at] as FiveRegisterInstruction).let {
+            listOf(it.registerC).take(it.registerCount)
+        })
+        assertEquals("$label: kept", Opcode.MOVE_RESULT_OBJECT, code[at + 1].opcode)
+        val cover = (code[at + 1] as OneRegisterInstruction).registerA
+        assertTrue("$label: in a local an invoke names", cover <= 15 && cover < locals && cover != holder && cover != onTop)
+        assertEquals("$label: handed over", COVER_BOUND_HOOK, code[at + 2].referenceText())
+        assertEquals("$label: an invoke-static", Opcode.INVOKE_STATIC, code[at + 2].opcode)
+        assertEquals("$label: with the cover and the answer", listOf(cover, onTop), (code[at + 2] as FiveRegisterInstruction).let {
+            listOf(it.registerC, it.registerD).take(it.registerCount)
+        })
+        assertEquals("$label: then Instagram's next instruction", before[at].opcode, code[at + 3].opcode)
+        native.assertPreserved(label, bind, (at..at + 2).toSet())
     }
 
     private fun fillsWideScreens(bundle: File, label: String) {

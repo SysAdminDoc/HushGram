@@ -3274,3 +3274,7 @@ Moves the column of buttons beside a reel into a row next to the author's name, 
 Seek bar right above the gesture line	탐색 바를 제스처 바 바로 위에
 # context: Reels settings > summary of Seek bar right above the gesture line; a swipe up from the gesture area goes to the phone's home screen (#903)
 On reels that run to the bottom of the screen with gesture navigation, the seek bar sits just above the gesture line instead of a little higher, clear of where a swipe up goes home. A drag that starts on the bar's lower edge can then take you home.	제스처 탐색을 쓸 때 화면 맨 아래까지 이어지는 릴스에서, 탐색 바가 위로 스와이프하면 홈으로 가는 영역을 피해 조금 위에 있는 대신 제스처 바 바로 위에 놓입니다. 바의 아래쪽 가장자리에서 시작한 드래그는 홈 화면으로 이동할 수 있습니다.
+# context: Reels settings, after Show the whole reel; the cover is the still picture Instagram shows for a reel before its video plays, as in Full size covers (#740)
+Hide the cover before a reel plays	릴스 재생 전 커버 숨기기
+# context: Reels settings > summary of Hide the cover before a reel plays; Full screen Reels is the switch of that name, said as each language says it in Show the whole reel's summary (#740)
+A reel stays black until its video starts, instead of showing its cover picture first. Works without Full screen Reels.	릴스가 커버 사진을 먼저 보여 주는 대신 동영상이 시작될 때까지 검은 화면으로 유지됩니다. 릴스 전체 화면 없이도 작동합니다.
