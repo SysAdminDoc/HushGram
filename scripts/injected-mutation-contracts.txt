@@ -2667,6 +2667,14 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelLinks;->linkedReelIn(Ljava
 # lands on every declared build.
 once-call Lapp/hushgram/extension/instagram/reels/ReelLinks;->sharedCommentOpened(Ljava/lang/String;)V in instance (*)V pooled holding comment_id media_type clips glimmer
 #
+# Hide who shared a link (#935): the same patch asks the extension right before Instagram sends its
+# lookup of who shared the link a reel was opened from, in the one method building that request with
+# the link's igshid and the media's id, and skips the send on a yes. 386314341 builds it in a static
+# method of its own and 386314340 in one case of a merged lambda's invoke, so the rule names no shape.
+# Left out, the sharer's card comes back; twice or elsewhere, it isn't the hook the patch wrote.
+# OpenReelLinksHookTest checks where it lands on every declared build.
+once-call Lapp/hushgram/extension/instagram/reels/ReelLinks;->hidesLinkSharer()Z pooled holding discover/external_link_sharing_user_info/ igshid media_id
+#
 # Control the reel above comments (#665) tells the extension which manager's comments sheet is moving
 # first thing in the watch-and-comment manager's onBottomSheetHeightChanged, the one instance (I)V
 # method of the class whose tap answer logs a tap on the audio button (067K.FNO on 456's 386214574).

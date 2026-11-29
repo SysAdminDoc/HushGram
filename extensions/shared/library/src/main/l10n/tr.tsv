@@ -2679,6 +2679,10 @@ Removed @%s from the list	@%s listeden kaldırıldı
 # context: switch in HushGram settings > Reels; a reel link opened from outside Instagram plays the linked reel first instead of a reel Instagram kept on the phone (#606)
 Open reel links on that reel	Reel bağlantılarını o reel'de aç
 A reel link opens on the reel it points to. Instagram doesn't play another reel it kept on your phone while that one loads.	Bir reel bağlantısı, gösterdiği reel'i açar. O reel yüklenirken Instagram telefonunda sakladığı başka bir reel'i oynatmaz.
+# context: switch in HushGram settings > Reels, right under Open reel links on that reel (#935). A reel link someone shared carries who sent it, and Instagram shows a card with their name and a Follow button over the reel. This hides that card.
+Hide who shared a link	Bağlantıyı kimin paylaştığını gizle
+# context: the summary under Hide who shared a link; Follow is the name of Instagram's own button in this language
+A reel someone sent you as a link opens without the card naming them with a Follow button. Instagram isn't asked who shared it.	Birinin sana bağlantı olarak gönderdiği reel, adını ve Takip Et düğmesini gösteren kart olmadan açılır. Instagram'a kimin paylaştığı sorulmaz.
 # context: switch in HushGram settings > Reels; Instagram keeps the screen on the whole time its Reels viewer is open, and this lets a paused reel follow the phone's own screen timeout (#777)
 Let the screen sleep when a reel stops	Reel durunca ekranın kapanmasına izin ver
 Instagram keeps the screen on while Reels is open. With this on, a paused reel lets your phone's screen timeout run, and a playing one keeps it on.	Instagram, Reels açıkken ekranı açık tutar. Bu açıkken duraklatılmış bir reel telefonunun ekran zaman aşımının işlemesine izin verir, oynayan bir reel ise ekranı açık tutar.

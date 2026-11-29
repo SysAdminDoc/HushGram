@@ -2676,6 +2676,10 @@ Removed @%s from the list	ลบ @%s ออกจากรายการแล�
 # context: switch in HushGram settings > Reels; a reel link opened from outside Instagram plays the linked reel first instead of a reel Instagram kept on the phone (#606)
 Open reel links on that reel	เปิดลิงก์รีลส์ที่รีลส์นั้น
 A reel link opens on the reel it points to. Instagram doesn't play another reel it kept on your phone while that one loads.	ลิงก์รีลส์จะเปิดรีลส์ที่ลิงก์ชี้ไป Instagram จะไม่เล่นรีลส์อื่นที่เก็บไว้ในโทรศัพท์ของคุณระหว่างที่รีลส์นั้นกำลังโหลด
+# context: switch in HushGram settings > Reels, right under Open reel links on that reel (#935). A reel link someone shared carries who sent it, and Instagram shows a card with their name and a Follow button over the reel. This hides that card.
+Hide who shared a link	ซ่อนผู้ที่แชร์ลิงก์
+# context: the summary under Hide who shared a link; Follow is the name of Instagram's own button in this language
+A reel someone sent you as a link opens without the card naming them with a Follow button. Instagram isn't asked who shared it.	รีลส์ที่มีคนส่งให้คุณเป็นลิงก์จะเปิดโดยไม่มีการ์ดที่แสดงชื่อของเขาพร้อมปุ่มติดตาม Instagram จะไม่ถูกถามว่าใครแชร์
 # context: switch in HushGram settings > Reels; Instagram keeps the screen on the whole time its Reels viewer is open, and this lets a paused reel follow the phone's own screen timeout (#777)
 Let the screen sleep when a reel stops	ให้หน้าจอดับเมื่อรีลส์หยุด
 Instagram keeps the screen on while Reels is open. With this on, a paused reel lets your phone's screen timeout run, and a playing one keeps it on.	Instagram เปิดหน้าจอค้างไว้ตลอดที่ Reels เปิดอยู่ เมื่อเปิดตัวเลือกนี้ รีลส์ที่หยุดชั่วคราวจะปล่อยให้การปิดหน้าจออัตโนมัติของโทรศัพท์ทำงาน และรีลส์ที่กำลังเล่นจะเปิดหน้าจอค้างไว้

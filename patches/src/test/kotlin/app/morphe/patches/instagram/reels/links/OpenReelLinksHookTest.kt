@@ -13,6 +13,8 @@ import app.morphe.patches.instagram.reels.sound.VIEWER_CONFIG
 import app.morphe.patches.instagram.reels.sound.VIEWER_SOURCE
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -28,6 +30,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -42,7 +45,7 @@ class OpenReelLinksHookTest {
         val declared = ExtensionDex.classDef(REEL_LINKS).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        for (hook in listOf(REEL_LINKS_SKIP, REEL_LINKS_HOLD, REEL_LINKS_IN, REEL_LINKS_COMMENT)) {
+        for (hook in listOf(REEL_LINKS_SKIP, REEL_LINKS_HOLD, REEL_LINKS_IN, REEL_LINKS_COMMENT, REEL_LINKS_SHARER)) {
             assertTrue("$hook is not in the extension: $declared", hook.substringAfter("->") in declared)
         }
     }
@@ -242,6 +245,68 @@ class OpenReelLinksHookTest {
                 stock.assertPreserved(what, method, setOf(at))
             }
         }
+    }
+
+    /**
+     * A reel opened from someone's link asks who shared it (#935). In each build of the version the
+     * request to [SHARER_LOOKUP] is found by its path, sent by a static call taking it and the marker
+     * loaded right before, and the hook goes in once, in front of that marker: it asks, and a yes
+     * jumps past the send to what followed it, which ends the method or loads something new into the
+     * marker's register. On 386314340 the lookup is one case of a merged lambda, and the other cases
+     * keep their code. Every other instruction keeps its place.
+     */
+    @Test
+    fun eachDeclaredBuildSkipsTheSharerLookup() {
+        for (apk in bundles()) {
+            val name = if (apk.extension == "apk") apk.parentFile.name else apk.name
+            val loading = FixtureDex.classesLoading(apk, SHARER_LOOKUP).map { it.type }
+            assertTrue("$name: classes loading \"$SHARER_LOOKUP\"", loading.isNotEmpty())
+            for ((read, classesOf) in listOf("copied" to FixtureDex::classes, "as read" to FixtureDex::classesAsRead)) {
+                val what = "$name ($read)"
+                val classes = classesOf(apk, loading.toSet()).values
+                val context = PatchContexts.of(classes)
+                val site = context.findSharerLookupSite()
+                val stockCode = site.method.code()
+                val path = stockCode.indices.single { context.stringLoadedAt(stockCode, it) == SHARER_LOOKUP }
+                assertTrue("$what: sent after the path is set", path < site.marker)
+                assertEquals("$what: the marker right before the send", site.send - 1, site.marker)
+                assertEquals("$what: a static send", Opcode.INVOKE_STATIC, stockCode[site.send].opcode)
+                val send = stockCode[site.send] as FiveRegisterInstruction
+                assertEquals("$what: with the request and the marker", listOf(2, site.register), listOf(send.registerCount, send.registerD))
+                assertEquals("$what: the marker's register", site.register, (stockCode[site.marker] as OneRegisterInstruction).registerA)
+                val stock = NeutralNativePath(context.mutableOf(site.method))
+                context.apply { applySharerLookup(site) }
+
+                val asking = context.methodsCalling(classes, REEL_LINKS_SHARER)
+                assertEquals("$what: methods asking", listOf(site.method.definingClass to site.method.name),
+                    asking.map { it.definingClass to it.name })
+                val method = asking.single()
+                val code = method.code()
+                val at = site.marker
+                assertEquals("$what: ask, take the answer, skip on a yes, then the marker and the send",
+                    listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_NEZ, stockCode[site.marker].opcode, Opcode.INVOKE_STATIC),
+                    code.subList(at, at + 5).map { it.opcode })
+                assertEquals("$what: the hook", REEL_LINKS_SHARER, code[at].referenceText())
+                assertEquals("$what: with nothing", 0, (code[at] as FiveRegisterInstruction).registerCount)
+                assertEquals("$what: the answer in the marker's register", site.register, (code[at + 1] as OneRegisterInstruction).registerA)
+                assertEquals("$what: checked there", site.register, (code[at + 2] as OneRegisterInstruction).registerA)
+                val skip = (code[at + 2] as BuilderOffsetInstruction).target.location.index
+                assertEquals("$what: a yes lands right after the send", at + 5, skip)
+                assertEquals("$what: on what followed it", stockCode[site.send + 1].opcode, code[skip].opcode)
+                assertTrue("$what: a jump lands on the hook", at !in method.jumpTargets())
+                assertEquals("$what: one ask", 1, code.count { it.referenceText() == REEL_LINKS_SHARER })
+                stock.assertPreserved(what, method, setOf(at, at + 1, at + 2))
+            }
+        }
+    }
+
+    /** Without the lookup there's nothing to skip, and the patch fails naming it. */
+    @Test
+    fun aBuildWithoutTheSharerLookupFailsThePatch() {
+        val apk = bundles().first()
+        val classes = FixtureDex.classes(apk, FixtureDex.classesLoading(apk, COMMENT_ID).map { it.type }.toSet()).values
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findSharerLookupSite() }
+        assertTrue(failure.message, failure.message!!.contains("\"$SHARER_LOOKUP\"") && failure.message!!.contains("found 0"))
     }
 
     private fun BytecodePatchContext.mutableOf(method: Method): MutableMethod =

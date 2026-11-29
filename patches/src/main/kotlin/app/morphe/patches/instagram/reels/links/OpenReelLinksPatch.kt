@@ -31,7 +31,9 @@ import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -48,6 +50,15 @@ internal const val REEL_LINKS_HOLD =
     "$REEL_LINKS->holdsReels(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;IIIII)I"
 internal const val REEL_LINKS_IN = "$REEL_LINKS->linkedReelIn(Ljava/lang/Object;)V"
 internal const val REEL_LINKS_COMMENT = "$REEL_LINKS->sharedCommentOpened(Ljava/lang/String;)V"
+internal const val REEL_LINKS_SHARER = "$REEL_LINKS->hidesLinkSharer()Z"
+
+/**
+ * The path of the request Instagram sends as a reel or post opened from someone's link loads (#935).
+ * It hands the server the link's share id (igshid) and the media's id, and the answer is the
+ * sharer's card with a Follow button, which the Reels viewer shows over the reel. ShortUrlFeedFragment
+ * asks the same for a post's short link. The build keeps it.
+ */
+internal const val SHARER_LOOKUP = "discover/external_link_sharing_user_info/"
 
 /**
  * The query parameters a tap on a comment shared in a chat reads from the comment's link, the
@@ -115,6 +126,11 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * viewer can open as the Blend's, still holding the chat (#804), so the check also hands over the
  * config, which the extension reads through [viewerChatPatch]'s bridges.
  *
+ * A link someone shared carries their share id, and as the reel opens Instagram asks the server who
+ * that is ([SHARER_LOOKUP]) to show their card with a Follow button over it (#935). The patch asks
+ * the extension right before the request is sent, and a yes jumps past the send, so no answer comes
+ * and no card shows.
+ *
  * Found and checked before anything changes: a build that differs stops the patch naming what it
  * couldn't find.
  */
@@ -122,7 +138,8 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 val openReelLinksPatch = bytecodePatch(
     name = "Open reel links on that reel",
     description = "A reel link opens on the reel it points to, instead of another reel Instagram kept on your " +
-        "phone playing first. Starts on. Turn it off in HushGram settings > Reels.",
+        "phone playing first. Starts on. Turn it off in HushGram settings > Reels. The Hide who shared a link " +
+        "switch beside it starts off and drops the card naming whoever sent you the link.",
     default = true,
 ) {
     category("Fixes")
@@ -135,10 +152,12 @@ val openReelLinksPatch = bytecodePatch(
         val chunk = findReelChunkSite()
         val insert = findLinkInsertSite(chunk.adapter)
         val comment = findSharedCommentSite()
+        val sharer = findSharerLookupSite()
         applyReelLinks(links)
         applyReelChunk(chunk)
         applyLinkInsert(insert)
         applySharedComment(comment)
+        applySharerLookup(sharer)
         enableStatus("reelLinks")
     }
 }
@@ -312,6 +331,73 @@ internal fun BytecodePatchContext.findSharedCommentSite(): SharedCommentSite {
 /** Right after the tap reads what the shared comment was on: tell [REEL_LINKS_COMMENT] with it. */
 internal fun BytecodePatchContext.applySharedComment(site: SharedCommentSite) {
     mutable(site.method).addInstructions(site.index, "invoke-static/range { v${site.type} .. v${site.type} }, $REEL_LINKS_COMMENT")
+}
+
+/**
+ * The method building the request to [SHARER_LOOKUP], the index of the literal loaded for the call
+ * sending it (the request's trace marker, right before that call), the literal's register, and the
+ * index of the call.
+ */
+internal class SharerLookupSite(val method: Method, val marker: Int, val register: Int, val send: Int)
+
+/**
+ * The request's path, then its parameters and callback, then a static `(request, marker)V` call
+ * sending it, with the marker loaded right before. 0Z0M.A00 on 386314341 is the lookup alone, while
+ * 386314340 builds it in one case of a merged lambda's invoke, so the hook skips the send and never
+ * returns from the method.
+ */
+internal fun BytecodePatchContext.findSharerLookupSite(): SharerLookupSite {
+    val methods = classesLoadingString(SHARER_LOOKUP).flatMap { it.methods }.filter { loadsString(it, SHARER_LOOKUP) }
+    val sites = methods.flatMap { method ->
+        val code = method.code()
+        code.indices.filter { stringLoadedAt(code, it) == SHARER_LOOKUP }.mapNotNull { sendAfter(code, it) }.map { method to it }
+    }
+    val (method, send) = sites.singleOrNull()
+        ?: refuse("expected one request to \"$SHARER_LOOKUP\" sent by a static (request, marker)V call, found ${sites.size}")
+    val where = "${method.definingClass}->${method.name}"
+    val marker = send - 1
+    val jumps = method.jumpTargets()
+    if (marker in jumps || send in jumps) refuse("something in $where jumps to the send of \"$SHARER_LOOKUP\"")
+    val code = method.code()
+    val register = (code[marker] as OneRegisterInstruction).registerA
+    // A yes lands on what follows the send with the hook's answer in the marker's register, so that has
+    // to end the method or load something new into that register.
+    val next = code.getOrNull(send + 1) ?: refuse("$where ends with the send of \"$SHARER_LOOKUP\"")
+    val ends = next.opcode == Opcode.RETURN_VOID ||
+        (next.opcode == Opcode.SGET_OBJECT && (next as OneRegisterInstruction).registerA == register)
+    if (!ends) refuse("$where goes on past the send of \"$SHARER_LOOKUP\" with ${next.opcode.name}, not a return or a new v$register") // opcode-name-ok
+    return SharerLookupSite(method, marker, register, send)
+}
+
+/** The first static `(object, int)V` call after [from], when the instruction before it loads its int. */
+private fun sendAfter(code: List<Instruction>, from: Int): Int? {
+    val send = (from + 1 until code.size).firstOrNull { at ->
+        val call = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
+        code[at].opcode == Opcode.INVOKE_STATIC && call != null && call.returnType == "V" &&
+            call.parameterTypes.map(Any::toString).let { it.size == 2 && it[0].startsWith("L") && it[1] == "I" }
+    } ?: return null
+    val call = code[send] as FiveRegisterInstruction
+    val marker = code.getOrNull(send - 1) as? NarrowLiteralInstruction ?: return null
+    return send.takeIf { call.registerCount == 2 && (marker as OneRegisterInstruction).registerA == call.registerD }
+}
+
+/**
+ * In front of the marker's load: ask [REEL_LINKS_SHARER], and on a yes jump past the call sending the
+ * request, so it's built but never sent and no card comes back. The marker's register is free there,
+ * since the marker is loaded into it next.
+ */
+internal fun BytecodePatchContext.applySharerLookup(site: SharerLookupSite) {
+    val method = mutable(site.method)
+    val register = site.register
+    method.addInstructionsWithLabels(
+        site.marker,
+        """
+            invoke-static { }, $REEL_LINKS_SHARER
+            move-result v$register
+            if-nez v$register, :sent
+        """,
+        ExternalLabel("sent", method.getInstruction(site.send + 1)),
+    )
 }
 
 /** The register holding `this` as an instance method starts: the first of its parameter registers. */

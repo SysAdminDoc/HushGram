@@ -48,6 +48,7 @@ public class ReelPostTimeSettingsTest {
         Settings.REEL_POST_TIME_SECONDS.resetToDefault();
         Settings.REEL_POST_TIME_AGO.resetToDefault();
         Settings.OPEN_REEL_LINKS_FIRST.resetToDefault();
+        Settings.HIDE_LINK_SHARER.resetToDefault();
         Settings.REEL_ABOVE_COMMENTS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
@@ -62,6 +63,7 @@ public class ReelPostTimeSettingsTest {
         Settings.REEL_POST_TIME_SECONDS.resetToDefault();
         Settings.REEL_POST_TIME_AGO.resetToDefault();
         Settings.REEL_ABOVE_COMMENTS.resetToDefault();
+        Settings.HIDE_LINK_SHARER.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
@@ -95,12 +97,36 @@ public class ReelPostTimeSettingsTest {
         int speed = Arrays.asList(keys).indexOf(Settings.KEEP_REEL_SPEED.key);
         assertTrue(Arrays.toString(keys), speed >= 0);
         assertEquals("right after Keep the reel speed", Settings.OPEN_REEL_LINKS_FIRST.key, keys[speed + 1]);
-        assertEquals(Collections.singletonList(Settings.OPEN_REEL_LINKS_FIRST), PatchFamily.REEL_LINKS.switches);
+        assertEquals(Arrays.asList(Settings.OPEN_REEL_LINKS_FIRST, Settings.HIDE_LINK_SHARER), PatchFamily.REEL_LINKS.switches);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.OPEN_REEL_LINKS_FIRST.key));
         controller.close();
         open(EnumSet.of(PatchFamily.KEEP_REEL_SPEED));
         assertNull(page.getPreferenceScreen().findPreference(Settings.OPEN_REEL_LINKS_FIRST.key));
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.OPEN_REEL_LINKS_FIRST.key));
+    }
+    /** Hide who shared a link (#935) sits on Reels right under Open reel links on that reel, off to start, and only in a build with that patch. */
+    @Test public void linkSharerSwitchStartsOffUnderOpenReelLinks() throws Exception {
+        open(EnumSet.of(PatchFamily.KEEP_REEL_SPEED, PatchFamily.REEL_LINKS));
+        SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.HIDE_LINK_SHARER.key);
+        assertNotNull(row);
+        assertEquals("Hide who shared a link", row.getTitle().toString());
+        assertEquals("A reel someone sent you as a link opens without the card naming them with a Follow button. "
+                + "Instagram isn't asked who shared it.", row.getSummary().toString());
+        assertFalse(row.isChecked());
+        PreferenceGroup reels = row.getParent();
+        assertEquals("Reels", reels.getTitle().toString());
+        String[] keys = new String[reels.getPreferenceCount()];
+        for (int i = 0; i < keys.length; i++) keys[i] = reels.getPreference(i).getKey();
+        int links = Arrays.asList(keys).indexOf(Settings.OPEN_REEL_LINKS_FIRST.key);
+        assertTrue(Arrays.toString(keys), links >= 0);
+        assertEquals("right under Open reel links on that reel", Settings.HIDE_LINK_SHARER.key, keys[links + 1]);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_LINK_SHARER.key));
+        row.setChecked(true);
+        assertTrue("the switch saves", Settings.HIDE_LINK_SHARER.get());
+        controller.close();
+        open(EnumSet.of(PatchFamily.KEEP_REEL_SPEED));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_LINK_SHARER.key));
+        assertFalse(ConfigurationBackup.eligible().containsKey(Settings.HIDE_LINK_SHARER.key));
     }
     /** Control the reel above comments (#665) sits on Reels right after the speed, off to start, and only in a build with it. */
     @Test public void reelAboveCommentsSwitchStartsOffUnderReelsAfterTheSpeed() throws Exception {

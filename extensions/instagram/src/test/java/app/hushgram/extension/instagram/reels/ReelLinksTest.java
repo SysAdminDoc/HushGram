@@ -120,6 +120,7 @@ public class ReelLinksTest {
     @Before
     public void clean() {
         Settings.OPEN_REEL_LINKS_FIRST.resetToDefault();
+        Settings.HIDE_LINK_SHARER.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -129,6 +130,7 @@ public class ReelLinksTest {
     @After
     public void restore() {
         Settings.OPEN_REEL_LINKS_FIRST.resetToDefault();
+        Settings.HIDE_LINK_SHARER.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -467,5 +469,39 @@ public class ReelLinksTest {
         SettingsContextRule.withoutContext(() ->
                 assertEquals("not ready", 0, chunk(new Adapter(ClipsViewerSource.THIRD_PARTY_URL), "a")));
         assertEquals(1, chunk(new Adapter(ClipsViewerSource.THIRD_PARTY_URL), "a"));
+    }
+
+    /**
+     * Hide who shared a link (#935) starts off, so Instagram's lookup of who sent the link goes out.
+     * On, it's skipped, and each skip is counted.
+     */
+    @Test
+    public void theSharerLookupIsSkippedOnlyWithTheSwitchOn() {
+        assertFalse("the switch starts off", Settings.HIDE_LINK_SHARER.get());
+        assertFalse("off sends the lookup", ReelLinks.hidesLinkSharer());
+        assertFalse(report(), report().contains(ReelLinks.SHARER_HIDDEN));
+        Settings.HIDE_LINK_SHARER.save(true);
+        assertTrue("on skips it", ReelLinks.hidesLinkSharer());
+        assertTrue("every time", ReelLinks.hidesLinkSharer());
+        String report = report();
+        assertTrue(report, report.contains(FamilyNames.REEL_LINKS + ": invoked 3"));
+        assertTrue(report, report.contains(ReelLinks.SHARER_HIDDEN + " 2"));
+        assertTrue("Open reel links on that reel stays its own", Settings.OPEN_REEL_LINKS_FIRST.get());
+        Settings.OPEN_REEL_LINKS_FIRST.save(false);
+        assertTrue("and doesn't turn this off", ReelLinks.hidesLinkSharer());
+    }
+
+    /** Paused or before the settings are read, the lookup goes out as Instagram sends it. */
+    @Test
+    public void pausedOrNotReadySendTheSharerLookup() {
+        Settings.HIDE_LINK_SHARER.save(true);
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertFalse("paused", ReelLinks.hidesLinkSharer());
+        assertTrue("the saved choice is kept", Settings.HIDE_LINK_SHARER.savedValue());
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertFalse("not ready", ReelLinks.hidesLinkSharer()));
+        assertTrue(ReelLinks.hidesLinkSharer());
     }
 }

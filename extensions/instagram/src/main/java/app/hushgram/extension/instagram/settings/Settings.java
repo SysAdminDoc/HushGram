@@ -5007,6 +5007,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_open_reel_links_first", TRUE);
 
     /**
+     * A reel or post opened from a link someone shared skips Instagram's lookup of who sent it, so no
+     * card with their name and a Follow button shows over it (#935,
+     * {@link app.hushgram.extension.instagram.reels.ReelLinks#hidesLinkSharer()}). Read as each lookup
+     * would be sent. Off to start.
+     */
+    public static final BooleanSetting HIDE_LINK_SHARER =
+            new BooleanSetting("hushgram_hide_link_sharer", FALSE);
+
+    /**
      * The Reels viewer stops keeping the screen on while no video plays, so a paused or stuck reel
      * lets the phone's own screen timeout run (#777,
      * {@link app.hushgram.extension.instagram.reels.ReelScreenSleep}). Read every couple of seconds

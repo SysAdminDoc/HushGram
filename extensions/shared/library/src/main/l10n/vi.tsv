@@ -2594,6 +2594,10 @@ Removed @%s from the list	Đã gỡ @%s khỏi danh sách
 # context: switch in HushGram settings > Reels; a reel link opened from outside Instagram plays the linked reel first instead of a reel Instagram kept on the phone (#606)
 Open reel links on that reel	Mở liên kết reel đúng reel đó
 A reel link opens on the reel it points to. Instagram doesn't play another reel it kept on your phone while that one loads.	Liên kết reel mở đúng reel mà nó trỏ đến. Instagram không phát một reel khác đã lưu trên điện thoại của bạn trong lúc reel đó tải.
+# context: switch in HushGram settings > Reels, right under Open reel links on that reel (#935). A reel link someone shared carries who sent it, and Instagram shows a card with their name and a Follow button over the reel. This hides that card.
+Hide who shared a link	Ẩn người đã chia sẻ liên kết
+# context: the summary under Hide who shared a link; Follow is the name of Instagram's own button in this language
+A reel someone sent you as a link opens without the card naming them with a Follow button. Instagram isn't asked who shared it.	Reel mà ai đó gửi cho bạn dưới dạng liên kết sẽ mở mà không có thẻ ghi tên họ cùng nút Theo dõi. Instagram không được hỏi ai đã chia sẻ.
 # context: switch in HushGram settings > Reels; Instagram keeps the screen on the whole time its Reels viewer is open, and this lets a paused reel follow the phone's own screen timeout (#777)
 Let the screen sleep when a reel stops	Cho màn hình tắt khi reel dừng
 Instagram keeps the screen on while Reels is open. With this on, a paused reel lets your phone's screen timeout run, and a playing one keeps it on.	Instagram giữ màn hình sáng suốt lúc Reels đang mở. Khi bật tùy chọn này, reel đang tạm dừng sẽ để thời gian chờ màn hình của điện thoại chạy, còn reel đang phát sẽ giữ màn hình sáng.

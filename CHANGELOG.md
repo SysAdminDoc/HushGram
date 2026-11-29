@@ -7,6 +7,7 @@ Every HushGram release, newest first.
 ### Features
 
 * `GmsCore support` is new under Updates, for phones that run microG-RE instead of Google Play services. Instagram then asks microG-RE for its push notifications and the rest of what it wanted from Play services, so pick it only if microG-RE is installed. It isn't selected by default and has no switch. `Set when you patched`, near the bottom of HushGram settings, shows whether microG-RE is installed and turned on. Asked for in #748.
+* `Hide who shared a link` is new under Reels, below `Open reel links on that reel`. A reel someone sent you as a link opens without the card that names them and offers Follow, and Instagram isn't asked who shared it. Starts off. Asked for in #935.
 * `Settings page follows dark mode` is new under Settings entry, below `Light settings page`. The HushGram settings go white while Instagram is light and dark while it's dark, so they follow your phone's dark mode. Starts off. Asked for in #930.
 * `Put the sound button on the reel` is new under Reels, below `Control the reel above comments`. With comments open, the sound button sits in the reel's bottom right corner instead of on top of the comments. Starts off. Asked for in #928.
 * `Move comments up to the reel` is new under Reels, below `Put the sound button on the reel`. With a landscape reel's comments open, they move up to meet the video instead of leaving a gap. Starts off. Asked for in #928.

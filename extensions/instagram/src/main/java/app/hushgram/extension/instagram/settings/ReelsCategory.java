@@ -383,6 +383,9 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.OPEN_REEL_LINKS_FIRST, L10n.t("Open reel links on that reel"),
                     L10n.t("A reel link opens on the reel it points to. Instagram doesn't play another reel "
                             + "it kept on your phone while that one loads.")));
+            reels.add(toggle(context, Settings.HIDE_LINK_SHARER, L10n.t("Hide who shared a link"),
+                    L10n.t("A reel someone sent you as a link opens without the card naming them with a Follow "
+                            + "button. Instagram isn't asked who shared it.")));
         }
         if (build.contains(PatchFamily.REEL_SCREEN_SLEEP)) {
             reels.add(toggle(context, Settings.REEL_SCREEN_SLEEP, L10n.t("Let the screen sleep when a reel stops"),

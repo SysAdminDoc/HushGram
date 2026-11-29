@@ -75,12 +75,16 @@ public final class ReelLinks {
     /** What {@link HookStatus} counts: a held chunk added because the linked reel took too long. */
     static final String WAITED_OUT = "held reel chunks added without the linked reel";
 
+    /** What {@link HookStatus} counts: a lookup of who shared a link left unsent. */
+    static final String SHARER_HIDDEN = "link sharer lookups skipped";
+
     /** The hooks' names in a failure report. */
     static final String VIEWER = "reels viewer from a link";
     static final String CHUNK = "reels added to a link's viewer";
     static final String LINKED = "linked reel added";
     static final String COMMENT = "shared comment opened";
     static final String CONFIG = "reels viewer config";
+    static final String SHARER = "link sharer lookup";
 
     /** Instagram's Reels viewer config, whose class name its build keeps, as the adapter holds it. */
     static final String CONFIG_CLASS = "com.instagram.clips.intf.ClipsViewerConfig";
@@ -264,6 +268,25 @@ public final class ReelLinks {
             Logger.printDebug(() -> "Shared comment on a " + mediaType + " tapped: its viewer waits for that reel");
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_LINKS, COMMENT, failure);
+        }
+    }
+
+    /**
+     * Asked right before Instagram sends its lookup of who shared the link a reel or post was opened
+     * from, the request that brings back their card with a Follow button (#935). True skips sending
+     * it, so no card comes: Hide who shared a link is on, HushGram isn't paused and the settings are
+     * ready. False, Instagram's own, for anything else and anything that throws. Never throws.
+     */
+    public static boolean hidesLinkSharer() {
+        try {
+            HookStatus.invoked(FamilyNames.REEL_LINKS);
+            if (!Utils.settingsReady() || !Settings.HIDE_LINK_SHARER.get()) return false;
+            HookStatus.counted(FamilyNames.REEL_LINKS, SHARER_HIDDEN);
+            Logger.printDebug(() -> "Link sharer lookup skipped");
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_LINKS, SHARER, failure);
+            return false;
         }
     }
 
