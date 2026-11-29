@@ -652,7 +652,7 @@ public final class AccentTheme {
         return hue == null ? null : backgroundStyle(hue, dark);
     }
 
-    /** The style and shades {@link #darkSchemeSurface} last read while no dark theme was styled, or null. */
+    /** The style and shades {@link #schemeSurface} last read while no theme of that kind was styled, or null. */
     @Nullable
     private static volatile Object[] schemeSurfaces;
 
@@ -670,35 +670,44 @@ public final class AccentTheme {
      * thrown.
      */
     public static long darkSchemeSurface(long value) {
-        return schemeSurface(value, null);
+        return schemeSurface(value, true, null);
     }
 
-    /** {@link #darkSchemeSurface(long)}, reading the style through [context] (the app's when null). */
-    static long schemeSurface(long value, @Nullable Context context) {
+    /**
+     * {@link #darkSchemeSurface} for the light Compose color scheme's reads of the white page and the
+     * search fields' gray: after a dark start the palettes hold Instagram's white, and a live switch to
+     * light kept the Messages rows white on the accent's light page until the next start.
+     */
+    public static long lightSchemeSurface(long value) {
+        return schemeSurface(value, false, null);
+    }
+
+    /** {@link #darkSchemeSurface(long)} or, when not [dark], {@link #lightSchemeSurface(long)}, reading the style through [context] (the app's when null). */
+    static long schemeSurface(long value, boolean dark, @Nullable Context context) {
         try {
             HookStatus.invoked(FamilyNames.ACCENT_COLOR);
             if ((value & 0xffffffffL) != 0) return value;
             int argb = (int) (value >>> 32);
-            int step = surfaceStep(argb & 0xffffff);
+            int step = dark ? surfaceStep(argb & 0xffffff) : lightStep(argb & 0xffffff);
             if (step < 0) return value;
-            int[] surfaces = paintedSurfaces();
-            if (surfaces == null) surfaces = unstyledDarkSurfaces(context);
+            int[] surfaces = dark ? paintedSurfaces() : paintedLightSurfaces();
+            if (surfaces == null) surfaces = unstyledSurfaces(context, dark);
             if (surfaces == null) return value;
             HookStatus.counted(FamilyNames.ACCENT_COLOR, SURFACES);
             return (long) (argb & 0xff000000 | surfaces[step] & 0xffffff) << 32;
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.ACCENT_COLOR, "Compose dark scheme", failure);
+            HookStatus.threw(FamilyNames.ACCENT_COLOR, dark ? "Compose dark scheme" : "Compose light scheme", failure);
             return value;
         }
     }
 
-    /** The shades the dark style holds for {@link #SURFACE_ATTRIBUTES}, read through [context] and not kept, or null. */
+    /** The shades the [dark] style or the light one holds for {@link #SURFACE_ATTRIBUTES}, read through [context] and not kept, or null. */
     @Nullable
-    private static int[] unstyledDarkSurfaces(@Nullable Context context) {
+    private static int[] unstyledSurfaces(@Nullable Context context, boolean dark) {
         if (!Utils.settingsReady()) return null;
         Context app = context != null ? context : Utils.getContext();
         if (app == null) return null;
-        String style = surfaceStyle(app, true, customColors(), true);
+        String style = surfaceStyle(app, dark, customColors(), true);
         if (style == null) return null;
         String pkg = Utils.resourcePackage(app);
         String key = pkg + "/" + style;
@@ -714,7 +723,7 @@ public final class AccentTheme {
         return surfaces;
     }
 
-    /** Forgets what {@link #darkSchemeSurface} read, for tests. */
+    /** Forgets what {@link #schemeSurface} read, for tests. */
     static void schemeSurfacesForTests() {
         schemeSurfaces = null;
     }

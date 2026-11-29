@@ -2991,6 +2991,10 @@ shared-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->apply(Landroid/
 # the read. Left out, a live switch to dark after a light start leaves the Messages rows black under
 # the accent's page until the next start (#683). ComposeSurfacesTest checks every build.
 once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->darkSchemeSurface(J)J in static ()V sites 50 holding Lcom/instagram/compose/core/theme/BasePrismColors;->GRAY_9:J Lcom/instagram/compose/core/theme/BasePrismColors;->BLACK:J Lcom/instagram/compose/core/theme/BasePrismColors;->GRAY_10:J Lcom/instagram/compose/core/theme/BasePrismColorsV2;->GRAY_1300:J Lcom/instagram/compose/core/theme/BasePrismColorsV2;->GRAY_1500:J
+# The light scheme's set-up (034y on 386314286) hands its 13 reads of the white page and the search
+# fields' gray to AccentTheme.lightSchemeSurface the same way. Left out, a live switch to light after a
+# dark start leaves the Messages rows white on the accent's light page until the next start (#683).
+once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->lightSchemeSurface(J)J in static ()V sites 13 holding Lcom/instagram/compose/core/theme/BasePrismColorsV2;->GRAY_0300:J Lcom/instagram/compose/core/theme/BasePrismColors;->GRAY_1:J Lcom/instagram/compose/core/theme/BasePrismColors;->WHITE:J Lcom/instagram/compose/core/theme/BasePrismColors;->WHITE_95_TRANSPARENT:J Lcom/instagram/compose/core/theme/BasePrismColors;->WHITE_70_TRANSPARENT:J
 # Home's newer header (MergedFeedsActionBar) reads the color it tints its heart and Create buttons
 # with through Context.getColor in its constructor, so Accent color hands that color to
 # AccentTheme.headerIcons right before the constructor keeps it, once. The header loads no strings
