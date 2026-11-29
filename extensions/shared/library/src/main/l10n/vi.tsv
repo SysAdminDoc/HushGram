@@ -3153,3 +3153,19 @@ Takes the line naming the camera tool or effect a story was made with, like Layo
 Hide See translation on stories	Ẩn Xem bản dịch trên tin
 # context: Stories settings > summary of Hide See translation on stories; See translation is Instagram's own link, use Instagram's label for it in your language (#866)
 Takes the See translation line out from under a story's name. The story stays as it was posted.	Bỏ dòng Xem bản dịch dưới tên của tin. Tin vẫn giữ như lúc đăng.
+# context: Stories settings, under Stop story side taps; a tap in the middle of a story pauses it, another plays it on (#887)
+Tap the middle to pause	Chạm vào giữa để tạm dừng
+# context: Stories settings > summary of Tap the middle to pause (#887)
+A tap in the middle of a story pauses it, and a pause mark shows there. Another tap in the middle plays it on.	Chạm vào giữa tin sẽ tạm dừng tin và hiện dấu tạm dừng ở đó. Chạm vào giữa lần nữa để phát tiếp.
+# context: Stories settings, under Tap the middle to pause; a double tap on a side of a video story moves it back or ahead (#887)
+Double tap to skip on stories	Nhấn đúp để tua tin
+# context: Stories settings > summary of Double tap to skip on stories; Skip length is the slider right under it (#887)
+A double tap on the left of a video story goes back and on the right goes ahead, as far as Skip length says. A single tap there waits a moment before it moves to another story.	Nhấn đúp bên trái tin video để tua lùi và bên phải để tua tới, theo Độ dài tua. Chạm một lần ở đó sẽ chờ một chút trước khi chuyển sang tin khác.
+# context: Stories settings, under Skip length; two buttons on a story's edges that move to the story before or after (#887)
+Previous and next story buttons	Nút tin trước và tin sau
+# context: Stories settings > summary of Previous and next story buttons; Stop story side taps is the switch above (#887)
+Puts a button on the left and right edges of a story that moves to the story before or after. They work with Stop story side taps on too.	Đặt một nút ở mép trái và mép phải của tin để chuyển sang tin trước hoặc tin sau. Các nút vẫn hoạt động khi bật Ngừng chạm hai bên tin.
+# context: Screen reader label of the button on a story's left edge that moves to the story before (#887)
+Previous story	Tin trước
+# context: Screen reader label of the button on a story's right edge that moves to the story after (#887)
+Next story	Tin sau

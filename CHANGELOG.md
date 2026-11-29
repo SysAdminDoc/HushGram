@@ -8,6 +8,7 @@ Every HushGram release, newest first.
 
 * `Don't reply on comment tap` is new under Comments, below `Back closes the comment photo`. Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does. Starts off. Asked for in #917.
 * `Open comment GIFs full screen` is new under Comments. Tapping a GIF in a comment opens it full screen instead of starting a reply. Starts off. Asked for in #918.
+* `Tap the middle to pause`, `Double tap to skip on stories` and `Previous and next story buttons` are new under Stories, below `Stop story side taps`. They need `Seek bar on stories`, and all start off. Asked for in #887.
 * `Keep the window playing with the screen off` is new under Playback. A reel or story in its small window keeps going when you turn the screen off, and the notification can pause or stop it. Starts off. Asked for in #497.
 * `See-through status bar` is new under Layout. Home's posts scroll up behind the clock instead of stopping under a colored strip, and Home's top bar stays below it. Other pages don't change. Starts off. Asked for in #919.
 * `Line up the seek bar` is new under Reels. A reel's seek bar gets rounded ends and lines up with the name on the left and the buttons on the right. The time sits at its right end. Starts off. Asked for in #914.

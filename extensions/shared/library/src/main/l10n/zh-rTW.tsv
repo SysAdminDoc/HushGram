@@ -3241,3 +3241,19 @@ Takes the line naming the camera tool or effect a story was made with, like Layo
 Hide See translation on stories	隱藏限時動態上的查看翻譯
 # context: Stories settings > summary of Hide See translation on stories; See translation is Instagram's own link, use Instagram's label for it in your language (#866)
 Takes the See translation line out from under a story's name. The story stays as it was posted.	移除限時動態名稱下方的「查看翻譯」那一行。限時動態維持發佈時的樣子。
+# context: Stories settings, under Stop story side taps; a tap in the middle of a story pauses it, another plays it on (#887)
+Tap the middle to pause	點一下中間即可暫停
+# context: Stories settings > summary of Tap the middle to pause (#887)
+A tap in the middle of a story pauses it, and a pause mark shows there. Another tap in the middle plays it on.	點一下限時動態中間即可暫停，並在該處顯示暫停標記。再點一下中間即可繼續播放.
+# context: Stories settings, under Tap the middle to pause; a double tap on a side of a video story moves it back or ahead (#887)
+Double tap to skip on stories	點兩下即可在限時動態中跳轉
+# context: Stories settings > summary of Double tap to skip on stories; Skip length is the slider right under it (#887)
+A double tap on the left of a video story goes back and on the right goes ahead, as far as Skip length says. A single tap there waits a moment before it moves to another story.	在影片限時動態左側點兩下會倒轉，右側點兩下會快轉，長度依跳轉長度而定。在該處點一下會稍候片刻再切換到其他限時動態.
+# context: Stories settings, under Skip length; two buttons on a story's edges that move to the story before or after (#887)
+Previous and next story buttons	上一則與下一則限時動態按鈕
+# context: Stories settings > summary of Previous and next story buttons; Stop story side taps is the switch above (#887)
+Puts a button on the left and right edges of a story that moves to the story before or after. They work with Stop story side taps on too.	在限時動態左右兩側邊緣各放一個按鈕，可切換到上一則或下一則限時動態。開啟停用限時動態兩側點擊時也能使用.
+# context: Screen reader label of the button on a story's left edge that moves to the story before (#887)
+Previous story	上一則限時動態
+# context: Screen reader label of the button on a story's right edge that moves to the story after (#887)
+Next story	下一則限時動態

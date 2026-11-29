@@ -74,7 +74,8 @@ public class StorySwipeReplySettingsTest {
         assertEquals(Arrays.toString(keys), Settings.START_STORIES_ON_SILENT.key,
                 keys[Arrays.asList(keys).indexOf(Settings.STOP_STORY_SWIPE_REPLY.key) - 1]);
         assertEquals("Stop swipe up to reply", PatchFamily.STORY_SWIPE_REPLY.patchName);
-        assertEquals(Arrays.asList(Settings.STOP_STORY_SWIPE_REPLY, Settings.STOP_STORY_SIDE_TAPS), PatchFamily.STORY_SWIPE_REPLY.switches);
+        assertEquals(Arrays.asList(Settings.STOP_STORY_SWIPE_REPLY, Settings.STOP_STORY_SIDE_TAPS, Settings.STORY_MIDDLE_TAP_PAUSE,
+                Settings.STORY_DOUBLE_TAP_SKIP, Settings.STORY_MOVE_BUTTONS), PatchFamily.STORY_SWIPE_REPLY.switches);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.STOP_STORY_SWIPE_REPLY.key));
     }
     @Test public void aSavedSwitchPersistsAndAnswersOffWhilePaused() throws Exception {

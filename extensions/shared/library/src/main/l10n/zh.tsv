@@ -3241,3 +3241,19 @@ Takes the line naming the camera tool or effect a story was made with, like Layo
 Hide See translation on stories	隐藏快拍上的查看翻译
 # context: Stories settings > summary of Hide See translation on stories; See translation is Instagram's own link, use Instagram's label for it in your language (#866)
 Takes the See translation line out from under a story's name. The story stays as it was posted.	去掉快拍名称下方的“查看翻译”那一行。快拍保持发布时的样子.
+# context: Stories settings, under Stop story side taps; a tap in the middle of a story pauses it, another plays it on (#887)
+Tap the middle to pause	点一下中间即可暂停
+# context: Stories settings > summary of Tap the middle to pause (#887)
+A tap in the middle of a story pauses it, and a pause mark shows there. Another tap in the middle plays it on.	点一下快拍中间即可暂停，并在该处显示暂停标记。再点一下中间即可继续播放.
+# context: Stories settings, under Tap the middle to pause; a double tap on a side of a video story moves it back or ahead (#887)
+Double tap to skip on stories	点两下即可在快拍中跳转
+# context: Stories settings > summary of Double tap to skip on stories; Skip length is the slider right under it (#887)
+A double tap on the left of a video story goes back and on the right goes ahead, as far as Skip length says. A single tap there waits a moment before it moves to another story.	在视频快拍左侧点两下会后退，右侧点两下会快进，长度取决于跳转长度。在该处点一下会稍等片刻再切换到其他快拍.
+# context: Stories settings, under Skip length; two buttons on a story's edges that move to the story before or after (#887)
+Previous and next story buttons	上一个和下一个快拍按钮
+# context: Stories settings > summary of Previous and next story buttons; Stop story side taps is the switch above (#887)
+Puts a button on the left and right edges of a story that moves to the story before or after. They work with Stop story side taps on too.	在快拍左右两侧边缘各放一个按钮，可切换到上一个或下一个快拍。开启禁用快拍两侧点击时也能使用.
+# context: Screen reader label of the button on a story's left edge that moves to the story before (#887)
+Previous story	上一个快拍
+# context: Screen reader label of the button on a story's right edge that moves to the story after (#887)
+Next story	下一个快拍

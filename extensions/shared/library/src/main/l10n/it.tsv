@@ -3238,3 +3238,19 @@ Takes the line naming the camera tool or effect a story was made with, like Layo
 Hide See translation on stories	Nascondi Visualizza traduzione nelle storie
 # context: Stories settings > summary of Hide See translation on stories; See translation is Instagram's own link, use Instagram's label for it in your language (#866)
 Takes the See translation line out from under a story's name. The story stays as it was posted.	Toglie la riga Visualizza traduzione da sotto il nome di una storia. La storia resta come è stata pubblicata.
+# context: Stories settings, under Stop story side taps; a tap in the middle of a story pauses it, another plays it on (#887)
+Tap the middle to pause	Tocca al centro per mettere in pausa
+# context: Stories settings > summary of Tap the middle to pause (#887)
+A tap in the middle of a story pauses it, and a pause mark shows there. Another tap in the middle plays it on.	Un tocco al centro di una storia la mette in pausa e lì compare il simbolo di pausa. Un altro tocco al centro la fa ripartire.
+# context: Stories settings, under Tap the middle to pause; a double tap on a side of a video story moves it back or ahead (#887)
+Double tap to skip on stories	Doppio tocco per saltare nelle storie
+# context: Stories settings > summary of Double tap to skip on stories; Skip length is the slider right under it (#887)
+A double tap on the left of a video story goes back and on the right goes ahead, as far as Skip length says. A single tap there waits a moment before it moves to another story.	Un doppio tocco a sinistra di una storia video torna indietro e a destra va avanti, quanto indica Durata del salto. Un tocco singolo lì aspetta un attimo prima di passare a un'altra storia.
+# context: Stories settings, under Skip length; two buttons on a story's edges that move to the story before or after (#887)
+Previous and next story buttons	Pulsanti storia precedente e successiva
+# context: Stories settings > summary of Previous and next story buttons; Stop story side taps is the switch above (#887)
+Puts a button on the left and right edges of a story that moves to the story before or after. They work with Stop story side taps on too.	Mette un pulsante sui bordi sinistro e destro di una storia che passa alla storia precedente o successiva. Funzionano anche con Disattiva i tocchi laterali sulle storie attivo.
+# context: Screen reader label of the button on a story's left edge that moves to the story before (#887)
+Previous story	Storia precedente
+# context: Screen reader label of the button on a story's right edge that moves to the story after (#887)
+Next story	Storia successiva

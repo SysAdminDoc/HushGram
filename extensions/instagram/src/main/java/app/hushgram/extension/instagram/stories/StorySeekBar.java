@@ -173,6 +173,7 @@ public final class StorySeekBar {
 
     /** Called by the story viewer's onResume, on the main thread, with the viewer. */
     public static void resumed(Object viewer) {
+        StoryTaps.viewerResumed(viewer);
         try {
             Overlay old = current;
             if (old != null) {
@@ -188,6 +189,7 @@ public final class StorySeekBar {
 
     /** Called by the story viewer's onPause, on the main thread, with the viewer. */
     public static void paused(Object viewer) {
+        StoryTaps.viewerPaused(viewer);
         try {
             Overlay old = current;
             if (old == null || old.viewer.get() != viewer) return;

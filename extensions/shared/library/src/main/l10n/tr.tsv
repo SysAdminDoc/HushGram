@@ -3238,3 +3238,19 @@ Takes the line naming the camera tool or effect a story was made with, like Layo
 Hide See translation on stories	Hikayelerde Çeviriyi gör'ü gizle
 # context: Stories settings > summary of Hide See translation on stories; See translation is Instagram's own link, use Instagram's label for it in your language (#866)
 Takes the See translation line out from under a story's name. The story stays as it was posted.	Bir hikayenin adının altındaki Çeviriyi gör satırını kaldırır. Hikaye paylaşıldığı gibi kalır.
+# context: Stories settings, under Stop story side taps; a tap in the middle of a story pauses it, another plays it on (#887)
+Tap the middle to pause	Duraklatmak için ortaya dokun
+# context: Stories settings > summary of Tap the middle to pause (#887)
+A tap in the middle of a story pauses it, and a pause mark shows there. Another tap in the middle plays it on.	Hikayenin ortasına dokunmak onu duraklatır ve orada bir duraklatma işareti görünür. Ortaya tekrar dokunmak oynatmaya devam eder.
+# context: Stories settings, under Tap the middle to pause; a double tap on a side of a video story moves it back or ahead (#887)
+Double tap to skip on stories	Hikayelerde atlamak için iki kez dokun
+# context: Stories settings > summary of Double tap to skip on stories; Skip length is the slider right under it (#887)
+A double tap on the left of a video story goes back and on the right goes ahead, as far as Skip length says. A single tap there waits a moment before it moves to another story.	Video hikayenin soluna iki kez dokunmak geri, sağına dokunmak ileri atlar, Atlama süresi kadar. Oraya tek dokunuş başka bir hikayeye geçmeden önce kısa bir süre bekler.
+# context: Stories settings, under Skip length; two buttons on a story's edges that move to the story before or after (#887)
+Previous and next story buttons	Önceki ve sonraki hikaye düğmeleri
+# context: Stories settings > summary of Previous and next story buttons; Stop story side taps is the switch above (#887)
+Puts a button on the left and right edges of a story that moves to the story before or after. They work with Stop story side taps on too.	Bir hikayenin sol ve sağ kenarına, önceki ya da sonraki hikayeye geçen bir düğme koyar. Hikaye kenarına dokunmayı durdur açıkken de çalışırlar.
+# context: Screen reader label of the button on a story's left edge that moves to the story before (#887)
+Previous story	Önceki hikaye
+# context: Screen reader label of the button on a story's right edge that moves to the story after (#887)
+Next story	Sonraki hikaye

@@ -78,15 +78,19 @@ internal val GESTURE_PARAMETERS = listOf(MOTION_EVENT, MOTION_EVENT, "Ljava/lang
  * field (0EhV), and the controller's method (A0O) focuses the box. The viewer's own scroll handler
  * (0oOb.GVb) asks that method too, so the guard goes first in it and stops both swipes.
  *
- * Its second switch, Stop story side taps (#887), puts [KEEPS_TAP] first in the viewer's tap
- * forward and tap back handlers (StorySideTaps.kt). Both halves are found before either changes.
+ * Its story tap switches (#887), Stop story side taps, Tap the middle to pause, Double tap to skip
+ * on stories and Previous and next story buttons, put [KEEPS_FORWARD_TAP] and [KEEPS_BACK_TAP] first
+ * in the viewer's tap forward and tap back handlers and fill StoryTapsReader's stubs to call them
+ * (StorySideTaps.kt). Both halves are found before either changes.
  */
 @Suppress("unused")
 val stopSwipeReplyPatch = bytecodePatch(
     name = "Stop swipe up to reply",
     description = "Stops a swipe up on someone's story from opening the reply box and its reactions. Tapping " +
-        "Send message still replies. A second switch stops a tap on the left or right of a story from moving " +
-        "to the one before or after. Both start off. Turn them on in HushGram settings > Stories.",
+        "Send message still replies. More switches stop a tap on the left or right of a story from moving to " +
+        "the one before or after, pause a story with a tap in the middle, skip through a video story with a " +
+        "double tap and add previous and next story buttons. The last three need Seek bar on stories. All " +
+        "start off. Turn them on in HushGram settings > Stories.",
     default = true,
 ) {
     category("Stories")

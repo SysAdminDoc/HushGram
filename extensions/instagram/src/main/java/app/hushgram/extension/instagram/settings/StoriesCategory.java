@@ -23,6 +23,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storyRingThicknessRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storySeekBarLookRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storySeekBarPositionRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storySkipLengthRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storyTimeModeRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.uploadBitrateRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.uploadFrameRateRow;
@@ -207,6 +208,20 @@ final class StoriesCategory {
             stories.add(toggle(context, Settings.STOP_STORY_SIDE_TAPS, L10n.t("Stop story side taps"),
                     L10n.t("A tap on the left or right of a story no longer moves to the one before or after, "
                             + "and the story keeps playing. Swipe to go to the next person's stories.")));
+            // These play the story through Seek bar on stories' player stubs as well (#887).
+            if (build.contains(PatchFamily.STORY_SEEK_BAR)) {
+                stories.add(toggle(context, Settings.STORY_MIDDLE_TAP_PAUSE, L10n.t("Tap the middle to pause"),
+                        L10n.t("A tap in the middle of a story pauses it, and a pause mark shows there. Another tap "
+                                + "in the middle plays it on.")));
+                stories.add(toggle(context, Settings.STORY_DOUBLE_TAP_SKIP, L10n.t("Double tap to skip on stories"),
+                        L10n.t("A double tap on the left of a video story goes back and on the right goes ahead, as "
+                                + "far as Skip length says. A single tap there waits a moment before it moves to "
+                                + "another story.")));
+                stories.add(storySkipLengthRow(context));
+                stories.add(toggle(context, Settings.STORY_MOVE_BUTTONS, L10n.t("Previous and next story buttons"),
+                        L10n.t("Puts a button on the left and right edges of a story that moves to the story before "
+                                + "or after. They work with Stop story side taps on too.")));
+            }
         }
         if (build.contains(PatchFamily.STORY_REPLY_BOX)) {
             stories.add(onFlip(toggle(context, Settings.HIDE_STORY_REPLY_BOX, L10n.t("Hide the reply box on stories"),

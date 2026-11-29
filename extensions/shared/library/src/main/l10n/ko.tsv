@@ -3237,3 +3237,19 @@ Takes the line naming the camera tool or effect a story was made with, like Layo
 Hide See translation on stories	스토리에서 번역 보기 숨기기
 # context: Stories settings > summary of Hide See translation on stories; See translation is Instagram's own link, use Instagram's label for it in your language (#866)
 Takes the See translation line out from under a story's name. The story stays as it was posted.	스토리 이름 아래의 번역 보기 줄을 없앱니다. 스토리는 올린 그대로 남습니다.
+# context: Stories settings, under Stop story side taps; a tap in the middle of a story pauses it, another plays it on (#887)
+Tap the middle to pause	가운데를 탭하여 일시정지
+# context: Stories settings > summary of Tap the middle to pause (#887)
+A tap in the middle of a story pauses it, and a pause mark shows there. Another tap in the middle plays it on.	스토리 가운데를 탭하면 일시정지되고 그 자리에 일시정지 표시가 나타납니다. 가운데를 다시 탭하면 이어서 재생됩니다.
+# context: Stories settings, under Tap the middle to pause; a double tap on a side of a video story moves it back or ahead (#887)
+Double tap to skip on stories	스토리 두 번 탭하여 건너뛰기
+# context: Stories settings > summary of Double tap to skip on stories; Skip length is the slider right under it (#887)
+A double tap on the left of a video story goes back and on the right goes ahead, as far as Skip length says. A single tap there waits a moment before it moves to another story.	동영상 스토리의 왼쪽을 두 번 탭하면 뒤로, 오른쪽을 두 번 탭하면 앞으로 건너뛰기 길이만큼 이동합니다. 그곳을 한 번 탭하면 잠시 기다렸다가 다른 스토리로 넘어갑니다.
+# context: Stories settings, under Skip length; two buttons on a story's edges that move to the story before or after (#887)
+Previous and next story buttons	이전 및 다음 스토리 버튼
+# context: Stories settings > summary of Previous and next story buttons; Stop story side taps is the switch above (#887)
+Puts a button on the left and right edges of a story that moves to the story before or after. They work with Stop story side taps on too.	스토리 왼쪽과 오른쪽 가장자리에 이전 또는 다음 스토리로 넘어가는 버튼을 둡니다. 스토리 옆 탭 끄기를 켠 상태에서도 작동합니다.
+# context: Screen reader label of the button on a story's left edge that moves to the story before (#887)
+Previous story	이전 스토리
+# context: Screen reader label of the button on a story's right edge that moves to the story after (#887)
+Next story	다음 스토리

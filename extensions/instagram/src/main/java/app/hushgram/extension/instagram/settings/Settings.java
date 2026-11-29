@@ -457,6 +457,35 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_stop_story_side_taps", FALSE);
 
     /**
+     * A tap in the middle third of a story pauses it, and another plays it on, with a mark that
+     * says which ({@link app.hushgram.extension.instagram.stories.StoryTaps}, #887). Read at each
+     * tap. Off to start.
+     */
+    public static final BooleanSetting STORY_MIDDLE_TAP_PAUSE =
+            new BooleanSetting("hushgram_story_middle_tap_pause", FALSE);
+
+    /**
+     * A double tap on the left or right of a video story moves it back or ahead by
+     * {@link #STORY_DOUBLE_TAP_SKIP_SECONDS} ({@link app.hushgram.extension.instagram.stories.StoryTaps},
+     * #887). Read at each tap. Off to start.
+     */
+    public static final BooleanSetting STORY_DOUBLE_TAP_SKIP =
+            new BooleanSetting("hushgram_story_double_tap_skip", FALSE);
+
+    /** How far a double tap moves a video story, in seconds (#887): 1 to 30, 10 to start. */
+    public static final IntegerSetting STORY_DOUBLE_TAP_SKIP_SECONDS =
+            new IntegerSetting("hushgram_story_double_tap_skip_seconds", 10, false, parent(STORY_DOUBLE_TAP_SKIP))
+                    .withRange(1, 30);
+
+    /**
+     * A button on the left and right edges of a story moves to the story before or after
+     * ({@link app.hushgram.extension.instagram.stories.StoryMoveButtons}, #887). Read each time the
+     * story viewer comes on screen. Off to start.
+     */
+    public static final BooleanSetting STORY_MOVE_BUTTONS =
+            new BooleanSetting("hushgram_story_move_buttons", FALSE);
+
+    /**
      * The Send message box stays off the bottom of other people's stories
      * ({@link app.hushgram.extension.instagram.stories.StoryReplyBox}). Read before each frame, and
      * a viewer opened with it on puts the box back the next time it opens with it off. Off to start.

@@ -13,8 +13,8 @@ import androidx.annotation.Nullable;
  * position, length, seek, pause and resume.
  *
  * <p>Apart from {@link StorySeekBar} for the reason StoryPlayerReader is: a stub the phone's verifier
- * refused would take the class the viewer's resume calls down with it. Only StorySeekBar reaches this
- * class, inside its tries. Each stub is handed the viewer, ReelViewerFragment, and nothing else.
+ * refused would take the class the viewer's resume calls down with it. Only StorySeekBar and StoryTaps
+ * reach this class, inside their tries. Each stub is handed the viewer, ReelViewerFragment, and nothing else.
  */
 final class StorySeekReader {
     /** What the time stubs answer while the patch hasn't filled them. */
