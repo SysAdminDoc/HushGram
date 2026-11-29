@@ -53,6 +53,12 @@ public final class CommentPlace {
     /** How many tries a screen gets to show its comments list before it's left alone. */
     static final int LIST_TRIES = 20;
 
+    /**
+     * Two followers made this close together are one sheet's two calls. A follower made earlier is
+     * from a sheet that closed, whose list Instagram kept for the post and shows again (feed posts).
+     */
+    static final long SAME_SHEET_MILLIS = 1000;
+
     @Nullable
     private static String media;
     private static int place;
@@ -63,7 +69,8 @@ public final class CommentPlace {
     /**
      * The sheet following each comments list. Instagram's call comes twice as one sheet opens (seen
      * on 457) and a list takes one scroll listener, so a second follower of the same post's list
-     * would take the first one's place and the first would scroll on past the place.
+     * would take the first one's place and the first would scroll on past the place. A feed post's
+     * list comes back when its comments open again, so only a follower of this same sheet counts.
      */
     private static final Map<View, WeakReference<Sheet>> SHEETS = new WeakHashMap<>();
 
@@ -128,6 +135,7 @@ public final class CommentPlace {
         private final String id;
         private final ViewGroup root;
         private final int target;
+        private final long made = SystemClock.uptimeMillis();
         @Nullable
         private ViewGroup list;
         private int total;
@@ -142,6 +150,11 @@ public final class CommentPlace {
             this.restoring = target > 0;
         }
 
+        /** Whether [other] follows the same post's list for this same sheet opening. */
+        private boolean twinOf(Sheet other) {
+            return other.id.equals(id) && Math.abs(made - other.made) < SAME_SHEET_MILLIS;
+        }
+
         /** Finds the comments list, or tries again a frame later, [tries] more times. */
         void find(int tries) {
             ViewGroup found = CommentSearch.list(root);
@@ -151,7 +164,8 @@ public final class CommentPlace {
             }
             WeakReference<Sheet> ref = SHEETS.get(found);
             Sheet owner = ref == null ? null : ref.get();
-            if (owner != null && owner.id.equals(id)) return;
+            if (owner != null && owner != this && twinOf(owner)) return;
+            if (owner != null) owner.list = null;
             SHEETS.put(found, new WeakReference<>(this));
             list = found;
             found.setOnScrollChangeListener(this);

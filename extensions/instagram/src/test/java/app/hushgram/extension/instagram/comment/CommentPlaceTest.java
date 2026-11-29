@@ -195,6 +195,35 @@ public class CommentPlaceTest {
         assertEquals("and your own scrolling still counts", 2700, CommentPlace.placeForTests());
     }
 
+    /**
+     * A feed post's comments come back in the same list Instagram kept from the last time, put back
+     * at the top. The follower from that last time isn't this sheet's twin, so the list goes back.
+     */
+    @Test
+    public void aListInstagramKeptForTheSamePostGoesBackToo() {
+        FrameLayout root = new FrameLayout(activity);
+        Comments kept = new Comments(activity, 5000);
+        root.addView(kept, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, HEIGHT));
+        CommentSearch.contentShown(new Screen("1", null), root);
+        activity.setContentView(root, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, HEIGHT));
+        shadowOf(Looper.getMainLooper()).idle();
+        kept.scrollBy(0, 2172);
+        assertEquals(2172, CommentPlace.placeForTests());
+
+        activity.setContentView(new FrameLayout(activity));
+        kept.offset = 0;
+        wait(5000);
+        CommentSearch.contentShown(new Screen("1", null), root);
+        CommentSearch.contentShown(new Screen("1", null), root);
+        activity.setContentView(root, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, HEIGHT));
+        shadowOf(Looper.getMainLooper()).idle();
+        wait((int) CommentPlace.GIVE_UP_MILLIS + 1000);
+
+        assertEquals("back where you were, once", 2172, kept.offset);
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(CommentPlace.COUNT_KEPT + " 1"));
+    }
+
     /** Comments arrive after the sheet opens, and more load as the list nears its end. */
     @Test
     public void itWaitsForTheCommentsToLoad() {
