@@ -302,6 +302,9 @@ public final class AccentTheme {
     /** What's counted each time a color of Meta's own menus, the account switcher's among them, takes an accent shade (#187). */
     static final String DSP = "Meta menu colors given the accent";
 
+    /** What's counted each time a color a Bloks screen got from Instagram's server, the profile dashboard card's among them, takes an accent shade (#8). */
+    static final String BLOKS = "Bloks colors given the accent";
+
     /** What's counted each time a gray secondary button, Edit profile and Share profile among them, takes an accent background's shade (#187). */
     static final String SECONDARY_BUTTONS = "Secondary buttons given accent backgrounds";
 
@@ -817,6 +820,77 @@ public final class AccentTheme {
 
     /** Meta's blue on a light screen and on a dark one. */
     private static final int META_BLUE_ON_LIGHT = 0x0064e0, META_BLUE_ON_DARK = 0x0082fb;
+
+    /**
+     * Injected where a Bloks screen reads one of its themed colors for a light screen, with the color
+     * it parsed (#8). Bloks screens, the profile's dashboard card among them, get each color from
+     * Instagram's server as a pair of hex colors, one for a light screen and one for a dark one, so no
+     * theme style or color table reaches them. Answers Instagram's blues as the picked color's shades.
+     * With Text in the accent color on under Icons, Prism's primary text takes the link shade the text
+     * styles hold, and with Gray text on under it, Prism's gray text the gray text shade. With Classic
+     * colors or Backgrounds in the accent color on, the page and card grays take the painted shades.
+     * Meta's own colors go on to {@link #dspLight}. Keeps the alpha, and see-through grays stay.
+     * Answers [color] for any other color, with the switches off, HushGram paused or anything thrown.
+     */
+    public static int bloksLight(int color) {
+        return bloksColor(color, false);
+    }
+
+    /** The same as {@link #bloksLight} for the color a Bloks screen reads for a dark screen (#8). */
+    public static int bloksDark(int color) {
+        return bloksColor(color, true);
+    }
+
+    private static int bloksColor(int color, boolean dark) {
+        try {
+            HookStatus.invoked(FamilyNames.ACCENT_COLOR);
+            int rgb = color & 0xffffff;
+            AccentHue hue = AccentColor.picked();
+            if (hue != null) {
+                if (AccentColor.role(color) != AccentColor.Role.NONE) {
+                    int swapped = AccentColor.swap(color, hue);
+                    if (swapped != color) HookStatus.counted(FamilyNames.ACCENT_COLOR, BLOKS);
+                    return swapped;
+                }
+                if (Settings.ACCENT_ICONS.get() && Settings.ACCENT_TEXT.get()) {
+                    int link = AccentColor.swap(dark ? LINK_ON_DARK : LINK_ON_LIGHT, hue) & 0xffffff;
+                    if (rgb == (dark ? PRISM_TEXT_ON_DARK : PRISM_TEXT_ON_LIGHT)) {
+                        HookStatus.counted(FamilyNames.ACCENT_COLOR, BLOKS);
+                        return color & 0xff000000 | link;
+                    }
+                    if (Settings.ACCENT_SUBTEXT.get() && rgb == (dark ? PRISM_GRAY_TEXT_ON_DARK : PRISM_GRAY_TEXT_ON_LIGHT)) {
+                        HookStatus.counted(FamilyNames.ACCENT_COLOR, BLOKS);
+                        return (color >>> 24) * SUBTEXT_ALPHA / 0xff << 24 | link;
+                    }
+                }
+            }
+            if (color >>> 24 == 0xff) {
+                int step = dark ? surfaceStep(rgb) : lightStep(rgb);
+                int[] surfaces = dark ? paintedSurfaces() : paintedLightSurfaces();
+                if (step >= 0 && surfaces != null) {
+                    HookStatus.counted(FamilyNames.ACCENT_COLOR, BLOKS);
+                    return 0xff000000 | surfaces[step] & 0xffffff;
+                }
+            }
+            return dspColor(color, dark);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.ACCENT_COLOR, "Bloks color", failure);
+            return color;
+        }
+    }
+
+    /** Prism's primary text on a light screen and on a dark one, as Bloks screens get it (#8). */
+    private static final int PRISM_TEXT_ON_LIGHT = 0x0c1014, PRISM_TEXT_ON_DARK = 0xf8f9f9;
+
+    /**
+     * Prism's gray text, gray_0900 on a light screen and gray_0700 on a dark one, the colors Instagram's
+     * gray text attributes hold, as Bloks screens get it: the profile dashboard card's "N views in the
+     * last 30 days" line among them (#8).
+     */
+    private static final int PRISM_GRAY_TEXT_ON_LIGHT = 0x686f78, PRISM_GRAY_TEXT_ON_DARK = 0xa2a9b4;
+
+    /** The alpha the gray text styles give the link shade, as the patch's SUBTEXT_ALPHA. */
+    private static final int SUBTEXT_ALPHA = 0xb3;
 
     /**
      * Injected where an opened chat hands its background to the view behind the messages, with the

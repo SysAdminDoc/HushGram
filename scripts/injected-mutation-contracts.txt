@@ -3110,6 +3110,14 @@ once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelButtons(Landr
 shared-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->secondaryButtonFill(Landroid/content/Context;I)I in static (Landroid/content/Context;LX/*;)I holding const:0x7f06038d
 shared-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->secondaryButtonFill(Landroid/content/Context;I)I in instance (Landroid/content/Context;LX/*;)I holding const:0x7f06038b
 shared-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->secondaryButtonFill(Landroid/content/Context;I)I in instance (Landroid/content/Context;)Landroid/content/res/ColorStateList; holding const:0x7f06038b
+# Bloks screens (the profile's dashboard card among them) get each color from Instagram's server as a
+# hex color for a light screen under '$' and one for a dark screen under '#', and read it through one
+# static resolver (04W1.A00 on 386314286) that parses the one its theme asks for and logs "Error parsing
+# themed color" when the parse throws. Accent color hands the color parsed under '$' (0x24) to
+# AccentTheme.bloksLight and the one under '#' (0x23) to bloksDark right before each is returned. Left
+# out, the dashboard card keeps Instagram's gray text and blue (#8). BloksColorsTest checks every build.
+once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->bloksLight(I)I in static (LX/*;LX/*;I)I pooled holding Error\sparsing\sthemed\scolor const:0x24
+once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->bloksDark(I)I in static (LX/*;LX/*;I)I pooled holding Error\sparsing\sthemed\scolor const:0x23
 # Saved's filters along the top (All, Collections, Reels and the rest) are tabs made from
 # fixed_tabbar_button (0x7f0e0612 on 457) in one private ()V method (0LXK.A01 on 386314341), which
 # loads each tab's background (saved_tab_background) by id and gives it to the tab through a static

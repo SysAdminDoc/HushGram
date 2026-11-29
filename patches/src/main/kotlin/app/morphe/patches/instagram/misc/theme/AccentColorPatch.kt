@@ -88,7 +88,10 @@ private val GET_COLOR = listOf(listOf("I"), listOf("I", THEME))
  * palette is set up ([swapComposePalettes]). The unread dot on the Messages folder chips reads a palette's
  * badge red, which goes through the extension as it's painted ([tintChipDot]). Meta's own menus, the
  * account switcher among them, build each color with its light and dark shade from tables in the code,
- * and both go through the extension as the color is made ([swapDspColors]). Most story rings read
+ * and both go through the extension as the color is made ([swapDspColors]). Bloks screens, the
+ * profile's dashboard card among them, get each color from Instagram's server as a light and a dark
+ * hex color, and the one a screen picks goes through the extension as it's parsed ([swapBloksColors],
+ * #8). Most story rings read
  * Instagram's default ring, whose colors were read once from a context no accent theme is laid on,
  * so the ring view's gradients and the Compose screens' default ring go through the extension as
  * they're made ([colorAccentRings], #528), and so does the gray a seen story's ring is drawn in (#187).
@@ -153,6 +156,7 @@ val accentColorPatch = bytecodePatch(
         swapComposeSurfaces()
         hookColorSchemes(schemes)
         swapDspColors()
+        swapBloksColors()
         fillSecondaryButtons()
         paintChatBackground()
         paintChatHeader()

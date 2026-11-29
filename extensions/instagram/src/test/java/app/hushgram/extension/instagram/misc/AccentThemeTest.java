@@ -1001,6 +1001,95 @@ public class AccentThemeTest {
     }
 
     /**
+     * The colors a Bloks screen gets from Instagram's server as light and dark pairs, the profile
+     * dashboard card's among them: its blues take the picked color's shades, and with Text in the
+     * accent color on under Icons, Prism's primary text (#0c1014 light, #f8f9f9 dark) takes the link
+     * shade. With Gray text on under it, Prism's gray text (#686f78 light, #a2a9b4 dark), the card's
+     * "N views in the last 30 days", takes the link shade at the gray text styles' alpha. Each stays
+     * with its switch off, on the other screen or paused (#8).
+     */
+    @Test
+    public void bloksColorsTakeTheAccent() {
+        assertEquals("the switch off", 0xff4a5df9, AccentTheme.bloksLight(0xff4a5df9));
+        assertEquals("the switch off", 0xff686f78, AccentTheme.bloksLight(0xff686f78));
+
+        Settings.ACCENT_COLOR.save(true);
+        Settings.ACCENT_HUE.save(AccentHue.PINK);
+        int fill = 0xff000000 | AccentHue.PINK.fill & 0xffffff;
+        int linkOnLight = AccentHue.PINK.linkOnLight & 0xffffff;
+        int linkOnDark = AccentHue.PINK.linkOnDark & 0xffffff;
+        assertEquals("Prism's indigo", fill, AccentTheme.bloksLight(0xff4a5df9));
+        assertEquals("the indigo's own alpha", 0x80000000 | fill & 0xffffff, AccentTheme.bloksDark(0x804a5df9));
+        assertEquals("Prism's pale indigo", 0xff000000 | AccentHue.PINK.pale & 0xffffff, AccentTheme.bloksLight(0xffebf1ff));
+        assertEquals("Meta's blue", fill, AccentTheme.bloksLight(0xff0064e0));
+        assertEquals("text off", 0xff0c1014, AccentTheme.bloksLight(0xff0c1014));
+
+        Settings.ACCENT_TEXT.save(true);
+        assertEquals("icons off", 0xff0c1014, AccentTheme.bloksLight(0xff0c1014));
+        Settings.ACCENT_ICONS.save(true);
+        assertEquals(0xff000000 | linkOnLight, AccentTheme.bloksLight(0xff0c1014));
+        assertEquals(0xff000000 | linkOnDark, AccentTheme.bloksDark(0xfff8f9f9));
+        assertEquals("the dark text kept for a dark screen", 0xff0c1014, AccentTheme.bloksDark(0xff0c1014));
+        assertEquals("gray text off", 0xff686f78, AccentTheme.bloksLight(0xff686f78));
+        assertEquals("gray text off", 0xffa2a9b4, AccentTheme.bloksDark(0xffa2a9b4));
+
+        Settings.ACCENT_SUBTEXT.save(true);
+        assertEquals(0xb3000000 | linkOnLight, AccentTheme.bloksLight(0xff686f78));
+        assertEquals(0xb3000000 | linkOnDark, AccentTheme.bloksDark(0xffa2a9b4));
+        assertEquals("its own alpha scaled", 0x59000000 | linkOnLight, AccentTheme.bloksLight(0x80686f78));
+        assertEquals("the light gray kept for a dark screen", 0xffa2a9b4, AccentTheme.bloksLight(0xffa2a9b4));
+        assertEquals("the dark gray kept for a light screen", 0xff686f78, AccentTheme.bloksDark(0xff686f78));
+        assertTrue(HookStatus.report().toString(), HookStatus.report().toString().contains(AccentTheme.BLOKS));
+
+        Settings.ACCENT_TEXT.save(false);
+        assertEquals("text off with gray text on", 0xff686f78, AccentTheme.bloksLight(0xff686f78));
+        Settings.ACCENT_TEXT.save(true);
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertEquals("paused", 0xff686f78, AccentTheme.bloksLight(0xff686f78));
+        assertEquals("paused", 0xff4a5df9, AccentTheme.bloksLight(0xff4a5df9));
+    }
+
+    /**
+     * A Bloks screen's page and card grays, white and #f0f2f5 on a light screen, #0c1014 and #25292e on
+     * a dark one, take the painted shades with Backgrounds in the accent color or Classic colors on, as
+     * Instagram's own screens do. See-through grays and the text grays stay (#8).
+     */
+    @Test
+    public void bloksBackgroundsTakeThePaintedShades() {
+        int[] dark = {0xff101820, 0xff182030, 0xff203040};
+        int[] light = {0xfffafafa, 0xfff0f0f0, 0xffe8e8e8};
+        AccentTheme.darkSurfacesForTests(dark);
+        AccentTheme.lightSurfacesForTests(light);
+        try {
+            Settings.ACCENT_COLOR.save(true);
+            Settings.ACCENT_HUE.save(AccentHue.PINK);
+            assertEquals("backgrounds off", 0xfff0f2f5, AccentTheme.bloksLight(0xfff0f2f5));
+            assertEquals("backgrounds off", 0xff25292e, AccentTheme.bloksDark(0xff25292e));
+
+            Settings.ACCENT_BACKGROUNDS.save(true);
+            assertEquals("the page", light[0], AccentTheme.bloksLight(0xffffffff));
+            assertEquals("the card", light[2], AccentTheme.bloksLight(0xfff0f2f5));
+            assertEquals("the page", dark[0], AccentTheme.bloksDark(0xff0c1014));
+            assertEquals("the card", dark[2], AccentTheme.bloksDark(0xff25292e));
+            assertEquals("a see-through card gray", 0x4c25292e, AccentTheme.bloksDark(0x4c25292e));
+            assertEquals("a see-through black", 0x4d000000, AccentTheme.bloksDark(0x4d000000));
+            assertEquals("a light screen's text", 0xff0c1014, AccentTheme.bloksLight(0xff0c1014));
+            assertEquals("a gray text", 0xffa2a9b4, AccentTheme.bloksDark(0xffa2a9b4));
+
+            Settings.ACCENT_BACKGROUNDS.save(false);
+            Settings.ACCENT_COLOR.save(false);
+            Settings.CLASSIC_COLORS.save(true);
+            assertEquals("Classic colors alone", dark[2], AccentTheme.bloksDark(0xff25292e));
+            assertEquals("Classic colors alone", light[0], AccentTheme.bloksLight(0xffffffff));
+            assertEquals("no color picked", 0xff4a5df9, AccentTheme.bloksLight(0xff4a5df9));
+        } finally {
+            AccentTheme.darkSurfacesForTests(null);
+            AccentTheme.lightSurfacesForTests(null);
+        }
+    }
+
+    /**
      * The account switcher's card and button outlines, Meta's #3d4f5c and #445664 on a dark screen and
      * #dde2e8 and #ccd3db on a light one, take a faint shade of the picked color with the accent
      * backgrounds on: a fifth of the way from the surface under them to the link shade. Its Add account
