@@ -68,6 +68,11 @@ final class StoriesCategory {
             stories.add(toggle(context, Settings.HIDE_TRAY_LIVE, L10n.t("Hide lives in the Stories tray"),
                     L10n.t("Takes accounts that are live right now out of the row of stories at the top of Home. "
                             + "Pull down on Home to refresh after changing it.")));
+            stories.add(toggle(context, Settings.HIDE_WATCHED_STORIES, L10n.t("Hide stories you've watched"),
+                    L10n.t("Takes an account out of the row of stories at the top of Home once you've watched all its "
+                            + "stories, so the row and the stories it opens show only what's new. With View stories "
+                            + "anonymously on, turn on Gray out stories you've watched too. Pull down on Home to "
+                            + "refresh after changing it.")));
             stories.add(toggle(context, Settings.STOP_LOADING_STORIES, L10n.t("Stop loading stories and highlights"),
                     L10n.t("Nothing in the row of stories at the top of Home loads, your own story included, and "
                             + "highlights on profiles stay empty too. Saves data. A story ring on a profile or in a chat "

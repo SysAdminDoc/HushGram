@@ -1857,6 +1857,12 @@ once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->keepTrayOutOfO
 once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->filter(Ljava/lang/Object;)Ljava/lang/Object; in instance (*)Ljava/lang/Object; holding tray story_ranking_token remaining_reel_ids_to_fetch
 once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->remaining(Ljava/util/ArrayList;)Ljava/util/ArrayList; in instance (*)Ljava/lang/Object; holding tray story_ranking_token remaining_reel_ids_to_fetch
 once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->live(Ljava/lang/Object;)Ljava/lang/Object; in instance (*)Ljava/lang/Object; holding tray story_ranking_token remaining_reel_ids_to_fetch broadcasts
+# Hide stories you've watched (#940) hands each list the stories tray controller pushes to its adapter
+# through hide() first thing, in the controller's one static (controller, List) push, and each of the
+# story viewer's two reads of the tray in its reload right after the read.
+start-call Lapp/hushgram/extension/instagram/stories/WatchedStories;->hide(Ljava/lang/Object;Ljava/util/List;)Ljava/util/List; in static (L*;Ljava/util/List;)V pooled class-holding MainFeedReelTrayController.refreshStoriesTrayAdapter
+once-call Lapp/hushgram/extension/instagram/stories/WatchedStories;->hide(Ljava/lang/Object;Ljava/util/List;)Ljava/util/List; in static (L*;Ljava/util/List;)V pooled class-holding MainFeedReelTrayController.refreshStoriesTrayAdapter
+once-call Lapp/hushgram/extension/instagram/stories/WatchedStories;->hide(Ljava/lang/Object;Ljava/util/List;)Ljava/util/List; in static (L*;Linstagram/features/stories/fragment/ReelViewerFragment;Z)V sites 2 pooled holding argSelectedReelIds
 # It also asks midcard(String) right after the type of a midcard reel is turned into its id, in each
 # static method that builds a reel with the (Object, Integer, List, List) constructor and takes the
 # viewer's list: nine on 452, told apart by their shape and one call each (Redex's class names are

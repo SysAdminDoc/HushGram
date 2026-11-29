@@ -1811,6 +1811,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hide_tray_live", FALSE);
 
     /**
+     * Accounts whose stories you've all watched, left out of the stories tray at the top of Home and
+     * the story viewer it opens ({@link app.hushgram.extension.instagram.stories.WatchedStories},
+     * #940). Off to start. Read each time the tray hands out its reels.
+     */
+    public static final BooleanSetting HIDE_WATCHED_STORIES =
+            new BooleanSetting("hushgram_hide_watched_stories", FALSE);
+
+    /**
      * Nothing in the stories tray at the top of Home loads: its items and the reels it fetches after
      * them are dropped as the tray's response is read. Off to start.
      */

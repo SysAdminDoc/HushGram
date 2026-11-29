@@ -96,9 +96,25 @@ public class AddYoursCardsSettingsTest {
         assertTrue(PatchFamily.STORIES_TRAY.switches.contains(Settings.HIDE_TRAY_LIVE));
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_TRAY_LIVE.key));
     }
+    /** Hide stories you've watched (#940) sits right below Hide lives in the Stories tray and starts off. */
+    @Test public void theWatchedSwitchIsUnderStoriesAfterTheLivesAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.STORIES_TRAY));
+        android.preference.Preference row = page.getPreferenceScreen().findPreference(Settings.HIDE_WATCHED_STORIES.key);
+        assertNotNull(row);
+        assertEquals("Hide stories you've watched", row.getTitle().toString());
+        assertEquals("Stories", ((PreferenceGroup) row.getParent()).getTitle().toString());
+        assertFalse(Settings.HIDE_WATCHED_STORIES.get());
+        PreferenceGroup stories = row.getParent();
+        String[] keys = new String[stories.getPreferenceCount()];
+        for (int i = 0; i < keys.length; i++) keys[i] = stories.getPreference(i).getKey();
+        assertEquals(Arrays.toString(keys), Settings.HIDE_TRAY_LIVE.key, keys[Arrays.asList(keys).indexOf(Settings.HIDE_WATCHED_STORIES.key) - 1]);
+        assertTrue(PatchFamily.STORIES_TRAY.switches.contains(Settings.HIDE_WATCHED_STORIES));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_WATCHED_STORIES.key));
+    }
     @Test public void missingPatchHasNoSwitch() throws Exception {
         open(EnumSet.of(PatchFamily.STORY_LOOP));
         assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_ADD_YOURS_CARDS.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_TRAY_LIVE.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_WATCHED_STORIES.key));
     }
 }

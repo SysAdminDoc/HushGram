@@ -126,7 +126,8 @@ internal val floatingTrayGuardPatch = bytecodePatch {
 val hideSuggestedStoriesPatch = bytecodePatch(
     name = "Hide suggested stories",
     description = "Removes stories from accounts you don't follow from the row at the top of Home. More switches " +
-        "hide rewinds and memories, keep only verified or unverified accounts, or hide the whole row. Starts on. " +
+        "hide rewinds, memories and stories you've watched, keep only verified or unverified accounts, or hide " +
+        "the whole row. Starts on. " +
         "Turn it off in HushGram settings > Stories.",
 ) {
     category("Stories")
@@ -141,11 +142,13 @@ val hideSuggestedStoriesPatch = bytecodePatch(
         val midcards = findStoryMidcards()
         val owner = findTrayOwnerOrWarn()
         val live = findTrayLiveParseOrWarn(parse.site)
+        val watched = findWatchedTrayOrWarn()
         hookTrayParser(parse, findTrayRemaining(parse.site), live)
         owner?.let { fillTrayOwnerStubs(it) }
         hideMusicCard()
         hideStorySuggestions(netegoCheck)
         hideStoryMidcards(midcards)
+        watched?.let { hideWatchedStories(it) }
         enableStatus("storiesTray")
     }
 }

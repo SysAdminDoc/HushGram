@@ -887,6 +887,9 @@ Hides the rewind cards, which bring back old highlights, from the row of stories
 # context: Stories > title and summary of Hide lives in the Stories tray (#886), the switch that takes accounts live right now out of the row of stories at the top of Home; use the word Instagram shows for a live broadcast in this language
 Hide lives in the Stories tray	隐藏快拍栏中的直播
 Takes accounts that are live right now out of the row of stories at the top of Home. Pull down on Home to refresh after changing it.	将正在直播的账户从首页顶端的快拍栏中移除。更改后请在首页下拉以刷新。
+# context: Stories > title and summary of Hide stories you've watched (#940), the switch that takes accounts whose stories you've all watched out of the row of stories at the top of Home; reuse this table's names for View stories anonymously and Gray out stories you've watched
+Hide stories you've watched	隐藏已看过的快拍
+Takes an account out of the row of stories at the top of Home once you've watched all its stories, so the row and the stories it opens show only what's new. With View stories anonymously on, turn on Gray out stories you've watched too. Pull down on Home to refresh after changing it.	看完一个账户的所有快拍后，将它从首页顶端的快拍栏中移除，让快拍栏和从中打开的快拍只显示新的内容。开启“匿名观看快拍”时，也请开启“将已看过的快拍显示为灰色”。更改后请在首页下拉以刷新.
 A double tap on a comment doesn't like it. Starts off, so comments keep double tap to like until you turn this on.	双击评论不会点赞。默认关闭，因此评论会保留双击点赞功能，直到你启用此选项。
 On messages	消息
 A double tap on a message in a chat doesn't react to it. Starts off. A long press still shows the reactions.	双击聊天中的消息不会发送心情回应。默认关闭。长按仍会显示心情回应选项。
