@@ -107,6 +107,7 @@ Every HushGram release, newest first.
 * HushGram no longer mistakes Instagram moving a reel's seek bar for its own move, one way the seek bar and its time could end up behind the tab bar after closing a reel's comments. Reported in #892.
 * With `Hide reels with few views` on, reels Instagram slips into the Reels tab one at a time, and the first reels the tab loads, are judged by your numbers too. Only the reel the tab opens on always stays. Reported in #921.
 * `Hide AI-labeled reels`, `Hide reels by caption words` and `Hide reels by sound` now catch the first reels the Reels tab loads and reels Instagram slips in one at a time. Only the reel the tab opens on stays.
+* With `Hold the Friends tab to pick friends` on, the first reels the Friends tab loads are filtered too. Only the reel the tab opens on stays.
 * Back on a photo you opened from a comment now closes the photo and leaves the comments open, where it closed the comments under it. It's `Back closes the comment photo` under Comments. Starts on. Reported in #916.
 * With `Drop quality to keep playing` on, a video that dropped a quality now climbs back once your connection catches up, and new videos start at your quality again instead of staying low for two minutes. Reported in #761.
 * With `Ask for VP9 instead of AV1` on, saving a public reel or post can take Instagram's website copy when it's sharper or smoother, up to 1440p at 60 fps. Stories keep the app's copy. Reported in #546.

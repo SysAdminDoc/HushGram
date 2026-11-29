@@ -250,10 +250,11 @@ public final class FriendLanePicks {
      * an empty page, but with few picks most pages came down to that one reel, which showed between
      * the picked ones and kept the tab from ever looking filtered (#503). Once the Friends tab's viewer
      * holds more than one item, every reel none of the picks are on goes here, even when nothing else
-     * in the list stays. One item may be no more than the placeholder Instagram shows while a page
-     * loads, so the viewer always keeps a reel to stand on. Answers [items] itself for any other
-     * viewer, before that, when nothing's been picked, when no reel in the list names anyone, when
-     * nothing goes, when the switch is off or paused, or when anything goes wrong. Never throws.
+     * in the list stays. The first add, while it holds nothing, keeps its first reel, the one the tab
+     * opens on, and the next, while it holds only that reel, stays whole when it would lose every reel
+     * ({@link ReelsAdds}). Answers [items] itself for any other viewer, when nothing's been picked,
+     * when no reel in the list names anyone, when nothing goes, when the switch is off or paused, or
+     * when anything goes wrong. Never throws.
      *
      * <p>A list that leaves the viewer no reel adds nothing it can scroll to, so Instagram, which loads
      * on as you near the end, never asked again and the tab stood on its loading placeholder (#503).
@@ -273,10 +274,7 @@ public final class FriendLanePicks {
         if (items == null) return null;
         try {
             if (!FRIENDS_LANE.equals(module) || !on()) return items;
-            if (held <= 1) {
-                learn(items, reader);
-                return items;
-            }
+            held = ReelsAdds.added(held);
             int size = items.size();
             FeedFilterCounters.sawList(ADDED_ROUTE, size);
             if (size == 0) return items;
@@ -312,7 +310,7 @@ public final class FriendLanePicks {
                         }
                     }
                     if (anyone) named++;
-                    if (!picked) {
+                    if (!picked && !ReelsAdds.keepsOpening(held, firstReel == at, ADDED_ROUTE, "Friends tab picks")) {
                         goes[at] = true;
                         going++;
                     }
@@ -327,6 +325,7 @@ public final class FriendLanePicks {
                 if (going > 0) FeedFilterCounters.sawKind(ADDED_ROUTE, PAGE_KEPT);
                 return items;
             }
+            if (going == reels && ReelsAdds.keepsWhole(held, size, true, ADDED_ROUTE, "Friends tab picks")) return items;
             if (going < reels) {
                 ASKS.set(0);
             } else if (ASKS.get() < MOST_ASKS && pager.ask()) {

@@ -248,6 +248,31 @@ public class FriendLanePicksTest {
         assertSame(items, added(items, LANE, 1));
     }
 
+    /**
+     * The first add brings the tab's head pages in while the viewer holds nothing, and {@link
+     * FriendLanePicks#page} keeps one reel of each page without a pick. That add keeps the reel the tab
+     * opens on and loses the other reels none of the picks are on. The next, behind that reel alone,
+     * loses them too unless it would lose every reel, and asks for nothing.
+     */
+    @Test
+    public void theFirstAddKeepsOnlyTheReelTheTabOpensOn() {
+        Clip zed = new Clip("zed");
+        Clip yan = new Clip("yan");
+        Clip ana = new Clip("ana");
+        Clip card = new Clip((String[]) null);
+        assertEquals(Arrays.asList(zed, ana), added(Arrays.asList(zed, yan, ana), LANE, 0));
+        assertEquals(Arrays.asList(card, zed, ana), added(Arrays.asList(card, zed, yan, ana), LANE, 0));
+        assertEquals(Arrays.asList(ana), added(Arrays.asList(ana, zed, yan), LANE, 0));
+        String report = FeedFilterCounters.report().toString();
+        assertTrue(report, report.contains(ReelsAdds.OPENING_KEPT));
+
+        assertEquals(Arrays.asList(ana), added(Arrays.asList(zed, yan, ana), LANE, 1));
+        List<Clip> none = Arrays.asList(zed, yan);
+        assertSame("an add that would lose every reel stays", none, added(none, LANE, 1));
+        assertTrue(FeedFilterCounters.report().toString().contains(ReelsAdds.ADD_KEPT));
+        assertEquals("nothing was asked for", 0, asks);
+    }
+
     @Test
     public void addedListsAreLeftAloneElsewhereOffPausedUnpickedOrNamingNobody() {
         List<Clip> items = Arrays.asList(new Clip("zed"), new Clip("yan"));
