@@ -2242,6 +2242,10 @@ The Add a comment bar under every reel, including the ones in the Reels tab. The
 The Add comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	شريط إضافة تعليق أسفل reel تفتحه من عمليات إعادة النشر في ملف شخصي. لا يزال زر التعليق يفتح التعليقات.
 The Catch up with friends pages of stories that Instagram puts between reels. Stories stay at the top of Home.	صفحات القصص من نوع Catch up with friends التي يضعها Instagram بين الـ reels. وتبقى القصص في أعلى الرئيسية.
 The Follow and Subscribe buttons beside a reel's author. Their profile still has them.	زرّا Follow وSubscribe بجانب صاحب الـ reel. لا يزال ملفه الشخصي يحتوي عليهما.
+# context: Reels settings, under Hide the Follow button; takes the profile photo beside a reel author's name off the reel (#927)
+Hide the author's photo on reels	إخفاء صورة صاحب المقطع في Reels
+# context: Reels settings > summary of Hide the author's photo on reels; the time and how long ago are the lines Show a reel's exact time and Show how long ago a reel was posted add (#927)
+The name and the lines under it move into its place, and tapping the name still opens the profile. With the time and how long ago both shown, they share one line.	ينتقل الاسم والسطور التي تحته إلى مكانها، ويظل النقر على الاسم يفتح الملف الشخصي. وعند إظهار الوقت ومنذ متى نُشر المقطع معًا، يظهران في سطر واحد.
 The PIN can't be recovered. To remove it, clear Instagram's storage in Android's app settings. That signs you out and resets HushGram's settings. A saved settings backup brings the rest back, but not the PIN.	لا يمكن استعادة رمز PIN. لإزالته، امسح تخزين Instagram من إعدادات التطبيقات في Android. سيؤدي ذلك إلى تسجيل خروجك وإعادة ضبط إعدادات HushGram. تستعيد نسخة الإعدادات المحفوظة الباقي، لكن ليس رمز PIN.
 The PINs don't match.	رمزا PIN غير متطابقين.
 The Reels video fills the screen behind the pill. Its caption, buttons and seek bar sit just above the pill.	يملأ فيديو Reels الشاشة خلف الشريط. ويظهر تعليقه وأزراره وشريط التقدم فوق الشريط مباشرة.

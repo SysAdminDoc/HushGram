@@ -193,6 +193,10 @@ Hide Reels in the feed	Ẩn Reels trong bảng feed
 The rows of suggested reels between posts in your home feed. A reel someone you follow posts stays.	Các hàng reel gợi ý xen giữa các bài viết trong bảng feed trang chủ. Reel của người bạn theo dõi đăng vẫn hiện.
 Hide the Follow button	Ẩn nút Theo dõi
 The Follow and Subscribe buttons beside a reel's author. Their profile still has them.	Các nút Theo dõi và Đăng ký bên cạnh tác giả của reel. Trang cá nhân của họ vẫn có các nút này.
+# context: Reels settings, under Hide the Follow button; takes the profile photo beside a reel author's name off the reel (#927)
+Hide the author's photo on reels	Ẩn ảnh của người đăng trên reel
+# context: Reels settings > summary of Hide the author's photo on reels; the time and how long ago are the lines Show a reel's exact time and Show how long ago a reel was posted add (#927)
+The name and the lines under it move into its place, and tapping the name still opens the profile. With the time and how long ago both shown, they share one line.	Tên và các dòng bên dưới sẽ dời vào chỗ của ảnh, và chạm vào tên vẫn mở trang cá nhân. Khi hiện cả thời gian lẫn cách đây bao lâu, cả hai sẽ nằm trên một dòng.
 Hide promotion buttons on reels	Ẩn nút quảng bá trên reel
 Hide suggested searches on reels	Ẩn gợi ý tìm kiếm trên reel
 The search terms Instagram suggests near a reel's author.	Các cụm từ tìm kiếm Instagram gợi ý gần tên tác giả của reel.

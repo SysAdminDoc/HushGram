@@ -42,6 +42,7 @@ public class ReelLikeCommentButtonsSettingsTest {
         Settings.HIDE_REEL_LIKE_BUTTON.resetToDefault();
         Settings.HIDE_REEL_COMMENT_BUTTON.resetToDefault();
         Settings.HIDE_REEL_PAUSE_ICON.resetToDefault();
+        Settings.HIDE_REEL_AUTHOR_PHOTO.resetToDefault();
         Settings.REEL_BUTTONS_IN_A_ROW.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
@@ -55,6 +56,7 @@ public class ReelLikeCommentButtonsSettingsTest {
         Settings.HIDE_REEL_LIKE_BUTTON.resetToDefault();
         Settings.HIDE_REEL_COMMENT_BUTTON.resetToDefault();
         Settings.HIDE_REEL_PAUSE_ICON.resetToDefault();
+        Settings.HIDE_REEL_AUTHOR_PHOTO.resetToDefault();
         Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
     }
     private void open(EnumSet<PatchFamily> build) throws Exception {
@@ -112,8 +114,24 @@ public class ReelLikeCommentButtonsSettingsTest {
         assertRow(Settings.HIDE_REEL_SHARE_COUNT, "Hide share counts on reels", "under the Share button", -5);
         assertRow(Settings.HIDE_REEL_SAVE_COUNT, "Hide save counts on reels", "under the Save button", -6);
     }
+    /** Hide the author's photo on reels (#927) comes right after the Follow button's switch, the other part beside the name. */
+    @Test public void theAuthorPhotoSwitchFollowsTheFollowSwitchAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.REEL_DECLUTTER));
+        Preference row = page.getPreferenceScreen().findPreference(Settings.HIDE_REEL_AUTHOR_PHOTO.key);
+        assertNotNull(row);
+        assertEquals("Hide the author's photo on reels", row.getTitle().toString());
+        assertTrue(row.getSummary().toString(), row.getSummary().toString().contains("tapping the name still opens the profile"));
+        assertTrue(row.getSummary().toString(), row.getSummary().toString().endsWith("they share one line."));
+        PreferenceGroup reels = (PreferenceGroup) row.getParent();
+        assertEquals("Reels", reels.getTitle().toString());
+        assertEquals("right after Hide the Follow button",
+                indexIn(reels, Settings.HIDE_REEL_FOLLOW_BUTTON.key) + 1, indexIn(reels, Settings.HIDE_REEL_AUTHOR_PHOTO.key));
+        assertFalse(Settings.HIDE_REEL_AUTHOR_PHOTO.get());
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_REEL_AUTHOR_PHOTO.key));
+    }
     @Test public void withoutCleanUpReelsThereIsNoSwitch() throws Exception {
         open(EnumSet.noneOf(PatchFamily.class));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_REEL_AUTHOR_PHOTO.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_REEL_LIKE_BUTTON.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_REEL_COMMENT_BUTTON.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_REEL_PAUSE_ICON.key));

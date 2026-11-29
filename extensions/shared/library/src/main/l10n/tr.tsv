@@ -193,6 +193,10 @@ Hide Reels in the feed	Akıştaki reelleri gizle
 The rows of suggested reels between posts in your home feed. A reel someone you follow posts stays.	Ana akışındaki gönderiler arasına giren önerilen reel sıraları. Takip ettiğin birinin paylaştığı reel kalır.
 Hide the Follow button	Takip Et düğmesini gizle
 The Follow and Subscribe buttons beside a reel's author. Their profile still has them.	Bir reelin sahibinin yanındaki Takip Et ve Abone Ol düğmeleri. Profilinde hâlâ var.
+# context: Reels settings, under Hide the Follow button; takes the profile photo beside a reel author's name off the reel (#927)
+Hide the author's photo on reels	Reels'te paylaşanın fotoğrafını gizle
+# context: Reels settings > summary of Hide the author's photo on reels; the time and how long ago are the lines Show a reel's exact time and Show how long ago a reel was posted add (#927)
+The name and the lines under it move into its place, and tapping the name still opens the profile. With the time and how long ago both shown, they share one line.	Ad ve altındaki satırlar onun yerine geçer, ada dokunmak profili açmaya devam eder. Zaman ve ne kadar önce paylaşıldığı birlikte gösterildiğinde aynı satırda yer alır.
 Hide promotion buttons on reels	Reels'teki tanıtım düğmelerini gizle
 # context: Reels settings: three switches for overlays Instagram shows next to a reel's author name, suggested searches, shopping buttons and poll prompts (#332)
 Hide suggested searches on reels	Reels'teki önerilen aramaları gizle

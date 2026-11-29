@@ -6,6 +6,7 @@ Every HushGram release, newest first.
 
 ### Features
 
+* `Hide the author's photo on reels` is new under Reels. The name moves into its place and still opens the profile. With both post time switches on, the time and how long ago share a line. Starts off. Asked for in #927.
 * `Material 3 switches` is new under Settings entry, below `Instagram settings page`. HushGram's switches turn into Android's Material 3 style, an outlined track while off and a filled one while on, in the colors of the page's look. Starts off. Asked for in #923.
 * `Hide the cover before a reel plays` is new under Reels. A reel stays black until its video starts instead of flashing its cover first. Starts off. Asked for in #740.
 * `Seek bar right above the gesture line` is new under Reels. On reels that reach the bottom of the screen with gesture navigation, the seek bar sits just above the gesture line. Starts off. Asked for in #903.

@@ -193,6 +193,10 @@ Hide Reels in the feed	Nascondi i reel nel feed
 The rows of suggested reels between posts in your home feed. A reel someone you follow posts stays.	Le righe di reel suggeriti tra i post nel tuo feed della Home. Un reel pubblicato da qualcuno che segui resta.
 Hide the Follow button	Nascondi il pulsante Segui
 The Follow and Subscribe buttons beside a reel's author. Their profile still has them.	I pulsanti Segui e Iscriviti accanto all'autore di un reel. Il suo profilo li ha comunque.
+# context: Reels settings, under Hide the Follow button; takes the profile photo beside a reel author's name off the reel (#927)
+Hide the author's photo on reels	Nascondi la foto dell'autore sui reel
+# context: Reels settings > summary of Hide the author's photo on reels; the time and how long ago are the lines Show a reel's exact time and Show how long ago a reel was posted add (#927)
+The name and the lines under it move into its place, and tapping the name still opens the profile. With the time and how long ago both shown, they share one line.	Il nome e le righe sotto prendono il suo posto, e toccando il nome si apre ancora il profilo. Se sono mostrati sia l'ora sia quanto tempo fa, stanno su una sola riga.
 Hide promotion buttons on reels	Nascondi i pulsanti promozionali sui reel
 # context: Reels settings: three switches for overlays Instagram shows next to a reel's author name, suggested searches, shopping buttons and poll prompts (#332)
 Hide suggested searches on reels	Nascondi le ricerche suggerite nei reel

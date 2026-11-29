@@ -49,7 +49,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * setting, like Oct 2, 3:45 PM, with the year for another year. {@link Settings#REEL_POST_TIME_SECONDS}
  * adds the seconds, like Oct 2, 3:45:30 PM, and {@link Settings#REEL_POST_TIME_AGO} how long ago that
  * was, like 1d 2h 5m ago (#195), on a line of its own under the time, worked out as the reel's title
- * is made. A time that
+ * is made. With the author's photo left off ({@link Settings#HIDE_REEL_AUTHOR_PHOTO}) the two share
+ * one line, like Oct 2, 3:45 PM followed by a bullet and 1d 2h 5m ago (#927). A time that
  * is zero, negative, too large to be one, or more than a day past the phone's clock isn't a posting
  * time, and gets no line.
  *
@@ -67,6 +68,9 @@ public final class ReelPostTime {
     private static final int DATE = StoryTime.FORMAT & ~DateUtils.FORMAT_SHOW_TIME;
 
     private static final long MINUTE = 60L * 1000;
+
+    /** Between the time and how long ago on one line: a bullet with a space on each side. */
+    static final String JOIN = " " + (char) 0x2022 + " ";
 
     /** What a tap on the line does: nothing. Instagram's subtitle text has to be given a listener. */
     private static final View.OnClickListener NO_CLICK = new View.OnClickListener() {
@@ -161,16 +165,18 @@ public final class ReelPostTime {
             Context context = Utils.getContext();
             String text = label(context, posted, Settings.REEL_POST_TIME_SECONDS.get(), now);
             if (text == null) return;
-            Object component = reader.component(title, new Line(text));
+            String ago = Settings.REEL_POST_TIME_AGO.get() ? ago(context, now - posted * 1000L) : null;
+            // A line of its own, since next to the Follow button the two together ran out of room,
+            // unless the author's photo is left off, which leaves them that room (#927).
+            boolean oneLine = ago != null && ReelDeclutter.authorPhotoHidden();
+            Object component = reader.component(title, new Line(oneLine ? text + JOIN + ago : text));
             if (component == null) return;
             @SuppressWarnings("unchecked")
             List<Object> parts = (List<Object>) children;
             parts.add(component);
             HookStatus.bound(FamilyNames.REEL_POST_TIME, "reel time");
-            if (!Settings.REEL_POST_TIME_AGO.get()) return;
-            // A line of its own: next to the Follow button the two together ran out of room.
-            String ago = ago(context, now - posted * 1000L);
-            Object below = ago == null ? null : reader.component(title, new Line(ago));
+            if (ago == null || oneLine) return;
+            Object below = reader.component(title, new Line(ago));
             if (below != null) parts.add(below);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_POST_TIME, "reel time", failure);

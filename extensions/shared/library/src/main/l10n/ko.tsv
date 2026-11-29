@@ -194,6 +194,10 @@ Hide Reels in the feed	피드에서 릴스 숨기기
 The rows of suggested reels between posts in your home feed. A reel someone you follow posts stays.	홈 피드에서 게시물 사이에 표시되는 추천 릴스를 숨깁니다. 팔로우하는 사람이 게시한 릴스는 그대로 표시됩니다
 Hide the Follow button	팔로우 버튼 숨기기
 The Follow and Subscribe buttons beside a reel's author. Their profile still has them.	릴스 작성자 이름 옆에 표시되는 팔로우 및 구독 버튼을 숨깁니다. 작성자 프로필에는 이 버튼이 그대로 표시됩니다
+# context: Reels settings, under Hide the Follow button; takes the profile photo beside a reel author's name off the reel (#927)
+Hide the author's photo on reels	릴스에서 작성자 사진 숨기기
+# context: Reels settings > summary of Hide the author's photo on reels; the time and how long ago are the lines Show a reel's exact time and Show how long ago a reel was posted add (#927)
+The name and the lines under it move into its place, and tapping the name still opens the profile. With the time and how long ago both shown, they share one line.	이름과 그 아래 줄이 사진 자리로 옮겨지고, 이름을 누르면 여전히 프로필이 열립니다. 시간과 게시된 지 얼마나 됐는지를 모두 표시하면 한 줄에 함께 나옵니다.
 Hide promotion buttons on reels	릴스의 홍보 버튼 숨기기
 # context: Reels settings: three switches for overlays Instagram shows next to a reel's author name, suggested searches, shopping buttons and poll prompts (#332)
 Hide suggested searches on reels	릴스의 추천 검색어 숨기기

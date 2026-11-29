@@ -221,6 +221,34 @@ public class ReelPostTimeTest {
                 "Oct 2, 5:46:30 PM", plain(lineOf(reel(now / 1000L + 60))));
     }
 
+    /**
+     * With the author's photo left off, the time and how long ago share one line, with a bullet
+     * between them, in the room the photo leaves (#927). Without how long ago the line is the time.
+     */
+    @Test
+    public void withTheAuthorsPhotoOffTheTimesShareALine() {
+        Title title = reel(postedOnOctober2(0));
+        Settings.HIDE_REEL_AUTHOR_PHOTO.save(true);
+        ReelDeclutter.inBuildForTests = true;
+        try {
+            assertEquals("Oct 2, 3:45 PM", plain(lineOf(title)));
+            Settings.REEL_POST_TIME_AGO.save(true);
+            assertEquals("Oct 2, 3:45 PM" + ReelPostTime.JOIN + "2h ago", plain(lineOf(title)));
+            Settings.REEL_POST_TIME_SECONDS.save(true);
+            assertEquals("Oct 2, 3:45:30 PM" + ReelPostTime.JOIN + "2h ago", plain(lineOf(title)));
+            assertEquals("a bullet with a space each side", " " + (char) 0x2022 + " ", ReelPostTime.JOIN);
+
+            ReelDeclutter.inBuildForTests = false;
+            assertEquals("a build without the hook keeps the photo, so two lines", "Oct 2, 3:45:30 PM\n2h ago", plain(lineOf(title)));
+            ReelDeclutter.inBuildForTests = true;
+            Settings.HIDE_REEL_AUTHOR_PHOTO.save(false);
+            assertEquals("and the photo back, two lines", "Oct 2, 3:45:30 PM\n2h ago", plain(lineOf(title)));
+        } finally {
+            Settings.HIDE_REEL_AUTHOR_PHOTO.resetToDefault();
+            ReelDeclutter.inBuildForTests = null;
+        }
+    }
+
     /** Days, hours and minutes, the ones that aren't none, and the seconds under a minute. */
     @Test
     public void howLongAgoCountsDaysHoursAndMinutes() {

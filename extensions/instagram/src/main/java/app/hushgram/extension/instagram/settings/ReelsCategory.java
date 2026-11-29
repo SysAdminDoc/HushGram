@@ -189,6 +189,9 @@ final class ReelsCategory {
         if (build.contains(PatchFamily.REEL_DECLUTTER)) {
             reels.add(toggle(context, Settings.HIDE_REEL_FOLLOW_BUTTON, L10n.t("Hide the Follow button"),
                     L10n.t("The Follow and Subscribe buttons beside a reel's author. Their profile still has them.")));
+            reels.add(toggle(context, Settings.HIDE_REEL_AUTHOR_PHOTO, L10n.t("Hide the author's photo on reels"),
+                    L10n.t("The name and the lines under it move into its place, and tapping the name still opens the "
+                            + "profile. With the time and how long ago both shown, they share one line.")));
             reels.add(toggle(context, Settings.HIDE_REEL_CHIPS, L10n.t("Hide promotion buttons on reels"),
                     L10n.t("Hides the buttons that push Edits, templates, Meta AI and Ray-Ban Meta glasses. Live "
                             + "badges and state-controlled media labels stay.")));

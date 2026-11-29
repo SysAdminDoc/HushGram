@@ -663,6 +663,10 @@ start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hidePauseIcon
 once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hidePauseIcon()Z in instance (*)L*; pooled holding clips_pause_state_paused_icon_component
 start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hidePauseSoundButton()Z in instance (*)L*; pooled holding clips_pause_state_audio_control_button_component
 once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hidePauseSoundButton()Z in instance (*)L*; pooled holding clips_pause_state_audio_control_button_component
+# Hide the author's photo on reels (#927) hands leaveOutAuthorPhoto(Object, Object) the author row's list
+# and the photo right after the author-info component's render adds the photo to it, the one call there
+# and anywhere.
+once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->leaveOutAuthorPhoto(Ljava/lang/Object;Ljava/lang/Object;)V in instance (LX/*;)LX/*; pooled holding clips_author_info_component
 # Hide the Friends tab on Reels hands friendsTab(View) the Friends tab's view right after the method
 # that builds the Reels top tabs gives the tab its icon and reads the tab's view back (#300). That
 # method is the one taking the TabLayout first that loads the Friends tab icon and takes the tabs'

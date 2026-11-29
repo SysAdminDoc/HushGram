@@ -194,6 +194,10 @@ Hide Reels in the feed	ซ่อนรีลส์ในฟีด
 The rows of suggested reels between posts in your home feed. A reel someone you follow posts stays.	แถวของรีลส์แนะนำระหว่างโพสต์ในฟีดหน้าหลักของคุณ รีลส์ที่โพสต์โดยคนที่คุณติดตามจะยังคงอยู่
 Hide the Follow button	ซ่อนปุ่มติดตาม
 The Follow and Subscribe buttons beside a reel's author. Their profile still has them.	ปุ่มติดตามและสมัครสมาชิกข้างชื่อผู้สร้างรีลส์ โดยในโปรไฟล์ของพวกเขายังคงมีปุ่มเหล่านี้อยู่
+# context: Reels settings, under Hide the Follow button; takes the profile photo beside a reel author's name off the reel (#927)
+Hide the author's photo on reels	ซ่อนรูปของผู้โพสต์ในรีลส์
+# context: Reels settings > summary of Hide the author's photo on reels; the time and how long ago are the lines Show a reel's exact time and Show how long ago a reel was posted add (#927)
+The name and the lines under it move into its place, and tapping the name still opens the profile. With the time and how long ago both shown, they share one line.	ชื่อและบรรทัดใต้ชื่อจะเลื่อนมาแทนที่ และการแตะชื่อยังคงเปิดโปรไฟล์ เมื่อแสดงทั้งเวลาและระยะเวลาตั้งแต่โพสต์ ทั้งสองจะอยู่ในบรรทัดเดียวกัน
 Hide promotion buttons on reels	ซ่อนปุ่มโปรโมทบนรีลส์
 # context: Reels settings: three switches for overlays Instagram shows next to a reel's author name, suggested searches, shopping buttons and poll prompts (#332)
 Hide suggested searches on reels	ซ่อนการค้นหาที่แนะนำบนรีลส์

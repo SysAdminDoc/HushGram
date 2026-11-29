@@ -4289,6 +4289,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hide_reel_follow_button", FALSE);
 
     /**
+     * The author's profile photo beside their name on a reel (#927). The name and the lines under it
+     * move into its place, and with {@link #REEL_POST_TIME_AGO} on the time and how long ago share
+     * one line. Off to start.
+     */
+    public static final BooleanSetting HIDE_REEL_AUTHOR_PHOTO =
+            new BooleanSetting("hushgram_hide_reel_author_photo", FALSE);
+
+    /**
      * The pills on a reel that prompt you to make something (Edits, a template, a creative tool)
      * or promote something (Meta AI, Ray-Ban Meta glasses, an affiliate link). A live badge, a
      * state-controlled media label and the other labels there stay. Off to start.

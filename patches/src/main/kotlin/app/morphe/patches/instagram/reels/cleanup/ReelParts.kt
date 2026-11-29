@@ -31,6 +31,7 @@ internal const val KEEP_COMMENT_BAR_SPACE = "$DECLUTTER->keepCommentBarSpace(Lan
 internal const val HIDE_DIRECT_REPLY_BAR = "$DECLUTTER->hideDirectReplyBar(Ljava/lang/Object;Ljava/lang/Object;)Z"
 internal const val HIDE_PAUSE_ICON = "$DECLUTTER->hidePauseIcon()Z"
 internal const val HIDE_PAUSE_SOUND_BUTTON = "$DECLUTTER->hidePauseSoundButton()Z"
+internal const val LEAVE_OUT_AUTHOR_PHOTO = "$DECLUTTER->leaveOutAuthorPhoto(Ljava/lang/Object;Ljava/lang/Object;)V"
 
 /**
  * A part of the Reels viewer the patch hides: the method whose marker ends in [marker], and the

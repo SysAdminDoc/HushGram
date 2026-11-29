@@ -9,11 +9,13 @@ import android.view.View;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
 
 import app.hushgram.extension.instagram.direct.ViewerChat;
 import app.hushgram.extension.instagram.settings.FamilyNames;
+import app.hushgram.extension.instagram.settings.PatchFamily;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
@@ -75,6 +77,10 @@ import app.hushgram.extension.shared.settings.BooleanSetting;
  *       component's builders of the big pause icon and the sound button a paused reel shows (#686).
  *       Its render adds only what each hands it, so the paused reel shows just its frame, and a tap
  *       still plays it again.
+ *   <li>{@link #leaveOutAuthorPhoto} right after the author-info component adds the author's
+ *       profile photo to its row, which it takes out again (#927). The row lays out what's left, so
+ *       the name and the lines under it start where the photo was, and a tap on the name still
+ *       opens the profile.
  * </ul>
  *
  * <p>Every hook fails open: until the settings are ready, while HushGram is paused, with a switch
@@ -131,6 +137,7 @@ public final class ReelDeclutter {
     static final String COUNT_MORE_HIDDEN = "reel More buttons hidden";
     static final String COUNT_PAUSE_ICON_HIDDEN = "paused reel icons hidden";
     static final String COUNT_PAUSE_SOUND_HIDDEN = "paused reel sound buttons hidden";
+    static final String COUNT_AUTHOR_PHOTO_HIDDEN = "reel author photos hidden";
     static final String COUNT_REPLY_BAR_HIDDEN = "chat reel reply bars kept hidden";
     static final String COUNT_COMMENT_BAR_SPACE_KEPT = "hidden comment bars that kept their space";
 
@@ -252,6 +259,40 @@ public final class ReelDeclutter {
         if (hide) HookStatus.counted(FamilyNames.REEL_DECLUTTER, COUNT_PAUSE_SOUND_HIDDEN);
         return hide;
     }
+
+    /**
+     * Right after the author-info component adds the author's profile photo {@code photo} to the
+     * list of its row's parts {@code row}: with the switch on, takes that photo back out, so the row
+     * starts with the name (#927). Leaves the list as it was otherwise. Never throws.
+     */
+    public static void leaveOutAuthorPhoto(Object row, Object photo) {
+        if (photo == null || !(row instanceof List) || !hide(Settings.HIDE_REEL_AUTHOR_PHOTO, "author photo")) return;
+        try {
+            List<?> parts = (List<?>) row;
+            for (int at = parts.size() - 1; at >= 0; at--) {
+                if (parts.get(at) != photo) continue;
+                parts.remove(at);
+                HookStatus.counted(FamilyNames.REEL_DECLUTTER, COUNT_AUTHOR_PHOTO_HIDDEN);
+                return;
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, "author photo", failure);
+        }
+    }
+
+    /**
+     * Whether the author's photo is left off reels: the switch is on and this build has the hook,
+     * which a pause answers no. {@link ReelPostTime} puts the time and how long ago on one line then,
+     * in the room the photo leaves.
+     */
+    static boolean authorPhotoHidden() {
+        if (!Utils.settingsReady() || !Settings.HIDE_REEL_AUTHOR_PHOTO.get()) return false;
+        Boolean forced = inBuildForTests;
+        return forced != null ? forced : PatchFamily.REEL_DECLUTTER.inBuild();
+    }
+
+    /** Whether a test says this build has Clean up Reels, in place of asking {@link PatchFamily}; null asks. */
+    static volatile Boolean inBuildForTests;
 
     /**
      * True takes the comment bar off a reel opened from a profile's reposts, yours or someone

@@ -198,6 +198,10 @@ Hide Reels in the feed	隱藏動態首頁中的 Reels
 The rows of suggested reels between posts in your home feed. A reel someone you follow posts stays.	隱藏動態首頁貼文之間的推薦 Reels 橫列。已追蹤帳號發佈的 Reel 仍會保留。
 Hide the Follow button	隱藏追蹤按鈕
 The Follow and Subscribe buttons beside a reel's author. Their profile still has them.	隱藏 Reel 創作者旁的「追蹤」與「訂閱」按鈕。個人檔案中的按鈕仍會保留。
+# context: Reels settings, under Hide the Follow button; takes the profile photo beside a reel author's name off the reel (#927)
+Hide the author's photo on reels	隱藏 Reels 上的作者相片
+# context: Reels settings > summary of Hide the author's photo on reels; the time and how long ago are the lines Show a reel's exact time and Show how long ago a reel was posted add (#927)
+The name and the lines under it move into its place, and tapping the name still opens the profile. With the time and how long ago both shown, they share one line.	名稱和下方的文字會移到相片的位置，點按名稱仍會開啟個人檔案。同時顯示時間和發佈至今的時間時，兩者會顯示在同一行.
 Hide promotion buttons on reels	隱藏 Reels 推廣按鈕
 # context: Reels settings: three switches for overlays Instagram shows next to a reel's author name, suggested searches, shopping buttons and poll prompts (#332)
 Hide suggested searches on reels	隱藏 Reels 的建議搜尋
