@@ -205,6 +205,10 @@ private const val STRING = "Ljava/lang/String;"
  * the reel brings back, and that drag is off on many accounts. The scrubber config's two reads of whether it's
  * on go to the extension too, which answers yes while that switch hides the bars.
  *
+ * The Reels controller's seek also kept each drag's position on the reel for its next resume, which often returned
+ * before using it, so a later pause and play jumped back to an old drag (#938). The seek clears it once the player has
+ * the position ([applySeekTarget]).
+ *
  * Every read is found by its server id and counted, each is checked against the seek bar's methods it
  * sits in, and the bar's class and method, the binder and the strip's listener call are
  * checked, all before anything changes. A build that differs stops the patch naming what it couldn't find, and nothing is half
@@ -222,7 +226,10 @@ val reelSeekBarPatch = bytecodePatch(
 
     execute {
         requireStatusMethod("reelSeekBar")
-        applyReelSeekBar(findReelSeekBarSites())
+        val sites = findReelSeekBarSites()
+        val seekTarget = findSeekTargetSite()
+        applyReelSeekBar(sites)
+        applySeekTarget(seekTarget)
         enableStatus("reelSeekBar")
     }
 }

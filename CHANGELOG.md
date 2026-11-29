@@ -110,6 +110,7 @@ Every HushGram release, newest first.
 
 ### Bug Fixes
 
+* Pausing a reel and playing it again, or letting go after holding it, now carries on from where it was. It used to jump back to where an earlier drag of the seek bar ended, and the time jumped with it. This works with `Keep a seek bar on Reels` off too. Reported in #938.
 * With `Start reels with sound` on, a reel sent to the small window keeps its sound. It used to go quiet there as the reel left the screen. Found while working on #497.
 * With `Drop quality to keep playing` on, a video stuck loading before it ever plays now drops a quality after six seconds, and the next videos start at that lower quality for a while. Reported in #934.
 * A video paused by `Tap a feed video to pause it` or `Control the reel above comments` now shows a play icon in the middle, like the Reels tab's, until it plays again. Reported in #926.

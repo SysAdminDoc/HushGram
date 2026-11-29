@@ -20,6 +20,7 @@ import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
+import app.hushgram.extension.shared.settings.HushgramPause;
 
 /**
  * Helper for the "Keep a seek bar on Reels" patch.
@@ -41,6 +42,10 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * so Instagram leaves it without a bar. On its own switch, {@link #photoReel} and {@link #photoRow} say
  * yes to the bar for that kind of reel alone, and {@link #photoProgress} gives its bar the length the
  * player reports.
+ *
+ * <p>A drag, or any other seek on a reel, also left its position on the reel for Instagram's next resume, and the
+ * resume often returned before using it, so a later pause and play jumped back there (#938). {@link #forgetSeekTarget}
+ * has the seek clear it once the player has the position, with or without the switch.
  *
  * <p>Off, paused, before the settings are read, or when anything goes wrong, Instagram's own
  * answers stand and the label is hidden. None of the hooks throws.
@@ -191,6 +196,27 @@ public final class ReelSeekBar {
      */
     public static boolean hiddenTouchOnly(int touchOnly, int ad) {
         return touchOnly != 0 || ad == 0;
+    }
+
+    /**
+     * Injected in the Reels controller's seek, after it keeps the new position on the reel as where the next resume
+     * starts and right before it hands the player that position (#938). Yes clears what it kept: the player is about
+     * to be there anyway, and the resume, the only thing that reads and clears it, returns early in many cases, so the
+     * position stayed behind and the next pause and play, or a long press let go, jumped back to an old drag. Paused,
+     * before the settings are read, or when anything goes wrong, Instagram keeps it.
+     */
+    public static boolean forgetSeekTarget() {
+        return forgetSeekTargetWhen(() -> Utils.settingsReady() && !HushgramPause.isPaused());
+    }
+
+    static boolean forgetSeekTargetWhen(BooleanSupplier on) {
+        try {
+            HookStatus.invoked(FamilyNames.REEL_SEEK_BAR);
+            return on.getAsBoolean();
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_SEEK_BAR, "seek target", failure);
+            return false;
+        }
     }
 
     /**

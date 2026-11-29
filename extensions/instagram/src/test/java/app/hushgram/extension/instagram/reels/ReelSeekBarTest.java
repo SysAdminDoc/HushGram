@@ -276,6 +276,33 @@ public class ReelSeekBarTest {
         assertTrue(missing, missing.contains("'seek bar time'"));
     }
 
+    /**
+     * A seek's position is forgotten once the player has it (#938), with the switch off too, since Instagram's own
+     * scrubber left it behind as well. Paused, before the settings are read, or when the check throws, Instagram keeps it.
+     */
+    @Test
+    public void theSeeksPositionIsForgottenUnlessPaused() {
+        assertTrue(ReelSeekBar.forgetSeekTarget());
+        Settings.REEL_SEEK_BAR.save(false);
+        assertTrue("the switch off, too", ReelSeekBar.forgetSeekTarget());
+        Settings.REEL_SEEK_BAR.save(true);
+
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertFalse("paused, Instagram keeps it", ReelSeekBar.forgetSeekTarget());
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+
+        SettingsContextRule.withoutContext(() -> assertFalse("unready, Instagram keeps it", ReelSeekBar.forgetSeekTarget()));
+
+        assertFalse("a throw keeps it", ReelSeekBar.forgetSeekTargetWhen(() -> {
+            throw new IllegalStateException("settings went away");
+        }));
+        String missing = HookStatus.missing(FamilyNames.REEL_SEEK_BAR).toString();
+        assertTrue(missing, missing.contains("'seek target'"));
+        assertTrue("back on", ReelSeekBar.forgetSeekTarget());
+    }
+
     /** m:ss below an hour and h:mm:ss from one, as Instagram writes its own scrubber times. */
     @Test
     public void timesReadLikeInstagramsOwn() {
