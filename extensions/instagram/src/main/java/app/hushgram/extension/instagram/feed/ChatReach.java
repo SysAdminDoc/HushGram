@@ -73,6 +73,13 @@ final class ChatReach {
     private int pulledMargin;
     private int listPadding;
     private boolean listClipped;
+    /**
+     * Whether the list had its own fading edges, turned off while its messages run on under the glass. Android draws a
+     * list's fade at its padded edges, so with the header's height in the padding the top one sat right at the glass's
+     * bottom edge: the glass showed the messages above it whole and the fade cleared a band out of them there, a dark
+     * line along the bar's bottom that deepened as the chat scrolled (#900). The glass's soft edge fades them instead.
+     */
+    private boolean listFaded;
     /** The clip the messages' view had before this one, put back with it. */
     @Nullable private Rect messagesClip;
     /** How far the list was taken up. */
@@ -240,6 +247,8 @@ final class ChatReach {
         listClipped = !(found instanceof ViewGroup) || ((ViewGroup) found).getClipToPadding();
         pad(found, listPadding + up, found.getPaddingBottom());
         if (found instanceof ViewGroup) ((ViewGroup) found).setClipToPadding(false);
+        listFaded = found.isVerticalFadingEdgeEnabled();
+        if (listFaded) found.setVerticalFadingEdgeEnabled(false);
         messagesClip = content.getClipBounds();
         messages = content;
         list = found;
@@ -259,8 +268,9 @@ final class ChatReach {
             described = true;
             String stretching = stretch == null ? "nothing to stretch down" : "taken down " + down + " on "
                     + stretch.getClass().getSimpleName() + ", behind the navigation bar " + beneath;
+            String fade = listFaded ? ", the list's own fade off" : "";
             Logger.printDebug(() -> "Chat glass: messages pulled up " + up + " on " + pull.getClass().getSimpleName()
-                    + ", behind the status bar " + gap + ", " + stretching + ", cut short by " + cut);
+                    + ", behind the status bar " + gap + ", " + stretching + ", cut short by " + cut + fade);
         }
         return gap;
     }
@@ -350,6 +360,10 @@ final class ChatReach {
             pad(found, listPadding + by, found.getPaddingBottom());
         }
         if (found instanceof ViewGroup && ((ViewGroup) found).getClipToPadding()) ((ViewGroup) found).setClipToPadding(false);
+        if (found.isVerticalFadingEdgeEnabled()) {
+            listFaded = true;
+            found.setVerticalFadingEdgeEnabled(false);
+        }
         View stretch = stretched;
         if (stretch != null) {
             reachDown(stretch, found, content);
@@ -400,7 +414,9 @@ final class ChatReach {
         if (found != null) {
             if (found.getPaddingTop() == listPadding + by) pad(found, listPadding, found.getPaddingBottom());
             if (found instanceof ViewGroup) ((ViewGroup) found).setClipToPadding(listClipped);
+            if (listFaded) found.setVerticalFadingEdgeEnabled(true);
         }
+        listFaded = false;
         View content = messages;
         if (content != null && pull != null) content.setClipBounds(messagesClip);
         for (ViewGroup group : unclipped) GlassReach.clipAgain(group);

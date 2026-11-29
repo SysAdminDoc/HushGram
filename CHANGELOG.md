@@ -198,6 +198,7 @@ Every HushGram release, newest first.
 * With a crowded chat header, the `Mark as read button in chats` check mark stays on the bar beside More while there's a Seen to send. On narrow phones it moves into More, which gets a blue dot. Reported in #924.
 * `Always Home` under `Start tab` now also opens Home when Android closed Instagram in the background and you open it from its icon. It came back on Reels, and some phones close apps like that all the time. Reported in #929.
 * On phones whose camera cutout reaches lower than the status bar, `Glass in chats` now blurs the messages under a chat's top bar instead of showing it solid, and `See-through top bar` reaches behind the clock. Reported in #900.
+* With `Glass in chats` on, a dark line no longer shows along the bottom of a chat's top bar while you scroll. Instagram's own fade at the edge of the messages was landing there. Reported in discussion #900.
 
 ### Improvements
 

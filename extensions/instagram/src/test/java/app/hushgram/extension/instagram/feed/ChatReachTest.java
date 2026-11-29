@@ -213,6 +213,7 @@ public class ChatReachTest {
         assertEquals(0, margin(refresh));
         assertEquals(PADDING, list.getPaddingTop());
         assertTrue(list.getClipToPadding());
+        assertFalse("a list with no fade of its own gets none", list.isVerticalFadingEdgeEnabled());
         assertNull(messages.getClipBounds());
         assertNull(messages.getForeground());
         for (ViewGroup group : new ViewGroup[] {screen, panel, source, holder, refresh, messages}) {
@@ -259,6 +260,30 @@ public class ChatReachTest {
         on.set(true);
         frame();
         assertEquals("on again, under the header again", 0, windowTop(list));
+    }
+
+    /**
+     * Instagram's chat list fades its own edges, and Android draws that fade at the padded edge: with the header's
+     * height in the padding, the top fade sat at the glass's bottom edge and cleared a dark band out of the messages
+     * the glass showed above it (#900). Under the glass the list's own fade is off, and comes back with the glass.
+     */
+    @Test
+    public void theListsOwnFadeStepsAsideWhileTheMessagesRunUnderTheGlass() {
+        list.setVerticalFadingEdgeEnabled(true);
+        glaze();
+        assertEquals(0, windowTop(list));
+        assertFalse("no fade at the padded top, where the glass ends", list.isVerticalFadingEdgeEnabled());
+
+        // Instagram turning it on again while the messages run under the glass.
+        list.setVerticalFadingEdgeEnabled(true);
+        frame();
+        assertEquals(0, windowTop(list));
+        assertFalse(list.isVerticalFadingEdgeEnabled());
+
+        on.set(false);
+        frame();
+        assertEquals(STATUS + HEADER, windowTop(list));
+        assertTrue("Instagram's fade comes back with the messages", list.isVerticalFadingEdgeEnabled());
     }
 
     @Test
