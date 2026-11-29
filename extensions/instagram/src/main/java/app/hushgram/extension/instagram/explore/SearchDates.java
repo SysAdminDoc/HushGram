@@ -7,8 +7,12 @@ package app.hushgram.extension.instagram.explore;
 import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.TimeZone;
 import java.util.function.Function;
 import java.util.regex.Matcher;
@@ -63,23 +67,72 @@ public final class SearchDates {
     }
 
     /**
-     * Injected right before the builder of a keyword search's For you tab answers the sections the
-     * tab shows: rows of the grid, and rows of accounts, audio, tags and places. Answers a copy
-     * without each section holding a post dated outside the range while the switch is on, and the
-     * list Instagram built otherwise. Never throws.
+     * What a For you section is to the filter, read and made the way Instagram reads and makes one:
+     * the patch fills {@link SearchDateReader} with that, and a test stands in for it.
      */
-    public static List<?> keepSections(List<?> sections) {
-        return keptSections(sections, SearchDateReader::sectionTiles, SearchDateReader::tileTakenAt);
+    interface Sections {
+        /** The section's tiles, or null for anything that isn't a section. */
+        List<?> tiles(Object section);
+
+        /** The taken_at of the post a tile holds, in seconds, or null when it holds none or doesn't say. */
+        Long takenAt(Object tile);
+
+        /** A tile's row and column in its section, then the rows it's tall and the columns it's wide (-1 for all). */
+        int[] place(Object section, Object tile);
+
+        /** Instagram's place for a tile at a row and a column. */
+        Object cell(int row, int column);
+
+        /** A new section with the layout and search context of the one it's [like], holding [tiles] at their [cells]. */
+        Object section(Object like, List<Object> tiles, Map<Object, Object> cells, int rows);
+    }
+
+    /** The {@link Sections} the patch fills in. */
+    private static final class FilledSections implements Sections {
+        @Override
+        public List<?> tiles(Object section) {
+            return SearchDateReader.sectionTiles(section);
+        }
+
+        @Override
+        public Long takenAt(Object tile) {
+            return SearchDateReader.tileTakenAt(tile);
+        }
+
+        @Override
+        public int[] place(Object section, Object tile) {
+            return SearchDateReader.tilePlace(section, tile);
+        }
+
+        @Override
+        public Object cell(int row, int column) {
+            return SearchDateReader.cell(row, column);
+        }
+
+        @Override
+        public Object section(Object like, List<Object> tiles, Map<Object, Object> cells, int rows) {
+            return SearchDateReader.section(like, tiles, cells, rows);
+        }
     }
 
     /**
-     * [keepSections] with [tilesOf] reading a section's tiles and [takenAt] a tile's date, so a test
-     * can stand in for the filled reader. Instagram works out each tile's place in its section when
-     * it builds the section, so a section goes whole or stays whole: one holding any post dated
-     * outside the range goes with all its posts, and one with no dated post (a row of accounts)
-     * stays.
+     * Injected right before the builder of a keyword search's For you tab answers the sections the
+     * tab shows: blocks of the grid, and rows of accounts, audio, tags and places. Answers a copy with
+     * the posts dated outside the range taken out of each section while the switch is on, and the
+     * list Instagram built otherwise. Never throws.
      */
-    static List<?> keptSections(List<?> sections, Function<Object, List<?>> tilesOf, Function<Object, Long> takenAt) {
+    public static List<?> keepSections(List<?> sections) {
+        return keptSections(sections, new FilledSections());
+    }
+
+    /**
+     * [keepSections] reading and making sections through [read], so a test can stand in for the
+     * filled reader. A section holding no post dated outside the range stays as it is, a row of
+     * accounts with no dated post included. One holding some is made again with only its other tiles,
+     * laid out the way Instagram lays out a section ({@link #packed}), and one left with no tile at
+     * all goes.
+     */
+    static List<?> keptSections(List<?> sections, Sections read) {
         if (sections == null || sections.isEmpty()) return sections;
         try {
             HookStatus.invoked(FamilyNames.EXPLORE_GRID);
@@ -91,22 +144,25 @@ public final class SearchDates {
             int dated = 0;
             int removed = 0;
             for (Object section : sections) {
-                List<?> tiles = section == null ? null : tilesOf.apply(section);
-                int posts = 0;
-                boolean goes = false;
-                if (tiles != null) {
-                    for (Object tile : tiles) {
-                        Long seconds = tile == null ? null : takenAt.apply(tile);
-                        if (seconds == null || seconds <= 0) continue;
-                        posts++;
-                        goes |= outside(seconds, range[0], range[1]);
-                    }
-                }
-                dated += posts;
-                if (goes) {
-                    removed += posts;
-                } else {
+                List<?> tiles = section == null ? null : read.tiles(section);
+                if (tiles == null || tiles.isEmpty()) {
                     kept.add(section);
+                    continue;
+                }
+                List<Object> stay = new ArrayList<>(tiles.size());
+                for (Object tile : tiles) {
+                    Long seconds = tile == null ? null : read.takenAt(tile);
+                    if (seconds != null && seconds > 0) {
+                        dated++;
+                        if (outside(seconds, range[0], range[1])) continue;
+                    }
+                    stay.add(tile);
+                }
+                removed += tiles.size() - stay.size();
+                if (stay.size() == tiles.size()) {
+                    kept.add(section);
+                } else if (!stay.isEmpty()) {
+                    kept.add(packed(section, tiles, stay, read));
                 }
             }
             int left = removed;
@@ -120,6 +176,54 @@ public final class SearchDates {
             HookStatus.threw(FamilyNames.EXPLORE_GRID, POSTS, failure);
             return sections;
         }
+    }
+
+    /**
+     * [section] made again holding only [stay], some of its [tiles], laid out the way Instagram packs
+     * a section's tiles: in order, each in the first place far enough along that's free for it, a
+     * tile as wide as the grid on a row to itself, so the posts that stay close up with no gap. The
+     * grid is as many columns wide as the section's widest row reached, and the section as many rows
+     * tall as its tiles now reach.
+     */
+    static Object packed(Object section, List<?> tiles, List<Object> stay, Sections read) {
+        int columns = 1;
+        for (Object tile : tiles) {
+            int[] place = read.place(section, tile);
+            columns = Math.max(columns, place[1] + Math.max(1, place[3]));
+        }
+        Map<Object, Object> cells = new LinkedHashMap<>();
+        Set<Integer> taken = new HashSet<>();
+        int next = 0;
+        int rows = 0;
+        for (Object tile : stay) {
+            int[] place = read.place(section, tile);
+            int tall = Math.max(1, place[2]);
+            int wide = place[3] == -1 || place[3] > columns ? columns : Math.max(1, place[3]);
+            while (true) {
+                int row = next / columns;
+                int column = next % columns;
+                if (column + wide <= columns && free(taken, row, column, tall, wide, columns)) {
+                    for (int r = row; r < row + tall; r++) {
+                        for (int c = column; c < column + wide; c++) taken.add(r * columns + c);
+                    }
+                    cells.put(tile, read.cell(row, column));
+                    rows = Math.max(rows, row + tall);
+                    next = row * columns + column + wide;
+                    break;
+                }
+                next++;
+            }
+        }
+        return read.section(section, stay, cells, rows);
+    }
+
+    private static boolean free(Set<Integer> taken, int row, int column, int tall, int wide, int columns) {
+        for (int r = row; r < row + tall; r++) {
+            for (int c = column; c < column + wide; c++) {
+                if (taken.contains(r * columns + c)) return false;
+            }
+        }
+        return true;
     }
 
     /** Whether [seconds] dates a post outside the range from [startMs] up to [endMs]. */

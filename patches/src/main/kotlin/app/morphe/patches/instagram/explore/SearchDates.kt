@@ -16,6 +16,8 @@ import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.util.cloneMutable
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Field
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -58,7 +60,33 @@ internal const val TILE_TAKEN_AT_STUB = "tileTakenAt"
 /** The stub the patch fills with the read of a For you section's tiles. */
 internal const val SECTION_TILES_STUB = "sectionTiles"
 internal const val SECTION_TILES_SHAPE = "(Ljava/lang/Object;)Ljava/util/List;"
+
+/** The stub the patch fills with the read of a tile's place in its For you section and its size. */
+internal const val TILE_PLACE_STUB = "tilePlace"
+internal const val TILE_PLACE_SHAPE = "(Ljava/lang/Object;Ljava/lang/Object;)[I"
+
+/** The stub the patch fills with Instagram's making of a tile's place in a section. */
+internal const val CELL_STUB = "cell"
+internal const val CELL_SHAPE = "(II)Ljava/lang/Object;"
+
+/** The stub the patch fills with Instagram's making of a For you section. */
+internal const val SECTION_STUB = "section"
+internal const val SECTION_SHAPE = "(Ljava/lang/Object;Ljava/util/List;Ljava/util/Map;I)Ljava/lang/Object;"
+
+/** The For you stubs, each with its shape. */
+internal val TILE_STUBS = listOf(
+    TILE_TAKEN_AT_STUB to TAKEN_AT_SHAPE,
+    SECTION_TILES_STUB to SECTION_TILES_SHAPE,
+    TILE_PLACE_STUB to TILE_PLACE_SHAPE,
+    CELL_STUB to CELL_SHAPE,
+    SECTION_STUB to SECTION_SHAPE,
+)
+
 private const val LONG = "Ljava/lang/Long;"
+private const val MAP = "Ljava/util/Map;"
+
+/** What a tile's size is made from: four whole numbers and its aspect ratio. */
+private val SIZE_PARTS = listOf("I", "I", "I", "I", "F")
 
 /**
  * The results grid builder (its class, name and parameters), the index the posts filter goes in
@@ -82,6 +110,9 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 private val ADDS = setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_INTERFACE)
 private val INVOKES = setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_INTERFACE, Opcode.INVOKE_STATIC, Opcode.INVOKE_DIRECT)
 private val LITERALS = setOf(Opcode.CONST, Opcode.CONST_16, Opcode.CONST_HIGH16, Opcode.CONST_4)
+private val STORES = setOf(
+    Opcode.IPUT, Opcode.IPUT_WIDE, Opcode.IPUT_OBJECT, Opcode.IPUT_BOOLEAN, Opcode.IPUT_BYTE, Opcode.IPUT_CHAR, Opcode.IPUT_SHORT,
+)
 
 /**
  * Finds the one instance method loading [END_OF_SERP_RECOMMENDATION] that answers a list and takes
@@ -202,6 +233,11 @@ internal fun BytecodePatchContext.filterSearchDates(sites: SearchDateSites) {
  * The For you tab's section builder (its class, name and parameters), the index of its one return
  * and the register that return answers, the section class's tiles field, and the post field of each
  * kind of tile the tab's setter reads a post off (smali field references), in the order it reads them.
+ * Then what the filter needs to make a section again with fewer tiles, as smali references: the
+ * tile class, the section's read of a tile's place, the place class with its row and column fields,
+ * the tile's size field with the size's rows tall and columns wide fields, and the section's
+ * constructor with, for each of its parameters, [LIST] for the tiles, [MAP] for their places, `I`
+ * for its rows, or the section field holding that part of the section it's made like.
  */
 internal class SearchTileSites(
     val builderType: String,
@@ -211,6 +247,16 @@ internal class SearchTileSites(
     val sections: Int,
     val tiles: String,
     val posts: List<String>,
+    val tile: String,
+    val place: String,
+    val cell: String,
+    val row: String,
+    val column: String,
+    val size: String,
+    val tall: String,
+    val wide: String,
+    val made: String,
+    val madeFrom: List<String>,
 )
 
 /**
@@ -227,8 +273,14 @@ internal class SearchTileSites(
  * stub reads it too. Then, in that class, the one static loading [TOP_SERP] that takes the class and
  * answers a list: the section builder. Its first parameter is a section, whose one instance list
  * field (public, of a public class, and read by the builder) holds its tiles. The filter goes in
- * before the builder's one return, where nothing may jump. Fails before anything changes when any of
- * it isn't so.
+ * before the builder's one return, where nothing may jump.
+ *
+ * A section holding some posts out of range is made again with only the rest, so the finder also
+ * reads how Instagram makes and lays out a section: its one public constructor, from its tiles, a
+ * map of their places, its rows and parts it keeps in public fields; its one public read of a
+ * tile's place, a class made from a row and a column; and the tile class's one size, whose third
+ * and fourth numbers are the rows it's tall and the columns it's wide. Fails before anything
+ * changes when any of it isn't so.
  */
 internal fun BytecodePatchContext.findSearchTiles(post: String): SearchTileSites {
     val setters = classesLoadingString(TOP_SERP).flatMap { classDef ->
@@ -280,27 +332,95 @@ internal fun BytecodePatchContext.findSearchTiles(post: String): SearchTileSites
     }
     if (!readsTiles) refuse("$where never reads $tilesField")
 
+    // How a section is made: from its tiles, their places, its rows and the parts of the section it's
+    // made like, each kept in a field, so the stub can make one with fewer tiles.
+    val inits = sectionClass.methods.filter { it.name == "<init>" }
+    val init = inits.singleOrNull() ?: refuse("expected one constructor in the section $section, found ${inits.size}")
+    val parts = init.parameterTypes.map(CharSequence::toString)
+    val kept = init.storedParameters(section)
+    if (!AccessFlags.PUBLIC.isSet(init.accessFlags) || parts.size > 11 || parts.count { it == LIST } != 1 ||
+        parts.count { it == MAP } != 1 || parts.count { it == "I" } != 1 || parts.any { it != "I" && !it.startsWith("L") } ||
+        kept[parts.indexOf(LIST)]?.toString() != tilesField
+    ) {
+        refuse("the section $section isn't made public from its tiles, their places and its rows, but from $parts")
+    }
+    val madeFrom = parts.mapIndexed { index, part ->
+        if (part == LIST || part == MAP || part == "I") return@mapIndexed part
+        val field = sectionClass.publicField(kept[index]) ?: refuse("the section $section keeps the $part it's made from in no public field")
+        "$section->${field.name}:${field.type}"
+    }
+
+    // Where a tile sits: the section's one public read of a tile's place, a place made public from a
+    // row and a column it keeps in public fields.
+    val places = sectionClass.methods.filter { method ->
+        method.name != "<init>" && !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.size == 1 &&
+            method.parameterTypes.first().toString().isModelClass() && method.returnType.isModelClass()
+    }
+    val place = places.singleOrNull()
+    if (place == null || !AccessFlags.PUBLIC.isSet(place.accessFlags)) {
+        refuse("expected one public read of a tile's place in the section $section, found ${places.size}")
+    }
+    val cell = place.returnType
+    val cellClass = classDefByOrNull(cell)
+    val cellInit = cellClass?.methods?.singleOrNull { it.name == "<init>" }
+    val cellKept = cellInit?.storedParameters(cell).orEmpty()
+    val row = cellClass?.publicField(cellKept.getOrNull(0), "I")
+    val column = cellClass?.publicField(cellKept.getOrNull(1), "I")
+    if (cellClass == null || !AccessFlags.PUBLIC.isSet(cellClass.accessFlags) || cellInit == null ||
+        !AccessFlags.PUBLIC.isSet(cellInit.accessFlags) || cellInit.parameterTypes.map(CharSequence::toString) != listOf("I", "I") ||
+        row == null || column == null
+    ) {
+        refuse("the place $cell isn't made public from a row and a column it keeps in public fields")
+    }
+
+    // How big a tile is: the one public field of the tile class holding a size made from four whole
+    // numbers and an aspect ratio, the third its rows tall and the fourth its columns wide (-1 for
+    // the whole row), which is how Instagram's own packing of a section reads it.
+    val tile = place.parameterTypes.first().toString()
+    val tileClass = classDefByOrNull(tile)
+    val sizes = tileClass?.fields?.filter { field ->
+        !AccessFlags.STATIC.isSet(field.accessFlags) && field.type.isModelClass() &&
+            classDefByOrNull(field.type)?.methods?.any { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == SIZE_PARTS } == true
+    }.orEmpty()
+    val size = sizes.singleOrNull()
+    val sizeClass = size?.let { classDefByOrNull(it.type) }
+    val sizeKept = sizeClass?.let { found ->
+        found.methods.singleOrNull { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == SIZE_PARTS }
+            ?.storedParameters(found.type)
+    }.orEmpty()
+    val tall = sizeClass?.publicField(sizeKept.getOrNull(2), "I")
+    val wide = sizeClass?.publicField(sizeKept.getOrNull(3), "I")
+    if (tileClass == null || !AccessFlags.PUBLIC.isSet(tileClass.accessFlags) || size == null ||
+        !AccessFlags.PUBLIC.isSet(size.accessFlags) || sizeClass == null || !AccessFlags.PUBLIC.isSet(sizeClass.accessFlags) ||
+        tall == null || wide == null
+    ) {
+        refuse("the tile $tile has no one public size it keeps its rows and columns in, found ${sizes.size}")
+    }
+
     val reader = classDefByOrNull(SEARCH_DATE_READER) ?: refuse("the extension has no $SEARCH_DATE_READER")
-    val stub = reader.methods.singleOrNull {
-        it.name == TILE_TAKEN_AT_STUB && AccessFlags.STATIC.isSet(it.accessFlags) && it.dateShape() == TAKEN_AT_SHAPE
-    } ?: refuse("$SEARCH_DATE_READER has no static $TILE_TAKEN_AT_STUB$TAKEN_AT_SHAPE")
-    if (stub.implementation == null) refuse("$SEARCH_DATE_READER->$TILE_TAKEN_AT_STUB has no code to fill")
-    val sectionStub = reader.methods.singleOrNull {
-        it.name == SECTION_TILES_STUB && AccessFlags.STATIC.isSet(it.accessFlags) && it.dateShape() == SECTION_TILES_SHAPE
-    } ?: refuse("$SEARCH_DATE_READER has no static $SECTION_TILES_STUB$SECTION_TILES_SHAPE")
-    if (sectionStub.implementation == null) refuse("$SEARCH_DATE_READER->$SECTION_TILES_STUB has no code to fill")
+    for ((name, shape) in TILE_STUBS) {
+        val stub = reader.methods.singleOrNull {
+            it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) && it.dateShape() == shape
+        } ?: refuse("$SEARCH_DATE_READER has no static $name$shape")
+        if (stub.implementation == null) refuse("$SEARCH_DATE_READER->$name has no code to fill")
+    }
 
     return SearchTileSites(
         builder.definingClass, builder.name, builder.parameterTypes.map(CharSequence::toString), at,
         (code[at] as OneRegisterInstruction).registerA, tilesField, reads.map { it.toString() },
+        tile, "$section->${place.name}($tile)$cell", cell, "$cell->${row.name}:I", "$cell->${column.name}:I",
+        "$tile->${size.name}:${size.type}", "${sizeClass.type}->${tall.name}:I", "${sizeClass.type}->${wide.name}:I",
+        "$section-><init>(${parts.joinToString("")})V", madeFrom,
     )
 }
 
 /**
  * Fills [SEARCH_DATE_READER]'s tile stub with the setter's own read of a tile's post, one kind of
- * tile after another, handed to the post stub [filterSearchDates] fills, and its section stub with
- * the read of a section's tiles, and has the section builder hand the sections it answers to
- * [KEEP_SECTIONS] and answer what that keeps instead.
+ * tile after another, handed to the post stub [filterSearchDates] fills, its section stub with the
+ * read of a section's tiles, its place stub with the read of a tile's place and size, and its cell
+ * and section stubs with Instagram's making of a place and of a section like another, and has the
+ * section builder hand the sections it answers to [KEEP_SECTIONS] and answer what that keeps
+ * instead.
  */
 internal fun BytecodePatchContext.filterSearchTiles(sites: SearchTileSites) {
     val builder = mutableClassDefBy(sites.builderType).methods.single {
@@ -312,12 +432,6 @@ internal fun BytecodePatchContext.filterSearchTiles(sites: SearchTileSites) {
         refuse("${sites.builderType}->${sites.builderName} changed before the For you filter went in")
     }
 
-    // D8 compiles each stub's `return null` into p0 alone, so each gets the local it reads into.
-    val methods = mutableClassDefBy(SEARCH_DATE_READER).methods
-    val original = methods.single { it.name == TILE_TAKEN_AT_STUB && it.dateShape() == TAKEN_AT_SHAPE }
-    val stub = original.cloneMutable(additionalRegisters = (2 - original.implementation!!.registerCount).coerceAtLeast(0))
-    methods.remove(original)
-    methods.add(stub)
     val kinds = sites.posts.withIndex().joinToString("\n") { (at, field) ->
         val kind = field.substringBefore("->")
         """
@@ -331,17 +445,11 @@ internal fun BytecodePatchContext.filterSearchTiles(sites: SearchTileSites) {
             :not_kind_$at
         """.trimIndent()
     }
-    stub.addInstructionsWithLabels(0, "$kinds\nconst/4 v0, 0x0\nreturn-object v0")
+    fillStub(TILE_TAKEN_AT_STUB, TAKEN_AT_SHAPE, 2, "$kinds\nconst/4 v0, 0x0\nreturn-object v0")
 
     val section = sites.tiles.substringBefore("->")
-    val originalSection = methods.single { it.name == SECTION_TILES_STUB && it.dateShape() == SECTION_TILES_SHAPE }
-    val sectionStub = originalSection.cloneMutable(
-        additionalRegisters = (2 - originalSection.implementation!!.registerCount).coerceAtLeast(0),
-    )
-    methods.remove(originalSection)
-    methods.add(sectionStub)
-    sectionStub.addInstructionsWithLabels(
-        0,
+    fillStub(
+        SECTION_TILES_STUB, SECTION_TILES_SHAPE, 2,
         """
             instance-of v0, p0, $section
             if-eqz v0, :not_a_section
@@ -354,6 +462,63 @@ internal fun BytecodePatchContext.filterSearchTiles(sites: SearchTileSites) {
         """,
     )
 
+    // The place's row and column, then the size's rows tall and columns wide, in a new int[4].
+    fillStub(
+        TILE_PLACE_STUB, TILE_PLACE_SHAPE, 6,
+        """
+            check-cast p0, $section
+            check-cast p1, ${sites.tile}
+            invoke-virtual { p0, p1 }, ${sites.place}
+            move-result-object v0
+            const/4 v3, 0x4
+            new-array v1, v3, [I
+            iget v2, v0, ${sites.row}
+            const/4 v3, 0x0
+            aput v2, v1, v3
+            iget v2, v0, ${sites.column}
+            const/4 v3, 0x1
+            aput v2, v1, v3
+            iget-object v0, p1, ${sites.size}
+            iget v2, v0, ${sites.tall}
+            const/4 v3, 0x2
+            aput v2, v1, v3
+            iget v2, v0, ${sites.wide}
+            const/4 v3, 0x3
+            aput v2, v1, v3
+            return-object v1
+        """,
+    )
+
+    fillStub(
+        CELL_STUB, CELL_SHAPE, 3,
+        """
+            new-instance v0, ${sites.cell}
+            invoke-direct { v0, p0, p1 }, ${sites.cell}-><init>(II)V
+            return-object v0
+        """,
+    )
+
+    // The constructor's parameters go in v1 up, the tiles, places and rows handed in and the rest
+    // read off the section it's made like.
+    val parts = sites.madeFrom.withIndex().joinToString("\n") { (index, part) ->
+        when (part) {
+            LIST -> "move-object v${index + 1}, p1"
+            MAP -> "move-object v${index + 1}, p2"
+            "I" -> "move v${index + 1}, p3"
+            else -> "iget-object v${index + 1}, p0, $part"
+        }
+    }
+    fillStub(
+        SECTION_STUB, SECTION_SHAPE, sites.madeFrom.size + 5,
+        """
+            check-cast p0, $section
+            new-instance v0, $section
+            $parts
+            invoke-direct/range { v0 .. v${sites.madeFrom.size} }, ${sites.made}
+            return-object v0
+        """,
+    )
+
     builder.addInstructions(
         sites.at,
         """
@@ -361,6 +526,19 @@ internal fun BytecodePatchContext.filterSearchTiles(sites: SearchTileSites) {
             move-result-object v${sites.sections}
         """,
     )
+}
+
+/**
+ * Swaps [SEARCH_DATE_READER]'s stub [name] of [shape] for a copy [registers] registers big (D8
+ * compiles a stub's `return null` into its parameters alone) that runs [code] first.
+ */
+private fun BytecodePatchContext.fillStub(name: String, shape: String, registers: Int, code: String) {
+    val methods = mutableClassDefBy(SEARCH_DATE_READER).methods
+    val original = methods.single { it.name == name && it.dateShape() == shape }
+    val stub = original.cloneMutable(additionalRegisters = (registers - original.implementation!!.registerCount).coerceAtLeast(0))
+    methods.remove(original)
+    methods.add(stub)
+    stub.addInstructionsWithLabels(0, code)
 }
 
 /**
@@ -447,6 +625,42 @@ private fun Instruction.writesRegister(register: Int): Boolean {
         else -> return false
     }
     return written == register || opcode.setsWideRegister() && written + 1 == register
+}
+
+/** A class of the app's own: not a Java, Android or Kotlin one, nor an array or a primitive. */
+private fun String.isModelClass(): Boolean =
+    startsWith("L") && !startsWith("Ljava/") && !startsWith("Landroid/") && !startsWith("Lkotlin/")
+
+/** This class's public instance field [reference] names, of [type] when one is given, or null. */
+private fun ClassDef.publicField(reference: FieldReference?, type: String? = null): Field? {
+    if (reference == null || reference.definingClass != this.type) return null
+    val field = fields.singleOrNull { it.name == reference.name && it.type == reference.type } ?: return null
+    if (!AccessFlags.PUBLIC.isSet(field.accessFlags) || AccessFlags.STATIC.isSet(field.accessFlags)) return null
+    return field.takeIf { type == null || it.type == type }
+}
+
+/**
+ * For each of this constructor's parameters, the one field of [owner] it stores the parameter in
+ * straight off its register, before anything writes that register, or null when there isn't one.
+ */
+private fun Method.storedParameters(owner: String): List<FieldReference?> {
+    val parameters = parameterTypes.map(CharSequence::toString)
+    val implementation = implementation ?: return parameters.map { null }
+    val code = implementation.instructions.toList()
+    val widths = parameters.map { if (it == "J" || it == "D") 2 else 1 }
+    val self = implementation.registerCount - 1 - widths.sum()
+    var register = self + 1
+    return widths.map { width ->
+        val parameter = register
+        register += width
+        val written = code.indexOfFirst { it.writesRegister(parameter) }.let { if (it < 0) code.size else it }
+        code.take(written).filter { instruction ->
+            instruction.opcode in STORES && (instruction as TwoRegisterInstruction).registerA == parameter && instruction.registerB == self
+        }.map { (it as ReferenceInstruction).reference as FieldReference }
+            .filter { it.definingClass == owner }
+            .distinctBy { it.toString() }
+            .singleOrNull()
+    }
 }
 
 private fun Method.sameDateShape(other: MethodReference): Boolean =

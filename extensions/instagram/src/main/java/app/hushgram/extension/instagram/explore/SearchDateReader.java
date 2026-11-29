@@ -5,6 +5,7 @@
 package app.hushgram.extension.instagram.explore;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * What the Hide the Explore grid patch fills in for Filter search results by date (#898): a search
@@ -36,6 +37,28 @@ final class SearchDateReader {
      * the tab's section builder reads them, or null for anything else.
      */
     static List<?> sectionTiles(Object section) {
+        return null;
+    }
+
+    /**
+     * Filled in by the patch: where [tile] sits in [section], one of the section's own tiles, as its
+     * row, its column, the rows it's tall and the columns it's wide (-1 for the whole row), read the
+     * way Instagram reads them when it lays a section out.
+     */
+    static int[] tilePlace(Object section, Object tile) {
+        return null;
+    }
+
+    /** Filled in by the patch: Instagram's place for a tile at [row] and [column] of a section. */
+    static Object cell(int row, int column) {
+        return null;
+    }
+
+    /**
+     * Filled in by the patch: a new section made the way Instagram makes one, with [like]'s layout
+     * and search context, [tiles] at their [cells] and [rows] rows tall.
+     */
+    static Object section(Object like, List<?> tiles, Map<?, ?> cells, int rows) {
         return null;
     }
 }

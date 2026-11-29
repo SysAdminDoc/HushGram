@@ -26,6 +26,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -64,6 +66,11 @@ class SearchDatesHookTest {
     private val postTile = "Lfixture/PostTile;"
     private val headerTile = "Lfixture/HeaderTile;"
     private val section = "Lfixture/Section;"
+    private val layoutType = "Lfixture/Layout;"
+    private val tileBase = "Lfixture/Tile;"
+    private val cellType = "Lfixture/Cell;"
+    private val sizeType = "Lfixture/Size;"
+    private val initFlags = AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value
     private val sectionBuilderParameters = listOf(section, forYou, "Ljava/util/List;", "Ljava/util/List;", "Ljava/util/List;", "Z")
     private val treeCall = "$trees->A00($post)$tree"
     private val otherTreeCall = "$trees->A01($post)$otherTree"
@@ -91,7 +98,8 @@ class SearchDatesHookTest {
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
         assertTrue("$KEEP_POSTS is not in the extension: $declared", KEEP_POSTS.substringAfter("->") in declared)
         assertTrue("$KEEP_SECTIONS is not in the extension: $declared", KEEP_SECTIONS.substringAfter("->") in declared)
-        val stubs = listOf(TAKEN_AT_STUB to TAKEN_AT_SHAPE, TILE_TAKEN_AT_STUB to TAKEN_AT_SHAPE, SECTION_TILES_STUB to SECTION_TILES_SHAPE)
+        val stubs = listOf(TAKEN_AT_STUB to TAKEN_AT_SHAPE) + TILE_STUBS
+        assertEquals("the stubs", 6, stubs.map { it.first }.toSet().size)
         for ((name, shape) in stubs) {
             val stub = ExtensionDex.classDef(SEARCH_DATE_READER).methods.single { it.name == name }
             assertTrue("$name static", AccessFlags.STATIC.isSet(stub.accessFlags))
@@ -121,6 +129,20 @@ class SearchDatesHookTest {
         assertEquals("the sections' register", 0, sites.sections)
         assertEquals("the tiles", "$section->A03:Ljava/util/List;", sites.tiles)
         assertEquals("the post fields", listOf("$reelTile->A05:$post", "$postTile->A01:$post"), sites.posts)
+        assertEquals("the tile", tileBase, sites.tile)
+        assertEquals("the place read", "$section->A00($tileBase)$cellType", sites.place)
+        assertEquals("the place", cellType, sites.cell)
+        assertEquals("its row", "$cellType->A01:I", sites.row)
+        assertEquals("its column", "$cellType->A00:I", sites.column)
+        assertEquals("the size", "$tileBase->A04:$sizeType", sites.size)
+        assertEquals("rows tall", "$sizeType->A04:I", sites.tall)
+        assertEquals("columns wide", "$sizeType->A02:I", sites.wide)
+        assertEquals("the constructor", "$section-><init>($layoutType${RESULTS_SEARCH_CONTEXT}Ljava/util/List;Ljava/util/Map;I)V", sites.made)
+        assertEquals(
+            "made from",
+            listOf("$section->A01:$layoutType", "$section->A02:$RESULTS_SEARCH_CONTEXT", "Ljava/util/List;", "Ljava/util/Map;", "I"),
+            sites.madeFrom,
+        )
         val hooked = context.mutableClassDefBy(forYou).methods.single { it.name == "A0F" }
         assertSectionsHandedOver("stand-in", hooked, sites)
         val kept = hooked.code().filterIndexed { at, _ -> at != sites.at && at != sites.at + 1 }
@@ -129,6 +151,9 @@ class SearchDatesHookTest {
         assertEquals("the setter", setter.map { it.kind() }, setterAfter.map { it.kind() })
         assertTileStubFilled("stand-in", context, sites)
         assertSectionStubFilled("stand-in", context, sites)
+        assertPlaceStubFilled("stand-in", context, sites)
+        assertCellStubFilled("stand-in", context, sites)
+        assertMadeStubFilled("stand-in", context, sites)
     }
 
     /** Hooked after another hook moved the section builder's code, it refuses rather than land somewhere else. */
@@ -143,7 +168,7 @@ class SearchDatesHookTest {
 
         assertTrue(failure.message, failure.message!!.contains("$forYou->A0F changed before the For you filter went in"))
         val reader = context.mutableClassDefBy(SEARCH_DATE_READER).methods
-        assertTrue("the stubs", reader.none { method -> method.code().any { it.opcode == Opcode.INSTANCE_OF } })
+        assertTrue("the stubs", reader.none { it.isFilled() })
         assertEquals("hooks", 0, context.mutableClassDefBy(forYou).methods.sumOf { m -> m.code().count { it.referenceText() == KEEP_SECTIONS } })
     }
 
@@ -152,6 +177,7 @@ class SearchDatesHookTest {
     fun aForYouBuildThePatchCantReadFailsBeforeAnythingChanges() {
         val builder = "$forYou->A0F"
         val tiles = "$section->A03:Ljava/util/List;"
+        val made = "[$layoutType, $RESULTS_SEARCH_CONTEXT, Ljava/util/List;, Ljava/util/Map;, I]"
         val cases = listOf(
             tileClasses(setters = 0) to "expected one For you list setter reading $post off its tiles in a class loading $TOP_SERP, found 0",
             tileClasses(setters = 2) to "expected one For you list setter reading $post off its tiles in a class loading $TOP_SERP, found 2",
@@ -165,9 +191,20 @@ class SearchDatesHookTest {
             tileClasses(sectionLists = 2) to "the section $section has no one public list of tiles, found 2 lists",
             tileClasses(readsTiles = false) to "$builder never reads $tiles",
             tileClasses(reader = false) to "the extension has no $SEARCH_DATE_READER",
-            tileClasses(tileStub = false) to "$SEARCH_DATE_READER has no static $TILE_TAKEN_AT_STUB$TAKEN_AT_SHAPE",
-            tileClasses(sectionStub = false) to "$SEARCH_DATE_READER has no static $SECTION_TILES_STUB$SECTION_TILES_SHAPE",
-        )
+            tileClasses(sectionInits = 0) to "expected one constructor in the section $section, found 0",
+            tileClasses(sectionInits = 2) to "expected one constructor in the section $section, found 2",
+            tileClasses(initPublic = false) to "the section $section isn't made public from its tiles, their places and its rows, but from $made",
+            tileClasses(initMaps = 2) to "the section $section isn't made public from its tiles, their places and its rows, but from",
+            tileClasses(storesTiles = false) to "the section $section isn't made public from its tiles, their places and its rows, but from $made",
+            tileClasses(layoutPublic = false) to "the section $section keeps the $layoutType it's made from in no public field",
+            tileClasses(places = 0) to "expected one public read of a tile's place in the section $section, found 0",
+            tileClasses(places = 2) to "expected one public read of a tile's place in the section $section, found 2",
+            tileClasses(placePublic = false) to "expected one public read of a tile's place in the section $section, found 1",
+            tileClasses(columnPublic = false) to "the place $cellType isn't made public from a row and a column it keeps in public fields",
+            tileClasses(sizes = 0) to "the tile $tileBase has no one public size it keeps its rows and columns in, found 0",
+            tileClasses(sizes = 2) to "the tile $tileBase has no one public size it keeps its rows and columns in, found 2",
+            tileClasses(widePublic = false) to "the tile $tileBase has no one public size it keeps its rows and columns in, found 1",
+        ) + TILE_STUBS.map { (name, shape) -> tileClasses(without = name) to "$SEARCH_DATE_READER has no static $name$shape" }
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
             val failure = assertThrows(expected, PatchException::class.java) {
@@ -176,8 +213,7 @@ class SearchDatesHookTest {
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
                 .filter { method ->
-                    method.code().any { it.referenceText() == KEEP_SECTIONS } ||
-                        method.definingClass == SEARCH_DATE_READER && method.code().any { it.opcode == Opcode.INSTANCE_OF }
+                    method.code().any { it.referenceText() == KEEP_SECTIONS } || method.definingClass == SEARCH_DATE_READER && method.isFilled()
                 }
             assertTrue("$expected: something was written to $written", written.isEmpty())
         }
@@ -321,6 +357,9 @@ class SearchDatesHookTest {
             assertEquals("${bundle.name}: Instagram's builder around the hook", stock.map { it.kind() }, kept.map { it.kind() })
             assertTileStubFilled(bundle.name, context, sites)
             assertSectionStubFilled(bundle.name, context, sites)
+            assertPlaceStubFilled(bundle.name, context, sites)
+            assertCellStubFilled(bundle.name, context, sites)
+            assertMadeStubFilled(bundle.name, context, sites)
             assertStubFilled(bundle.name, context, dates)
             assertEquals(
                 "${bundle.name}: methods calling $KEEP_SECTIONS", 1,
@@ -391,6 +430,99 @@ class SearchDatesHookTest {
         assertEquals("$what: answered too", Opcode.RETURN_OBJECT, code[6].opcode)
         assertEquals("$what: two registers", 2, stub.implementation!!.registerCount)
     }
+
+    /**
+     * The place stub casts the section and the tile, asks the section for the tile's place and
+     * answers a new int[4] of its row and column, then the rows tall and columns wide of the tile's size.
+     */
+    private fun assertPlaceStubFilled(what: String, context: BytecodePatchContext, sites: SearchTileSites) {
+        val stub = context.mutableClassDefBy(SEARCH_DATE_READER).methods.single { it.name == TILE_PLACE_STUB }
+        val code = stub.code()
+        assertEquals("$what: six registers", 6, stub.implementation!!.registerCount)
+        assertEquals("$what: the section cast", sites.tiles.substringBefore("->"), (code[0].reference() as TypeReference).type)
+        assertEquals("$what: of the first parameter", 4, (code[0] as OneRegisterInstruction).registerA)
+        assertEquals("$what: the tile cast", sites.tile, (code[1].reference() as TypeReference).type)
+        assertEquals("$what: of the second", 5, (code[1] as OneRegisterInstruction).registerA)
+        assertEquals("$what: the place read", sites.place, code[2].referenceText())
+        assertEquals("$what: of the tile in the section", listOf(4, 5), (code[2] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) })
+        assertEquals("$what: the place", Opcode.MOVE_RESULT_OBJECT, code[3].opcode)
+        assertEquals("$what: four numbers", Opcode.NEW_ARRAY, code[5].opcode)
+        assertEquals("$what: of ints", "[I", (code[5].reference() as TypeReference).type)
+        val reads = code.filter { it.opcode == Opcode.IGET || it.opcode == Opcode.IGET_OBJECT }.map { (it.reference() as FieldReference).toString() }
+        assertEquals("$what: what it reads", listOf(sites.row, sites.column, sites.size, sites.tall, sites.wide), reads)
+        val off = code.withIndex().single { it.value.opcode == Opcode.IGET_OBJECT }
+        assertEquals("$what: the size off the tile", 5, (off.value as TwoRegisterInstruction).registerB)
+        // Each number goes in its slot: the read, the slot's index, then the store of that read there.
+        val stores = code.withIndex().filter { it.value.opcode == Opcode.APUT }
+        assertEquals("$what: four stores", 4, stores.size)
+        stores.forEachIndexed { slot, (at, store) ->
+            val value = code[at - 2] as TwoRegisterInstruction
+            val index = code[at - 1] as NarrowLiteralInstruction
+            assertEquals("$what $slot: a number read", Opcode.IGET, code[at - 2].opcode)
+            assertEquals("$what $slot: its slot", slot, index.narrowLiteral)
+            assertEquals("$what $slot: the read stored", value.registerA, (store as ThreeRegisterInstruction).registerA)
+            assertEquals("$what $slot: in the array", 1, store.registerB)
+            assertEquals("$what $slot: at its slot", (code[at - 1] as OneRegisterInstruction).registerA, store.registerC)
+        }
+        val answer = code.indexOfFirst { it.opcode == Opcode.RETURN_OBJECT }
+        assertEquals("$what: the array answered", 1, (code[answer] as OneRegisterInstruction).registerA)
+        assertEquals("$what: after the last store", stores.last().index + 1, answer)
+    }
+
+    /** The cell stub makes Instagram's place from the row and column handed in and answers it. */
+    private fun assertCellStubFilled(what: String, context: BytecodePatchContext, sites: SearchTileSites) {
+        val stub = context.mutableClassDefBy(SEARCH_DATE_READER).methods.single { it.name == CELL_STUB }
+        val code = stub.code()
+        assertEquals("$what: three registers", 3, stub.implementation!!.registerCount)
+        assertEquals("$what: a new place", Opcode.NEW_INSTANCE, code[0].opcode)
+        assertEquals("$what: of the place's class", sites.cell, (code[0].reference() as TypeReference).type)
+        assertEquals("$what: made", "${sites.cell}-><init>(II)V", code[1].referenceText())
+        val made = code[1] as FiveRegisterInstruction
+        assertEquals("$what: from the row and column", listOf(0, 1, 2), listOf(made.registerC, made.registerD, made.registerE))
+        assertEquals("$what: answered", Opcode.RETURN_OBJECT, code[2].opcode)
+        assertEquals("$what: the new place", 0, (code[2] as OneRegisterInstruction).registerA)
+    }
+
+    /**
+     * The section stub makes a section with Instagram's constructor from the tiles, places and rows
+     * handed in and every other part read off the section it's made like, and answers it.
+     */
+    private fun assertMadeStubFilled(what: String, context: BytecodePatchContext, sites: SearchTileSites) {
+        val stub = context.mutableClassDefBy(SEARCH_DATE_READER).methods.single { it.name == SECTION_STUB }
+        val code = stub.code()
+        val parts = sites.madeFrom.size
+        val sectionType = sites.tiles.substringBefore("->")
+        assertEquals("$what: the constructor's registers and four", parts + 5, stub.implementation!!.registerCount)
+        assertTrue("$what: a register for each part", parts + 4 <= 15)
+        val like = parts + 1
+        assertEquals("$what: the section it's made like cast", sectionType, (code[0].reference() as TypeReference).type)
+        assertEquals("$what: the first parameter", like, (code[0] as OneRegisterInstruction).registerA)
+        assertEquals("$what: a new section", Opcode.NEW_INSTANCE, code[1].opcode)
+        assertEquals("$what: of the section's class", sectionType, (code[1].reference() as TypeReference).type)
+        assertEquals("$what: in the first register", 0, (code[1] as OneRegisterInstruction).registerA)
+        sites.madeFrom.forEachIndexed { index, part ->
+            val step = code[2 + index]
+            assertEquals("$what $index: into its register", index + 1, (step as TwoRegisterInstruction).registerA)
+            when (part) {
+                "Ljava/util/List;" -> assertEquals("$what $index: the tiles", Opcode.MOVE_OBJECT to like + 1, step.opcode to step.registerB)
+                "Ljava/util/Map;" -> assertEquals("$what $index: the places", Opcode.MOVE_OBJECT to like + 2, step.opcode to step.registerB)
+                "I" -> assertEquals("$what $index: the rows", Opcode.MOVE to like + 3, step.opcode to step.registerB)
+                else -> {
+                    assertEquals("$what $index: read", Opcode.IGET_OBJECT to like, step.opcode to step.registerB)
+                    assertEquals("$what $index: off the section", part, (step.reference() as FieldReference).toString())
+                }
+            }
+        }
+        val made = code[2 + parts]
+        assertEquals("$what: made", Opcode.INVOKE_DIRECT_RANGE, made.opcode)
+        assertEquals("$what: by Instagram's constructor", sites.made, made.referenceText())
+        assertEquals("$what: from the new section up", 0 to parts + 1, (made as RegisterRangeInstruction).let { it.startRegister to it.registerCount })
+        assertEquals("$what: answered", Opcode.RETURN_OBJECT, code[3 + parts].opcode)
+        assertEquals("$what: the new section", 0, (code[3 + parts] as OneRegisterInstruction).registerA)
+    }
+
+    /** Whether the patch wrote this stub: the extension's own answer null touches no class, field or method. */
+    private fun Method.isFilled(): Boolean = name != "<init>" && code().any { it is ReferenceInstruction }
 
     /** At the walk: the copied list's register handed to the extension, then Instagram's own ask for its iterator. */
     private fun assertListHandedOver(what: String, method: Method, sites: SearchDateSites) {
@@ -589,8 +721,10 @@ class SearchDatesHookTest {
      * a post tile and a header apart by instance-of, reading the post off the first two and a
      * string off the header, and a static section builder taking a section and the class, loading
      * top_serp, reading the section's tiles and answering a list from a call; the same setter in a
-     * class not loading top_serp; the tile and section classes with their public fields; and the
-     * extension's reader, with or without its stubs.
+     * class not loading top_serp; the tile and section classes with their public fields, the
+     * section's constructor and its read of a tile's place, the place made from a row and a column,
+     * the tile with its size and the size made from its spans and ratio; and the extension's reader,
+     * with or without each stub.
      */
     private fun tileClasses(
         setters: Int = 1,
@@ -603,8 +737,17 @@ class SearchDatesHookTest {
         sectionLists: Int = 1,
         readsTiles: Boolean = true,
         reader: Boolean = true,
-        tileStub: Boolean = true,
-        sectionStub: Boolean = true,
+        without: String? = null,
+        sectionInits: Int = 1,
+        initPublic: Boolean = true,
+        initMaps: Int = 1,
+        storesTiles: Boolean = true,
+        layoutPublic: Boolean = true,
+        places: Int = 1,
+        placePublic: Boolean = true,
+        columnPublic: Boolean = true,
+        sizes: Int = 1,
+        widePublic: Boolean = true,
     ): List<ClassDef> {
         val setter = { owner: String ->
             val body = listOf(
@@ -658,9 +801,36 @@ class SearchDatesHookTest {
             ImmutableField(owner, name, type, if (isPublic) instance else AccessFlags.FINAL.value, null, null, null)
         }
         val extensionReader = ExtensionDex.classDef(SEARCH_DATE_READER).let { stock ->
-            val left = setOfNotNull(if (tileStub) null else TILE_TAKEN_AT_STUB, if (sectionStub) null else SECTION_TILES_STUB)
-            if (left.isEmpty()) stock else classDef(stock.type, stock.methods.filter { it.name !in left }, flags = stock.accessFlags)
+            if (without == null) stock else classDef(stock.type, stock.methods.filter { it.name != without }, flags = stock.accessFlags)
         }
+        // The section is made from the layout and search context it keeps, its tiles, their places and its rows.
+        val madeParts = listOf(layoutType, RESULTS_SEARCH_CONTEXT, "Ljava/util/List;") + List(initMaps) { "Ljava/util/Map;" } + "I"
+        val madeStores = listOf("A01:$layoutType", "A02:$RESULTS_SEARCH_CONTEXT", if (storesTiles) "A03:Ljava/util/List;" else null) +
+            List(initMaps) { "A04:Ljava/util/Map;" } + "A00:I"
+        val sectionInit = { parameters: List<String> ->
+            val stores = madeStores.take(parameters.size).mapIndexedNotNull { at, field ->
+                field?.let { (if (it.endsWith(":I")) "iput" else "iput-object") + " p${at + 1}, p0, $section->$it" }
+            }
+            method(section, "<init>", parameters, "V", 0, if (initPublic) initFlags else AccessFlags.CONSTRUCTOR.value, (stores + "return-void").joinToString("\n"))
+        }
+        val placeRead = { name: String ->
+            val body = "iget-object v0, p0, $section->A04:Ljava/util/Map;\n" +
+                "invoke-interface {v0, p1}, Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;\n" +
+                "move-result-object v0\ncheck-cast v0, $cellType\nreturn-object v0"
+            method(section, name, listOf(tileBase), cellType, 1, if (placePublic) instance else AccessFlags.FINAL.value, body)
+        }
+        val sectionMethods = List(sectionInits) { if (it == 0) sectionInit(madeParts) else sectionInit(madeParts.dropLast(1)) } +
+            List(places) { placeRead("A0${it}") }
+        val cellInit = method(cellType, "<init>", listOf("I", "I"), "V", 0, initFlags,"iput p1, p0, $cellType->A01:I\niput p2, p0, $cellType->A00:I\nreturn-void")
+        val cellFields = listOf(field(cellType, "A00", "I", columnPublic), field(cellType, "A01", "I", true))
+        // A tile's size keeps its aspect ratio, two spans of its own, its rows tall and its columns wide.
+        val sizeStores = listOf("A03:I", "A01:I", "A04:I", "A02:I", "A00:F")
+        val sizeInit = method(
+            sizeType, "<init>", listOf("I", "I", "I", "I", "F"), "V", 0, initFlags,
+            (sizeStores.mapIndexed { at, store -> "iput p${at + 1}, p0, $sizeType->$store" } + "return-void").joinToString("\n"),
+        )
+        val sizeFields = sizeStores.map { field(sizeType, it.substringBefore(":"), it.substringAfter(":"), it != "A02:I" || widePublic) }
+        val tileFields = List(sizes) { field(tileBase, "A0${4 + it}", sizeType, true) }
         val forYouMethods = listOfNotNull(
             setter(forYou),
             surface(forYou),
@@ -669,6 +839,8 @@ class SearchDatesHookTest {
         )
         val sectionFields = listOf(
             field(section, "A00", "I", true),
+            field(section, "A01", layoutType, layoutPublic),
+            field(section, "A02", RESULTS_SEARCH_CONTEXT, true),
             field(section, "A03", "Ljava/util/List;", true),
             field(section, "A04", "Ljava/util/Map;", true),
         ) + if (sectionLists > 1) listOf(field(section, "A05", "Ljava/util/List;", true)) else emptyList()
@@ -681,7 +853,11 @@ class SearchDatesHookTest {
             classDef(reelTile, emptyList(), flags = if (kindPublic) instance else AccessFlags.FINAL.value, fields = listOf(field(reelTile, "A05", post, fieldPublic))),
             classDef(postTile, emptyList(), fields = listOf(field(postTile, "A01", post, true))),
             classDef(headerTile, emptyList(), fields = listOf(field(headerTile, "A00", "Ljava/lang/String;", true))),
-            classDef(section, emptyList(), flags = if (sectionPublic) instance else AccessFlags.FINAL.value, fields = sectionFields),
+            classDef(section, sectionMethods, flags = if (sectionPublic) instance else AccessFlags.FINAL.value, fields = sectionFields),
+            classDef(layoutType, emptyList()),
+            classDef(cellType, listOf(cellInit), fields = cellFields),
+            classDef(tileBase, emptyList(), fields = tileFields),
+            classDef(sizeType, listOf(sizeInit), fields = sizeFields),
             if (reader) extensionReader else null,
         )
     }
@@ -689,7 +865,9 @@ class SearchDatesHookTest {
     /**
      * [realClasses] plus the classes loading top_serp (pools included), the classes owning a field
      * of the results post that any of their code reads, the For you tiles among them, and the first
-     * parameter's class of each static of theirs answering a list, the For you section among them.
+     * parameter's class of each static of theirs answering a list, the For you section among them,
+     * then the classes its one-thing reads take and answer (the tile and its place) and the classes
+     * of the tile's fields (its size).
      */
     private fun realTileClasses(bundle: File): List<ClassDef> {
         val base = realClasses(bundle)
@@ -706,8 +884,20 @@ class SearchDatesHookTest {
         val sections = methods.asSequence()
             .filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Ljava/util/List;" }
             .mapNotNull { it.parameterTypes.firstOrNull()?.toString() }
-            .filterTo(HashSet()) { it.startsWith("L") && it !in have }
-        return base + serp + FixtureDex.classes(bundle, owners + sections).values
+            .filterTo(HashSet()) { it.startsWith("L") }
+        val loaded = (base + serp + FixtureDex.classes(bundle, owners + sections.filter { it !in have }).values).toMutableList()
+        loaded.forEach { have.add(it.type) }
+        val more = { types: Collection<String> ->
+            loaded += FixtureDex.classes(bundle, types.filterTo(HashSet()) { it.startsWith("L") && !it.startsWith("Ljava/") && it !in have }).values
+            loaded.forEach { have.add(it.type) }
+        }
+        // The sections' instance reads of one thing name a tile and its place, and a tile's fields its size.
+        val reads = loaded.filter { it.type in sections }.flatMap { it.methods }
+            .filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.size == 1 }
+        more(reads.flatMap { listOf(it.parameterTypes.first().toString(), it.returnType) })
+        val tiles = reads.mapTo(HashSet()) { it.parameterTypes.first().toString() }
+        more(loaded.filter { it.type in tiles }.flatMap { it.fields }.map { it.type })
+        return loaded
     }
 
     private fun Instruction.isKey(): Boolean = opcode in LITERALS && (this as NarrowLiteralInstruction).narrowLiteral == key
