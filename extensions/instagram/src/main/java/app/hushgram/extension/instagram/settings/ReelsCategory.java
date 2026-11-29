@@ -265,6 +265,9 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.HIDE_REEL_PAUSE_ICON, L10n.t("Hide the pause icon on reels"),
                     L10n.t("A paused reel shows just its frame, without the big pause icon and the sound button over "
                             + "it. Tap the reel to play it again.")));
+            reels.add(toggle(context, Settings.REEL_BUTTONS_IN_A_ROW, L10n.t("Reel buttons in a row"),
+                    L10n.t("Moves the column of buttons beside a reel into a row next to the author's name, so they're "
+                            + "off the video. They still fade in clear mode and with Burn-in guard.")));
             reels.add(burnInGuardRow(context));
             reels.add(burnInWaitRow(context));
             reels.add(toggle(context, Settings.BURN_IN_STAY_DIM, L10n.t("Stay dim when I tap"),

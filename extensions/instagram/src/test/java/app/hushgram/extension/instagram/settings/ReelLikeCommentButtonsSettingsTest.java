@@ -42,6 +42,7 @@ public class ReelLikeCommentButtonsSettingsTest {
         Settings.HIDE_REEL_LIKE_BUTTON.resetToDefault();
         Settings.HIDE_REEL_COMMENT_BUTTON.resetToDefault();
         Settings.HIDE_REEL_PAUSE_ICON.resetToDefault();
+        Settings.REEL_BUTTONS_IN_A_ROW.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
@@ -97,6 +98,11 @@ public class ReelLikeCommentButtonsSettingsTest {
         open(EnumSet.of(PatchFamily.REEL_DECLUTTER));
         assertRow(Settings.HIDE_REEL_PAUSE_ICON, "Hide the pause icon on reels", "Tap the reel to play it again.", -7);
     }
+    /** Reel buttons in a row (#904) comes right after the pause icon's switch, before Burn-in guard. */
+    @Test public void theButtonRowSwitchFollowsThePauseIconSwitchAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.REEL_DECLUTTER));
+        assertRow(Settings.REEL_BUTTONS_IN_A_ROW, "Reel buttons in a row", "next to the author's name", -8);
+    }
     /** The count-only switches (#719) follow the Save and More buttons' switches, one per button, in the column's order. */
     @Test public void theCountSwitchesFollowTheSaveSwitchAndStartOff() throws Exception {
         open(EnumSet.of(PatchFamily.REEL_DECLUTTER));
@@ -112,5 +118,6 @@ public class ReelLikeCommentButtonsSettingsTest {
         assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_REEL_COMMENT_BUTTON.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_REEL_PAUSE_ICON.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_REEL_MORE_BUTTON.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.REEL_BUTTONS_IN_A_ROW.key));
     }
 }

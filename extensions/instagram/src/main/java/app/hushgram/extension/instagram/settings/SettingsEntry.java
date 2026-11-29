@@ -68,6 +68,7 @@ import app.hushgram.extension.instagram.direct.GlassChat;
 import app.hushgram.extension.instagram.download.CallRecorder;
 import app.hushgram.extension.instagram.reels.BurnInGuard;
 import app.hushgram.extension.instagram.reels.FullScreenBars;
+import app.hushgram.extension.instagram.reels.ReelButtonRow;
 import app.hushgram.extension.instagram.reels.ReelsTopBar;
 import app.hushgram.extension.instagram.reels.ScrollBreak;
 import app.hushgram.extension.instagram.reels.TabStart;
@@ -178,6 +179,7 @@ public final class SettingsEntry {
         ReelsTopBar.install(context);
         BurnInGuard.install(context);
         ReelColumnFit.install(context);
+        ReelButtonRow.install(context);
         TabIcons.install(context);
         ScrollBreak.install(context);
         TabStart.install(context);

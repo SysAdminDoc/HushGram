@@ -3251,3 +3251,7 @@ Puts a button on the left and right edges of a story that moves to the story bef
 Previous story	สตอรี่ก่อนหน้า
 # context: Screen reader label of the button on a story's right edge that moves to the story after (#887)
 Next story	สตอรี่ถัดไป
+# context: Reels settings (Clean up Reels), under Hide the pause icon on reels; moves the column of buttons beside a reel into a row by the author's name (#904)
+Reel buttons in a row	ปุ่มรีลส์เรียงเป็นแถว
+# context: Reels settings > summary of Reel buttons in a row; Burn-in guard and Keep clear mode on are switches on the same page (#904)
+Moves the column of buttons beside a reel into a row next to the author's name, so they're off the video. They still fade in clear mode and with Burn-in guard.	ย้ายคอลัมน์ปุ่มข้างรีลส์ไปเรียงเป็นแถวข้างชื่อเจ้าของ เพื่อไม่ให้บังวิดีโอ ปุ่มยังคงจางลงในโหมดล้างหน้าจอและเมื่อใช้ระบบป้องกันจอเบิร์น

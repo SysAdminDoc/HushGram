@@ -3254,3 +3254,7 @@ Puts a button on the left and right edges of a story that moves to the story bef
 Previous story	Storia precedente
 # context: Screen reader label of the button on a story's right edge that moves to the story after (#887)
 Next story	Storia successiva
+# context: Reels settings (Clean up Reels), under Hide the pause icon on reels; moves the column of buttons beside a reel into a row by the author's name (#904)
+Reel buttons in a row	Pulsanti dei reel in fila
+# context: Reels settings > summary of Reel buttons in a row; Burn-in guard and Keep clear mode on are switches on the same page (#904)
+Moves the column of buttons beside a reel into a row next to the author's name, so they're off the video. They still fade in clear mode and with Burn-in guard.	Sposta la colonna di pulsanti accanto a un reel in una fila vicino al nome dell'autore, così non coprono il video. Si attenuano comunque nella modalità pulita e con Protezione burn-in.

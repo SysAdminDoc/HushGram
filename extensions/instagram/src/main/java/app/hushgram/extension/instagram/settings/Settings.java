@@ -4411,6 +4411,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hide_reel_more_button", FALSE);
 
     /**
+     * The column of buttons beside a reel shows as a row next to the author's name
+     * ({@link app.hushgram.extension.instagram.reels.ReelButtonRow}, #904). Read before each frame.
+     * Off to start.
+     */
+    public static final BooleanSetting REEL_BUTTONS_IN_A_ROW =
+            new BooleanSetting("hushgram_reel_buttons_in_a_row", FALSE);
+
+    /**
      * The number under each button in the right-hand column of a reel, one switch per button, with
      * the button itself kept. The Like, Comment and Save button switches take their count too. Off to
      * start (#719).

@@ -3253,3 +3253,7 @@ Puts a button on the left and right edges of a story that moves to the story bef
 Previous story	이전 스토리
 # context: Screen reader label of the button on a story's right edge that moves to the story after (#887)
 Next story	다음 스토리
+# context: Reels settings (Clean up Reels), under Hide the pause icon on reels; moves the column of buttons beside a reel into a row by the author's name (#904)
+Reel buttons in a row	릴스 버튼을 한 줄로
+# context: Reels settings > summary of Reel buttons in a row; Burn-in guard and Keep clear mode on are switches on the same page (#904)
+Moves the column of buttons beside a reel into a row next to the author's name, so they're off the video. They still fade in clear mode and with Burn-in guard.	릴스 옆의 버튼 열을 작성자 이름 옆 한 줄로 옮겨 동영상을 가리지 않게 합니다. 클리어 모드와 번인 방지에서는 여전히 흐려집니다.

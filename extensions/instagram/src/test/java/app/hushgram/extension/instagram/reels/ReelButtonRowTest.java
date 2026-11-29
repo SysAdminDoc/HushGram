@@ -1,0 +1,411 @@
+/*
+ * Copyright 2026 HushGram contributors
+ * https://github.com/SysAdminDoc/HushGram
+ */
+package app.hushgram.extension.instagram.reels;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLooper;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.shared.SettingsContextRule;
+import app.hushgram.extension.shared.diagnostics.HookStatus;
+import app.hushgram.extension.shared.settings.BaseSettings;
+import app.hushgram.extension.shared.settings.HushgramPause;
+import app.hushgram.extension.shared.settings.PauseForTests;
+
+/**
+ * Reel buttons in a row (#904): the column beside a reel shows as a row by the author's name. The
+ * page is built the way Instagram 457's reel page is: buttons 88 wide in a column 16 in from the
+ * right edge, each count right under its button, and the name row near the bottom with a small
+ * view after the name.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = {28, 37})
+public class ReelButtonRowTest {
+    private static final int WIDE = 720;
+    private static final int TALL = 1504;
+    private static final int BUTTON = 88;
+    private static final int COUNT = 47;
+    private static final int NAME_LEFT = 32;
+    private static final int NAME_WIDE = 288;
+    private static final int NAME_TALL = 108;
+    private static final int NAME_TOP = 1348;
+    private static final int AFTER_NAME = 16;
+    private static final int BUTTONS_END = 704;
+    private static final float EPSILON = 0.01f;
+
+    @Rule public final SettingsContextRule settings = new SettingsContextRule();
+
+    private ActivityController<Activity> controller;
+    private Activity activity;
+    private FrameLayout root;
+    private FrameLayout page;
+    private FrameLayout chrome;
+    private FrameLayout info;
+    private View author;
+    private View afterName;
+    private LinearLayout column;
+    private View like;
+    private View likeCount;
+    private View comment;
+    private View share;
+    private View shareCount;
+    private View download;
+    private View more;
+    private float gap;
+
+    @Before
+    public void prepare() {
+        resetAll();
+        controller = Robolectric.buildActivity(Activity.class).setup().visible();
+        activity = controller.get();
+        gap = ReelButtonRow.GAP_DP * activity.getResources().getDisplayMetrics().density;
+        int pagerId = View.generateViewId();
+        int columnId = View.generateViewId();
+        int authorId = View.generateViewId();
+        ReelButtonRow.idForTests(activity, ReelButtonRow.PAGER, pagerId);
+        ReelButtonRow.idForTests(activity, ReelButtonRow.COLUMN, columnId);
+        ReelButtonRow.idForTests(activity, ReelButtonRow.AUTHOR, authorId);
+
+        root = new FrameLayout(activity);
+        FrameLayout pager = new FrameLayout(activity);
+        pager.setId(pagerId);
+        FrameLayout list = new FrameLayout(activity);
+        page = new FrameLayout(activity);
+        chrome = new FrameLayout(activity);
+
+        info = new FrameLayout(activity);
+        author = new View(activity);
+        author.setId(authorId);
+        author.setClickable(true);
+        FrameLayout.LayoutParams name = new FrameLayout.LayoutParams(NAME_WIDE, NAME_TALL);
+        name.leftMargin = NAME_LEFT;
+        info.addView(author, name);
+        afterName = new View(activity);
+        afterName.setClickable(true);
+        FrameLayout.LayoutParams after = new FrameLayout.LayoutParams(AFTER_NAME, 28);
+        after.leftMargin = NAME_LEFT + NAME_WIDE;
+        after.topMargin = 50;
+        info.addView(afterName, after);
+        FrameLayout.LayoutParams infoAt = new FrameLayout.LayoutParams(616, NAME_TALL, Gravity.BOTTOM | Gravity.START);
+        infoAt.bottomMargin = TALL - NAME_TOP - NAME_TALL;
+        chrome.addView(info, infoAt);
+
+        column = new LinearLayout(activity);
+        column.setId(columnId);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.setPadding(0, 0, 16, 32);
+        like = button("Like", BUTTON, 0);
+        likeCount = button("Like number is 113", COUNT, 0);
+        comment = button("Comment", BUTTON, 0);
+        share = button("Share", BUTTON, 16);
+        shareCount = button("Reshare number is 1", COUNT, 0);
+        download = button("Download", BUTTON, 0);
+        more = button("More", BUTTON, 16);
+        FrameLayout.LayoutParams columnAt = new FrameLayout.LayoutParams(BUTTON + 16, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.END);
+        columnAt.bottomMargin = 20;
+        chrome.addView(column, columnAt);
+
+        page.addView(chrome, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        list.addView(page, new FrameLayout.LayoutParams(WIDE, TALL));
+        pager.addView(list, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        root.addView(pager, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        activity.setContentView(root);
+        layout();
+    }
+
+    @After
+    public void restore() {
+        resetAll();
+        controller.pause().stop().destroy();
+    }
+
+    private static void resetAll() {
+        ReelButtonRow.resetForTests();
+        Settings.REEL_BUTTONS_IN_A_ROW.resetToDefault();
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        HookStatus.clear();
+    }
+
+    /** One of the column's buttons, [tall] high, [above] under the one before it. */
+    private View button(String description, int tall, int above) {
+        View view = new View(activity);
+        view.setClickable(true);
+        view.setContentDescription(description);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(BUTTON, tall);
+        params.topMargin = above;
+        column.addView(view, params);
+        return view;
+    }
+
+    private void layout() {
+        ShadowLooper.idleMainLooper();
+        root.measure(View.MeasureSpec.makeMeasureSpec(WIDE, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(TALL, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, WIDE, TALL);
+    }
+
+    /** A layout and a frame, then the layout the new stand-ins ask for and the frame after it. */
+    private void settle() {
+        frame();
+        layout();
+        frame();
+    }
+
+    private void frame() {
+        root.getViewTreeObserver().dispatchOnGlobalLayout();
+        root.getViewTreeObserver().dispatchOnPreDraw();
+    }
+
+    private void on() {
+        Settings.REEL_BUTTONS_IN_A_ROW.save(true);
+        ReelButtonRow.watch(activity);
+    }
+
+    private List<View> originals() {
+        List<View> found = new ArrayList<>();
+        for (ReelButtonRow.Button button : ReelButtonRow.buttonsForTests(page)) found.add(button.original);
+        return found;
+    }
+
+    private ReelButtonRow.Button standIn(View original) {
+        for (ReelButtonRow.Button button : ReelButtonRow.buttonsForTests(page)) {
+            if (button.original == original) return button;
+        }
+        throw new AssertionError("no stand-in for " + original.getContentDescription());
+    }
+
+    private static float drawnLeft(View view) {
+        return view.getLeft() + view.getTranslationX();
+    }
+
+    private static float drawnTop(View view) {
+        return view.getTop() + view.getTranslationY();
+    }
+
+    /** The row's slots side by side: like and its count, comment, share and its count, download, more. */
+    private float rowWide() {
+        return 5 * BUTTON + 4 * gap;
+    }
+
+    @Test
+    public void offLeavesTheColumnAlone() {
+        ReelButtonRow.watch(activity);
+        settle();
+
+        assertEquals(View.VISIBLE, column.getVisibility());
+        assertTrue(ReelButtonRow.buttonsForTests(page).isEmpty());
+        assertEquals(1, page.getChildCount());
+    }
+
+    @Test
+    public void theColumnHidesAndEachButtonGetsAStandInInOrder() {
+        on();
+        settle();
+
+        assertEquals("hidden, so it takes no touches either", View.INVISIBLE, column.getVisibility());
+        assertEquals(Arrays.asList(like, likeCount, comment, share, shareCount, download, more), originals());
+        for (ReelButtonRow.Button button : ReelButtonRow.buttonsForTests(page)) {
+            assertSame("the stand-ins are on the reel's own page", page, button.getParent());
+            assertEquals(button.original.getContentDescription(), button.getContentDescription());
+            assertEquals(button.original.getWidth(), button.getWidth());
+            assertEquals(button.original.getHeight(), button.getHeight());
+        }
+    }
+
+    /**
+     * A layout once the row is up keeps it as it is: the column this hid still counts as showing, so
+     * the row isn't taken down and made again on every layout, which asked for another layout each time.
+     */
+    @Test
+    public void aLayoutAfterTheRowIsUpKeepsIt() {
+        on();
+        frame();
+        ReelButtonRow.Button first = standIn(like);
+        assertEquals(View.INVISIBLE, column.getVisibility());
+
+        frame();
+
+        assertEquals("still hidden", View.INVISIBLE, column.getVisibility());
+        assertSame("the same stand-in, nothing made again", first, standIn(like));
+    }
+
+    @Test
+    public void theRowEndsWhereTheButtonsEndAndCentersOnTheName() {
+        on();
+        settle();
+
+        float roomBeside = BUTTONS_END - (NAME_LEFT + NAME_WIDE + AFTER_NAME) - gap;
+        float scale = roomBeside / rowWide();
+        assertTrue("drawn smaller to fit beside the name: " + scale, scale < 1f && scale >= ReelButtonRow.SMALLEST);
+        ReelButtonRow.Button first = standIn(like);
+        assertEquals(scale, first.getScaleX(), EPSILON);
+        assertEquals(scale, first.getScaleY(), EPSILON);
+        assertEquals(0f, first.getPivotX(), 0f);
+        assertEquals("starts a gap after what follows the name", NAME_LEFT + NAME_WIDE + AFTER_NAME + gap,
+                drawnLeft(first), EPSILON);
+        ReelButtonRow.Button last = standIn(more);
+        assertEquals("ends where the column's buttons end", BUTTONS_END, drawnLeft(last) + BUTTON * scale, EPSILON);
+        float rowTall = (BUTTON + COUNT) * scale;
+        assertEquals("centered on the name's row", NAME_TOP + NAME_TALL / 2f - rowTall / 2f, drawnTop(first), EPSILON);
+        assertEquals("a count stays under its button", drawnTop(first) + BUTTON * scale,
+                drawnTop(standIn(likeCount)), EPSILON);
+        assertEquals(drawnLeft(first), drawnLeft(standIn(likeCount)), EPSILON);
+        assertEquals("the next button comes a gap later", drawnLeft(first) + (BUTTON + gap) * scale,
+                drawnLeft(standIn(comment)), EPSILON);
+        assertEquals("every button's top lines up", drawnTop(first), drawnTop(standIn(comment)), EPSILON);
+        assertEquals(drawnTop(standIn(share)) + BUTTON * scale, drawnTop(standIn(shareCount)), EPSILON);
+    }
+
+    @Test
+    public void aRowTooLongForTheNameGoesOnItsOwnLineAbove() {
+        afterName.setVisibility(View.GONE);
+        author.getLayoutParams().width = 520;
+        layout();
+        on();
+        settle();
+
+        ReelButtonRow.Button first = standIn(like);
+        assertTrue("past the smallest beside the name", (BUTTONS_END - NAME_LEFT - 520 - gap) / rowWide()
+                < ReelButtonRow.SMALLEST);
+        assertEquals("full size, since the line has room", 1f, first.getScaleX(), EPSILON);
+        float rowTall = BUTTON + COUNT;
+        assertEquals("just above the name's row", NAME_TOP - gap - rowTall, drawnTop(first), EPSILON);
+        assertEquals(BUTTONS_END - rowWide(), drawnLeft(first), EPSILON);
+        assertEquals(BUTTONS_END, drawnLeft(standIn(more)) + BUTTON, EPSILON);
+    }
+
+    @Test
+    public void theRowFollowsTheNameWhenItMoves() {
+        on();
+        settle();
+        float before = drawnTop(standIn(comment));
+
+        info.setTranslationY(-120f);
+        frame();
+
+        assertEquals(before - 120f, drawnTop(standIn(comment)), EPSILON);
+    }
+
+    @Test
+    public void standInsFadeWithWhatHoldsTheColumn() {
+        on();
+        settle();
+        ReelButtonRow.Button standIn = standIn(comment);
+        assertEquals(1f, standIn.getAlpha(), 0f);
+
+        chrome.setAlpha(0.5f);
+        column.setAlpha(0.4f);
+        frame();
+        assertEquals("clear mode's fade and Burn-in guard's", 0.2f, standIn.getAlpha(), EPSILON);
+        assertEquals(View.VISIBLE, standIn.getVisibility());
+
+        chrome.setAlpha(0f);
+        frame();
+        assertEquals("faded out, it takes no touches", View.INVISIBLE, standIn.getVisibility());
+
+        chrome.setAlpha(1f);
+        column.setAlpha(1f);
+        chrome.setVisibility(View.INVISIBLE);
+        frame();
+        assertEquals(View.INVISIBLE, standIn.getVisibility());
+    }
+
+    @Test
+    public void aButtonAnotherSwitchTakesOutGetsNoStandIn() {
+        on();
+        settle();
+        comment.setVisibility(View.GONE);
+        layout();
+        settle();
+
+        assertEquals(Arrays.asList(like, likeCount, share, shareCount, download, more), originals());
+        assertEquals("the old stand-ins went", 1 + 6, page.getChildCount());
+    }
+
+    @Test
+    public void aTapAHoldAndAPressAreTheButtonsOwn() {
+        int[] taps = new int[1];
+        boolean[] held = new boolean[1];
+        like.setOnClickListener(v -> taps[0]++);
+        more.setLongClickable(true);
+        more.setOnLongClickListener(v -> held[0] = true);
+        on();
+        settle();
+
+        assertTrue(standIn(like).performClick());
+        assertEquals(1, taps[0]);
+        assertTrue(standIn(more).performLongClick());
+        assertTrue(held[0]);
+        standIn(comment).setPressed(true);
+        assertTrue("a press shows on the button it draws", comment.isPressed());
+        standIn(comment).setPressed(false);
+        assertFalse(comment.isPressed());
+    }
+
+    @Test
+    public void aGoneColumnHasNoRow() {
+        column.setVisibility(View.GONE);
+        layout();
+        on();
+        settle();
+
+        assertTrue(ReelButtonRow.buttonsForTests(page).isEmpty());
+        assertEquals(View.GONE, column.getVisibility());
+    }
+
+    @Test
+    public void turningItOffPutsTheColumnBack() {
+        on();
+        settle();
+        assertEquals(View.INVISIBLE, column.getVisibility());
+
+        Settings.REEL_BUTTONS_IN_A_ROW.save(false);
+        frame();
+
+        assertEquals(View.VISIBLE, column.getVisibility());
+        assertEquals("the stand-ins went", 1, page.getChildCount());
+        assertTrue(ReelButtonRow.buttonsForTests(page).isEmpty());
+    }
+
+    @Test
+    public void pausedPutsTheColumnBack() {
+        on();
+        settle();
+        assertEquals(View.INVISIBLE, column.getVisibility());
+
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        frame();
+
+        assertEquals(View.VISIBLE, column.getVisibility());
+        assertEquals(1, page.getChildCount());
+    }
+}
