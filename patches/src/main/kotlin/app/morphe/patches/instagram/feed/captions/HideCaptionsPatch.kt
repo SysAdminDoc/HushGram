@@ -23,13 +23,14 @@ internal const val HIDE_CAPTIONS_STATUS = "hideCaptions"
  * [findReelCaptions]). The extension still sets any caption host it finds by id gone, which the
  * application-start hook the settings patch already writes starts watching. The patch switches the
  * status method on, and the settings screen then offers the switch. In the default selection with
- * its switch off.
+ * its switch off. Its second switch, Hide captions on reels (#893), answers the reel renders alone.
  */
 @Suppress("unused")
 val hideCaptionsPatch = bytecodePatch(
     name = "Hide captions",
     description = "Takes the caption off posts in your feed and off reels. The post stays, and the comments sheet " +
-        "still shows it. Starts off. Turn it on in HushGram settings > Feed.",
+        "still shows it. A second switch takes it off reels alone. Both start off. Turn them on in HushGram " +
+        "settings > Feed and Reels.",
 ) {
     category("Interaction")
     dependsOn(settingsPatch, instagramExtensionPatch)

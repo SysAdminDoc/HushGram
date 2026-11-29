@@ -3192,3 +3192,7 @@ Stories open with sound with the phone on silent or vibrate too. Only the media 
 Move story controls off the story	Pindahkan kontrol dari atas cerita
 # context: Stories > summary of Move story controls off the story; the name is the account name row at the top of a story, the progress bar the segments over it, the reply box the Send message box (#902)
 Where a story leaves black space above and below it, the name and progress bar move up into it and the reply box moves down to the bottom.	Jika cerita menyisakan ruang hitam di atas dan di bawahnya, nama dan bilah progres naik ke ruang itu, dan kotak balasan turun ke paling bawah.
+# context: Reels > title of the switch that hides the caption text on reels only, right before Expand captions on reels (#893)
+Hide captions on reels	Sembunyikan keterangan di reel
+# context: Reels > summary of Hide captions on reels; posts in your feed are the photo and video posts on Home, whose captions stay (#893)
+Takes the caption off reels and leaves the caption on posts in your feed.	Menghapus keterangan dari reel dan membiarkan keterangan pada postingan di feed kamu.

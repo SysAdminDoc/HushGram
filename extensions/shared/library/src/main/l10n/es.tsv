@@ -3192,3 +3192,7 @@ Stories open with sound with the phone on silent or vibrate too. Only the media 
 Move story controls off the story	Mover los controles fuera de la historia
 # context: Stories > summary of Move story controls off the story; the name is the account name row at the top of a story, the progress bar the segments over it, the reply box the Send message box (#902)
 Where a story leaves black space above and below it, the name and progress bar move up into it and the reply box moves down to the bottom.	Si una historia deja espacio negro arriba y abajo, el nombre y la barra de progreso suben a ese espacio y el cuadro de respuesta baja al fondo.
+# context: Reels > title of the switch that hides the caption text on reels only, right before Expand captions on reels (#893)
+Hide captions on reels	Ocultar descripciones en reels
+# context: Reels > summary of Hide captions on reels; posts in your feed are the photo and video posts on Home, whose captions stay (#893)
+Takes the caption off reels and leaves the caption on posts in your feed.	Quita la descripción de los reels y la deja en las publicaciones de tu feed.

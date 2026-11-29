@@ -1085,10 +1085,13 @@ tasks.register("verifyAndroidBoundaries") {
             ).flatMap { listOf("$it[28]", "$it[37]") },
             "app.hushgram.extension.instagram.feed.HideCaptionsTest" to listOf(
                 "offToStartLeavesCaptionsAlone", "onHidesBothCaptionsAndLeavesTheRest", "pausedReadsAsOff",
-                "withTheSwitchOnAFeedCaptionIsLeftOutAndCounted", "offPausedAndUnreadyDrawTheFeedCaption"
+                "withTheSwitchOnAFeedCaptionIsLeftOutAndCounted", "offPausedAndUnreadyDrawTheFeedCaption",
+                "theReelsSwitchStartsOffAndNeedsNoRestart", "theReelsSwitchLeavesOutOnlyTheReelCaptionAtItsRender",
+                "theReelsSwitchHidesTheReelCaptionHostAndLeavesThePosts", "turningTheFeedSwitchOffLeavesOnlyReelsHidden"
             ).flatMap { listOf("$it[28]", "$it[37]") },
             "app.hushgram.extension.instagram.settings.HideCaptionsSettingsTest" to listOf(
-                "missingPatchHasNoSwitch", "aloneItStillGetsFeed", "switchStartsOffUnderFeedAndHonorsPause"
+                "missingPatchHasNoSwitch", "aloneItStillGetsFeed", "switchStartsOffUnderFeedAndHonorsPause",
+                "theReelsSwitchStartsOffUnderReelsAndHonorsPause", "theReelsSwitchNeedsThePatch"
             ).flatMap { listOf("$it[28]", "$it[37]") },
             "app.hushgram.extension.instagram.feed.FeedAudioIconTest" to listOf(
                 "theSwitchStartsOffAndNeedsNoRestart", "offToStartKeepsInstagramsFlag", "onSetsTheFlagAndCountsIt",

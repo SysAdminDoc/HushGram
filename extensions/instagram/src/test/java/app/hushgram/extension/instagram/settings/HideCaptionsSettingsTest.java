@@ -8,7 +8,7 @@ import static org.junit.Assert.*;
 import android.app.Activity;
 import android.preference.PreferenceGroup;
 import android.preference.SwitchPreference;
-import java.util.Collections;
+import java.util.Arrays;
 import java.util.EnumSet;
 import org.junit.After;
 import org.junit.Before;
@@ -39,6 +39,7 @@ public class HideCaptionsSettingsTest {
     @Before public void prepare() {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
         Settings.HIDE_CAPTIONS.resetToDefault();
+        Settings.HIDE_REEL_CAPTIONS.resetToDefault();
         Settings.HIDE_FEED_FOLLOW.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
@@ -50,6 +51,7 @@ public class HideCaptionsSettingsTest {
         Utils.awaitBackgroundTasksForTests();
         PatchFamily.inBuildForTests = null;
         Settings.HIDE_CAPTIONS.resetToDefault();
+        Settings.HIDE_REEL_CAPTIONS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
@@ -102,9 +104,34 @@ public class HideCaptionsSettingsTest {
         assertFalse(row.isChecked());
         assertFalse(Settings.HIDE_CAPTIONS.get());
         assertFalse("each frame reads the switch, so no restart prompt", Settings.HIDE_CAPTIONS.rebootApp);
-        assertEquals(Collections.singletonList(Settings.HIDE_CAPTIONS), PatchFamily.HIDE_CAPTIONS.switches);
+        assertEquals(Arrays.asList(Settings.HIDE_CAPTIONS, Settings.HIDE_REEL_CAPTIONS), PatchFamily.HIDE_CAPTIONS.switches);
         assertEquals("Hide captions", PatchFamily.HIDE_CAPTIONS.patchName);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_CAPTIONS.key));
+    }
+    /** Hide captions on reels (#893): under Reels right before Expand captions on reels, off, no restart, and it pauses. */
+    @Test public void theReelsSwitchStartsOffUnderReelsAndHonorsPause() throws Exception {
+        open(EnumSet.of(PatchFamily.HIDE_CAPTIONS, PatchFamily.EXPAND_CAPTIONS));
+        SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.HIDE_REEL_CAPTIONS.key);
+        assertNotNull(row);
+        assertEquals("Hide captions on reels", row.getTitle().toString());
+        assertEquals("Takes the caption off reels and leaves the caption on posts in your feed.", row.getSummary().toString());
+        PreferenceGroup reels = row.getParent();
+        assertEquals("Reels", reels.getTitle().toString());
+        assertEquals("right before Expand captions on reels", Settings.EXPAND_REEL_CAPTIONS.key,
+                reels.getPreference(indexOf(reels, row) + 1).getKey());
+        assertFalse(row.isChecked());
+        assertFalse(Settings.HIDE_REEL_CAPTIONS.rebootApp);
+        Settings.HIDE_REEL_CAPTIONS.save(true);
+        assertTrue(Settings.HIDE_REEL_CAPTIONS.get());
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(app.hushgram.extension.shared.settings.HushgramPause.Reason.SWITCH);
+        assertFalse("paused reads off", Settings.HIDE_REEL_CAPTIONS.get());
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_REEL_CAPTIONS.key));
+    }
+    @Test public void theReelsSwitchNeedsThePatch() throws Exception {
+        open(EnumSet.of(PatchFamily.EXPAND_CAPTIONS));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_REEL_CAPTIONS.key));
+        assertNotNull(page.getPreferenceScreen().findPreference(Settings.EXPAND_REEL_CAPTIONS.key));
     }
     private static int indexOf(PreferenceGroup group, SwitchPreference row) {
         for (int i = 0; i < group.getPreferenceCount(); i++) if (group.getPreference(i) == row) return i;

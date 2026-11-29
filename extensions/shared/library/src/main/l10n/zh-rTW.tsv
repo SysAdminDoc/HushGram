@@ -3195,3 +3195,7 @@ Stories open with sound with the phone on silent or vibrate too. Only the media 
 Move story controls off the story	將控制項移出限時動態
 # context: Stories > summary of Move story controls off the story; the name is the account name row at the top of a story, the progress bar the segments over it, the reply box the Send message box (#902)
 Where a story leaves black space above and below it, the name and progress bar move up into it and the reply box moves down to the bottom.	限時動態上下留有黑色空間時，名稱和進度列會移到上方空間，回覆框會移到最下方。
+# context: Reels > title of the switch that hides the caption text on reels only, right before Expand captions on reels (#893)
+Hide captions on reels	隱藏 Reels 的說明文字
+# context: Reels > summary of Hide captions on reels; posts in your feed are the photo and video posts on Home, whose captions stay (#893)
+Takes the caption off reels and leaves the caption on posts in your feed.	移除 Reels 的說明文字，保留動態中貼文的說明文字。

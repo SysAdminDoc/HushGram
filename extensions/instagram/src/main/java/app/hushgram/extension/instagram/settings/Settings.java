@@ -4077,6 +4077,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hide_captions", FALSE);
 
     /**
+     * The caption in the Reels viewer alone, leaving feed posts' captions (#893,
+     * {@link app.hushgram.extension.instagram.feed.HideCaptions}). Read like {@link #HIDE_CAPTIONS},
+     * so it needs no restart. Off to start.
+     */
+    public static final BooleanSetting HIDE_REEL_CAPTIONS =
+            new BooleanSetting("hushgram_hide_reel_captions", FALSE);
+
+    /**
      * More of a feed post's caption before Instagram's "more" (#771,
      * {@link app.hushgram.extension.instagram.feed.CaptionLength}): as much as {@link #CAPTION_LINES}
      * says, in Home, Explore and the other feeds. Reels and stories keep Instagram's count. Instagram

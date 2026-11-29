@@ -3189,3 +3189,7 @@ Stories open with sound with the phone on silent or vibrate too. Only the media 
 Move story controls off the story	ย้ายปุ่มควบคุมออกจากสตอรี่
 # context: Stories > summary of Move story controls off the story; the name is the account name row at the top of a story, the progress bar the segments over it, the reply box the Send message box (#902)
 Where a story leaves black space above and below it, the name and progress bar move up into it and the reply box moves down to the bottom.	เมื่อสตอรี่มีพื้นที่สีดำด้านบนและด้านล่าง ชื่อและแถบความคืบหน้าจะย้ายขึ้นไปในพื้นที่นั้น และช่องตอบกลับจะย้ายลงไปด้านล่างสุด
+# context: Reels > title of the switch that hides the caption text on reels only, right before Expand captions on reels (#893)
+Hide captions on reels	ซ่อนแคปชันบนรีลส์
+# context: Reels > summary of Hide captions on reels; posts in your feed are the photo and video posts on Home, whose captions stay (#893)
+Takes the caption off reels and leaves the caption on posts in your feed.	นำแคปชันออกจากรีลส์ และคงแคปชันไว้บนโพสต์ในฟีดของคุณ

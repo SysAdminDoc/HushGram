@@ -23,6 +23,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.minLikesRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.minViewsRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.oldestReelRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.onFlip;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.shortestReelRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.burnInGuardRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.burnInWaitRow;
@@ -46,6 +47,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
+import app.hushgram.extension.instagram.feed.HideCaptions;
 import app.hushgram.extension.shared.L10n;
 
 /** Builds the Reels category of HushGram settings. */
@@ -159,6 +161,12 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.HIDE_SEEN_REELS, L10n.t("Hide reels you've seen"),
                     L10n.t("Leaves reels you've already watched out of the Reels tab when Instagram shows them again. "
                             + "Reels you open from a profile or a chat still play. The last 3000 are kept on this phone.")));
+        }
+        if (build.contains(PatchFamily.HIDE_CAPTIONS)) {
+            // Rides on Hide captions' patch, which already asks before a reel's caption is drawn (#893).
+            reels.add(onFlip(toggle(context, Settings.HIDE_REEL_CAPTIONS, L10n.t("Hide captions on reels"),
+                    L10n.t("Takes the caption off reels and leaves the caption on posts in your feed.")),
+                    HideCaptions::switchChanged));
         }
         if (build.contains(PatchFamily.EXPAND_CAPTIONS)) {
             reels.add(toggle(context, Settings.EXPAND_REEL_CAPTIONS, L10n.t("Expand captions on reels"),

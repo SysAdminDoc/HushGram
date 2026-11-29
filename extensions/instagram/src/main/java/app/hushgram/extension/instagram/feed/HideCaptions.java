@@ -17,7 +17,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 
 /**
  * Helper for the Hide captions patch (#395): keeps the caption text out of feed posts and out of the
- * Reels viewer while the switch is on. The post, the reel and the comments sheet, which shows the
+ * Reels viewer while the switch is on. Its second switch, Hide captions on reels (#893), keeps it out
+ * of the Reels viewer alone and leaves feed posts' captions. The post, the reel and the comments sheet, which shows the
  * caption at its top, stay as Instagram draws them.
  *
  * <p>Instagram 453 draws a feed post's caption as a declarative component with no view of its own,
@@ -37,7 +38,8 @@ public final class HideCaptions {
     static final String COUNT_HIDDEN = "captions hidden";
 
     private static final ViewHider HIDER = new ViewHider(FamilyNames.HIDE_CAPTIONS, HOOK, COUNT_HIDDEN,
-            () -> Settings.HIDE_CAPTIONS.get(), null, POST_CAPTION, REEL_CAPTION);
+            () -> Settings.HIDE_CAPTIONS.get() || Settings.HIDE_REEL_CAPTIONS.get(), null, POST_CAPTION, REEL_CAPTION)
+            .only(POST_CAPTION, () -> Settings.HIDE_CAPTIONS.get());
 
     private HideCaptions() {
     }
@@ -52,21 +54,23 @@ public final class HideCaptions {
      * settings are ready, with the switch off, or if anything throws. Never throws.
      */
     public static boolean hideFeedCaption() {
-        return hide("feed caption");
+        return hide("feed caption", false);
     }
 
     /**
      * True leaves a reel's caption out: the patched render draws nothing, so the username row moves
-     * down into its room (#680). Fails open like {@link #hideFeedCaption}. Never throws.
+     * down into its room (#680). Hide captions on reels (#893) answers yes here alone. Fails open like
+     * {@link #hideFeedCaption}. Never throws.
      */
     public static boolean hideReelCaption() {
-        return hide("reel caption");
+        return hide("reel caption", true);
     }
 
-    private static boolean hide(String what) {
+    private static boolean hide(String what, boolean reel) {
         try {
             HookStatus.invoked(FamilyNames.HIDE_CAPTIONS);
-            if (!Utils.settingsReady() || !Settings.HIDE_CAPTIONS.get()) return false;
+            if (!Utils.settingsReady()) return false;
+            if (!Settings.HIDE_CAPTIONS.get() && !(reel && Settings.HIDE_REEL_CAPTIONS.get())) return false;
             HookStatus.counted(FamilyNames.HIDE_CAPTIONS, COUNT_HIDDEN);
             return true;
         } catch (Throwable failure) {
