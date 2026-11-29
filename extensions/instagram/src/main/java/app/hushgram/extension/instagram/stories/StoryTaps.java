@@ -243,7 +243,7 @@ public final class StoryTaps {
             if (resumes) story.resume(viewer);
         }
         if (view != null && view.getParent() instanceof FrameLayout) {
-            StoryMoveButtons.makeRoom(FeedDoubleTapSkip.flash((FrameLayout) view.getParent(), way, seconds));
+            FeedDoubleTapSkip.flash((FrameLayout) view.getParent(), way, seconds);
         }
         if (!logged) {
             logged = true;

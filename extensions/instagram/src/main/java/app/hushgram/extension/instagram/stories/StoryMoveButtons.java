@@ -33,8 +33,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *
  * <p>They go in the frame that holds the story viewer's view when the viewer comes on screen, the
  * frame Seek bar on stories puts its bar in, and come off when it goes. A viewer with no view yet
- * gets one more look {@link #RETRY_MS} later. Double tap skip's arrows flash just inside them
- * ({@link #makeRoom}).
+ * gets one more look {@link #RETRY_MS} later.
  */
 public final class StoryMoveButtons {
     static final String HOOK = "story move buttons";
@@ -101,22 +100,6 @@ public final class StoryMoveButtons {
         params.leftMargin = Math.round(MARGIN_DP * density);
         params.rightMargin = params.leftMargin;
         return params;
-    }
-
-    /**
-     * Moves the double tap skip [arrows] in from the edge, just past the button on their side, when
-     * the buttons are on the story they flash over, so the two never overlap (#887).
-     */
-    static void makeRoom(View arrows) {
-        Button shown = back == null ? null : back.get();
-        if (shown == null || shown.getParent() != arrows.getParent()
-                || !(arrows.getLayoutParams() instanceof FrameLayout.LayoutParams)) return;
-        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) arrows.getLayoutParams();
-        int clear = Math.round((MARGIN_DP * 2 + SIZE_DP) * arrows.getResources().getDisplayMetrics().density);
-        if (params.leftMargin >= clear && params.rightMargin >= clear) return;
-        params.leftMargin = Math.max(params.leftMargin, clear);
-        params.rightMargin = Math.max(params.rightMargin, clear);
-        arrows.setLayoutParams(params);
     }
 
     private static void remove() {
