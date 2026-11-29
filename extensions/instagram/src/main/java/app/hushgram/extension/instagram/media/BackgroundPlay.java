@@ -106,6 +106,13 @@ public final class BackgroundPlay {
      */
     static final long WAKE_SETTLE_MS = 2_500;
 
+    /**
+     * How long after the window opens a pause for the audio focus is still Instagram's own (#497).
+     * Its Reels viewer behind the window takes the focus about a second after the window opens, so
+     * with the screen turned off by then, that pause would otherwise go through as yours.
+     */
+    static final long OPEN_SETTLE_MS = 2_500;
+
     /** The reason the pause stub hands Instagram's pause, the one its fragment gives. */
     static final String PAUSE_REASON = "fragment_paused";
 
@@ -215,6 +222,8 @@ public final class BackgroundPlay {
      * when {@link #settled} ends the window's session (#497).
      */
     private static boolean waking;
+    /** When a screen last paused going into picture in picture, the window opening, or {@link #NONE}. */
+    private static long windowOpenedAt = NONE;
     /** True once this session started the notification's service before its screen stopped. */
     private static boolean serviceEarly;
     /**
@@ -627,18 +636,23 @@ public final class BackgroundPlay {
             }
             if (!on()) return endBeforePause(player, "the switch is off");
             if (reason != null && reason.toLowerCase(Locale.ROOT).contains("focus")) {
-                // As the screen comes back on with the window up, the focus goes to Instagram's own
-                // Reels viewer resuming behind the window (#497), not to another app, so the window
-                // plays on through it. Its focus stays Instagram's either way.
-                boolean ownScreen;
+                // As the screen comes back on with the window up, or in the first moments after the
+                // window opened, the focus goes to Instagram's own Reels viewer behind the window
+                // (#497), not to another app, so the window plays on through it. Its focus stays
+                // Instagram's either way.
+                long now = SystemClock.uptimeMillis();
+                boolean wakingNow;
+                boolean opening;
                 synchronized (LOCK) {
-                    ownScreen = waking;
-                    if (!ownScreen) pauseOnPurposeLocked();
+                    wakingNow = waking;
+                    opening = window && windowOpenedAt != NONE && now - windowOpenedAt < OPEN_SETTLE_MS;
+                    if (!wakingNow && !opening) pauseOnPurposeLocked();
                 }
-                if (ownScreen) {
+                if (wakingNow || opening) {
                     HookStatus.counted(FamilyNames.BACKGROUND_PLAY, KEPT);
-                    log(() -> "kept the window's video playing through Instagram's own screen taking the audio focus"
-                            + " as the screen came back on (" + reason + ")");
+                    String when = wakingNow ? "as the screen came back on" : "just after the window opened";
+                    log(() -> "kept the window's video playing through Instagram's own screen taking the audio focus "
+                            + when + " (" + reason + ")");
                     return true;
                 }
                 log(() -> "let a pause for the audio focus through (" + reason + ")");
@@ -1060,8 +1074,11 @@ public final class BackgroundPlay {
     }
 
     static void paused(Activity screen) {
+        // A screen pauses as it goes into picture in picture, and reads as in it by then.
+        boolean window = inPictureInPicture(screen);
         synchronized (LOCK) {
             if (resumedScreen != null && resumedScreen.get() == screen) resumedScreen = null;
+            if (window) windowOpenedAt = SystemClock.uptimeMillis();
         }
     }
 
@@ -1554,6 +1571,7 @@ public final class BackgroundPlay {
             endingNow = false;
             windowScreenOff = false;
             waking = false;
+            windowOpenedAt = NONE;
             serviceEarly = false;
         }
         SpringSteps.resetForTests();

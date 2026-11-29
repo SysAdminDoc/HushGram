@@ -1651,6 +1651,29 @@ public class BackgroundPlayTest {
         assertTrue("it plays on in the window: " + players.calls, players.calls.isEmpty());
     }
 
+    /**
+     * The screen turned off a second after the window opened (#497): Instagram's Reels viewer behind
+     * the window takes the audio focus about then, and the window's video would pause for it as if
+     * you paused it. That focus is Instagram's own, so the pause is held and the video plays on.
+     */
+    @Test
+    public void aFocusPauseJustAfterTheWindowOpensIsHeld() {
+        assumeTrue("no pre-stop callback before Android 10", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
+        windowWithTheScreenOff();
+        idleFor(BackgroundPlay.OPEN_SETTLE_MS / 2);
+
+        assertTrue("the focus pause is held", BackgroundPlay.hold(player, "pip_audio_focus_loss"));
+        assertEquals(BackgroundPlay.Phase.BACKGROUND, BackgroundPlay.phase());
+        assertTrue(BackgroundPlay.keepsWindow(screen));
+        assertTrue("it plays on in the window: " + players.calls, players.calls.isEmpty());
+
+        BackgroundPlay.interactiveForTests = true;
+        controller.start();
+        players.playing.remove(player);
+        idleFor(BackgroundPlay.WAKE_SETTLE_MS);
+        assertEquals("not a pause on purpose, so it plays again as the screen comes back", List.of(player), players.played);
+    }
+
     /** The window opened full screen as the screen came back on: its resume ends the session at once, playing. */
     @Test
     public void aWindowOpenedFullScreenAsTheScreenCameBackEndsAtOnce() {
@@ -1668,11 +1691,13 @@ public class BackgroundPlayTest {
         assertTrue("nothing paused it: " + players.calls, players.calls.isEmpty());
     }
 
-    /** One the notification paused stays paused when the screen comes back on. */
+    /** One another app's audio focus paused stays paused when the screen comes back on. */
     @Test
     public void aWindowVideoPausedOnPurposeStaysPaused() {
         assumeTrue("no pre-stop callback before Android 10", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
         windowWithTheScreenOff();
+        // Past the moments after the window opened, when the focus is Instagram's own.
+        idleFor(BackgroundPlay.OPEN_SETTLE_MS);
         assertFalse("a pause for the audio focus goes through", BackgroundPlay.hold(player, "audio_focus_loss"));
         players.playing.remove(player);
 
