@@ -11,11 +11,15 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.content.Context;
+import android.graphics.Outline;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
+import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 
 import org.junit.After;
 import org.junit.Before;
@@ -106,6 +110,32 @@ public class ReelAboveCommentsTest {
         public View host(Object manager) {
             return host;
         }
+
+        /** The reel view and Instagram's sound button over the sheet, none unless a test puts them in. */
+        View media;
+        View sound;
+
+        @Override
+        public View media(Object manager) {
+            return media;
+        }
+
+        @Override
+        public View sound(Object manager) {
+            if (failure != null) throw failure;
+            return sound;
+        }
+    }
+
+    /** A parent that keeps its children where a test lays them out, as Instagram's Litho hosts do. */
+    private static final class Host extends ViewGroup {
+        Host(Context context) {
+            super(context);
+        }
+
+        @Override
+        protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        }
     }
 
     private FakeSheet sheet;
@@ -131,6 +161,7 @@ public class ReelAboveCommentsTest {
     public void restore() {
         PauseForTests.resume();
         Settings.REEL_ABOVE_COMMENTS.resetToDefault();
+        Settings.SOUND_BUTTON_ON_REEL.resetToDefault();
         ReelAboveComments.forget();
         ReelSpeed.forget();
         HookStatus.clear();
@@ -397,5 +428,198 @@ public class ReelAboveCommentsTest {
         assertEquals(new Rect(0, 100, 500, 600), ReelAboveComments.above(new Rect(0, 100, 500, 600), 700));
         assertNull("a reel under the sheet", ReelAboveComments.above(new Rect(0, 800, 500, 900), 700));
         assertNull("a reel the sheet covers to its top", ReelAboveComments.above(new Rect(0, 700, 500, 900), 700));
+    }
+
+    // ------------------------------------------------------------------ the sound button (#928)
+
+    private View media;
+    private Host overlay;
+    private Host button;
+    private View circle;
+
+    /**
+     * The views Instagram lays a reel out in above its sheet: the reel, 320 by 400, scaled to half from
+     * its top middle so it shows at 80..240 across and 0..200 down, and an overlay 20 down holding the
+     * 50 by 50 sound button at 220, 150, with its 26 by 26 round background 12 in.
+     */
+    private Host reelViews() {
+        Host root = new Host(activity);
+        media = new View(activity);
+        overlay = new Host(activity);
+        button = new Host(activity);
+        circle = new View(activity);
+        root.addView(media);
+        root.addView(overlay);
+        overlay.addView(button);
+        button.addView(circle);
+        root.layout(0, 0, 320, 470);
+        media.layout(0, 0, 320, 400);
+        media.setPivotX(160);
+        media.setPivotY(0);
+        media.setScaleX(0.5f);
+        media.setScaleY(0.5f);
+        overlay.layout(0, 20, 320, 470);
+        button.layout(220, 150, 270, 200);
+        circle.layout(12, 12, 38, 38);
+        return root;
+    }
+
+    /** Clips the reel to [left, top, right, bottom] of it, as Instagram's outline does a landscape reel's video band. */
+    private void clipTo(int left, int top, int right, int bottom) {
+        media.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(left, top, right, bottom, 12f);
+            }
+        });
+        media.setClipToOutline(true);
+    }
+
+    private float inset() {
+        return ReelAboveComments.SOUND_INSET_DP * activity.getResources().getDisplayMetrics().density;
+    }
+
+    @Test
+    public void theSoundButtonGoesOnTheReelsBottomRightCorner() {
+        reelViews();
+        assertTrue(ReelAboveComments.place(media, button));
+        // The round background's right and bottom sit the inset in from the reel's, in the overlay's place.
+        assertEquals(240 - inset() - 38, button.getX(), 0.01f);
+        assertEquals(200 - inset() - 38 - 20, button.getY(), 0.01f);
+        assertNull("nothing of it stands above the reel", button.getClipBounds());
+    }
+
+    @Test
+    public void onALandscapeReelItGoesOnTheVideosCorner() {
+        reelViews();
+        // The video fills 100..300 of the reel's 400, so it shows at 50..150 down.
+        clipTo(0, 100, 320, 300);
+        assertTrue(ReelAboveComments.place(media, button));
+        assertEquals(240 - inset() - 38, button.getX(), 0.01f);
+        assertEquals(150 - inset() - 38 - 20, button.getY(), 0.01f);
+    }
+
+    @Test
+    public void whatWouldStandAboveAShortReelIsHidden() {
+        reelViews();
+        clipTo(0, 0, 320, 40);
+        assertTrue(ReelAboveComments.place(media, button));
+        float y = 20 - inset() - 38 - 20;
+        assertEquals(y, button.getY(), 0.01f);
+        // The reel's top is 20 above the overlay's.
+        int above = (int) Math.ceil(-20 - y);
+        assertEquals(new Rect(0, above, 50, 50), button.getClipBounds());
+        clipTo(0, 0, 320, 400);
+        assertTrue(ReelAboveComments.place(media, button));
+        assertNull("a reel tall enough shows all of it again", button.getClipBounds());
+    }
+
+    @Test
+    public void aButtonWithNoSizedChildIsAllBackground() {
+        View plain = new View(activity);
+        plain.layout(0, 0, 60, 60);
+        assertEquals(new Rect(0, 0, 60, 60), ReelAboveComments.circleIn(plain));
+        Host empty = new Host(activity);
+        empty.addView(new View(activity));
+        empty.layout(10, 10, 90, 90);
+        assertEquals(new Rect(0, 0, 80, 80), ReelAboveComments.circleIn(empty));
+        reelViews();
+        assertEquals(new Rect(12, 12, 38, 38), ReelAboveComments.circleIn(button));
+    }
+
+    @Test
+    public void withNoReelOrNoParentTheButtonStaysPut() {
+        reelViews();
+        assertFalse("no reel", ReelAboveComments.place(null, button));
+        assertFalse("a reel not laid out", ReelAboveComments.place(new View(activity), button));
+        assertFalse("a button in nothing", ReelAboveComments.place(media, new Host(activity)));
+        assertEquals(220f, button.getX(), 0f);
+        assertEquals(150f, button.getY(), 0f);
+    }
+
+    /** The switch starts off and stands apart from the tap's: on, each layout puts the button on the reel, and off again puts it back. */
+    @Test
+    public void theSwitchPutsTheButtonOnTheReelAndBack() {
+        assertFalse("the switch starts off", Settings.SOUND_BUTTON_ON_REEL.defaultValue);
+        reelViews();
+        sheet.media = media;
+        sheet.sound = button;
+        ReelAboveComments.placeSoundButton(manager);
+        assertEquals("off, the button stays where Instagram has it", 220f, button.getX(), 0f);
+
+        Settings.REEL_ABOVE_COMMENTS.save(false);
+        Settings.SOUND_BUTTON_ON_REEL.save(true);
+        ReelAboveComments.placeSoundButton(manager);
+        assertEquals(240 - inset() - 38, button.getX(), 0.01f);
+        assertEquals(200 - inset() - 38 - 20, button.getY(), 0.01f);
+
+        Settings.SOUND_BUTTON_ON_REEL.save(false);
+        // Instagram's own layout puts the button's height back each time, before the hook.
+        button.setY(150f);
+        ReelAboveComments.placeSoundButton(manager);
+        assertEquals("off again, it goes back", 220f, button.getX(), 0f);
+        assertEquals(150f, button.getY(), 0f);
+    }
+
+    @Test
+    public void withoutAButtonSettingsOrStubsTheLayoutIsInstagrams() {
+        reelViews();
+        Settings.SOUND_BUTTON_ON_REEL.save(true);
+        ReelAboveComments.placeSoundButton(null);
+        sheet.media = media;
+        ReelAboveComments.placeSoundButton(manager);
+        sheet.sound = button;
+        sheet.media = null;
+        ReelAboveComments.placeSoundButton(manager);
+        assertEquals("no reel to put it on", 220f, button.getX(), 0f);
+        sheet.media = media;
+        SettingsContextRule.withoutContext(() -> ReelAboveComments.placeSoundButton(manager));
+        assertEquals("settings not ready", 220f, button.getX(), 0f);
+
+        ReelAboveComments.access = ReelAboveComments.PATCHED;
+        assertNull(ReelAboveComments.soundButton(manager));
+        ReelAboveComments.placeSoundButton(manager);
+        assertEquals("unpatched stubs", 220f, button.getX(), 0f);
+        assertTrue(HookStatus.missing(FamilyNames.REEL_ABOVE_COMMENTS).isEmpty());
+    }
+
+    @Test
+    public void aFailingButtonIsReportedAndLeftAlone() {
+        reelViews();
+        Settings.SOUND_BUTTON_ON_REEL.save(true);
+        sheet.media = media;
+        sheet.sound = button;
+        sheet.failure = new IllegalStateException("the button failed");
+        ReelAboveComments.placeSoundButton(manager);
+        assertTrue(HookStatus.missing(FamilyNames.REEL_ABOVE_COMMENTS).get(0)
+                .startsWith("a working 'sound button' hook (it threw "));
+        assertEquals(220f, button.getX(), 0f);
+    }
+
+    /** A finger held on the button put on the reel is Instagram's, for its sound tap; beside it, on the reel, it's still a hold. */
+    @Test
+    public void aHoldOnTheSoundButtonIsNoHold() {
+        Host root = reelViews();
+        activity.setContentView(root);
+        ShadowLooper.idleMainLooper();
+        Settings.SOUND_BUTTON_ON_REEL.save(true);
+        sheet.media = media;
+        sheet.sound = button;
+        sheet.reel = new Rect(0, 0, 2000, 2000);
+        ReelAboveComments.placeSoundButton(manager);
+        int[] at = new int[2];
+        circle.getLocationOnScreen(at);
+        float x = at[0] + 13;
+        float y = at[1] + 13;
+        assertTrue(ReelAboveComments.onSoundButton(x, y));
+        long down = down(x, y);
+        waitHold();
+        assertTrue("a hold on the button sped the reel up", sheet.calls.isEmpty());
+        ReelAboveComments.touch(activity, event(down, MotionEvent.ACTION_UP, x, y));
+
+        assertFalse(ReelAboveComments.onSoundButton(at[0] - 60, y));
+        down(at[0] - 60, y);
+        waitHold();
+        assertEquals(List.of("speed 2.0"), sheet.calls);
     }
 }

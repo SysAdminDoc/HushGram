@@ -2719,6 +2719,10 @@ The message Instagram shows at the bottom of the screen once you block someone d
 Control the reel above comments	댓글 위 릴스 제어
 # context: Summary of Control the reel above comments (#665)
 With a reel's comments open, tap the reel above them to pause or play it, or hold it to play at 2x. The comments stay open.	릴스 댓글이 열려 있을 때 위쪽 릴스를 탭하면 일시 정지하거나 재생하고, 길게 누르면 2배속으로 재생합니다. 댓글은 열린 채로 유지됩니다.
+# context: Reels settings, under Control the reel above comments; moves Instagram's round sound (mute) button from the top of the comments sheet onto the reel above it (#928)
+Put the sound button on the reel	소리 버튼을 릴스 위에 두기
+# context: Reels settings > summary of Put the sound button on the reel; feed videos are the videos in the home feed, which show the sound button in their bottom right corner (#928)
+With a reel's comments open, the sound button sits in the reel's bottom right corner, like on feed videos, instead of on top of the comments.	릴스 댓글이 열려 있을 때 소리 버튼이 댓글 위가 아니라 피드 동영상처럼 릴스의 오른쪽 아래 모서리에 표시됩니다.
 # context: Reels settings: switch that keeps Instagram's "Locked at 2x speed" toast, and the one it shows when the lock ends, off a reel; the lock itself still works (#702, #552)
 Hide the speed lock message	속도 고정 메시지 숨기기
 # context: Summary of Hide the speed lock message (#702)

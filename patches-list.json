@@ -984,7 +984,7 @@
     },
     {
       "name": "Control the reel above comments",
-      "description": "With a reel's comments open, a tap on the reel above them pauses or plays it and a hold plays it at 2x, and the comments stay open. Starts off. Turn it on in HushGram settings > Reels.",
+      "description": "With a reel's comments open, a tap on the reel above them pauses or plays it and a hold plays it at 2x, and the comments stay open. The sound button can sit on the reel's corner too. Both start off. Turn them on in HushGram settings > Reels.",
       "category": "Comments",
       "use": true,
       "dependencies": [

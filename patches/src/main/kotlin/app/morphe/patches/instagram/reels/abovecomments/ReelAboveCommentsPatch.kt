@@ -30,6 +30,7 @@ import app.morphe.util.addInstructionsAtControlFlowLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -43,6 +44,7 @@ internal const val REEL_ABOVE_COMMENTS = "$EXTENSION_PACKAGE/reels/ReelAboveComm
 internal const val SHEET_MOVED = "$REEL_ABOVE_COMMENTS->sheetMoved(Ljava/lang/Object;)V"
 internal const val SHEET_TAPPED = "$REEL_ABOVE_COMMENTS->tapped(ILjava/lang/Object;Landroid/view/MotionEvent;)Z"
 internal const val SHEET_TOUCH = "$REEL_ABOVE_COMMENTS->touch(Landroid/app/Activity;Landroid/view/MotionEvent;)V"
+internal const val SOUND_BUTTON_PLACED = "$REEL_ABOVE_COMMENTS->placeSoundButton(Ljava/lang/Object;)V"
 
 /**
  * The event the comments sheet's onBottomSheetSingleTapConfirmed logs for a tap on the audio button,
@@ -63,6 +65,8 @@ private const val VIEW = "Landroid/view/View;"
 private const val MOTION_EVENT = "Landroid/view/MotionEvent;"
 private const val FUNCTION1 = "Lkotlin/jvm/functions/Function1;"
 private const val FIND_VIEW_BY_ID = "Landroid/view/View;->findViewById(I)Landroid/view/View;"
+private const val GLOBAL_VISIBLE_RECT = "Landroid/view/View;->getGlobalVisibleRect(Landroid/graphics/Rect;)Z"
+private const val SET_Y = "Landroid/view/View;->setY(F)V"
 
 /**
  * With a reel's comments open, a tap on the reel shown above them pauses or plays it and a hold plays
@@ -83,12 +87,20 @@ private const val FIND_VIEW_BY_ID = "Landroid/view/View;->findViewById(I)Landroi
  * the one loading its trace; the rest are the one method of their shape in the manager or the
  * controller. Everything is found and checked before anything changes, so a build that differs stops
  * the patch naming what it couldn't find, and nothing is half done.
+ *
+ * Put the sound button on the reel (#928) rides on the same manager. The view the tap callback
+ * checks a tap against before anything else is the sound button, which the manager makes lazily;
+ * the manager's one static method taking itself and the height, which onBottomSheetHeightChanged
+ * calls, scales the reel for the sheet's height and puts the button with its one setY. The hook goes
+ * right before that method's return, so the extension moves the button after Instagram is done, and
+ * a stub hands it the button.
  */
 @Suppress("unused")
 val reelAboveCommentsPatch = bytecodePatch(
     name = "Control the reel above comments",
     description = "With a reel's comments open, a tap on the reel above them pauses or plays it and a hold plays it " +
-        "at 2x, and the comments stay open. Starts off. Turn it on in HushGram settings > Reels.",
+        "at 2x, and the comments stay open. The sound button can sit on the reel's corner too. Both start off. " +
+        "Turn them on in HushGram settings > Reels.",
 ) {
     // Reels and Playback are at the limit, and the tap lands on a reel with its comments open.
     category("Comments")
@@ -131,6 +143,13 @@ internal class ReelAboveCommentsHooks(
     val pause: MethodReference,
     val resume: MethodReference,
     val speed: MethodReference,
+    /** The manager's layout of the reel above the sheet, its one return and the register holding the manager there. */
+    val layout: Method,
+    val layoutReturn: Int,
+    val layoutManager: Int,
+    /** The manager's lazy field holding the sound button, and the call giving the button. */
+    val sound: FieldReference,
+    val soundValue: MethodReference,
 )
 
 internal fun BytecodePatchContext.findReelAboveComments(): ReelAboveCommentsHooks {
@@ -251,9 +270,42 @@ internal fun BytecodePatchContext.findReelAboveComments(): ReelAboveCommentsHook
     }
     val touch = touches.singleOrNull() ?: refuse("expected $FRAGMENT_ACTIVITY to have one dispatchTouchEvent of its own, found ${touches.size}")
 
+    // The sound button: the one lazily made view of the manager's that the tap callback checks a tap against.
+    val buttons = tapConfirmed.lazyViews(manager, GLOBAL_VISIBLE_RECT).distinctBy { it.first.name }
+    val (sound, soundValue) = buttons.singleOrNull()
+        ?: refuse("${tapConfirmed.text()} checks a tap against ${buttons.size} lazily made views of the manager, expected one: its sound button")
+    val soundDeclared = managerClass.fields.singleOrNull { it.name == sound.name && it.type == sound.type }
+        ?: refuse("the manager $manager doesn't declare ${sound.name}:${sound.type}")
+    if (!AccessFlags.PUBLIC.isSet(soundDeclared.accessFlags) || AccessFlags.STATIC.isSet(soundDeclared.accessFlags)) {
+        refuse("$manager->${sound.name} isn't a public instance field, so the extension can't read it")
+    }
+    val lazy = classDefByOrNull(soundValue.definingClass) ?: refuse("the sound button's holder ${soundValue.definingClass} isn't in the app")
+    if (!AccessFlags.PUBLIC.isSet(lazy.accessFlags) || !AccessFlags.INTERFACE.isSet(lazy.accessFlags)) {
+        refuse("the sound button's holder ${soundValue.definingClass} isn't a public interface, so the extension can't call it")
+    }
+    // The layout: the one static method of the manager's taking it and the height that onBottomSheetHeightChanged
+    // calls, which puts the sound button with one setY.
+    val layouts = heightChanged.code().filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
+        .mapNotNull { it.methodReference() }
+        .filter { it.definingClass == manager && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(manager, "I") }
+        .distinctBy { it.text() }
+    val layoutCall = layouts.singleOrNull()
+        ?: refuse("${heightChanged.text()} makes ${layouts.size} static calls taking the manager and the height, expected one: its layout")
+    val layout = managerClass.methods.singleOrNull {
+        AccessFlags.STATIC.isSet(it.accessFlags) && it.name == layoutCall.name && it.returnType == "V" &&
+            it.parameterTypes.map(Any::toString) == listOf(manager, "I") && it.implementation != null
+    } ?: refuse("the manager $manager doesn't declare ${layoutCall.text()}")
+    val placed = layout.lazyViews(manager, SET_Y).count { it.first.name == sound.name }
+    if (placed != 1) refuse("${layout.text()} puts the sound button ${sound.name} with setY $placed times, expected once")
+    val layoutCode = layout.code()
+    val layoutReturns = layoutCode.indices.filter { layoutCode[it].opcode == Opcode.RETURN_VOID }
+    val layoutReturn = layoutReturns.singleOrNull() ?: refuse("${layout.text()} has ${layoutReturns.size} returns, expected one")
+    val layoutManager = layout.managerRegister()
+        ?: refuse("${layout.text()} keeps the manager in no register it leaves alone, for the hook at its return")
+
     return ReelAboveCommentsHooks(
         heightChanged, tapConfirmed, returns, touch, manager, media, open, dismissing, controllerField,
-        current, isPlaying, pause, resume, speed,
+        current, isPlaying, pause, resume, speed, layout, layoutReturn, layoutManager, sound, soundValue,
     )
 }
 
@@ -262,9 +314,14 @@ internal fun BytecodePatchContext.findReelAboveComments(): ReelAboveCommentsHook
  * return of onBottomSheetSingleTapConfirmed takes the tap hook ahead of it with its label, so every
  * path to it runs the hook, the later one first so the earlier index still points where it did. The
  * touch hook goes first in dispatchTouchEvent, or right after Tap to play's TapClock when that's
- * already there. It never answers, so the hooks after it see every touch as before.
+ * already there. It never answers, so the hooks after it see every touch as before. The sound button
+ * hook takes the layout's return label, so every path to the return runs it.
  */
 internal fun BytecodePatchContext.applyReelAboveComments(found: ReelAboveCommentsHooks) {
+    mutable(found.layout).addInstructionsAtControlFlowLabel(
+        found.layoutReturn,
+        "invoke-static/range { v${found.layoutManager} .. v${found.layoutManager} }, $SOUND_BUTTON_PLACED",
+    )
     mutable(found.heightChanged).addInstructions(0, "invoke-static/range { p0 .. p0 }, $SHEET_MOVED")
 
     val tap = mutable(found.tapConfirmed)
@@ -297,10 +354,28 @@ internal class ReelAboveCommentsStubs(
     private val pausePlayer: MutableMethod,
     private val resumePlayer: MutableMethod,
     private val setPlayerSpeed: MutableMethod,
+    private val soundButton: MutableMethod,
 ) {
     fun fill(found: ReelAboveCommentsHooks) {
         val manager = found.manager
         val controller = found.speed.definingClass
+        rewriteStub(
+            extension, soundButton, 1,
+            """
+                check-cast p0, $manager
+                iget-object p0, p0, ${found.sound.text()}
+                if-eqz p0, :none
+                invoke-interface { p0 }, ${found.soundValue.text()}
+                move-result-object p0
+                instance-of v0, p0, $VIEW
+                if-eqz v0, :none
+                check-cast p0, $VIEW
+                return-object p0
+                :none
+                const/4 p0, 0x0
+                return-object p0
+            """,
+        )
         rewriteStub(
             extension, mediaView, 0,
             """
@@ -398,7 +473,64 @@ internal fun BytecodePatchContext.reelAboveCommentsStubs(): ReelAboveCommentsStu
         pausePlayer = stub("pausePlayer", listOf(OBJECT), "V"),
         resumePlayer = stub("resumePlayer", listOf(OBJECT), "V"),
         setPlayerSpeed = stub("setPlayerSpeed", listOf(OBJECT, "F"), "V"),
+        soundButton = stub("soundButton", listOf(OBJECT), VIEW),
     )
+}
+
+/**
+ * Each view of [manager]'s that [this] gets from a lazy field, with the field and the call giving the
+ * view, where the view then goes to [call] before its register holds anything else: an iget-object of
+ * the field, a no-argument interface call on it answering an Object, and that answer cast to a View.
+ */
+private fun Method.lazyViews(manager: String, call: String): List<Pair<FieldReference, MethodReference>> {
+    val code = code()
+    return code.indices.mapNotNull { at ->
+        val read = code[at] as? TwoRegisterInstruction
+        val field = read?.takeIf { it.opcode == Opcode.IGET_OBJECT }?.fieldReference()?.takeIf { it.definingClass == manager }
+            ?: return@mapNotNull null
+        val get = code.getOrNull(at + 1) as? FiveRegisterInstruction
+        val value = get?.methodReference()
+        if (get == null || get.opcode != Opcode.INVOKE_INTERFACE || value == null || get.registerCount != 1 ||
+            get.registerC != read.registerA || value.parameterTypes.isNotEmpty() || value.returnType != OBJECT
+        ) {
+            return@mapNotNull null
+        }
+        val moved = code.getOrNull(at + 2) as? OneRegisterInstruction
+        val cast = code.getOrNull(at + 3)
+        if (moved == null || moved.opcode != Opcode.MOVE_RESULT_OBJECT || cast == null || cast.opcode != Opcode.CHECK_CAST ||
+            (cast as OneRegisterInstruction).registerA != moved.registerA || (cast as ReferenceInstruction).reference.toString() != VIEW
+        ) {
+            return@mapNotNull null
+        }
+        val view = moved.registerA
+        for (next in code.drop(at + 4)) {
+            if (next.methodReference()?.text() == call && (next as? FiveRegisterInstruction)?.registerC == view) return@mapNotNull field to value
+            if (next.writes(view)) return@mapNotNull null
+        }
+        null
+    }
+}
+
+/**
+ * The register [this], a static method taking the manager first, keeps the manager in through to its
+ * end: its first parameter's own when nothing writes over it, or the one its first instruction moves
+ * the manager into when nothing else writes there. Null when neither holds.
+ */
+private fun Method.managerRegister(): Int? {
+    val code = code()
+    val first = localRegisterCount()
+    fun written(register: Int, besides: Int) = code.indices.any { it != besides && code[it].writes(register) }
+    if (!written(first, -1)) return first
+    val move = code.firstOrNull() as? TwoRegisterInstruction ?: return null
+    if (move.opcode !in setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16) || move.registerB != first) return null
+    return move.registerA.takeIf { !written(it, 0) }
+}
+
+/** Whether [this] puts a value in [register], or in the pair a wide value takes it into. */
+private fun Instruction.writes(register: Int): Boolean {
+    if (!opcode.setsRegister()) return false
+    val destination = (this as? OneRegisterInstruction)?.registerA ?: return false
+    return destination == register || (opcode.setsWideRegister() && destination + 1 == register)
 }
 
 /**

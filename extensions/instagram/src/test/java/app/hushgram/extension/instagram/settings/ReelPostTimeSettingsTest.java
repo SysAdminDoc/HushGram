@@ -118,13 +118,31 @@ public class ReelPostTimeSettingsTest {
         int speed = Arrays.asList(keys).indexOf(Settings.KEEP_REEL_SPEED.key);
         assertTrue(Arrays.toString(keys), speed >= 0);
         assertEquals("right after Keep the reel speed", Settings.REEL_ABOVE_COMMENTS.key, keys[speed + 1]);
-        assertEquals("then Open reel links", Settings.OPEN_REEL_LINKS_FIRST.key, keys[speed + 2]);
-        assertEquals(Collections.singletonList(Settings.REEL_ABOVE_COMMENTS), PatchFamily.REEL_ABOVE_COMMENTS.switches);
+        assertEquals("then the sound button", Settings.SOUND_BUTTON_ON_REEL.key, keys[speed + 2]);
+        assertEquals("then Open reel links", Settings.OPEN_REEL_LINKS_FIRST.key, keys[speed + 3]);
+        assertEquals(Arrays.asList(Settings.REEL_ABOVE_COMMENTS, Settings.SOUND_BUTTON_ON_REEL),
+                PatchFamily.REEL_ABOVE_COMMENTS.switches);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REEL_ABOVE_COMMENTS.key));
         controller.close();
         open(EnumSet.of(PatchFamily.KEEP_REEL_SPEED));
         assertNull(page.getPreferenceScreen().findPreference(Settings.REEL_ABOVE_COMMENTS.key));
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.REEL_ABOVE_COMMENTS.key));
+    }
+    /** Put the sound button on the reel (#928) sits on Reels under the tap's switch, off to start, and only in a build with the patch. */
+    @Test public void soundButtonOnReelSwitchStartsOffUnderReels() throws Exception {
+        open(EnumSet.of(PatchFamily.KEEP_REEL_SPEED, PatchFamily.REEL_ABOVE_COMMENTS));
+        SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.SOUND_BUTTON_ON_REEL.key);
+        assertNotNull(row);
+        assertEquals("Put the sound button on the reel", row.getTitle().toString());
+        assertEquals("With a reel's comments open, the sound button sits in the reel's bottom right corner, "
+                + "like on feed videos, instead of on top of the comments.", row.getSummary().toString());
+        assertFalse(row.isChecked());
+        assertEquals("Reels", row.getParent().getTitle().toString());
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SOUND_BUTTON_ON_REEL.key));
+        controller.close();
+        open(EnumSet.of(PatchFamily.KEEP_REEL_SPEED));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.SOUND_BUTTON_ON_REEL.key));
+        assertFalse(ConfigurationBackup.eligible().containsKey(Settings.SOUND_BUTTON_ON_REEL.key));
     }
     /** Without the other Reels patches, Reels still opens for these two rows alone. */
     @Test public void reelTimeAloneStillGetsReels() throws Exception {

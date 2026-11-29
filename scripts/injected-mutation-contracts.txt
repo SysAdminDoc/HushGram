@@ -2683,6 +2683,11 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelAboveComments;->tapped(ILj
 # TapClock, where a hold on the reel above the comments is read. Left out, a hold on that reel does
 # nothing.
 once-call Lapp/hushgram/extension/instagram/reels/ReelAboveComments;->touch(Landroid/app/Activity;Landroid/view/MotionEvent;)V in instance (Landroid/view/MotionEvent;)Z holding dispatchTouchEvent
+# Put the sound button on the reel (#928) hands the extension the manager right before the return of
+# its layout of the reel above the sheet, the one static method of the class taking the manager and
+# the sheet's height (0Cwz.A0T on 457), after Instagram has scaled the reel and put its sound button.
+# Left out, the button stays on top of the comments; anywhere but last, Instagram puts it back.
+once-call Lapp/hushgram/extension/instagram/reels/ReelAboveComments;->placeSoundButton(Ljava/lang/Object;)V in static (LX/*;I)V sites returns pooled class-holding partial_modal_sheet_audio_control_button_tapped
 #
 # Open links in external browser asks the extension right after the in-app browser's own super
 # call, in onCreate and in onNewIntent. Both call the one redirect, so each rule is shared-call:

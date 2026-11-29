@@ -4956,6 +4956,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_reel_above_comments", FALSE);
 
     /**
+     * With a reel's comments open, Instagram's sound button sits on the reel's bottom right corner, as
+     * on a feed video, instead of at the screen's edge on top of the comments (#928,
+     * {@link app.hushgram.extension.instagram.reels.ReelAboveComments}). Read on each layout of the
+     * reel above the comments. Off to start.
+     */
+    public static final BooleanSetting SOUND_BUTTON_ON_REEL =
+            new BooleanSetting("hushgram_sound_button_on_reel", FALSE);
+
+    /**
      * A Reels viewer opened from a link skips the reels Instagram kept on the phone, so the linked
      * reel is the first one it shows (#606, {@link app.hushgram.extension.instagram.reels.ReelLinks}).
      * Read as each viewer sets up. Starts on.

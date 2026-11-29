@@ -229,6 +229,16 @@ public class SettingsSearchTest {
         assertNotNull(visible("hushgram_settings_search_empty"));
     }
 
+    /** #928: Put the sound button on the reel is found by the words for what the button does. */
+    @Test public void muteFindsTheSoundButtonOnTheReel() throws Exception {
+        open(PatchFamily.REEL_ABOVE_COMMENTS, PatchFamily.SPOOF_LOCATION);
+        for (String query : new String[]{"mute", "audio", "volume"}) {
+            page.searchSettings(query);
+            assertNotNull(query, visible(Settings.SOUND_BUTTON_ON_REEL.key));
+            assertNull(query, visible(Settings.SPOOF_LOCATION.key));
+        }
+    }
+
     /** #680: the band Keep the comment bar's space leaves under a reel is found by what it looks like. */
     @Test public void aBlackBarUnderAReelFindsTheSwitchThatLeavesIt() throws Exception {
         Settings.HIDE_REEL_COMMENT_BAR_EVERYWHERE.save(true);

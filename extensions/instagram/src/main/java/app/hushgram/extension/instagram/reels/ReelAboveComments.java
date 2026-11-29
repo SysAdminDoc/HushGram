@@ -5,12 +5,18 @@
 package app.hushgram.extension.instagram.reels;
 
 import android.app.Activity;
+import android.graphics.Matrix;
+import android.graphics.Outline;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
+import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
+import android.view.ViewParent;
 
 import androidx.annotation.Nullable;
 
@@ -47,6 +53,13 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * sheet down and Back still close it, since neither is a tap. Nothing changes while the switch is off,
  * HushGram is paused, the settings aren't ready, the patch couldn't fill its stubs, or anything here
  * fails: the tap closes the sheet as Instagram has it.
+ *
+ * <p>Put the sound button on the reel (#928), a switch of its own: Instagram puts its sound button at
+ * the right edge of the screen, right on top of the sheet, each time it lays the reel out above it.
+ * The patch hands this class each layout once Instagram is done with it ({@link #placeSoundButton}),
+ * and the button goes on the reel's bottom right corner, where a feed video has it. Instagram's own
+ * tap callback finds the button where it is, so a tap on it still turns the sound on or off, and a
+ * finger held on it doesn't play the reel at 2x.
  */
 public final class ReelAboveComments {
     static final float HOLD_SPEED = 2f;
@@ -61,6 +74,9 @@ public final class ReelAboveComments {
 
     /** No touch: a down time no event has. */
     private static final long NONE = Long.MIN_VALUE;
+
+    /** How far the sound button's round background sits in from the reel's right and bottom edges, in dp. */
+    static final int SOUND_INSET_DP = 8;
 
     /** What this class reads from Instagram's sheet and does to its player. {@link #PATCHED} is the patch's; tests stand in. */
     interface Sheet {
@@ -87,6 +103,14 @@ public final class ReelAboveComments {
         /** The view the paused icon is drawn over the reel in, the reel's window's root, or null. */
         @Nullable
         View host(Object manager);
+
+        /** The manager's reel view, scaled for the sheet, or null. */
+        @Nullable
+        View media(Object manager);
+
+        /** The sound button Instagram puts over the manager's sheet, or null. */
+        @Nullable
+        View sound(Object manager);
     }
 
     static final Sheet PATCHED = new Sheet() {
@@ -95,6 +119,18 @@ public final class ReelAboveComments {
         public View host(Object manager) {
             View media = mediaView(manager);
             return media == null ? null : media.getRootView();
+        }
+
+        @Nullable
+        @Override
+        public View media(Object manager) {
+            return mediaView(manager);
+        }
+
+        @Nullable
+        @Override
+        public View sound(Object manager) {
+            return soundButton(manager);
         }
 
         @Override
@@ -156,6 +192,10 @@ public final class ReelAboveComments {
     @Nullable
     private static Handler handler;
 
+    /** The sound button this class last put on a reel, weakly: it goes back from there, and a hold skips it. */
+    @Nullable
+    private static volatile WeakReference<View> movedButton;
+
     private ReelAboveComments() {
     }
 
@@ -193,6 +233,12 @@ public final class ReelAboveComments {
 
     /** Filled in by the patch: the controller's setPlaybackSpeed. */
     public static void setPlayerSpeed(Object controller, float speed) {
+    }
+
+    /** Filled in by the patch: the sound button Instagram puts above the manager's sheet, or null. */
+    @Nullable
+    public static View soundButton(Object manager) {
+        return null;
     }
 
     // ------------------------------------------------------------------ hooks
@@ -278,6 +324,119 @@ public final class ReelAboveComments {
         }
     }
 
+    /**
+     * The hook, last thing in the manager's layout of the reel above its sheet, after Instagram has
+     * scaled the reel for this height of the sheet and put its sound button at the sheet's top edge.
+     * With the switch on, the button goes on the reel's bottom right corner; with it off, a button
+     * this class moved goes back. Never throws.
+     */
+    public static void placeSoundButton(@Nullable Object manager) {
+        try {
+            if (manager == null) return;
+            HookStatus.invoked(FAMILY);
+            Sheet sheet = access;
+            View button = sheet.sound(manager);
+            if (button == null) return;
+            if (soundOnReel() && place(sheet.media(manager), button)) {
+                HookStatus.bound(FAMILY, "sound button");
+            } else {
+                putBack(button);
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "sound button", failure);
+        }
+    }
+
+    // ------------------------------------------------------------------ the sound button
+
+    /**
+     * Puts [button] so its round background sits {@link #SOUND_INSET_DP} in from the bottom right
+     * corner of what shows of [media], the reel, and hides any of it that would stand above the reel's
+     * top. Answers false, leaving the button alone, when there's no reel to put it on.
+     */
+    static boolean place(@Nullable View media, View button) {
+        if (media == null || media.getWidth() <= 0 || media.getHeight() <= 0) return false;
+        ViewParent parent = button.getParent();
+        if (!(parent instanceof View)) return false;
+        RectF reel = new RectF(shown(media));
+        toWindow(media, reel);
+        RectF origin = new RectF();
+        toWindow((View) parent, origin);
+        Rect circle = circleIn(button);
+        float inset = SOUND_INSET_DP * button.getResources().getDisplayMetrics().density;
+        float x = reel.right - inset - circle.right - origin.left;
+        float y = reel.bottom - inset - circle.bottom - origin.top;
+        button.setX(x);
+        button.setY(y);
+        int width = button.getWidth();
+        int height = button.getHeight();
+        int above = (int) Math.ceil(reel.top - origin.top - y);
+        button.setClipBounds(above > 0 ? new Rect(0, Math.min(above, height), width, height) : null);
+        WeakReference<View> moved = movedButton;
+        if (moved == null || moved.get() != button) movedButton = new WeakReference<>(button);
+        return true;
+    }
+
+    /** Puts a button this class moved back where Instagram has it. Instagram sets its height and clip on each layout itself. */
+    private static void putBack(View button) {
+        WeakReference<View> moved = movedButton;
+        if (moved == null || moved.get() != button) return;
+        movedButton = null;
+        button.setTranslationX(0f);
+    }
+
+    /**
+     * What shows of [media], in its own coordinates: the rectangle its outline clips it to, which
+     * for a landscape reel is the band its video fills, or all of it when it doesn't clip.
+     */
+    static Rect shown(View media) {
+        Rect all = new Rect(0, 0, media.getWidth(), media.getHeight());
+        ViewOutlineProvider provider = media.getOutlineProvider();
+        if (provider == null || !media.getClipToOutline()) return all;
+        Outline outline = new Outline();
+        provider.getOutline(media, outline);
+        Rect clip = new Rect();
+        return outline.getRect(clip) && clip.intersect(all) ? clip : all;
+    }
+
+    /** Where [button]'s round background sits in it: its one child, or all of it. */
+    static Rect circleIn(View button) {
+        if (button instanceof ViewGroup && ((ViewGroup) button).getChildCount() > 0) {
+            View circle = ((ViewGroup) button).getChildAt(0);
+            if (circle.getWidth() > 0 && circle.getHeight() > 0) {
+                return new Rect(circle.getLeft(), circle.getTop(), circle.getRight(), circle.getBottom());
+            }
+        }
+        return new Rect(0, 0, button.getWidth(), button.getHeight());
+    }
+
+    /** Maps [rect], in [view]'s own coordinates, into its window's, through each scale and move on the way up. */
+    static void toWindow(View view, RectF rect) {
+        View at = view;
+        while (true) {
+            Matrix matrix = at.getMatrix();
+            if (!matrix.isIdentity()) matrix.mapRect(rect);
+            rect.offset(at.getLeft(), at.getTop());
+            ViewParent parent = at.getParent();
+            if (!(parent instanceof View)) return;
+            at = (View) parent;
+            rect.offset(-at.getScrollX(), -at.getScrollY());
+        }
+    }
+
+    /** Whether a touch at [x], [y] on the screen lands on the sound button this class put on a reel. */
+    static boolean onSoundButton(float x, float y) {
+        WeakReference<View> moved = movedButton;
+        View button = moved == null ? null : moved.get();
+        if (button == null || !button.isShown()) return false;
+        Rect at = new Rect();
+        if (!button.getGlobalVisibleRect(at)) return false;
+        int[] window = new int[2];
+        button.getRootView().getLocationOnScreen(window);
+        at.offset(window[0], window[1]);
+        return at.contains((int) x, (int) y);
+    }
+
     // ------------------------------------------------------------------ the hold
 
     /** A finger down: waits for the long-press time when it's on the reel of an open sheet. */
@@ -294,6 +453,8 @@ public final class ReelAboveComments {
         float x = event.getRawX();
         float y = event.getRawY();
         if (reel == null || !reel.contains((int) x, (int) y)) return;
+        // A finger on the sound button put on the reel is Instagram's to answer.
+        if (onSoundButton(x, y)) return;
         Object controller = sheet.controller(manager);
         if (controller == null) return;
         int slop = activity == null ? 0 : ViewConfiguration.get(activity).getScaledTouchSlop();
@@ -424,6 +585,10 @@ public final class ReelAboveComments {
         return Utils.settingsReady() && Settings.REEL_ABOVE_COMMENTS.get();
     }
 
+    private static boolean soundOnReel() {
+        return Utils.settingsReady() && Settings.SOUND_BUTTON_ON_REEL.get();
+    }
+
     /**
      * Where [media], the reel view, shows on the screen above the content of the sheet open over it,
      * or null when it isn't shown, the sheet's content isn't found, or nothing of the reel is above it.
@@ -463,6 +628,7 @@ public final class ReelAboveComments {
         if (waiting != null && handler != null) handler.removeCallbacks(waiting);
         held = null;
         lastSheet = null;
+        movedButton = null;
         PausedIcon.hide();
         holdDown = NONE;
         tapDown = NONE;

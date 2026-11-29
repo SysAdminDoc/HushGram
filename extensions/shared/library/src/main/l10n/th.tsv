@@ -2717,6 +2717,10 @@ The message Instagram shows at the bottom of the screen once you block someone d
 Control the reel above comments	ควบคุมรีลส์เหนือความคิดเห็น
 # context: Summary of Control the reel above comments (#665)
 With a reel's comments open, tap the reel above them to pause or play it, or hold it to play at 2x. The comments stay open.	ขณะเปิดความคิดเห็นของรีลส์ แตะรีลส์ด้านบนเพื่อหยุดชั่วคราวหรือเล่น หรือกดค้างไว้เพื่อเล่นที่ 2x ความคิดเห็นจะยังเปิดอยู่
+# context: Reels settings, under Control the reel above comments; moves Instagram's round sound (mute) button from the top of the comments sheet onto the reel above it (#928)
+Put the sound button on the reel	วางปุ่มเสียงไว้บนรีลส์
+# context: Reels settings > summary of Put the sound button on the reel; feed videos are the videos in the home feed, which show the sound button in their bottom right corner (#928)
+With a reel's comments open, the sound button sits in the reel's bottom right corner, like on feed videos, instead of on top of the comments.	ขณะเปิดความคิดเห็นของรีลส์ ปุ่มเสียงจะอยู่ที่มุมขวาล่างของรีลส์ เหมือนวิดีโอบนฟีด แทนที่จะอยู่บนความคิดเห็น
 # context: Reels settings: switch that keeps Instagram's "Locked at 2x speed" toast, and the one it shows when the lock ends, off a reel; the lock itself still works (#702, #552)
 Hide the speed lock message	ซ่อนข้อความล็อกความเร็ว
 # context: Summary of Hide the speed lock message (#702)

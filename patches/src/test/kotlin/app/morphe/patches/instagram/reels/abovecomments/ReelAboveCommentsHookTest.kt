@@ -28,6 +28,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -50,7 +51,8 @@ class ReelAboveCommentsHookTest {
     private val player = "Lfixture/VideoPlayer;"
     private val reason = "Lfixture/DismissReason;"
     private val view = "Landroid/view/View;"
-    private val hooks = listOf(SHEET_MOVED, SHEET_TAPPED, SHEET_TOUCH)
+    private val lazy = "Lfixture/Lazy;"
+    private val hooks = listOf(SHEET_MOVED, SHEET_TAPPED, SHEET_TOUCH, SOUND_BUTTON_PLACED)
     private val stubs = listOf(
         "mediaView(Ljava/lang/Object;)Landroid/view/View;",
         "sheetOpen(Ljava/lang/Object;)I",
@@ -59,6 +61,7 @@ class ReelAboveCommentsHookTest {
         "pausePlayer(Ljava/lang/Object;)V",
         "resumePlayer(Ljava/lang/Object;)V",
         "setPlayerSpeed(Ljava/lang/Object;F)V",
+        "soundButton(Ljava/lang/Object;)Landroid/view/View;",
     )
 
     /** Every hook the patch writes is in the ReelAboveComments the bundle ships, public and static, and so is every stub. */
@@ -130,6 +133,32 @@ class ReelAboveCommentsHookTest {
         assertEquals(listOf(0, 1, 2, 3, 4, 5, 6), resumeCall.registers())
         val speed = context.method(REEL_ABOVE_COMMENTS, "setPlayerSpeed")
         assertEquals("$controller->speed(Lkotlin/jvm/functions/Function1;F)V", speed.single { it.opcode == Opcode.INVOKE_VIRTUAL }.methodRef()?.text())
+
+        // The sound button hook goes right before the layout's return, taking the branch onto it, with
+        // the register the layout moved the manager into, since Redex reuses p0.
+        val layout = context.method(manager, "layout")
+        val placed = layout.indices.single { layout[it].referenceText() == SOUND_BUTTON_PLACED }
+        assertEquals(Opcode.INVOKE_STATIC_RANGE, layout[placed].opcode)
+        assertEquals("four locals; the manager was moved into v3", listOf(3), layout[placed].registers())
+        assertEquals(Opcode.RETURN_VOID, layout[placed + 1].opcode)
+        val skip = layout.indexOfFirst { it.opcode == Opcode.IF_EQZ }
+        assertEquals("the branch onto the return lands on the hook", placed, layout.target(skip))
+        val button = context.method(REEL_ABOVE_COMMENTS, "soundButton")
+        assertEquals("$manager->sound:$lazy", button.single { it.opcode == Opcode.IGET_OBJECT }.referenceText())
+        assertEquals("$lazy->getValue()Ljava/lang/Object;", button.single { it.opcode == Opcode.INVOKE_INTERFACE }.methodRef()?.text())
+        assertEquals(listOf(Opcode.RETURN_OBJECT, Opcode.RETURN_OBJECT), button.filter { it.opcode == Opcode.RETURN_OBJECT }.map { it.opcode })
+    }
+
+    /** With the manager left in p0, the layout's hook reads p0. */
+    @Test
+    fun theSoundButtonHookReadsTheManagerWhereItStays() {
+        val context = PatchContexts.of(classes(Shape(managerMoved = false)))
+
+        context.reelAboveComments()
+
+        val layout = context.method(manager, "layout")
+        val placed = layout.indices.single { layout[it].referenceText() == SOUND_BUTTON_PLACED }
+        assertEquals("four locals, then the manager", listOf(4), layout[placed].registers())
     }
 
     /**
@@ -184,11 +213,20 @@ class ReelAboveCommentsHookTest {
             Shape(thisOverwritten = true) to "writes over this",
             Shape(tapRegisters = 20) to "past v15",
             Shape(activity = false) to "this build has no $FRAGMENT_ACTIVITY",
+            Shape(soundChecked = false) to "checks a tap against 0 lazily made views of the manager, expected one: its sound button",
+            Shape(soundPublic = false) to "->sound isn't a public instance field",
+            Shape(lazyPublic = false) to "$lazy isn't a public interface",
+            Shape(layouts = 0) to "makes 0 static calls taking the manager and the height, expected one: its layout",
+            Shape(layouts = 2) to "makes 2 static calls taking the manager and the height",
+            Shape(layoutPlaces = 0) to "puts the sound button sound with setY 0 times, expected once",
+            Shape(layoutPlaces = 2) to "puts the sound button sound with setY 2 times, expected once",
+            Shape(layoutReturns = 2) to "has 2 returns, expected one",
+            Shape(managerOverwritten = true) to "keeps the manager in no register it leaves alone",
         )
         for ((shape, expected) in cases) {
             val classes = classes(shape)
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(PatchException::class.java) { context.reelAboveComments() }
+            val failure = assertThrows(expected, PatchException::class.java) { context.reelAboveComments() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             assertTrue("$expected: ${failure.message}", failure.message!!.startsWith("Control the reel above comments: "))
             val written = classes.map { it.type }.distinct().filter { it != REEL_ABOVE_COMMENTS }
@@ -236,7 +274,9 @@ class ReelAboveCommentsHookTest {
         val pause = holders.flatMap { it.methods }.single { instance(it) && FixtureDex.loads(it, PLAYER_PAUSE_TRACE, byType) }
         val managerClass = holders.single { it.type == tap.definingClass }
         val firsts = managerClass.methods.mapNotNull { it.parameterTypes.firstOrNull()?.toString() }.toSet() - byType.keys
-        val extra = FixtureDex.classes(bundle, firsts + FRAGMENT_ACTIVITY).values
+        // The lazy holder the tap callback reads the sound button from first.
+        val holder = tap.code().first { it.opcode == Opcode.IGET_OBJECT }.fieldRef()!!.type
+        val extra = FixtureDex.classes(bundle, firsts + FRAGMENT_ACTIVITY + holder).values
         val context = PatchContexts.of((holders + extra + ExtensionDex.classDef(REEL_ABOVE_COMMENTS)).distinctBy { it.type })
         val height = managerClass.methods.single { instance(it) && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf("I") }
         val touch = extra.single { it.type == FRAGMENT_ACTIVITY }.methods.single {
@@ -279,6 +319,34 @@ class ReelAboveCommentsHookTest {
             val calls = context.method(REEL_ABOVE_COMMENTS, stub).mapNotNull { it.methodRef() }
             assertTrue("$name: $stub calls the controller", calls.isNotEmpty() && calls.all { it.definingClass == controllerType })
         }
+
+        // The sound button hook goes right before the one return of the static layout onBottomSheetHeightChanged
+        // calls, with a register the stock layout only ever fills with the manager.
+        val layoutCall = height.code().mapNotNull { it.methodRef() }.single {
+            it.definingClass == managerType && it.parameterTypes.map(Any::toString) == listOf(managerType, "I")
+        }
+        val layout = managerClass.methods.single { it.name == layoutCall.name && it.parameterTypes.map(Any::toString) == listOf(managerType, "I") }
+        val stockLayout = layout.code()
+        val newLayout = after(layout)
+        assertEquals("$name: the layout grew by the hook", stockLayout.counted() + 1, newLayout.counted())
+        val placed = newLayout.indices.single { newLayout[it].referenceText() == SOUND_BUTTON_PLACED }
+        assertEquals("$name: the return follows the hook", Opcode.RETURN_VOID, newLayout[placed + 1].opcode)
+        assertTrue("$name: a branch lands on the return past its hook", newLayout.branchTargets().none { newLayout[it].opcode == Opcode.RETURN_VOID })
+        val held = newLayout[placed].registers().single()
+        val first = layout.implementation!!.registerCount - 2
+        val writes = stockLayout.indices.filter { at ->
+            stockLayout[at].opcode.setsRegister() && (stockLayout[at] as? OneRegisterInstruction)?.registerA == held
+        }
+        if (held == first) {
+            assertTrue("$name: nothing writes over the manager's own register", writes.isEmpty())
+        } else {
+            assertEquals("$name: only the first instruction fills v$held", listOf(0), writes)
+            assertEquals("$name: with the manager", first, (stockLayout[0] as TwoRegisterInstruction).registerB)
+        }
+        val button = context.method(REEL_ABOVE_COMMENTS, "soundButton")
+        val read = button.single { it.opcode == Opcode.IGET_OBJECT }.fieldRef()!!
+        assertEquals("$name: the sound button is the manager's", listOf(managerType, holder), listOf(read.definingClass, read.type))
+        assertEquals("$name: through its holder", holder, button.single { it.opcode == Opcode.INVOKE_INTERFACE }.methodRef()?.definingClass)
     }
 
     // ---- stand-ins shaped like Instagram 456's -------------------------------------------------
@@ -308,6 +376,14 @@ class ReelAboveCommentsHookTest {
         val tapRegisters: Int = 5,
         val activity: Boolean = true,
         val tapClock: Boolean = false,
+        val soundChecked: Boolean = true,
+        val soundPublic: Boolean = true,
+        val lazyPublic: Boolean = true,
+        val layouts: Int = 1,
+        val layoutPlaces: Int = 1,
+        val layoutReturns: Int = 1,
+        val managerMoved: Boolean = true,
+        val managerOverwritten: Boolean = false,
     )
 
     /**
@@ -334,8 +410,31 @@ class ReelAboveCommentsHookTest {
                 move-result-object v0
                 iput-object v0, ${if (shape.mediaElsewhere) "v2, Lfixture/Other;->media" else "p0, $manager->media"}:$view
                 :done
+                ${(0 until shape.layouts).joinToString("\n") { "invoke-static { p0, p1 }, $manager->${if (it == 0) "layout" else "layoutToo"}($manager" + "I)V" }}
                 return-void
             """)
+        }
+        // The layout of the reel above the sheet: four locals, then the manager and the height. It moves
+        // the manager into v3 and reuses p0, as 457's does, and puts the sound button with setY.
+        val layouts = (0 until maxOf(shape.layouts, 1)).map { copy ->
+            method(manager, if (copy == 0) "layout" else "layoutToo", listOf(manager, "I"), "V", 6, """
+                ${if (shape.managerMoved) "move-object v3, p0" else ""}
+                ${if (shape.managerMoved) "const/4 p0, 0x0" else ""}
+                ${if (shape.layoutReturns > 1) "if-eqz p1, :early" else ""}
+                ${(0 until maxOf(shape.layoutPlaces, 1)).joinToString("\n") { """
+                    iget-object v0, ${if (shape.managerMoved) "v3" else "p0"}, $manager->sound:$lazy
+                    invoke-interface { v0 }, $lazy->getValue()Ljava/lang/Object;
+                    move-result-object v1
+                    check-cast v1, $view
+                    if-eqz v1, :done
+                    int-to-float v0, p1
+                    ${if (shape.layoutPlaces > 0) "invoke-virtual { v1, v0 }, $view->setY(F)V" else ""}
+                """ }}
+                ${if (shape.managerOverwritten) "const/4 v3, 0x0" else ""}
+                :done
+                return-void
+                ${if (shape.layoutReturns > 1) ":early\nreturn-void" else ""}
+            """, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)
         }
 
         val logged = if (shape.tapLoaders > 0) SHEET_AUDIO_TAP else "partial_modal_sheet_dismissed"
@@ -346,7 +445,10 @@ class ReelAboveCommentsHookTest {
                 return v0
             """ else """
                 const/4 v0, 0x0
-                iget-object v1, p0, $manager->audio:$view
+                iget-object v1, p0, $manager->sound:$lazy
+                invoke-interface { v1 }, $lazy->getValue()Ljava/lang/Object;
+                move-result-object v1
+                check-cast v1, $view
                 ${if (shape.eventOverwritten) "const/4 p1, 0x0" else ""}
                 ${if (shape.thisOverwritten) "const/4 p0, 0x0" else ""}
                 if-eqz v1, :answer
@@ -356,6 +458,9 @@ class ReelAboveCommentsHookTest {
                 :answer
                 return v0
                 :audio
+                new-instance v2, Landroid/graphics/Rect;
+                invoke-direct { v2 }, Landroid/graphics/Rect;-><init>()V
+                ${if (shape.soundChecked) "invoke-virtual { v1, v2 }, $view->getGlobalVisibleRect(Landroid/graphics/Rect;)Z" else ""}
                 const-string v1, "$logged"
                 const/4 v0, 0x1
                 return v0
@@ -403,14 +508,22 @@ class ReelAboveCommentsHookTest {
             field(manager, "dismissing", "Z"),
             field(manager, "media", view, shape.mediaPublic),
             field(manager, "root", view),
-            field(manager, "audio", view),
+            field(manager, "sound", lazy, shape.soundPublic),
         ) + (0 until shape.controllerFields).map { copy ->
             field(manager, if (copy == 0) "controller" else "controllerToo", controller, shape.controllerFieldPublic)
         }
         val managerClass = ImmutableClassDef(
             manager, (if (shape.managerPublic) AccessFlags.PUBLIC.value else 0) or AccessFlags.FINAL.value, "Ljava/lang/Object;",
             null, null, null, managerFields,
-            heights + listOf(tap, dismissStarted, dismissed, fullyOpened),
+            heights + layouts + listOf(tap, dismissStarted, dismissed, fullyOpened),
+        )
+        val getValue = ImmutableMethod(
+            lazy, "getValue", emptyList(), "Ljava/lang/Object;", AccessFlags.PUBLIC.value or AccessFlags.ABSTRACT.value,
+            null, null, null,
+        )
+        val lazyClass = ImmutableClassDef(
+            lazy, (if (shape.lazyPublic) AccessFlags.PUBLIC.value else 0) or AccessFlags.INTERFACE.value or AccessFlags.ABSTRACT.value,
+            "Ljava/lang/Object;", null, null, null, emptyList(), listOf(getValue),
         )
 
         val speed = method(controller, "speed", listOf("Lkotlin/jvm/functions/Function1;", "F"), "V", 4, """
@@ -450,6 +563,7 @@ class ReelAboveCommentsHookTest {
             managerClass,
             controllerClass,
             reasonClass,
+            lazyClass,
             if (otherTaps.isNotEmpty()) classDef("Lfixture/Other;", otherTaps) else null,
             if (shape.activity) activity(shape.tapClock) else null,
             ExtensionDex.classDef(REEL_ABOVE_COMMENTS),

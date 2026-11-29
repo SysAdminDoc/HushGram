@@ -2544,6 +2544,10 @@ With Stop Reels scrolling on, reels you open from a profile still move on when y
 With Stop Reels scrolling on, reels you open from a song or audio page still move on when you swipe.	مع تشغيل إيقاف تمرير Reels، تظل Reels التي تفتحها من صفحة أغنية أو صوت تتحرك عند التمرير.
 With a large font or display size, the reply box and buttons at the bottom of a story sit in the space under it instead of covering the story.	مع خط كبير أو حجم عرض كبير، يوضع مربع الرد والأزرار في أسفل القصة في المساحة تحتها بدلاً من تغطية القصة.
 With a reel's comments open, tap the reel above them to pause or play it, or hold it to play at 2x. The comments stay open.	مع فتح تعليقات Reel، انقر على Reel أعلاه لإيقافه أو تشغيله، أو اضغط مطولاً لتشغيله بسرعة 2x. تبقى التعليقات مفتوحة.
+# context: Reels settings, under Control the reel above comments; moves Instagram's round sound (mute) button from the top of the comments sheet onto the reel above it (#928)
+Put the sound button on the reel	وضع زر الصوت على Reel
+# context: Reels settings > summary of Put the sound button on the reel; feed videos are the videos in the home feed, which show the sound button in their bottom right corner (#928)
+With a reel's comments open, the sound button sits in the reel's bottom right corner, like on feed videos, instead of on top of the comments.	مع فتح تعليقات Reel، يكون زر الصوت في الزاوية اليمنى السفلية من Reel، كما في فيديوهات الموجز، بدلاً من أن يكون فوق التعليقات.
 Words of your own at the top of Home, in place of Instagram's logo. Up to %1$d characters. Leave it blank to keep the logo.	كلماتك الخاصة في أعلى الصفحة الرئيسية، بدلاً من شعار Instagram. حتى %1$d حرفاً. اتركه فارغاً للإبقاء على الشعار.
 Words or phrases, with a comma or a new line between them. Capital letters don't matter, a hashtag works too, and an @name hides that account's posts.	كلمات أو عبارات، مفصولة بفاصلة أو سطر جديد. لا يهم حجم الأحرف، والهاشتاغ يعمل أيضاً، و@name يخفي منشورات ذلك الحساب.
 Write a message	اكتب رسالة
