@@ -6,9 +6,9 @@ Every HushGram release, newest first.
 
 ### Features
 
-* `GmsCore support` is new under Updates, for phones that run microG-RE instead of Google Play services. Instagram then asks microG-RE for its push notifications and the rest of what it wanted from Play services, so pick it only if microG-RE is installed. It isn't selected by default and has no switch. `Set when you patched`, near the bottom of HushGram settings, shows whether microG-RE is installed and turned on. Asked for in #748.
-* `Show view counts on reels` is new under Reels, below `Hide save counts on reels`. A reel's play count shows under its comment count in the column beside it, with a play sign in front. Instagram sends that number with only some reels, so many on the Reels tab show none, and a reel whose poster hid its counts never shows one. Starts off. Asked for in #936.
-* `Hide who shared a link` is new under Reels, below `Open reel links on that reel`. A reel someone sent you as a link opens without the card that names them and offers Follow, and Instagram isn't asked who shared it. Starts off. Asked for in #935.
+* `GmsCore support` is new under Updates, for phones that run microG-RE instead of Google Play services. Instagram then gets its push notifications through microG-RE, so pick it only if that's installed. It isn't selected by default. Asked for in #748.
+* `Show view counts on reels` is new under Reels. A reel's play count shows under its comment count, with a play sign in front. Instagram doesn't send it with every reel, so some show none. Starts off. Asked for in #936.
+* `Hide who shared a link` is new under Reels. A reel someone sent you as a link opens without the card that names them, since Instagram isn't asked who shared it. Starts off. Asked for in #935.
 * `Settings page follows dark mode` is new under Settings entry, below `Light settings page`. The HushGram settings go white while Instagram is light and dark while it's dark, so they follow your phone's dark mode. Starts off. Asked for in #930.
 * `Put the sound button on the reel` is new under Reels, below `Control the reel above comments`. With comments open, the sound button sits in the reel's bottom right corner instead of on top of the comments. Starts off. Asked for in #928.
 * `Move comments up to the reel` is new under Reels, below `Put the sound button on the reel`. With a landscape reel's comments open, they move up to meet the video instead of leaving a gap. Starts off. Asked for in #928.
@@ -112,7 +112,7 @@ Every HushGram release, newest first.
 
 ### Bug Fixes
 
-* Pausing a reel and playing it again, or letting go after holding it, now carries on from where it was. It used to jump back to where an earlier drag of the seek bar ended, and the time jumped with it. This works with `Keep a seek bar on Reels` off too. Reported in #938.
+* Pausing a reel and playing it again, or letting go after holding it, now carries on from where it was. It could jump back to where an earlier drag of the seek bar ended. Reported in #938.
 * With `Start reels with sound` on, a reel sent to the small window keeps its sound. It used to go quiet there as the reel left the screen. Found while working on #497.
 * With `Drop quality to keep playing` on, a video stuck loading before it ever plays now drops a quality after six seconds, and the next videos start at that lower quality for a while. Reported in #934.
 * A video paused by `Tap a feed video to pause it` or `Control the reel above comments` now shows a play icon in the middle, like the Reels tab's, until it plays again. Reported in #926.
@@ -211,7 +211,7 @@ Every HushGram release, newest first.
 * With `Explore without personalization` on, Explore no longer shows Instagram's message saying the suggestions aren't personalized each time it opens. Asked for in #311.
 * `Mark a chat seen when you reply` now counts more than typed text. Sending a GIF, a sticker, a photo or a voice message marks the chat seen too. Reactions still go by `Mark a chat seen when you react`. Asked for in #922.
 * `Start Home on Following` now opens Home on Following every time Instagram starts, even when you picked For you last time. A pick from the top of Home holds until Instagram closes. Asked for in #925.
-* With `Burn-in guard` dimming a reel's buttons, the heart that pops up when you double tap the reel now shows at full brightness, so a like you didn't mean is easy to spot. The buttons around it stay dimmed. It needs the `Change the like animation` patch, which is in the default selection. Asked for in #937.
+* With `Burn-in guard` dimming a reel's buttons, the double tap heart shows at full brightness, so a like you didn't mean is easy to spot. It needs `Change the like animation`, which is selected by default. Asked for in #937.
 * Patching takes less memory and finishes a little faster. Patches that only look through Instagram's code no longer make an editable copy of every method they read, so a patcher that's short on memory is less likely to run out.
 
 ## 0.0.22 (2026-11-22)
