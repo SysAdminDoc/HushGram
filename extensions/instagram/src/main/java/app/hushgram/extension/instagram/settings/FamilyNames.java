@@ -139,6 +139,7 @@ public final class FamilyNames {
     public static final String COMMENT_PHOTO_BACK = "Back closes the comment photo";
     public static final String COMMENT_TAP_REPLY = "Don't reply on comment tap";
     public static final String COMMENT_GIF_FULL_SCREEN = "Open comment GIFs full screen";
+    public static final String COMMENT_PHOTO_ZOOM = "Zoom comment photos";
     public static final String COMMENT_TRANSLATE = "Translate comments automatically";
     public static final String COMMENT_GIFS = "Hide GIFs in comments";
     public static final String COMMENT_SEARCH = "Search comments";

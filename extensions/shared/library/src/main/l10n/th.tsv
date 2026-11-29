@@ -3318,3 +3318,6 @@ A GIF you open full screen shows its name under it, with Copy name.	GIF ที�
 Copy name	คัดลอกชื่อ
 Favorite	รายการโปรด
 Remove favorite	นำออกจากรายการโปรด
+# context: Comments settings, after Name on full screen GIFs, and its summary; a photo someone put in their comment, opened full screen to pinch and zoom (#932)
+Zoom comment photos	ซูมรูปภาพในความคิดเห็น
+Tapping a photo in a comment opens it full screen, where you can zoom in.	การแตะรูปภาพในความคิดเห็นจะเปิดแบบเต็มจอ ซึ่งคุณซูมเข้าได้

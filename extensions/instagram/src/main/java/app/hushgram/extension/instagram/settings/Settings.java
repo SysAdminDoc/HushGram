@@ -4056,6 +4056,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_show_full_screen_gif_names", FALSE);
 
     /**
+     * A tap on a comment's photo opens it full screen with zoom
+     * ({@link app.hushgram.extension.instagram.comment.CommentPhotoZoom}) instead of Instagram's
+     * own view of it (#932). Read at each tap, so it needs no restart. Off to start.
+     */
+    public static final BooleanSetting ZOOM_COMMENT_PHOTOS =
+            new BooleanSetting("hushgram_zoom_comment_photos", FALSE);
+
+    /**
      * Comments Instagram offers to translate are translated as they show, one a second, as if See
      * translation had been tapped ({@link app.hushgram.extension.instagram.comment.AutoTranslate}).
      * Read as each comment shows, so it needs no restart. Off to start (#920).

@@ -3323,6 +3323,14 @@ once-call Lapp/hushgram/extension/instagram/comment/CommentPhotoBack;->opened(Lj
 start-call Lapp/hushgram/extension/instagram/comment/CommentPhotoBack;->photoOver(Ljava/lang/Object;)Ljava/lang/Object; in instance ()Z holding LX/*;->onBackPressed()Z LX/*;->*(Landroidx/fragment/app/Fragment;LX/*;LX/*;)V LX/*;->*(LX/*;DJ)V
 once-call Lapp/hushgram/extension/instagram/comment/CommentPhotoBack;->photoOver(Ljava/lang/Object;)Ljava/lang/Object; in instance ()Z holding LX/*;->onBackPressed()Z LX/*;->*(Landroidx/fragment/app/Fragment;LX/*;LX/*;)V LX/*;->*(LX/*;DJ)V
 
+# Zoom comment photos (#932) asks CommentPhotoZoom first in the same photo viewer's open method
+# (0Txp.A01 on 457's 386314286), with its activity and the photo's ImageUrl, and returns when the
+# photo opened in HushGram's viewer. Left out, a comment's photo opens in Instagram's overlay with
+# no zoom; twice, elsewhere or later in the method, it isn't the hook the patch wrote.
+# CommentPhotoZoomPatchTest checks where it lands on each 457 build.
+start-call Lapp/hushgram/extension/instagram/comment/CommentPhotoZoom;->opening(Ljava/lang/Object;Ljava/lang/Object;)I in instance (Landroid/app/Activity;*Lcom/instagram/common/typedurl/ImageUrl;*)V holding const:0x7f0e0730 const:0x7f0b19b5
+once-call Lapp/hushgram/extension/instagram/comment/CommentPhotoZoom;->opening(Ljava/lang/Object;Ljava/lang/Object;)I in instance (Landroid/app/Activity;*Lcom/instagram/common/typedurl/ImageUrl;*)V holding const:0x7f0e0730 const:0x7f0b19b5
+
 # Open comment GIFs full screen (#918) and Don't reply on comment tap (#917) go in both comment rows'
 # single taps (0EcE and 0Ecb on 457's 386314341), which share their strings and shape and are told
 # apart by the row fields they read (A0B on one row, A0O on the other, on every 457 build). The GIF

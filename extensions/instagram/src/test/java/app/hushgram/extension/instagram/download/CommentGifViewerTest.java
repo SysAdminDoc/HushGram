@@ -64,6 +64,19 @@ public class CommentGifViewerTest {
                 new CommentPhotoDownload.GifFile("https://media4.giphy.com/a.gif", null, null, 0, 0))));
     }
 
+    /** #932: a comment's photo is tried only from Meta's servers, and anything else doesn't open the viewer. */
+    @Test
+    public void aPhotoIsTriedOnlyFromMetasServers() {
+        String photo = "https://scontent-lga3-1.cdninstagram.com/v/t51.2885-15/photo.jpg?stp=dst-jpg";
+        assertEquals(Collections.singletonList(photo), CommentGifViewer.photoAddresses(photo));
+        assertTrue(CommentGifViewer.photoAddresses("https://media4.giphy.com/media/x/200.gif").isEmpty());
+        assertTrue(CommentGifViewer.photoAddresses("http://scontent.cdninstagram.com/photo.jpg").isEmpty());
+        assertTrue(CommentGifViewer.photoAddresses(null).isEmpty());
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        assertFalse(CommentGifViewer.openPhoto(activity, "https://example.com/photo.jpg"));
+        assertFalse(CommentGifViewer.openPhoto(null, photo));
+    }
+
     /** #931: with a name and a favorite, the GIF shows its name, Copy name copies it, and Favorite flips. */
     @Test
     public void detailsShowTheNameWithCopyAndAFavoriteButton() {
@@ -74,7 +87,7 @@ public class CommentGifViewerTest {
             @Override public void toggle(Context context) { kept[0] = !kept[0]; }
         };
         CommentGifViewer.Screen screen = new CommentGifViewer.Screen(activity,
-                new CommentGifViewer.Details("  Happy Dance  ", favorite));
+                new CommentGifViewer.Details("  Happy Dance  ", favorite), false);
         assertNotNull(screen.name);
         assertEquals("trimmed", "Happy Dance", screen.name.getText().toString());
         assertEquals("Copy name", screen.copy.getText().toString());
@@ -96,7 +109,7 @@ public class CommentGifViewerTest {
     public void noDetailsShowJustClose() {
         Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
         for (CommentGifViewer.Details details : Arrays.asList(null, new CommentGifViewer.Details("   ", null))) {
-            CommentGifViewer.Screen screen = new CommentGifViewer.Screen(activity, details);
+            CommentGifViewer.Screen screen = new CommentGifViewer.Screen(activity, details, false);
             assertNull(screen.name);
             assertNull(screen.copy);
             assertNull(screen.favorite);

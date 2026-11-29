@@ -33,7 +33,7 @@ final class CommentsCategory {
                 || build.contains(PatchFamily.COMMENT_KEYBOARD) || build.contains(PatchFamily.COMMENT_GIFS)
                 || build.contains(PatchFamily.COMMENT_SEARCH) || build.contains(PatchFamily.COMMENT_PHOTO_BACK)
                 || build.contains(PatchFamily.COMMENT_TAP_REPLY) || build.contains(PatchFamily.COMMENT_GIF_FULL_SCREEN)
-                || build.contains(PatchFamily.COMMENT_TRANSLATE)) {
+                || build.contains(PatchFamily.COMMENT_PHOTO_ZOOM) || build.contains(PatchFamily.COMMENT_TRANSLATE)) {
             PreferenceCategory comments = category(screen, L10n.t("Comments"), SettingsIcons.COMMENTS,
                     L10n.t("Copy, save or hide comments."));
             if (build.contains(PatchFamily.COMMENT_COPY)) {
@@ -123,6 +123,10 @@ final class CommentsCategory {
                         L10n.t("Tapping a GIF in a comment opens it full screen instead of starting a reply.")));
                 comments.addPreference(toggle(context, Settings.SHOW_FULL_SCREEN_GIF_NAMES, L10n.t("Name on full screen GIFs"),
                         L10n.t("A GIF you open full screen shows its name under it, with Copy name.")));
+            }
+            if (build.contains(PatchFamily.COMMENT_PHOTO_ZOOM)) {
+                comments.addPreference(toggle(context, Settings.ZOOM_COMMENT_PHOTOS, L10n.t("Zoom comment photos"),
+                        L10n.t("Tapping a photo in a comment opens it full screen, where you can zoom in.")));
             }
             if (build.contains(PatchFamily.COMMENT_TRANSLATE)) {
                 comments.addPreference(toggle(context, Settings.AUTO_TRANSLATE_COMMENTS, L10n.t("Translate comments automatically"),

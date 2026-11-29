@@ -40,6 +40,7 @@ public class CommentTapSettingsTest {
         Settings.COMMENT_TAP_NO_REPLY.resetToDefault();
         Settings.COMMENT_GIF_FULL_SCREEN.resetToDefault();
         Settings.SHOW_FULL_SCREEN_GIF_NAMES.resetToDefault();
+        Settings.ZOOM_COMMENT_PHOTOS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
@@ -52,6 +53,7 @@ public class CommentTapSettingsTest {
         Settings.COMMENT_TAP_NO_REPLY.resetToDefault();
         Settings.COMMENT_GIF_FULL_SCREEN.resetToDefault();
         Settings.SHOW_FULL_SCREEN_GIF_NAMES.resetToDefault();
+        Settings.ZOOM_COMMENT_PHOTOS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
@@ -146,12 +148,35 @@ public class CommentTapSettingsTest {
         open(EnumSet.of(PatchFamily.COMMENT_TAP_REPLY));
         assertNull("no viewer, no name switch", page.getPreferenceScreen().findPreference(Settings.SHOW_FULL_SCREEN_GIF_NAMES.key));
     }
-    /** Paused, the name switch answers off too. */
+    /** #932: Zoom comment photos stands alone under Comments, off to start. */
+    @Test public void theZoomSwitchStandsAloneUnderCommentsAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.COMMENT_PHOTO_ZOOM));
+        SwitchPreference zoom = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.ZOOM_COMMENT_PHOTOS.key);
+        assertNotNull(zoom);
+        assertEquals("Comments", zoom.getParent().getTitle().toString());
+        assertEquals("Zoom comment photos", zoom.getTitle().toString());
+        assertEquals("Tapping a photo in a comment opens it full screen, where you can zoom in.", zoom.getSummary().toString());
+        assertFalse(zoom.isChecked());
+        assertFalse(Settings.ZOOM_COMMENT_PHOTOS.get());
+        assertFalse("each tap reads the switch, so no restart prompt", Settings.ZOOM_COMMENT_PHOTOS.rebootApp);
+        assertEquals("hushgram_zoom_comment_photos", Settings.ZOOM_COMMENT_PHOTOS.key);
+        assertEquals(Collections.singletonList(Settings.ZOOM_COMMENT_PHOTOS), PatchFamily.COMMENT_PHOTO_ZOOM.switches);
+        assertEquals("Zoom comment photos", PatchFamily.COMMENT_PHOTO_ZOOM.patchName);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.ZOOM_COMMENT_PHOTOS.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.COMMENT_GIF_FULL_SCREEN.key));
+        controller.close();
+        controller = null;
+        open(EnumSet.of(PatchFamily.COMMENT_GIF_FULL_SCREEN));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.ZOOM_COMMENT_PHOTOS.key));
+    }
+    /** Paused, the new switches answer off too. */
     @Test public void pausedReadsTheNewSwitchesOff() throws Exception {
         Settings.SHOW_FULL_SCREEN_GIF_NAMES.save(true);
+        Settings.ZOOM_COMMENT_PHOTOS.save(true);
         BaseSettings.PAUSED.save(true);
         PauseForTests.pause(app.hushgram.extension.shared.settings.HushgramPause.Reason.SWITCH);
         assertFalse(Settings.SHOW_FULL_SCREEN_GIF_NAMES.get());
+        assertFalse(Settings.ZOOM_COMMENT_PHOTOS.get());
     }
     private static int indexOf(PreferenceGroup group, SwitchPreference row) {
         for (int i = 0; i < group.getPreferenceCount(); i++) if (group.getPreference(i) == row) return i;

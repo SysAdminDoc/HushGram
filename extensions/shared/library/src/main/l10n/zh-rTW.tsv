@@ -3324,3 +3324,6 @@ A GIF you open full screen shows its name under it, with Copy name.	以全螢幕
 Copy name	複製名稱
 Favorite	收藏
 Remove favorite	取消收藏
+# context: Comments settings, after Name on full screen GIFs, and its summary; a photo someone put in their comment, opened full screen to pinch and zoom (#932)
+Zoom comment photos	縮放留言照片
+Tapping a photo in a comment opens it full screen, where you can zoom in.	點按留言中的照片會以全螢幕開啟，可在其中放大。

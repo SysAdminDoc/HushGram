@@ -29,6 +29,7 @@ import java.io.File;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
@@ -41,7 +42,7 @@ import app.hushgram.extension.shared.ui.Dim;
 /**
  * Open comment GIFs full screen's screen (#918): a comment's GIF or sticker, playing on black as
  * large as the screen allows, with View profile picture's pinch zoom, drag and double tap. Back or
- * Close shuts it.
+ * Close shuts it. Zoom comment photos (#932) shows a comment's photo on the same screen.
  *
  * <p>A GIF can come with {@link Details}: its name, shown under it with Copy name (#931), and a
  * Favorite button that keeps it in the favorite GIFs or takes it out again.
@@ -55,14 +56,20 @@ public final class CommentGifViewer {
     private CommentGifViewer() {
     }
 
-    /** The most a comment GIF's file may hold. Instagram's fixed-height copies are well under it. */
+    /** The most a comment GIF's or photo's file may hold. Instagram's copies are well under it. */
     static final long MAX_BYTES = 16L * 1024L * 1024L;
 
-    /** Counted when the GIF couldn't be shown. Fixed text. */
+    /** Counted when the GIF or photo couldn't be shown. Fixed text. */
     static final String NOT_OPENED = "comment GIF not opened";
 
     /** Counted when the GIF played. Fixed text. */
     static final String SHOWN = "comment GIF shown";
+
+    /** Counted when a comment's photo showed. Fixed text. */
+    static final String PHOTO_SHOWN = "comment photo shown";
+
+    /** Counted when a comment's photo couldn't be shown. Fixed text. */
+    static final String PHOTO_NOT_OPENED = "comment photo not opened";
 
     /** A GIF's Favorite button: whether it's a favorite now, and the tap that changes that. */
     public interface Favorite {
@@ -94,22 +101,35 @@ public final class CommentGifViewer {
     /** {@link #open(Activity, List)} with [details] under the GIF. Never throws. */
     public static boolean open(Activity activity, List<CommentPhotoDownload.GifFile> files, @Nullable Details details) {
         try {
-            return show(activity, addresses(files), details);
+            return show(activity, addresses(files), details, false);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.COMMENT_GIF_FULL_SCREEN, "open comment GIF", failure);
             return false;
         }
     }
 
-    private static boolean show(Activity activity, List<String> addresses, @Nullable Details details) {
+    /**
+     * Opens the viewer over [activity] for the comment photo at [address], fetched from Meta's
+     * media servers only. Answers whether it opened, false for an address anywhere else. Never throws.
+     */
+    public static boolean openPhoto(Activity activity, String address) {
+        try {
+            return show(activity, photoAddresses(address), null, true);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.COMMENT_PHOTO_ZOOM, "open comment photo", failure);
+            return false;
+        }
+    }
+
+    private static boolean show(Activity activity, List<String> addresses, @Nullable Details details, boolean photo) {
         if (addresses.isEmpty() || activity == null || activity.isFinishing() || activity.isDestroyed()) return false;
         Context application = activity.getApplicationContext();
-        Screen screen = new Screen(activity, details);
+        Screen screen = new Screen(activity, details, photo);
         screen.dialog.show();
         ProfilePictureViewer.Watch watch = screen.watch;
         boolean queued = Utils.runOnBackgroundThread(() -> {
-            Drawable gif = load(application, addresses, watch);
-            Utils.runOnMainThread(() -> screen.shown(gif));
+            Drawable shown = load(application, addresses, watch);
+            Utils.runOnMainThread(() -> screen.shown(shown));
         });
         if (!queued) {
             screen.dialog.dismiss();
@@ -134,6 +154,12 @@ public final class CommentGifViewer {
             }
         }
         return addresses;
+    }
+
+    /** [address] alone when it's shaped like Meta's media servers, otherwise nothing to try. */
+    static List<String> photoAddresses(@Nullable String address) {
+        if (address == null || MediaUrlPolicy.shapeRefusal(address) != null) return Collections.emptyList();
+        return Collections.singletonList(address);
     }
 
     /** The first of [addresses] that fetches and reads as a picture, or null. Blocking. Never throws. */
@@ -197,13 +223,14 @@ public final class CommentGifViewer {
     }
 
     /** Couldn't open the picture, in the phone's language. Never throws. */
-    static void notOpened(Context context) {
+    static void notOpened(Context context, boolean photo) {
+        String family = photo ? FamilyNames.COMMENT_PHOTO_ZOOM : FamilyNames.COMMENT_GIF_FULL_SCREEN;
         try {
-            HookStatus.counted(FamilyNames.COMMENT_GIF_FULL_SCREEN, NOT_OPENED);
+            HookStatus.counted(family, photo ? PHOTO_NOT_OPENED : NOT_OPENED);
             Context application = context == null ? null : context.getApplicationContext();
             if (application != null) Feedback.show(application, L10n.t(application, "Couldn't open the picture"), false);
         } catch (Throwable t) {
-            HookStatus.threw(FamilyNames.COMMENT_GIF_FULL_SCREEN, "comment GIF feedback", t);
+            HookStatus.threw(family, "comment GIF feedback", t);
         }
     }
 
@@ -238,9 +265,11 @@ public final class CommentGifViewer {
         @Nullable final TextView favorite;
         final ProfilePictureViewer.Watch watch = new ProfilePictureViewer.Watch();
         private final Activity activity;
+        private final boolean photo;
 
-        Screen(Activity activity, @Nullable Details details) {
+        Screen(Activity activity, @Nullable Details details, boolean photo) {
             this.activity = activity;
+            this.photo = photo;
             dialog = new Dialog(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
             LinearLayout root = new LinearLayout(activity);
             root.setOrientation(LinearLayout.VERTICAL);
@@ -336,27 +365,28 @@ public final class CommentGifViewer {
             return params;
         }
 
-        void shown(@Nullable Drawable gif) {
+        void shown(@Nullable Drawable drawable) {
+            String family = photo ? FamilyNames.COMMENT_PHOTO_ZOOM : FamilyNames.COMMENT_GIF_FULL_SCREEN;
             try {
                 if (!dialog.isShowing() || activity.isFinishing() || activity.isDestroyed()) return;
-                if (gif == null) {
+                if (drawable == null) {
                     dialog.dismiss();
-                    notOpened(activity);
+                    notOpened(activity, photo);
                     return;
                 }
                 spinner.setVisibility(View.GONE);
-                if (gif instanceof AnimatedImageDrawable) {
-                    ((AnimatedImageDrawable) gif).setRepeatCount(AnimatedImageDrawable.REPEAT_INFINITE);
+                if (drawable instanceof AnimatedImageDrawable) {
+                    ((AnimatedImageDrawable) drawable).setRepeatCount(AnimatedImageDrawable.REPEAT_INFINITE);
                 }
-                picture.setImageDrawable(gif);
+                picture.setImageDrawable(drawable);
                 picture.fitToView();
                 picture.setVisibility(View.VISIBLE);
-                if (gif instanceof Animatable) ((Animatable) gif).start();
-                HookStatus.counted(FamilyNames.COMMENT_GIF_FULL_SCREEN, SHOWN);
+                if (drawable instanceof Animatable) ((Animatable) drawable).start();
+                HookStatus.counted(family, photo ? PHOTO_SHOWN : SHOWN);
             } catch (Throwable failure) {
-                HookStatus.threw(FamilyNames.COMMENT_GIF_FULL_SCREEN, "show comment GIF", failure);
+                HookStatus.threw(family, "show comment GIF", failure);
                 dialog.dismiss();
-                notOpened(activity);
+                notOpened(activity, photo);
             }
         }
     }

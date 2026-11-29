@@ -18,6 +18,7 @@ Every HushGram release, newest first.
 * `Open comment GIFs full screen` is new under Comments. Tapping a GIF in a comment opens it full screen instead of starting a reply. Starts off. Asked for in #918.
 * `Favorite comment GIFs` is new under Comments. A comment GIF's menu can add it to your favorites, and `Reply with a favorite GIF` sends one back from any comment. They stay on your phone. Starts off. Asked for in #931.
 * `Name on full screen GIFs` is new under Comments, below `Open comment GIFs full screen`. The GIF's name shows under it with a Copy name button. With `Favorite comment GIFs` on, there's a Favorite button too. Starts off. Asked for in #931.
+* `Zoom comment photos` is new under Comments. Tapping a photo in a comment opens it full screen, where you can pinch and double tap to zoom. Starts off. Asked for in #932.
 * `Reel buttons in a row` is new under Reels. The buttons beside a reel line up next to the author's name, counts under them, and still fade in clear mode. Starts off. Asked for in #904.
 * `Tap the middle to pause`, `Double tap to skip on stories` and `Previous and next story buttons` are new under Stories, below `Stop story side taps`. They need `Seek bar on stories`, and all start off. Asked for in #887.
 * `Keep the window playing with the screen off` is new under Playback. A reel or story in its small window keeps going when you turn the screen off, and the notification can pause or stop it. Starts off. Asked for in #497.

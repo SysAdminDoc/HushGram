@@ -3321,3 +3321,6 @@ A GIF you open full screen shows its name under it, with Copy name.	Um GIF que v
 Copy name	Copiar nome
 Favorite	Favoritar
 Remove favorite	Remover favorito
+# context: Comments settings, after Name on full screen GIFs, and its summary; a photo someone put in their comment, opened full screen to pinch and zoom (#932)
+Zoom comment photos	Ampliar fotos dos comentários
+Tapping a photo in a comment opens it full screen, where you can zoom in.	Tocar em uma foto em um comentário a abre em tela cheia, onde você pode ampliar.

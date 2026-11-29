@@ -22,6 +22,7 @@ import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -80,6 +81,24 @@ internal class PhotoBackSite(
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
 /**
+ * The comment photo viewer and its open method, for [patch]: the one call in [EFFECT_HANDLER]
+ * taking an Activity first and an ImageUrl among its arguments (`LX/0TRo;->A01` on 386314341,
+ * `LX/0Txp;->A01` on 386314286). The comment composer's own photo opens through it too. Fails with
+ * [patch]'s name when there isn't exactly one such call or the viewer isn't public.
+ */
+internal fun BytecodePatchContext.findPhotoOpen(patch: String): Pair<ClassDef, MethodReference> {
+    fun no(detail: String): Nothing = throw PatchException("$patch: $detail")
+    val handler = classDefByOrNull(EFFECT_HANDLER) ?: no("no $EFFECT_HANDLER")
+    val opens = handler.methods.flatMap { it.code() }.mapNotNull { it.call() }.filter { call ->
+        call.returnType == "V" && call.parameters().firstOrNull() == ACTIVITY && IMAGE_URL in call.parameters()
+    }.distinctBy { it.toString() }
+    val open = opens.singleOrNull() ?: no("expected one photo viewer opening in $EFFECT_HANDLER, found ${opens.size}")
+    val viewer = classDefByOrNull(open.definingClass) ?: no("no ${open.definingClass}")
+    if (!AccessFlags.PUBLIC.isSet(viewer.accessFlags)) no("${viewer.type} isn't public")
+    return viewer to open
+}
+
+/**
  * Finds the bottom sheet controller's Back and the comment photo viewer.
  *
  * The base activity's Back handling is the one method of [IG_ACTIVITY] loading [BACK_TRACE]. Its
@@ -121,13 +140,7 @@ internal fun BytecodePatchContext.findPhotoBack(): PhotoBackSite {
     }
     if (0 in sheetsBackMethod.jumpTargets()) refuse("$sheetsBack jumps back to its start")
 
-    val handler = classDefByOrNull(EFFECT_HANDLER) ?: refuse("no $EFFECT_HANDLER")
-    val opens = handler.methods.flatMap { it.code() }.mapNotNull { it.call() }.filter { call ->
-        call.returnType == "V" && call.parameters().firstOrNull() == ACTIVITY && IMAGE_URL in call.parameters()
-    }.distinctBy { it.toString() }
-    val open = opens.singleOrNull() ?: refuse("expected one photo viewer opening in $EFFECT_HANDLER, found ${opens.size}")
-    val viewer = classDefByOrNull(open.definingClass) ?: refuse("no ${open.definingClass}")
-    if (!AccessFlags.PUBLIC.isSet(viewer.accessFlags)) refuse("${viewer.type} isn't public")
+    val (viewer, open) = findPhotoOpen(PATCH)
     val openMethod = viewer.methods.filter { it.matches(open) && it.implementation != null }.singleOrNull()
         ?: refuse("$open has no body in its own class")
     val code = openMethod.code()
