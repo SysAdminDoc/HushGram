@@ -137,10 +137,10 @@ final class DownloadsCategory {
                             + "then converts only VP9.")));
             if (build.contains(PatchFamily.VP9_VIDEO)) {
                 downloads.addPreference(toggle(context, Settings.ASK_FOR_VP9, L10n.t("Ask for VP9 instead of AV1"),
-                        L10n.t("Tells Instagram your phone has no AV1 decoder, which takes a restart. A post or reel "
-                                + "that still comes as AV1 is saved as VP9 from Instagram's website when it offers "
-                                + "one. Stories can still be AV1, and Convert to keep the full size turns those into "
-                                + "H.264.")));
+                        L10n.t("Tells Instagram your phone has no AV1 decoder, which takes a restart. A public post or "
+                                + "reel is saved from Instagram's website when that copy is VP9 where the app has AV1, "
+                                + "or sharper or smoother, up to 1440p at 60 fps. Stories can still be AV1, and Convert "
+                                + "to keep the full size turns those into H.264.")));
             }
             downloads.addPreference(toggle(context, Settings.DOWNLOAD_NO_HDR, L10n.t("Never save HDR video"),
                     L10n.t("For apps that show HDR with a yellow or green cast, such as Messenger. A video Instagram "
