@@ -12,8 +12,17 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
+import app.morphe.patches.instagram.download.reel.HIDDEN_SOUNDS
+import app.morphe.patches.instagram.download.reel.SOUND_ADDED_FILTER
+import app.morphe.patches.instagram.download.reel.SOUND_SINGLE_FILTER
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
+import app.morphe.patches.instagram.reels.ailabel.AI_ADDED_FILTER
+import app.morphe.patches.instagram.reels.ailabel.AI_LABELED_REELS
+import app.morphe.patches.instagram.reels.ailabel.AI_SINGLE_FILTER
+import app.morphe.patches.instagram.reels.captionwords.CAPTION_ADDED_FILTER
+import app.morphe.patches.instagram.reels.captionwords.CAPTION_SINGLE_FILTER
+import app.morphe.patches.instagram.reels.captionwords.CAPTION_WORD_REELS
 import app.morphe.patches.instagram.reels.cleanup.FRIEND_LANE_PICKS
 import app.morphe.patches.instagram.reels.cleanup.FRIEND_PICKS_ADDED
 import app.morphe.patches.instagram.reels.lowviews.LOW_VIEW_ADDED_FILTER
@@ -406,6 +415,80 @@ class HideLiveReelsHookTest {
         val bare = PatchContexts.of(dataSourceClasses(extension = false))
         val failure = assertThrows(PatchException::class.java) { bare.findReelsItemInserts("Hide reels with few views", LOW_VIEW_REELS) }
         assertEquals("Hide reels with few views: the extension has no static added(List, String, int)List", failure.message)
+    }
+
+    /** The AI label, caption word and hidden sound filters, each with its patch's name, extension and add filter. */
+    private val headFilters = listOf(
+        Triple("Hide AI-labeled reels", AI_LABELED_REELS, AI_ADDED_FILTER),
+        Triple("Hide reels by caption words", CAPTION_WORD_REELS, CAPTION_ADDED_FILTER),
+        Triple("Download any reel", HIDDEN_SOUNDS, SOUND_ADDED_FILTER),
+    )
+
+    /**
+     * Hide AI-labeled reels, Hide reels by caption words and Hide reels by sound hand the same add and
+     * insert to their own filters, so the reels their page filters keep in a whole page leave the tab
+     * once the viewer holds its opening reel. Each hook goes in ahead of the ones before it, and an
+     * extension without the filter fails with its patch's name.
+     */
+    @Test
+    fun theAiCaptionAndSoundFiltersHookTheSameAddAndInsert() {
+        val context = PatchContexts.of(dataSourceClasses() + headFilters.map { ExtensionDex.classDef(it.second) })
+        context.filterReelsItemInserts(context.findReelsItemInserts())
+        for ((patch, extension, filter) in headFilters) {
+            val sites = context.findReelsItemInserts(patch, extension)
+            assertEquals(patch, listOf("add($listType)V" to 0, "insert(I$listType)Z" to 1), sites.inserts)
+            context.filterReelsItemInserts(sites, filter)
+        }
+
+        val patched = context.mutableClassDefBy(dataSource).methods
+        for (descriptor in listOf("add($listType)V", "insert(I$listType)Z")) {
+            val code = patched.single { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == descriptor }.code()
+            assertEquals(
+                "$descriptor: the sound filter first, then caption words, the AI label and the lives",
+                headFilters.map { it.third }.reversed() + LIVE_ADDED_FILTER,
+                code.take(32).filter { it.opcode == Opcode.INVOKE_STATIC }.map { it.referenceText() },
+            )
+        }
+
+        for ((patch, extension, _) in headFilters) {
+            val bare = PatchContexts.of(dataSourceClasses())
+            val failure = assertThrows(PatchException::class.java) { bare.findReelsItemInserts(patch, extension) }
+            assertEquals("$patch: the extension has no static added(List, String, int)List", failure.message)
+        }
+    }
+
+    /**
+     * The same three hand the adapter's single inserts to their own filters too, each ahead of the
+     * ones before it and falling through into them, on the declared build and each other build.
+     */
+    @Test
+    fun theAiCaptionAndSoundFiltersTakeTheSingleInsertsToo() {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } +
+            Fixtures.otherBuilds()
+        var checked = 0
+        for (bundle in bundles) {
+            val markers = listOf(REELS_INSERT_TRACE, REELS_ADD_ITEM) + REELS_SINGLE_INSERT_TRACES
+            val kept = markers.flatMap { FixtureDex.classesLoading(bundle, it) }.distinctBy { it.type }
+            val context = PatchContexts.of(kept + ExtensionDex.classDef(LIVE_REELS) + headFilters.map { ExtensionDex.classDef(it.second) })
+
+            val sites = context.findReelsItemInserts()
+            val lives = context.findReelsSingleInserts(sites)
+            context.filterReelsSingleInserts(sites, lives)
+            val singleFilters = listOf(AI_SINGLE_FILTER, CAPTION_SINGLE_FILTER, SOUND_SINGLE_FILTER)
+            for ((filter, named) in singleFilters.zip(headFilters)) {
+                val own = context.findReelsSingleInserts(sites, named.first, named.second)
+                assertEquals("${bundle.name}: ${named.first} takes the same inserts", lives.map { it.descriptor }, own.map { it.descriptor })
+                context.filterReelsSingleInserts(sites, own, filter)
+            }
+
+            assertSingleInsertsFiltered(
+                bundle.name, kept.single { it.type == lives[0].type }, context, sites, lives,
+                singleFilters.reversed() + LIVE_SINGLE_FILTER,
+            )
+            checked++
+        }
+        assertEquals("every build is read", Fixtures.BUILDS, checked)
     }
 
     /** A data source the patch can't read fails at patch time, saying what it found, before anything is written. */

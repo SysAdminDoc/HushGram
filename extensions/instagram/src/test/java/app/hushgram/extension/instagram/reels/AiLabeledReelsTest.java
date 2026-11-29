@@ -247,6 +247,89 @@ public class AiLabeledReelsTest {
         assertEquals("a reel the user went to was read", reads, reader.reads.get());
     }
 
+    private List<?> added(List<?> items, int held) {
+        return AiLabeledReels.added(items, REELS_TAB, held, reader, AiLabeledReels::switchedOn);
+    }
+
+    private int single(Object item, String module, int held) {
+        return AiLabeledReels.single(item, module, held, reader, AiLabeledReels::switchedOn);
+    }
+
+    /**
+     * The page filter keeps an all-labeled head page whole, and the data source adds it while it holds
+     * nothing. That add keeps the reel the tab opens on and loses the other labeled reels, so the head
+     * of the tab isn't all AI-labeled reels.
+     */
+    @Test
+    public void theFirstAddKeepsOnlyTheReelTheTabOpensOn() {
+        Clip opening = clip(true, "AI info");
+        Clip next = clip(true, "AI info");
+        Clip plain = clip(false, null);
+        assertEquals(Arrays.asList(opening, plain), added(Arrays.asList(opening, next, plain), 0));
+        assertEquals(Arrays.asList(opening), added(Arrays.asList(opening, next), 0));
+        assertEquals("a card ahead of it isn't the reel the tab opens on",
+                Arrays.asList("a card", opening), added(Arrays.asList("a card", opening, next), 0));
+        List<?> alone = Arrays.asList(opening);
+        assertSame("a lone opening reel stays", alone, added(alone, 0));
+
+        String report = FeedFilterCounters.report().toString();
+        assertTrue(report, report.contains(ReelsAdds.OPENING_KEPT));
+        assertTrue(report, report.contains(AiLabeledReels.ADDED_ROUTE));
+        assertFalse(report, report.contains(ReelsAdds.PAGE_KEPT));
+    }
+
+    /**
+     * Behind the opening reel the next add is judged whole, its first reel too, unless it would lose
+     * every reel, which would leave the tab on Instagram's loading placeholder. A viewer holding more
+     * loses every labeled reel, and a reel inserted on its own goes unless it's the one the tab opens on.
+     */
+    @Test
+    public void theAddBehindTheOpeningReelLosesItsMatchesUnlessNoneWouldStay() {
+        Clip next = clip(true, "AI info");
+        Clip after = clip(true, "KI-Info");
+        Clip plain = clip(false, null);
+        assertEquals(Arrays.asList(plain), added(Arrays.asList(next, after, plain), 1));
+
+        List<?> matching = Arrays.asList(next, after, "placeholder");
+        assertSame("an add that would lose every reel stays", matching, added(matching, 1));
+        String report = FeedFilterCounters.report().toString();
+        assertTrue(report, report.contains(ReelsAdds.ADD_KEPT));
+        assertFalse(report, report.contains(ReelsAdds.OPENING_KEPT));
+
+        assertEquals(Arrays.asList("placeholder"), added(matching, 2));
+        assertEquals(1, single(next, REELS_TAB, 1));
+        assertEquals("the reel the tab opens on is let in", 0, single(next, REELS_TAB, 0));
+        assertEquals(0, single(plain, REELS_TAB, 3));
+        assertEquals("another viewer inserts as it would", 0, single(next, "clips_viewer_clips_profile", 3));
+        assertEquals(0, single(null, REELS_TAB, 3));
+    }
+
+    /** Off, another viewer or a throwing reader, an add comes back as it came; the stubs as built keep every reel. */
+    @Test
+    public void addsKeepEveryReelWhenTheFilterCantDecide() {
+        List<Clip> items = Arrays.asList(clip(true, "AI info"), clip(false, null));
+        Settings.HIDE_AI_LABELED_REELS.save(false);
+        assertSame(items, added(items, 4));
+        assertEquals(0, single(items.get(0), REELS_TAB, 4));
+        Settings.HIDE_AI_LABELED_REELS.save(true);
+        assertSame(items, AiLabeledReels.added(items, "clips_viewer_clips_profile", 4, reader, () -> true));
+        assertSame(items, AiLabeledReels.added(items, REELS_TAB, 4));
+        assertEquals(0, AiLabeledReels.single(items.get(0), REELS_TAB, 4));
+        assertNull(AiLabeledReels.added(null, REELS_TAB, 4));
+
+        AiLabeledReels.Reader broken = new Reader() {
+            @Override
+            public Object labelInfo(Object media) {
+                throw new ClassCastException("Post cannot be cast to Media");
+            }
+        };
+        assertSame(items, AiLabeledReels.added(items, REELS_TAB, 4, broken, () -> true));
+        assertEquals(0, AiLabeledReels.single(items.get(0), REELS_TAB, 4, broken, () -> true));
+        String missing = HookStatus.missing(FamilyNames.AI_LABELED_REELS).toString();
+        assertTrue(missing, missing.contains("'reels items added'"));
+        assertTrue(missing, missing.contains("'reels item inserted'"));
+    }
+
     /** A null page stays null, an empty one comes back as it came, and the stubs as built keep every reel. */
     @Test
     public void nullEmptyAndUnpatchedPagesStay() {

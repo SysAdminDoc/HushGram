@@ -42,8 +42,10 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * ({@link CaptionWordSearch}).
  *
  * <p>A page where every reel would go keeps every item, so the viewer always has a reel to show,
- * and the report counts it. Off, paused, with an empty list, before the settings are read, or when
- * anything throws, the page comes back as it came, the same list.
+ * and the report counts it. The viewer's data source adds those pages and inserts reels on its own,
+ * so the same test runs there through {@link #added} and {@link #single}, keeping the reel the tab
+ * opens on ({@link ReelsAdds}). Off, paused, with an empty list, before the settings are read, or
+ * when anything throws, the list comes back as it came, the same list.
  */
 public final class CaptionWordReels {
     /** The diagnostic counter route: the pages seen, and the items taken out of them. */
@@ -58,8 +60,14 @@ public final class CaptionWordReels {
     /** The reason, and kind, of an item whose caption is in a language that isn't kept (#495). */
     static final String OTHER_LANGUAGE = "other language";
 
+    /** The counter route of the lists the viewer's data source adds. */
+    static final String ADDED_ROUTE = "Caption word reels added";
+
+    /** The counter route of the reels the viewer's adapter inserts one at a time. */
+    static final String INSERTED_ROUTE = "Caption word reels inserted";
+
     /** The kind counted for a page left whole because every reel in it matched. */
-    static final String PAGE_KEPT = "page kept whole";
+    static final String PAGE_KEPT = ReelsAdds.PAGE_KEPT;
 
     /** Reads what decides an item; the patch-filled stub and the caption bridges outside tests. */
     interface Reader {
@@ -151,12 +159,56 @@ public final class CaptionWordReels {
 
     static List<?> page(List<?> items, String module, Reader reader, Supplier<List<String>> words,
                         Supplier<CaptionLanguage.Rule> language) {
+        return filtered(items, module, ReelsAdds.PAGE, reader, words, language, ROUTE, "reels page", false);
+    }
+
+    /**
+     * Injected first thing where the Reels viewer's data source adds a list, with its module name and
+     * [held], how many items it holds already. Answers the list without the reels {@link #page} would
+     * take out, keeping the first reel while the viewer holds nothing and a list that would lose every
+     * reel while it holds one ({@link ReelsAdds}). Never throws.
+     */
+    public static List<?> added(List<?> items, String module, int held) {
+        return added(items, module, held, PATCHED, CaptionWordReels::wordsWhenOn, CaptionLanguage::ruleWhenOn);
+    }
+
+    static List<?> added(List<?> items, String module, int held, Reader reader, Supplier<List<String>> words,
+                         Supplier<CaptionLanguage.Rule> language) {
+        return filtered(items, module, ReelsAdds.added(held), reader, words, language, ADDED_ROUTE,
+                "reels items added", true);
+    }
+
+    /**
+     * Injected first thing where the Reels viewer's adapter inserts one reel, with the data source's
+     * module name and [held]. Answers 1 when the reel goes, so the insert answers false as it does for
+     * a position it can't take, and 0 to let it in, the reel the viewer opens on included. Never throws.
+     */
+    public static int single(Object item, String module, int held) {
+        return single(item, module, held, PATCHED, CaptionWordReels::wordsWhenOn, CaptionLanguage::ruleWhenOn);
+    }
+
+    static int single(Object item, String module, int held, Reader reader, Supplier<List<String>> words,
+                      Supplier<CaptionLanguage.Rule> language) {
+        if (item == null) return 0;
+        List<?> kept = filtered(Collections.singletonList(item), module, ReelsAdds.added(held), reader, words, language,
+                INSERTED_ROUTE, "reels item inserted", false);
+        return kept != null && kept.isEmpty() ? 1 : 0;
+    }
+
+    /**
+     * [items] without the reels whose caption or author matches, counted under [route]; [where] names
+     * the hook when it throws. [held] is {@link ReelsAdds#PAGE} for a page, or how many items the
+     * viewer holds already, with [wholeBehindOpening] for a list add (see {@link ReelsAdds}).
+     */
+    private static List<?> filtered(List<?> items, String module, int held, Reader reader, Supplier<List<String>> words,
+                                    Supplier<CaptionLanguage.Rule> language, String route, String where,
+                                    boolean wholeBehindOpening) {
         if (items == null) return null;
         try {
             HookStatus.invoked(FamilyNames.CAPTION_WORD_REELS);
             if (!PaidPartnershipReels.pickedByInstagram(module)) return items;
             int size = items.size();
-            FeedFilterCounters.sawList(ROUTE, size);
+            FeedFilterCounters.sawList(route, size);
             if (size == 0) return items;
             List<String> blocked = words.get();
             CaptionLanguage.Rule other = language.get();
@@ -173,29 +225,32 @@ public final class CaptionWordReels {
             for (Object item : items) {
                 if (at >= size) return items;
                 Object media = item == null ? null : reader.media(item);
+                boolean firstReel = media != null && reels == 0;
                 if (media != null) reels++;
                 String caption = media == null ? null : reader.caption(media);
                 boolean hit = holdsAny(caption, blocked)
                         || accounts && media != null && postedByAny(reader.author(media), blocked);
                 boolean foreignHit = !hit && other != null && other.isOther(caption);
+                if ((hit || foreignHit) && ReelsAdds.keepsOpening(held, firstReel, route, "Caption word reels")) {
+                    hit = false;
+                    foreignHit = false;
+                }
                 if (hit) {
                     matched++;
                     blockedMedia[at] = media;
                     blockedCaption[at] = caption;
-                    FeedFilterCounters.sawKind(ROUTE, BLOCKED);
+                    FeedFilterCounters.sawKind(route, BLOCKED);
                 } else if (foreignHit) {
                     matched++;
                     foreign++;
-                    FeedFilterCounters.sawKind(ROUTE, OTHER_LANGUAGE);
+                    FeedFilterCounters.sawKind(route, OTHER_LANGUAGE);
                 }
                 goes[at++] = hit || foreignHit;
             }
             // A list that changed size while it was read isn't one this can rebuild.
             if (at != size) return items;
             if (matched == 0) return items;
-            if (matched == reels) {
-                FeedFilterCounters.sawKind(ROUTE, PAGE_KEPT);
-                Logger.printDebug(() -> "Caption word reels: kept a page of " + size + " where every reel matched");
+            if (matched == reels && ReelsAdds.keepsWhole(held, size, wholeBehindOpening, route, "Caption word reels")) {
                 return items;
             }
 
@@ -209,8 +264,8 @@ public final class CaptionWordReels {
                     CaptionWordStats.hidden(accounts ? reader.author(blockedMedia[i]) : null, blockedCaption[i]);
                 }
             }
-            if (matched - foreign > 0) FeedFilterCounters.removed(ROUTE, matched - foreign, BLOCKED);
-            if (foreign > 0) FeedFilterCounters.removed(ROUTE, foreign, OTHER_LANGUAGE);
+            if (matched - foreign > 0) FeedFilterCounters.removed(route, matched - foreign, BLOCKED);
+            if (foreign > 0) FeedFilterCounters.removed(route, foreign, OTHER_LANGUAGE);
             int left = kept.size();
             int removed = matched;
             int languages = foreign;
@@ -218,7 +273,7 @@ public final class CaptionWordReels {
                     + languages + " in another language), " + left + " left");
             return kept;
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.CAPTION_WORD_REELS, "reels page", failure);
+            HookStatus.threw(FamilyNames.CAPTION_WORD_REELS, where, failure);
             return items;
         }
     }

@@ -5,6 +5,7 @@
 package app.hushgram.extension.instagram.reels;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
@@ -36,18 +37,26 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * shows.
  *
  * <p>A page where every reel would go keeps every item, so the viewer always has a reel to show,
- * and the report counts it. Off, paused, before the settings are read, or when anything throws,
- * the page comes back as it came, the same list.
+ * and the report counts it. The viewer's data source adds those pages and inserts reels on its own,
+ * so the same test runs there through {@link #added} and {@link #single}, keeping the reel the tab
+ * opens on ({@link ReelsAdds}). Off, paused, before the settings are read, or when anything throws,
+ * the list comes back as it came, the same list.
  */
 public final class AiLabeledReels {
     /** The diagnostic counter route: the pages seen, and the items taken out of them. */
     static final String ROUTE = "AI-labeled reels";
 
+    /** The counter route of the lists the viewer's data source adds. */
+    static final String ADDED_ROUTE = "AI-labeled reels added";
+
+    /** The counter route of the reels the viewer's adapter inserts one at a time. */
+    static final String INSERTED_ROUTE = "AI-labeled reels inserted";
+
     /** The reason, and kind, of an item whose post carries Instagram's AI label. */
     static final String LABELED = "AI label";
 
     /** The kind counted for a page left whole because every reel in it matched. */
-    static final String PAGE_KEPT = "page kept whole";
+    static final String PAGE_KEPT = ReelsAdds.PAGE_KEPT;
 
     /** Reads what decides an item; the patch-filled stubs below outside tests. */
     interface Reader {
@@ -100,12 +109,53 @@ public final class AiLabeledReels {
     }
 
     static List<?> page(List<?> items, String module, Reader reader, BooleanSupplier on) {
+        return filtered(items, module, ReelsAdds.PAGE, reader, on, ROUTE, "reels page", false);
+    }
+
+    /**
+     * Injected first thing where the Reels viewer's data source adds a list, with its module name and
+     * [held], how many items it holds already. Answers the list without its AI-labeled reels, keeping
+     * the first reel while the viewer holds nothing and a list that would lose every reel while it
+     * holds one ({@link ReelsAdds}), and [items] itself whenever {@link #page} would. Never throws.
+     */
+    public static List<?> added(List<?> items, String module, int held) {
+        return added(items, module, held, PATCHED, AiLabeledReels::switchedOn);
+    }
+
+    static List<?> added(List<?> items, String module, int held, Reader reader, BooleanSupplier on) {
+        return filtered(items, module, ReelsAdds.added(held), reader, on, ADDED_ROUTE, "reels items added", true);
+    }
+
+    /**
+     * Injected first thing where the Reels viewer's adapter inserts one reel, with the data source's
+     * module name and [held]. Answers 1 when the reel is AI-labeled and goes, so the insert answers
+     * false as it does for a position it can't take, and 0 to let it in, the reel the viewer opens on
+     * included. Never throws.
+     */
+    public static int single(Object item, String module, int held) {
+        return single(item, module, held, PATCHED, AiLabeledReels::switchedOn);
+    }
+
+    static int single(Object item, String module, int held, Reader reader, BooleanSupplier on) {
+        if (item == null) return 0;
+        List<?> kept = filtered(Collections.singletonList(item), module, ReelsAdds.added(held), reader, on, INSERTED_ROUTE,
+                "reels item inserted", false);
+        return kept != null && kept.isEmpty() ? 1 : 0;
+    }
+
+    /**
+     * [items] without the AI-labeled reels, counted under [route]; [where] names the hook when it
+     * throws. [held] is {@link ReelsAdds#PAGE} for a page, or how many items the viewer holds already,
+     * with [wholeBehindOpening] for a list add (see {@link ReelsAdds}).
+     */
+    private static List<?> filtered(List<?> items, String module, int held, Reader reader, BooleanSupplier on,
+            String route, String where, boolean wholeBehindOpening) {
         if (items == null) return null;
         try {
             HookStatus.invoked(FamilyNames.AI_LABELED_REELS);
             if (!PaidPartnershipReels.pickedByInstagram(module)) return items;
             int size = items.size();
-            FeedFilterCounters.sawList(ROUTE, size);
+            FeedFilterCounters.sawList(route, size);
             if (size == 0 || !on.getAsBoolean()) return items;
 
             boolean[] labeled = new boolean[size];
@@ -115,20 +165,20 @@ public final class AiLabeledReels {
             for (Object item : items) {
                 if (at >= size) return items;
                 Object media = item == null ? null : reader.media(item);
+                boolean firstReel = media != null && reels == 0;
                 if (media != null) reels++;
                 boolean goes = media != null && labeled(media, reader);
+                if (goes && ReelsAdds.keepsOpening(held, firstReel, route, "AI-labeled reels")) goes = false;
                 if (goes) {
                     matched++;
-                    FeedFilterCounters.sawKind(ROUTE, LABELED);
+                    FeedFilterCounters.sawKind(route, LABELED);
                 }
                 labeled[at++] = goes;
             }
             // A list that changed size while it was read isn't one this can rebuild.
             if (at != size) return items;
             if (matched == 0) return items;
-            if (matched == reels) {
-                FeedFilterCounters.sawKind(ROUTE, PAGE_KEPT);
-                Logger.printDebug(() -> "AI-labeled reels: kept a page of " + size + " where every reel matched");
+            if (matched == reels && ReelsAdds.keepsWhole(held, size, wholeBehindOpening, route, "AI-labeled reels")) {
                 return items;
             }
 
@@ -137,13 +187,13 @@ public final class AiLabeledReels {
             for (Object item : items) {
                 if (!labeled[at++]) kept.add(item);
             }
-            FeedFilterCounters.removed(ROUTE, matched, LABELED);
+            FeedFilterCounters.removed(route, matched, LABELED);
             int left = kept.size();
             int removed = matched;
             Logger.printDebug(() -> "AI-labeled reels: took " + removed + " of " + size + " reels out, " + left + " left");
             return kept;
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.AI_LABELED_REELS, "reels page", failure);
+            HookStatus.threw(FamilyNames.AI_LABELED_REELS, where, failure);
             return items;
         }
     }

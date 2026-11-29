@@ -445,6 +445,107 @@ public class CaptionWordReelsTest {
         }
     }
 
+    private List<?> added(List<?> items, int held) {
+        return CaptionWordReels.added(items, REELS_TAB, held, reader, CaptionWordReels::wordsWhenOn, CaptionLanguage::ruleWhenOn);
+    }
+
+    private int single(Object item, String module, int held) {
+        return CaptionWordReels.single(item, module, held, reader, CaptionWordReels::wordsWhenOn, CaptionLanguage::ruleWhenOn);
+    }
+
+    /**
+     * The page filter keeps a head page of matching reels whole, and the data source adds it while it
+     * holds nothing. That add keeps the reel the tab opens on and loses the other matches, so the head
+     * of the tab isn't the reels the user asked to hide.
+     */
+    @Test
+    public void theFirstAddKeepsOnlyTheReelTheTabOpensOn() {
+        Clip opening = clip("Big SPOILER");
+        Clip next = clip("giveaway time");
+        Clip lake = clip("lake");
+        assertEquals(Arrays.asList(opening, lake), added(Arrays.asList(opening, next, lake), 0));
+        assertEquals(Arrays.asList(opening), added(Arrays.asList(opening, next), 0));
+        assertEquals("a card ahead of it isn't the reel the tab opens on",
+                Arrays.asList("a card", opening), added(Arrays.asList("a card", opening, next), 0));
+        List<?> alone = Arrays.asList(opening);
+        assertSame("a lone opening reel stays", alone, added(alone, 0));
+
+        String report = FeedFilterCounters.report().toString();
+        assertTrue(report, report.contains(ReelsAdds.OPENING_KEPT));
+        assertTrue(report, report.contains(CaptionWordReels.ADDED_ROUTE + ": 4 lists, 9 items, 3 removed"));
+        assertFalse(report, report.contains(ReelsAdds.PAGE_KEPT));
+    }
+
+    /** A reel in another language is kept the same way when it's the one the tab opens on. */
+    @Test
+    public void theFirstAddKeepsAnOpeningReelInAnotherLanguage() {
+        languageOn();
+        try {
+            Clip opening = clip(CaptionLanguageTest.devanagari(30));
+            Clip next = clip(CaptionLanguageTest.devanagari(40));
+            Clip english = clip("A calm walk through the old town");
+            assertEquals(Arrays.asList(opening, english), added(Arrays.asList(opening, next, english), 0));
+            String report = FeedFilterCounters.report().toString();
+            assertTrue(report, report.contains("other language 1"));
+            assertTrue(report, report.contains(ReelsAdds.OPENING_KEPT));
+        } finally {
+            languageOff();
+        }
+    }
+
+    /**
+     * Behind the opening reel the next add is judged whole, its first reel too, unless it would lose
+     * every reel, which would leave the tab on Instagram's loading placeholder. A viewer holding more
+     * loses every match, and a reel inserted on its own goes unless it's the one the tab opens on.
+     */
+    @Test
+    public void theAddBehindTheOpeningReelLosesItsMatchesUnlessNoneWouldStay() {
+        Clip next = clip("spoiler");
+        Clip after = clip("#ad");
+        Clip lake = clip("lake");
+        assertEquals(Arrays.asList(lake), added(Arrays.asList(next, after, lake), 1));
+
+        List<?> matching = Arrays.asList(next, after, "placeholder");
+        assertSame("an add that would lose every reel stays", matching, added(matching, 1));
+        String report = FeedFilterCounters.report().toString();
+        assertTrue(report, report.contains(ReelsAdds.ADD_KEPT));
+        assertFalse(report, report.contains(ReelsAdds.OPENING_KEPT));
+
+        assertEquals(Arrays.asList("placeholder"), added(matching, 2));
+        assertEquals(1, single(next, REELS_TAB, 1));
+        assertEquals("the reel the tab opens on is let in", 0, single(next, REELS_TAB, 0));
+        assertEquals(0, single(lake, REELS_TAB, 3));
+        assertEquals("another viewer inserts as it would", 0, single(next, "clips_viewer_clips_profile", 3));
+        assertEquals(0, single(null, REELS_TAB, 3));
+    }
+
+    /** Off, another viewer or a throwing reader, an add comes back as it came; the stub as built keeps every reel. */
+    @Test
+    public void addsKeepEveryReelWhenTheFilterCantDecide() {
+        List<Clip> items = Arrays.asList(clip("spoiler"), clip("lake"));
+        Settings.HIDE_CAPTION_WORD_REELS.save(false);
+        assertSame(items, added(items, 4));
+        assertEquals(0, single(items.get(0), REELS_TAB, 4));
+        Settings.HIDE_CAPTION_WORD_REELS.save(true);
+        assertSame(items, CaptionWordReels.added(items, "clips_viewer_clips_profile", 4, reader,
+                CaptionWordReels::wordsWhenOn, () -> null));
+        assertSame(items, CaptionWordReels.added(items, REELS_TAB, 4));
+        assertEquals(0, CaptionWordReels.single(items.get(0), REELS_TAB, 4));
+        assertNull(CaptionWordReels.added(null, REELS_TAB, 4));
+
+        CaptionWordReels.Reader broken = new Reader() {
+            @Override
+            public String caption(Object media) {
+                throw new ClassCastException("Post cannot be cast to Media");
+            }
+        };
+        assertSame(items, CaptionWordReels.added(items, REELS_TAB, 4, broken, CaptionWordReels::wordsWhenOn, () -> null));
+        assertEquals(0, CaptionWordReels.single(items.get(0), REELS_TAB, 4, broken, CaptionWordReels::wordsWhenOn, () -> null));
+        String missing = HookStatus.missing(FamilyNames.CAPTION_WORD_REELS).toString();
+        assertTrue(missing, missing.contains("'reels items added'"));
+        assertTrue(missing, missing.contains("'reels item inserted'"));
+    }
+
     /** A null page stays null, an empty one comes back as it came, and the stub as built keeps every reel. */
     @Test
     public void nullEmptyAndUnpatchedPagesStay() {

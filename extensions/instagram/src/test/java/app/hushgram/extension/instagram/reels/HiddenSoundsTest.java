@@ -229,6 +229,88 @@ public class HiddenSoundsTest {
         assertEquals(0, reader.reads.get());
     }
 
+    private List<?> added(List<?> items, int held) {
+        return HiddenSounds.added(items, REELS_TAB, held, reader, HiddenSounds::hiddenWhenOn);
+    }
+
+    private int single(Object item, String module, int held) {
+        return HiddenSounds.single(item, module, held, reader, HiddenSounds::hiddenWhenOn);
+    }
+
+    /**
+     * The page filter keeps a head page of hidden-sound reels whole, and the data source adds it while
+     * it holds nothing. That add keeps the reel the tab opens on and loses the other hidden sounds.
+     */
+    @Test
+    public void theFirstAddKeepsOnlyTheReelTheTabOpensOn() {
+        Clip opening = clip("111");
+        Clip next = clip("222");
+        Clip lake = clip("333");
+        assertEquals(Arrays.asList(opening, lake), added(Arrays.asList(opening, next, lake), 0));
+        assertEquals(Arrays.asList(opening), added(Arrays.asList(opening, next), 0));
+        assertEquals("a card ahead of it isn't the reel the tab opens on",
+                Arrays.asList("a card", opening), added(Arrays.asList("a card", opening, next), 0));
+        List<?> alone = Arrays.asList(opening);
+        assertSame("a lone opening reel stays", alone, added(alone, 0));
+
+        String report = FeedFilterCounters.report().toString();
+        assertTrue(report, report.contains(ReelsAdds.OPENING_KEPT));
+        assertTrue(report, report.contains(HiddenSounds.ADDED_ROUTE + ": 4 lists, 9 items, 3 removed"));
+        assertFalse(report, report.contains(ReelsAdds.PAGE_KEPT));
+    }
+
+    /**
+     * Behind the opening reel the next add is judged whole, its first reel too, unless it would lose
+     * every reel, which would leave the tab on Instagram's loading placeholder. A viewer holding more
+     * loses every hidden sound, and a reel inserted on its own goes unless it's the one the tab opens on.
+     */
+    @Test
+    public void theAddBehindTheOpeningReelLosesItsMatchesUnlessNoneWouldStay() {
+        Clip next = clip("111");
+        Clip after = clip("222");
+        Clip lake = clip("333");
+        assertEquals(Arrays.asList(lake), added(Arrays.asList(next, after, lake), 1));
+
+        List<?> matching = Arrays.asList(next, after, "placeholder");
+        assertSame("an add that would lose every reel stays", matching, added(matching, 1));
+        String report = FeedFilterCounters.report().toString();
+        assertTrue(report, report.contains(ReelsAdds.ADD_KEPT));
+        assertFalse(report, report.contains(ReelsAdds.OPENING_KEPT));
+
+        assertEquals(Arrays.asList("placeholder"), added(matching, 2));
+        assertEquals(1, single(next, REELS_TAB, 1));
+        assertEquals("the reel the tab opens on is let in", 0, single(next, REELS_TAB, 0));
+        assertEquals(0, single(lake, REELS_TAB, 3));
+        assertEquals("another viewer inserts as it would", 0, single(next, "clips_viewer_clips_profile", 3));
+        assertEquals(0, single(null, REELS_TAB, 3));
+    }
+
+    /** Off, another viewer or a throwing reader, an add comes back as it came; the stubs as built keep every reel. */
+    @Test
+    public void addsKeepEveryReelWhenTheFilterCantDecide() {
+        List<Clip> items = Arrays.asList(clip("111"), clip("333"));
+        Settings.HIDE_SOUND_REELS.save(false);
+        assertSame(items, added(items, 4));
+        assertEquals(0, single(items.get(0), REELS_TAB, 4));
+        Settings.HIDE_SOUND_REELS.save(true);
+        assertSame(items, HiddenSounds.added(items, "clips_viewer_clips_profile", 4, reader, HiddenSounds::hiddenWhenOn));
+        assertSame(items, HiddenSounds.added(items, REELS_TAB, 4));
+        assertEquals(0, HiddenSounds.single(items.get(0), REELS_TAB, 4));
+        assertNull(HiddenSounds.added(null, REELS_TAB, 4));
+
+        HiddenSounds.Reader broken = new Reader() {
+            @Override
+            public String soundId(Object media) {
+                throw new ClassCastException("Post cannot be cast to Media");
+            }
+        };
+        assertSame(items, HiddenSounds.added(items, REELS_TAB, 4, broken, HiddenSounds::hiddenWhenOn));
+        assertEquals(0, HiddenSounds.single(items.get(0), REELS_TAB, 4, broken, HiddenSounds::hiddenWhenOn));
+        String missing = HookStatus.missing(FamilyNames.REEL_DOWNLOAD).toString();
+        assertTrue(missing, missing.contains("'hidden sounds added'"));
+        assertTrue(missing, missing.contains("'hidden sounds inserted'"));
+    }
+
     /** A null page stays null, an empty one comes back as it came, and the stubs as built keep every reel and read no sound. */
     @Test
     public void nullEmptyAndUnpatchedPagesStay() {

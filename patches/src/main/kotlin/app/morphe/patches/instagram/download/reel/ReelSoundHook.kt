@@ -12,6 +12,12 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.soundBridges
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.patchLog
+import app.morphe.patches.instagram.reels.live.ReelsItemInserts
+import app.morphe.patches.instagram.reels.live.ReelsSingleInsert
+import app.morphe.patches.instagram.reels.live.filterReelsItemInserts
+import app.morphe.patches.instagram.reels.live.filterReelsSingleInserts
+import app.morphe.patches.instagram.reels.live.findReelsItemInserts
+import app.morphe.patches.instagram.reels.live.findReelsSingleInserts
 import app.morphe.patches.instagram.reels.partnership.ReelsPageSites
 import app.morphe.patches.instagram.reels.partnership.fillReelsItemMedia
 import app.morphe.patches.instagram.reels.partnership.filterReelsPage
@@ -30,6 +36,8 @@ internal const val SOUND_LITHO_ABOVE_MORE =
 /** The extension's list of hidden sounds, which filters each Reels tab page. */
 internal const val HIDDEN_SOUNDS = "$EXTENSION_PACKAGE/reels/HiddenSounds;"
 internal const val SOUND_PAGE_FILTER = "$HIDDEN_SOUNDS->page(Ljava/util/List;Ljava/lang/String;)Ljava/util/List;"
+internal const val SOUND_ADDED_FILTER = "$HIDDEN_SOUNDS->added(Ljava/util/List;Ljava/lang/String;I)Ljava/util/List;"
+internal const val SOUND_SINGLE_FILTER = "$HIDDEN_SOUNDS->single(Ljava/lang/Object;Ljava/lang/String;I)I"
 
 private const val SOUND_OBJECT = "Ljava/lang/Object;"
 private const val SOUND_STRING = "Ljava/lang/String;"
@@ -48,7 +56,9 @@ internal fun BytecodePatchContext.addSoundButtonWhereItFits(site: ReelButtonSite
         val writeSound = soundBridges(SOUND_PATCH)
         val page = findReelsPage(SOUND_PATCH)
         val starts = findSoundStarts(site)
-        addSoundButton(site, starts, page, writeSound)
+        val inserts = findReelsItemInserts(SOUND_PATCH, HIDDEN_SOUNDS)
+        val singles = findReelsSingleInserts(inserts, SOUND_PATCH, HIDDEN_SOUNDS)
+        addSoundButton(site, starts, page, writeSound, inserts, singles)
     } catch (unknown: PatchException) {
         patchLog.warning("${unknown.message}. $SOUND_PATCH goes in without Hide reels by sound.")
     }
@@ -93,18 +103,23 @@ internal fun BytecodePatchContext.findSoundStarts(site: ReelButtonSite): List<Pa
 
 /**
  * Fills the filter's item stub, writes the sound bridges and hands each Reels page to
- * [SOUND_PAGE_FILTER], then adds the sound icon at each of [starts] ([addSoundIcons]), so an icon
- * never goes in with nothing behind it.
+ * [SOUND_PAGE_FILTER], each list the viewer's data source takes in to [SOUND_ADDED_FILTER] and each
+ * reel the Reels adapter inserts on its own to [SOUND_SINGLE_FILTER], then adds the sound icon at
+ * each of [starts] ([addSoundIcons]), so an icon never goes in with nothing behind it.
  */
 internal fun BytecodePatchContext.addSoundButton(
     site: ReelButtonSite,
     starts: List<Pair<ReelSaveSite, Int>>,
     page: ReelsPageSites,
     writeSound: () -> Unit,
+    inserts: ReelsItemInserts,
+    singles: List<ReelsSingleInsert>,
 ) {
     fillReelsItemMedia(HIDDEN_SOUNDS, page)
     writeSound()
     filterReelsPage(page, SOUND_PAGE_FILTER)
+    filterReelsItemInserts(inserts, SOUND_ADDED_FILTER)
+    filterReelsSingleInserts(inserts, singles, SOUND_SINGLE_FILTER)
     addSoundIcons(site, starts)
 }
 
