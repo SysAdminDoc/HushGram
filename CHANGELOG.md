@@ -16,7 +16,7 @@ Every HushGram release, newest first.
 * `Don't reply on comment tap` is new under Comments, below `Back closes the comment photo`. Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does. Starts off. Asked for in #917.
 * `Translate comments automatically` is new under Comments. Comments Instagram offers to translate are translated as they show, one a second, as if you'd tapped See translation. `Languages to leave alone` keeps the ones you list as written. Starts off. Asked for in #920.
 * `Open comment GIFs full screen` is new under Comments. Tapping a GIF in a comment opens it full screen instead of starting a reply. Starts off. Asked for in #918.
-* `Favorite comment GIFs` is new under Comments. A comment GIF's menu can add it to your favorites, and `Reply with a favorite GIF` sends one back from any comment. They stay on your phone. Starts off. Asked for in #931.
+* `Favorite comment GIFs` is new under Comments. A comment GIF's menu can add it to your favorites, which stay on your phone. Starts off. Asked for in #931.
 * `Name on full screen GIFs` is new under Comments, below `Open comment GIFs full screen`. The GIF's name shows under it with a Copy name button. With `Favorite comment GIFs` on, there's a Favorite button too. Starts off. Asked for in #931.
 * `Zoom comment photos` is new under Comments. Tapping a photo in a comment opens it full screen, where you can pinch and double tap to zoom. Starts off. Asked for in #932.
 * `Reel buttons in a row` is new under Reels. The buttons beside a reel line up next to the author's name, counts under them, and still fade in clear mode. Starts off. Asked for in #904.
