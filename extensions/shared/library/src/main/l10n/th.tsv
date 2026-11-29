@@ -3344,3 +3344,11 @@ Push notifications and Instagram's other requests for Google Play services go to
 Push notifications and Instagram's other requests for Google Play services go to microG-RE. It's turned off, so push notifications may not arrive until you turn it back on.	การแจ้งเตือนแบบพุชและคำขออื่นๆ ที่ Instagram ส่งถึงบริการ Google Play จะไปที่ microG-RE แต่ microG-RE ปิดอยู่ จึงอาจไม่ได้รับการแจ้งเตือนแบบพุชจนกว่าคุณจะเปิดอีกครั้ง
 Push notifications and Instagram's other requests for Google Play services go to microG-RE. It isn't installed, so push notifications may not arrive until you install it.	การแจ้งเตือนแบบพุชและคำขออื่นๆ ที่ Instagram ส่งถึงบริการ Google Play จะไปที่ microG-RE แต่ยังไม่ได้ติดตั้ง microG-RE จึงอาจไม่ได้รับการแจ้งเตือนแบบพุชจนกว่าคุณจะติดตั้ง
 Push notifications and Instagram's other requests for Google Play services go to microG-RE.	การแจ้งเตือนแบบพุชและคำขออื่นๆ ที่ Instagram ส่งถึงบริการ Google Play จะไปที่ microG-RE
+# context: Reels settings, under Grow the heart: the Heart picture row, its summaries (nothing picked yet, or the picked file's name), the row that removes it and the toasts after picking or removing one. The picture or GIF pops up in place of the heart a double tap on a post shows (#937)
+Heart picture	รูปภาพหัวใจ
+Pick a picture or GIF from your phone to pop up in place of the heart when you double tap a post.	เลือกรูปภาพหรือ GIF จากโทรศัพท์ของคุณให้แสดงแทนหัวใจเมื่อคุณแตะสองครั้งที่โพสต์
+%1$s pops up in place of the heart, even with an animation picked above. Tap to pick another.	%1$s จะแสดงแทนหัวใจ แม้จะเลือกภาพเคลื่อนไหวไว้ด้านบนแล้ว แตะเพื่อเลือกภาพอื่น
+Remove the heart picture	ลบรูปภาพหัวใจ
+The heart goes back to the animation picked above, or to Instagram's own.	หัวใจจะกลับไปเป็นภาพเคลื่อนไหวที่เลือกไว้ด้านบน หรือหัวใจของ Instagram เอง
+Heart picture set.	ตั้งค่ารูปภาพหัวใจแล้ว
+Heart picture removed.	ลบรูปภาพหัวใจแล้ว

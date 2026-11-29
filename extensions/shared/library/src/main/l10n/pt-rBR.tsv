@@ -3347,3 +3347,11 @@ Push notifications and Instagram's other requests for Google Play services go to
 Push notifications and Instagram's other requests for Google Play services go to microG-RE. It's turned off, so push notifications may not arrive until you turn it back on.	As notificações push e os outros pedidos do Instagram aos serviços do Google Play vão para o microG-RE. Ele está desativado, então as notificações push podem não chegar até você ativá-lo de novo.
 Push notifications and Instagram's other requests for Google Play services go to microG-RE. It isn't installed, so push notifications may not arrive until you install it.	As notificações push e os outros pedidos do Instagram aos serviços do Google Play vão para o microG-RE. Ele não está instalado, então as notificações push podem não chegar até você instalá-lo.
 Push notifications and Instagram's other requests for Google Play services go to microG-RE.	As notificações push e os outros pedidos do Instagram aos serviços do Google Play vão para o microG-RE.
+# context: Reels settings, under Grow the heart: the Heart picture row, its summaries (nothing picked yet, or the picked file's name), the row that removes it and the toasts after picking or removing one. The picture or GIF pops up in place of the heart a double tap on a post shows (#937)
+Heart picture	Imagem do coração
+Pick a picture or GIF from your phone to pop up in place of the heart when you double tap a post.	Escolha uma imagem ou GIF do seu celular para aparecer no lugar do coração quando você tocar duas vezes em um post.
+%1$s pops up in place of the heart, even with an animation picked above. Tap to pick another.	%1$s aparece no lugar do coração, mesmo com uma animação escolhida acima. Toque para escolher outra.
+Remove the heart picture	Remover a imagem do coração
+The heart goes back to the animation picked above, or to Instagram's own.	O coração volta para a animação escolhida acima, ou para o do Instagram.
+Heart picture set.	Imagem do coração definida.
+Heart picture removed.	Imagem do coração removida.

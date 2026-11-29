@@ -52,7 +52,10 @@ public class LikeAnimationTest {
     }
 
     @After
-    public void restore() {
+    public void restore() throws Exception {
+        app.hushgram.extension.shared.Utils.awaitBackgroundTasksForTests();
+        LikePicture.resetForTests();
+        Settings.LIKE_PICTURE.resetToDefault();
         Settings.CHANGE_LIKE_ANIMATION.resetToDefault();
         Settings.LIKE_ANIMATION.resetToDefault();
         BaseSettings.PAUSED.save(false);
@@ -115,6 +118,46 @@ public class LikeAnimationTest {
         SettingsContextRule.withoutContext(() -> assertNull(LikeAnimation.chosen(Kind.class, Kind.UNRECOGNIZED)));
         SettingsContextRule.beforeThePauseIsDecided(() -> assertNull(LikeAnimation.chosen(Kind.class, Kind.UNRECOGNIZED)));
         assertSame(Kind.RINGS_LIKE_ADRIAN, LikeAnimation.chosen(Kind.class, Kind.UNRECOGNIZED));
+    }
+
+    /** An Instagram whose animations have no Rings ones. */
+    enum Plain { UNRECOGNIZED, NEW_STYLE_HEART }
+
+    /**
+     * #937: Instagram draws its plain heart some other way, so with a picture of yours ready and no
+     * animation picked the heart is set up with the first Rings animation, which the picture then
+     * covers. A picked animation stays picked under it. Not decoded yet, unpatched, off or paused,
+     * nothing changes.
+     */
+    @Test
+    public void aPictureOfYoursGetsAHeartToCover() {
+        Settings.LIKE_ANIMATION.save("");
+        Settings.LIKE_PICTURE.save("cat.gif");
+        LikePicture.hookedForTests(true);
+        assertNull("not decoded yet", LikeAnimation.chosen(Kind.class, Kind.UNRECOGNIZED));
+
+        LikePicture.showForTests(new android.graphics.drawable.ColorDrawable(0xff00ff00));
+        assertSame("the first Rings animation", Kind.RINGS_LIKE_ADRIAN, LikeAnimation.chosen(Kind.class, Kind.UNRECOGNIZED));
+        assertTrue("and its check opens", LikeAnimation.allow(false, () -> LikeAnimation.chosen(Kind.class, Kind.UNRECOGNIZED)));
+        assertSame("with no Rings ones, the first that isn't the plain heart", Plain.NEW_STYLE_HEART,
+                LikeAnimation.chosen(Plain.class, Plain.UNRECOGNIZED));
+        Settings.LIKE_ANIMATION.save("RINGS_LIKE_AKI_KOICHI");
+        assertSame("a picked one stays, under the picture", Kind.RINGS_LIKE_AKI_KOICHI,
+                LikeAnimation.chosen(Kind.class, Kind.UNRECOGNIZED));
+        Settings.LIKE_ANIMATION.save("");
+        assertNull("unpatched", LikeAnimation.chosen(null, null));
+
+        LikePicture.hookedForTests(false);
+        assertNull("no hook to draw it with", LikeAnimation.chosen(Kind.class, Kind.UNRECOGNIZED));
+        LikePicture.hookedForTests(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertNull(LikeAnimation.chosen(Kind.class, Kind.UNRECOGNIZED));
+        PauseForTests.resume();
+        Settings.CHANGE_LIKE_ANIMATION.save(false);
+        assertNull(LikeAnimation.chosen(Kind.class, Kind.UNRECOGNIZED));
+        Settings.CHANGE_LIKE_ANIMATION.save(true);
+        Settings.LIKE_PICTURE.save("");
+        assertNull("nothing picked", LikeAnimation.chosen(Kind.class, Kind.UNRECOGNIZED));
     }
 
     /** Unpatched, the stubs answer nothing, so the hooks leave Instagram's animation and check alone. */

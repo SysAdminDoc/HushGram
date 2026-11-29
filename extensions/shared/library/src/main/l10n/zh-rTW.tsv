@@ -3350,3 +3350,11 @@ Push notifications and Instagram's other requests for Google Play services go to
 Push notifications and Instagram's other requests for Google Play services go to microG-RE. It's turned off, so push notifications may not arrive until you turn it back on.	推播通知和 Instagram 對 Google Play 服務的其他要求會送到 microG-RE。它目前已關閉，所以在你重新開啟前可能收不到推播通知。
 Push notifications and Instagram's other requests for Google Play services go to microG-RE. It isn't installed, so push notifications may not arrive until you install it.	推播通知和 Instagram 對 Google Play 服務的其他要求會送到 microG-RE。它尚未安裝，所以在你安裝前可能收不到推播通知。
 Push notifications and Instagram's other requests for Google Play services go to microG-RE.	推播通知和 Instagram 對 Google Play 服務的其他要求會送到 microG-RE。
+# context: Reels settings, under Grow the heart: the Heart picture row, its summaries (nothing picked yet, or the picked file's name), the row that removes it and the toasts after picking or removing one. The picture or GIF pops up in place of the heart a double tap on a post shows (#937)
+Heart picture	愛心圖片
+Pick a picture or GIF from your phone to pop up in place of the heart when you double tap a post.	從手機選擇一張圖片或 GIF，雙擊貼文時會取代愛心彈出.
+%1$s pops up in place of the heart, even with an animation picked above. Tap to pick another.	即使上方已選擇動畫，%1$s 也會取代愛心彈出。點擊即可選擇其他圖片.
+Remove the heart picture	移除愛心圖片
+The heart goes back to the animation picked above, or to Instagram's own.	愛心會恢復為上方選擇的動畫，或 Instagram 原本的愛心.
+Heart picture set.	已設定愛心圖片.
+Heart picture removed.	已移除愛心圖片.

@@ -4718,6 +4718,16 @@ public class Settings extends BaseSettings {
             new StringSetting("hushgram_like_animation", "", parent(CHANGE_LIKE_ANIMATION));
 
     /**
+     * The name of a picture or GIF of your own that pops up in place of the heart while
+     * {@link #CHANGE_LIKE_ANIMATION} is on (#937, {@link app.hushgram.extension.instagram.feed.LikePicture}).
+     * It wins over {@link #LIKE_ANIMATION}. Empty to start, which keeps the heart as it was, and so
+     * does a paused Instagram. Only the settings screen writes it, after the file's copy is in
+     * Instagram's files. A settings file leaves it out: the picture can't travel in one.
+     */
+    public static final StringSetting LIKE_PICTURE =
+            new StringSetting("hushgram_like_picture", "", false, false, null, parent(CHANGE_LIKE_ANIMATION));
+
+    /**
      * Reels is off the tab bar, and a start or a switch meant for it lands on Home. Instagram builds
      * its tab list as it starts, so a change takes a restart. Off to start.
      */

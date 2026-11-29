@@ -115,6 +115,7 @@ import app.hushgram.extension.instagram.feed.AmbientSpread;
 import app.hushgram.extension.instagram.feed.CaptionLines;
 import app.hushgram.extension.instagram.feed.CornerSize;
 import app.hushgram.extension.instagram.feed.LikeAnimation;
+import app.hushgram.extension.instagram.feed.LikePicture;
 import app.hushgram.extension.instagram.feed.MenuItems;
 import app.hushgram.extension.instagram.feed.FeedSeekShape;
 import app.hushgram.extension.instagram.feed.OverlayLook;
@@ -293,6 +294,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     private static final int PICK_ICON_PICTURE = 0x4852;
     private static final int PICK_HEADER_PICTURE = 0x4853;
     private static final int PICK_SETTINGS_LOGO = 0x4854;
+    private static final int PICK_LIKE_PICTURE = 0x4855;
     /** Framework fragment callbacks run on the main thread. Never reuse a code across pages. */
     private static int documentSequence = PICK_FONT;
     private int documentRequest;
@@ -390,6 +392,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     @Nullable Row galleryFolders;
     @Nullable Row headerPicture;
     @Nullable Row removeHeaderPicture;
+    @Nullable Row likePicture;
+    @Nullable Row removeLikePicture;
     @Nullable PreferenceCategory recovery;
     @Nullable private Row interruptedSaves;
     @Nullable private Row lastCarouselSave;
@@ -1415,7 +1419,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     @Override protected void updateUIAvailability() {
         availabilityRefreshesForTests++;
         restoreSearchRows();
-        try { super.updateUIAvailability(); } finally { showGhostMode(); filterSettings(); }
+        try { super.updateUIAvailability(); } finally { showGhostMode(); showLikePicture(); filterSettings(); }
     }
 
     /**
@@ -2596,6 +2600,13 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             if (result == Activity.RESULT_OK) keepHeaderPicture(data == null ? null : data.getData());
             return;
         }
+        if (request == PICK_LIKE_PICTURE) {
+            documentRequest = 0;
+            documentCode = 0;
+            // Canceled: nothing to do and nothing to say.
+            if (result == Activity.RESULT_OK) keepLikePicture(data == null ? null : data.getData());
+            return;
+        }
         if (request == PICK_SETTINGS_LOGO) {
             documentRequest = 0;
             documentCode = 0;
@@ -2842,6 +2853,132 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 Utils.showToastShort(saved ? L10n.t("Header picture removed.") : L10n.t("Couldn't start that. Try again."));
             });
         });
+    }
+
+    static final String LIKE_PICTURE_KEY = "hushgram_like_picture_row";
+    static final String REMOVE_LIKE_PICTURE_KEY = "hushgram_remove_like_picture";
+
+    /**
+     * The Heart picture row (#937): Android's picture picker, then the file kept as it came in
+     * Instagram's files, so a GIF keeps its frames. It waits for Change the like animation, as the
+     * animation's list does, and its summary says the picture wins over a picked animation.
+     */
+    Row likePictureRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(LIKE_PICTURE_KEY);
+        row.setPersistent(false);
+        row.actsAtOnce = true;
+        row.setTitle(L10n.t("Heart picture"));
+        row.setOnPreferenceClickListener(p -> {
+            pickPicture(PICK_LIKE_PICTURE);
+            return true;
+        });
+        likePicture = row;
+        return row;
+    }
+
+    /** Remove the heart picture: forgets the picture, there only while one is picked. */
+    Row removeLikePictureRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(REMOVE_LIKE_PICTURE_KEY);
+        row.setPersistent(false);
+        row.actsAtOnce = true;
+        row.setTitle(L10n.t("Remove the heart picture"));
+        row.setSummary(L10n.t("The heart goes back to the animation picked above, or to Instagram's own."));
+        row.setOnPreferenceClickListener(p -> {
+            if (!allowMutation()) return true;
+            removeLikePicture(p.getContext().getApplicationContext());
+            return true;
+        });
+        removeLikePicture = row;
+        showLikePicture();
+        return row;
+    }
+
+    /**
+     * What the two heart picture rows say and allow now. Neither is keyed to a setting, so the
+     * page's own availability pass leaves them to this, run with it.
+     */
+    void showLikePicture() {
+        boolean available = Settings.LIKE_PICTURE.isAvailable();
+        String name = Settings.LIKE_PICTURE.savedValue();
+        Row choose = likePicture;
+        if (choose != null) {
+            choose.setEnabled(available);
+            if (!available) {
+                choose.setSummary(L10n.t("Turn on Change the like animation to use this choice."));
+            } else if (name.isEmpty()) {
+                choose.setSummary(L10n.t("Pick a picture or GIF from your phone to pop up in place of the heart when you double tap a post."));
+            } else {
+                choose.setSummary(L10n.f("%1$s pops up in place of the heart, even with an animation picked above. Tap to pick another.",
+                        L10n.isolate(name)));
+            }
+        }
+        if (removeLikePicture != null) removeLikePicture.setEnabled(available && !name.isEmpty());
+    }
+
+    /**
+     * Copies the picked picture into Instagram's files off the main thread. The name is saved before
+     * the copy moves in and put back if it can't, so the row and the copy never disagree.
+     */
+    private void keepLikePicture(@Nullable Uri uri) {
+        Activity activity = getActivity();
+        if (uri == null || activity == null) return;
+        Context context = activity.getApplicationContext();
+        Utils.runOnBackgroundThread(() -> {
+            String said;
+            try {
+                String name = pictureName(context, uri);
+                String before = Settings.LIKE_PICTURE.savedValue();
+                LikePicture.copy(context.getContentResolver().openInputStream(uri), LikePicture.file(context),
+                        new HeaderPicture.Choice() {
+                            @Override
+                            public boolean save() {
+                                return Settings.LIKE_PICTURE.save(name);
+                            }
+
+                            @Override
+                            public void undo() {
+                                Settings.LIKE_PICTURE.save(before);
+                            }
+                        });
+                said = L10n.t("Heart picture set.");
+            } catch (HeaderPicture.Refused refused) {
+                Logger.printInfo(() -> "Heart picture refused: " + refused.reason);
+                said = likePictureRefusal(refused.reason);
+            } catch (Exception failure) {
+                // The class only: a provider's message can carry the document's name or address.
+                Logger.printInfo(() -> "Heart picture unreadable: " + failure.getClass().getSimpleName());
+                said = likePictureRefusal(HeaderPicture.Refusal.UNREADABLE);
+            }
+            String result = said;
+            Utils.runOnMainThread(() -> {
+                showLikePicture();
+                Utils.showToastShort(result);
+            });
+        });
+    }
+
+    /** Stops naming the picture, then takes its copy away, off the main thread. */
+    private void removeLikePicture(Context context) {
+        Utils.runOnBackgroundThread(() -> {
+            boolean saved = Settings.LIKE_PICTURE.save("");
+            if (saved) {
+                LikePicture.changed();
+                File copy = LikePicture.file(context);
+                if (copy.exists() && !copy.delete()) Logger.printInfo(() -> "The heart picture copy couldn't be removed");
+            }
+            Utils.runOnMainThread(() -> {
+                showLikePicture();
+                Utils.showToastShort(saved ? L10n.t("Heart picture removed.") : L10n.t("Couldn't start that. Try again."));
+            });
+        });
+    }
+
+    /** One short sentence per refusal, each fitting a toast: the header picture's, with the heart picture's own limit. */
+    static String likePictureRefusal(HeaderPicture.Refusal reason) {
+        if (reason == HeaderPicture.Refusal.TOO_LARGE) return L10n.f("That picture is over %1$d MB.", LikePicture.MAX_MEGABYTES);
+        return headerPictureRefusal(reason);
     }
 
     static final String RESET_SETTINGS_HEADER_KEY = "hushgram_reset_settings_header";

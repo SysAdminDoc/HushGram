@@ -672,7 +672,7 @@
     },
     {
       "name": "Change the like animation",
-      "description": "Lets you pick the animation that plays when you double tap a post to like it. The choices are animations Instagram made for its Rings creators. Starts off. Turn it on in HushGram settings > Reels.",
+      "description": "Lets you pick the animation that plays when you double tap a post to like it. The choices are animations Instagram made for its Rings creators, or a picture or GIF from your phone. Starts off. Turn it on in HushGram settings > Reels.",
       "category": "Interaction",
       "use": true,
       "dependencies": [

@@ -3347,3 +3347,11 @@ Push notifications and Instagram's other requests for Google Play services go to
 Push notifications and Instagram's other requests for Google Play services go to microG-RE. It's turned off, so push notifications may not arrive until you turn it back on.	Push-Benachrichtigungen und die anderen Anfragen von Instagram an die Google Play-Dienste gehen an microG-RE. Es ist ausgeschaltet, deshalb kommen Push-Benachrichtigungen vielleicht nicht an, bis du es wieder einschaltest.
 Push notifications and Instagram's other requests for Google Play services go to microG-RE. It isn't installed, so push notifications may not arrive until you install it.	Push-Benachrichtigungen und die anderen Anfragen von Instagram an die Google Play-Dienste gehen an microG-RE. Es ist nicht installiert, deshalb kommen Push-Benachrichtigungen vielleicht nicht an, bis du es installierst.
 Push notifications and Instagram's other requests for Google Play services go to microG-RE.	Push-Benachrichtigungen und die anderen Anfragen von Instagram an die Google Play-Dienste gehen an microG-RE.
+# context: Reels settings, under Grow the heart: the Heart picture row, its summaries (nothing picked yet, or the picked file's name), the row that removes it and the toasts after picking or removing one. The picture or GIF pops up in place of the heart a double tap on a post shows (#937)
+Heart picture	Herzbild
+Pick a picture or GIF from your phone to pop up in place of the heart when you double tap a post.	Wähle ein Bild oder GIF von deinem Handy, das beim Doppeltippen auf einen Beitrag statt des Herzens erscheint.
+%1$s pops up in place of the heart, even with an animation picked above. Tap to pick another.	%1$s erscheint statt des Herzens, auch wenn oben eine Animation gewählt ist. Tippe, um ein anderes zu wählen.
+Remove the heart picture	Das Herzbild entfernen
+The heart goes back to the animation picked above, or to Instagram's own.	Das Herz kehrt zur oben gewählten Animation zurück oder zu dem von Instagram.
+Heart picture set.	Herzbild festgelegt.
+Heart picture removed.	Herzbild entfernt.

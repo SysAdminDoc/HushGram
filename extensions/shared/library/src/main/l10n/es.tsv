@@ -3347,3 +3347,11 @@ Push notifications and Instagram's other requests for Google Play services go to
 Push notifications and Instagram's other requests for Google Play services go to microG-RE. It's turned off, so push notifications may not arrive until you turn it back on.	Las notificaciones push y las demás solicitudes de Instagram a los servicios de Google Play van a microG-RE. Está desactivado, así que puede que las notificaciones push no lleguen hasta que lo vuelvas a activar.
 Push notifications and Instagram's other requests for Google Play services go to microG-RE. It isn't installed, so push notifications may not arrive until you install it.	Las notificaciones push y las demás solicitudes de Instagram a los servicios de Google Play van a microG-RE. No está instalado, así que puede que las notificaciones push no lleguen hasta que lo instales.
 Push notifications and Instagram's other requests for Google Play services go to microG-RE.	Las notificaciones push y las demás solicitudes de Instagram a los servicios de Google Play van a microG-RE.
+# context: Reels settings, under Grow the heart: the Heart picture row, its summaries (nothing picked yet, or the picked file's name), the row that removes it and the toasts after picking or removing one. The picture or GIF pops up in place of the heart a double tap on a post shows (#937)
+Heart picture	Imagen del corazón
+Pick a picture or GIF from your phone to pop up in place of the heart when you double tap a post.	Elige una imagen o un GIF de tu teléfono para que aparezca en lugar del corazón al tocar dos veces una publicación.
+%1$s pops up in place of the heart, even with an animation picked above. Tap to pick another.	%1$s aparece en lugar del corazón, aunque haya una animación elegida arriba. Toca para elegir otra.
+Remove the heart picture	Quitar la imagen del corazón
+The heart goes back to the animation picked above, or to Instagram's own.	El corazón vuelve a la animación elegida arriba, o al de Instagram.
+Heart picture set.	Imagen del corazón lista.
+Heart picture removed.	Imagen del corazón quitada.

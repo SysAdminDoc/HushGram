@@ -79,6 +79,14 @@ internal const val HEART_END = "$LIKE_HEART_GROWTH->end()V"
 internal const val IS_HEART_STUB = "isHeart"
 private const val CANVAS = "Landroid/graphics/Canvas;"
 
+/**
+ * #937: a picture of your own in the heart's place. Each heart the factory builds is handed to the extension on its
+ * way out, so the picture covers those and no other drawable of the heart's kind, and a stub says the hooks are in.
+ */
+internal const val LIKE_PICTURE = "$EXTENSION_PACKAGE/feed/LikePicture;"
+internal const val HEART_MADE = "$LIKE_PICTURE->made(Ljava/lang/Object;)V"
+internal const val HOOKED_STUB = "hooked"
+
 /** How many instructions after the view reads its heart out of a field the call that plays it may come. */
 private const val PLAY_REACH = 3
 
@@ -91,7 +99,8 @@ private const val PLAY_REACH = 3
 val changeLikeAnimationPatch = bytecodePatch(
     name = "Change the like animation",
     description = "Lets you pick the animation that plays when you double tap a post to like it. The choices are " +
-        "animations Instagram made for its Rings creators. Starts off. Turn it on in HushGram settings > Reels.",
+        "animations Instagram made for its Rings creators, or a picture or GIF from your phone. Starts off. " +
+        "Turn it on in HushGram settings > Reels.",
     default = true,
 ) {
     category("Interaction")
@@ -128,6 +137,7 @@ internal class LikeAnimationAnchors(
     val factory: String? = null,
     val play: String? = null,
     val growth: HeartGrowth? = null,
+    val made: Method? = null,
 )
 
 /** Grow the heart (#461): the [heart] drawable's type, its [draw] method, and the [play] method that starts it. */
@@ -136,12 +146,13 @@ internal class HeartGrowth(val heart: String, val draw: Method, val play: Method
 /** One instruction of [method] the patch hooks, at index [at]. */
 internal class LikeAnimationSite(val method: Method, val at: Int)
 
-/** What [findHearts] answers, [factory] null when the extension can't call it. */
+/** What [findHearts] answers, [factory] null when the extension can't call it, and [built] the factory's own method when it's in the app. */
 private class Hearts(
     val returned: LikeAnimationSite,
     val kept: List<LikeAnimationSite>,
     val checks: List<LikeAnimationSite>,
     val factory: String?,
+    val built: Method? = null,
 )
 
 /**
@@ -231,8 +242,23 @@ internal fun BytecodePatchContext.findLikeAnimation(): LikeAnimationAnchors {
             } ?: refuse("the extension has no $hook")
         }
         grower.stub(IS_HEART_STUB, "Z", listOf(OBJECT), locals = 0) ?: refuse("$LIKE_HEART_GROWTH has no static boolean $IS_HEART_STUB(Object)")
+        val picture = classDefByOrNull(LIKE_PICTURE) ?: refuse("the extension has no $LIKE_PICTURE")
+        picture.methods.singleOrNull {
+            "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == HEART_MADE &&
+                AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)
+        } ?: refuse("the extension has no $HEART_MADE")
+        picture.stub(HOOKED_STUB, "Z") ?: refuse("$LIKE_PICTURE has no static boolean $HOOKED_STUB()")
     }
-    return LikeAnimationAnchors(configure, animation, none, gate, hearts.returned, hearts.kept, hearts.checks, hearts.factory, play, growth)
+    // #937: the picture covers only the hearts the factory builds, so it needs the factory's code: no try
+    // block a call before its returns could sit in, and a heart returned somewhere.
+    val made = growth?.let {
+        hearts.built?.takeIf { factory ->
+            factory.implementation?.tryBlocks.isNullOrEmpty() && factory.code().any { it.opcode == Opcode.RETURN_OBJECT }
+        }
+    }
+    return LikeAnimationAnchors(
+        configure, animation, none, gate, hearts.returned, hearts.kept, hearts.checks, hearts.factory, play, growth, made,
+    )
 }
 
 /**
@@ -384,7 +410,7 @@ private fun BytecodePatchContext.findHearts(setUp: Method, animation: String, no
             }
         }
     }
-    return Hearts(returned, kept, found, factory.takeIf { callable })
+    return Hearts(returned, kept, found, factory.takeIf { callable }, built.takeIf { callable })
 }
 
 /**
@@ -420,6 +446,17 @@ internal fun BytecodePatchContext.applyLikeAnimation(anchors: LikeAnimationAncho
 
     applyHearts(anchors)
     anchors.growth?.let { applyGrowth(it) }
+    anchors.made?.let { factory ->
+        applyMade(factory)
+        mutableClassDefBy(LIKE_PICTURE).methods.single { it.name == HOOKED_STUB && AccessFlags.STATIC.isSet(it.accessFlags) }
+            .addInstructions(
+                0,
+                """
+                    const/4 v0, 0x1
+                    return v0
+                """,
+            )
+    }
 
     val extension = mutableClassDefBy(LIKE_ANIMATION)
     fun stub(name: String): MutableMethod = extension.methods.single { it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) }
@@ -515,6 +552,23 @@ private fun BytecodePatchContext.applyGrowth(growth: HeartGrowth) {
     val registers = draw.implementation!!.registerCount
     draw.addInstructions(0, "invoke-static/range { v${registers - 2} .. v${registers - 1} }, $HEART_BEGIN")
     draw.addInstructions(draw.implementation!!.instructions.size - 1, "invoke-static { }, $HEART_END")
+}
+
+/**
+ * #937: each heart the like factory builds goes to [HEART_MADE] on its way out. The call takes each return's place and
+ * the return follows it, so a branch that landed on a return lands on the call. The factory has no try block, so
+ * nothing the call throws can land in a handler. Its returns go in from the last up, so each index still points where
+ * it did.
+ */
+private fun BytecodePatchContext.applyMade(factory: Method) {
+    val method = mutable(factory)
+    val returns = method.implementation!!.instructions.withIndex()
+        .filter { (_, it) -> it.opcode == Opcode.RETURN_OBJECT }.map { it.index }
+    for (at in returns.sortedDescending()) {
+        val register = (method.getInstruction(at) as OneRegisterInstruction).registerA
+        method.replaceInstruction(at, "invoke-static/range { v$register .. v$register }, $HEART_MADE")
+        method.addInstructions(at + 1, "return-object v$register")
+    }
 }
 
 /** The register of the set-up's animation: the last parameter, after the view and the session. */

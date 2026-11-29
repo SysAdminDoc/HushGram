@@ -58,8 +58,11 @@ public class LikeHeartGrowthTest {
     }
 
     @After
-    public void restore() {
+    public void restore() throws Exception {
+        app.hushgram.extension.shared.Utils.awaitBackgroundTasksForTests();
         LikeHeartGrowth.resetForTests();
+        LikePicture.resetForTests();
+        Settings.LIKE_PICTURE.resetToDefault();
         Settings.CHANGE_LIKE_ANIMATION.resetToDefault();
         Settings.GROW_LIKE_HEART.resetToDefault();
         BaseSettings.PAUSED.save(false);
@@ -305,6 +308,36 @@ public class LikeHeartGrowthTest {
         assertEquals(1.0f, settled(heart), 0f);
     }
 
+    /**
+     * #937: a picture of yours draws inside the grown canvas, so it grows with the taps too, and the
+     * canvas comes back in the order it was saved: the picture's first, then the growth's.
+     */
+    @Test
+    public void aPictureOfYoursGrowsWithTheHeartAndTheCanvasComesBackInOrder() {
+        Settings.CHANGE_LIKE_ANIMATION.save(true);
+        Settings.GROW_LIKE_HEART.save(true);
+        Settings.LIKE_PICTURE.save("cat.png");
+        LikePicture.showForTests(new ColorDrawable(0xff0000ff));
+        LikePicture.clockForTests(now::get);
+        LikePicture.made(heart);
+        tapAfter(0, heart);
+        tapAfter(600, heart);
+        LikePicture.played(heart);
+        now.addAndGet(2_000L);
+        Recording canvas = canvas();
+        LikeHeartGrowth.begin(heart, canvas);
+        LikeHeartGrowth.end();
+        assertEquals(List.of("save", "translate 200.0 300.0", "scale 1.25 1.25", "translate -200.0 -300.0",
+                "save", "clip 0 0 0 0", "restore", "restore"), canvas.calls);
+
+        canvas.calls.clear();
+        Settings.GROW_LIKE_HEART.save(false);
+        LikeHeartGrowth.begin(heart, canvas);
+        LikeHeartGrowth.end();
+        assertEquals("without the growth the picture still hides the heart", List.of("save", "clip 0 0 0 0", "restore"),
+                canvas.calls);
+    }
+
     @Test
     public void counts() {
         tapAfter(0, heart);
@@ -337,6 +370,11 @@ public class LikeHeartGrowthTest {
 
         @Override public void restore() {
             calls.add("restore");
+        }
+
+        @Override public boolean clipRect(int left, int top, int right, int bottom) {
+            calls.add("clip " + left + " " + top + " " + right + " " + bottom);
+            return false;
         }
     }
 

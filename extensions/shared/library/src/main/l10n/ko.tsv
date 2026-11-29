@@ -3346,3 +3346,11 @@ Push notifications and Instagram's other requests for Google Play services go to
 Push notifications and Instagram's other requests for Google Play services go to microG-RE. It's turned off, so push notifications may not arrive until you turn it back on.	푸시 알림과 Instagram이 Google Play 서비스에 보내는 다른 요청은 microG-RE로 갑니다. microG-RE가 꺼져 있어서 다시 켤 때까지 푸시 알림이 오지 않을 수 있습니다.
 Push notifications and Instagram's other requests for Google Play services go to microG-RE. It isn't installed, so push notifications may not arrive until you install it.	푸시 알림과 Instagram이 Google Play 서비스에 보내는 다른 요청은 microG-RE로 갑니다. microG-RE가 설치되어 있지 않아서 설치할 때까지 푸시 알림이 오지 않을 수 있습니다.
 Push notifications and Instagram's other requests for Google Play services go to microG-RE.	푸시 알림과 Instagram이 Google Play 서비스에 보내는 다른 요청은 microG-RE로 갑니다.
+# context: Reels settings, under Grow the heart: the Heart picture row, its summaries (nothing picked yet, or the picked file's name), the row that removes it and the toasts after picking or removing one. The picture or GIF pops up in place of the heart a double tap on a post shows (#937)
+Heart picture	하트 이미지
+Pick a picture or GIF from your phone to pop up in place of the heart when you double tap a post.	게시물을 두 번 탭할 때 하트 대신 나타날 이미지나 GIF를 휴대폰에서 선택하세요.
+%1$s pops up in place of the heart, even with an animation picked above. Tap to pick another.	위에서 애니메이션을 골랐더라도 하트 대신 %1$s 이미지가 나타납니다. 다른 이미지를 선택하려면 탭하세요.
+Remove the heart picture	하트 이미지 삭제
+The heart goes back to the animation picked above, or to Instagram's own.	하트가 위에서 고른 애니메이션이나 Instagram 기본 하트로 돌아갑니다.
+Heart picture set.	하트 이미지를 설정했습니다.
+Heart picture removed.	하트 이미지를 삭제했습니다.

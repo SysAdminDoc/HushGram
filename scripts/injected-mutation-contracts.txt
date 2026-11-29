@@ -4050,6 +4050,11 @@ once-call Lapp/hushgram/extension/instagram/feed/LikeAnimation;->allow(I)Z in in
 once-call Lapp/hushgram/extension/instagram/feed/LikeAnimation;->allow(I)Z in instance (Lcom/instagram/feed/media/Media;LX/*;Ljava/lang/String;Lkotlin/jvm/functions/Function0;I)V holding like_from_ufi ufi_like_clicked
 # On 455 the decider throws a plain RuntimeException where 454 built a NoWhenBranchMatchedException.
 once-call Lapp/hushgram/extension/instagram/feed/LikeAnimation;->allow(I)Z in static (Lcom/instagram/common/session/UserSession;LX/*;Ljava/lang/Integer;)Z sites 2 holding Ljava/lang/RuntimeException;-><init>()V LX/*;->*(Lcom/instagram/common/session/UserSession;)Z
+# A picture of yours in the heart's place (#937): the like factory (02j5.A00 on 457, the static method taking a
+# context and the animation that builds the heart and sizes it with setBounds) hands each heart it builds to
+# LikePicture.made right before each of its returns, so the picture covers those hearts and no other drawable of
+# their kind. Left out at one return, a heart built there keeps Instagram's own drawing.
+once-call Lapp/hushgram/extension/instagram/feed/LikePicture;->made(Ljava/lang/Object;)V in static (Landroid/content/Context;LX/*;)LX/*; sites returns holding Landroid/graphics/drawable/Drawable;->setBounds(IIII)V Landroid/util/TypedValue;->applyDimension(IFLandroid/util/DisplayMetrics;)F LX/*;->*(Landroid/content/Context;I)LX/*;
 # Show hidden like counts hands HiddenLikeCounts.hidden the poster's id and the post's hidden-count flag
 # first thing in the method every caller asks whether to hide a post's count (04fX.A06 on 452, asked by
 # the like rows below and by at least eight other callers, among them the Reels item config), the one

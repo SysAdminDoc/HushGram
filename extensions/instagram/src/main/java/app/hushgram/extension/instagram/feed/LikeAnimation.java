@@ -39,6 +39,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * plain heart, and {@link #animationType} reads the enum off that, which is how the settings
  * screen lists them by name. It fills {@link #heart} with the factory a post's heart is built with
  * and {@link #play} with the call that plays it, so the list can show each one before it's picked.
+ * A picture of yours ({@link LikePicture}, #937) covers whichever heart plays, so with one ready and
+ * no animation picked a Rings animation stands in for the plain heart.
  *
  * <p>Both hooks fail open: with the switch off, nothing picked, HushGram paused, the settings not
  * read yet, a picked name this Instagram doesn't have or anything thrown, Instagram decides as it
@@ -98,6 +100,8 @@ public final class LikeAnimation {
         try {
             Object animation = find(animationType(), noAnimation(), name);
             Object heart = animation == null ? null : heart(context, animation);
+            // The factory marked it for a picture of yours (#937); the list shows the animation itself.
+            LikePicture.unmark(heart);
             return heart instanceof Drawable ? (Drawable) heart : null;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.LIKE_ANIMATION, PREVIEW, failure);
@@ -200,10 +204,34 @@ public final class LikeAnimation {
         return chosen(animationType(), noAnimation());
     }
 
+    /**
+     * The picked animation while the switch is on, or null for Instagram's. With nothing picked and a
+     * picture of yours ready to cover the heart (#937), the first Rings animation stands in, since
+     * Instagram draws its plain heart some other way the picture can't cover.
+     */
     @Nullable
     static Object chosen(@Nullable Class<?> type, @Nullable Object none) {
         if (!Utils.settingsReady() || !Settings.CHANGE_LIKE_ANIMATION.get()) return null;
-        return find(type, none, Settings.LIKE_ANIMATION.get());
+        Object picked = find(type, none, Settings.LIKE_ANIMATION.get());
+        if (!LikePicture.hooked()) return picked;
+        // Starts reading the picture too, so it's ready by the double tap.
+        Drawable shown = LikePicture.ready();
+        if (picked != null || shown == null) return picked;
+        return standIn(type, none);
+    }
+
+    /** The first Rings animation of [type], or its first that isn't the plain heart, or null. */
+    @Nullable
+    private static Object standIn(@Nullable Class<?> type, @Nullable Object none) {
+        Object[] values = type == null ? null : type.getEnumConstants();
+        if (values == null) return null;
+        Object first = null;
+        for (Object value : values) {
+            if (value == none) continue;
+            if (((Enum<?>) value).name().startsWith(RINGS_PREFIX)) return value;
+            if (first == null) first = value;
+        }
+        return first;
     }
 
     /** The value of [type] named [name], leaving out the plain heart, or null. */

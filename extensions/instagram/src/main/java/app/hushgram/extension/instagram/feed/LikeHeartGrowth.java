@@ -33,7 +33,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * isn't in a view yet when it starts playing, as the feed's isn't, counts as the same post when
  * it plays inside the window: nobody scrolls to another post and double taps it that fast.
  * Nothing Instagram stores is written: with the switch off or HushGram paused the heart is drawn
- * as it was.
+ * as it was. The same hooks carry a picture of yours in the heart's place ({@link LikePicture}, #937).
  */
 public final class LikeHeartGrowth {
     /** How long after a double tap the next one still counts as the same run. */
@@ -87,6 +87,8 @@ public final class LikeHeartGrowth {
             HookStatus.invoked(FamilyNames.LIKE_ANIMATION);
             // Burn-in guard draws it bright over dimmed controls (#937), whatever this switch says.
             BurnInGuard.heartPlayed(drawable);
+            // A picture of yours (#937) plays in the heart's place whatever this switch says.
+            LikePicture.played(drawable);
             if (!enabled()) return;
             tap(drawable, clock.getAsLong());
         } catch (Throwable failure) {
@@ -147,30 +149,40 @@ public final class LikeHeartGrowth {
 
     /**
      * Injected first thing in the heart's draw, with the heart and the canvas it draws on: scales
-     * the canvas about the middle of the heart while a run has grown it. Never throws.
+     * the canvas about the middle of the heart while a run has grown it, then lets a picture of
+     * yours cover the heart inside that ({@link LikePicture#cover}, #937). Never throws.
      */
     public static void begin(@Nullable Object heart, @Nullable Canvas canvas) {
         scaled = null;
         try {
-            if (canvas == null || !(heart instanceof Drawable) || !enabled()) return;
-            if (heart == last.get() && lastHost.get() == null) lastHost = new WeakReference<>(((Drawable) heart).getCallback());
-            float scale = scaleAt(heart, clock.getAsLong());
-            if (scale == 1f) return;
-            Rect bounds = ((Drawable) heart).getBounds();
-            canvas.save();
-            scaled = canvas;
-            float cx = bounds.exactCenterX();
-            float cy = bounds.exactCenterY();
-            canvas.translate(cx, cy);
-            canvas.scale(scale, scale);
-            canvas.translate(-cx, -cy);
+            grow(heart, canvas);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.LIKE_ANIMATION, DRAW, failure);
         }
+        LikePicture.cover(heart, canvas);
     }
 
-    /** Injected right before the heart's draw returns, taking nothing: undoes what {@link #begin} did, if it did anything. Never throws. */
+    private static void grow(@Nullable Object heart, @Nullable Canvas canvas) {
+        if (canvas == null || !(heart instanceof Drawable) || !enabled()) return;
+        if (heart == last.get() && lastHost.get() == null) lastHost = new WeakReference<>(((Drawable) heart).getCallback());
+        float scale = scaleAt(heart, clock.getAsLong());
+        if (scale == 1f) return;
+        Rect bounds = ((Drawable) heart).getBounds();
+        canvas.save();
+        scaled = canvas;
+        float cx = bounds.exactCenterX();
+        float cy = bounds.exactCenterY();
+        canvas.translate(cx, cy);
+        canvas.scale(scale, scale);
+        canvas.translate(-cx, -cy);
+    }
+
+    /**
+     * Injected right before the heart's draw returns, taking nothing: gives back what {@link #begin}
+     * saved, the picture's canvas first and then the growth's. Never throws.
+     */
     public static void end() {
+        LikePicture.uncover();
         try {
             Canvas canvas = scaled;
             scaled = null;

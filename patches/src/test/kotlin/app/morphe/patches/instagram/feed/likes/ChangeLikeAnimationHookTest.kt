@@ -183,6 +183,57 @@ class ChangeLikeAnimationHookTest {
             filled(base + view(plays = true) + drawable() + hearts(factoryFlags = AccessFlags.STATIC.value)))
     }
 
+    /**
+     * #937: every heart the factory builds goes through LikePicture.made on its way out, so the picture
+     * covers those and no other drawable of the heart's kind. The call takes each return's place, so a
+     * branch that landed on a return lands on the call now, and the extension's stub says the hooks are in.
+     */
+    @Test
+    fun eachHeartTheFactoryBuildsIsMarkedOnEveryWayOut() {
+        val context = PatchContexts.of(listOf(animation(), view(plays = true), drawable(draws = true), extension(),
+            ExtensionDex.classDef(LIKE_HEART_GROWTH), ExtensionDex.classDef(LIKE_PICTURE)) + hearts(factoryBody = TWO_WAYS_OUT))
+        val anchors = context.findLikeAnimation()
+        assertNotNull("the draw and the play make the growth", anchors.growth)
+        assertNotNull("so the factory is marked", anchors.made)
+        context.applyLikeAnimation(anchors)
+
+        val code = context.mutableClassDefBy(HEARTS).methods.single { it.name == "make" }.implementation!!.instructions.toList()
+        assertEquals(listOf(Opcode.CONST_4, Opcode.IF_EQZ, Opcode.IF_EQZ, Opcode.INVOKE_STATIC_RANGE, Opcode.RETURN_OBJECT,
+            Opcode.CONST_4, Opcode.INVOKE_STATIC_RANGE, Opcode.RETURN_OBJECT), code.map { it.opcode })
+        for (at in listOf(3, 6)) {
+            assertTrue(code[at].calls(HEART_MADE))
+            assertEquals("the heart it returns", 0, (code[at] as RegisterRangeInstruction).startRegister)
+            assertEquals(1, (code[at] as RegisterRangeInstruction).registerCount)
+        }
+        assertEquals("the branch onto the first return lands on its call", 3,
+            (code[2] as BuilderOffsetInstruction).target.location.index)
+        assertEquals("and the one onto the second way out still lands there", 5,
+            (code[1] as BuilderOffsetInstruction).target.location.index)
+        val hooked = context.mutableClassDefBy(LIKE_PICTURE).methods.single { it.name == HOOKED_STUB }.implementation!!.instructions.toList()
+        assertEquals(listOf(Opcode.CONST_4, Opcode.RETURN), hooked.take(2).map { it.opcode })
+        assertEquals(1L, (hooked[0] as com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction).wideLiteral)
+    }
+
+    /** Without the growth's hooks there's no draw to cover, so the factory and the stub are left alone. */
+    @Test
+    fun withoutTheGrowthTheFactoryIsLeftAlone() {
+        val context = PatchContexts.of(listOf(animation(), view(plays = true), drawable(), extension(),
+            ExtensionDex.classDef(LIKE_PICTURE)) + hearts(factoryBody = TWO_WAYS_OUT))
+        val anchors = context.findLikeAnimation()
+        assertEquals(null, anchors.made)
+        context.applyLikeAnimation(anchors)
+        assertTrue(context.mutableClassDefBy(HEARTS).methods.single { it.name == "make" }.implementation!!.instructions.none { it.calls(HEART_MADE) })
+    }
+
+    /** An extension without the picture's hooks fails the patch before anything changes. */
+    @Test
+    fun anExtensionWithoutThePicturesHooksFailsThePatch() {
+        val context = PatchContexts.of(listOf(animation(), view(plays = true), drawable(draws = true), extension(),
+            ExtensionDex.classDef(LIKE_HEART_GROWTH)) + hearts())
+        val failure = assertThrows(PatchException::class.java) { context.findLikeAnimation() }
+        assertTrue(failure.message, failure.message!!.contains(LIKE_PICTURE))
+    }
+
     /** A branch landing on the check's test would skip allow, so the patch fails before changing anything. */
     @Test
     fun aBranchOntoTheCheckTestFailsThePatchUnchanged() {
@@ -231,7 +282,8 @@ class ChangeLikeAnimationHookTest {
         }
         val drawable = kept.single { it.type == heart }
         kept += FixtureDex.classes(bundle, setOfNotNull(drawable.superclass)).values
-        val context = PatchContexts.of(kept.distinctBy { it.type } + extension() + ExtensionDex.classDef(LIKE_HEART_GROWTH))
+        val context = PatchContexts.of(kept.distinctBy { it.type } + extension() + ExtensionDex.classDef(LIKE_HEART_GROWTH) +
+            ExtensionDex.classDef(LIKE_PICTURE))
 
         val anchors = context.findLikeAnimation()
         assertEquals(label, animation, anchors.animation)
@@ -284,6 +336,21 @@ class ChangeLikeAnimationHookTest {
         val isHeart = context.mutableClassDefBy(LIKE_HEART_GROWTH).methods.single { it.name == IS_HEART_STUB }.implementation!!.instructions.toList()
         assertEquals(label, listOf(Opcode.INSTANCE_OF, Opcode.RETURN), isHeart.take(2).map { it.opcode })
         assertEquals(label, heart, (isHeart[0] as ReferenceInstruction).reference.toString())
+
+        // #937: every heart the factory returns is marked for the picture, right before each return.
+        val made = anchors.made
+        assertNotNull("$label: the factory to mark the hearts in", made)
+        assertEquals(label, anchors.factory, "${made!!.definingClass}->${made.name}(${made.parameterTypes.joinToString("")})${made.returnType}")
+        val factoryCode = context.mutated(made)
+        val returns = factoryCode.indices.filter { factoryCode[it].opcode == Opcode.RETURN_OBJECT }
+        assertTrue("$label: the factory's ways out (${returns.size})", returns.isNotEmpty())
+        assertEquals("$label: one mark per way out", returns.size, factoryCode.count { it.calls(HEART_MADE) })
+        for (at in returns) {
+            assertTrue("$label: marked right before the return at $at", factoryCode[at - 1].calls(HEART_MADE))
+            assertEquals(label, (factoryCode[at] as OneRegisterInstruction).registerA, (factoryCode[at - 1] as RegisterRangeInstruction).startRegister)
+        }
+        val hooked = context.mutableClassDefBy(LIKE_PICTURE).methods.single { it.name == HOOKED_STUB }.implementation!!.instructions.toList()
+        assertEquals(label, listOf(Opcode.CONST_4, Opcode.RETURN), hooked.take(2).map { it.opcode })
 
         // #299: 452 draws the feed's and the reels' hearts without the view.
         assertTrue("$label: the feed's heart and the reels' (${anchors.kept.size})", anchors.kept.size >= 2)
@@ -381,16 +448,29 @@ class ChangeLikeAnimationHookTest {
         const val PLAY = "$DRAWABLE->start()V"
         val PUBLIC_FINAL = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
 
+        /** A factory with two ways out, the first one a branch lands on, as 457's has. */
+        val TWO_WAYS_OUT = """
+            const/4 v0, 0x0
+            if-eqz p1, :plain
+            if-eqz p0, :done
+            :done
+            return-object v0
+            :plain
+            const/4 v0, 0x0
+            return-object v0
+        """.trimIndent()
+
         fun extension(): ClassDef = ExtensionDex.classDef(LIKE_ANIMATION)
 
         /** The heart's drawable, with the call that plays it and one that takes an argument. */
         fun drawable(
             flags: Int = AccessFlags.PUBLIC.value or AccessFlags.ABSTRACT.value,
             startFlags: Int = PUBLIC_FINAL,
+            draws: Boolean = false,
         ): ClassDef = ImmutableClassDef(DRAWABLE, flags, "Landroid/graphics/drawable/Drawable;", null, null, null, null, listOf(
             define(DRAWABLE, "start", emptyList(), "V", 1, startFlags, "return-void"),
             define(DRAWABLE, "scale", listOf("F"), "V", 2, PUBLIC_FINAL, "return-void"),
-        ))
+        ) + if (draws) listOf(define(DRAWABLE, "draw", listOf("Landroid/graphics/Canvas;"), "V", 2, PUBLIC_FINAL, "return-void")) else emptyList())
 
         /** The animation enum: the plain heart's value and one Rings animation, as static fields of its own type. */
         fun animation(
@@ -475,6 +555,7 @@ class ChangeLikeAnimationHookTest {
             none: String = "$ANIMATION->NONE:$ANIMATION",
             stray: Boolean = false,
             factoryFlags: Int = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            factoryBody: String = "const/4 v0, 0x0\nreturn-object v0",
         ): List<ClassDef> {
             val static = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
             val source = """
@@ -485,7 +566,7 @@ class ChangeLikeAnimationHookTest {
                 return-object v0
             """
             val factoryMethods = listOf(
-                define(HEARTS, "make", listOf(CONTEXT, ANIMATION), DRAWABLE, 3, factoryFlags, "const/4 v0, 0x0\nreturn-object v0"),
+                define(HEARTS, "make", listOf(CONTEXT, ANIMATION), DRAWABLE, 3, factoryFlags, factoryBody),
                 define(HEARTS, "of", listOf("Ljava/lang/Object;"), ANIMATION, 2, static, source),
             ) + if (twoSources) listOf(define(HEARTS, "alsoOf", listOf("Ljava/lang/Object;"), ANIMATION, 2, static, source)) else emptyList()
             val factory = ImmutableClassDef(HEARTS, PUBLIC_FINAL, "Ljava/lang/Object;", null, null, null, null, factoryMethods)

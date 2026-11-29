@@ -3262,3 +3262,11 @@ Push notifications and Instagram's other requests for Google Play services go to
 Push notifications and Instagram's other requests for Google Play services go to microG-RE. It's turned off, so push notifications may not arrive until you turn it back on.	Thông báo đẩy và các yêu cầu khác của Instagram tới dịch vụ Google Play sẽ được gửi tới microG-RE. Ứng dụng này đang tắt, nên có thể bạn sẽ không nhận được thông báo đẩy cho tới khi bật lại.
 Push notifications and Instagram's other requests for Google Play services go to microG-RE. It isn't installed, so push notifications may not arrive until you install it.	Thông báo đẩy và các yêu cầu khác của Instagram tới dịch vụ Google Play sẽ được gửi tới microG-RE. Ứng dụng này chưa được cài, nên có thể bạn sẽ không nhận được thông báo đẩy cho tới khi cài nó.
 Push notifications and Instagram's other requests for Google Play services go to microG-RE.	Thông báo đẩy và các yêu cầu khác của Instagram tới dịch vụ Google Play sẽ được gửi tới microG-RE.
+# context: Reels settings, under Grow the heart: the Heart picture row, its summaries (nothing picked yet, or the picked file's name), the row that removes it and the toasts after picking or removing one. The picture or GIF pops up in place of the heart a double tap on a post shows (#937)
+Heart picture	Ảnh trái tim
+Pick a picture or GIF from your phone to pop up in place of the heart when you double tap a post.	Chọn một ảnh hoặc GIF trong điện thoại để hiện thay cho trái tim khi bạn nhấn đúp vào bài viết.
+%1$s pops up in place of the heart, even with an animation picked above. Tap to pick another.	%1$s hiện thay cho trái tim, kể cả khi đã chọn hiệu ứng ở trên. Nhấn để chọn ảnh khác.
+Remove the heart picture	Gỡ ảnh trái tim
+The heart goes back to the animation picked above, or to Instagram's own.	Trái tim trở lại hiệu ứng đã chọn ở trên, hoặc trái tim của Instagram.
+Heart picture set.	Đã đặt ảnh trái tim.
+Heart picture removed.	Đã gỡ ảnh trái tim.

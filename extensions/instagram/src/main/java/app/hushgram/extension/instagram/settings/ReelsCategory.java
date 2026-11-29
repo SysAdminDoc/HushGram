@@ -352,6 +352,8 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.GROW_LIKE_HEART, L10n.t("Grow the heart"),
                     L10n.t("Double tap the same post again within a second and a half and the heart pops up bigger, "
                             + "up to nearly twice its size. A pause and it starts small again.")));
+            reels.add(page.likePictureRow(context));
+            reels.add(page.removeLikePictureRow(context));
         }
         if (build.contains(PatchFamily.FULL_SCREEN_BARS)) {
             reels.add(toggle(context, Settings.FULL_SCREEN_REELS, L10n.t("Full screen Reels"),
