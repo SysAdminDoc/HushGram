@@ -4880,7 +4880,8 @@ public class GlassTabBarTest {
                 ReflectionHelpers.ClassParameter.from(int.class, 48));
         ReflectionHelpers.callStaticMethod(ReelSeekRoom.class, "along",
                 ReflectionHelpers.ClassParameter.from(View.class, row), ReflectionHelpers.ClassParameter.from(int.class, info));
-        assertEquals("the room lifted the row", -48f, row.getTranslationY(), 0f);
+        float mark = ReflectionHelpers.getStaticField(ReelSeekRoom.class, "MARK");
+        assertEquals("the room lifted the row", mark - 48f, row.getTranslationY(), 0f);
         assertEquals("and scrolled the caption", 48, caption.getScrollY());
         assertFalse("the room's lift is the pill's to take", GlassTabBar.othersTranslation(row, null));
         assertFalse("and so is the caption's scroll", GlassTabBar.othersScroll(caption, null));

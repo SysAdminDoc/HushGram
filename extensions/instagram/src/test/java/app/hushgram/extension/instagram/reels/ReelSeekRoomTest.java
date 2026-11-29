@@ -51,6 +51,11 @@ public class ReelSeekRoomTest {
         ReelSeekRoom.along(holder, INFO);
     }
 
+    /** The translation of a holder raised [lift] over Instagram's own [under], with the mark a lift carries. */
+    private static float raised(float under, int lift) {
+        return under - lift + ReelSeekRoom.MARK;
+    }
+
     /** Puts the holder in a layer beside a band whose caption's top is [top], as the reel's controls are laid out. */
     private View band(int top) {
         FrameLayout layer = new FrameLayout(RuntimeEnvironment.getApplication());
@@ -82,11 +87,11 @@ public class ReelSeekRoomTest {
     @Test
     public void theHolderGoesUpAndStaysPutOnceClear() {
         look(WINDOW);
-        assertEquals(-STRIP, holder.getTranslationY(), 0f);
+        assertEquals(raised(0f, STRIP), holder.getTranslationY(), 0f);
 
         // Already raised, the bar now ends at the strip's top: nothing more to do.
         look(WINDOW - STRIP);
-        assertEquals(-STRIP, holder.getTranslationY(), 0f);
+        assertEquals(raised(0f, STRIP), holder.getTranslationY(), 0f);
     }
 
     /** The viewer stopped short of the foot, as when a tab bar comes back. */
@@ -103,7 +108,7 @@ public class ReelSeekRoomTest {
         holder.setTranslationY(-10f);
 
         look(WINDOW);
-        assertEquals(-10f - STRIP, holder.getTranslationY(), 0f);
+        assertEquals(raised(-10f, STRIP), holder.getTranslationY(), 0f);
         assertFalse("Instagram's translation is under the lift, so the pill leaves it", ReelSeekRoom.holdsUp(holder));
 
         look(WINDOW - STRIP - 300);
@@ -117,9 +122,9 @@ public class ReelSeekRoomTest {
         holder.setTranslationY(0f);
 
         look(WINDOW);
-        assertEquals(-STRIP, holder.getTranslationY(), 0f);
+        assertEquals(raised(0f, STRIP), holder.getTranslationY(), 0f);
         look(WINDOW - STRIP);
-        assertEquals(-STRIP, holder.getTranslationY(), 0f);
+        assertEquals(raised(0f, STRIP), holder.getTranslationY(), 0f);
     }
 
     /**
@@ -135,9 +140,36 @@ public class ReelSeekRoomTest {
         assertEquals(0f, holder.getTranslationY(), 0f);
 
         look(WINDOW);
-        assertEquals(-STRIP, holder.getTranslationY(), 0f);
+        assertEquals(raised(0f, STRIP), holder.getTranslationY(), 0f);
         look(WINDOW - STRIP);
-        assertEquals(-STRIP, holder.getTranslationY(), 0f);
+        assertEquals(raised(0f, STRIP), holder.getTranslationY(), 0f);
+    }
+
+    /**
+     * #892: with the tab bar away, Instagram had the row down on the window's foot by a translation of its own
+     * as tall as the strip, so the lift cancelled it exactly. When the tab bar came back Instagram took its
+     * translation away, writing 0, which was all the lift had left too. The lift read as still in place, and
+     * taking it back pushed the row down by the strip, behind the tab bar, where it stayed.
+     */
+    @Test
+    public void aLiftThatCancelledInstagramsOwnIsNotTakenBackOnceInstagramDropsIt() {
+        holder.setTranslationY(STRIP);
+
+        look(WINDOW);
+        assertEquals("at its laid out place", raised(STRIP, STRIP), holder.getTranslationY(), 0f);
+
+        // The tab bar is back: Instagram writes 0, and the viewer now ends well above the strip.
+        holder.setTranslationY(0f);
+        look(WINDOW - STRIP - 300);
+        assertEquals("Instagram's 0 stays", 0f, holder.getTranslationY(), 0f);
+        look(WINDOW - STRIP - 300);
+        assertEquals(0f, holder.getTranslationY(), 0f);
+
+        // A lift still in place goes back to Instagram's own as before.
+        holder.setTranslationY(STRIP);
+        look(WINDOW);
+        look(WINDOW - STRIP - 300);
+        assertEquals(STRIP, holder.getTranslationY(), 0f);
     }
 
     /**

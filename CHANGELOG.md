@@ -100,6 +100,7 @@ Every HushGram release, newest first.
 
 ### Bug Fixes
 
+* HushGram no longer mistakes Instagram moving a reel's seek bar for its own move, one way the seek bar and its time could end up behind the tab bar after closing a reel's comments. Reported in #892.
 * With `Hide reels with few views` on, reels Instagram slips into the Reels tab one at a time are now judged by your numbers too, so an old or little-liked reel can't get past that way. Reported in #921.
 * Back on a photo you opened from a comment now closes the photo and leaves the comments open, where it closed the comments under it. It's `Back closes the comment photo` under Comments. Starts on. Reported in #916.
 * With `Drop quality to keep playing` on, a video that dropped a quality now climbs back once your connection catches up, and new videos start at your quality again instead of staying low for two minutes. Reported in #761.

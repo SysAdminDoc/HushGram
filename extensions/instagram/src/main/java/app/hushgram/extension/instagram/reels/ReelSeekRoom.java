@@ -50,6 +50,13 @@ public final class ReelSeekRoom {
     /** The step a failure is reported under. */
     static final String STEP = "seek bar room";
 
+    /**
+     * The part of a pixel each lift adds past its whole pixels ({@link #move}), so a translation Instagram writes
+     * itself, a whole pixel count or a step of one of its slides, never matches the one this left. A
+     * sixty-fourth of a pixel never shows, and it's exact in a float, so adding and taking it away leaves nothing.
+     */
+    static final float MARK = 1f / 64;
+
     /** What's been done to one holder. */
     private static final class Held {
         /** How far this has the holder up. */
@@ -143,7 +150,7 @@ public final class ReelSeekRoom {
      */
     public static boolean holdsUp(View view) {
         Held held = HELD.get(view);
-        return held != null && held.lift != 0 && held.wrote == -held.lift && view.getTranslationY() == held.wrote;
+        return held != null && held.lift != 0 && held.wrote == MARK - held.lift && view.getTranslationY() == held.wrote;
     }
 
     /** Whether [view] is a band over the bar that this has scrolled up as far as the bar ({@link #along}). Main thread only. */
@@ -152,9 +159,16 @@ public final class ReelSeekRoom {
         return ours != null && ours != 0 && view.getScrollY() == ours;
     }
 
+    /**
+     * Raises [holder] by [lift] over the translation Instagram gave it, which a lift of 0 gives back as it was.
+     * A lift carries {@link #MARK} on top of its whole pixels. Without it, a lift that just cancelled Instagram's
+     * own translation wrote 0, the very value Instagram writes when it takes its translation away. The lift then
+     * read as still in place, and taking it back pushed the bar down by the lift, behind the tab bar (#892).
+     */
     private static void move(View holder, Held held, int lift) {
         if (lift == held.lift) return;
-        held.wrote = holder.getTranslationY() + held.lift - lift;
+        float under = held.lift == 0 ? holder.getTranslationY() : held.wrote + held.lift - MARK;
+        held.wrote = lift == 0 ? under : under - lift + MARK;
         holder.setTranslationY(held.wrote);
         held.lift = lift;
     }
