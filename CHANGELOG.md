@@ -109,6 +109,7 @@ Every HushGram release, newest first.
 
 ### Bug Fixes
 
+* With `Drop quality to keep playing` on, a video stuck loading before it ever plays now drops a quality after six seconds, and the next videos start at that lower quality for a while. Reported in #934.
 * A video paused by `Tap a feed video to pause it` or `Control the reel above comments` now shows a play icon in the middle, like the Reels tab's, until it plays again. Reported in #926.
 * HushGram no longer mistakes Instagram moving a reel's seek bar for its own move, one way the seek bar and its time could end up behind the tab bar after closing a reel's comments. Reported in #892.
 * With `Hide reels with few views` on, reels Instagram slips into the Reels tab one at a time, and the first reels the tab loads, are judged by your numbers too. Only the reel the tab opens on always stays. Reported in #921.

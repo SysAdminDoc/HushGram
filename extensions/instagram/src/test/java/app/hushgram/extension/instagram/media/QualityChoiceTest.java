@@ -11,6 +11,9 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.os.Looper;
 
 import org.junit.After;
 import org.junit.Before;
@@ -20,6 +23,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.Collections;
 
@@ -422,6 +426,234 @@ public class QualityChoiceTest {
         choice(early, 581500, 10000, 1000);
         assertEquals("720p", choice(early, 591500, 12000, 0));
         assertEquals("640p", firstChoice(new Evaluator(REEL), 592000));
+    }
+
+    /** A choice through the hook itself, on the clock the main thread's checks read. */
+    private static void eachChoice(Evaluator evaluator, long positionMs, long bufferedMs) {
+        QualityChoice.eachChoice(evaluator, null, null, null, null, null, null, null, null, 1f,
+                positionMs * 1000L, bufferedMs * 1000L, 0L);
+    }
+
+    /** Lets [millis] pass on the main thread, running what comes due. */
+    private static void later(long millis) {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(millis));
+    }
+
+    /**
+     * The acceptance (#934): Highest on a connection so slow the first chunk doesn't come. The
+     * video sits at its start with nothing buffered, so it never played and was never judged: it
+     * waited at 1080p however long that took, and every new video started at 1080p too. Six seconds
+     * without playing and the next choice takes the rung below, once, and new videos start under it.
+     */
+    @Test
+    public void aVideoThatNeverStartsStepsDownOnce() {
+        Settings.PLAYBACK_QUALITY.save(PlaybackQuality.HIGHEST);
+        Evaluator video = new Evaluator(REEL);
+        assertEquals("1080p", firstChoice(video, 0));
+        for (long atMs = 0; atMs < 6000; atMs += 1000) {
+            assertEquals("waiting at " + atMs, "1080p", choice(video, atMs, 0, 0));
+        }
+        assertEquals("six seconds without playing", "720p", choice(video, 6000, 0, 0));
+        assertEquals("720p", choice(video, 7000, 0, 300));
+        assertEquals("720p", choice(video, 8000, 0, 600));
+        assertTrue(statusLine(), statusLine().contains(QualityChoice.STEPPED_DOWN + " 1"));
+        assertEquals("new videos start under it", "720p", firstChoice(new Evaluator(REEL), 8500));
+        // 720p comes in time and plays on.
+        assertEquals("720p", choice(video, 9000, 0, 5000));
+        assertEquals("720p", choice(video, 10000, 1000, 6000));
+        assertEquals("720p", choice(video, 11000, 2000, 6000));
+        assertTrue(statusLine(), statusLine().contains(QualityChoice.STEPPED_DOWN + " 1"));
+    }
+
+    /**
+     * A reel's choices on the #934 emulator check at 400 kbit: Instagram chooses again only once a
+     * chunk has come, so after the choice that asked for the first chunk nothing comes for 13.6
+     * seconds while the video sits at 0:00. A check on the main thread six seconds after that choice
+     * takes the rung below. The chunk then comes far slower than it plays, which steps down again,
+     * and once the video plays on the rung stays.
+     */
+    @Test
+    public void aVideoWaitingForItsFirstChunkStepsDownOnTime() {
+        Settings.PLAYBACK_QUALITY.save(PlaybackQuality.HIGHEST);
+        Evaluator video = new Evaluator(REEL);
+        assertEquals("1080p", firstChoice(video));
+        later(48);
+        eachChoice(video, 0, 0);
+        later(5999);
+        assertEquals("1080p", video.playing());
+        later(1);
+        assertEquals("six seconds without playing", "720p", video.playing());
+        assertTrue(statusLine(), statusLine().contains(QualityChoice.STEPPED_DOWN + " 1"));
+        later(7629);
+        eachChoice(video, 3156, 1844);
+        assertEquals("five seconds of video in 13.6", "640p", video.playing());
+        later(8214);
+        eachChoice(video, 6656, 3344);
+        later(6607);
+        eachChoice(video, 12301, 2699);
+        later(3894);
+        eachChoice(video, 16188, 3812);
+        later(60000);
+        assertEquals("it plays on, so it stays", "640p", video.playing());
+        assertTrue(statusLine(), statusLine().contains(QualityChoice.STEPPED_DOWN + " 2"));
+        assertEquals("new videos start under it", "640p", firstChoice(new Evaluator(REEL)));
+    }
+
+    /**
+     * A rung the check took waits for Instagram to ask for it, which it does once the chunk still
+     * loading is in. When that rung doesn't come in six seconds either, the next check takes the
+     * one under it, and one Instagram doesn't ask for gets no further step.
+     */
+    @Test
+    public void aRungTheCheckTookIsCheckedOnceAskedFor() {
+        Settings.PLAYBACK_QUALITY.save(PlaybackQuality.HIGHEST);
+        Evaluator video = new Evaluator(REEL);
+        assertEquals("1080p", firstChoice(video));
+        eachChoice(video, 0, 0);
+        later(6000);
+        assertEquals("720p", video.playing());
+        later(30000);
+        assertEquals("not asked for yet", "720p", video.playing());
+        eachChoice(video, 0, 0);
+        later(5999);
+        assertEquals("720p", video.playing());
+        later(1);
+        assertEquals("asked for and six seconds without it", "640p", video.playing());
+        later(60000);
+        assertEquals("640p", video.playing());
+        eachChoice(video, 0, 0);
+        later(1000);
+        eachChoice(video, 1000, 4000);
+        later(60000);
+        assertEquals("it plays, so it stays", "640p", video.playing());
+        assertTrue(statusLine(), statusLine().contains(QualityChoice.STEPPED_DOWN + " 2"));
+    }
+
+    /**
+     * On each #934 emulator check Instagram made the next two reels ready ahead two seconds after
+     * the first one started: each started at the chosen quality, and no choice came for either
+     * until it played, on a fast connection too, while the first reel loaded on. They keep their
+     * rung, and new videos still start at the chosen quality. These are the fast connection's times.
+     */
+    @Test
+    public void aVideoMadeReadyAheadKeepsItsRung() {
+        Settings.PLAYBACK_QUALITY.save(PlaybackQuality.HIGHEST);
+        Evaluator playing = new Evaluator(REEL);
+        Evaluator next = new Evaluator(REEL);
+        Evaluator after = new Evaluator(REEL);
+        assertEquals("1080p", firstChoice(playing));
+        later(1449);
+        assertEquals("1080p", firstChoice(next));
+        later(138);
+        assertEquals("1080p", firstChoice(after));
+        later(1427);
+        eachChoice(playing, 2003, 2997);
+        later(2504);
+        eachChoice(playing, 4503, 5497);
+        later(4721);
+        eachChoice(playing, 9009, 5991);
+        later(60000);
+        assertEquals("1080p", next.playing());
+        assertEquals("1080p", after.playing());
+        assertEquals("1080p", playing.playing());
+        assertEquals("1080p", firstChoice(new Evaluator(REEL)));
+        assertFalse(statusLine(), statusLine().contains(QualityChoice.STEPPED_DOWN));
+    }
+
+    /**
+     * The common case on the #934 emulator check at 400 kbit: after a swipe no choice came for the
+     * new reel at all, for 30 seconds in one and the whole 54 in another, while it sat at 0:00 and
+     * no other video was asked about. Six seconds after the start the check takes the rung below,
+     * new videos start under it, and with no choice asking for that rung it gets no further step.
+     */
+    @Test
+    public void aVideoNoChoiceComesForStepsDownOnTime() {
+        Settings.PLAYBACK_QUALITY.save(PlaybackQuality.HIGHEST);
+        Evaluator before = new Evaluator(REEL);
+        assertEquals("1080p", firstChoice(before));
+        eachChoice(before, 2010, 2990);
+        later(1866);
+        Evaluator video = new Evaluator(REEL);
+        assertEquals("1080p", firstChoice(video));
+        later(5999);
+        assertEquals("1080p", video.playing());
+        later(1);
+        assertEquals("six seconds at its start", "720p", video.playing());
+        assertTrue(statusLine(), statusLine().contains(QualityChoice.STEPPED_DOWN + " 1"));
+        later(24432);
+        eachChoice(video, 3962, 1043);
+        later(60000);
+        assertEquals("720p", video.playing());
+        assertEquals("1080p", before.playing());
+        assertTrue(statusLine(), statusLine().contains(QualityChoice.STEPPED_DOWN + " 1"));
+        assertEquals("new videos start under it", "720p", firstChoice(new Evaluator(REEL)));
+    }
+
+    /**
+     * A reel's choices on the #934 emulator check at 400 kbit: it sat at its start, so the check
+     * stepped it down after six seconds. Its first choice came 12.4 seconds after the start, 2.8
+     * seconds into the video, so it played by then, and no later check steps it as a wait to
+     * start. The next choice, five seconds of video in 20.7, is a stall that steps down again.
+     */
+    @Test
+    public void aVideoAlreadyPlayingAtItsFirstChoiceIsJudgedByItsLoads() {
+        Settings.PLAYBACK_QUALITY.save(PlaybackQuality.HIGHEST);
+        Evaluator video = new Evaluator(REEL);
+        assertEquals("1080p", firstChoice(video));
+        later(6000);
+        assertEquals("720p", video.playing());
+        later(6442);
+        eachChoice(video, 2797, 2208);
+        later(6001);
+        assertEquals("playing, not waiting to start", "720p", video.playing());
+        assertTrue(statusLine(), statusLine().contains(QualityChoice.STEPPED_DOWN + " 1"));
+        later(14678);
+        eachChoice(video, 8967, 1043);
+        assertEquals("640p", video.playing());
+        assertTrue(statusLine(), statusLine().contains(QualityChoice.STEPPED_DOWN + " 2"));
+    }
+
+    /**
+     * A video that plays within the six seconds, or sits at its start with plenty buffered, as one
+     * held before it plays does, keeps its rung, and so does one waiting with Drop quality to keep
+     * playing off. The fast start's choices are from the #934 emulator check.
+     */
+    @Test
+    public void aVideoThatStartsInTimeNeverStepsDown() {
+        Settings.PLAYBACK_QUALITY.save(PlaybackQuality.HIGHEST);
+        Evaluator slowStart = new Evaluator(REEL);
+        assertEquals("1080p", firstChoice(slowStart, 0));
+        for (long atMs = 0; atMs < 6000; atMs += 1000) assertEquals("1080p", choice(slowStart, atMs, 0, atMs / 10));
+        assertEquals("1080p", choice(slowStart, 6000, 1000, 2000));
+        assertEquals("1080p", choice(slowStart, 7000, 2000, 3000));
+        assertEquals("1080p", choice(slowStart, 8000, 3000, 4000));
+
+        Evaluator fast = new Evaluator(REEL);
+        assertEquals("1080p", firstChoice(fast));
+        later(134);
+        eachChoice(fast, 0, 0);
+        later(2443);
+        eachChoice(fast, 2011, 2989);
+        later(2493);
+        eachChoice(fast, 4506, 5494);
+        later(30000);
+        assertEquals("1080p", fast.playing());
+
+        Evaluator held = new Evaluator(REEL);
+        assertEquals("1080p", firstChoice(held));
+        eachChoice(held, 0, 0);
+        later(400);
+        eachChoice(held, 0, 6000);
+        later(30000);
+        assertEquals("at its start with six seconds buffered", "1080p", held.playing());
+
+        Settings.PLAYBACK_QUALITY_STEPS_DOWN.save(false);
+        Evaluator kept = new Evaluator(REEL);
+        assertEquals("1080p", firstChoice(kept));
+        eachChoice(kept, 0, 0);
+        later(30000);
+        assertEquals("with the step down off", "1080p", kept.playing());
+        assertFalse(statusLine(), statusLine().contains(QualityChoice.STEPPED_DOWN));
     }
 
     @Test
