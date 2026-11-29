@@ -864,9 +864,9 @@ Tapping a comment no longer opens the reply bar and the keyboard. Reply under th
 # context: Comments: the switch that makes a tap on a GIF or sticker inside a comment open it full screen, zoomable, instead of starting a reply (#918)
 Open comment GIFs full screen	Abrir GIFs dos comentários em tela cheia
 Tapping a GIF in a comment opens it full screen instead of starting a reply.	Tocar em um GIF em um comentário o abre em tela cheia em vez de começar uma resposta.
-# context: Comments: the switch that translates comments, and the post's caption shown above them, as they show, one a second, as if See translation had been tapped (#920). See translation is Instagram's own link under a comment, use Instagram's label for it in your language
+# context: Comments: the switch that translates comments and post captions as they show, one a second, as if See translation had been tapped (#920). See translation is Instagram's own link under a comment or a caption, use Instagram's label for it in your language
 Translate comments automatically	Traduzir comentários automaticamente
-Comments Instagram offers to translate, and the caption above them, are translated as they show, as if you'd tapped See translation, one a second.	Comentários que o Instagram oferece para traduzir, e a legenda acima deles, são traduzidos quando aparecem, como se você tivesse tocado em Ver tradução, um por segundo.
+Comments and post captions Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.	Comentários e legendas que o Instagram oferece para traduzir são traduzidos quando aparecem, como se você tivesse tocado em Ver tradução, um por segundo.
 # context: Comments > Translate comments automatically: the row listing languages whose comments stay as written, its dialog and its summary; %1$s is a list of language names, %2$s the pieces typed that aren't a language (#920)
 Languages to leave alone	Idiomas para não traduzir
 Language codes or names, with a comma or a new line between them, like en, Hindi or Español. Comments in these stay as written. Leave it empty to translate every language.	Códigos ou nomes de idioma, separados por vírgula ou quebra de linha, como en, Hindi ou Español. Comentários nesses idiomas ficam como foram escritos. Deixe vazio para traduzir todos os idiomas.

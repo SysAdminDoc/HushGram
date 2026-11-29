@@ -4064,8 +4064,8 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_zoom_comment_photos", FALSE);
 
     /**
-     * Comments Instagram offers to translate, and the caption above them, are translated as they
-     * show, one a second, as if See translation had been tapped
+     * Comments and post captions Instagram offers to translate are translated as they show, one a
+     * second, as if See translation had been tapped
      * ({@link app.hushgram.extension.instagram.comment.AutoTranslate}). Read as each one shows, so
      * it needs no restart. Off to start (#920).
      */

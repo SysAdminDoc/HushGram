@@ -867,9 +867,9 @@ Tapping a comment no longer opens the reply bar and the keyboard. Reply under th
 # context: Comments: the switch that makes a tap on a GIF or sticker inside a comment open it full screen, zoomable, instead of starting a reply (#918)
 Open comment GIFs full screen	以全螢幕開啟留言 GIF
 Tapping a GIF in a comment opens it full screen instead of starting a reply.	點按留言中的 GIF 會以全螢幕開啟，而不是開始回覆。
-# context: Comments: the switch that translates comments, and the post's caption shown above them, as they show, one a second, as if See translation had been tapped (#920). See translation is Instagram's own link under a comment, use Instagram's label for it in your language
+# context: Comments: the switch that translates comments and post captions as they show, one a second, as if See translation had been tapped (#920). See translation is Instagram's own link under a comment or a caption, use Instagram's label for it in your language
 Translate comments automatically	自動翻譯留言
-Comments Instagram offers to translate, and the caption above them, are translated as they show, as if you'd tapped See translation, one a second.	Instagram 提供翻譯的留言和上方的貼文說明會在顯示時自動翻譯，就像你點了查看翻譯一樣，每秒一則。
+Comments and post captions Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.	Instagram 提供翻譯的留言和貼文說明會在顯示時自動翻譯，就像你點了查看翻譯一樣，每秒一則。
 # context: Comments > Translate comments automatically: the row listing languages whose comments stay as written, its dialog and its summary; %1$s is a list of language names, %2$s the pieces typed that aren't a language (#920)
 Languages to leave alone	不翻譯的語言
 Language codes or names, with a comma or a new line between them, like en, Hindi or Español. Comments in these stay as written. Leave it empty to translate every language.	語言代碼或名稱，以逗號或換行分隔，例如 en、Hindi 或 Español。這些語言的留言保持原文。留空則翻譯所有語言。

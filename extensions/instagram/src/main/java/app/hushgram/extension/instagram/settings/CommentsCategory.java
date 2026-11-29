@@ -130,7 +130,7 @@ final class CommentsCategory {
             }
             if (build.contains(PatchFamily.COMMENT_TRANSLATE)) {
                 comments.addPreference(toggle(context, Settings.AUTO_TRANSLATE_COMMENTS, L10n.t("Translate comments automatically"),
-                        L10n.t("Comments Instagram offers to translate, and the caption above them, are translated as they show, as if you'd tapped See translation, one a second.")));
+                        L10n.t("Comments and post captions Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.")));
                 comments.addPreference(skipLanguagesRow(context));
             }
             if (build.contains(PatchFamily.COMMENT_GIFS)) {
