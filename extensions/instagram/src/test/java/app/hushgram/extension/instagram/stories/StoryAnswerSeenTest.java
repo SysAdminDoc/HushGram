@@ -307,11 +307,16 @@ public class StoryAnswerSeenTest {
         assertEquals("once the main thread runs", 2, flushed.size());
     }
 
-    /** The real switch needs views held back and its own switch on, and reads off while paused or before settings are read. */
+    /**
+     * The real switch needs views held back and its own switch on, and reads off while paused or before
+     * settings are read. It starts on, so it acts as soon as View stories anonymously holds views back.
+     */
     @Test
     public void theSwitchFollowsTheSettingsAndThePause() {
-        assertFalse("starts off", Settings.MARK_STORY_SEEN_ON_LIKE_OR_REPLY.get());
-        assertFalse(StoryAnswerSeen.switchedOn());
+        assertTrue("starts on", Settings.MARK_STORY_SEEN_ON_LIKE_OR_REPLY.get());
+        assertTrue(StoryAnswerSeen.switchedOn());
+        Settings.MARK_STORY_SEEN_ON_LIKE_OR_REPLY.save(false);
+        assertFalse("turned off", StoryAnswerSeen.switchedOn());
         Settings.MARK_STORY_SEEN_ON_LIKE_OR_REPLY.save(true);
         assertTrue(StoryAnswerSeen.switchedOn());
         Settings.VIEW_STORIES_ANONYMOUSLY.save(false);

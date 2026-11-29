@@ -1530,10 +1530,11 @@ public class Settings extends BaseSettings {
      * like or reply doesn't come from someone Instagram never saw watch it
      * ({@link app.hushgram.extension.instagram.stories.StoryAnswerSeen}, #876). Read each time a
      * like, reply or reaction goes and each time a batch of views goes to be sent, so a change
-     * applies to the next one. Off to start.
+     * applies to the next one. On to start, so turning on anonymous viewing never lets a like or reply
+     * go from someone Instagram didn't see watch; it does nothing while views aren't held back.
      */
     public static final BooleanSetting MARK_STORY_SEEN_ON_LIKE_OR_REPLY =
-            new BooleanSetting("hushgram_mark_story_seen_on_like_or_reply", FALSE, parent(VIEW_STORIES_ANONYMOUSLY));
+            new BooleanSetting("hushgram_mark_story_seen_on_like_or_reply", TRUE, parent(VIEW_STORIES_ANONYMOUSLY));
 
     /**
      * Stories you watch while views are held back still turn gray on this phone

@@ -50,10 +50,12 @@ public class StorySeenTest {
     /** Either marking switch keeps the stories a batch holds back, for a mark made later: the button's or the like or reply one's (#876). */
     @Test
     public void eitherMarkingSwitchKeepsHeldStories() {
+        assertTrue("the like or reply switch starts on", StorySeen.marking());
+        Settings.MARK_STORY_SEEN_ON_LIKE_OR_REPLY.save(false);
         assertFalse("neither on", StorySeen.marking());
         Settings.MARK_STORY_SEEN_ON_LIKE_OR_REPLY.save(true);
         assertTrue("like or reply alone", StorySeen.marking());
-        Settings.MARK_STORY_SEEN_ON_LIKE_OR_REPLY.resetToDefault();
+        Settings.MARK_STORY_SEEN_ON_LIKE_OR_REPLY.save(false);
         Settings.MARK_STORIES_SEEN.save(true);
         assertTrue("the button alone", StorySeen.marking());
         Settings.MARK_STORY_SEEN_ON_LIKE_OR_REPLY.save(true);
@@ -67,10 +69,11 @@ public class StorySeenTest {
      */
     @Test
     public void theSendsMarkingCheckFollowsTheLikeOrReplySwitch() {
+        Settings.MARK_STORY_SEEN_ON_LIKE_OR_REPLY.save(false);
         assertFalse("neither on", StorySeen.MARKING.getAsBoolean());
         Settings.MARK_STORY_SEEN_ON_LIKE_OR_REPLY.save(true);
         assertTrue("like or reply alone", StorySeen.MARKING.getAsBoolean());
-        Settings.MARK_STORY_SEEN_ON_LIKE_OR_REPLY.resetToDefault();
+        Settings.MARK_STORY_SEEN_ON_LIKE_OR_REPLY.save(false);
         Settings.MARK_STORIES_SEEN.save(true);
         assertTrue("the button alone", StorySeen.MARKING.getAsBoolean());
     }
