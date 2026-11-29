@@ -5,6 +5,7 @@
 package app.hushgram.extension.instagram.stories;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
@@ -31,6 +32,7 @@ import org.robolectric.annotation.Config;
 import java.time.Duration;
 import java.util.List;
 
+import app.hushgram.extension.instagram.feed.FeedDoubleTapSkip;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -77,11 +79,13 @@ public class StoryMoveButtonsTest {
     private static void reset() {
         Settings.STORY_MOVE_BUTTONS.resetToDefault();
         Settings.STOP_STORY_SIDE_TAPS.resetToDefault();
+        Settings.STORY_DOUBLE_TAP_SKIP.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
         StoryMoveButtons.resetForTests();
         StoryTaps.resetForTests();
+        FeedDoubleTapSkip.resetForTests();
     }
 
     private static void idle(long ms) {
@@ -129,6 +133,38 @@ public class StoryMoveButtonsTest {
         assertTrue(StoryMoveButtons.buttonForTests(1).performClick());
         assertTrue(StoryMoveButtons.buttonForTests(-1).performClick());
         assertEquals(List.of("forward", "back"), stand.calls);
+    }
+
+    /** A double tap skip's arrows flash clear of the button on their side, not over it. */
+    @Test
+    public void skipArrowsFlashClearOfTheButtons() {
+        Settings.STORY_MOVE_BUTTONS.save(true);
+        Settings.STORY_DOUBLE_TAP_SKIP.save(true);
+        StoryTaps.viewerResumed(viewer);
+        for (int way : new int[] {1, -1}) {
+            float x = way > 0 ? 680f : 40f;
+            assertFalse("held", tap(x));
+            idle(100);
+            assertFalse(tap(x));
+            FeedDoubleTapSkip.Flash arrows = FeedDoubleTapSkip.flashForTests();
+            assertNotNull("arrows on " + way, arrows);
+            assertEquals(way, arrows.side);
+            assertSame(container, arrows.getParent());
+            container.measure(View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(1280, View.MeasureSpec.EXACTLY));
+            container.layout(0, 0, 720, 1280);
+            StoryMoveButtons.Button button = StoryMoveButtons.buttonForTests(way);
+            boolean apart = arrows.getRight() <= button.getLeft() || button.getRight() <= arrows.getLeft();
+            assertTrue("arrows at " + arrows.getLeft() + ".." + arrows.getRight() + ", button at "
+                    + button.getLeft() + ".." + button.getRight(), apart);
+            assertTrue("still on their side", way > 0 ? arrows.getLeft() > 360 : arrows.getRight() < 360);
+            idle(StoryTaps.DOUBLE_TAP_MS * 3);
+        }
+    }
+
+    /** A tap at x [x], through the handler Instagram picks for it: back on the left third, forward otherwise. */
+    private boolean tap(float x) {
+        return x < 240f ? StoryTaps.keepsBackTap(viewer, x, 640f) : StoryTaps.keepsForwardTap(viewer, x, 640f);
     }
 
     /** A viewer without its view yet gets one more look a moment later. */
