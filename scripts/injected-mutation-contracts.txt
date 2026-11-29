@@ -3654,6 +3654,17 @@ once-call Lapp/hushgram/extension/instagram/reels/SeenReels;->page(Ljava/util/Li
 shared-call Lapp/hushgram/extension/instagram/reels/SeenReels;->added(Ljava/util/List;Ljava/lang/String;I)Ljava/util/List; in instance (Ljava/util/List;)V calling instance LX/*;->*(Lcom/instagram/common/session/UserSession;)Z class-holding ClipsStandaloneAdapterDataSource:insertItemsGranular addItemInternal()
 shared-call Lapp/hushgram/extension/instagram/reels/SeenReels;->added(Ljava/util/List;Ljava/lang/String;I)Ljava/util/List; in instance (ILjava/util/List;)Z holding ClipsStandaloneAdapterDataSource:insertItemsGranular
 
+# Hide AI-labeled reels, Hide reels by caption words and Hide reels by sound (#921) hand what the
+# data source takes in later to AiLabeledReels.added, CaptionWordReels.added and HiddenSounds.added,
+# in both methods, once each, as the filters above do. Left out, the matching reels of the tab's
+# first add and every later one stay. HideLiveReelsHookTest checks they hook the same add and insert.
+shared-call Lapp/hushgram/extension/instagram/reels/AiLabeledReels;->added(Ljava/util/List;Ljava/lang/String;I)Ljava/util/List; in instance (Ljava/util/List;)V calling instance LX/*;->*(Lcom/instagram/common/session/UserSession;)Z class-holding ClipsStandaloneAdapterDataSource:insertItemsGranular addItemInternal()
+shared-call Lapp/hushgram/extension/instagram/reels/AiLabeledReels;->added(Ljava/util/List;Ljava/lang/String;I)Ljava/util/List; in instance (ILjava/util/List;)Z holding ClipsStandaloneAdapterDataSource:insertItemsGranular
+shared-call Lapp/hushgram/extension/instagram/reels/CaptionWordReels;->added(Ljava/util/List;Ljava/lang/String;I)Ljava/util/List; in instance (Ljava/util/List;)V calling instance LX/*;->*(Lcom/instagram/common/session/UserSession;)Z class-holding ClipsStandaloneAdapterDataSource:insertItemsGranular addItemInternal()
+shared-call Lapp/hushgram/extension/instagram/reels/CaptionWordReels;->added(Ljava/util/List;Ljava/lang/String;I)Ljava/util/List; in instance (ILjava/util/List;)Z holding ClipsStandaloneAdapterDataSource:insertItemsGranular
+shared-call Lapp/hushgram/extension/instagram/reels/HiddenSounds;->added(Ljava/util/List;Ljava/lang/String;I)Ljava/util/List; in instance (Ljava/util/List;)V calling instance LX/*;->*(Lcom/instagram/common/session/UserSession;)Z class-holding ClipsStandaloneAdapterDataSource:insertItemsGranular addItemInternal()
+shared-call Lapp/hushgram/extension/instagram/reels/HiddenSounds;->added(Ljava/util/List;Ljava/lang/String;I)Ljava/util/List; in instance (ILjava/util/List;)Z holding ClipsStandaloneAdapterDataSource:insertItemsGranular
+
 # Hide lives in Reels also asks about each item the Reels adapter inserts on its own (#566): its
 # insertItem and insertItemGranular (item, int)Z each hand the item to LiveReels.single first thing,
 # once, with the module name and size of the data source their field holds, and answer false for a
@@ -3666,6 +3677,16 @@ once-call Lapp/hushgram/extension/instagram/reels/LiveReels;->single(Ljava/lang/
 # adapter inserts on its own stays in the Reels tab.
 once-call Lapp/hushgram/extension/instagram/reels/LowViewReels;->single(Ljava/lang/Object;Ljava/lang/String;I)I in instance (L*;I)Z holding ClipsStandaloneAdapterDataSource:insertItem
 once-call Lapp/hushgram/extension/instagram/reels/LowViewReels;->single(Ljava/lang/Object;Ljava/lang/String;I)I in instance (L*;I)Z holding ClipsStandaloneAdapterDataSource:insertItemGranular
+
+# The AI label, caption word and sound filters ask about the same single inserts (#921), through
+# AiLabeledReels.single, CaptionWordReels.single and HiddenSounds.single, once each in each method.
+# Left out, a matching reel the adapter inserts on its own stays in the Reels tab.
+once-call Lapp/hushgram/extension/instagram/reels/AiLabeledReels;->single(Ljava/lang/Object;Ljava/lang/String;I)I in instance (L*;I)Z holding ClipsStandaloneAdapterDataSource:insertItem
+once-call Lapp/hushgram/extension/instagram/reels/AiLabeledReels;->single(Ljava/lang/Object;Ljava/lang/String;I)I in instance (L*;I)Z holding ClipsStandaloneAdapterDataSource:insertItemGranular
+once-call Lapp/hushgram/extension/instagram/reels/CaptionWordReels;->single(Ljava/lang/Object;Ljava/lang/String;I)I in instance (L*;I)Z holding ClipsStandaloneAdapterDataSource:insertItem
+once-call Lapp/hushgram/extension/instagram/reels/CaptionWordReels;->single(Ljava/lang/Object;Ljava/lang/String;I)I in instance (L*;I)Z holding ClipsStandaloneAdapterDataSource:insertItemGranular
+once-call Lapp/hushgram/extension/instagram/reels/HiddenSounds;->single(Ljava/lang/Object;Ljava/lang/String;I)I in instance (L*;I)Z holding ClipsStandaloneAdapterDataSource:insertItem
+once-call Lapp/hushgram/extension/instagram/reels/HiddenSounds;->single(Ljava/lang/Object;Ljava/lang/String;I)I in instance (L*;I)Z holding ClipsStandaloneAdapterDataSource:insertItemGranular
 
 # Show a reel's exact time hands the Reels title and the list of its column's parts to
 # ReelPostTime.line just before the title makes that column (the one method loading the title's
