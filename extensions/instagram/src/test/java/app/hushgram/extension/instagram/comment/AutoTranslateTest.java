@@ -51,6 +51,7 @@ public class AutoTranslateTest {
     static final class Comment {
         final String id;
         final String text;
+        String second = "post";
         State state = State.SHOW_ORIGINAL;
         boolean offered = true;
 
@@ -68,19 +69,30 @@ public class AutoTranslateTest {
         }
     }
 
+    /** The header at the top of the comments, with the post's caption, handed over like a comment row. */
+    static final class Header {
+        final Comment caption;
+
+        Header(Comment caption) {
+            this.caption = caption;
+        }
+    }
+
     /** Instagram's side: a translate asked moves the comment to LOADING, as a tap on See translation does. */
     static class Instagram implements AutoTranslate.Reads {
         final List<String> asked = new ArrayList<>();
         final List<Long> askedAt = new ArrayList<>();
 
-        @Override public Object comment(Object row) { return row instanceof Row ? ((Row) row).comment : null; }
+        @Override public Object comment(Object row) {
+            return row instanceof Row ? ((Row) row).comment : row instanceof Header ? ((Header) row).caption : null;
+        }
         @Override public Object state(Object comment) { return ((Comment) comment).offered ? ((Comment) comment).state : null; }
         @Override public String first(Object comment) { return ((Comment) comment).id; }
-        @Override public String second(Object comment) { return "post"; }
+        @Override public String second(Object comment) { return ((Comment) comment).second; }
         @Override public String text(Object comment) { return ((Comment) comment).text; }
 
         @Override public int translate(Object row) {
-            Comment comment = ((Row) row).comment;
+            Comment comment = (Comment) comment(row);
             if (!comment.offered || comment.state != State.SHOW_ORIGINAL) return 0;
             asked.add(comment.id);
             askedAt.add(SystemClock.uptimeMillis());
@@ -136,6 +148,11 @@ public class AutoTranslateTest {
     private static void answered(Row row, State state) {
         row.comment.state = state;
         AutoTranslate.shown(row);
+    }
+
+    private static void answered(Header header, State state) {
+        header.caption.state = state;
+        AutoTranslate.shown(header);
     }
 
     /** Off to start: nothing is noted or asked, and the hook still says it ran. */
@@ -403,6 +420,50 @@ public class AutoTranslateTest {
         String missing = HookStatus.missing(FamilyNames.COMMENT_TRANSLATE).toString();
         assertTrue(missing, missing.contains("'" + AutoTranslate.SHOWN + "'"));
         assertTrue(missing, missing.contains(IllegalStateException.class.getName()));
+    }
+
+    /**
+     * The caption at the top of the comments waits its turn on the same line as the comments: one
+     * at a time, a second apart, once, and not while it's offered no translation. Its key is its
+     * text, with no second string when the header hands over none.
+     */
+    @Test
+    public void theCaptionTakesItsTurnWithTheComments() throws Exception {
+        Settings.AUTO_TRANSLATE_COMMENTS.save(true);
+        Comment written = new Comment("A caption written in some language or other", "A caption written in some language or other");
+        written.second = null;
+        Header header = new Header(written);
+        Row a = row("a");
+        AutoTranslate.shown(header);
+        AutoTranslate.shown(a);
+        settle();
+        assertEquals(Collections.singletonList(written.id), instagram.asked);
+        answered(header, State.SHOW_TRANSLATION);
+        settle();
+        assertEquals(Collections.singletonList(written.id), instagram.asked);
+        later(1000);
+        assertEquals(Arrays.asList(written.id, "a"), instagram.asked);
+        answered(a, State.SHOW_TRANSLATION);
+
+        answered(header, State.SHOW_ORIGINAL);
+        later(5000);
+        assertEquals("See original on the caption stays put", Arrays.asList(written.id, "a"), instagram.asked);
+
+        Comment notOffered = new Comment("Another caption", "Another caption");
+        notOffered.offered = false;
+        AutoTranslate.shown(new Header(notOffered));
+        later(5000);
+        assertEquals(Arrays.asList(written.id, "a"), instagram.asked);
+    }
+
+    /** The log names a comment or caption by a hash of its key, never by its text. */
+    @Test
+    public void theLogTagHidesTheText() {
+        String key = AutoTranslate.keyOf("A caption written in some language", "1790000000000");
+        assertEquals(AutoTranslate.tag(key), AutoTranslate.tag(AutoTranslate.keyOf("A caption written in some language", "1790000000000")));
+        assertFalse(AutoTranslate.tag(key).contains("caption"));
+        assertFalse(AutoTranslate.tag(key).contains("1790000000000"));
+        assertFalse(AutoTranslate.tag(key).equals(AutoTranslate.tag(AutoTranslate.keyOf("Another caption", null))));
     }
 
     @Test

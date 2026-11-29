@@ -3352,6 +3352,15 @@ once-call Lapp/hushgram/extension/instagram/comment/CommentTapReply;->skipReply(
 # AutoTranslateCommentsPatchTest checks where it lands on each 457 build.
 start-call Lapp/hushgram/extension/instagram/comment/AutoTranslate;->shown(Ljava/lang/Object;)V in instance (LX/*;)LX/*; pooled holding row_comment_textview_reply_button
 once-call Lapp/hushgram/extension/instagram/comment/AutoTranslate;->shown(Ljava/lang/Object;)V in instance (LX/*;)LX/*; pooled holding row_comment_textview_reply_button
+# The same hook goes first in the render of each of the two headers that show a post's caption at
+# the top of its comments, the method that asks whether to show the caption's See translation
+# (0EBw.A0p and 0Mu2.A0p on 386314341, 0EFp.A0p and 0MwX.A0p on 385714286, 0Ega.A0p and 0MsW.A0p
+# on 386314340). The first loads the caption divider's name; the second holds a constant no other
+# method does. Left out, the caption isn't translated with the switch on.
+start-call Lapp/hushgram/extension/instagram/comment/AutoTranslate;->shown(Ljava/lang/Object;)V in instance (LX/*;)LX/*; pooled holding caption_divider
+once-call Lapp/hushgram/extension/instagram/comment/AutoTranslate;->shown(Ljava/lang/Object;)V in instance (LX/*;)LX/*; pooled holding caption_divider
+start-call Lapp/hushgram/extension/instagram/comment/AutoTranslate;->shown(Ljava/lang/Object;)V in instance (LX/*;)LX/*; holding const:0x3d226120
+once-call Lapp/hushgram/extension/instagram/comment/AutoTranslate;->shown(Ljava/lang/Object;)V in instance (LX/*;)LX/*; holding const:0x3d226120
 
 # Hide suggested people on profiles hands the action row's show flag for its inline row of
 # suggestions to ProfileSuggestions right after the read, and the person-plus button to it right

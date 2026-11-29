@@ -18,6 +18,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -33,8 +34,8 @@ import org.junit.Test
 
 /**
  * Translate comments automatically (#920): on every 457 build the patch finds the one comment row
- * whose See translation it can ask for the way the row's tap does, hands the row to the extension
- * first in the row's render, and fills the bridges that read the comment and ask for it.
+ * and the two caption headers whose See translation it can ask for the way their taps do, hands each
+ * to the extension first in its render, and fills the bridges that read what they show and ask for it.
  */
 class AutoTranslateCommentsPatchTest {
     private val enumType = "Ljava/lang/Enum;"
@@ -70,7 +71,9 @@ class AutoTranslateCommentsPatchTest {
     /**
      * Each 457 build has one such row (LX/0EC9 on 386314341, LX/0EGz on 385714286, LX/0EhK on
      * 386314340). Its render starts with the hook, handing over the row and nothing else, and goes
-     * on as it was; the bridges read the fields the row's own See translation reads.
+     * on as it was; the bridges read the fields the row's own See translation reads. The caption
+     * headers above the comments go the same way (LX/0EBw and LX/0Mu2 on 386314341, LX/0EFp and
+     * LX/0MwX on 385714286, LX/0Ega and LX/0MsW on 386314340).
      */
     @Test
     fun eachBuildFindsTheCommentRowAndHooksItsRender() {
@@ -112,8 +115,14 @@ class AutoTranslateCommentsPatchTest {
                     stock[at + 1].opcode == Opcode.IF_EQZ
             })
 
-            context.fillTranslateBridges(rows)
-            context.noteShownComments(rows)
+            val captions = context.captionRows("test")
+            assertSame("${bundle.name}: captions read once", captions, context.captionRows("again"))
+            assertTrue("${bundle.name}: a caption header", captions.isNotEmpty())
+            val captionStock = captions.associate { it.row to context.classDefBy(it.row).methods.single { m -> m.sameSignature(it.render) }.code() }
+            assertTrue("${bundle.name}: a header shows its first string as the caption as written", captions.any { shows(context.classDefBy(it.row), it) })
+
+            context.fillTranslateBridges(rows, captions)
+            context.noteShownComments(rows, captions)
 
             val render = context.classDefBy(row.row).methods.single { it.sameSignature(row.render) }
             val code = render.code()
@@ -143,6 +152,78 @@ class AutoTranslateCommentsPatchTest {
             assertEquals("$where: asks for the translation", row.translated.toString(), translate[asks - 1].field())
             assertTrue("$where: only while it shows as written", translate.any { it.field() == row.original.toString() })
             assertTrue("$where: and only when offered", translate.any { it.field() == row.flag.toString() })
+
+            for (caption in captions) {
+                val at = "${bundle.name} ${caption.row}"
+                checkCaption(at, caption, row)
+                val header = context.classDefBy(caption.row).methods.single { it.sameSignature(caption.render) }
+                val hooked = header.code()
+                assertEquals("$at: one hook", 1, hooked.count { it.method() == SHOWN })
+                assertEquals(Opcode.INVOKE_STATIC_RANGE, hooked[0].opcode)
+                assertEquals(SHOWN, hooked[0].method())
+                val handed = hooked[0] as RegisterRangeInstruction
+                assertEquals("$at: the row alone", 1, handed.registerCount)
+                assertEquals("$at: the row, p0", header.implementation!!.registerCount - header.parameters.size - 1, handed.startRegister)
+                assertEquals("$at: the render as it was", captionStock.getValue(caption.row).unpadded(), hooked.drop(1).unpadded())
+
+                assertTrue(at, bridge("comment").any { it.field() == caption.caption.toString() })
+                assertTrue(at, bridge("state").any { it.field() == caption.state.toString() })
+                assertTrue(at, bridge("state").any { it.field() == caption.offered.toString() })
+                assertTrue(at, bridge("first").any { it.field() == caption.first.toString() })
+                assertTrue(at, bridge("second").any { it.field() == caption.second.toString() })
+                assertTrue("$at: its text is the caption as written", bridge("text").any { it.field() == caption.first.toString() })
+                assertTrue("$at: its own block", translate.any { (it as? ReferenceInstruction)?.reference?.toString() == caption.row && it.opcode == Opcode.INSTANCE_OF })
+                assertTrue("$at: asks its actions", translate.any { it.field() == caption.delegate.toString() })
+                val asks = translate.filter { it.method() == caption.translate.toString() }
+                assertEquals("$at: one ask per header with that call", captions.count { it.translate == caption.translate }, asks.size)
+                for (ask in asks) {
+                    assertEquals(Opcode.INVOKE_INTERFACE, ask.opcode)
+                    assertEquals("$at: delegate, state, first, second, flag", listOf(2, 1, 3, 4, 5),
+                        (ask as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD, it.registerE, it.registerF, it.registerG) })
+                    assertEquals("$at: asks for the translation", caption.translated.toString(), translate[translate.indexOf(ask) - 1].field())
+                }
+                assertTrue("$at: and only when offered", translate.any { it.field() == caption.offered.toString() })
+                assertTrue("$at: with the flag its tap hands over", translate.any { it.field() == caption.handed.toString() })
+            }
+        }
+    }
+
+    /** What a caption header reads, and where, the way its own tap hands it to its translate call. */
+    private fun checkCaption(at: String, caption: CaptionRow, comments: TranslateRow) {
+        assertEquals(at, caption.row, caption.caption.definingClass)
+        assertEquals(at, caption.row, caption.delegate.definingClass)
+        for (field in listOf(caption.first, caption.second, caption.handed, caption.offered, caption.state)) {
+            assertEquals("$at $field", caption.caption.type, field.definingClass)
+        }
+        assertEquals(at, "Ljava/lang/String;", caption.first.type)
+        assertEquals(at, "Ljava/lang/String;", caption.second.type)
+        assertNotEquals(at, caption.first.name, caption.second.name)
+        assertEquals(at, "Z", caption.handed.type)
+        assertEquals(at, "Z", caption.offered.type)
+        assertEquals(at, comments.original.definingClass, caption.state.type)
+        assertSame(at, comments.original, caption.original)
+        assertEquals(at, listOf(comments.original.definingClass, "Ljava/lang/String;", "Ljava/lang/String;", "Z"),
+            caption.translate.parameterTypes.map(Any::toString))
+        assertEquals(at, "V", caption.translate.returnType)
+        assertNotEquals("$at: not a comment row", comments.row, caption.row)
+        assertNotEquals("$at: its caption isn't a comment", comments.comment.type, caption.caption.type)
+    }
+
+    /**
+     * Whether one of [header]'s methods picks [caption]'s first string when the state isn't
+     * SHOW_TRANSLATION: a read of the state, of SHOW_TRANSLATION, an if-ne, and the first string
+     * read where it lands.
+     */
+    private fun shows(header: ClassDef, caption: CaptionRow): Boolean = header.methods.any { method ->
+        val code = method.implementation?.instructions?.toList() ?: return@any false
+        val offsets = code.runningFold(0) { offset, instruction -> offset + instruction.codeUnits }
+        (0 until code.size - 2).any { at ->
+            code[at].opcode == Opcode.IGET_OBJECT && code[at].field() == caption.state.toString() &&
+                code[at + 1].opcode == Opcode.SGET_OBJECT && code[at + 1].field() == caption.translated.toString() &&
+                code[at + 2].opcode == Opcode.IF_NE &&
+                code.getOrNull(offsets.indexOf(offsets[at + 2] + (code[at + 2] as OffsetInstruction).codeOffset))?.let {
+                    it.opcode == Opcode.IGET_OBJECT && it.field() == caption.first.toString()
+                } == true
         }
     }
 

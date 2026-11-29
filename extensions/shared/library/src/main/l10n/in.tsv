@@ -864,9 +864,9 @@ Tapping a comment no longer opens the reply bar and the keyboard. Reply under th
 # context: Comments: the switch that makes a tap on a GIF or sticker inside a comment open it full screen, zoomable, instead of starting a reply (#918)
 Open comment GIFs full screen	Buka GIF komentar dalam layar penuh
 Tapping a GIF in a comment opens it full screen instead of starting a reply.	Mengetuk GIF di komentar membukanya dalam layar penuh, bukan memulai balasan.
-# context: Comments: the switch that translates comments as they show, one a second, as if See translation had been tapped (#920). See translation is Instagram's own link under a comment, use Instagram's label for it in your language
+# context: Comments: the switch that translates comments, and the post's caption shown above them, as they show, one a second, as if See translation had been tapped (#920). See translation is Instagram's own link under a comment, use Instagram's label for it in your language
 Translate comments automatically	Terjemahkan komentar otomatis
-Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.	Komentar yang ditawarkan Instagram untuk diterjemahkan langsung diterjemahkan saat muncul, seolah kamu mengetuk Lihat Terjemahan, satu per detik.
+Comments Instagram offers to translate, and the caption above them, are translated as they show, as if you'd tapped See translation, one a second.	Komentar yang ditawarkan Instagram untuk diterjemahkan, beserta keterangan di atasnya, langsung diterjemahkan saat muncul, seolah kamu mengetuk Lihat Terjemahan, satu per detik.
 # context: Comments > Translate comments automatically: the row listing languages whose comments stay as written, its dialog and its summary; %1$s is a list of language names, %2$s the pieces typed that aren't a language (#920)
 Languages to leave alone	Bahasa yang tidak diterjemahkan
 Language codes or names, with a comma or a new line between them, like en, Hindi or Español. Comments in these stay as written. Leave it empty to translate every language.	Kode atau nama bahasa, dipisah koma atau baris baru, misalnya en, Hindi atau Español. Komentar dalam bahasa ini tetap seperti ditulis. Kosongkan untuk menerjemahkan semua bahasa.

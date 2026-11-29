@@ -973,8 +973,8 @@ public final class L10nTranslations {
                     "\u0627\u0631\u062a\u0641\u0627\u0639 \u0633\u0637\u0631 \u0627\u0644\u062a\u0639\u0644\u064a\u0642 \u0641\u064a \u0627\u0644\u0642\u0635\u0635");
             table.put("Comments",
                     "\u0627\u0644\u062a\u0639\u0644\u064a\u0642\u0627\u062a");
-            table.put("Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.",
-                    "\u062a\u064f\u062a\u0631\u062c\u0645 \u0627\u0644\u062a\u0639\u0644\u064a\u0642\u0627\u062a \u0627\u0644\u062a\u064a \u064a\u0639\u0631\u0636 Instagram \u062a\u0631\u062c\u0645\u062a\u0647\u0627 \u0639\u0646\u062f \u0638\u0647\u0648\u0631\u0647\u0627\u060c \u0643\u0623\u0646\u0643 \u0646\u0642\u0631\u062a \u0639\u0644\u0649 \u0639\u0631\u0636 \u0627\u0644\u062a\u0631\u062c\u0645\u0629\u060c \u062a\u0639\u0644\u064a\u0642\u064b\u0627 \u0648\u0627\u062d\u062f\u064b\u0627 \u0643\u0644 \u062b\u0627\u0646\u064a\u0629.");
+            table.put("Comments Instagram offers to translate, and the caption above them, are translated as they show, as if you'd tapped See translation, one a second.",
+                    "\u062a\u064f\u062a\u0631\u062c\u0645 \u0627\u0644\u062a\u0639\u0644\u064a\u0642\u0627\u062a \u0627\u0644\u062a\u064a \u064a\u0639\u0631\u0636 Instagram \u062a\u0631\u062c\u0645\u062a\u0647\u0627\u060c \u0648\u0627\u0644\u0634\u0631\u062d \u0627\u0644\u0630\u064a \u0641\u0648\u0642\u0647\u0627\u060c \u0639\u0646\u062f \u0638\u0647\u0648\u0631\u0647\u0627\u060c \u0643\u0623\u0646\u0643 \u0646\u0642\u0631\u062a \u0639\u0644\u0649 \u0639\u0631\u0636 \u0627\u0644\u062a\u0631\u062c\u0645\u0629\u060c \u0648\u0627\u062d\u062f\u064b\u0627 \u0643\u0644 \u062b\u0627\u0646\u064a\u0629.");
         }
 
         private static void fill7(Map<String, String> table) {
@@ -6533,8 +6533,8 @@ public final class L10nTranslations {
                     "H\u00f6he der Kommentarzeile in Stories");
             table.put("Comments",
                     "Kommentare");
-            table.put("Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.",
-                    "Kommentare, die Instagram \u00fcbersetzen kann, werden beim Erscheinen \u00fcbersetzt, als h\u00e4ttest du auf \u00dcbersetzung anzeigen getippt, einer pro Sekunde.");
+            table.put("Comments Instagram offers to translate, and the caption above them, are translated as they show, as if you'd tapped See translation, one a second.",
+                    "Kommentare, die Instagram \u00fcbersetzen kann, und die Bildunterschrift dar\u00fcber werden beim Erscheinen \u00fcbersetzt, als h\u00e4ttest du auf \u00dcbersetzung anzeigen getippt, einer pro Sekunde.");
         }
 
         private static void fill7(Map<String, String> table) {
@@ -12093,8 +12093,8 @@ public final class L10nTranslations {
                     "Altura de la l\u00ednea de comentario en las historias");
             table.put("Comments",
                     "Comentarios");
-            table.put("Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.",
-                    "Los comentarios que Instagram ofrece traducir se traducen al aparecer, como si hubieras tocado Ver traducci\u00f3n, uno por segundo.");
+            table.put("Comments Instagram offers to translate, and the caption above them, are translated as they show, as if you'd tapped See translation, one a second.",
+                    "Los comentarios que Instagram ofrece traducir, y el pie de foto que tienen encima, se traducen al aparecer, como si hubieras tocado Ver traducci\u00f3n, uno por segundo.");
         }
 
         private static void fill7(Map<String, String> table) {
@@ -17653,8 +17653,8 @@ public final class L10nTranslations {
                     "Tinggi baris komentar di cerita");
             table.put("Comments",
                     "Komentar");
-            table.put("Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.",
-                    "Komentar yang ditawarkan Instagram untuk diterjemahkan langsung diterjemahkan saat muncul, seolah kamu mengetuk Lihat Terjemahan, satu per detik.");
+            table.put("Comments Instagram offers to translate, and the caption above them, are translated as they show, as if you'd tapped See translation, one a second.",
+                    "Komentar yang ditawarkan Instagram untuk diterjemahkan, beserta keterangan di atasnya, langsung diterjemahkan saat muncul, seolah kamu mengetuk Lihat Terjemahan, satu per detik.");
         }
 
         private static void fill7(Map<String, String> table) {
@@ -23213,8 +23213,8 @@ public final class L10nTranslations {
                     "Altezza della riga dei commenti nelle storie");
             table.put("Comments",
                     "Commenti");
-            table.put("Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.",
-                    "I commenti che Instagram offre di tradurre vengono tradotti quando appaiono, come se avessi toccato Visualizza traduzione, uno al secondo.");
+            table.put("Comments Instagram offers to translate, and the caption above them, are translated as they show, as if you'd tapped See translation, one a second.",
+                    "I commenti che Instagram offre di tradurre, e la didascalia sopra di loro, vengono tradotti quando appaiono, come se avessi toccato Visualizza traduzione, uno al secondo.");
         }
 
         private static void fill7(Map<String, String> table) {
@@ -28773,8 +28773,8 @@ public final class L10nTranslations {
                     "\uc2a4\ud1a0\ub9ac\uc758 \ub313\uae00 \uc785\ub825\uc904 \ub192\uc774");
             table.put("Comments",
                     "\ub313\uae00");
-            table.put("Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.",
-                    "Instagram\uc774 \ubc88\uc5ed\uc744 \uc81c\uacf5\ud558\ub294 \ub313\uae00\uc774 \ud45c\uc2dc\ub420 \ub54c \ubc88\uc5ed \ubcf4\uae30\ub97c \ud0ed\ud55c \uac83\ucc98\ub7fc 1\ucd08\uc5d0 \ud558\ub098\uc529 \ubc88\uc5ed\ub429\ub2c8\ub2e4.");
+            table.put("Comments Instagram offers to translate, and the caption above them, are translated as they show, as if you'd tapped See translation, one a second.",
+                    "Instagram\uc774 \ubc88\uc5ed\uc744 \uc81c\uacf5\ud558\ub294 \ub313\uae00\uacfc \uadf8 \uc704\uc758 \ucea1\uc158\uc774 \ud45c\uc2dc\ub420 \ub54c \ubc88\uc5ed \ubcf4\uae30\ub97c \ud0ed\ud55c \uac83\ucc98\ub7fc 1\ucd08\uc5d0 \ud558\ub098\uc529 \ubc88\uc5ed\ub429\ub2c8\ub2e4.");
         }
 
         private static void fill7(Map<String, String> table) {
@@ -34333,8 +34333,8 @@ public final class L10nTranslations {
                     "Altura da linha de coment\u00e1rio nos stories");
             table.put("Comments",
                     "Coment\u00e1rios");
-            table.put("Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.",
-                    "Coment\u00e1rios que o Instagram oferece para traduzir s\u00e3o traduzidos quando aparecem, como se voc\u00ea tivesse tocado em Ver tradu\u00e7\u00e3o, um por segundo.");
+            table.put("Comments Instagram offers to translate, and the caption above them, are translated as they show, as if you'd tapped See translation, one a second.",
+                    "Coment\u00e1rios que o Instagram oferece para traduzir, e a legenda acima deles, s\u00e3o traduzidos quando aparecem, como se voc\u00ea tivesse tocado em Ver tradu\u00e7\u00e3o, um por segundo.");
         }
 
         private static void fill7(Map<String, String> table) {
@@ -39893,8 +39893,8 @@ public final class L10nTranslations {
                     "\u0e04\u0e27\u0e32\u0e21\u0e2a\u0e39\u0e07\u0e02\u0e2d\u0e07\u0e1a\u0e23\u0e23\u0e17\u0e31\u0e14\u0e04\u0e27\u0e32\u0e21\u0e04\u0e34\u0e14\u0e40\u0e2b\u0e47\u0e19\u0e1a\u0e19\u0e2a\u0e15\u0e2d\u0e23\u0e35\u0e48");
             table.put("Comments",
                     "\u0e04\u0e27\u0e32\u0e21\u0e04\u0e34\u0e14\u0e40\u0e2b\u0e47\u0e19");
-            table.put("Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.",
-                    "\u0e04\u0e27\u0e32\u0e21\u0e04\u0e34\u0e14\u0e40\u0e2b\u0e47\u0e19\u0e17\u0e35\u0e48 Instagram \u0e40\u0e2a\u0e19\u0e2d\u0e43\u0e2b\u0e49\u0e41\u0e1b\u0e25\u0e08\u0e30\u0e16\u0e39\u0e01\u0e41\u0e1b\u0e25\u0e40\u0e21\u0e37\u0e48\u0e2d\u0e41\u0e2a\u0e14\u0e07\u0e02\u0e36\u0e49\u0e19 \u0e40\u0e2b\u0e21\u0e37\u0e2d\u0e19\u0e04\u0e38\u0e13\u0e41\u0e15\u0e30\u0e14\u0e39\u0e04\u0e33\u0e41\u0e1b\u0e25 \u0e17\u0e35\u0e25\u0e30\u0e2b\u0e19\u0e36\u0e48\u0e07\u0e23\u0e32\u0e22\u0e01\u0e32\u0e23\u0e15\u0e48\u0e2d\u0e27\u0e34\u0e19\u0e32\u0e17\u0e35");
+            table.put("Comments Instagram offers to translate, and the caption above them, are translated as they show, as if you'd tapped See translation, one a second.",
+                    "\u0e04\u0e27\u0e32\u0e21\u0e04\u0e34\u0e14\u0e40\u0e2b\u0e47\u0e19\u0e17\u0e35\u0e48 Instagram \u0e40\u0e2a\u0e19\u0e2d\u0e43\u0e2b\u0e49\u0e41\u0e1b\u0e25 \u0e41\u0e25\u0e30\u0e04\u0e33\u0e1a\u0e23\u0e23\u0e22\u0e32\u0e22\u0e17\u0e35\u0e48\u0e2d\u0e22\u0e39\u0e48\u0e40\u0e2b\u0e19\u0e37\u0e2d\u0e04\u0e27\u0e32\u0e21\u0e04\u0e34\u0e14\u0e40\u0e2b\u0e47\u0e19 \u0e08\u0e30\u0e16\u0e39\u0e01\u0e41\u0e1b\u0e25\u0e40\u0e21\u0e37\u0e48\u0e2d\u0e41\u0e2a\u0e14\u0e07\u0e02\u0e36\u0e49\u0e19 \u0e40\u0e2b\u0e21\u0e37\u0e2d\u0e19\u0e04\u0e38\u0e13\u0e41\u0e15\u0e30\u0e14\u0e39\u0e04\u0e33\u0e41\u0e1b\u0e25 \u0e17\u0e35\u0e25\u0e30\u0e2b\u0e19\u0e36\u0e48\u0e07\u0e23\u0e32\u0e22\u0e01\u0e32\u0e23\u0e15\u0e48\u0e2d\u0e27\u0e34\u0e19\u0e32\u0e17\u0e35");
         }
 
         private static void fill7(Map<String, String> table) {
@@ -45453,8 +45453,8 @@ public final class L10nTranslations {
                     "Hikayelerde yorum sat\u0131r\u0131n\u0131n y\u00fcksekli\u011fi");
             table.put("Comments",
                     "Yorumlar");
-            table.put("Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.",
-                    "Instagram'\u0131n \u00e7evirmeyi \u00f6nerdi\u011fi yorumlar g\u00f6r\u00fcnd\u00fck\u00e7e, \u00c7eviriyi g\u00f6r'e dokunmu\u015fsun gibi, saniyede bir \u00e7evrilir.");
+            table.put("Comments Instagram offers to translate, and the caption above them, are translated as they show, as if you'd tapped See translation, one a second.",
+                    "Instagram'\u0131n \u00e7evirmeyi \u00f6nerdi\u011fi yorumlar ve \u00fcstlerindeki a\u00e7\u0131klama g\u00f6r\u00fcnd\u00fck\u00e7e, \u00c7eviriyi g\u00f6r'e dokunmu\u015fsun gibi, saniyede bir \u00e7evrilir.");
         }
 
         private static void fill7(Map<String, String> table) {
@@ -51013,8 +51013,8 @@ public final class L10nTranslations {
                     "\u0110\u1ed9 cao d\u00f2ng b\u00ecnh lu\u1eadn tr\u00ean tin");
             table.put("Comments",
                     "B\u00ecnh lu\u1eadn");
-            table.put("Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.",
-                    "Nh\u1eefng b\u00ecnh lu\u1eadn Instagram \u0111\u1ec1 ngh\u1ecb d\u1ecbch s\u1ebd \u0111\u01b0\u1ee3c d\u1ecbch khi hi\u1ec7n ra, nh\u01b0 th\u1ec3 b\u1ea1n \u0111\u00e3 ch\u1ea1m Xem b\u1ea3n d\u1ecbch, m\u1ed7i gi\u00e2y m\u1ed9t b\u00ecnh lu\u1eadn.");
+            table.put("Comments Instagram offers to translate, and the caption above them, are translated as they show, as if you'd tapped See translation, one a second.",
+                    "Nh\u1eefng b\u00ecnh lu\u1eadn Instagram \u0111\u1ec1 ngh\u1ecb d\u1ecbch, c\u00f9ng ch\u00fa th\u00edch ph\u00eda tr\u00ean, s\u1ebd \u0111\u01b0\u1ee3c d\u1ecbch khi hi\u1ec7n ra, nh\u01b0 th\u1ec3 b\u1ea1n \u0111\u00e3 ch\u1ea1m Xem b\u1ea3n d\u1ecbch, m\u1ed7i gi\u00e2y m\u1ed9t m\u1ee5c.");
         }
 
         private static void fill7(Map<String, String> table) {
@@ -56573,8 +56573,8 @@ public final class L10nTranslations {
                     "\u5feb\u62cd\u4e0a\u7684\u8bc4\u8bba\u680f\u9ad8\u5ea6");
             table.put("Comments",
                     "\u8bc4\u8bba");
-            table.put("Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.",
-                    "Instagram \u63d0\u4f9b\u7ffb\u8bd1\u7684\u8bc4\u8bba\u4f1a\u5728\u663e\u793a\u65f6\u81ea\u52a8\u7ffb\u8bd1\uff0c\u5c31\u50cf\u4f60\u70b9\u4e86\u67e5\u770b\u7ffb\u8bd1\u4e00\u6837\uff0c\u6bcf\u79d2\u4e00\u6761\u3002");
+            table.put("Comments Instagram offers to translate, and the caption above them, are translated as they show, as if you'd tapped See translation, one a second.",
+                    "Instagram \u63d0\u4f9b\u7ffb\u8bd1\u7684\u8bc4\u8bba\u548c\u4e0a\u65b9\u7684\u5e16\u5b50\u8bf4\u660e\u4f1a\u5728\u663e\u793a\u65f6\u81ea\u52a8\u7ffb\u8bd1\uff0c\u5c31\u50cf\u4f60\u70b9\u4e86\u67e5\u770b\u7ffb\u8bd1\u4e00\u6837\uff0c\u6bcf\u79d2\u4e00\u6761\u3002");
         }
 
         private static void fill7(Map<String, String> table) {
@@ -62133,8 +62133,8 @@ public final class L10nTranslations {
                     "\u9650\u6642\u52d5\u614b\u4e0a\u7684\u7559\u8a00\u5217\u9ad8\u5ea6");
             table.put("Comments",
                     "\u7559\u8a00");
-            table.put("Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.",
-                    "Instagram \u63d0\u4f9b\u7ffb\u8b6f\u7684\u7559\u8a00\u6703\u5728\u986f\u793a\u6642\u81ea\u52d5\u7ffb\u8b6f\uff0c\u5c31\u50cf\u4f60\u9ede\u4e86\u67e5\u770b\u7ffb\u8b6f\u4e00\u6a23\uff0c\u6bcf\u79d2\u4e00\u5247\u3002");
+            table.put("Comments Instagram offers to translate, and the caption above them, are translated as they show, as if you'd tapped See translation, one a second.",
+                    "Instagram \u63d0\u4f9b\u7ffb\u8b6f\u7684\u7559\u8a00\u548c\u4e0a\u65b9\u7684\u8cbc\u6587\u8aaa\u660e\u6703\u5728\u986f\u793a\u6642\u81ea\u52d5\u7ffb\u8b6f\uff0c\u5c31\u50cf\u4f60\u9ede\u4e86\u67e5\u770b\u7ffb\u8b6f\u4e00\u6a23\uff0c\u6bcf\u79d2\u4e00\u5247\u3002");
         }
 
         private static void fill7(Map<String, String> table) {

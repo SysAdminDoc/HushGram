@@ -84,8 +84,8 @@ public class AutoTranslateSettingsTest {
         assertNotNull(translate);
         assertNotNull(languages);
         assertEquals("Translate comments automatically", translate.getTitle().toString());
-        assertEquals("Comments Instagram offers to translate are translated as they show, as if you'd tapped See "
-                + "translation, one a second.", translate.getSummary().toString());
+        assertEquals("Comments Instagram offers to translate, and the caption above them, are translated as they show, "
+                + "as if you'd tapped See translation, one a second.", translate.getSummary().toString());
         PreferenceGroup comments = translate.getParent();
         assertEquals("Comments", comments.getTitle().toString());
         assertSame(comments, languages.getParent());

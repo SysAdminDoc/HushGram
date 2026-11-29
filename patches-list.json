@@ -7926,7 +7926,7 @@
     },
     {
       "name": "Translate comments automatically",
-      "description": "Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second. You can list languages to leave alone. Starts off. Turn it on in HushGram settings > Comments.",
+      "description": "Comments Instagram offers to translate, and the caption above them, are translated as they show, as if you'd tapped See translation, one a second. You can list languages to leave alone. Starts off. Turn it on in HushGram settings > Comments.",
       "category": "Comments",
       "use": true,
       "dependencies": [

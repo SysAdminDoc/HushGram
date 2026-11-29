@@ -864,9 +864,9 @@ Tapping a comment no longer opens the reply bar and the keyboard. Reply under th
 # context: Comments: the switch that makes a tap on a GIF or sticker inside a comment open it full screen, zoomable, instead of starting a reply (#918)
 Open comment GIFs full screen	Abrir los GIF de comentarios en pantalla completa
 Tapping a GIF in a comment opens it full screen instead of starting a reply.	Tocar un GIF en un comentario lo abre en pantalla completa en lugar de empezar una respuesta.
-# context: Comments: the switch that translates comments as they show, one a second, as if See translation had been tapped (#920). See translation is Instagram's own link under a comment, use Instagram's label for it in your language
+# context: Comments: the switch that translates comments, and the post's caption shown above them, as they show, one a second, as if See translation had been tapped (#920). See translation is Instagram's own link under a comment, use Instagram's label for it in your language
 Translate comments automatically	Traducir comentarios automáticamente
-Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.	Los comentarios que Instagram ofrece traducir se traducen al aparecer, como si hubieras tocado Ver traducción, uno por segundo.
+Comments Instagram offers to translate, and the caption above them, are translated as they show, as if you'd tapped See translation, one a second.	Los comentarios que Instagram ofrece traducir, y el pie de foto que tienen encima, se traducen al aparecer, como si hubieras tocado Ver traducción, uno por segundo.
 # context: Comments > Translate comments automatically: the row listing languages whose comments stay as written, its dialog and its summary; %1$s is a list of language names, %2$s the pieces typed that aren't a language (#920)
 Languages to leave alone	Idiomas que no se traducen
 Language codes or names, with a comma or a new line between them, like en, Hindi or Español. Comments in these stay as written. Leave it empty to translate every language.	Códigos o nombres de idioma, separados por coma o salto de línea, como en, Hindi o Español. Los comentarios en estos idiomas se quedan como se escribieron. Déjalo vacío para traducir todos los idiomas.
