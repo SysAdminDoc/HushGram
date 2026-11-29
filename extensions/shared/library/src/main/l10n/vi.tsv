@@ -856,6 +856,15 @@ Tapping a comment no longer opens the reply bar and the keyboard. Reply under th
 # context: Comments: the switch that makes a tap on a GIF or sticker inside a comment open it full screen, zoomable, instead of starting a reply (#918)
 Open comment GIFs full screen	Mở GIF trong bình luận toàn màn hình
 Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.	Chạm vào GIF hoặc nhãn dán trong bình luận sẽ mở nó toàn màn hình để bạn phóng to, thay vì bắt đầu trả lời.
+# context: Comments: the switch that translates comments as they show, one a second, as if See translation had been tapped (#920). See translation is Instagram's own link under a comment, use Instagram's label for it in your language
+Translate comments automatically	Tự động dịch bình luận
+Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.	Những bình luận Instagram đề nghị dịch sẽ được dịch khi hiện ra, như thể bạn đã chạm Xem bản dịch, mỗi giây một bình luận.
+# context: Comments > Translate comments automatically: the row listing languages whose comments stay as written, its dialog and its summary; %1$s is a list of language names, %2$s the pieces typed that aren't a language (#920)
+Languages to leave alone	Ngôn ngữ không dịch
+Language codes or names, with a comma or a new line between them, like en, Hindi or Español. Comments in these stay as written. Leave it empty to translate every language.	Mã hoặc tên ngôn ngữ, cách nhau bằng dấu phẩy hoặc xuống dòng, ví dụ en, Hindi hoặc Español. Bình luận bằng các ngôn ngữ này giữ nguyên như khi viết. Để trống để dịch mọi ngôn ngữ.
+Translates every language	Dịch mọi ngôn ngữ
+Leaves %1$s alone	Không dịch %1$s
+Leaves %1$s alone. Didn't recognize: %2$s	Không dịch %1$s. Không nhận ra: %2$s
 Hide Follow on posts	Ẩn Theo dõi trên bài viết
 Takes the Follow and Subscribe buttons off the top of posts in your feed. The name, time and menu stay.	Gỡ các nút Theo dõi và Đăng ký khỏi đầu bài viết trong bảng feed. Tên, thời gian và menu vẫn giữ.
 # context: Feed: the switch that hides only the Subscribe button beside the author's name on a post, leaving Follow where it is (#622). Subscribe and Follow are the labels Instagram uses on those buttons.

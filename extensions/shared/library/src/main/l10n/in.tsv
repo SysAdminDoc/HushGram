@@ -860,6 +860,15 @@ Tapping a comment no longer opens the reply bar and the keyboard. Reply under th
 # context: Comments: the switch that makes a tap on a GIF or sticker inside a comment open it full screen, zoomable, instead of starting a reply (#918)
 Open comment GIFs full screen	Buka GIF komentar dalam layar penuh
 Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.	Mengetuk GIF atau stiker di komentar membukanya dalam layar penuh, tempat kamu bisa memperbesar, bukan memulai balasan.
+# context: Comments: the switch that translates comments as they show, one a second, as if See translation had been tapped (#920). See translation is Instagram's own link under a comment, use Instagram's label for it in your language
+Translate comments automatically	Terjemahkan komentar otomatis
+Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.	Komentar yang ditawarkan Instagram untuk diterjemahkan langsung diterjemahkan saat muncul, seolah kamu mengetuk Lihat Terjemahan, satu per detik.
+# context: Comments > Translate comments automatically: the row listing languages whose comments stay as written, its dialog and its summary; %1$s is a list of language names, %2$s the pieces typed that aren't a language (#920)
+Languages to leave alone	Bahasa yang tidak diterjemahkan
+Language codes or names, with a comma or a new line between them, like en, Hindi or Español. Comments in these stay as written. Leave it empty to translate every language.	Kode atau nama bahasa, dipisah koma atau baris baru, misalnya en, Hindi atau Español. Komentar dalam bahasa ini tetap seperti ditulis. Kosongkan untuk menerjemahkan semua bahasa.
+Translates every language	Menerjemahkan semua bahasa
+Leaves %1$s alone	Tidak menerjemahkan %1$s
+Leaves %1$s alone. Didn't recognize: %2$s	Tidak menerjemahkan %1$s. Tidak dikenali: %2$s
 # context: Feed: the switch that hides the Follow and Subscribe buttons beside the author's name on a post (#248). Follow and Subscribe are the labels Instagram uses on those buttons.
 Hide Follow on posts	Sembunyikan Ikuti di postingan
 Takes the Follow and Subscribe buttons off the top of posts in your feed. The name, time and menu stay.	Menghapus tombol Ikuti dan Berlangganan di bagian atas postingan di feed Anda. Nama, waktu, dan menu tetap ada.

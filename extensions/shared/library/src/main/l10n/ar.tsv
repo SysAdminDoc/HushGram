@@ -443,6 +443,15 @@ Tapping a comment no longer opens the reply bar and the keyboard. Reply under th
 # context: Comments: the switch that makes a tap on a GIF or sticker inside a comment open it full screen, zoomable, instead of starting a reply (#918)
 Open comment GIFs full screen	فتح صور GIF في التعليقات بملء الشاشة
 Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.	النقر على صورة GIF أو ملصق في تعليق يفتحه بملء الشاشة حيث يمكنك التكبير، بدلًا من بدء رد.
+# context: Comments: the switch that translates comments as they show, one a second, as if See translation had been tapped (#920). See translation is Instagram's own link under a comment, use Instagram's label for it in your language
+Translate comments automatically	ترجمة التعليقات تلقائيًا
+Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.	تُترجم التعليقات التي يعرض Instagram ترجمتها عند ظهورها، كأنك نقرت على عرض الترجمة، تعليقًا واحدًا كل ثانية.
+# context: Comments > Translate comments automatically: the row listing languages whose comments stay as written, its dialog and its summary; %1$s is a list of language names, %2$s the pieces typed that aren't a language (#920)
+Languages to leave alone	لغات تُترك كما هي
+Language codes or names, with a comma or a new line between them, like en, Hindi or Español. Comments in these stay as written. Leave it empty to translate every language.	رموز اللغات أو أسماؤها، مع فاصلة أو سطر جديد بينها، مثل en أو Hindi أو Español. تبقى التعليقات بهذه اللغات كما كُتبت. اتركه فارغًا لترجمة كل اللغات.
+Translates every language	يترجم كل اللغات
+Leaves %1$s alone	يترك %1$s كما هي
+Leaves %1$s alone. Didn't recognize: %2$s	يترك %1$s كما هي. لم يتم التعرف على: %2$s
 Comments per 1,000 views	التعليقات لكل 1000 مشاهدة
 Compact	مضغوط
 Confirm PIN	تأكيد رمز PIN

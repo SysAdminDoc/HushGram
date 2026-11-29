@@ -579,6 +579,10 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean autoTranslateComments() {
+        return false;
+    }
+
     public static boolean feedFollow() {
         return false;
     }

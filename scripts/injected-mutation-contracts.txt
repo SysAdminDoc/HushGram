@@ -3304,6 +3304,15 @@ once-call Lapp/hushgram/extension/instagram/comment/CommentGifFullScreen;->tappe
 once-call Lapp/hushgram/extension/instagram/comment/CommentTapReply;->skipReply()I in instance (Landroid/view/MotionEvent;)Z holding fb_comment_single_tap LX/*;->A0B:Z
 once-call Lapp/hushgram/extension/instagram/comment/CommentTapReply;->skipReply()I in instance (Landroid/view/MotionEvent;)Z holding fb_comment_single_tap LX/*;->A0O:Z
 
+# Translate comments automatically (#920) hands the comment row to AutoTranslate first in the row's
+# render, the one instance method taking one object and answering one that asks whether to show See
+# translation and picks the comment's text by its translation state (0EC9.A0p on 386314341, 0EGz.A0p
+# on 385714286, 0EhK.A0p on 386314340). It loads the row's reply button name. Left out, nothing is
+# translated with the switch on; twice or elsewhere, it isn't the hook the patch wrote.
+# AutoTranslateCommentsPatchTest checks where it lands on each 457 build.
+start-call Lapp/hushgram/extension/instagram/comment/AutoTranslate;->shown(Ljava/lang/Object;)V in instance (LX/*;)LX/*; pooled holding row_comment_textview_reply_button
+once-call Lapp/hushgram/extension/instagram/comment/AutoTranslate;->shown(Ljava/lang/Object;)V in instance (LX/*;)LX/*; pooled holding row_comment_textview_reply_button
+
 # Hide suggested people on profiles hands the action row's show flag for its inline row of
 # suggestions to ProfileSuggestions right after the read, and the person-plus button to it right
 # after Instagram sets the button up, both in the one method loading the binder message below

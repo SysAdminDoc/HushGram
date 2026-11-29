@@ -953,6 +953,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                             || Settings.HIDDEN_OWN_PROFILE_TABS.key.equals(key));
                     belongs |= family == PatchFamily.MESSAGE_BOX && Settings.HIDDEN_MESSAGE_BOX_BUTTONS.key.equals(key);
                     belongs |= family == PatchFamily.MENU_ITEMS && Settings.HIDDEN_MENU_ITEMS.key.equals(key);
+                    belongs |= family == PatchFamily.COMMENT_TRANSLATE && Settings.AUTO_TRANSLATE_SKIP_LANGUAGES.key.equals(key);
                     belongs |= family == PatchFamily.REELS_TAB
                             && (Settings.START_TAB.key.equals(key) || Settings.TAB_ORDER.key.equals(key)
                             || Settings.TAB_ICON_SIZE.key.equals(key));
@@ -8799,6 +8800,31 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         field.setMaxLines(4);
         field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(ConfigurationBackup.MAX_WORDS_TEXT)});
         row.setText(Settings.REELS_KEPT_LANGUAGES.savedValue());
+        return row;
+    }
+
+    /**
+     * The languages Translate comments automatically leaves alone, typed like Languages to keep. Its
+     * summary names what was understood and any piece that wasn't (#920).
+     */
+    static WordsRow skipLanguagesRow(Context context) {
+        WordsRow row = new WordsRow(context) {
+            @Override String summaryFor(String text) {
+                return CaptionLanguage.leftAloneSummary(text);
+            }
+        };
+        row.setKey(Settings.AUTO_TRANSLATE_SKIP_LANGUAGES.key);
+        row.setTitle(L10n.t("Languages to leave alone"));
+        row.setDialogTitle(L10n.t("Languages to leave alone"));
+        row.setDialogMessage(L10n.t("Language codes or names, with a comma or a new line between them, like en, "
+                + "Hindi or Español. Comments in these stay as written. Leave it empty to translate every language."));
+        row.setPositiveButtonText(L10n.t("Save"));
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        EditText field = row.getEditText();
+        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        field.setMaxLines(4);
+        field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(ConfigurationBackup.MAX_WORDS_TEXT)});
+        row.setText(Settings.AUTO_TRANSLATE_SKIP_LANGUAGES.savedValue());
         return row;
     }
 

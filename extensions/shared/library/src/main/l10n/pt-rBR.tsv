@@ -860,6 +860,15 @@ Tapping a comment no longer opens the reply bar and the keyboard. Reply under th
 # context: Comments: the switch that makes a tap on a GIF or sticker inside a comment open it full screen, zoomable, instead of starting a reply (#918)
 Open comment GIFs full screen	Abrir GIFs dos comentários em tela cheia
 Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.	Tocar em um GIF ou figurinha em um comentário abre em tela cheia, onde você pode dar zoom, em vez de começar uma resposta.
+# context: Comments: the switch that translates comments as they show, one a second, as if See translation had been tapped (#920). See translation is Instagram's own link under a comment, use Instagram's label for it in your language
+Translate comments automatically	Traduzir comentários automaticamente
+Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.	Comentários que o Instagram oferece para traduzir são traduzidos quando aparecem, como se você tivesse tocado em Ver tradução, um por segundo.
+# context: Comments > Translate comments automatically: the row listing languages whose comments stay as written, its dialog and its summary; %1$s is a list of language names, %2$s the pieces typed that aren't a language (#920)
+Languages to leave alone	Idiomas para não traduzir
+Language codes or names, with a comma or a new line between them, like en, Hindi or Español. Comments in these stay as written. Leave it empty to translate every language.	Códigos ou nomes de idioma, separados por vírgula ou quebra de linha, como en, Hindi ou Español. Comentários nesses idiomas ficam como foram escritos. Deixe vazio para traduzir todos os idiomas.
+Translates every language	Traduz todos os idiomas
+Leaves %1$s alone	Não traduz %1$s
+Leaves %1$s alone. Didn't recognize: %2$s	Não traduz %1$s. Não reconhecido: %2$s
 # context: Feed: the switch that hides the Follow and Subscribe buttons beside the author's name on a post (#248). Follow and Subscribe are the labels Instagram uses on those buttons.
 Hide Follow on posts	Ocultar Seguir nas publicações
 Takes the Follow and Subscribe buttons off the top of posts in your feed. The name, time and menu stay.	Tira os botões Seguir e Inscrever-se da parte de cima das publicações do seu feed. O nome, a hora e o menu continuam.

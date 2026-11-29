@@ -325,6 +325,53 @@ public final class CaptionLanguage {
         return parse(stored).summary();
     }
 
+    // Languages a comment is left in
+
+    /**
+     * Whether [text] is surely in one of the languages typed in [stored], the list Translate comments
+     * automatically leaves alone (#920). It's read the way a caption is: cleaned, at least
+     * {@link #MIN_LETTERS} letters, and Android's text classifier naming a listed language at
+     * {@link #MIN_CONFIDENCE} or more. A text mostly in a script no listed language uses isn't, and
+     * the classifier isn't asked. An empty list, a text too short to tell, no classifier and any
+     * failure all answer false, so the comment is translated. Calls into the system, so off the main
+     * thread. Never throws.
+     */
+    public static boolean writtenIn(String text, String stored) {
+        try {
+            if (stored == null || stored.trim().isEmpty()) return false;
+            return writtenIn(text, parse(stored).codes, systemDetector());
+        } catch (Throwable failure) {
+            return false;
+        }
+    }
+
+    /** {@link #writtenIn(String, String)} for the listed [codes], asking [detector]. */
+    static boolean writtenIn(String text, List<String> codes, Detector detector) {
+        if (text == null || text.isEmpty() || codes.isEmpty() || detector == null) return false;
+        try {
+            String cleaned = clean(text);
+            if (letters(cleaned) < MIN_LETTERS || otherScript(cleaned, scriptsOf(codes))) return false;
+            Guess guess = detector.detect(cleaned.length() > MAX_TEXT ? cleaned.substring(0, MAX_TEXT) : cleaned);
+            if (guess == null || guess.language == null || guess.confidence < MIN_CONFIDENCE) return false;
+            String language = normalize(guess.language);
+            return !language.isEmpty() && codes.contains(language);
+        } catch (Throwable failure) {
+            return false;
+        }
+    }
+
+    /** What the Languages to leave alone row says under its title for [stored]. */
+    public static String leftAloneSummary(String stored) {
+        if (stored == null || stored.trim().isEmpty()) return L10n.t("Translates every language");
+        Parsed parsed = parse(stored);
+        if (!parsed.unknown.isEmpty()) {
+            String bad = join(parsed.unknown);
+            return parsed.codes.isEmpty() ? L10n.f("Didn't recognize: %1$s", bad)
+                    : L10n.f("Leaves %1$s alone. Didn't recognize: %2$s", join(displayNames(parsed.codes)), bad);
+        }
+        return L10n.f("Leaves %1$s alone", join(displayNames(parsed.codes)));
+    }
+
     // Parsing
 
     private static volatile Map<String, String> names;

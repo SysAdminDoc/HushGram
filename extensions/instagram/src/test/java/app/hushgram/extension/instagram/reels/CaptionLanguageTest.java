@@ -266,4 +266,69 @@ public class CaptionLanguageTest {
             Locale.setDefault(before);
         }
     }
+
+    // Translate comments automatically's Languages to leave alone (#920)
+
+    private static boolean writtenIn(String text, String listed, CaptionLanguage.Detector detector) {
+        return CaptionLanguage.writtenIn(text, CaptionLanguage.parse(listed).codes, detector);
+    }
+
+    /** A comment is left alone only when the classifier is sure it's in a listed language. */
+    @Test public void aCommentIsLeftAloneOnlyInAListedLanguage() {
+        assertTrue(writtenIn(ENGLISH, "en", says("en", 0.9f)));
+        assertTrue("by name, among others", writtenIn(ENGLISH, "Hindi, English", says("en", 0.9f)));
+        assertFalse("another language", writtenIn(ENGLISH, "en", says("es", 0.9f)));
+        assertFalse("low confidence", writtenIn(ENGLISH, "en", says("en", 0.4f)));
+        assertFalse("nothing to say", writtenIn(ENGLISH, "en", text -> null));
+        assertFalse("a classifier that throws", writtenIn(ENGLISH, "en", text -> {
+            throw new IllegalStateException("no service");
+        }));
+        assertFalse("no classifier", writtenIn(ENGLISH, "en", null));
+        assertTrue("the classifier's other spelling", writtenIn(ENGLISH, "id", says("in", 0.9f)));
+    }
+
+    /** Too short to tell, empty or in nothing listed, a comment is translated. */
+    @Test public void aCommentThatCantBeToldIsTranslated() {
+        CaptionLanguage.Detector sure = says("en", 0.99f);
+        assertFalse(writtenIn("abc", "en", sure));
+        assertFalse(writtenIn("#viral @someone https://example.com 12345", "en", sure));
+        assertFalse(writtenIn(null, "en", sure));
+        assertFalse(writtenIn("", "en", sure));
+        assertFalse("a list with nothing understood", writtenIn(ENGLISH, "nope", sure));
+        assertFalse("an empty list leaves nothing alone, not even the phone's languages",
+                CaptionLanguage.writtenIn(ENGLISH, " "));
+        assertFalse(CaptionLanguage.writtenIn(ENGLISH, null));
+    }
+
+    /** A comment mostly in a script no listed language uses is translated without asking the classifier. */
+    @Test public void aCommentInAnotherScriptIsTranslatedWithoutAsking() {
+        AtomicInteger calls = new AtomicInteger();
+        CaptionLanguage.Detector counted = text -> {
+            calls.incrementAndGet();
+            return new CaptionLanguage.Guess("en", 0.99f);
+        };
+        assertFalse(writtenIn(devanagari(30), "en", counted));
+        assertEquals(0, calls.get());
+        assertTrue("Hindi's script, and the classifier says Hindi", writtenIn(devanagari(30), "hi", says("hi", 0.9f)));
+    }
+
+    /** The classifier reads the comment cleaned, as it reads a caption. */
+    @Test public void theClassifierSeesTheCleanedComment() {
+        String[] seen = new String[1];
+        writtenIn("Sunset at the lake with friends #sunset @bob https://x.com/a 123", "en", text -> {
+            seen[0] = text;
+            return null;
+        });
+        assertEquals("Sunset at the lake with friends", seen[0]);
+    }
+
+    /** What the Languages to leave alone row says under its title. */
+    @Test public void theLeaveAloneSummaryNamesTheLanguages() {
+        assertEquals("Translates every language", CaptionLanguage.leftAloneSummary(""));
+        assertEquals("Translates every language", CaptionLanguage.leftAloneSummary(" \n "));
+        assertEquals("Translates every language", CaptionLanguage.leftAloneSummary(null));
+        assertEquals("Leaves English, Hindi alone", CaptionLanguage.leftAloneSummary("en, hi"));
+        assertEquals("Leaves English alone. Didn't recognize: Klingonese", CaptionLanguage.leftAloneSummary("English, Klingonese"));
+        assertEquals("Didn't recognize: nope", CaptionLanguage.leftAloneSummary("nope"));
+    }
 }

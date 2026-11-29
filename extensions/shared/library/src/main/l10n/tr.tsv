@@ -860,6 +860,15 @@ Tapping a comment no longer opens the reply bar and the keyboard. Reply under th
 # context: Comments: the switch that makes a tap on a GIF or sticker inside a comment open it full screen, zoomable, instead of starting a reply (#918)
 Open comment GIFs full screen	Yorum GIF'lerini tam ekran aç
 Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.	Bir yorumdaki GIF'e veya çıkartmaya dokunmak, yanıt başlatmak yerine onu yakınlaştırabileceğin tam ekranda açar.
+# context: Comments: the switch that translates comments as they show, one a second, as if See translation had been tapped (#920). See translation is Instagram's own link under a comment, use Instagram's label for it in your language
+Translate comments automatically	Yorumları otomatik çevir
+Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.	Instagram'ın çevirmeyi önerdiği yorumlar göründükçe, Çeviriyi gör'e dokunmuşsun gibi, saniyede bir çevrilir.
+# context: Comments > Translate comments automatically: the row listing languages whose comments stay as written, its dialog and its summary; %1$s is a list of language names, %2$s the pieces typed that aren't a language (#920)
+Languages to leave alone	Çevrilmeyecek diller
+Language codes or names, with a comma or a new line between them, like en, Hindi or Español. Comments in these stay as written. Leave it empty to translate every language.	Virgül veya yeni satırla ayrılmış dil kodları ya da adları, örneğin en, Hindi veya Español. Bu dillerdeki yorumlar yazıldığı gibi kalır. Her dili çevirmek için boş bırak.
+Translates every language	Her dili çevirir
+Leaves %1$s alone	%1$s çevrilmiyor
+Leaves %1$s alone. Didn't recognize: %2$s	%1$s çevrilmiyor. Tanınmadı: %2$s
 # context: Feed: the switch that hides the Follow and Subscribe buttons beside the author's name on a post (#248). Follow and Subscribe are the labels Instagram uses on those buttons.
 Hide Follow on posts	Gönderilerde Takip Et'i gizle
 Takes the Follow and Subscribe buttons off the top of posts in your feed. The name, time and menu stay.	Akışındaki gönderilerin üstünden Takip Et ve Abone Ol düğmelerini kaldırır. Ad, saat ve menü kalır.

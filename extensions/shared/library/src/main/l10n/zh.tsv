@@ -863,6 +863,15 @@ Tapping a comment no longer opens the reply bar and the keyboard. Reply under th
 # context: Comments: the switch that makes a tap on a GIF or sticker inside a comment open it full screen, zoomable, instead of starting a reply (#918)
 Open comment GIFs full screen	全屏打开评论 GIF
 Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.	点按评论中的 GIF 或贴纸会全屏打开并可放大，而不是开始回复。
+# context: Comments: the switch that translates comments as they show, one a second, as if See translation had been tapped (#920). See translation is Instagram's own link under a comment, use Instagram's label for it in your language
+Translate comments automatically	自动翻译评论
+Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.	Instagram 提供翻译的评论会在显示时自动翻译，就像你点了查看翻译一样，每秒一条。
+# context: Comments > Translate comments automatically: the row listing languages whose comments stay as written, its dialog and its summary; %1$s is a list of language names, %2$s the pieces typed that aren't a language (#920)
+Languages to leave alone	不翻译的语言
+Language codes or names, with a comma or a new line between them, like en, Hindi or Español. Comments in these stay as written. Leave it empty to translate every language.	语言代码或名称，以逗号或换行分隔，例如 en、Hindi 或 Español。这些语言的评论保持原文。留空则翻译所有语言。
+Translates every language	翻译所有语言
+Leaves %1$s alone	不翻译 %1$s
+Leaves %1$s alone. Didn't recognize: %2$s	不翻译 %1$s。无法辨识：%2$s
 # context: Feed: the switch that hides the Follow and Subscribe buttons beside the author's name on a post (#248). Follow and Subscribe are the labels Instagram uses on those buttons.
 Hide Follow on posts	隐藏帖子上的关注按钮
 Takes the Follow and Subscribe buttons off the top of posts in your feed. The name, time and menu stay.	移除动态首页帖子顶端的“关注”与“订阅”按钮。名称、时间与菜单仍会保留。

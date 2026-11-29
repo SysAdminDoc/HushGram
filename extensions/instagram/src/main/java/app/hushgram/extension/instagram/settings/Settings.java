@@ -4006,6 +4006,22 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_comment_gif_full_screen", FALSE);
 
     /**
+     * Comments Instagram offers to translate are translated as they show, one a second, as if See
+     * translation had been tapped ({@link app.hushgram.extension.instagram.comment.AutoTranslate}).
+     * Read as each comment shows, so it needs no restart. Off to start (#920).
+     */
+    public static final BooleanSetting AUTO_TRANSLATE_COMMENTS =
+            new BooleanSetting("hushgram_auto_translate_comments", FALSE);
+
+    /**
+     * The languages {@link #AUTO_TRANSLATE_COMMENTS} leaves alone: codes or names split at commas
+     * and new lines, read like {@link #REELS_KEPT_LANGUAGES}. Empty means none. A value control, not
+     * a switch.
+     */
+    public static final StringSetting AUTO_TRANSLATE_SKIP_LANGUAGES =
+            new StringSetting("hushgram_auto_translate_skip_languages", "", parent(AUTO_TRANSLATE_COMMENTS));
+
+    /**
      * The Follow and Subscribe buttons beside the author's name on a feed post
      * ({@link app.hushgram.extension.instagram.feed.FeedFollowButton}). Read before each frame of a
      * resumed screen, so it needs no restart. Off to start.

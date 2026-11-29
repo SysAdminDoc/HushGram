@@ -8,6 +8,7 @@ package app.hushgram.extension.instagram.settings;
 
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.category;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.onFlip;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.skipLanguagesRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.toggle;
 
 import android.content.Context;
@@ -31,7 +32,8 @@ final class CommentsCategory {
                 || build.contains(PatchFamily.HIDE_COMMENTS) || build.contains(PatchFamily.COMMENT_EMOJI_ROW)
                 || build.contains(PatchFamily.COMMENT_KEYBOARD) || build.contains(PatchFamily.COMMENT_GIFS)
                 || build.contains(PatchFamily.COMMENT_SEARCH) || build.contains(PatchFamily.COMMENT_PHOTO_BACK)
-                || build.contains(PatchFamily.COMMENT_TAP_REPLY) || build.contains(PatchFamily.COMMENT_GIF_FULL_SCREEN)) {
+                || build.contains(PatchFamily.COMMENT_TAP_REPLY) || build.contains(PatchFamily.COMMENT_GIF_FULL_SCREEN)
+                || build.contains(PatchFamily.COMMENT_TRANSLATE)) {
             PreferenceCategory comments = category(screen, L10n.t("Comments"), SettingsIcons.COMMENTS,
                     L10n.t("Copy, save or hide comments."));
             if (build.contains(PatchFamily.COMMENT_COPY)) {
@@ -115,6 +117,11 @@ final class CommentsCategory {
             if (build.contains(PatchFamily.COMMENT_GIF_FULL_SCREEN)) {
                 comments.addPreference(toggle(context, Settings.COMMENT_GIF_FULL_SCREEN, L10n.t("Open comment GIFs full screen"),
                         L10n.t("Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.")));
+            }
+            if (build.contains(PatchFamily.COMMENT_TRANSLATE)) {
+                comments.addPreference(toggle(context, Settings.AUTO_TRANSLATE_COMMENTS, L10n.t("Translate comments automatically"),
+                        L10n.t("Comments Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.")));
+                comments.addPreference(skipLanguagesRow(context));
             }
             if (build.contains(PatchFamily.COMMENT_GIFS)) {
                 comments.addPreference(onFlip(toggle(context, Settings.HIDE_COMMENT_GIFS, L10n.t("Hide GIFs in comments"),
