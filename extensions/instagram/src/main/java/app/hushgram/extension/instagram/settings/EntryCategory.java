@@ -80,6 +80,14 @@ final class EntryCategory {
             return true;
         });
         entry.addPreference(light);
+        SwitchPreference follow = toggle(context, Settings.SETTINGS_FOLLOW_DARK_MODE, L10n.t("Settings page follows dark mode"),
+                L10n.t("White while Instagram is light and dark while it's dark. Takes the place of Light settings page while it's on."));
+        follow.setOnPreferenceChangeListener((preference, value) -> {
+            // Posted, so the page redraws with the value this change saves.
+            Utils.runOnMainThread(page::applyLook);
+            return true;
+        });
+        entry.addPreference(follow);
         SwitchPreference instagram = toggle(context, Settings.SETTINGS_INSTAGRAM_LOOK, L10n.t("Instagram settings page"),
                 L10n.t("Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on."));
         instagram.setOnPreferenceChangeListener((preference, value) -> {

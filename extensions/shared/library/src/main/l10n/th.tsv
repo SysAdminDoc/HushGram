@@ -2121,6 +2121,10 @@ Black settings page	หน้าการตั้งค่าสีดำ
 Black rows and dialogs, with HushGram's name at the top.	แถวและกล่องโต้ตอบสีดำ พร้อมชื่อ HushGram ที่ด้านบน
 Light settings page	หน้าการตั้งค่าสีสว่าง
 White rows and dialogs, with HushGram's name at the top. Takes the place of Black settings page while it's on.	แถวและกล่องโต้ตอบสีขาว พร้อมชื่อ HushGram ที่ด้านบน ใช้แทนหน้าการตั้งค่าสีดำขณะที่เปิดอยู่
+# context: Settings entry page, under Light settings page; HushGram's settings page turns white or dark as Instagram's own dark mode is (#930)
+Settings page follows dark mode	หน้าการตั้งค่าตามโหมดมืด
+# context: summary of Settings page follows dark mode; Light settings page is the switch right above it, same words as that key (#930)
+White while Instagram is light and dark while it's dark. Takes the place of Light settings page while it's on.	เป็นสีขาวเมื่อ Instagram เป็นโหมดสว่าง และเป็นสีเข้มเมื่อเป็นโหมดมืด ใช้แทนหน้าการตั้งค่าสีสว่างขณะที่เปิดอยู่
 Mark as read	ทำเครื่องหมายว่าอ่านแล้ว
 Nothing to mark as read	ไม่มีรายการที่จะทำเครื่องหมายว่าอ่านแล้ว
 Mark as read button in chats	ปุ่มทำเครื่องหมายว่าอ่านแล้วในแชท

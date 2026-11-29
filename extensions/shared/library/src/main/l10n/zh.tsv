@@ -2139,6 +2139,10 @@ Black settings page	黑色设置页面
 Black rows and dialogs, with HushGram's name at the top.	黑色的列和对话框，顶端显示 HushGram 名称。
 Light settings page	浅色设置页面
 White rows and dialogs, with HushGram's name at the top. Takes the place of Black settings page while it's on.	白色的列和对话框，顶端显示 HushGram 名称。开启时取代黑色设置页面。
+# context: Settings entry page, under Light settings page; HushGram's settings page turns white or dark as Instagram's own dark mode is (#930)
+Settings page follows dark mode	设置页面跟随深色模式
+# context: summary of Settings page follows dark mode; Light settings page is the switch right above it, same words as that key (#930)
+White while Instagram is light and dark while it's dark. Takes the place of Light settings page while it's on.	Instagram 为浅色时显示白色，为深色时显示深色。开启时会取代浅色设置页面.
 Mark as read	标示为已读
 Nothing to mark as read	没有可标示为已读的内容
 Mark as read button in chats	聊天中的“标示为已读”按钮

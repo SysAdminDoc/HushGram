@@ -6,6 +6,7 @@ Every HushGram release, newest first.
 
 ### Features
 
+* `Settings page follows dark mode` is new under Settings entry, below `Light settings page`. The HushGram settings go white while Instagram is light and dark while it's dark, so they follow your phone's dark mode. Starts off. Asked for in #930.
 * `Hide the author's photo on reels` is new under Reels. The name moves into its place and still opens the profile. With both post time switches on, the time and how long ago share a line. Starts off. Asked for in #927.
 * `Material 3 switches` is new under Settings entry, below `Instagram settings page`. HushGram's switches turn into Android's Material 3 style, an outlined track while off and a filled one while on, in the colors of the page's look. Starts off. Asked for in #923.
 * `Hide the cover before a reel plays` is new under Reels. A reel stays black until its video starts instead of flashing its cover first. Starts off. Asked for in #740.

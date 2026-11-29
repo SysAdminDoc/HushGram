@@ -422,6 +422,7 @@ public final class ConfigurationBackup {
         settings.put(Settings.DESCRIPTIONS_BEHIND_INFO.key, Settings.DESCRIPTIONS_BEHIND_INFO);
         settings.put(Settings.SETTINGS_BLACK_LOOK.key, Settings.SETTINGS_BLACK_LOOK);
         settings.put(Settings.SETTINGS_LIGHT_LOOK.key, Settings.SETTINGS_LIGHT_LOOK);
+        settings.put(Settings.SETTINGS_FOLLOW_DARK_MODE.key, Settings.SETTINGS_FOLLOW_DARK_MODE);
         settings.put(Settings.SETTINGS_INSTAGRAM_LOOK.key, Settings.SETTINGS_INSTAGRAM_LOOK);
         settings.put(Settings.SETTINGS_MATERIAL_SWITCHES.key, Settings.SETTINGS_MATERIAL_SWITCHES);
         // The name only. The logo can be a picture kept on this phone, so it stays here (#872).

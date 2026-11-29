@@ -210,8 +210,12 @@ public class InstagramSettingsPageTest {
         assertSame(ScreenColors.BLACK, ScreenColors.current());
         Preference light = page.findPreference(Settings.SETTINGS_LIGHT_LOOK.key);
         assertNotNull(light);
-        assertSame("right under Light settings page", light.getParent(), instagram.getParent());
-        assertEquals(light.getOrder() + 1, instagram.getOrder());
+        assertSame("under Light settings page", light.getParent(), instagram.getParent());
+        Preference follow = page.findPreference(Settings.SETTINGS_FOLLOW_DARK_MODE.key);
+        assertNotNull(follow);
+        assertEquals("right under Settings page follows dark mode (#930), which sits under Light",
+                light.getOrder() + 2, instagram.getOrder());
+        assertEquals(follow.getOrder() + 1, instagram.getOrder());
     }
 
     @Test public void itTakesThePlaceOfBothLooksAndFollowsInstagramsDarkOrLight() {

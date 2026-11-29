@@ -2135,6 +2135,10 @@ Black settings page	검은색 설정 페이지
 Black rows and dialogs, with HushGram's name at the top.	검은색 행과 대화상자, 맨 위에 HushGram 이름.
 Light settings page	밝은 설정 페이지
 White rows and dialogs, with HushGram's name at the top. Takes the place of Black settings page while it's on.	흰색 행과 대화상자, 맨 위에 HushGram 이름. 켜져 있는 동안 검은색 설정 페이지 대신 사용됩니다.
+# context: Settings entry page, under Light settings page; HushGram's settings page turns white or dark as Instagram's own dark mode is (#930)
+Settings page follows dark mode	설정 페이지가 다크 모드를 따름
+# context: summary of Settings page follows dark mode; Light settings page is the switch right above it, same words as that key (#930)
+White while Instagram is light and dark while it's dark. Takes the place of Light settings page while it's on.	Instagram이 밝을 때는 흰색, 어두울 때는 어두운 색입니다. 켜져 있는 동안 밝은 설정 페이지를 대신합니다.
 Mark as read	읽음으로 표시
 Nothing to mark as read	읽음으로 표시할 항목이 없습니다
 Mark as read button in chats	채팅의 읽음으로 표시 버튼

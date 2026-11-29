@@ -2051,6 +2051,10 @@ Black settings page	Trang cài đặt màu đen
 Black rows and dialogs, with HushGram's name at the top.	Hàng và hộp thoại màu đen, tên HushGram ở trên cùng.
 Light settings page	Trang cài đặt màu sáng
 White rows and dialogs, with HushGram's name at the top. Takes the place of Black settings page while it's on.	Hàng và hộp thoại màu trắng, tên HushGram ở trên cùng. Thay cho Trang cài đặt màu đen khi đang bật.
+# context: Settings entry page, under Light settings page; HushGram's settings page turns white or dark as Instagram's own dark mode is (#930)
+Settings page follows dark mode	Trang cài đặt theo chế độ tối
+# context: summary of Settings page follows dark mode; Light settings page is the switch right above it, same words as that key (#930)
+White while Instagram is light and dark while it's dark. Takes the place of Light settings page while it's on.	Màu trắng khi Instagram sáng và màu tối khi Instagram tối. Thay cho Trang cài đặt màu sáng khi đang bật.
 Mark as read	Đánh dấu là đã đọc
 Nothing to mark as read	Không có gì để đánh dấu
 Mark as read button in chats	Nút Đánh dấu là đã đọc trong cuộc trò chuyện

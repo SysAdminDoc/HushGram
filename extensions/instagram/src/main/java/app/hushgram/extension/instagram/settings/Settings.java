@@ -186,6 +186,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_settings_light_look", FALSE);
 
     /**
+     * HushGram's page in Instagram's own dark mode (#930): the white look while Instagram is light,
+     * and the dark one while it's dark (black with Black settings page on, else charcoal). It takes
+     * the place of the light look while it's on, and the Instagram look takes the place of both.
+     * Off to start. A settings-page choice, read saved even during Pause.
+     */
+    public static final BooleanSetting SETTINGS_FOLLOW_DARK_MODE =
+            new BooleanSetting("hushgram_settings_follow_dark_mode", FALSE);
+
+    /**
      * Instagram's own look for HushGram's page (#797): flat rows, plain section names and
      * Instagram's switch, in its colours, dark or light as Instagram is. It takes the place of the
      * black and light looks while it's on. Off to start. A settings-page choice, read saved even

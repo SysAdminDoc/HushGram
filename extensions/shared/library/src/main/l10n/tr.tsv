@@ -2136,6 +2136,10 @@ Black settings page	Siyah ayarlar sayfası
 Black rows and dialogs, with HushGram's name at the top.	Siyah satırlar ve pencereler, üstte HushGram adıyla.
 Light settings page	Açık ayarlar sayfası
 White rows and dialogs, with HushGram's name at the top. Takes the place of Black settings page while it's on.	Beyaz satırlar ve pencereler, üstte HushGram adıyla. Açıkken Siyah ayarlar sayfasının yerini alır.
+# context: Settings entry page, under Light settings page; HushGram's settings page turns white or dark as Instagram's own dark mode is (#930)
+Settings page follows dark mode	Ayarlar sayfası karanlık modu izler
+# context: summary of Settings page follows dark mode; Light settings page is the switch right above it, same words as that key (#930)
+White while Instagram is light and dark while it's dark. Takes the place of Light settings page while it's on.	Instagram açıkken beyaz, karanlıkken koyu olur. Açıkken Açık ayarlar sayfasının yerini alır.
 Mark as read	Okundu olarak işaretle
 Nothing to mark as read	Okundu yapılacak bir şey yok
 Mark as read button in chats	Sohbetlerde Okundu olarak işaretle düğmesi

@@ -2524,6 +2524,10 @@ Where videos wait	أين تنتظر مقاطع الفيديو
 While you swipe through a chat's reels, a banner says when the other person sent a message after the reel on screen. Tap it to go back to the chat at that message. Works with Swipe through a chat's reels on.	أثناء التمرير عبر مقاطع الدردشة، تظهر لافتة توضح متى أرسل الشخص الآخر رسالة بعد المقطع على الشاشة. اضغط عليها للعودة إلى الدردشة عند تلك الرسالة. يعمل مع تفعيل Swipe through a chat's reels.
 While you view anonymously, a story you've watched turns gray and moves to the end of the row, on this phone only. Instagram still isn't told you watched it.	أثناء المشاهدة بشكل مجهول، تتحول قصة شاهدتها إلى اللون الرمادي وتنتقل إلى نهاية الصف، على هذا الهاتف فقط. لا تزال Instagram لا تُخبر أنك شاهدتها.
 White rows and dialogs, with HushGram's name at the top. Takes the place of Black settings page while it's on.	صفوف ومربعات حوار بيضاء، مع اسم HushGram في الأعلى. يحل محل صفحة إعدادات Black أثناء التشغيل.
+# context: Settings entry page, under Light settings page; HushGram's settings page turns white or dark as Instagram's own dark mode is (#930)
+Settings page follows dark mode	صفحة الإعدادات تتبع الوضع الداكن
+# context: summary of Settings page follows dark mode; Light settings page is the switch right above it, same words as that key (#930)
+White while Instagram is light and dark while it's dark. Takes the place of Light settings page while it's on.	بيضاء عندما يكون Instagram فاتحًا وداكنة عندما يكون داكنًا. تحل محل صفحة إعدادات فاتحة ما دامت مفعّلة.
 Who can call you	من يمكنه الاتصال بك
 Who stopped following you, after you open your Followers list	من أوقف متابعتك، بعد فتح قائمة Followers
 Who unfollowed you	من ألغى متابعتك

@@ -125,21 +125,27 @@ public final class ScreenColors {
     static ScreenColors settingsPage() {
         if (!Utils.settingsReady()) return DEFAULT;
         if (Settings.SETTINGS_INSTAGRAM_LOOK.savedValue()) return instagram();
-        if (Settings.SETTINGS_LIGHT_LOOK.savedValue()) return LIGHT;
+        // Settings page follows dark mode (#930): white or dark as Instagram is, whatever Light says.
+        boolean light = Settings.SETTINGS_FOLLOW_DARK_MODE.savedValue()
+                ? !instagramIsNight() : Settings.SETTINGS_LIGHT_LOOK.savedValue();
+        if (light) return LIGHT;
         return Settings.SETTINGS_BLACK_LOOK.savedValue() ? BLACK : DEFAULT;
     }
 
-    /**
-     * Instagram settings page's colours: dark when the Instagram screen the settings opened over
-     * was, else light. Before they first open, the app's own night mode decides.
-     */
+    /** Instagram settings page's colours: dark or light as {@link #instagramIsNight} says. */
     static ScreenColors instagram() {
+        return instagramIsNight() ? INSTAGRAM_DARK : INSTAGRAM_LIGHT;
+    }
+
+    /**
+     * Whether the Instagram screen the settings last opened over was dark. Before they first open,
+     * the app's own night mode decides.
+     */
+    private static boolean instagramIsNight() {
         Boolean night = instagramNight;
-        if (night == null) {
-            Context app = Utils.getContext();
-            night = app != null && night(app);
-        }
-        return night ? INSTAGRAM_DARK : INSTAGRAM_LIGHT;
+        if (night != null) return night;
+        Context app = Utils.getContext();
+        return app != null && night(app);
     }
 
     /**
