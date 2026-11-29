@@ -163,6 +163,7 @@ Every HushGram release, newest first.
 * `Start feed videos with sound` now plays a photo post's song with sound too. A song that came before any video stayed silent, since Instagram only played it once a video had turned the sound on. Asked for in #762.
 * A saved profile's menu now names its folders under `Your saved profiles`, and tapping that row opens the folder picker with them ticked. Rows in the saved list show their folders too. Asked for in #629.
 * With `Icons in the accent color` on, the icons atop a screen, a profile's Posts, Reels, Reposts and Tagged tabs, the Saved page's buttons and the Saved bookmark on Search take your accent color too. Asked for in #187.
+* With `Long press a post for full screen` and `Hold for 2x on feed videos` both on, holding a video's left or right third plays it at 2x, and holding the middle still opens it full screen. Asked for in #912.
 * `Hide suggested accounts in Messages` now also takes More suggestions out of search in your messages, its heading included. Asked for in #826.
 * HushGram's settings are now in Arabic, thanks to hamedhani1998 in #817. It's a first draft, so if you read Arabic and a line sounds off, open an issue with the better wording.
 * If starting a call recording closes Instagram, `Record calls` turns itself off the next time Instagram opens and says so, so a call doesn't close it again. Reported in #831.

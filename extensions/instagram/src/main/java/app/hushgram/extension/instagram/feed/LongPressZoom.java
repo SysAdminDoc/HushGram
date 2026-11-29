@@ -67,7 +67,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *
  * <p>Long press a post for full screen (#505) uses the same press on any post, video included, and
  * opens {@link PostFullScreen} over the zoom's place. It needs neither of the switches above, and goes
- * first when the zoom is on too.
+ * first when the zoom is on too. With Hold for 2x on feed videos on as well ({@link FeedHoldSpeed}), a
+ * press on a video's left or right third ({@link #SIDE}) is left to Instagram, which plays it at 2x the
+ * way a reel in the Reels tab does, and only the middle third opens full screen (#912).
  *
  * <p>A yes from press means Instagram's own long press on that photo doesn't run, so the zoom takes
  * its place while the switch is on. A video, a press after the finger wandered further than a tap
@@ -102,6 +104,10 @@ public final class LongPressZoom {
     static final String NOT_A_PHOTO = "long presses on a video";
     static final String NO_PICTURE = "long presses with no picture to show";
     static final String KEPT = "zooms kept open";
+    static final String LEFT_FOR_2X = "long presses on a video's side left for 2x";
+
+    /** Each side of a video a press there is left to Hold for 2x on feed videos with full screen on (#912): a third. */
+    static final float SIDE = 1f / 3f;
 
     /** The steps a failure is reported under. */
     static final String PRESS = "long press";
@@ -243,6 +249,11 @@ public final class LongPressZoom {
                 return 0;
             }
             int type = typeOf.applyAsInt(media);
+            if (full && sideOfAVideo(frame, media, type, typeOf)) {
+                // Hold for 2x on feed videos speeds a video up from its sides; full screen keeps the middle.
+                HookStatus.counted(FamilyNames.LONG_PRESS_ZOOM, LEFT_FOR_2X);
+                return 0;
+            }
             if (full) {
                 close();
                 if (openFullScreen(frame, media, type, typeOf)) {
@@ -277,6 +288,25 @@ public final class LongPressZoom {
             close();
             return 0;
         }
+    }
+
+    /**
+     * Whether the press went down on the left or right {@link #SIDE} of [frame] while it shows a video, a
+     * video post or a carousel's video page, and Hold for 2x on feed videos is on in a build with it (#912).
+     * Such a press is Instagram's to play at 2x.
+     */
+    private static boolean sideOfAVideo(View frame, Object media, int type, ToIntFunction<Object> typeOf) {
+        if (!FeedHoldSpeed.holding()) return false;
+        int width = frame.getWidth();
+        if (width <= 0) return false;
+        int[] spot = new int[2];
+        frame.getLocationOnScreen(spot);
+        float across = (downX - spot[0]) / width;
+        if (across > SIDE && across < 1f - SIDE) return false;
+        if (type == VIDEO) return true;
+        if (type != CAROUSEL) return false;
+        Object page = pageShowing(frame, media);
+        return page != null && page != media && typeOf.applyAsInt(page) == VIDEO;
     }
 
     /**

@@ -1279,7 +1279,7 @@ Keep the zoom open	保持放大画面
 The zoom stays up after you let go. Drag to look around, pinch to zoom from 1x to 4x, and tap or press Back to close it.	放开手指后仍维持放大。拖动可查看其他区域，双指可在 1 至 4 倍间缩放，点击或按返回即可关闭。
 # context: Feed settings, right under Keep the zoom open, and the toast when a post's video can't be opened in the full screen viewer. Close matches the viewer's Close button.
 Long press a post for full screen	长按帖子以全屏幕显示
-Press and hold a post in a feed to open it full screen. Pinch a photo to zoom and tap it to close. A video plays with a slider and a Close button. While this is on, it goes before the zoom and Instagram's own long press.	在动态中长按帖子即可全屏幕打开。以双指缩放照片，轻触即可关闭。视频会以滑杆和“关闭”按钮播放。打开后，会优先于缩放和 Instagram 原本的长按动作。
+Press and hold a post in a feed to open it full screen. Pinch a photo to zoom and tap it to close. A video plays with a slider and a Close button. While this is on, it goes before the zoom and Instagram's own long press. With Hold for 2x on feed videos on, holding a video's left or right third plays it at 2x.	在动态中长按帖子即可全屏幕打开。以双指缩放照片，轻触即可关闭。视频会以滑杆和“关闭”按钮播放。打开后，会优先于缩放和 Instagram 原本的长按动作。打开“长按动态首页视频以 2 倍速播放”时，长按视频左侧或右侧三分之一处会以 2 倍速播放.
 Couldn't play this video	无法播放这部视频
 # context: what TalkBack reads for the zoomed photo left open over the feed
 Zoomed photo	放大的照片

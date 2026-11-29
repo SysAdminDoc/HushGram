@@ -154,6 +154,8 @@ public class LongPressFullScreenTest {
         Settings.LONG_PRESS_TO_ZOOM.resetToDefault();
         Settings.LONG_PRESS_ZOOM_STAYS_OPEN.resetToDefault();
         Settings.LONG_PRESS_FULL_SCREEN.resetToDefault();
+        Settings.HOLD_FEED_VIDEO_FAST.resetToDefault();
+        FeedHoldSpeed.inBuildForTests = null;
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -175,6 +177,19 @@ public class LongPressFullScreenTest {
     private int hold(ToIntFunction<Object> type) {
         touch(MotionEvent.ACTION_DOWN, 50f, 60f);
         return LongPressZoom.press(frame, media, type);
+    }
+
+    /** A press that went down [x] across the 200 wide frame. */
+    private int holdAt(float x, ToIntFunction<Object> type) {
+        touch(MotionEvent.ACTION_DOWN, x, 60f);
+        return LongPressZoom.press(frame, media, type);
+    }
+
+    /** Full screen and Hold for 2x on feed videos both on, in a build with the 2x patch. */
+    private static void bothOn() {
+        Settings.LONG_PRESS_FULL_SCREEN.save(true);
+        Settings.HOLD_FEED_VIDEO_FAST.save(true);
+        FeedHoldSpeed.inBuildForTests = true;
     }
 
     private void assertNothingOpened() {
@@ -254,6 +269,63 @@ public class LongPressFullScreenTest {
         assertSame(media, viewer.video);
         assertNull(viewer.picture);
         assertTrue(feed.held);
+    }
+
+    /**
+     * With Hold for 2x on feed videos on too (#912), a press on a video's left or right third is Instagram's, which
+     * plays it at 2x, and only the middle third opens full screen.
+     */
+    @Test
+    public void withHoldFor2xAVideosSidesAreLeftForSpeed() {
+        bothOn();
+        assertEquals(0, holdAt(20f, VIDEO));
+        assertEquals(0, holdAt(180f, VIDEO));
+        assertNothingOpened();
+        assertTrue(report(), report().contains(LongPressZoom.LEFT_FOR_2X + " 2"));
+        assertEquals(1, holdAt(100f, VIDEO));
+        assertSame(media, viewer.video);
+    }
+
+    /** A photo has no 2x, so its sides still open full screen. */
+    @Test
+    public void withHoldFor2xAPhotosSidesStillOpenFullScreen() {
+        bothOn();
+        assertEquals(1, holdAt(20f, PHOTO));
+        assertShowsThePhoto();
+        assertFalse(report(), report().contains(LongPressZoom.LEFT_FOR_2X));
+    }
+
+    /** Hold for 2x off, or not in the build, leaves every part of a video to full screen, as before. */
+    @Test
+    public void withoutHoldFor2xAVideosSidesOpenFullScreen() {
+        Settings.LONG_PRESS_FULL_SCREEN.save(true);
+        FeedHoldSpeed.inBuildForTests = true;
+        assertEquals(1, holdAt(20f, VIDEO));
+        assertSame(media, viewer.video);
+        viewer.video = null;
+        LongPressZoom.resetForTests();
+        LongPressZoom.fullScreen = viewer;
+        Settings.HOLD_FEED_VIDEO_FAST.save(true);
+        FeedHoldSpeed.inBuildForTests = false;
+        assertEquals(1, holdAt(180f, VIDEO));
+        assertSame(media, viewer.video);
+    }
+
+    /** A carousel's sides are left for 2x on its video page and open full screen on its photo page. */
+    @Test
+    public void withHoldFor2xACarouselsSidesGoByThePageShowing() {
+        bothOn();
+        viewer.pages = Arrays.asList(photoPage, videoPage);
+        Pager pager = new Pager(activity, 1);
+        frame.addView(pager, new FrameLayout.LayoutParams(1, 1));
+        idle();
+        assertEquals(0, holdAt(20f, carousel));
+        assertNothingOpened();
+        frame.removeView(pager);
+        frame.addView(new Pager(activity, 0), new FrameLayout.LayoutParams(1, 1));
+        idle();
+        assertEquals(1, holdAt(20f, carousel));
+        assertShowsThePhoto();
     }
 
     /** A post of a kind that isn't either has nothing to open, and the press stays Instagram's. */
