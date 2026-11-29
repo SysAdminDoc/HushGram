@@ -7,12 +7,15 @@ package app.hushgram.extension.instagram.download;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.view.ViewGroup;
 
 import org.junit.Rule;
 import org.junit.Test;
@@ -104,6 +107,35 @@ public class CommentGifViewerTest {
         assertEquals("Close", screen.close.getText().toString());
     }
 
+    /**
+     * #931: Copy name and Favorite share a row and Close keeps a row of its own, so no button is squeezed to a
+     * third of the width (on a 720 pixel screen "Remove favorite" broke mid-word as "Remov e favorit e").
+     */
+    @Test
+    public void closeKeepsItsOwnRowUnderCopyAndFavorite() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        CommentGifViewer.Favorite favorite = new CommentGifViewer.Favorite() {
+            @Override public boolean isFavorite() { return true; }
+            @Override public void toggle(Context context) { }
+        };
+        CommentGifViewer.Screen screen = new CommentGifViewer.Screen(activity,
+                new CommentGifViewer.Details("Happy Dance", favorite), false);
+        ViewGroup tools = (ViewGroup) screen.copy.getParent();
+        assertSame("Copy name and Favorite share a row", tools, screen.favorite.getParent());
+        assertEquals(2, tools.getChildCount());
+        ViewGroup bar = (ViewGroup) screen.close.getParent();
+        assertNotSame("Close is on its own row", tools, bar);
+        assertEquals(1, bar.getChildCount());
+        ViewGroup root = (ViewGroup) bar.getParent();
+        assertSame(root, tools.getParent());
+        assertTrue("the shared row sits above Close", root.indexOfChild(tools) < root.indexOfChild(bar));
+
+        CommentGifViewer.Screen nameOnly = new CommentGifViewer.Screen(activity,
+                new CommentGifViewer.Details("Happy Dance", null), false);
+        assertEquals(1, ((ViewGroup) nameOnly.copy.getParent()).getChildCount());
+        assertNotSame(nameOnly.copy.getParent(), nameOnly.close.getParent());
+    }
+
     /** Without details, or with a blank name and no favorite, the screen is the GIF and Close, as before. */
     @Test
     public void noDetailsShowJustClose() {
@@ -114,6 +146,8 @@ public class CommentGifViewerTest {
             assertNull(screen.copy);
             assertNull(screen.favorite);
             assertNotNull(screen.close);
+            ViewGroup root = (ViewGroup) screen.close.getParent().getParent();
+            assertEquals("no empty row above Close", 2, root.getChildCount());
         }
     }
 }

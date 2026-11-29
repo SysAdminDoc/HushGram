@@ -304,17 +304,18 @@ public final class CommentGifViewer {
                 name = null;
             }
 
-            LinearLayout bar = new LinearLayout(activity);
-            bar.setOrientation(LinearLayout.HORIZONTAL);
-            bar.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-            bar.setBackgroundColor(ScreenColors.DEFAULT.background);
-            bar.setPaddingRelative(Dim.dp(16), Dim.dp(12), Dim.dp(16), Dim.dp(16));
+            // Copy name and Favorite share a row above Close: three buttons on one row broke
+            // "Remove favorite" mid-word on a 720 pixel screen.
+            LinearLayout tools = new LinearLayout(activity);
+            tools.setOrientation(LinearLayout.HORIZONTAL);
+            tools.setBackgroundColor(ScreenColors.DEFAULT.background);
+            tools.setPaddingRelative(Dim.dp(16), Dim.dp(12), Dim.dp(16), 0);
             if (shownName != null) {
                 copy = new Button(activity);
                 copy.setText(L10n.t(activity, "Copy name"));
                 ScreenColors.styleAction(copy, false);
                 copy.setOnClickListener(view -> copyName(activity, shownName));
-                bar.addView(copy, action(bar));
+                tools.addView(copy, action(tools));
             } else {
                 copy = null;
             }
@@ -327,10 +328,20 @@ public final class CommentGifViewer {
                     kept.toggle(activity);
                     favorite.setText(favoriteLabel(activity, kept));
                 });
-                bar.addView(favorite, action(bar));
+                tools.addView(favorite, action(tools));
             } else {
                 favorite = null;
             }
+            if (tools.getChildCount() > 0) {
+                root.addView(tools, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT));
+            }
+
+            LinearLayout bar = new LinearLayout(activity);
+            bar.setOrientation(LinearLayout.HORIZONTAL);
+            bar.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+            bar.setBackgroundColor(ScreenColors.DEFAULT.background);
+            bar.setPaddingRelative(Dim.dp(16), Dim.dp(12), Dim.dp(16), Dim.dp(16));
             close = new Button(activity);
             close.setText(L10n.t(activity, "Close"));
             ScreenColors.styleAction(close, false);
@@ -358,10 +369,10 @@ public final class CommentGifViewer {
             dialog.setOnShowListener(shown -> root.requestApplyInsets());
         }
 
-        /** An even share of the bar, with a gap before every button but the first. */
-        private static LinearLayout.LayoutParams action(LinearLayout bar) {
+        /** An even share of the row, with a gap before every button but the first. */
+        private static LinearLayout.LayoutParams action(LinearLayout row) {
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
-            if (bar.getChildCount() > 0) params.setMarginStart(Dim.dp(8));
+            if (row.getChildCount() > 0) params.setMarginStart(Dim.dp(8));
             return params;
         }
 
