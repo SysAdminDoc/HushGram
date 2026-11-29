@@ -50,3 +50,9 @@ exported-added activity-alias:com.instagram.android.activity.MainTabActivity.hus
 exported-added activity-alias:com.instagram.android.activity.MainTabActivity.hushgram_retro
 exported-added activity-alias:com.instagram.android.activity.MainTabActivity.hushgram_pink
 exported-added activity-alias:com.instagram.android.activity.MainTabActivity.hushgram_glass
+#
+# GmsCore support swaps Firebase messaging's receive permission for microG-RE's, so a phone running
+# microG-RE in place of Google Play services delivers Instagram's push. It isn't in the default
+# selection, and without it the manifest keeps Google's permission.
+permission-removed com.google.android.c2dm.permission.RECEIVE
+permission-added app.revanced.android.c2dm.permission.RECEIVE
