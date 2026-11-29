@@ -3208,3 +3208,7 @@ Couldn't copy the full name	Não foi possível copiar o nome completo
 No seek bar on photos with music	Sem barra de progresso em fotos com música
 # context: Feed settings > summary of No seek bar on photos with music; the button is Seek bar button on feed videos and the time is Time on the seek bar (#912)
 Photo posts that play a song don't get the seek bar, its button or the time. Videos keep theirs.	Publicações de fotos que tocam uma música não mostram a barra de progresso, o botão dela nem o tempo. Os vídeos continuam com eles.
+# context: Reels settings, under Hide captions on reels; a reel's comments sheet starts with the reel's caption (#893)
+Caption at the top of reel comments	Legenda no topo dos comentários dos reels
+# context: Reels settings > summary of Caption at the top of reel comments; a post's comments already start with its caption (#893)
+A reel's comments open with its caption at the top, the way a post's comments do.	Os comentários de um reel abrem com a legenda no topo, como os de um post.

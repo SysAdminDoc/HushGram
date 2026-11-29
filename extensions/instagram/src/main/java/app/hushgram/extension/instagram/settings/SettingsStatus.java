@@ -609,6 +609,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by Hide captions when the comments sheet's caption argument was found too (#893). */
+    public static boolean reelCaptionInComments() {
+        return false;
+    }
+
     public static boolean expandCaptions() {
         return false;
     }

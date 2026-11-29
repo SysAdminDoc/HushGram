@@ -26,6 +26,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -134,6 +135,65 @@ class HideCaptionsPatchTest {
         assertHooked("feed", context.mutableClassDefBy(CAPTION_TYPE).methods.single().code())
     }
 
+    /** The one parser of a comments sheet's arguments is found by its two keys and its read of the caption key (#893). */
+    @Test
+    fun theCommentsParserIsFound() {
+        val found = PatchContexts.of(classes() + parser()).findCaptionInComments()
+
+        assertEquals(PARSER_TYPE, found.type)
+        assertEquals("A01", found.name)
+        assertEquals("the move-result after the caption key's getBoolean", 6, found.result)
+        assertEquals("the register holding Instagram's answer", 0, found.register)
+        assertEquals("the arguments, p0 of five registers", 4, found.arguments)
+    }
+
+    /** The whole patch hands the arguments to the extension right after Instagram's answer and switches the status on. */
+    @Test
+    fun theCaptionAnswerGoesThroughTheExtension() {
+        val context = PatchContexts.of(listOf(ExtensionDex.classDef(SETTINGS_STATUS)) + classes() + parser())
+        val builder = context.classDefBy(PARSER_TYPE).methods.single { it.name == "A00" }.code().map { it.opcode }
+
+        hideCaptionsPatch.execute(context)
+
+        val parser = context.mutableClassDefBy(PARSER_TYPE).methods
+        assertCommentsHooked("stand-in", parser.single { it.name == "A01" }.code(), 6, 0, 4)
+        assertEquals("the arguments' builder is left alone", builder, parser.single { it.name == "A00" }.code().map { it.opcode })
+        assertEquals("caption in comments status", 1, context.status(CAPTION_IN_COMMENTS_STATUS))
+        assertEquals("Hide captions status", 1, context.status(HIDE_CAPTIONS_STATUS))
+    }
+
+    /** A build without the parser still gets Hide captions, and the comments switch isn't offered. */
+    @Test
+    fun withoutTheParserHideCaptionsStillGoesIn() {
+        val context = PatchContexts.of(listOf(ExtensionDex.classDef(SETTINGS_STATUS)) + classes())
+
+        hideCaptionsPatch.execute(context)
+
+        assertEquals("Hide captions status", 1, context.status(HIDE_CAPTIONS_STATUS))
+        assertEquals("caption in comments status", 0, context.status(CAPTION_IN_COMMENTS_STATUS))
+    }
+
+    @Test
+    fun aParserWithoutTheReelsKeyIsNotTaken() = refusedComments("found 0", "noreels")
+
+    @Test
+    fun twoReadsOfTheCaptionKeyAreRefused() = refusedComments("found 2", "two")
+
+    @Test
+    fun aJumpPastTheCaptionReadIsRefused() = refusedComments("jumps past", "jump")
+
+    @Test
+    fun aReadOverTheArgumentsIsRefused() = refusedComments("over its arguments", "clobber")
+
+    /** The comments hook the patch writes is in the HideCaptions the bundle ships, public and static. */
+    @Test
+    fun theCommentsHookIsInTheExtension() {
+        val declared = ExtensionDex.classDef(HIDE_CAPTIONS).methods
+            .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
+            .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+        assertTrue("$CAPTION_AS_COMMENT is not in the extension: $declared", CAPTION_AS_COMMENT.substringAfter("->") in declared)
+    }
+
     @Test
     fun noReelRenderFailsThePatch() = refusedReel("found 0", classes(reels = 0))
 
@@ -197,11 +257,13 @@ class HideCaptionsPatchTest {
         val holders = FixtureDex.classesHolding(bundle, FEED_CAPTION_TAG)
         assertTrue("$label: no other render holds the tag", holders.size >= 2)
         val reelHolders = FixtureDex.classesLoading(bundle, REEL_CAPTION_EXPANDED)
-        val sliced = (holders + reelHolders).distinctBy { it.type }
+        val parserHolders = FixtureDex.classesLoading(bundle, SHOW_CAPTION_AS_COMMENT)
+        val sliced = (holders + reelHolders + parserHolders).distinctBy { it.type }
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(SETTINGS_STATUS)) + FixtureDex.withStringPools(bundle, sliced))
         val found = context.findFeedCaption()
         val reels = context.findReelCaptions(found)
         assertTrue("$label: no reel caption render", reels.isNotEmpty())
+        val comments = context.findCaptionInComments()
 
         hideCaptionsPatch.execute(context)
 
@@ -209,6 +271,11 @@ class HideCaptionsPatchTest {
         assertEquals("$label: status", 1, (status.first() as NarrowLiteralInstruction).narrowLiteral)
         assertHooked("$label ${found.type}->${found.name}", context.render(found))
         reels.forEach { assertHooked("$label ${it.type}->${it.name}", context.render(it), HIDE_REEL_CAPTION) }
+        assertEquals("$label: caption in comments status", 1, context.status(CAPTION_IN_COMMENTS_STATUS))
+        val parser = context.mutableClassDefBy(comments.type).methods.single {
+            it.name == comments.name && AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/os/Bundle;")
+        }
+        assertCommentsHooked("$label ${comments.type}->${comments.name}", parser.code(), comments.result, comments.register, comments.arguments)
         fun hookedWith(hook: String) = sliced.flatMap { holder ->
             context.mutableClassDefBy(holder.type).methods.filter { method ->
                 method.code().any { it.reference()?.toString() == hook }
@@ -217,7 +284,37 @@ class HideCaptionsPatchTest {
         assertEquals("$label: only the caption is hooked", listOf("${found.type}->${found.name}"), hookedWith(HIDE_FEED_CAPTION))
         assertEquals("$label: only the reel captions ask the reel question", reels.map { "${it.type}->${it.name}" }.sorted(),
             hookedWith(HIDE_REEL_CAPTION).sorted())
+        assertEquals("$label: only the comments sheet's parser asks about the caption", listOf("${comments.type}->${comments.name}"),
+            hookedWith(CAPTION_AS_COMMENT))
     }
+
+    /** Instagram's answer, then one static call handing the extension the arguments, its answer over Instagram's. */
+    private fun assertCommentsHooked(what: String, code: List<Instruction>, result: Int, register: Int, arguments: Int) {
+        val calls = code.indices.filter { code[it].reference()?.toString() == CAPTION_AS_COMMENT }
+        assertEquals("$what: one call, right after Instagram's answer", listOf(result + 1), calls)
+        assertEquals("$what: Instagram's answer first", Opcode.MOVE_RESULT, code[result].opcode)
+        assertEquals("$what: a static call", Opcode.INVOKE_STATIC_RANGE, code[result + 1].opcode)
+        val call = code[result + 1] as RegisterRangeInstruction
+        assertEquals("$what: with the arguments", arguments, call.startRegister)
+        assertEquals("$what: and nothing else", 1, call.registerCount)
+        assertEquals("$what: its answer", Opcode.MOVE_RESULT, code[result + 2].opcode)
+        assertEquals("$what: over Instagram's", register, (code[result + 2] as OneRegisterInstruction).registerA)
+    }
+
+    /** The finder refuses the parser [variant] and the whole patch goes in without the comments hook. */
+    private fun refusedComments(why: String, variant: String) {
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes() + parser(variant)).findCaptionInComments() }
+        assertTrue(failure.message!!, failure.message!!.contains(why))
+        val context = PatchContexts.of(listOf(ExtensionDex.classDef(SETTINGS_STATUS)) + classes() + parser(variant))
+        hideCaptionsPatch.execute(context)
+        assertEquals("Hide captions status", 1, context.status(HIDE_CAPTIONS_STATUS))
+        assertEquals("caption in comments status", 0, context.status(CAPTION_IN_COMMENTS_STATUS))
+        val code = context.mutableClassDefBy(PARSER_TYPE).methods.flatMap { it.code() }
+        assertTrue("the parser is left as it was", code.none { it.reference()?.toString() == CAPTION_AS_COMMENT })
+    }
+
+    private fun BytecodePatchContext.status(name: String): Int =
+        (method(SETTINGS_STATUS, name).code().first() as NarrowLiteralInstruction).narrowLiteral
 
     /** invoke the hook, its answer in v0, a no jumps past a null return to what was the render's first instruction. */
     private fun assertHooked(what: String, code: List<Instruction>, hook: String = HIDE_FEED_CAPTION) {
@@ -314,6 +411,65 @@ class HideCaptionsPatchTest {
             )
             method.addInstructionsWithLabels(0, smali(owner, variant))
             return ImmutableMethod.of(method)
+        }
+
+        const val PARSER_TYPE = "Lfixture/CommentsArguments;"
+
+        /**
+         * Shaped like 457's LX/02f2: A00 builds a comments sheet's arguments with putBoolean, A01 reads them
+         * back. "noreels" leaves out the Reels viewer key, "two" reads the caption key twice, "jump" has a
+         * branch land right past the read, and "clobber" reads the answer into the arguments' register.
+         */
+        fun parser(variant: String = "ok"): ClassDef {
+            fun method(name: String, parameter: String, returns: String, smali: String): Method {
+                val method = MutableMethod(
+                    ImmutableMethod(
+                        PARSER_TYPE, name, listOf(ImmutableMethodParameter(parameter, null, null)), returns,
+                        AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value, null, null,
+                        ImmutableMethodImplementation(5, emptyList(), null, null),
+                    ),
+                )
+                method.addInstructionsWithLabels(0, smali)
+                return ImmutableMethod.of(method)
+            }
+            val builder = """
+                new-instance v0, Landroid/os/Bundle;
+                invoke-direct {v0}, Landroid/os/Bundle;-><init>()V
+                const/4 v1, 0x1
+                const-string v2, "$IS_REELS_VIEWER"
+                invoke-virtual {v0, v2, v1}, Landroid/os/BaseBundle;->putBoolean(Ljava/lang/String;Z)V
+                const-string v2, "$SHOW_CAPTION_AS_COMMENT"
+                invoke-virtual {v0, v2, v1}, Landroid/os/BaseBundle;->putBoolean(Ljava/lang/String;Z)V
+                return-object v0
+            """.trimIndent()
+            val reels = if (variant == "noreels") "is_explore_viewer" else IS_REELS_VIEWER
+            val branch = if (variant == "jump") "if-nez v3, :after" else ""
+            val answer = if (variant == "clobber") "p0" else "v0"
+            val again = if (variant == "two") {
+                """
+                const-string v2, "$SHOW_CAPTION_AS_COMMENT"
+                invoke-virtual {p0, v2, v1}, Landroid/os/BaseBundle;->getBoolean(Ljava/lang/String;Z)Z
+                move-result v3
+                """.trimIndent()
+            } else ""
+            val reader = """
+                const/4 v1, 0x0
+                const-string v2, "$reels"
+                invoke-virtual {p0, v2, v1}, Landroid/os/BaseBundle;->getBoolean(Ljava/lang/String;Z)Z
+                move-result v3
+                $branch
+                const-string v2, "$SHOW_CAPTION_AS_COMMENT"
+                invoke-virtual {p0, v2, v1}, Landroid/os/BaseBundle;->getBoolean(Ljava/lang/String;Z)Z
+                move-result $answer
+                :after
+                $again
+                const/4 v2, 0x0
+                return-object v2
+            """.trimIndent()
+            return ImmutableClassDef(
+                PARSER_TYPE, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, OBJECT, null, null, null, null,
+                listOf(method("A00", "Lfixture/Arguments;", "Landroid/os/Bundle;", builder), method("A01", "Landroid/os/Bundle;", "Lfixture/Arguments;", reader)),
+            )
         }
 
         fun classes(

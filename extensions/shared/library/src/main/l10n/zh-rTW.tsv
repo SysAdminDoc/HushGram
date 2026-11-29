@@ -3211,3 +3211,7 @@ Couldn't copy the full name	無法複製全名
 No seek bar on photos with music	有音樂的相片不顯示拖曳列
 # context: Feed settings > summary of No seek bar on photos with music; the button is Seek bar button on feed videos and the time is Time on the seek bar (#912)
 Photo posts that play a song don't get the seek bar, its button or the time. Videos keep theirs.	會播放歌曲的相片貼文不顯示拖曳列、拖曳列按鈕和時間。影片則照常顯示。
+# context: Reels settings, under Hide captions on reels; a reel's comments sheet starts with the reel's caption (#893)
+Caption at the top of reel comments	Reels 留言頂端顯示說明文字
+# context: Reels settings > summary of Caption at the top of reel comments; a post's comments already start with its caption (#893)
+A reel's comments open with its caption at the top, the way a post's comments do.	Reels 的留言會像貼文留言一樣，在頂端顯示說明文字。

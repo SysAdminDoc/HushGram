@@ -167,6 +167,10 @@ final class ReelsCategory {
             reels.add(onFlip(toggle(context, Settings.HIDE_REEL_CAPTIONS, L10n.t("Hide captions on reels"),
                     L10n.t("Takes the caption off reels and leaves the caption on posts in your feed.")),
                     HideCaptions::switchChanged));
+            if (PatchFamily.reelCaptionInCommentsInBuild()) {
+                reels.add(toggle(context, Settings.REEL_CAPTION_IN_COMMENTS, L10n.t("Caption at the top of reel comments"),
+                        L10n.t("A reel's comments open with its caption at the top, the way a post's comments do.")));
+            }
         }
         if (build.contains(PatchFamily.EXPAND_CAPTIONS)) {
             reels.add(toggle(context, Settings.EXPAND_REEL_CAPTIONS, L10n.t("Expand captions on reels"),

@@ -278,7 +278,8 @@ public enum PatchFamily {
     MENU_ITEMS(FamilyNames.MENU_ITEMS, "menuItems", null, Settings.INTERESTED_EVERYWHERE),
     WATCH_AGAIN(FamilyNames.WATCH_AGAIN, "watchAgain", null, Settings.WATCH_AGAIN_IN_FEED, Settings.HIDE_WATCH_MORE_REELS),
     ACTIVITY_BUBBLES(FamilyNames.ACTIVITY_BUBBLES, "activityBubbles", null, Settings.HIDE_ACTIVITY_BUBBLES),
-    HIDE_CAPTIONS(FamilyNames.HIDE_CAPTIONS, "hideCaptions", null, Settings.HIDE_CAPTIONS, Settings.HIDE_REEL_CAPTIONS),
+    HIDE_CAPTIONS(FamilyNames.HIDE_CAPTIONS, "hideCaptions", null, Settings.HIDE_CAPTIONS, Settings.HIDE_REEL_CAPTIONS,
+            Settings.REEL_CAPTION_IN_COMMENTS),
     EXPAND_CAPTIONS(FamilyNames.EXPAND_CAPTIONS, "expandCaptions", null, Settings.EXPAND_CAPTIONS, Settings.EXPAND_REEL_CAPTIONS),
     FEED_AUDIO_ICON(FamilyNames.FEED_AUDIO_ICON, "feedAudioIcon", null, Settings.HIDE_FEED_AUDIO_ICON,
             Settings.HIDE_FEED_TAG_ICON),
@@ -536,6 +537,22 @@ public enum PatchFamily {
         Set<PatchFamily> families = inBuildForTests;
         if (families != null) return families.contains(COMMENT_PHOTO) && families.contains(COMMENT_COPY);
         return COMMENT_PHOTO.inBuild() && SettingsStatus.commentGifName() && commentAuthorInBuild();
+    }
+
+    /** Whether a test says this build puts the caption at the top of reel comments, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean reelCaptionInCommentsForTests;
+
+    /**
+     * Whether this build can start a reel's comments with its caption (#893). Hide captions goes in
+     * without it when the comments sheet's arguments have moved, so that switch isn't offered then.
+     */
+    public static boolean reelCaptionInCommentsInBuild() {
+        Boolean forced = reelCaptionInCommentsForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(HIDE_CAPTIONS);
+        return HIDE_CAPTIONS.inBuild() && SettingsStatus.reelCaptionInComments();
     }
 
     /** Whether a test says this build takes Reply off comments, instead of asking {@link SettingsStatus}. */
@@ -829,6 +846,9 @@ public enum PatchFamily {
                     if (!professionalInBuild()) {
                         lines.add("  Hide posts from business and creator accounts: not in this build (an account's type didn't match)");
                     }
+                }
+                if (family == HIDE_CAPTIONS && !reelCaptionInCommentsInBuild()) {
+                    lines.add("  Caption at the top of reel comments: not in this build (the comments sheet's arguments didn't match)");
                 }
                 if (family == COMMENT_COPY && !commentAuthorInBuild()) {
                     lines.add("  Copy the commenter's username: not in this build (the comment menu's label or the comment's author didn't match)");

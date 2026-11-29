@@ -40,6 +40,7 @@ public class HideCaptionsSettingsTest {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
         Settings.HIDE_CAPTIONS.resetToDefault();
         Settings.HIDE_REEL_CAPTIONS.resetToDefault();
+        Settings.REEL_CAPTION_IN_COMMENTS.resetToDefault();
         Settings.HIDE_FEED_FOLLOW.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
@@ -50,8 +51,10 @@ public class HideCaptionsSettingsTest {
         if (controller != null) controller.close();
         Utils.awaitBackgroundTasksForTests();
         PatchFamily.inBuildForTests = null;
+        PatchFamily.reelCaptionInCommentsForTests = null;
         Settings.HIDE_CAPTIONS.resetToDefault();
         Settings.HIDE_REEL_CAPTIONS.resetToDefault();
+        Settings.REEL_CAPTION_IN_COMMENTS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
@@ -104,7 +107,8 @@ public class HideCaptionsSettingsTest {
         assertFalse(row.isChecked());
         assertFalse(Settings.HIDE_CAPTIONS.get());
         assertFalse("each frame reads the switch, so no restart prompt", Settings.HIDE_CAPTIONS.rebootApp);
-        assertEquals(Arrays.asList(Settings.HIDE_CAPTIONS, Settings.HIDE_REEL_CAPTIONS), PatchFamily.HIDE_CAPTIONS.switches);
+        assertEquals(Arrays.asList(Settings.HIDE_CAPTIONS, Settings.HIDE_REEL_CAPTIONS, Settings.REEL_CAPTION_IN_COMMENTS),
+                PatchFamily.HIDE_CAPTIONS.switches);
         assertEquals("Hide captions", PatchFamily.HIDE_CAPTIONS.patchName);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_CAPTIONS.key));
     }
@@ -117,8 +121,10 @@ public class HideCaptionsSettingsTest {
         assertEquals("Takes the caption off reels and leaves the caption on posts in your feed.", row.getSummary().toString());
         PreferenceGroup reels = row.getParent();
         assertEquals("Reels", reels.getTitle().toString());
-        assertEquals("right before Expand captions on reels", Settings.EXPAND_REEL_CAPTIONS.key,
+        assertEquals("right before Caption at the top of reel comments", Settings.REEL_CAPTION_IN_COMMENTS.key,
                 reels.getPreference(indexOf(reels, row) + 1).getKey());
+        assertEquals("then Expand captions on reels", Settings.EXPAND_REEL_CAPTIONS.key,
+                reels.getPreference(indexOf(reels, row) + 2).getKey());
         assertFalse(row.isChecked());
         assertFalse(Settings.HIDE_REEL_CAPTIONS.rebootApp);
         Settings.HIDE_REEL_CAPTIONS.save(true);
@@ -127,6 +133,32 @@ public class HideCaptionsSettingsTest {
         PauseForTests.pause(app.hushgram.extension.shared.settings.HushgramPause.Reason.SWITCH);
         assertFalse("paused reads off", Settings.HIDE_REEL_CAPTIONS.get());
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_REEL_CAPTIONS.key));
+    }
+    /** Caption at the top of reel comments (#893): under Hide captions on reels, off, no restart, and it pauses. */
+    @Test public void theCommentsSwitchStartsOffUnderTheReelsSwitch() throws Exception {
+        open(EnumSet.of(PatchFamily.HIDE_CAPTIONS));
+        SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.REEL_CAPTION_IN_COMMENTS.key);
+        assertNotNull(row);
+        assertEquals("Caption at the top of reel comments", row.getTitle().toString());
+        assertEquals("A reel's comments open with its caption at the top, the way a post's comments do.", row.getSummary().toString());
+        PreferenceGroup reels = row.getParent();
+        assertEquals("Reels", reels.getTitle().toString());
+        assertEquals("right under Hide captions on reels", Settings.HIDE_REEL_CAPTIONS.key,
+                reels.getPreference(indexOf(reels, row) - 1).getKey());
+        assertFalse(row.isChecked());
+        assertFalse("read as each sheet opens, so no restart prompt", Settings.REEL_CAPTION_IN_COMMENTS.rebootApp);
+        Settings.REEL_CAPTION_IN_COMMENTS.save(true);
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(app.hushgram.extension.shared.settings.HushgramPause.Reason.SWITCH);
+        assertFalse("paused reads off", Settings.REEL_CAPTION_IN_COMMENTS.get());
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REEL_CAPTION_IN_COMMENTS.key));
+    }
+    /** A build where the comments sheet's arguments didn't match keeps the reels switch and leaves this one out. */
+    @Test public void theCommentsSwitchNeedsItsHook() throws Exception {
+        PatchFamily.reelCaptionInCommentsForTests = false;
+        open(EnumSet.of(PatchFamily.HIDE_CAPTIONS));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.REEL_CAPTION_IN_COMMENTS.key));
+        assertNotNull(page.getPreferenceScreen().findPreference(Settings.HIDE_REEL_CAPTIONS.key));
     }
     @Test public void theReelsSwitchNeedsThePatch() throws Exception {
         open(EnumSet.of(PatchFamily.EXPAND_CAPTIONS));

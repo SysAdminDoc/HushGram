@@ -10,6 +10,7 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.os.Bundle;
 import android.os.Looper;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -78,6 +79,7 @@ public class HideCaptionsTest {
         PauseForTests.resume();
         Settings.HIDE_CAPTIONS.resetToDefault();
         Settings.HIDE_REEL_CAPTIONS.resetToDefault();
+        Settings.REEL_CAPTION_IN_COMMENTS.resetToDefault();
         HookStatus.clear();
     }
 
@@ -86,10 +88,61 @@ public class HideCaptionsTest {
         HideCaptions.hider().resetForTests();
         Settings.HIDE_CAPTIONS.resetToDefault();
         Settings.HIDE_REEL_CAPTIONS.resetToDefault();
+        Settings.REEL_CAPTION_IN_COMMENTS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
         controller.pause().stop().destroy();
+    }
+
+    private static Bundle fromReels() {
+        Bundle arguments = new Bundle();
+        arguments.putBoolean(HideCaptions.IS_REELS_VIEWER, true);
+        return arguments;
+    }
+
+    /** A reel's comments, opened from the Reels viewer, start with its caption once the switch is on (#893). */
+    @Test
+    public void aReelsCommentsStartWithItsCaptionWithTheSwitchOn() {
+        assertEquals("off to start", 0, HideCaptions.captionAsComment(fromReels()));
+
+        Settings.REEL_CAPTION_IN_COMMENTS.save(true);
+
+        assertEquals(1, HideCaptions.captionAsComment(fromReels()));
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(HideCaptions.COUNT_CAPTION_IN_COMMENTS + " 1"));
+        assertTrue(HookStatus.missing(FamilyNames.HIDE_CAPTIONS).toString(),
+                HookStatus.missing(FamilyNames.HIDE_CAPTIONS).isEmpty());
+    }
+
+    /** A post's comments and Instagram's own yes are left as Instagram has them, with the switch on or off. */
+    @Test
+    public void otherCommentsKeepInstagramsAnswer() {
+        Bundle shown = new Bundle();
+        shown.putBoolean(HideCaptions.SHOW_CAPTION_AS_COMMENT, true);
+        assertEquals("Instagram's own yes, the switch off", 1, HideCaptions.captionAsComment(shown));
+
+        Settings.REEL_CAPTION_IN_COMMENTS.save(true);
+
+        assertEquals("Instagram's own yes", 1, HideCaptions.captionAsComment(shown));
+        assertEquals("not from the Reels viewer", 0, HideCaptions.captionAsComment(new Bundle()));
+        assertEquals("no arguments", 0, HideCaptions.captionAsComment(null));
+        String report = HookStatus.report().toString();
+        assertFalse(report, report.contains(HideCaptions.COUNT_CAPTION_IN_COMMENTS));
+    }
+
+    @Test
+    public void pausedOrUnreadyAReelsCommentsKeepInstagramsAnswer() {
+        Settings.REEL_CAPTION_IN_COMMENTS.save(true);
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertEquals("paused", 0, HideCaptions.captionAsComment(fromReels()));
+
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertEquals("unready", 0, HideCaptions.captionAsComment(fromReels())));
+
+        assertEquals("on again once resumed and ready", 1, HideCaptions.captionAsComment(fromReels()));
     }
 
     private boolean frame() {

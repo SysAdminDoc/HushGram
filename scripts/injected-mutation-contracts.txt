@@ -4986,6 +4986,11 @@ start-call Lapp/hushgram/extension/instagram/feed/HideCaptions;->hideReelCaption
 once-call Lapp/hushgram/extension/instagram/feed/HideCaptions;->hideReelCaption()Z in instance (L*;)L*; holding is_reels_caption_expanded Landroid/text/TextUtils;->concat([Ljava/lang/CharSequence;)Ljava/lang/CharSequence;
 start-call Lapp/hushgram/extension/instagram/feed/HideCaptions;->hideReelCaption()Z in instance (L*;)L*; holding is_reels_caption_expanded :
 once-call Lapp/hushgram/extension/instagram/feed/HideCaptions;->hideReelCaption()Z in instance (L*;)L*; holding is_reels_caption_expanded :
+# Caption at the top of reel comments (#893): the one parser of a comments sheet's arguments, the static
+# method taking a Bundle that reads is_reels_viewer and show_caption_as_comment, hands those arguments to
+# HideCaptions.captionAsComment right after its read of the caption key, and its answer replaces
+# Instagram's. Left out, a reel's comments never start with the caption; elsewhere, it isn't the hook the patch wrote.
+once-call Lapp/hushgram/extension/instagram/feed/HideCaptions;->captionAsComment(Landroid/os/BaseBundle;)I in static (Landroid/os/Bundle;)L*; pooled holding show_caption_as_comment is_reels_viewer
 # Expand captions asks CaptionLength.maxLines for the line count right before the feed caption's
 # builder cuts the caption with ExpandingTextView's trim helper (#771). The builder is the static
 # method taking a Context, the caption's props and a SearchContext and answering a

@@ -4093,6 +4093,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hide_reel_captions", FALSE);
 
     /**
+     * A reel's comments, opened from the Reels viewer, start with the reel's caption the way a post's
+     * comments do (#893, {@link app.hushgram.extension.instagram.feed.HideCaptions}). Read as the sheet
+     * opens. Off to start.
+     */
+    public static final BooleanSetting REEL_CAPTION_IN_COMMENTS =
+            new BooleanSetting("hushgram_reel_caption_in_comments", FALSE);
+
+    /**
      * More of a feed post's caption before Instagram's "more" (#771,
      * {@link app.hushgram.extension.instagram.feed.CaptionLength}): as much as {@link #CAPTION_LINES}
      * says, in Home, Explore and the other feeds. Reels and stories keep Instagram's count. Instagram

@@ -3207,3 +3207,7 @@ Couldn't copy the full name	전체 이름을 복사할 수 없습니다
 No seek bar on photos with music	음악이 있는 사진에는 탐색 막대 없음
 # context: Feed settings > summary of No seek bar on photos with music; the button is Seek bar button on feed videos and the time is Time on the seek bar (#912)
 Photo posts that play a song don't get the seek bar, its button or the time. Videos keep theirs.	노래가 재생되는 사진 게시물에는 탐색 막대, 그 버튼, 시간이 표시되지 않습니다. 동영상은 그대로 유지됩니다.
+# context: Reels settings, under Hide captions on reels; a reel's comments sheet starts with the reel's caption (#893)
+Caption at the top of reel comments	릴스 댓글 맨 위에 캡션 표시
+# context: Reels settings > summary of Caption at the top of reel comments; a post's comments already start with its caption (#893)
+A reel's comments open with its caption at the top, the way a post's comments do.	게시물 댓글처럼 릴스 댓글도 맨 위에 캡션이 보이도록 열립니다.
