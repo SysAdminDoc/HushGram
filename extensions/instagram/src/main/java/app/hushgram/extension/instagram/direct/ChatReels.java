@@ -80,7 +80,7 @@ public final class ChatReels {
     /** The message whose viewer is on its way, or null, and when it was tapped. */
     @Nullable private static volatile Object opening;
     private static volatile long openedAt;
-    /** The media ids of reels the viewer sent in chats, oldest first. */
+    /** The media pks (see {@link #pkOf(String)}) of reels the viewer sent in chats, oldest first. */
     private static final Map<String, Boolean> SENT = new LinkedHashMap<String, Boolean>() {
         @Override protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) {
             return size() > SENT_KEPT;
@@ -217,8 +217,8 @@ public final class ChatReels {
      * joins it: no for a message the viewer sent while "Only received reels" is on, unless it's the one
      * just tapped (its id shows in the tapped message's text). Yes for any other message, with the
      * switch off, while HushGram is paused, before the settings are ready and on any failure. A sent
-     * message's reel, read from [wrapper], the message's wrapper, is also remembered for
-     * {@link #leaveOutSent(List, Object)}, or forgotten when it's the one tapped. [chat], the chat's
+     * message's reel, read from the media it shares and from [wrapper], the message's wrapper, is also
+     * remembered for {@link #leaveOutSent(List, Object)}, or forgotten when it's the one tapped. [chat], the chat's
      * collector, keeps the message's note for {@link ChatReelsNotice} with that chat's. Who sent the
      * message is read as {@link #isViewers(Object, Object)} reads it. Never throws.
      */
@@ -238,7 +238,7 @@ public final class ChatReels {
             HookStatus.threw(FamilyNames.CHAT_REELS, "chat reels sender", failure);
             return true;
         }
-        if (sent && wrapper != null) remember(wrapper, id);
+        if (sent) remember(message, wrapper, id);
         return received(sent, id);
     }
 
@@ -277,10 +277,16 @@ public final class ChatReels {
         return false;
     }
 
-    /** Remembers the reel of [wrapper], a message the viewer sent with item [id], or forgets it when it's the one tapped. */
-    private static void remember(Object wrapper, @Nullable String id) {
+    /**
+     * Remembers the reel of [message], one the viewer sent with item [id], held by [wrapper], or forgets
+     * it when it's the one tapped: by the media the message shares and by the media of its wrapper's reel
+     * item. On 457 the wrapper answers no reel item for any message, so a reel you sent was never
+     * remembered and came back in the server's next page (#738).
+     */
+    private static void remember(Object message, @Nullable Object wrapper, @Nullable String id) {
         try {
-            Object reel = reel(wrapper);
+            rememberSent(sharedMediaId(message), id);
+            Object reel = wrapper == null ? null : reel(wrapper);
             rememberSent(reel == null ? null : mediaId(reel), id);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.CHAT_REELS, "chat reels sent media", failure);
@@ -289,12 +295,23 @@ public final class ChatReels {
 
     /** Remembers [media], the reel of a message the viewer sent with item [id], or forgets it when that message is the one tapped. */
     static void rememberSent(@Nullable String media, @Nullable String id) {
-        if (media == null) return;
+        if (media == null || media.isEmpty()) return;
+        String pk = pkOf(media);
         boolean tapped = isTapped(id);
         synchronized (SENT) {
-            if (tapped) SENT.remove(media);
-            else SENT.put(media, Boolean.TRUE);
+            if (tapped) SENT.remove(pk);
+            else SENT.put(pk, Boolean.TRUE);
         }
+    }
+
+    /**
+     * [media], a media id, by its pk: the part before the owner's id in a reel item's "pk_owner", or all
+     * of it when it has none, like the id a message keeps of the media it shares. The owner is whoever
+     * posted the reel, so a page's reel posted by the viewer isn't taken for one they sent.
+     */
+    static String pkOf(String media) {
+        int cut = media.indexOf('_');
+        return cut > 0 ? media.substring(0, cut) : media;
     }
 
     /**
@@ -460,11 +477,11 @@ public final class ChatReels {
         return -1;
     }
 
-    /** Whether [media] is a reel remembered as sent by the viewer in a chat. */
+    /** Whether [media] is a reel remembered as sent by the viewer in a chat, matched by its pk. */
     static boolean isSent(@Nullable String media) {
-        if (media == null) return false;
+        if (media == null || media.isEmpty()) return false;
         synchronized (SENT) {
-            return SENT.containsKey(media);
+            return SENT.containsKey(pkOf(media));
         }
     }
 
@@ -501,6 +518,15 @@ public final class ChatReels {
     /** Stub: the patch writes this, answering [message]'s item id. */
     @Nullable
     public static String itemId(Object message) {
+        return null;
+    }
+
+    /**
+     * Stub: the patch writes this, answering the id of the media [message] shares, its
+     * original_media_igid, or null. Left a stub on a build whose messages keep none.
+     */
+    @Nullable
+    public static String sharedMediaId(Object message) {
         return null;
     }
 

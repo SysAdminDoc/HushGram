@@ -61,6 +61,7 @@ class OnlyReceivedReelsTest {
         ImmutableFieldReference(base, "sent", "Z"),
         ImmutableFieldReference(base, "text", "Ljava/lang/String;"),
         null,
+        ImmutableFieldReference(base, "shared", "Ljava/lang/String;"),
     )
 
     @Test
@@ -116,6 +117,17 @@ class OnlyReceivedReelsTest {
             val failure = assertThrows(expected, PatchException::class.java) { context.findReelCollector(context.findChatReels(), fields) }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
         }
+    }
+
+    /** A build whose messages keep no shared media id leaves that bridge the extension's stub, answering null (#738). */
+    @Test
+    fun noSharedMediaLeavesItsBridgeAStub() {
+        val context = context()
+        val bare = MessageFields(fields.owner, fields.id, fields.time, fields.sender, fields.sent, fields.text, null)
+        val found = context.findReelCollector(context.findChatReels(), bare)
+        context.skipSentReels(found)
+        val code = context.mutableClassDefBy(CHAT_REELS).methods.single { it.name == "sharedMediaId" }.visualCode()
+        assertEquals(listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT), code.map { it.opcode })
     }
 
     /** The adapter's add has to take the reel items the wrappers answer, or nothing changes. */
@@ -184,6 +196,13 @@ class OnlyReceivedReelsTest {
         assertEquals("$what: no account", listOf(Opcode.IF_NEZ, Opcode.CONST_4, Opcode.RETURN_OBJECT), viewerCode.subList(2, 5).map { it.opcode })
         assertEquals("$what: the account's id", USER_ID, viewerCode[5].text())
         assertEquals("$what: the id's answer", Opcode.RETURN_OBJECT, viewerCode[6].opcode)
+
+        // The id of the media a message shares is what a reel you sent is remembered by on 457 (#738).
+        val shared = found.fields.shared ?: throw AssertionError("$what: the message keeps no shared media id")
+        val sharedCode = bridges.getValue("sharedMediaId").visualCode()
+        assertEquals("$what: the shared media bridge's cast", found.fields.owner, sharedCode[0].text())
+        assertEquals("$what: the shared media read", "$shared", sharedCode[1].text())
+        assertEquals("$what: the shared media's answer", Opcode.RETURN_OBJECT, sharedCode[2].opcode)
     }
 
     private fun Instruction.text(): String? = (this as? ReferenceInstruction)?.reference?.toString()

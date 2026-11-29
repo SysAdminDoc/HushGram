@@ -374,7 +374,9 @@ internal fun checkAddTakesReels(placeholders: Placeholders, collector: ReelColle
  * chat history reads, `viewerId` from the wrapper's account, `reel` from the wrapper's reel item and
  * `mediaId` from an item's [MEDIA]. The sent-by-you flag isn't set on every copy of a message, the one
  * Instagram makes for a message you've just sent included, so the extension also compares the sender
- * with the account, as Instagram does (#738).
+ * with the account, as Instagram does (#738). `sharedMediaId` reads the id of the media the message
+ * shares, its original_media_igid, when the build's messages keep one: on 457 the wrapper answers no
+ * reel item for any message, so that id is what the extension remembers a reel you sent by (#738).
  */
 internal fun BytecodePatchContext.skipSentReels(found: ReelCollector = findReelCollector()) {
     val collect = found.collect
@@ -436,6 +438,16 @@ internal fun BytecodePatchContext.skipSentReels(found: ReelCollector = findReelC
             return-object p0
         """.trimIndent(),
     )
+    fields.shared?.let { shared ->
+        bridge("sharedMediaId", STRING).addInstructionsWithLabels(
+            0,
+            """
+                check-cast p0, ${fields.owner}
+                iget-object p0, p0, ${shared.definingClass}->${shared.name}:${shared.type}
+                return-object p0
+            """.trimIndent(),
+        )
+    }
     bridge("reel", "Ljava/lang/Object;").addInstructionsWithLabels(
         0,
         """

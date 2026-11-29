@@ -132,6 +132,7 @@ Every HushGram release, newest first.
 * With `Swipe through a chat's reels` on, the reply bar and quick reactions keep working on reels you swipe to past the chat's loaded messages. They went dead there, so nothing went out. Reported in #804 and #844.
 * With `Swipe through a chat's reels` on, a chat where you have a Blend keeps putting its shared reels first every time. After the first couple, Instagram used to jump straight to the Blend's. Reported in #804.
 * In a chat where you have a Blend, `Stop after the chat's reels`, `Only received reels`, `Messages after a reel`, the swipe back and the reply bar's quote now cover every reel you open there. Reported in #804.
+* With `Only received reels` on, a reel you just sent stays out when you swipe on through a chat's reels. On Instagram 457 it came back as soon as more of the chat's reels loaded. Reported in #738.
 * `Hide the reply bar on reels from chats` now hides it on every reel you open in a chat where you have a Blend. Instagram opens some of them as the Blend's, and those kept their reply bar. Reported in #804.
 * With `Play only the reel you opened` on, a reel you open in a chat where you have a Blend stays put too. Instagram opens some of them as the Blend's, and those swiped and auto scrolled on. Reported in #804.
 * With `Stop after the chat's reels` on, a suggested reel that still came in after a chat's last shared reel is left out, however Instagram adds it. The chat's own reels stay. Reported in #804.

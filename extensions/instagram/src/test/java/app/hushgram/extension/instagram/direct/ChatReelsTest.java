@@ -233,6 +233,41 @@ public class ChatReelsTest {
         assertTrue(HookStatus.missing(FamilyNames.CHAT_REELS).toString(), HookStatus.missing(FamilyNames.CHAT_REELS).isEmpty());
     }
 
+    /**
+     * On 457 the wrapper answers no reel item for any message, so a reel you sent was never remembered
+     * and came back in the server's next page, whose ids are "pk_owner". The message keeps the id of the
+     * media it shares, its pk, so that's remembered, wrapper or not, and a page's reel with that pk is
+     * left out. A reel posted by you that you didn't send stays (#738).
+     */
+    @Test
+    @Config(shadows = Messages.class)
+    public void aReelYouSentIsKnownByTheMediaItShares() {
+        Settings.ONLY_RECEIVED_CHAT_REELS.save(true);
+        assertFalse("yours", ChatReels.received(new Message("a1", "7", false, "3701"), new Wrapper("7", null), new Object()));
+        assertTrue("by its pk", ChatReels.isSent("3701_4788"));
+        assertEquals("the next page leaves it out", Arrays.asList("3700_4788", "3702_7"),
+                page(CHAT, "3700_4788", "3701_4788", "3702_7"));
+        assertFalse("flagged, no wrapper", ChatReels.received(new Message("b2", "7", true, "3703"), null, new Object()));
+        assertTrue("remembered without a wrapper", ChatReels.isSent("3703_99"));
+
+        assertTrue("theirs", ChatReels.received(new Message("c3", "8", false, "3704"), new Wrapper("7", null), new Object()));
+        assertFalse("their reel isn't remembered", ChatReels.isSent("3704_8"));
+        assertFalse("a reel posted by you isn't one you sent", ChatReels.isSent("3702_7"));
+
+        // A reel item's own id keys by its pk too, and the tapped message forgets its media.
+        ChatReels.rememberSent("3705_4788", "e5");
+        assertTrue("an item's id, by its pk", ChatReels.isSent("3705"));
+        Object tapped = new Object() {
+            @Override public String toString() {
+                return "MessageIdentifier{itemId=f6}";
+            }
+        };
+        assertTrue(ChatReels.open(tapped, null));
+        assertTrue("the tapped one", ChatReels.received(new Message("f6", "7", true, "3701"), new Wrapper("7", null), new Object()));
+        assertFalse("is forgotten", ChatReels.isSent("3701_4788"));
+        assertTrue(HookStatus.missing(FamilyNames.CHAT_REELS).toString(), HookStatus.missing(FamilyNames.CHAT_REELS).isEmpty());
+    }
+
     /** A sender is the signed-in account only when both are read and match. */
     @Test
     public void aSenderIsTheAccountOnlyWhenBothMatch() {
@@ -244,16 +279,25 @@ public class ChatReelsTest {
         assertFalse(ChatReels.sentBy("", ""));
     }
 
-    /** One of Instagram's direct messages, as the bridges read it: its item id, sender and sent-by-you flag. */
+    /**
+     * One of Instagram's direct messages, as the bridges read it: its item id, sender, sent-by-you flag
+     * and the id of the media it shares.
+     */
     static final class Message {
         final String id;
         final String sender;
         final boolean flagged;
+        final String shared;
 
         Message(String id, String sender, boolean flagged) {
+            this(id, sender, flagged, null);
+        }
+
+        Message(String id, String sender, boolean flagged, String shared) {
             this.id = id;
             this.sender = sender;
             this.flagged = flagged;
+            this.shared = shared;
         }
     }
 
@@ -268,7 +312,10 @@ public class ChatReelsTest {
         }
     }
 
-    /** The bridges the patch writes, reading {@link Message} and {@link Wrapper}; the wrapper stands in for its reel too. */
+    /**
+     * The bridges the patch writes, reading {@link Message} and {@link Wrapper}; the wrapper stands in
+     * for its reel too, and one without a media id has none, as on 457.
+     */
     @Implements(value = ChatReels.class, isInAndroidSdk = false)
     public static class Messages {
         @Implementation protected static boolean sentByViewer(Object message) {
@@ -287,8 +334,12 @@ public class ChatReelsTest {
             return wrapper instanceof Wrapper ? ((Wrapper) wrapper).viewer : null;
         }
 
+        @Implementation protected static String sharedMediaId(Object message) {
+            return message instanceof Message ? ((Message) message).shared : null;
+        }
+
         @Implementation protected static Object reel(Object wrapper) {
-            return wrapper;
+            return wrapper instanceof Wrapper && ((Wrapper) wrapper).media == null ? null : wrapper;
         }
 
         @Implementation protected static String mediaId(Object reel) {

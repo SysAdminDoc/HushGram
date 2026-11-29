@@ -72,6 +72,8 @@ class NativeChatHistoryTest {
         assertEquals("$name: item_id", "Ljava/lang/String;", fields.id.type)
         assertEquals("$name: is_sent_by_viewer", "Z", fields.sent.type)
         assertNotNull("$name: the message type is an enum", fields.kind)
+        assertEquals("$name: original_media_igid is the message's text", "Ljava/lang/String;", fields.shared?.type)
+        assertEquals("$name: and in the message class", fields.owner, fields.shared?.definingClass)
 
         val resumeBefore = found.resume.visualCode().count { it.opcode != Opcode.NOP }
         val pauseBefore = found.pause.visualCode().count { it.opcode != Opcode.NOP }
