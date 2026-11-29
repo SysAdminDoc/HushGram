@@ -3321,3 +3321,11 @@ Remove favorite	นำออกจากรายการโปรด
 # context: Comments settings, after Name on full screen GIFs, and its summary; a photo someone put in their comment, opened full screen to pinch and zoom (#932)
 Zoom comment photos	ซูมรูปภาพในความคิดเห็น
 Tapping a photo in a comment opens it full screen, where you can zoom in.	การแตะรูปภาพในความคิดเห็นจะเปิดแบบเต็มจอ ซึ่งคุณซูมเข้าได้
+# context: Pause page, the list of fixes that stay on while HushGram is paused; this one sends Instagram's requests for Google Play services to microG-RE, a stand-in app for them (#748)
+the microG-RE route	การส่งต่อไปยัง microG-RE
+# context: Set when you patched, the GmsCore support row's title and its summary, which says whether the microG-RE app is installed and turned on (#748)
+Google services go through microG-RE	บริการของ Google ผ่าน microG-RE
+Push notifications and Instagram's other requests for Google Play services go to microG-RE, which is installed and turned on.	การแจ้งเตือนแบบพุชและคำขออื่นๆ ที่ Instagram ส่งถึงบริการ Google Play จะไปที่ microG-RE ซึ่งติดตั้งและเปิดอยู่แล้ว
+Push notifications and Instagram's other requests for Google Play services go to microG-RE. It's turned off, so push notifications may not arrive until you turn it back on.	การแจ้งเตือนแบบพุชและคำขออื่นๆ ที่ Instagram ส่งถึงบริการ Google Play จะไปที่ microG-RE แต่ microG-RE ปิดอยู่ จึงอาจไม่ได้รับการแจ้งเตือนแบบพุชจนกว่าคุณจะเปิดอีกครั้ง
+Push notifications and Instagram's other requests for Google Play services go to microG-RE. It isn't installed, so push notifications may not arrive until you install it.	การแจ้งเตือนแบบพุชและคำขออื่นๆ ที่ Instagram ส่งถึงบริการ Google Play จะไปที่ microG-RE แต่ยังไม่ได้ติดตั้ง microG-RE จึงอาจไม่ได้รับการแจ้งเตือนแบบพุชจนกว่าคุณจะติดตั้ง
+Push notifications and Instagram's other requests for Google Play services go to microG-RE.	การแจ้งเตือนแบบพุชและคำขออื่นๆ ที่ Instagram ส่งถึงบริการ Google Play จะไปที่ microG-RE

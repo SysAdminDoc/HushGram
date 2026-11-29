@@ -3324,3 +3324,11 @@ Remove favorite	Favorilerden kaldır
 # context: Comments settings, after Name on full screen GIFs, and its summary; a photo someone put in their comment, opened full screen to pinch and zoom (#932)
 Zoom comment photos	Yorum fotoğraflarını yakınlaştır
 Tapping a photo in a comment opens it full screen, where you can zoom in.	Bir yorumdaki fotoğrafa dokunmak onu tam ekranda açar, orada yakınlaştırabilirsin.
+# context: Pause page, the list of fixes that stay on while HushGram is paused; this one sends Instagram's requests for Google Play services to microG-RE, a stand-in app for them (#748)
+the microG-RE route	microG-RE yönlendirmesi
+# context: Set when you patched, the GmsCore support row's title and its summary, which says whether the microG-RE app is installed and turned on (#748)
+Google services go through microG-RE	Google hizmetleri microG-RE üzerinden gider
+Push notifications and Instagram's other requests for Google Play services go to microG-RE, which is installed and turned on.	Anlık bildirimler ve Instagram'ın Google Play hizmetlerine giden diğer istekleri microG-RE'ye gider. microG-RE yüklü ve açık.
+Push notifications and Instagram's other requests for Google Play services go to microG-RE. It's turned off, so push notifications may not arrive until you turn it back on.	Anlık bildirimler ve Instagram'ın Google Play hizmetlerine giden diğer istekleri microG-RE'ye gider. microG-RE kapalı, bu yüzden yeniden açana kadar anlık bildirimler gelmeyebilir.
+Push notifications and Instagram's other requests for Google Play services go to microG-RE. It isn't installed, so push notifications may not arrive until you install it.	Anlık bildirimler ve Instagram'ın Google Play hizmetlerine giden diğer istekleri microG-RE'ye gider. microG-RE yüklü değil, bu yüzden yükleyene kadar anlık bildirimler gelmeyebilir.
+Push notifications and Instagram's other requests for Google Play services go to microG-RE.	Anlık bildirimler ve Instagram'ın Google Play hizmetlerine giden diğer istekleri microG-RE'ye gider.

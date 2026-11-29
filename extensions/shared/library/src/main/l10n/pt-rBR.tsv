@@ -3324,3 +3324,11 @@ Remove favorite	Remover favorito
 # context: Comments settings, after Name on full screen GIFs, and its summary; a photo someone put in their comment, opened full screen to pinch and zoom (#932)
 Zoom comment photos	Ampliar fotos dos comentários
 Tapping a photo in a comment opens it full screen, where you can zoom in.	Tocar em uma foto em um comentário a abre em tela cheia, onde você pode ampliar.
+# context: Pause page, the list of fixes that stay on while HushGram is paused; this one sends Instagram's requests for Google Play services to microG-RE, a stand-in app for them (#748)
+the microG-RE route	o desvio para o microG-RE
+# context: Set when you patched, the GmsCore support row's title and its summary, which says whether the microG-RE app is installed and turned on (#748)
+Google services go through microG-RE	Os serviços do Google passam pelo microG-RE
+Push notifications and Instagram's other requests for Google Play services go to microG-RE, which is installed and turned on.	As notificações push e os outros pedidos do Instagram aos serviços do Google Play vão para o microG-RE, que está instalado e ativado.
+Push notifications and Instagram's other requests for Google Play services go to microG-RE. It's turned off, so push notifications may not arrive until you turn it back on.	As notificações push e os outros pedidos do Instagram aos serviços do Google Play vão para o microG-RE. Ele está desativado, então as notificações push podem não chegar até você ativá-lo de novo.
+Push notifications and Instagram's other requests for Google Play services go to microG-RE. It isn't installed, so push notifications may not arrive until you install it.	As notificações push e os outros pedidos do Instagram aos serviços do Google Play vão para o microG-RE. Ele não está instalado, então as notificações push podem não chegar até você instalá-lo.
+Push notifications and Instagram's other requests for Google Play services go to microG-RE.	As notificações push e os outros pedidos do Instagram aos serviços do Google Play vão para o microG-RE.

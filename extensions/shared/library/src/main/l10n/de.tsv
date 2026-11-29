@@ -3324,3 +3324,11 @@ Remove favorite	Favorit entfernen
 # context: Comments settings, after Name on full screen GIFs, and its summary; a photo someone put in their comment, opened full screen to pinch and zoom (#932)
 Zoom comment photos	Kommentarfotos zoomen
 Tapping a photo in a comment opens it full screen, where you can zoom in.	Ein Tippen auf ein Foto in einem Kommentar öffnet es im Vollbild, wo du hineinzoomen kannst.
+# context: Pause page, the list of fixes that stay on while HushGram is paused; this one sends Instagram's requests for Google Play services to microG-RE, a stand-in app for them (#748)
+the microG-RE route	die Umleitung zu microG-RE
+# context: Set when you patched, the GmsCore support row's title and its summary, which says whether the microG-RE app is installed and turned on (#748)
+Google services go through microG-RE	Google-Dienste laufen über microG-RE
+Push notifications and Instagram's other requests for Google Play services go to microG-RE, which is installed and turned on.	Push-Benachrichtigungen und die anderen Anfragen von Instagram an die Google Play-Dienste gehen an microG-RE, das installiert und eingeschaltet ist.
+Push notifications and Instagram's other requests for Google Play services go to microG-RE. It's turned off, so push notifications may not arrive until you turn it back on.	Push-Benachrichtigungen und die anderen Anfragen von Instagram an die Google Play-Dienste gehen an microG-RE. Es ist ausgeschaltet, deshalb kommen Push-Benachrichtigungen vielleicht nicht an, bis du es wieder einschaltest.
+Push notifications and Instagram's other requests for Google Play services go to microG-RE. It isn't installed, so push notifications may not arrive until you install it.	Push-Benachrichtigungen und die anderen Anfragen von Instagram an die Google Play-Dienste gehen an microG-RE. Es ist nicht installiert, deshalb kommen Push-Benachrichtigungen vielleicht nicht an, bis du es installierst.
+Push notifications and Instagram's other requests for Google Play services go to microG-RE.	Push-Benachrichtigungen und die anderen Anfragen von Instagram an die Google Play-Dienste gehen an microG-RE.

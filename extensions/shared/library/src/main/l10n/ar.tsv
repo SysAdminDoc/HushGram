@@ -2861,3 +2861,11 @@ Remove favorite	إزالة من المفضلة
 # context: Comments settings, after Name on full screen GIFs, and its summary; a photo someone put in their comment, opened full screen to pinch and zoom (#932)
 Zoom comment photos	تكبير صور التعليقات
 Tapping a photo in a comment opens it full screen, where you can zoom in.	النقر على صورة في تعليق يفتحها بملء الشاشة، حيث يمكنك تكبيرها.
+# context: Pause page, the list of fixes that stay on while HushGram is paused; this one sends Instagram's requests for Google Play services to microG-RE, a stand-in app for them (#748)
+the microG-RE route	التحويل إلى microG-RE
+# context: Set when you patched, the GmsCore support row's title and its summary, which says whether the microG-RE app is installed and turned on (#748)
+Google services go through microG-RE	خدمات Google تمر عبر microG-RE
+Push notifications and Instagram's other requests for Google Play services go to microG-RE, which is installed and turned on.	تذهب الإشعارات الفورية وطلبات Instagram الأخرى الموجهة إلى خدمات Google Play إلى microG-RE، وهو مثبت ومفعّل.
+Push notifications and Instagram's other requests for Google Play services go to microG-RE. It's turned off, so push notifications may not arrive until you turn it back on.	تذهب الإشعارات الفورية وطلبات Instagram الأخرى الموجهة إلى خدمات Google Play إلى microG-RE. وهو متوقف، لذا قد لا تصل الإشعارات الفورية حتى تعيد تشغيله.
+Push notifications and Instagram's other requests for Google Play services go to microG-RE. It isn't installed, so push notifications may not arrive until you install it.	تذهب الإشعارات الفورية وطلبات Instagram الأخرى الموجهة إلى خدمات Google Play إلى microG-RE. وهو غير مثبت، لذا قد لا تصل الإشعارات الفورية حتى تثبته.
+Push notifications and Instagram's other requests for Google Play services go to microG-RE.	تذهب الإشعارات الفورية وطلبات Instagram الأخرى الموجهة إلى خدمات Google Play إلى microG-RE.

@@ -20,6 +20,8 @@ class DefaultSelectionPolicyTest {
     private val keptOut = mapOf(
         "Change version code" to "Raises the version code for good: going back means uninstalling, " +
             "and every later build needs it too.",
+        "GmsCore support" to "Sends Instagram's Play services requests to microG-RE when you patch, so a phone " +
+            "without microG-RE may get no push notifications, with no switch to put Google's route back.",
         "Install next to Instagram" to "Moves the build to a package of its own, so it installs as a second app " +
             "with its own data and sign-in instead of updating the Instagram already on the phone.",
         "Pure black dark mode" to "Rewrites Instagram's colors when you patch, with no switch to turn it off.",

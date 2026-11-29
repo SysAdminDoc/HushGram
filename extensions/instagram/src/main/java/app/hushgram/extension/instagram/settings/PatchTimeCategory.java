@@ -16,6 +16,7 @@ import android.preference.PreferenceScreen;
 
 import java.util.Set;
 
+import app.hushgram.extension.instagram.misc.MicroG;
 import app.hushgram.extension.shared.L10n;
 
 /** Builds the Set when you patched category of HushGram settings. */
@@ -24,7 +25,8 @@ final class PatchTimeCategory {
 
     static void add(HushgramPreferenceFragment page, PreferenceScreen screen, Context context, Set<PatchFamily> build) {
         if (build.contains(PatchFamily.RESTORE_TRUST) || build.contains(PatchFamily.REMOVE_AD_ID)
-                || build.contains(PatchFamily.PURE_BLACK) || build.contains(PatchFamily.VERSION_CODE)) {
+                || build.contains(PatchFamily.PURE_BLACK) || build.contains(PatchFamily.VERSION_CODE)
+                || build.contains(PatchFamily.GMS_CORE_SUPPORT)) {
             PreferenceCategory patched = category(screen, L10n.t("Set when you patched"), SettingsIcons.BUILD,
                     L10n.t("Chosen when you patched, so Pause leaves them on. Patch again to change them."));
             if (build.contains(PatchFamily.RESTORE_TRUST)) {
@@ -49,6 +51,10 @@ final class PatchTimeCategory {
                                 + "Instagram, uninstall this one first, which deletes Instagram's data on this "
                                 + "phone. Later HushGram builds need Change version code too, or they won't install "
                                 + "over this one.")), SettingsIcons.UPDATES));
+            }
+            if (build.contains(PatchFamily.GMS_CORE_SUPPORT)) {
+                patched.addPreference(mark(info(context, L10n.t("Google services go through microG-RE"),
+                        MicroG.summary(context)), SettingsIcons.NOTIFICATIONS));
             }
         }
     }

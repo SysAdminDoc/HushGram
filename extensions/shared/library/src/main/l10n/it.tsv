@@ -3324,3 +3324,11 @@ Remove favorite	Rimuovi preferita
 # context: Comments settings, after Name on full screen GIFs, and its summary; a photo someone put in their comment, opened full screen to pinch and zoom (#932)
 Zoom comment photos	Zoom sulle foto dei commenti
 Tapping a photo in a comment opens it full screen, where you can zoom in.	Toccare una foto in un commento la apre a schermo intero, dove puoi ingrandirla.
+# context: Pause page, the list of fixes that stay on while HushGram is paused; this one sends Instagram's requests for Google Play services to microG-RE, a stand-in app for them (#748)
+the microG-RE route	il reindirizzamento a microG-RE
+# context: Set when you patched, the GmsCore support row's title and its summary, which says whether the microG-RE app is installed and turned on (#748)
+Google services go through microG-RE	I servizi Google passano da microG-RE
+Push notifications and Instagram's other requests for Google Play services go to microG-RE, which is installed and turned on.	Le notifiche push e le altre richieste di Instagram ai servizi Google Play vanno a microG-RE, che è installato e attivo.
+Push notifications and Instagram's other requests for Google Play services go to microG-RE. It's turned off, so push notifications may not arrive until you turn it back on.	Le notifiche push e le altre richieste di Instagram ai servizi Google Play vanno a microG-RE. È disattivato, quindi le notifiche push potrebbero non arrivare finché non lo riattivi.
+Push notifications and Instagram's other requests for Google Play services go to microG-RE. It isn't installed, so push notifications may not arrive until you install it.	Le notifiche push e le altre richieste di Instagram ai servizi Google Play vanno a microG-RE. Non è installato, quindi le notifiche push potrebbero non arrivare finché non lo installi.
+Push notifications and Instagram's other requests for Google Play services go to microG-RE.	Le notifiche push e le altre richieste di Instagram ai servizi Google Play vanno a microG-RE.

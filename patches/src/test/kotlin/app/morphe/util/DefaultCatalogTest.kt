@@ -112,6 +112,7 @@ import app.morphe.patches.instagram.download.voice.downloadVoiceMessagesPatch
 import app.morphe.patches.instagram.misc.emoji.emojiStylePatch
 import app.morphe.patches.instagram.misc.externalbrowser.openLinksExternallyPatch
 import app.morphe.patches.instagram.misc.font.fontPatch
+import app.morphe.patches.instagram.misc.gmscore.gmsCoreSupportPatch
 import app.morphe.patches.instagram.misc.icon.pickAppIconPatch
 import app.morphe.patches.instagram.misc.playservices.withoutPlayServicesPatch
 import app.morphe.patches.instagram.misc.resignedtrust.restoreTrustPatch
@@ -444,6 +445,7 @@ class DefaultCatalogTest {
 
     private val optIn = listOf<Patch>(
         changeVersionCodePatch,
+        gmsCoreSupportPatch,
         installNextToInstagramPatch,
         pureBlackPatch,
         viewDmMediaAnonymouslyPatch,
@@ -460,14 +462,14 @@ class DefaultCatalogTest {
     }
 
     @Test fun patchTimeChangesAndUnreadyFeaturesStayOptIn() {
-        assertEquals(4, optIn.size)
+        assertEquals(5, optIn.size)
         optIn.forEach { assertEquals(it.name, false, it.default) }
     }
 
     @Test fun generatedCatalogMatchesAllReviewedDeclarations() {
         val all = prior + neutral + optIn
         val declarations = all.associate { it.name!! to it.default }
-        assertEquals("every named patch needs one reviewed decision", 211, all.size)
+        assertEquals("every named patch needs one reviewed decision", 212, all.size)
         assertEquals("the review must not name a patch twice", all.size, declarations.size)
         val file = File("patches-list.json").takeIf(File::isFile) ?: File("../patches-list.json")
         val rows = JsonParser.parseString(file.readText()).asJsonObject.getAsJsonArray("patches")

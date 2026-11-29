@@ -3324,3 +3324,11 @@ Remove favorite	Quitar favorito
 # context: Comments settings, after Name on full screen GIFs, and its summary; a photo someone put in their comment, opened full screen to pinch and zoom (#932)
 Zoom comment photos	Hacer zoom en fotos de comentarios
 Tapping a photo in a comment opens it full screen, where you can zoom in.	Tocar una foto en un comentario la abre en pantalla completa, donde puedes hacer zoom.
+# context: Pause page, the list of fixes that stay on while HushGram is paused; this one sends Instagram's requests for Google Play services to microG-RE, a stand-in app for them (#748)
+the microG-RE route	el desvío a microG-RE
+# context: Set when you patched, the GmsCore support row's title and its summary, which says whether the microG-RE app is installed and turned on (#748)
+Google services go through microG-RE	Los servicios de Google pasan por microG-RE
+Push notifications and Instagram's other requests for Google Play services go to microG-RE, which is installed and turned on.	Las notificaciones push y las demás solicitudes de Instagram a los servicios de Google Play van a microG-RE, que está instalado y activado.
+Push notifications and Instagram's other requests for Google Play services go to microG-RE. It's turned off, so push notifications may not arrive until you turn it back on.	Las notificaciones push y las demás solicitudes de Instagram a los servicios de Google Play van a microG-RE. Está desactivado, así que puede que las notificaciones push no lleguen hasta que lo vuelvas a activar.
+Push notifications and Instagram's other requests for Google Play services go to microG-RE. It isn't installed, so push notifications may not arrive until you install it.	Las notificaciones push y las demás solicitudes de Instagram a los servicios de Google Play van a microG-RE. No está instalado, así que puede que las notificaciones push no lleguen hasta que lo instales.
+Push notifications and Instagram's other requests for Google Play services go to microG-RE.	Las notificaciones push y las demás solicitudes de Instagram a los servicios de Google Play van a microG-RE.

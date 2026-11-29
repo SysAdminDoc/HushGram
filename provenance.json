@@ -310,6 +310,9 @@
         "patches/src/test/kotlin/app/morphe/patches/instagram/misc/playservices/**",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/misc/FirebaseRpc.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/misc/FirebaseRpcTest.java",
+        "patches/src/test/kotlin/app/morphe/patches/instagram/misc/gmscore/**",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/misc/MicroG.java",
+        "extensions/instagram/src/test/java/app/hushgram/extension/instagram/settings/GmsCoreSupportSettingsTest.java",
         "patches/src/main/kotlin/app/morphe/patches/instagram/misc/bottomspace/**",
         "patches/src/main/kotlin/app/morphe/patches/instagram/misc/glass/**",
         "patches/src/main/kotlin/app/morphe/patches/instagram/misc/heartbeat/**",
@@ -786,6 +789,20 @@
       ],
       "license": "GPL-3.0-only with the Morphe section 7 notices",
       "changes": "HushPinterest's settings-screen helpers, packages moved from app.hushpinterest.extension to app.hushgram.extension. ReopenSettingsAfterRestart keeps the one-shot marker and its 90 second limit, but not the restart: HushGram's status card restarts Instagram through RestartNow, which writes the marker with remember(page) and drops it with forget() when the restart fails. The changes-waiting count went with it, since the card doesn't count. ReportProblem is as it was apart from the package and Instagram in its comments. Changed files carry a 'Modified for HushGram' line."
+    },
+    {
+      "paths": [
+        "patches/src/main/kotlin/app/morphe/patches/instagram/misc/gmscore/**"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushPinterest",
+      "commit": "ebdf03cda1c931565a32a8120864d3d8010d8f57",
+      "via": [
+        "https://github.com/MorpheApp/morphe-patches",
+        "https://gitlab.com/ReVanced/revanced-patches"
+      ],
+      "license": "GPL-3.0-only with the Morphe section 7 notices",
+      "changes": "HushPinterest's GmsCore support patch, which it forked from Morphe's at e72fe6e, itself hard forked from ReVanced's at 724e6d6, ported to Instagram. The permission, action and authority lists are HushPinterest's as they were. The const-string rewrite and the manifest reroute keep their rules, found here through the patcher's string index, with every site checked before the first edit. The availability check is found by its strings and its (Context, int) shape. HushPinterest's static String field rewrite was left out, since no Instagram 457 build keeps a field it would change. Its Google sign-in half was left out too, since Instagram 457 has neither the provider choice nor the failure listener in the shape it hooks. The signature meta-data microG-RE reads moved into the manifest edit with Instagram's package and certificate, and the XSpoofSignatures certificate it also wrote was dropped. The file carries a 'Modified for HushGram' line."
     }
   ]
 }
