@@ -39,7 +39,8 @@ final class LayoutCategory {
         if (build.contains(PatchFamily.BOTTOM_SPACE) || build.contains(PatchFamily.PHONE_LAYOUT) || build.contains(PatchFamily.EMOJI_STYLE)
                 || build.contains(PatchFamily.ACCENT_COLOR) || build.contains(PatchFamily.LAUNCH_SCREEN)
                 || build.contains(PatchFamily.HEADER_TEXT) || build.contains(PatchFamily.FONT) || build.contains(PatchFamily.APP_ICON)
-                || build.contains(PatchFamily.SETTINGS_ROWS) || build.contains(PatchFamily.REFRESH_RATE)) {
+                || build.contains(PatchFamily.SETTINGS_ROWS) || build.contains(PatchFamily.REFRESH_RATE)
+                || build.contains(PatchFamily.FULL_SCREEN_BARS)) {
             PreferenceCategory layout = category(screen, L10n.t("Layout"), SettingsIcons.LAYOUT,
                     L10n.t("Change how Instagram looks, from its colors to its emoji."));
             if (build.contains(PatchFamily.BOTTOM_SPACE)) {
@@ -53,6 +54,11 @@ final class LayoutCategory {
                         L10n.t("On a foldable or tablet, Instagram keeps its phone layout across the whole screen, "
                                 + "with the tab bar at the bottom instead of down the side. Restart Instagram to see "
                                 + "the change.")));
+            }
+            if (build.contains(PatchFamily.FULL_SCREEN_BARS)) {
+                layout.addPreference(toggle(context, Settings.SEE_THROUGH_STATUS_BAR, L10n.t("See-through status bar"),
+                        L10n.t("Home's posts scroll up behind the clock instead of stopping under a strip. Home's top "
+                                + "bar stays below the clock, and other pages look as they always do.")));
             }
             // Rows whose key words name no icon get one that says what they change, not the
             // category's grid on every other row.

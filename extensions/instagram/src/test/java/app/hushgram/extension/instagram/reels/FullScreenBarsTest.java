@@ -13,10 +13,12 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.graphics.Rect;
 import android.os.Build;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
@@ -72,6 +74,7 @@ public class FullScreenBarsTest {
         Settings.FULL_SCREEN_EXPLORE.resetToDefault();
         Settings.FULL_SCREEN_PROFILE.resetToDefault();
         Settings.FULL_SCREEN_HIDES.resetToDefault();
+        Settings.SEE_THROUGH_STATUS_BAR.resetToDefault();
         Settings.GLASS_TAB_BAR.resetToDefault();
         Settings.GLASS_TAB_BAR_FLOAT.resetToDefault();
         FullScreenBars.idForTests(FullScreenBars.STORY_VIEWER, STORY);
@@ -110,6 +113,7 @@ public class FullScreenBarsTest {
         Settings.FULL_SCREEN_EXPLORE.resetToDefault();
         Settings.FULL_SCREEN_PROFILE.resetToDefault();
         Settings.FULL_SCREEN_HIDES.resetToDefault();
+        Settings.SEE_THROUGH_STATUS_BAR.resetToDefault();
         Settings.GLASS_TAB_BAR.resetToDefault();
         Settings.GLASS_TAB_BAR_FLOAT.resetToDefault();
         // A height taken here for the pill would otherwise reach the next class's tests.
@@ -236,6 +240,360 @@ public class FullScreenBarsTest {
         assertEquals("the status bar back, the bar has its own padding", 0, top.getPaddingTop());
         assertEquals(20, top.getLayoutParams().height);
         assertEquals(0, session.barsLowered());
+    }
+
+    /** Home's list, the last one {@link #homeFeed} put on screen. */
+    private MainFeedRecyclerView feed;
+
+    /** Home's list on screen behind its top bar, starting [top] pixels down the window's content. */
+    private MainFeedRecyclerView homeFeed(int top) {
+        feed = new MainFeedRecyclerView(activity);
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 400);
+        params.topMargin = top;
+        root.addView(feed, 0, params);
+        relayout();
+        return feed;
+    }
+
+    /**
+     * Home's top bar at the window's top over Home's list starting [feedTop] down, and the status bar's
+     * height Instagram offers, 30 pixels past the bar's top.
+     */
+    private ViewGroup homeTopBar(int feedTop) {
+        FullScreenBars.idForTests(StatusBarRoom.BAR_IDS[0], TOP_BAR);
+        select(homeTab);
+        homeFeed(feedTop);
+        ViewGroup top = new FrameLayout(activity);
+        top.setId(TOP_BAR);
+        root.addView(top, 1, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 20));
+        relayout();
+        return top;
+    }
+
+    private int statusPast(View top) {
+        return ReelsBarCutout.layoutTop(top, activity.getWindow().getDecorView()) + 30;
+    }
+
+    /**
+     * #919: See-through status bar starts off. On, Home runs up behind the status bar, which still shows:
+     * Instagram's copy of its height goes to 0 as for a hidden bar, its kept screens hear it, and Home's top
+     * bar is lowered below the clock by padding and height. Reels keeps Instagram's look, and the switch
+     * turned off gives back the height and the bar's own padding. Home's list starts below the clock here,
+     * so only the bar is lowered.
+     */
+    @Test public void seeThroughStatusBarRunsHomeUpBehindTheClockWithItsTopBarBelowIt() {
+        assertFalse("off to start", Settings.SEE_THROUGH_STATUS_BAR.get());
+        List<String> told = new ArrayList<>();
+        FullScreenBars.resetHeightsForTests((listener, status, nav) -> told.add(listener + " " + status + " " + nav));
+        FullScreenBars.registeredForTests(true);
+        try {
+            ViewGroup top = homeTopBar(200);
+            int status = statusPast(top);
+            FullScreenBars.nowResumed(activity);
+            heights(status, 63);
+            FullScreenBars.Session session = watch();
+            assertFalse(session.runsBehindNow());
+            assertEquals(status, FullScreenBars.barHeight(status));
+            assertEquals(0, top.getPaddingTop());
+
+            Settings.SEE_THROUGH_STATUS_BAR.save(true);
+            FullScreenBars.heightsAsked(activity, "home");
+            heights(status, 63);
+            assertTrue("nothing new to tell yet", told.isEmpty());
+            session.evaluate();
+            shadowOf(Looper.getMainLooper()).idle();
+            assertTrue(session.runsBehindNow());
+            assertFalse("the status bar still shows", session.isHidden());
+            assertFalse(barsGone());
+            assertEquals("the screens heard the 0", "home 0 63", told.get(told.size() - 1));
+            assertEquals("Instagram keeps no room for the bar", 0, FullScreenBars.barHeight(status));
+            assertEquals("the navigation bar keeps its room", 63, FullScreenBars.navBarHeight(63));
+            assertEquals(30, top.getPaddingTop());
+            assertEquals("taller by as much, so its row keeps its height", 50, top.getLayoutParams().height);
+            assertEquals(1, session.barsBelowTheClock());
+
+            relayout();
+            session.evaluate();
+            assertEquals("lowered once, not again at each look", 30, top.getPaddingTop());
+            assertEquals(50, top.getLayoutParams().height);
+
+            showViewer(W, H);
+            session.evaluate();
+            shadowOf(Looper.getMainLooper()).idle();
+            assertFalse("Reels look as Instagram draws them", session.runsBehindNow());
+            assertEquals("home " + status + " 63", told.get(told.size() - 1));
+            assertEquals(status, FullScreenBars.barHeight(status));
+            assertEquals(0, top.getPaddingTop());
+            assertEquals(20, top.getLayoutParams().height);
+
+            root.removeView(viewer);
+            relayout();
+            session.evaluate();
+            assertTrue("back on Home", session.runsBehindNow());
+            assertEquals(30, top.getPaddingTop());
+
+            Settings.SEE_THROUGH_STATUS_BAR.save(false);
+            session.evaluate();
+            shadowOf(Looper.getMainLooper()).idle();
+            assertFalse(session.runsBehindNow());
+            assertEquals("home " + status + " 63", told.get(told.size() - 1));
+            assertEquals(status, FullScreenBars.barHeight(status));
+            assertEquals("the bar has its own padding back", 0, top.getPaddingTop());
+            assertEquals(20, top.getLayoutParams().height);
+            assertEquals(0, session.barsBelowTheClock());
+        } finally {
+            FullScreenBars.registeredForTests(false);
+            FullScreenBars.resetHeightsForTests(null);
+        }
+    }
+
+    /**
+     * #919: a top bar laid out below the clock already, or padded clear of it by Instagram, is left as it is,
+     * and padding Instagram gives a lowered bar is the bar's own from then on. The pause that ends the window's
+     * session puts the bar back, and the height answered 0 is owed back to Instagram's copy.
+     */
+    @Test public void seeThroughStatusBarLeavesABarClearOfTheClockAndPutsBackOnAPause() {
+        Settings.SEE_THROUGH_STATUS_BAR.save(true);
+        ViewGroup top = homeTopBar(200);
+        int status = statusPast(top);
+        View below = new FrameLayout(activity);
+        below.setId(TOP_BAR);
+        FrameLayout.LayoutParams low = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 20);
+        low.topMargin = 200;
+        root.addView(below, low);
+        relayout();
+        heights(status, 63);
+        FullScreenBars.Session session = watch();
+        assertTrue(session.runsBehindNow());
+        assertEquals(30, top.getPaddingTop());
+        assertEquals("a bar below the clock stays as it is", 0, below.getPaddingTop());
+        assertEquals(1, session.barsBelowTheClock());
+
+        top.setPadding(0, 40, 0, 0);
+        top.getLayoutParams().height = 60;
+        relayout();
+        session.evaluate();
+        assertEquals("Instagram's own padding already clears it", 40, top.getPaddingTop());
+        assertEquals(60, top.getLayoutParams().height);
+        assertEquals(0, session.barsBelowTheClock());
+
+        top.setPadding(0, 0, 0, 0);
+        top.getLayoutParams().height = 20;
+        relayout();
+        session.evaluate();
+        assertEquals(30, top.getPaddingTop());
+
+        FullScreenBars.release(activity);
+        assertEquals("put back as the window pauses", 0, top.getPaddingTop());
+        assertEquals(20, top.getLayoutParams().height);
+        assertArrayEquals("the 0 is owed back", new int[] {status, 0}, FullScreenBars.heightsToGiveBack());
+        assertEquals(status, FullScreenBars.barHeight(status));
+    }
+
+    /**
+     * Stands in for Home's list, found by its class's name as in Instagram. It scrolls up only while scrolled
+     * down, always down to more posts, and stops at its top.
+     */
+    static final class MainFeedRecyclerView extends FrameLayout {
+        MainFeedRecyclerView(Activity activity) {
+            super(activity);
+        }
+
+        @Override public boolean canScrollVertically(int direction) {
+            return direction > 0 || getScrollY() > 0;
+        }
+
+        @Override public void scrollTo(int x, int y) {
+            super.scrollTo(x, Math.max(0, y));
+        }
+    }
+
+    /**
+     * #919: Home's bar floats over Home's list, so with both run up behind the clock the list is padded as
+     * far as the bar is lowered and stops clipping to its padding: its first posts start below the bar and
+     * scroll up behind the clock. Turned off, the list gets its own padding and clipping back.
+     */
+    @Test public void seeThroughStatusBarStartsHomesPostsBelowItsLoweredBar() {
+        ViewGroup top = homeTopBar(0);
+        ViewGroup list = feed;
+        list.setPadding(0, 4, 0, 9);
+        relayout();
+        int status = statusPast(top);
+        heights(status, 63);
+        FullScreenBars.Session session = watch();
+        assertEquals(4, list.getPaddingTop());
+        assertTrue(list.getClipToPadding());
+
+        Settings.SEE_THROUGH_STATUS_BAR.save(true);
+        session.evaluate();
+        assertTrue(session.runsBehindNow());
+        assertEquals(30, top.getPaddingTop());
+        assertEquals("the posts start below the lowered bar", 30, list.getPaddingTop());
+        assertEquals("the list keeps its own bottom padding", 9, list.getPaddingBottom());
+        assertEquals("and its height", 400, list.getLayoutParams().height);
+        assertFalse("posts scroll up behind the clock", list.getClipToPadding());
+        assertEquals(2, session.barsBelowTheClock());
+
+        relayout();
+        session.evaluate();
+        assertEquals("padded once, not again at each look", 30, list.getPaddingTop());
+
+        Settings.SEE_THROUGH_STATUS_BAR.save(false);
+        session.evaluate();
+        assertEquals("the list's own padding back", 4, list.getPaddingTop());
+        assertTrue(list.getClipToPadding());
+        assertEquals(0, top.getPaddingTop());
+        assertEquals(0, session.barsBelowTheClock());
+    }
+
+    /**
+     * #919: on a cold start Home's list is at its top when it's padded, and the layout that follows keeps its
+     * first post where it was, which leaves the list scrolled down by as much. Once that layout is done it's
+     * scrolled back to its top, so the first post starts below the lowered bar. A list scrolled down when
+     * it's padded stays where it is.
+     */
+    @Test public void seeThroughStatusBarScrollsHomesListBackToItsTopOnceLowered() {
+        ViewGroup top = homeTopBar(0);
+        heights(statusPast(top), 63);
+        Settings.SEE_THROUGH_STATUS_BAR.save(true);
+        FullScreenBars.Session session = watch();
+        assertTrue(session.runsBehindNow());
+        assertEquals(30, feed.getPaddingTop());
+        // Where the layout the padding asked for leaves the list.
+        feed.scrollTo(0, 25);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("back at its top, its first post below the bar", 0, feed.getScrollY());
+
+        Settings.SEE_THROUGH_STATUS_BAR.save(false);
+        session.evaluate();
+        assertEquals(0, feed.getPaddingTop());
+        feed.scrollTo(0, 500);
+        Settings.SEE_THROUGH_STATUS_BAR.save(true);
+        session.evaluate();
+        assertEquals(30, feed.getPaddingTop());
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("a list scrolled down stays where it is", 500, feed.getScrollY());
+    }
+
+    /**
+     * #919: Instagram slides Home's top bar up by its own height as the posts scroll, which would leave the
+     * lowered bar's room below the clock showing as a strip. While it slides, the bar is cut short by as
+     * much of that room as it slid of its own height, so slid all the way none of it shows. At rest it's
+     * whole, a slide of a view it's in counts too, a clip of Instagram's own is left as it is, and the
+     * switch turned off takes the cut away.
+     */
+    @Test public void seeThroughStatusBarCutsHomesTopBarShortAsItSlidesUp() {
+        ViewGroup top = homeTopBar(200);
+        heights(statusPast(top), 63);
+        Settings.SEE_THROUGH_STATUS_BAR.save(true);
+        FullScreenBars.Session session = watch();
+        relayout();
+        assertEquals("its own 20 and 30 of room for the clock", 50, top.getHeight());
+        ViewTreeObserver frames = activity.getWindow().getDecorView().getViewTreeObserver();
+        frames.dispatchOnPreDraw();
+        assertNull("whole at rest", top.getClipBounds());
+
+        top.setTranslationY(-10);
+        frames.dispatchOnPreDraw();
+        assertEquals("half its height slid, half the room gone", new Rect(0, 0, top.getWidth(), 35), top.getClipBounds());
+        top.setTranslationY(-20);
+        frames.dispatchOnPreDraw();
+        assertEquals("slid all the way, none of the room shows", 20, top.getClipBounds().bottom);
+        top.setTranslationY(-40);
+        frames.dispatchOnPreDraw();
+        assertEquals(20, top.getClipBounds().bottom);
+        top.setTranslationY(0);
+        frames.dispatchOnPreDraw();
+        assertNull("whole again back at rest", top.getClipBounds());
+
+        root.setTranslationY(-10);
+        frames.dispatchOnPreDraw();
+        assertEquals("the view it's in slid", 35, top.getClipBounds().bottom);
+        root.setTranslationY(0);
+        frames.dispatchOnPreDraw();
+        assertNull(top.getClipBounds());
+
+        Rect own = new Rect(0, 0, 5, 5);
+        top.setClipBounds(own);
+        top.setTranslationY(-10);
+        frames.dispatchOnPreDraw();
+        assertEquals("Instagram's own clip stays", own, top.getClipBounds());
+        top.setClipBounds(null);
+        frames.dispatchOnPreDraw();
+        assertEquals(35, top.getClipBounds().bottom);
+
+        Settings.SEE_THROUGH_STATUS_BAR.save(false);
+        session.evaluate();
+        assertNull("the cut goes with the switch", top.getClipBounds());
+        assertEquals(0, top.getPaddingTop());
+        frames.dispatchOnPreDraw();
+        assertNull(top.getClipBounds());
+    }
+
+    /**
+     * #919: with See-through status bar on, only Home's feed runs up behind the clock. Stories, a chat, your
+     * messages, a page opened over Home (which takes Home's list out) and Home's page kept off to the side
+     * keep Instagram's room for the bar. Home's own full screen hides the status bar as it did, and once Home
+     * shows the bars again its status bar's 0 stays while the navigation bar's height comes back.
+     */
+    @Test public void seeThroughStatusBarRunsOnlyHomesFeedBehindAndOutlastsHomesFullScreen() {
+        Settings.SEE_THROUGH_STATUS_BAR.save(true);
+        heights(75, 63);
+        View story = messagesView(STORY, W, H);
+        assertEquals(FullScreenBars.Screen.STORIES, screen());
+        FullScreenBars.Session session = watch();
+        assertFalse("stories look as Instagram draws them", session.runsBehindNow());
+        assertEquals(75, FullScreenBars.barHeight(75));
+        root.removeView(story);
+
+        View chat = messagesView(CHAT, W, H);
+        session.evaluate();
+        assertEquals(FullScreenBars.Screen.MESSAGES, screen());
+        assertFalse("a chat's header has no room made for it", session.runsBehindNow());
+        root.removeView(chat);
+
+        View inbox = messagesView(INBOX, W, H);
+        session.evaluate();
+        assertEquals(FullScreenBars.Screen.MESSAGES, screen());
+        assertFalse("your messages keep Instagram's room", session.runsBehindNow());
+        assertEquals(75, FullScreenBars.barHeight(75));
+        root.removeView(inbox);
+
+        select(homeTab);
+        layout();
+        session.evaluate();
+        assertEquals(FullScreenBars.Screen.HOME, screen());
+        assertFalse("a page opened over Home took its list out", session.runsBehindNow());
+        assertEquals(75, FullScreenBars.barHeight(75));
+
+        homeFeed(0);
+        FrameLayout.LayoutParams aside = new FrameLayout.LayoutParams(W, 400);
+        aside.leftMargin = -W;
+        feed.setLayoutParams(aside);
+        relayout();
+        session.evaluate();
+        assertFalse("Home's page kept off to the side", session.runsBehindNow());
+        assertEquals(75, FullScreenBars.barHeight(75));
+
+        feed.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 400));
+        relayout();
+        session.evaluate();
+        assertTrue("Home's feed on screen runs behind the clock", session.runsBehindNow());
+        assertEquals(0, FullScreenBars.barHeight(75));
+
+        Settings.FULL_SCREEN_HOME.save(true);
+        session.evaluate();
+        assertTrue(session.isHidden());
+        assertFalse("Home hides the status bar itself", session.runsBehindNow());
+        assertEquals(0, FullScreenBars.barHeight(75));
+        assertEquals(0, FullScreenBars.navBarHeight(63));
+
+        Settings.FULL_SCREEN_HOME.save(false);
+        session.evaluate();
+        assertFalse(session.isHidden());
+        assertTrue(session.runsBehindNow());
+        assertEquals("the status bar's 0 stays", 0, FullScreenBars.barHeight(75));
+        assertEquals("the navigation bar's room comes back", 63, FullScreenBars.navBarHeight(63));
     }
 
     /**

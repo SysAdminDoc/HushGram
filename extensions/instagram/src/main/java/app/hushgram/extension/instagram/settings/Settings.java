@@ -2346,6 +2346,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_full_screen_profile", FALSE);
 
     /**
+     * Home's feed runs up behind the status bar instead of stopping under a strip of its own color, with
+     * Home's top bar kept clear of the clock (#919, {@link
+     * app.hushgram.extension.instagram.reels.StatusBarRoom}). Every other screen keeps Instagram's room
+     * for the bar. Read as the screen changes, so no restart. Off to start.
+     */
+    public static final BooleanSetting SEE_THROUGH_STATUS_BAR =
+            new BooleanSetting("hushgram_see_through_status_bar", FALSE);
+
+    /**
      * Stories over the whole screen (#436): on a screen taller than 9:16 a story shows behind the
      * reply bar, the way it does on a shorter phone, instead of as a rounded card above it. It's laid
      * out that way as the story opens, and a reel shared to a story keeps its whole 9:16 frame across

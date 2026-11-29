@@ -2209,6 +2209,8 @@ Takes the little round pictures off posts and reels that show a friend liked, co
 # context: a switch for foldable phones and tablets. Instagram normally moves its tab bar to a rail down the side on a wide screen; this keeps the narrow phone layout instead.
 Phone layout on big screens	大屏幕使用手机版面
 On a foldable or tablet, Instagram keeps its phone layout across the whole screen, with the tab bar at the bottom instead of down the side. Restart Instagram to see the change.	在折叠手机或平板上，Instagram 会在整个屏幕维持手机版面，标签栏留在底部而不是侧边。请重新启动 Instagram 以应用变更。
+See-through status bar	透明状态栏
+Home's posts scroll up behind the clock instead of stopping under a strip. Home's top bar stays below the clock, and other pages look as they always do.	首页的帖子会滚动到时钟后方，不再停在色带下方。首页的顶栏仍留在时钟下方，其他页面保持原样。
 # context: a switch on the Messages page. It adds a Preview row to the menu a long press on a chat in the inbox opens; Preview shows the chat's newest messages in a box without opening the chat, so no seen receipt goes out. "Seen" is Instagram's own read receipt label in a chat.
 Preview chats	预览聊天
 Long press a chat in your messages and tap Preview to read its newest messages without opening it, so nobody sees Seen. You can reply from there too.	在消息中长按聊天并点击“预览”，就能在不打开聊天的情况下阅读最新消息，对方不会看到“已读”。你也可以直接在那里回复。

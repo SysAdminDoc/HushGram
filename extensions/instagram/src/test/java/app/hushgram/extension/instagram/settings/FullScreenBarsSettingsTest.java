@@ -45,6 +45,7 @@ public class FullScreenBarsSettingsTest {
         Settings.FULL_SCREEN_PROFILE.resetToDefault();
         Settings.FILL_STORY_SCREEN.resetToDefault();
         Settings.FULL_SCREEN_HIDES.resetToDefault();
+        Settings.SEE_THROUGH_STATUS_BAR.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
@@ -64,6 +65,7 @@ public class FullScreenBarsSettingsTest {
         Settings.FULL_SCREEN_PROFILE.resetToDefault();
         Settings.FILL_STORY_SCREEN.resetToDefault();
         Settings.FULL_SCREEN_HIDES.resetToDefault();
+        Settings.SEE_THROUGH_STATUS_BAR.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
@@ -114,6 +116,7 @@ public class FullScreenBarsSettingsTest {
         assertNull(page.getPreferenceScreen().findPreference(Settings.FULL_SCREEN_STORIES.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.FULL_SCREEN_EXPLORE.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.FULL_SCREEN_PROFILE.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.SEE_THROUGH_STATUS_BAR.key));
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.FULL_SCREEN_HIDES.key));
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.FULL_SCREEN_EXPLORE.key));
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.FILL_STORY_SCREEN.key));
@@ -306,5 +309,30 @@ public class FullScreenBarsSettingsTest {
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
         assertFalse(Settings.FIT_REEL_SCREEN.get());
         assertTrue(Settings.FIT_REEL_SCREEN.savedValue());
+    }
+
+    /**
+     * #919: See-through status bar sits under Layout with only this patch in the build, starts off, needs no
+     * restart, is backed up, leaves Bars to hide asleep, since it hides no bar, and answers off while paused.
+     */
+    @Test public void seeThroughStatusBarIsUnderLayoutAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.FULL_SCREEN_BARS));
+        android.preference.Preference row = page.getPreferenceScreen().findPreference(Settings.SEE_THROUGH_STATUS_BAR.key);
+        assertNotNull(row);
+        assertEquals("See-through status bar", row.getTitle().toString());
+        assertEquals("Home's posts scroll up behind the clock instead of stopping under a strip. "
+                + "Home's top bar stays below the clock, and other pages look as they always do.", row.getSummary().toString());
+        assertEquals("Layout", ((PreferenceGroup) row.getParent()).getTitle().toString());
+        assertFalse(Settings.SEE_THROUGH_STATUS_BAR.defaultValue);
+        assertFalse(Settings.SEE_THROUGH_STATUS_BAR.get());
+        assertFalse("read as the screen changes", Settings.SEE_THROUGH_STATUS_BAR.rebootApp);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SEE_THROUGH_STATUS_BAR.key));
+
+        Settings.SEE_THROUGH_STATUS_BAR.save(true);
+        assertFalse("it hides no bar", Settings.FULL_SCREEN_HIDES.isAvailable());
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertFalse(Settings.SEE_THROUGH_STATUS_BAR.get());
+        assertTrue(Settings.SEE_THROUGH_STATUS_BAR.savedValue());
     }
 }
