@@ -10,6 +10,7 @@ Every HushGram release, newest first.
 * `Filter search results by date` is new under Explore, with `From` and `To` days below it, both today to start. It filters only what Instagram sent, so a search can come back short. Starts off. Asked for in #898.
 * `App icon` adds `Instagram in glass`, Instagram's glyph drawn as frosted glass on Instagram's own gradient. Themed icons show the usual glyph. Asked for in #885.
 * `Hide comments from Facebook` is new under Comments, below `Hide the (i) button in comments`. It takes the row that opens a post's comments from Facebook, like 18 comments from Facebook, out of its comments. Starts off. Asked for in #869.
+* `Copy username and bio` now adds `Copy full name` too, between the other two. It copies the name a profile shows above its bio, exactly as the account has it. Asked for in #912.
 * `Hide captions on reels` is new under Reels, right above `Expand captions on reels`. It takes the caption off reels and leaves it on posts in your feed. Starts off. Asked for in #893.
 * `Move story controls off the story` is new under Stories. Where a story leaves black space above and below it, the name and progress bar move up into it and the reply box drops to the bottom. Starts off. Asked for in #902.
 * `Hide people until you search` is new under Sharing. The people on the share sheet stay hidden until you type in its search bar, so a tap meant for Copy link can't land on someone. Starts off. Asked for in #899.

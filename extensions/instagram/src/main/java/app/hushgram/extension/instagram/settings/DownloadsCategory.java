@@ -102,8 +102,8 @@ final class DownloadsCategory {
                         L10n.t("Adds View profile picture to the menu on someone's profile. Opens their picture full "
                                 + "screen at the largest size Instagram has, with pinch zoom and a Save button.")));
                 downloads.addPreference(toggle(context, Settings.COPY_PROFILE_TEXT, L10n.t("Copy username and bio"),
-                        L10n.t("Adds Copy username and Copy bio to the menu on someone's profile. Each copies the "
-                                + "text exactly as the account has it.")));
+                        L10n.t("Adds Copy username, Copy full name and Copy bio to the menu on someone's profile. "
+                                + "Each copies the text exactly as the account has it.")));
                 downloads.addPreference(toggle(context, Settings.PROFILE_EXTRAS_BUTTON, L10n.t("Profile extras button"),
                         L10n.t("Puts a button next to the three dots on profiles that opens HushGram's profile actions. "
                                 + "Needs Save profile picture, View profile picture or Copy username and bio on. "

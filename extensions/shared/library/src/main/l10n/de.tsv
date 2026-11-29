@@ -969,7 +969,7 @@ Hide the comment bar on all reels	Kommentarleiste bei allen Reels ausblenden
 The Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	Die Leiste Kommentar hinzufügen unter jedem Reel, auch in den Reels im Reels-Tab. Der Kommentar-Button öffnet weiterhin die Kommentare.
 Keep the comment bar's space	Platz der Kommentarleiste behalten
 Leaves an empty black band where a hidden comment bar was on reels outside the Reels tab, like the ones you open from Explore or a profile, so the reel, its buttons and the seek bar don't move down.	Lässt bei Reels außerhalb des Reels-Tabs, etwa denen, die du über Entdecken oder ein Profil öffnest, einen leeren schwarzen Streifen, wo die ausgeblendete Kommentarleiste war, damit das Reel, seine Buttons und der Fortschrittsbalken nicht nach unten rutschen.
-Adds Copy username and Copy bio to the menu on someone's profile. Each copies the text exactly as the account has it.	Fügt dem Menü auf dem Profil einer Person Benutzernamen kopieren und Steckbrief kopieren hinzu. Beides kopiert den Text genau so, wie das Konto ihn hat.
+Adds Copy username, Copy full name and Copy bio to the menu on someone's profile. Each copies the text exactly as the account has it.	Fügt dem Menü auf dem Profil einer Person Benutzernamen kopieren, Vollständigen Namen kopieren und Steckbrief kopieren hinzu. Jeder Eintrag kopiert den Text genau so, wie das Konto ihn hat.
 Adds View profile picture to the menu on someone's profile. Opens their picture full screen at the largest size Instagram has, with pinch zoom and a Save button.	Fügt dem Menü auf dem Profil einer Person Profilbild ansehen hinzu. Öffnet das Bild im Vollbild in der größten Größe, die Instagram hat, mit Zoom per Fingergeste und einem Speichern-Button.
 Bio	Steckbrief
 Bio copied	Steckbrief kopiert
@@ -3196,3 +3196,11 @@ Where a story leaves black space above and below it, the name and progress bar m
 Hide captions on reels	Bildunterschriften bei Reels ausblenden
 # context: Reels > summary of Hide captions on reels; posts in your feed are the photo and video posts on Home, whose captions stay (#893)
 Takes the caption off reels and leaves the caption on posts in your feed.	Entfernt die Bildunterschrift bei Reels und lässt sie bei Beiträgen in deinem Feed.
+# context: Row in the menu on someone's profile that copies the account's full name, the name the profile shows over the bio (#912)
+Copy full name	Vollständigen Namen kopieren
+# context: Label of the clipboard entry that Copy full name puts on the clipboard, the account's full name (#912)
+Full name	Vollständiger Name
+# context: Toast after Copy full name put the account's full name on the clipboard (#912)
+Full name copied	Vollständiger Name kopiert
+# context: Toast when Copy full name couldn't put the account's full name on the clipboard (#912)
+Couldn't copy the full name	Vollständiger Name konnte nicht kopiert werden

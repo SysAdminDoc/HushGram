@@ -198,7 +198,7 @@ Adds Block to the menu of someone else's feed post. It opens Instagram's own blo
 Adds Choose pages to a carousel's menu, after Save all, and to the download icon. Tick the pages you want and only those save, in order.	يضيف اختيار الصفحات إلى قائمة المنشور الدائري بعد حفظ الكل، وإلى أيقونة التنزيل. حدد الصفحات التي تريدها فيُحفظ فقط ما حددته وبالترتيب.
 Adds Copy text to the menu a story's three dots open. It copies the words Instagram found in the picture, and when it found none, Google Lens opens on the story so you can copy them there.	يضيف نسخ النص إلى القائمة التي تفتحها النقاط الثلاث في القصة. ينسخ الكلمات التي وجدها Instagram في الصورة، وإن لم يجد شيئًا تفتح Google Lens على القصة لتنسخها من هناك.
 Adds Copy to a selected comment's menu. Copies the original text, including line breaks.	يضيف نسخًا إلى قائمة التعليق المحدد. ينسخ النص الأصلي بما في ذلك فواصل الأسطر.
-Adds Copy username and Copy bio to the menu on someone's profile. Each copies the text exactly as the account has it.	يضيف نسخ اسم المستخدم ونسخ النبذة إلى القائمة في ملف شخص ما. كل واحد ينسخ النص كما هو في الحساب تمامًا.
+Adds Copy username, Copy full name and Copy bio to the menu on someone's profile. Each copies the text exactly as the account has it.	يضيف نسخ اسم المستخدم ونسخ الاسم الكامل ونسخ النبذة إلى القائمة في ملف شخص ما. كل واحد ينسخ النص كما هو في الحساب تمامًا.
 Adds Copy username to a selected comment's menu, for the account that wrote it.	يضيف نسخ اسم المستخدم إلى قائمة التعليق المحدد، للحساب الذي كتبه.
 Adds Details to a feed post's or reel's menu. It shows when it went up, who posted it, its media ID and the size Download saves, with buttons to copy the file link, username and caption, open the photo or video in another app, and read its text with Google Lens. A story's menu gets Copy username.	يضيف التفاصيل إلى قائمة منشور في الخلاصة أو مقطع Reels. يعرض وقت النشر ومن نشره ومعرف الوسائط وحجم التنزيل، مع أزرار لنسخ رابط الملف واسم المستخدم والتعليق، وفتح الصورة أو الفيديو في تطبيق آخر، وقراءة نصه باستخدام Google Lens. وتحصل قائمة القصة على نسخ اسم المستخدم.
 Adds Download audio under Download. It saves the sound of the reel as an audio file.	يضيف تنزيل الصوت ضمن التنزيل. يحفظ صوت مقطع Reels كملف صوتي.
@@ -2733,3 +2733,11 @@ Where a story leaves black space above and below it, the name and progress bar m
 Hide captions on reels	إخفاء الأوصاف في مقاطع Reels
 # context: Reels > summary of Hide captions on reels; posts in your feed are the photo and video posts on Home, whose captions stay (#893)
 Takes the caption off reels and leaves the caption on posts in your feed.	يزيل الوصف من مقاطع Reels ويُبقي الوصف على المنشورات في موجزك.
+# context: Row in the menu on someone's profile that copies the account's full name, the name the profile shows over the bio (#912)
+Copy full name	نسخ الاسم الكامل
+# context: Label of the clipboard entry that Copy full name puts on the clipboard, the account's full name (#912)
+Full name	الاسم الكامل
+# context: Toast after Copy full name put the account's full name on the clipboard (#912)
+Full name copied	تم نسخ الاسم الكامل
+# context: Toast when Copy full name couldn't put the account's full name on the clipboard (#912)
+Couldn't copy the full name	لم يتم نسخ الاسم الكامل

@@ -203,8 +203,9 @@ internal fun BytecodePatchContext.coverBridges(patch: String): (() -> Unit)? = t
  * getters keep their names. The account's username names the save, and it and the account's bio
  * are what Copy username and Copy bio copy. Only Copy bio reads the bio, so a build where its
  * getter can't be told leaves that bridge answering null, after the patch log says why, and the
- * patch goes in without Copy bio. The account's name is only shown under its username on the
- * Saved profiles page, so a build where its getter can't be told goes in with the name left off.
+ * patch goes in without Copy bio. The account's name shows under its username on the Saved
+ * profiles page and is what Copy full name copies (#912), so a build where its getter can't be told
+ * goes in with the name left off and without Copy full name.
  */
 internal fun BytecodePatchContext.profilePictureBridges(patch: String): () -> Unit {
     val shown = pandoGetter(patch, USER, "profile_pic_url", IMAGE_URL)
@@ -219,7 +220,7 @@ internal fun BytecodePatchContext.profilePictureBridges(patch: String): () -> Un
     val fullName = try {
         pandoGetter(patch, USER, "full_name", "Ljava/lang/String;")
     } catch (unknown: PatchException) {
-        patchLog.warning("${unknown.message}. $patch goes in without names on the Saved profiles page.")
+        patchLog.warning("${unknown.message}. $patch goes in without Copy full name or names on the Saved profiles page.")
         null
     }
     return bridgeWriter(patch, listOfNotNull(

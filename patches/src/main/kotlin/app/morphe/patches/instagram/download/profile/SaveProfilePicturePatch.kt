@@ -83,16 +83,16 @@ internal val WIDE_ROW_ADDER_PARAMETERS = listOf(CONTEXT, CLICK, CLICK, STRING, S
 internal val PROFILE_MENUS = listOf("UserOptionsBottomSheetOverflowHelper", "UserOptionsOverflowHelper")
 
 /**
- * Save profile picture, View profile picture, Copy username and Copy bio in the menu on someone's
- * profile, through the one hook before the menu shows. Included in the default selection with every
- * switch off.
+ * Save profile picture, View profile picture, Copy username, Copy full name (#912) and Copy bio in the
+ * menu on someone's profile, through the one hook before the menu shows. Included in the default
+ * selection with every switch off.
  */
 @Suppress("unused")
 val saveProfilePicturePatch = bytecodePatch(
     name = "Save profile picture",
-    description = "Adds Save profile picture, View profile picture, Copy username and Copy bio to the menu on " +
-        "someone's profile. View opens the picture full screen and lets you zoom. Starts off. Turn it on in " +
-        "HushGram settings > Downloads.",
+    description = "Adds Save profile picture, View profile picture, Copy username, Copy full name and Copy bio " +
+        "to the menu on someone's profile. View opens the picture full screen and lets you zoom. Starts off. " +
+        "Turn it on in HushGram settings > Downloads.",
     default = true,
 ) {
     category("Downloads")
