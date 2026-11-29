@@ -11,7 +11,10 @@ import android.view.ViewGroup;
 
 import androidx.annotation.Nullable;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
@@ -56,6 +59,13 @@ public final class CommentPlace {
 
     @Nullable
     private static Field arguments;
+
+    /**
+     * The sheet following each comments list. Instagram's call comes twice as one sheet opens (seen
+     * on 457) and a list takes one scroll listener, so a second follower of the same post's list
+     * would take the first one's place and the first would scroll on past the place.
+     */
+    private static final Map<View, WeakReference<Sheet>> SHEETS = new WeakHashMap<>();
 
     private CommentPlace() {
     }
@@ -139,6 +149,10 @@ public final class CommentPlace {
                 if (tries > 0) root.postDelayed(() -> guarded(() -> find(tries - 1)), STEP_MILLIS);
                 return;
             }
+            WeakReference<Sheet> ref = SHEETS.get(found);
+            Sheet owner = ref == null ? null : ref.get();
+            if (owner != null && owner.id.equals(id)) return;
+            SHEETS.put(found, new WeakReference<>(this));
             list = found;
             found.setOnScrollChangeListener(this);
             if (restoring) {
@@ -210,6 +224,7 @@ public final class CommentPlace {
     static void resetForTests() {
         media = null;
         place = 0;
+        SHEETS.clear();
     }
 
     static int placeForTests() {

@@ -167,6 +167,34 @@ public class CommentPlaceTest {
         assertEquals("one place is kept, and it went with the other post", 0, back.offset);
     }
 
+    /**
+     * Instagram's call comes twice as one sheet opens (seen on 457). The list takes one scroll
+     * listener, so a second follower took the first one's place, read its steps as your scrolling,
+     * and the first went on scrolling a screen at a time past the place until it gave up.
+     */
+    @Test
+    public void twoCallsForOneSheetGoBackOnceAndNoFurther() {
+        open("1", 5000).scrollBy(0, 2500);
+
+        FrameLayout root = new FrameLayout(activity);
+        Comments again = new Comments(activity, 5000);
+        root.addView(again, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, HEIGHT));
+        Screen screen = new Screen("1", null);
+        CommentSearch.contentShown(screen, root);
+        CommentSearch.contentShown(screen, root);
+        activity.setContentView(root, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, HEIGHT));
+        shadowOf(Looper.getMainLooper()).idle();
+        wait((int) CommentPlace.GIVE_UP_MILLIS + 1000);
+
+        assertEquals("back where you were, not past it", 2500, again.offset);
+        assertEquals(2500, CommentPlace.placeForTests());
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(CommentPlace.COUNT_KEPT + " 1"));
+
+        again.scrollBy(0, 200);
+        assertEquals("and your own scrolling still counts", 2700, CommentPlace.placeForTests());
+    }
+
     /** Comments arrive after the sheet opens, and more load as the list nears its end. */
     @Test
     public void itWaitsForTheCommentsToLoad() {
