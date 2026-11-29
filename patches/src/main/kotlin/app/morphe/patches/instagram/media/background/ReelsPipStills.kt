@@ -19,6 +19,9 @@ import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.requireLocals
 import app.morphe.patches.instagram.misc.extension.requireParameterIntact
 import app.morphe.patches.instagram.misc.extension.requireThisIntact
+import app.morphe.patches.instagram.reels.fullscreen.POST_HEIGHT
+import app.morphe.patches.instagram.reels.fullscreen.POST_WIDTH
+import app.morphe.patches.instagram.reels.fullscreen.findPostSize
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -251,6 +254,10 @@ internal const val PIP_STILLS_SKIP = "$REELS_PIP_STILLS->skip(Landroid/content/I
 /** The extension's stub whose body the patch writes: the Media of the window's reel. */
 internal const val PIP_STILLS_MEDIA = "reelMedia"
 
+/** The extension's stubs whose bodies the patch writes: a Media's original width and height. */
+internal const val PIP_STILLS_WIDTH = "mediaWidth"
+internal const val PIP_STILLS_HEIGHT = "mediaHeight"
+
 /** The one string the window's bind loads that names it. */
 internal const val PIP_BIND_TAG = "clips_pip"
 
@@ -267,7 +274,8 @@ private const val STILLS_OBJECT = "Ljava/lang/Object;"
  * Instagram's player to the window's video layout. At [site], the bind's second ask whether it has
  * a reel, an if-eqz on [reel] that jumps past the player when it has none, [layout] holds the video
  * layout, and [index] the null page the player's video source call at [source] takes. [reelType] is
- * the reel's class, whose one Media field is [media].
+ * the reel's class, whose one Media field is [media]. [width] and [height] are Media's own getters
+ * for its original size.
  */
 internal class ReelsPipBindSites(
     val bind: Method,
@@ -278,6 +286,8 @@ internal class ReelsPipBindSites(
     val index: Int,
     val reelType: String,
     val media: FieldReference,
+    val width: MethodReference,
+    val height: MethodReference,
 )
 
 /**
@@ -329,11 +339,14 @@ internal fun BytecodePatchContext.findReelsPipBind(patch: String): ReelsPipBindS
     bind.requireParameterIntact(patch, 1, listOf(site))
     val media = classDefBy(reelType).fields.filter { it.type == FEED_MEDIA && !AccessFlags.STATIC.isSet(it.accessFlags) }
     val field = media.singleOrNull() ?: refuse("$reelType has ${media.size} Media fields, expected one")
-    return ReelsPipBindSites(bind, site, source, layout, reel, index, reelType, field)
+    val width = findPostSize(POST_WIDTH, patch)
+    val height = findPostSize(POST_HEIGHT, patch)
+    return ReelsPipBindSites(bind, site, source, layout, reel, index, reelType, field, width, height)
 }
 
 /**
- * Writes the extension's read of a reel's Media from the reel's one Media field, and has the bind
+ * Writes the extension's read of a reel's Media from the reel's one Media field, and of a Media's
+ * original width and height from Media's own getters ([findPostSize]), and has the bind
  * hand [PIP_STILLS_BINDING] its own arguments, [PIP_STILLS_BOUND] the layout and the reel, whose
  * answer the bind goes on with, null being Instagram's own answer for no reel, and
  * [PIP_STILLS_PAGE] that reel, whose answer is the page the video source call reads.
@@ -352,6 +365,21 @@ internal fun BytecodePatchContext.addReelsPipBind(patch: String, sites: ReelsPip
             return-object p0
         """,
     )
+    for ((name, getter) in listOf(PIP_STILLS_WIDTH to sites.width, PIP_STILLS_HEIGHT to sites.height)) {
+        val size = stills.methods.singleOrNull {
+            it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == STILLS_INTEGER &&
+                it.parameterTypes.map(Any::toString) == listOf(STILLS_OBJECT)
+        } ?: throw PatchException("$patch: $REELS_PIP_STILLS has no static $name(Object)")
+        rewriteStub(
+            stills, size, 0,
+            """
+                check-cast p0, $FEED_MEDIA
+                invoke-virtual { p0 }, $getter
+                move-result-object p0
+                return-object p0
+            """,
+        )
+    }
 
     mutable(sites.bind).addInstructions(
         sites.site,

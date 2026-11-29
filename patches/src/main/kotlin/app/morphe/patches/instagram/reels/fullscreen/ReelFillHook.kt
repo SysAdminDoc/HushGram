@@ -243,16 +243,17 @@ internal fun findReelVideoBox(bind: Method): ReelVideoBox {
  * A post's own getter for one of its sizes (Media.A6Z for [POST_WIDTH] and A6X for [POST_HEIGHT] on
  * 454): the one instance method on the post taking nothing and answering an Integer that opens with
  * the size's name. Instagram's binder reads the post's shape through its clips model instead, which a
- * post doesn't implement itself, so the hook asks the post for both sizes and divides them.
+ * post doesn't implement itself, so the hook asks the post for both sizes and divides them. Fails
+ * naming [patch] when there isn't one.
  */
-internal fun BytecodePatchContext.findPostSize(size: String): MethodReference {
-    val post = classDefByOrNull(POST) ?: throw PatchException("$FULL_SCREEN_BARS_PATCH: no $POST")
+internal fun BytecodePatchContext.findPostSize(size: String, patch: String = FULL_SCREEN_BARS_PATCH): MethodReference {
+    val post = classDefByOrNull(POST) ?: throw PatchException("$patch: no $POST")
     val found = post.methods.filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.isEmpty() &&
             method.returnType == "Ljava/lang/Integer;" && loadsString(method, size)
     }
     return found.singleOrNull()?.let { ImmutableMethodReference(it.definingClass, it.name, it.parameterTypes, it.returnType) }
-        ?: throw PatchException("$FULL_SCREEN_BARS_PATCH: expected one getter on $POST naming \"$size\", found ${found.size}")
+        ?: throw PatchException("$patch: expected one getter on $POST naming \"$size\", found ${found.size}")
 }
 
 /**

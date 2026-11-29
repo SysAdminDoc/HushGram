@@ -5,13 +5,17 @@
 package app.hushgram.extension.instagram.media;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.app.PictureInPictureParams;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.util.LruCache;
+import android.util.Rational;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -57,6 +61,11 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * again for a video page, and the reel stays. Past the last page, or before the first, Instagram
  * goes on to the next reel or back to the one before.
  *
+ * <p>Instagram shapes the window once, as it opens, to the reel it opens with, and keeps that shape
+ * when Previous and Next go to another reel, so a landscape reel after a tall one shows in a tall
+ * window. With Previous and next or the photos on, each bind sets the window's shape to its reel's
+ * own size, the Media's original width and height, within the widest and tallest Android takes.
+ *
  * <p>Every hook runs on the main thread and never throws into Instagram.
  */
 public final class ReelsPipStills {
@@ -74,6 +83,10 @@ public final class ReelsPipStills {
     /** The width a picture is fetched at: a little past a large window's. */
     static final int PICTURE_SIZE = 720;
 
+    /** The widest and the tallest window Android takes: 2.39:1 and 1:2.39. */
+    static final Rational WIDEST = new Rational(239, 100);
+    static final Rational TALLEST = new Rational(100, 239);
+
     /** What the window reads from a reel. */
     interface Reels {
         /** The Media of the window's reel. */
@@ -90,6 +103,14 @@ public final class ReelsPipStills {
         /** The address of a page's picture at about [size] across. */
         @Nullable
         String picture(Object media, int size);
+
+        /** A Media's original width. */
+        @Nullable
+        Integer width(Object media);
+
+        /** A Media's original height. */
+        @Nullable
+        Integer height(Object media);
     }
 
     /** What the window does besides drawing, for tests. */
@@ -102,6 +123,9 @@ public final class ReelsPipStills {
 
         /** Instagram's bind again, with its own arguments. */
         void bind(Object binder, Object scope, View layout) throws Exception;
+
+        /** Sets the window's shape. */
+        void shape(Activity screen, Rational ratio);
     }
 
     /** Tests read a model's type through this instead of the patch-written {@link #mediaType}. */
@@ -200,13 +224,19 @@ public final class ReelsPipStills {
         }
         if (reel == null) return null;
         try {
-            if (!stillsOn()) {
+            boolean stills = stillsOn();
+            if (!stills && !ReelsPipButtons.skipButtonsOn()) {
                 clear(layout);
                 return reel;
             }
             HookStatus.invoked(FamilyNames.BACKGROUND_PLAY);
             Reels reels = reels();
             Object media = reels.media(reel);
+            if (media != null) fit(layout, media, reels);
+            if (!stills) {
+                clear(layout);
+                return reel;
+            }
             Integer type = media != null ? reels.type(media) : null;
             boolean carousel = type != null && type == CAROUSEL;
             List<?> pages = carousel ? reels.pages(media) : null;
@@ -300,6 +330,18 @@ public final class ReelsPipStills {
         return null;
     }
 
+    /** A Media's original width. Answers null as built: the patch writes its body. */
+    @Nullable
+    public static Integer mediaWidth(Object media) {
+        return null;
+    }
+
+    /** A Media's original height. Answers null as built: the patch writes its body. */
+    @Nullable
+    public static Integer mediaHeight(Object media) {
+        return null;
+    }
+
     /**
      * The {@code media_type} of the media in a reel's model, read the way Instagram's own video
      * question reads it. Answers null as built: the patch writes its body.
@@ -322,6 +364,53 @@ public final class ReelsPipStills {
 
     static boolean stillsOn() {
         return Utils.settingsReady() && !HushgramPause.isPaused() && Settings.REELS_PIP_STILLS.get();
+    }
+
+    // ---- The window's shape ----
+
+    /**
+     * Shapes the window [layout] is in to the reel's [media]: its own size, or for a carousel
+     * without one, its first page's.
+     */
+    private static void fit(View layout, Object media, Reels reels) {
+        Rational ratio = ratio(reels.width(media), reels.height(media));
+        if (ratio == null) {
+            List<?> pages = reels.pages(media);
+            Object first = pages != null && !pages.isEmpty() ? pages.get(0) : null;
+            if (first != null) ratio = ratio(reels.width(first), reels.height(first));
+        }
+        Activity screen = screenOf(layout.getContext());
+        if (ratio == null || screen == null) return;
+        Rational shape = ratio;
+        try {
+            Window window = windowForTests;
+            if (window != null) window.shape(screen, shape);
+            else screen.setPictureInPictureParams(new PictureInPictureParams.Builder().setAspectRatio(shape).build());
+            Logger.printDebug(() -> "ReelsPipStills: the window takes the shape " + shape);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            Logger.printDebug(() -> "ReelsPipStills: the window keeps its shape, " + e);
+        }
+    }
+
+    /**
+     * The window's shape for a reel [width] across and [height] tall: that, or the widest or the
+     * tallest Android takes past them, or null without a size.
+     */
+    @Nullable
+    static Rational ratio(@Nullable Integer width, @Nullable Integer height) {
+        if (width == null || height == null || width <= 0 || height <= 0) return null;
+        if (width * 100L > height * 239L) return WIDEST;
+        if (width * 239L < height * 100L) return TALLEST;
+        return new Rational(width, height);
+    }
+
+    @Nullable
+    private static Activity screenOf(@Nullable Context context) {
+        for (int depth = 0; context != null && depth < 8; depth++) {
+            if (context instanceof Activity) return (Activity) context;
+            context = context instanceof ContextWrapper ? ((ContextWrapper) context).getBaseContext() : null;
+        }
+        return null;
     }
 
     // ---- Turning pages ----
@@ -509,6 +598,18 @@ public final class ReelsPipStills {
                 }
             }
             return best != null ? InstagramMedia.candidateUrl(best) : null;
+        }
+
+        @Nullable
+        @Override
+        public Integer width(Object media) {
+            return mediaWidth(media);
+        }
+
+        @Nullable
+        @Override
+        public Integer height(Object media) {
+            return mediaHeight(media);
         }
     };
 

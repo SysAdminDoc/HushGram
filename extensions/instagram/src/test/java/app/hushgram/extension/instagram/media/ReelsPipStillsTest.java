@@ -16,6 +16,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.os.Looper;
+import android.util.Rational;
 import android.view.View;
 import android.widget.FrameLayout;
 
@@ -65,7 +66,14 @@ public class ReelsPipStillsTest {
     private final Map<Object, Integer> typeOf = new HashMap<>();
     private final Map<Object, List<?>> pagesOf = new HashMap<>();
     private final Map<Object, String> pictureOf = new HashMap<>();
+    private final Map<Object, Integer> widthOf = new HashMap<>();
+    private final Map<Object, Integer> heightOf = new HashMap<>();
     private final List<String> events = new ArrayList<>();
+    /** The shapes the window was set to, and the screen they were set on. */
+    private final List<Rational> shapes = new ArrayList<>();
+    private Activity shapedOn;
+    private boolean refuseShapes;
+    private Activity screen;
     private final Object bindLambda = new Object();
     private final Object bindScope = new Object();
     private Object bindReel;
@@ -101,6 +109,16 @@ public class ReelsPipStillsTest {
             public String picture(Object media, int size) {
                 return pictureOf.get(media);
             }
+
+            @Override
+            public Integer width(Object media) {
+                return widthOf.get(media);
+            }
+
+            @Override
+            public Integer height(Object media) {
+                return heightOf.get(media);
+            }
         };
         ReelsPipStills.windowForTests = new ReelsPipStills.Window() {
             @Override
@@ -121,10 +139,17 @@ public class ReelsPipStillsTest {
                 Integer page = instagramBinds(bindReel);
                 events.add("bind " + page);
             }
+
+            @Override
+            public void shape(Activity on, Rational ratio) {
+                if (refuseShapes) throw new IllegalArgumentException("Aspect ratio is too extreme");
+                shapes.add(ratio);
+                shapedOn = on;
+            }
         };
         ReelsPipStills.workForTests = Runnable::run;
         Settings.REELS_PIP_STILLS.save(true);
-        Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        screen = Robolectric.buildActivity(Activity.class).setup().get();
         layout = new FrameLayout(screen);
         screen.setContentView(layout);
     }
@@ -137,6 +162,7 @@ public class ReelsPipStillsTest {
         ReelsPipStills.workForTests = null;
         ReelsPipStills.forgetForTests();
         Settings.REELS_PIP_STILLS.resetToDefault();
+        Settings.REELS_PIP_SKIP_BUTTONS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -204,6 +230,8 @@ public class ReelsPipStillsTest {
     public void theReadsAreStubs() {
         assertNull(ReelsPipStills.mediaType(photo));
         assertNull(ReelsPipStills.reelMedia(photo));
+        assertNull(ReelsPipStills.mediaWidth(photo));
+        assertNull(ReelsPipStills.mediaHeight(photo));
     }
 
     // ---- The window's bind ----
@@ -377,13 +405,105 @@ public class ReelsPipStillsTest {
             public String picture(Object media, int size) {
                 return null;
             }
+
+            @Override
+            public Integer width(Object media) {
+                return null;
+            }
+
+            @Override
+            public Integer height(Object media) {
+                return null;
+            }
         };
         assertSame(reel, ReelsPipStills.bound(layout, reel));
         String report = String.join("\n", HookStatus.report());
         assertTrue(report, report.contains(ReelsPipStills.HOOK));
     }
 
+    // ---- The window's shape ----
+
+    /**
+     * With Previous and next on, each reel the window binds shapes it to that reel's own size, so a
+     * landscape reel after a tall one gets a wide window, and the tall one after it a tall one again.
+     */
+    @Test
+    public void eachReelShapesTheWindow() {
+        Settings.REELS_PIP_STILLS.save(false);
+        Settings.REELS_PIP_SKIP_BUTTONS.save(true);
+        Object wide = sized(reel(2, null), 1920, 1080);
+        Object tall = sized(reel(2, null), 1080, 1920);
+        assertSame(wide, instagramBindsReel(wide));
+        assertSame(tall, instagramBindsReel(tall));
+        assertEquals(Arrays.asList(new Rational(16, 9), new Rational(9, 16)), shapes);
+        assertSame("on the window's own screen", screen, shapedOn);
+        assertNull("nothing goes over a video", findSlides());
+    }
+
+    /** With the photos on, a photo gets its own shape, and a carousel without a size its first page's. */
+    @Test
+    public void photosAndCarouselsShapeTheWindow() {
+        instagramBindsReel(sized(reel(1, "https://scontent.cdninstagram.com/photo.jpg"), 1080, 1080));
+        Object first = page(1, "https://scontent.cdninstagram.com/1.jpg");
+        widthOf.put(first, 1080);
+        heightOf.put(first, 1350);
+        instagramBindsReel(carousel(first, page(1, "https://scontent.cdninstagram.com/2.jpg")));
+        assertEquals(Arrays.asList(new Rational(1, 1), new Rational(4, 5)), shapes);
+    }
+
+    /** Past the widest or the tallest window Android takes, the window takes that one. */
+    @Test
+    public void theShapeStaysWithinAndroidsLimits() {
+        assertEquals(new Rational(239, 100), ReelsPipStills.ratio(3000, 1000));
+        assertEquals(new Rational(100, 239), ReelsPipStills.ratio(1000, 3000));
+        assertEquals(new Rational(239, 100), ReelsPipStills.ratio(239, 100));
+        assertEquals(new Rational(100, 239), ReelsPipStills.ratio(100, 239));
+        assertEquals(new Rational(16, 9), ReelsPipStills.ratio(1920, 1080));
+        assertNull(ReelsPipStills.ratio(null, 1080));
+        assertNull(ReelsPipStills.ratio(1080, 0));
+        Settings.REELS_PIP_SKIP_BUTTONS.save(true);
+        instagramBindsReel(sized(reel(2, null), 640, 4000));
+        assertEquals(Arrays.asList(new Rational(100, 239)), shapes);
+    }
+
+    /** With both off, paused, or for a reel without a size, the window keeps Instagram's shape. */
+    @Test
+    public void offOrNoSizeKeepsInstagramsShape() {
+        Settings.REELS_PIP_STILLS.save(false);
+        Object wide = sized(reel(2, null), 1920, 1080);
+        assertSame(wide, instagramBindsReel(wide));
+        Settings.REELS_PIP_SKIP_BUTTONS.save(true);
+        Object unsized = reel(2, null);
+        assertSame(unsized, instagramBindsReel(unsized));
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertSame(wide, instagramBindsReel(wide));
+        assertTrue("no shape: " + shapes, shapes.isEmpty());
+    }
+
+    /** A shape Android refuses keeps the window as it is and the reel bound, and isn't a failure. */
+    @Test
+    public void aRefusedShapeKeepsTheReel() {
+        refuseShapes = true;
+        Settings.REELS_PIP_SKIP_BUTTONS.save(true);
+        Object wide = sized(reel(2, null), 1920, 1080);
+        assertSame(wide, instagramBindsReel(wide));
+        Object photoReel = sized(reel(1, "https://scontent.cdninstagram.com/photo.jpg"), 1080, 1080);
+        assertNull("the photo still shows", instagramBindsReel(photoReel));
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, !report.contains(ReelsPipStills.HOOK));
+    }
+
     // ---- Helpers ----
+
+    /** Gives a reel's Media a size. */
+    private Object sized(Object reel, int width, int height) {
+        Object media = mediaOf.get(reel);
+        widthOf.put(media, width);
+        heightOf.put(media, height);
+        return reel;
+    }
+
 
     /** The way the patched bind runs: its arguments, then the reel, then the page. Answers the page. */
     private Integer instagramBinds(Object reel) {

@@ -54,6 +54,12 @@ class ReelsPipStillsTest {
             "ReelsPipStills declares no $PIP_STILLS_MEDIA stub: $declared",
             "$REELS_PIP_STILLS->$PIP_STILLS_MEDIA(Ljava/lang/Object;)Ljava/lang/Object;" in declared,
         )
+        for (size in listOf(PIP_STILLS_WIDTH, PIP_STILLS_HEIGHT)) {
+            assertTrue(
+                "ReelsPipStills declares no $size stub: $declared",
+                "$REELS_PIP_STILLS->$size(Ljava/lang/Object;)Ljava/lang/Integer;" in declared,
+            )
+        }
     }
 
     /** The hashes the receiver is found by are those of the actions the extension tells apart. */
@@ -67,7 +73,8 @@ class ReelsPipStillsTest {
      * In every build, the window's bind hands the extension its arguments, then its layout and reel
      * right where it asks a second time whether it has a reel, goes on with the reel the extension
      * answers, cast back to the reel's class, and reads the page the extension answers. The rest is
-     * stock, and the extension's Media read is the reel's one Media field.
+     * stock, the extension's Media read is the reel's one Media field, and its width and height
+     * reads are Media's own original_width and original_height getters.
      */
     @Test
     fun eachBuildHandsTheBindItsReel() {
@@ -113,6 +120,19 @@ class ReelsPipStillsTest {
                 .implementation!!.instructions.toList()
             assertEquals("$label: the Media read", listOf(Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.RETURN_OBJECT), read.map { it.opcode })
             assertEquals("$label: of the reel's field", sites.media.toString(), read[1].reference())
+            for ((name, getter) in listOf(PIP_STILLS_WIDTH to sites.width, PIP_STILLS_HEIGHT to sites.height)) {
+                val size = context.mutableClassDefBy(REELS_PIP_STILLS).methods.single { it.name == name }
+                    .implementation!!.instructions.toList()
+                assertEquals(
+                    "$label: the $name read",
+                    listOf(Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT),
+                    size.map { it.opcode },
+                )
+                assertEquals("$label: of a Media", "Lcom/instagram/feed/media/Media;", size[0].reference())
+                assertEquals("$label: through its getter", getter.toString(), size[1].reference())
+            }
+            assertEquals("$label: the width getter is Media's", "Lcom/instagram/feed/media/Media;", sites.width.definingClass)
+            assertTrue("$label: and differs from the height's", sites.width.name != sites.height.name)
             checked++
         }
         assertEquals("every build is read", Fixtures.BUILDS, checked)
@@ -228,7 +248,7 @@ class ReelsPipStillsTest {
         return util + lambdas + FixtureDex.classes(bundle, asked).values
     }
 
-    /** The classes loading the bind's tag, and the reel classes whose (Integer) calls they make. */
+    /** The classes loading the bind's tag, the reel classes whose (Integer) calls they make, and Media. */
     private fun bindSlice(bundle: File): List<ClassDef> {
         val tagged = FixtureDex.classesLoading(bundle, PIP_BIND_TAG)
         val have = tagged.mapTo(HashSet()) { it.type }
@@ -238,7 +258,7 @@ class ReelsPipStillsTest {
             .mapNotNull { (it as ReferenceInstruction).reference as? MethodReference }
             .filter { call -> call.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Integer;") }
             .map { it.definingClass }.filter { it !in have && it.startsWith("LX/") }.toSet()
-        return tagged + FixtureDex.classes(bundle, reels).values
+        return tagged + FixtureDex.classes(bundle, reels + "Lcom/instagram/feed/media/Media;").values
     }
 
     /** The classes loading the hash of the window's Next action. */
