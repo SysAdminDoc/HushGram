@@ -3291,6 +3291,19 @@ once-call Lapp/hushgram/extension/instagram/comment/CommentPhotoBack;->opened(Lj
 start-call Lapp/hushgram/extension/instagram/comment/CommentPhotoBack;->photoOver(Ljava/lang/Object;)Ljava/lang/Object; in instance ()Z holding LX/*;->onBackPressed()Z LX/*;->*(Landroidx/fragment/app/Fragment;LX/*;LX/*;)V LX/*;->*(LX/*;DJ)V
 once-call Lapp/hushgram/extension/instagram/comment/CommentPhotoBack;->photoOver(Ljava/lang/Object;)Ljava/lang/Object; in instance ()Z holding LX/*;->onBackPressed()Z LX/*;->*(Landroidx/fragment/app/Fragment;LX/*;LX/*;)V LX/*;->*(LX/*;DJ)V
 
+# Open comment GIFs full screen (#918) and Don't reply on comment tap (#917) go in both comment rows'
+# single taps (0EcE and 0Ecb on 457's 386314341), which share their strings and shape and are told
+# apart by the row fields they read (A0B on one row, A0O on the other, on every 457 build). The GIF
+# hook goes first in each, the reply hook once in each, right before the tap reads TAP_TO_REPLY. Left
+# out, a tap on a comment opens a reply with the switches on; twice or elsewhere, it isn't the hook
+# the patch wrote. CommentTapPatchesTest checks where both land on each 457 build.
+start-call Lapp/hushgram/extension/instagram/comment/CommentGifFullScreen;->tapped(Ljava/lang/Object;Ljava/lang/Object;Landroid/view/MotionEvent;)I in instance (Landroid/view/MotionEvent;)Z holding fb_comment_single_tap LX/*;->A0B:Z
+once-call Lapp/hushgram/extension/instagram/comment/CommentGifFullScreen;->tapped(Ljava/lang/Object;Ljava/lang/Object;Landroid/view/MotionEvent;)I in instance (Landroid/view/MotionEvent;)Z holding fb_comment_single_tap LX/*;->A0B:Z
+start-call Lapp/hushgram/extension/instagram/comment/CommentGifFullScreen;->tapped(Ljava/lang/Object;Ljava/lang/Object;Landroid/view/MotionEvent;)I in instance (Landroid/view/MotionEvent;)Z holding fb_comment_single_tap LX/*;->A0O:Z
+once-call Lapp/hushgram/extension/instagram/comment/CommentGifFullScreen;->tapped(Ljava/lang/Object;Ljava/lang/Object;Landroid/view/MotionEvent;)I in instance (Landroid/view/MotionEvent;)Z holding fb_comment_single_tap LX/*;->A0O:Z
+once-call Lapp/hushgram/extension/instagram/comment/CommentTapReply;->skipReply()I in instance (Landroid/view/MotionEvent;)Z holding fb_comment_single_tap LX/*;->A0B:Z
+once-call Lapp/hushgram/extension/instagram/comment/CommentTapReply;->skipReply()I in instance (Landroid/view/MotionEvent;)Z holding fb_comment_single_tap LX/*;->A0O:Z
+
 # Hide suggested people on profiles hands the action row's show flag for its inline row of
 # suggestions to ProfileSuggestions right after the read, and the person-plus button to it right
 # after Instagram sets the button up, both in the one method loading the binder message below

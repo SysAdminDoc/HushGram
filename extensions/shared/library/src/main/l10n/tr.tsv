@@ -854,6 +854,12 @@ Comments open with the keyboard down. A tap in the comment box, or on Reply, sti
 # context: Comments: the switch that makes Back close a photo opened from a comment before the comments sheet under it (#916). Back is the system Back button or gesture
 Back closes the comment photo	Geri, yorum fotoğrafını kapatır
 Back on a photo you opened from a comment closes the photo and leaves the comments open, instead of closing the comments under it.	Bir yorumdan açtığın fotoğrafta Geri, altındaki yorumları kapatmak yerine fotoğrafı kapatır ve yorumları açık bırakır.
+# context: Comments: the switch that stops a tap on a comment's text from opening the reply bar and the keyboard (#917). The Reply link under each comment still replies
+Don't reply on comment tap	Yoruma dokununca yanıtlama
+Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.	Bir yoruma dokunmak artık yanıt çubuğunu ve klavyeyi açmaz. Yorumun altındaki Yanıtla hâlâ açar.
+# context: Comments: the switch that makes a tap on a GIF or sticker inside a comment open it full screen, zoomable, instead of starting a reply (#918)
+Open comment GIFs full screen	Yorum GIF'lerini tam ekran aç
+Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.	Bir yorumdaki GIF'e veya çıkartmaya dokunmak, yanıt başlatmak yerine onu yakınlaştırabileceğin tam ekranda açar.
 # context: Feed: the switch that hides the Follow and Subscribe buttons beside the author's name on a post (#248). Follow and Subscribe are the labels Instagram uses on those buttons.
 Hide Follow on posts	Gönderilerde Takip Et'i gizle
 Takes the Follow and Subscribe buttons off the top of posts in your feed. The name, time and menu stay.	Akışındaki gönderilerin üstünden Takip Et ve Abone Ol düğmelerini kaldırır. Ad, saat ve menü kalır.

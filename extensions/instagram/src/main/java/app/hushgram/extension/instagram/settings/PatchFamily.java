@@ -268,6 +268,8 @@ public enum PatchFamily {
     COMMENT_EMOJI_ROW(FamilyNames.COMMENT_EMOJI_ROW, "commentEmojiRow", null, Settings.HIDE_COMMENT_EMOJI_ROW),
     COMMENT_KEYBOARD(FamilyNames.COMMENT_KEYBOARD, "commentKeyboard", null, Settings.COMMENT_KEYBOARD_DOWN),
     COMMENT_PHOTO_BACK(FamilyNames.COMMENT_PHOTO_BACK, "commentPhotoBack", null, Settings.COMMENT_PHOTO_BACK),
+    COMMENT_TAP_REPLY(FamilyNames.COMMENT_TAP_REPLY, "commentTapReply", null, Settings.COMMENT_TAP_NO_REPLY),
+    COMMENT_GIF_FULL_SCREEN(FamilyNames.COMMENT_GIF_FULL_SCREEN, "commentGifFullScreen", null, Settings.COMMENT_GIF_FULL_SCREEN),
     COMMENT_GIFS(FamilyNames.COMMENT_GIFS, "commentGifs", null, Settings.HIDE_COMMENT_GIFS),
     COMMENT_SEARCH(FamilyNames.COMMENT_SEARCH, "commentSearch", null, Settings.COMMENT_SEARCH, Settings.COMMENT_KEEP_PLACE),
     FEED_FOLLOW(FamilyNames.FEED_FOLLOW, "feedFollow", null, Settings.HIDE_FEED_FOLLOW, Settings.HIDE_FEED_SUBSCRIBE),

@@ -854,6 +854,12 @@ Comments open with the keyboard down. A tap in the comment box, or on Reply, sti
 # context: Comments: the switch that makes Back close a photo opened from a comment before the comments sheet under it (#916). Back is the system Back button or gesture
 Back closes the comment photo	Indietro chiude la foto del commento
 Back on a photo you opened from a comment closes the photo and leaves the comments open, instead of closing the comments under it.	Indietro su una foto aperta da un commento chiude la foto e lascia aperti i commenti, invece di chiudere i commenti sotto.
+# context: Comments: the switch that stops a tap on a comment's text from opening the reply bar and the keyboard (#917). The Reply link under each comment still replies
+Don't reply on comment tap	Non rispondere toccando un commento
+Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.	Toccare un commento non apre più la barra di risposta e la tastiera. Rispondi sotto il commento lo fa ancora.
+# context: Comments: the switch that makes a tap on a GIF or sticker inside a comment open it full screen, zoomable, instead of starting a reply (#918)
+Open comment GIFs full screen	Apri le GIF dei commenti a schermo intero
+Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.	Toccare una GIF o uno sticker in un commento lo apre a schermo intero, dove puoi ingrandire, invece di iniziare una risposta.
 # context: Feed: the switch that hides the Follow and Subscribe buttons beside the author's name on a post (#248). Follow and Subscribe are the labels Instagram uses on those buttons.
 Hide Follow on posts	Nascondi Segui sui post
 Takes the Follow and Subscribe buttons off the top of posts in your feed. The name, time and menu stay.	Toglie i pulsanti Segui e Iscriviti dalla parte alta dei post nel tuo feed. Nome, ora e menu restano.

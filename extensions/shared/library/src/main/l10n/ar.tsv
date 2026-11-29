@@ -437,6 +437,12 @@ Comments open with the keyboard down. A tap in the comment box, or on Reply, sti
 # context: Comments: the switch that makes Back close a photo opened from a comment before the comments sheet under it (#916). Back is the system Back button or gesture
 Back closes the comment photo	زر الرجوع يغلق صورة التعليق
 Back on a photo you opened from a comment closes the photo and leaves the comments open, instead of closing the comments under it.	الضغط على رجوع في صورة فتحتها من تعليق يغلق الصورة ويُبقي التعليقات مفتوحة، بدلًا من إغلاق التعليقات تحتها.
+# context: Comments: the switch that stops a tap on a comment's text from opening the reply bar and the keyboard (#917). The Reply link under each comment still replies
+Don't reply on comment tap	عدم الرد عند النقر على تعليق
+Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.	النقر على تعليق لم يعد يفتح شريط الرد ولوحة المفاتيح. زر الرد تحت التعليق ما زال يفعل ذلك.
+# context: Comments: the switch that makes a tap on a GIF or sticker inside a comment open it full screen, zoomable, instead of starting a reply (#918)
+Open comment GIFs full screen	فتح صور GIF في التعليقات بملء الشاشة
+Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.	النقر على صورة GIF أو ملصق في تعليق يفتحه بملء الشاشة حيث يمكنك التكبير، بدلًا من بدء رد.
 Comments per 1,000 views	التعليقات لكل 1000 مشاهدة
 Compact	مضغوط
 Confirm PIN	تأكيد رمز PIN

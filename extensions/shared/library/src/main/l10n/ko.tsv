@@ -853,6 +853,12 @@ Comments open with the keyboard down. A tap in the comment box, or on Reply, sti
 # context: Comments: the switch that makes Back close a photo opened from a comment before the comments sheet under it (#916). Back is the system Back button or gesture
 Back closes the comment photo	뒤로 가기로 댓글 사진 닫기
 Back on a photo you opened from a comment closes the photo and leaves the comments open, instead of closing the comments under it.	댓글에서 연 사진에서 뒤로 가면 아래의 댓글을 닫지 않고 사진만 닫아 댓글이 열린 채로 남습니다.
+# context: Comments: the switch that stops a tap on a comment's text from opening the reply bar and the keyboard (#917). The Reply link under each comment still replies
+Don't reply on comment tap	댓글을 탭해도 답글 열지 않기
+Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.	댓글을 탭해도 더 이상 답글 입력란과 키보드가 열리지 않습니다. 댓글 아래의 답글 달기는 그대로 작동합니다.
+# context: Comments: the switch that makes a tap on a GIF or sticker inside a comment open it full screen, zoomable, instead of starting a reply (#918)
+Open comment GIFs full screen	댓글 GIF 전체 화면으로 열기
+Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.	댓글의 GIF나 스티커를 탭하면 답글을 시작하는 대신 확대할 수 있는 전체 화면으로 열립니다.
 # context: Feed: the switch that hides the Follow and Subscribe buttons beside the author's name on a post (#248). Follow and Subscribe are the labels Instagram uses on those buttons.
 Hide Follow on posts	게시물의 팔로우 숨기기
 Takes the Follow and Subscribe buttons off the top of posts in your feed. The name, time and menu stay.	피드 게시물 상단의 팔로우 버튼과 구독 버튼을 없앱니다. 이름, 시간, 메뉴는 그대로 표시됩니다

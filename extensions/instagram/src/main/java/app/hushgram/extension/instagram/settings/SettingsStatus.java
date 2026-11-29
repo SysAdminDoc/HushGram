@@ -571,6 +571,14 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean commentTapReply() {
+        return false;
+    }
+
+    public static boolean commentGifFullScreen() {
+        return false;
+    }
+
     public static boolean feedFollow() {
         return false;
     }

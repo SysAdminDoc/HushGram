@@ -857,6 +857,12 @@ Comments open with the keyboard down. A tap in the comment box, or on Reply, sti
 # context: Comments: the switch that makes Back close a photo opened from a comment before the comments sheet under it (#916). Back is the system Back button or gesture
 Back closes the comment photo	返回時關閉留言照片
 Back on a photo you opened from a comment closes the photo and leaves the comments open, instead of closing the comments under it.	在從留言開啟的照片上按返回，會關閉照片並保留留言，而不是關閉下方的留言。
+# context: Comments: the switch that stops a tap on a comment's text from opening the reply bar and the keyboard (#917). The Reply link under each comment still replies
+Don't reply on comment tap	點按留言時不回覆
+Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.	點按留言不再開啟回覆列和鍵盤。留言下方的回覆仍然可以使用。
+# context: Comments: the switch that makes a tap on a GIF or sticker inside a comment open it full screen, zoomable, instead of starting a reply (#918)
+Open comment GIFs full screen	以全螢幕開啟留言 GIF
+Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.	點按留言中的 GIF 或貼圖會以全螢幕開啟並可放大，而不是開始回覆。
 # context: Feed: the switch that hides the Follow and Subscribe buttons beside the author's name on a post (#248). Follow and Subscribe are the labels Instagram uses on those buttons.
 Hide Follow on posts	隱藏貼文上的追蹤按鈕
 Takes the Follow and Subscribe buttons off the top of posts in your feed. The name, time and menu stay.	移除動態首頁貼文頂端的「追蹤」與「訂閱」按鈕。名稱、時間與選單仍會保留。

@@ -335,6 +335,11 @@ public final class CommentPhoto {
         return files;
     }
 
+    /** {@link #gifFiles(Object, PhotoReads)} through Instagram's own reads, for a GIF {@link #gifOrSticker(Object)} answered. */
+    static List<CommentPhotoDownload.GifFile> gifFiles(Object gif) {
+        return gifFiles(gif, READS);
+    }
+
     private static String text(Object value) {
         return value instanceof String ? (String) value : null;
     }

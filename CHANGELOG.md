@@ -6,6 +6,8 @@ Every HushGram release, newest first.
 
 ### Features
 
+* `Don't reply on comment tap` is new under Comments, below `Back closes the comment photo`. Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does. Starts off. Asked for in #917.
+* `Open comment GIFs full screen` is new under Comments. Tapping a GIF or sticker in a comment opens it full screen, where you can pinch to zoom, instead of starting a reply. Starts off. Asked for in #918.
 * `Keep the window playing with the screen off` is new under Playback. A reel or story in its small window keeps going when you turn the screen off, and the notification can pause or stop it. Starts off. Asked for in #497.
 * `Line up the seek bar` is new under Reels. A reel's seek bar gets rounded ends and lines up with the name on the left and the buttons on the right. The time sits at its right end. Starts off. Asked for in #914.
 * `Filter search results by date` is new under Explore, with `From` and `To` days below it, both today to start. It filters only what Instagram sent, so a search can come back short. Starts off. Asked for in #898.

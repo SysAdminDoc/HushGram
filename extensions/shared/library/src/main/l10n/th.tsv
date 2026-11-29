@@ -847,6 +847,12 @@ Comments open with the keyboard down. A tap in the comment box, or on Reply, sti
 # context: Comments: the switch that makes Back close a photo opened from a comment before the comments sheet under it (#916). Back is the system Back button or gesture
 Back closes the comment photo	กดกลับเพื่อปิดรูปภาพในความคิดเห็น
 Back on a photo you opened from a comment closes the photo and leaves the comments open, instead of closing the comments under it.	การกดปุ่มย้อนกลับบนรูปภาพที่เปิดจากความคิดเห็นจะปิดรูปภาพนั้นและคงความคิดเห็นไว้ แทนที่จะปิดความคิดเห็นที่อยู่ด้านล่าง
+# context: Comments: the switch that stops a tap on a comment's text from opening the reply bar and the keyboard (#917). The Reply link under each comment still replies
+Don't reply on comment tap	ไม่ตอบกลับเมื่อแตะความคิดเห็น
+Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.	การแตะความคิดเห็นจะไม่เปิดแถบตอบกลับและแป้นพิมพ์อีกต่อไป ปุ่มตอบกลับใต้ความคิดเห็นยังใช้ได้เหมือนเดิม
+# context: Comments: the switch that makes a tap on a GIF or sticker inside a comment open it full screen, zoomable, instead of starting a reply (#918)
+Open comment GIFs full screen	เปิด GIF ในความคิดเห็นแบบเต็มจอ
+Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.	การแตะ GIF หรือสติกเกอร์ในความคิดเห็นจะเปิดแบบเต็มจอซึ่งซูมได้ แทนที่จะเริ่มตอบกลับ
 # context: Feed: the switch that hides the Follow and Subscribe buttons beside the author's name on a post (#248). Follow and Subscribe are the labels Instagram uses on those buttons.
 Hide Follow on posts	ซ่อนปุ่มติดตามบนโพสต์
 Takes the Follow and Subscribe buttons off the top of posts in your feed. The name, time and menu stay.	นำปุ่ม "ติดตาม" และ "ติดตามการเป็นสมาชิก" ออกจากด้านบนของโพสต์ในฟีดของคุณ ทั้งนี้ชื่อ เวลา และเมนูจะยังคงอยู่

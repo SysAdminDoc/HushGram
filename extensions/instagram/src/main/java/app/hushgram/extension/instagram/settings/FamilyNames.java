@@ -137,6 +137,8 @@ public final class FamilyNames {
     public static final String COMMENT_EMOJI_ROW = "Hide the comment emoji row";
     public static final String COMMENT_KEYBOARD = "Open comments without the keyboard";
     public static final String COMMENT_PHOTO_BACK = "Back closes the comment photo";
+    public static final String COMMENT_TAP_REPLY = "Don't reply on comment tap";
+    public static final String COMMENT_GIF_FULL_SCREEN = "Open comment GIFs full screen";
     public static final String COMMENT_GIFS = "Hide GIFs in comments";
     public static final String COMMENT_SEARCH = "Search comments";
     public static final String FEED_FOLLOW = "Hide Follow on feed posts";

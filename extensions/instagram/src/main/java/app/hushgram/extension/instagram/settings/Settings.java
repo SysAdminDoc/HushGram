@@ -3952,6 +3952,22 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_comment_photo_back", TRUE);
 
     /**
+     * A tap on a comment's body leaves the reply bar and the keyboard closed
+     * ({@link app.hushgram.extension.instagram.comment.CommentTapReply}). Reply under the comment
+     * still opens one (#917). Read at each tap, so it needs no restart. Off to start.
+     */
+    public static final BooleanSetting COMMENT_TAP_NO_REPLY =
+            new BooleanSetting("hushgram_comment_tap_no_reply", FALSE);
+
+    /**
+     * A tap on a comment's GIF or sticker opens it full screen
+     * ({@link app.hushgram.extension.instagram.comment.CommentGifFullScreen}) instead of starting a
+     * reply (#918). Read at each tap, so it needs no restart. Off to start.
+     */
+    public static final BooleanSetting COMMENT_GIF_FULL_SCREEN =
+            new BooleanSetting("hushgram_comment_gif_full_screen", FALSE);
+
+    /**
      * The Follow and Subscribe buttons beside the author's name on a feed post
      * ({@link app.hushgram.extension.instagram.feed.FeedFollowButton}). Read before each frame of a
      * resumed screen, so it needs no restart. Off to start.

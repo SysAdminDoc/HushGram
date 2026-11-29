@@ -850,6 +850,12 @@ Comments open with the keyboard down. A tap in the comment box, or on Reply, sti
 # context: Comments: the switch that makes Back close a photo opened from a comment before the comments sheet under it (#916). Back is the system Back button or gesture
 Back closes the comment photo	Quay lại đóng ảnh trong bình luận
 Back on a photo you opened from a comment closes the photo and leaves the comments open, instead of closing the comments under it.	Quay lại trên ảnh bạn mở từ một bình luận sẽ đóng ảnh và giữ bình luận mở, thay vì đóng phần bình luận bên dưới.
+# context: Comments: the switch that stops a tap on a comment's text from opening the reply bar and the keyboard (#917). The Reply link under each comment still replies
+Don't reply on comment tap	Không trả lời khi chạm vào bình luận
+Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.	Chạm vào bình luận sẽ không còn mở thanh trả lời và bàn phím. Nút Trả lời dưới bình luận vẫn mở như cũ.
+# context: Comments: the switch that makes a tap on a GIF or sticker inside a comment open it full screen, zoomable, instead of starting a reply (#918)
+Open comment GIFs full screen	Mở GIF trong bình luận toàn màn hình
+Tapping a GIF or sticker in a comment opens it full screen, where you can zoom in, instead of starting a reply.	Chạm vào GIF hoặc nhãn dán trong bình luận sẽ mở nó toàn màn hình để bạn phóng to, thay vì bắt đầu trả lời.
 Hide Follow on posts	Ẩn Theo dõi trên bài viết
 Takes the Follow and Subscribe buttons off the top of posts in your feed. The name, time and menu stay.	Gỡ các nút Theo dõi và Đăng ký khỏi đầu bài viết trong bảng feed. Tên, thời gian và menu vẫn giữ.
 # context: Feed: the switch that hides only the Subscribe button beside the author's name on a post, leaving Follow where it is (#622). Subscribe and Follow are the labels Instagram uses on those buttons.
