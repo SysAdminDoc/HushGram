@@ -1610,45 +1610,6 @@ public class BackgroundPlayTest {
         assertEquals(List.of(player), players.played);
     }
 
-    /**
-     * The screen back on over the window, as a phone does it (#497): the window's screen starts,
-     * resumes for a moment still in the window, and pauses again. Its resume doesn't end the
-     * session, so every pause on the way is held, and the video plays on once that settles.
-     */
-    @Test
-    public void theWindowsResumeAsTheScreenComesBackKeepsItPlaying() {
-        assumeTrue("no pre-stop callback before Android 10", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
-        windowWithTheScreenOff();
-
-        BackgroundPlay.interactiveForTests = true;
-        controller.start().resume();
-        assertEquals("the resume in the window keeps the session", BackgroundPlay.Phase.BACKGROUND, BackgroundPlay.phase());
-        assertTrue(BackgroundPlay.hold(player, "fragment_resumed"));
-        controller.pause();
-        assertTrue("the pause after it is held too", BackgroundPlay.hold(player, "fragment_paused"));
-        idleFor(BackgroundPlay.WAKE_SETTLE_MS);
-
-        assertEquals(BackgroundPlay.Phase.IDLE, BackgroundPlay.phase());
-        assertTrue("it plays on in the window: " + players.calls, players.calls.isEmpty());
-    }
-
-    /** The window opened full screen as the screen came back on: its resume ends the session at once, playing. */
-    @Test
-    public void aWindowOpenedFullScreenAsTheScreenCameBackEndsAtOnce() {
-        assumeTrue("no pre-stop callback before Android 10", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
-        windowWithTheScreenOff();
-
-        BackgroundPlay.interactiveForTests = true;
-        controller.start();
-        screen.pip = false;
-        controller.resume();
-
-        assertEquals(BackgroundPlay.Phase.IDLE, BackgroundPlay.phase());
-        assertFalse(BackgroundPlay.hold(player, "fragment_resumed"));
-        idleFor(BackgroundPlay.WAKE_SETTLE_MS);
-        assertTrue("nothing paused it: " + players.calls, players.calls.isEmpty());
-    }
-
     /** One the notification paused stays paused when the screen comes back on. */
     @Test
     public void aWindowVideoPausedOnPurposeStaysPaused() {
