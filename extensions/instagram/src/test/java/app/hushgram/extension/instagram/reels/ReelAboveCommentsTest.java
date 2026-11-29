@@ -125,6 +125,25 @@ public class ReelAboveCommentsTest {
             if (failure != null) throw failure;
             return sound;
         }
+
+        /** Where the layout put the sheet's top, in the reel's parent, none unless a test puts one in, and the bottom sheet's room. */
+        int top = -1;
+        int room = 1000;
+
+        @Override
+        public int top(Object manager) {
+            return top;
+        }
+
+        @Override
+        public int room(Object bottomSheet) {
+            return room;
+        }
+
+        @Override
+        public void move(Object bottomSheet, float ratio) {
+            calls.add("move " + ratio);
+        }
     }
 
     /** A parent that keeps its children where a test lays them out, as Instagram's Litho hosts do. */
@@ -154,7 +173,7 @@ public class ReelAboveCommentsTest {
         clock = 1_000L;
         HookStatus.clear();
         Settings.REEL_ABOVE_COMMENTS.save(true);
-        ReelAboveComments.sheetMoved(manager);
+        ReelAboveComments.sheetMoved(manager, 300);
     }
 
     @After
@@ -162,6 +181,7 @@ public class ReelAboveCommentsTest {
         PauseForTests.resume();
         Settings.REEL_ABOVE_COMMENTS.resetToDefault();
         Settings.SOUND_BUTTON_ON_REEL.resetToDefault();
+        Settings.COMMENTS_UNDER_REEL.resetToDefault();
         ReelAboveComments.forget();
         ReelSpeed.forget();
         HookStatus.clear();
@@ -544,19 +564,19 @@ public class ReelAboveCommentsTest {
         reelViews();
         sheet.media = media;
         sheet.sound = button;
-        ReelAboveComments.placeSoundButton(manager);
+        ReelAboveComments.laidOut(manager);
         assertEquals("off, the button stays where Instagram has it", 220f, button.getX(), 0f);
 
         Settings.REEL_ABOVE_COMMENTS.save(false);
         Settings.SOUND_BUTTON_ON_REEL.save(true);
-        ReelAboveComments.placeSoundButton(manager);
+        ReelAboveComments.laidOut(manager);
         assertEquals(240 - inset() - 38, button.getX(), 0.01f);
         assertEquals(200 - inset() - 38 - 20, button.getY(), 0.01f);
 
         Settings.SOUND_BUTTON_ON_REEL.save(false);
         // Instagram's own layout puts the button's height back each time, before the hook.
         button.setY(150f);
-        ReelAboveComments.placeSoundButton(manager);
+        ReelAboveComments.laidOut(manager);
         assertEquals("off again, it goes back", 220f, button.getX(), 0f);
         assertEquals(150f, button.getY(), 0f);
     }
@@ -565,20 +585,20 @@ public class ReelAboveCommentsTest {
     public void withoutAButtonSettingsOrStubsTheLayoutIsInstagrams() {
         reelViews();
         Settings.SOUND_BUTTON_ON_REEL.save(true);
-        ReelAboveComments.placeSoundButton(null);
+        ReelAboveComments.laidOut(null);
         sheet.media = media;
-        ReelAboveComments.placeSoundButton(manager);
+        ReelAboveComments.laidOut(manager);
         sheet.sound = button;
         sheet.media = null;
-        ReelAboveComments.placeSoundButton(manager);
+        ReelAboveComments.laidOut(manager);
         assertEquals("no reel to put it on", 220f, button.getX(), 0f);
         sheet.media = media;
-        SettingsContextRule.withoutContext(() -> ReelAboveComments.placeSoundButton(manager));
+        SettingsContextRule.withoutContext(() -> ReelAboveComments.laidOut(manager));
         assertEquals("settings not ready", 220f, button.getX(), 0f);
 
         ReelAboveComments.access = ReelAboveComments.PATCHED;
         assertNull(ReelAboveComments.soundButton(manager));
-        ReelAboveComments.placeSoundButton(manager);
+        ReelAboveComments.laidOut(manager);
         assertEquals("unpatched stubs", 220f, button.getX(), 0f);
         assertTrue(HookStatus.missing(FamilyNames.REEL_ABOVE_COMMENTS).isEmpty());
     }
@@ -590,9 +610,9 @@ public class ReelAboveCommentsTest {
         sheet.media = media;
         sheet.sound = button;
         sheet.failure = new IllegalStateException("the button failed");
-        ReelAboveComments.placeSoundButton(manager);
+        ReelAboveComments.laidOut(manager);
         assertTrue(HookStatus.missing(FamilyNames.REEL_ABOVE_COMMENTS).get(0)
-                .startsWith("a working 'sound button' hook (it threw "));
+                .startsWith("a working 'layout' hook (it threw "));
         assertEquals(220f, button.getX(), 0f);
     }
 
@@ -606,7 +626,7 @@ public class ReelAboveCommentsTest {
         sheet.media = media;
         sheet.sound = button;
         sheet.reel = new Rect(0, 0, 2000, 2000);
-        ReelAboveComments.placeSoundButton(manager);
+        ReelAboveComments.laidOut(manager);
         int[] at = new int[2];
         circle.getLocationOnScreen(at);
         float x = at[0] + 13;
@@ -621,5 +641,169 @@ public class ReelAboveCommentsTest {
         down(at[0] - 60, y);
         waitHold();
         assertEquals(List.of("speed 2.0"), sheet.calls);
+    }
+
+    // ---- Move comments up to the reel (#928) ------------------------------------------------
+
+    private float slack() {
+        return ReelAboveComments.GAP_SLACK_DP * activity.getResources().getDisplayMetrics().density;
+    }
+
+    /**
+     * A landscape reel as wide as its parent, the way Instagram lays one out over the sheet at 380: its
+     * 320 by 180 video band at 100..280 down, centered in the 380 above the sheet.
+     */
+    private void landscapeReel() {
+        reelViews();
+        media.setScaleX(1f);
+        media.setScaleY(1f);
+        clipTo(0, 100, 320, 280);
+    }
+
+    /**
+     * With 100 over the reel and 100 under it, and the sheet 250 down its room of 1000, the sheet goes
+     * up by both to 950 of it: Instagram centers the reel in the 180 left, which puts it at the top with
+     * the sheet right under it.
+     */
+    @Test
+    public void aLandscapeReelMovesTheSheetUpByTheRoomAboveAndBelowIt() {
+        landscapeReel();
+        assertEquals(0.95f, ReelAboveComments.moveUp(media, 380, 250, 1000, slack()), 0.0001f);
+        // The sheet's own top needn't be the layout's: only the room around the reel counts.
+        assertEquals(0.85f, ReelAboveComments.moveUp(media, 380, 350, 1000, slack()), 0.0001f);
+        assertEquals("all the way open at most", 1f, ReelAboveComments.moveUp(media, 380, 150, 1000, slack()), 0.0001f);
+    }
+
+    /** On the device a portrait reel showed Instagram's own margin of a few dp over and under it; that's no gap to close. */
+    @Test
+    public void aReelNarrowerThanItsParentLeavesTheSheet() {
+        reelViews();
+        // It shows at 80..240 across of 320, with 50 under it.
+        assertEquals("a portrait reel", 0f, ReelAboveComments.moveUp(media, 250, 250, 1000, slack()), 0f);
+        landscapeReel();
+        clipTo((int) slack() + 1, 100, 320, 280);
+        assertEquals("a side in past the slack", 0f, ReelAboveComments.moveUp(media, 380, 250, 1000, slack()), 0f);
+        clipTo((int) slack(), 100, 320 - (int) slack(), 280);
+        assertTrue("within the slack it's as wide", ReelAboveComments.moveUp(media, 380, 250, 1000, slack()) > 0f);
+    }
+
+    @Test
+    public void noGapOrNoNumbersLeaveTheSheet() {
+        landscapeReel();
+        assertEquals("a reel down to the sheet", 0f, ReelAboveComments.moveUp(media, 280, 250, 1000, slack()), 0f);
+        assertEquals("a sheet over the reel", 0f, ReelAboveComments.moveUp(media, 260, 250, 1000, slack()), 0f);
+        assertEquals("a gap of the slack is rounding", 0f, ReelAboveComments.moveUp(media, 280 + (int) slack(), 250, 1000, slack()), 0f);
+        assertTrue("past the slack it moves", ReelAboveComments.moveUp(media, 283 + (int) slack(), 250, 1000, slack()) > 0f);
+        assertEquals("no layout yet", 0f, ReelAboveComments.moveUp(media, -1, 250, 1000, slack()), 0f);
+        assertEquals("no sheet top yet", 0f, ReelAboveComments.moveUp(media, 380, -1, 1000, slack()), 0f);
+        assertEquals("no room", 0f, ReelAboveComments.moveUp(media, 380, 250, 0, slack()), 0f);
+        assertEquals("a gap past the sheet's own top", 0f, ReelAboveComments.moveUp(media, 380, 60, 1000, slack()), 0f);
+        assertEquals("a reel not laid out", 0f, ReelAboveComments.moveUp(new View(activity), 380, 250, 1000, slack()), 0f);
+        View alone = new View(activity);
+        alone.layout(0, 0, 320, 180);
+        assertEquals("a reel in no parent", 0f, ReelAboveComments.moveUp(alone, 380, 250, 1000, slack()), 0f);
+    }
+
+    /** The bottom sheet a test's comments sheet came from, held here since the class keeps it weakly. */
+    private Object bottomSheet;
+
+    /** Lays out the landscape reel with the sheet 100 under it, its bottom sheet seen and the sheet 250 down a room of 1000. */
+    private void landscapeWithAGap() {
+        landscapeReel();
+        sheet.media = media;
+        sheet.top = 380;
+        bottomSheet = new Object();
+        ReelAboveComments.sheetSeen(bottomSheet);
+        ReelAboveComments.sheetMoved(manager, 250);
+    }
+
+    private void idle(long ms) {
+        ShadowLooper.idleMainLooper(ms, TimeUnit.MILLISECONDS);
+    }
+
+    /** The switch starts off and stands apart from the others; on, the sheet moves up once it has sat still. */
+    @Test
+    public void onceTheSheetSitsStillItMovesUpToTheReel() {
+        assertFalse("the switch starts off", Settings.COMMENTS_UNDER_REEL.defaultValue);
+        landscapeWithAGap();
+        ReelAboveComments.laidOut(manager);
+        idle(ReelAboveComments.SETTLE_MS + 50);
+        assertTrue("off, the sheet stays", sheet.calls.isEmpty());
+
+        Settings.REEL_ABOVE_COMMENTS.save(false);
+        Settings.COMMENTS_UNDER_REEL.save(true);
+        ReelAboveComments.laidOut(manager);
+        idle(ReelAboveComments.SETTLE_MS - 50);
+        // Another frame of the sheet moving starts the wait again.
+        ReelAboveComments.laidOut(manager);
+        idle(ReelAboveComments.SETTLE_MS - 50);
+        assertTrue("still moving, the sheet stays", sheet.calls.isEmpty());
+        idle(100);
+        assertEquals(List.of("move 0.95"), sheet.calls);
+        assertTrue(statusLine(), String.join(" | ", HookStatus.report()).contains(ReelAboveComments.MOVED_UP));
+    }
+
+    @Test
+    public void aFingerDownHoldsTheSheetUntilItLetsGo() {
+        Settings.COMMENTS_UNDER_REEL.save(true);
+        landscapeWithAGap();
+        long down = down(160, 600);
+        ReelAboveComments.laidOut(manager);
+        idle(ReelAboveComments.SETTLE_MS + 50);
+        assertTrue("under a finger, the sheet stays", sheet.calls.isEmpty());
+        ReelAboveComments.touch(activity, event(down, MotionEvent.ACTION_UP, 160, 600));
+        assertTrue(sheet.calls.isEmpty());
+        idle(ReelAboveComments.SETTLE_MS + 50);
+        assertEquals(List.of("move 0.95"), sheet.calls);
+    }
+
+    /** Instagram putting the sheet back each time gets it moved up a few times, then it's left, until a finger comes down again. */
+    @Test
+    public void itNeverFightsInstagramPastAFewMoves() {
+        Settings.COMMENTS_UNDER_REEL.save(true);
+        landscapeWithAGap();
+        for (int layout = 0; layout < ReelAboveComments.MOVES_PER_TOUCH + 2; layout++) {
+            ReelAboveComments.laidOut(manager);
+            idle(ReelAboveComments.SETTLE_MS + 50);
+        }
+        assertEquals(ReelAboveComments.MOVES_PER_TOUCH, sheet.calls.size());
+        long down = down(160, 600);
+        ReelAboveComments.touch(activity, event(down, MotionEvent.ACTION_UP, 160, 600));
+        idle(ReelAboveComments.SETTLE_MS + 50);
+        assertEquals(ReelAboveComments.MOVES_PER_TOUCH + 1, sheet.calls.size());
+    }
+
+    @Test
+    public void aClosedSheetNoBottomSheetOrUnfilledStubsLeaveItAlone() {
+        Settings.COMMENTS_UNDER_REEL.save(true);
+        landscapeReel();
+        sheet.media = media;
+        sheet.top = 380;
+        ReelAboveComments.sheetMoved(manager, 250);
+        ReelAboveComments.laidOut(manager);
+        idle(ReelAboveComments.SETTLE_MS + 50);
+        assertTrue("no bottom sheet seen", sheet.calls.isEmpty());
+
+        ReelAboveComments.sheetSeen(null);
+        bottomSheet = new Object();
+        ReelAboveComments.sheetSeen(bottomSheet);
+        sheet.open = false;
+        ReelAboveComments.laidOut(manager);
+        idle(ReelAboveComments.SETTLE_MS + 50);
+        assertTrue("a closed sheet", sheet.calls.isEmpty());
+
+        sheet.open = true;
+        SettingsContextRule.withoutContext(() -> ReelAboveComments.laidOut(manager));
+        idle(ReelAboveComments.SETTLE_MS + 50);
+        assertTrue("settings not ready", sheet.calls.isEmpty());
+
+        ReelAboveComments.access = ReelAboveComments.PATCHED;
+        assertEquals(-1, ReelAboveComments.sheetTop(manager));
+        assertEquals(0, ReelAboveComments.sheetRoom(new Object()));
+        ReelAboveComments.moveSheet(new Object(), 0.5f);
+        ReelAboveComments.laidOut(manager);
+        idle(ReelAboveComments.SETTLE_MS + 50);
+        assertTrue("unpatched stubs", sheet.calls.isEmpty());
+        assertTrue(HookStatus.missing(FamilyNames.REEL_ABOVE_COMMENTS).isEmpty());
     }
 }

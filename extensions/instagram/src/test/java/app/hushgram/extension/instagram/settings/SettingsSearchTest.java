@@ -239,6 +239,16 @@ public class SettingsSearchTest {
         }
     }
 
+    /** #928: Move comments up to the reel is found by the gap it closes. */
+    @Test public void aGapFindsTheCommentsUnderTheReel() throws Exception {
+        open(PatchFamily.REEL_ABOVE_COMMENTS, PatchFamily.SPOOF_LOCATION);
+        for (String query : new String[]{"gap", "horizontal", "landscape"}) {
+            page.searchSettings(query);
+            assertNotNull(query, visible(Settings.COMMENTS_UNDER_REEL.key));
+            assertNull(query, visible(Settings.SPOOF_LOCATION.key));
+        }
+    }
+
     /** #680: the band Keep the comment bar's space leaves under a reel is found by what it looks like. */
     @Test public void aBlackBarUnderAReelFindsTheSwitchThatLeavesIt() throws Exception {
         Settings.HIDE_REEL_COMMENT_BAR_EVERYWHERE.save(true);

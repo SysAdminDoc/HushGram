@@ -56,10 +56,23 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *
  * <p>Put the sound button on the reel (#928), a switch of its own: Instagram puts its sound button at
  * the right edge of the screen, right on top of the sheet, each time it lays the reel out above it.
- * The patch hands this class each layout once Instagram is done with it ({@link #placeSoundButton}),
+ * The patch hands this class each layout once Instagram is done with it ({@link #laidOut}),
  * and the button goes on the reel's bottom right corner, where a feed video has it. Instagram's own
  * tap callback finds the button where it is, so a tap on it still turns the sound on or off, and a
  * finger held on it doesn't play the reel at 2x.
+ *
+ * <p>Move comments up to the reel (#928), a switch of its own: Instagram opens the comments sheet to
+ * the same height over every reel and fits the reel into the room above it, so a landscape reel,
+ * as wide as the screen and short, sits centered in that room with a gap between its bottom and the
+ * sheet. Once the sheet has sat still for {@link #SETTLE_MS} after a layout, and no finger is down,
+ * this class measures the reel against where Instagram's own layout keeps the sheet's top and moves
+ * the sheet up through the sheet's own height call ({@link #moveSheet}). Instagram lays the reel out
+ * again, centered in the smaller room, so the sheet moves by the room above the reel and the gap
+ * under it together: the reel keeps its size, goes to the top, and the sheet ends flush under it. A
+ * drag that lets go puts the sheet back where Instagram keeps it, and it's moved up again; it's moved
+ * at most {@link #MOVES_PER_TOUCH} times between two touches, so it never fights Instagram. A reel
+ * narrower than the screen, a portrait one, is as tall as its room, and the bit Instagram leaves
+ * above and below it stays, so nothing moves.
  */
 public final class ReelAboveComments {
     static final float HOLD_SPEED = 2f;
@@ -77,6 +90,18 @@ public final class ReelAboveComments {
 
     /** How far the sound button's round background sits in from the reel's right and bottom edges, in dp. */
     static final int SOUND_INSET_DP = 8;
+
+    /** Counted under the patch's name for each time the sheet moved up to the reel. */
+    static final String MOVED_UP = "comments moved up to the reel";
+
+    /** How long the sheet sits still after a layout before the gap under the reel is measured, in ms. */
+    static final long SETTLE_MS = 150;
+
+    /** A gap under the reel this many dp or less is rounding, not a gap, and the sheet stays. */
+    static final int GAP_SLACK_DP = 2;
+
+    /** How many times the sheet moves up between two touches, so it never fights Instagram over its height. */
+    static final int MOVES_PER_TOUCH = 3;
 
     /** What this class reads from Instagram's sheet and does to its player. {@link #PATCHED} is the patch's; tests stand in. */
     interface Sheet {
@@ -111,6 +136,15 @@ public final class ReelAboveComments {
         /** The sound button Instagram puts over the manager's sheet, or null. */
         @Nullable
         View sound(Object manager);
+
+        /** Where the manager's last layout put the sheet's top, in the reel view's parent, or -1. */
+        int top(Object manager);
+
+        /** How tall [bottomSheet], Instagram's bottom sheet, stands all the way open, or 0. */
+        int room(Object bottomSheet);
+
+        /** Moves [bottomSheet] to [ratio] of {@link #room}, leaving its listeners out. */
+        void move(Object bottomSheet, float ratio);
     }
 
     static final Sheet PATCHED = new Sheet() {
@@ -169,6 +203,21 @@ public final class ReelAboveComments {
         public void speed(Object controller, float speed) {
             setPlayerSpeed(controller, speed);
         }
+
+        @Override
+        public int top(Object manager) {
+            return sheetTop(manager);
+        }
+
+        @Override
+        public int room(Object bottomSheet) {
+            return sheetRoom(bottomSheet);
+        }
+
+        @Override
+        public void move(Object bottomSheet, float ratio) {
+            moveSheet(bottomSheet, ratio);
+        }
     };
 
     static volatile Sheet access = PATCHED;
@@ -195,6 +244,24 @@ public final class ReelAboveComments {
     /** The sound button this class last put on a reel, weakly: it goes back from there, and a hold skips it. */
     @Nullable
     private static volatile WeakReference<View> movedButton;
+
+    /** The bottom sheet a comments sheet over a reel last came from, weakly. */
+    @Nullable
+    private static volatile WeakReference<Object> lastBottomSheet;
+
+    /** The sheet's top the last onBottomSheetHeightChanged had, in the sheet's own terms, or -1. */
+    private static volatile int lastTop = -1;
+
+    /** The manager whose sheet waits to sit still, weakly. Main thread only. */
+    @Nullable
+    private static WeakReference<Object> settling;
+
+    /** Whether a finger is down on the screen, and how often the sheet moved up since one came down. Main thread only. */
+    private static boolean fingerDown;
+    private static int moves;
+
+    /** Measures the gap under the reel once the sheet sits still. */
+    private static final Runnable SETTLED = ReelAboveComments::settled;
 
     private ReelAboveComments() {
     }
@@ -241,17 +308,46 @@ public final class ReelAboveComments {
         return null;
     }
 
+    /** Filled in by the patch: the height the manager's last layout of the reel took, the sheet's top in the reel view's parent. */
+    public static int sheetTop(Object manager) {
+        return -1;
+    }
+
+    /** Filled in by the patch: the bottom sheet's height all the way open, which its own height calls are a share of. */
+    public static int sheetRoom(Object bottomSheet) {
+        return 0;
+    }
+
+    /** Filled in by the patch: the bottom sheet's height call, to [ratio] of its room, with its listeners left out. */
+    public static void moveSheet(Object bottomSheet, float ratio) {
+    }
+
     // ------------------------------------------------------------------ hooks
 
-    /** The hook, first thing in the manager's onBottomSheetHeightChanged. */
-    public static void sheetMoved(@Nullable Object manager) {
+    /** The hook, first thing in the manager's onBottomSheetHeightChanged, with the sheet's [top]. */
+    public static void sheetMoved(@Nullable Object manager, int top) {
         try {
             HookStatus.invoked(FAMILY);
             if (manager == null) return;
+            lastTop = top;
             WeakReference<Object> last = lastSheet;
             if (last == null || last.get() != manager) lastSheet = new WeakReference<>(manager);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "sheet", failure);
+        }
+    }
+
+    /**
+     * The hook, first thing in the manager's static read of where a bottom sheet sits in the window,
+     * which a comments sheet over a reel calls with its bottom sheet when it first moves.
+     */
+    public static void sheetSeen(@Nullable Object bottomSheet) {
+        try {
+            if (bottomSheet == null) return;
+            WeakReference<Object> last = lastBottomSheet;
+            if (last == null || last.get() != bottomSheet) lastBottomSheet = new WeakReference<>(bottomSheet);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "bottom sheet", failure);
         }
     }
 
@@ -300,6 +396,8 @@ public final class ReelAboveComments {
             if (event == null) return;
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
+                    fingerDown = true;
+                    moves = 0;
                     cancelPending();
                     endHold();
                     down(activity, event);
@@ -313,8 +411,11 @@ public final class ReelAboveComments {
                     break;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
+                    fingerDown = false;
                     cancelPending();
                     endHold();
+                    // A sheet that stood still under the finger is measured once it's let go of.
+                    if (settling != null) settleLater();
                     break;
                 default:
                     break;
@@ -327,24 +428,103 @@ public final class ReelAboveComments {
     /**
      * The hook, last thing in the manager's layout of the reel above its sheet, after Instagram has
      * scaled the reel for this height of the sheet and put its sound button at the sheet's top edge.
-     * With the switch on, the button goes on the reel's bottom right corner; with it off, a button
-     * this class moved goes back. Never throws.
+     * With Put the sound button on the reel on, the button goes on the reel's bottom right corner;
+     * with it off, a button this class moved goes back. With Move comments up to the reel on, the gap
+     * under the reel is measured once the sheet sits still. Never throws.
      */
-    public static void placeSoundButton(@Nullable Object manager) {
+    public static void laidOut(@Nullable Object manager) {
         try {
             if (manager == null) return;
             HookStatus.invoked(FAMILY);
             Sheet sheet = access;
             View button = sheet.sound(manager);
-            if (button == null) return;
-            if (soundOnReel() && place(sheet.media(manager), button)) {
-                HookStatus.bound(FAMILY, "sound button");
-            } else {
-                putBack(button);
+            if (button != null) {
+                if (soundOnReel() && place(sheet.media(manager), button)) {
+                    HookStatus.bound(FAMILY, "sound button");
+                } else {
+                    putBack(button);
+                }
+            }
+            if (underReel()) {
+                WeakReference<Object> waiting = settling;
+                if (waiting == null || waiting.get() != manager) settling = new WeakReference<>(manager);
+                settleLater();
             }
         } catch (Throwable failure) {
-            HookStatus.threw(FAMILY, "sound button", failure);
+            HookStatus.threw(FAMILY, "layout", failure);
         }
+    }
+
+    // ------------------------------------------------------------------ the sheet under the reel
+
+    /** Measures the gap under the reel {@link #SETTLE_MS} from now, unless the sheet moves again first. */
+    private static void settleLater() {
+        if (handler == null) handler = new Handler(Looper.getMainLooper());
+        handler.removeCallbacks(SETTLED);
+        handler.postDelayed(SETTLED, SETTLE_MS);
+    }
+
+    /** The sheet has sat still: moves it up to the reel when a gap is left under it. */
+    private static void settled() {
+        try {
+            WeakReference<Object> waiting = settling;
+            Object manager = waiting == null ? null : waiting.get();
+            // A finger down holds the sheet where it is; letting go measures again.
+            if (manager == null || fingerDown || !underReel()) return;
+            Sheet sheet = access;
+            if (!sheet.open(manager)) {
+                settling = null;
+                return;
+            }
+            WeakReference<Object> seen = lastBottomSheet;
+            Object bottomSheet = seen == null ? null : seen.get();
+            View media = sheet.media(manager);
+            if (bottomSheet == null || media == null) return;
+            float density = media.getResources().getDisplayMetrics().density;
+            int top = lastTop;
+            int room = sheet.room(bottomSheet);
+            float ratio = moveUp(media, sheet.top(manager), top, room, GAP_SLACK_DP * density);
+            if (ratio <= 0f || moves >= MOVES_PER_TOUCH) return;
+            moves++;
+            sheet.move(bottomSheet, ratio);
+            HookStatus.bound(FAMILY, "comments under the reel");
+            HookStatus.counted(FAMILY, MOVED_UP);
+            Logger.printDebug(() -> "Reel above comments: moved the comments up to the reel, from " + top + " of " + room
+                    + " to " + ratio + " of it");
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "comments under the reel", failure);
+        }
+    }
+
+    /**
+     * The share of [room], the bottom sheet's height all the way open, that ends the sheet's top right
+     * under what shows of [media], the reel; or 0 when the sheet should stay. [layoutTop] is the sheet's
+     * top where the manager's layout has it, in [media]'s parent, and [top] where the sheet has it, in
+     * its own terms, the room less what shows of it. Instagram centers the reel in the room above the
+     * sheet again each time the sheet moves, so the sheet moves up by the room over the reel as well as
+     * the gap under it, and one move ends the reel at the top with the sheet under it. Only a reel as
+     * wide as its parent, within [slack], moves it: a narrower one is as tall as its room, and what's
+     * above and below it is Instagram's margin. A gap of [slack] or less, a sheet over the reel, a gap
+     * past the sheet's own top, or a top or room Instagram didn't give, leaves it; it opens all the way
+     * at most.
+     */
+    static float moveUp(View media, int layoutTop, int top, int room, float slack) {
+        if (layoutTop < 0 || top < 0 || room <= 0 || media.getWidth() <= 0 || media.getHeight() <= 0) return 0f;
+        ViewParent parent = media.getParent();
+        if (!(parent instanceof View) || ((View) parent).getWidth() <= 0) return 0f;
+        int width = ((View) parent).getWidth();
+        RectF reel = new RectF(shown(media));
+        Matrix matrix = media.getMatrix();
+        if (!matrix.isIdentity()) matrix.mapRect(reel);
+        reel.offset(media.getLeft(), media.getTop());
+        float gap = layoutTop - reel.bottom;
+        boolean wide = reel.left <= slack && reel.right >= width - slack;
+        Logger.printDebug(() -> "Reel above comments: sheet top " + layoutTop + " in the reel's parent, " + top + " of " + room
+                + " in its own, reel " + reel.toShortString() + " in " + width + " across, gap " + gap
+                + (wide ? "" : ", not as wide as its parent"));
+        if (!wide || gap <= slack || gap > top) return 0f;
+        float up = Math.min(gap + Math.max(0f, reel.top), top);
+        return (room - top + up) / room;
     }
 
     // ------------------------------------------------------------------ the sound button
@@ -589,6 +769,10 @@ public final class ReelAboveComments {
         return Utils.settingsReady() && Settings.SOUND_BUTTON_ON_REEL.get();
     }
 
+    private static boolean underReel() {
+        return Utils.settingsReady() && Settings.COMMENTS_UNDER_REEL.get();
+    }
+
     /**
      * Where [media], the reel view, shows on the screen above the content of the sheet open over it,
      * or null when it isn't shown, the sheet's content isn't found, or nothing of the reel is above it.
@@ -626,9 +810,15 @@ public final class ReelAboveComments {
         Hold waiting = pending;
         pending = null;
         if (waiting != null && handler != null) handler.removeCallbacks(waiting);
+        if (handler != null) handler.removeCallbacks(SETTLED);
         held = null;
         lastSheet = null;
         movedButton = null;
+        lastBottomSheet = null;
+        lastTop = -1;
+        settling = null;
+        fingerDown = false;
+        moves = 0;
         PausedIcon.hide();
         holdDown = NONE;
         tapDown = NONE;

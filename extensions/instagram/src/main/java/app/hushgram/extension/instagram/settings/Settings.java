@@ -4965,6 +4965,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_sound_button_on_reel", FALSE);
 
     /**
+     * With a landscape reel's comments open, the comments sheet moves up to the bottom of the video
+     * instead of leaving a gap under it (#928,
+     * {@link app.hushgram.extension.instagram.reels.ReelAboveComments}). Read once the sheet sits
+     * still after each layout of the reel above it. Off to start.
+     */
+    public static final BooleanSetting COMMENTS_UNDER_REEL =
+            new BooleanSetting("hushgram_comments_under_reel", FALSE);
+
+    /**
      * A Reels viewer opened from a link skips the reels Instagram kept on the phone, so the linked
      * reel is the first one it shows (#606, {@link app.hushgram.extension.instagram.reels.ReelLinks}).
      * Read as each viewer sets up. Starts on.

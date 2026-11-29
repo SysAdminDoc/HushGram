@@ -375,6 +375,9 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.SOUND_BUTTON_ON_REEL, L10n.t("Put the sound button on the reel"),
                     L10n.t("With a reel's comments open, the sound button sits in the reel's bottom right corner, "
                             + "like on feed videos, instead of on top of the comments.")));
+            reels.add(toggle(context, Settings.COMMENTS_UNDER_REEL, L10n.t("Move comments up to the reel"),
+                    L10n.t("With comments open on a landscape reel, the comments move up to meet the video, "
+                            + "leaving no gap between them.")));
         }
         if (build.contains(PatchFamily.REEL_LINKS)) {
             reels.add(toggle(context, Settings.OPEN_REEL_LINKS_FIRST, L10n.t("Open reel links on that reel"),

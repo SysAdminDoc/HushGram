@@ -2721,6 +2721,10 @@ With a reel's comments open, tap the reel above them to pause or play it, or hol
 Put the sound button on the reel	วางปุ่มเสียงไว้บนรีลส์
 # context: Reels settings > summary of Put the sound button on the reel; feed videos are the videos in the home feed, which show the sound button in their bottom right corner (#928)
 With a reel's comments open, the sound button sits in the reel's bottom right corner, like on feed videos, instead of on top of the comments.	ขณะเปิดความคิดเห็นของรีลส์ ปุ่มเสียงจะอยู่ที่มุมขวาล่างของรีลส์ เหมือนวิดีโอบนฟีด แทนที่จะอยู่บนความคิดเห็น
+# context: Reels settings, under Put the sound button on the reel; with a wide (landscape) reel's comments open, moves the comments sheet up so it starts right at the bottom of the video (#928)
+Move comments up to the reel	เลื่อนความคิดเห็นขึ้นไปชิดรีลส์
+# context: Reels settings > summary of Move comments up to the reel; a landscape reel is a wide video, which leaves empty space between it and the comments (#928)
+With comments open on a landscape reel, the comments move up to meet the video, leaving no gap between them.	ขณะเปิดความคิดเห็นของรีลส์แนวนอน ความคิดเห็นจะเลื่อนขึ้นไปชิดวิดีโอ โดยไม่มีช่องว่างคั่น
 # context: Reels settings: switch that keeps Instagram's "Locked at 2x speed" toast, and the one it shows when the lock ends, off a reel; the lock itself still works (#702, #552)
 Hide the speed lock message	ซ่อนข้อความล็อกความเร็ว
 # context: Summary of Hide the speed lock message (#702)

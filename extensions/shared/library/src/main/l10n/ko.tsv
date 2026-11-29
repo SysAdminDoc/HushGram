@@ -2723,6 +2723,10 @@ With a reel's comments open, tap the reel above them to pause or play it, or hol
 Put the sound button on the reel	소리 버튼을 릴스 위에 두기
 # context: Reels settings > summary of Put the sound button on the reel; feed videos are the videos in the home feed, which show the sound button in their bottom right corner (#928)
 With a reel's comments open, the sound button sits in the reel's bottom right corner, like on feed videos, instead of on top of the comments.	릴스 댓글이 열려 있을 때 소리 버튼이 댓글 위가 아니라 피드 동영상처럼 릴스의 오른쪽 아래 모서리에 표시됩니다.
+# context: Reels settings, under Put the sound button on the reel; with a wide (landscape) reel's comments open, moves the comments sheet up so it starts right at the bottom of the video (#928)
+Move comments up to the reel	댓글을 릴스 바로 아래로 올리기
+# context: Reels settings > summary of Move comments up to the reel; a landscape reel is a wide video, which leaves empty space between it and the comments (#928)
+With comments open on a landscape reel, the comments move up to meet the video, leaving no gap between them.	가로 릴스의 댓글이 열려 있을 때 댓글이 동영상 바로 아래까지 올라와 사이에 빈 공간이 남지 않습니다.
 # context: Reels settings: switch that keeps Instagram's "Locked at 2x speed" toast, and the one it shows when the lock ends, off a reel; the lock itself still works (#702, #552)
 Hide the speed lock message	속도 고정 메시지 숨기기
 # context: Summary of Hide the speed lock message (#702)

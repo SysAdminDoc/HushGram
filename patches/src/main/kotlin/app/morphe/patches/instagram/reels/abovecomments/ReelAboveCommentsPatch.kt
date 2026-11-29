@@ -32,6 +32,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -41,10 +42,11 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 private const val PATCH = "Control the reel above comments"
 
 internal const val REEL_ABOVE_COMMENTS = "$EXTENSION_PACKAGE/reels/ReelAboveComments;"
-internal const val SHEET_MOVED = "$REEL_ABOVE_COMMENTS->sheetMoved(Ljava/lang/Object;)V"
+internal const val SHEET_MOVED = "$REEL_ABOVE_COMMENTS->sheetMoved(Ljava/lang/Object;I)V"
 internal const val SHEET_TAPPED = "$REEL_ABOVE_COMMENTS->tapped(ILjava/lang/Object;Landroid/view/MotionEvent;)Z"
 internal const val SHEET_TOUCH = "$REEL_ABOVE_COMMENTS->touch(Landroid/app/Activity;Landroid/view/MotionEvent;)V"
-internal const val SOUND_BUTTON_PLACED = "$REEL_ABOVE_COMMENTS->placeSoundButton(Ljava/lang/Object;)V"
+internal const val LAID_OUT = "$REEL_ABOVE_COMMENTS->laidOut(Ljava/lang/Object;)V"
+internal const val SHEET_SEEN = "$REEL_ABOVE_COMMENTS->sheetSeen(Ljava/lang/Object;)V"
 
 /**
  * The event the comments sheet's onBottomSheetSingleTapConfirmed logs for a tap on the audio button,
@@ -67,6 +69,8 @@ private const val FUNCTION1 = "Lkotlin/jvm/functions/Function1;"
 private const val FIND_VIEW_BY_ID = "Landroid/view/View;->findViewById(I)Landroid/view/View;"
 private const val GLOBAL_VISIBLE_RECT = "Landroid/view/View;->getGlobalVisibleRect(Landroid/graphics/Rect;)Z"
 private const val SET_Y = "Landroid/view/View;->setY(F)V"
+private const val INTEGER = "Ljava/lang/Integer;"
+private const val LOCATION_IN_WINDOW = "Landroid/view/View;->getLocationInWindow([I)V"
 
 /**
  * With a reel's comments open, a tap on the reel shown above them pauses or plays it and a hold plays
@@ -94,13 +98,22 @@ private const val SET_Y = "Landroid/view/View;->setY(F)V"
  * calls, scales the reel for the sheet's height and puts the button with its one setY. The hook goes
  * right before that method's return, so the extension moves the button after Instagram is done, and
  * a stub hands it the button.
+ *
+ * Move comments up to the reel (#928) closes the gap a landscape reel leaves above the sheet. The
+ * sheet-moved hook hands the extension the sheet's top too, and a stub reads the int field the layout
+ * stores its height in first, where the manager keeps the sheet's top. The manager's one static method
+ * taking one other type and answering an Integer reads where a bottom sheet sits in the window, and a
+ * comments sheet calls it with its bottom sheet: a hook first thing there hands the extension that
+ * bottom sheet. Its one instance (ZF)V method sets its height as a share of its room, telling its
+ * listeners only when asked; stubs call it with them left out, and its one ()I method reading that
+ * room.
  */
 @Suppress("unused")
 val reelAboveCommentsPatch = bytecodePatch(
     name = "Control the reel above comments",
     description = "With a reel's comments open, a tap on the reel above them pauses or plays it and a hold plays it " +
-        "at 2x, and the comments stay open. The sound button can sit on the reel's corner too. Both start off. " +
-        "Turn them on in HushGram settings > Reels.",
+        "at 2x, and the comments stay open. The sound button can sit on the reel's corner, and the comments can move " +
+        "up to a landscape reel. All start off. Turn them on in HushGram settings > Reels.",
 ) {
     // Reels and Playback are at the limit, and the tap lands on a reel with its comments open.
     category("Comments")
@@ -150,6 +163,14 @@ internal class ReelAboveCommentsHooks(
     /** The manager's lazy field holding the sound button, and the call giving the button. */
     val sound: FieldReference,
     val soundValue: MethodReference,
+    /** The manager's int field its layout stores the height in, the sheet's top. */
+    val layoutTop: FieldReference,
+    /** The manager's static read of where a bottom sheet sits, where the sheet-seen hook goes first. */
+    val sheetReader: Method,
+    /** The bottom sheet's type, its height call taking whether to tell its listeners and the share, and its room. */
+    val bottomSheet: String,
+    val mover: Method,
+    val room: Method,
 )
 
 internal fun BytecodePatchContext.findReelAboveComments(): ReelAboveCommentsHooks {
@@ -303,9 +324,53 @@ internal fun BytecodePatchContext.findReelAboveComments(): ReelAboveCommentsHook
     val layoutManager = layout.managerRegister()
         ?: refuse("${layout.text()} keeps the manager in no register it leaves alone, for the hook at its return")
 
+    // Move comments up to the reel: the layout stores the height it was given, the sheet's top, in a
+    // field of the manager's before anything else.
+    val layoutTop = layout.heightField(manager)
+        ?: refuse("${layout.text()} doesn't store its height in an int field of the manager before it branches or calls")
+    val layoutTopDeclared = managerClass.fields.singleOrNull { it.name == layoutTop.name && it.type == layoutTop.type }
+        ?: refuse("the manager $manager doesn't declare ${layoutTop.name}:${layoutTop.type}")
+    if (!AccessFlags.PUBLIC.isSet(layoutTopDeclared.accessFlags) || AccessFlags.STATIC.isSet(layoutTopDeclared.accessFlags)) {
+        refuse("$manager->${layoutTop.name} isn't a public instance field, so the extension can't read it")
+    }
+    // The bottom sheet: the manager's one static method taking one other type and answering an Integer,
+    // which reads where that bottom sheet sits in the window.
+    val readers = managerClass.methods.filter { method ->
+        AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation != null && method.returnType == INTEGER &&
+            method.parameterTypes.size == 1 && method.parameterTypes[0].toString() != manager &&
+            method.code().any { it.methodReference()?.text() == LOCATION_IN_WINDOW }
+    }
+    val sheetReader = readers.singleOrNull()
+        ?: refuse("the manager $manager has ${readers.size} static methods reading where a bottom sheet sits in the window, expected one")
+    if (0 in sheetReader.jumpTargets()) refuse("${sheetReader.text()} jumps back to its first instruction")
+    val bottomSheet = sheetReader.parameterTypes.single().toString()
+    val sheetClass = classDefByOrNull(bottomSheet) ?: refuse("the bottom sheet $bottomSheet isn't in the app")
+    if (!AccessFlags.PUBLIC.isSet(sheetClass.accessFlags)) refuse("the bottom sheet $bottomSheet isn't public, so the extension can't reach it")
+    // Its height call: its one instance (ZF)V method, which sets the height to the share of its room.
+    val movers = sheetClass.methods.filter {
+        !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null && it.returnType == "V" &&
+            it.parameterTypes.map(Any::toString) == listOf("Z", "F")
+    }
+    val mover = movers.singleOrNull()
+        ?: refuse("expected the bottom sheet $bottomSheet to have one instance (ZF)V method, its height call, found ${movers.size}")
+    val roomCall = mover.code().firstOrNull { it.opcode == Opcode.INVOKE_STATIC }?.methodReference()
+        ?.takeIf { it.returnType == "I" && it.parameterTypes.size == 1 }
+        ?: refuse("${mover.text()} doesn't start from a static call answering the sheet's room")
+    // Its room: its one ()I method making that same call.
+    val rooms = sheetClass.methods.filter { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "I" && method.parameterTypes.isEmpty() &&
+            method.code().any { it.opcode == Opcode.INVOKE_STATIC && it.methodReference()?.text() == roomCall.text() }
+    }
+    val room = rooms.singleOrNull()
+        ?: refuse("expected the bottom sheet $bottomSheet to have one ()I method calling ${roomCall.text()}, its room, found ${rooms.size}")
+    listOf(mover, room).forEach { method ->
+        if (!AccessFlags.PUBLIC.isSet(method.accessFlags)) refuse("${method.text()} isn't public, so the extension can't call it")
+    }
+
     return ReelAboveCommentsHooks(
         heightChanged, tapConfirmed, returns, touch, manager, media, open, dismissing, controllerField,
         current, isPlaying, pause, resume, speed, layout, layoutReturn, layoutManager, sound, soundValue,
+        layoutTop, sheetReader, bottomSheet, mover, room,
     )
 }
 
@@ -314,15 +379,17 @@ internal fun BytecodePatchContext.findReelAboveComments(): ReelAboveCommentsHook
  * return of onBottomSheetSingleTapConfirmed takes the tap hook ahead of it with its label, so every
  * path to it runs the hook, the later one first so the earlier index still points where it did. The
  * touch hook goes first in dispatchTouchEvent, or right after Tap to play's TapClock when that's
- * already there. It never answers, so the hooks after it see every touch as before. The sound button
- * hook takes the layout's return label, so every path to the return runs it.
+ * already there. It never answers, so the hooks after it see every touch as before. The layout hook
+ * takes the layout's return label, so every path to the return runs it. The sheet-seen hook goes
+ * first in the manager's read of the bottom sheet, where nothing jumps back to.
  */
 internal fun BytecodePatchContext.applyReelAboveComments(found: ReelAboveCommentsHooks) {
     mutable(found.layout).addInstructionsAtControlFlowLabel(
         found.layoutReturn,
-        "invoke-static/range { v${found.layoutManager} .. v${found.layoutManager} }, $SOUND_BUTTON_PLACED",
+        "invoke-static/range { v${found.layoutManager} .. v${found.layoutManager} }, $LAID_OUT",
     )
-    mutable(found.heightChanged).addInstructions(0, "invoke-static/range { p0 .. p0 }, $SHEET_MOVED")
+    mutable(found.heightChanged).addInstructions(0, "invoke-static/range { p0 .. p1 }, $SHEET_MOVED")
+    mutable(found.sheetReader).addInstructions(0, "invoke-static/range { p0 .. p0 }, $SHEET_SEEN")
 
     val tap = mutable(found.tapConfirmed)
     val self = found.tapConfirmed.localRegisterCount()
@@ -355,10 +422,41 @@ internal class ReelAboveCommentsStubs(
     private val resumePlayer: MutableMethod,
     private val setPlayerSpeed: MutableMethod,
     private val soundButton: MutableMethod,
+    private val sheetTop: MutableMethod,
+    private val sheetRoom: MutableMethod,
+    private val moveSheet: MutableMethod,
 ) {
     fun fill(found: ReelAboveCommentsHooks) {
         val manager = found.manager
         val controller = found.speed.definingClass
+        val bottomSheet = found.bottomSheet
+        rewriteStub(
+            extension, sheetTop, 0,
+            """
+                check-cast p0, $manager
+                iget p0, p0, ${found.layoutTop.text()}
+                return p0
+            """,
+        )
+        rewriteStub(
+            extension, sheetRoom, 0,
+            """
+                check-cast p0, $bottomSheet
+                invoke-virtual { p0 }, ${found.room.text()}
+                move-result p0
+                return p0
+            """,
+        )
+        // Its listeners left out: the manager keeps the reel where it laid it out.
+        rewriteStub(
+            extension, moveSheet, 1,
+            """
+                check-cast p0, $bottomSheet
+                const/4 v0, 0x0
+                invoke-virtual { p0, v0, p1 }, ${found.mover.text()}
+                return-void
+            """,
+        )
         rewriteStub(
             extension, soundButton, 1,
             """
@@ -474,7 +572,39 @@ internal fun BytecodePatchContext.reelAboveCommentsStubs(): ReelAboveCommentsStu
         resumePlayer = stub("resumePlayer", listOf(OBJECT), "V"),
         setPlayerSpeed = stub("setPlayerSpeed", listOf(OBJECT, "F"), "V"),
         soundButton = stub("soundButton", listOf(OBJECT), VIEW),
+        sheetTop = stub("sheetTop", listOf(OBJECT), "I"),
+        sheetRoom = stub("sheetRoom", listOf(OBJECT), "I"),
+        moveSheet = stub("moveSheet", listOf(OBJECT, "F"), "V"),
     )
+}
+
+private val RETURNS = setOf(Opcode.RETURN_VOID, Opcode.RETURN, Opcode.RETURN_WIDE, Opcode.RETURN_OBJECT)
+private val MOVES = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
+
+/**
+ * The int field of [manager]'s that [this], the static layout taking the manager and the height,
+ * stores the height in before its first branch, call or return: straight from the height's own
+ * register or from one a move put it in. Null when it stores none there.
+ */
+private fun Method.heightField(manager: String): FieldReference? {
+    val holding = mutableSetOf(localRegisterCount() + 1)
+    for (instruction in code()) {
+        if (instruction is OffsetInstruction || instruction.methodReference() != null || instruction.opcode in RETURNS) return null
+        if (instruction.opcode == Opcode.IPUT) {
+            val field = instruction.fieldReference()
+            if (field != null && field.definingClass == manager && field.type == "I" && (instruction as TwoRegisterInstruction).registerA in holding) {
+                return field
+            }
+            continue
+        }
+        val move = instruction as? TwoRegisterInstruction
+        if (instruction.opcode in MOVES && move != null && move.registerB in holding) {
+            holding += move.registerA
+            continue
+        }
+        holding.removeAll { instruction.writes(it) }
+    }
+    return null
 }
 
 /**

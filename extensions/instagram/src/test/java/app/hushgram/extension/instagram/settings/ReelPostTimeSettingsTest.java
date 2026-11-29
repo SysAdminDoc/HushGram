@@ -119,8 +119,9 @@ public class ReelPostTimeSettingsTest {
         assertTrue(Arrays.toString(keys), speed >= 0);
         assertEquals("right after Keep the reel speed", Settings.REEL_ABOVE_COMMENTS.key, keys[speed + 1]);
         assertEquals("then the sound button", Settings.SOUND_BUTTON_ON_REEL.key, keys[speed + 2]);
-        assertEquals("then Open reel links", Settings.OPEN_REEL_LINKS_FIRST.key, keys[speed + 3]);
-        assertEquals(Arrays.asList(Settings.REEL_ABOVE_COMMENTS, Settings.SOUND_BUTTON_ON_REEL),
+        assertEquals("then the comments under the reel", Settings.COMMENTS_UNDER_REEL.key, keys[speed + 3]);
+        assertEquals("then Open reel links", Settings.OPEN_REEL_LINKS_FIRST.key, keys[speed + 4]);
+        assertEquals(Arrays.asList(Settings.REEL_ABOVE_COMMENTS, Settings.SOUND_BUTTON_ON_REEL, Settings.COMMENTS_UNDER_REEL),
                 PatchFamily.REEL_ABOVE_COMMENTS.switches);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REEL_ABOVE_COMMENTS.key));
         controller.close();
@@ -143,6 +144,22 @@ public class ReelPostTimeSettingsTest {
         open(EnumSet.of(PatchFamily.KEEP_REEL_SPEED));
         assertNull(page.getPreferenceScreen().findPreference(Settings.SOUND_BUTTON_ON_REEL.key));
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.SOUND_BUTTON_ON_REEL.key));
+    }
+    /** Move comments up to the reel (#928) sits on Reels under the sound button's switch, off to start, and only in a build with the patch. */
+    @Test public void commentsUnderReelSwitchStartsOffUnderReels() throws Exception {
+        open(EnumSet.of(PatchFamily.KEEP_REEL_SPEED, PatchFamily.REEL_ABOVE_COMMENTS));
+        SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.COMMENTS_UNDER_REEL.key);
+        assertNotNull(row);
+        assertEquals("Move comments up to the reel", row.getTitle().toString());
+        assertEquals("With comments open on a landscape reel, the comments move up to meet the video, "
+                + "leaving no gap between them.", row.getSummary().toString());
+        assertFalse(row.isChecked());
+        assertEquals("Reels", row.getParent().getTitle().toString());
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.COMMENTS_UNDER_REEL.key));
+        controller.close();
+        open(EnumSet.of(PatchFamily.KEEP_REEL_SPEED));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.COMMENTS_UNDER_REEL.key));
+        assertFalse(ConfigurationBackup.eligible().containsKey(Settings.COMMENTS_UNDER_REEL.key));
     }
     /** Without the other Reels patches, Reels still opens for these two rows alone. */
     @Test public void reelTimeAloneStillGetsReels() throws Exception {
