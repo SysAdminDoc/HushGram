@@ -4,6 +4,8 @@
  */
 package app.hushgram.extension.instagram.reels;
 
+import android.app.Activity;
+
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
@@ -92,6 +94,9 @@ public final class ReelSound {
     /** Every viewer told to start muted, until {@link #opened(Object, int)} answers for it. */
     private static final Map<Object, Boolean> startedMuted = new WeakHashMap<>();
 
+    /** Set by tests to stand in for whether the picture in picture window is up; null reads the screen. */
+    static volatile Boolean windowUpForTests;
+
     private ReelSound() {
     }
 
@@ -165,14 +170,21 @@ public final class ReelSound {
     /**
      * Asked as a Reels viewer pauses. True when this viewer turned the sound on from off and it
      * hasn't been put back yet, so the patch reads the sound and asks {@link #paused(Object, int)}.
-     * Never throws.
+     * False while the picture in picture window is up: going to the window pauses the viewer, but
+     * the reel plays on there with the same sound (#497), so the sound goes back to off at the
+     * viewer's next pause off the window instead. Never throws.
      */
     public static int pausing(Object viewer) {
         try {
             if (viewer == null) return 0;
             synchronized (ReelSound.class) {
-                return Boolean.FALSE.equals(turnedOn.get(viewer)) ? 1 : 0;
+                if (!Boolean.FALSE.equals(turnedOn.get(viewer))) return 0;
             }
+            if (windowUp()) {
+                Logger.printDebug(() -> "Reels viewer went to the small window: sound left on");
+                return 0;
+            }
+            return 1;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_SOUND, VIEWER, failure);
             return 0;
@@ -265,11 +277,23 @@ public final class ReelSound {
         return Utils.settingsReady() && Settings.START_REELS_MUTED.get();
     }
 
+    /**
+     * Whether Instagram's screen is showing as the picture in picture window. Android pauses a screen
+     * as it goes into the window, and it reads as in the window by then.
+     */
+    private static boolean windowUp() {
+        Boolean forced = windowUpForTests;
+        if (forced != null) return forced;
+        Activity screen = Utils.getActivity();
+        return screen != null && screen.isInPictureInPictureMode();
+    }
+
     /** Forgets every viewer. For tests. */
     static void resetForTests() {
         synchronized (ReelSound.class) {
             turnedOn.clear();
             startedMuted.clear();
         }
+        windowUpForTests = null;
     }
 }

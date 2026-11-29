@@ -153,6 +153,24 @@ public class ReelSoundTest {
         assertTrue(report(), report().contains(ReelSound.RESTORED + " 1"));
     }
 
+    /**
+     * Going to the picture in picture window pauses the viewer while the reel plays on in the window,
+     * so its sound stays on there (#497), and the viewer's next pause off the window puts it back.
+     */
+    @Test
+    public void theWindowKeepsTheSoundUntilTheViewerPausesOffIt() {
+        Settings.START_REELS_WITH_SOUND.save(true);
+        Object viewer = new Object();
+        ReelSound.opened(viewer, 0);
+        ReelSound.windowUpForTests = true;
+        assertEquals("into the window: leave the sound on", 0, ReelSound.pausing(viewer));
+        assertEquals("back full screen: nothing to turn on", 0, ReelSound.resuming(viewer));
+        ReelSound.windowUpForTests = false;
+        assertEquals("a pause off the window asks", 1, ReelSound.pausing(viewer));
+        assertEquals("and sets it off", 1, ReelSound.paused(viewer, 1));
+        assertTrue(report(), report().contains(ReelSound.RESTORED + " 1"));
+    }
+
     /** A reel muted by hand stays muted: the pause finds it off and forgets the viewer. */
     @Test
     public void aReelMutedByHandStaysMuted() {
