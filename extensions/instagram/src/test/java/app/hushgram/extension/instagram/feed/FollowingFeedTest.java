@@ -44,11 +44,13 @@ public class FollowingFeedTest {
 
     @Before
     public void switchOn() {
+        FollowingFeed.forgetStartForTests();
         Settings.START_ON_FOLLOWING.save(true);
     }
 
     @After
     public void switchBack() {
+        FollowingFeed.forgetStartForTests();
         Settings.START_ON_FOLLOWING.resetToDefault();
         Settings.LOGO_ON_FOLLOWING.resetToDefault();
         BaseSettings.PAUSED.save(false);
@@ -167,9 +169,39 @@ public class FollowingFeedTest {
     }
 
     @Test
-    public void aPickIsKept() {
-        assertEquals("BLENDED_FOR_YOU", FollowingFeed.saved("BLENDED_FOR_YOU"));
+    public void aPickOtherThanForYouIsKept() {
         assertEquals("FOLLOWING", FollowingFeed.saved("FOLLOWING"));
+        assertEquals("FAVORITES", FollowingFeed.saved("FAVORITES"));
+    }
+
+    /**
+     * #925: a For you picked before Instagram started opens Home on Following. One picked since
+     * holds until the next start, through a rotation, and comes back to Following after it.
+     */
+    @Test
+    public void aForYouPickHoldsUntilTheNextStart() {
+        FollowingFeed.activityCreated();
+        assertEquals("picked before this start", "FOLLOWING", FollowingFeed.saved("BLENDED_FOR_YOU"));
+
+        assertEquals(Feed.BLENDED_FOR_YOU, FollowingFeed.picked(Feed.BLENDED_FOR_YOU));
+        assertEquals("picked since", "BLENDED_FOR_YOU", FollowingFeed.saved("BLENDED_FOR_YOU"));
+        FollowingFeed.activityCreated();
+        FollowingFeed.activityDestroyed(false);
+        assertEquals("a second activity came and went", "BLENDED_FOR_YOU", FollowingFeed.saved("BLENDED_FOR_YOU"));
+        FollowingFeed.activityDestroyed(true);
+        FollowingFeed.activityCreated();
+        assertEquals("a rotation", "BLENDED_FOR_YOU", FollowingFeed.saved("BLENDED_FOR_YOU"));
+
+        assertEquals(Feed.FOLLOWING, FollowingFeed.picked(Feed.FOLLOWING));
+        assertEquals("switched back to Following", "FOLLOWING", FollowingFeed.saved("BLENDED_FOR_YOU"));
+        FollowingFeed.picked(Feed.BLENDED_FOR_YOU);
+
+        FollowingFeed.activityDestroyed(false);
+        FollowingFeed.activityCreated();
+        assertEquals("the next start", "FOLLOWING", FollowingFeed.saved("BLENDED_FOR_YOU"));
+
+        assertEquals(Feed.BLENDED_FOR_YOU, FollowingFeed.picked(Feed.BLENDED));
+        assertEquals("Back to home took Home to For you", "BLENDED_FOR_YOU", FollowingFeed.saved("BLENDED_FOR_YOU"));
     }
 
     @Test

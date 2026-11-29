@@ -37,7 +37,11 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * pick remembered, read on 449 by Home, the picker and the feed request among others, and one puts
  * For you in the picker and the name at the top. The patch passes every read of both through
  * {@link #flag}, which answers yes while the switch is on, and the remembered pick through
- * {@link #saved}, which answers Following while there's none yet.
+ * {@link #saved}, which answers Following while there's none yet, and in place of a For you
+ * picked before Instagram last started (#925). A For you picked since then holds until the next
+ * start: {@link #picked} sees every switch the picker makes. A start is the first activity
+ * created while none of Instagram's is alive, other than one coming back from a rotation or a
+ * theme change.
  *
  * <p>A second switch keeps Home to accounts you follow: {@link #saved} answers Following in place
  * of a remembered For you, and {@link #limitPicker} takes For you out of the picker's list before
@@ -88,6 +92,18 @@ public final class FollowingFeed {
 
     /** The activity in front, from its resume to its pause, whose Home tab Back to home taps. Main thread. */
     private static WeakReference<Activity> front = new WeakReference<>(null);
+
+    /** Instagram's activities created and not yet destroyed. Main thread. */
+    private static int alive;
+
+    /** Whether the last activity destroyed went only to come back with a new configuration. Main thread. */
+    private static boolean relaunching;
+
+    /** The feed Home was last switched to since Instagram started, or null when it hasn't been. */
+    @Nullable
+    private static volatile String pickedSinceStart;
+
+    private static volatile boolean loggedEarlierPick;
 
     private static volatile boolean loggedFlag;
     private static volatile boolean loggedDefault;
@@ -188,8 +204,9 @@ public final class FollowingFeed {
 
     /**
      * Injected where Instagram hands back the feed you last picked, with that feed's name. Answers
-     * Following when there's no name and the switch is on, and in place of For you while the second
-     * switch is on too. With the switch off, answers Following when there's no name and the
+     * Following when there's no name and the switch is on, and in place of a For you picked before
+     * Instagram last started, or any For you while the second switch is on too. With the switch
+     * off, answers Following when there's no name and the
      * signed-in account was moved to Following ({@link ForYouFallback}), whose picks this notes so
      * a picked feed keeps winning. Otherwise, or when anything goes wrong, answers the name. Never
      * throws.
@@ -207,7 +224,15 @@ public final class FollowingFeed {
                 return FOLLOWING;
             }
             if (picked) {
-                if (!Settings.ONLY_FOLLOWING.get()) return name;
+                if (!Settings.ONLY_FOLLOWING.get()) {
+                    String since = pickedSinceStart;
+                    if (since != null && FOR_YOU.contains(since)) return name;
+                    if (!loggedEarlierPick) {
+                        loggedEarlierPick = true;
+                        Logger.printDebug(() -> "Following feed: For you was picked before this start, starting on Following");
+                    }
+                    return FOLLOWING;
+                }
                 if (!loggedLimit) {
                     loggedLimit = true;
                     Logger.printDebug(() -> "Following feed: For you was picked, Home stays on Following");
@@ -234,11 +259,14 @@ public final class FollowingFeed {
      * the feed Home is already on, so Instagram's switch does nothing and the link then taps the
      * Home tab, a moment later, to take Home back to its newest post. An account moved to Following
      * ({@link ForYouFallback}) gets For you for it. Answers [feed] otherwise, or when anything goes
-     * wrong. Never throws.
+     * wrong. Notes the feed Home switches to, for {@link #saved}. Never throws.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Object picked(Object feed) {
-        if (!(feed instanceof Enum) || !PLAIN_HOME.equals(((Enum<?>) feed).name())) return feed;
+        if (!(feed instanceof Enum)) return feed;
+        String asked = ((Enum<?>) feed).name();
+        pickedSinceStart = asked;
+        if (!PLAIN_HOME.equals(asked)) return feed;
         try {
             HookStatus.invoked(FamilyNames.FOLLOWING_FEED);
             if (!Utils.settingsReady()) return feed;
@@ -247,6 +275,7 @@ public final class FollowingFeed {
             boolean following = start && Settings.ONLY_FOLLOWING.get();
             String name = following ? FOLLOWING : PICKER_FOR_YOU;
             Object kept = Enum.valueOf((Class) ((Enum<?>) feed).getDeclaringClass(), name);
+            pickedSinceStart = name;
             HookStatus.counted(FamilyNames.FOLLOWING_FEED, HOME_LINK_KEPT);
             if (following) Utils.runOnMainThread(FollowingFeed::backToTop);
             if (!loggedLink) {
@@ -329,7 +358,26 @@ public final class FollowingFeed {
         return feed instanceof Enum ? ((Enum<?>) feed).name() : null;
     }
 
-    /** Keeps {@link #front} to the activity between its resume and its pause. */
+    /** Counts an activity in, and when none was alive and none is coming back from a relaunch, starts over. */
+    static void activityCreated() {
+        if (alive++ == 0 && !relaunching) pickedSinceStart = null;
+        relaunching = false;
+    }
+
+    /** Counts an activity out. [changingConfigurations] is whether it's coming straight back with a new configuration. */
+    static void activityDestroyed(boolean changingConfigurations) {
+        if (alive > 0) alive--;
+        relaunching = changingConfigurations;
+    }
+
+    /** Takes the process back to before its first start, for tests. */
+    static void forgetStartForTests() {
+        alive = 0;
+        relaunching = false;
+        pickedSinceStart = null;
+    }
+
+    /** Keeps {@link #front} to the activity between its resume and its pause, and counts Instagram's starts. */
     static final class Watcher implements Application.ActivityLifecycleCallbacks {
         @Override public void onActivityResumed(@NonNull Activity activity) {
             front = new WeakReference<>(activity);
@@ -339,10 +387,16 @@ public final class FollowingFeed {
             if (front.get() == activity) front = new WeakReference<>(null);
         }
 
-        @Override public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle state) { }
+        @Override public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle state) {
+            activityCreated();
+        }
+
+        @Override public void onActivityDestroyed(@NonNull Activity activity) {
+            activityDestroyed(activity.isChangingConfigurations());
+        }
+
         @Override public void onActivityStarted(@NonNull Activity activity) { }
         @Override public void onActivityStopped(@NonNull Activity activity) { }
         @Override public void onActivitySaveInstanceState(@NonNull Activity activity, @NonNull Bundle state) { }
-        @Override public void onActivityDestroyed(@NonNull Activity activity) { }
     }
 }
