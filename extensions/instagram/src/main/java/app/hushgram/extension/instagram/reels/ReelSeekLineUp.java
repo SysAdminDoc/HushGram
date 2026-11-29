@@ -31,9 +31,11 @@ import app.hushgram.extension.shared.Utils;
  *
  * <p>The bar keeps its full width, so a drag that starts in a gap still seeks: only its padding at the sides
  * changes, and Android draws the track and moves the handle inside that padding. The gap is how far the
- * reel's profile picture starts from the reel's edge, measured once it's laid out and kept, since clear mode
- * hides it; {@link #GAP_DP} until then, Instagram's own margin there. On the right that ends the bar at the
- * edge of the button column, which Instagram keeps as far in.
+ * reel's name row starts from the reel's edge on screen: the row, whose start is the profile picture's ring
+ * and the caption's start, else the caption, else the picture itself, which sits inside its ring. It's
+ * measured once laid out and kept, since clear mode hides them; {@link #GAP_DP} until then, Instagram's own
+ * margin there. On the right that ends the bar at the edge of the button column, which Instagram keeps as
+ * far in.
  *
  * <p>Instagram's own track has square ends. Unless a look of ours already draws the track rounded (the
  * bigger bar, the DM look) or a seek bar shape draws it, it's swapped for a rounded line as thick as
@@ -50,8 +52,13 @@ final class ReelSeekLineUp {
     static final float MAX_THICKNESS_DP = 4f;
     /** Instagram's track color behind the played part when it can't be read: white at about a third. */
     static final int TRACK_COLOR = 0x4DFFFFFF;
-    /** The reel's profile picture, whose start the bar's start lines up with. */
+    /** The reel's profile picture, inside its ring: what the reel holding the bar is found by. */
     static final String AVATAR = "clips_author_profile_pic";
+    /** The reel's name row, starting with the picture's ring, and its caption: their start is the bar's. */
+    static final String AUTHOR_ROW = "clips_author_info_component";
+    static final String CAPTION = "clips_caption_component";
+    /** Where the bar's start is taken from, first one shown first. */
+    private static final String[] STARTS = {AUTHOR_ROW, CAPTION, AVATAR};
     /** How many parents up from the bar the reel holding the profile picture is looked for. */
     private static final int PAGE_REACH = 12;
 
@@ -195,24 +202,40 @@ final class ReelSeekLineUp {
     }
 
     /**
-     * How far in from the edge of [page], [bar]'s reel, its profile picture starts, from the left, or the
-     * right in a right-to-left layout: measured when the picture shows, else the last one measured, else
-     * {@link #GAP_DP}.
+     * How far in from the edge of [page], [bar]'s reel, its name row starts on screen (else its caption, else
+     * its profile picture), from the left, or the right in a right-to-left layout: measured when one shows,
+     * else the last one measured, else {@link #GAP_DP}.
      */
     static int gap(SeekBar bar, @Nullable View page) {
-        View avatar = page == null ? null : page.findViewById(FullScreenBars.id(bar.getContext(), AVATAR));
-        if (avatar != null && avatar.getWidth() > 0 && avatar.isShown()) {
-            avatar.getLocationInWindow(AT);
-            int avatarLeft = AT[0];
-            int avatarRight = avatarLeft + avatar.getWidth();
-            page.getLocationInWindow(AT);
-            int measured = bar.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL
-                    ? AT[0] + page.getWidth() - avatarRight
-                    : avatarLeft - AT[0];
-            if (measured >= 0 && measured < page.getWidth() / 4) knownGap = measured;
+        if (page != null) {
+            for (String name : STARTS) {
+                int measured = startOf(bar, page, name);
+                if (measured >= 0) {
+                    knownGap = measured;
+                    break;
+                }
+            }
         }
         if (knownGap >= 0) return knownGap;
         return Math.round(GAP_DP * bar.getResources().getDisplayMetrics().density);
+    }
+
+    /**
+     * How far in from [page]'s start the view called [name] in it starts on screen, or -1 when there's none
+     * shown or it starts too far in to be the reel's start.
+     */
+    private static int startOf(SeekBar bar, View page, String name) {
+        int id = FullScreenBars.id(bar.getContext(), name);
+        View view = id == 0 ? null : page.findViewById(id);
+        if (view == null || view.getWidth() <= 0 || !view.isShown()) return -1;
+        view.getLocationInWindow(AT);
+        int left = AT[0];
+        int right = left + view.getWidth();
+        page.getLocationInWindow(AT);
+        int measured = bar.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL
+                ? AT[0] + page.getWidth() - right
+                : left - AT[0];
+        return measured >= 0 && measured < page.getWidth() / 4 ? measured : -1;
     }
 
     /** The nearest view above [bar] that holds the reel's profile picture, or null. */
