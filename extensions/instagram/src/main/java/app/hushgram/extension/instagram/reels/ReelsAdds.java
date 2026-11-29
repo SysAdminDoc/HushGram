@@ -31,6 +31,11 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * has the viewer asked for its next page instead ({@link #emptied}), the same load the scroll runs,
  * through the viewer Instagram keeps on screen for each account. That's the Friends tab's route
  * ({@link FriendLanePicks}, #503), and its stubs live here so every filter shares them.
+ *
+ * <p>A strict filter can lose every reel of page after page: on a phone at 10,000 likes, eight adds
+ * in a row lost both their reels within half a minute. Once a viewer's asks in a row are spent, the
+ * next add that would lose every reel stays whole and the count starts over, so the tab shows a few
+ * reels the filter would take out rather than standing on the placeholder (#934).
  */
 public final class ReelsAdds {
     /** What a filter's page hook passes as the held count: a page at the network join, not an add. */
@@ -48,13 +53,13 @@ public final class ReelsAdds {
     /** The kind counted for an add that lost every reel, so the viewer was asked for its next page. */
     static final String ASKED = "next page asked for";
 
-    /** The kind counted for an add that lost every reel after {@link #MOST_ASKS} asks in a row, so nothing was asked. */
-    static final String ASKS_SPENT = "next page not asked, too many in a row";
+    /** The kind counted for an add kept whole because it would lose every reel after {@link #MOST_ASKS} asks in a row. */
+    static final String ASKS_SPENT = "add kept whole after too many asks in a row";
 
     /**
      * How many asks in a row, each within {@link #STREAK_MS} of the one before, one viewer gets. A tab
-     * where every page loses every reel stops there rather than loading page after page on its own;
-     * scrolling back has Instagram load on as it does.
+     * where every page loses every reel stops asking there rather than loading page after page on its
+     * own, and keeps the next such add whole so the tab never stands on the placeholder.
      */
     static final int MOST_ASKS = 8;
 
@@ -127,11 +132,13 @@ public final class ReelsAdds {
     /**
      * A filter is taking every reel out of a list the viewer showing [module] adds while it holds
      * [held] items, [behindOpening] for an add rather than a reel inserted on its own. An add while it
-     * holds two or more has the viewer asked for its next page, up to {@link #MOST_ASKS} in a row.
-     * Anything else asks nothing. Counted under [route]; [family] and [name] name the filter. Never throws.
+     * holds two or more has the viewer asked for its next page, up to {@link #MOST_ASKS} in a row; the
+     * one after those is kept whole instead, and the count starts over. Anything else asks nothing.
+     * True when the filter should leave the add as it came. Counted under [route]; [family] and [name]
+     * name the filter. Never throws.
      */
-    static void emptied(int held, boolean behindOpening, String module, String route, String family, String name) {
-        if (!behindOpening || held < 2 || module == null) return;
+    static boolean emptied(int held, boolean behindOpening, String module, String route, String family, String name) {
+        if (!behindOpening || held < 2 || module == null) return false;
         try {
             long now = clock.getAsLong();
             int asked;
@@ -140,9 +147,10 @@ public final class ReelsAdds {
                 if (streak == null) STREAKS.put(module, streak = new long[2]);
                 if (now - streak[1] > STREAK_MS) streak[0] = 0;
                 if (streak[0] >= MOST_ASKS) {
+                    streak[0] = 0;
                     FeedFilterCounters.sawKind(route, ASKS_SPENT);
-                    Logger.printDebug(() -> name + ": an add lost every reel, " + MOST_ASKS + " asks in a row already, asking nothing");
-                    return;
+                    Logger.printDebug(() -> name + ": an add lost every reel, " + MOST_ASKS + " asks in a row already, keeping it whole");
+                    return true;
                 }
                 asked = (int) ++streak[0];
                 streak[1] = now;
@@ -153,13 +161,14 @@ public final class ReelsAdds {
                     if (streak != null && streak[0] > 0) streak[0]--;
                 }
                 Logger.printDebug(() -> name + ": an add lost every reel, and this build can't ask the viewer for more");
-                return;
+                return false;
             }
             FeedFilterCounters.sawKind(route, ASKED);
             Logger.printDebug(() -> name + ": an add lost every reel, asking the viewer for its next page (" + asked + " in a row)");
         } catch (Throwable failure) {
             HookStatus.threw(family, name + " next page", failure);
         }
+        return false;
     }
 
     /** Forgets every viewer's asks in a row, as a restart does, for tests. */

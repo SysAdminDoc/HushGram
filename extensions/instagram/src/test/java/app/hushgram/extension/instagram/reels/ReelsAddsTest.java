@@ -59,8 +59,8 @@ public class ReelsAddsTest {
         FeedFilterCounters.clear();
     }
 
-    private void emptied(int held, boolean behindOpening, String module) {
-        ReelsAdds.emptied(held, behindOpening, module, ROUTE, FAMILY, NAME);
+    private boolean emptied(int held, boolean behindOpening, String module) {
+        return ReelsAdds.emptied(held, behindOpening, module, ROUTE, FAMILY, NAME);
     }
 
     private static String report() {
@@ -95,32 +95,50 @@ public class ReelsAddsTest {
 
     /**
      * A viewer gets {@link ReelsAdds#MOST_ASKS} asks in a row, each within {@link ReelsAdds#STREAK_MS}
-     * of the last, so a tab where every page loses every reel doesn't load on by itself for good.
-     * Another viewer has its own count, and a pause longer than that starts the count over.
+     * of the last, so a tab where every page loses every reel doesn't load on by itself for good. The
+     * add after those stays whole, so the tab doesn't stand on the placeholder (#934), and the count
+     * starts over. Another viewer has its own count.
      */
     @Test
-    public void asksInARowStopAtTheMost() {
+    public void asksInARowStopAtTheMostAndTheNextAddStaysWhole() {
+        for (int ask = 0; ask < ReelsAdds.MOST_ASKS; ask++) {
+            now.addAndGet(1_000);
+            assertFalse("an add that asks loses its reels", emptied(3, true, REELS_TAB));
+        }
+        assertEquals(ReelsAdds.MOST_ASKS, asked.size());
+        now.addAndGet(1_000);
+        assertTrue("the ninth in a row stays whole", emptied(3, true, REELS_TAB));
+        assertEquals("and asks nothing", ReelsAdds.MOST_ASKS, asked.size());
+        assertTrue(report(), report().contains(ReelsAdds.ASKS_SPENT + " 1"));
+
+        assertFalse(emptied(3, true, "clips_viewer_friends_lane"));
+        assertEquals("another viewer counts its own", ReelsAdds.MOST_ASKS + 1, asked.size());
+
+        now.addAndGet(1_000);
+        assertFalse("the count starts over after the whole add", emptied(3, true, REELS_TAB));
+        assertEquals(ReelsAdds.MOST_ASKS + 2, asked.size());
+        assertEquals(REELS_TAB + "|" + FAMILY + "|" + NAME, asked.get(asked.size() - 1));
+    }
+
+    /** A pause longer than {@link ReelsAdds#STREAK_MS} after the last ask starts the count over; one at the edge doesn't. */
+    @Test
+    public void aPauseStartsTheCountOver() {
         for (int ask = 0; ask < ReelsAdds.MOST_ASKS; ask++) {
             now.addAndGet(1_000);
             emptied(3, true, REELS_TAB);
         }
+        now.set(now.get() + ReelsAdds.STREAK_MS);
+        assertTrue("still in a row at the edge of the pause", emptied(3, true, REELS_TAB));
         assertEquals(ReelsAdds.MOST_ASKS, asked.size());
-        long lastAsk = now.get();
-        now.addAndGet(1_000);
-        emptied(3, true, REELS_TAB);
-        assertEquals("the ninth in a row asks nothing", ReelsAdds.MOST_ASKS, asked.size());
-        assertTrue(report(), report().contains(ReelsAdds.ASKS_SPENT + " 1"));
 
-        emptied(3, true, "clips_viewer_friends_lane");
-        assertEquals("another viewer counts its own", ReelsAdds.MOST_ASKS + 1, asked.size());
-
-        now.set(lastAsk + ReelsAdds.STREAK_MS);
-        emptied(3, true, REELS_TAB);
-        assertEquals("still in a row at the edge of the pause", ReelsAdds.MOST_ASKS + 1, asked.size());
-        now.set(lastAsk + ReelsAdds.STREAK_MS + 1);
-        emptied(3, true, REELS_TAB);
-        assertEquals("a pause starts the count over", ReelsAdds.MOST_ASKS + 2, asked.size());
-        assertEquals(REELS_TAB + "|" + FAMILY + "|" + NAME, asked.get(asked.size() - 1));
+        for (int ask = 0; ask < ReelsAdds.MOST_ASKS; ask++) {
+            now.addAndGet(1_000);
+            emptied(3, true, REELS_TAB);
+        }
+        assertEquals(2 * ReelsAdds.MOST_ASKS, asked.size());
+        now.set(now.get() + ReelsAdds.STREAK_MS + 1);
+        assertFalse("a pause starts the count over", emptied(3, true, REELS_TAB));
+        assertEquals(2 * ReelsAdds.MOST_ASKS + 1, asked.size());
     }
 
     /** A build that can't ask counts nothing and uses no ask, so a later build's asks are all there. */
@@ -129,7 +147,7 @@ public class ReelsAddsTest {
         ReelsAdds.pager = (module, family, name) -> false;
         for (int ask = 0; ask < ReelsAdds.MOST_ASKS + 2; ask++) {
             now.addAndGet(1_000);
-            emptied(3, true, REELS_TAB);
+            assertFalse("an add a build can't ask for still loses its reels", emptied(3, true, REELS_TAB));
         }
         String report = report();
         assertFalse(report, report.contains(ReelsAdds.ASKED));

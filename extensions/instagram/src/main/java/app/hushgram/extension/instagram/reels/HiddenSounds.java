@@ -199,7 +199,9 @@ public final class HiddenSounds {
             if (matched == 0) return items;
             if (matched == reels) {
                 if (ReelsAdds.keepsWhole(held, size, wholeBehindOpening, route, "Hidden sounds")) return items;
-                ReelsAdds.emptied(held, wholeBehindOpening, module, route, FamilyNames.REEL_DOWNLOAD, "Hidden sounds");
+                if (ReelsAdds.emptied(held, wholeBehindOpening, module, route, FamilyNames.REEL_DOWNLOAD, "Hidden sounds")) {
+                    return items;
+                }
             }
 
             List<Object> kept = new ArrayList<>(size - matched);

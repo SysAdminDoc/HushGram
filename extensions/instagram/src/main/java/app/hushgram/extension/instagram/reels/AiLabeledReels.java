@@ -181,7 +181,9 @@ public final class AiLabeledReels {
             if (matched == 0) return items;
             if (matched == reels) {
                 if (ReelsAdds.keepsWhole(held, size, wholeBehindOpening, route, "AI-labeled reels")) return items;
-                ReelsAdds.emptied(held, wholeBehindOpening, module, route, FamilyNames.AI_LABELED_REELS, "AI-labeled reels");
+                if (ReelsAdds.emptied(held, wholeBehindOpening, module, route, FamilyNames.AI_LABELED_REELS, "AI-labeled reels")) {
+                    return items;
+                }
             }
 
             List<Object> kept = new ArrayList<>(size - matched);

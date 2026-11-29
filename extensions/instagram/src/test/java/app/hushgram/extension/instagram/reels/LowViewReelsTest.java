@@ -828,6 +828,36 @@ public class LowViewReelsTest {
         }
     }
 
+    /**
+     * #934: at a strict minimum, add after add loses every reel. Once the viewer's asks in a row are
+     * spent, the next such add stays whole so the tab never stands on the loading placeholder, and the
+     * one after it asks again.
+     */
+    @Test
+    public void anAddLosingEveryReelAfterTheAsksRunOutStaysWhole() {
+        List<String> asked = new ArrayList<>();
+        ReelsAdds.pager = (module, family, name) -> asked.add(module);
+        ReelsAdds.forgetAsks();
+        try {
+            for (int ask = 0; ask < ReelsAdds.MOST_ASKS; ask++) {
+                assertEquals(Arrays.asList("placeholder"),
+                        added(Arrays.asList(clip(2, false), clip(3, false), "placeholder"), REELS_TAB, 2));
+            }
+            assertEquals(ReelsAdds.MOST_ASKS, asked.size());
+            List<?> spent = Arrays.asList(clip(2, false), clip(3, false), "placeholder");
+            assertSame("the add after the last ask stays whole", spent, added(spent, REELS_TAB, 2));
+            assertEquals("and asks nothing", ReelsAdds.MOST_ASKS, asked.size());
+            assertEquals("the next one asks again", Arrays.asList("placeholder"),
+                    added(Arrays.asList(clip(2, false), clip(3, false), "placeholder"), REELS_TAB, 2));
+            assertEquals(ReelsAdds.MOST_ASKS + 1, asked.size());
+            String report = report();
+            assertTrue(report, report.contains(ReelsAdds.ASKS_SPENT + " 1"));
+        } finally {
+            ReelsAdds.pager = ReelsAdds.PAGER;
+            ReelsAdds.forgetAsks();
+        }
+    }
+
     @Test
     public void otherViewersAndListsInsideTheNumbersAreLeftAlone() {
         List<?> items = Arrays.asList(clip(1, false), clip(2, false));

@@ -253,7 +253,9 @@ public final class CaptionWordReels {
             if (matched == 0) return items;
             if (matched == reels) {
                 if (ReelsAdds.keepsWhole(held, size, wholeBehindOpening, route, "Caption word reels")) return items;
-                ReelsAdds.emptied(held, wholeBehindOpening, module, route, FamilyNames.CAPTION_WORD_REELS, "Caption word reels");
+                if (ReelsAdds.emptied(held, wholeBehindOpening, module, route, FamilyNames.CAPTION_WORD_REELS, "Caption word reels")) {
+                    return items;
+                }
             }
 
             List<Object> kept = new ArrayList<>(size - matched);

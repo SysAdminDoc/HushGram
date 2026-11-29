@@ -613,8 +613,9 @@ public final class LowViewReels {
                         + " reels, the viewer holds only the reel it opened on");
                 return items;
             }
-            if (matched == reels) {
-                ReelsAdds.emptied(held, wholeBehindOpening, module, route, FamilyNames.LOW_VIEW_REELS, "Low view reels");
+            if (matched == reels
+                    && ReelsAdds.emptied(held, wholeBehindOpening, module, route, FamilyNames.LOW_VIEW_REELS, "Low view reels")) {
+                return items;
             }
 
             List<Object> kept = new ArrayList<>(size - matched);
