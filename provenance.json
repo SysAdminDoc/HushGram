@@ -210,7 +210,7 @@
         "https://github.com/SysAdminDoc/hushfeed"
       ],
       "license": "GPL-3.0-only",
-      "changes": "The patching and push scripts HushGram started with. apk-facts.ps1 is the aapt2 lookup, manifest reader and manifest delta taken out of Hushfacebook's release-receipt.ps1. The rest read Instagram's package, builds and fixture folder (HUSHGRAM_FIXTURE_DIR) where they read Facebook's, the push gate checks HushGram's own suites, and the manifest allowlist holds the changes HushGram's patches make. device-install.ps1, MergeSplits.java and patch-report.ps1 are unchanged apart from their provenance note. Changed files say they were modified for HushGram."
+      "changes": "The patching and push scripts HushGram started with. apk-facts.ps1 is the aapt2 lookup, manifest reader and manifest delta taken out of Hushfacebook's release-receipt.ps1. The rest read Instagram's package, builds and fixture folder (HUSHGRAM_FIXTURE_DIR) where they read Facebook's, the push gate checks HushGram's own suites, and the manifest allowlist holds the changes HushGram's patches make. device-install.ps1 and patch-report.ps1 are unchanged apart from their provenance note, and MergeSplits.java calls patcher 2.7.0's merger with the arguments desktop 2.5.0 merges with. Changed files say they were modified for HushGram."
     },
     {
       "paths": [
@@ -776,7 +776,7 @@
       "upstream": "https://github.com/SysAdminDoc/hushfeed",
       "commit": "0fec701a2e4a5505443c725e96f34b530547c3ce",
       "license": "GPL-3.0-only",
-      "changes": "Hushfeed's read-only method view, as it was. The doc comments name hushfeed's issue and HushGram's patcher 2.6.0, and the test imports addInstruction from the patcher's extensions."
+      "changes": "Hushfeed's read-only method view, as it was. The doc comments name hushfeed's issue and HushGram's patcher 2.7.0, and the test imports addInstruction from the patcher's extensions."
     },
     {
       "paths": [
