@@ -222,7 +222,8 @@ public class SettingsHeaderLookTest {
         assertEquals("My Gram", SettingsHeader.cleanName("  My \n  Gram  "));
         assertEquals("", SettingsHeader.cleanName(null));
         assertEquals(24, SettingsHeader.MAX_NAME);
-        assertEquals("abcdefghij abcdefghij ab", SettingsHeader.cleanName("abcdefghij abcdefghij abcdefghij abcdefghij"));
+        String longName = "abcdefghij abcdefghij abcdefghij abcdefghij";
+        assertEquals("cut at 24 characters", longName.substring(0, 24), SettingsHeader.cleanName(longName));
         assertEquals("a cut that lands on a space drops it", "abcdefghijk abcdefghijk",
                 SettingsHeader.cleanName("abcdefghijk abcdefghijk xyz"));
 

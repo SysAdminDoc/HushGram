@@ -10,6 +10,8 @@ import android.content.pm.PackageManager;
 
 import androidx.annotation.Nullable;
 
+import java.util.Locale;
+
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
@@ -69,13 +71,13 @@ public final class MicroG {
     public static String reportLine() {
         switch (state(Utils.getContext())) {
             case ON:
-                return "microG-RE (" + PACKAGE + ") installed and on";
+                return String.format(Locale.ROOT, "microG-RE (%s) installed and on", PACKAGE);
             case OFF:
-                return "microG-RE (" + PACKAGE + ") installed but turned off";
+                return String.format(Locale.ROOT, "microG-RE (%s) installed but turned off", PACKAGE);
             case MISSING:
-                return "microG-RE (" + PACKAGE + ") not installed";
+                return String.format(Locale.ROOT, "microG-RE (%s) not installed", PACKAGE);
             default:
-                return "microG-RE (" + PACKAGE + ") state unknown";
+                return String.format(Locale.ROOT, "microG-RE (%s) state unknown", PACKAGE);
         }
     }
 }
