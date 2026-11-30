@@ -223,10 +223,11 @@ $olderDelta = [pscustomobject]@{ permissionsAdded = @(); permissionsRemoved = @(
 Assert-True ((@(ConvertTo-ManifestDeltaEntries -Delta $olderDelta) -join '; ') -ceq 'permission-removed android.permission.CAMERA') `
     'A delta without a version code field did not flatten.'
 
-# The checked-in allowlist approves three changes and nothing else: Remove the advertising ID takes
+# The checked-in allowlist approves these changes and nothing else: Remove the advertising ID takes
 # the three advertising ID permissions out of the build, which the receipt reads as three
-# permissions no longer asked for, Change version code raises the version code to the highest, and
-# Pick the app icon adds one launcher alias per HushGram icon, exported like Instagram's own.
+# permissions no longer asked for, Change version code raises the version code to the highest,
+# Pick the app icon adds one launcher alias per HushGram icon, exported like Instagram's own, and
+# GmsCore support swaps Google's push receive permission for microG-RE's.
 $checkedInAllowlist = @(Read-ManifestDeltaAllowlist -Path (Join-Path $PSScriptRoot 'manifest-delta-allowlist.txt') |
     Where-Object { $_ })
 $removalEntries = @(
@@ -237,11 +238,16 @@ $removedPermissions = @($removalEntries | ForEach-Object { $_ -replace '^permiss
 $raisedVersionCode = '2147483647'
 $iconAliasEntries = @('hushgram', 'dark', 'light', 'plum', 'sketch', 'gradient', 'retro', 'pink', 'glass' | ForEach-Object {
     "exported-added activity-alias:com.instagram.android.activity.MainTabActivity.hushgram_$_" })
-$approvedEntries = @($removalEntries) + "version-code $raisedVersionCode" + $iconAliasEntries + 'min-sdk 28'
+$googlePush = 'com.google.android.c2dm.permission.RECEIVE'
+$microGPush = 'app.revanced.android.c2dm.permission.RECEIVE'
+$pushSwapEntries = @("permission-removed $googlePush", "permission-added $microGPush")
+$approvedEntries = @($removalEntries) + "version-code $raisedVersionCode" + $iconAliasEntries + 'min-sdk 28' +
+    $pushSwapEntries
 Assert-True ((@($checkedInAllowlist | Sort-Object -CaseSensitive) -join "`n") -ceq
         (@($approvedEntries | Sort-Object -CaseSensitive) -join "`n")) `
     ('The checked-in manifest delta allowlist approves something besides the advertising ID removals, the ' +
-     "raised version code, runtime floor and icon aliases, or less than all of them: $($checkedInAllowlist -join ', ')")
+     "raised version code, runtime floor, icon aliases and push permission swap, or less than all of them: " +
+     "$($checkedInAllowlist -join ', ')")
 
 $allowlistRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("receipt-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $allowlistRoot | Out-Null
@@ -683,14 +689,15 @@ try {
         "The stale allowlist entry was refused for the wrong reason: $($stale.Reason)"
 
     # The checked-in allowlist, against receipts that carry the three removals, the raised version
-    # code and the icon aliases on both builds. Those pass. They plus any other change are refused,
-    # naming only the other, and a removal that stopped part way is refused for the part no patch
-    # makes any more.
+    # code, the icon aliases and the push permission swap on both builds. Those pass. They plus any
+    # other change are refused, naming only the other, and a removal that stopped part way is refused
+    # for the part no patch makes any more.
     $iconAliases = @($iconAliasEntries -replace '^exported-added ', '')
     $withRemovals = {
         param($r)
         foreach ($target in $r.targets) {
-            $target.manifestDelta.permissionsRemoved = @($removedPermissions)
+            $target.manifestDelta.permissionsRemoved = @($removedPermissions) + $googlePush
+            $target.manifestDelta.permissionsAdded = @($microGPush)
             $target.manifestDelta.versionCodeChanged = @($raisedVersionCode)
             $target.manifestDelta.exportedComponentsAdded = @($iconAliases)
         }
@@ -720,7 +727,8 @@ try {
     $unraised = Test-TestReceipt -Receipt (New-TestReceipt -Mutate {
             param($r)
             foreach ($target in $r.targets) {
-                $target.manifestDelta.permissionsRemoved = @($removedPermissions)
+                $target.manifestDelta.permissionsRemoved = @($removedPermissions) + $googlePush
+                $target.manifestDelta.permissionsAdded = @($microGPush)
                 $target.manifestDelta.exportedComponentsAdded = @($iconAliases)
             }
         }) -Approved $checkedInAllowlist
@@ -731,7 +739,7 @@ try {
         "A receipt without the removals passed the allowlist that approves them: $($unremoved.Reason)"
     foreach ($other in @(
             @{ Name = 'another permission asked for'; Entry = 'permission-added android.permission.READ_SMS'
-                Change = { param($t) $t.manifestDelta.permissionsAdded = @('android.permission.READ_SMS') } },
+                Change = { param($t) $t.manifestDelta.permissionsAdded = @($t.manifestDelta.permissionsAdded) + 'android.permission.READ_SMS' } },
             @{ Name = 'another permission dropped'; Entry = 'permission-removed android.permission.CAMERA'
                 Change = { param($t) $t.manifestDelta.permissionsRemoved = @($t.manifestDelta.permissionsRemoved) + 'android.permission.CAMERA' } },
             @{ Name = 'a component exported'; Entry = 'exported-added receiver:com.example.host.Probe'
@@ -749,7 +757,8 @@ try {
     $partWay = New-TestReceipt -Mutate {
         param($r)
         foreach ($target in $r.targets) {
-            $target.manifestDelta.permissionsRemoved = @($removedPermissions | Select-Object -First 2)
+            $target.manifestDelta.permissionsRemoved = @($removedPermissions | Select-Object -First 2) + $googlePush
+            $target.manifestDelta.permissionsAdded = @($microGPush)
             $target.manifestDelta.versionCodeChanged = @($raisedVersionCode)
             $target.manifestDelta.exportedComponentsAdded = @($iconAliases)
         }
@@ -3303,13 +3312,15 @@ try {
 
     $androidName = 'http://schemas.android.com/apk/res/android:name(0x01010003)='
     $androidExported = '          A: http://schemas.android.com/apk/res/android:exported(0x01010010)=true'
-    # Instagram asks for the three advertising ID permissions, and the patched build doesn't, carries
-    # the raised version code and exports the four icon aliases: the changes the checked-in
-    # allowlist approves, and the only ones the patches make here.
+    # Instagram asks for the three advertising ID permissions and Google's push receive permission,
+    # and the patched build doesn't, asks for microG-RE's push permission instead, carries the raised
+    # version code and exports the icon aliases: the changes the checked-in allowlist approves, and
+    # the only ones the patches make here.
     function Get-FixtureManifest([string]$Build, [string]$Code, [switch]$WithSplit, [switch]$Patched,
             [string]$Package = $releaseTarget.PackageName) {
         $permissions = @('android.permission.INTERNET')
-        if (-not $Patched) { $permissions += $removedPermissions }
+        if (-not $Patched) { $permissions += $removedPermissions; $permissions += $googlePush }
+        if ($Patched) { $permissions += $microGPush }
         if ($Patched) { $Code = $raisedVersionCode }
         $lines = @(
             'N: android=http://schemas.android.com/apk/res/android (line=1)',
