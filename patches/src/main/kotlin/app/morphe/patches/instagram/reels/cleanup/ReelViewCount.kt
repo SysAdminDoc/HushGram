@@ -392,6 +392,7 @@ internal fun BytecodePatchContext.showReelViewCount(sites: ReelViewCountSites) {
         }
     }
 
+    // Answers an Object, so its ways out may meet at one return.
     fillStub(
         REEL_VIEW_COUNT, "media", OBJECT, 1,
         """

@@ -21,6 +21,7 @@ import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.readOnly
+import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
@@ -449,13 +450,7 @@ internal fun BytecodePatchContext.applyLikeAnimation(anchors: LikeAnimationAncho
     anchors.made?.let { factory ->
         applyMade(factory)
         mutableClassDefBy(LIKE_PICTURE).methods.single { it.name == HOOKED_STUB && AccessFlags.STATIC.isSet(it.accessFlags) }
-            .addInstructions(
-                0,
-                """
-                    const/4 v0, 0x1
-                    return v0
-                """,
-            )
+            .returnEarly(true)
     }
 
     val extension = mutableClassDefBy(LIKE_ANIMATION)
