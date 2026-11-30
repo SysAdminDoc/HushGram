@@ -2161,8 +2161,8 @@ A check mark shows at the top of a chat while it hasn't told the other person yo
 Choose Seen in each chat	Pilih Dilihat di tiap chat
 An eye at the top of each chat holds or sends Seen in that chat alone, whatever Read messages without the seen receipt says. Changing it doesn't send anything by itself.	Ikon mata di bagian atas setiap chat menahan atau mengirim Dilihat hanya di chat itu, apa pun pengaturan Baca pesan tanpa tanda dilihat. Mengubahnya tidak mengirim apa pun dengan sendirinya.
 Use the HushGram setting	Gunakan pengaturan HushGram
-Hold Seen in this chat	Tahan Dilihat di chat ini
-Send Seen in this chat	Kirim Dilihat di chat ini
+Always hold Seen in this chat	Selalu tahan Dilihat di chat ini
+Always send Seen in this chat	Selalu kirim Dilihat di chat ini
 Seen held in this chat	Dilihat ditahan di chat ini
 Seen goes out in this chat	Dilihat dikirim di chat ini
 This chat uses the setting	Chat ini mengikuti pengaturan

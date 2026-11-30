@@ -2164,8 +2164,8 @@ A check mark shows at the top of a chat while it hasn't told the other person yo
 Choose Seen in each chat	为每个聊天选择“已读”
 An eye at the top of each chat holds or sends Seen in that chat alone, whatever Read messages without the seen receipt says. Changing it doesn't send anything by itself.	每个聊天顶端的眼睛图标可让该聊天单独保留或发送“已读”，不受“匿名查看消息”影响。变更本身不会发送任何内容。
 Use the HushGram setting	使用 HushGram 设置
-Hold Seen in this chat	在此聊天保留“已读”
-Send Seen in this chat	在此聊天发送“已读”
+Always hold Seen in this chat	在此聊天始终保留“已读”
+Always send Seen in this chat	在此聊天始终发送“已读”
 Seen held in this chat	此聊天会保留“已读”
 Seen goes out in this chat	此聊天会发送“已读”
 This chat uses the setting	此聊天依照设置

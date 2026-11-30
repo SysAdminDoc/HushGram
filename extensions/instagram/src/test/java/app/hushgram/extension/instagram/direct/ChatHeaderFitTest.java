@@ -279,8 +279,9 @@ public class ChatHeaderFitTest {
         assertEquals("the name keeps 84dp", wide - 2 * BUTTON - 5 * BUTTON, nameArea.getWidth());
 
         Menu menu = tapMore();
-        assertEquals("Mark as read is on the bar, not in More", "Use the HushGram setting", titles(menu).get(0));
-        assertEquals(5, menu.size());
+        assertEquals("More lists Mark as read first too, apart from the Always choices", "Mark as read",
+                titles(menu).get(0));
+        assertEquals(6, menu.size());
         ShadowPopupMenu.getLatestPopupMenu().dismiss();
 
         assertTrue(ours(MarkReadButton.TAG).performClick());
@@ -398,8 +399,8 @@ public class ChatHeaderFitTest {
         assertEquals(6, titles.size());
         assertEquals("Mark as read", titles.get(0));
         assertEquals("Use the HushGram setting", titles.get(1));
-        assertEquals("Hold Seen in this chat", titles.get(2));
-        assertEquals("Send Seen in this chat", titles.get(3));
+        assertEquals("Always hold Seen in this chat", titles.get(2));
+        assertEquals("Always send Seen in this chat", titles.get(3));
         assertEquals("Jump to the first message", titles.get(4));
         assertEquals("Jump to a date", titles.get(5));
         assertTrue("the chat's own choice is checked", menu.getItem(1).isChecked());
@@ -415,6 +416,31 @@ public class ChatHeaderFitTest {
 
         menu = tapMore();
         assertTrue("the new choice is checked", menu.getItem(menu.size() - 3).isChecked());
+        assertEquals("the receipt held before the choice can still go once", "Mark as read", titles(menu).get(0));
+    }
+
+    /**
+     * #924: Mark as read in More lets the held Seen go once and leaves the chat on the setting, so the next
+     * receipt is held again; picking Always send was the only way before, and it stayed.
+     */
+    @Test
+    public void markAsReadInMoreSendsOnceAndKeepsTheChatsChoice() {
+        header(360);
+        open();
+        held();
+
+        Menu menu = tapMore();
+        assertEquals("Mark as read", titles(menu).get(0));
+        assertFalse("a one-time action, never checked like a choice", menu.getItem(0).isChecked());
+        assertTrue(menu.performIdentifierAction(menu.getItem(0).getItemId(), 0));
+        settle();
+        assertEquals("Marked as read", String.valueOf(ShadowToast.getTextOfLatestToast()));
+        assertFalse(ThreadSeen.hasHeld("a1", "t1", 0));
+        assertEquals("the chat still follows the setting", Choice.SWITCH, ThreadSeen.choiceOf("a1", "t1"));
+        assertTrue("so its next Seen is held again", ThreadSeen.holdsHere("a1", "t1"));
+
+        menu = tapMore();
+        assertEquals("nothing held, so no Mark as read", "Use the HushGram setting", titles(menu).get(0));
     }
 
     /** Folding one button into one button gains nothing, so a lone button of ours stays itself. */

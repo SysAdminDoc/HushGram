@@ -202,8 +202,8 @@ public class SeenChoiceButtonTest {
         Menu menu = popup.getMenu();
         assertEquals(3, menu.size());
         assertEquals("Use the HushGram setting", String.valueOf(menu.getItem(0).getTitle()));
-        assertEquals("Hold Seen in this chat", String.valueOf(menu.getItem(1).getTitle()));
-        assertEquals("Send Seen in this chat", String.valueOf(menu.getItem(2).getTitle()));
+        assertEquals("Always hold Seen in this chat", String.valueOf(menu.getItem(1).getTitle()));
+        assertEquals("Always send Seen in this chat", String.valueOf(menu.getItem(2).getTitle()));
         assertTrue(menu.getItem(0).isChecked());
         assertFalse(menu.getItem(1).isChecked());
         assertFalse(menu.getItem(2).isChecked());
@@ -214,6 +214,49 @@ public class SeenChoiceButtonTest {
         menu = SeenChoiceButton.shownForTests().getMenu();
         assertFalse(menu.getItem(0).isChecked());
         assertTrue(menu.getItem(2).isChecked());
+        assertNothingReported();
+    }
+
+    /** #924: a held Seen puts Mark as read first in the eye's menu, and it goes once with the chat's choice kept. */
+    @Test
+    public void markAsReadComesFirstAndLeavesTheChatsChoice() {
+        open();
+        held("t1");
+        assertTrue(eye().performClick());
+        Menu menu = SeenChoiceButton.shownForTests().getMenu();
+        assertEquals(4, menu.size());
+        assertEquals("Mark as read", String.valueOf(menu.getItem(0).getTitle()));
+        assertFalse("a one-time action, never checked like a choice", menu.getItem(0).isChecked());
+        assertEquals("Always send Seen in this chat", String.valueOf(menu.getItem(3).getTitle()));
+        assertTrue("the chat's own choice is still the checked one", menu.getItem(1).isChecked());
+
+        assertTrue(menu.performIdentifierAction(menu.getItem(0).getItemId(), 0));
+        assertEquals("Marked as read", toast());
+        assertFalse(ThreadSeen.hasHeld("a1", "t1", 0));
+        assertEquals("the chat still follows the setting", Choice.SWITCH, ThreadSeen.choiceOf("a1", "t1"));
+        assertTrue("so its next Seen is held again", ThreadSeen.holdsHere("a1", "t1"));
+
+        assertTrue(eye().performClick());
+        assertEquals("nothing held, only the choices", 3, SeenChoiceButton.shownForTests().getMenu().size());
+        assertNothingReported();
+    }
+
+    /** #924: with the check mark's switch off, a held Seen is still kept for the eye's Mark as read. */
+    @Test
+    public void withTheCheckMarkOffTheEyesMenuStillMarksRead() {
+        Settings.MARK_READ_IN_CHAT.save(false);
+        open();
+        assertTrue(ThreadSeen.hold(new ThreadSeenTest.Receipt("t1", "m1"), new ThreadSeenTest.Session("a1"),
+                () -> true, () -> false, () -> false, chats, () -> 5_000L));
+        ShadowLooper.idleMainLooper();
+        assertNull("no check mark of its own", checkMark());
+
+        assertTrue(eye().performClick());
+        Menu menu = SeenChoiceButton.shownForTests().getMenu();
+        assertEquals("Mark as read", String.valueOf(menu.getItem(0).getTitle()));
+        assertTrue(menu.performIdentifierAction(menu.getItem(0).getItemId(), 0));
+        assertEquals("Marked as read", toast());
+        assertEquals(Choice.SWITCH, ThreadSeen.choiceOf("a1", "t1"));
         assertNothingReported();
     }
 

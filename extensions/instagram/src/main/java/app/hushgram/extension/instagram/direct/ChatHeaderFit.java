@@ -4,7 +4,6 @@
  */
 package app.hushgram.extension.instagram.direct;
 
-import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
@@ -32,7 +31,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-import app.hushgram.extension.instagram.download.FeedDownloadButton;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Logger;
@@ -356,9 +354,10 @@ final class ChatHeaderFit {
     }
 
     /**
-     * Opens what the folded buttons do under More: Mark as read while the chat's receipt is held and the
-     * check mark isn't beside More, the chat's three Seen choices with its own checked, and the chat menu's
-     * lines.
+     * Opens what the folded buttons do under More: Mark as read first while the chat's receipt is held,
+     * the check mark beside More or not, the chat's three Seen choices with its own checked, and the chat
+     * menu's lines. Mark as read lets the held Seen go once; the choices are what the chat does from
+     * then on, so the one is never taken for the other (#924).
      */
     static void openMore(View anchor) {
         ViewParent parent = anchor.getParent();
@@ -367,17 +366,11 @@ final class ChatHeaderFit {
         PopupMenu popup = new PopupMenu(anchor.getContext(), anchor, Gravity.END);
         Menu menu = popup.getMenu();
         final List<Runnable> actions = new ArrayList<>();
-        final View check = child(row, MarkReadButton.TAG);
-        if (check != null && wanted(check) && check.getVisibility() != View.VISIBLE) {
-            MenuItem item = menu.add(GROUP_ACTIONS, actions.size(), actions.size(), L10n.t("Mark as read"));
-            actions.add(check::callOnClick);
-            Drawable glyph = ChatPager.icon(anchor.getContext(), MarkReadButton.ICONS);
-            if (glyph != null) {
-                glyph.setTintList(ColorStateList.valueOf(FeedDownloadButton.iconColor(anchor.getContext())));
-                item.setIcon(glyph);
-            }
-        }
+        View check = child(row, MarkReadButton.TAG);
         View eye = child(row, SeenChoiceButton.TAG);
+        if ((check != null && wanted(check)) || (eye != null && wanted(eye))) {
+            MarkReadButton.addMarkRead(anchor.getContext(), menu, GROUP_ACTIONS, actions);
+        }
         if (eye != null && wanted(eye)) SeenChoiceButton.addChoices(anchor.getContext(), menu, GROUP_SEEN, actions);
         View clock = child(row, ChatPager.BUTTON_TAG);
         if (clock != null && wanted(clock)) ChatPager.addLines(anchor, menu, GROUP_PAGER, actions);

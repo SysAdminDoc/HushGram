@@ -2161,8 +2161,8 @@ A check mark shows at the top of a chat while it hasn't told the other person yo
 Choose Seen in each chat	Scegli Visualizzato per ogni chat
 An eye at the top of each chat holds or sends Seen in that chat alone, whatever Read messages without the seen receipt says. Changing it doesn't send anything by itself.	Un occhio in cima a ogni chat trattiene o invia Visualizzato solo in quella chat, qualunque cosa dica Leggi i messaggi senza conferma di lettura. Cambiarlo non invia nulla da solo.
 Use the HushGram setting	Usa l'impostazione di HushGram
-Hold Seen in this chat	Trattieni Visualizzato in questa chat
-Send Seen in this chat	Invia Visualizzato in questa chat
+Always hold Seen in this chat	Trattieni sempre Visualizzato in questa chat
+Always send Seen in this chat	Invia sempre Visualizzato in questa chat
 Seen held in this chat	Visualizzato trattenuto in questa chat
 Seen goes out in this chat	Visualizzato viene inviato in questa chat
 This chat uses the setting	Questa chat segue l'impostazione

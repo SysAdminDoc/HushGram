@@ -2076,8 +2076,8 @@ A check mark shows at the top of a chat while it hasn't told the other person yo
 Choose Seen in each chat	Chọn Đã xem cho từng cuộc trò chuyện
 An eye at the top of each chat holds or sends Seen in that chat alone, whatever Read messages without the seen receipt says. Changing it doesn't send anything by itself.	Biểu tượng con mắt ở đầu mỗi cuộc trò chuyện giữ hoặc gửi Đã xem chỉ trong cuộc trò chuyện đó, bất kể Đọc tin nhắn mà không báo đã xem đang bật hay tắt. Thay đổi nó không tự gửi gì cả.
 Use the HushGram setting	Dùng cài đặt của HushGram
-Hold Seen in this chat	Giữ Đã xem trong cuộc trò chuyện này
-Send Seen in this chat	Gửi Đã xem trong cuộc trò chuyện này
+Always hold Seen in this chat	Luôn giữ Đã xem trong cuộc trò chuyện này
+Always send Seen in this chat	Luôn gửi Đã xem trong cuộc trò chuyện này
 Seen held in this chat	Cuộc trò chuyện này giữ Đã xem
 Seen goes out in this chat	Cuộc trò chuyện này gửi Đã xem
 This chat uses the setting	Cuộc trò chuyện này theo cài đặt

@@ -4,20 +4,26 @@
  */
 package app.hushgram.extension.instagram.direct;
 
+import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import app.hushgram.extension.instagram.download.FeedDownloadButton;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.diagnostics.DiagnosticCategory;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 import java.lang.ref.WeakReference;
+import java.util.List;
 
 /**
  * The check mark in a chat's header while the seen receipt is held (#458). It sits first in the row
@@ -49,12 +55,7 @@ public final class MarkReadButton {
 
     private static final View.OnClickListener TAP = new View.OnClickListener() {
         @Override public void onClick(View v) {
-            try {
-                ThreadSeen.markOpenChatRead(ChatLocks.currentAccount(), ChatLocks.current(), openedAt);
-            } catch (Throwable t) {
-                HookStatus.threw(FamilyNames.THREAD_SEEN, STEP, t);
-            }
-            refresh();
+            markOnce();
         }
     };
 
@@ -134,6 +135,42 @@ public final class MarkReadButton {
         String thread = ChatLocks.current();
         return screen.get() != null && ThreadSeen.showsButton(account, thread)
                 && ThreadSeen.hasHeld(account, thread, openedAt);
+    }
+
+    /** Whether a receipt of the chat on screen is held, whatever the check mark's own switch says. */
+    static boolean heldHere() {
+        return screen.get() != null && ThreadSeen.hasHeld(ChatLocks.currentAccount(), ChatLocks.current(), openedAt);
+    }
+
+    /**
+     * Lets the chat on screen's held receipt go once, as a tap on the check mark does, and shows the
+     * check mark the new way. The chat's own Seen choice stays as it was (#924).
+     */
+    static void markOnce() {
+        try {
+            ThreadSeen.markOpenChatRead(ChatLocks.currentAccount(), ChatLocks.current(), openedAt);
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.THREAD_SEEN, STEP, t);
+        }
+        refresh();
+    }
+
+    /**
+     * Adds Mark as read to [menu] while a receipt of the chat on screen is held: the eye's menu and
+     * More list it first, apart from the chat's Always choices, so letting one Seen go never means
+     * changing what the chat does (#924). Its id is its place in [actions], which gets
+     * {@link #markOnce}. False, with nothing added, while nothing is held.
+     */
+    static boolean addMarkRead(Context context, Menu menu, int group, List<Runnable> actions) {
+        if (!heldHere()) return false;
+        MenuItem item = menu.add(group, actions.size(), actions.size(), L10n.t("Mark as read"));
+        actions.add(MarkReadButton::markOnce);
+        Drawable glyph = ChatPager.icon(context, ICONS);
+        if (glyph != null) {
+            glyph.setTintList(ColorStateList.valueOf(FeedDownloadButton.iconColor(context)));
+            item.setIcon(glyph);
+        }
+        return true;
     }
 
     /** Whether the header gets anything of ours: the check mark, or the eye of Choose Seen in each chat. */

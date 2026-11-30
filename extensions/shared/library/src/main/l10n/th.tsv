@@ -2144,8 +2144,8 @@ A check mark shows at the top of a chat while it hasn't told the other person yo
 Choose Seen in each chat	เลือกสถานะอ่านแล้วในแต่ละแชท
 An eye at the top of each chat holds or sends Seen in that chat alone, whatever Read messages without the seen receipt says. Changing it doesn't send anything by itself.	ไอคอนรูปดวงตาที่ด้านบนของแต่ละแชทจะระงับหรือส่งสถานะ "อ่านแล้ว" ในแชทนั้นโดยเฉพาะ ไม่ว่าการตั้งค่า "อ่านข้อความโดยไม่ส่งการตอบรับว่าอ่านแล้ว" จะตั้งไว้อย่างไร การเปลี่ยนตัวเลือกนี้จะไม่ส่งสิ่งใดโดยอัตโนมัติ
 Use the HushGram setting	ใช้การตั้งค่าของ HushGram
-Hold Seen in this chat	ระงับสถานะอ่านแล้วในแชทนี้
-Send Seen in this chat	ส่งสถานะอ่านแล้วในแชทนี้
+Always hold Seen in this chat	ระงับสถานะอ่านแล้วในแชทนี้เสมอ
+Always send Seen in this chat	ส่งสถานะอ่านแล้วในแชทนี้เสมอ
 Seen held in this chat	ระงับสถานะอ่านแล้วในแชทนี้แล้ว
 Seen goes out in this chat	ส่งสถานะอ่านแล้วในแชทนี้แล้ว
 This chat uses the setting	แชทนี้ใช้การตั้งค่าส่วนกลาง

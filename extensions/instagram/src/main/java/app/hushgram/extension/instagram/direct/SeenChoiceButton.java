@@ -28,10 +28,11 @@ import java.util.List;
  * The eye in a chat's header while Choose Seen in each chat is on (#13). It sits in the row of call
  * buttons beside the check mark ({@link MarkReadButton}), which places it, and shows an open eye
  * while the chat on screen sends its seen receipts and a crossed-out one while it holds them
- * ({@link ThreadSeen#holdsHere}). A tap opens a menu with the chat's three choices: use the HushGram
- * setting, hold Seen or send Seen. Picking one keeps it for that chat on that account
- * ({@link ThreadSeen#choose}), says so in a toast and changes the eye. Nothing held is sent by it and
- * nothing sent is taken back.
+ * ({@link ThreadSeen#holdsHere}). A tap opens a menu with Mark as read first while the chat's Seen is
+ * held, which lets that one go and changes nothing else ({@link MarkReadButton#addMarkRead}), then the
+ * chat's three choices: use the HushGram setting, always hold Seen or always send Seen. Picking one
+ * keeps it for that chat on that account ({@link ThreadSeen#choose}), says so in a toast and changes
+ * the eye. A choice sends nothing held and takes nothing sent back (#924).
  *
  * <p>The chat on screen and its account are the ones the chat lock read when it came to the front.
  * With either unknown the eye stays hidden, since a choice would belong to no chat.
@@ -50,6 +51,8 @@ public final class SeenChoiceButton {
     private static final SeenChoices.Choice[] ROWS = {SeenChoices.Choice.SWITCH, SeenChoices.Choice.HOLD,
             SeenChoices.Choice.SEND};
     private static final int GROUP = 1;
+    /** Mark as read's group, apart from the choices so it's never checked like one. */
+    private static final int GROUP_ONCE = 0;
 
     private static volatile WeakReference<ImageView> button = new WeakReference<>(null);
     /** The menu open now, for tests. */
@@ -120,10 +123,11 @@ public final class SeenChoiceButton {
         if (open != null) open.dismiss();
     }
 
-    /** Opens the chat's choices under [anchor], the one it has now checked. */
+    /** Opens Mark as read while a Seen is held and the chat's choices under [anchor], the one it has now checked. */
     private static void open(View anchor) {
         PopupMenu popup = new PopupMenu(anchor.getContext(), anchor);
         final List<Runnable> actions = new ArrayList<>();
+        MarkReadButton.addMarkRead(anchor.getContext(), popup.getMenu(), GROUP_ONCE, actions);
         if (!addChoices(anchor.getContext(), popup.getMenu(), GROUP, actions)) {
             Utils.showToastShort(L10n.t("Couldn't save the choice"));
             return;
@@ -148,8 +152,9 @@ public final class SeenChoiceButton {
         final String thread = ChatLocks.current();
         if (isEmpty(account) || isEmpty(thread)) return false;
         SeenChoices.Choice now = ThreadSeen.choiceOf(account, thread);
-        String[] titles = {L10n.t("Use the HushGram setting"), L10n.t("Hold Seen in this chat"),
-                L10n.t("Send Seen in this chat")};
+        // "Always", so a choice that stays with the chat isn't taken for Mark as read, which lets one Seen go (#924).
+        String[] titles = {L10n.t("Use the HushGram setting"), L10n.t("Always hold Seen in this chat"),
+                L10n.t("Always send Seen in this chat")};
         // Shown where the menu shows icons (More), so its rows line up with the chat menu's.
         String[][] glyphs = {SETTING, HOLDS, SENDS};
         int color = FeedDownloadButton.iconColor(context);

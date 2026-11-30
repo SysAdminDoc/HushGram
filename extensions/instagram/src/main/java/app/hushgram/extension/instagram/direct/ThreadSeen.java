@@ -292,7 +292,7 @@ public final class ThreadSeen {
 
     static boolean hold(Object receipt, Object session, BooleanSupplier on, BooleanSupplier here,
                         BooleanSupplier replies, Chats chats, LongSupplier clock) {
-        return hold(receipt, session, on, here, replies, ThreadSeen::showsButton, chats, clock);
+        return hold(receipt, session, on, here, replies, ThreadSeen::keepsForMarkRead, chats, clock);
     }
 
     static boolean hold(Object receipt, Object session, BooleanSupplier on, BooleanSupplier here,
@@ -317,7 +317,7 @@ public final class ThreadSeen {
             if (hold) keepRead(receipt, session, chatSwitch(own, account, thread, here, ThreadSeen::readsHereByChoice),
                     chats, clock);
             if (hold) remember(receipt, session, chatSwitch(own, account, thread, replies, Settings.MARK_SEEN_ON_REPLY::get),
-                    chatSwitch(own, account, thread, button, Settings.MARK_READ_IN_CHAT::get),
+                    chatSwitch(own, account, thread, button, ThreadSeen::keepsForMarkRead),
                     chatSwitch(own, account, thread, reactions, Settings.MARK_SEEN_ON_REACTION::get), chats, clock);
             if (hold && !logged) {
                 logged = true;
@@ -1375,6 +1375,14 @@ public final class ThreadSeen {
     /** The switch on and Mark as read in a chat's header on: the check mark shows while a receipt is held. */
     static boolean showsButton() {
         return switchedOn() && Settings.MARK_READ_IN_CHAT.get();
+    }
+
+    /**
+     * Whether a held receipt is kept to be let go once from the chat's header: the check mark shows it,
+     * or the eye's menu offers Mark as read (#924).
+     */
+    static boolean keepsForMarkRead() {
+        return showsButton() || choosesPerChat();
     }
 
     /** The switch on and Keep chats unread here off: an opened chat stays read here instead. */
