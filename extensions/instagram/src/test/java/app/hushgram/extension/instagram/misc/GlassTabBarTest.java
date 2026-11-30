@@ -2821,6 +2821,72 @@ public class GlassTabBarTest {
         }
     }
 
+    /** #912: a tap's slide grows the lens from nothing to full mid-slide and back, and only inside the slide. */
+    @Test
+    public void aTapsSlideGrowsTheLensAndEasesItBack() {
+        long slide = GlassTabBar.SLIDE_MS;
+        assertEquals("before the slide", 0f, GlassTabBar.tapLens(0), 0f);
+        assertEquals("a clock behind", 0f, GlassTabBar.tapLens(-30), 0f);
+        assertEquals("full mid-slide", 1f, GlassTabBar.tapLens(slide / 2), 0.001f);
+        assertEquals("over", 0f, GlassTabBar.tapLens(slide), 0f);
+        assertEquals("long over", 0f, GlassTabBar.tapLens(GlassTabBar.SPRING_MS), 0f);
+        float last = 0f;
+        for (long t = 10; t <= slide / 2; t += 10) {
+            float now = GlassTabBar.tapLens(t);
+            assertTrue(t + " ms grows", now >= last && now <= 1f);
+            last = now;
+        }
+        for (long t = slide / 2 + 10; t < slide; t += 10) {
+            float now = GlassTabBar.tapLens(t);
+            assertTrue(t + " ms eases back", now <= last && now >= 0f);
+            last = now;
+        }
+    }
+
+    /**
+     * #912: with Glass lens under your finger on, tapping another tab grows the liquid bubble into the lens on its
+     * way there, as big as a held finger grows it, and it lands at its rest size. With the switch off the tap's
+     * slide only swells it by {@link GlassTabBar#BUBBLE_SWELL}, as before.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = 29, qualifiers = "en-rUS-w411dp-h891dp-xhdpi")
+    public void aTapGrowsTheBubbleIntoTheLensOnItsWayWithGlassLensUnderYourFinger() {
+        for (boolean on : new boolean[]{true, false}) {
+            GlassTabBar.animationsOnForTests = true;
+            try (GlassHost host = new GlassHost(Color.BLACK, true, GlassHeight.STANDARD, false, false)) {
+                String where = on ? "on" : "off";
+                Settings.GLASS_TAB_BAR_LIQUID.save(true);
+                Settings.GLASS_TAB_BAR_HOLD_LENS.save(on);
+                assertTrue(host.bar.getChildAt(0).performClick());
+                GlassTabBar.apply(host.activity);
+                host.frame();
+                Object pill = host.bar.getBackground();
+                RectF capsule = ReflectionHelpers.getField(pill, "capsule");
+                try (Pixels ignored = host.background()) { }
+                settle(pill, GlassTabBar.SLIDE_MS * 4);
+                try (Pixels ignored = host.background()) { }
+                float rest = capsule.height();
+                assertEquals(where + ": at rest", 0f, (float) ReflectionHelpers.getField(pill, "lensNow"), 0f);
+
+                assertTrue(host.bar.getChildAt(3).performClick());
+                try (Pixels ignored = host.background()) { }
+                settle(pill, GlassTabBar.SLIDE_MS / 2);
+                try (Pixels ignored = host.background()) { }
+                float lens = ReflectionHelpers.getField(pill, "lensNow");
+                float swollen = (1f + GlassTabBar.BUBBLE_SWELL) * (on ? 1f + GlassTabBar.HOLD_SWELL : 1f);
+                assertEquals(where + ": the lens mid-slide", on ? 1f : 0f, lens, 0.01f);
+                assertEquals(where + ": its size mid-slide", rest * swollen, capsule.height(), 1f);
+                assertEquals(where + ": no finger held it", 0f, (float) ReflectionHelpers.getField(pill, "holdNow"), 0f);
+
+                settle(pill, GlassTabBar.SLIDE_MS * 4);
+                try (Pixels ignored = host.background()) { }
+                assertEquals(where + ": eased back", 0f, (float) ReflectionHelpers.getField(pill, "lensNow"), 0f);
+                assertEquals(where + ": landed at its rest size", rest, capsule.height(), 0.5f);
+            }
+        }
+    }
+
     /** Puts the change of a finger on the bubble [ago] ms back on the frame clock (#705). */
     private static void holdFor(Object pill, long ago) {
         ReflectionHelpers.setField(pill, "heldSince", android.view.animation.AnimationUtils.currentAnimationTimeMillis() - ago);

@@ -3261,6 +3261,8 @@ public final class GlassTabBar {
              * a finger holds it, and when that last changed on the frame clock and from what amount.
              */
             private float holdNow;
+            /** How far the bubble is grown into the lens this frame, 0 to 1: the held finger's, or a tap's slide (#912). */
+            private float lensNow;
             private boolean held;
             private long heldSince;
             private float heldFrom;
@@ -3542,16 +3544,18 @@ public final class GlassTabBar {
                 boolean underFinger = bubble && !Float.isNaN(holdX)
                         && (!Float.isNaN(dragX) || (holdX >= nowLeft && holdX <= nowRight));
                 holdNow = holdAt(now, underFinger);
+                // A tap's slide to another tab grows it into the same lens on the way and eases it back as it lands (#912).
+                lensNow = holdLens && bubble && Float.isNaN(dragX) ? Math.max(holdNow, tapLens(elapsed)) : holdNow;
                 int color = material ? materialPair(isDark(base))[1] : highlight(glassDrawn);
                 if (share < 1f) color = (color & 0x00ffffff) | (scaledAlpha(Color.alpha(color), Math.max(0f, share)) << 24);
                 fill.setColor(color);
-                float size = bubbleNow * holdScale(holdNow);
+                float size = bubbleNow * holdScale(lensNow);
                 if (bubble && size != 1f) {
                     float swell = (size - 1f) / 2f;
                     capsule.inset(-capsule.width() * swell, -capsule.height() * swell);
                     corner *= size;
                 }
-                if (bubble) paintLens(canvas, corner, holdNow);
+                if (bubble) paintLens(canvas, corner, lensNow);
                 fill.setColor(color);
                 if (share > 0f) canvas.drawRoundRect(capsule, corner, corner, fill);
                 if (bubble) paintBubble(canvas, corner, share);
@@ -4106,6 +4110,16 @@ public final class GlassTabBar {
         float eased = 1f - (1f - t) * (1f - t);
         float target = on ? 1f : 0f;
         return start + (target - start) * eased;
+    }
+
+    /**
+     * How far a slide to another tab grows the bubble into the lens [elapsed] ms in, with Glass lens under your
+     * finger (#912): 0 to 1 and back over {@link #SLIDE_MS}, the way a finger's hold grows it, so a tap's move
+     * reads as glass passing over the tabs. 0 once the slide is over, and before it starts.
+     */
+    static float tapLens(long elapsed) {
+        if (elapsed <= 0 || elapsed >= SLIDE_MS) return 0f;
+        return (float) Math.sin(Math.PI * elapsed / (double) SLIDE_MS);
     }
 
     /** The bubble's size for [hold], how far it has grown under a finger: 1 at rest, 1 plus {@link #HOLD_SWELL} fully grown. */

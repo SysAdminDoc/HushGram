@@ -6,6 +6,7 @@ Every HushGram release, newest first.
 
 ### Features
 
+* With `Glass lens under your finger` on, tapping another tab now swells the bubble into the lens on its way there, so it looks like glass passing over the tabs. Asked for in #912.
 * `Heart picture` is new under Reels. With `Change the like animation` on, a picture or GIF from your phone pops up in place of the double tap heart, even over a picked animation. Asked for in #937.
 * `Hide stories you've watched` is new under Stories. Once you've seen all of an account's stories, it leaves the row at the top of Home and the viewer skips it. Starts off. Asked for in #940.
 * `GmsCore support` is new under Updates, for phones that run microG-RE instead of Google Play services. Instagram then gets its push notifications through microG-RE, so pick it only if that's installed. It isn't selected by default. Asked for in #748.

@@ -178,8 +178,9 @@ final class TabBarCategory {
                 glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_HOLD_LENS, L10n.t("Glass lens under your finger"),
                         slowsOlderPhones(L10n.t("Hold a finger on the liquid pill's bubble, or slide it across the tabs, and "
                                 + "the bubble swells and bends what's behind it harder, like glass under a fingertip. It "
-                                + "eases back when you let go. The bend needs Blur behind the tab bar and Android 13 or "
-                                + "newer. Restart Instagram after changing it."))));
+                                + "eases back when you let go. Tapping another tab swells it on the way there too. The "
+                                + "bend needs Blur behind the tab bar and Android 13 or newer. Restart Instagram after "
+                                + "changing it."))));
                 glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_SEARCH_IN_PILL, L10n.t("Keep Search in the pill"),
                         L10n.t("With Liquid glass look on, Search stays in the pill with the other tabs instead of a "
                                 + "glass circle of its own. Restart Instagram after changing it.")));
