@@ -621,7 +621,7 @@ public class TabBarAndBatterySettingsTest {
         assertEquals("Glass lens under your finger", String.valueOf(lens.getTitle()));
         assertEquals("Hold a finger on the liquid pill's bubble, or slide it across the tabs, and the bubble swells "
                 + "and bends what's behind it harder, like glass under a fingertip. It eases back when you let go. "
-                + "The bend needs Blur behind the tab bar and Android 13 or newer. Restart Instagram after changing it. "
+                + "Tapping another tab swells it on the way there too. The bend needs Blur behind the tab bar and Android 13 or newer. Restart Instagram after changing it. "
                 + "Can slow down older phones.", String.valueOf(lens.getSummary()));
         assertFalse(lens.isChecked());
         assertFalse(Settings.GLASS_TAB_BAR_HOLD_LENS.defaultValue);

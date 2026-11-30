@@ -221,7 +221,7 @@ public class NotificationGroupsSettingsTest {
                 page.getPreferenceScreen().findPreference(Settings.HIDE_NOTIFICATION_FEATURED.key));
         assertNotNull(section);
         assertEquals("Notifications", section.getTitle().toString());
-        assertEquals(6, section.getPreferenceCount());
+        assertEquals(7, section.getPreferenceCount());
         assertEquals("Take suggestions and Featured off the Notifications page.",
                 ((HushgramPreferenceFragment.Heading) section).intro);
     }
