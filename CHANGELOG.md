@@ -113,6 +113,7 @@ Every HushGram release, newest first.
 
 ### Bug Fixes
 
+* With `Categories on their own page` on, tapping `Version warnings` opens its own page. It opened the Viewing history page instead, since the two use the same icon.
 * With `Start reels with sound` on, a reel sent to the small window keeps its sound. It used to go quiet there as the reel left the screen. Found while working on #497.
 * With `Drop quality to keep playing` on, a video stuck loading before it ever plays now drops a quality after six seconds, and the next videos start at that lower quality for a while. Reported in #934.
 * A video paused by `Tap a feed video to pause it` or `Control the reel above comments` now shows a play icon in the middle, like the Reels tab's, until it plays again. Reported in #926.

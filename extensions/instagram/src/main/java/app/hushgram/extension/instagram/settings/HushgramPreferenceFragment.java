@@ -807,6 +807,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             return true;
         });
         mark(donate, SettingsIcons.OPENING);
+        Set<String> categoryKeys = new HashSet<>();
         for (int i = 0; i < screen.getPreferenceCount(); i++) {
             Preference section = screen.getPreference(i);
             if (!(section instanceof PreferenceCategory)) continue;
@@ -1048,7 +1049,12 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 if (row.getIcon() == null) mark(row, SettingsIcons.forKey(key, iconOf(group)));
             }
             searchableRows.put(group, rows);
-            group.setKey(CATEGORY_ROW_KEY + iconOf(group));
+            // A category's key is its icon, which two can share (Viewing history and Version warnings both
+            // draw the history clock). A shared key opened the first one's page for both, so a later one
+            // gets a numbered key and every earlier key stays as it was.
+            String categoryKey = CATEGORY_ROW_KEY + iconOf(group);
+            for (int n = 2; !categoryKeys.add(categoryKey); n++) categoryKey = CATEGORY_ROW_KEY + iconOf(group) + "_" + n;
+            group.setKey(categoryKey);
             mark(group, iconOf(group));
             group.setOnPreferenceClickListener(tapped -> {
                 toggleCategory(group);

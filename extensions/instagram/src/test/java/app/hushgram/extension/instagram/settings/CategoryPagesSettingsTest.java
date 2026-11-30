@@ -758,6 +758,36 @@ public class CategoryPagesSettingsTest {
         assertEquals(List.of(), shown(PreferenceCategory.class));
     }
 
+    /**
+     * Version warnings and Viewing history draw the same icon, and a category's key was its icon, so
+     * on their own pages a tap on Version warnings opened Viewing history (0.0.23's walk on the S22).
+     */
+    @Test public void categoriesThatShareAnIconEachOpenTheirOwnPage() throws Exception {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS, PatchFamily.VIDEO_DOWNLOAD,
+                PatchFamily.BUILD_EXPIRED_POPUP);
+        Settings.CATEGORY_OWN_PAGE.save(true);
+        openDialog();
+        HushgramPreferenceFragment.Heading history = categoryRow("Viewing history");
+        HushgramPreferenceFragment.Heading warnings = categoryRow("Version warnings");
+        assertFalse("each category has its own key", history.getKey().equals(warnings.getKey()));
+
+        tap(warnings);
+        layoutPage();
+        assertEquals(List.of("Version warnings"), shown(PreferenceCategory.class));
+        assertNotNull(page.getPreferenceScreen().findPreference(Settings.REMOVE_BUILD_EXPIRED_POPUP.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.VIEWING_HISTORY.key));
+        assertEquals("Version warnings", toolbarTitle());
+        assertEquals(warnings.getKey(), page.currentPage());
+
+        assertTrue("Back leaves the page", page.closeCategory());
+        layoutPage();
+        tap(categoryRow("Viewing history"));
+        layoutPage();
+        assertEquals(List.of("Viewing history"), shown(PreferenceCategory.class));
+        assertNotNull(page.getPreferenceScreen().findPreference(Settings.VIEWING_HISTORY.key));
+        assertEquals("Viewing history", toolbarTitle());
+    }
+
     /** #642: a category's page has a chip for every category under Search, and a tap moves to that one. */
     @Test public void theChipsUnderSearchMoveBetweenCategoryPages() throws Exception {
         Settings.CATEGORY_OWN_PAGE.save(true);
