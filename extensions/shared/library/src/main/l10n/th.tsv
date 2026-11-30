@@ -591,6 +591,15 @@ Copy without the @names at the start	คัดลอกโดยไม่รว�
 When a comment starts with @names, like most replies do, Copy leaves them out. The comment in Instagram stays the same.	เมื่อความคิดเห็นขึ้นต้นด้วย @ชื่อ เหมือนกับการตอบกลับส่วนใหญ่ การคัดลอกจะละเว้นชื่อเหล่านั้นไว้ ทั้งนี้ความคิดเห็นใน Instagram จะยังคงเหมือนเดิม
 Copy the commenter's username	คัดลอกชื่อผู้ใช้ของผู้แสดงความคิดเห็น
 Adds Copy username to a selected comment's menu, for the account that wrote it.	เพิ่มตัวเลือก "คัดลอกชื่อผู้ใช้" ในเมนูของความคิดเห็นที่เลือก สำหรับบัญชีที่เขียนความคิดเห็นนั้น
+# context: Comments switches View the commenter's profile and Translate from a comment's menu, and the comment menu rows they add (#944)
+View the commenter's profile	ดูโปรไฟล์ของผู้แสดงความคิดเห็น
+Adds View profile to a selected comment's menu, for the account that wrote it.	เพิ่มตัวเลือก "ดูโปรไฟล์" ในเมนูของความคิดเห็นที่เลือก สำหรับบัญชีที่เขียนความคิดเห็นนั้น
+Translate from a comment's menu	แปลจากเมนูของความคิดเห็น
+Adds Translate to a selected comment's menu while Instagram offers to translate it, as if you'd tapped See translation.	เพิ่มตัวเลือก "แปล" ในเมนูของความคิดเห็นที่เลือกขณะที่ Instagram เสนอให้แปล เหมือนคุณแตะดูคำแปล
+View profile	ดูโปรไฟล์
+Translate	แปล
+Couldn't open the profile	ไม่สามารถเปิดโปรไฟล์ได้
+Couldn't translate the comment	ไม่สามารถแปลความคิดเห็นได้
 Comment copied	คัดลอกความคิดเห็นแล้ว
 Couldn't copy comment	ไม่สามารถคัดลอกความคิดเห็นได้
 Save comment photo	บันทึกรูปภาพในความคิดเห็น

@@ -594,6 +594,15 @@ Copy without the @names at the start	Baştaki @adlar olmadan kopyala
 When a comment starts with @names, like most replies do, Copy leaves them out. The comment in Instagram stays the same.	Bir yorum çoğu yanıt gibi @adlarla başlıyorsa Kopyala bunları dışarıda bırakır. Instagram'daki yorum aynı kalır.
 Copy the commenter's username	Yorum yapanın kullanıcı adını kopyala
 Adds Copy username to a selected comment's menu, for the account that wrote it.	Seçilen bir yorumun menüsüne, yorumu yazan hesap için Kullanıcı adını kopyala seçeneğini ekler.
+# context: Comments switches View the commenter's profile and Translate from a comment's menu, and the comment menu rows they add (#944)
+View the commenter's profile	Yorum yapanın profilini gör
+Adds View profile to a selected comment's menu, for the account that wrote it.	Seçilen bir yorumun menüsüne, yorumu yazan hesap için Profili gör seçeneğini ekler.
+Translate from a comment's menu	Yorum menüsünden çevir
+Adds Translate to a selected comment's menu while Instagram offers to translate it, as if you'd tapped See translation.	Instagram çevirmeyi önerdiği sürece seçilen bir yorumun menüsüne Çevir seçeneğini ekler, Çeviriyi gör'e dokunmuşsun gibi.
+View profile	Profili gör
+Translate	Çevir
+Couldn't open the profile	Profil açılamadı
+Couldn't translate the comment	Yorum çevrilemedi
 Comment copied	Yorum kopyalandı
 Couldn't copy comment	Yorum kopyalanamadı
 Save comment photo	Yorum fotoğrafını kaydet

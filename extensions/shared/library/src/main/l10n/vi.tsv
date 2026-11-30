@@ -594,6 +594,15 @@ Copy without the @names at the start	Sao chép không kèm @tên ở đầu
 When a comment starts with @names, like most replies do, Copy leaves them out. The comment in Instagram stays the same.	Khi bình luận bắt đầu bằng @tên, như hầu hết các câu trả lời, Sao chép sẽ bỏ phần đó. Bình luận trên Instagram không đổi.
 Copy the commenter's username	Sao chép tên người dùng của người bình luận
 Adds Copy username to a selected comment's menu, for the account that wrote it.	Thêm Sao chép tên người dùng vào menu của bình luận đã chọn, cho tài khoản đã viết bình luận.
+# context: Comments switches View the commenter's profile and Translate from a comment's menu, and the comment menu rows they add (#944)
+View the commenter's profile	Xem trang cá nhân của người bình luận
+Adds View profile to a selected comment's menu, for the account that wrote it.	Thêm Xem trang cá nhân vào menu của bình luận đã chọn, cho tài khoản đã viết bình luận.
+Translate from a comment's menu	Dịch từ menu của bình luận
+Adds Translate to a selected comment's menu while Instagram offers to translate it, as if you'd tapped See translation.	Thêm Dịch vào menu của bình luận đã chọn khi Instagram đề nghị dịch, như thể bạn đã chạm Xem bản dịch.
+View profile	Xem trang cá nhân
+Translate	Dịch
+Couldn't open the profile	Không mở được trang cá nhân
+Couldn't translate the comment	Không dịch được bình luận
 Comment copied	Đã sao chép bình luận
 Couldn't copy comment	Không sao chép được bình luận
 Save comment photo	Lưu ảnh trong bình luận

@@ -46,6 +46,12 @@ final class CommentsCategory {
                 if (PatchFamily.commentAuthorInBuild()) {
                     comments.addPreference(toggle(context, Settings.COPY_COMMENT_AUTHORS, L10n.t("Copy the commenter's username"),
                             L10n.t("Adds Copy username to a selected comment's menu, for the account that wrote it.")));
+                    comments.addPreference(toggle(context, Settings.COMMENT_MENU_PROFILE, L10n.t("View the commenter's profile"),
+                            L10n.t("Adds View profile to a selected comment's menu, for the account that wrote it.")));
+                    if (build.contains(PatchFamily.COMMENT_TRANSLATE)) {
+                        comments.addPreference(toggle(context, Settings.COMMENT_MENU_TRANSLATE, L10n.t("Translate from a comment's menu"),
+                                L10n.t("Adds Translate to a selected comment's menu while Instagram offers to translate it, as if you'd tapped See translation.")));
+                    }
                 }
             }
             if (build.contains(PatchFamily.COMMENT_PHOTO)) {

@@ -594,6 +594,15 @@ Copy without the @names at the start	Salin tanpa @nama di awal
 When a comment starts with @names, like most replies do, Copy leaves them out. The comment in Instagram stays the same.	Jika komentar diawali @nama, seperti kebanyakan balasan, Salin tidak menyertakannya. Komentar di Instagram tetap sama.
 Copy the commenter's username	Salin nama pengguna pemberi komentar
 Adds Copy username to a selected comment's menu, for the account that wrote it.	Menambahkan Salin nama pengguna ke menu komentar yang dipilih, untuk akun yang menulisnya.
+# context: Comments switches View the commenter's profile and Translate from a comment's menu, and the comment menu rows they add (#944)
+View the commenter's profile	Lihat profil pemberi komentar
+Adds View profile to a selected comment's menu, for the account that wrote it.	Menambahkan Lihat profil ke menu komentar yang dipilih, untuk akun yang menulisnya.
+Translate from a comment's menu	Terjemahkan dari menu komentar
+Adds Translate to a selected comment's menu while Instagram offers to translate it, as if you'd tapped See translation.	Menambahkan Terjemahkan ke menu komentar yang dipilih selama Instagram menawarkan untuk menerjemahkannya, seolah kamu mengetuk Lihat Terjemahan.
+View profile	Lihat profil
+Translate	Terjemahkan
+Couldn't open the profile	Tidak dapat membuka profil
+Couldn't translate the comment	Tidak dapat menerjemahkan komentar
 Comment copied	Komentar disalin
 Couldn't copy comment	Tidak dapat menyalin komentar
 Save comment photo	Simpan foto komentar

@@ -58,7 +58,10 @@ public class CommentCopySettingsTest {
         Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
     }
     private void open(boolean installed) throws Exception {
-        PatchFamily.inBuildForTests = installed ? EnumSet.of(PatchFamily.COMMENT_COPY) : EnumSet.noneOf(PatchFamily.class);
+        open(installed ? EnumSet.of(PatchFamily.COMMENT_COPY) : EnumSet.noneOf(PatchFamily.class));
+    }
+    private void open(EnumSet<PatchFamily> families) throws Exception {
+        PatchFamily.inBuildForTests = families;
         controller = Robolectric.buildActivity(Activity.class).setup();
         page = new HushgramPreferenceFragment();
         controller.get().getFragmentManager().beginTransaction().add(android.R.id.content, page).commitNow();
@@ -135,6 +138,39 @@ public class CommentCopySettingsTest {
         page.searchSettings("copy comment");
         assertNotNull("the patch's name finds it", mentions.getParent());
         page.searchSettings("");
+    }
+    /** #944: View profile and Translate get their own switches under Copy username, off to start. */
+    @Test public void viewProfileAndTranslateSitWithCopyUsernameAndStartOff() throws Exception {
+        open(true);
+        SwitchPreference author = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.COPY_COMMENT_AUTHORS.key);
+        SwitchPreference profile = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.COMMENT_MENU_PROFILE.key);
+        assertNotNull(profile);
+        assertEquals("View the commenter's profile", profile.getTitle().toString());
+        assertSame(author.getParent(), profile.getParent());
+        assertFalse(profile.isChecked());
+        assertFalse(Settings.COMMENT_MENU_PROFILE.get());
+        assertNull("Translate needs Translate comments automatically's rows",
+                page.getPreferenceScreen().findPreference(Settings.COMMENT_MENU_TRANSLATE.key));
+        controller.close();
+        controller = null;
+        open(EnumSet.of(PatchFamily.COMMENT_COPY, PatchFamily.COMMENT_TRANSLATE));
+        SwitchPreference translate = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.COMMENT_MENU_TRANSLATE.key);
+        assertNotNull(translate);
+        assertEquals("Translate from a comment's menu", translate.getTitle().toString());
+        assertFalse(translate.isChecked());
+        assertFalse(Settings.COMMENT_MENU_TRANSLATE.get());
+        assertTrue(PatchFamily.COMMENT_COPY.switches.contains(Settings.COMMENT_MENU_PROFILE));
+        assertTrue(PatchFamily.COMMENT_COPY.switches.contains(Settings.COMMENT_MENU_TRANSLATE));
+    }
+    /** #944: a build without Copy username's boundaries offers neither, and says why. */
+    @Test public void aBuildWithoutCopyUsernameOffersNeitherMenuRow() throws Exception {
+        PatchFamily.commentAuthorForTests = false;
+        open(EnumSet.of(PatchFamily.COMMENT_COPY, PatchFamily.COMMENT_TRANSLATE));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.COMMENT_MENU_PROFILE.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.COMMENT_MENU_TRANSLATE.key));
+        List<String> report = PatchFamily.reportLines(EnumSet.of(PatchFamily.COMMENT_COPY), false);
+        assertTrue(report.toString(), report.contains("  View the commenter's profile and Translate from a comment's menu: "
+                + "not in this build (the comment menu's label or the comment's author didn't match)"));
     }
     @Test public void aBuildCopyingUsernamesReportsNothingMissing() throws Exception {
         open(true);

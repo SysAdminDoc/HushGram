@@ -1492,7 +1492,8 @@ public final class StoryMentions {
         activity.startActivity(open);
     }
 
-    static Uri profileLink(String username) {
+    /** The link [username]'s profile opens by inside Instagram, here and from a comment's menu (#944). */
+    public static Uri profileLink(String username) {
         return Uri.parse("https://www.instagram.com/" + Uri.encode(username) + "/");
     }
 

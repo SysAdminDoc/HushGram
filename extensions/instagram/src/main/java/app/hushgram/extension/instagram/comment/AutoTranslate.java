@@ -219,6 +219,8 @@ public final class AutoTranslate {
     public static void shown(Object row) {
         try {
             HookStatus.invoked(FamilyNames.COMMENT_TRANSLATE);
+            // Translate in a comment's menu finds its row here, with this switch on or off (#944).
+            CommentTranslate.noted(row);
             if (!switchedOn()) return;
             Reads host = reads;
             Object comment = host.comment(row);

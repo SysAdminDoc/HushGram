@@ -206,6 +206,15 @@ Adds Copy text to the menu a story's three dots open. It copies the words Instag
 Adds Copy to a selected comment's menu. Copies the original text, including line breaks.	يضيف نسخًا إلى قائمة التعليق المحدد. ينسخ النص الأصلي بما في ذلك فواصل الأسطر.
 Adds Copy username, Copy full name and Copy bio to the menu on someone's profile. Each copies the text exactly as the account has it.	يضيف نسخ اسم المستخدم ونسخ الاسم الكامل ونسخ النبذة إلى القائمة في ملف شخص ما. كل واحد ينسخ النص كما هو في الحساب تمامًا.
 Adds Copy username to a selected comment's menu, for the account that wrote it.	يضيف نسخ اسم المستخدم إلى قائمة التعليق المحدد، للحساب الذي كتبه.
+# context: Comments switches View the commenter's profile and Translate from a comment's menu, and the comment menu rows they add (#944)
+View the commenter's profile	عرض الملف الشخصي لكاتب التعليق
+Adds View profile to a selected comment's menu, for the account that wrote it.	يضيف عرض الملف الشخصي إلى قائمة التعليق المحدد، للحساب الذي كتبه.
+Translate from a comment's menu	الترجمة من قائمة التعليق
+Adds Translate to a selected comment's menu while Instagram offers to translate it, as if you'd tapped See translation.	يضيف ترجمة إلى قائمة التعليق المحدد ما دام Instagram يعرض ترجمته، كأنك نقرت على عرض الترجمة.
+View profile	عرض الملف الشخصي
+Translate	ترجمة
+Couldn't open the profile	تعذر فتح الملف الشخصي
+Couldn't translate the comment	تعذرت ترجمة التعليق
 Adds Details to a feed post's or reel's menu. It shows when it went up, who posted it, its media ID and the size Download saves, with buttons to copy the file link, username and caption, open the photo or video in another app, and read its text with Google Lens. A story's menu gets Copy username.	يضيف التفاصيل إلى قائمة منشور في الخلاصة أو مقطع Reels. يعرض وقت النشر ومن نشره ومعرف الوسائط وحجم التنزيل، مع أزرار لنسخ رابط الملف واسم المستخدم والتعليق، وفتح الصورة أو الفيديو في تطبيق آخر، وقراءة نصه باستخدام Google Lens. وتحصل قائمة القصة على نسخ اسم المستخدم.
 Adds Download audio under Download. It saves the sound of the reel as an audio file.	يضيف تنزيل الصوت ضمن التنزيل. يحفظ صوت مقطع Reels كملف صوتي.
 Adds Download cover to the menu of a feed post with a video, and of a carousel showing one. It saves the still picture shown before the video plays, at its largest size.	يضيف تنزيل الغلاف إلى قائمة منشور في الخلاصة يحتوي على فيديو، وإلى قائمة منشور دائري يعرض واحدًا. يحفظ الصورة الثابتة التي تظهر قبل تشغيل الفيديو بأكبر حجم لها.

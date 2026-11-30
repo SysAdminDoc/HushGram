@@ -599,6 +599,15 @@ Copy without the @names at the start	複製時移除開頭的 @名稱
 When a comment starts with @names, like most replies do, Copy leaves them out. The comment in Instagram stays the same.	若留言以 @名稱 開頭（多數回覆皆如此），複製時會將其略過。Instagram 中的留言不會改變。
 Copy the commenter's username	複製留言者的使用者名稱
 Adds Copy username to a selected comment's menu, for the account that wrote it.	在所選留言的選單中新增「複製使用者名稱」，複製發表該留言的帳號名稱。
+# context: Comments switches View the commenter's profile and Translate from a comment's menu, and the comment menu rows they add (#944)
+View the commenter's profile	查看留言者的個人檔案
+Adds View profile to a selected comment's menu, for the account that wrote it.	在所選留言的選單中新增「查看個人檔案」，開啟發表該留言的帳號。
+Translate from a comment's menu	從留言選單翻譯
+Adds Translate to a selected comment's menu while Instagram offers to translate it, as if you'd tapped See translation.	Instagram 提供翻譯時，在所選留言的選單中新增「翻譯」，就像你點了查看翻譯一樣。
+View profile	查看個人檔案
+Translate	翻譯
+Couldn't open the profile	無法開啟個人檔案
+Couldn't translate the comment	無法翻譯留言
 Comment copied	已複製留言
 Couldn't copy comment	無法複製留言
 Save comment photo	儲存留言照片

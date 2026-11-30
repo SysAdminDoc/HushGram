@@ -3896,6 +3896,21 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting SELECT_TEXT =
             new BooleanSetting("hushgram_select_text", FALSE);
 
+    /**
+     * View profile in a selected comment's menu (#944), for the account that wrote it
+     * ({@link app.hushgram.extension.instagram.comment.CommentProfile}). Off until enabled.
+     */
+    public static final BooleanSetting COMMENT_MENU_PROFILE =
+            new BooleanSetting("hushgram_comment_menu_profile", FALSE);
+
+    /**
+     * Translate in a selected comment's menu while Instagram offers to translate it (#944), asked the
+     * way See translation asks ({@link app.hushgram.extension.instagram.comment.CommentTranslate}).
+     * Off until enabled.
+     */
+    public static final BooleanSetting COMMENT_MENU_TRANSLATE =
+            new BooleanSetting("hushgram_comment_menu_translate", FALSE);
+
     /** An explicit Save action for a photo, GIF or sticker the comment itself carries. Off until enabled. */
     public static final BooleanSetting SAVE_COMMENT_PHOTOS =
             new BooleanSetting("hushgram_save_comment_photos", FALSE);

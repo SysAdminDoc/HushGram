@@ -595,6 +595,15 @@ Copy without the @names at the start	앞부분의 @이름 없이 복사
 When a comment starts with @names, like most replies do, Copy leaves them out. The comment in Instagram stays the same.	대부분의 답글처럼 댓글이 @이름으로 시작하면 복사할 때 빼고 복사합니다. Instagram의 댓글은 그대로입니다.
 Copy the commenter's username	댓글 작성자의 사용자 이름 복사
 Adds Copy username to a selected comment's menu, for the account that wrote it.	선택한 댓글의 메뉴에 그 댓글을 쓴 계정의 사용자 이름 복사를 추가합니다.
+# context: Comments switches View the commenter's profile and Translate from a comment's menu, and the comment menu rows they add (#944)
+View the commenter's profile	댓글 작성자의 프로필 보기
+Adds View profile to a selected comment's menu, for the account that wrote it.	선택한 댓글의 메뉴에 그 댓글을 쓴 계정의 프로필 보기를 추가합니다.
+Translate from a comment's menu	댓글 메뉴에서 번역
+Adds Translate to a selected comment's menu while Instagram offers to translate it, as if you'd tapped See translation.	Instagram이 번역을 제공하는 동안 선택한 댓글의 메뉴에 번역을 추가합니다. 번역 보기를 탭한 것과 같습니다.
+View profile	프로필 보기
+Translate	번역
+Couldn't open the profile	프로필을 열 수 없습니다
+Couldn't translate the comment	댓글을 번역할 수 없습니다
 Comment copied	댓글이 복사됨
 Couldn't copy comment	댓글을 복사할 수 없습니다
 Save comment photo	댓글 사진 저장

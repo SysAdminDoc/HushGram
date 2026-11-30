@@ -594,6 +594,15 @@ Copy without the @names at the start	Ohne die @Namen am Anfang kopieren
 When a comment starts with @names, like most replies do, Copy leaves them out. The comment in Instagram stays the same.	Beginnt ein Kommentar mit @Namen, wie die meisten Antworten, lässt Kopieren sie weg. Der Kommentar in Instagram bleibt gleich.
 Copy the commenter's username	Benutzernamen des Kommentierenden kopieren
 Adds Copy username to a selected comment's menu, for the account that wrote it.	Fügt dem Menü eines ausgewählten Kommentars „Benutzernamen kopieren“ hinzu, für das Konto, das ihn geschrieben hat.
+# context: Comments switches View the commenter's profile and Translate from a comment's menu, and the comment menu rows they add (#944)
+View the commenter's profile	Profil des Kommentierenden ansehen
+Adds View profile to a selected comment's menu, for the account that wrote it.	Fügt dem Menü eines ausgewählten Kommentars „Profil ansehen“ hinzu, für das Konto, das ihn geschrieben hat.
+Translate from a comment's menu	Aus dem Menü eines Kommentars übersetzen
+Adds Translate to a selected comment's menu while Instagram offers to translate it, as if you'd tapped See translation.	Fügt dem Menü eines ausgewählten Kommentars „Übersetzen“ hinzu, solange Instagram ihn übersetzen kann, als hättest du auf Übersetzung anzeigen getippt.
+View profile	Profil ansehen
+Translate	Übersetzen
+Couldn't open the profile	Profil konnte nicht geöffnet werden
+Couldn't translate the comment	Kommentar konnte nicht übersetzt werden
 Comment copied	Kommentar kopiert
 Couldn't copy comment	Kommentar konnte nicht kopiert werden
 Save comment photo	Kommentarfoto speichern
