@@ -256,6 +256,46 @@ public final class InstagramSignature {
     }
 
     /**
+     * Instagram's answer to whether [target], an app that can open a link, has this build's key, as
+     * the filter of its external app launcher reads it (#941). The launcher hands a link only to
+     * apps with another key and drops the rest. On Meta's build only Meta's own apps share its key,
+     * but on a re-signed build every app patched with the same key does too, a patched Spotify or
+     * YouTube for one. The launcher dropped the app the link belongs to and pinned the link to the
+     * browser, where Meta's build opens the app. For such an app the answer is no, as Meta's build
+     * gets it.
+     *
+     * <p>[sameKey] is Instagram's own answer, non-zero for yes, and a no stays a no. This app's own
+     * uid, every Meta package (Threads, Facebook and Messenger included), a build still on Meta's
+     * key and anything that can't be read keep Instagram's answer. Like the rest of the patch this
+     * reads no setting, so Pause doesn't change it.
+     */
+    public static boolean externalLaunchSameKey(@Nullable Context context, @Nullable ApplicationInfo target, int sameKey) {
+        if (sameKey == 0) return false;
+        try {
+            if (context == null || target == null || target.uid == Process.myUid() || isMetaPackage(target.packageName)) {
+                return true;
+            }
+            if (!isReSigned(context.getPackageManager())) return true;
+            HookStatus.counted(FamilyNames.RESTORE_TRUST, "same-key app opened from a link");
+            return false;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.RESTORE_TRUST, "external app launch", failure);
+            return true;
+        }
+    }
+
+    /** Meta's package prefixes. A same-key app under one of them keeps Instagram's answer. */
+    private static final String[] META_PACKAGES = {"com.instagram.", "com.facebook.", "com.whatsapp", "com.meta.", "com.oculus."};
+
+    private static boolean isMetaPackage(@Nullable String name) {
+        if (name == null || name.isEmpty()) return true;
+        for (String prefix : META_PACKAGES) {
+            if (name.startsWith(prefix)) return true;
+        }
+        return false;
+    }
+
+    /**
      * Whether this build carries a key of its own rather than one of Instagram's two Meta
      * certificates, going by its current signers: the ones kept from a record the uid proved is
      * this app, or else the ones [packages] reports, which the patch doesn't touch. False when

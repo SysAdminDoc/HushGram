@@ -1321,6 +1321,12 @@ once-call Lapp/hushgram/extension/instagram/misc/InstagramSignature;->originalSi
 # tries. Left out, a re-signed build hands its Facebook login to a Facebook app that turns it away;
 # twice or elsewhere, it isn't the call the patch wrote.
 sole-call Lapp/hushgram/extension/instagram/misc/FacebookAppLogin;->resolveActivity(Landroid/content/pm/PackageManager;Landroid/content/Intent;I)Landroid/content/pm/ResolveInfo; replacing Landroid/content/pm/PackageManager;->resolveActivity(Landroid/content/Intent;I)Landroid/content/pm/ResolveInfo; in instance (Lcom/facebook/login/LoginClient$Request;)V holding com.facebook.wakizashi
+# It also hands the same-key answer of Meta's external app launcher filter to the extension, right
+# after the filter reads it (#941). The filter is the instance method taking a Context, the Intent and
+# the apps that answered it, loading both scope names (0JkT.A00 on 386314341, 0JkR.A00 on
+# 386314286). Left out, a link in a chat that an app patched with your key can open goes to the
+# browser; twice or elsewhere, it isn't the call the patch wrote.
+once-call Lapp/hushgram/extension/instagram/misc/InstagramSignature;->externalLaunchSameKey(Landroid/content/Context;Landroid/content/pm/ApplicationInfo;I)Z in instance (Landroid/content/Context;Landroid/content/Intent;Ljava/util/List;)Landroid/content/Intent; pooled holding ExternalIntentScope DifferentKeyIntentScope
 # Run without Play services (#767) asks FirebaseRpc in place of the one PendingIntent.getBroadcast
 # call in Firebase Instance ID's token request sender, the static method taking the request's
 # Bundle and the sender, answering a Bundle and naming the placeholder package its identity intent

@@ -66,6 +66,10 @@ val restoreTrustPatch = bytecodePatch(
         }
         val providerDecisions = sameKeyProviderDecisions(providerRoles)
         val facebookLogin = facebookAppLoginHandler()
+        val launchFilter = externalLaunchFilter().let { found ->
+            mutableClassDefBy(found.definingClass).methods.single { it.toString() == found.toString() }
+        }
+        val sameKey = launchFilter.sameKeyAnswer { comparesSigners(it) }
         method.answerOriginalSigners(packageInfo, signers)
         mutableClassDefBy(facebookLogin.definingClass).methods.single { it.toString() == facebookLogin.toString() }
             .lookUpFacebookAppThroughExtension()
@@ -74,6 +78,7 @@ val restoreTrustPatch = bytecodePatch(
                 it.name == target.method.name && it.parameterTypes.isEmpty() && it.returnType == "V"
             }.repairSameKeyProviderDecision(target)
         }
+        launchFilter.askExtensionForSameKey(sameKey)
 
         enableStatus("restoreTrust")
     }
