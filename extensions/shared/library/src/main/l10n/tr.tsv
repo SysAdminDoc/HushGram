@@ -1095,7 +1095,7 @@ Adds Download cover to the menu of a feed post with a video, and of a carousel s
 Download button on feed posts	Akış gönderilerinde indirme düğmesi
 Puts a download icon in the row under a post, left of Save, so one tap saves it without opening the menu. On a carousel it asks for this page or all of them. Needs Download feed videos or photos.	Bir gönderinin altındaki satıra, Kaydet'in soluna bir indirme simgesi koyar, böylece tek dokunuşla menüyü açmadan kaydedebilirsin. Karuselde yalnızca bu sayfayı mı yoksa hepsini mi istediğini sorar. Akıştaki videoları indir veya Akıştaki fotoğrafları indir açık olmalı.
 Download button on reels	Reels'te indirme düğmesi
-Puts a download icon under Save beside a reel, so one tap saves it the way Download in its menu does. Needs Download on reels.	Bir reel'in yanında Kaydet'in altına bir indirme simgesi koyar, böylece tek dokunuş onu menüsündeki İndir gibi kaydeder. Reels'te indir açık olmalı.
+Puts a download icon under Save beside a reel, so one tap saves it the way Download in its menu does. Press and hold it to pick the reel, its cover or its sound. Needs Download on reels.	Bir reel'in yanında Kaydet'in altına bir indirme simgesi koyar, böylece tek dokunuş onu menüsündeki İndir gibi kaydeder. Reel'i, kapağını ya da sesini seçmek için simgeye basılı tut. Reels'te indir açık olmalı.
 Ask what to save	Neyin kaydedileceğini sor
 A tap on the download icon beside a reel lets you pick the reel, its cover or its sound, whichever it has.	Bir reel'in yanındaki indirme simgesine dokunmak, reel'de ne varsa reel'in kendisini, kapağını ya da sesini seçmeni sağlar.
 Nothing to download on this post	Bu gönderide indirilecek bir şey yok
@@ -3471,3 +3471,7 @@ A wider gap between the name, progress bar, story, seek bar and reply box. The s
 The widest gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Ad, ilerleme çubuğu, hikaye, sarma çubuğu ve yanıt kutusu arasında en geniş boşluk. Hikaye yer açmak için aşağı kayar.
 # context: Stories > shown under Story controls spacing while Move story controls off the story is off (#957)
 Turn on Move story controls off the story to use this choice.	Bu seçimi kullanmak için Hikaye kontrollerini hikayenin dışına taşı seçeneğini açın.
+# context: Downloads > switch that plays a short vibration on a tap of any of HushGram's Download icons; Download is the menu row of that name (#792)
+Vibrate when you tap Download	İndir'e dokununca titreşim
+# context: Downloads > summary of Vibrate when you tap Download; touch feedback is the phone's own vibration setting for taps (#792)
+A short tick when you tap one of HushGram's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	HushGram'ın indirme simgelerinden birine, bir gönderinin ya da reel'in yanında, bir hikayede veya bir şarkının sayfasında dokunduğunda kısa bir titreşim. Hissedip hissetmeyeceğine yine telefonunun dokunma geri bildirimi ayarı karar verir.

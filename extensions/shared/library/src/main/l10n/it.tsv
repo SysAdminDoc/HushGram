@@ -1095,7 +1095,7 @@ Adds Download cover to the menu of a feed post with a video, and of a carousel s
 Download button on feed posts	Pulsante di download sui post del feed
 Puts a download icon in the row under a post, left of Save, so one tap saves it without opening the menu. On a carousel it asks for this page or all of them. Needs Download feed videos or photos.	Mette un'icona di download nella riga sotto un post, a sinistra di Salva, così un tocco lo salva senza aprire il menu. Su un carosello chiede questa pagina o tutte. Richiede Scarica i video del feed o le foto.
 Download button on reels	Pulsante di download sui reel
-Puts a download icon under Save beside a reel, so one tap saves it the way Download in its menu does. Needs Download on reels.	Mette un'icona di download sotto Salva accanto a un reel, così un tocco lo salva come fa Scarica nel suo menu. Richiede Scarica sui reel.
+Puts a download icon under Save beside a reel, so one tap saves it the way Download in its menu does. Press and hold it to pick the reel, its cover or its sound. Needs Download on reels.	Mette un'icona di download sotto Salva accanto a un reel, così un tocco lo salva come fa Scarica nel suo menu. Tienila premuta per scegliere il reel, la sua copertina o il suo audio. Richiede Scarica sui reel.
 Ask what to save	Chiedi cosa salvare
 A tap on the download icon beside a reel lets you pick the reel, its cover or its sound, whichever it has.	Toccando l'icona di download accanto a un reel puoi scegliere il reel, la sua copertina o il suo audio, in base a cosa ha.
 Nothing to download on this post	Niente da scaricare su questo post
@@ -3471,3 +3471,7 @@ A wider gap between the name, progress bar, story, seek bar and reply box. The s
 The widest gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Lo spazio più ampio tra nome, barra di avanzamento, storia, barra di scorrimento e casella di risposta. La storia scende per fare spazio.
 # context: Stories > shown under Story controls spacing while Move story controls off the story is off (#957)
 Turn on Move story controls off the story to use this choice.	Attiva Sposta i controlli fuori dalla storia per usare questa scelta.
+# context: Downloads > switch that plays a short vibration on a tap of any of HushGram's Download icons; Download is the menu row of that name (#792)
+Vibrate when you tap Download	Vibra quando tocchi Scarica
+# context: Downloads > summary of Vibrate when you tap Download; touch feedback is the phone's own vibration setting for taps (#792)
+A short tick when you tap one of HushGram's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	Una breve vibrazione quando tocchi una delle icone Scarica di HushGram, accanto a un post o a un reel, su una storia o sulla pagina di un brano. È sempre l'impostazione del feedback al tocco del telefono a decidere se la senti.

@@ -1094,7 +1094,7 @@ Adds Download cover to the menu of a feed post with a video, and of a carousel s
 Download button on feed posts	피드 게시물 다운로드 버튼
 Puts a download icon in the row under a post, left of Save, so one tap saves it without opening the menu. On a carousel it asks for this page or all of them. Needs Download feed videos or photos.	게시물 아래 줄의 저장 왼쪽에 다운로드 아이콘을 넣어, 메뉴를 열지 않고 한 번 탭으로 저장합니다. 캐러셀에서는 이 페이지만 저장할지 모두 저장할지 묻습니다. 피드 동영상 다운로드 메뉴 추가 또는 피드 사진 다운로드가 필요합니다.
 Download button on reels	릴스 다운로드 버튼
-Puts a download icon under Save beside a reel, so one tap saves it the way Download in its menu does. Needs Download on reels.	릴스 옆 저장 아래에 다운로드 아이콘을 넣어, 한 번 탭으로 메뉴의 다운로드와 똑같이 저장합니다. 릴스 다운로드 메뉴 추가가 켜져 있어야 합니다.
+Puts a download icon under Save beside a reel, so one tap saves it the way Download in its menu does. Press and hold it to pick the reel, its cover or its sound. Needs Download on reels.	릴스 옆 저장 아래에 다운로드 아이콘을 넣어, 한 번 탭으로 메뉴의 다운로드와 똑같이 저장합니다. 길게 누르면 릴스, 커버, 사운드 중에서 고를 수 있습니다. 릴스 다운로드 메뉴 추가가 켜져 있어야 합니다.
 Ask what to save	저장할 항목 묻기
 A tap on the download icon beside a reel lets you pick the reel, its cover or its sound, whichever it has.	릴스 옆 다운로드 아이콘을 탭하면 릴스, 커버, 사운드 중 해당 릴스에 있는 것을 골라 저장할 수 있습니다.
 Nothing to download on this post	이 게시물에는 다운로드할 항목이 없습니다
@@ -3470,3 +3470,7 @@ A wider gap between the name, progress bar, story, seek bar and reply box. The s
 The widest gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	이름, 진행 표시줄, 스토리, 탐색 막대, 답장 상자 사이를 가장 넓은 간격으로 둡니다. 공간을 만들기 위해 스토리가 아래로 내려갑니다.
 # context: Stories > shown under Story controls spacing while Move story controls off the story is off (#957)
 Turn on Move story controls off the story to use this choice.	이 옵션을 사용하려면 ‘스토리 컨트롤을 스토리 밖으로 옮기기’를 활성화하세요.
+# context: Downloads > switch that plays a short vibration on a tap of any of HushGram's Download icons; Download is the menu row of that name (#792)
+Vibrate when you tap Download	다운로드를 탭하면 진동
+# context: Downloads > summary of Vibrate when you tap Download; touch feedback is the phone's own vibration setting for taps (#792)
+A short tick when you tap one of HushGram's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	HushGram의 다운로드 아이콘을 탭하면 짧게 진동합니다. 게시물이나 릴스 옆, 스토리, 노래 페이지의 아이콘 모두 해당됩니다. 진동을 느낄지는 여전히 휴대폰의 터치 피드백 설정에 따라 정해집니다.

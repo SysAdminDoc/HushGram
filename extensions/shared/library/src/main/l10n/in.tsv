@@ -1095,7 +1095,7 @@ Adds Download cover to the menu of a feed post with a video, and of a carousel s
 Download button on feed posts	Tombol unduh di kiriman beranda
 Puts a download icon in the row under a post, left of Save, so one tap saves it without opening the menu. On a carousel it asks for this page or all of them. Needs Download feed videos or photos.	Menaruh ikon unduh di baris di bawah kiriman, di sebelah kiri Simpan, sehingga satu ketukan menyimpannya tanpa membuka menu. Pada carousel, ia menanyakan halaman ini saja atau semuanya. Perlu Unduh video feed atau Unduh foto feed.
 Download button on reels	Tombol unduh di reel
-Puts a download icon under Save beside a reel, so one tap saves it the way Download in its menu does. Needs Download on reels.	Menaruh ikon unduh di bawah Simpan di samping reel, sehingga satu ketukan menyimpannya seperti Unduh di menunya. Perlu Unduh di reel.
+Puts a download icon under Save beside a reel, so one tap saves it the way Download in its menu does. Press and hold it to pick the reel, its cover or its sound. Needs Download on reels.	Menaruh ikon unduh di bawah Simpan di samping reel, sehingga satu ketukan menyimpannya seperti Unduh di menunya. Tahan ikonnya untuk memilih reel, sampulnya, atau suaranya. Perlu Unduh di reel.
 Ask what to save	Tanya apa yang disimpan
 A tap on the download icon beside a reel lets you pick the reel, its cover or its sound, whichever it has.	Mengetuk ikon unduh di samping reel memungkinkanmu memilih reel, sampulnya, atau suaranya, sesuai yang dimilikinya.
 Nothing to download on this post	Tidak ada yang bisa diunduh di kiriman ini
@@ -3471,3 +3471,7 @@ A wider gap between the name, progress bar, story, seek bar and reply box. The s
 The widest gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Jarak paling lebar antara nama, bilah progres, cerita, bilah geser, dan kotak balasan. Cerita turun untuk memberi ruang.
 # context: Stories > shown under Story controls spacing while Move story controls off the story is off (#957)
 Turn on Move story controls off the story to use this choice.	Aktifkan Pindahkan kontrol dari atas cerita untuk menggunakan pilihan ini.
+# context: Downloads > switch that plays a short vibration on a tap of any of HushGram's Download icons; Download is the menu row of that name (#792)
+Vibrate when you tap Download	Bergetar saat mengetuk Unduh
+# context: Downloads > summary of Vibrate when you tap Download; touch feedback is the phone's own vibration setting for taps (#792)
+A short tick when you tap one of HushGram's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	Getaran singkat saat kamu mengetuk salah satu ikon Unduh HushGram, di samping postingan atau reel, di cerita, atau di halaman lagu. Pengaturan umpan balik sentuh di ponselmu tetap menentukan apakah kamu merasakannya.

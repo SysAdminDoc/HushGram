@@ -1083,7 +1083,7 @@ Adds Download cover to the menu of a feed post with a video, and of a carousel s
 Download button on feed posts	Nút tải xuống trên bài viết bảng feed
 Puts a download icon in the row under a post, left of Save, so one tap saves it without opening the menu. On a carousel it asks for this page or all of them. Needs Download feed videos or photos.	Đặt biểu tượng tải xuống ở hàng bên dưới bài viết, bên trái Lưu, để một lần nhấn là lưu mà không cần mở menu. Với ảnh nhiều trang, sẽ hỏi lưu trang này hay tất cả. Cần Tải video trên bảng feed hoặc ảnh.
 Download button on reels	Nút tải xuống trên reel
-Puts a download icon under Save beside a reel, so one tap saves it the way Download in its menu does. Needs Download on reels.	Đặt biểu tượng tải xuống dưới Lưu cạnh reel, để một lần nhấn là lưu như Tải xuống trong menu. Cần bật Tải xuống trên reel.
+Puts a download icon under Save beside a reel, so one tap saves it the way Download in its menu does. Press and hold it to pick the reel, its cover or its sound. Needs Download on reels.	Đặt biểu tượng tải xuống dưới Lưu cạnh reel, để một lần nhấn là lưu như Tải xuống trong menu. Giữ biểu tượng để chọn reel, ảnh bìa hoặc âm thanh của nó. Cần bật Tải xuống trên reel.
 Ask what to save	Hỏi lưu gì
 A tap on the download icon beside a reel lets you pick the reel, its cover or its sound, whichever it has.	Chạm vào biểu tượng tải xuống bên cạnh một thước phim để chọn thước phim, ảnh bìa hoặc âm thanh của nó, tùy theo những gì nó có.
 Nothing to download on this post	Bài viết này không có gì để tải
@@ -3386,3 +3386,7 @@ A wider gap between the name, progress bar, story, seek bar and reply box. The s
 The widest gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Khoảng rộng nhất giữa tên, thanh tiến trình, tin, thanh tua và ô trả lời. Tin dời xuống để có chỗ.
 # context: Stories > shown under Story controls spacing while Move story controls off the story is off (#957)
 Turn on Move story controls off the story to use this choice.	Hãy bật Dời nút điều khiển ra khỏi tin để dùng lựa chọn này.
+# context: Downloads > switch that plays a short vibration on a tap of any of HushGram's Download icons; Download is the menu row of that name (#792)
+Vibrate when you tap Download	Rung khi nhấn Tải xuống
+# context: Downloads > summary of Vibrate when you tap Download; touch feedback is the phone's own vibration setting for taps (#792)
+A short tick when you tap one of HushGram's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	Rung ngắn khi bạn nhấn một biểu tượng Tải xuống của HushGram, cạnh bài viết hay reel, trên tin hoặc trên trang bài hát. Cài đặt phản hồi chạm của điện thoại vẫn quyết định bạn có cảm thấy rung hay không.

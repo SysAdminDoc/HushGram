@@ -29,6 +29,7 @@ import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
+import app.hushgram.extension.instagram.download.DownloadTick;
 import app.hushgram.extension.instagram.download.StoryDownload;
 import app.hushgram.extension.instagram.download.ViewingHistory;
 import app.hushgram.extension.instagram.settings.FamilyNames;
@@ -194,7 +195,10 @@ public final class StoryDownloadButton {
         }
     }
 
-    /** A tap on [button]: saves its story, unless the switch went off since. Never throws. */
+    /**
+     * A tap on [button]: saves its story, ticking first with Vibrate when you tap Download on
+     * (#792), unless the switch went off since. Never throws.
+     */
     static void tapped(ImageView button, BooleanSupplier on, BiConsumer<View, Object> saver) {
         try {
             if (!(button.getTag() instanceof Bound)) return;
@@ -208,6 +212,7 @@ public final class StoryDownloadButton {
                 return;
             }
             HookStatus.counted(FamilyNames.STORY_DOWNLOAD, "story button tapped");
+            DownloadTick.tick(button, FamilyNames.STORY_DOWNLOAD);
             saver.accept(button, media);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORY_DOWNLOAD, HOOK, failure);

@@ -725,11 +725,14 @@ public final class FeedDownloadButton {
     /**
      * What a tap does with [post]: save it, or on a carousel ask which, or save every page when Save
      * every page without asking is on. A post the switches no longer let a tap save, since the icon
-     * went on, gets a short note instead. Off or paused, nothing. Never throws.
+     * went on, gets a short note instead. Off or paused, nothing. With Vibrate when you tap Download
+     * on, a tap the icon takes ticks first (#792). Never throws.
      */
     static void tap(View anchor, Object post, Object itemState, @Nullable Activity activity) {
         try {
-            if (!enabled() || !actions.saves(post)) {
+            boolean on = enabled();
+            if (on) DownloadTick.tick(anchor, FamilyNames.VIDEO_DOWNLOAD);
+            if (!on || !actions.saves(post)) {
                 if (switchedOn()) actions.nothing(contextOf(anchor, activity));
                 return;
             }

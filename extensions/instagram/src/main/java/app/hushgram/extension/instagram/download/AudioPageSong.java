@@ -185,9 +185,10 @@ public final class AudioPageSong {
         return button;
     }
 
-    private static void tap(View button) {
+    static void tap(View button) {
         try {
             if (!(button.getTag() instanceof Marker) || !on()) return;
+            DownloadTick.tick(button, FamilyNames.REEL_DOWNLOAD);
             Object page = ((Marker) button.getTag()).page.get();
             Context context = button.getContext();
             if (!save(context, page)) {

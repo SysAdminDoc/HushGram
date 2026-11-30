@@ -22,6 +22,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.LocaleList;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -85,6 +86,7 @@ public class FeedDownloadButtonTest {
     public void tearDown() {
         FeedDownloadButton.actions = original;
         FeedDownloadButton.resetForTests();
+        Settings.DOWNLOAD_BUTTON_TICK.resetToDefault();
         Settings.FEED_DOWNLOAD_ALL_PAGES.resetToDefault();
         Settings.FEED_DOWNLOAD_BUTTON.resetToDefault();
         Settings.DOWNLOAD_VIDEOS.resetToDefault();
@@ -579,6 +581,29 @@ public class FeedDownloadButtonTest {
         Settings.FEED_DOWNLOAD_BUTTON.save(false);
         button.performClick();
         assertTrue(recorder.calls.isEmpty());
+    }
+
+    /** #792: with Tap feedback on Download on, a tap ticks the icon it came from; off or paused, it doesn't. */
+    @Test
+    public void aTapTicksWithTapFeedbackOn() {
+        TickedImageView icon = new TickedImageView(activity);
+        FeedDownloadButton.Click click = new FeedDownloadButton.Click("post", "state");
+        click.invoke(icon);
+        assertEquals("off at first", 0, icon.ticks);
+        assertEquals(Collections.singletonList("save post state"), recorder.calls);
+
+        Settings.DOWNLOAD_BUTTON_TICK.save(true);
+        click.invoke(icon);
+        assertEquals(1, icon.ticks);
+        assertEquals(HapticFeedbackConstants.VIRTUAL_KEY, icon.last);
+        assertEquals(Arrays.asList("save post state", "save post state"), recorder.calls);
+
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        click.invoke(icon);
+        PauseForTests.resume();
+        Settings.FEED_DOWNLOAD_BUTTON.save(false);
+        click.invoke(icon);
+        assertEquals("paused or with the icon's switch off since, no tick", 1, icon.ticks);
     }
 
     /**

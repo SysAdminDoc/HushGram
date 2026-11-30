@@ -1075,7 +1075,7 @@ Adds Download cover to the menu of a feed post with a video, and of a carousel s
 Download button on feed posts	貼文下載按鈕
 Puts a download icon in the row under a post, left of Save, so one tap saves it without opening the menu. On a carousel it asks for this page or all of them. Needs Download feed videos or photos.	在貼文下方儲存按鈕的左側加入下載圖示，點擊即可儲存，不必開啟選單。輪播貼文會詢問儲存目前頁面或全部頁面。需啟用「下載動態首頁影片」或「下載動態首頁照片」。
 Download button on reels	Reels 下載按鈕
-Puts a download icon under Save beside a reel, so one tap saves it the way Download in its menu does. Needs Download on reels.	在 Reel 旁的儲存按鈕下方加入下載圖示，點擊即可執行與選單中「下載」相同的操作。需啟用「Reels 下載選項」。
+Puts a download icon under Save beside a reel, so one tap saves it the way Download in its menu does. Press and hold it to pick the reel, its cover or its sound. Needs Download on reels.	在 Reel 旁的儲存按鈕下方加入下載圖示，點擊即可執行與選單中「下載」相同的操作。長按圖示可選擇儲存 Reel、封面或音訊。需啟用「Reels 下載選項」。
 Ask what to save	詢問要儲存什麼
 A tap on the download icon beside a reel lets you pick the reel, its cover or its sound, whichever it has.	點擊 Reel 旁的下載圖示，即可依該 Reel 擁有的內容選擇儲存 Reel、封面或音訊。
 Nothing to download on this post	此貼文沒有可下載的內容
@@ -3474,3 +3474,7 @@ A wider gap between the name, progress bar, story, seek bar and reply box. The s
 The widest gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	名稱、進度列、限時動態、拖曳列和回覆框之間保持最寬的間距。限時動態會往下移以騰出空間。
 # context: Stories > shown under Story controls spacing while Move story controls off the story is off (#957)
 Turn on Move story controls off the story to use this choice.	請啟用「將控制項移出限時動態」以使用此選項。
+# context: Downloads > switch that plays a short vibration on a tap of any of HushGram's Download icons; Download is the menu row of that name (#792)
+Vibrate when you tap Download	點按下載時震動
+# context: Downloads > summary of Vibrate when you tap Download; touch feedback is the phone's own vibration setting for taps (#792)
+A short tick when you tap one of HushGram's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	點按 HushGram 的下載圖示時短暫震動一下，包括貼文或 Reel 旁、限時動態上及歌曲頁面上的圖示。是否感覺得到仍由手機的觸控回饋設定決定。

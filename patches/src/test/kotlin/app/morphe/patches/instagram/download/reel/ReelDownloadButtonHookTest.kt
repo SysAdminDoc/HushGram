@@ -54,6 +54,7 @@ class ReelDownloadButtonHookTest {
             "itemMedia(Ljava/lang/Object;)Ljava/lang/Object;",
             "moreTop(Ljava/lang/Object;)I",
             "lithoIcon(Ljava/lang/Object;Ljava/lang/CharSequence;Ljava/lang/Object;JJ)Ljava/lang/Object;",
+            "lithoHeldIcon(Ljava/lang/Object;Ljava/lang/CharSequence;Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object;",
         )) assertTrue("$REEL_BUTTON_TYPE has no public static $needed", needed in declared)
     }
 
@@ -154,6 +155,18 @@ class ReelDownloadButtonHookTest {
         for (needed in listOf(site.empty, site.width, site.height, site.margin, site.alignTo, site.align, site.description, site.tap, site.image)) {
             assertEquals("$name: the icon bridge uses $needed once", 1, icon.count { it == needed.toString() })
         }
+        // #792: the icon with a press and hold is the same icon plus one call, the style next to the
+        // tap that takes what the tap takes: Save's long press.
+        val held = body("lithoHeldIcon")
+        for (needed in listOf(site.empty, site.width, site.height, site.margin, site.alignTo, site.align, site.description, site.tap, site.image)) {
+            assertEquals("$name: the held icon bridge uses $needed once", 1, held.count { it == needed.toString() })
+        }
+        val hold = held.filterNotNull().filter { it !in icon }
+        assertEquals("$name: the held icon adds one call to the icon's", 1, hold.size)
+        val tap = site.tap.toString()
+        assertEquals("$name: the hold is a style of the tap's class", tap.substringBefore("->"), hold.single().substringBefore("->"))
+        assertEquals("$name: the hold takes and answers what the tap does", tap.substringAfter("("), hold.single().substringAfter("("))
+        assertTrue("$name: the hold isn't the tap", hold.single() != tap)
     }
 
     /** The types [method]'s code names: the classes of what it calls and reads, their types, and the types it checks or makes. */

@@ -1075,7 +1075,7 @@ Adds Download cover to the menu of a feed post with a video, and of a carousel s
 Download button on feed posts	帖子下载按钮
 Puts a download icon in the row under a post, left of Save, so one tap saves it without opening the menu. On a carousel it asks for this page or all of them. Needs Download feed videos or photos.	在帖子下方保存按钮的左侧加入下载图标，点击即可保存，不必打开菜单。轮播帖子会询问保存目前页面或全部页面。需启用“下载动态首页视频”或“下载动态首页照片”。
 Download button on reels	Reels 下载按钮
-Puts a download icon under Save beside a reel, so one tap saves it the way Download in its menu does. Needs Download on reels.	在 Reel 旁的保存按钮下方加入下载图标，点击即可运行与菜单中“下载”相同的操作。需启用“Reels 下载选项”。
+Puts a download icon under Save beside a reel, so one tap saves it the way Download in its menu does. Press and hold it to pick the reel, its cover or its sound. Needs Download on reels.	在 Reel 旁的保存按钮下方加入下载图标，点击即可运行与菜单中“下载”相同的操作。长按图标可选择保存 Reel、封面或音频。需启用“Reels 下载选项”.
 Ask what to save	询问要保存什么
 A tap on the download icon beside a reel lets you pick the reel, its cover or its sound, whichever it has.	点击 Reel 旁的下载图标，即可依该 Reel 拥有的内容选择保存 Reel、封面或音频。
 Nothing to download on this post	此帖子没有可下载的内容
@@ -3474,3 +3474,7 @@ A wider gap between the name, progress bar, story, seek bar and reply box. The s
 The widest gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	名称、进度条、快拍、拖动条和回复框之间保持最宽的间距。快拍会往下移以腾出空间.
 # context: Stories > shown under Story controls spacing while Move story controls off the story is off (#957)
 Turn on Move story controls off the story to use this choice.	请启用“将控件移出快拍”以使用此选项.
+# context: Downloads > switch that plays a short vibration on a tap of any of HushGram's Download icons; Download is the menu row of that name (#792)
+Vibrate when you tap Download	点按下载时振动
+# context: Downloads > summary of Vibrate when you tap Download; touch feedback is the phone's own vibration setting for taps (#792)
+A short tick when you tap one of HushGram's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	点按 HushGram 的下载图标时短暂振动一下，包括帖子或 Reel 旁、快拍上及歌曲页面上的图标。是否感觉得到仍由手机的触控反馈设置决定.

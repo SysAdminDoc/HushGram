@@ -95,8 +95,8 @@ internal class ReelSaveSite(val at: Int, val first: Int, val list: Int, val wind
  * The icon is made the way Save's render makes Save: [empty] is the empty style, [width] and
  * [height] take Save's size, [margin] takes the margin the column hands Save as a dimension
  * ([dimen]) in slot [marginSlot] of [marginSlots] (its bottom, the gap under Save), [align] centers it
- * with [alignTo], [description] and [tap] give it a description and a tap, and [image] makes the
- * icon of a drawable and the style.
+ * with [alignTo], [description] and [tap] give it a description and a tap, [hold] a press and hold
+ * (#792), and [image] makes the icon of a drawable and the style.
  *
  * More's builder sets More's top margin, slot [moreTopSlot] of the same margin style, to the
  * dimension resource [moreTop] unless the state's getter [shareCount] answers a [countType], the
@@ -126,6 +126,7 @@ internal class ReelButtonSite(
     val alignTo: FieldReference,
     val description: MethodReference,
     val tap: MethodReference,
+    val hold: MethodReference,
     val image: MethodReference,
     val shareCount: MethodReference,
     val countType: String,
@@ -305,7 +306,7 @@ internal fun BytecodePatchContext.findReelButtonSite(): ReelButtonSite {
         column, reference(render), sites, adds, addType, reference(tint), AccessFlags.PRIVATE.isSet(tint.accessFlags),
         state, getter, getter.returnType, media,
         icon.empty, icon.width, icon.height, icon.margin, icon.dimen, icon.slot, icon.slots, icon.align, icon.alignTo,
-        icon.description, icon.tap, icon.image,
+        icon.description, icon.tap, icon.hold, icon.image,
         top.shareCount, top.countType, top.id, top.slot,
     )
 }
@@ -449,6 +450,7 @@ private class IconStyles(
     val alignTo: FieldReference,
     val description: MethodReference,
     val tap: MethodReference,
+    val hold: MethodReference,
     val image: MethodReference,
 )
 
@@ -462,7 +464,8 @@ private class IconStyles(
  * one side in place (a side enum and a long) and the margin comes from [more]'s margin call, at the
  * slot its body reads that side from. The one taking an enum loaded right before is the alignment, the
  * one taking a CharSequence the description, and of the two taking a Function1 in the class of the
- * one taking an int (the id), the first is the tap. The icon has to reach [addType], what the
+ * one taking an int (the id), the first is the tap and the second the press and hold, which Save
+ * uses for its collections (#792). The icon has to reach [addType], what the
  * column's add takes, and everything the extension calls has to be public.
  */
 private fun BytecodePatchContext.saveIconStyles(saveIcon: Method, more: Method, addType: String): IconStyles {
@@ -552,12 +555,13 @@ private fun BytecodePatchContext.saveIconStyles(saveIcon: Method, more: Method, 
     val taps = distinct { it.definingClass == id.definingClass && it.types() == listOf(style, FUNCTION1) }
     if (taps.size != 2) refuse("expected a tap and a long press style next to the id style in $where, found ${taps.size}")
     val tap = taps[0]
+    val hold = taps[1]
 
-    listOf(sizes[0], sizes[1], margin, align, description, tap).forEach { requirePublic(it) }
+    listOf(sizes[0], sizes[1], margin, align, description, tap, hold).forEach { requirePublic(it) }
     return IconStyles(
         ImmutableFieldReference(empty.definingClass, empty.name, empty.type),
         sizes[0], sizes[1], margin, dimen, slot, slots, align,
-        ImmutableFieldReference(alignTo.definingClass, alignTo.name, alignTo.type), description, tap, image,
+        ImmutableFieldReference(alignTo.definingClass, alignTo.name, alignTo.type), description, tap, hold, image,
     )
 }
 
@@ -688,6 +692,7 @@ internal fun BytecodePatchContext.addReelDownloadButton(site: ReelButtonSite) {
     val mediaOf = stub("itemMedia", OBJECT, OBJECT)
     val moreTopOf = stub("moreTop", "I", OBJECT)
     val iconOf = stub("lithoIcon", OBJECT, OBJECT, CHAR_SEQUENCE, OBJECT, "J", "J")
+    val heldIconOf = stub("lithoHeldIcon", OBJECT, OBJECT, CHAR_SEQUENCE, OBJECT, OBJECT, "J", "J")
 
     rewriteStub(
         bridges, itemOf, 0,
@@ -731,16 +736,24 @@ internal fun BytecodePatchContext.addReelDownloadButton(site: ReelButtonSite) {
     val dimensions = (1..slots).joinToString("\n") { slot ->
         if (slot == site.marginSlot) "move-object/from16 v$slot, v${slots + 1}" else "const/4 v$slot, 0x0"
     }
-    rewriteStub(
-        bridges, iconOf, maxOf(9, slots + 2),
-        """
+    // The icon with a press and hold too (#792): the same body, the hold the fourth parameter, so the
+    // size and the margin come one register later.
+    fun iconBody(held: Boolean): String {
+        val size = if (held) "p4" else "p3"
+        val margin = if (held) "p6" else "p5"
+        val hold = if (!held) "" else """
+            move-object/from16 v1, p3
+            check-cast v1, $FUNCTION1
+            invoke-static { v0, v1 }, ${site.hold}
+            move-result-object v0"""
+        return """
             sget-object v0, ${site.empty}
-            move-wide/from16 v1, p3
+            move-wide/from16 v1, $size
             invoke-static { v0, v1, v2 }, ${site.width}
             move-result-object v0
             invoke-static { v0, v1, v2 }, ${site.height}
             move-result-object v0
-            move-wide/from16 v1, p5
+            move-wide/from16 v1, $margin
             new-instance v3, ${site.dimen}
             invoke-direct { v3, v1, v2 }, ${site.dimen}-><init>(J)V
             move-object/from16 v${slots + 1}, v3
@@ -756,7 +769,7 @@ internal fun BytecodePatchContext.addReelDownloadButton(site: ReelButtonSite) {
             move-object/from16 v1, p2
             check-cast v1, $FUNCTION1
             invoke-static { v0, v1 }, ${site.tap}
-            move-result-object v0
+            move-result-object v0$hold
             new-instance v1, ${site.image.definingClass}
             const/4 v2, 0x0
             move-object/from16 v3, p0
@@ -768,6 +781,8 @@ internal fun BytecodePatchContext.addReelDownloadButton(site: ReelButtonSite) {
             const/4 v8, 0x0
             invoke-direct/range { v1 .. v8 }, ${site.image}
             return-object v1
-        """,
-    )
+        """
+    }
+    rewriteStub(bridges, iconOf, maxOf(9, slots + 2), iconBody(held = false))
+    rewriteStub(bridges, heldIconOf, maxOf(9, slots + 2), iconBody(held = true))
 }

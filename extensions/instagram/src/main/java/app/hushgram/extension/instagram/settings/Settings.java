@@ -6244,6 +6244,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_download_skip_saved", FALSE);
 
     /**
+     * A tap on one of HushGram's Download icons (beside a post, a reel, on a story and on a song's
+     * page) plays a short tick, the one a key press plays, so the phone's own touch feedback
+     * setting can still silence it (#792). Starts off.
+     */
+    public static final BooleanSetting DOWNLOAD_BUTTON_TICK =
+            new BooleanSetting("hushgram_download_button_tick", FALSE);
+
+    /**
      * A list, kept only on this phone, of the posts, reels, stories and profiles that came up on
      * screen, newest first, the newest 500 rows or the days {@link #VIEWING_HISTORY_DAYS} picks (#228).
      * It reads what Instagram already loaded, sends nothing and reads nothing about other accounts.

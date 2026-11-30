@@ -55,6 +55,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 public final class ReelDownloadButton {
     private static final String SOURCE = "ReelDownloadButton";
     static final String COUNT_REFUSED = "reel button not placed";
+    /** A press and hold on the icon, which asks what to save (#792). */
+    static final String COUNT_HELD = "reel button held";
     /** The icon over More placed with Save's margin, since More's top margin couldn't be read. */
     static final String COUNT_MORE_UNREAD = "reel button over More kept Save's margin, More's unread";
     /** The icon over More placed with Save's margin, since that margin wasn't in pixels. */
@@ -101,6 +103,13 @@ public final class ReelDownloadButton {
 
         @Nullable
         Object icon(Drawable drawable, CharSequence description, Function1<Object, Object> click, long size, long margin);
+
+        /** {@link #icon} that also runs [hold] on a press and hold (#792). */
+        @Nullable
+        default Object heldIcon(Drawable drawable, CharSequence description, Function1<Object, Object> click,
+                                Function1<Object, Object> hold, long size, long margin) {
+            return icon(drawable, description, click, size, margin);
+        }
     }
 
     static Bridge bridge = new Bridge() {
@@ -125,6 +134,12 @@ public final class ReelDownloadButton {
         @Override public Object icon(Drawable drawable, CharSequence description, Function1<Object, Object> click, long size,
                                      long margin) {
             return lithoIcon(drawable, description, click, size, margin);
+        }
+
+        @Override public Object heldIcon(Drawable drawable, CharSequence description, Function1<Object, Object> click,
+                                         Function1<Object, Object> hold, long size, long margin) {
+            Object icon = lithoHeldIcon(drawable, description, click, hold, size, margin);
+            return icon != null ? icon : lithoIcon(drawable, description, click, size, margin);
         }
     };
 
@@ -250,6 +265,15 @@ public final class ReelDownloadButton {
     }
 
     /**
+     * {@link #lithoIcon} that also runs [hold] on a press and hold, through the style Save's own
+     * press and hold goes through (#792). The patch replaces this body.
+     */
+    public static Object lithoHeldIcon(Object drawable, CharSequence description, Object click, Object hold, long size,
+                                       long margin) {
+        return null;
+    }
+
+    /**
      * Whether the patched column calls {@link #litho} at all: the icon's switch with Download on
      * reels, or the viewing history, which hears of each reel from that call (#228). Paused answers
      * no. Never throws.
@@ -314,7 +338,8 @@ public final class ReelDownloadButton {
             Drawable drawable = context == null ? null : drawable(context, filter instanceof ColorFilter ? (ColorFilter) filter : null);
             long under = aboveMore && drawable != null ? underAboveMore(column, context, margin) : margin;
             Object icon = drawable == null ? null
-                    : ReelColumnFit.icon(drawable, FeedDownloadButton.description(context), new Click(column), size, under);
+                    : ReelColumnFit.heldIcon(drawable, FeedDownloadButton.description(context), new Click(column),
+                            new Hold(column), size, under);
             if (icon == null) {
                 HookStatus.counted(FamilyNames.REEL_DOWNLOAD, COUNT_REFUSED);
                 return null;
@@ -470,16 +495,44 @@ public final class ReelDownloadButton {
     }
 
     /**
+     * A press and hold on the icon (#792): asks what to save, whatever Ask what to save says. It
+     * always answers that it took the press, so Save's own press and hold never runs from it, and
+     * Android plays its long press tick.
+     */
+    static final class Hold implements Function1<Object, Object> {
+        final Object column;
+
+        Hold(Object column) {
+            this.column = column;
+        }
+
+        @Override public Object invoke(Object event) {
+            try {
+                View anchor = FeedDownloadButton.viewOf(event);
+                Activity activity = FeedDownloadButton.activityOf(anchor);
+                if (anchor == null && activity != null) anchor = activity.getWindow().getDecorView();
+                if (anchor != null) held(anchor, column, activity);
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel download button hold", failure);
+            }
+            return Boolean.TRUE;
+        }
+    }
+
+    /**
      * What a tap does with the reel [column] shows now: the menu's Download, or for a photo with
      * music a choice of video or photo first, or with Ask what to save on a choice of the reel, its
      * cover and its sound ({@link #ask}). With Save every page without asking on, a carousel skips
      * both and saves all its pages, as the feed's icon does (#190), and a photo with music skips the
      * choice and saves as a photo, the way a carousel with music does. A reel with nothing to save, or one tapped after
-     * Download on reels went off, gets a short note. Off or paused, nothing. Never throws.
+     * Download on reels went off, gets a short note. Off or paused, nothing. With Vibrate when you tap
+     * Download on, a tap the icon takes ticks first (#792). Never throws.
      */
     static void tap(View anchor, Object column, @Nullable Activity activity) {
         try {
-            Object item = enabled() ? bridge.item(column) : null;
+            boolean on = enabled();
+            if (on) DownloadTick.tick(anchor, FamilyNames.REEL_DOWNLOAD);
+            Object item = on ? bridge.item(column) : null;
             Object media = item == null ? null : bridge.media(item);
             if (media == null || !actions.savable(media)) {
                 if (switchedOn()) actions.nothing(contextOf(anchor, activity));
@@ -504,11 +557,37 @@ public final class ReelDownloadButton {
     }
 
     /**
-     * With Ask what to save on (#524), offers the reel itself, its cover, its sound and its whole
-     * song (#735), whichever [media] has, the way Download, Download cover, Download audio and
-     * Download full song sit in its menu, and answers whether it asked. A reel with only itself to
-     * save isn't asked about. Each row saves through the menu's own row, so the toasts and the file
-     * names are the menu's.
+     * What a press and hold does with the reel [column] shows now (#792): a photo with music asks
+     * video or photo, anything else asks as Ask what to save does ({@link #ask}), and a reel with
+     * only itself to save saves it. A reel with nothing to save, or one held after Download on reels
+     * went off, gets the tap's short note. Off or paused, nothing. Never throws.
+     */
+    static void held(View anchor, Object column, @Nullable Activity activity) {
+        try {
+            Object item = enabled() ? bridge.item(column) : null;
+            Object media = item == null ? null : bridge.media(item);
+            if (media == null || !actions.savable(media)) {
+                if (switchedOn()) actions.nothing(contextOf(anchor, activity));
+                return;
+            }
+            HookStatus.counted(FamilyNames.REEL_DOWNLOAD, COUNT_HELD);
+            if (actions.music(media)) {
+                actions.choose(anchor, () -> save(anchor, ReelDownload.VIDEO_OPTION, media, activity),
+                        () -> save(anchor, ReelDownload.PHOTO_OPTION, media, activity));
+                return;
+            }
+            if (!ask(anchor, media, activity)) save(anchor, null, media, activity);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel download button hold", failure);
+        }
+    }
+
+    /**
+     * With Ask what to save on (#524), or on a press and hold (#792), offers the reel itself, its
+     * cover, its sound and its whole song (#735), whichever [media] has, the way Download, Download
+     * cover, Download audio and Download full song sit in its menu, and answers whether it asked. A
+     * reel with only itself to save isn't asked about. Each row saves through the menu's own row, so
+     * the toasts and the file names are the menu's.
      */
     private static boolean ask(View anchor, Object media, @Nullable Activity activity) {
         Context context = contextOf(anchor, activity);

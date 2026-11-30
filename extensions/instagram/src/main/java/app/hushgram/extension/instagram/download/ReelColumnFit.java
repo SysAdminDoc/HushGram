@@ -162,6 +162,13 @@ public final class ReelColumnFit {
         return ReelDownloadButton.bridge.icon(drawable, description, click, scaled(size, now), scaled(margin, now));
     }
 
+    /** {@link #icon} with a press and hold too, which the Download icon asks what to save on (#792). */
+    static Object heldIcon(Drawable drawable, CharSequence description, Function1<Object, Object> click,
+                           Function1<Object, Object> hold, long size, long margin) {
+        float now = shareFor(size, margin);
+        return ReelDownloadButton.bridge.heldIcon(drawable, description, click, hold, scaled(size, now), scaled(margin, now));
+    }
+
     /**
      * The share to lay out an icon of [size] over [margin] at, noting the pixels it takes at full
      * size. A share learned for another number of icons or another icon size starts over at 1.

@@ -1088,7 +1088,7 @@ Adds Download cover to the menu of a feed post with a video, and of a carousel s
 Download button on feed posts	ปุ่มดาวน์โหลดบนโพสต์ในฟีด
 Puts a download icon in the row under a post, left of Save, so one tap saves it without opening the menu. On a carousel it asks for this page or all of them. Needs Download feed videos or photos.	วางไอคอนดาวน์โหลดไว้ในแถวใต้โพสต์ ทางด้านซ้ายของ "บันทึก" เพื่อให้แตะครั้งเดียวก็บันทึกได้โดยไม่ต้องเปิดเมนู ในโพสต์แบบภาพหมุน จะมีข้อความถามว่าจะบันทึกหน้านี้หรือทุกหน้า ต้องเปิด "ดาวน์โหลดวิดีโอบนฟีด" หรือ "ดาวน์โหลดรูปภาพบนฟีด" ไว้
 Download button on reels	ปุ่มดาวน์โหลดบนรีลส์
-Puts a download icon under Save beside a reel, so one tap saves it the way Download in its menu does. Needs Download on reels.	วางไอคอนดาวน์โหลดไว้ใต้ "บันทึก" ข้างรีลส์ เพื่อให้แตะครั้งเดียวก็บันทึกได้เหมือนกับการเลือก "ดาวน์โหลด" ในเมนู ต้องเปิด "ดาวน์โหลดในรีลส์" ไว้
+Puts a download icon under Save beside a reel, so one tap saves it the way Download in its menu does. Press and hold it to pick the reel, its cover or its sound. Needs Download on reels.	วางไอคอนดาวน์โหลดไว้ใต้ "บันทึก" ข้างรีลส์ เพื่อให้แตะครั้งเดียวก็บันทึกได้เหมือนกับการเลือก "ดาวน์โหลด" ในเมนู แตะค้างที่ไอคอนเพื่อเลือกรีลส์ ภาพหน้าปก หรือเสียง ต้องเปิด "ดาวน์โหลดในรีลส์" ไว้
 Ask what to save	ถามว่าจะบันทึกอะไร
 A tap on the download icon beside a reel lets you pick the reel, its cover or its sound, whichever it has.	การแตะที่ไอคอนดาวน์โหลดข้างรีลส์จะให้คุณเลือกได้ว่าจะบันทึกรีลส์ ภาพหน้าปก หรือเสียง แล้วแต่ว่ามีรายการใดบ้าง
 Nothing to download on this post	ไม่มีเนื้อหาให้ดาวน์โหลดในโพสต์นี้
@@ -3468,3 +3468,7 @@ A wider gap between the name, progress bar, story, seek bar and reply box. The s
 The widest gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	ระยะห่างที่กว้างที่สุดระหว่างชื่อ แถบความคืบหน้า สตอรี่ แถบเลื่อนเวลา และช่องตอบกลับ สตอรี่จะเลื่อนลงเพื่อเว้นที่ว่าง
 # context: Stories > shown under Story controls spacing while Move story controls off the story is off (#957)
 Turn on Move story controls off the story to use this choice.	เปิดใช้งาน "ย้ายปุ่มควบคุมออกจากสตอรี่" เพื่อใช้ตัวเลือกนี้
+# context: Downloads > switch that plays a short vibration on a tap of any of HushGram's Download icons; Download is the menu row of that name (#792)
+Vibrate when you tap Download	สั่นเมื่อแตะดาวน์โหลด
+# context: Downloads > summary of Vibrate when you tap Download; touch feedback is the phone's own vibration setting for taps (#792)
+A short tick when you tap one of HushGram's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	สั่นสั้นๆ เมื่อคุณแตะไอคอนดาวน์โหลดของ HushGram ข้างโพสต์หรือรีลส์ บนสตอรี่ หรือบนหน้าเพลง การตั้งค่าการตอบสนองแบบสัมผัสของโทรศัพท์ยังคงเป็นตัวกำหนดว่าคุณจะรู้สึกถึงการสั่นหรือไม่

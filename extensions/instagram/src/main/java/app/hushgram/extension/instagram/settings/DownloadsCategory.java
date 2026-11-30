@@ -195,6 +195,13 @@ final class DownloadsCategory {
                     return true;
                 });
                 downloads.addPreference(mark(clearHistory, SettingsIcons.DELETE));
+                // These three carry every Download icon HushGram adds: the post's, the reel's and
+                // the song page's, and the story's (#792).
+                downloads.addPreference(toggle(context, Settings.DOWNLOAD_BUTTON_TICK,
+                        L10n.t("Vibrate when you tap Download"),
+                        L10n.t("A short tick when you tap one of HushGram's Download icons, beside a post or a reel, "
+                                + "on a story or on a song's page. Your phone's touch feedback setting still decides "
+                                + "whether you feel it.")));
             }
             // Where every save goes, last, since the rows above it keep their places.
             downloads.addPreference(page.saveTreeRow(context));

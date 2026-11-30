@@ -11,6 +11,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -21,6 +22,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 
 import org.junit.After;
@@ -32,6 +34,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 
+import app.hushgram.extension.instagram.download.TickedImageView;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -165,6 +168,7 @@ public class StoryDownloadButtonTest {
         Settings.DOWNLOAD_BUTTON_ON_STORIES.resetToDefault();
         Settings.MARK_STORIES_SEEN.resetToDefault();
         Settings.STORY_BUTTONS_BY_THUMB.resetToDefault();
+        Settings.DOWNLOAD_BUTTON_TICK.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -293,6 +297,34 @@ public class StoryDownloadButtonTest {
 
         assertEquals(Collections.singletonList(media), saved);
         assertTrue(asked.isEmpty());
+    }
+
+    /** With Tap feedback on Download on, a tap that saves ticks first; off, switched off or paused, it doesn't (#792). */
+    @Test
+    public void aTapTicksWithTapFeedbackOn() {
+        Header header = new Header();
+        Object media = new Object();
+        bind(new Item(media), header);
+        TickedImageView button = new TickedImageView(activity);
+        button.setTag(StoryDownloadButton.find(header.row).getTag());
+        BiConsumer<View, Object> saver = (view, story) -> saved.add(story);
+
+        StoryDownloadButton.tapped(button, switches, saver);
+        assertEquals("off at first", 0, button.ticks);
+        assertEquals(Collections.singletonList(media), saved);
+
+        Settings.DOWNLOAD_BUTTON_TICK.save(true);
+        StoryDownloadButton.tapped(button, switches, saver);
+        assertEquals(1, button.ticks);
+        assertEquals(HapticFeedbackConstants.VIRTUAL_KEY, button.last);
+        assertEquals(Arrays.asList(media, media), saved);
+
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        StoryDownloadButton.tapped(button, switches, saver);
+        PauseForTests.resume();
+        on.set(false);
+        StoryDownloadButton.tapped(button, switches, saver);
+        assertEquals("paused or with the icon's switch off since, no tick", 1, button.ticks);
     }
 
     /** By the thumb (#647), the button goes before Like in the bottom row, Like and Share keep the edge, and a tap still saves. */

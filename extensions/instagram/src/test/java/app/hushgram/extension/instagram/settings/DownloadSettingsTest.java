@@ -115,6 +115,7 @@ public class DownloadSettingsTest {
         Settings.HOLD_FINGERS.resetToDefault();
         Settings.HOLD_TIME.resetToDefault();
         Settings.DOWNLOAD_SKIP_SAVED.resetToDefault();
+        Settings.DOWNLOAD_BUTTON_TICK.resetToDefault();
         DownloadHistory.clear(RuntimeEnvironment.getApplication());
         SavesForTests.forgetHistoryForTests();
     }
@@ -134,6 +135,7 @@ public class DownloadSettingsTest {
             assertTrue("the reel button isn't under Downloads", row instanceof SwitchPreference);
             assertEquals("Download button on reels", String.valueOf(row.getTitle()));
             assertTrue(String.valueOf(row.getSummary()).contains("Needs Download on reels"));
+            assertTrue("it says a press and hold asks (#792)", String.valueOf(row.getSummary()).contains("Press and hold it"));
             assertFalse("it starts off", ((SwitchPreference) row).isChecked());
             assertTrue(row.isEnabled());
             ((SwitchPreference) page.findPreference(Settings.DOWNLOAD_REELS.key)).setChecked(false);
@@ -1295,6 +1297,43 @@ public class DownloadSettingsTest {
             assertNotNull(section(page.getPreferenceScreen(), "Downloads"));
             assertNull(page.findPreference(Settings.DOWNLOAD_SKIP_SAVED.key));
             assertNull(page.findPreference(HushgramPreferenceFragment.CLEAR_DOWNLOAD_HISTORY));
+        }
+    }
+
+    /**
+     * Vibrate when you tap Download (#792) sits right under Clear download history in any build with
+     * one of HushGram's Download icons, starts off and goes in a settings file. Voice messages and
+     * profile pictures alone have no such icon, so no row.
+     */
+    @Test
+    public void vibrateOnDownloadSitsUnderClearDownloadHistoryWithAnyDownloadIcon() {
+        for (PatchFamily family : EnumSet.of(PatchFamily.VIDEO_DOWNLOAD, PatchFamily.REEL_DOWNLOAD,
+                PatchFamily.STORY_DOWNLOAD)) {
+            PatchFamily.inBuildForTests = EnumSet.of(family);
+            try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+                PreferenceGroup downloads = section(pageIn(controller).getPreferenceScreen(), "Downloads");
+                int clear = -1;
+                int tick = -1;
+                for (int i = 0; i < downloads.getPreferenceCount(); i++) {
+                    String key = downloads.getPreference(i).getKey();
+                    if (HushgramPreferenceFragment.CLEAR_DOWNLOAD_HISTORY.equals(key)) clear = i;
+                    if (Settings.DOWNLOAD_BUTTON_TICK.key.equals(key)) tick = i;
+                }
+                assertTrue(family + " has no row", tick > 0);
+                assertEquals(family.name(), clear + 1, tick);
+                Preference row = downloads.getPreference(tick);
+                assertTrue(row instanceof SwitchPreference);
+                assertEquals("Vibrate when you tap Download", String.valueOf(row.getTitle()));
+                assertTrue(String.valueOf(row.getSummary()), String.valueOf(row.getSummary()).contains("touch feedback"));
+                assertFalse("it starts off", ((SwitchPreference) row).isChecked());
+                assertFalse("no restart needed", Settings.DOWNLOAD_BUTTON_TICK.rebootApp);
+                assertTrue(ConfigurationBackup.eligible().containsKey(Settings.DOWNLOAD_BUTTON_TICK.key));
+            }
+        }
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.VOICE_MESSAGE, PatchFamily.PROFILE_PICTURE);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            assertNull(pageIn(controller).findPreference(Settings.DOWNLOAD_BUTTON_TICK.key));
+            assertFalse(ConfigurationBackup.eligible().containsKey(Settings.DOWNLOAD_BUTTON_TICK.key));
         }
     }
 
