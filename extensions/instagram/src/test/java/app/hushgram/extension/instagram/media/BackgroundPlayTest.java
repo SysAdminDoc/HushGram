@@ -7,11 +7,9 @@ package app.hushgram.extension.instagram.media;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assume.assumeTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
-import android.os.Build;
 import android.os.Looper;
 import android.os.SystemClock;
 
@@ -1562,8 +1560,8 @@ public class BackgroundPlayTest {
      * coming back on ends the session with the window still playing. It needs only its own switch.
      */
     @Test
+    @Config(sdk = 37)
     public void theWindowKeepsPlayingWithTheScreenOff() {
-        assumeTrue("no pre-stop callback before Android 10", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
         Settings.KEEP_PLAYING_IN_BACKGROUND.save(false);
         Settings.KEEP_WINDOW_PLAYING_SCREEN_OFF.save(true);
         try {
@@ -1596,8 +1594,8 @@ public class BackgroundPlayTest {
 
     /** The screen back on over the window: a video that paused anyway, some way no hook saw, plays again. */
     @Test
+    @Config(sdk = 37)
     public void aWindowVideoThatPausedAsTheScreenCameBackPlaysAgain() {
-        assumeTrue("no pre-stop callback before Android 10", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
         windowWithTheScreenOff();
 
         BackgroundPlay.interactiveForTests = true;
@@ -1616,8 +1614,8 @@ public class BackgroundPlayTest {
      * session, so every pause on the way is held, and the video plays on once that settles.
      */
     @Test
+    @Config(sdk = 37)
     public void theWindowsResumeAsTheScreenComesBackKeepsItPlaying() {
-        assumeTrue("no pre-stop callback before Android 10", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
         windowWithTheScreenOff();
 
         BackgroundPlay.interactiveForTests = true;
@@ -1638,8 +1636,8 @@ public class BackgroundPlayTest {
      * own, so the pause is held and the video plays on.
      */
     @Test
+    @Config(sdk = 37)
     public void aFocusPauseAsTheScreenComesBackIsHeld() {
-        assumeTrue("no pre-stop callback before Android 10", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
         windowWithTheScreenOff();
 
         BackgroundPlay.interactiveForTests = true;
@@ -1657,8 +1655,8 @@ public class BackgroundPlayTest {
      * you paused it. That focus is Instagram's own, so the pause is held and the video plays on.
      */
     @Test
+    @Config(sdk = 37)
     public void aFocusPauseJustAfterTheWindowOpensIsHeld() {
-        assumeTrue("no pre-stop callback before Android 10", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
         windowWithTheScreenOff();
         idleFor(BackgroundPlay.OPEN_SETTLE_MS / 2);
 
@@ -1676,8 +1674,8 @@ public class BackgroundPlayTest {
 
     /** The window opened full screen as the screen came back on: its resume ends the session at once, playing. */
     @Test
+    @Config(sdk = 37)
     public void aWindowOpenedFullScreenAsTheScreenCameBackEndsAtOnce() {
-        assumeTrue("no pre-stop callback before Android 10", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
         windowWithTheScreenOff();
 
         BackgroundPlay.interactiveForTests = true;
@@ -1693,8 +1691,8 @@ public class BackgroundPlayTest {
 
     /** One another app's audio focus paused stays paused when the screen comes back on. */
     @Test
+    @Config(sdk = 37)
     public void aWindowVideoPausedOnPurposeStaysPaused() {
-        assumeTrue("no pre-stop callback before Android 10", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
         windowWithTheScreenOff();
         // Past the moments after the window opened, when the focus is Instagram's own.
         idleFor(BackgroundPlay.OPEN_SETTLE_MS);
@@ -1714,8 +1712,8 @@ public class BackgroundPlayTest {
      * then. And a screen gone dark again before then keeps the session as it was.
      */
     @Test
+    @Config(sdk = 37)
     public void aWindowClosedAsTheScreenCameBackPausesAndADarkScreenKeepsIt() {
-        assumeTrue("no pre-stop callback before Android 10", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
         windowWithTheScreenOff();
         BackgroundPlay.interactiveForTests = true;
         controller.start();
@@ -1752,8 +1750,8 @@ public class BackgroundPlayTest {
 
     /** With the window's switch off, the screen going off over the window keeps nothing, as before. */
     @Test
+    @Config(sdk = 37)
     public void theWindowsSwitchOffKeepsNothing() {
-        assumeTrue("no pre-stop callback before Android 10", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
         BackgroundPlay.watch(RuntimeEnvironment.getApplication());
         playing(player, 1f);
         BackgroundPlay.interactiveForTests = true;
