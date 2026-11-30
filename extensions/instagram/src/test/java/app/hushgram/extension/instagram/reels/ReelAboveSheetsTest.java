@@ -37,7 +37,9 @@ import app.hushgram.extension.shared.settings.PauseForTests;
  * Keep the reel above other sheets (#939): a reel's Likes and plays list, More menu and Share sheet
  * get the comments' media-pinned set up, with the listener and tap handler of the clips viewer whose
  * buttons the hide, the More helper or the share opener hand over, and the Share sheet takes its
- * bottom sheet route for it. Off, paused, unpatched or failing, every sheet is Instagram's.
+ * bottom sheet route for it. The More menu also stops at the comments' height, and its listener's
+ * pause check is told the reel stays playing. Off, paused, unpatched or failing, every sheet is
+ * Instagram's.
  */
 @RunWith(RobolectricTestRunner.class)
 public class ReelAboveSheetsTest {
@@ -63,8 +65,10 @@ public class ReelAboveSheetsTest {
         boolean listening = true;
         RuntimeException failure;
         RuntimeException readFailure;
+        RuntimeException capFailure;
         final List<String> calls = new ArrayList<>();
         final List<Object> handed = new ArrayList<>();
+        final List<Object> capped = new ArrayList<>();
 
         @Override
         public Object viewer(Object chrome) {
@@ -119,6 +123,13 @@ public class ReelAboveSheetsTest {
             handed.add(builder);
             handed.add(tap);
             handed.add(listener);
+        }
+
+        @Override
+        public void cap(Object builder, float height) {
+            if (capFailure != null) throw capFailure;
+            calls.add("cap " + height);
+            capped.add(builder);
         }
 
         @Override
@@ -197,18 +208,54 @@ public class ReelAboveSheetsTest {
     @Test
     public void theMoreMenuOpensUnderTheReelWithTheHelpersViewer() {
         openMore();
-        assertEquals(List.of("pin " + ReelAboveSheets.HEIGHT), pins.calls);
+        assertEquals(List.of("pin " + ReelAboveSheets.HEIGHT, "cap " + ReelAboveSheets.HEIGHT), pins.calls);
         assertEquals("the menu's builder gets the viewer's tap handler and listener", viewersSetUp(), pins.handed);
+        assertEquals("and stops at the comments' height", List.of(pins.builder), pins.capped);
         String line = statusLine();
         assertNotNull(line);
         assertTrue(line, line.contains(ReelAboveSheets.MORE + " 1"));
     }
 
     @Test
+    public void onlyTheMoreMenuIsCapped() {
+        openLikes(pins.likesList);
+        openShare(0);
+        assertEquals(2, pins.calls.size());
+        assertTrue("Likes and plays and Share keep their own sizing", pins.capped.isEmpty());
+    }
+
+    @Test
+    public void theReelKeepsPlayingAboveAMoreMenuOpenedUnderIt() {
+        openMore();
+        assertEquals("one past any screen, which the check plays the reel for",
+                Integer.MAX_VALUE, ReelAboveSheets.moreSheetTop(pins.helper, 120));
+        assertEquals("as the sheet moves", Integer.MAX_VALUE, ReelAboveSheets.moreSheetTop(pins.helper, 0));
+        assertEquals("another viewer's helper", 120, ReelAboveSheets.moreSheetTop(new Object(), 120));
+        assertEquals("no helper", 120, ReelAboveSheets.moreSheetTop(null, 120));
+    }
+
+    @Test
+    public void aMoreMenuThatDidntOpenUnderTheReelPausesAsInstagramHasIt() {
+        assertEquals("no menu yet", 120, ReelAboveSheets.moreSheetTop(pins.helper, 120));
+        ReelAboveSheets.moreOpening(new Object(), activity, pins.helper);
+        assertEquals("a menu with no builder", 120, ReelAboveSheets.moreSheetTop(pins.helper, 120));
+
+        openMore();
+        pins.listening = false;
+        openMore();
+        assertEquals("the helper's latest menu didn't pin", 120, ReelAboveSheets.moreSheetTop(pins.helper, 120));
+
+        pins.listening = true;
+        openMore();
+        ReelAboveSheets.moreOpening(null, activity, pins.helper);
+        assertEquals("nor did a menu after it", 120, ReelAboveSheets.moreSheetTop(pins.helper, 120));
+    }
+
+    @Test
     public void aMoreMenuWithItsOwnListenerKeepsItAndTheViewersGoesOnTheContainer() {
         pins.own = new Object();
         ReelAboveSheets.moreOpening(pins.menu, new ContextWrapper(new ContextWrapper(activity)), pins.helper);
-        assertEquals(List.of("pin " + ReelAboveSheets.HEIGHT, "add"), pins.calls);
+        assertEquals(List.of("pin " + ReelAboveSheets.HEIGHT, "add", "cap " + ReelAboveSheets.HEIGHT), pins.calls);
         assertEquals("the menu's own listener stays, and the viewer's goes on the container of the activity the context wraps",
                 Arrays.asList(pins.builder, pins.tap, null, activity, pins.listener), pins.handed);
     }
@@ -324,6 +371,11 @@ public class ReelAboveSheetsTest {
         assertEquals(0, openShare(0));
         assertEquals(1, openShare(1));
         assertTrue(pins.calls.isEmpty());
+
+        Settings.REEL_ABOVE_SHEETS.save(true);
+        openMore();
+        Settings.REEL_ABOVE_SHEETS.save(false);
+        assertEquals("a menu opened under the reel before the switch went off", 120, ReelAboveSheets.moreSheetTop(pins.helper, 120));
     }
 
     @Test
@@ -336,12 +388,15 @@ public class ReelAboveSheetsTest {
             assertEquals(reason.name(), 0, openShare(0));
             assertEquals(reason.name(), 1, openShare(1));
             assertTrue(reason.name(), pins.calls.isEmpty());
+            assertEquals(reason.name(), 120, ReelAboveSheets.moreSheetTop(pins.helper, 120));
             PauseForTests.resume();
         }
         openLikes(pins.likesList);
         openMore();
         openShare(0);
-        assertEquals(3, pins.calls.size());
+        assertEquals("likes, more and its cap, share", 4, pins.calls.size());
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertEquals("paused after the menu opened", 120, ReelAboveSheets.moreSheetTop(pins.helper, 120));
     }
 
     @Test
@@ -351,8 +406,21 @@ public class ReelAboveSheetsTest {
         openMore();
         assertEquals("no route change", 0, openShare(0));
         openShare(1);
+        assertEquals("the reel pauses as Instagram has it", 120, ReelAboveSheets.moreSheetTop(pins.helper, 120));
         assertTrue(pins.calls.isEmpty());
         assertTrue(HookStatus.missing(FamilyNames.REEL_ABOVE_COMMENTS).isEmpty());
+    }
+
+    @Test
+    public void aCapThatFailsIsReportedAndTheReelPausesAsInstagramHasIt() {
+        pins.capFailure = new IllegalStateException("the cap failed");
+        openMore();
+        assertEquals(120, ReelAboveSheets.moreSheetTop(pins.helper, 120));
+        List<String> missing = HookStatus.missing(FamilyNames.REEL_ABOVE_COMMENTS);
+        assertEquals(missing.toString(), 1, missing.size());
+        assertTrue(missing.toString(), missing.get(0).startsWith("a working 'more menu' hook (it threw "));
+        String line = statusLine();
+        assertTrue(String.valueOf(line), line == null || !line.contains(ReelAboveSheets.MORE));
     }
 
     @Test

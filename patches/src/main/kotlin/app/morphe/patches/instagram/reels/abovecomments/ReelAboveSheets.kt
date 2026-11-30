@@ -15,10 +15,12 @@ import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.patchLog
+import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -36,6 +38,7 @@ internal const val REEL_ABOVE_SHEETS = "$EXTENSION_PACKAGE/reels/ReelAboveSheets
 internal const val CHROME_HIDING = "$REEL_ABOVE_SHEETS->chromeHiding(Ljava/lang/Object;)V"
 internal const val LIKES_OPENING = "$REEL_ABOVE_SHEETS->likesOpening(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V"
 internal const val MORE_OPENING = "$REEL_ABOVE_SHEETS->moreOpening(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V"
+internal const val MORE_SHEET_TOP = "$REEL_ABOVE_SHEETS->moreSheetTop(Ljava/lang/Object;I)I"
 internal const val SHARE_STARTING = "$REEL_ABOVE_SHEETS->shareStarting(Ljava/lang/Object;)V"
 internal const val SHARE_ROUTE = "$REEL_ABOVE_SHEETS->shareRoute(I)I"
 internal const val SHARE_OPENING = "$REEL_ABOVE_SHEETS->shareOpening(Ljava/lang/Object;Ljava/lang/Object;)V"
@@ -63,6 +66,10 @@ private const val ACTIVITY = "Landroid/app/Activity;"
 private const val FRAGMENT = "Landroidx/fragment/app/Fragment;"
 private const val FUNCTION0_INVOKE = "Lkotlin/jvm/functions/Function0;->invoke()Ljava/lang/Object;"
 private const val MATH_MAX = "Ljava/lang/Math;->max(FF)F"
+private const val BOOLEAN = "Ljava/lang/Boolean;"
+
+/** A float 1, the whole height, as a const/high16 loads it. */
+private const val WHOLE = 0x3f800000
 
 /** The clips viewer's sheet presenter: the view tapped, the sheet's fragment, its title, a tag, its buttons, a callback, a flag. */
 private val PRESENTER = listOf(VIEW, FRAGMENT, "Ljava/lang/CharSequence;", STRING, "Ljava/util/List;", "Lkotlin/jvm/functions/Function0;", "Z")
@@ -128,11 +135,34 @@ internal class ShareSites(
 )
 
 /**
+ * The builder's fields the bottom sheet fragment sizes a sheet by: [sizedField], set for a sheet as
+ * tall as its rows, [halfField], the Boolean for a half sheet, and [maxField], the highest share of the
+ * screen a half sheet goes to.
+ */
+internal class SheetCap(val sizedField: FieldReference, val halfField: FieldReference, val maxField: FieldReference)
+
+/**
+ * The More menu's sheet listener's check that pauses the reel while the sheet's top is high: the hook
+ * goes in front of it in [check], handed the helper the listener keeps and the sheet's top, register
+ * [top], which the hook's answer takes the place of.
+ */
+internal class MorePause(val check: SheetCall, val top: Int)
+
+/**
  * The More menu's hook, in front of the clips viewer's More helper's show of a menu, handed the menu,
  * the context and the helper. The helper keeps the viewer's buttons in [helperChrome], and the menu
- * its builder in [menuBuilder].
+ * its builder in [menuBuilder]. [cap] is what the menu's sheet is sized by, and [pause] the menu's
+ * listener's pause, null where it doesn't fit.
  */
-internal class MoreSites(val show: SheetCall, val helper: String, val helperChrome: FieldReference, val menu: String, val menuBuilder: FieldReference)
+internal class MoreSites(
+    val show: SheetCall,
+    val helper: String,
+    val helperChrome: FieldReference,
+    val menu: String,
+    val menuBuilder: FieldReference,
+    val cap: SheetCap,
+    val pause: MorePause?,
+)
 
 /** Every place Keep the reel above other sheets goes in, each sheet's null where it doesn't fit. */
 internal class ReelAboveSheetsSites(
@@ -169,6 +199,21 @@ internal class ReelAboveSheetsSites(
  * menu, the context and the helper, the method's `this` or its one parameter of the helper's type,
  * which nothing in the method writes, go to the extension right before it. The helper keeps the
  * viewer's buttons in its one field of their type.
+ *
+ * The menu's sheet is sized by the bottom sheet fragment the built sheet keeps, which keeps the
+ * builder. The fragment's one instance call answering the sheet's highest share answers the whole
+ * height when a builder flag is set (the sheet as tall as its rows), else asks the fragment's one
+ * static (fragment)Z check whether it's a half sheet, which reads the builder's one Boolean there, and
+ * answers a builder share other than the one the sheet opens to. The extension clears the flag, sets
+ * the Boolean and puts the comments' height in that share, so the menu stops where the comments do.
+ *
+ * The helper's method calling the menu's show also makes the menu's sheet listener, the one type it
+ * puts on the sheet container that keeps the helper in a field. The listener's class, or Redex's
+ * merge of it with others, answers the sheet's moves in one instance (II)V method, the sheet's top
+ * first. In the listener's part of it, the helper read from that field and the top go to one static
+ * (Context, *, *, I)V check right before it returns, which pauses the reel while the top is in the top
+ * fifth of the screen. The helper and the top go to the extension right before the check, and its
+ * answer takes the top's place. Where the listener doesn't fit, the menu still opens under the reel.
  *
  * The comments sheet's factory class builds the comments sheet's builder in its static method
  * answering the builder, and sets it up for its media-pinned mode right after a Math.max of the
@@ -217,7 +262,25 @@ internal fun BytecodePatchContext.reelAboveSheets(sites: ReelAboveSheetsSites) {
             method.addInstructionsAtControlFlowLabel(call.at, "$invoke ${call.registers}, $hook")
         }
     }
+    sites.more?.pause?.let { morePauseHook(it) }
     fillSheetStubs(pins, sites.likes?.fragment, sites.share, sites.more)
+}
+
+/** The sheet's top through the extension right before the More listener's pause check, which takes its answer. */
+private fun BytecodePatchContext.morePauseHook(pause: MorePause) {
+    val check = pause.check
+    val method = mutable(check.method)
+    if (method.code().getOrNull(check.at)?.methodReference()?.text() != check.called) {
+        return patchLog.warning("$SHEETS_SWITCH: ${check.called} moved in ${check.method.text()}, so the More menu pauses the reel as Instagram has it")
+    }
+    val invoke = if (check.range) "invoke-static/range" else "invoke-static"
+    method.addInstructionsAtControlFlowLabel(
+        check.at,
+        """
+            $invoke ${check.registers}, $MORE_SHEET_TOP
+            move-result v${pause.top}
+        """,
+    )
 }
 
 /** The share opener's three hooks, all or none: the show's, the route's and the first, in that order so each index still holds. */
@@ -583,7 +646,137 @@ private fun BytecodePatchContext.moreSites(pins: SheetPins): MoreSites {
     for (type in listOf(helper.type, menu)) {
         if (classDefByOrNull(type)?.let { AccessFlags.PUBLIC.isSet(it.accessFlags) } != true) stop("$type isn't public, so the extension can't reach it")
     }
-    return MoreSites(method.hookCall(show, method.code()[show].registers() + register), helper.type, chrome, menu, keeps(menu, pins.builder)!!)
+    val cap = sheetCap(pins)
+    val pause = soft("the More menu's playback") { morePause(pins, helper.type, method) }
+    return MoreSites(method.hookCall(show, method.code()[show].registers() + register), helper.type, chrome, menu, keeps(menu, pins.builder)!!, cap, pause)
+}
+
+/** The builder's fields the bottom sheet fragment the built sheet keeps sizes the sheet by. */
+private fun BytecodePatchContext.sheetCap(pins: SheetPins): SheetCap {
+    val sheetClass = classDefByOrNull(pins.sheet) ?: stop("the built sheet ${pins.sheet} isn't in the app")
+    // The fragment keeps a builder in two fields, the one it was given and its own.
+    val fragments = sheetClass.fields.filter { field ->
+        !AccessFlags.STATIC.isSet(field.accessFlags) &&
+            classDefByOrNull(field.type)?.fields?.any { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == pins.builder } == true
+    }.map { it.type }.distinct()
+    val fragment = fragments.singleOrNull()?.let { classDefByOrNull(it) }
+        ?: stop("expected the built sheet ${pins.sheet} to keep one bottom sheet fragment keeping the builder, found ${fragments.size}")
+    val caps = fragment.methods.filter {
+        !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null && it.returnType == "F" && it.parameterTypes.size == 1
+    }.mapNotNull { highest -> highest.sheetCap(pins, fragment) }
+    val cap = caps.singleOrNull() ?: stop("expected the bottom sheet fragment ${fragment.type} to answer a sheet's highest share once, found ${caps.size}")
+    val builderClass = classDefByOrNull(pins.builder) ?: stop("the bottom sheet builder ${pins.builder} isn't in the app")
+    for (field in listOf(cap.sizedField, cap.halfField, cap.maxField)) {
+        val declared = builderClass.fields.singleOrNull { it.name == field.name && it.type == field.type }
+        if (declared == null || !AccessFlags.PUBLIC.isSet(declared.accessFlags) || AccessFlags.FINAL.isSet(declared.accessFlags) || AccessFlags.STATIC.isSet(declared.accessFlags)) {
+            stop("the builder's ${field.text()} isn't a public field the extension can set")
+        }
+    }
+    return cap
+}
+
+/** This call's fields, when it's the [fragment]'s answer of a sheet's highest share: a whole height for the flag, else the half sheet's share. */
+private fun Method.sheetCap(pins: SheetPins, fragment: ClassDef): SheetCap? {
+    val code = code()
+    val sized = code.indices.filter { at ->
+        val whole = code.getOrNull(at + 2)
+        code[at].opcode == Opcode.IGET_BOOLEAN && code[at].fieldReference()?.definingClass == pins.builder &&
+            code.getOrNull(at + 1)?.opcode == Opcode.IF_EQZ && whole?.opcode == Opcode.CONST_HIGH16 &&
+            (whole as NarrowLiteralInstruction).narrowLiteral == WHOLE && code.getOrNull(at + 3)?.opcode == Opcode.RETURN
+    }.singleOrNull() ?: return null
+    val shares = code.filter { it.opcode == Opcode.IGET }.mapNotNull { it.fieldReference() }
+        .filter { it.definingClass == pins.builder && it.type == "F" }.distinctBy { it.text() }
+    if (shares.none { it.text() == pins.heightField.text() }) return null
+    val max = shares.singleOrNull { it.text() != pins.heightField.text() } ?: return null
+    val checks = code.mapNotNull { it.methodReference() }
+        .filter { it.definingClass == fragment.type && it.returnType == "Z" && it.parameterTypes.map(Any::toString) == listOf(fragment.type) }
+        .map { it.text() }.distinct()
+    val check = checks.singleOrNull()?.let { text -> fragment.methods.singleOrNull { AccessFlags.STATIC.isSet(it.accessFlags) && it.text() == text && it.implementation != null } }
+        ?: return null
+    val halves = check.code().mapNotNull { it.fieldReference() }.filter { it.definingClass == pins.builder && it.type == BOOLEAN }.distinctBy { it.text() }
+    val half = halves.singleOrNull() ?: return null
+    return SheetCap(code[sized].fieldReference()!!, half, max)
+}
+
+/** The More menu's sheet listener's pause check, made in the helper's method calling the menu's [show] method. */
+private fun BytecodePatchContext.morePause(pins: SheetPins, helper: String, show: Method): MorePause {
+    val helperClass = classDefByOrNull(helper) ?: stop("the More helper $helper isn't in the app")
+    val made = helperClass.methods.filter { it.implementation != null }
+        .filter { method -> method.code().any { it.methodReference()?.text() == show.text() } }
+        .flatMap { method ->
+            val code = method.code()
+            code.indices.filter { code[it].methodReference()?.text() == pins.addListener.text() }
+                .mapNotNull { at -> madeType(code, at, code[at].registers().last()) }
+        }
+        .filter { keeps(it, helper) != null }.distinct()
+    val listener = made.singleOrNull()?.let { classDefByOrNull(it) }
+        ?: stop("expected the More helper $helper to put one listener keeping it on the sheet container where it shows the menu, found ${made.size}")
+    val kept = keeps(listener.type, helper)!!
+    val owners = listOfNotNull(listener, listener.superclass?.let { classDefByOrNull(it) })
+    val checks = owners.flatMap { it.methods }.filter {
+        !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf("I", "I")
+    }.mapNotNull { moves -> moves.pauseCheck(listener.type, kept) }
+    return checks.singleOrNull()
+        ?: stop("expected the More menu's listener ${listener.type} to hand the sheet's top to one pause check, found ${checks.size}")
+}
+
+/**
+ * The pause check in this (II)V method's part for [listener]: all of it in the listener's own class,
+ * else from the instance-of of `this` against it to the next return-void. The check is the one static
+ * (Context, *, *, I)V call right before that return, handed the method's first parameter, which nothing
+ * on the way to it writes (another branch may); the helper is read from [kept] into a register nothing
+ * writes or jumps past on the way.
+ */
+private fun Method.pauseCheck(listener: String, kept: FieldReference): MorePause? {
+    val code = code()
+    val self = (implementation ?: return null).registerCount - 3
+    val top = self + 1
+    val start = if (definingClass == listener) 0 else code.indices.singleOrNull { at ->
+        val instruction = code[at]
+        instruction.opcode == Opcode.INSTANCE_OF && ((instruction as ReferenceInstruction).reference as TypeReference).type == listener &&
+            (instruction as TwoRegisterInstruction).registerB == self
+    } ?: return null
+    val end = (start until code.size).firstOrNull { code[it].opcode == Opcode.RETURN_VOID } ?: return null
+    val at = end - 1
+    val called = code.getOrNull(at)?.methodReference() ?: return null
+    val types = called.parameterTypes.map(Any::toString)
+    val checks = (start until end).count { index ->
+        val reference = code[index].methodReference()
+        code[index].opcode in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE) && reference != null && reference.returnType == "V" &&
+            reference.parameterTypes.map(Any::toString).let { it.size == 4 && it[0] == CONTEXT && it[3] == "I" }
+    }
+    if (checks != 1 || code[at].opcode !in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE) || called.returnType != "V") return null
+    if (types.size != 4 || types[0] != CONTEXT || !types[1].startsWith("L") || !types[2].startsWith("L") || types[3] != "I") return null
+    if (code[at].registers().last() != top || writtenOnTheWay(top, at)) return null
+    val read = (start until at).lastOrNull { code[it].opcode == Opcode.IGET_OBJECT && code[it].fieldReference()?.text() == kept.text() } ?: return null
+    val held = (code[read] as TwoRegisterInstruction).registerA
+    val jumps = jumpTargets()
+    if ((read + 1..at).any { it in jumps || code[it].writesRegister(held) }) return null
+    return MorePause(hookCall(at, listOf(held, top)), top)
+}
+
+/** Whether an instruction on any path from the method's start into [at] writes [register]. */
+private fun Method.writtenOnTheWay(register: Int, at: Int): Boolean {
+    val flow = ControlFlow.of(this)
+    val into = Array(flow.instructions.size) { mutableListOf<Int>() }
+    flow.instructions.indices.forEach { from -> (flow.normal[from] + flow.exceptional[from]).forEach { into[it] += from } }
+    val seen = BooleanArray(flow.instructions.size)
+    val queue = ArrayDeque(into[at])
+    while (queue.isNotEmpty()) {
+        val from = queue.removeFirst()
+        if (seen[from]) continue
+        seen[from] = true
+        if (flow.instructions[from].writesRegister(register)) return true
+        queue.addAll(into[from])
+    }
+    return false
+}
+
+/** Whether this instruction writes [register], or a wide value over it. */
+private fun Instruction.writesRegister(register: Int): Boolean {
+    if (!opcode.setsRegister() || this is RegisterRangeInstruction) return false
+    val written = (this as? OneRegisterInstruction)?.registerA ?: return false
+    return written == register || (opcode.setsWideRegister() && written + 1 == register)
 }
 
 /** The one instance field of [type]'s holding a [held], or null. */
@@ -638,6 +831,7 @@ private fun BytecodePatchContext.fillSheetStubs(pins: SheetPins, likesFragment: 
     val shareChromeOf = stub("shareChromeOf", listOf(OBJECT), OBJECT)
     val sheetListener = stub("sheetListener", listOf(OBJECT), OBJECT)
     val pinBuilder = stub("pinBuilder", listOf(OBJECT, OBJECT, OBJECT, "F"), "V")
+    val capBuilder = stub("capBuilder", listOf(OBJECT, "F"), "V")
     val addListener = stub("addListener", listOf(OBJECT, OBJECT), "V")
     val isLikes = stub("isLikes", listOf(OBJECT), "I")
 
@@ -683,6 +877,18 @@ private fun BytecodePatchContext.fillSheetStubs(pins: SheetPins, likesFragment: 
     if (more != null) {
         read(extension, moreChromeOf, more.helper, more.helperChrome)
         read(extension, moreBuilderOf, more.menu, more.menuBuilder)
+        rewriteStub(
+            extension, capBuilder, 1,
+            """
+                check-cast p0, ${pins.builder}
+                const/4 v0, 0x0
+                iput-boolean v0, p0, ${more.cap.sizedField.text()}
+                sget-object v0, $BOOLEAN->TRUE:$BOOLEAN
+                iput-object v0, p0, ${more.cap.halfField.text()}
+                iput p1, p0, ${more.cap.maxField.text()}
+                return-void
+            """,
+        )
     }
     if (share != null) read(extension, shareChromeOf, share.opener.definingClass, share.openerChrome)
     if (likesFragment != null) {

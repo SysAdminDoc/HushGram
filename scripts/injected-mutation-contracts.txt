@@ -2735,6 +2735,11 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->likesOpening
 # menu (0Cly.A03 there) shows the menu. The reel's "..." button, its long press and its reduced menu all
 # go through there. Left out, the More menu opens full height as before.
 once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->moreOpening(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V in static (LX/*;LX/*;LX/*;)LX/*; calling instance LX/*;->*(Landroid/content/Context;)V pooled class-holding ClipsLongPressOverflowBottomSheet
+# The More menu's sheet listener (0Qcp on 386314286, its code merged into 0HUH.G7m) hands the
+# extension the helper and the sheet's top right before its one static check (0Rej.A00 there), which
+# pauses the reel while the top is in the top fifth of the screen, and the check takes the answer.
+# Left out, a More menu reaching that high pauses the reel as before.
+once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->moreSheetTop(Ljava/lang/Object;I)I in instance (II)V calling static LX/*;->*(Landroid/content/Context;LX/*;LX/*;I)V pooled class-holding itas-android clipsItemState
 # The Reels share opener (0Cni.A01 on 386314286), the one method loading the media-pinned Share sheet's
 # argument, hands the extension itself first, has the answer of its check choosing the bottom sheet
 # route go through ReelAboveSheets.shareRoute before its branch, and hands the extension the built sheet

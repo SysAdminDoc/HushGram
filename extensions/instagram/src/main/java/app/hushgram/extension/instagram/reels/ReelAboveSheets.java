@@ -39,7 +39,10 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *   of the hide is that viewer's.</li>
  *   <li>The More menu, the reel's "..." button, its long press and its reduced menu: the viewer's More
  *   helper keeps the buttons, and the patch hands this class the menu, the context and the helper
- *   right before the helper shows the menu ({@link #moreOpening}).</li>
+ *   right before the helper shows the menu ({@link #moreOpening}). The menu's builder is also set to
+ *   a half sheet no taller than the comments, so a long menu's rows scroll inside it, and the menu's
+ *   sheet listener, which pauses the reel when a sheet's top passes a fifth of the screen, hands this
+ *   class the sheet's top first ({@link #moreSheetTop}), so the reel keeps playing above the menu.</li>
  *   <li>Share: the Reels share opener keeps the buttons. It opens the sheet one of two ways, chosen
  *   by one check: as a bottom sheet of its own, the way Likes and plays opens, or pushed onto the
  *   sheet container. The patch hands this class the opener first ({@link #shareStarting}), the
@@ -104,6 +107,9 @@ public final class ReelAboveSheets {
 
         /** Sets the [builder] up the way the comments builder is: the [tap] handler, the [listener] when not null, no dimming and [height]. */
         void pin(Object builder, Object tap, @Nullable Object listener, float height);
+
+        /** Makes the [builder]'s sheet a half sheet sized by the screen rather than by its rows, no taller than [height]. */
+        void cap(Object builder, float height);
 
         /** Puts the [listener] on the sheet container of the [activity]. */
         void add(Object activity, Object listener);
@@ -173,6 +179,11 @@ public final class ReelAboveSheets {
         }
 
         @Override
+        public void cap(Object builder, float height) {
+            capBuilder(builder, height);
+        }
+
+        @Override
         public void add(Object activity, Object listener) {
             addListener(activity, listener);
         }
@@ -193,6 +204,10 @@ public final class ReelAboveSheets {
     /** The Reels share opener opening a Share sheet now, from its first instruction to its show. */
     @Nullable
     private static WeakReference<Object> sharing;
+
+    /** The More helper whose menu opened under the reel last, while that's the helper's latest menu. */
+    @Nullable
+    private static WeakReference<Object> pinnedMore;
 
     private ReelAboveSheets() {
     }
@@ -257,6 +272,10 @@ public final class ReelAboveSheets {
     public static void pinBuilder(Object builder, Object tap, @Nullable Object listener, float height) {
     }
 
+    /** Filled in by the patch: the builder's sheet sized by the screen, a half sheet, at most [height]. */
+    public static void capBuilder(Object builder, float height) {
+    }
+
     /** Filled in by the patch: the listener on the activity's sheet container. */
     public static void addListener(Object activity, Object listener) {
     }
@@ -302,21 +321,43 @@ public final class ReelAboveSheets {
 
     /**
      * The hook, right before the clips viewer's More [helper] shows the More [menu] in the
-     * [context]. The menu opens under the reel. Never throws.
+     * [context]. The menu opens under the reel, no taller than the comments. Never throws.
      */
     public static void moreOpening(@Nullable Object menu, @Nullable Object context, @Nullable Object helper) {
         try {
             HookStatus.invoked(FAMILY);
+            pinnedMore = null;
             if (menu == null || helper == null || !on()) return;
             Pins pins = access;
             Object chrome = pins.moreChrome(helper);
-            if (chrome != null && pin(pins, pins.moreBuilder(menu), activityOf(context), chrome)) {
+            Object builder = chrome == null ? null : pins.moreBuilder(menu);
+            if (builder != null && pin(pins, builder, activityOf(context), chrome)) {
+                pins.cap(builder, HEIGHT);
+                pinnedMore = new WeakReference<>(helper);
                 HookStatus.bound(FAMILY, "more menu");
                 HookStatus.counted(FAMILY, MORE);
                 Logger.printDebug(() -> "Reel above sheets: the more menu opens under the reel");
             }
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "more menu", failure);
+        }
+    }
+
+    /**
+     * The hook, on the sheet's [top] the More menu's sheet listener hands Instagram's check, which
+     * pauses the [helper]'s reel while a sheet's top is in the top fifth of the screen and plays it
+     * otherwise. The [top] as Instagram has it, or one past any screen while the switch is on and the
+     * helper's latest menu opened under the reel, so the reel keeps playing above it. Never throws.
+     */
+    public static int moreSheetTop(@Nullable Object helper, int top) {
+        try {
+            HookStatus.invoked(FAMILY);
+            if (helper == null || !on()) return top;
+            WeakReference<Object> last = pinnedMore;
+            return last != null && last.get() == helper ? Integer.MAX_VALUE : top;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "more menu playback", failure);
+            return top;
         }
     }
 
@@ -428,11 +469,12 @@ public final class ReelAboveSheets {
         return Utils.settingsReady() && Settings.REEL_ABOVE_SHEETS.get();
     }
 
-    /** For tests: forgets the hidden buttons and the share opener, and puts the patch's stubs back. */
+    /** For tests: forgets the hidden buttons, the share opener and the pinned More helper, and puts the patch's stubs back. */
     static void forget() {
         hidden = null;
         hiddenAt = 0;
         sharing = null;
+        pinnedMore = null;
         access = PATCHED;
     }
 }

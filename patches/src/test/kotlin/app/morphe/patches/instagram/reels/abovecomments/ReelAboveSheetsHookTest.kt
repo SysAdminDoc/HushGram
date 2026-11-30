@@ -22,6 +22,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -35,7 +36,7 @@ import java.io.File
 
 /** Keep the reel above other sheets (#939): the Likes and plays, Share sheet and More menu hooks and the filled stubs, on each build. */
 class ReelAboveSheetsHookTest {
-    private val hooks = listOf(CHROME_HIDING, LIKES_OPENING, MORE_OPENING, SHARE_STARTING, SHARE_ROUTE, SHARE_OPENING)
+    private val hooks = listOf(CHROME_HIDING, LIKES_OPENING, MORE_OPENING, MORE_SHEET_TOP, SHARE_STARTING, SHARE_ROUTE, SHARE_OPENING)
     private val stubs = listOf(
         "viewerOf(Ljava/lang/Object;)Ljava/lang/Object;",
         "pinnerOf(Ljava/lang/Object;)Ljava/lang/Object;",
@@ -47,6 +48,7 @@ class ReelAboveSheetsHookTest {
         "shareChromeOf(Ljava/lang/Object;)Ljava/lang/Object;",
         "sheetListener(Ljava/lang/Object;)Ljava/lang/Object;",
         "pinBuilder(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;F)V",
+        "capBuilder(Ljava/lang/Object;F)V",
         "addListener(Ljava/lang/Object;Ljava/lang/Object;)V",
         "isLikes(Ljava/lang/Object;)I",
     )
@@ -97,7 +99,39 @@ class ReelAboveSheetsHookTest {
         for (stub in listOf("moreChromeOf", "moreBuilderOf")) {
             assertEquals("the $stub stub stays empty", listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT), context.stub(stub).map { it.opcode })
         }
+        assertEquals("the capBuilder stub stays empty", listOf(Opcode.RETURN_VOID), context.stub("capBuilder").map { it.opcode })
         assertEquals(1, context.code(found.share!!.opener).count { it.referenceText() == SHARE_OPENING })
+    }
+
+    /** A build whose More listener doesn't fit still opens the More menu under the reel, capped, and says the reel's pause stays Instagram's. */
+    @Test
+    fun aMoreListenerThatDoesntFitKeepsTheMenuUnderTheReel() {
+        val classes = gather(bundle())
+        val dispatcher = PatchContexts.of(classes).findReelAboveSheets().more!!.pause!!.check.method.definingClass
+        val context = PatchContexts.of(classes.filter { it.type != dispatcher })
+        lateinit var found: ReelAboveSheetsSites
+        val warnings = PatchLogCapture.warnings { found = context.findReelAboveSheets() }
+        val more = need("the More menu", found.more)
+        assertNull(more.pause)
+        assertEquals(warnings.toString(), 1, warnings.size)
+        assertTrue(warnings[0], warnings[0].endsWith("goes in without $SHEETS_SWITCH for the More menu's playback."))
+        context.reelAboveSheets(found)
+        assertEquals(1, context.code(more.show.method).count { it.referenceText() == MORE_OPENING })
+        assertTrue("the cap is filled", context.stub("capBuilder").size > 1)
+    }
+
+    /** The More listener's pause check something moved gets no hook, and the menu's other hook still goes in. */
+    @Test
+    fun aPauseCheckThatMovedGetsNoHook() {
+        val context = PatchContexts.of(gather(bundle()))
+        val found = context.findReelAboveSheets()
+        val check = found.more!!.pause!!.check.method
+        context.mutableClassDefBy(check.definingClass).methods.single { it.sameAs(check) }.addInstructions(0, "nop")
+        val warnings = PatchLogCapture.warnings { context.reelAboveSheets(found) }
+        assertEquals(warnings.toString(), 1, warnings.size)
+        assertTrue(warnings[0], warnings[0].startsWith("$SHEETS_SWITCH: ") && warnings[0].endsWith("so the More menu pauses the reel as Instagram has it"))
+        assertTrue("no hook in the listener", context.code(check).none { it.referenceText() == MORE_SHEET_TOP })
+        assertEquals(1, context.code(found.more!!.show.method).count { it.referenceText() == MORE_OPENING })
     }
 
     /** Without the comments recipe no sheet goes in, and nothing throws. */
@@ -159,9 +193,11 @@ class ReelAboveSheetsHookTest {
         val likes = need("$name: Likes and plays", found.likes)
         val share = need("$name: the Share sheet", found.share)
         val more = need("$name: the More menu", found.more)
+        val pause = need("$name: the More menu's pause", more.pause)
         val stockShare = share.opener.code()
         val stockPresenter = likes.show.method.code()
         val stockMore = more.show.method.code()
+        val stockPause = pause.check.method.code()
 
         context.reelAboveSheets(found)
 
@@ -224,6 +260,45 @@ class ReelAboveSheetsHookTest {
         assertTrue("$name: the helper loads the long press menu's tag", helperClass.methods.any { method ->
             method.code().any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == LONG_PRESS_MENU }
         })
+
+        // The More menu's listener: the helper and the sheet's top through the extension right before
+        // its pause check, which returns next, and the extension's answer in the top's place.
+        val newPause = context.code(pause.check.method)
+        assertEquals("$name: the listener grew by the hook and its answer", stockPause.counted() + 2, newPause.counted())
+        val asked = newPause.indices.single { newPause[it].referenceText() == MORE_SHEET_TOP }
+        val top = pause.check.method.implementation!!.registerCount - 2
+        assertEquals("$name: (II)V, the sheet's top first", listOf("I", "I"), pause.check.method.parameterTypes.map(Any::toString))
+        assertEquals("$name: an instance method", false, AccessFlags.STATIC.isSet(pause.check.method.accessFlags))
+        assertEquals("$name: the top is the first parameter", top, pause.top)
+        val handedPause = newPause[asked].registers()
+        assertEquals("$name: the top last", top, handedPause.last())
+        assertEquals(Opcode.MOVE_RESULT, newPause[asked + 1].opcode)
+        assertEquals("$name: the answer into the top", top, (newPause[asked + 1] as OneRegisterInstruction).registerA)
+        val pauseCall = newPause[asked + 2].methodRef()!!
+        assertEquals("$name: the check follows", pause.check.called, pauseCall.text())
+        assertEquals("$name: a static check", Opcode.INVOKE_STATIC, newPause[asked + 2].opcode)
+        assertEquals("$name: taking a context first and the top last", listOf("Landroid/content/Context;", "I"),
+            pauseCall.parameterTypes.map(Any::toString).let { listOf(it.first(), it.last()) })
+        assertEquals("$name: the top as the check's last", top, newPause[asked + 2].registers().last())
+        assertEquals("$name: then the listener returns", Opcode.RETURN_VOID, newPause[asked + 3].opcode)
+        val helperRead = (asked - 1 downTo 0).first { newPause[it].opcode == Opcode.IGET_OBJECT && newPause[it].fieldRef()?.type == more.helper }
+        assertEquals("$name: the helper the listener keeps", (newPause[helperRead] as TwoRegisterInstruction).registerA, handedPause.first())
+        val checkClass = FixtureDex.classes(bundle, setOf(pauseCall.definingClass)).values.single()
+        val checkCode = checkClass.methods.single { it.name == pauseCall.name && it.parameterTypes.map(Any::toString) == pauseCall.parameterTypes.map(Any::toString) }.code()
+        assertTrue("$name: the check plays the reel when the top is low", checkCode.any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "resume" })
+        assertTrue("$name: and pauses it at a fifth of the screen", checkCode.any { it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).narrowLiteral == 0x3e4ccccd })
+
+        // The More menu's sheet: sized by the screen, a half sheet, at most the share the extension hands over.
+        val cap = context.stub("capBuilder")
+        val capped = cap.filter { it.opcode in setOf(Opcode.IPUT, Opcode.IPUT_BOOLEAN, Opcode.IPUT_OBJECT) }.map { it.fieldRef()!! }
+        assertEquals("$name: the rows flag, the half sheet, the highest share", listOf(more.cap.sizedField.text(), more.cap.halfField.text(), more.cap.maxField.text()), capped.map { it.text() })
+        assertEquals(listOf("Z", "Ljava/lang/Boolean;", "F"), capped.map { it.type })
+        assertTrue("$name: all on the builder", capped.all { it.definingClass == pins.builder })
+        assertTrue("$name: not the height it opens to", more.cap.maxField.text() != pins.heightField.text())
+        assertEquals("$name: the rows flag cleared", 0, cap.filter { it.opcode == Opcode.CONST_4 }.map { (it as NarrowLiteralInstruction).narrowLiteral }.single())
+        assertEquals("$name: a half sheet", "Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;", cap.single { it.opcode == Opcode.SGET_OBJECT }.fieldRef()!!.text())
+        val capParameter = context.mutableClassDefBy(REEL_ABOVE_SHEETS).methods.single { it.name == "capBuilder" }.implementation!!.registerCount - 1
+        assertEquals("$name: the share handed over", capParameter, (cap.single { it.opcode == Opcode.IPUT } as TwoRegisterInstruction).registerA)
 
         // The builder gets what the comments factory sets: four of its fields, each written in the factory's class.
         val factoryWrites = FixtureDex.classesLoading(bundle, COMMENTS_FACTORY).flatMap { it.methods }.flatMap { it.code() }
@@ -302,6 +377,8 @@ class ReelAboveSheetsHookTest {
             classDef.methods.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.map(Any::toString) == listOf(classDef.type) }
                 .map { it.returnType }
         }.toSet())
+        // The classes above them, where Redex merged a listener's code (the More menu's sheet listener's).
+        add(have.values.mapNotNull { it.superclass }.toSet())
         have.remove(REEL_ABOVE_SHEETS)
         return have.values.toList() + ExtensionDex.classDef(REEL_ABOVE_SHEETS)
     }
