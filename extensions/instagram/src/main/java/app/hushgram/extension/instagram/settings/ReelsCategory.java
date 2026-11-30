@@ -32,6 +32,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.likeAnimationRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.reelCapBreakRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.reelCapCountRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.reelSeekGapRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.reelSkipLengthRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.scrollBreakLengthRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.scrollBreakRow;
@@ -438,6 +439,7 @@ final class ReelsCategory {
                     L10n.t("On reels that run to the bottom of the screen with gesture navigation, the seek bar sits just "
                             + "above the gesture line instead of a little higher, clear of where a swipe up goes home. "
                             + "A drag that starts on the bar's lower edge can then take you home.")));
+            reels.add(reelSeekGapRow(context));
             reels.add(toggle(context, Settings.HIDE_REEL_SEEK_BAR, L10n.t("Hide the seek bar on reels"),
                     L10n.t("Takes the seek bar off the bottom of every reel, long ones too. Drag sideways along "
                             + "the bottom edge of a reel to bring it back and seek. Keep a seek bar and the seek bar looks above win over it. "

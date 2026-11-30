@@ -5255,6 +5255,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_reel_seek_on_gesture_line", FALSE);
 
     /**
+     * Under {@link #REEL_SEEK_ON_GESTURE_LINE}: how many dp the seek bar keeps between itself and the gesture
+     * line, from a slider (#956). 0, the start, is right on the line as before. Read each time the bar is
+     * measured, so no restart.
+     */
+    public static final IntegerSetting REEL_SEEK_GESTURE_GAP =
+            new IntegerSetting("hushgram_reel_seek_gesture_gap", 0, false, parent(REEL_SEEK_ON_GESTURE_LINE))
+                    .withRange(0, 24);
+
+    /**
      * Instagram's seek bar stays hidden on every ordinary reel until you drag sideways across it (#680): no reel
      * counts as long enough for the bar that always shows, each gets the kind that drag brings up
      * ({@link app.hushgram.extension.instagram.reels.ReelSeekBar#hidden}), and the drag is on for every reel

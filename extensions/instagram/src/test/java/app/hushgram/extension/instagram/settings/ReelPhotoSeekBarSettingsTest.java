@@ -9,6 +9,9 @@ import android.app.Activity;
 import android.preference.Preference;
 import android.preference.PreferenceGroup;
 import android.preference.SwitchPreference;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.SeekBar;
 import java.util.EnumSet;
 import org.junit.After;
 import org.junit.Before;
@@ -20,10 +23,12 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLooper;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.PauseForTests;
+import app.hushgram.extension.shared.settings.preference.AbstractPreferenceFragment;
 
 /** Seek bar on photos with music (#10) is its own switch under Reels, right after the seek bar's other rows, and starts off. */
 @RunWith(RobolectricTestRunner.class)
@@ -48,6 +53,8 @@ public class ReelPhotoSeekBarSettingsTest {
         PatchFamily.inBuildForTests = null;
         Settings.PHOTO_REEL_SEEK_BAR.resetToDefault();
         Settings.REEL_SEEK_LINE_UP.resetToDefault();
+        Settings.REEL_SEEK_ON_GESTURE_LINE.resetToDefault();
+        Settings.REEL_SEEK_GESTURE_GAP.resetToDefault();
         Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
     }
 
@@ -150,5 +157,47 @@ public class ReelPhotoSeekBarSettingsTest {
         assertFalse("read as the bar is measured, so no restart", Settings.REEL_SEEK_ON_GESTURE_LINE.rebootApp);
         assertTrue(PatchFamily.REEL_SEEK_BAR.switches.contains(Settings.REEL_SEEK_ON_GESTURE_LINE));
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REEL_SEEK_ON_GESTURE_LINE.key));
+    }
+
+    /**
+     * #956: Gap above the gesture line is a slider right under Seek bar right above the gesture line, 0 to 24 dp
+     * in 2 dp notches. It starts at 0, where the bar sat before, needs no restart and goes in a backup.
+     */
+    @Test public void theGapAboveTheGestureLineIsASliderUnderItsSwitch() throws Exception {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_SEEK_BAR);
+        controller = Robolectric.buildActivity(Activity.class).setup();
+        HushgramPreferenceFragment page = new HushgramPreferenceFragment();
+        controller.get().getFragmentManager().beginTransaction().add(android.R.id.content, page).commitNow();
+        Utils.awaitBackgroundTasksForTests();
+
+        Preference found = page.getPreferenceScreen().findPreference(Settings.REEL_SEEK_GESTURE_GAP.key);
+        assertTrue(String.valueOf(found), found instanceof HushgramPreferenceFragment.SliderRow);
+        HushgramPreferenceFragment.SliderRow row = (HushgramPreferenceFragment.SliderRow) found;
+        PreferenceGroup reels = (PreferenceGroup) row.getParent();
+        int line = -1;
+        for (int i = 0; i < reels.getPreferenceCount(); i++) {
+            if (Settings.REEL_SEEK_ON_GESTURE_LINE.key.equals(reels.getPreference(i).getKey())) line = i;
+        }
+        assertTrue("its switch is in the same section", line >= 0);
+        assertEquals("right under its switch", row, reels.getPreference(line + 1));
+        assertEquals("Gap above the gesture line", String.valueOf(row.getTitle()));
+        assertEquals("Turn on Seek bar right above the gesture line to use this slider.", String.valueOf(row.getSummary()));
+
+        ((SwitchPreference) page.getPreferenceScreen().findPreference(Settings.REEL_SEEK_ON_GESTURE_LINE.key)).setChecked(true);
+        ShadowLooper.idleMainLooper();
+        assertEquals("0 dp (standard)", String.valueOf(row.getSummary()));
+        View view = row.getView(null, (ViewGroup) controller.get().findViewById(android.R.id.content));
+        SeekBar slider = (SeekBar) view.findViewWithTag("hushgram_slider");
+        assertNotNull("the row carries its slider", slider);
+        assertEquals("0 to 24 dp in 2 dp notches", 12, slider.getMax());
+        assertEquals(0, slider.getProgress());
+        row.choose(8);
+        ShadowLooper.idleMainLooper();
+        assertEquals(8, (int) Settings.REEL_SEEK_GESTURE_GAP.savedValue());
+        assertEquals("8 dp", String.valueOf(row.getSummary()));
+        assertEquals(Integer.valueOf(0), Settings.REEL_SEEK_GESTURE_GAP.defaultValue);
+        assertFalse("read as the bar is measured, so no restart", Settings.REEL_SEEK_GESTURE_GAP.rebootApp);
+        assertFalse(AbstractPreferenceFragment.restartPending.contains(Settings.REEL_SEEK_GESTURE_GAP.key));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REEL_SEEK_GESTURE_GAP.key));
     }
 }

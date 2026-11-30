@@ -96,7 +96,8 @@ public class ReelBlurBarsSettingsTest {
         assertEquals("Line up the seek bar next (#914)", Settings.REEL_SEEK_LINE_UP.key, keys[bigger + 2]);
         assertEquals("Seek bar on photos with music next", Settings.PHOTO_REEL_SEEK_BAR.key, keys[bigger + 3]);
         assertEquals("Seek bar right above the gesture line next (#903)", Settings.REEL_SEEK_ON_GESTURE_LINE.key, keys[bigger + 4]);
-        assertEquals("Hide the seek bar on reels last among them (#680)", Settings.HIDE_REEL_SEEK_BAR.key, keys[bigger + 5]);
+        assertEquals("its gap right under it (#956)", Settings.REEL_SEEK_GESTURE_GAP.key, keys[bigger + 5]);
+        assertEquals("Hide the seek bar on reels last among them (#680)", Settings.HIDE_REEL_SEEK_BAR.key, keys[bigger + 6]);
         assertFalse(row.isChecked());
         assertFalse(Settings.BLUR_REEL_BARS.get());
         assertFalse("the viewer reads the switch as pages settle, so no restart prompt", Settings.BLUR_REEL_BARS.rebootApp);

@@ -4,6 +4,7 @@
  */
 package app.hushgram.extension.instagram.reels;
 
+import android.content.res.Resources;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.SystemClock;
@@ -261,10 +262,20 @@ public final class ReelSeekRoom {
      * The strip from the navigation bar's height [nav] and the system's gesture area [gestures]: the taller.
      * A Samsung with its gesture hint hidden reports neither, though a swipe up from there still leaves the
      * app, and its curved corners cut off the ends of a bar on the edge (#633): then [unreported], the height
-     * the bar is taken to have ({@link FullScreenBars#unreportedNavHeight}).
+     * the bar is taken to have ({@link FullScreenBars#unreportedNavHeight}). With the bar on the gesture line,
+     * the gap picked under that switch goes on top (#956), so the bar's room and the floating tab bar's lift,
+     * which both read this, keep it alike.
      */
     public static int strip(int nav, int gestures, int unreported) {
-        return strip(nav, gestures, unreported, Utils.settingsReady() && Settings.REEL_SEEK_ON_GESTURE_LINE.get());
+        boolean line = Utils.settingsReady() && Settings.REEL_SEEK_ON_GESTURE_LINE.get();
+        int strip = strip(nav, gestures, unreported, line);
+        return line && nav > 0 ? strip + gap() : strip;
+    }
+
+    /** The gap the bar keeps above the gesture line, in pixels, from Gap above the gesture line's dp (#956). */
+    private static int gap() {
+        int dp = Math.max(0, Settings.REEL_SEEK_GESTURE_GAP.get());
+        return Math.round(dp * Resources.getSystem().getDisplayMetrics().density);
     }
 
     /**

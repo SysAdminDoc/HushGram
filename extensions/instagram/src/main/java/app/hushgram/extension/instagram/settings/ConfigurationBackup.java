@@ -291,6 +291,9 @@ public final class ConfigurationBackup {
         if (PatchFamily.REEL_DOUBLE_TAP_SKIP.inBuild()) {
             settings.put(Settings.DOUBLE_TAP_SKIP_REELS_SECONDS.key, Settings.DOUBLE_TAP_SKIP_REELS_SECONDS);
         }
+        if (PatchFamily.REEL_SEEK_BAR.inBuild()) {
+            settings.put(Settings.REEL_SEEK_GESTURE_GAP.key, Settings.REEL_SEEK_GESTURE_GAP);
+        }
         if (PatchFamily.STORY_SWIPE_REPLY.inBuild()) {
             settings.put(Settings.STORY_DOUBLE_TAP_SKIP_SECONDS.key, Settings.STORY_DOUBLE_TAP_SKIP_SECONDS);
         }

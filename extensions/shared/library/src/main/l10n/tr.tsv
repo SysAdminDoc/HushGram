@@ -3341,6 +3341,8 @@ Moves the column of buttons beside a reel into a row next to the author's name, 
 Seek bar right above the gesture line	İlerleme çubuğu hareket çubuğunun hemen üstünde
 # context: Reels settings > summary of Seek bar right above the gesture line; a swipe up from the gesture area goes to the phone's home screen (#903)
 On reels that run to the bottom of the screen with gesture navigation, the seek bar sits just above the gesture line instead of a little higher, clear of where a swipe up goes home. A drag that starts on the bar's lower edge can then take you home.	Hareketle gezinme açıkken ekranın altına kadar uzanan reel'lerde ilerleme çubuğu, yukarı kaydırmanın ana ekrana götürdüğü alanın dışında biraz daha yukarıda değil, hareket çubuğunun hemen üstünde durur. Çubuğun alt kenarından başlayan bir sürükleme seni ana ekrana götürebilir.
+# context: Reels settings, a slider under Seek bar right above the gesture line; how much space, in dp, the seek bar keeps between itself and the gesture line, the system's gesture navigation handle at the foot of the screen (#956)
+Gap above the gesture line	Hareket çubuğunun üstündeki boşluk
 # context: Reels settings, after Show the whole reel; the cover is the still picture Instagram shows for a reel before its video plays, as in Full size covers (#740)
 Hide the cover before a reel plays	Reels videosu başlamadan kapağı gizle
 # context: Reels settings > summary of Hide the cover before a reel plays; Full screen Reels is the switch of that name, said as each language says it in Show the whole reel's summary (#740)
