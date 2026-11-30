@@ -578,6 +578,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_story_progress_above_name", FALSE, parent(STORY_CONTROLS_OFF_STORY));
 
     /**
+     * Under {@link #STORY_CONTROLS_OFF_STORY}: how what it moves is spaced
+     * ({@link app.hushgram.extension.instagram.stories.StoryControlsSpacing}). Starts with Instagram's
+     * spacing; centered in the black above the story (#948) or an even gap between every part (#957)
+     * are the choices. Read before each frame.
+     */
+    public static final EnumSetting<app.hushgram.extension.instagram.stories.StoryControlsSpacing> STORY_CONTROLS_SPACING =
+            new EnumSetting<>("hushgram_story_controls_spacing",
+                    app.hushgram.extension.instagram.stories.StoryControlsSpacing.INSTAGRAM, parent(STORY_CONTROLS_OFF_STORY));
+
+    /**
      * The font files picked in settings show up in the story text editor alongside Instagram's own fonts
      * ({@link app.hushgram.extension.instagram.stories.StoryFonts}). Read each time the editor lists
      * its fonts. Off to start, and turned on when a font is added.

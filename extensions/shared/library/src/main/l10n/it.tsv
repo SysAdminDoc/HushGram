@@ -3446,3 +3446,28 @@ Slim	Sottile
 Extra tall	Extra alta
 Hide the pill's outline	Nascondi il bordo della pillola
 Takes the thin rim off the glass pill and its highlight, so the glass has no edge line.	Toglie il bordo sottile dalla pillola di vetro e dalla sua evidenziazione, così il vetro non ha una linea sul bordo.
+# context: Stories > title of a choice under Move story controls off the story: how the account name row, the progress bar (the segments), the story, the seek bar and the Send message box are spaced once they move off the story (#957)
+Story controls spacing	Spaziatura dei controlli della storia
+# context: Stories > Story controls spacing, first choice: the spacing Instagram gives them (#957)
+Instagram's spacing	Spaziatura di Instagram
+# context: Stories > Story controls spacing, second choice: the name and progress bar in the middle of the black space above the story (#957)
+Centered above the story	Centrato sopra la storia
+# context: Stories > Story controls spacing, a choice of the same gap of 4 dp between every part; dp is Android's screen unit, keep it (#957)
+4 dp gaps	Spazi di 4 dp
+# context: Stories > Story controls spacing, a choice of the same gap of 6 dp between every part; dp is Android's screen unit, keep it (#957)
+6 dp gaps	Spazi di 6 dp
+# context: Stories > Story controls spacing, a choice of the same gap of 8 dp between every part; dp is Android's screen unit, keep it (#957)
+8 dp gaps	Spazi di 8 dp
+# context: Stories > Story controls spacing, a choice of the same gap of 12 dp between every part; dp is Android's screen unit, keep it (#957)
+12 dp gaps	Spazi di 12 dp
+# context: Stories > summary of Story controls spacing's Instagram's spacing choice (#957)
+The name and progress bar keep Instagram's spacing and move up as far as there's room.	Il nome e la barra di avanzamento mantengono la spaziatura di Instagram e salgono fin dove c'è spazio.
+# context: Stories > summary of Story controls spacing's Centered above the story choice (#957)
+The name and progress bar sit in the middle of the black space above the story.	Il nome e la barra di avanzamento stanno al centro dello spazio nero sopra la storia.
+# context: Stories > summary of a Story controls spacing gap choice; the name is the account name row, the progress bar the segments, the seek bar HushGram's bar under the story, the reply box the Send message box (#957)
+The same small gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Lo stesso piccolo spazio tra nome, barra di avanzamento, storia, barra di scorrimento e casella di risposta. La storia scende per fare spazio.
+The same gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Lo stesso spazio tra nome, barra di avanzamento, storia, barra di scorrimento e casella di risposta. La storia scende per fare spazio.
+A wider gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Uno spazio più ampio tra nome, barra di avanzamento, storia, barra di scorrimento e casella di risposta. La storia scende per fare spazio.
+The widest gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Lo spazio più ampio tra nome, barra di avanzamento, storia, barra di scorrimento e casella di risposta. La storia scende per fare spazio.
+# context: Stories > shown under Story controls spacing while Move story controls off the story is off (#957)
+Turn on Move story controls off the story to use this choice.	Attiva Sposta i controlli fuori dalla storia per usare questa scelta.

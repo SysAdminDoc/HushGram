@@ -3446,3 +3446,28 @@ Slim	Ramping
 Extra tall	Ekstra tinggi
 Hide the pill's outline	Sembunyikan garis tepi pil
 Takes the thin rim off the glass pill and its highlight, so the glass has no edge line.	Menghapus tepi tipis dari pil kaca dan sorotannya, jadi kaca tidak punya garis tepi.
+# context: Stories > title of a choice under Move story controls off the story: how the account name row, the progress bar (the segments), the story, the seek bar and the Send message box are spaced once they move off the story (#957)
+Story controls spacing	Jarak kontrol cerita
+# context: Stories > Story controls spacing, first choice: the spacing Instagram gives them (#957)
+Instagram's spacing	Jarak bawaan Instagram
+# context: Stories > Story controls spacing, second choice: the name and progress bar in the middle of the black space above the story (#957)
+Centered above the story	Di tengah di atas cerita
+# context: Stories > Story controls spacing, a choice of the same gap of 4 dp between every part; dp is Android's screen unit, keep it (#957)
+4 dp gaps	Jarak 4 dp
+# context: Stories > Story controls spacing, a choice of the same gap of 6 dp between every part; dp is Android's screen unit, keep it (#957)
+6 dp gaps	Jarak 6 dp
+# context: Stories > Story controls spacing, a choice of the same gap of 8 dp between every part; dp is Android's screen unit, keep it (#957)
+8 dp gaps	Jarak 8 dp
+# context: Stories > Story controls spacing, a choice of the same gap of 12 dp between every part; dp is Android's screen unit, keep it (#957)
+12 dp gaps	Jarak 12 dp
+# context: Stories > summary of Story controls spacing's Instagram's spacing choice (#957)
+The name and progress bar keep Instagram's spacing and move up as far as there's room.	Nama dan bilah progres tetap memakai jarak bawaan Instagram dan naik sejauh ruangnya cukup.
+# context: Stories > summary of Story controls spacing's Centered above the story choice (#957)
+The name and progress bar sit in the middle of the black space above the story.	Nama dan bilah progres berada di tengah ruang hitam di atas cerita.
+# context: Stories > summary of a Story controls spacing gap choice; the name is the account name row, the progress bar the segments, the seek bar HushGram's bar under the story, the reply box the Send message box (#957)
+The same small gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Jarak kecil yang sama antara nama, bilah progres, cerita, bilah geser, dan kotak balasan. Cerita turun untuk memberi ruang.
+The same gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Jarak yang sama antara nama, bilah progres, cerita, bilah geser, dan kotak balasan. Cerita turun untuk memberi ruang.
+A wider gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Jarak yang lebih lebar antara nama, bilah progres, cerita, bilah geser, dan kotak balasan. Cerita turun untuk memberi ruang.
+The widest gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Jarak paling lebar antara nama, bilah progres, cerita, bilah geser, dan kotak balasan. Cerita turun untuk memberi ruang.
+# context: Stories > shown under Story controls spacing while Move story controls off the story is off (#957)
+Turn on Move story controls off the story to use this choice.	Aktifkan Pindahkan kontrol dari atas cerita untuk menggunakan pilihan ini.

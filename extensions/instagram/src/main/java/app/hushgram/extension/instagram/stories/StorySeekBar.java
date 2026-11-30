@@ -116,6 +116,13 @@ public final class StorySeekBar {
      */
     static final int BELOW_MIN_DP = 16;
 
+    /**
+     * How thick the bar's line counts as when Move story controls off the story spaces everything a
+     * gap apart (#957), in dp: the gaps above and below the bar are measured from a line this thick in
+     * the middle of the bar's box.
+     */
+    static final int LINE_DP = 4;
+
     static final String HOOK = "story seek bar";
     static final String COUNT_SEEKS = "story seeks";
     static final String COUNT_TIME_FLIPS = "story seek time flips";
@@ -522,6 +529,7 @@ public final class StorySeekBar {
             ArrayList<View> boxed = new ArrayList<>();
             int lift = 0;
             int highest = 0;
+            int drawnHighest = 0;
             int under = -1;
             boolean underRows = false;
             if (parent.getHeight() > 0) {
@@ -538,7 +546,9 @@ public final class StorySeekBar {
                     if (above <= 0 || above >= parent.getHeight()) continue;
                     if (ANCHORS[i].equals(COMMENT_LINE)) {
                         if (above * 2 > parent.getHeight()) continue;
+                        drawnHighest = Math.max(drawnHighest, above);
                     } else {
+                        drawnHighest = Math.max(drawnHighest, above - emptyAbove(box));
                         int free = Math.max(box.getPaddingBottom(), emptyBelow(box));
                         int below = Math.max(0, above - box.getHeight() + free);
                         under = under < 0 ? below : Math.min(under, below);
@@ -568,11 +578,19 @@ public final class StorySeekBar {
                     }
                 }
             }
+            // With Move story controls off the story spacing everything a gap apart (#957), the line goes a
+            // gap over what the highest row draws and the time a gap over the line.
+            int even = underRows || drawnHighest <= 0 ? 0 : StoryButtonsRoom.evenGap(seek);
+            int[] evenly = even > 0 ? evenly(drawnHighest, even, dp(seek, LINE_DP), dp(seek, BELOW_MIN_DP)) : null;
+            if (evenly != null) {
+                bottom = evenly[0];
+                height = evenly[1];
+            }
             lift(outermost(rows), lift);
             // The time sits right over the bar. Under the rows it needs room between the bar and the rows'
             // bottom, where they'll be after the lift; with too little it goes over the rows instead (#784).
             int gap = dp(seek, TIME_GAP_DP);
-            timeBottom = bottom + height + gap;
+            timeBottom = evenly != null ? evenly[2] : bottom + height + gap;
             timeOverRows = underRows ? highest + lift + gap : -1;
             roomOverBar = underRows ? under + lift - (bottom + height) : Integer.MAX_VALUE;
             timeRows.clear();
@@ -869,6 +887,72 @@ public final class StorySeekBar {
         view.getLocationInWindow(at);
         parent.getLocationInWindow(frame);
         return Math.max(0, Math.min(at[0] + view.getWidth(), frame[0] + parent.getWidth()) - Math.max(at[0], frame[0]));
+    }
+
+    /**
+     * Where the bar goes when everything is spaced [gap] pixels apart (#957), in pixels up from the
+     * bottom of the bar's frame: the highest row draws from [drawn] up, the line, [line] pixels thick,
+     * goes a gap over it in the middle of a touch area at least [least] tall, which ends at the row
+     * when the gaps leave room for that, and the time ends a gap over the line. Answers the bar's
+     * bottom margin, its height and the time's bottom margin.
+     */
+    static int[] evenly(int drawn, int gap, int line, int least) {
+        int height = Math.max(least, 2 * gap + line);
+        int middle = drawn + gap + line / 2;
+        return new int[] {middle - height / 2, height, drawn + gap + line + gap};
+    }
+
+    /**
+     * How much room the bar and its time take over the Send message box when everything is spaced
+     * [gap] pixels apart (#957), from what the box draws up to the time's top, or 0 while the bar is
+     * off or sits under the box. Taken whether or not this story shows the bar, so a story card sits
+     * in the same place on a photo as on a video.
+     */
+    static int reserved(View view, int gap) {
+        if (!wanted() || Settings.STORY_SEEK_BAR_POSITION.get() != StorySeekBarPosition.ABOVE) return 0;
+        int room = gap + dp(view, LINE_DP);
+        if (timeWanted()) room += gap + timeHeight(view);
+        return room;
+    }
+
+    private static int timeHeight = -1;
+    private static float timeHeightScale;
+
+    /** How tall the time over the bar is on [view]'s screen, in pixels. Kept until the font scale changes. */
+    static int timeHeight(View view) {
+        android.util.DisplayMetrics metrics = view.getResources().getDisplayMetrics();
+        @SuppressWarnings("deprecation") float scale = metrics.scaledDensity;
+        if (timeHeight < 0 || scale != timeHeightScale) {
+            TextView label = FeedSeekBar.timeLabel(view.getContext(), TIME_SP);
+            label.setText(FeedSeekBar.timeText(0, 0, Settings.STORY_SEEK_TIME_LEFT.get()));
+            label.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+            timeHeight = label.getMeasuredHeight();
+            timeHeightScale = scale;
+        }
+        return timeHeight;
+    }
+
+    /**
+     * How much of [row]'s top has nothing drawn in it, in pixels (#957): the strip over the Send
+     * message box inside its row. Anything with a background counts as drawn whole.
+     */
+    static int emptyAbove(View row) {
+        int highest = drawnTop(row, 0, 0);
+        return highest < 0 ? 0 : Math.max(0, Math.min(row.getHeight(), highest));
+    }
+
+    /** The highest edge of what [view] draws, [top] pixels down from the row's top, or -1 for nothing. */
+    private static int drawnTop(View view, int top, int depth) {
+        if (view.getVisibility() != View.VISIBLE || view.getWidth() <= 0 || view.getHeight() <= 0) return -1;
+        if (!(view instanceof ViewGroup) || view.getBackground() != null || depth >= 16) return top;
+        ViewGroup group = (ViewGroup) view;
+        int highest = -1;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            int at = drawnTop(child, top + child.getTop() + Math.round(child.getTranslationY()), depth + 1);
+            if (at >= 0 && (highest < 0 || at < highest)) highest = at;
+        }
+        return highest;
     }
 
     /**

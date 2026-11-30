@@ -57,6 +57,12 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * above the row follows it off the story. Views that would clip the header on its way up let it
  * draw past their tops while it's up there, and get their clipping back when it comes down.
  *
+ * <p>Its spacing choice (#948, #957) can instead center what the header draws in the black above the
+ * card, or stack the name row, the progress bar and the card a set gap apart, with the card moved down
+ * to end a gap over the seek bar's time or the reply box. A header whose bottom strip draws nothing
+ * counts as off the card once all it draws is (#950), and every position is read as laid out, so a
+ * viewer still zooming in from a story's ring gets the header where it ends up (#948).
+ *
  * <p>Two more calls carry the header up there. The card, Instagram's RoundedCornerFrameLayout,
  * draws its children into a node clipped to its rounded box, so a header above the card never
  * shows. The patch calls {@link #drawStart} first thing in the card's dispatchDraw, and for a card
@@ -118,6 +124,7 @@ public final class StoryButtonsRoom {
     private static volatile boolean loggedOff;
     private static volatile boolean loggedDrawn;
     private static volatile boolean loggedTapped;
+    private static volatile boolean loggedEven;
 
     /**
      * Story cards whose header is up above them (#902), with how far above the card's top their
@@ -322,7 +329,7 @@ public final class StoryButtonsRoom {
             View card = entry.getValue().get();
             if (header == null || card == null || !header.isShown() || header.getRootView() != decor) continue;
             card.getLocationInWindow(at);
-            if (y >= at[1] || !inBox(header, x, y)) continue;
+            if (y >= at[1] || !reaches(header, x, y)) continue;
             return header;
         }
         return null;
@@ -331,7 +338,7 @@ public final class StoryButtonsRoom {
     /** The innermost clickable view showing in [view] whose box in the window holds [x], [y], or null. */
     @Nullable
     static View clickableAt(View view, float x, float y) {
-        if (view.getVisibility() != View.VISIBLE || !inBox(view, x, y)) return null;
+        if (view.getVisibility() != View.VISIBLE || !reaches(view, x, y)) return null;
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = group.getChildCount() - 1; i >= 0; i--) {
@@ -347,6 +354,21 @@ public final class StoryButtonsRoom {
         int[] at = new int[2];
         view.getLocationInWindow(at);
         return x >= at[0] && x < at[0] + view.getWidth() && y >= at[1] && y < at[1] + view.getHeight();
+    }
+
+    /**
+     * Whether [view]'s box in its window, or the box of one of its children where it's moved to, holds
+     * [x], [y]: with even gaps a header's parts can stack up past its own box (#957).
+     */
+    static boolean reaches(View view, float x, float y) {
+        if (inBox(view, x, y)) return true;
+        if (!(view instanceof ViewGroup)) return false;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child.getVisibility() == View.VISIBLE && inBox(child, x, y)) return true;
+        }
+        return false;
     }
 
     private static boolean beyondSlop(View view, float x, float y) {
@@ -369,6 +391,21 @@ public final class StoryButtonsRoom {
     /** Whether the story's header and buttons move off the story into the black around it (#902). Reads off while paused. */
     static boolean movesOff() {
         return Utils.settingsReady() && Settings.STORY_CONTROLS_OFF_STORY.get();
+    }
+
+    /** How Move story controls off the story spaces what it moves (#948, #957). */
+    static StoryControlsSpacing spacing() {
+        StoryControlsSpacing chosen = Settings.STORY_CONTROLS_SPACING.get();
+        return chosen == null ? StoryControlsSpacing.INSTAGRAM : chosen;
+    }
+
+    /**
+     * The gap everything goes apart by on [view]'s screen with Move story controls off the story on and
+     * an even gap chosen (#957), in pixels, or 0.
+     */
+    static int evenGap(View view) {
+        if (!movesOff()) return 0;
+        return spacing().px(view.getResources().getDisplayMetrics().density);
     }
 
     /**
@@ -552,13 +589,26 @@ public final class StoryButtonsRoom {
             }
             if (placed && off) {
                 int free = Math.max(footer.getPaddingBottom(), StorySeekBar.emptyBelow(footer));
-                int[] at = new int[2];
-                page.getLocationInWindow(at);
-                int bars = page.getRootView().getHeight() - barsBottom(page) - at[1];
+                int bars = page.getRootView().getHeight() - barsBottom(page) - restTop(page);
                 by = Math.max(by, drop(rowTop + footer.getHeight(), free, Math.min(page.getHeight(), bars)));
             }
             int down = place(toolbar, by);
-            int up = off && storyTop != Integer.MIN_VALUE ? raise(held, page, media, storyTop) : 0;
+            StoryControlsSpacing spacing = off ? spacing() : StoryControlsSpacing.INSTAGRAM;
+            int gap = spacing.px(page.getResources().getDisplayMetrics().density);
+            // With even gaps (#957) the card moves down to end a gap over the seek bar's time, or over
+            // the reply box without the bar, and never up.
+            int shift = 0;
+            if (gap > 0 && placed) {
+                int bottom = rowTop + down + StorySeekBar.emptyAbove(footer) - StorySeekBar.reserved(footer, gap) - gap;
+                shift = Math.max(0, bottom - (storyTop + media.getHeight()));
+            }
+            int lowered = place(media, shift);
+            if (!loggedEven && lowered > 0) {
+                loggedEven = true;
+                Logger.printDebug(() -> "Move story controls off the story: moved a story down " + lowered
+                        + " px to even out the gaps");
+            }
+            int up = off && storyTop != Integer.MIN_VALUE ? raise(held, page, media, storyTop, lowered, spacing, gap) : 0;
             if (!logged && down > 0) {
                 logged = true;
                 Logger.printDebug(() -> "Keep story buttons below the story: moved a story's buttons down " + down + " px");
@@ -570,7 +620,7 @@ public final class StoryButtonsRoom {
             View header = held.header.get();
             if (!off && header != null) {
                 place(header, 0);
-                swap(held, false);
+                arrange(held, 0, 0);
             }
             if (up <= 0) letDown(media, header);
             return up > 0;
@@ -581,32 +631,73 @@ public final class StoryButtonsRoom {
          * fits, puts the name row over the progress bar unless Progress bar above the name keeps
          * Instagram's order. Answers how far up it went.
          */
-        private int raise(Page held, View page, View media, int storyTop) {
+        private int raise(Page held, View page, View media, int storyTop, int shift, StoryControlsSpacing spacing,
+                          int gap) {
             View header = held.header.get();
             if (header == null) return 0;
             int headerTop = topIn(page, header);
-            if (headerTop == Integer.MIN_VALUE || header.getVisibility() != View.VISIBLE || header.getHeight() <= 0) {
+            int height = header.getHeight();
+            if (headerTop == Integer.MIN_VALUE || header.getVisibility() != View.VISIBLE || height <= 0) {
                 place(header, 0);
-                swap(held, false);
+                arrange(held, 0, 0);
                 return 0;
             }
-            int reach = headerTop + header.getHeight() - storyTop;
-            int empty = header.getBackground() == null ? Math.max(0, drawnTop(header)) : 0;
-            int[] at = new int[2];
-            page.getLocationInWindow(at);
-            int storyTopInWindow = at[1] + storyTop;
-            int headerTopInWindow = at[1] + headerTop;
+            // A header in the card goes down with it; one Instagram lays out above the card stays.
+            int carried = topIn(media, header) == Integer.MIN_VALUE ? 0 : shift;
+            int reach = headerTop + carried + height - (storyTop + shift);
+            boolean bare = header.getBackground() == null;
+            int empty = bare ? Math.max(0, drawnTop(header)) : 0;
+            // The strip along the header's bottom that draws nothing may stay on the card (#950).
+            int drawn = bare ? drawnBottom(header) : height;
+            if (drawn <= 0 || drawn > height) drawn = height;
+            int clear = reach - (height - drawn);
+            // Laid out positions, so a viewer still zooming in from the story's ring places the header
+            // where it ends up from the first frame (#948).
+            int cardAt = restTop(page) + storyTop + shift;
             List<ViewGroup> clipping = new ArrayList<>();
             int ceiling = ceiling(header, barsTop(page), clipping);
-            int up = lift(reach, storyTopInWindow - ceiling, empty);
+            int room = cardAt - ceiling;
+            Parts parts = parts(held, header);
+            boolean nameOnTop = !Settings.STORY_PROGRESS_ABOVE_NAME.get();
+            int up = lift(reach, room, empty);
+            boolean even = false;
+            if (spacing == StoryControlsSpacing.CENTERED && room >= drawn - empty) {
+                up = clear + (room - (drawn - empty)) / 2;
+            } else if (gap > 0 && parts != null && bare
+                    && room >= parts.rowBottom - parts.rowTop + parts.barBottom - parts.barTop + 2 * gap) {
+                // The header's box ends on the card, and its parts stack up from there a gap apart.
+                up = reach;
+                even = true;
+            }
             int went = -place(header, -up);
-            swap(held, went > 0 && went == reach && !Settings.STORY_PROGRESS_ABOVE_NAME.get());
+            int rowBy = 0;
+            int barBy = 0;
+            if (parts != null && went == up && even) {
+                int bar = parts.barBottom - parts.barTop;
+                if (nameOnTop) {
+                    barBy = height - gap - parts.barBottom;
+                    rowBy = height - gap - bar - gap - parts.rowBottom;
+                } else {
+                    rowBy = height - gap - parts.rowBottom;
+                    barBy = parts.rowTop + rowBy - gap - parts.barBottom;
+                }
+            } else if (parts != null && nameOnTop && went == up && went >= clear) {
+                // All the header draws is off the card: the name row goes where the bar was, and the
+                // bar where the name row's drawing ended, right over the card.
+                rowBy = parts.barTop - parts.rowBox;
+                barBy = drawn - parts.barBottom;
+            }
+            arrange(held, rowBy, barBy);
             if (went <= 0) return 0;
-            int drawnFrom = headerTopInWindow - went + empty;
+            int headerAt = cardAt + reach - height - went;
+            int drawnFrom = headerAt + empty;
+            if (even) {
+                drawnFrom = headerAt + Math.min(parts.barTop + barBy, parts.rowTop + rowBy);
+                // The parts may stack up past the header's own box.
+                if (drawnFrom < headerAt && header instanceof ViewGroup) unclip((ViewGroup) header);
+            }
             for (ViewGroup group : clipping) {
-                int[] spot = new int[2];
-                group.getLocationInWindow(spot);
-                if (spot[1] <= drawnFrom) continue;
+                if (restTop(group) <= drawnFrom) continue;
                 unclip(group);
                 // A view's own drawing is cut to its box when the view holding it clips its
                 // children, so that one lets go too.
@@ -614,8 +705,7 @@ public final class StoryButtonsRoom {
             }
             // The card draws what's in it within its rounded box, so it's told to draw the header
             // over its top too, as high as the header may go.
-            int above = storyTopInWindow - ceiling;
-            if (above > 0 && drawnFrom < storyTopInWindow) carry(media, header, above);
+            if (room > 0 && drawnFrom < cardAt) carry(media, header, room);
             else letDown(media, header);
             return went;
         }
@@ -626,24 +716,74 @@ public final class StoryButtonsRoom {
             unclipped.put(group, Boolean.TRUE);
         }
 
-        /**
-         * Puts the name row above the progress bar when [on], each into the other's place within the
-         * header, or back.
-         */
-        private void swap(Page held, boolean on) {
+        /** Moves the name row [rowBy] pixels and the progress bar [barBy] within the header, or back for 0. */
+        private void arrange(Page held, int rowBy, int barBy) {
             View progress = held.progress.get();
             View row = held.headerRow.get();
-            if (progress == null || row == null) return;
-            boolean fits = on && progress.getVisibility() == View.VISIBLE && row.getVisibility() == View.VISIBLE
-                    && progress.getParent() == row.getParent() && progress.getTop() < row.getTop()
-                    && progress.getBottom() <= row.getBottom();
-            if (!fits) {
-                place(row, 0);
-                place(progress, 0);
-                return;
+            if (row != null) place(row, rowBy);
+            if (progress != null) place(progress, barBy);
+        }
+
+        /**
+         * Where the progress bar and the name row sit in [header], laid out, or null when they can't
+         * trade places: one missing or hidden, outside the header, or not the bar over the row.
+         */
+        @Nullable
+        private Parts parts(Page held, View header) {
+            View progress = held.progress.get();
+            View row = held.headerRow.get();
+            if (progress == null || row == null || progress.getVisibility() != View.VISIBLE
+                    || row.getVisibility() != View.VISIBLE) {
+                return null;
             }
-            place(row, progress.getTop() - row.getTop());
-            place(progress, row.getBottom() - progress.getBottom());
+            int barTop = topIn(header, progress);
+            int rowBox = topIn(header, row);
+            if (barTop == Integer.MIN_VALUE || rowBox == Integer.MIN_VALUE || barTop >= rowBox
+                    || barTop + progress.getHeight() > rowBox + row.getHeight()) {
+                return null;
+            }
+            int from = drawnTopDeep(row);
+            int to = drawnBottom(row);
+            if (to <= 0 || to > row.getHeight()) to = row.getHeight();
+            from = Math.max(0, Math.min(from, to));
+            return new Parts(barTop, barTop + progress.getHeight(), rowBox, rowBox + from, rowBox + to);
+        }
+
+        /**
+         * Where [view]'s top sits in the window as laid out, with only this keeper's own moves, so a
+         * zoom or slide Instagram runs on the viewer doesn't count (#948).
+         */
+        int restTop(View view) {
+            int top = 0;
+            View at = view;
+            while (true) {
+                top += at.getTop();
+                Float mine = moved.get(at);
+                if (mine != null && at.getTranslationY() == mine) top += Math.round(mine);
+                ViewParent parent = at.getParent();
+                if (!(parent instanceof View)) return top;
+                at = (View) parent;
+                top -= at.getScrollY();
+            }
+        }
+
+        /**
+         * The highest spot in the window [header] can draw up to (#902), laid out: the bottom of the
+         * system's bars at the top, [barsTop], unless one of the views it sits in, starting with its
+         * parent, clips to its outline, its clip bounds or its top padding below that, which then is the
+         * ceiling. The views between it and the first one reaching above the ceiling go in [clipping],
+         * the ones that have to stop clipping their insides for the header to show above them.
+         */
+        int ceiling(View header, int barsTop, List<ViewGroup> clipping) {
+            for (ViewParent parent = header.getParent(); parent instanceof ViewGroup; parent = parent.getParent()) {
+                ViewGroup group = (ViewGroup) parent;
+                int top = restTop(group);
+                if (top <= barsTop) return barsTop;
+                if (group.getClipToOutline() || group.getClipBounds() != null) return top;
+                if (group.getClipToPadding() && group.getPaddingTop() > 0) return top + group.getPaddingTop();
+                clipping.add(group);
+            }
+            return barsTop;
         }
 
         /**
@@ -738,24 +878,52 @@ public final class StoryButtonsRoom {
     }
 
     /**
-     * The highest spot in the window [header] can draw up to (#902): the bottom of the system's bars
-     * at the top, [barsTop], unless one of the views it sits in, starting with its parent, clips to its
-     * outline, its clip bounds or its top padding below that, which then is the ceiling. The views
-     * between it and the first one reaching above the ceiling go in [clipping], the ones that have to
-     * stop clipping their insides for the header to show above them.
+     * Where a header's progress bar and name row sit in it, laid out (#950, #957): the bar's box, the
+     * top of the row's box, and the top and bottom of what the row draws.
      */
-    static int ceiling(View header, int barsTop, List<ViewGroup> clipping) {
-        int[] at = new int[2];
-        for (ViewParent parent = header.getParent(); parent instanceof ViewGroup; parent = parent.getParent()) {
-            ViewGroup group = (ViewGroup) parent;
-            group.getLocationInWindow(at);
-            int top = at[1];
-            if (top <= barsTop) return barsTop;
-            if (group.getClipToOutline() || group.getClipBounds() != null) return top;
-            if (group.getClipToPadding() && group.getPaddingTop() > 0) return top + group.getPaddingTop();
-            clipping.add(group);
+    static final class Parts {
+        final int barTop;
+        final int barBottom;
+        final int rowBox;
+        final int rowTop;
+        final int rowBottom;
+
+        Parts(int barTop, int barBottom, int rowBox, int rowTop, int rowBottom) {
+            this.barTop = barTop;
+            this.barBottom = barBottom;
+            this.rowBox = rowBox;
+            this.rowTop = rowTop;
+            this.rowBottom = rowBottom;
         }
-        return barsTop;
+    }
+
+    /**
+     * How far down from [view]'s top the lowest thing it draws ends, as laid out, leaving out any
+     * translation so a move this made never feeds back (#950). A view that draws itself, has a
+     * background or holds nothing that shows, such as a Compose row, draws all of its box.
+     */
+    static int drawnBottom(View view) {
+        return drawnEdge(view, 0, 0, true);
+    }
+
+    /** How far down from [view]'s top the highest thing it draws starts, read the way {@link #drawnBottom} reads it. */
+    static int drawnTopDeep(View view) {
+        return drawnEdge(view, 0, 0, false);
+    }
+
+    private static int drawnEdge(View view, int top, int depth, boolean bottom) {
+        if (view.getVisibility() != View.VISIBLE || view.getHeight() <= 0) return -1;
+        int whole = bottom ? top + view.getHeight() : top;
+        if (!(view instanceof ViewGroup) || view.getBackground() != null || depth >= 16) return whole;
+        ViewGroup group = (ViewGroup) view;
+        int edge = -1;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            int at = drawnEdge(child, top + child.getTop(), depth + 1, bottom);
+            if (at < 0) continue;
+            edge = edge < 0 ? at : bottom ? Math.max(edge, at) : Math.min(edge, at);
+        }
+        return edge < 0 ? whole : edge;
     }
 
     /** How far down from [view]'s top the first thing it draws starts, or 0 for a view that draws itself. */
@@ -838,6 +1006,7 @@ public final class StoryButtonsRoom {
         loggedOff = false;
         loggedDrawn = false;
         loggedTapped = false;
+        loggedEven = false;
         ABOVE.clear();
         LIFTED.clear();
         ownPass = null;

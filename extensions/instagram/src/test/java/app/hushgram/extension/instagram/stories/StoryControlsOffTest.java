@@ -129,6 +129,9 @@ public class StoryControlsOffTest {
         PauseForTests.resume();
         Settings.KEEP_STORY_BUTTONS_BELOW.resetToDefault();
         Settings.STORY_PROGRESS_ABOVE_NAME.resetToDefault();
+        Settings.STORY_CONTROLS_SPACING.resetToDefault();
+        Settings.STORY_SEEK_BAR.resetToDefault();
+        Settings.STORY_SEEK_TIME.resetToDefault();
         Settings.STORY_CONTROLS_OFF_STORY.save(true);
         HookStatus.clear();
     }
@@ -139,6 +142,9 @@ public class StoryControlsOffTest {
         Settings.KEEP_STORY_BUTTONS_BELOW.resetToDefault();
         Settings.STORY_CONTROLS_OFF_STORY.resetToDefault();
         Settings.STORY_PROGRESS_ABOVE_NAME.resetToDefault();
+        Settings.STORY_CONTROLS_SPACING.resetToDefault();
+        Settings.STORY_SEEK_BAR.resetToDefault();
+        Settings.STORY_SEEK_TIME.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -470,6 +476,174 @@ public class StoryControlsOffTest {
             clip = left + "," + top + "," + right + "," + bottom;
             return true;
         }
+    }
+
+    /**
+     * #950: a header whose bottom strip draws nothing, like 457's on some phones, never fits whole
+     * between the bars and the card, though all it draws does. The name row still goes on top.
+     */
+    @Test
+    public void aHeaderWhoseBottomDrawsNothingStillPutsTheNameOnTop() {
+        header.setPadding(0, 0, 0, 10);
+        header.getLayoutParams().height = 151;
+        header.requestLayout();
+        idle();
+        open(130);
+        assertEquals("as far as the bars, 6 px short of the whole box", -145f, header.getTranslationY(), 0f);
+        assertEquals("the name row goes on top", -4f, row.getTranslationY(), 0f);
+        assertEquals("the bar goes where the name row's bottom was", 120f, progress.getTranslationY(), 0f);
+        assertEquals("the name row starts right under the bars", pageTop - 130, top(row));
+        assertTrue("the bar ends above the card", top(progress) + progress.getHeight() <= top(media));
+    }
+
+    /** #950: a header Instagram already lays out above the card gets the name row on top too. */
+    @Test
+    public void aHeaderInstagramPutsAboveTheCardGetsTheNameOnTop() {
+        media.removeView(header);
+        page.addView(header, new FrameLayout.LayoutParams(720, 141, Gravity.TOP));
+        FrameLayout.LayoutParams card = (FrameLayout.LayoutParams) media.getLayoutParams();
+        card.topMargin = 141;
+        media.setLayoutParams(card);
+        idle();
+        open(60);
+        assertEquals("it's off the card already", 0f, header.getTranslationY(), 0f);
+        assertEquals("the name row goes on top", -4f, row.getTranslationY(), 0f);
+        assertEquals(120f, progress.getTranslationY(), 0f);
+        Settings.STORY_PROGRESS_ABOVE_NAME.save(true);
+        frame();
+        assertEquals("and back with the bar kept on top", 0f, row.getTranslationY(), 0f);
+        assertEquals(0f, progress.getTranslationY(), 0f);
+    }
+
+    /**
+     * #948: while the viewer still zooms in from the story's ring, its pixels in the window are fewer
+     * than the ones it lays out with. The header goes where it ends up from the first frame, instead
+     * of partway and then jumping when the zoom ends.
+     */
+    @Test
+    public void aViewerStillZoomingInPutsTheHeaderWhereItEndsUp() {
+        viewerView.setPivotX(0f);
+        viewerView.setPivotY(0f);
+        viewerView.setScaleX(0.8f);
+        viewerView.setScaleY(0.8f);
+        open(141);
+        assertEquals("the whole header comes off the card", -141f, header.getTranslationY(), 0f);
+        assertEquals("with the name on top", -4f, row.getTranslationY(), 0f);
+        assertEquals(120f, progress.getTranslationY(), 0f);
+        assertEquals("the card draws it up to the bars", Integer.valueOf(141), StoryButtonsRoom.aboveForTests(media));
+        viewerView.setScaleX(1f);
+        viewerView.setScaleY(1f);
+        frame();
+        assertEquals("nothing jumps when the zoom ends", -141f, header.getTranslationY(), 0f);
+        assertEquals(-4f, row.getTranslationY(), 0f);
+        assertEquals(pageTop - 141 + 15, top(row));
+    }
+
+    /** #948: centered, what the header draws sits in the middle of the black between the bars and the card. */
+    @Test
+    public void centeredPutsTheHeaderInTheMiddleOfTheBlack() {
+        Settings.STORY_CONTROLS_SPACING.save(StoryControlsSpacing.CENTERED);
+        Settings.STORY_PROGRESS_ABOVE_NAME.save(true);
+        open(181);
+        assertEquals("55 px left over, 27 of it under", -168f, header.getTranslationY(), 0f);
+        assertEquals("the bar stays on top", 0f, progress.getTranslationY(), 0f);
+        assertEquals(0f, row.getTranslationY(), 0f);
+        int above = top(progress) - (pageTop - 181);
+        int below = top(media) - (top(row) + row.getHeight());
+        assertTrue(above + " over it, " + below + " under it", Math.abs(above - below) <= 1);
+        assertEquals("the card draws it up to the bars", Integer.valueOf(181), StoryButtonsRoom.aboveForTests(media));
+        Settings.STORY_PROGRESS_ABOVE_NAME.save(false);
+        frame();
+        assertEquals("with the name on top it stays centered", -168f, header.getTranslationY(), 0f);
+        assertEquals(-4f, row.getTranslationY(), 0f);
+        assertEquals(120f, progress.getTranslationY(), 0f);
+    }
+
+    /** Centered with too little room for it, the header goes up as far as it can, as it did. */
+    @Test
+    public void centeredWithoutRoomGoesAsFarAsTheBars() {
+        Settings.STORY_CONTROLS_SPACING.save(StoryControlsSpacing.CENTERED);
+        open(60);
+        assertEquals(-75f, header.getTranslationY(), 0f);
+        assertEquals(0f, row.getTranslationY(), 0f);
+    }
+
+    /** Gives the row along the toolbar's bottom an 88 px reply box ending in its 40 px of padding. */
+    private View replyBox() {
+        FrameLayout footer = (FrameLayout) toolbar.getChildAt(0);
+        View box = new View(footer.getContext());
+        footer.addView(box, new FrameLayout.LayoutParams(720, 88, Gravity.BOTTOM));
+        idle();
+        return box;
+    }
+
+    /**
+     * #957: with even gaps, the card moves down to sit one gap over the reply box, and the progress bar
+     * and the name row stack up from it a gap apart, the name on top, with the black left over above.
+     */
+    @Test
+    public void evenGapsSpaceEveryPartTheSame() {
+        Settings.STORY_CONTROLS_SPACING.save(StoryControlsSpacing.GAP_6);
+        View box = replyBox();
+        int[] taps = {0};
+        row.setOnClickListener(v -> taps[0]++);
+        open(141);
+        assertEquals("the reply box goes down to the page's bottom", 190f, toolbar.getTranslationY(), 0f);
+        assertEquals("the card ends a gap over the reply box", 6, top(box) - (top(media) + media.getHeight()));
+        assertEquals(206f, media.getTranslationY(), 0f);
+        assertEquals("the bar ends a gap over the card", 6, top(media) - (top(progress) + progress.getHeight()));
+        assertEquals("the name row ends a gap over the bar", 6, top(progress) - (top(row) + row.getHeight()));
+        assertTrue("the black left over is above the name", top(row) > pageTop - 141);
+        assertFalse(media.getClipChildren());
+        assertEquals("the card draws the header up to the bars", Integer.valueOf(141 + 206),
+                StoryButtonsRoom.aboveForTests(media));
+        Activity activity = controller.get();
+        float y = top(row) + 40;
+        assertTrue(StoryButtonsRoom.touch(activity, event(MotionEvent.ACTION_DOWN, 100, y)));
+        assertTrue(StoryButtonsRoom.touch(activity, event(MotionEvent.ACTION_UP, 100, y)));
+        assertEquals("the name row up there still takes a tap", 1, taps[0]);
+
+        Settings.STORY_PROGRESS_ABOVE_NAME.save(true);
+        frame();
+        assertEquals("the name row ends a gap over the card", 6, top(media) - (top(row) + row.getHeight()));
+        assertEquals("the bar ends a gap over the name row", 6, top(row) - (top(progress) + progress.getHeight()));
+
+        Settings.STORY_CONTROLS_SPACING.save(StoryControlsSpacing.INSTAGRAM);
+        frame();
+        assertEquals("Instagram's spacing puts the card back", 0f, media.getTranslationY(), 0f);
+        assertEquals(-141f, header.getTranslationY(), 0f);
+        assertEquals(0f, row.getTranslationY(), 0f);
+    }
+
+    /** #957: with the seek bar on above the reply box, the card leaves room for the bar and its time, a gap apart. */
+    @Test
+    public void evenGapsLeaveRoomForTheSeekBarAndItsTime() {
+        Settings.STORY_CONTROLS_SPACING.save(StoryControlsSpacing.GAP_6);
+        Settings.STORY_SEEK_BAR.save(true);
+        Settings.STORY_SEEK_TIME.save(true);
+        View box = replyBox();
+        int time = StorySeekBar.timeHeight(media);
+        assertTrue(String.valueOf(time), time > 0);
+        assertEquals("a gap, the 4 px line, a gap and the time", 6 + 4 + 6 + time, StorySeekBar.reserved(media, 6));
+        open(141);
+        assertEquals("the card ends a gap over the time", 6 + 4 + 6 + time + 6,
+                top(box) - (top(media) + media.getHeight()));
+        Settings.STORY_SEEK_BAR.save(false);
+        frame();
+        assertEquals(6, top(box) - (top(media) + media.getHeight()));
+    }
+
+    /** The seek bar's place with even gaps (#957): its line a gap over the reply box, its time a gap over the line. */
+    @Test
+    public void evenGapsPutTheSeekBarsLineAndTimeAGapApart() {
+        // The reply box draws from 100 px over the bottom; 6 px gaps; a 4 px line; a touch area at least 16 px tall.
+        int[] at = StorySeekBar.evenly(100, 6, 4, 16);
+        assertEquals("a 16 px touch area", 16, at[1]);
+        assertEquals("the line's middle is a gap and half a line over the box", 100 + 6 + 2, at[0] + at[1] / 2);
+        assertEquals("the time ends a gap over the line", 100 + 6 + 4 + 6, at[2]);
+        int[] wide = StorySeekBar.evenly(100, 12, 4, 16);
+        assertEquals("wider gaps make a taller touch area that still ends at the box", 28, wide[1]);
+        assertEquals(100, wide[0]);
     }
 
     @Test

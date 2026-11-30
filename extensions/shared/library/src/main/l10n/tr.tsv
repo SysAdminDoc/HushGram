@@ -3446,3 +3446,28 @@ Slim	İnce
 Extra tall	Ekstra yüksek
 Hide the pill's outline	Hapın kenar çizgisini gizle
 Takes the thin rim off the glass pill and its highlight, so the glass has no edge line.	Cam hapın ve vurgusunun ince kenarını kaldırır, böylece camda kenar çizgisi kalmaz.
+# context: Stories > title of a choice under Move story controls off the story: how the account name row, the progress bar (the segments), the story, the seek bar and the Send message box are spaced once they move off the story (#957)
+Story controls spacing	Hikaye kontrollerinin aralığı
+# context: Stories > Story controls spacing, first choice: the spacing Instagram gives them (#957)
+Instagram's spacing	Instagram'ın aralığı
+# context: Stories > Story controls spacing, second choice: the name and progress bar in the middle of the black space above the story (#957)
+Centered above the story	Hikayenin üstünde ortada
+# context: Stories > Story controls spacing, a choice of the same gap of 4 dp between every part; dp is Android's screen unit, keep it (#957)
+4 dp gaps	4 dp aralık
+# context: Stories > Story controls spacing, a choice of the same gap of 6 dp between every part; dp is Android's screen unit, keep it (#957)
+6 dp gaps	6 dp aralık
+# context: Stories > Story controls spacing, a choice of the same gap of 8 dp between every part; dp is Android's screen unit, keep it (#957)
+8 dp gaps	8 dp aralık
+# context: Stories > Story controls spacing, a choice of the same gap of 12 dp between every part; dp is Android's screen unit, keep it (#957)
+12 dp gaps	12 dp aralık
+# context: Stories > summary of Story controls spacing's Instagram's spacing choice (#957)
+The name and progress bar keep Instagram's spacing and move up as far as there's room.	Ad ve ilerleme çubuğu Instagram'ın aralığını korur ve yer olduğu kadar yukarı çıkar.
+# context: Stories > summary of Story controls spacing's Centered above the story choice (#957)
+The name and progress bar sit in the middle of the black space above the story.	Ad ve ilerleme çubuğu hikayenin üstündeki siyah boşluğun ortasında durur.
+# context: Stories > summary of a Story controls spacing gap choice; the name is the account name row, the progress bar the segments, the seek bar HushGram's bar under the story, the reply box the Send message box (#957)
+The same small gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Ad, ilerleme çubuğu, hikaye, sarma çubuğu ve yanıt kutusu arasında aynı küçük boşluk. Hikaye yer açmak için aşağı kayar.
+The same gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Ad, ilerleme çubuğu, hikaye, sarma çubuğu ve yanıt kutusu arasında aynı boşluk. Hikaye yer açmak için aşağı kayar.
+A wider gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Ad, ilerleme çubuğu, hikaye, sarma çubuğu ve yanıt kutusu arasında daha geniş bir boşluk. Hikaye yer açmak için aşağı kayar.
+The widest gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Ad, ilerleme çubuğu, hikaye, sarma çubuğu ve yanıt kutusu arasında en geniş boşluk. Hikaye yer açmak için aşağı kayar.
+# context: Stories > shown under Story controls spacing while Move story controls off the story is off (#957)
+Turn on Move story controls off the story to use this choice.	Bu seçimi kullanmak için Hikaye kontrollerini hikayenin dışına taşı seçeneğini açın.

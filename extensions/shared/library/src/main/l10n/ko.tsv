@@ -3445,3 +3445,28 @@ Slim	얇게
 Extra tall	아주 높게
 Hide the pill's outline	알약 테두리 숨기기
 Takes the thin rim off the glass pill and its highlight, so the glass has no edge line.	유리 알약과 강조 표시의 얇은 테두리를 없애 유리에 가장자리 선이 보이지 않게 합니다.
+# context: Stories > title of a choice under Move story controls off the story: how the account name row, the progress bar (the segments), the story, the seek bar and the Send message box are spaced once they move off the story (#957)
+Story controls spacing	스토리 컨트롤 간격
+# context: Stories > Story controls spacing, first choice: the spacing Instagram gives them (#957)
+Instagram's spacing	Instagram 기본 간격
+# context: Stories > Story controls spacing, second choice: the name and progress bar in the middle of the black space above the story (#957)
+Centered above the story	스토리 위 가운데
+# context: Stories > Story controls spacing, a choice of the same gap of 4 dp between every part; dp is Android's screen unit, keep it (#957)
+4 dp gaps	4 dp 간격
+# context: Stories > Story controls spacing, a choice of the same gap of 6 dp between every part; dp is Android's screen unit, keep it (#957)
+6 dp gaps	6 dp 간격
+# context: Stories > Story controls spacing, a choice of the same gap of 8 dp between every part; dp is Android's screen unit, keep it (#957)
+8 dp gaps	8 dp 간격
+# context: Stories > Story controls spacing, a choice of the same gap of 12 dp between every part; dp is Android's screen unit, keep it (#957)
+12 dp gaps	12 dp 간격
+# context: Stories > summary of Story controls spacing's Instagram's spacing choice (#957)
+The name and progress bar keep Instagram's spacing and move up as far as there's room.	이름과 진행 표시줄은 Instagram의 간격을 유지한 채 공간이 허락하는 만큼 위로 올라갑니다.
+# context: Stories > summary of Story controls spacing's Centered above the story choice (#957)
+The name and progress bar sit in the middle of the black space above the story.	이름과 진행 표시줄이 스토리 위 검은 공간의 가운데에 놓입니다.
+# context: Stories > summary of a Story controls spacing gap choice; the name is the account name row, the progress bar the segments, the seek bar HushGram's bar under the story, the reply box the Send message box (#957)
+The same small gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	이름, 진행 표시줄, 스토리, 탐색 막대, 답장 상자 사이를 똑같이 좁은 간격으로 둡니다. 공간을 만들기 위해 스토리가 아래로 내려갑니다.
+The same gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	이름, 진행 표시줄, 스토리, 탐색 막대, 답장 상자 사이를 똑같은 간격으로 둡니다. 공간을 만들기 위해 스토리가 아래로 내려갑니다.
+A wider gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	이름, 진행 표시줄, 스토리, 탐색 막대, 답장 상자 사이를 더 넓은 간격으로 둡니다. 공간을 만들기 위해 스토리가 아래로 내려갑니다.
+The widest gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	이름, 진행 표시줄, 스토리, 탐색 막대, 답장 상자 사이를 가장 넓은 간격으로 둡니다. 공간을 만들기 위해 스토리가 아래로 내려갑니다.
+# context: Stories > shown under Story controls spacing while Move story controls off the story is off (#957)
+Turn on Move story controls off the story to use this choice.	이 옵션을 사용하려면 ‘스토리 컨트롤을 스토리 밖으로 옮기기’를 활성화하세요.

@@ -21,6 +21,8 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLooper;
+import app.hushgram.extension.instagram.stories.StoryControlsSpacing;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.settings.BaseSettings;
@@ -46,6 +48,7 @@ public class StoryButtonsRoomSettingsTest {
         Settings.KEEP_STORY_BUTTONS_BELOW.resetToDefault();
         Settings.STORY_CONTROLS_OFF_STORY.resetToDefault();
         Settings.STORY_PROGRESS_ABOVE_NAME.resetToDefault();
+        Settings.STORY_CONTROLS_SPACING.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
@@ -58,6 +61,7 @@ public class StoryButtonsRoomSettingsTest {
         Settings.KEEP_STORY_BUTTONS_BELOW.resetToDefault();
         Settings.STORY_CONTROLS_OFF_STORY.resetToDefault();
         Settings.STORY_PROGRESS_ABOVE_NAME.resetToDefault();
+        Settings.STORY_CONTROLS_SPACING.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
@@ -88,7 +92,8 @@ public class StoryButtonsRoomSettingsTest {
         assertEquals(Arrays.toString(keys), Settings.HIDE_STORY_SHARE_BUTTON.key, keys[at - 3]);
         assertEquals(Arrays.toString(keys), Settings.STORY_CONTROLS_OFF_STORY.key, keys[at + 1]);
         assertEquals(Arrays.toString(keys), Settings.STORY_PROGRESS_ABOVE_NAME.key, keys[at + 2]);
-        assertEquals(Arrays.toString(keys), Settings.SHOW_STORY_TIME.key, keys[at + 3]);
+        assertEquals(Arrays.toString(keys), Settings.STORY_CONTROLS_SPACING.key, keys[at + 3]);
+        assertEquals(Arrays.toString(keys), Settings.SHOW_STORY_TIME.key, keys[at + 4]);
         assertEquals("Keep story buttons below the story", PatchFamily.STORY_BUTTONS_ROOM.patchName);
         assertEquals(Arrays.asList(Settings.KEEP_STORY_BUTTONS_BELOW, Settings.STORY_CONTROLS_OFF_STORY,
                         Settings.STORY_PROGRESS_ABOVE_NAME),
@@ -143,6 +148,35 @@ public class StoryButtonsRoomSettingsTest {
         assertFalse("off while paused", Settings.STORY_PROGRESS_ABOVE_NAME.get());
         assertTrue(Settings.STORY_PROGRESS_ABOVE_NAME.savedValue());
     }
+    /** How the moved controls are spaced (#948, #957): a choice under Move story controls off the story, Instagram's to start. */
+    @Test public void theSpacingIsAChoiceUnderMoveStoryControlsThatStartsWithInstagrams() throws Exception {
+        open(EnumSet.of(PatchFamily.STORY_BUTTONS_ROOM));
+        Preference found = page.getPreferenceScreen().findPreference(Settings.STORY_CONTROLS_SPACING.key);
+        assertTrue(String.valueOf(found), found instanceof HushgramPreferenceFragment.ChoiceRow);
+        HushgramPreferenceFragment.ChoiceRow<?> row = (HushgramPreferenceFragment.ChoiceRow<?>) found;
+        assertEquals("Story controls spacing", row.getTitle().toString());
+        assertEquals("Stories", ((PreferenceGroup) row.getParent()).getTitle().toString());
+        assertEquals(Arrays.asList("Instagram's spacing", "Centered above the story", "4 dp gaps", "6 dp gaps",
+                        "8 dp gaps", "12 dp gaps"),
+                Arrays.asList(Arrays.stream(row.getEntries()).map(CharSequence::toString).toArray()));
+        assertEquals(Arrays.asList("INSTAGRAM", "CENTERED", "GAP_4", "GAP_6", "GAP_8", "GAP_12"),
+                Arrays.asList(Arrays.stream(row.getEntryValues()).map(CharSequence::toString).toArray()));
+        assertEquals("INSTAGRAM", row.getValue());
+        assertEquals(StoryControlsSpacing.INSTAGRAM, Settings.STORY_CONTROLS_SPACING.get());
+        assertFalse("it only means something with the controls moved off the story",
+                Settings.STORY_CONTROLS_SPACING.isAvailable());
+        Settings.STORY_CONTROLS_OFF_STORY.save(true);
+        assertTrue(Settings.STORY_CONTROLS_SPACING.isAvailable());
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.STORY_CONTROLS_SPACING.key));
+
+        assertTrue(row.getOnPreferenceChangeListener().onPreferenceChange(row, "GAP_6"));
+        row.setValue("GAP_6");
+        ShadowLooper.idleMainLooper();
+        assertEquals(StoryControlsSpacing.GAP_6, Settings.STORY_CONTROLS_SPACING.get());
+        assertEquals(6, StoryControlsSpacing.GAP_6.dp);
+        assertEquals("The same gap between the name, progress bar, story, seek bar and reply box. The story moves "
+                + "down to make room.", row.getSummary().toString());
+    }
     @Test public void aSavedSwitchAnswersOffWhilePaused() throws Exception {
         open(EnumSet.of(PatchFamily.STORY_BUTTONS_ROOM));
         assertTrue(Settings.KEEP_STORY_BUTTONS_BELOW.get());
@@ -159,5 +193,7 @@ public class StoryButtonsRoomSettingsTest {
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.STORY_CONTROLS_OFF_STORY.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.STORY_PROGRESS_ABOVE_NAME.key));
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.STORY_PROGRESS_ABOVE_NAME.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.STORY_CONTROLS_SPACING.key));
+        assertFalse(ConfigurationBackup.eligible().containsKey(Settings.STORY_CONTROLS_SPACING.key));
     }
 }

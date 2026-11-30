@@ -3443,3 +3443,28 @@ Slim	บาง
 Extra tall	สูงพิเศษ
 Hide the pill's outline	ซ่อนเส้นขอบของแถบแคปซูล
 Takes the thin rim off the glass pill and its highlight, so the glass has no edge line.	เอาขอบบางๆ ออกจากแถบแคปซูลกระจกและไฮไลต์ของมัน กระจกจึงไม่มีเส้นขอบ
+# context: Stories > title of a choice under Move story controls off the story: how the account name row, the progress bar (the segments), the story, the seek bar and the Send message box are spaced once they move off the story (#957)
+Story controls spacing	ระยะห่างของปุ่มควบคุมสตอรี่
+# context: Stories > Story controls spacing, first choice: the spacing Instagram gives them (#957)
+Instagram's spacing	ระยะห่างแบบ Instagram
+# context: Stories > Story controls spacing, second choice: the name and progress bar in the middle of the black space above the story (#957)
+Centered above the story	กึ่งกลางเหนือสตอรี่
+# context: Stories > Story controls spacing, a choice of the same gap of 4 dp between every part; dp is Android's screen unit, keep it (#957)
+4 dp gaps	ระยะห่าง 4 dp
+# context: Stories > Story controls spacing, a choice of the same gap of 6 dp between every part; dp is Android's screen unit, keep it (#957)
+6 dp gaps	ระยะห่าง 6 dp
+# context: Stories > Story controls spacing, a choice of the same gap of 8 dp between every part; dp is Android's screen unit, keep it (#957)
+8 dp gaps	ระยะห่าง 8 dp
+# context: Stories > Story controls spacing, a choice of the same gap of 12 dp between every part; dp is Android's screen unit, keep it (#957)
+12 dp gaps	ระยะห่าง 12 dp
+# context: Stories > summary of Story controls spacing's Instagram's spacing choice (#957)
+The name and progress bar keep Instagram's spacing and move up as far as there's room.	ชื่อและแถบความคืบหน้าจะใช้ระยะห่างแบบ Instagram และย้ายขึ้นไปให้สูงที่สุดเท่าที่มีพื้นที่
+# context: Stories > summary of Story controls spacing's Centered above the story choice (#957)
+The name and progress bar sit in the middle of the black space above the story.	ชื่อและแถบความคืบหน้าจะอยู่ตรงกลางพื้นที่สีดำเหนือสตอรี่
+# context: Stories > summary of a Story controls spacing gap choice; the name is the account name row, the progress bar the segments, the seek bar HushGram's bar under the story, the reply box the Send message box (#957)
+The same small gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	ระยะห่างแคบเท่ากันระหว่างชื่อ แถบความคืบหน้า สตอรี่ แถบเลื่อนเวลา และช่องตอบกลับ สตอรี่จะเลื่อนลงเพื่อเว้นที่ว่าง
+The same gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	ระยะห่างเท่ากันระหว่างชื่อ แถบความคืบหน้า สตอรี่ แถบเลื่อนเวลา และช่องตอบกลับ สตอรี่จะเลื่อนลงเพื่อเว้นที่ว่าง
+A wider gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	ระยะห่างที่กว้างขึ้นระหว่างชื่อ แถบความคืบหน้า สตอรี่ แถบเลื่อนเวลา และช่องตอบกลับ สตอรี่จะเลื่อนลงเพื่อเว้นที่ว่าง
+The widest gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	ระยะห่างที่กว้างที่สุดระหว่างชื่อ แถบความคืบหน้า สตอรี่ แถบเลื่อนเวลา และช่องตอบกลับ สตอรี่จะเลื่อนลงเพื่อเว้นที่ว่าง
+# context: Stories > shown under Story controls spacing while Move story controls off the story is off (#957)
+Turn on Move story controls off the story to use this choice.	เปิดใช้งาน "ย้ายปุ่มควบคุมออกจากสตอรี่" เพื่อใช้ตัวเลือกนี้

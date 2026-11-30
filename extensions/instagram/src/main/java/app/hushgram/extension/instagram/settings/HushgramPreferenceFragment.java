@@ -133,6 +133,7 @@ import app.hushgram.extension.instagram.share.SharingDomain;
 import app.hushgram.extension.instagram.stories.StoryBarThickness;
 import app.hushgram.extension.instagram.stories.StorySeekBarPosition;
 import app.hushgram.extension.instagram.stories.StoryCommentLine;
+import app.hushgram.extension.instagram.stories.StoryControlsSpacing;
 import app.hushgram.extension.instagram.stories.StoryPriority;
 import app.hushgram.extension.instagram.stories.StoryEmoji;
 import app.hushgram.extension.instagram.stories.StoryFonts;
@@ -928,6 +929,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     belongs |= family == PatchFamily.FRIENDSHIP_STATUS && Settings.FOLLOW_LABEL_PLACE.key.equals(key);
                     belongs |= family == PatchFamily.FULL_SCREEN_BARS && Settings.FULL_SCREEN_HIDES.key.equals(key);
                     belongs |= family == PatchFamily.STORY_REPLY_BOX && Settings.STORY_COMMENT_LINE.key.equals(key);
+                    belongs |= family == PatchFamily.STORY_BUTTONS_ROOM && Settings.STORY_CONTROLS_SPACING.key.equals(key);
                     belongs |= family == PatchFamily.GLASS_TAB_BAR && (Settings.GLASS_TAB_BAR_HAPTIC_STYLE.key.equals(key)
                             || Settings.GLASS_TAB_BAR_HAPTIC_STRENGTH.key.equals(key)
                             || Settings.GLASS_TAB_BAR_TAP_SOUND_VOLUME.key.equals(key));
@@ -8002,6 +8004,28 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 L10n.t("Left"),
                 L10n.t("Right"),
         }, L10n.t("Home header buttons"));
+        return row;
+    }
+
+    /** How Move story controls off the story spaces what it moves (#948, #957). Its values are the spacings' own names. */
+    static ChoiceRow<StoryControlsSpacing> storyControlsSpacingRow(Context context) {
+        ChoiceRow<StoryControlsSpacing> row = new ChoiceRow<>(context, Settings.STORY_CONTROLS_SPACING,
+                StoryControlsSpacing.values(), new String[] {
+                        L10n.t("The name and progress bar keep Instagram's spacing and move up as far as there's room."),
+                        L10n.t("The name and progress bar sit in the middle of the black space above the story."),
+                        L10n.t("The same small gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room."),
+                        L10n.t("The same gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room."),
+                        L10n.t("A wider gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room."),
+                        L10n.t("The widest gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room."),
+                }, L10n.t("Turn on Move story controls off the story to use this choice."));
+        fill(row, Settings.STORY_CONTROLS_SPACING, StoryControlsSpacing.values(), new String[] {
+                L10n.t("Instagram's spacing"),
+                L10n.t("Centered above the story"),
+                L10n.t("4 dp gaps"),
+                L10n.t("6 dp gaps"),
+                L10n.t("8 dp gaps"),
+                L10n.t("12 dp gaps"),
+        }, L10n.t("Story controls spacing"));
         return row;
     }
 

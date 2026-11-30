@@ -3361,3 +3361,28 @@ Slim	Mỏng
 Extra tall	Rất cao
 Hide the pill's outline	Ẩn viền của viên thanh
 Takes the thin rim off the glass pill and its highlight, so the glass has no edge line.	Bỏ viền mỏng của viên thanh kính và phần đánh dấu, để kính không còn đường viền.
+# context: Stories > title of a choice under Move story controls off the story: how the account name row, the progress bar (the segments), the story, the seek bar and the Send message box are spaced once they move off the story (#957)
+Story controls spacing	Khoảng cách nút điều khiển tin
+# context: Stories > Story controls spacing, first choice: the spacing Instagram gives them (#957)
+Instagram's spacing	Khoảng cách của Instagram
+# context: Stories > Story controls spacing, second choice: the name and progress bar in the middle of the black space above the story (#957)
+Centered above the story	Ở giữa phía trên tin
+# context: Stories > Story controls spacing, a choice of the same gap of 4 dp between every part; dp is Android's screen unit, keep it (#957)
+4 dp gaps	Khoảng cách 4 dp
+# context: Stories > Story controls spacing, a choice of the same gap of 6 dp between every part; dp is Android's screen unit, keep it (#957)
+6 dp gaps	Khoảng cách 6 dp
+# context: Stories > Story controls spacing, a choice of the same gap of 8 dp between every part; dp is Android's screen unit, keep it (#957)
+8 dp gaps	Khoảng cách 8 dp
+# context: Stories > Story controls spacing, a choice of the same gap of 12 dp between every part; dp is Android's screen unit, keep it (#957)
+12 dp gaps	Khoảng cách 12 dp
+# context: Stories > summary of Story controls spacing's Instagram's spacing choice (#957)
+The name and progress bar keep Instagram's spacing and move up as far as there's room.	Tên và thanh tiến trình giữ khoảng cách của Instagram và dời lên cao nhất có thể.
+# context: Stories > summary of Story controls spacing's Centered above the story choice (#957)
+The name and progress bar sit in the middle of the black space above the story.	Tên và thanh tiến trình nằm giữa khoảng đen phía trên tin.
+# context: Stories > summary of a Story controls spacing gap choice; the name is the account name row, the progress bar the segments, the seek bar HushGram's bar under the story, the reply box the Send message box (#957)
+The same small gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Cùng một khoảng nhỏ giữa tên, thanh tiến trình, tin, thanh tua và ô trả lời. Tin dời xuống để có chỗ.
+The same gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Cùng một khoảng giữa tên, thanh tiến trình, tin, thanh tua và ô trả lời. Tin dời xuống để có chỗ.
+A wider gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Khoảng rộng hơn giữa tên, thanh tiến trình, tin, thanh tua và ô trả lời. Tin dời xuống để có chỗ.
+The widest gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Khoảng rộng nhất giữa tên, thanh tiến trình, tin, thanh tua và ô trả lời. Tin dời xuống để có chỗ.
+# context: Stories > shown under Story controls spacing while Move story controls off the story is off (#957)
+Turn on Move story controls off the story to use this choice.	Hãy bật Dời nút điều khiển ra khỏi tin để dùng lựa chọn này.
