@@ -145,7 +145,7 @@ Every HushGram release, newest first.
 * `Reels on Home below the name` shows the whole reel now. It was cut to Instagram's 4:5 post shape, losing its top and bottom. Reported in #788 and #862.
 * With `Hold the Friends tab to pick friends` on, the Friends tab no longer stops on a gray loading screen when a page has none of your picks. It asks Instagram for the next page instead. Reported in #503.
 * Patching an Instagram APK that HushGram already patched now stops right away with a plain message: patch the original Instagram APK instead. Before, several patches failed with errors that read as if Instagram had changed. Reported in #864.
-* `Double-tap Messages for hidden chats` now shows every hidden chat after Instagram restarts, not only the ones on your inbox's first page. It loads more of the inbox until they're all there. Reported in #661.
+* `Double-tap Messages for hidden chats` now shows every hidden chat after Instagram restarts, even the ones past your inbox's first page. It loads more of the inbox until they're all there. Reported in #661.
 * Tapping a tab while a reel plays opens that tab instead of pausing or playing the reel. Where the seek bar runs over the tab bar, a drag still seeks. Reported in #855.
 * With `Hide the tab bar as you scroll` on, a reel keeps playing after you close its comments or description. The tab bar moved while the sheet was up, and the reel froze on one frame. Reported in #854.
 * On your own story or highlight, `Story buttons at the bottom` keeps HushGram's buttons up by the name instead of on top of Instagram's, and `Mark as seen button` no longer shows there. Reported in #850.
@@ -165,7 +165,7 @@ Every HushGram release, newest first.
 * `Expand captions on reels` now opens the caption right on the reel in the Reels tab. On Instagram 456 those captions stayed at a line or two, and the "..." opened the caption sheet. Reported in #821.
 * The time on a story's seek bar sits right over the bar whenever there's room for it, instead of up over the reply row. Reported in #784.
 * Back from a profile you opened on the `Saved profiles` page now goes back to that page, on the folder, search and spot in the list you left. It went to Home. Asked for in #859.
-* `Pinch for clear mode` works when you spread two fingers apart now, not only when you pinch them together. Fingers that started close together were taken as a scroll. Reported in #744.
+* `Pinch for clear mode` works when you spread two fingers apart now, as well as when you pinch them together. Fingers that started close together were taken as a scroll. Reported in #744.
 * `Hide ads` now also takes the shop or ad card off the top of a reel's comments. Reported in #857.
 * With `Download button on feed posts` on, a post's Share and Save icons no longer stretch to fill their space now and then. Every icon in the row keeps its own size. Reported in #840.
 * `Keep profile history` no longer piles up old pictures. A picture that falls out of a profile's newest twenty takes its saved copy with it, and older leftovers are cleared the first time you open a profile. Reported in #683.
