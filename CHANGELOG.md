@@ -4,14 +4,13 @@ Every HushGram release, newest first.
 
 ## Unreleased
 
+## 0.0.23 (2026-11-30)
+
 ### Features
 
 * With `Glass lens under your finger` on, tapping another tab now swells the bubble into the lens on its way there, so it looks like glass passing over the tabs. Asked for in #912.
 * `Heart picture` is new under Reels. With `Change the like animation` on, a picture or GIF from your phone pops up in place of the double tap heart, even over a picked animation. Asked for in #937.
 * `Hide stories you've watched` is new under Stories. Once you've seen all of an account's stories, it leaves the row at the top of Home and the viewer skips it. Starts off. Asked for in #940.
-* `GmsCore support` is new under Updates, for phones that run microG-RE instead of Google Play services. Instagram then gets its push notifications through microG-RE, so pick it only if that's installed. It isn't selected by default. Asked for in #748.
-* `Show view counts on reels` is new under Reels. A reel's play count shows under its comment count, with a play sign in front. Instagram doesn't send it with every reel, so some show none. Starts off. Asked for in #936.
-* `Hide who shared a link` is new under Reels. A reel someone sent you as a link opens without the card that names them, since Instagram isn't asked who shared it. Starts off. Asked for in #935.
 * `Settings page follows dark mode` is new under Settings entry, below `Light settings page`. The HushGram settings go white while Instagram is light and dark while it's dark, so they follow your phone's dark mode. Starts off. Asked for in #930.
 * `Put the sound button on the reel` is new under Reels, below `Control the reel above comments`. With comments open, the sound button sits in the reel's bottom right corner instead of on top of the comments. Starts off. Asked for in #928.
 * `Move comments up to the reel` is new under Reels, below `Put the sound button on the reel`. With a landscape reel's comments open, they move up to meet the video instead of leaving a gap. Starts off. Asked for in #928.
@@ -62,9 +61,8 @@ Every HushGram release, newest first.
 * `Keep Search in the pill` is new under Tab bar. With `Liquid glass look` on, Search stays in the pill with the other tabs, and scrolling shrinks the pill to whichever tab you're on, Search included. Starts off. Asked for in #875 and #915.
 * `Date saves by when they were posted` is new under Downloads. Saved photos and videos get their post's time, so your gallery sorts them by when they were posted. Starts off. Asked for in #792.
 * `Keep your place in feed videos` is new under Playback. A feed video you scroll away from picks up where you left it when you scroll back, until you close Instagram. Reels in the Reels tab start over. Starts off. Asked for in #874.
-* `Photos and carousels in the reels window` is new under Playback. Photo and carousel reels go in the reels window too, with a dot per carousel page. Previous and Next go through those pages first. Starts off. Asked for in #873.
 * `Previous and next in the reels window` is new under Playback. Instagram's small window for reels gets Instagram's own buttons to go back a reel or on to the next one. Starts off. Asked for in #873.
-* With `Previous and next in the reels window` or `Photos and carousels in the reels window` on, the reels window takes its shape from the reel's own size as it opens, wide or tall. Asked for in #873.
+* With `Previous and next in the reels window` on, the reels window takes its shape from the reel's own size as it opens, wide or tall. Asked for in #873.
 * `Pause button in the reels window` is new under Playback, below `Picture in picture for reels`. Instagram's small window for reels gets a Pause button, which turns into Play while the reel is paused. Starts off. Asked for in #873.
 * `Full screen stories`, `Full screen Explore` and `Full screen profile` are new under Stories, Explore and Profiles. Like `Full screen Home`, each hides the status and navigation bars on its own screen. All start off. Asked for in #187.
 * `Keep HDR on photo uploads` is new under Playback. An Ultra HDR photo you post is saved with its gain map on Android 14 and up, where Instagram otherwise saves it as SDR. Experimental. Starts off. Asked for in #532.
@@ -115,7 +113,6 @@ Every HushGram release, newest first.
 
 ### Bug Fixes
 
-* Pausing a reel and playing it again, or letting go after holding it, now carries on from where it was. It could jump back to where an earlier drag of the seek bar ended. Reported in #938.
 * With `Start reels with sound` on, a reel sent to the small window keeps its sound. It used to go quiet there as the reel left the screen. Found while working on #497.
 * With `Drop quality to keep playing` on, a video stuck loading before it ever plays now drops a quality after six seconds, and the next videos start at that lower quality for a while. Reported in #934.
 * A video paused by `Tap a feed video to pause it` or `Control the reel above comments` now shows a play icon in the middle, like the Reels tab's, until it plays again. Reported in #926.
@@ -123,7 +120,6 @@ Every HushGram release, newest first.
 * With `Hide reels with few views` on, reels Instagram slips into the Reels tab one at a time, and the first reels the tab loads, are judged by your numbers too. Only the reel the tab opens on always stays. Reported in #921.
 * `Hide AI-labeled reels`, `Hide reels by caption words` and `Hide reels by sound` now catch the first reels the Reels tab loads and reels Instagram slips in one at a time. Only the reel the tab opens on stays.
 * When `Hide reels with few views` or another Reels filter empties what Instagram loaded, the Reels tab loads more instead of sitting on its loading screen. If nothing passes for a while, it lets a couple of those reels through. Reported in #921 and #934.
-* With `Hold the Friends tab to pick friends` on, the first reels the Friends tab loads are filtered too. Only the reel the tab opens on stays.
 * Back on a photo you opened from a comment now closes the photo and leaves the comments open, where it closed the comments under it. It's `Back closes the comment photo` under Comments. Starts on. Reported in #916.
 * With `Drop quality to keep playing` on, a video that dropped a quality now climbs back once your connection catches up, and new videos start at your quality again instead of staying low for two minutes. Reported in #761.
 * With `Ask for VP9 instead of AV1` on, saving a public reel or post can take Instagram's website copy when it's sharper or smoother, up to 1440p at 60 fps. Stories keep the app's copy. Reported in #546.
@@ -157,19 +153,14 @@ Every HushGram release, newest first.
 * With `Backgrounds in the accent color` on, the Messages inbox rows and search band keep your color's shades when Instagram switches between light and dark without restarting. They stayed black, or white, until the next start. Reported in #683.
 * With `Watch again in the feed` on, Watch again replays a reel right there in Saved and other lists of posts too. It opened the reel in another viewer there. Reported in #568.
 * With `Swipe through a chat's reels` on, the reply bar and quick reactions keep working on reels you swipe to past the chat's loaded messages. They went dead there, so nothing went out. Reported in #804 and #844.
-* With `Swipe through a chat's reels` on, a chat where you have a Blend keeps putting its shared reels first every time. After the first couple, Instagram used to jump straight to the Blend's. Reported in #804.
-* In a chat where you have a Blend, `Stop after the chat's reels`, `Only received reels`, `Messages after a reel`, the swipe back and the reply bar's quote now cover every reel you open there. Reported in #804.
 * With `Only received reels` on, a reel you just sent stays out when you swipe on through a chat's reels. On Instagram 457 it came back as soon as more of the chat's reels loaded. Reported in #738.
-* `Hide the reply bar on reels from chats` now hides it on every reel you open in a chat where you have a Blend. Instagram opens some of them as the Blend's, and those kept their reply bar. Reported in #804.
-* With `Play only the reel you opened` on, a reel you open in a chat where you have a Blend stays put too. Instagram opens some of them as the Blend's, and those swiped and auto scrolled on. Reported in #804.
 * With `Stop after the chat's reels` on, a suggested reel that still came in after a chat's last shared reel is left out, however Instagram adds it. The chat's own reels stay. Reported in #804.
-* With `Open reel links on that reel` on, a comment shared in a chat where you have a Blend opens on its own reel too. Instagram opens some of them as the Blend's, and those played another reel first. Reported in #804.
 * With `Blur the chat behind a held message` on, a message the menu would cover now slides into view, or shrinks to fit, so you can see which one you're reacting to. Asked for in #828 and #684.
 * `Loop this video` is back in the three-dot menu in the Reels tab, and reels stop at their end again once auto scroll is off. An auto scroll choice remembered from earlier kept both away. Reported in #829.
 * `Pure black dark mode` now covers the share sheet and other pop up sheets on installs where Instagram uses its older dark colors, like a clone. They stayed dark grey there. Reported in #835.
 * The glass tab bar keeps up with every reel now, not about half of them. A reel that was still loading when it reached the bar left its blur lagging until you scrolled away and back. Reported in #583.
 * Going back to Home from Messages with the floating glass tab bar no longer flashes a black band under the pill for a frame. Reported in #835.
-* A reel's seek bar sits under the video again with the glass tab bar on. It was lifted onto the video's bottom edge, leaving a strip of the video showing under it. Reported in #827.
+* A reel's seek bar sits under the video again with the glass tab bar on. It was lifted onto the video's bottom edge, and a strip of the video showed under it. Reported in #827.
 * `Expand captions on reels` now opens the caption right on the reel in the Reels tab. On Instagram 456 those captions stayed at a line or two, and the "..." opened the caption sheet. Reported in #821.
 * The time on a story's seek bar sits right over the bar whenever there's room for it, instead of up over the reply row. Reported in #784.
 * Back from a profile you opened on the `Saved profiles` page now goes back to that page, on the folder, search and spot in the list you left. It went to Home. Asked for in #859.
