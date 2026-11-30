@@ -10,6 +10,7 @@ import android.app.Application;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -20,6 +21,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -206,6 +208,7 @@ public final class ReelButtonRow {
         List<View> buttons = new ArrayList<>();
         buttonsIn(column, buttons, 0);
         if (buttons.isEmpty()) return drop(page);
+        inOrder(buttons, column);
         hidden.put(column, Boolean.TRUE);
         Row row = rows.get(page);
         if (row != null && row.column == column && row.author == author && row.holds(buttons)) return false;
@@ -245,6 +248,29 @@ public final class ReelButtonRow {
         if (!(view instanceof ViewGroup)) return;
         ViewGroup group = (ViewGroup) view;
         for (int i = 0; i < group.getChildCount(); i++) buttonsIn(group.getChildAt(i), found, depth + 1);
+    }
+
+    /**
+     * Puts [buttons] in the order they show down [column], top to bottom (#954, #955). Going back to a
+     * reel, Instagram can hand the column's buttons back in another order than they show in, the bottom
+     * one first, and the row came out backwards with each count beside its button rather than under it.
+     */
+    static void inOrder(List<View> buttons, View column) {
+        Map<View, Float> tops = new IdentityHashMap<>();
+        for (View button : buttons) {
+            float[] at = placeIn(button, column);
+            tops.put(button, at == null ? 0f : at[1]);
+        }
+        // A stable sort, so buttons side by side keep the column's order.
+        buttons.sort((a, b) -> Float.compare(tops.get(a), tops.get(b)));
+    }
+
+    /**
+     * Whether [view] is a button column this hid for its row. Burn-in guard dims it as one that shows,
+     * since the stand-ins take their fade from it (#954, #955).
+     */
+    static boolean hid(View view) {
+        return hidden.containsKey(view);
     }
 
     /** Adds to [found] each view under [root] with [id] that shows, until there are {@link #MAX_VIEWERS}. */
@@ -334,6 +360,13 @@ public final class ReelButtonRow {
     static List<Button> buttonsForTests(FrameLayout page) {
         Row row = rows.get(page);
         return row == null ? new ArrayList<>() : new ArrayList<>(row.buttons);
+    }
+
+    /** Hides [column] as a row does, for tests of what follows a hidden column. */
+    @VisibleForTesting
+    static void hideForTests(View column) {
+        hidden.put(column, Boolean.TRUE);
+        column.setVisibility(View.INVISIBLE);
     }
 
     @VisibleForTesting
@@ -504,7 +537,7 @@ public final class ReelButtonRow {
 
     /**
      * A stand-in for one of the column's buttons: draws the button as the button draws itself, and
-     * passes a tap, a hold and a press on to it.
+     * hands every finger on it to the button, so a tap, a hold and a press are the button's own.
      */
     @SuppressLint("ViewConstructor")
     public static final class Button extends View {
@@ -515,6 +548,7 @@ public final class ReelButtonRow {
             this.original = original;
             setContentDescription(original.getContentDescription());
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+            // TalkBack's tap and hold arrive as clicks. A finger's go through onTouchEvent.
             setOnClickListener(v -> pass(original::performClick));
             if (original.isLongClickable()) setOnLongClickListener(v -> pass(original::performLongClick));
         }
@@ -528,21 +562,39 @@ public final class ReelButtonRow {
             }
         }
 
+        /**
+         * Hands the whole touch to the button, the lift included (#954). The stand-in is the button's
+         * size and is drawn scaled, so a point on it is the same point on the button. A click passed on
+         * by hand once left Instagram's hold on Share (its row of friends to send to) waiting for a lift
+         * it never heard, so the row stayed on the screen.
+         */
+        @SuppressLint("ClickableViewAccessibility")
         @Override
-        protected void drawableStateChanged() {
-            super.drawableStateChanged();
-            if (original == null) return;
+        public boolean onTouchEvent(MotionEvent event) {
+            if (original == null) return false;
+            MotionEvent own = MotionEvent.obtain(event);
             try {
-                if (original.isPressed() != isPressed()) original.setPressed(isPressed());
+                if (event.getActionMasked() == MotionEvent.ACTION_DOWN) letGo(original, getParent());
+                return original.dispatchTouchEvent(own);
             } catch (Throwable failure) {
-                HookStatus.threw(FamilyNames.REEL_DECLUTTER, HOOK + " press", failure);
+                HookStatus.threw(FamilyNames.REEL_DECLUTTER, HOOK + " touch", failure);
+                return false;
+            } finally {
+                own.recycle();
             }
         }
 
-        @Override
-        public void drawableHotspotChanged(float x, float y) {
-            super.drawableHotspotChanged(x, y);
-            if (original != null) original.drawableHotspotChanged(x, y);
+        /**
+         * The views between [view] and [page] never hear a touch start, so one that heard an earlier
+         * hold ask its parents to keep their hands off would keep that ask and stop passing the next
+         * one up to the reels' pager. They let go, top first, as a touch starts.
+         */
+        private static void letGo(View view, ViewParent page) {
+            List<ViewGroup> between = new ArrayList<>();
+            for (ViewParent at = view.getParent(); at instanceof ViewGroup && at != page; at = at.getParent()) {
+                between.add((ViewGroup) at);
+            }
+            for (int i = between.size() - 1; i >= 0; i--) between.get(i).requestDisallowInterceptTouchEvent(false);
         }
 
         @Override

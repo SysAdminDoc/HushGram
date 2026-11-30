@@ -129,6 +129,7 @@ public class BurnInGuardTest {
 
     @After public void close() {
         BurnInGuard.resetForTests();
+        ReelButtonRow.resetForTests();
         controller.close();
         Settings.BURN_IN_GUARD.resetToDefault();
         Settings.BURN_IN_WAIT.resetToDefault();
@@ -747,6 +748,66 @@ public class BurnInGuardTest {
         assertUp("still inside the new wait");
         after(1_100);
         assertDimmed("dim again once the new wait ran out");
+    }
+
+    /**
+     * Reel buttons in a row (#954, #955) hides the button column and draws stand-ins that take their
+     * fade from it. The column it hid still dims: on the first reel, again after a touch, and after a
+     * pause and play. Passed over as a view that doesn't show, it left the row bright while the rest dimmed.
+     */
+    @Test public void aColumnTheButtonRowHidDimsLikeOneThatShows() {
+        layOutTheReelsButtons();
+        View column = (View) like.getParent();
+        ReelButtonRow.hideForTests(column);
+        Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
+        Settings.BURN_IN_LIGHT_WHEN_PAUSED.save(true);
+        BurnInGuard.resumed(activity);
+        after(IDLE + 100);
+        assertDimmed("idle");
+        assertEquals("the first reel's hidden column", BurnInGuard.IDLE_LEVEL, column.getAlpha(), 0f);
+
+        tapOn(caption);
+        assertEquals("a touch brings it back", 1f, column.getAlpha(), 0f);
+        after(IDLE + 100);
+        assertEquals("and the wait dims it again", BurnInGuard.IDLE_LEVEL, column.getAlpha(), 0f);
+
+        tap();
+        BurnInGuard.reelPaused();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("lit while paused", 1f, column.getAlpha(), 0f);
+        tap();
+        after(IDLE + 100);
+        assertEquals("dim again once it plays", BurnInGuard.IDLE_LEVEL, column.getAlpha(), 0f);
+    }
+
+    /**
+     * A finger on one of Reel buttons in a row's stand-ins counts as one on its button (#955): Like is
+     * a touch and brings the controls back, Save leaves them dimmed as it does in the column. Read as
+     * the reel itself, every button in the row left them dimmed.
+     */
+    @Test public void aTapOnARowStandInCountsAsOneOnItsButton() {
+        layOutTheReelsButtons();
+        ReelButtonRow.hideForTests((View) like.getParent());
+        ReelButtonRow.Button likeInTheRow = new ReelButtonRow.Button(activity, like);
+        ReelButtonRow.Button saveInTheRow = new ReelButtonRow.Button(activity, save);
+        FrameLayout.LayoutParams first = new FrameLayout.LayoutParams(40, 40);
+        first.leftMargin = W / 2 - 50;
+        first.topMargin = H - 120;
+        viewer.addView(likeInTheRow, first);
+        FrameLayout.LayoutParams second = new FrameLayout.LayoutParams(40, 40);
+        second.leftMargin = W / 2 + 10;
+        second.topMargin = H - 120;
+        viewer.addView(saveInTheRow, second);
+        layout();
+        Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
+        BurnInGuard.resumed(activity);
+        after(IDLE + 100);
+        assertDimmed("idle");
+
+        tapOn(saveInTheRow);
+        assertDimmed("Save in the row");
+        tapOn(likeInTheRow);
+        assertUp("Like in the row");
     }
 
     @Test public void lightWhenPausedOffLeavesThePausedReelDimmed() {

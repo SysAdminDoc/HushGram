@@ -10,8 +10,12 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -23,10 +27,12 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowLooper;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -453,14 +459,131 @@ public class ReelButtonRowTest {
         on();
         settle();
 
-        assertTrue(standIn(like).performClick());
+        assertTrue("TalkBack's tap", standIn(like).performClick());
         assertEquals(1, taps[0]);
-        assertTrue(standIn(more).performLongClick());
+        assertTrue("TalkBack's hold", standIn(more).performLongClick());
         assertTrue(held[0]);
-        standIn(comment).setPressed(true);
+
+        float[] at = middleOf(standIn(comment));
+        long down = SystemClock.uptimeMillis();
+        touch(MotionEvent.ACTION_DOWN, at[0], at[1], down);
+        idleFor(150);
         assertTrue("a press shows on the button it draws", comment.isPressed());
-        standIn(comment).setPressed(false);
+        touch(MotionEvent.ACTION_UP, at[0], at[1], down);
+        ShadowLooper.idleMainLooper();
         assertFalse(comment.isPressed());
+
+        at = middleOf(standIn(like));
+        down = SystemClock.uptimeMillis();
+        touch(MotionEvent.ACTION_DOWN, at[0], at[1], down);
+        touch(MotionEvent.ACTION_UP, at[0], at[1], down);
+        ShadowLooper.idleMainLooper();
+        assertEquals("a finger's tap", 2, taps[0]);
+    }
+
+    /**
+     * #954: a finger on a stand-in is the button's own touch, from going down to the lift, at the
+     * button's own point. Holding Share shows Instagram's row of friends to send to, which waits for the
+     * lift. A long click passed on by hand never told it the finger lifted, and the row stayed up.
+     */
+    @Test
+    public void aHoldOnAStandInIsTheButtonsOwnTouchToTheLift() {
+        List<Integer> heard = new ArrayList<>();
+        float[] point = new float[2];
+        boolean[] held = new boolean[1];
+        int[] taps = new int[1];
+        share.setLongClickable(true);
+        share.setOnLongClickListener(v -> held[0] = true);
+        share.setOnClickListener(v -> taps[0]++);
+        share.setOnTouchListener((v, event) -> {
+            heard.add(event.getActionMasked());
+            point[0] = event.getX();
+            point[1] = event.getY();
+            return false;
+        });
+        on();
+        settle();
+
+        float[] at = middleOf(standIn(share));
+        long down = SystemClock.uptimeMillis();
+        touch(MotionEvent.ACTION_DOWN, at[0], at[1], down);
+        assertEquals("the middle of the button itself", BUTTON / 2f, point[0], 0.5f);
+        assertEquals(BUTTON / 2f, point[1], 0.5f);
+        idleFor(ViewConfiguration.getLongPressTimeout() + 200);
+        assertTrue("held", held[0]);
+        touch(MotionEvent.ACTION_MOVE, at[0] + 1, at[1], down);
+        touch(MotionEvent.ACTION_UP, at[0] + 1, at[1], down);
+        ShadowLooper.idleMainLooper();
+
+        assertEquals("the button heard the whole touch, the lift too",
+                Arrays.asList(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP), heard);
+        assertFalse("let go", share.isPressed());
+        assertEquals("a hold isn't a tap", 0, taps[0]);
+    }
+
+    /**
+     * #954, #955: going back to a reel, Instagram can hand the column's buttons back in another order
+     * than they show in, the bottom one first. The row goes by where each one shows, top to bottom, so
+     * Like stays first and each count stays under its own button.
+     */
+    @Test
+    public void aColumnHandedBackInAnotherOrderStillReadsTopToBottom() {
+        View[] views = {like, likeCount, comment, share, shareCount, download, more};
+        int[] above = {0, 0, 0, 16, 0, 0, 16};
+        column.removeAllViews();
+        chrome.removeView(column);
+        FrameLayout shuffled = new FrameLayout(activity);
+        shuffled.setId(column.getId());
+        shuffled.setPadding(0, 0, 16, 32);
+        int[] tops = new int[views.length];
+        int top = 0;
+        for (int i = 0; i < views.length; i++) {
+            top += above[i];
+            tops[i] = top;
+            top += views[i] == likeCount || views[i] == shareCount ? COUNT : BUTTON;
+        }
+        for (int i = views.length - 1; i >= 0; i--) {
+            FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(BUTTON,
+                    views[i] == likeCount || views[i] == shareCount ? COUNT : BUTTON);
+            at.topMargin = tops[i];
+            shuffled.addView(views[i], at);
+        }
+        FrameLayout.LayoutParams columnAt = new FrameLayout.LayoutParams(BUTTON + 16, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.END);
+        columnAt.bottomMargin = 20;
+        chrome.addView(shuffled, columnAt);
+        layout();
+        on();
+        settle();
+
+        assertEquals(Arrays.asList(like, likeCount, comment, share, shareCount, download, more), originals());
+        float scale = standIn(like).getScaleX();
+        assertEquals("the like count under Like", drawnTop(standIn(like)) + BUTTON * scale,
+                drawnTop(standIn(likeCount)), EPSILON);
+        assertEquals(drawnLeft(standIn(like)), drawnLeft(standIn(likeCount)), EPSILON);
+        assertEquals("More ends the row where the buttons end", BUTTONS_END, drawnLeft(standIn(more)) + BUTTON * scale,
+                EPSILON);
+    }
+
+    /** A finger event at [x, y] on the page, sent through the window's content as the system sends it. */
+    private void touch(int action, float x, float y, long downAt) {
+        MotionEvent event = MotionEvent.obtain(downAt, SystemClock.uptimeMillis(), action, x, y, 0);
+        try {
+            root.dispatchTouchEvent(event);
+        } finally {
+            event.recycle();
+        }
+    }
+
+    /** The middle of [standIn] where it's drawn on the page. */
+    private static float[] middleOf(ReelButtonRow.Button standIn) {
+        float scale = standIn.getScaleX();
+        return new float[]{drawnLeft(standIn) + standIn.getWidth() * scale / 2f,
+                drawnTop(standIn) + standIn.getHeight() * scale / 2f};
+    }
+
+    private static void idleFor(long millis) {
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(millis));
     }
 
     @Test
