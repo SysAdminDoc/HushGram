@@ -24,6 +24,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -32,21 +33,24 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** Keep the reel above other sheets (#939): the Share sheet's checks, the Likes and More menu hooks and the filled stubs, on each build. */
+/** Keep the reel above other sheets (#939): the Likes and plays, Share sheet and More menu hooks and the filled stubs, on each build. */
 class ReelAboveSheetsHookTest {
-    private val hooks = listOf(CHROME_HIDING, LIKES_OPENING, OPTIONS_OPENING, SHARE_GATE)
+    private val hooks = listOf(CHROME_HIDING, LIKES_OPENING, MORE_OPENING, SHARE_STARTING, SHARE_ROUTE, SHARE_OPENING)
     private val stubs = listOf(
         "viewerOf(Ljava/lang/Object;)Ljava/lang/Object;",
         "pinnerOf(Ljava/lang/Object;)Ljava/lang/Object;",
         "listenerOf(Ljava/lang/Object;)Ljava/lang/Object;",
         "tapOf(Ljava/lang/Object;)Ljava/lang/Object;",
         "builderOf(Ljava/lang/Object;)Ljava/lang/Object;",
-        "builtOf(Ljava/lang/Object;)Ljava/lang/Object;",
+        "moreChromeOf(Ljava/lang/Object;)Ljava/lang/Object;",
+        "moreBuilderOf(Ljava/lang/Object;)Ljava/lang/Object;",
+        "shareChromeOf(Ljava/lang/Object;)Ljava/lang/Object;",
         "sheetListener(Ljava/lang/Object;)Ljava/lang/Object;",
         "pinBuilder(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;F)V",
         "addListener(Ljava/lang/Object;Ljava/lang/Object;)V",
         "isLikes(Ljava/lang/Object;)I",
     )
+    private val readers = listOf("viewerOf", "pinnerOf", "listenerOf", "tapOf", "builderOf", "moreChromeOf", "moreBuilderOf", "shareChromeOf", "sheetListener")
 
     /** Every hook the patch writes is in the ReelAboveSheets the bundle ships, public and static, and so is every stub. */
     @Test
@@ -77,37 +81,38 @@ class ReelAboveSheetsHookTest {
         for (base in Fixtures.otherBuilds()) builds(base, base.parentFile.name)
     }
 
-    /** A build whose More menu doesn't fit keeps Likes and plays and the Share sheet, and says which sheet stayed out. */
+    /** A build whose More helper doesn't fit keeps Likes and plays and the Share sheet, and says which sheet stayed out. */
     @Test
-    fun aMenuThatDoesntFitLeavesTheOtherSheets() {
-        val context = PatchContexts.of(without(bundle(), MORE_MENU))
+    fun aMoreHelperThatDoesntFitLeavesTheOtherSheets() {
+        val context = PatchContexts.of(without(bundle(), LONG_PRESS_MENU))
         lateinit var found: ReelAboveSheetsSites
         val warnings = PatchLogCapture.warnings { found = context.findReelAboveSheets() }
-        assertNull(found.menu)
+        assertNull(found.more)
         assertNotNull(found.share)
         assertNotNull(found.pins)
         assertNotNull(found.likes)
         assertEquals(warnings.toString(), 1, warnings.size)
         assertTrue(warnings[0], warnings[0].endsWith("goes in without $SHEETS_SWITCH for the More menu."))
         context.reelAboveSheets(found)
-        assertEquals("the builtOf stub stays empty", listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT), context.stub("builtOf").map { it.opcode })
+        for (stub in listOf("moreChromeOf", "moreBuilderOf")) {
+            assertEquals("the $stub stub stays empty", listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT), context.stub(stub).map { it.opcode })
+        }
+        assertEquals(1, context.code(found.share!!.opener).count { it.referenceText() == SHARE_OPENING })
     }
 
-    /** Without the comments recipe neither Likes and plays nor the More menu goes in, and the Share sheet still does. */
+    /** Without the comments recipe no sheet goes in, and nothing throws. */
     @Test
-    fun noCommentsRecipeLeavesTheShareSheet() {
+    fun noCommentsRecipeLeavesEverySheet() {
         val context = PatchContexts.of(without(bundle(), COMMENTS_FACTORY))
         lateinit var found: ReelAboveSheetsSites
         val warnings = PatchLogCapture.warnings { found = context.findReelAboveSheets() }
-        assertNotNull(found.share)
         assertNull(found.pins)
         assertNull(found.likes)
-        assertNull(found.menu)
+        assertNull(found.share)
+        assertNull(found.more)
         assertEquals(warnings.toString(), 1, warnings.size)
-        assertTrue(warnings[0], warnings[0].endsWith("goes in without $SHEETS_SWITCH for the Likes and plays list and the More menu."))
+        assertTrue(warnings[0], warnings[0].endsWith("goes in without $SHEETS_SWITCH for any sheet."))
         context.reelAboveSheets(found)
-        val share = context.code(found.share!!.method)
-        assertEquals(2, share.count { it.referenceText() == SHARE_GATE })
         assertEquals("the stubs stay empty", listOf(Opcode.RETURN_VOID), context.stub("pinBuilder").map { it.opcode })
     }
 
@@ -120,7 +125,7 @@ class ReelAboveSheetsHookTest {
         assertNull(found.share)
         assertNull(found.pins)
         assertNull(found.likes)
-        assertNull(found.menu)
+        assertNull(found.more)
         assertEquals(warnings.toString(), 1, warnings.size)
         assertTrue(warnings[0], warnings[0].endsWith("goes in without $SHEETS_SWITCH for any sheet."))
         context.reelAboveSheets(found)
@@ -132,52 +137,60 @@ class ReelAboveSheetsHookTest {
         val context = PatchContexts.of(gather(bundle()))
         val found = context.findReelAboveSheets()
         val presenter = found.likes!!.show.method
-        context.mutableClassDefBy(presenter.definingClass).methods.single { it.sameAs(presenter) }.addInstructions(0, "nop")
+        val opener = found.share!!.opener
+        for (moved in listOf(presenter, opener)) {
+            context.mutableClassDefBy(moved.definingClass).methods.single { it.sameAs(moved) }.addInstructions(0, "nop")
+        }
         val warnings = PatchLogCapture.warnings { context.reelAboveSheets(found) }
-        assertEquals(warnings.toString(), 2, warnings.size)
+        assertEquals(warnings.toString(), 3, warnings.size)
         assertTrue(warnings.toString(), warnings.all { it.startsWith("$SHEETS_SWITCH: ") && it.contains("moved in") })
-        val moved = context.code(presenter)
-        assertTrue("no hook in the presenter", moved.none { it.referenceText() in setOf(CHROME_HIDING, LIKES_OPENING) })
-        val menu = context.code(found.menu!!.show.method)
-        assertEquals(1, menu.count { it.referenceText() == OPTIONS_OPENING })
-        assertEquals(2, context.code(found.share!!.method).count { it.referenceText() == SHARE_GATE })
+        val movedPresenter = context.code(presenter)
+        assertTrue("no hook in the presenter", movedPresenter.none { it.referenceText() in setOf(CHROME_HIDING, LIKES_OPENING) })
+        val movedOpener = context.code(opener)
+        assertTrue("no hook in the share opener", movedOpener.none { it.referenceText() in setOf(SHARE_STARTING, SHARE_ROUTE, SHARE_OPENING) })
+        assertEquals(1, context.code(found.more!!.show.method).count { it.referenceText() == MORE_OPENING })
     }
 
     private fun builds(bundle: File, name: String) {
         val classes = gather(bundle)
         val context = PatchContexts.of(classes)
         val found = context.findReelAboveSheets()
-        val share = need("$name: the Share sheet", found.share)
         val pins = need("$name: the comments recipe and the viewer", found.pins)
         val likes = need("$name: Likes and plays", found.likes)
-        val menu = need("$name: the More menu", found.menu)
-        val stockShare = share.method.code()
+        val share = need("$name: the Share sheet", found.share)
+        val more = need("$name: the More menu", found.more)
+        val stockShare = share.opener.code()
         val stockPresenter = likes.show.method.code()
-        val stockMenu = menu.show.method.code()
+        val stockMore = more.show.method.code()
 
         context.reelAboveSheets(found)
 
-        // The Share sheet: each of its two checks' answers goes through the gate before the branch past the block.
-        val reel = share.method.parameterTypes[2].toString()
-        val newShare = context.code(share.method)
-        assertEquals("$name: the share opener grew by the gates", stockShare.counted() + 4, newShare.counted())
-        val gates = newShare.indices.filter { newShare[it].referenceText() == SHARE_GATE }
-        assertEquals("$name: two gates", 2, gates.size)
-        val checked = gates.map { gate ->
-            val answer = newShare[gate].registers().single()
-            assertEquals("$name: a range call", Opcode.INVOKE_STATIC_RANGE, newShare[gate].opcode)
-            assertEquals("$name: right after the answer", Opcode.MOVE_RESULT, newShare[gate - 1].opcode)
-            assertEquals("$name: of the answer's register", answer, (newShare[gate - 1] as OneRegisterInstruction).registerA)
-            assertEquals("$name: the gate's answer comes back", answer, (newShare[gate + 1] as OneRegisterInstruction).registerA)
-            assertEquals("$name: into it", Opcode.MOVE_RESULT, newShare[gate + 1].opcode)
-            assertEquals("$name: before the branch", Opcode.IF_EQZ, newShare[gate + 2].opcode)
-            assertEquals("$name: on it", answer, (newShare[gate + 2] as OneRegisterInstruction).registerA)
-            newShare[gate - 2].methodRef()!!
-        }
-        assertEquals("$name: the reel's check comes first", listOf(reel, "Lcom/instagram/common/session/UserSession;"), checked[0].parameterTypes.map(Any::toString))
-        assertEquals("$name: then the server flag", "Lcom/facebook/mobileconfig/factory/MobileConfigUnsafeContext;", checked[1].definingClass)
-        assertEquals("$name: a flag read", listOf("J"), checked[1].parameterTypes.map(Any::toString))
-        // The block puts the listener on the container right after its checks, as the stubs do.
+        // The Share sheet: the opener handed over first, the route's answer through the extension
+        // before its branch, and the built sheet and the activity right before the bottom sheet's show.
+        val newShare = context.code(share.opener)
+        assertEquals("$name: the share opener grew by the hooks", stockShare.counted() + 4, newShare.counted())
+        assertEquals("$name: the opener first", SHARE_STARTING, newShare[0].referenceText())
+        assertEquals("$name: as a range", Opcode.INVOKE_STATIC_RANGE, newShare[0].opcode)
+        assertEquals("$name: of the opener's own parameter", listOf(parameterRegister(share.opener)), newShare[0].registers())
+        assertEquals("$name: then the opener's first instruction", stockShare[0].opcode, newShare[1].opcode)
+        val route = newShare.indices.single { newShare[it].referenceText() == SHARE_ROUTE }
+        val answer = newShare[route].registers().single()
+        assertEquals("$name: right after the answer", Opcode.MOVE_RESULT, newShare[route - 1].opcode)
+        assertEquals("$name: of the answer's register", answer, (newShare[route - 1] as OneRegisterInstruction).registerA)
+        assertTrue("$name: of a static check", newShare[route - 2].opcode in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE))
+        assertEquals("$name: answering Z", "Z", newShare[route - 2].methodRef()!!.returnType)
+        assertEquals("$name: the route's answer comes back", Opcode.MOVE_RESULT, newShare[route + 1].opcode)
+        assertEquals("$name: into it", answer, (newShare[route + 1] as OneRegisterInstruction).registerA)
+        assertEquals("$name: before the branch", Opcode.IF_EQZ, newShare[route + 2].opcode)
+        assertEquals("$name: on it", answer, (newShare[route + 2] as OneRegisterInstruction).registerA)
+        val shared = newShare.indices.single { newShare[it].referenceText() == SHARE_OPENING }
+        assertTrue("$name: the route before the show", route < shared)
+        val shareShow = newShare[shared + 1].methodRef()!!
+        assertEquals("$name: the bottom sheet's show follows", listOf("Landroid/app/Activity;", "Landroidx/fragment/app/Fragment;"), shareShow.parameterTypes.map(Any::toString))
+        assertEquals("$name: on the built sheet", pins.sheet, shareShow.definingClass)
+        assertEquals("$name: with the sheet and the activity", newShare[shared + 1].registers().take(2), newShare[shared].registers())
+        assertTrue("$name: then on past the other route", newShare[shared + 2].opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32))
+        // The opener's media-pinned block casts the listener and the tap handler and adds the listener as the stubs do.
         val casts = stockShare.filter { it.opcode == Opcode.CHECK_CAST }.map { ((it as ReferenceInstruction).reference as TypeReference).type }
         assertTrue("$name: the listener and tap types are the share opener's casts", pins.listenerField.type in casts && pins.tapField.type in casts)
         assertTrue("$name: the share opener adds the listener with the stubs' call", stockShare.any { it.methodRef()?.text() == pins.addListener.text() })
@@ -195,17 +208,22 @@ class ReelAboveSheetsHookTest {
         assertEquals("$name: on the built sheet", pins.sheet, show.definingClass)
         assertEquals("$name: with its registers", newPresenter[opened + 1].registers(), newPresenter[opened].registers())
 
-        // The More menu: the same hide, and the menu hook right before it shows.
-        val newMenu = context.code(menu.show.method)
-        assertEquals("$name: the menu opener grew by the two hooks", stockMenu.counted() + 2, newMenu.counted())
-        val menuHidden = newMenu.indices.single { newMenu[it].referenceText() == CHROME_HIDING }
-        val menuOpened = newMenu.indices.single { newMenu[it].referenceText() == OPTIONS_OPENING }
-        assertTrue("$name: the menu's hide first", menuHidden < menuOpened)
-        assertEquals("$name: the menu opener's hide follows", pins.hide.text(), newMenu[menuHidden + 1].methodRef()?.text())
-        assertEquals("$name: with its register", newMenu[menuHidden + 1].registers(), newMenu[menuHidden].registers())
-        assertEquals("$name: the menu's show follows", menu.menu, newMenu[menuOpened + 1].methodRef()?.definingClass)
-        assertEquals("$name: taking the activity", listOf("Landroid/app/Activity;"), newMenu[menuOpened + 1].methodRef()?.parameterTypes?.map(Any::toString))
-        assertEquals("$name: with the menu and the activity", newMenu[menuOpened + 1].registers(), newMenu[menuOpened].registers())
+        // The More menu: the menu, the context and the helper, right before the helper shows the menu.
+        val newMore = context.code(more.show.method)
+        assertEquals("$name: the More helper grew by the hook", stockMore.counted() + 1, newMore.counted())
+        val moreOpened = newMore.indices.single { newMore[it].referenceText() == MORE_OPENING }
+        val moreShow = newMore[moreOpened + 1].methodRef()!!
+        assertEquals("$name: the menu's show follows", more.menu, moreShow.definingClass)
+        assertEquals("$name: in the helper's method answering the menu", more.menu, more.show.method.returnType)
+        assertEquals("$name: of the helper", more.helper, more.show.method.definingClass)
+        assertEquals("$name: taking the context", listOf("Landroid/content/Context;"), moreShow.parameterTypes.map(Any::toString))
+        val handed = newMore[moreOpened].registers()
+        assertEquals("$name: with the menu and the context", newMore[moreOpened + 1].registers(), handed.take(2))
+        assertEquals("$name: and the helper", listOf(parameterRegister(more.show.method, more.helper)), handed.drop(2))
+        val helperClass = classes.single { it.type == more.helper }
+        assertTrue("$name: the helper loads the long press menu's tag", helperClass.methods.any { method ->
+            method.code().any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == LONG_PRESS_MENU }
+        })
 
         // The builder gets what the comments factory sets: four of its fields, each written in the factory's class.
         val factoryWrites = FixtureDex.classesLoading(bundle, COMMENTS_FACTORY).flatMap { it.methods }.flatMap { it.code() }
@@ -220,12 +238,27 @@ class ReelAboveSheetsHookTest {
         assertEquals("$name: the comments' mode", 3, pin.filter { it.opcode == Opcode.CONST_16 }.map { (it as NarrowLiteralInstruction).narrowLiteral }.single())
         val add = context.stub("addListener").mapNotNull { it.methodRef() }
         assertEquals("$name: the activity's container, then its add", listOf(pins.containerOf.text(), pins.addListener.text()), add.map { it.text() })
-        for (stub in listOf("viewerOf", "pinnerOf", "listenerOf", "tapOf", "builderOf", "builtOf", "sheetListener")) {
+        for (stub in readers) {
             assertEquals("$name: $stub reads its argument", Opcode.CHECK_CAST, context.stub(stub).first().opcode)
         }
+        fun read(stub: String): FieldReference = context.stub(stub).firstNotNullOf { it.fieldRef() }
+        assertEquals("$name: the helper's viewer buttons", listOf(more.helper, pins.chrome), read("moreChromeOf").let { listOf(it.definingClass, it.type) })
+        assertEquals("$name: the menu's builder", listOf(more.menu, pins.builder), read("moreBuilderOf").let { listOf(it.definingClass, it.type) })
+        assertEquals("$name: the opener's viewer buttons", listOf(share.opener.definingClass, pins.chrome), read("shareChromeOf").let { listOf(it.definingClass, it.type) })
         val isLikes = context.stub("isLikes")
         assertEquals("$name: isLikes asks the list's type", Opcode.INSTANCE_OF, isLikes.first().opcode)
         assertEquals("$name: the likes list", likes.fragment, (isLikes.first() as ReferenceInstruction).reference.toString())
+    }
+
+    /** The register of [method]'s `this` when it's an instance method of [type], else of its one parameter of [type], as it starts. */
+    private fun parameterRegister(method: Method, type: String = method.definingClass): Int {
+        val static = AccessFlags.STATIC.isSet(method.accessFlags)
+        val types = method.parameterTypes.map(Any::toString)
+        val sizes = types.map { if (it == "J" || it == "D") 2 else 1 }
+        val first = method.implementation!!.registerCount - sizes.sum() - (if (static) 0 else 1)
+        if (!static && method.definingClass == type) return first
+        val index = types.indices.single { types[it] == type }
+        return first + (if (static) 0 else 1) + sizes.take(index).sum()
     }
 
     private fun bundle(): File =
@@ -254,7 +287,7 @@ class ReelAboveSheetsHookTest {
 
     private fun collect(bundle: File): List<ClassDef> {
         val have = LinkedHashMap<String, ClassDef>()
-        FixtureDex.classesLoadingAny(bundle, setOf(SHARE_ARGUMENT, COMMENTS_FACTORY, LIKES_ARGUMENT, MORE_MENU)).forEach { have[it.type] = it }
+        FixtureDex.classesLoadingAny(bundle, setOf(SHARE_ARGUMENT, COMMENTS_FACTORY, LIKES_ARGUMENT, LONG_PRESS_MENU)).forEach { have[it.type] = it }
         fun add(types: Set<String>): List<ClassDef> {
             have.putAll(FixtureDex.classes(bundle, types.filter { it.startsWith("L") }.toSet() - have.keys))
             return types.mapNotNull { have[it] }

@@ -2730,16 +2730,19 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelAboveComments;->sheetSeen(
 # twice or elsewhere, it isn't the hook the patch wrote.
 once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->chromeHiding(Ljava/lang/Object;)V in instance (Landroid/view/View;Landroidx/fragment/app/Fragment;Ljava/lang/CharSequence;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function0;Z)V holding const:0x3f2e147b
 once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->likesOpening(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V in instance (Landroid/view/View;Landroidx/fragment/app/Fragment;Ljava/lang/CharSequence;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function0;Z)V holding const:0x3f2e147b
-# The reel's More button handler (0Bg0.A0B on another), the one method loading the menu's tag, hides the same
-# buttons and shows the menu: the same hide hook, and the menu and the activity right before the show.
-# Left out, the More menu opens full height as before.
-once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->chromeHiding(Ljava/lang/Object;)V in static (Landroid/graphics/PointF;Landroid/view/View;Landroid/view/View;LX/*;LX/*;LX/*;LX/*;)V pooled holding ReducedOptionsOverflowBottomSheet
-once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->optionsOpening(Ljava/lang/Object;Ljava/lang/Object;)V in static (Landroid/graphics/PointF;Landroid/view/View;Landroid/view/View;LX/*;LX/*;LX/*;LX/*;)V pooled holding ReducedOptionsOverflowBottomSheet
-# The Reels share opener (0Bhu.A01 there), the one method loading the media-pinned Share sheet's
-# argument, has each answer of the Share sheet's own two checks for that mode, the reel's and the
-# server flag's, go through ReelAboveSheets.shareGate before its branch. Left out at one, Share opens
-# full height as before. ReelAboveSheetsHookTest checks both on every declared build.
-once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->shareGate(I)I in static (Landroid/view/View;LX/*;LX/*;LX/*;LX/*;Ljava/lang/String;Ljava/lang/String;Z)V sites 2 pooled holding DirectShareSheetConstants.sync_carousel_index_with_media_state
+# The clips viewer's More helper (0Cly on 386314286), the one class loading the long press menu's tag,
+# hands the extension the menu, the context and itself right before its one static method answering a
+# menu (0Cly.A03 there) shows the menu. The reel's "..." button, its long press and its reduced menu all
+# go through there. Left out, the More menu opens full height as before.
+once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->moreOpening(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V in static (LX/*;LX/*;LX/*;)LX/*; calling instance LX/*;->*(Landroid/content/Context;)V pooled class-holding ClipsLongPressOverflowBottomSheet
+# The Reels share opener (0Cni.A01 on 386314286), the one method loading the media-pinned Share sheet's
+# argument, hands the extension itself first, has the answer of its check choosing the bottom sheet
+# route go through ReelAboveSheets.shareRoute before its branch, and hands the extension the built sheet
+# and the activity right before that route's show. Left out, Share opens as Instagram has it.
+start-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->shareStarting(Ljava/lang/Object;)V in static (Landroid/view/View;LX/*;LX/*;LX/*;LX/*;Ljava/lang/String;Ljava/lang/String;Z)V pooled holding DirectShareSheetConstants.sync_carousel_index_with_media_state
+once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->shareStarting(Ljava/lang/Object;)V in static (Landroid/view/View;LX/*;LX/*;LX/*;LX/*;Ljava/lang/String;Ljava/lang/String;Z)V pooled holding DirectShareSheetConstants.sync_carousel_index_with_media_state
+once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->shareRoute(I)I in static (Landroid/view/View;LX/*;LX/*;LX/*;LX/*;Ljava/lang/String;Ljava/lang/String;Z)V pooled holding DirectShareSheetConstants.sync_carousel_index_with_media_state
+once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->shareOpening(Ljava/lang/Object;Ljava/lang/Object;)V in static (Landroid/view/View;LX/*;LX/*;LX/*;LX/*;Ljava/lang/String;Ljava/lang/String;Z)V pooled holding DirectShareSheetConstants.sync_carousel_index_with_media_state
 #
 # Open links in external browser asks the extension right after the in-app browser's own super
 # call, in onCreate and in onNewIntent. Both call the one redirect, so each rule is shared-call:

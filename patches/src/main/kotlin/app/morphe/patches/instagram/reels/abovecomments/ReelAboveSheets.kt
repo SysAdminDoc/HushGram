@@ -35,8 +35,10 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 internal const val REEL_ABOVE_SHEETS = "$EXTENSION_PACKAGE/reels/ReelAboveSheets;"
 internal const val CHROME_HIDING = "$REEL_ABOVE_SHEETS->chromeHiding(Ljava/lang/Object;)V"
 internal const val LIKES_OPENING = "$REEL_ABOVE_SHEETS->likesOpening(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V"
-internal const val OPTIONS_OPENING = "$REEL_ABOVE_SHEETS->optionsOpening(Ljava/lang/Object;Ljava/lang/Object;)V"
-internal const val SHARE_GATE = "$REEL_ABOVE_SHEETS->shareGate(I)I"
+internal const val MORE_OPENING = "$REEL_ABOVE_SHEETS->moreOpening(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V"
+internal const val SHARE_STARTING = "$REEL_ABOVE_SHEETS->shareStarting(Ljava/lang/Object;)V"
+internal const val SHARE_ROUTE = "$REEL_ABOVE_SHEETS->shareRoute(I)I"
+internal const val SHARE_OPENING = "$REEL_ABOVE_SHEETS->shareOpening(Ljava/lang/Object;Ljava/lang/Object;)V"
 
 /** The switch, for warnings. */
 internal const val SHEETS_SWITCH = "Keep the reel above other sheets"
@@ -47,8 +49,8 @@ internal const val LIKES_ARGUMENT = "LikesListFragment.SHOW_SECONDARY_CTA"
 /** The argument the media-pinned Share sheet is opened with. The Reels share opener loads it in its media-pinned block. */
 internal const val SHARE_ARGUMENT = "DirectShareSheetConstants.sync_carousel_index_with_media_state"
 
-/** The More menu's tag. No method of Instagram's but the reel's More button handler loads it. */
-internal const val MORE_MENU = "ReducedOptionsOverflowBottomSheet"
+/** The long press menu's tag. The clips viewer's More helper, which shows the reel's More menus, loads it. */
+internal const val LONG_PRESS_MENU = "ClipsLongPressOverflowBottomSheet"
 
 /** The comments sheet's factory's name. Its class builds the comments sheet, media-pinned over a reel. */
 internal const val COMMENTS_FACTORY = "CommentsFragmentFactoryImpl"
@@ -56,11 +58,10 @@ internal const val COMMENTS_FACTORY = "CommentsFragmentFactoryImpl"
 private const val OBJECT = "Ljava/lang/Object;"
 private const val STRING = "Ljava/lang/String;"
 private const val VIEW = "Landroid/view/View;"
+private const val CONTEXT = "Landroid/content/Context;"
 private const val ACTIVITY = "Landroid/app/Activity;"
 private const val FRAGMENT = "Landroidx/fragment/app/Fragment;"
-private const val SESSION = "Lcom/instagram/common/session/UserSession;"
 private const val FUNCTION0_INVOKE = "Lkotlin/jvm/functions/Function0;->invoke()Ljava/lang/Object;"
-private const val MOBILE_CONFIG = "Lcom/facebook/mobileconfig/factory/MobileConfigUnsafeContext;"
 private const val MATH_MAX = "Ljava/lang/Math;->max(FF)F"
 
 /** The clips viewer's sheet presenter: the view tapped, the sheet's fragment, its title, a tag, its buttons, a callback, a flag. */
@@ -73,11 +74,10 @@ private val BRANCHES = setOf(
 
 private val VIRTUAL = setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE)
 
+private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
+
 /** A call the patch puts a hook right in front of, handed the call's own registers. [called] is the call, checked again before the hook goes in. */
 internal class SheetCall(val method: Method, val at: Int, val registers: String, val range: Boolean, val called: String)
-
-/** The two checks of the Share opener's media-pinned block that are the Share sheet's own: each answer's move-result, and the call answering. */
-internal class ShareGates(val method: Method, val answers: List<Int>, val calls: List<String>)
 
 /** What the stubs reach: the comments builder's media-pinned fields and the clips viewer's listener and tap handler. */
 internal class SheetPins(
@@ -112,15 +112,34 @@ internal class SheetPins(
 /** The Likes and plays list's hooks, in the presenter, and the list's fragment. */
 internal class LikesSites(val hide: SheetCall, val show: SheetCall, val fragment: String)
 
-/** The More menu's hooks, in its opener, and the menu's type and its field keeping its built sheet. */
-internal class MenuSites(val hide: SheetCall, val show: SheetCall, val menu: String, val menuSheet: FieldReference)
+/**
+ * The Share sheet's hooks in the Reels share opener: [openerRegister], the opener's parameter of its
+ * own class, handed over first thing; the move-result of the check choosing the bottom sheet route
+ * at [route], answered by [routeCall]; and the route's show. [openerChrome] is the opener's field
+ * keeping the viewer's buttons.
+ */
+internal class ShareSites(
+    val opener: Method,
+    val openerRegister: Int,
+    val route: Int,
+    val routeCall: String,
+    val show: SheetCall,
+    val openerChrome: FieldReference,
+)
+
+/**
+ * The More menu's hook, in front of the clips viewer's More helper's show of a menu, handed the menu,
+ * the context and the helper. The helper keeps the viewer's buttons in [helperChrome], and the menu
+ * its builder in [menuBuilder].
+ */
+internal class MoreSites(val show: SheetCall, val helper: String, val helperChrome: FieldReference, val menu: String, val menuBuilder: FieldReference)
 
 /** Every place Keep the reel above other sheets goes in, each sheet's null where it doesn't fit. */
 internal class ReelAboveSheetsSites(
-    val share: ShareGates?,
     val pins: SheetPins?,
     val likes: LikesSites?,
-    val menu: MenuSites?,
+    val share: ShareSites?,
+    val more: MoreSites?,
 )
 
 /**
@@ -131,9 +150,25 @@ internal class ReelAboveSheetsSites(
  * [SHARE_ARGUMENT] (a string pool and a merged lambda asking it for the string load it too). Its
  * media-pinned block asks two Function0s for the clips viewer's sheet listener and tap handler, checks
  * each isn't null and runs a row of checks, each branching past the block when it fails, then puts the
- * listener on the sheet container. Two of those checks are the Share sheet's own: the one call taking
- * the opener's third parameter and the session, and the first MobileConfig flag. Each answer goes
- * through the extension.
+ * listener on the sheet container. Those are the types and the call the stubs reach.
+ *
+ * The opener opens the Share sheet one of two ways. A static check's answer picks the first, the
+ * Share sheet as a bottom sheet of its own, built and shown with the built sheet's one (Activity,
+ * Fragment) call, the way Likes and plays opens; when it's false the branch goes past that show and
+ * the goto after it, to the second, which pushes the sheet onto the sheet container. The opener hands
+ * the extension its parameter of its own class first, the check's answer goes through the extension,
+ * which takes the bottom sheet while the switch is on, and the built sheet and the activity go to the
+ * extension right before the show. The opener keeps the viewer's buttons in its one field of their
+ * type.
+ *
+ * The clips viewer's More helper is the one class loading [LONG_PRESS_MENU]. Every More menu of a
+ * reel, the "..." button's, the long press's and the reduced one, goes through the one method of the
+ * helper answering a menu that keeps a bottom sheet builder in one field, which shows it with the
+ * menu's (Context)V call, building and showing the menu's sheet. (The helper's other sheets are shown
+ * the same way from methods answering something else.) The
+ * menu, the context and the helper, the method's `this` or its one parameter of the helper's type,
+ * which nothing in the method writes, go to the extension right before it. The helper keeps the
+ * viewer's buttons in its one field of their type.
  *
  * The comments sheet's factory class builds the comments sheet's builder in its static method
  * answering the builder, and sets it up for its media-pinned mode right after a Math.max of the
@@ -148,44 +183,27 @@ internal class ReelAboveSheetsSites(
  * presenter, made there or answered by a factory. The viewer's buttons hold the viewer in their one field, and the
  * viewer's one static call taking itself and answering a type with one public no-argument call
  * answering each of the listener's and the tap handler's types gives its media-pinned helper.
- *
- * The More menu's opener is the one method loading [MORE_MENU]. It hides the viewer's buttons with the
- * same call, once, and shows the menu with the one (Activity)V call on a type keeping a built sheet.
  */
 internal fun BytecodePatchContext.findReelAboveSheets(): ReelAboveSheetsSites {
-    val opener = soft("any sheet") { shareOpener() } ?: return ReelAboveSheetsSites(null, null, null, null)
-    val share = soft("the Share sheet") { shareGates(opener) }
-    val pins = soft("the Likes and plays list and the More menu") { sheetPins(opener) }
-    val likes = pins?.let { soft("the Likes and plays list") { likesSites(it) } }
-    val menu = pins?.let { soft("the More menu") { menuSites(it) } }
-    return ReelAboveSheetsSites(share, pins.takeIf { likes != null || menu != null }, likes, menu)
+    val none = ReelAboveSheetsSites(null, null, null, null)
+    val opener = soft("any sheet") { shareOpener() } ?: return none
+    val pins = soft("any sheet") { sheetPins(opener) } ?: return none
+    val likes = soft("the Likes and plays list") { likesSites(pins) }
+    val share = soft("the Share sheet") { shareSites(opener, pins) }
+    val more = soft("the More menu") { moreSites(pins) }
+    return ReelAboveSheetsSites(pins.takeIf { likes != null || share != null || more != null }, likes, share, more)
 }
 
 /** Puts in every hook [findReelAboveSheets] found, and fills the stubs the sheets it found need. */
 internal fun BytecodePatchContext.reelAboveSheets(sites: ReelAboveSheetsSites) {
+    val pins = sites.pins ?: return
     // Each site is checked again first: a site something moved since it was found is left out with a
     // warning, and a hook missing its partner does nothing (a sheet hook with no hide before it, a
-    // Share check forced with the other one failing).
-    sites.share?.let { gates ->
-        val method = mutable(gates.method)
-        val code = method.code()
-        gates.answers.zip(gates.calls).sortedByDescending { it.first }.forEach { (at, call) ->
-            if (code.getOrNull(at)?.opcode != Opcode.MOVE_RESULT || code[at - 1].methodReference()?.text() != call) {
-                return@forEach patchLog.warning("$SHEETS_SWITCH: the Share sheet's check $call moved, so it stays as Instagram has it")
-            }
-            val answer = (code[at] as OneRegisterInstruction).registerA
-            method.addInstructions(
-                at + 1,
-                """
-                    invoke-static/range { v$answer .. v$answer }, $SHARE_GATE
-                    move-result v$answer
-                """,
-            )
-        }
-    }
+    // Share sheet show with no opener handed over).
+    sites.share?.let { shareHooks(it) }
     val hooks = buildList {
         sites.likes?.let { add(it.hide to CHROME_HIDING); add(it.show to LIKES_OPENING) }
-        sites.menu?.let { add(it.hide to CHROME_HIDING); add(it.show to OPTIONS_OPENING) }
+        sites.more?.let { add(it.show to MORE_OPENING) }
     }
     hooks.groupBy { it.first.method.text() }.forEach { (_, inOwner) ->
         val owner = inOwner.first().first.method
@@ -199,8 +217,28 @@ internal fun BytecodePatchContext.reelAboveSheets(sites: ReelAboveSheetsSites) {
             method.addInstructionsAtControlFlowLabel(call.at, "$invoke ${call.registers}, $hook")
         }
     }
-    val pins = sites.pins ?: return
-    fillSheetStubs(pins, sites.likes?.fragment, sites.menu)
+    fillSheetStubs(pins, sites.likes?.fragment, sites.share, sites.more)
+}
+
+/** The share opener's three hooks, all or none: the show's, the route's and the first, in that order so each index still holds. */
+private fun BytecodePatchContext.shareHooks(share: ShareSites) {
+    val method = mutable(share.opener)
+    val code = method.code()
+    val routed = code.getOrNull(share.route)?.opcode == Opcode.MOVE_RESULT && code[share.route - 1].methodReference()?.text() == share.routeCall
+    if (!routed || code.getOrNull(share.show.at)?.methodReference()?.text() != share.show.called) {
+        return patchLog.warning("$SHEETS_SWITCH: the Share sheet's route moved in ${share.opener.text()}, so it stays as Instagram has it")
+    }
+    val invoke = if (share.show.range) "invoke-static/range" else "invoke-static"
+    method.addInstructionsAtControlFlowLabel(share.show.at, "$invoke ${share.show.registers}, $SHARE_OPENING")
+    val answer = (code[share.route] as OneRegisterInstruction).registerA
+    method.addInstructions(
+        share.route + 1,
+        """
+            invoke-static/range { v$answer .. v$answer }, $SHARE_ROUTE
+            move-result v$answer
+        """,
+    )
+    method.addInstructionsAtControlFlowLabel(0, "invoke-static/range { v${share.openerRegister} .. v${share.openerRegister} }, $SHARE_STARTING")
 }
 
 private fun <T> soft(what: String, find: () -> T): T? = try {
@@ -275,31 +313,34 @@ private fun Method.listenerAdd(block: PinnedBlock): ListenerAdd {
     stop("${text()} puts the viewer's sheet listener on no sheet container")
 }
 
-private fun shareGates(opener: Method): ShareGates {
+private fun BytecodePatchContext.shareSites(opener: Method, pins: SheetPins): ShareSites {
     val code = opener.code()
-    val block = opener.pinnedBlock()
-    val add = opener.listenerAdd(block).at
+    val shows = code.indices.filter { at ->
+        val called = code[at].methodReference()
+        called != null && called.definingClass == pins.sheet && code[at].opcode in VIRTUAL &&
+            called.parameterTypes.map(Any::toString) == listOf(ACTIVITY, FRAGMENT)
+    }
+    val show = shows.singleOrNull() ?: stop("expected ${opener.text()} to show the Share sheet as a bottom sheet once, found ${shows.size}")
+    val sheet = code[show].registers().first()
+    if (madeType(code, show, sheet) != pins.sheet) stop("${opener.text()} shows a bottom sheet it didn't build")
+    if (code.getOrNull(show + 1)?.let { it.opcode in GOTOS } != true) stop("${opener.text()} doesn't go on past the other route after the bottom sheet's show")
+    // The check: a static call answering Z, its move-result, and a branch past the show and its goto when it's false.
     val targets = targets(code)
-    val jumps = opener.jumpTargets()
-    val reel = opener.parameterTypes.getOrNull(2)?.toString() ?: stop("${opener.text()} takes fewer than three parameters")
-    // Each check: a call answering Z, its move-result, and a branch past the block when it's false.
-    val checks = (block.checked + 1 until add).filter { at ->
-        val check = code.getOrNull(at + 1)
-        code[at].opcode == Opcode.MOVE_RESULT && check?.opcode == Opcode.IF_EQZ && targets[at + 1] == block.past &&
-            (check as OneRegisterInstruction).registerA == (code[at] as OneRegisterInstruction).registerA &&
-            code[at - 1].methodReference()?.returnType == "Z"
-    }
-    val reelChecks = checks.filter { at -> code[at - 1].methodReference()?.parameterTypes?.map(Any::toString) == listOf(reel, SESSION) }
-    val flag = checks.firstOrNull { at ->
+    val routes = (1 until show).filter { at ->
+        val branch = code[at + 1]
         val called = code[at - 1].methodReference()
-        code[at - 1].opcode == Opcode.INVOKE_INTERFACE && called?.definingClass == MOBILE_CONFIG &&
-            called.parameterTypes.map(Any::toString) == listOf("J")
+        code[at].opcode == Opcode.MOVE_RESULT && branch.opcode == Opcode.IF_EQZ && targets[at + 1] == show + 2 &&
+            (branch as OneRegisterInstruction).registerA == (code[at] as OneRegisterInstruction).registerA &&
+            code[at - 1].opcode in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE) && called?.returnType == "Z"
     }
-    if (reelChecks.size != 1) stop("expected one check of the reel and the session in ${opener.text()}'s media-pinned block, found ${reelChecks.size}")
-    if (flag == null) stop("${opener.text()}'s media-pinned block checks no MobileConfig flag")
-    val answers = listOf(reelChecks.single(), flag)
-    answers.firstOrNull { it + 1 in jumps }?.let { stop("something in ${opener.text()} jumps onto the check after instruction $it") }
-    return ShareGates(opener, answers, answers.map { code[it - 1].methodReference()!!.text() })
+    val route = routes.singleOrNull() ?: stop("expected one check choosing ${opener.text()}'s bottom sheet route, found ${routes.size}")
+    if (route + 1 in opener.jumpTargets()) stop("something in ${opener.text()} jumps onto the bottom sheet route's branch")
+    val register = opener.parameterRegister(opener.definingClass)
+    val chrome = keeps(opener.definingClass, pins.chrome) ?: stop("expected the share opener's class to keep the viewer's buttons ${pins.chrome} in one field")
+    if (classDefByOrNull(opener.definingClass)?.let { AccessFlags.PUBLIC.isSet(it.accessFlags) } != true) {
+        stop("the share opener's class ${opener.definingClass} isn't public, so the extension can't reach it")
+    }
+    return ShareSites(opener, register, route, code[route - 1].methodReference()!!.text(), opener.hookCall(show, listOf(sheet, code[show].registers()[1])), chrome)
 }
 
 // ---------------------------------------------------------------------------------------- what the stubs reach
@@ -520,30 +561,68 @@ private fun madeType(code: List<Instruction>, at: Int, register: Int): String? {
 
 // ---------------------------------------------------------------------------------------- the More menu
 
-private fun BytecodePatchContext.menuSites(pins: SheetPins): MenuSites {
-    val openers = classesLoadingString(MORE_MENU).flatMap { it.methods }.filter { it.implementation != null && loadsString(it, MORE_MENU) }
-    val opener = openers.singleOrNull() ?: stop("expected one method loading \"$MORE_MENU\", the reel's More button handler, found ${openers.size}")
-    val code = opener.code()
-    val hides = code.indices.filter { code[it].methodReference()?.text() == pins.hide.text() }
-    val hide = hides.singleOrNull() ?: stop("expected ${opener.text()} to hide the viewer's buttons once, found ${hides.size}")
-    val shows = (hide + 1 until code.size).filter { at ->
-        val called = code[at].methodReference()
-        called != null && code[at].opcode in VIRTUAL && called.returnType == "V" &&
-            called.parameterTypes.map(Any::toString) == listOf(ACTIVITY) && keepsSheet(called.definingClass, pins.sheet) != null
+private fun BytecodePatchContext.moreSites(pins: SheetPins): MoreSites {
+    val helpers = classesLoadingString(LONG_PRESS_MENU).filter { classDef ->
+        classDef.methods.any { it.implementation != null && loadsString(it, LONG_PRESS_MENU) }
     }
-    val show = shows.singleOrNull() ?: stop("expected ${opener.text()} to show one menu keeping a built sheet, found ${shows.size}")
-    val menu = code[show].methodReference()!!.definingClass
-    if (classDefByOrNull(menu)?.let { AccessFlags.PUBLIC.isSet(it.accessFlags) } != true) stop("the More menu $menu isn't public, so the extension can't reach it")
-    return MenuSites(opener.call(hide, 1), opener.call(show, 2), menu, keepsSheet(menu, pins.sheet)!!)
+    val helper = helpers.singleOrNull() ?: stop("expected one class loading \"$LONG_PRESS_MENU\", the clips viewer's More helper, found ${helpers.size}")
+    val chrome = keeps(helper.type, pins.chrome) ?: stop("expected the More helper ${helper.type} to keep the viewer's buttons ${pins.chrome} in one field")
+    // The helper shows other sheets the same way, but only the More menu from the method answering it.
+    val shows = helper.methods.filter { it.implementation != null }.flatMap { method ->
+        val code = method.code()
+        code.indices.filter { at ->
+            val called = code[at].methodReference()
+            called != null && code[at].opcode in VIRTUAL && called.returnType == "V" && called.definingClass == method.returnType &&
+                called.parameterTypes.map(Any::toString) == listOf(CONTEXT) && keeps(called.definingClass, pins.builder) != null
+        }.map { method to it }
+    }
+    val (method, show) = shows.singleOrNull() ?: stop("expected the More helper ${helper.type} to show one menu it answers, keeping a builder, found ${shows.size}")
+    val menu = method.code()[show].methodReference()!!.definingClass
+    val register = method.parameterRegister(helper.type)
+    if (method.writes(register)) stop("${method.text()} writes over the More helper's register")
+    for (type in listOf(helper.type, menu)) {
+        if (classDefByOrNull(type)?.let { AccessFlags.PUBLIC.isSet(it.accessFlags) } != true) stop("$type isn't public, so the extension can't reach it")
+    }
+    return MoreSites(method.hookCall(show, method.code()[show].registers() + register), helper.type, chrome, menu, keeps(menu, pins.builder)!!)
 }
 
-/** The one instance field of [type]'s holding a [sheet], or null. */
-private fun BytecodePatchContext.keepsSheet(type: String, sheet: String): FieldReference? =
-    classDefByOrNull(type)?.fields?.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == sheet }?.singleOrNull()
+/** The one instance field of [type]'s holding a [held], or null. */
+private fun BytecodePatchContext.keeps(type: String, held: String): FieldReference? =
+    classDefByOrNull(type)?.fields?.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == held }?.singleOrNull()
+
+/** The register holding this method's `this` when it's an instance method of [type], else its one parameter of [type], as the method starts. */
+private fun Method.parameterRegister(type: String): Int {
+    val static = AccessFlags.STATIC.isSet(accessFlags)
+    val types = parameterTypes.map(Any::toString)
+    val sizes = types.map { if (it == "J" || it == "D") 2 else 1 }
+    val first = (implementation ?: stop("${text()} has no body")).registerCount - sizes.sum() - (if (static) 0 else 1)
+    if (!static && definingClass == type) return first
+    val index = types.indices.singleOrNull { types[it] == type } ?: stop("expected ${text()} to take one $type")
+    return first + (if (static) 0 else 1) + sizes.take(index).sum()
+}
+
+/** Whether any instruction of this method writes [register]. */
+private fun Method.writes(register: Int): Boolean = code().any { instruction ->
+    if (!instruction.opcode.setsRegister() || instruction is RegisterRangeInstruction) return@any false
+    val written = (instruction as? OneRegisterInstruction)?.registerA ?: return@any false
+    written == register || (instruction.opcode.setsWideRegister() && written + 1 == register)
+}
+
+/** A hook in front of the call at [at], handed [registers]: listed when they fit an invoke-static, else as a range. */
+private fun Method.hookCall(at: Int, registers: List<Int>): SheetCall {
+    val called = code()[at].methodReference()?.text() ?: stop("${text()} has no call at $at")
+    return when {
+        registers.size <= 5 && registers.all { it < 16 } ->
+            SheetCall(this, at, registers.joinToString(prefix = "{ ", postfix = " }") { "v$it" }, false, called)
+        registers.zipWithNext().all { (one, two) -> two == one + 1 } ->
+            SheetCall(this, at, "{ v${registers.first()} .. v${registers.last()} }", true, called)
+        else -> stop("${text()} hands registers $registers around the call at $at, which no hook call can take")
+    }
+}
 
 // ---------------------------------------------------------------------------------------- the stubs
 
-private fun BytecodePatchContext.fillSheetStubs(pins: SheetPins, likesFragment: String?, menu: MenuSites?) {
+private fun BytecodePatchContext.fillSheetStubs(pins: SheetPins, likesFragment: String?, share: ShareSites?, more: MoreSites?) {
     val extension = mutableClassDefBy(REEL_ABOVE_SHEETS)
     fun stub(name: String, parameters: List<String>, returns: String): MutableMethod = extension.methods.singleOrNull {
         it.name == name && it.returnType == returns && AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.map(Any::toString) == parameters
@@ -554,7 +633,9 @@ private fun BytecodePatchContext.fillSheetStubs(pins: SheetPins, likesFragment: 
     val listenerOf = stub("listenerOf", listOf(OBJECT), OBJECT)
     val tapOf = stub("tapOf", listOf(OBJECT), OBJECT)
     val builderOf = stub("builderOf", listOf(OBJECT), OBJECT)
-    val builtOf = stub("builtOf", listOf(OBJECT), OBJECT)
+    val moreChromeOf = stub("moreChromeOf", listOf(OBJECT), OBJECT)
+    val moreBuilderOf = stub("moreBuilderOf", listOf(OBJECT), OBJECT)
+    val shareChromeOf = stub("shareChromeOf", listOf(OBJECT), OBJECT)
     val sheetListener = stub("sheetListener", listOf(OBJECT), OBJECT)
     val pinBuilder = stub("pinBuilder", listOf(OBJECT, OBJECT, OBJECT, "F"), "V")
     val addListener = stub("addListener", listOf(OBJECT, OBJECT), "V")
@@ -599,7 +680,11 @@ private fun BytecodePatchContext.fillSheetStubs(pins: SheetPins, likesFragment: 
             return-void
         """,
     )
-    if (menu != null) read(extension, builtOf, menu.menu, menu.menuSheet)
+    if (more != null) {
+        read(extension, moreChromeOf, more.helper, more.helperChrome)
+        read(extension, moreBuilderOf, more.menu, more.menuBuilder)
+    }
+    if (share != null) read(extension, shareChromeOf, share.opener.definingClass, share.openerChrome)
     if (likesFragment != null) {
         rewriteStub(
             extension, isLikes, 0,

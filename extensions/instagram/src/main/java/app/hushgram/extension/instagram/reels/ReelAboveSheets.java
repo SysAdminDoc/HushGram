@@ -4,6 +4,9 @@
  */
 package app.hushgram.extension.instagram.reels;
 
+import android.app.Activity;
+import android.content.Context;
+import android.content.ContextWrapper;
 import android.os.SystemClock;
 
 import androidx.annotation.Nullable;
@@ -24,21 +27,25 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * <p>Instagram 457 opens a reel's comments in its own media-pinned mode. The comments sheet's builder
  * is told the clips viewer's sheet listener, which shrinks the reel into the room above the sheet as
  * the sheet moves, and the viewer's handler for taps above the sheet, and it's set not to dim what's
- * behind it and to open to 60% of the screen. Likes and plays and the More menu are built by other
- * builders, which leave all of that out. The patch hands this class each of their builds right
- * before Instagram shows it ({@link #likesOpening}, {@link #optionsOpening}), and the builder gets
- * what the comments builder sets. The More menu has a sheet listener of its own, which stays, so the
- * viewer's listener goes on the sheet's container instead, the way Instagram's own media-pinned Share
- * sheet puts it there.
+ * behind it and to open to 60% of the screen. The other three sheets are built by other builders,
+ * which leave all of that out, and the patch hands this class each of them before Instagram shows
+ * it, so the builder gets what the comments builder sets. A builder with a sheet listener of its own
+ * keeps it, and the viewer's listener goes on the activity's sheet container instead.
  *
- * <p>The viewer's listener and tap handler come from the clips viewer whose buttons and captions
- * Instagram hides right before it shows either sheet. The patch hands this class that hide first
- * ({@link #chromeHiding}), and a build within {@link #CHROME_MS} of it is that viewer's.
- *
- * <p>The Share sheet has the media-pinned mode built in, behind checks that all have to pass. Two of
- * them are the Share sheet's own, a server flag and a check of the reel; the patch hands this class
- * the answer of each of those two ({@link #shareGate}), and they pass. The rest, some of which the
- * comments sheet goes by too, stay as Instagram has them.
+ * <p>The viewer's listener and tap handler come from the clips viewer's buttons and captions:
+ * <ul>
+ *   <li>Likes and plays: the viewer's sheet presenter hides the buttons right before it shows the
+ *   sheet ({@link #chromeHiding}, then {@link #likesOpening}), and a build within {@link #CHROME_MS}
+ *   of the hide is that viewer's.</li>
+ *   <li>The More menu, the reel's "..." button, its long press and its reduced menu: the viewer's More
+ *   helper keeps the buttons, and the patch hands this class the menu, the context and the helper
+ *   right before the helper shows the menu ({@link #moreOpening}).</li>
+ *   <li>Share: the Reels share opener keeps the buttons. It opens the sheet one of two ways, chosen
+ *   by one check: as a bottom sheet of its own, the way Likes and plays opens, or pushed onto the
+ *   sheet container. The patch hands this class the opener first ({@link #shareStarting}), the
+ *   check's answer ({@link #shareRoute}), which takes the bottom sheet while the switch is on, and
+ *   the built sheet right before it shows ({@link #shareOpening}).</li>
+ * </ul>
  *
  * <p>Nothing changes while the switch is off, HushGram is paused, the settings aren't ready, the
  * patch couldn't fill its stubs, or anything here fails: the sheets open as Instagram has them.
@@ -52,7 +59,7 @@ public final class ReelAboveSheets {
 
     /** Counted under the patch's name for each sheet opened under the reel. */
     static final String LIKES = "likes sheet opened under the reel";
-    static final String OPTIONS = "More menu opened under the reel";
+    static final String MORE = "more menu opened under the reel";
     static final String SHARE = "share sheet opened under the reel";
 
     private static final String FAMILY = FamilyNames.REEL_ABOVE_COMMENTS;
@@ -79,9 +86,17 @@ public final class ReelAboveSheets {
         @Nullable
         Object builder(Object sheet);
 
-        /** The sheet the More menu's [menu] built. */
+        /** The viewer's buttons the viewer's More [helper] keeps. */
         @Nullable
-        Object built(Object menu);
+        Object moreChrome(Object helper);
+
+        /** The builder a More [menu] keeps, for the sheet it builds when it's shown. */
+        @Nullable
+        Object moreBuilder(Object menu);
+
+        /** The viewer's buttons the Reels share [opener] keeps. */
+        @Nullable
+        Object shareChrome(Object opener);
 
         /** The sheet listener the [builder] already has, or null. */
         @Nullable
@@ -130,8 +145,20 @@ public final class ReelAboveSheets {
 
         @Nullable
         @Override
-        public Object built(Object menu) {
-            return builtOf(menu);
+        public Object moreChrome(Object helper) {
+            return moreChromeOf(helper);
+        }
+
+        @Nullable
+        @Override
+        public Object moreBuilder(Object menu) {
+            return moreBuilderOf(menu);
+        }
+
+        @Nullable
+        @Override
+        public Object shareChrome(Object opener) {
+            return shareChromeOf(opener);
         }
 
         @Nullable
@@ -162,6 +189,10 @@ public final class ReelAboveSheets {
     @Nullable
     private static WeakReference<Object> hidden;
     private static long hiddenAt;
+
+    /** The Reels share opener opening a Share sheet now, from its first instruction to its show. */
+    @Nullable
+    private static WeakReference<Object> sharing;
 
     private ReelAboveSheets() {
     }
@@ -198,9 +229,21 @@ public final class ReelAboveSheets {
         return null;
     }
 
-    /** Filled in by the patch: the sheet the More menu built. */
+    /** Filled in by the patch: the viewer's buttons the More helper keeps. */
     @Nullable
-    public static Object builtOf(Object menu) {
+    public static Object moreChromeOf(Object helper) {
+        return null;
+    }
+
+    /** Filled in by the patch: the builder a More menu keeps. */
+    @Nullable
+    public static Object moreBuilderOf(Object menu) {
+        return null;
+    }
+
+    /** Filled in by the patch: the viewer's buttons the Reels share opener keeps. */
+    @Nullable
+    public static Object shareChromeOf(Object opener) {
         return null;
     }
 
@@ -257,38 +300,75 @@ public final class ReelAboveSheets {
         }
     }
 
-    /** The hook, right before a reel's More menu shows its [menu] in the [activity]. It opens under the reel. Never throws. */
-    public static void optionsOpening(@Nullable Object menu, @Nullable Object activity) {
+    /**
+     * The hook, right before the clips viewer's More [helper] shows the More [menu] in the
+     * [context]. The menu opens under the reel. Never throws.
+     */
+    public static void moreOpening(@Nullable Object menu, @Nullable Object context, @Nullable Object helper) {
         try {
             HookStatus.invoked(FAMILY);
-            Object chrome = takeChrome();
-            if (chrome == null || menu == null || activity == null || !on()) return;
+            if (menu == null || helper == null || !on()) return;
             Pins pins = access;
-            Object sheet = pins.built(menu);
-            if (sheet != null && pin(pins, pins.builder(sheet), activity, chrome)) {
-                HookStatus.bound(FAMILY, "More menu");
-                HookStatus.counted(FAMILY, OPTIONS);
-                Logger.printDebug(() -> "Reel above sheets: the More menu opens under the reel");
+            Object chrome = pins.moreChrome(helper);
+            if (chrome != null && pin(pins, pins.moreBuilder(menu), activityOf(context), chrome)) {
+                HookStatus.bound(FAMILY, "more menu");
+                HookStatus.counted(FAMILY, MORE);
+                Logger.printDebug(() -> "Reel above sheets: the more menu opens under the reel");
             }
         } catch (Throwable failure) {
-            HookStatus.threw(FAMILY, "More menu", failure);
+            HookStatus.threw(FAMILY, "more menu", failure);
+        }
+    }
+
+    /** The hook, first thing in the Reels share opener, handed the [opener]. Never throws. */
+    public static void shareStarting(@Nullable Object opener) {
+        try {
+            HookStatus.invoked(FAMILY);
+            sharing = opener == null ? null : new WeakReference<>(opener);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "share opener", failure);
         }
     }
 
     /**
-     * The hook, on the answer of each of the Share sheet's own checks for its media-pinned mode: the
-     * [answer] as Instagram has it, or 1 while the switch is on. Never throws.
+     * The hook, on the answer of the share opener's check choosing how the Share sheet opens: non-zero
+     * opens it as a bottom sheet of its own, which {@link #shareOpening} then opens under the reel. The
+     * [answer] as Instagram has it, or 1 while the switch is on and the opener's viewer has what that
+     * takes. Never throws.
      */
-    public static int shareGate(int answer) {
+    public static int shareRoute(int answer) {
         try {
             HookStatus.invoked(FAMILY);
             if (answer != 0 || !on()) return answer;
-            HookStatus.bound(FAMILY, "share sheet");
-            HookStatus.counted(FAMILY, SHARE);
-            return 1;
+            WeakReference<Object> last = sharing;
+            Object opener = last == null ? null : last.get();
+            if (opener == null) return answer;
+            Pins pins = access;
+            Object chrome = pins.shareChrome(opener);
+            return chrome != null && pinner(pins, chrome) != null ? 1 : answer;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "share route", failure);
+            return answer;
+        }
+    }
+
+    /** The hook, right before the share opener shows the [sheet] it built in the [activity]. It opens under the reel. Never throws. */
+    public static void shareOpening(@Nullable Object sheet, @Nullable Object activity) {
+        try {
+            HookStatus.invoked(FAMILY);
+            WeakReference<Object> last = sharing;
+            sharing = null;
+            Object opener = last == null ? null : last.get();
+            if (opener == null || sheet == null || activity == null || !on()) return;
+            Pins pins = access;
+            Object chrome = pins.shareChrome(opener);
+            if (chrome != null && pin(pins, pins.builder(sheet), activity, chrome)) {
+                HookStatus.bound(FAMILY, "share sheet");
+                HookStatus.counted(FAMILY, SHARE);
+                Logger.printDebug(() -> "Reel above sheets: the share sheet opens under the reel");
+            }
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "share sheet", failure);
-            return answer;
         }
     }
 
@@ -299,18 +379,38 @@ public final class ReelAboveSheets {
      * the [chrome] belongs to. A builder with a listener of its own keeps it, and the viewer's goes on
      * the [activity]'s sheet container. False when something isn't there, and nothing changes then.
      */
-    private static boolean pin(Pins pins, @Nullable Object builder, Object activity, Object chrome) {
+    private static boolean pin(Pins pins, @Nullable Object builder, @Nullable Object activity, Object chrome) {
         if (builder == null) return false;
-        Object viewer = pins.viewer(chrome);
-        Object pinner = viewer == null ? null : pins.pinner(viewer);
+        Object pinner = pinner(pins, chrome);
         if (pinner == null) return false;
         Object listener = pins.listener(pinner);
         Object tap = pins.tap(pinner);
-        if (listener == null || tap == null) return false;
         boolean own = pins.listenerIn(builder) != null;
+        if (own && activity == null) return false;
         pins.pin(builder, tap, own ? null : listener, HEIGHT);
         if (own) pins.add(activity, listener);
         return true;
+    }
+
+    /** The media-pinned helper of the viewer the [chrome] belongs to, when it has a listener and a tap handler, or null. */
+    @Nullable
+    private static Object pinner(Pins pins, Object chrome) {
+        Object viewer = pins.viewer(chrome);
+        Object pinner = viewer == null ? null : pins.pinner(viewer);
+        if (pinner == null || pins.listener(pinner) == null || pins.tap(pinner) == null) return null;
+        return pinner;
+    }
+
+    /** The activity the [context] is or wraps, or null. */
+    @Nullable
+    private static Activity activityOf(@Nullable Object context) {
+        Object at = context;
+        for (int depth = 0; depth < 8 && at instanceof Context; depth++) {
+            if (at instanceof Activity) return (Activity) at;
+            if (!(at instanceof ContextWrapper)) return null;
+            at = ((ContextWrapper) at).getBaseContext();
+        }
+        return null;
     }
 
     /** The viewer buttons hidden within {@link #CHROME_MS}, or null; either way they're forgotten. */
@@ -328,10 +428,11 @@ public final class ReelAboveSheets {
         return Utils.settingsReady() && Settings.REEL_ABOVE_SHEETS.get();
     }
 
-    /** For tests: forgets the hidden buttons and puts the patch's stubs back. */
+    /** For tests: forgets the hidden buttons and the share opener, and puts the patch's stubs back. */
     static void forget() {
         hidden = null;
         hiddenAt = 0;
+        sharing = null;
         access = PATCHED;
     }
 }
