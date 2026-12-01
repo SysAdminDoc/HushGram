@@ -46,6 +46,7 @@ import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.DiagnosticCategory;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
+import app.hushgram.extension.shared.settings.HushgramPause;
 
 /**
  * A Download icon in the action row of a feed post, just left of Save, for "Download button on feed
@@ -336,16 +337,18 @@ public final class FeedDownloadButton {
      * got (#840). Litho draws a row icon at the icon's own size, centered by a matrix it works out
      * when it measures the icon. An icon mounted without that matrix gets the whole box instead, and
      * Instagram's glyphs stretch to fill it: Share came out tall and Save wide in a row holding the
-     * Download icon. While the Download icon can show, a box bigger than the icon keeps the glyph at
-     * the icon's size in the middle of it. A box the icon fills or overflows, and an icon with no size
-     * of its own, are left as they are. The patch calls this first thing in the bounds change of the
-     * class Instagram's row icons extend, with [rowIcon] 1 when [icon] is one of them and 0 for any
-     * other drawable of that class, so it runs when an icon is mounted, not on every frame. Never
-     * throws.
+     * Download icon, and Save without it on 0.0.23, since Instagram's icons stretch less often with
+     * no Download icon too. So whatever the download switches say, while HushGram isn't paused, a box
+     * bigger than the icon keeps the glyph at the icon's size in the middle of it. A box the icon
+     * fills or overflows, and an icon with no size of its own, are left as they are. The patch calls
+     * this first thing in the bounds change of the class Instagram's row icons extend, with [rowIcon]
+     * 1 when [icon] is one of them and 0 for any other drawable of that class, so it runs when an icon
+     * is mounted, not on every frame. Never throws.
      */
     public static Rect iconBounds(Drawable icon, Rect bounds, int rowIcon) {
         try {
-            if (rowIcon == 0 || icon == null || bounds == null || !enabled()) return bounds;
+            if (rowIcon == 0 || icon == null || bounds == null || !Utils.settingsReady()
+                    || HushgramPause.isPaused()) return bounds;
             int width = icon.getIntrinsicWidth();
             int height = icon.getIntrinsicHeight();
             if (width <= 0 || height <= 0) return bounds;
