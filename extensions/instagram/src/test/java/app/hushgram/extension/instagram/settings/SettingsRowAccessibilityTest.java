@@ -69,6 +69,8 @@ public class SettingsRowAccessibilityTest {
         Settings.HIDE_ADS.save(false);
         Settings.START_ON_FOLLOWING.save(false);
         Settings.ONLY_FOLLOWING.save(true);
+        Settings.LONG_PRESS_TO_ZOOM.save(false);
+        Settings.LONG_PRESS_ZOOM_STAYS_OPEN.save(true);
         PauseForTests.resume();
         shadowOf((AccessibilityManager) RuntimeEnvironment.getApplication()
                 .getSystemService(Context.ACCESSIBILITY_SERVICE)).setEnabled(true);
@@ -87,6 +89,8 @@ public class SettingsRowAccessibilityTest {
         Settings.HIDE_ADS.resetToDefault();
         Settings.START_ON_FOLLOWING.resetToDefault();
         Settings.ONLY_FOLLOWING.resetToDefault();
+        Settings.LONG_PRESS_TO_ZOOM.resetToDefault();
+        Settings.LONG_PRESS_ZOOM_STAYS_OPEN.resetToDefault();
         Settings.DOWNLOAD_QUALITY.resetToDefault();
         BaseSettings.PAUSED.resetToDefault();
         RuntimeEnvironment.setFontScale(1f);
@@ -195,11 +199,11 @@ public class SettingsRowAccessibilityTest {
 
     @Test @Config(qualifiers = "es-rES-w320dp-h640dp-xhdpi")
     public void disabledRoleCarriesItsLocalizedNameAndReason() throws Exception {
-        open(PatchFamily.FOLLOWING_FEED);
-        Preference preference = page.findPreference(Settings.ONLY_FOLLOWING.key);
+        open(PatchFamily.LONG_PRESS_ZOOM);
+        Preference preference = page.findPreference(Settings.LONG_PRESS_ZOOM_STAYS_OPEN.key);
         View view = row(preference);
         assertFalse(preference.isEnabled());
-        assertNotEquals("Only accounts you follow", preference.getTitle().toString());
+        assertNotEquals("Keep the zoom open", preference.getTitle().toString());
         assertRoleLabel(view, preference);
         assertFalse(view.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
     }
@@ -268,8 +272,8 @@ public class SettingsRowAccessibilityTest {
     }
 
     @Test public void disabledSwitchOffersNoClickAndCannotChangeItsSavedValue() throws Exception {
-        open(PatchFamily.FOLLOWING_FEED);
-        Preference preference = page.findPreference(Settings.ONLY_FOLLOWING.key);
+        open(PatchFamily.LONG_PRESS_ZOOM);
+        Preference preference = page.findPreference(Settings.LONG_PRESS_ZOOM_STAYS_OPEN.key);
         assertFalse(preference.isEnabled());
         View view = row(preference);
         AccessibilityNodeInfo node = view.createAccessibilityNodeInfo();
@@ -282,7 +286,7 @@ public class SettingsRowAccessibilityTest {
         assertTrue(readable(view).contains(preference.getSummary()));
         node.recycle();
         assertFalse(view.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
-        assertTrue(Settings.ONLY_FOLLOWING.savedValue());
+        assertTrue(Settings.LONG_PRESS_ZOOM_STAYS_OPEN.savedValue());
     }
 
     @Test public void anActionRunsOnceAndRetainedRowsCannotRunAfterPageTeardown() throws Exception {
@@ -402,13 +406,13 @@ public class SettingsRowAccessibilityTest {
 
     @Test @Config(qualifiers = "es-rES-w320dp-h640dp-xhdpi")
     public void translatedLabelsAndDisabledExplanationsAreExposedByTheNodes() throws Exception {
-        open(PatchFamily.HIDE_ADS, PatchFamily.FOLLOWING_FEED);
+        open(PatchFamily.HIDE_ADS, PatchFamily.LONG_PRESS_ZOOM);
         Preference preference = page.findPreference(Settings.HIDE_ADS.key);
         View view = row(preference);
         assertNotEquals("Hide ads", preference.getTitle().toString());
         assertTrue(readable(view).contains(preference.getTitle()));
         assertTrue(readable(view).contains(preference.getSummary()));
-        Preference unavailable = page.findPreference(Settings.ONLY_FOLLOWING.key);
+        Preference unavailable = page.findPreference(Settings.LONG_PRESS_ZOOM_STAYS_OPEN.key);
         assertTrue(readable(row(unavailable)).contains(unavailable.getTitle()));
         assertTrue(readable(row(unavailable)).contains(unavailable.getSummary()));
         assertFalse(clickable(row(unavailable).createAccessibilityNodeInfo()));

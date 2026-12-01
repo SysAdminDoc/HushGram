@@ -20,6 +20,7 @@ import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
@@ -43,9 +44,15 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * created while none of Instagram's is alive, other than one coming back from a rotation or a
  * theme change.
  *
- * <p>A second switch keeps Home to accounts you follow: {@link #saved} answers Following in place
- * of a remembered For you, and {@link #limitPicker} takes For you out of the picker's list before
- * Instagram freezes it.
+ * <p>A second switch keeps Home to accounts you follow, with or without the first (#925):
+ * {@link #saved} answers Following in place of a remembered For you, {@link #limitPicker} takes
+ * For you out of the picker's list before Instagram freezes it, and Home's post filter leaves out a
+ * post from an account you don't follow (#952).
+ *
+ * <p>Instagram fills a request for the top of Home with a source of its own before the feed you
+ * last picked gets a say, and then the picker shows Following over a page of other accounts' posts
+ * (#952). While Home is kept to Following, {@link #savedFeedWins} lets the picked feed's source
+ * take that place.
  *
  * <p>A third switch, which works without the first, keeps Instagram's logo at the top of Home where
  * the picked feed's name would be, scrolled or not: {@link #keepLogo} is asked as the header's title
@@ -111,6 +118,13 @@ public final class FollowingFeed {
     private static volatile boolean loggedPicker;
     private static volatile boolean loggedLogo;
     private static volatile boolean loggedLink;
+    private static volatile boolean loggedSource;
+
+    /** The parameter naming the feed a request for Home's posts is for. */
+    static final String SOURCE_PARAM = "pagination_source";
+
+    /** What's counted each time the picked feed's source takes the place of one Instagram put in first. */
+    static final String SOURCE_REPLACED = "Picked feed's source kept over Instagram's own";
 
     /** The name of Home's header, whose title view shows the picked feed's name. Instagram's layouts name it, so it keeps its name. */
     static final String HOME_BAR = "instagram.features.feed.mainfeed.actionbar.MainFeedActionBar";
@@ -143,7 +157,7 @@ public final class FollowingFeed {
 
     /**
      * Injected right after each read of the feed picker's flags, with Instagram's answer as an int
-     * (non-zero is yes). Answers true while the switch is on, or while the signed-in account was
+     * (non-zero is yes). Answers true while either of the first two switches is on, or while the signed-in account was
      * moved to Following ({@link ForYouFallback}), and Instagram's answer otherwise, or when
      * anything goes wrong. Never throws, and never waits for the settings: before they're ready
      * Instagram's answer stands.
@@ -152,7 +166,7 @@ public final class FollowingFeed {
         try {
             HookStatus.invoked(FamilyNames.FOLLOWING_FEED);
             if (!Utils.settingsReady()) return enabled != 0;
-            if (!Settings.START_ON_FOLLOWING.get() && !ForYouFallback.movedToFollowing()) return enabled != 0;
+            if (!keptToFollowing() && !ForYouFallback.movedToFollowing()) return enabled != 0;
             if (!loggedFlag) {
                 loggedFlag = true;
                 Logger.printDebug(() -> "Following feed: feed picker flags answered on");
@@ -204,9 +218,9 @@ public final class FollowingFeed {
 
     /**
      * Injected where Instagram hands back the feed you last picked, with that feed's name. Answers
-     * Following when there's no name and the switch is on, and in place of a For you picked before
-     * Instagram last started, or any For you while the second switch is on too. With the switch
-     * off, answers Following when there's no name and the
+     * Following when there's no name and either of the first two switches is on, in place of a For
+     * you picked before Instagram last started, and in place of any For you while the second switch
+     * is on. With both off, answers Following when there's no name and the
      * signed-in account was moved to Following ({@link ForYouFallback}), whose picks this notes so
      * a picked feed keeps winning. Otherwise, or when anything goes wrong, answers the name. Never
      * throws.
@@ -218,13 +232,14 @@ public final class FollowingFeed {
         try {
             HookStatus.invoked(FamilyNames.FOLLOWING_FEED);
             if (!Utils.settingsReady()) return name;
-            if (!Settings.START_ON_FOLLOWING.get()) {
+            boolean only = Settings.ONLY_FOLLOWING.get();
+            if (!Settings.START_ON_FOLLOWING.get() && !only) {
                 if (picked || !ForYouFallback.movedToFollowing()) return name;
                 HookStatus.counted(FamilyNames.FOLLOWING_FEED, ForYouFallback.OPENED);
                 return FOLLOWING;
             }
             if (picked) {
-                if (!Settings.ONLY_FOLLOWING.get()) {
+                if (!only) {
                     String since = pickedSinceStart;
                     if (since != null && FOR_YOU.contains(since)) return name;
                     if (!loggedEarlierPick) {
@@ -270,9 +285,8 @@ public final class FollowingFeed {
         try {
             HookStatus.invoked(FamilyNames.FOLLOWING_FEED);
             if (!Utils.settingsReady()) return feed;
-            boolean start = Settings.START_ON_FOLLOWING.get();
-            if (!start && !ForYouFallback.movedToFollowing()) return feed;
-            boolean following = start && Settings.ONLY_FOLLOWING.get();
+            boolean following = Settings.ONLY_FOLLOWING.get();
+            if (!keptToFollowing() && !ForYouFallback.movedToFollowing()) return feed;
             String name = following ? FOLLOWING : PICKER_FOR_YOU;
             Object kept = Enum.valueOf((Class) ((Enum<?>) feed).getDeclaringClass(), name);
             pickedSinceStart = name;
@@ -286,6 +300,40 @@ public final class FollowingFeed {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FOLLOWING_FEED, "feed link", failure);
             return feed;
+        }
+    }
+
+    /** Whether either switch keeps Home starting on Following. Settings are ready. */
+    private static boolean keptToFollowing() {
+        return Settings.START_ON_FOLLOWING.get() || Settings.ONLY_FOLLOWING.get();
+    }
+
+    /**
+     * Injected where Instagram asks whether a request for the top of Home is still without a
+     * source, with that answer and the request's parameters, so far: a yes has the feed you last
+     * picked ({@link #saved}) set its source. Instagram gives some accounts a source of its own there
+     * first, a mixed feed, so the picker showed Following over posts from accounts you don't follow
+     * after each start (#952). Answers yes then too while either switch keeps Home to Following, or
+     * the account was moved there ({@link ForYouFallback}). A picked For you has no source, so
+     * Instagram's stays. Otherwise, or when anything goes wrong, answers Instagram's [empty], non-zero for yes.
+     * Never throws.
+     */
+    public static boolean savedFeedWins(@Nullable Map<?, ?> params, int empty) {
+        if (empty != 0) return true;
+        try {
+            HookStatus.invoked(FamilyNames.FOLLOWING_FEED);
+            if (!Utils.settingsReady()) return false;
+            if (!keptToFollowing() && !ForYouFallback.movedToFollowing()) return false;
+            HookStatus.counted(FamilyNames.FOLLOWING_FEED, SOURCE_REPLACED);
+            if (!loggedSource) {
+                loggedSource = true;
+                Object source = params == null ? null : params.get(SOURCE_PARAM);
+                Logger.printDebug(() -> "Following feed: the picked feed's source takes the place of " + source);
+            }
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FOLLOWING_FEED, "feed source", failure);
+            return false;
         }
     }
 
@@ -310,15 +358,14 @@ public final class FollowingFeed {
     }
 
     /**
-     * Injected just before Instagram freezes the list of feeds Home's picker offers. While both
-     * switches are on, takes For you out of it, unless that would leave the picker empty. Leaves
+     * Injected just before Instagram freezes the list of feeds Home's picker offers. While the
+     * second switch is on, takes For you out of it, unless that would leave the picker empty. Leaves
      * the list as it was otherwise, or when anything goes wrong. Never throws.
      */
     public static void limitPicker(List<?> feeds) {
         try {
             HookStatus.invoked(FamilyNames.FOLLOWING_FEED);
-            if (feeds == null || !Utils.settingsReady() || !Settings.START_ON_FOLLOWING.get()
-                    || !Settings.ONLY_FOLLOWING.get()) return;
+            if (feeds == null || !Utils.settingsReady() || !Settings.ONLY_FOLLOWING.get()) return;
             int others = 0;
             for (Object feed : feeds) {
                 if (!FOR_YOU.contains(feedName(feed))) others++;

@@ -485,7 +485,7 @@ Layout	版面配置
 Remove the empty space at the bottom	移除底部空白区域
 Removes the empty gap under Instagram's tab bar that appears when your phone hides its navigation bar or Instagram is in a pop-up window. Restart Instagram to see the change.	移除手机隐藏导航栏或 Instagram 以弹出式窗口显示时，标签栏下方出现的空白。请重新启动 Instagram 以应用变更。
 Only accounts you follow	仅显示已关注的账户
-Removes For you from the choices at the top of Home, so it stays on Following or Favorites. Needs Start Home on Following. Restart Instagram to see the change.	移除首页顶端的“为你推荐”选项，让首页维持“已关注”或“特别关注”。需启用“首页默认显示已关注”。请重新启动 Instagram 以应用变更。
+Keeps Home to accounts you follow. For you leaves the choices at the top of Home, and a post from an account you don't follow is left out. Restart Instagram to see the change.	让首页只显示你关注的账户。首页顶端的选项会移除“为你推荐”，你没关注的账户的帖子也会被隐藏。请重新启动 Instagram 以应用变更。
 Instagram logo on Home	首页显示 Instagram 标志
 Keeps Instagram's logo at the top of Home in place of the feed's name. Tap it to switch feeds. Restart Instagram to see the change.	在首页顶端保留 Instagram 标志，取代动态名称。点击即可切换动态。请重新启动 Instagram 以应用变更。
 Profiles	主页
@@ -539,7 +539,6 @@ The cards of people and creators to follow that Instagram puts between reels. Ev
 Hide stories in Reels	隐藏 Reels 中的快拍
 The Catch up with friends pages of stories that Instagram puts between reels. Stories stay at the top of Home.	隐藏 Instagram 在 Reels 之间插入的好友快拍页面。首页顶部的快拍仍会保留。
 Leaves out reels with a Paid partnership label, and reels Instagram marks as boosted. Ads have their own switch.	隐藏标示“付费合作伙伴”或 Instagram 标记为加强推广的 Reels。广告另有独立开关。
-Turn on Start Home on Following to use this choice.	请启用“首页默认显示已关注”以使用此选项。
 # context: Settings page: the summary of a greyed-out slider in place of its value; %1$s is the title of the switch it waits on, like Glass tab bar
 Turn on %1$s to use this slider.	请启用“%1$s”以使用此滑杆。
 Turn on Story ring size to use this choice.	请启用“快拍光圈尺寸”以使用此选项。

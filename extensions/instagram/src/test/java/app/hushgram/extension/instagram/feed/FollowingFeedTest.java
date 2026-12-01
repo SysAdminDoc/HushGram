@@ -16,7 +16,9 @@ import android.widget.FrameLayout;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.After;
 import org.junit.Before;
@@ -231,6 +233,58 @@ public class FollowingFeedTest {
         }
     }
 
+    /**
+     * Only accounts you follow works with Start Home on Following off (#925): Home starts on
+     * Following, a remembered For you is passed over and For you leaves the picker.
+     */
+    @Test
+    public void onlyFollowingNeedsNoOtherSwitch() {
+        Settings.START_ON_FOLLOWING.save(false);
+        Settings.ONLY_FOLLOWING.save(true);
+        try {
+            assertTrue(FollowingFeed.flag(0));
+            assertEquals("FOLLOWING", FollowingFeed.saved(null));
+            assertEquals("FOLLOWING", FollowingFeed.saved(""));
+            assertEquals("FOLLOWING", FollowingFeed.saved("BLENDED_FOR_YOU"));
+            assertEquals("FOLLOWING", FollowingFeed.saved("BLENDED"));
+            assertEquals("FAVORITES", FollowingFeed.saved("FAVORITES"));
+            List<Item> feeds = picker(Feed.BLENDED_FOR_YOU, Feed.FOLLOWING, Feed.FAVORITES);
+            FollowingFeed.limitPicker(feeds);
+            assertEquals(Arrays.asList(Feed.FOLLOWING, Feed.FAVORITES), types(feeds));
+        } finally {
+            Settings.ONLY_FOLLOWING.resetToDefault();
+            Settings.START_ON_FOLLOWING.save(true);
+        }
+    }
+
+    /**
+     * Instagram gives some requests for the top of Home a source of its own before the feed you
+     * picked gets a say, so Following showed other accounts' posts after a start (#952). While
+     * either switch keeps Home to Following the picked feed's source wins; with both off
+     * Instagram's stands.
+     */
+    @Test
+    public void thePickedFeedsSourceWinsWhileHomeIsKeptToFollowing() {
+        HookStatus.clear();
+        Map<String, Object> mixed = new HashMap<>();
+        mixed.put(FollowingFeed.SOURCE_PARAM, "homecoming");
+        assertTrue("no source yet", FollowingFeed.savedFeedWins(mixed, 1));
+        assertTrue("Start Home on Following", FollowingFeed.savedFeedWins(mixed, 0));
+        assertTrue(String.join("\n", HookStatus.report()), String.join("\n", HookStatus.report())
+                .contains(FollowingFeed.SOURCE_REPLACED + " 1"));
+        Settings.START_ON_FOLLOWING.save(false);
+        try {
+            assertFalse("both off", FollowingFeed.savedFeedWins(mixed, 0));
+            assertTrue("both off, no source yet", FollowingFeed.savedFeedWins(mixed, 1));
+            Settings.ONLY_FOLLOWING.save(true);
+            assertTrue("Only accounts you follow", FollowingFeed.savedFeedWins(mixed, 0));
+            assertTrue("no parameters", FollowingFeed.savedFeedWins(null, 0));
+        } finally {
+            Settings.ONLY_FOLLOWING.resetToDefault();
+            Settings.START_ON_FOLLOWING.save(true);
+        }
+    }
+
     /** The picker's list, shaped like 449's: items holding one feed type constant, For you first. */
     @Test
     public void onlyFollowingTakesForYouOutOfThePicker() {
@@ -252,7 +306,13 @@ public class FollowingFeedTest {
             FollowingFeed.limitPicker(alone);
             assertEquals(Arrays.asList(Feed.BLENDED_FOR_YOU), types(alone));
 
+            // It needs no other switch (#925).
             Settings.START_ON_FOLLOWING.save(false);
+            List<Item> alone2 = picker(Feed.BLENDED_FOR_YOU, Feed.FOLLOWING);
+            FollowingFeed.limitPicker(alone2);
+            assertEquals(Arrays.asList(Feed.FOLLOWING), types(alone2));
+
+            Settings.ONLY_FOLLOWING.save(false);
             List<Item> off = picker(Feed.BLENDED_FOR_YOU, Feed.FOLLOWING);
             FollowingFeed.limitPicker(off);
             assertEquals(2, off.size());
@@ -280,7 +340,9 @@ public class FollowingFeedTest {
         try {
             assertEquals("For you taken out, Home stays on Following", Feed.FOLLOWING, FollowingFeed.picked(Feed.BLENDED));
             Settings.START_ON_FOLLOWING.save(false);
-            assertEquals("switch off", Feed.BLENDED, FollowingFeed.picked(Feed.BLENDED));
+            assertEquals("needs no other switch", Feed.FOLLOWING, FollowingFeed.picked(Feed.BLENDED));
+            Settings.ONLY_FOLLOWING.save(false);
+            assertEquals("both off", Feed.BLENDED, FollowingFeed.picked(Feed.BLENDED));
         } finally {
             Settings.ONLY_FOLLOWING.resetToDefault();
             Settings.START_ON_FOLLOWING.save(true);

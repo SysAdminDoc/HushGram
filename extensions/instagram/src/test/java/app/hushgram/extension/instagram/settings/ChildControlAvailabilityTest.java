@@ -70,10 +70,24 @@ public class ChildControlAvailabilityTest {
         Settings.FIT_REEL_SCREEN.resetToDefault();
     }
 
-    @Test public void followingKeepsItsSavedChoiceAcrossParentChanges() {
+    /** Only accounts you follow works on its own (#925): Start Home on Following off leaves it on and usable. */
+    @Test public void onlyAccountsYouFollowNeedsNoOtherSwitch() {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.FOLLOWING_FEED);
+        Settings.START_ON_FOLLOWING.save(false);
         Settings.ONLY_FOLLOWING.save(true);
-        checkParent(Settings.START_ON_FOLLOWING, Settings.ONLY_FOLLOWING, PatchFamily.FOLLOWING_FEED,
-                "Turn on Start Home on Following to use this choice.", "true");
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = DownloadSettingsTest.pageIn(controller);
+            SwitchPreference row = (SwitchPreference) page.findPreference(Settings.ONLY_FOLLOWING.key);
+            assertNotNull(row);
+            assertTrue("usable with Start Home on Following off", row.isEnabled());
+            assertTrue(row.isChecked());
+            assertTrue(Settings.ONLY_FOLLOWING.isAvailable());
+            ((SwitchPreference) page.findPreference(Settings.START_ON_FOLLOWING.key)).setChecked(true);
+            ((SwitchPreference) page.findPreference(Settings.START_ON_FOLLOWING.key)).setChecked(false);
+            ShadowLooper.idleMainLooper();
+            assertTrue("turning Start Home on Following off leaves it as it was", row.isEnabled());
+            assertTrue(Settings.ONLY_FOLLOWING.savedValue());
+        }
     }
 
     @Test public void ringSizeKeepsItsSavedChoiceAcrossParentChanges() {
@@ -247,11 +261,8 @@ public class ChildControlAvailabilityTest {
 
     @Test @Config(qualifiers = "es")
     public void unavailableExplanationsUseTheSelectedLanguage() {
-        Settings.ONLY_FOLLOWING.save(true);
         Settings.STORY_RING_SCALE.save(StoryRingSize.LARGER);
         Settings.PLAYBACK_QUALITY.save(PlaybackQuality.DATA_SAVER);
-        checkParent(Settings.START_ON_FOLLOWING, Settings.ONLY_FOLLOWING, PatchFamily.FOLLOWING_FEED,
-                "Turn on Start Home on Following to use this choice.", "true");
         checkParent(Settings.STORY_RING, Settings.STORY_RING_SCALE, PatchFamily.STORY_RING,
                 "Turn on Story ring size to use this choice.", "LARGER");
         checkParent(Settings.DEFAULT_PLAYBACK_QUALITY, Settings.PLAYBACK_QUALITY, PatchFamily.PLAYBACK_QUALITY,

@@ -480,7 +480,7 @@ Layout	Diseño
 Remove the empty space at the bottom	Quitar el espacio vacío de abajo
 Removes the empty gap under Instagram's tab bar that appears when your phone hides its navigation bar or Instagram is in a pop-up window. Restart Instagram to see the change.	Quita el hueco vacío bajo la barra de pestañas de Instagram que aparece cuando tu teléfono oculta su barra de navegación o Instagram está en una ventana emergente. Reinicia Instagram para ver el cambio.
 Only accounts you follow	Solo cuentas que sigues
-Removes For you from the choices at the top of Home, so it stays on Following or Favorites. Needs Start Home on Following. Restart Instagram to see the change.	Quita Para ti de las opciones de la parte de arriba de Inicio, así que se queda en Seguidos o Favoritos. Necesita «Abrir Inicio en Seguidos». Reinicia Instagram para ver el cambio.
+Keeps Home to accounts you follow. For you leaves the choices at the top of Home, and a post from an account you don't follow is left out. Restart Instagram to see the change.	Mantiene Inicio en las cuentas que sigues. Para ti sale de las opciones de la parte de arriba de Inicio, y se quitan las publicaciones de cuentas que no sigues. Reinicia Instagram para ver el cambio.
 Instagram logo on Home	Logo de Instagram en Inicio
 Keeps Instagram's logo at the top of Home in place of the feed's name. Tap it to switch feeds. Restart Instagram to see the change.	Mantiene el logo de Instagram arriba de Inicio en lugar del nombre del feed. Tócalo para cambiar de feed. Reinicia Instagram para ver el cambio.
 Profiles	Perfiles
@@ -534,7 +534,6 @@ The cards of people and creators to follow that Instagram puts between reels. Ev
 Hide stories in Reels	Ocultar historias en Reels
 The Catch up with friends pages of stories that Instagram puts between reels. Stories stay at the top of Home.	Las páginas de historias de amigos que Instagram pone entre los reels. Las historias siguen arriba en Inicio.
 Leaves out reels with a Paid partnership label, and reels Instagram marks as boosted. Ads have their own switch.	Omite los reels con la etiqueta Colaboración pagada y los que Instagram marca como promocionados. Los anuncios tienen su propio interruptor.
-Turn on Start Home on Following to use this choice.	Activa «Abrir Inicio en Seguidos» para usar esta opción.
 # context: Settings page: the summary of a greyed-out slider in place of its value; %1$s is the title of the switch it waits on, like Glass tab bar
 Turn on %1$s to use this slider.	Activa «%1$s» para usar este control deslizante.
 Turn on Story ring size to use this choice.	Activa «Tamaño de los anillos de historias» para usar esta opción.

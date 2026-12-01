@@ -75,6 +75,8 @@ public class CategoryPagesSettingsTest {
         Settings.SETTINGS_BLACK_LOOK.resetToDefault();
         Settings.START_ON_FOLLOWING.resetToDefault();
         Settings.ONLY_FOLLOWING.resetToDefault();
+        Settings.LONG_PRESS_TO_ZOOM.resetToDefault();
+        Settings.LONG_PRESS_ZOOM_STAYS_OPEN.resetToDefault();
         Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
         SettingsEntry.onClosedByUser();
     }
@@ -309,30 +311,32 @@ public class CategoryPagesSettingsTest {
     }
 
     @Test public void collapsedRowsKeepTheirSavedChoicesAndParentAvailability() throws Exception {
-        Settings.START_ON_FOLLOWING.save(true);
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS, PatchFamily.FOLLOWING_FEED,
+                PatchFamily.NOTIFICATION_GROUPS, PatchFamily.LONG_PRESS_ZOOM);
+        Settings.LONG_PRESS_TO_ZOOM.save(true);
         open();
         HushgramPreferenceFragment.Heading feed = categoryRow("Feed");
         tap(feed);
-        SwitchPreference parent = (SwitchPreference) page.findPreference(Settings.START_ON_FOLLOWING.key);
-        SwitchPreference child = (SwitchPreference) page.findPreference(Settings.ONLY_FOLLOWING.key);
+        SwitchPreference parent = (SwitchPreference) page.findPreference(Settings.LONG_PRESS_TO_ZOOM.key);
+        SwitchPreference child = (SwitchPreference) page.findPreference(Settings.LONG_PRESS_ZOOM_STAYS_OPEN.key);
         assertTrue("an expanded heading must not disable its children", parent.isEnabled());
         assertTrue(child.isEnabled());
         child.setChecked(true);
-        assertTrue(Settings.ONLY_FOLLOWING.savedValue());
+        assertTrue(Settings.LONG_PRESS_ZOOM_STAYS_OPEN.savedValue());
 
         tap(feed);
-        Settings.START_ON_FOLLOWING.save(false);
+        Settings.LONG_PRESS_TO_ZOOM.save(false);
         ShadowLooper.idleMainLooper();
-        assertSame(child, page.findPreference(Settings.ONLY_FOLLOWING.key));
-        assertNull(page.getPreferenceScreen().findPreference(Settings.ONLY_FOLLOWING.key));
+        assertSame(child, page.findPreference(Settings.LONG_PRESS_ZOOM_STAYS_OPEN.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.LONG_PRESS_ZOOM_STAYS_OPEN.key));
         tap(feed);
-        assertSame(parent, page.getPreferenceScreen().findPreference(Settings.START_ON_FOLLOWING.key));
-        assertSame(child, page.getPreferenceScreen().findPreference(Settings.ONLY_FOLLOWING.key));
+        assertSame(parent, page.getPreferenceScreen().findPreference(Settings.LONG_PRESS_TO_ZOOM.key));
+        assertSame(child, page.getPreferenceScreen().findPreference(Settings.LONG_PRESS_ZOOM_STAYS_OPEN.key));
         assertTrue(parent.isEnabled());
         assertFalse(parent.isChecked());
         assertFalse(child.isEnabled());
         assertTrue(child.isChecked());
-        assertTrue(Settings.ONLY_FOLLOWING.savedValue());
+        assertTrue(Settings.LONG_PRESS_ZOOM_STAYS_OPEN.savedValue());
     }
 
     @Test public void expansionKeepsTheSignInNoticeAndNavigationOnTheMainScreen() throws Exception {

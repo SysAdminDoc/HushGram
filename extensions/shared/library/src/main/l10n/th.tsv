@@ -477,7 +477,7 @@ Layout	เลย์เอาต์
 Remove the empty space at the bottom	ลบพื้นที่ว่างที่ด้านล่าง
 Removes the empty gap under Instagram's tab bar that appears when your phone hides its navigation bar or Instagram is in a pop-up window. Restart Instagram to see the change.	ลบช่องว่างใต้แถบแท็บของ Instagram ที่ปรากฏเมื่อโทรศัพท์ของคุณซ่อนแถบการนำทาง หรือเมื่อ Instagram อยู่ในหน้าต่างป๊อปอัป โปรดรีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
 Only accounts you follow	เฉพาะบัญชีที่คุณติดตาม
-Removes For you from the choices at the top of Home, so it stays on Following or Favorites. Needs Start Home on Following. Restart Instagram to see the change.	นำ "สำหรับคุณ" ออกจากตัวเลือกที่ด้านบนของหน้าหลัก เพื่อให้คงอยู่ที่ "กำลังติดตาม" หรือ "รายการโปรด" ต้องเปิดใช้งาน "เปิดหน้าหลักที่กำลังติดตาม" โปรดรีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
+Keeps Home to accounts you follow. For you leaves the choices at the top of Home, and a post from an account you don't follow is left out. Restart Instagram to see the change.	ให้หน้าหลักแสดงเฉพาะบัญชีที่คุณติดตาม "สำหรับคุณ" จะถูกนำออกจากตัวเลือกที่ด้านบนของหน้าหลัก และโพสต์จากบัญชีที่คุณไม่ได้ติดตามจะถูกซ่อน โปรดรีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
 Instagram logo on Home	โลโก้ Instagram บนหน้าหลัก
 Keeps Instagram's logo at the top of Home in place of the feed's name. Tap it to switch feeds. Restart Instagram to see the change.	แสดงโลโก้ Instagram ที่ด้านบนของหน้าหลักแทนชื่อฟีด แตะที่โลโก้เพื่อสลับฟีด โปรดรีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
 Profiles	โปรไฟล์
@@ -531,7 +531,6 @@ The cards of people and creators to follow that Instagram puts between reels. Ev
 Hide stories in Reels	ซ่อนสตอรี่ในรีลส์
 The Catch up with friends pages of stories that Instagram puts between reels. Stories stay at the top of Home.	หน้าสตอรี่ของเพื่อนที่ Instagram แทรกไว้ระหว่างรีลส์ ส่วนสตอรี่ด้านบนของหน้าหลักยังอยู่เหมือนเดิม
 Leaves out reels with a Paid partnership label, and reels Instagram marks as boosted. Ads have their own switch.	เว้นรีลส์ที่มีป้ายกำกับ "ความร่วมมือที่ได้รับค่าตอบแทน" และรีลส์ที่ Instagram ระบุว่าได้รับการโปรโมต ทั้งนี้โฆษณาจะมีสวิตช์แยกต่างหาก
-Turn on Start Home on Following to use this choice.	เปิดใช้งาน "เปิดหน้าหลักที่กำลังติดตาม" เพื่อใช้ตัวเลือกนี้
 # context: Settings page: the summary of a greyed-out slider in place of its value; %1$s is the title of the switch it waits on, like Glass tab bar
 Turn on %1$s to use this slider.	เปิดใช้งาน %1$s เพื่อใช้แถบเลื่อนนี้
 Turn on Story ring size to use this choice.	เปิดใช้งาน "ขนาดวงแหวนสตอรี่" เพื่อใช้ตัวเลือกนี้

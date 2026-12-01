@@ -2068,12 +2068,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_start_on_following", FALSE, true);
 
     /**
-     * With {@link #START_ON_FOLLOWING} on, Home keeps to accounts you follow: For you leaves the
-     * feed picker, and a remembered For you opens Following. Off to start, so For you stays a tap
-     * away until you choose this.
+     * Home keeps to accounts you follow, with or without {@link #START_ON_FOLLOWING} (#925): For you
+     * leaves the feed picker, a remembered For you opens Following, and a post whose author you
+     * don't follow, nor any coauthor, leaves Home (#952). Off to start, so For you stays a tap away
+     * until you choose this.
      */
     public static final BooleanSetting ONLY_FOLLOWING =
-            new BooleanSetting("hushgram_only_following", FALSE, true, parent(START_ON_FOLLOWING));
+            new BooleanSetting("hushgram_only_following", FALSE, true);
 
     /**
      * Instagram's logo stays at the top of Home where the picked feed's name (Following, or Home once

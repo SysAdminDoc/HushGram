@@ -13,6 +13,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patches.instagram.download.USER
 import app.morphe.patches.instagram.download.pandoGetter
+import app.morphe.patches.instagram.download.throughInterface
 import app.morphe.patches.instagram.feed.emptiedPageHeaderPatch
 import app.morphe.patches.instagram.feed.filterParsedFeedItems
 import app.morphe.patches.instagram.feed.home.HomeFeedReads
@@ -24,6 +25,12 @@ import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
+import app.morphe.patches.instagram.profile.friendship.FRIENDSHIP_STATUS_KEY
+import app.morphe.patches.instagram.profile.friendship.RELATIONSHIP
+import app.morphe.patches.instagram.profile.friendship.holdsString
+import app.morphe.patches.instagram.reels.lowviews.FOLLOWING_FIELD
+import app.morphe.patches.instagram.reels.lowviews.PANDO_RELATIONSHIP
+import app.morphe.patches.instagram.stories.seen.userIdGetter
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -130,8 +137,11 @@ val hideSuggestedPostsPatch = bytecodePatch(
             val requestSource = homeRequestSourceOrWarn()
             // Hide posts from business and creator accounts (#579) reads the author's account type.
             val professional = homeProfessionalOrWarn()
+            // Only accounts you follow's post filter (#952) reads the author and coauthors the line above fills.
+            val following = professional?.let { homeFollowingOrWarn() }
             it.write()
             professional?.write()
+            following?.write()
             // Hidden accounts tells signed-in accounts apart when Home's cache source is found too.
             // Without it, one list counts for every account.
             homeAccountOrWarn()?.write()
@@ -331,6 +341,80 @@ internal fun BytecodePatchContext.homeProfessionalOrWarn(): HomeProfessional? = 
     )
 } catch (moved: PatchException) {
     patchLog.warning("${moved.message}. Hide suggested posts goes in without Hide posts from business and creator accounts.")
+    null
+}
+
+/**
+ * Only accounts you follow's post filter (#952), found: the user's friendship status getter and the
+ * status's following answer, by the name the tree-backed status gives the interface method. [write]
+ * fills FeedSuggestions.following, read through the post's user and coauthors [HomeProfessional] fills,
+ * and FeedSuggestions.userId through the User id getter its hashCode reads, so your own posts stay.
+ */
+internal class HomeFollowing(
+    private val stub: MutableMethod,
+    private val friendship: Method,
+    private val following: String,
+    private val idStub: MutableMethod,
+    private val id: Method,
+) {
+    fun write() {
+        // The user's id, so the extension knows a post of your own, which no follow covers.
+        idStub.addInstructions(
+            0,
+            """
+                check-cast p0, $USER
+                invoke-virtual { p0 }, $USER->${id.name}()$STRING
+                move-result-object p0
+                return-object p0
+            """,
+        )
+        // 2 for an account you follow, 1 for one you don't, 0 with no status. Each way out returns on its own.
+        stub.addInstructionsWithLabels(
+            0,
+            """
+                check-cast p0, $USER
+                invoke-virtual { p0 }, $USER->${friendship.name}()$RELATIONSHIP
+                move-result-object p0
+                if-eqz p0, :unsaid
+                invoke-interface { p0 }, $RELATIONSHIP->$following()Ljava/lang/Boolean;
+                move-result-object p0
+                if-eqz p0, :unsaid
+                invoke-virtual { p0 }, Ljava/lang/Boolean;->booleanValue()Z
+                move-result p0
+                add-int/lit8 p0, p0, 0x1
+                return p0
+                :unsaid
+                const/4 p0, 0x0
+                return p0
+            """,
+        )
+    }
+}
+
+/**
+ * Finds what Only accounts you follow's post filter needs, or answers null after the patch log says
+ * why, and Hide suggested posts goes in without it: Home then keeps a post from an account you
+ * don't follow, as Instagram sends it.
+ */
+internal fun BytecodePatchContext.homeFollowingOrWarn(): HomeFollowing? = try {
+    val stub = staticStub(FEED_SUGGESTIONS, "following", "I")
+    val user = classDefByOrNull(USER) ?: throw PatchException("$PATCH: $USER isn't in this build")
+    val friendships = user.methods.filter {
+        !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType == RELATIONSHIP &&
+            it.holdsString(FRIENDSHIP_STATUS_KEY)
+    }
+    val friendship = friendships.singleOrNull() ?: throw PatchException(
+        "$PATCH: expected one getter in $USER answering a $RELATIONSHIP and loading $FRIENDSHIP_STATUS_KEY, found ${friendships.size}",
+    )
+    if (!AccessFlags.PUBLIC.isSet(friendship.accessFlags)) throw PatchException("$PATCH: $USER->${friendship.name} isn't public")
+    val relationship = classDefByOrNull(RELATIONSHIP) ?: throw PatchException("$PATCH: $RELATIONSHIP isn't in this build")
+    if (!AccessFlags.PUBLIC.isSet(relationship.accessFlags)) throw PatchException("$PATCH: $RELATIONSHIP isn't public")
+    val following = throughInterface(PATCH, RELATIONSHIP, PANDO_RELATIONSHIP, FOLLOWING_FIELD, "Ljava/lang/Boolean;")
+        .substringAfter("->").substringBefore("()")
+    val id = userIdGetter { throw PatchException("$PATCH: $it") }
+    HomeFollowing(stub, friendship, following, staticStub(FEED_SUGGESTIONS, "userId", STRING), id)
+} catch (moved: PatchException) {
+    patchLog.warning("${moved.message}. Hide suggested posts goes in without Only accounts you follow's post filter.")
     null
 }
 

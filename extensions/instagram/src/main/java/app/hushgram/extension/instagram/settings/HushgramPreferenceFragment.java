@@ -8487,11 +8487,6 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             boolean last = SettingsEntry.isLastWayIn(setting);
             if (last) preference.setEnabled(false);
             preference.setSummary(last ? L10n.t("The last way into these settings stays on.") : wayInSummary(setting));
-        } else if (setting == Settings.ONLY_FOLLOWING) {
-            preference.setSummary(setting.isAvailable()
-                    ? L10n.t("Removes For you from the choices at the top of Home, so it stays on Following or "
-                            + "Favorites. Needs Start Home on Following. Restart Instagram to see the change.")
-                    : L10n.t("Turn on Start Home on Following to use this choice."));
         } else if (setting == Settings.FILL_REEL_SCREEN) {
             // Show the whole reel wins over it, and with descriptions behind the info button nothing said so (#755).
             preference.setSummary(Settings.FIT_REEL_SCREEN.savedValue()

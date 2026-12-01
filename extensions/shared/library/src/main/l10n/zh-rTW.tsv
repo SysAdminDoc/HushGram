@@ -485,7 +485,7 @@ Layout	版面配置
 Remove the empty space at the bottom	移除底部空白區域
 Removes the empty gap under Instagram's tab bar that appears when your phone hides its navigation bar or Instagram is in a pop-up window. Restart Instagram to see the change.	移除手機隱藏導覽列或 Instagram 以彈出式視窗顯示時，分頁列下方出現的空白。請重新啟動 Instagram 以套用變更。
 Only accounts you follow	僅顯示已追蹤的帳號
-Removes For you from the choices at the top of Home, so it stays on Following or Favorites. Needs Start Home on Following. Restart Instagram to see the change.	移除首頁頂端的「為你推薦」選項，讓首頁維持「追蹤中」或「最愛」。需啟用「首頁預設顯示追蹤中」。請重新啟動 Instagram 以套用變更。
+Keeps Home to accounts you follow. For you leaves the choices at the top of Home, and a post from an account you don't follow is left out. Restart Instagram to see the change.	讓首頁只顯示你追蹤的帳號。首頁頂端的選項會移除「為你推薦」，你沒追蹤的帳號的貼文也會被隱藏。請重新啟動 Instagram 以套用變更。
 Instagram logo on Home	首頁顯示 Instagram 標誌
 Keeps Instagram's logo at the top of Home in place of the feed's name. Tap it to switch feeds. Restart Instagram to see the change.	在首頁頂端保留 Instagram 標誌，取代動態名稱。點擊即可切換動態。請重新啟動 Instagram 以套用變更。
 Profiles	個人檔案
@@ -539,7 +539,6 @@ The cards of people and creators to follow that Instagram puts between reels. Ev
 Hide stories in Reels	隱藏 Reels 中的限時動態
 The Catch up with friends pages of stories that Instagram puts between reels. Stories stay at the top of Home.	隱藏 Instagram 在 Reels 之間插入的朋友限時動態頁面。首頁上方的限時動態仍會保留。
 Leaves out reels with a Paid partnership label, and reels Instagram marks as boosted. Ads have their own switch.	隱藏標示「付費合作夥伴」或 Instagram 標記為加強推廣的 Reels。廣告另有獨立開關。
-Turn on Start Home on Following to use this choice.	請啟用「首頁預設顯示追蹤中」以使用此選項。
 # context: Settings page: the summary of a greyed-out slider in place of its value; %1$s is the title of the switch it waits on, like Glass tab bar
 Turn on %1$s to use this slider.	請啟用「%1$s」以使用此滑桿。
 Turn on Story ring size to use this choice.	請啟用「限時動態光圈尺寸」以使用此選項。

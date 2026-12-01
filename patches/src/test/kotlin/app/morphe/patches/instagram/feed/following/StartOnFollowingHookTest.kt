@@ -49,7 +49,7 @@ class StartOnFollowingHookTest {
     /** The hooks the patch writes are in the FollowingFeed the bundle ships, public and static. */
     @Test
     fun theHooksAreInTheExtension() {
-        for (hook in listOf(FEED_FLAG, SAVED_FEED, LIMIT_PICKER, PICKED_FEED)) {
+        for (hook in listOf(FEED_FLAG, SAVED_FEED, LIMIT_PICKER, PICKED_FEED, SAVED_FEED_WINS)) {
             val declared = ExtensionDex.classDef(hook.substringBefore("->")).methods
                 .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
                 .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
@@ -219,9 +219,18 @@ class StartOnFollowingHookTest {
         val reads = context.findFlagReads("test", FEED_PICKER_FLAGS)
         val saved = context.findSavedFeedReturn()
         val switches = context.findFeedSwitches(reads)
+        val source = context.findHomeSourceCheck()
         context.defaultSavedFeed(saved)
         context.answerFlagReads(reads, FEED_FLAG)
+        context.keepSavedFeedSource(source)
         context.keepFeedLinksInPlace(switches)
+
+        assertSourceKept(
+            "$label ${source.type}->${source.name}",
+            context.mutableClassDefBy(source.type).methods.single {
+                it.name == source.name && it.parameterTypes.map(CharSequence::toString) == source.parameters
+            },
+        )
 
         // The picker's switch and the listener that opens a feed it doesn't switch to in place.
         assertEquals("$label: feed switches", 2, switches.size)
@@ -263,6 +272,33 @@ class StartOnFollowingHookTest {
     private fun Method.holds(string: String): Boolean = implementation?.instructions?.any {
         ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == string
     } == true
+
+    /**
+     * Home's source check (#952): the map's isEmpty() answer goes through the extension with the
+     * map, back into its register, right before the test of it. One call in all.
+     */
+    private fun assertSourceKept(what: String, method: Method) {
+        val code = method.implementation!!.instructions.toList()
+        val hooks = code.indices.filter { (code[it] as? ReferenceInstruction)?.reference?.toString() == SAVED_FEED_WINS }
+        assertEquals("$what: hooks", 1, hooks.size)
+        val hook = hooks.single()
+        val isEmpty = code[hook - 2]
+        assertEquals("$what: the map's isEmpty", "isEmpty", ((isEmpty as ReferenceInstruction).reference as MethodReference).name)
+        assertEquals("$what: its answer", Opcode.MOVE_RESULT, code[hook - 1].opcode)
+        val answer = (code[hook - 1] as OneRegisterInstruction).registerA
+        val call = code[hook] as FiveRegisterInstruction
+        assertEquals("$what: the call", Opcode.INVOKE_STATIC, call.opcode)
+        assertEquals("$what: two registers", 2, call.registerCount)
+        assertEquals("$what: the map handed", (isEmpty as FiveRegisterInstruction).registerC, call.registerC)
+        assertEquals("$what: the answer handed", answer, call.registerD)
+        assertEquals("$what: the answer back", Opcode.MOVE_RESULT, code[hook + 1].opcode)
+        assertEquals("$what: into its register", answer, (code[hook + 1] as OneRegisterInstruction).registerA)
+        assertEquals("$what: the test", Opcode.IF_EQZ, code[hook + 2].opcode)
+        assertEquals("$what: of the answer", answer, (code[hook + 2] as OneRegisterInstruction).registerA)
+        assertTrue("$what: the remembered feed's flag right after", (hook + 3..minOf(hook + 2 + SOURCE_CHECK_REACH, code.lastIndex)).any {
+            code[it].opcode == Opcode.CONST_WIDE && (code[it] as WideLiteralInstruction).wideLiteral == REMEMBERED_FEED_FLAG
+        })
+    }
 
     /** The getter's String cast is followed by the extension call, the answer back in its register and the return; one call in all. */
     private fun assertDefaultedAndAnswered(what: String, method: Method) {

@@ -101,8 +101,8 @@ final class FeedCategory {
                     L10n.t("Opens Home on posts from accounts you follow instead of For you. Tap the top of Home to "
                             + "switch. Restart Instagram to see the change.")));
             feed.addPreference(toggle(context, Settings.ONLY_FOLLOWING, L10n.t("Only accounts you follow"),
-                    L10n.t("Removes For you from the choices at the top of Home, so it stays on Following or "
-                            + "Favorites. Needs Start Home on Following. Restart Instagram to see the change.")));
+                    L10n.t("Keeps Home to accounts you follow. For you leaves the choices at the top of Home, and a "
+                            + "post from an account you don't follow is left out. Restart Instagram to see the change.")));
             feed.addPreference(toggle(context, Settings.LOGO_ON_FOLLOWING, L10n.t("Instagram logo on Home"),
                     L10n.t("Keeps Instagram's logo at the top of Home in place of the feed's name. Tap it to switch "
                             + "feeds. Restart Instagram to see the change.")));

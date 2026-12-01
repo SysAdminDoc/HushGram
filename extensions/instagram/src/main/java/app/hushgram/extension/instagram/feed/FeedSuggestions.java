@@ -131,6 +131,15 @@ public final class FeedSuggestions {
     /** What {@link #itemProfessional} answers: the author doesn't say, a personal account, a business or creator one. */
     static final int UNSAID = 0, PERSONAL = 1, PROFESSIONAL_ACCOUNT = 2;
 
+    /** Why a post was taken out for its authors, none of them an account you follow, on {@link #TYPES_ROUTE}. */
+    static final String NOT_FOLLOWED = "account you don't follow";
+
+    /** The report's count of posts Only accounts you follow took out of Home. */
+    static final String NOT_FOLLOWED_REMOVED = "posts from accounts you don't follow removed";
+
+    /** What {@link #itemFollowing} answers past {@link #UNSAID}: no author you follow, or one you do. */
+    static final int NOT_FOLLOWING = 1, FOLLOWING = 2;
+
     /** The kind counted for a post Hide reels by caption words' Also on Home took out of Home. */
     static final String CAPTION_WORD = "caption word";
 
@@ -345,7 +354,8 @@ public final class FeedSuggestions {
         return Settings.HIDE_FEED_VIDEOS.get() || Settings.HIDE_FEED_PHOTOS.get()
                 || Settings.HIDE_FEED_CAROUSELS.get() || Settings.HIDE_FEED_LIKED.get()
                 || Settings.HIDE_FEED_PROFESSIONAL.get() || !HiddenAccounts.hidden().isEmpty() || !CaptionWordReels.homeWordsWhenOn().isEmpty()
-                || CaptionLanguage.homeRuleWhenOn() != null || LowViewReels.homeOn() || !HiddenSounds.homeWhenOn().isEmpty();
+                || CaptionLanguage.homeRuleWhenOn() != null || LowViewReels.homeOn() || !HiddenSounds.homeWhenOn().isEmpty()
+                || Settings.ONLY_FOLLOWING.get();
     }
 
     /** Whether any switch {@link #filter} takes items out for is on. */
@@ -672,6 +682,14 @@ public final class FeedSuggestions {
     static Object homeItem(Object item, ToIntFunction<Object> typeOf, ToIntFunction<Object> likedOf,
             Function<Object, String> authorOf, Function<Object, String> captionOf,
             ToIntFunction<Object> professionalOf, Function<Object, String> numbersOf, Function<Object, String> soundOf) {
+        return homeItem(item, typeOf, likedOf, authorOf, captionOf, professionalOf, numbersOf, soundOf,
+                FeedSuggestions::itemFollowing);
+    }
+
+    static Object homeItem(Object item, ToIntFunction<Object> typeOf, ToIntFunction<Object> likedOf,
+            Function<Object, String> authorOf, Function<Object, String> captionOf,
+            ToIntFunction<Object> professionalOf, Function<Object, String> numbersOf, Function<Object, String> soundOf,
+            ToIntFunction<Object> followingOf) {
         boolean lost = Boolean.TRUE.equals(JUST_TOOK_OUT.get());
         JUST_TOOK_OUT.remove();
         int[] page = PAGE.get();
@@ -693,6 +711,7 @@ public final class FeedSuggestions {
         Object kept = byType(item, typeOf) == null ? null
                 : byLiked(item, likedOf) == null ? null
                 : byAuthor(item, authorOf) == null ? null
+                : byFollowing(item, followingOf) == null ? null
                 : byProfessional(item, professionalOf) == null ? null
                 : byCaption(item, captionOf, authorOf) == null ? null
                 : byNumbers(item, numbersOf) == null ? null : bySound(item, soundOf);
@@ -906,6 +925,63 @@ public final class FeedSuggestions {
     }
 
     /**
+     * [item], or null while Only accounts you follow is on and its post is from an account you don't
+     * follow, with no coauthor you do (#952). Instagram puts such posts in Following after a start, a
+     * repost or a collab among them. A post whose authors don't say stays, and so do your own posts, a
+     * page of Favorites, which holds only accounts you picked, and an item with no post.
+     */
+    private static Object byFollowing(Object item, ToIntFunction<Object> followingOf) {
+        try {
+            if (!Utils.settingsReady() || !Settings.ONLY_FOLLOWING.get()) return item;
+            if (HiddenAccounts.onFavorites()) return item;
+            if (followingOf.applyAsInt(item) != NOT_FOLLOWING) return item;
+            FeedFilterCounters.removed(TYPES_ROUTE, 1, NOT_FOLLOWED);
+            HookStatus.counted(FamilyNames.FEED_SUGGESTIONS, NOT_FOLLOWED_REMOVED);
+            typesTookOut = true;
+            Logger.printDebug(() -> "Feed suggestions: took a post from an account you don't follow out of Home");
+            return null;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FEED_SUGGESTIONS, NOT_FOLLOWED, failure);
+            return item;
+        }
+    }
+
+    /**
+     * Whether you follow an author of the post {@link #homePost} finds in [item]: {@link #FOLLOWING}
+     * when you follow its user or a coauthor, or one of them is you, {@link #NOT_FOLLOWING} when one
+     * says you don't and none says you do, and {@link #UNSAID} without a post or when none says.
+     */
+    static int itemFollowing(Object item) {
+        return postFollowing(homePost(item), FeedSuggestions::postUser, FeedSuggestions::coauthors,
+                user -> followingOrYou(user, HiddenAccounts.current(), FeedSuggestions::userId, FeedSuggestions::following));
+    }
+
+    /**
+     * {@link #FOLLOWING} when [user]'s id is [you], the signed-in account's, since no follow covers
+     * your own posts, and what [followingOf] says otherwise.
+     */
+    static int followingOrYou(Object user, String you, Function<Object, String> idOf, ToIntFunction<Object> followingOf) {
+        if (you != null && !you.isEmpty() && you.equals(idOf.apply(user))) return FOLLOWING;
+        return followingOf.applyAsInt(user);
+    }
+
+    static int postFollowing(Object post, Function<Object, Object> userOf, Function<Object, List<?>> coauthorsOf,
+            ToIntFunction<Object> followingOf) {
+        if (post == null) return UNSAID;
+        Object user = userOf.apply(post);
+        int said = user == null ? UNSAID : followingOf.applyAsInt(user);
+        if (said == FOLLOWING) return FOLLOWING;
+        List<?> coauthors = coauthorsOf.apply(post);
+        if (coauthors == null) return said;
+        for (Object coauthor : coauthors) {
+            int coauthorSaid = coauthor == null ? UNSAID : followingOf.applyAsInt(coauthor);
+            if (coauthorSaid == FOLLOWING) return FOLLOWING;
+            if (coauthorSaid == NOT_FOLLOWING) said = NOT_FOLLOWING;
+        }
+        return said;
+    }
+
+    /**
      * Whether the post {@link #homePost} finds in [item] is from a business or creator account:
      * {@link #PROFESSIONAL_ACCOUNT}, {@link #PERSONAL}, or {@link #UNSAID} without a post or when no
      * author says. See {@link #postProfessional}.
@@ -1072,6 +1148,19 @@ public final class FeedSuggestions {
      */
     public static int accountType(Object user) {
         return 0;
+    }
+
+    /**
+     * Whether you follow a user: 2 when its friendship status says so, 1 when it says not, and 0 when
+     * it has none or doesn't say. The patch writes the body, which reads that status. 0 as built.
+     */
+    public static int following(Object user) {
+        return 0;
+    }
+
+    /** A user's id. The patch writes the body, which reads it. Null as built. */
+    public static String userId(Object user) {
+        return null;
     }
 
     /**

@@ -45,6 +45,16 @@ internal const val SAVED_FEED = "$EXTENSION_PACKAGE/feed/FollowingFeed;->saved(L
 internal const val LIMIT_PICKER = "$EXTENSION_PACKAGE/feed/FollowingFeed;->limitPicker(Ljava/util/List;)V"
 internal const val KEEP_LOGO = "$EXTENSION_PACKAGE/feed/FollowingFeed;->keepLogo(Ljava/lang/Object;)I"
 internal const val PICKED_FEED = "$EXTENSION_PACKAGE/feed/FollowingFeed;->picked(Ljava/lang/Object;)Ljava/lang/Object;"
+internal const val SAVED_FEED_WINS = "$EXTENSION_PACKAGE/feed/FollowingFeed;->savedFeedWins(Ljava/util/Map;I)Z"
+
+/** The parameter a request for Home's posts names its feed with. */
+internal const val SOURCE_PARAM = "pagination_source"
+
+/** How far after the source check the remembered feed flag is read. */
+internal const val SOURCE_CHECK_REACH = 10
+
+/** The map types a request's parameters are asked through. */
+private val MAP_TYPES = setOf("Ljava/util/Map;", "Ljava/util/AbstractMap;", "Ljava/util/HashMap;", "Ljava/util/LinkedHashMap;")
 
 /** The picker's For you feed type. The enum loading it is the feed types Home switches between. */
 internal const val FOR_YOU_FEED = "BLENDED_FOR_YOU"
@@ -106,10 +116,13 @@ val startOnFollowingPatch = bytecodePatch(
         val saved = findSavedFeedReturn()
         val title = findTitleLabel()
         val switches = findFeedSwitches(reads)
+        val source = findHomeSourceCheck()
         // The getter reads its flag before it returns, so its return is hooked first, while the
         // reads' indexes still hold.
         defaultSavedFeed(saved)
         answerFlagReads(reads, FEED_FLAG)
+        // Found again as it's written, so the reads' hooks above can't have moved it.
+        keepSavedFeedSource(source)
         // Found after the flags are answered, since the picker reads them in the same method.
         limitPicker(findPickerFreeze(saved))
         keepLogoInTitle(title)
@@ -178,6 +191,83 @@ internal fun BytecodePatchContext.defaultSavedFeed(saved: SavedFeedReturn) {
         """
             invoke-static/range { v$name .. v$name }, $SAVED_FEED
             move-result-object v$name
+        """,
+    )
+}
+
+/** Where a request for the top of Home asks if it has no source yet: the method, the answer's index and register, and the parameters' register. */
+internal class HomeSourceCheck(
+    val type: String,
+    val name: String,
+    val parameters: List<String>,
+    val answerAt: Int,
+    val answer: Int,
+    val params: Int,
+)
+
+/**
+ * Finds the one method that loads [SOURCE_PARAM] and [REMEMBERED_FEED_FLAG]: it builds the
+ * parameters of a request for Home's posts and gives the remembered feed's source only while they
+ * hold none yet (#952). In it, the one Map isEmpty() answer that's tested and then followed, within
+ * [SOURCE_CHECK_REACH] instructions, by the flag. Fails when any of it isn't there exactly once, when
+ * something jumps to the test or when a register passes v15, since that's an update the patch hasn't seen.
+ */
+internal fun BytecodePatchContext.findHomeSourceCheck(): HomeSourceCheck {
+    val builders = mutableListOf<Pair<String, Method>>()
+    classesLoadingString(SOURCE_PARAM).forEach { classDef ->
+        classDef.methods.filter { method ->
+            val code = method.readOnly().implementation?.instructions ?: return@filter false
+            SOURCE_PARAM in method.strings() && code.any {
+                it.opcode == Opcode.CONST_WIDE && (it as WideLiteralInstruction).wideLiteral == REMEMBERED_FEED_FLAG
+            }
+        }.forEach { builders += classDef.type to it }
+    }
+    val (type, builder) = builders.singleOrNull()
+        ?: refuse("expected one method loading $SOURCE_PARAM and the remembered feed flag, found ${builders.size}")
+    val code = builder.readOnly().implementation!!.instructions.toList()
+    val where = "$type->${builder.name}"
+    val checks = homeSourceChecks(code)
+    val at = checks.singleOrNull() ?: refuse("$where tests ${checks.size} parameter maps for a source before the flag, expected one")
+    val answer = (code[at + 1] as OneRegisterInstruction).registerA
+    val params = (code[at] as FiveRegisterInstruction).registerC
+    if (answer > 15 || params > 15) refuse("$where holds the source check in v$params and v$answer, past v15")
+    if (builder.jumpTargets().contains(at + 2)) refuse("something in $where jumps to its source check")
+    return HomeSourceCheck(type, builder.name, builder.parameterTypes.map(CharSequence::toString), at + 2, answer, params)
+}
+
+/**
+ * Where in [code] a Map's isEmpty() answer goes to a move-result and an if-eqz on it, with
+ * [REMEMBERED_FEED_FLAG] loaded within [SOURCE_CHECK_REACH] instructions after: the index of each call.
+ */
+internal fun homeSourceChecks(code: List<Instruction>): List<Int> = code.indices.filter { at ->
+    val called = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
+    val result = code.getOrNull(at + 1)
+    val test = code.getOrNull(at + 2)
+    called != null && called.name == "isEmpty" && called.parameterTypes.isEmpty() && called.returnType == "Z" &&
+        called.definingClass in MAP_TYPES && result?.opcode == Opcode.MOVE_RESULT && test?.opcode == Opcode.IF_EQZ &&
+        (test as OneRegisterInstruction).registerA == (result as OneRegisterInstruction).registerA &&
+        (at + 3..minOf(at + 2 + SOURCE_CHECK_REACH, code.lastIndex)).any {
+            code[it].opcode == Opcode.CONST_WIDE && (code[it] as WideLiteralInstruction).wideLiteral == REMEMBERED_FEED_FLAG
+        }
+}
+
+/**
+ * Has [SAVED_FEED_WINS] answer the source check, so the remembered feed's source takes the place
+ * of one Instagram put in first while Home is kept to Following. The check is found again first,
+ * since answering the flag reads in the same method can move it.
+ */
+internal fun BytecodePatchContext.keepSavedFeedSource(check: HomeSourceCheck) {
+    val method = mutableClassDefBy(check.type).methods.single {
+        it.name == check.name && it.parameterTypes.map(CharSequence::toString) == check.parameters
+    }
+    val at = homeSourceChecks(method.implementation!!.instructions.toList()).singleOrNull()
+        ?: refuse("${check.type}->${check.name} no longer holds one source check")
+    if (method.jumpTargets().contains(at + 2)) refuse("something in ${check.type}->${check.name} jumps to its source check")
+    method.addInstructions(
+        at + 2,
+        """
+            invoke-static { v${check.params}, v${check.answer} }, $SAVED_FEED_WINS
+            move-result v${check.answer}
         """,
     )
 }
