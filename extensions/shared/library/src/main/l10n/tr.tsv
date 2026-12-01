@@ -3261,6 +3261,10 @@ Your picture	Kendi resmin
 Settings page logo	Ayarlar sayfası logosu
 # context: Settings entry > row and dialog title: the name at the top of HushGram's settings page (#872)
 Settings page name	Ayarlar sayfası adı
+# context: Settings entry > row and dialog title: the language HushGram's own settings and messages use (#947)
+Settings language	Ayarlar dili
+# context: Settings language > first choice and the row's summary: follow the language Instagram runs in (#947)
+Same as Instagram	Instagram ile aynı
 # context: Settings entry > Settings page name dialog message; %1$d is the most characters it takes (#872)
 A name of your own at the top of this page, in place of HushGram. Up to %1$d characters. Leave it blank for HushGram.	Bu sayfanın üstünde HushGram yerine kendi seçtiğin bir ad. En fazla %1$d karakter. HushGram için boş bırak.
 # context: Settings entry > row that puts HushGram's logo and name back at the top of the settings page (#872)

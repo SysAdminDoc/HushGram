@@ -2798,6 +2798,10 @@ Your picture	صورتك
 Settings page logo	شعار صفحة الإعدادات
 # context: Settings entry > row and dialog title: the name at the top of HushGram's settings page (#872)
 Settings page name	اسم صفحة الإعدادات
+# context: Settings entry > row and dialog title: the language HushGram's own settings and messages use (#947)
+Settings language	لغة الإعدادات
+# context: Settings language > first choice and the row's summary: follow the language Instagram runs in (#947)
+Same as Instagram	مثل Instagram
 # context: Settings entry > Settings page name dialog message; %1$d is the most characters it takes (#872)
 A name of your own at the top of this page, in place of HushGram. Up to %1$d characters. Leave it blank for HushGram.	اسم من اختيارك في أعلى هذه الصفحة بدلًا من HushGram. حتى %1$d حرفًا. اتركه فارغًا لإظهار HushGram.
 # context: Settings entry > row that puts HushGram's logo and name back at the top of the settings page (#872)

@@ -196,6 +196,7 @@ import app.hushgram.extension.instagram.download.ProfileHistory;
 import app.hushgram.extension.instagram.download.SavedProfiles;
 import app.hushgram.extension.instagram.download.ViewingHistory;
 import app.hushgram.extension.shared.L10n;
+import app.hushgram.extension.shared.L10nLanguages;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.settings.BaseSettings;
@@ -6418,6 +6419,32 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         return row;
     }
 
+    /**
+     * Settings language (#947): the language Instagram runs in first, then English and every table,
+     * each named in itself, so the way back reads whatever was picked. A pick owes a restart.
+     */
+    static SettingsLanguageRow settingsLanguageRow(Context context) {
+        SettingsLanguageRow row = new SettingsLanguageRow(context);
+        row.setKey(BaseSettings.SETTINGS_LANGUAGE.key);
+        row.setTitle(L10n.t("Settings language"));
+        row.setDialogTitle(L10n.t("Settings language"));
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        List<String> tags = L10nLanguages.tags();
+        CharSequence[] entries = new CharSequence[tags.size() + 1];
+        CharSequence[] values = new CharSequence[tags.size() + 1];
+        entries[0] = L10n.t("Same as Instagram");
+        values[0] = "";
+        for (int i = 0; i < tags.size(); i++) {
+            // Each language's own name, never translated, so it reads the same way round in any layout.
+            entries[i + 1] = L10n.isolate(L10nLanguages.name(tags.get(i)));
+            values[i + 1] = tags.get(i);
+        }
+        row.setEntries(entries);
+        row.setEntryValues(values);
+        row.setValue(BaseSettings.SETTINGS_LANGUAGE.savedValue());
+        return row;
+    }
+
     /** What the list calls [icon]. HushGram's own name isn't translated. */
     static String appIconLabel(AppIconChoice icon) {
         switch (icon) {
@@ -8539,6 +8566,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             ((GlassReelsHideRow) preference).showSummary();
         } else if (preference instanceof AppIconRow) {
             ((AppIconRow) preference).showSummary();
+        } else if (preference instanceof SettingsLanguageRow) {
+            ((SettingsLanguageRow) preference).showSummary();
         }
         holdLocked(preference);
     }
@@ -8596,6 +8625,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             ((GlassReelsHideRow) listPreference).showSummary();
         } else if (listPreference instanceof AppIconRow) {
             ((AppIconRow) listPreference).showSummary();
+        } else if (listPreference instanceof SettingsLanguageRow) {
+            ((SettingsLanguageRow) listPreference).showSummary();
         } else {
             super.updateListPreferenceSummary(listPreference, setting);
         }
@@ -10662,6 +10693,39 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 if (candidate.name().equals(getValue())) time = candidate;
             }
             setSummary(scrollBreakSummary(time));
+        }
+
+        @Override
+        protected void onBindView(View view) {
+            super.onBindView(view);
+            showAllText(view);
+            ScreenColors.row(view, this);
+            view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
+        }
+
+        /** Its list takes the screen's colours, as the other rows' dialogs do. */
+        @Override
+        protected void showDialog(Bundle state) {
+            super.showDialog(state);
+            if (getDialog() instanceof AlertDialog) ScreenColors.dialog((AlertDialog) getDialog());
+        }
+    }
+
+    /** Settings language (#947), with the picked language's name under the title. */
+    static final class SettingsLanguageRow extends ListPreference {
+        SettingsLanguageRow(Context context) {
+            super(context);
+        }
+
+        @Override
+        public void setValue(String value) {
+            super.setValue(value);
+            showSummary();
+        }
+
+        void showSummary() {
+            CharSequence chosen = getEntry();
+            setSummary(chosen == null ? L10n.t("Same as Instagram") : chosen);
         }
 
         @Override

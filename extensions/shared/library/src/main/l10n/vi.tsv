@@ -3176,6 +3176,10 @@ Your picture	Ảnh của bạn
 Settings page logo	Logo trang cài đặt
 # context: Settings entry > row and dialog title: the name at the top of HushGram's settings page (#872)
 Settings page name	Tên trang cài đặt
+# context: Settings entry > row and dialog title: the language HushGram's own settings and messages use (#947)
+Settings language	Ngôn ngữ cài đặt
+# context: Settings language > first choice and the row's summary: follow the language Instagram runs in (#947)
+Same as Instagram	Giống Instagram
 # context: Settings entry > Settings page name dialog message; %1$d is the most characters it takes (#872)
 A name of your own at the top of this page, in place of HushGram. Up to %1$d characters. Leave it blank for HushGram.	Một tên của riêng bạn ở đầu trang này, thay cho HushGram. Tối đa %1$d ký tự. Để trống để dùng HushGram.
 # context: Settings entry > row that puts HushGram's logo and name back at the top of the settings page (#872)

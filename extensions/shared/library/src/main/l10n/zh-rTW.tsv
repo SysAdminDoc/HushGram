@@ -3264,6 +3264,10 @@ Your picture	你的圖片
 Settings page logo	設定頁面標誌
 # context: Settings entry > row and dialog title: the name at the top of HushGram's settings page (#872)
 Settings page name	設定頁面名稱
+# context: Settings entry > row and dialog title: the language HushGram's own settings and messages use (#947)
+Settings language	設定語言
+# context: Settings language > first choice and the row's summary: follow the language Instagram runs in (#947)
+Same as Instagram	與 Instagram 相同
 # context: Settings entry > Settings page name dialog message; %1$d is the most characters it takes (#872)
 A name of your own at the top of this page, in place of HushGram. Up to %1$d characters. Leave it blank for HushGram.	此頁頂端顯示的自訂名稱，取代 HushGram。最多 %1$d 個字元。留空則顯示 HushGram。
 # context: Settings entry > row that puts HushGram's logo and name back at the top of the settings page (#872)

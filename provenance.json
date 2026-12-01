@@ -767,6 +767,17 @@
     },
     {
       "paths": [
+        "extensions/shared/library/src/main/java/app/hushgram/extension/shared/L10nLanguages.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "commit": "cd28000c92c4927ae4d6d85b7dcd11607ca085a5",
+      "blob": "57f7bec1ef3290aaa76e73ac5790b17384fdab0b",
+      "license": "GPL-3.0-only",
+      "changes": "Hushfacebook's Settings language list, package moved to app.hushgram.extension.shared. Its names cover HushGram's tables, so Bulgarian and Russian went and Simplified Chinese is the zh table, and the pick reads hushgram_settings_language. The file says it was modified for HushGram."
+    },
+    {
+      "paths": [
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/reels/BurnInGuard.java"
       ],
       "origin": "ported",

@@ -10,6 +10,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.mark;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.navigationRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.profileMenuRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.settingsLanguageRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.toggle;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.wayInSummary;
 
@@ -30,6 +31,8 @@ final class EntryCategory {
     static void add(HushgramPreferenceFragment page, PreferenceScreen screen, Context context, Set<PatchFamily> build) {
         PreferenceCategory entry = category(screen, L10n.t("Settings entry"), SettingsIcons.SETTINGS,
                 L10n.t("How you open HushGram and lay out settings."));
+        // Every build has it: the language these screens and HushGram's messages come out in (#947).
+        entry.addPreference(settingsLanguageRow(context));
         entry.addPreference(navigationRow(context));
         entry.addPreference(profileMenuRow(context));
         // Each way in has a switch, and the last one still on stays on (HushFacebook#146).

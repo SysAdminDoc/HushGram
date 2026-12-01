@@ -58,11 +58,20 @@ public class BaseSettings {
     /** Set by {@link HushgramPause} after three starts in a row crashed within a minute. */
     public static final BooleanSetting SAFE_MODE = new BooleanSetting("hushgram_safe_mode", FALSE, true, false, null, null);
 
+    /**
+     * The language HushGram's own text comes out in (#947): blank for the language Instagram
+     * runs in, or a tag from {@link app.hushgram.extension.shared.L10nLanguages#tags} ("en", "de",
+     * "pt-rbr"), picked under Settings entry. Takes a restart, so a screen doesn't stay in two
+     * languages. Left out of backups, so a restore never changes a phone's language.
+     */
+    public static final StringSetting SETTINGS_LANGUAGE =
+            new StringSetting("hushgram_settings_language", "", true, false);
+
     static {
         // HushGram's own state and its diagnostics, which keep working while it is paused.
         Setting.keepWhenPaused(DEBUG, DEBUG_LOG_FILTERS, DEBUG_STACKTRACE,
                 DEBUG_TOAST_ON_ERROR, CHECK_ENVIRONMENT_WARNINGS_ISSUED, MORPHE_LANGUAGE, SHOW_MENU_ICONS,
-                FIRST_TIME_APP_LAUNCHED, EXPERIMENTAL_APP_CONFIRMED, PAUSED, SAFE_MODE);
+                FIRST_TIME_APP_LAUNCHED, EXPERIMENTAL_APP_CONFIRMED, PAUSED, SAFE_MODE, SETTINGS_LANGUAGE);
 
         final long now = System.currentTimeMillis();
 
