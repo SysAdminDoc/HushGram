@@ -1,0 +1,394 @@
+/*
+ * Copyright 2026 HushGram contributors
+ * https://github.com/SysAdminDoc/HushGram
+ */
+package app.hushgram.extension.instagram.misc;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.graphics.Color;
+import android.graphics.SurfaceTexture;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.view.SurfaceView;
+import android.view.TextureView;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowLooper;
+
+import java.util.HashSet;
+import java.util.Set;
+
+import app.hushgram.extension.instagram.direct.GlassChat;
+import app.hushgram.extension.instagram.settings.PatchFamily;
+import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.shared.SettingsContextRule;
+import app.hushgram.extension.shared.diagnostics.HookStatus;
+import app.hushgram.extension.shared.settings.BaseSettings;
+import app.hushgram.extension.shared.settings.BooleanSetting;
+import app.hushgram.extension.shared.settings.HushgramPause;
+import app.hushgram.extension.shared.settings.PauseForTests;
+
+/** The liquid glass on the screens round the tab bar (#912): each piece goes on with its switch and comes off again. */
+@RunWith(RobolectricTestRunner.class)
+public class GlassScreensTest {
+    private static final int WIDE = 1080;
+    private static final int TALL = 2000;
+    private static final int HOME_BAR_ID = 0x7f0c0001;
+    private static final int LEFT_ROW_ID = 0x7f0c0002;
+    private static final int RIGHT_ROW_ID = 0x7f0c0003;
+    private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
+    /** The five switches, built per call: a static field of Settings would poison the sandbox if Settings failed to load. */
+    private static BooleanSetting[] switches() {
+        return new BooleanSetting[] {Settings.GLASS_HOME_BUTTONS, Settings.GLASS_STORY_EDGES,
+                Settings.GLASS_REEL_EDGES, Settings.GLASS_SCREEN_EDGES, Settings.GLASS_SHEETS};
+    }
+
+    @Rule public final SettingsContextRule settings = new SettingsContextRule();
+
+    private Activity activity;
+    private FrameLayout root;
+
+    @Before
+    public void prepare() {
+        resetAll();
+        activity = Robolectric.buildActivity(Activity.class).setup().get();
+        root = new FrameLayout(activity);
+        activity.setContentView(root);
+        GlassTabBar.idForTests(GlassScreens.HOME_BAR, HOME_BAR_ID);
+        GlassTabBar.idForTests(GlassScreens.HOME_ROWS[0], LEFT_ROW_ID);
+        GlassTabBar.idForTests(GlassScreens.HOME_ROWS[1], RIGHT_ROW_ID);
+    }
+
+    @After
+    public void restore() {
+        GlassTabBar.idForTests(GlassScreens.HOME_BAR, null);
+        GlassTabBar.idForTests(GlassScreens.HOME_ROWS[0], null);
+        GlassTabBar.idForTests(GlassScreens.HOME_ROWS[1], null);
+        resetAll();
+    }
+
+    private static void resetAll() {
+        for (BooleanSetting setting : switches()) setting.resetToDefault();
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        GlassScreens.resetForTests();
+        HookStatus.clear();
+    }
+
+    private void layout() {
+        ShadowLooper.idleMainLooper();
+        root.measure(View.MeasureSpec.makeMeasureSpec(WIDE, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(TALL, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, WIDE, TALL);
+    }
+
+    private View decor() {
+        return activity.getWindow().getDecorView();
+    }
+
+    @Test
+    public void everyPieceStartsOffInTheGlassTabBarsPatch() {
+        for (BooleanSetting setting : switches()) {
+            assertEquals(setting.key, Boolean.FALSE, setting.defaultValue);
+            assertFalse(setting.key + " is read each frame", setting.rebootApp);
+            assertTrue(setting.key, PatchFamily.GLASS_TAB_BAR.switches.contains(setting));
+        }
+        assertFalse(GlassScreens.homeButtonsOn());
+        assertFalse(GlassScreens.storyEdgesOn());
+        assertFalse(GlassScreens.reelEdgesOn());
+        assertFalse(GlassScreens.screenEdgesOn());
+        assertFalse(GlassScreens.sheetsOn());
+    }
+
+    /** Home's header buttons, each row's, wear a glass disc with the switch on, and give it back off or paused. */
+    @Test
+    public void homesHeaderButtonsWearDiscsWhileTheSwitchIsOn() {
+        FrameLayout header = new FrameLayout(activity);
+        header.setId(HOME_BAR_ID);
+        LinearLayout left = new LinearLayout(activity);
+        left.setId(LEFT_ROW_ID);
+        LinearLayout right = new LinearLayout(activity);
+        right.setId(RIGHT_ROW_ID);
+        View create = new View(activity);
+        View likes = new View(activity);
+        ColorDrawable likesOwn = new ColorDrawable(Color.DKGRAY);
+        likes.setBackground(likesOwn);
+        View messages = new View(activity);
+        View hidden = new View(activity);
+        hidden.setVisibility(View.GONE);
+        left.addView(create, new LinearLayout.LayoutParams(100, 100));
+        right.addView(likes, new LinearLayout.LayoutParams(100, 100));
+        right.addView(messages, new LinearLayout.LayoutParams(100, 100));
+        right.addView(hidden, new LinearLayout.LayoutParams(100, 100));
+        header.addView(left, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, 100));
+        FrameLayout.LayoutParams end = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, 100);
+        end.gravity = android.view.Gravity.END;
+        header.addView(right, end);
+        root.addView(header, new FrameLayout.LayoutParams(MATCH, 150));
+        layout();
+
+        GlassScreens.check(decor());
+        assertFalse("off", GlassChat.hasDisc(likes));
+        assertEquals(0, GlassScreens.homeDiscsForTests());
+
+        Settings.GLASS_HOME_BUTTONS.save(true);
+        GlassScreens.check(decor());
+        assertTrue(GlassChat.hasDisc(create));
+        assertTrue(GlassChat.hasDisc(likes));
+        assertTrue(GlassChat.hasDisc(messages));
+        assertFalse("a hidden button", GlassChat.hasDisc(hidden));
+        assertEquals(3, GlassScreens.homeDiscsForTests());
+        GlassScreens.check(decor());
+        assertEquals("each button once", 3, GlassScreens.homeDiscsForTests());
+
+        Settings.GLASS_HOME_BUTTONS.save(false);
+        GlassScreens.check(decor());
+        assertFalse(GlassChat.hasDisc(create));
+        assertSame("its own background back", likesOwn, likes.getBackground());
+        assertEquals(0, GlassScreens.homeDiscsForTests());
+
+        Settings.GLASS_HOME_BUTTONS.save(true);
+        GlassScreens.check(decor());
+        assertTrue(GlassChat.hasDisc(likes));
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        GlassScreens.check(decor());
+        assertFalse("paused", GlassChat.hasDisc(likes));
+        assertSame(likesOwn, likes.getBackground());
+    }
+
+    /**
+     * The frosted edges' mask: an eased fade from whole at the top edge to nothing [top] pixels down, nothing
+     * through the middle, and back up to whole over the last [bottom] pixels. Each edge takes at most half.
+     */
+    @Test
+    public void theEdgeMaskIsWholeAtTheEdgesAndClearInTheMiddle() {
+        float[] stops = GlassScreens.maskStops(1000, 100, 200);
+        int[] alphas = GlassScreens.maskAlphas(true, true);
+        assertEquals(stops.length, alphas.length);
+        int n = stops.length / 2;
+        for (int i = 1; i < stops.length; i++) assertTrue("in order at " + i, stops[i] >= stops[i - 1]);
+        assertEquals(0f, stops[0], 0f);
+        assertEquals(0.1f, stops[n - 1], 1e-6f);
+        assertEquals(0.8f, stops[n], 1e-6f);
+        assertEquals(1f, stops[stops.length - 1], 1e-6f);
+        assertEquals(255, alphas[0]);
+        assertEquals(0, alphas[n - 1]);
+        assertEquals(0, alphas[n]);
+        assertEquals(255, alphas[alphas.length - 1]);
+
+        int[] bottomOnly = GlassScreens.maskAlphas(false, true);
+        for (int i = 0; i < n; i++) assertEquals(0, bottomOnly[i]);
+        assertEquals(255, bottomOnly[bottomOnly.length - 1]);
+
+        float[] deep = GlassScreens.maskStops(100, 90, 90);
+        assertEquals("half at most", 0.5f, deep[n - 1], 1e-6f);
+        assertEquals(0.5f, deep[n], 1e-6f);
+        assertNotNull(GlassScreens.maskShader(100, 90, 90, Color.BLACK));
+    }
+
+    /**
+     * Off the GPU, or over a SurfaceView, a reel's frosted edges are a soft shade on its overlay, and come off at 0.
+     * The page holds a SurfaceView, since Robolectric counts a view as on the GPU on newer SDKs.
+     */
+    @Test
+    public void withNoBlurTheEdgesAreASoftShadeThatComesOff() {
+        FrameLayout page = new FrameLayout(activity);
+        page.addView(new SurfaceView(activity), new FrameLayout.LayoutParams(MATCH, MATCH));
+        root.addView(page, new FrameLayout.LayoutParams(MATCH, MATCH));
+        layout();
+
+        GlassScreens.frost(page, 80, 300);
+        GlassScreens.Edge edge = GlassScreens.edgeForTests(page);
+        assertNotNull(edge);
+        assertFalse(edge.blurs);
+        assertNotNull(edge.shade);
+        assertEquals(TALL, edge.shade.getBounds().height());
+
+        GlassScreens.frost(page, 0, 0);
+        assertNull(GlassScreens.edgeForTests(page));
+    }
+
+    /** On Android 12 and newer, on the GPU, the edges are the view's own blur; a SurfaceView in it keeps the shade. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = 33)
+    public void onTheGpuTheEdgesAreTheViewsOwnBlurUnlessItHoldsASurface() {
+        GlassScreens.gpuForTests = true;
+        FrameLayout page = new FrameLayout(activity);
+        root.addView(page, new FrameLayout.LayoutParams(MATCH, MATCH));
+        FrameLayout video = new FrameLayout(activity);
+        video.addView(new SurfaceView(activity), new FrameLayout.LayoutParams(MATCH, MATCH));
+        root.addView(video, new FrameLayout.LayoutParams(MATCH, MATCH));
+        layout();
+
+        GlassScreens.frost(page, 80, 300);
+        GlassScreens.Edge edge = GlassScreens.edgeForTests(page);
+        assertTrue(edge.blurs);
+        assertTrue(edge.effectSet);
+        assertNull(edge.shade);
+
+        GlassScreens.frost(video, 80, 300);
+        assertFalse(GlassScreens.edgeForTests(video).blurs);
+        assertNotNull(GlassScreens.edgeForTests(video).shade);
+
+        GlassScreens.frost(page, 0, 0);
+        assertNull(GlassScreens.edgeForTests(page));
+    }
+
+    /**
+     * A glass box records the nearest parent with an id and something drawn before the way down to it, passing over
+     * one whose earlier children hold a TextureView, so a reel is never drawn a second time (#222).
+     */
+    @Test
+    public void aBoxsGlassRecordsTheNearestParentWithSomethingBeforeItAndNoVideo() {
+        FrameLayout outer = new FrameLayout(activity);
+        outer.setId(0x7f0c0010);
+        FrameLayout inner = new FrameLayout(activity);
+        inner.setId(0x7f0c0011);
+        View box = new View(activity);
+        inner.addView(box);
+        outer.addView(new View(activity));
+        outer.addView(inner);
+        root.addView(outer);
+        assertEquals("inner has nothing before the box", 0x7f0c0010, GlassScreens.backdropId(box));
+
+        inner.addView(new View(activity), 0);
+        assertEquals(0x7f0c0011, GlassScreens.backdropId(box));
+
+        TextureView reel = new TextureView(activity);
+        inner.removeViewAt(0);
+        inner.addView(reel, 0);
+        assertEquals("a reel before it", 0x7f0c0010, GlassScreens.backdropId(box));
+
+        FrameLayout lone = new FrameLayout(activity);
+        View alone = new View(activity);
+        lone.addView(alone);
+        assertEquals("no id anywhere", 0, GlassScreens.backdropId(alone));
+    }
+
+    /** The recording of the screen edges leaves videos out: a TextureView skipped, the views down to a video noted. */
+    @Test
+    public void theBandsRecordingGoesRoundVideos() {
+        FrameLayout screen = new FrameLayout(activity);
+        FrameLayout post = new FrameLayout(activity);
+        TextureView reel = new TextureView(activity);
+        post.addView(reel);
+        FrameLayout other = new FrameLayout(activity);
+        SurfaceView surface = new SurfaceView(activity);
+        other.addView(surface);
+        View text = new View(activity);
+        screen.addView(post);
+        screen.addView(other);
+        screen.addView(text);
+        Set<View> paths = new HashSet<>();
+        Set<View> skipped = new HashSet<>();
+        assertTrue(GlassScreens.aroundVideos(screen, paths, skipped, 0));
+        assertTrue(skipped.contains(reel));
+        assertFalse(skipped.contains(surface));
+        assertTrue(paths.contains(screen) && paths.contains(post) && paths.contains(other));
+        assertFalse(paths.contains(text));
+        assertTrue(GlassScreens.holdsSurface(screen));
+        assertFalse(GlassScreens.holdsSurface(post));
+    }
+
+    /**
+     * Glass share and comments sheets: while a sheet shows, its background and the ones covering it keep at most
+     * {@link GlassScreens#SHEET_ALPHA}, and they get their own back once the switch goes off or the sheet goes.
+     */
+    @Test
+    public void aSheetTurnsSeeThroughWhileItShowsAndGetsItsBackgroundBack() {
+        FrameLayout holder = new FrameLayout(activity);
+        FrameLayout sheet = new FrameLayout(activity);
+        sheet.setBackgroundColor(0xff121212);
+        View cover = new View(activity);
+        cover.setBackgroundColor(0xff202020);
+        View small = new View(activity);
+        small.setBackgroundColor(0xff303030);
+        sheet.addView(cover, new FrameLayout.LayoutParams(MATCH, MATCH));
+        sheet.addView(small, new FrameLayout.LayoutParams(100, 100));
+        holder.addView(sheet, new FrameLayout.LayoutParams(MATCH, 1200));
+        root.addView(holder, new FrameLayout.LayoutParams(MATCH, MATCH));
+        layout();
+        GlassScreens.sheetHolderForTests(holder);
+
+        GlassScreens.sheetsForTests();
+        assertEquals("off", 0xff121212, colour(sheet));
+
+        Settings.GLASS_SHEETS.save(true);
+        GlassScreens.sheetsForTests();
+        assertEquals(GlassScreens.SHEET_ALPHA, Color.alpha(colour(sheet)));
+        assertEquals(0x121212, colour(sheet) & 0xffffff);
+        assertEquals("covering most of it", GlassScreens.SHEET_ALPHA, Color.alpha(colour(cover)));
+        assertEquals("a button in it", 0xff303030, colour(small));
+        assertEquals("nothing blurred off the GPU", 0, GlassScreens.blurredBehindForTests());
+
+        Settings.GLASS_SHEETS.save(false);
+        GlassScreens.sheetsForTests();
+        assertEquals(0xff121212, colour(sheet));
+        assertEquals(0xff202020, colour(cover));
+
+        Settings.GLASS_SHEETS.save(true);
+        GlassScreens.sheetsForTests();
+        sheet.setVisibility(View.GONE);
+        GlassScreens.sheetsForTests();
+        assertEquals("the sheet gone", 0xff121212, colour(sheet));
+    }
+
+    /** On Android 12 and newer, on the GPU, the screen behind a sheet blurs, but not one holding a feed video's surface. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = 33)
+    public void theScreenBehindASheetBlursUnlessItHoldsASurface() {
+        GlassScreens.gpuForTests = true;
+        FrameLayout screen = new FrameLayout(activity);
+        screen.addView(new View(activity), new FrameLayout.LayoutParams(MATCH, MATCH));
+        FrameLayout holder = new FrameLayout(activity);
+        FrameLayout sheet = new FrameLayout(activity);
+        sheet.setBackgroundColor(0xff121212);
+        holder.addView(sheet, new FrameLayout.LayoutParams(MATCH, 1200));
+        root.addView(screen, new FrameLayout.LayoutParams(MATCH, MATCH));
+        root.addView(holder, new FrameLayout.LayoutParams(MATCH, MATCH));
+        layout();
+        GlassScreens.sheetHolderForTests(holder);
+        Settings.GLASS_SHEETS.save(true);
+
+        GlassScreens.sheetsForTests();
+        assertEquals(1, GlassScreens.blurredBehindForTests());
+        Settings.GLASS_SHEETS.save(false);
+        GlassScreens.sheetsForTests();
+        assertEquals(0, GlassScreens.blurredBehindForTests());
+
+        screen.addView(new SurfaceView(activity), new FrameLayout.LayoutParams(MATCH, MATCH));
+        layout();
+        Settings.GLASS_SHEETS.save(true);
+        GlassScreens.sheetsForTests();
+        assertEquals("a feed video's hole stays sharp", 0, GlassScreens.blurredBehindForTests());
+        assertEquals("the sheet still see-through", GlassScreens.SHEET_ALPHA, Color.alpha(colour(sheet)));
+    }
+
+    private static int colour(View view) {
+        Drawable background = view.getBackground();
+        assertTrue(String.valueOf(background), background instanceof ColorDrawable);
+        return ((ColorDrawable) background).getColor();
+    }
+}

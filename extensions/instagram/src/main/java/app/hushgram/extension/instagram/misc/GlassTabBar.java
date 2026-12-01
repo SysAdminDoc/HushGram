@@ -1787,6 +1787,27 @@ public final class GlassTabBar {
         return (top & 0x00ffffff) | (scaledAlpha(Color.alpha(top), Math.min(1f, scale)) << 24);
     }
 
+    /** At most this share of the way between two tabs the bubble's leading edge runs ahead while it stretches (#912). */
+    static final float STRETCH_SHARE = 0.22f;
+    /** How much of its height the bubble loses at its longest stretch, the way a drawn-out drop thins (#912). */
+    static final float STRETCH_THIN = 0.12f;
+
+    /**
+     * Stretch between tabs (#912): how far ahead of the bubble's middle its leading edge runs, and how far its
+     * trailing edge lags, as a share of the way from one tab to the other, [progress] of the way there. Nothing at
+     * the start and at the end, most halfway, so the bubble draws out like a drop of liquid and pulls back together
+     * as it lands. Past the tab, on the spring's way back, it stays whole.
+     */
+    static float stretchShare(float progress) {
+        if (!(progress > 0f) || progress >= 1f) return 0f;
+        return STRETCH_SHARE * (float) Math.sin(Math.PI * progress);
+    }
+
+    /** Whether Stretch between tabs is on (#912). Read as the bubble draws. */
+    static boolean stretches() {
+        return Settings.GLASS_TAB_BAR_STRETCH.isAvailable() && Settings.GLASS_TAB_BAR_STRETCH.get();
+    }
+
     /** Whether the glass tab bar is switched on and HushGram isn't paused. Home's see-through top bar takes its sheen then (#513). */
     public static boolean onNow() {
         return Utils.settingsReady() && Settings.GLASS_TAB_BAR.get() && !HushgramPause.isPaused();
@@ -3545,6 +3566,13 @@ public final class GlassTabBar {
                 else if (!bubble) bubbleNow = bubbleFrom = 1f;
                 nowLeft = fromLeft + (toLeft - fromLeft) * progress;
                 nowRight = fromRight + (toRight - fromRight) * progress;
+                // Stretch between tabs (#912): the edge on the way leads and the other lags, so the bubble draws out.
+                float stretch = bubble && Float.isNaN(dragX) && stretches() ? stretchShare(progress) : 0f;
+                if (stretch > 0f) {
+                    boolean rightward = toLeft > fromLeft;
+                    nowLeft += (toLeft - fromLeft) * (rightward ? -stretch : stretch);
+                    nowRight += (toRight - fromRight) * (rightward ? stretch : -stretch);
+                }
                 if (progress > 1f) {
                     // Past the tab, on the spring's way back: the bubble squashes against the pill's end rather than leave it.
                     capsule.set(Math.max(nowLeft, within.left + inset), within.top + inset,
@@ -3552,6 +3580,7 @@ public final class GlassTabBar {
                 } else {
                     capsule.set(nowLeft, within.top + inset, nowRight, within.bottom - inset);
                 }
+                if (stretch > 0f) capsule.inset(0f, capsule.height() * STRETCH_THIN * (stretch / STRETCH_SHARE) / 2f);
                 tick((nowLeft + nowRight) / 2f);
                 // A finger held on the bubble, or sliding it, grows it into a stronger lens (#705).
                 boolean underFinger = bubble && !Float.isNaN(holdX)

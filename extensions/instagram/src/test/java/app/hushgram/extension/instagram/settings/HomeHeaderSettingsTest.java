@@ -294,7 +294,7 @@ public class HomeHeaderSettingsTest {
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.CENTER_HOME_LOGO.key));
     }
 
-    /** Center the name on profiles (#140) follows the centered logo under Tab bar, starts off and needs no restart. */
+    /** Center the name on profiles (#140) follows the centered logo and its buttons' side under Tab bar, starts off and needs no restart. */
     @Test public void theCenteredProfileNameSwitchFollowsTheLogoOneAndStartsOff() throws Exception {
         open();
         assertNull(row(Settings.CENTER_PROFILE_NAME.key));
@@ -314,7 +314,9 @@ public class HomeHeaderSettingsTest {
             if (Settings.CENTER_HOME_LOGO.key.equals(key)) logo = i;
             if (Settings.CENTER_PROFILE_NAME.key.equals(key)) name = i;
         }
-        assertEquals("right after Center the logo on Home's header", logo + 1, name);
+        assertEquals("the buttons' side sits under the logo switch (#912)", Settings.HOME_HEADER_BUTTONS_SIDE.key,
+                section.getPreference(logo + 1).getKey());
+        assertEquals("right after Center the logo on Home's header and its buttons' side", logo + 2, name);
         assertEquals("Center the name on profiles", String.valueOf(toggle.getTitle()));
         assertTrue(String.valueOf(toggle.getSummary()), String.valueOf(toggle.getSummary()).contains("The buttons stay where they are."));
         assertFalse(toggle.isChecked());

@@ -59,6 +59,7 @@ import app.hushgram.extension.instagram.metaai.MuseCard;
 import app.hushgram.extension.instagram.misc.MediaCache;
 import app.hushgram.extension.instagram.misc.RefreshRate;
 import app.hushgram.extension.instagram.misc.VideoFrameRate;
+import app.hushgram.extension.instagram.misc.GlassScreens;
 import app.hushgram.extension.instagram.misc.GlassTabBar;
 import app.hushgram.extension.instagram.misc.PureBlackNav;
 import app.hushgram.extension.instagram.misc.StoryBands;
@@ -171,6 +172,7 @@ public final class SettingsEntry {
         }
         GlassTabBar.install(context);
         GlassChat.install(context);
+        GlassScreens.install(context);
         CenterChatName.install(context);
         CallRecorder.install(context);
         FullScreenBars.install(context);

@@ -3352,3 +3352,28 @@ Remove the heart picture	ลบรูปภาพหัวใจ
 The heart goes back to the animation picked above, or to Instagram's own.	หัวใจจะกลับไปเป็นภาพเคลื่อนไหวที่เลือกไว้ด้านบน หรือหัวใจของ Instagram เอง
 Heart picture set.	ตั้งค่ารูปภาพหัวใจแล้ว
 Heart picture removed.	ลบรูปภาพหัวใจแล้ว
+# context: Liquid glass settings section (#912): its intro, Stretch between tabs, the screens' glass switches, the soft fade under glass top bars, and the choice of where Home's header buttons sit beside the centered logo
+Liquid glass	กระจกเหลว (Liquid glass)
+Glass and blur on the tab bar, Home, chats, sheets and Reels.	กระจกและความเบลอบนแถบแท็บ หน้าหลัก แชท แผงเลื่อนขึ้น และรีลส์
+Stretch between tabs	ยืดระหว่างแท็บ
+The liquid highlight draws out toward the tab you picked and pulls back together as it lands, like a drop of liquid.	ไฮไลต์แบบของเหลวจะยืดไปทางแท็บที่คุณเลือกและหดกลับเข้าหากันเมื่อไปถึง เหมือนหยดของเหลว
+Glass buttons on Home's header	ปุ่มกระจกบนส่วนหัวของหน้าหลัก
+Puts each button at the top of Home on a round glass disc, HushGram's own buttons included.	วางปุ่มแต่ละปุ่มด้านบนของหน้าหลักไว้บนแผ่นกระจกทรงกลม รวมถึงปุ่มของ HushGram เองด้วย
+Frosted edges on Home and Search	ขอบกระจกฝ้าบนหน้าหลักและค้นหา
+Home, Search and Explore blur softly at the top and bottom of the screen, and Search's box turns to glass. Needs Android 12 or newer for the blur.	หน้าหลัก ค้นหา และสำรวจ จะเบลออย่างนุ่มนวลที่ด้านบนและด้านล่างของหน้าจอ และช่องค้นหาจะกลายเป็นกระจก ต้องใช้ Android 12 ขึ้นไปสำหรับเอฟเฟกต์เบลอ
+Frosted edges on reels	ขอบกระจกฝ้าบนรีล
+A reel blurs softly along its top and bottom without being zoomed or cut, and the comment box under it turns to glass. Reels opened from your feed or a profile get it too. Needs Android 12 or newer for the blur.	รีลจะเบลออย่างนุ่มนวลตามขอบด้านบนและด้านล่างโดยไม่ถูกซูมหรือตัด และช่องแสดงความคิดเห็นด้านล่างจะกลายเป็นกระจก รีลที่เปิดจากฟีดหรือโปรไฟล์ก็ได้ด้วย ต้องใช้ Android 12 ขึ้นไปสำหรับเอฟเฟกต์เบลอ
+Frosted edges on stories	ขอบกระจกฝ้าบนสตอรี่
+The bottom of a story blurs softly, and its like and share buttons sit on glass discs. Needs Android 12 or newer for the blur.	ด้านล่างของสตอรี่จะเบลออย่างนุ่มนวล และปุ่มถูกใจกับปุ่มแชร์จะอยู่บนแผ่นกระจกทรงกลม ต้องใช้ Android 12 ขึ้นไปสำหรับเอฟเฟกต์เบลอ
+Glass share and comments sheets	แผงแชร์และความคิดเห็นแบบกระจก
+The share and comments sheets turn see-through, with the screen behind them blurred, a playing reel included. Over a video in your feed the sheet is see-through without the blur. Needs Android 12 or newer for the blur.	แผงแชร์และแผงความคิดเห็นจะโปร่งแสง โดยหน้าจอด้านหลังจะเบลอ รวมถึงรีลที่กำลังเล่นด้วย เมื่ออยู่เหนือวิดีโอในฟีด แผงจะโปร่งแสงโดยไม่เบลอ ต้องใช้ Android 12 ขึ้นไปสำหรับเอฟเฟกต์เบลอ
+Soft fade under glass top bars	การจางแบบนุ่มนวลใต้แถบด้านบนแบบกระจก
+Home's see-through top bar and a chat's glass top bar fade out gently over a longer stretch, with no line where they end.	แถบด้านบนแบบโปร่งแสงของหน้าหลักและแถบด้านบนแบบกระจกของแชทจะค่อยๆ จางหายไปในระยะที่ยาวขึ้น โดยไม่มีเส้นตรงจุดที่สิ้นสุด
+Home header buttons	ปุ่มบนส่วนหัวของหน้าหลัก
+Both sides	ทั้งสองข้าง
+Left	ซ้าย
+Right	ขวา
+The buttons stay on both sides of the logo, as Instagram has them.	ปุ่มจะอยู่ทั้งสองข้างของโลโก้ตามที่ Instagram จัดไว้
+Every button sits together on the left of the logo. Restart Instagram to see the change.	ปุ่มทั้งหมดจะอยู่รวมกันทางซ้ายของโลโก้ โปรดรีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
+Every button sits together on the right of the logo. Restart Instagram to see the change.	ปุ่มทั้งหมดจะอยู่รวมกันทางขวาของโลโก้ โปรดรีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
+Turn on Center the logo on Home's header to use this choice.	เปิด "จัดโลโก้ให้อยู่กึ่งกลางบนส่วนหัวของหน้าหลัก" เพื่อใช้ตัวเลือกนี้

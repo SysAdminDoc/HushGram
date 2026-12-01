@@ -3354,3 +3354,28 @@ Remove the heart picture	하트 이미지 삭제
 The heart goes back to the animation picked above, or to Instagram's own.	하트가 위에서 고른 애니메이션이나 Instagram 기본 하트로 돌아갑니다.
 Heart picture set.	하트 이미지를 설정했습니다.
 Heart picture removed.	하트 이미지를 삭제했습니다.
+# context: Liquid glass settings section (#912): its intro, Stretch between tabs, the screens' glass switches, the soft fade under glass top bars, and the choice of where Home's header buttons sit beside the centered logo
+Liquid glass	리퀴드 글래스
+Glass and blur on the tab bar, Home, chats, sheets and Reels.	탭 바, 홈, 채팅, 시트, 릴스에 유리와 흐림 효과를 줍니다.
+Stretch between tabs	탭 사이에서 늘어나기
+The liquid highlight draws out toward the tab you picked and pulls back together as it lands, like a drop of liquid.	리퀴드 강조 표시가 고른 탭 쪽으로 늘어났다가 도착하면서 다시 모입니다. 물방울처럼요.
+Glass buttons on Home's header	홈 상단의 유리 버튼
+Puts each button at the top of Home on a round glass disc, HushGram's own buttons included.	홈 상단의 버튼마다 둥근 유리 원판을 깔아 줍니다. HushGram 버튼도 포함됩니다.
+Frosted edges on Home and Search	홈과 검색의 반투명 가장자리
+Home, Search and Explore blur softly at the top and bottom of the screen, and Search's box turns to glass. Needs Android 12 or newer for the blur.	홈, 검색, 탐색 화면의 위아래가 부드럽게 흐려지고 검색 상자가 유리로 바뀝니다. 흐림 효과는 Android 12 이상이 필요합니다.
+Frosted edges on reels	릴스의 반투명 가장자리
+A reel blurs softly along its top and bottom without being zoomed or cut, and the comment box under it turns to glass. Reels opened from your feed or a profile get it too. Needs Android 12 or newer for the blur.	릴스가 확대되거나 잘리지 않은 채 위아래 가장자리가 부드럽게 흐려지고, 아래의 댓글 상자는 유리로 바뀝니다. 피드나 프로필에서 연 릴스에도 적용됩니다. 흐림 효과는 Android 12 이상이 필요합니다.
+Frosted edges on stories	스토리의 반투명 가장자리
+The bottom of a story blurs softly, and its like and share buttons sit on glass discs. Needs Android 12 or newer for the blur.	스토리 아래쪽이 부드럽게 흐려지고 좋아요와 공유 버튼이 유리 원판 위에 놓입니다. 흐림 효과는 Android 12 이상이 필요합니다.
+Glass share and comments sheets	유리 공유 및 댓글 시트
+The share and comments sheets turn see-through, with the screen behind them blurred, a playing reel included. Over a video in your feed the sheet is see-through without the blur. Needs Android 12 or newer for the blur.	공유 및 댓글 시트가 반투명해지고 뒤의 화면은 흐려집니다. 재생 중인 릴스도 마찬가지입니다. 피드의 동영상 위에서는 흐림 없이 반투명하게만 보입니다. 흐림 효과는 Android 12 이상이 필요합니다.
+Soft fade under glass top bars	유리 상단 바 아래 부드러운 페이드
+Home's see-through top bar and a chat's glass top bar fade out gently over a longer stretch, with no line where they end.	홈의 투명한 상단 바와 채팅의 유리 상단 바가 더 긴 구간에 걸쳐 부드럽게 사라지고, 끝나는 곳에 선이 남지 않습니다.
+Home header buttons	홈 상단 버튼
+Both sides	양쪽
+Left	왼쪽
+Right	오른쪽
+The buttons stay on both sides of the logo, as Instagram has them.	버튼이 Instagram 기본 배치처럼 로고 양쪽에 그대로 있습니다.
+Every button sits together on the left of the logo. Restart Instagram to see the change.	모든 버튼이 로고 왼쪽에 함께 놓입니다. 변경 사항을 보려면 Instagram을 다시 시작하세요.
+Every button sits together on the right of the logo. Restart Instagram to see the change.	모든 버튼이 로고 오른쪽에 함께 놓입니다. 변경 사항을 보려면 Instagram을 다시 시작하세요.
+Turn on Center the logo on Home's header to use this choice.	이 옵션을 사용하려면 ‘홈 상단의 로고 가운데 정렬’을 켜세요

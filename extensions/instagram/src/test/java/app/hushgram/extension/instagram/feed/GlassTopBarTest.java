@@ -4,6 +4,7 @@
  */
 package app.hushgram.extension.instagram.feed;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
@@ -100,6 +101,8 @@ public class GlassTopBarTest {
         Settings.GLASS_CHAT_TOP_BAR_OPACITY.resetToDefault();
         Settings.GLASS_CHAT_BOX_OPACITY.resetToDefault();
         Settings.GLASS_TAB_BAR_OPACITY.resetToDefault();
+        Settings.GLASS_SOFT_FADE.resetToDefault();
+        Settings.GLASS_CHAT.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -427,6 +430,46 @@ public class GlassTopBarTest {
         assertTrue(GlassTopBar.sheened(header));
         assertEquals("nothing left at the top", 0, Color.alpha(clear.getPixel(50, 2)));
         assertEquals(clear.getPixel(50, 25), clear.getPixel(50, 2));
+    }
+
+    /**
+     * Soft fade (#912): an eased fade, whole at the top and gone at the bottom with no step at either end, longer
+     * than the standard one, and on Home starting halfway up the header.
+     */
+    @Test
+    public void aSoftFadeEasesOutOverALongerStretch() {
+        int[] alphas = GlassTopBar.softFadeAlphas();
+        assertEquals(GlassTopBar.softStops().length, alphas.length);
+        assertEquals(255, alphas[0]);
+        assertEquals(0, alphas[alphas.length - 1]);
+        for (int i = 1; i < alphas.length; i++) assertTrue(alphas[i] < alphas[i - 1]);
+        // Eased: the first and last steps are smaller than the middle one.
+        int middle = alphas.length / 2;
+        assertTrue(alphas[0] - alphas[1] < alphas[middle - 1] - alphas[middle]);
+        assertTrue(alphas[alphas.length - 2] - alphas[alphas.length - 1] < alphas[middle - 1] - alphas[middle]);
+
+        assertEquals(48, GlassTopBar.edgeFadePx(false, 2f));
+        assertEquals(112, GlassTopBar.edgeFadePx(true, 2f));
+        assertArrayEquals(new int[] {48, 48}, GlassTopBar.homeFade(false, 150, 2f));
+        assertArrayEquals(new int[] {112, 187}, GlassTopBar.homeFade(true, 150, 2f));
+        assertArrayEquals(new int[] {112, 112}, GlassTopBar.homeFade(true, -5, 2f));
+        assertTrue(GlassTopBar.fadeShader(0, 100, true) != null && GlassTopBar.fadeShader(0, 100, false) != null);
+    }
+
+    /** Soft fade starts off and works only under Home's see-through top bar or Glass in chats, and rests while paused. */
+    @Test
+    public void softFadeNeedsAGlassTopBarAndRestsWhilePaused() {
+        assertEquals(Boolean.FALSE, Settings.GLASS_SOFT_FADE.defaultValue);
+        Settings.GLASS_SOFT_FADE.save(true);
+        assertFalse("no glass top bar to fade", GlassTopBar.softFade());
+        Settings.SEE_THROUGH_HOME_TOP_BAR.save(true);
+        assertTrue(GlassTopBar.softFade());
+        Settings.SEE_THROUGH_HOME_TOP_BAR.save(false);
+        Settings.GLASS_CHAT.save(true);
+        assertTrue(GlassTopBar.softFade());
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertFalse(GlassTopBar.softFade());
     }
 
     /** A chat's header takes the glass tab bar's look too, its sheen and its rim bend along the bottom (#391). */

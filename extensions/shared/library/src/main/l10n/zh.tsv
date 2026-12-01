@@ -3358,3 +3358,28 @@ Remove the heart picture	移除爱心图片
 The heart goes back to the animation picked above, or to Instagram's own.	爱心会恢复为上方选择的动画，或 Instagram 自己的爱心.
 Heart picture set.	已设置爱心图片.
 Heart picture removed.	已移除爱心图片.
+# context: Liquid glass settings section (#912): its intro, Stretch between tabs, the screens' glass switches, the soft fade under glass top bars, and the choice of where Home's header buttons sit beside the centered logo
+Liquid glass	液态玻璃
+Glass and blur on the tab bar, Home, chats, sheets and Reels.	标签栏、首页、聊天、面板和 Reels 的玻璃与模糊效果.
+Stretch between tabs	在标签间伸展
+The liquid highlight draws out toward the tab you picked and pulls back together as it lands, like a drop of liquid.	液态高亮会朝你选的标签拉长，到达时再收拢，就像一滴液体.
+Glass buttons on Home's header	首页顶端的玻璃按钮
+Puts each button at the top of Home on a round glass disc, HushGram's own buttons included.	将首页顶端的每个按钮放在圆形玻璃底座上，HushGram 自己的按钮也包括在内.
+Frosted edges on Home and Search	首页和搜索的毛玻璃边缘
+Home, Search and Explore blur softly at the top and bottom of the screen, and Search's box turns to glass. Needs Android 12 or newer for the blur.	首页、搜索和探索的屏幕顶端和底部会柔和地模糊，搜索框也会变成玻璃。模糊效果需要 Android 12 或更新版本.
+Frosted edges on reels	Reels 的毛玻璃边缘
+A reel blurs softly along its top and bottom without being zoomed or cut, and the comment box under it turns to glass. Reels opened from your feed or a profile get it too. Needs Android 12 or newer for the blur.	Reels 的顶端和底部会柔和地模糊，不会被放大或裁切，下方的评论框也会变成玻璃。从动态或个人主页打开的 Reels 也一样。模糊效果需要 Android 12 或更新版本.
+Frosted edges on stories	快拍的毛玻璃边缘
+The bottom of a story blurs softly, and its like and share buttons sit on glass discs. Needs Android 12 or newer for the blur.	快拍底部会柔和地模糊，点赞和分享按钮会放在玻璃底座上。模糊效果需要 Android 12 或更新版本.
+Glass share and comments sheets	玻璃分享和评论面板
+The share and comments sheets turn see-through, with the screen behind them blurred, a playing reel included. Over a video in your feed the sheet is see-through without the blur. Needs Android 12 or newer for the blur.	分享和评论面板会变成半透明，后方画面会模糊，正在播放的 Reels 也一样。在动态的视频上方，面板只会半透明而不模糊。模糊效果需要 Android 12 或更新版本.
+Soft fade under glass top bars	玻璃顶栏下方柔和淡出
+Home's see-through top bar and a chat's glass top bar fade out gently over a longer stretch, with no line where they end.	首页的透明顶栏和聊天的玻璃顶栏会在更长的范围内柔和淡出，结束处不会留下线条.
+Home header buttons	首页顶端按钮
+Both sides	两侧
+Left	左侧
+Right	右侧
+The buttons stay on both sides of the logo, as Instagram has them.	按钮保持在标志两侧，与 Instagram 原本相同.
+Every button sits together on the left of the logo. Restart Instagram to see the change.	所有按钮集中在标志左侧。请重新启动 Instagram 以应用变更.
+Every button sits together on the right of the logo. Restart Instagram to see the change.	所有按钮集中在标志右侧。请重新启动 Instagram 以应用变更.
+Turn on Center the logo on Home's header to use this choice.	请启用“将首页顶端标志置中”以使用此选项.

@@ -3355,3 +3355,28 @@ Remove the heart picture	Rimuovi l'immagine del cuore
 The heart goes back to the animation picked above, or to Instagram's own.	Il cuore torna all'animazione scelta qui sopra, o a quello di Instagram.
 Heart picture set.	Immagine del cuore impostata.
 Heart picture removed.	Immagine del cuore rimossa.
+# context: Liquid glass settings section (#912): its intro, Stretch between tabs, the screens' glass switches, the soft fade under glass top bars, and the choice of where Home's header buttons sit beside the centered logo
+Liquid glass	Liquid glass
+Glass and blur on the tab bar, Home, chats, sheets and Reels.	Vetro e sfocatura sulla barra delle schede, sulla Home, nelle chat, nei pannelli e nei Reel.
+Stretch between tabs	Allunga tra le schede
+The liquid highlight draws out toward the tab you picked and pulls back together as it lands, like a drop of liquid.	L'evidenziazione liquida si allunga verso la scheda scelta e si ricompatta quando arriva, come una goccia di liquido.
+Glass buttons on Home's header	Pulsanti di vetro nell'intestazione della Home
+Puts each button at the top of Home on a round glass disc, HushGram's own buttons included.	Mette ogni pulsante in alto nella Home su un disco di vetro rotondo, compresi i pulsanti di HushGram.
+Frosted edges on Home and Search	Bordi smerigliati nella Home e in Cerca
+Home, Search and Explore blur softly at the top and bottom of the screen, and Search's box turns to glass. Needs Android 12 or newer for the blur.	Home, Cerca ed Esplora si sfocano dolcemente in alto e in basso sullo schermo, e la casella di Cerca diventa di vetro. La sfocatura richiede Android 12 o successivo.
+Frosted edges on reels	Bordi smerigliati sui reel
+A reel blurs softly along its top and bottom without being zoomed or cut, and the comment box under it turns to glass. Reels opened from your feed or a profile get it too. Needs Android 12 or newer for the blur.	Un reel si sfoca dolcemente in alto e in basso senza essere ingrandito o tagliato, e la casella dei commenti sotto diventa di vetro. Vale anche per i reel aperti dal feed o da un profilo. La sfocatura richiede Android 12 o successivo.
+Frosted edges on stories	Bordi smerigliati sulle storie
+The bottom of a story blurs softly, and its like and share buttons sit on glass discs. Needs Android 12 or newer for the blur.	La parte bassa di una storia si sfoca dolcemente, e i pulsanti Mi piace e Condividi stanno su dischi di vetro. La sfocatura richiede Android 12 o successivo.
+Glass share and comments sheets	Pannelli di condivisione e commenti di vetro
+The share and comments sheets turn see-through, with the screen behind them blurred, a playing reel included. Over a video in your feed the sheet is see-through without the blur. Needs Android 12 or newer for the blur.	I pannelli di condivisione e dei commenti diventano trasparenti, con lo schermo dietro sfocato, compreso un reel in riproduzione. Sopra un video nel feed il pannello è trasparente senza sfocatura. La sfocatura richiede Android 12 o successivo.
+Soft fade under glass top bars	Dissolvenza morbida sotto le barre in alto di vetro
+Home's see-through top bar and a chat's glass top bar fade out gently over a longer stretch, with no line where they end.	La barra in alto trasparente della Home e quella di vetro di una chat sfumano dolcemente su un tratto più lungo, senza una linea dove finiscono.
+Home header buttons	Pulsanti dell'intestazione della Home
+Both sides	Entrambi i lati
+Left	Sinistra
+Right	Destra
+The buttons stay on both sides of the logo, as Instagram has them.	I pulsanti restano ai due lati del logo, come li ha Instagram.
+Every button sits together on the left of the logo. Restart Instagram to see the change.	Tutti i pulsanti stanno insieme a sinistra del logo. Riavvia Instagram per vedere la modifica.
+Every button sits together on the right of the logo. Restart Instagram to see the change.	Tutti i pulsanti stanno insieme a destra del logo. Riavvia Instagram per vedere la modifica.
+Turn on Center the logo on Home's header to use this choice.	Attiva Centra il logo nell'intestazione della Home per usare questa scelta.

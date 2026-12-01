@@ -107,6 +107,7 @@ public class HomeLogoTest {
         HomeHeader.standInEndRowForTests(null);
         HomeHeader.standInTitleForTests(null);
         Settings.CENTER_HOME_LOGO.resetToDefault();
+        Settings.HOME_HEADER_BUTTONS_SIDE.resetToDefault();
         Settings.TITLES_AT_START.resetToDefault();
         Settings.SEARCH_BUTTON_ON_HOME.resetToDefault();
         BaseSettings.PAUSED.save(false);
@@ -149,6 +150,87 @@ public class HomeLogoTest {
 
     private int gravityOf(View view) {
         return ((FrameLayout.LayoutParams) view.getLayoutParams()).gravity;
+    }
+
+    /** Where [view]'s left edge shows across the header, a slid row's slide included. */
+    private float shownLeft(View view) {
+        float left = 0;
+        for (View at = view; at != header; at = (View) at.getParent()) left += at.getLeft() + at.getTranslationX();
+        return left;
+    }
+
+    /**
+     * Header buttons side (#912): with the logo centered, Right slides the start row over until its
+     * buttons meet the end row's, Left slides the end row over to meet the start row's, and the logo
+     * stays in the middle. Both sides puts them back.
+     */
+    @Test public void theButtonsGatherOnTheSidePicked() {
+        start.addView(button());
+        View first = start.getChildAt(0);
+        Settings.CENTER_HOME_LOGO.save(true);
+        Settings.HOME_HEADER_BUTTONS_SIDE.save(HomeButtonsSide.RIGHT);
+        lay();
+        HomeLogo.center(header);
+        lay();
+        assertEquals(WIDTH / 2, middleOf(logo));
+        assertEquals(shownLeft(end.getChildAt(0)), shownLeft(first) + BUTTON, 0f);
+        assertEquals(0f, end.getTranslationX(), 0f);
+        assertTrue("drawn and touched over the title view it crosses", start.getTranslationZ() > 0f);
+        assertTrue(HookStatus.report().toString(), HookStatus.report().toString().contains(HomeLogo.ONE_SIDE));
+
+        Settings.HOME_HEADER_BUTTONS_SIDE.save(HomeButtonsSide.LEFT);
+        lay();
+        assertEquals(0f, start.getTranslationX(), 0f);
+        assertEquals(0f, start.getTranslationZ(), 0f);
+        assertEquals(shownLeft(first) + BUTTON, shownLeft(end.getChildAt(0)), 0f);
+        assertEquals(WIDTH / 2, middleOf(logo));
+
+        Settings.HOME_HEADER_BUTTONS_SIDE.save(HomeButtonsSide.BOTH_SIDES);
+        lay();
+        assertEquals(0f, start.getTranslationX(), 0f);
+        assertEquals(0f, end.getTranslationX(), 0f);
+    }
+
+    /** The side choice is the centered logo's: off, or with the logo at the start, the rows go back where they were (#912). */
+    @Test public void theButtonsGoBackWhenTheLogoIsNoLongerCentered() {
+        start.addView(button());
+        Settings.CENTER_HOME_LOGO.save(true);
+        Settings.HOME_HEADER_BUTTONS_SIDE.save(HomeButtonsSide.LEFT);
+        lay();
+        HomeLogo.center(header);
+        lay();
+        assertTrue(end.getTranslationX() < 0f);
+
+        Settings.TITLES_AT_START.save(true);
+        HomeLogo.center(header);
+        lay();
+        assertEquals("the logo at the start", 0f, end.getTranslationX(), 0f);
+
+        Settings.TITLES_AT_START.save(false);
+        HomeLogo.center(header);
+        lay();
+        assertTrue(end.getTranslationX() < 0f);
+
+        Settings.CENTER_HOME_LOGO.save(false);
+        HomeLogo.center(header);
+        lay();
+        assertEquals("off", 0f, end.getTranslationX(), 0f);
+        assertEquals(0f, end.getTranslationZ(), 0f);
+    }
+
+    /** The choice starts at both sides, asks for a restart and sits under Center the logo (#912). */
+    @Test public void theSideChoiceStartsAtBothSides() {
+        assertEquals(HomeButtonsSide.BOTH_SIDES, Settings.HOME_HEADER_BUTTONS_SIDE.defaultValue);
+        assertTrue(Settings.HOME_HEADER_BUTTONS_SIDE.rebootApp);
+        Settings.HOME_HEADER_BUTTONS_SIDE.save(HomeButtonsSide.RIGHT);
+        assertEquals("the logo isn't centered", HomeButtonsSide.BOTH_SIDES, HomeLogo.side());
+        assertFalse(Settings.HOME_HEADER_BUTTONS_SIDE.isAvailable());
+        Settings.CENTER_HOME_LOGO.save(true);
+        assertTrue(Settings.HOME_HEADER_BUTTONS_SIDE.isAvailable());
+        assertEquals(HomeButtonsSide.RIGHT, HomeLogo.side());
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertEquals("paused", HomeButtonsSide.BOTH_SIDES, HomeLogo.side());
     }
 
     @Test public void theSwitchStartsOffAndAsksForARestart() {

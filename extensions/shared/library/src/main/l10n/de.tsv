@@ -3355,3 +3355,28 @@ Remove the heart picture	Das Herzbild entfernen
 The heart goes back to the animation picked above, or to Instagram's own.	Das Herz kehrt zur oben gewählten Animation zurück oder zu dem von Instagram.
 Heart picture set.	Herzbild festgelegt.
 Heart picture removed.	Herzbild entfernt.
+# context: Liquid glass settings section (#912): its intro, Stretch between tabs, the screens' glass switches, the soft fade under glass top bars, and the choice of where Home's header buttons sit beside the centered logo
+Liquid glass	Liquid Glass
+Glass and blur on the tab bar, Home, chats, sheets and Reels.	Glas und Unschärfe für Tab-Leiste, Startseite, Chats, Fenster und Reels.
+Stretch between tabs	Zwischen Tabs dehnen
+The liquid highlight draws out toward the tab you picked and pulls back together as it lands, like a drop of liquid.	Die flüssige Markierung zieht sich zum gewählten Tab hin und zieht sich beim Ankommen wieder zusammen, wie ein Tropfen.
+Glass buttons on Home's header	Glastasten oben auf der Startseite
+Puts each button at the top of Home on a round glass disc, HushGram's own buttons included.	Setzt jede Taste oben auf der Startseite auf eine runde Glasscheibe, auch die eigenen Tasten von HushGram.
+Frosted edges on Home and Search	Milchglasränder auf Startseite und Suche
+Home, Search and Explore blur softly at the top and bottom of the screen, and Search's box turns to glass. Needs Android 12 or newer for the blur.	Startseite, Suche und Entdecken werden oben und unten am Bildschirm sanft unscharf, und das Suchfeld wird zu Glas. Der Weichzeichner braucht Android 12 oder neuer.
+Frosted edges on reels	Milchglasränder bei Reels
+A reel blurs softly along its top and bottom without being zoomed or cut, and the comment box under it turns to glass. Reels opened from your feed or a profile get it too. Needs Android 12 or newer for the blur.	Ein Reel wird oben und unten sanft unscharf, ohne gezoomt oder beschnitten zu werden, und das Kommentarfeld darunter wird zu Glas. Reels, die du aus deinem Feed oder einem Profil öffnest, bekommen das auch. Der Weichzeichner braucht Android 12 oder neuer.
+Frosted edges on stories	Milchglasränder bei Stories
+The bottom of a story blurs softly, and its like and share buttons sit on glass discs. Needs Android 12 or newer for the blur.	Der untere Teil einer Story wird sanft unscharf, und die Tasten für Gefällt mir und Teilen sitzen auf Glasscheiben. Der Weichzeichner braucht Android 12 oder neuer.
+Glass share and comments sheets	Glasfenster für Teilen und Kommentare
+The share and comments sheets turn see-through, with the screen behind them blurred, a playing reel included. Over a video in your feed the sheet is see-through without the blur. Needs Android 12 or newer for the blur.	Die Fenster für Teilen und Kommentare werden durchsichtig, und der Bildschirm dahinter wird unscharf, auch ein laufendes Reel. Über einem Video in deinem Feed ist das Fenster durchsichtig, aber ohne Unschärfe. Der Weichzeichner braucht Android 12 oder neuer.
+Soft fade under glass top bars	Sanfter Übergang unter oberen Glasleisten
+Home's see-through top bar and a chat's glass top bar fade out gently over a longer stretch, with no line where they end.	Die durchsichtige obere Leiste der Startseite und die obere Glasleiste eines Chats laufen über eine längere Strecke sanft aus, ohne Linie an ihrem Ende.
+Home header buttons	Tasten oben auf der Startseite
+Both sides	Beide Seiten
+Left	Links
+Right	Rechts
+The buttons stay on both sides of the logo, as Instagram has them.	Die Tasten bleiben auf beiden Seiten des Logos, wie Instagram sie hat.
+Every button sits together on the left of the logo. Restart Instagram to see the change.	Alle Tasten sitzen zusammen links vom Logo. Starte Instagram neu, um die Änderung zu sehen.
+Every button sits together on the right of the logo. Restart Instagram to see the change.	Alle Tasten sitzen zusammen rechts vom Logo. Starte Instagram neu, um die Änderung zu sehen.
+Turn on Center the logo on Home's header to use this choice.	Aktiviere „Logo oben auf der Startseite zentrieren“, um diese Auswahl zu nutzen.

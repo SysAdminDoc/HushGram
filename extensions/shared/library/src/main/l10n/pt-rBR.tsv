@@ -3355,3 +3355,28 @@ Remove the heart picture	Remover a imagem do coração
 The heart goes back to the animation picked above, or to Instagram's own.	O coração volta para a animação escolhida acima, ou para o do Instagram.
 Heart picture set.	Imagem do coração definida.
 Heart picture removed.	Imagem do coração removida.
+# context: Liquid glass settings section (#912): its intro, Stretch between tabs, the screens' glass switches, the soft fade under glass top bars, and the choice of where Home's header buttons sit beside the centered logo
+Liquid glass	Vidro líquido
+Glass and blur on the tab bar, Home, chats, sheets and Reels.	Vidro e desfoque na barra de abas, no Início, nos chats, nos painéis e nos Reels.
+Stretch between tabs	Esticar entre as abas
+The liquid highlight draws out toward the tab you picked and pulls back together as it lands, like a drop of liquid.	O destaque líquido se estica até a aba escolhida e se junta de novo ao chegar, como uma gota de líquido.
+Glass buttons on Home's header	Botões de vidro no cabeçalho do Início
+Puts each button at the top of Home on a round glass disc, HushGram's own buttons included.	Coloca cada botão do topo do Início sobre um disco de vidro redondo, inclusive os botões do próprio HushGram.
+Frosted edges on Home and Search	Bordas foscas no Início e em Pesquisar
+Home, Search and Explore blur softly at the top and bottom of the screen, and Search's box turns to glass. Needs Android 12 or newer for the blur.	Início, Pesquisar e Explorar ficam suavemente desfocados no alto e embaixo da tela, e a caixa de Pesquisar vira vidro. O desfoque exige Android 12 ou mais recente.
+Frosted edges on reels	Bordas foscas nos reels
+A reel blurs softly along its top and bottom without being zoomed or cut, and the comment box under it turns to glass. Reels opened from your feed or a profile get it too. Needs Android 12 or newer for the blur.	Um reel fica suavemente desfocado no alto e embaixo sem ser ampliado nem cortado, e a caixa de comentário abaixo dele vira vidro. Reels abertos do seu feed ou de um perfil também ganham isso. O desfoque exige Android 12 ou mais recente.
+Frosted edges on stories	Bordas foscas nos stories
+The bottom of a story blurs softly, and its like and share buttons sit on glass discs. Needs Android 12 or newer for the blur.	A parte de baixo de um story fica suavemente desfocada, e os botões de curtir e compartilhar ficam sobre discos de vidro. O desfoque exige Android 12 ou mais recente.
+Glass share and comments sheets	Painéis de compartilhar e comentários de vidro
+The share and comments sheets turn see-through, with the screen behind them blurred, a playing reel included. Over a video in your feed the sheet is see-through without the blur. Needs Android 12 or newer for the blur.	Os painéis de compartilhar e de comentários ficam translúcidos, com a tela atrás desfocada, inclusive um reel tocando. Sobre um vídeo no seu feed o painel fica translúcido sem desfoque. O desfoque exige Android 12 ou mais recente.
+Soft fade under glass top bars	Esmaecimento suave sob as barras de cima de vidro
+Home's see-through top bar and a chat's glass top bar fade out gently over a longer stretch, with no line where they end.	A barra de cima translúcida do Início e a barra de cima de vidro de um chat somem suavemente ao longo de um trecho maior, sem linha onde terminam.
+Home header buttons	Botões do cabeçalho do Início
+Both sides	Dos dois lados
+Left	Esquerda
+Right	Direita
+The buttons stay on both sides of the logo, as Instagram has them.	Os botões ficam dos dois lados do logo, como o Instagram deixa.
+Every button sits together on the left of the logo. Restart Instagram to see the change.	Todos os botões ficam juntos à esquerda do logo. Reinicie o Instagram para ver a mudança.
+Every button sits together on the right of the logo. Restart Instagram to see the change.	Todos os botões ficam juntos à direita do logo. Reinicie o Instagram para ver a mudança.
+Turn on Center the logo on Home's header to use this choice.	Ative Centralizar o logo no cabeçalho da Página inicial para usar esta opção.

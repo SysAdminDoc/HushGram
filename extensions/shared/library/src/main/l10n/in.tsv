@@ -3355,3 +3355,28 @@ Remove the heart picture	Hapus gambar hati
 The heart goes back to the animation picked above, or to Instagram's own.	Hati kembali ke animasi yang dipilih di atas, atau ke hati bawaan Instagram.
 Heart picture set.	Gambar hati dipasang.
 Heart picture removed.	Gambar hati dihapus.
+# context: Liquid glass settings section (#912): its intro, Stretch between tabs, the screens' glass switches, the soft fade under glass top bars, and the choice of where Home's header buttons sit beside the centered logo
+Liquid glass	Kaca cair
+Glass and blur on the tab bar, Home, chats, sheets and Reels.	Kaca dan blur di bilah tab, Beranda, chat, panel, dan Reels.
+Stretch between tabs	Merenggang di antara tab
+The liquid highlight draws out toward the tab you picked and pulls back together as it lands, like a drop of liquid.	Sorotan cair memanjang ke arah tab yang kamu pilih lalu menyatu lagi saat tiba, seperti tetesan cairan.
+Glass buttons on Home's header	Tombol kaca di header Beranda
+Puts each button at the top of Home on a round glass disc, HushGram's own buttons included.	Menaruh setiap tombol di bagian atas Beranda di atas cakram kaca bulat, termasuk tombol HushGram sendiri.
+Frosted edges on Home and Search	Tepi buram di Beranda dan Cari
+Home, Search and Explore blur softly at the top and bottom of the screen, and Search's box turns to glass. Needs Android 12 or newer for the blur.	Beranda, Cari, dan Jelajahi jadi buram lembut di bagian atas dan bawah layar, dan kotak Cari berubah jadi kaca. Efek blur butuh Android 12 atau lebih baru.
+Frosted edges on reels	Tepi buram di reel
+A reel blurs softly along its top and bottom without being zoomed or cut, and the comment box under it turns to glass. Reels opened from your feed or a profile get it too. Needs Android 12 or newer for the blur.	Reel jadi buram lembut di bagian atas dan bawahnya tanpa diperbesar atau dipotong, dan kotak komentar di bawahnya berubah jadi kaca. Reel yang dibuka dari feed atau profil juga mendapatkannya. Efek blur butuh Android 12 atau lebih baru.
+Frosted edges on stories	Tepi buram di cerita
+The bottom of a story blurs softly, and its like and share buttons sit on glass discs. Needs Android 12 or newer for the blur.	Bagian bawah cerita jadi buram lembut, dan tombol suka serta bagikan ada di atas cakram kaca. Efek blur butuh Android 12 atau lebih baru.
+Glass share and comments sheets	Panel bagikan dan komentar kaca
+The share and comments sheets turn see-through, with the screen behind them blurred, a playing reel included. Over a video in your feed the sheet is see-through without the blur. Needs Android 12 or newer for the blur.	Panel bagikan dan komentar jadi tembus pandang, dengan layar di belakangnya diburamkan, termasuk reel yang sedang diputar. Di atas video di feed, panelnya tembus pandang tanpa blur. Efek blur butuh Android 12 atau lebih baru.
+Soft fade under glass top bars	Pudar lembut di bawah bilah atas kaca
+Home's see-through top bar and a chat's glass top bar fade out gently over a longer stretch, with no line where they end.	Bilah atas tembus pandang di Beranda dan bilah atas kaca di chat memudar lembut di rentang yang lebih panjang, tanpa garis di ujungnya.
+Home header buttons	Tombol header Beranda
+Both sides	Kedua sisi
+Left	Kiri
+Right	Kanan
+The buttons stay on both sides of the logo, as Instagram has them.	Tombol tetap di kedua sisi logo, seperti bawaan Instagram.
+Every button sits together on the left of the logo. Restart Instagram to see the change.	Semua tombol berkumpul di sebelah kiri logo. Mulai ulang Instagram untuk melihat perubahannya.
+Every button sits together on the right of the logo. Restart Instagram to see the change.	Semua tombol berkumpul di sebelah kanan logo. Mulai ulang Instagram untuk melihat perubahannya.
+Turn on Center the logo on Home's header to use this choice.	Aktifkan Tengahkan logo di header Beranda untuk menggunakan pilihan ini.

@@ -3355,3 +3355,28 @@ Remove the heart picture	Quitar la imagen del corazón
 The heart goes back to the animation picked above, or to Instagram's own.	El corazón vuelve a la animación elegida arriba, o al de Instagram.
 Heart picture set.	Imagen del corazón lista.
 Heart picture removed.	Imagen del corazón quitada.
+# context: Liquid glass settings section (#912): its intro, Stretch between tabs, the screens' glass switches, the soft fade under glass top bars, and the choice of where Home's header buttons sit beside the centered logo
+Liquid glass	Cristal líquido
+Glass and blur on the tab bar, Home, chats, sheets and Reels.	Cristal y desenfoque en la barra de pestañas, Inicio, los chats, los paneles y Reels.
+Stretch between tabs	Estirar entre pestañas
+The liquid highlight draws out toward the tab you picked and pulls back together as it lands, like a drop of liquid.	El resaltado líquido se estira hacia la pestaña que elegiste y se vuelve a juntar al llegar, como una gota de líquido.
+Glass buttons on Home's header	Botones de cristal en el encabezado de Inicio
+Puts each button at the top of Home on a round glass disc, HushGram's own buttons included.	Pone cada botón de la parte superior de Inicio sobre un disco de cristal redondo, incluidos los botones de HushGram.
+Frosted edges on Home and Search	Bordes esmerilados en Inicio y Buscar
+Home, Search and Explore blur softly at the top and bottom of the screen, and Search's box turns to glass. Needs Android 12 or newer for the blur.	Inicio, Buscar y Explorar se desenfocan suavemente arriba y abajo de la pantalla, y el cuadro de búsqueda se vuelve de cristal. El desenfoque necesita Android 12 o más reciente.
+Frosted edges on reels	Bordes esmerilados en los reels
+A reel blurs softly along its top and bottom without being zoomed or cut, and the comment box under it turns to glass. Reels opened from your feed or a profile get it too. Needs Android 12 or newer for the blur.	Un reel se desenfoca suavemente arriba y abajo sin ampliarse ni recortarse, y el cuadro de comentarios de debajo se vuelve de cristal. Los reels que abres desde tu feed o un perfil también lo tienen. El desenfoque necesita Android 12 o más reciente.
+Frosted edges on stories	Bordes esmerilados en las historias
+The bottom of a story blurs softly, and its like and share buttons sit on glass discs. Needs Android 12 or newer for the blur.	La parte inferior de una historia se desenfoca suavemente, y sus botones de Me gusta y Compartir quedan sobre discos de cristal. El desenfoque necesita Android 12 o más reciente.
+Glass share and comments sheets	Paneles de compartir y comentarios de cristal
+The share and comments sheets turn see-through, with the screen behind them blurred, a playing reel included. Over a video in your feed the sheet is see-through without the blur. Needs Android 12 or newer for the blur.	Los paneles de compartir y comentarios se vuelven translúcidos, con la pantalla de detrás desenfocada, incluido un reel en reproducción. Sobre un video de tu feed el panel es translúcido sin desenfoque. El desenfoque necesita Android 12 o más reciente.
+Soft fade under glass top bars	Desvanecido suave bajo las barras superiores de cristal
+Home's see-through top bar and a chat's glass top bar fade out gently over a longer stretch, with no line where they end.	La barra superior translúcida de Inicio y la barra superior de cristal de un chat se desvanecen suavemente a lo largo de más espacio, sin línea donde terminan.
+Home header buttons	Botones del encabezado de Inicio
+Both sides	Ambos lados
+Left	Izquierda
+Right	Derecha
+The buttons stay on both sides of the logo, as Instagram has them.	Los botones se quedan a ambos lados del logo, como los tiene Instagram.
+Every button sits together on the left of the logo. Restart Instagram to see the change.	Todos los botones quedan juntos a la izquierda del logo. Reinicia Instagram para ver el cambio.
+Every button sits together on the right of the logo. Restart Instagram to see the change.	Todos los botones quedan juntos a la derecha del logo. Reinicia Instagram para ver el cambio.
+Turn on Center the logo on Home's header to use this choice.	Activa «Centrar el logo en el encabezado de Inicio» para usar esta opción.

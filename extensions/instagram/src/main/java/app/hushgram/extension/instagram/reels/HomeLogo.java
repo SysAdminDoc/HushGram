@@ -11,6 +11,8 @@ import android.view.ViewParent;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
+import androidx.annotation.Nullable;
+
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
@@ -58,6 +60,11 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * hiding Create leaves it, keeps the room the end row's last button has from the header's other
  * edge, so the logo doesn't sit against the screen's edge (#407).
  *
+ * <p>Header buttons side (#912) gathers the buttons on one side of a centered logo: the row on the
+ * other side slides over, as one piece, until its buttons sit right beside the other row's, so the
+ * logo stays in the middle and every button keeps its own size and touch area. The slid row is
+ * lifted a pixel so it's drawn, and touched, over the title view it now crosses.
+ *
  * <p>With both switches off, HushGram paused or the settings not read yet, the header is left as it
  * is. What an earlier draw changed goes back at the next draw, and only what HushGram set and nothing
  * has changed since. Anything thrown leaves the header as it is.
@@ -68,6 +75,9 @@ public final class HomeLogo {
 
     /** What's counted each time the logo is put at the start after a draw. */
     static final String AT_START = "Home header logo at the start";
+
+    /** What's counted each time the buttons are gathered on one side of the centered logo (#912). */
+    static final String ONE_SIDE = "Home header buttons on one side";
 
     /** What's counted when the header's rows or title view can't be read. */
     static final String NOT_FOUND = "Home header logo not centered, no rows or title view";
@@ -88,6 +98,7 @@ public final class HomeLogo {
     private static volatile Field[] held;
 
     private static volatile boolean logged;
+    private static volatile boolean loggedSide;
 
     private HomeLogo() {
     }
@@ -138,6 +149,8 @@ public final class HomeLogo {
             if (placement == START) {
                 changes.startSet = widen(start, startInset(header, start, end));
                 changes.endSet = widen(end, 0);
+                // The side choice is only for a centered logo.
+                gather(header, start, end, changes);
             }
             // The buttons the header just put in haven't been measured yet, so the rows are evened
             // out by the layout check once the layout this asks for has measured them.
@@ -233,6 +246,121 @@ public final class HomeLogo {
             if (view instanceof View) views.add((View) view);
         }
         return views;
+    }
+
+    /** Which side the buttons go on now (#912): both unless the logo is in the middle and a side is picked. */
+    static HomeButtonsSide side() {
+        if (placement() != MIDDLE) return HomeButtonsSide.BOTH_SIDES;
+        HomeButtonsSide side = Settings.HOME_HEADER_BUTTONS_SIDE.get();
+        return side == null ? HomeButtonsSide.BOTH_SIDES : side;
+    }
+
+    /**
+     * How far to slide [start] and [end] across the header, in pixels to the right, to put every button on
+     * [side] (#912). The row on the other side slides until its buttons meet the near edge of this side's
+     * buttons. With no buttons on this side, it slides to as far from this side's edge as it sat from its own.
+     * Worked out from where the rows were laid out, so it's the same each time.
+     */
+    static float[] sideShifts(View header, LinearLayout start, LinearLayout end, HomeButtonsSide side) {
+        float[] none = {0f, 0f};
+        if (side == null || side == HomeButtonsSide.BOTH_SIDES) return none;
+        int startLeft = leftIn(start, header);
+        int endLeft = leftIn(end, header);
+        if (startLeft == NONE || endLeft == NONE) return none;
+        boolean startOnLeft = startLeft <= endLeft;
+        LinearLayout leftRow = startOnLeft ? start : end;
+        LinearLayout rightRow = startOnLeft ? end : start;
+        int[] left = buttonsSpan(leftRow, startOnLeft ? startLeft : endLeft);
+        int[] right = buttonsSpan(rightRow, startOnLeft ? endLeft : startLeft);
+        int width = header.getWidth();
+        float shift;
+        boolean movesLeftRow = side == HomeButtonsSide.RIGHT;
+        if (movesLeftRow) {
+            if (left == null) return none;
+            int to = right != null ? right[0] : width - left[0];
+            shift = to - left[1];
+        } else {
+            if (right == null) return none;
+            int to = left != null ? left[1] : width - right[1];
+            shift = to - right[0];
+        }
+        boolean startMoves = movesLeftRow == startOnLeft;
+        return startMoves ? new float[] {shift, 0f} : new float[] {0f, shift};
+    }
+
+    /**
+     * Where [row]'s buttons that show start and end across the header, [rowLeft] being the row's own left edge
+     * there, or null with none showing.
+     */
+    @Nullable
+    private static int[] buttonsSpan(LinearLayout row, int rowLeft) {
+        int from = Integer.MAX_VALUE;
+        int to = Integer.MIN_VALUE;
+        for (int i = 0; i < row.getChildCount(); i++) {
+            View child = row.getChildAt(i);
+            if (child.getVisibility() != View.VISIBLE || child.getWidth() == 0) continue;
+            from = Math.min(from, rowLeft + child.getLeft());
+            to = Math.max(to, rowLeft + child.getRight());
+        }
+        return from > to ? null : new int[] {from, to};
+    }
+
+    /**
+     * Slides the rows to put the buttons on the side picked (#912), or back where they were with both sides
+     * picked or the logo not centered. Called as the header lays out.
+     */
+    static void gather(View header, LinearLayout start, LinearLayout end, Changes changes) {
+        HomeButtonsSide side = side();
+        float[] shifts = sideShifts(header, start, end, side);
+        float lift = Math.max(1f, header.getResources().getDisplayMetrics().density / 2f);
+        changes.startMoved = move(start, shifts[0], changes.startMoved, lift);
+        changes.endMoved = move(end, shifts[1], changes.endMoved, lift);
+        if (shifts[0] != 0f || shifts[1] != 0f) {
+            HookStatus.counted(FamilyNames.REELS_TAB, ONE_SIDE);
+            if (!loggedSide) {
+                loggedSide = true;
+                Logger.printDebug(() -> "Home header: buttons gathered on the " + (side == HomeButtonsSide.LEFT ? "left" : "right"));
+            }
+        }
+    }
+
+    /**
+     * Slides [row] [shift] pixels from where it was before HushGram moved it, lifted by [lift] while it's
+     * moved, and answers what was changed, or null when it was never moved.
+     */
+    @Nullable
+    private static Moved move(View row, float shift, @Nullable Moved moved, float lift) {
+        if (moved == null) {
+            if (shift == 0f) return null;
+            moved = new Moved(row.getTranslationX(), row.getTranslationZ());
+        }
+        float x = moved.originalX + shift;
+        float z = shift == 0f ? moved.originalZ : Math.max(moved.originalZ, lift);
+        if (row.getTranslationX() != x) row.setTranslationX(x);
+        if (row.getTranslationZ() != z) row.setTranslationZ(z);
+        moved.setX = x;
+        moved.setZ = z;
+        return moved;
+    }
+
+    /** Puts [row] back where it was before HushGram slid it, while it still sits where HushGram put it. */
+    private static void putBack(@Nullable View row, @Nullable Moved moved) {
+        if (row == null || moved == null) return;
+        if (row.getTranslationX() == moved.setX) row.setTranslationX(moved.originalX);
+        if (row.getTranslationZ() == moved.setZ) row.setTranslationZ(moved.originalZ);
+    }
+
+    /** Where a row slid for the side choice was, and where HushGram put it. Holds no view. */
+    static final class Moved {
+        final float originalX;
+        final float originalZ;
+        float setX;
+        float setZ;
+
+        Moved(float originalX, float originalZ) {
+            this.originalX = originalX;
+            this.originalZ = originalZ;
+        }
     }
 
     /**
@@ -372,6 +500,8 @@ public final class HomeLogo {
         if (end != null && changes.endSet != NONE && end.getMinimumWidth() == changes.endSet) {
             end.setMinimumWidth(changes.endOriginal);
         }
+        putBack(start, changes.startMoved);
+        putBack(end, changes.endMoved);
         for (Map.Entry<FrameLayout.LayoutParams, int[]> noted : changes.gravities.entrySet()) {
             if (noted.getKey().gravity == noted.getValue()[1]) noted.getKey().gravity = noted.getValue()[0];
         }
@@ -389,6 +519,9 @@ public final class HomeLogo {
         final int endOriginal;
         int startSet = NONE;
         int endSet = NONE;
+        /** Where the side choice slid each row from and to (#912), null while it never has. */
+        @Nullable Moved startMoved;
+        @Nullable Moved endMoved;
         final Map<FrameLayout.LayoutParams, int[]> gravities = new IdentityHashMap<>();
 
         Changes(int startOriginal, int endOriginal) {
@@ -411,6 +544,7 @@ public final class HomeLogo {
                 } else {
                     balance(header, start, end, this);
                 }
+                gather(header, start, end, this);
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.REELS_TAB, "home header logo", failure);
             }

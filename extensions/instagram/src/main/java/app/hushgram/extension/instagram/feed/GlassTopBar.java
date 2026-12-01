@@ -90,6 +90,65 @@ public final class GlassTopBar {
     private static final int CLEAR_DEPTH = 3;
     /** How far the strip behind the status bar fades out below it, with no edge or hairline, in dp (#450). */
     static final float STRIP_FADE = 24;
+    /** How far the glass fades out below a bar with Soft fade on, in dp (#912). */
+    static final float SOFT_FADE = 56;
+    /** With Soft fade on, Home's glass starts thinning this share of the header's height above its bottom edge (#912). */
+    static final float SOFT_FADE_INTO_HEADER = 0.5f;
+    /** Where along a soft fade its {@link #softFadeAlphas()} sit, from its top to its bottom (#912). */
+    static final float[] SOFT_STOPS = {0f, 0.2f, 0.4f, 0.6f, 0.8f, 1f};
+
+    /** Whether Soft fade is on now (#912): the switch on, with Home's see-through top bar or Glass in chats on. */
+    static boolean softFade() {
+        return Utils.settingsReady() && Settings.GLASS_SOFT_FADE.isAvailable() && Settings.GLASS_SOFT_FADE.get();
+    }
+
+    /**
+     * How much of the glass a soft fade keeps at each of {@link #SOFT_STOPS}, 0 to 255: an ease in and out, whole at
+     * the top and gone at the bottom, so neither end of the fade reads as a line (#912).
+     */
+    public static int[] softFadeAlphas() {
+        int[] alphas = new int[SOFT_STOPS.length];
+        for (int i = 0; i < alphas.length; i++) {
+            float t = SOFT_STOPS[i];
+            float eased = t * t * (3f - 2f * t);
+            alphas[i] = Math.round(255 * (1f - eased));
+        }
+        return alphas;
+    }
+
+    /** A copy of {@link #SOFT_STOPS}, for the frosted edges elsewhere to fade the same way (#912). */
+    public static float[] softStops() {
+        return SOFT_STOPS.clone();
+    }
+
+    /** The mask that thins the glass from whole at [from] to nothing at [to]: straight, or eased with [soft] (#912). */
+    public static Shader fadeShader(float from, float to, boolean soft) {
+        if (!soft) return new LinearGradient(0, from, 0, to, Color.BLACK, Color.TRANSPARENT, Shader.TileMode.CLAMP);
+        int[] alphas = softFadeAlphas();
+        int[] colors = new int[alphas.length];
+        for (int i = 0; i < alphas.length; i++) colors[i] = Color.argb(alphas[i], 0, 0, 0);
+        return new LinearGradient(0, from, 0, to, colors, SOFT_STOPS, Shader.TileMode.CLAMP);
+    }
+
+    /** How far a chat's soft edge over its messages fades out, in pixels at [density]: longer with [soft] (#912). */
+    static int edgeFadePx(boolean soft, float density) {
+        return Math.round((soft ? SOFT_FADE : STRIP_FADE) * density);
+    }
+
+    /**
+     * How far Home's glass runs on below a header still showing, and how far its fade reaches up from the bottom of
+     * that, in pixels: {@link #STRIP_FADE} for both, or with [soft] {@link #SOFT_FADE} below and the fade starting
+     * {@link #SOFT_FADE_INTO_HEADER} of the header's [headerHeight] above its bottom edge, so the glass thins
+     * across the header's lower half and on past it with no line where the bar ends (#912).
+     */
+    static int[] homeFade(boolean soft, int headerHeight, float density) {
+        if (!soft) {
+            int fade = Math.round(STRIP_FADE * density);
+            return new int[] {fade, fade};
+        }
+        int below = Math.round(SOFT_FADE * density);
+        return new int[] {below, below + Math.round(Math.max(0, headerHeight) * SOFT_FADE_INTO_HEADER)};
+    }
     /**
      * How much of a header slid up behind the status bar may still show below it and count as slid away, in dp,
      * at least a pixel: Instagram 456 stops the slide with the header's one pixel divider still below the clock (#450).
@@ -699,6 +758,7 @@ public final class GlassTopBar {
             int wasBelow = below;
             boolean wasHollow = hollow;
             int wasSoftEdge = softEdge;
+            int wasFade = fade;
             int wasSheenTo = sheenTo;
             reachUnder(host);
             // While the glass reaches over Home, slid away to the strip or not, with the glass tab bar's look on it.
@@ -706,7 +766,7 @@ public final class GlassTopBar {
                     ? traySheen.end(header, reach.home()) : 0;
             // A header sliding only moves its node, and how far the glass reaches is drawn into that node.
             if (above != wasAbove || below != wasBelow || hollow != wasHollow || softEdge != wasSoftEdge
-                    || sheenTo != wasSheenTo) {
+                    || fade != wasFade || sheenTo != wasSheenTo) {
                 frost.invalidateSelf();
                 if (edge != null) edge.invalidateSelf();
             }
@@ -753,10 +813,16 @@ public final class GlassTopBar {
             hollow = showsNothing(header) || top + header.getHeight() - gap <= slack;
             stripTop = -top;
             stripBottom = gap - top;
-            fade = Math.round(STRIP_FADE * density);
+            // Soft fade (#912) draws the fade out longer and starts it inside the header, eased at both ends.
+            int[] reachAndFade = homeFade(softFade(), header.getHeight(), density);
             // The backdrop is recorded down to where the strip's fade ends, past a header slid away above it.
-            if (hollow) below = Math.max(below, stripBottom + fade - header.getHeight());
-            else softEdge = fade;
+            if (hollow) {
+                fade = reachAndFade[0];
+                below = Math.max(below, stripBottom + fade - header.getHeight());
+            } else {
+                softEdge = reachAndFade[0];
+                fade = reachAndFade[1];
+            }
             if (hollow && !describedHollow) {
                 describedHollow = true;
                 Logger.printDebug(() -> "Top bar glass: only the strip behind the status bar, header at " + top + ", holding " + children(header));
@@ -778,9 +844,9 @@ public final class GlassTopBar {
             banded = messages;
         }
 
-        /** How far the soft edge under a chat's header fades out, in pixels. */
+        /** How far the soft edge under a chat's header fades out, in pixels: longer with Soft fade on (#912). */
         int edgeFade() {
-            return Math.round(STRIP_FADE * header.getResources().getDisplayMetrics().density);
+            return edgeFadePx(softFade(), header.getResources().getDisplayMetrics().density);
         }
 
         /**
@@ -1124,6 +1190,7 @@ public final class GlassTopBar {
         private final Paint fader = new Paint();
         private int fadeFrom = Integer.MIN_VALUE;
         private int fadeTo;
+        private boolean fadeSoft;
         /** Whether the last draw put the sheen on. Read by tests. */
         boolean sheened;
 
@@ -1170,7 +1237,8 @@ public final class GlassTopBar {
                 keepSheen(GlassTabBar.isDark(base), area.top, sheenTo);
                 canvas.drawRect(area.left, area.top, area.right, sheenTo, sheen);
             }
-            if (!glass.lined || fades) return;
+            // Soft fade leaves the hairline off too, so nothing marks where the bar ends (#912).
+            if (!glass.lined || fades || softFade()) return;
             paint.setColor(hairline(base));
             canvas.drawRect(area.left, area.bottom - hairline, area.right, area.bottom, paint);
         }
@@ -1194,10 +1262,12 @@ public final class GlassTopBar {
 
         /** Thins what's drawn in [area] from whole at [from] to nothing at its bottom. */
         private void fadeOut(Canvas canvas, int from) {
-            if (fadeFrom != from || fadeTo != area.bottom) {
+            boolean soft = softFade();
+            if (fadeFrom != from || fadeTo != area.bottom || fadeSoft != soft) {
                 fadeFrom = from;
                 fadeTo = area.bottom;
-                fader.setShader(new LinearGradient(0, from, 0, area.bottom, Color.BLACK, Color.TRANSPARENT, Shader.TileMode.CLAMP));
+                fadeSoft = soft;
+                fader.setShader(fadeShader(from, area.bottom, soft));
             }
             canvas.drawRect(area.left, from, area.right, area.bottom, fader);
         }
@@ -1272,6 +1342,7 @@ public final class GlassTopBar {
         private final Paint fader = new Paint();
         private final Rect strip = new Rect();
         private int fadeFor = -1;
+        private boolean fadeSoft;
         /** How many times the edge drew. Read by tests. */
         int draws;
 
@@ -1304,9 +1375,11 @@ public final class GlassTopBar {
                 } finally {
                     canvas.restoreToCount(saved);
                 }
-                if (fadeFor != fade) {
+                boolean soft = softFade();
+                if (fadeFor != fade || fadeSoft != soft) {
                     fadeFor = fade;
-                    fader.setShader(new LinearGradient(0, 0, 0, fade, Color.BLACK, Color.TRANSPARENT, Shader.TileMode.CLAMP));
+                    fadeSoft = soft;
+                    fader.setShader(fadeShader(0, fade, soft));
                 }
                 canvas.translate(bounds.left, bounds.top);
                 canvas.drawRect(0, 0, bounds.width(), fade, fader);

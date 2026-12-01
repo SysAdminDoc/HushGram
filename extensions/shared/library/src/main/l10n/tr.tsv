@@ -3355,3 +3355,28 @@ Remove the heart picture	Kalp resmini kaldır
 The heart goes back to the animation picked above, or to Instagram's own.	Kalp, yukarıda seçilen animasyona ya da Instagram'ın kendi kalbine döner.
 Heart picture set.	Kalp resmi ayarlandı.
 Heart picture removed.	Kalp resmi kaldırıldı.
+# context: Liquid glass settings section (#912): its intro, Stretch between tabs, the screens' glass switches, the soft fade under glass top bars, and the choice of where Home's header buttons sit beside the centered logo
+Liquid glass	Sıvı cam
+Glass and blur on the tab bar, Home, chats, sheets and Reels.	Sekme çubuğunda, Ana Sayfa'da, sohbetlerde, panellerde ve Reels'te cam ve bulanıklık.
+Stretch between tabs	Sekmeler arasında uzat
+The liquid highlight draws out toward the tab you picked and pulls back together as it lands, like a drop of liquid.	Sıvı vurgu seçtiğin sekmeye doğru uzar ve vardığında yeniden toplanır, bir sıvı damlası gibi.
+Glass buttons on Home's header	Ana Sayfa üstünde cam düğmeler
+Puts each button at the top of Home on a round glass disc, HushGram's own buttons included.	Ana Sayfa'nın üstündeki her düğmeyi yuvarlak bir cam diskin üstüne koyar, HushGram'ın kendi düğmeleri de dahil.
+Frosted edges on Home and Search	Ana Sayfa ve Ara'da buzlu kenarlar
+Home, Search and Explore blur softly at the top and bottom of the screen, and Search's box turns to glass. Needs Android 12 or newer for the blur.	Ana Sayfa, Ara ve Keşfet ekranın üstünde ve altında yumuşakça bulanıklaşır, Ara kutusu da cama döner. Bulanıklık için Android 12 veya daha yenisi gerekir.
+Frosted edges on reels	Reels'te buzlu kenarlar
+A reel blurs softly along its top and bottom without being zoomed or cut, and the comment box under it turns to glass. Reels opened from your feed or a profile get it too. Needs Android 12 or newer for the blur.	Bir Reels videosu yakınlaştırılmadan ya da kırpılmadan üstünde ve altında yumuşakça bulanıklaşır, altındaki yorum kutusu da cama döner. Akışından ya da bir profilden açtığın Reels videoları da bunu alır. Bulanıklık için Android 12 veya daha yenisi gerekir.
+Frosted edges on stories	Hikayelerde buzlu kenarlar
+The bottom of a story blurs softly, and its like and share buttons sit on glass discs. Needs Android 12 or newer for the blur.	Hikayenin alt kısmı yumuşakça bulanıklaşır, beğen ve paylaş düğmeleri de cam disklerin üstünde durur. Bulanıklık için Android 12 veya daha yenisi gerekir.
+Glass share and comments sheets	Cam paylaşım ve yorum panelleri
+The share and comments sheets turn see-through, with the screen behind them blurred, a playing reel included. Over a video in your feed the sheet is see-through without the blur. Needs Android 12 or newer for the blur.	Paylaşım ve yorum panelleri saydamlaşır, arkalarındaki ekran da bulanıklaşır, oynayan bir Reels videosu dahil. Akışındaki bir videonun üstünde panel bulanıklık olmadan saydam olur. Bulanıklık için Android 12 veya daha yenisi gerekir.
+Soft fade under glass top bars	Cam üst çubukların altında yumuşak geçiş
+Home's see-through top bar and a chat's glass top bar fade out gently over a longer stretch, with no line where they end.	Ana Sayfa'nın saydam üst çubuğu ve bir sohbetin cam üst çubuğu daha uzun bir mesafede yumuşakça kaybolur, bittikleri yerde çizgi kalmaz.
+Home header buttons	Ana Sayfa üst düğmeleri
+Both sides	İki yanda
+Left	Sol
+Right	Sağ
+The buttons stay on both sides of the logo, as Instagram has them.	Düğmeler, Instagram'daki gibi logonun iki yanında kalır.
+Every button sits together on the left of the logo. Restart Instagram to see the change.	Tüm düğmeler logonun solunda bir arada durur. Değişikliği görmek için Instagram'ı yeniden başlat.
+Every button sits together on the right of the logo. Restart Instagram to see the change.	Tüm düğmeler logonun sağında bir arada durur. Değişikliği görmek için Instagram'ı yeniden başlat.
+Turn on Center the logo on Home's header to use this choice.	Bu seçimi kullanmak için Ana sayfa üstündeki logoyu ortala seçeneğini açın.

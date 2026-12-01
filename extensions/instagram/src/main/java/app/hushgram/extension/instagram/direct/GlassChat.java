@@ -454,19 +454,39 @@ public final class GlassChat {
     }
 
     private static void disc(View button, boolean night, float density) {
+        if (!putDisc(button, night, density)) return;
+        discs.add(new WeakReference<>(button));
+        HookStatus.counted(FamilyNames.GLASS_CHAT, COUNT_DISCS);
+    }
+
+    /**
+     * Puts a glass disc under [button]'s background, the one a chat's header buttons sit on, for the other
+     * screens' buttons to wear too (#912): Home's header and a story's. A button that has one already only
+     * takes the new shade. Answers whether a disc went on now; the caller keeps the button to take it off.
+     */
+    public static boolean putDisc(View button, boolean night, float density) {
         Drawable now = button.getBackground();
         if (now instanceof Rim) {
             Rim rim = (Rim) now;
-            if (rim.disc.night == night) return;
+            if (rim.disc.night == night) return false;
             rim.disc.night = night;
             rim.invalidateSelf();
-            return;
+            return false;
         }
-        Disc disc = new Disc(night, density);
-        Rim rim = new Rim(disc, now);
-        button.setBackground(rim);
-        discs.add(new WeakReference<>(button));
-        HookStatus.counted(FamilyNames.GLASS_CHAT, COUNT_DISCS);
+        button.setBackground(new Rim(new Disc(night, density), now));
+        return true;
+    }
+
+    /** Takes the disc {@link #putDisc} put on [button] off, giving back the background it had. */
+    public static void takeDisc(@Nullable View button) {
+        if (button == null) return;
+        Drawable now = button.getBackground();
+        if (now instanceof Rim) button.setBackground(((Rim) now).original);
+    }
+
+    /** Whether [button] wears a disc now. */
+    public static boolean hasDisc(View button) {
+        return button.getBackground() instanceof Rim;
     }
 
     /** Takes every disc off and gives back the backgrounds under them, and forgets the header. */
@@ -481,12 +501,7 @@ public final class GlassChat {
 
     /** Takes every disc off and gives back the backgrounds under them. */
     static void takeDiscsOff() {
-        for (WeakReference<View> reference : discs) {
-            View button = reference.get();
-            if (button == null) continue;
-            Drawable now = button.getBackground();
-            if (now instanceof Rim) button.setBackground(((Rim) now).original);
-        }
+        for (WeakReference<View> reference : discs) takeDisc(reference.get());
         discs.clear();
     }
 

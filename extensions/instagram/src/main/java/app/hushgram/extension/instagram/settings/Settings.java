@@ -2662,6 +2662,49 @@ public class Settings extends BaseSettings {
             new IntegerSetting("hushgram_glass_tab_bar_refract_strength_percent", 100, false, parent(GLASS_TAB_BAR_REFRACT))
                     .withRange(0, 200);
 
+    /**
+     * Under {@link #GLASS_TAB_BAR_LIQUID}: the bubble stretches toward the tab it's sliding to and settles back
+     * round it, like a drop of liquid (#912). Read each frame. Off to start.
+     */
+    public static final BooleanSetting GLASS_TAB_BAR_STRETCH =
+            new BooleanSetting("hushgram_glass_tab_bar_stretch", FALSE, parent(GLASS_TAB_BAR_LIQUID));
+
+    /**
+     * Home's header buttons, HushGram's own included, each sit on a round glass disc
+     * ({@link app.hushgram.extension.instagram.misc.GlassScreens}, #912). Off to start.
+     */
+    public static final BooleanSetting GLASS_HOME_BUTTONS =
+            new BooleanSetting("hushgram_glass_home_buttons", FALSE);
+
+    /**
+     * A story's bottom edge goes frosted, and its like and share buttons sit on glass discs
+     * ({@link app.hushgram.extension.instagram.misc.GlassScreens}, #912). Off to start.
+     */
+    public static final BooleanSetting GLASS_STORY_EDGES =
+            new BooleanSetting("hushgram_glass_story_edges", FALSE);
+
+    /**
+     * A reel's top and bottom edges blur softly over the video, which keeps its size, and the comment box under it
+     * takes a glass pill ({@link app.hushgram.extension.instagram.misc.GlassScreens}, #912). Off to start.
+     */
+    public static final BooleanSetting GLASS_REEL_EDGES =
+            new BooleanSetting("hushgram_glass_reel_edges", FALSE);
+
+    /**
+     * Home, Search and Explore get a frosted fade at the top and bottom of the screen, and Search's box takes a
+     * glass pill ({@link app.hushgram.extension.instagram.misc.GlassScreens}, #912). Off to start.
+     */
+    public static final BooleanSetting GLASS_SCREEN_EDGES =
+            new BooleanSetting("hushgram_glass_screen_edges", FALSE);
+
+    /**
+     * The share and comment sheets turn see-through with the screen behind them blurred, a playing reel
+     * included ({@link app.hushgram.extension.instagram.misc.GlassScreens}, #912). Android 12 and newer blur;
+     * older phones get the see-through sheet only. Off to start.
+     */
+    public static final BooleanSetting GLASS_SHEETS =
+            new BooleanSetting("hushgram_glass_sheets", FALSE);
+
     /** Where the steps the blur and opacity had before their sliders were saved (#391). */
     static final String OLD_GLASS_BLUR_KEY = "hushgram_glass_tab_bar_blur_strength";
     static final String OLD_GLASS_OPACITY_KEY = "hushgram_glass_tab_bar_opacity";
@@ -4326,6 +4369,14 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting SEE_THROUGH_HOME_TOP_BAR =
             new BooleanSetting("hushgram_see_through_home_top_bar", FALSE, true);
 
+    /**
+     * Home's see-through top bar and a chat's glass top bar fade out softly over a longer, eased stretch with no
+     * hairline, so no edge shows where the bar ends ({@link app.hushgram.extension.instagram.feed.GlassTopBar},
+     * #912). Read as the glass draws. Off to start.
+     */
+    public static final BooleanSetting GLASS_SOFT_FADE =
+            new BooleanSetting("hushgram_glass_soft_fade", FALSE, parentsAny(SEE_THROUGH_HOME_TOP_BAR, GLASS_CHAT));
+
     /** The Follow button beside a reel's author in the Reels viewer. Off to start. */
     public static final BooleanSetting HIDE_REEL_FOLLOW_BUTTON =
             new BooleanSetting("hushgram_hide_reel_follow_button", FALSE);
@@ -4915,6 +4966,15 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting CENTER_HOME_LOGO =
             new BooleanSetting("hushgram_center_home_logo", FALSE, true);
+
+    /**
+     * Under {@link #CENTER_HOME_LOGO}: which side of the centered logo Home's header buttons sit on, both sides as
+     * Instagram has them, or all together on the left or the right ({@link app.hushgram.extension.instagram.reels.HomeLogo},
+     * #912). Set as the header lays out; a restart makes sure it's there from the first draw.
+     */
+    public static final EnumSetting<app.hushgram.extension.instagram.reels.HomeButtonsSide> HOME_HEADER_BUTTONS_SIDE =
+            new EnumSetting<>("hushgram_home_header_buttons_side",
+                    app.hushgram.extension.instagram.reels.HomeButtonsSide.BOTH_SIDES, true, parent(CENTER_HOME_LOGO));
 
     /**
      * The username at the top of a profile sits in the middle of the bar, with the buttons where they

@@ -151,14 +151,16 @@ public class TabBarAndBatterySettingsTest {
         open(PatchFamily.GLASS_TAB_BAR);
         SwitchPreference glass = (SwitchPreference) row(Settings.GLASS_TAB_BAR.key);
         assertNotNull(glass);
-        assertEquals("Tab bar", String.valueOf(sectionOf(page.getPreferenceScreen(), glass).getTitle()));
+        assertEquals("Liquid glass", String.valueOf(sectionOf(page.getPreferenceScreen(), glass).getTitle()));
         assertFalse(glass.isChecked());
         assertTrue(Settings.GLASS_TAB_BAR.rebootApp);
         assertEquals(Arrays.asList(Settings.GLASS_TAB_BAR, Settings.GLASS_TAB_BAR_BLUR, Settings.GLASS_TAB_BAR_FLOAT,
                 Settings.GLASS_TAB_BAR_HAPTICS, Settings.GLASS_TAB_BAR_HIDE_ON_SCROLL, Settings.GLASS_TAB_BAR_SLIDE,
                 Settings.GLASS_TAB_BAR_LIQUID, Settings.GLASS_TAB_BAR_KEEP_SIZE, Settings.GLASS_TAB_BAR_SEARCH_IN_PILL,
                 Settings.GLASS_TAB_BAR_HOLD_LENS, Settings.GLASS_TAB_BAR_SHRINK_ON_SCROLL, Settings.GLASS_TAB_BAR_MATERIAL,
-                Settings.GLASS_TAB_BAR_REFRACT, Settings.GLASS_TAB_BAR_REELS_BEHIND, Settings.GLASS_TAB_BAR_TAP_SOUND),
+                Settings.GLASS_TAB_BAR_REFRACT, Settings.GLASS_TAB_BAR_REELS_BEHIND, Settings.GLASS_TAB_BAR_TAP_SOUND,
+                Settings.GLASS_TAB_BAR_STRETCH, Settings.GLASS_HOME_BUTTONS,
+                Settings.GLASS_STORY_EDGES, Settings.GLASS_REEL_EDGES, Settings.GLASS_SCREEN_EDGES, Settings.GLASS_SHEETS),
                 PatchFamily.GLASS_TAB_BAR.switches);
         for (String key : List.of(Settings.GLASS_TAB_BAR_BLUR.key, Settings.GLASS_TAB_BAR_HAPTICS.key, Settings.GLASS_TAB_BAR_FLOAT.key,
                 Settings.GLASS_TAB_BAR_HIDE_ON_SCROLL.key, Settings.GLASS_TAB_BAR_SLIDE.key, Settings.GLASS_TAB_BAR_LIQUID.key,
@@ -244,7 +246,7 @@ public class TabBarAndBatterySettingsTest {
         ((SwitchPreference) row(Settings.GLASS_TAB_BAR.key)).setChecked(true);
         ShadowLooper.idleMainLooper();
         assertEquals("100% (standard)", String.valueOf(opacity.getSummary()));
-        assertEquals("Tab bar", String.valueOf(sectionOf(page.getPreferenceScreen(), opacity).getTitle()));
+        assertEquals("Liquid glass", String.valueOf(sectionOf(page.getPreferenceScreen(), opacity).getTitle()));
         assertFalse("a change shows on the bar at once", Settings.GLASS_TAB_BAR_OPACITY.rebootApp);
 
         SeekBar slider = sliderOf(opacity);
@@ -283,7 +285,7 @@ public class TabBarAndBatterySettingsTest {
         HushgramPreferenceFragment.GlassCornersRow corners = (HushgramPreferenceFragment.GlassCornersRow) found;
         assertEquals("Tab bar corners", String.valueOf(corners.getTitle()));
         PreferenceGroup section = sectionOf(page.getPreferenceScreen(), corners);
-        assertEquals("Tab bar", String.valueOf(section.getTitle()));
+        assertEquals("Liquid glass", String.valueOf(section.getTitle()));
         int heightAt = -1;
         int cornersAt = -1;
         for (int i = 0; i < section.getPreferenceCount(); i++) {
@@ -327,7 +329,7 @@ public class TabBarAndBatterySettingsTest {
         HushgramPreferenceFragment.SliderRow strength = (HushgramPreferenceFragment.SliderRow) found;
         assertEquals("Blur strength", String.valueOf(strength.getTitle()));
         PreferenceGroup section = sectionOf(page.getPreferenceScreen(), strength);
-        assertEquals("Tab bar", String.valueOf(section.getTitle()));
+        assertEquals("Liquid glass", String.valueOf(section.getTitle()));
         int blurAt = -1;
         int strengthAt = -1;
         for (int i = 0; i < section.getPreferenceCount(); i++) {
@@ -397,7 +399,7 @@ public class TabBarAndBatterySettingsTest {
         assertTrue(found instanceof HushgramPreferenceFragment.GlassLiftRow);
         HushgramPreferenceFragment.GlassLiftRow lift = (HushgramPreferenceFragment.GlassLiftRow) found;
         assertEquals("Space under the tab bar", String.valueOf(lift.getTitle()));
-        assertEquals("Tab bar", String.valueOf(sectionOf(page.getPreferenceScreen(), lift).getTitle()));
+        assertEquals("Liquid glass", String.valueOf(sectionOf(page.getPreferenceScreen(), lift).getTitle()));
         PreferenceGroup section = sectionOf(page.getPreferenceScreen(), lift);
         int floatAt = -1;
         int liftAt = -1;
@@ -492,9 +494,9 @@ public class TabBarAndBatterySettingsTest {
     }
 
     /**
-     * Slide across the tabs (#136) is a switch right before Glass tab bar, since Instagram's own bar slides too
-     * (#201), off to start, offered with or without the glass, backed up, and read as the bar is built, so it
-     * asks for a restart. Pause turns it off.
+     * Slide across the tabs (#136) stays under Tab bar right before Haptics on the tab bar when the glass rows move to
+     * Liquid glass (#912), since Instagram's own bar slides too (#201), off to start, offered with or without the
+     * glass, backed up, and read as the bar is built, so it asks for a restart. Pause turns it off.
      */
     @Test public void slideAcrossTheTabsStartsOffBeforeTheGlassAndAsksForARestart() throws Exception {
         open(PatchFamily.GLASS_TAB_BAR);
@@ -514,10 +516,10 @@ public class TabBarAndBatterySettingsTest {
         for (int i = 0; i < section.getPreferenceCount(); i++) {
             String key = section.getPreference(i).getKey();
             if (Settings.GLASS_TAB_BAR_SLIDE.key.equals(key)) slideAt = i;
-            if (Settings.GLASS_TAB_BAR.key.equals(key)) glassAt = i;
+            if (Settings.GLASS_TAB_BAR_HAPTICS.key.equals(key)) glassAt = i;
         }
         assertTrue(glassAt >= 0);
-        assertEquals("right before Glass tab bar", glassAt - 1, slideAt);
+        assertEquals("right before Haptics on the tab bar", glassAt - 1, slideAt);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.GLASS_TAB_BAR_SLIDE.key));
 
         Settings.GLASS_TAB_BAR.save(false);
@@ -549,7 +551,7 @@ public class TabBarAndBatterySettingsTest {
         assertFalse(Settings.GLASS_TAB_BAR_LIQUID.defaultValue);
         assertTrue(Settings.GLASS_TAB_BAR_LIQUID.rebootApp);
         PreferenceGroup section = sectionOf(page.getPreferenceScreen(), liquid);
-        assertEquals("Tab bar", String.valueOf(section.getTitle()));
+        assertEquals("Liquid glass", String.valueOf(section.getTitle()));
         int blurAt = -1;
         int tintAt = -1;
         int liquidAt = -1;
@@ -713,7 +715,7 @@ public class TabBarAndBatterySettingsTest {
         assertEquals("Turn on Glass tab bar to use this choice.", String.valueOf(custom.getSummary()));
 
         PreferenceGroup section = sectionOf(page.getPreferenceScreen(), tint);
-        assertEquals("Tab bar", String.valueOf(section.getTitle()));
+        assertEquals("Liquid glass", String.valueOf(section.getTitle()));
         int intensityAt = -1;
         int colorAt = -1;
         int customAt = -1;
@@ -809,7 +811,9 @@ public class TabBarAndBatterySettingsTest {
             if (Settings.GLASS_TAB_BAR_REFRACT.key.equals(key)) refractAt = i;
         }
         assertTrue(liquidAt >= 0);
-        assertEquals("right after Liquid glass look", liquidAt + 1, refractAt);
+        assertEquals("Stretch between tabs right after Liquid glass look (#912)", Settings.GLASS_TAB_BAR_STRETCH.key,
+                section.getPreference(liquidAt + 1).getKey());
+        assertEquals("then Bend light", liquidAt + 2, refractAt);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.GLASS_TAB_BAR_REFRACT.key));
 
         assertFalse("no glass bar, no rim", Settings.GLASS_TAB_BAR_REFRACT.isAvailable());

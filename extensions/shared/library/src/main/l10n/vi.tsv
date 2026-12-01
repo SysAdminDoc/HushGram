@@ -3270,3 +3270,28 @@ Remove the heart picture	Gỡ ảnh trái tim
 The heart goes back to the animation picked above, or to Instagram's own.	Trái tim trở lại hiệu ứng đã chọn ở trên, hoặc trái tim của Instagram.
 Heart picture set.	Đã đặt ảnh trái tim.
 Heart picture removed.	Đã gỡ ảnh trái tim.
+# context: Liquid glass settings section (#912): its intro, Stretch between tabs, the screens' glass switches, the soft fade under glass top bars, and the choice of where Home's header buttons sit beside the centered logo
+Liquid glass	Kính lỏng
+Glass and blur on the tab bar, Home, chats, sheets and Reels.	Kính và hiệu ứng mờ trên thanh tab, Trang chủ, đoạn chat, bảng trượt và Reels.
+Stretch between tabs	Kéo giãn giữa các tab
+The liquid highlight draws out toward the tab you picked and pulls back together as it lands, like a drop of liquid.	Phần đánh dấu dạng lỏng kéo dài về phía tab bạn chọn rồi co lại khi tới nơi, như một giọt chất lỏng.
+Glass buttons on Home's header	Nút kính ở đầu Trang chủ
+Puts each button at the top of Home on a round glass disc, HushGram's own buttons included.	Đặt mỗi nút ở đầu Trang chủ lên một đĩa kính tròn, kể cả các nút của HushGram.
+Frosted edges on Home and Search	Viền kính mờ ở Trang chủ và Tìm kiếm
+Home, Search and Explore blur softly at the top and bottom of the screen, and Search's box turns to glass. Needs Android 12 or newer for the blur.	Trang chủ, Tìm kiếm và Khám phá mờ nhẹ ở đầu và cuối màn hình, và ô Tìm kiếm chuyển thành kính. Hiệu ứng làm mờ cần Android 12 trở lên.
+Frosted edges on reels	Viền kính mờ trên thước phim
+A reel blurs softly along its top and bottom without being zoomed or cut, and the comment box under it turns to glass. Reels opened from your feed or a profile get it too. Needs Android 12 or newer for the blur.	Thước phim mờ nhẹ ở mép trên và dưới mà không bị phóng to hay cắt, và ô bình luận bên dưới chuyển thành kính. Thước phim mở từ bảng feed hoặc trang cá nhân cũng có. Hiệu ứng làm mờ cần Android 12 trở lên.
+Frosted edges on stories	Viền kính mờ trên tin
+The bottom of a story blurs softly, and its like and share buttons sit on glass discs. Needs Android 12 or newer for the blur.	Phần dưới của tin mờ nhẹ, và nút thích cùng nút chia sẻ nằm trên đĩa kính. Hiệu ứng làm mờ cần Android 12 trở lên.
+Glass share and comments sheets	Bảng chia sẻ và bình luận bằng kính
+The share and comments sheets turn see-through, with the screen behind them blurred, a playing reel included. Over a video in your feed the sheet is see-through without the blur. Needs Android 12 or newer for the blur.	Bảng chia sẻ và bảng bình luận trở nên trong suốt, màn hình phía sau được làm mờ, kể cả thước phim đang phát. Trên video trong bảng feed, bảng chỉ trong suốt mà không mờ. Hiệu ứng làm mờ cần Android 12 trở lên.
+Soft fade under glass top bars	Mờ dần nhẹ dưới thanh trên cùng bằng kính
+Home's see-through top bar and a chat's glass top bar fade out gently over a longer stretch, with no line where they end.	Thanh trên cùng trong suốt của Trang chủ và thanh trên cùng bằng kính của đoạn chat mờ dần nhẹ nhàng trên một đoạn dài hơn, không có đường kẻ ở chỗ kết thúc.
+Home header buttons	Nút ở đầu Trang chủ
+Both sides	Cả hai bên
+Left	Bên trái
+Right	Bên phải
+The buttons stay on both sides of the logo, as Instagram has them.	Các nút vẫn ở hai bên logo, như Instagram sắp xếp.
+Every button sits together on the left of the logo. Restart Instagram to see the change.	Mọi nút nằm cùng nhau ở bên trái logo. Hãy khởi động lại Instagram để thấy thay đổi.
+Every button sits together on the right of the logo. Restart Instagram to see the change.	Mọi nút nằm cùng nhau ở bên phải logo. Hãy khởi động lại Instagram để thấy thay đổi.
+Turn on Center the logo on Home's header to use this choice.	Hãy bật Căn giữa logo ở đầu trang chủ để dùng lựa chọn này.

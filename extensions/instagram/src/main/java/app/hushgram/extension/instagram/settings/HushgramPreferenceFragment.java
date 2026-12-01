@@ -171,6 +171,7 @@ import app.hushgram.extension.instagram.reels.CaptionWordReels;
 import app.hushgram.extension.instagram.reels.CaptionWordStats;
 import app.hushgram.extension.instagram.reels.HiddenBars;
 import app.hushgram.extension.instagram.reels.HiddenSounds;
+import app.hushgram.extension.instagram.reels.HomeButtonsSide;
 import app.hushgram.extension.instagram.reels.ReelTapChoice;
 import app.hushgram.extension.instagram.reels.ScrollBreakTime;
 import app.hushgram.extension.instagram.feed.HomeSwipe;
@@ -758,6 +759,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         CategoryGroups.claim(screen, CategoryGroups.CONTENT);
         LayoutCategory.add(this, screen, context, build);
         TabBarCategory.add(this, screen, context, build);
+        LiquidGlassCategory.add(screen, context, build);
         CategoryGroups.claim(screen, CategoryGroups.LOOK);
         NotificationsCategory.add(this, screen, context, build);
         CategoryGroups.claim(screen, CategoryGroups.CONTENT);
@@ -842,6 +844,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 if (Settings.SETTINGS_INSTAGRAM_LOOK.key.equals(key)) aliases.append(" native stock official plain flat theme layout");
                 if (Settings.SETTINGS_MATERIAL_SWITCHES.key.equals(key)) aliases.append(" material you m3 toggle android style theme");
                 if (NotificationsCategory.movedFromProfiles(key)) aliases.append(' ').append(L10n.t("Profiles"));
+                // Liquid glass gathered these from other categories (#912), whose names still find them.
+                String glassFrom = LiquidGlassCategory.movedFrom(key);
+                if (glassFrom != null) aliases.append(' ').append(L10n.t(glassFrom)).append(" glass blur");
                 if (Settings.HIDE_REELS_TAB.key.equals(key) || Settings.SHOW_REELS_TAB.key.equals(key)) {
                     aliases.append(' ').append(L10n.t("Reels"));
                 }
@@ -963,7 +968,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     belongs |= family == PatchFamily.COMMENT_TRANSLATE && Settings.AUTO_TRANSLATE_SKIP_LANGUAGES.key.equals(key);
                     belongs |= family == PatchFamily.REELS_TAB
                             && (Settings.START_TAB.key.equals(key) || Settings.TAB_ORDER.key.equals(key)
-                            || Settings.TAB_ICON_SIZE.key.equals(key));
+                            || Settings.TAB_ICON_SIZE.key.equals(key)
+                            || Settings.HOME_HEADER_BUTTONS_SIDE.key.equals(key));
                     belongs |= family == PatchFamily.TAB_BAR_LAYOUT && Settings.TAB_BAR_LAYOUT.key.equals(key);
                     belongs |= family == PatchFamily.SWIPE_TO_CREATE && Settings.HOME_SWIPE_OPENS.key.equals(key);
                     belongs |= family == PatchFamily.LIKE_ANIMATION && Settings.LIKE_ANIMATION.key.equals(key);
@@ -7710,6 +7716,22 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 L10n.t("A little higher"),
                 L10n.t("Higher"),
         }, L10n.t("Comment line height on stories"));
+        return row;
+    }
+
+    /** Which side of the centered logo Home's header buttons sit on (#912). Its values are the sides' own names. */
+    static ChoiceRow<HomeButtonsSide> homeButtonsSideRow(Context context) {
+        ChoiceRow<HomeButtonsSide> row = new ChoiceRow<>(context, Settings.HOME_HEADER_BUTTONS_SIDE,
+                HomeButtonsSide.values(), new String[] {
+                        L10n.t("The buttons stay on both sides of the logo, as Instagram has them."),
+                        L10n.t("Every button sits together on the left of the logo. Restart Instagram to see the change."),
+                        L10n.t("Every button sits together on the right of the logo. Restart Instagram to see the change."),
+                }, L10n.t("Turn on Center the logo on Home's header to use this choice."));
+        fill(row, Settings.HOME_HEADER_BUTTONS_SIDE, HomeButtonsSide.values(), new String[] {
+                L10n.t("Both sides"),
+                L10n.t("Left"),
+                L10n.t("Right"),
+        }, L10n.t("Home header buttons"));
         return row;
     }
 

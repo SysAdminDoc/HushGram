@@ -102,6 +102,7 @@ public class GlassTabBarTest {
         Settings.GLASS_TAB_BAR_REFRACT.resetToDefault();
         Settings.GLASS_TAB_BAR_TINT.resetToDefault();
         Settings.GLASS_TAB_BAR_TINT_CUSTOM.resetToDefault();
+        Settings.GLASS_TAB_BAR_STRETCH.resetToDefault();
         GlassTabBar.animationsOnForTests = null;
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
@@ -2594,6 +2595,30 @@ public class GlassTabBarTest {
             assertEquals(Math.round(Color.alpha(full) * 0.5f), Color.alpha(GlassTabBar.sheenTop(dark, 0.5f)));
             assertEquals("still white", full & 0x00ffffff, GlassTabBar.sheenTop(dark, 0.3f) & 0x00ffffff);
         }
+    }
+
+    /**
+     * Stretch between tabs (#912): the bubble draws out most halfway between two tabs and is whole as it leaves
+     * and as it lands, and on the spring's way back past the tab.
+     */
+    @Test
+    public void theBubbleStretchesMostHalfwayAndIsWholeAtEachEnd() {
+        assertEquals(0f, GlassTabBar.stretchShare(0f), 0f);
+        assertEquals(0f, GlassTabBar.stretchShare(1f), 0f);
+        assertEquals(0f, GlassTabBar.stretchShare(1.1f), 0f);
+        assertEquals(0f, GlassTabBar.stretchShare(Float.NaN), 0f);
+        assertEquals(GlassTabBar.STRETCH_SHARE, GlassTabBar.stretchShare(0.5f), 1e-6f);
+        assertTrue(GlassTabBar.stretchShare(0.25f) > 0f && GlassTabBar.stretchShare(0.25f) < GlassTabBar.STRETCH_SHARE);
+        assertEquals(GlassTabBar.stretchShare(0.25f), GlassTabBar.stretchShare(0.75f), 1e-6f);
+
+        assertEquals(Boolean.FALSE, Settings.GLASS_TAB_BAR_STRETCH.defaultValue);
+        assertFalse(GlassTabBar.stretches());
+        Settings.GLASS_TAB_BAR.save(true);
+        Settings.GLASS_TAB_BAR_LIQUID.save(true);
+        Settings.GLASS_TAB_BAR_STRETCH.save(true);
+        assertTrue(GlassTabBar.stretches());
+        Settings.GLASS_TAB_BAR_LIQUID.save(false);
+        assertFalse("it's the liquid bubble's", GlassTabBar.stretches());
     }
 
     /** With the phone's animations off, a slide that starts now is already over, so the capsule jumps. */

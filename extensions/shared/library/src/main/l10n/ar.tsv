@@ -2892,3 +2892,28 @@ Remove the heart picture	إزالة صورة القلب
 The heart goes back to the animation picked above, or to Instagram's own.	يعود القلب إلى الحركة المختارة أعلاه، أو إلى قلب Instagram نفسه.
 Heart picture set.	تم تعيين صورة القلب.
 Heart picture removed.	تمت إزالة صورة القلب.
+# context: Liquid glass settings section (#912): its intro, Stretch between tabs, the screens' glass switches, the soft fade under glass top bars, and the choice of where Home's header buttons sit beside the centered logo
+Liquid glass	الزجاج السائل
+Glass and blur on the tab bar, Home, chats, sheets and Reels.	زجاج وتمويه على شريط التبويبات والرئيسية والدردشات والنوافذ المنبثقة وReels.
+Stretch between tabs	التمدد بين التبويبات
+The liquid highlight draws out toward the tab you picked and pulls back together as it lands, like a drop of liquid.	يمتد التمييز السائل نحو التبويب الذي اخترته ثم يتجمع من جديد عند وصوله، مثل قطرة سائل.
+Glass buttons on Home's header	أزرار زجاجية في ترويسة الرئيسية
+Puts each button at the top of Home on a round glass disc, HushGram's own buttons included.	يضع كل زر في أعلى الرئيسية على قرص زجاجي دائري، بما في ذلك أزرار HushGram نفسها.
+Frosted edges on Home and Search	حواف مصنفرة في الرئيسية والبحث
+Home, Search and Explore blur softly at the top and bottom of the screen, and Search's box turns to glass. Needs Android 12 or newer for the blur.	تصبح الرئيسية والبحث والاستكشاف ضبابية بنعومة في أعلى الشاشة وأسفلها، ويتحول مربع البحث إلى زجاج. يحتاج إلى Android 12 أو أحدث للتمويه.
+Frosted edges on reels	حواف مصنفرة على مقاطع Reels
+A reel blurs softly along its top and bottom without being zoomed or cut, and the comment box under it turns to glass. Reels opened from your feed or a profile get it too. Needs Android 12 or newer for the blur.	يصبح المقطع ضبابيًا بنعومة على طول أعلاه وأسفله دون تكبير أو قص، ويتحول مربع التعليق تحته إلى زجاج. تحصل عليه أيضًا المقاطع التي تفتحها من خلاصتك أو من ملف شخصي. يحتاج إلى Android 12 أو أحدث للتمويه.
+Frosted edges on stories	حواف مصنفرة على القصص
+The bottom of a story blurs softly, and its like and share buttons sit on glass discs. Needs Android 12 or newer for the blur.	يصبح أسفل القصة ضبابيًا بنعومة، وتجلس أزرار الإعجاب والمشاركة على أقراص زجاجية. يحتاج إلى Android 12 أو أحدث للتمويه.
+Glass share and comments sheets	نوافذ مشاركة وتعليقات زجاجية
+The share and comments sheets turn see-through, with the screen behind them blurred, a playing reel included. Over a video in your feed the sheet is see-through without the blur. Needs Android 12 or newer for the blur.	تصبح نوافذ المشاركة والتعليقات شفافة، مع تمويه الشاشة خلفها، بما في ذلك مقطع قيد التشغيل. فوق فيديو في خلاصتك تكون النافذة شفافة بلا تمويه. يحتاج إلى Android 12 أو أحدث للتمويه.
+Soft fade under glass top bars	تلاشٍ ناعم تحت الأشرطة العلوية الزجاجية
+Home's see-through top bar and a chat's glass top bar fade out gently over a longer stretch, with no line where they end.	يتلاشى الشريط العلوي الشفاف في الرئيسية والشريط العلوي الزجاجي في الدردشة بلطف على مسافة أطول، بلا خط حيث ينتهيان.
+Home header buttons	أزرار ترويسة الرئيسية
+Both sides	كلا الجانبين
+Left	اليسار
+Right	اليمين
+The buttons stay on both sides of the logo, as Instagram has them.	تبقى الأزرار على جانبي الشعار، كما يضعها Instagram.
+Every button sits together on the left of the logo. Restart Instagram to see the change.	تجتمع كل الأزرار معًا على يسار الشعار. أعد تشغيل Instagram لرؤية التغيير.
+Every button sits together on the right of the logo. Restart Instagram to see the change.	تجتمع كل الأزرار معًا على يمين الشعار. أعد تشغيل Instagram لرؤية التغيير.
+Turn on Center the logo on Home's header to use this choice.	شغّل توسيط الشعار في ترويسة الرئيسية لاستخدام هذا الخيار.

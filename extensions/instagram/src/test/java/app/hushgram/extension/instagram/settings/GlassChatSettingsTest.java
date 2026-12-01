@@ -128,12 +128,15 @@ public class GlassChatSettingsTest {
         assertEquals("Turn on Glass top bar in chats to use this slider.", String.valueOf(rows[0].getSummary()));
         assertEquals("the message bar's slider stays", "30%", String.valueOf(rows[1].getSummary()));
     }
-    /** The top bar's glass (#670) sits under Glass in chats and starts on, so turning Glass in chats on looks as before. */
-    @Test public void theSwitchesSitUnderMessagesAndStories() throws Exception {
+    /**
+     * The top bar's glass (#670) sits under Glass in chats and starts on, so turning Glass in chats on looks as before.
+     * Every row sits under Liquid glass now (#912), Glass reply box on stories included, with Soft fade in the patch too.
+     */
+    @Test public void theSwitchesSitUnderLiquidGlass() throws Exception {
         open(true);
         String[] titles = {"Glass in chats", "Glass top bar in chats", "Glass reply box on stories",
                 "Glass buttons in chats", "Blur the chat behind a held message"};
-        String[] sections = {"Messages", "Messages", "Stories", "Messages", "Messages"};
+        String[] sections = {"Liquid glass", "Liquid glass", "Liquid glass", "Liquid glass", "Liquid glass"};
         boolean[] starts = {false, true, false, true, false};
         BooleanSetting[] switches = all();
         for (int i = 0; i < switches.length; i++) {
@@ -152,7 +155,9 @@ public class GlassChatSettingsTest {
         assertEquals(Collections.singletonList(Settings.GLASS_CHAT), Settings.GLASS_CHAT_TOP_BAR.getParentSettings());
         assertEquals(Collections.singletonList(Settings.GLASS_CHAT), Settings.GLASS_CHAT_BUTTONS.getParentSettings());
         assertTrue("the held message blur works without the glass", Settings.HELD_MESSAGE_BLUR.getParentSettings().isEmpty());
-        assertEquals(java.util.Arrays.asList(switches), PatchFamily.GLASS_CHAT.switches);
+        java.util.List<Object> family = new java.util.ArrayList<>(java.util.Arrays.asList(switches));
+        family.add(Settings.GLASS_SOFT_FADE);
+        assertEquals(family, new java.util.ArrayList<Object>(PatchFamily.GLASS_CHAT.switches));
     }
     /** #684: the round buttons' switch and the held message blur come right after the two tint sliders. */
     @Test public void theButtonsAndHeldBlurSwitchesFollowTheTintSliders() throws Exception {

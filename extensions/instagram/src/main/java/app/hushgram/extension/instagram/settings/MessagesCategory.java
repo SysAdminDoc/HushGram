@@ -10,7 +10,6 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.callBlockModeRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.category;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.changePinRow;
-import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.chatGlassTintRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.lockDelayRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.lockToggle;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.toggle;
@@ -55,7 +54,6 @@ final class MessagesCategory {
                 || build.contains(PatchFamily.KINDNESS_REMINDER)
                 || build.contains(PatchFamily.MESSAGE_BOX)
                 || build.contains(PatchFamily.PLUS_MENU)
-                || build.contains(PatchFamily.GLASS_CHAT)
                 || build.contains(PatchFamily.CENTER_CHAT_NAME)
                 || build.contains(PatchFamily.FULL_SCREEN_BARS)
                 || build.contains(PatchFamily.SAVED_ON_PROFILE)) {
@@ -277,22 +275,6 @@ final class MessagesCategory {
                 messages.addPreference(toggle(context, Settings.MOVE_TO_PLUS_MENU, L10n.t("Gallery and microphone in the plus menu"),
                         L10n.t("Moves the gallery and microphone buttons off the message bar and into the plus menu. "
                                 + "They work as before. Turn it off and they're back the next time a chat opens.")));
-            }
-            if (build.contains(PatchFamily.GLASS_CHAT)) {
-                messages.addPreference(toggle(context, Settings.GLASS_CHAT, L10n.t("Glass in chats"),
-                        L10n.t("Gives a chat's top bar and message bar frosted glass and puts the back, call and video buttons "
-                                + "on round glass circles. It shows the next time you open a chat. Needs Android 12 or newer for the blur.")));
-                messages.addPreference(toggle(context, Settings.GLASS_CHAT_TOP_BAR, L10n.t("Glass top bar in chats"),
-                        L10n.t("Turn it off to leave a chat's top bar as Instagram draws it, with no frosted band behind it. "
-                                + "The round glass buttons and the glass message bar stay.")));
-                messages.addPreference(chatGlassTintRow(context, Settings.GLASS_CHAT_TOP_BAR_OPACITY,
-                        L10n.t("Top bar tint in chats")));
-                messages.addPreference(chatGlassTintRow(context, Settings.GLASS_CHAT_BOX_OPACITY,
-                        L10n.t("Message bar tint")));
-                messages.addPreference(toggle(context, Settings.GLASS_CHAT_BUTTONS, L10n.t("Glass buttons in chats"),
-                        L10n.t("Turn it off for a plain blur with no round glass behind the buttons at the top of a chat.")));
-                messages.addPreference(toggle(context, Settings.HELD_MESSAGE_BLUR, L10n.t("Blur the chat behind a held message"),
-                        L10n.t("Hold a message and the rest of the chat blurs behind it and its reactions. Needs Android 12 or newer.")));
             }
             if (build.contains(PatchFamily.CENTER_CHAT_NAME)) {
                 messages.addPreference(toggle(context, Settings.CENTER_CHAT_NAME, L10n.t("Center names in chats"),
