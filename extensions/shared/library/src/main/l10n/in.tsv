@@ -1766,6 +1766,8 @@ Hand-drawn Instagram	Instagram gambar tangan
 Instagram's own	Bawaan Instagram
 Instagram's own. Pick another to change the icon on your home screen and in the app drawer.	Bawaan Instagram. Pilih yang lain untuk mengganti ikon di layar utama dan laci aplikasi.
 %1$s. It shows once you leave Instagram. If the icon is gone from your home screen, add it again from the app drawer.	%1$s. Ikon muncul setelah kamu keluar dari Instagram. Jika ikon hilang dari layar utama, tambahkan lagi dari laci aplikasi.
+# context: Pick the app icon > App icon row summary, added while the phone's icon theme draws Instagram's icon whichever alias is on; Custom app icon is the row below (#951)
+Your phone's icon theme draws its own icon for Instagram, so the home screen keeps showing that one. Custom app icon still works.	Tema ikon ponselmu menggambar ikonnya sendiri untuk Instagram, jadi layar utama tetap menampilkan ikon itu. Ikon aplikasi kustom tetap berfungsi.
 the home screen icon you picked	ikon layar utama yang kamu pilih
 # context: Your fonts in story text switch under Stories and the Your story fonts row and dialog under it; the fonts are .ttf or .otf files picked from the phone, shown in Instagram's story text editor after its own
 Your fonts in story text	Fontmu di teks cerita
@@ -3266,7 +3268,7 @@ Settings language	Bahasa pengaturan
 # context: Settings language > first choice and the row's summary: follow the language Instagram runs in (#947)
 Same as Instagram	Sama seperti Instagram
 # context: Settings entry > Settings page name dialog message; %1$d is the most characters it takes (#872)
-A name of your own at the top of this page, in place of HushGram. Up to %1$d characters. Leave it blank for HushGram.	Nama pilihanmu di bagian atas halaman ini, sebagai ganti HushGram. Maksimal %1$d karakter. Kosongkan untuk HushGram.
+A name of your own at the top of HushGram's main page, in place of HushGram. Up to %1$d characters. Leave it blank for HushGram.	Nama pilihanmu di bagian atas halaman utama HushGram, sebagai ganti HushGram. Maksimal %1$d karakter. Kosongkan untuk HushGram.
 # context: Settings entry > row that puts HushGram's logo and name back at the top of the settings page (#872)
 Reset the settings page header	Setel ulang kepala halaman pengaturan
 # context: Settings entry > summary of Reset the settings page header (#872)
@@ -3276,9 +3278,9 @@ Settings page header reset.	Kepala pengaturan disetel ulang.
 # context: toast after a picked picture becomes the settings page logo; keep under two short lines (#872)
 Settings page logo set.	Logo pengaturan dipasang.
 # context: Settings entry > summary of Settings page name while no name is typed (#872)
-HushGram shows at the top of this page.	HushGram tampil di bagian atas halaman ini.
+The top of HushGram's main page says HushGram.	Bagian atas halaman utama HushGram bertuliskan HushGram.
 # context: Settings entry > summary of Settings page name; %1$s is the typed name (#872)
-The top of this page says %1$s.	Bagian atas halaman ini bertuliskan %1$s.
+The top of HushGram's main page says %1$s.	Bagian atas halaman utama HushGram bertuliskan %1$s.
 # context: Settings > Downloads > switch title, under Name saves by account and post time (#792)
 Date saves by when they were posted	Beri tanggal simpanan menurut waktu posting
 # context: Settings > Downloads > summary of Date saves by when they were posted (#792)

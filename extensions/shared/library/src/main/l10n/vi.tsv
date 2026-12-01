@@ -1711,6 +1711,8 @@ Hand-drawn Instagram	Instagram vẽ tay
 Instagram's own	Của Instagram
 Instagram's own. Pick another to change the icon on your home screen and in the app drawer.	Của Instagram. Chọn kiểu khác để đổi biểu tượng trên màn hình chính và trong ngăn ứng dụng.
 %1$s. It shows once you leave Instagram. If the icon is gone from your home screen, add it again from the app drawer.	%1$s. Biểu tượng hiện sau khi bạn rời Instagram. Nếu biểu tượng biến mất khỏi màn hình chính, hãy thêm lại từ ngăn ứng dụng.
+# context: Pick the app icon > App icon row summary, added while the phone's icon theme draws Instagram's icon whichever alias is on; Custom app icon is the row below (#951)
+Your phone's icon theme draws its own icon for Instagram, so the home screen keeps showing that one. Custom app icon still works.	Chủ đề biểu tượng của điện thoại vẽ biểu tượng riêng cho Instagram, nên màn hình chính vẫn hiện biểu tượng đó. Biểu tượng ứng dụng tùy chỉnh vẫn hoạt động.
 the home screen icon you picked	biểu tượng màn hình chính bạn đã chọn
 Your fonts in story text	Phông chữ của bạn trong văn bản tin
 Adds the fonts below to the story text editor alongside Instagram's own fonts, which all stay. Pick one there like any other font.	Thêm các phông chữ bên dưới vào trình soạn văn bản tin cùng với phông chữ của Instagram, vốn đều được giữ. Chọn ở đó như mọi phông chữ khác.
@@ -3181,7 +3183,7 @@ Settings language	Ngôn ngữ cài đặt
 # context: Settings language > first choice and the row's summary: follow the language Instagram runs in (#947)
 Same as Instagram	Giống Instagram
 # context: Settings entry > Settings page name dialog message; %1$d is the most characters it takes (#872)
-A name of your own at the top of this page, in place of HushGram. Up to %1$d characters. Leave it blank for HushGram.	Một tên của riêng bạn ở đầu trang này, thay cho HushGram. Tối đa %1$d ký tự. Để trống để dùng HushGram.
+A name of your own at the top of HushGram's main page, in place of HushGram. Up to %1$d characters. Leave it blank for HushGram.	Một tên của riêng bạn ở đầu trang chính của HushGram, thay cho HushGram. Tối đa %1$d ký tự. Để trống để dùng HushGram.
 # context: Settings entry > row that puts HushGram's logo and name back at the top of the settings page (#872)
 Reset the settings page header	Đặt lại phần đầu trang cài đặt
 # context: Settings entry > summary of Reset the settings page header (#872)
@@ -3191,9 +3193,9 @@ Settings page header reset.	Đã đặt lại phần đầu cài đặt.
 # context: toast after a picked picture becomes the settings page logo; keep under two short lines (#872)
 Settings page logo set.	Đã đặt logo trang cài đặt.
 # context: Settings entry > summary of Settings page name while no name is typed (#872)
-HushGram shows at the top of this page.	HushGram hiện ở đầu trang này.
+The top of HushGram's main page says HushGram.	Đầu trang chính của HushGram ghi HushGram.
 # context: Settings entry > summary of Settings page name; %1$s is the typed name (#872)
-The top of this page says %1$s.	Đầu trang này ghi %1$s.
+The top of HushGram's main page says %1$s.	Đầu trang chính của HushGram ghi %1$s.
 # context: Settings > Downloads > switch title, under Name saves by account and post time (#792)
 Date saves by when they were posted	Ghi ngày bản lưu theo giờ đăng
 # context: Settings > Downloads > summary of Date saves by when they were posted (#792)

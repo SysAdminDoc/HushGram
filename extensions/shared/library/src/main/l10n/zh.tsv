@@ -1742,6 +1742,8 @@ Hand-drawn Instagram	手绘 Instagram
 Instagram's own	Instagram 原版
 Instagram's own. Pick another to change the icon on your home screen and in the app drawer.	Instagram 原版。选择其他图标，可变更主画面与应用程序抽屉中的图标。
 %1$s. It shows once you leave Instagram. If the icon is gone from your home screen, add it again from the app drawer.	%1$s。离开 Instagram 后即会显示。若主画面的图标消失，请从应用程序抽屉重新加入。
+# context: Pick the app icon > App icon row summary, added while the phone's icon theme draws Instagram's icon whichever alias is on; Custom app icon is the row below (#951)
+Your phone's icon theme draws its own icon for Instagram, so the home screen keeps showing that one. Custom app icon still works.	你手机的图标主题会为 Instagram 画上自己的图标，所以主画面仍显示那个图标。自订应用程序图标仍然有效.
 the home screen icon you picked	你选择的主画面图标
 # context: Logo and titles at the start, a Tab bar switch under Center titles on other screens; the opposite of the three Center switches (#310)
 Logo and titles at the start	将标志与标题靠起始侧对齐
@@ -3269,7 +3271,7 @@ Settings language	设置语言
 # context: Settings language > first choice and the row's summary: follow the language Instagram runs in (#947)
 Same as Instagram	与 Instagram 相同
 # context: Settings entry > Settings page name dialog message; %1$d is the most characters it takes (#872)
-A name of your own at the top of this page, in place of HushGram. Up to %1$d characters. Leave it blank for HushGram.	此页顶端显示的自定义名称，取代 HushGram。最多 %1$d 个字符。留空则显示 HushGram。
+A name of your own at the top of HushGram's main page, in place of HushGram. Up to %1$d characters. Leave it blank for HushGram.	HushGram 主页顶端显示的自定义名称，取代 HushGram。最多 %1$d 个字符。留空则显示 HushGram。
 # context: Settings entry > row that puts HushGram's logo and name back at the top of the settings page (#872)
 Reset the settings page header	重置设置页面顶端
 # context: Settings entry > summary of Reset the settings page header (#872)
@@ -3279,9 +3281,9 @@ Settings page header reset.	已重置设置页面顶端。
 # context: toast after a picked picture becomes the settings page logo; keep under two short lines (#872)
 Settings page logo set.	已设置设置页面标志。
 # context: Settings entry > summary of Settings page name while no name is typed (#872)
-HushGram shows at the top of this page.	此页顶端显示 HushGram。
+The top of HushGram's main page says HushGram.	HushGram 主页顶端显示 HushGram。
 # context: Settings entry > summary of Settings page name; %1$s is the typed name (#872)
-The top of this page says %1$s.	此页顶端显示“%1$s”。
+The top of HushGram's main page says %1$s.	HushGram 主页顶端显示“%1$s”。
 # context: Settings > Downloads > switch title, under Name saves by account and post time (#792)
 Date saves by when they were posted	按发布时间标注保存日期
 # context: Settings > Downloads > summary of Date saves by when they were posted (#792)

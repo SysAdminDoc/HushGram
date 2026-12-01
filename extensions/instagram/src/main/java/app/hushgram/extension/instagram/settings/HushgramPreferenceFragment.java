@@ -160,6 +160,7 @@ import app.hushgram.extension.instagram.misc.AccentHue;
 import app.hushgram.extension.instagram.misc.AppProxy;
 import app.hushgram.extension.instagram.misc.CustomAccent;
 import app.hushgram.extension.instagram.misc.MaterialYou;
+import app.hushgram.extension.instagram.misc.AppIcon;
 import app.hushgram.extension.instagram.misc.AppIconChoice;
 import app.hushgram.extension.instagram.misc.EmojiChoice;
 import app.hushgram.extension.instagram.misc.EmojiFonts;
@@ -3276,8 +3277,10 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         row.setKey(Settings.SETTINGS_HEADER_NAME.key);
         row.setTitle(L10n.t("Settings page name"));
         row.setDialogTitle(L10n.t("Settings page name"));
-        row.setDialogMessage(L10n.f("A name of your own at the top of this page, in place of HushGram. Up to %1$d "
-                + "characters. Leave it blank for HushGram.", SettingsHeader.MAX_NAME));
+        // The main page, by name: in category view this row sits on Settings entry's own page, whose
+        // top says Settings entry, so "this page" read as a name that never showed (#951).
+        row.setDialogMessage(L10n.f("A name of your own at the top of HushGram's main page, in place of HushGram. "
+                + "Up to %1$d characters. Leave it blank for HushGram.", SettingsHeader.MAX_NAME));
         row.setPositiveButtonText(L10n.t("Save"));
         row.setNegativeButtonText(L10n.t("Cancel"));
         EditText field = row.getEditText();
@@ -3352,8 +3355,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     static String settingsNameSummary(String text) {
         String name = SettingsHeader.cleanName(text);
         return name.isEmpty()
-                ? L10n.t("HushGram shows at the top of this page.")
-                : L10n.f("The top of this page says %1$s.", L10n.isolate(name));
+                ? L10n.t("The top of HushGram's main page says HushGram.")
+                : L10n.f("The top of HushGram's main page says %1$s.", L10n.isolate(name));
     }
 
     /** One short sentence per refusal, each fitting a toast. */
@@ -10761,7 +10764,13 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             for (AppIconChoice candidate : AppIconChoice.values()) {
                 if (candidate.name().equals(getValue())) icon = candidate;
             }
-            setSummary(appIconSummary(icon));
+            String summary = appIconSummary(icon);
+            // An icon theme keeps its own icon on the home screen whatever is picked (#951).
+            if (AppIcon.iconThemed(getContext())) {
+                summary += " " + L10n.t("Your phone's icon theme draws its own icon for Instagram, so the home "
+                        + "screen keeps showing that one. Custom app icon still works.");
+            }
+            setSummary(summary);
         }
 
         @Override

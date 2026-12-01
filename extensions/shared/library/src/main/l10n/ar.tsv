@@ -61,6 +61,8 @@ Matched as plain words: %1$s	تُطابَق ككلمات عادية: %1$s
 %1$s, gone by %2$s	%1$s، اختفى بحلول %2$s
 %1$s, see who this story mentions	%1$s، انظر من تذكرهم هذه القصة
 %1$s. It shows once you leave Instagram. If the icon is gone from your home screen, add it again from the app drawer.	%1$s. يظهر بمجرد مغادرتك Instagram. إذا اختفت الأيقونة من الشاشة الرئيسية، أضفها من جديد من درج التطبيقات.
+# context: Pick the app icon > App icon row summary, added while the phone's icon theme draws Instagram's icon whichever alias is on; Custom app icon is the row below (#951)
+Your phone's icon theme draws its own icon for Instagram, so the home screen keeps showing that one. Custom app icon still works.	سمة الأيقونات في هاتفك ترسم أيقونتها الخاصة لـ Instagram، لذا تبقى هي الظاهرة على الشاشة الرئيسية. أيقونة تطبيق مخصّصة تعمل رغم ذلك.
 %1$s. It was set when you patched, so Pause can't turn it off. To rule it out, patch again and leave out that patch.	%1$s. تم ضبطه عند التعديل، لذا لا يمكن لـ Pause إيقافه. لاستبعاده، عدّل من جديد واترك ذلك التعديل.
 %1$s. The others stay as you set them.	%1$s. تبقى البقية كما ضبطتها.
 %1$s. They were set when you patched, so Pause can't turn them off. To rule one out, patch again and leave out the patch in brackets after it.	%1$s. تم ضبطها عند التعديل، لذا لا يمكن لـ Pause إيقافها. لاستبعاد واحدة، عدّل من جديد واترك التعديل الموجود بين قوسين بعدها.
@@ -2803,7 +2805,7 @@ Settings language	لغة الإعدادات
 # context: Settings language > first choice and the row's summary: follow the language Instagram runs in (#947)
 Same as Instagram	مثل Instagram
 # context: Settings entry > Settings page name dialog message; %1$d is the most characters it takes (#872)
-A name of your own at the top of this page, in place of HushGram. Up to %1$d characters. Leave it blank for HushGram.	اسم من اختيارك في أعلى هذه الصفحة بدلًا من HushGram. حتى %1$d حرفًا. اتركه فارغًا لإظهار HushGram.
+A name of your own at the top of HushGram's main page, in place of HushGram. Up to %1$d characters. Leave it blank for HushGram.	اسم من اختيارك في أعلى صفحة HushGram الرئيسية بدلًا من HushGram. حتى %1$d حرفًا. اتركه فارغًا لإظهار HushGram.
 # context: Settings entry > row that puts HushGram's logo and name back at the top of the settings page (#872)
 Reset the settings page header	إعادة ضبط ترويسة صفحة الإعدادات
 # context: Settings entry > summary of Reset the settings page header (#872)
@@ -2813,9 +2815,9 @@ Settings page header reset.	أُعيد ضبط ترويسة الإعدادات.
 # context: toast after a picked picture becomes the settings page logo; keep under two short lines (#872)
 Settings page logo set.	تم تعيين شعار الإعدادات.
 # context: Settings entry > summary of Settings page name while no name is typed (#872)
-HushGram shows at the top of this page.	يظهر HushGram في أعلى هذه الصفحة.
+The top of HushGram's main page says HushGram.	أعلى صفحة HushGram الرئيسية يعرض HushGram.
 # context: Settings entry > summary of Settings page name; %1$s is the typed name (#872)
-The top of this page says %1$s.	أعلى هذه الصفحة يعرض %1$s.
+The top of HushGram's main page says %1$s.	أعلى صفحة HushGram الرئيسية يعرض %1$s.
 # context: Settings > Downloads > switch title, under Name saves by account and post time (#792)
 Date saves by when they were posted	تأريخ المحفوظات بوقت نشرها
 # context: Settings > Downloads > summary of Date saves by when they were posted (#792)

@@ -1752,6 +1752,8 @@ Hand-drawn Instagram	Instagram แบบวาดด้วยมือ
 Instagram's own	แบบดั้งเดิมของ Instagram
 Instagram's own. Pick another to change the icon on your home screen and in the app drawer.	แบบดั้งเดิมของ Instagram เลือกรูปแบบอื่นเพื่อเปลี่ยนไอคอนบนหน้าจอหลักและในหน้ารวมแอปของคุณ
 %1$s. It shows once you leave Instagram. If the icon is gone from your home screen, add it again from the app drawer.	%1$s ไอคอนจะแสดงขึ้นเมื่อคุณออกจาก Instagram หากไอคอนหายไปจากหน้าจอหลัก ให้เพิ่มอีกครั้งจากหน้ารวมแอป
+# context: Pick the app icon > App icon row summary, added while the phone's icon theme draws Instagram's icon whichever alias is on; Custom app icon is the row below (#951)
+Your phone's icon theme draws its own icon for Instagram, so the home screen keeps showing that one. Custom app icon still works.	ธีมไอคอนของโทรศัพท์คุณวาดไอคอนของตัวเองให้ Instagram หน้าจอหลักจึงยังแสดงไอคอนนั้นอยู่ ไอคอนแอปที่กำหนดเองยังใช้ได้
 the home screen icon you picked	ไอคอนหน้าจอหลักที่คุณเลือก
 # context: Your fonts in story text switch under Stories and the Your story fonts row and dialog under it; the fonts are .ttf or .otf files picked from the phone, shown in Instagram's story text editor after its own
 Your fonts in story text	แบบอักษรของคุณในข้อความสตอรี่
@@ -3263,7 +3265,7 @@ Settings language	ภาษาของการตั้งค่า
 # context: Settings language > first choice and the row's summary: follow the language Instagram runs in (#947)
 Same as Instagram	เหมือนกับ Instagram
 # context: Settings entry > Settings page name dialog message; %1$d is the most characters it takes (#872)
-A name of your own at the top of this page, in place of HushGram. Up to %1$d characters. Leave it blank for HushGram.	ชื่อของคุณเองที่ด้านบนของหน้านี้แทน HushGram ได้สูงสุด %1$d ตัวอักษร เว้นว่างไว้เพื่อใช้ HushGram
+A name of your own at the top of HushGram's main page, in place of HushGram. Up to %1$d characters. Leave it blank for HushGram.	ชื่อของคุณเองที่ด้านบนของหน้าหลักของ HushGram แทน HushGram ได้สูงสุด %1$d ตัวอักษร เว้นว่างไว้เพื่อใช้ HushGram
 # context: Settings entry > row that puts HushGram's logo and name back at the top of the settings page (#872)
 Reset the settings page header	รีเซ็ตส่วนหัวของหน้าการตั้งค่า
 # context: Settings entry > summary of Reset the settings page header (#872)
@@ -3273,9 +3275,9 @@ Settings page header reset.	รีเซ็ตส่วนหัวการต�
 # context: toast after a picked picture becomes the settings page logo; keep under two short lines (#872)
 Settings page logo set.	ตั้งโลโก้หน้าการตั้งค่าแล้ว
 # context: Settings entry > summary of Settings page name while no name is typed (#872)
-HushGram shows at the top of this page.	HushGram จะแสดงที่ด้านบนของหน้านี้
+The top of HushGram's main page says HushGram.	ด้านบนของหน้าหลักของ HushGram จะแสดง HushGram
 # context: Settings entry > summary of Settings page name; %1$s is the typed name (#872)
-The top of this page says %1$s.	ด้านบนของหน้านี้จะแสดง %1$s
+The top of HushGram's main page says %1$s.	ด้านบนของหน้าหลักของ HushGram จะแสดง %1$s
 # context: Settings > Downloads > switch title, under Name saves by account and post time (#792)
 Date saves by when they were posted	ระบุวันที่ของไฟล์ที่บันทึกตามเวลาที่โพสต์
 # context: Settings > Downloads > summary of Date saves by when they were posted (#792)

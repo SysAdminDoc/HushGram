@@ -333,7 +333,7 @@ public class SettingsHeaderLookTest {
         assertEquals("HUSHGRAM", logos.getValue());
         assertEquals("HushGram's logo shows at the top of this page.", logos.getSummary().toString());
         assertEquals("Settings page name", name.getTitle().toString());
-        assertEquals("HushGram shows at the top of this page.", name.getSummary().toString());
+        assertEquals("The top of HushGram's main page says HushGram.", name.getSummary().toString());
         assertEquals("Reset the settings page header", reset.getTitle().toString());
 
         // Your picture opens the picker and changes nothing until a picture comes back.
@@ -383,6 +383,9 @@ public class SettingsHeaderLookTest {
         open();
         HushgramPreferenceFragment.SettingsNameRow row =
                 (HushgramPreferenceFragment.SettingsNameRow) page.findPreference(Settings.SETTINGS_HEADER_NAME.key);
+        // In category view the row sits on Settings entry's own page, so it names the page it changes (#951).
+        assertTrue(String.valueOf(row.getDialogMessage()),
+                row.getDialogMessage().toString().startsWith("A name of your own at the top of HushGram's main page,"));
         row.showDialog(null);
         AlertDialog dialog = (AlertDialog) row.getDialog();
         row.getEditText().setText("  Quiet   Gram ");
@@ -390,14 +393,14 @@ public class SettingsHeaderLookTest {
         finish();
         assertFalse(dialog.isShowing());
         assertEquals("Quiet Gram", Settings.SETTINGS_HEADER_NAME.savedValue());
-        assertEquals("The top of this page says Quiet Gram.", bare(row.getSummary()));
+        assertEquals("The top of HushGram's main page says Quiet Gram.", bare(row.getSummary()));
         assertEquals("Quiet Gram", nameIn(pageHeader()));
 
         Preference reset = page.findPreference(HushgramPreferenceFragment.RESET_SETTINGS_HEADER_KEY);
         reset.getOnPreferenceClickListener().onPreferenceClick(reset);
         finish();
         assertEquals("", Settings.SETTINGS_HEADER_NAME.savedValue());
-        assertEquals("HushGram shows at the top of this page.", row.getSummary().toString());
+        assertEquals("The top of HushGram's main page says HushGram.", row.getSummary().toString());
         assertEquals("HushGram", nameIn(pageHeader()));
     }
 

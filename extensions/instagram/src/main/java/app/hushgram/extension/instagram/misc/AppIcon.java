@@ -8,7 +8,11 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
 
@@ -62,6 +66,8 @@ public final class AppIcon {
     private static final int ON = PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
     private static final int OFF = PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
     private static final int AS_SHIPPED = PackageManager.COMPONENT_ENABLED_STATE_DEFAULT;
+    /** How many pixels each way two icons are drawn at to compare them. */
+    private static final int COMPARED_SIZE = 48;
 
     private static final Object LOCK = new Object();
     private static volatile boolean registered;
@@ -140,18 +146,67 @@ public final class AppIcon {
 
     /**
      * The icon [choice] gives the home screen, as its alias declares it (adaptive layers and all), for
-     * the picker to draw (#321, #327). Null when this build has no such alias or it can't be loaded.
+     * the picker to draw (#321, #327). Read from the alias's own icon resource: the package manager
+     * answers an icon theme's icon for every alias of the app, so with a theme on every choice drew
+     * the same icon (#951). Null when this build has no such alias or it can't be loaded.
      */
     @Nullable
-    public static android.graphics.drawable.Drawable preview(Context context, AppIconChoice choice) {
+    public static Drawable preview(Context context, AppIconChoice choice) {
         try {
             PackageManager manager = context.getPackageManager();
-            android.content.pm.ActivityInfo info = manager.getActivityInfo(
+            ActivityInfo info = manager.getActivityInfo(
                     alias(context.getPackageName(), choice), PackageManager.MATCH_DISABLED_COMPONENTS);
-            return info.loadIcon(manager);
+            Drawable own = ownIcon(context, info);
+            return own != null ? own : info.loadIcon(manager);
         } catch (Throwable absent) {
             return null;
         }
+    }
+
+    /** [info]'s icon resource as the app's own resources draw it, or null. */
+    @Nullable
+    private static Drawable ownIcon(Context context, ActivityInfo info) {
+        int icon = info.getIconResource();
+        if (icon == 0) return null;
+        try {
+            return context.getResources().getDrawable(icon, null);
+        } catch (RuntimeException missing) {
+            return null;
+        }
+    }
+
+    /**
+     * Whether the phone draws an icon of its own for Instagram, the way an icon theme does (#951).
+     * The home screen then shows the theme's icon whichever alias is on, so a pick doesn't show
+     * there. Told by the package manager answering the same icon for Instagram's alias and HushGram's
+     * while their own resources draw different ones. False on a build without the patch. Never throws.
+     */
+    public static boolean iconThemed(Context context) {
+        try {
+            PackageManager manager = context.getPackageManager();
+            String owner = context.getPackageName();
+            ActivityInfo instagram = manager.getActivityInfo(alias(owner, AppIconChoice.INSTAGRAM),
+                    PackageManager.MATCH_DISABLED_COMPONENTS);
+            ActivityInfo hushgram = manager.getActivityInfo(alias(owner, AppIconChoice.HUSHGRAM),
+                    PackageManager.MATCH_DISABLED_COMPONENTS);
+            Drawable instagramOwn = ownIcon(context, instagram);
+            Drawable hushgramOwn = ownIcon(context, hushgram);
+            if (instagramOwn == null || hushgramOwn == null) return false;
+            return drawn(instagram.loadIcon(manager)).sameAs(drawn(hushgram.loadIcon(manager)))
+                    && !drawn(instagramOwn).sameAs(drawn(hushgramOwn));
+        } catch (Throwable absent) {
+            return false;
+        }
+    }
+
+    /** [icon] drawn small, to compare with another. Draws a copy, so a shared icon keeps its bounds. */
+    private static Bitmap drawn(Drawable icon) {
+        Drawable.ConstantState state = icon.getConstantState();
+        Drawable copy = state != null ? state.newDrawable() : icon;
+        Bitmap picture = Bitmap.createBitmap(COMPARED_SIZE, COMPARED_SIZE, Bitmap.Config.ARGB_8888);
+        copy.setBounds(0, 0, COMPARED_SIZE, COMPARED_SIZE);
+        copy.draw(new Canvas(picture));
+        return picture;
     }
 
     static ComponentName alias(String owner, AppIconChoice choice) {

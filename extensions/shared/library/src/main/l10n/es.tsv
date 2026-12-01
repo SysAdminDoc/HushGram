@@ -1766,6 +1766,8 @@ Hand-drawn Instagram	Instagram dibujado a mano
 Instagram's own	El de Instagram
 Instagram's own. Pick another to change the icon on your home screen and in the app drawer.	El de Instagram. Elige otro para cambiar el icono de tu pantalla de inicio y del cajón de aplicaciones.
 %1$s. It shows once you leave Instagram. If the icon is gone from your home screen, add it again from the app drawer.	%1$s. Aparece cuando sales de Instagram. Si el icono desaparece de tu pantalla de inicio, vuelve a añadirlo desde el cajón de aplicaciones.
+# context: Pick the app icon > App icon row summary, added while the phone's icon theme draws Instagram's icon whichever alias is on; Custom app icon is the row below (#951)
+Your phone's icon theme draws its own icon for Instagram, so the home screen keeps showing that one. Custom app icon still works.	El tema de iconos de tu teléfono dibuja su propio icono para Instagram, así que la pantalla de inicio sigue mostrando ese. Icono propio de la app sí funciona.
 the home screen icon you picked	el icono de la pantalla de inicio que elegiste
 # context: Your fonts in story text switch under Stories and the Your story fonts row and dialog under it; the fonts are .ttf or .otf files picked from the phone, shown in Instagram's story text editor after its own
 Your fonts in story text	Tus fuentes en el texto de historias
@@ -3266,7 +3268,7 @@ Settings language	Idioma de los ajustes
 # context: Settings language > first choice and the row's summary: follow the language Instagram runs in (#947)
 Same as Instagram	El mismo que Instagram
 # context: Settings entry > Settings page name dialog message; %1$d is the most characters it takes (#872)
-A name of your own at the top of this page, in place of HushGram. Up to %1$d characters. Leave it blank for HushGram.	Un nombre propio arriba de esta página, en lugar de HushGram. Hasta %1$d caracteres. Déjalo vacío para HushGram.
+A name of your own at the top of HushGram's main page, in place of HushGram. Up to %1$d characters. Leave it blank for HushGram.	Un nombre propio arriba de la página principal de HushGram, en lugar de HushGram. Hasta %1$d caracteres. Déjalo vacío para HushGram.
 # context: Settings entry > row that puts HushGram's logo and name back at the top of the settings page (#872)
 Reset the settings page header	Restablecer la cabecera de la página de ajustes
 # context: Settings entry > summary of Reset the settings page header (#872)
@@ -3276,9 +3278,9 @@ Settings page header reset.	Cabecera de ajustes restablecida.
 # context: toast after a picked picture becomes the settings page logo; keep under two short lines (#872)
 Settings page logo set.	Logo de ajustes listo.
 # context: Settings entry > summary of Settings page name while no name is typed (#872)
-HushGram shows at the top of this page.	HushGram aparece arriba de esta página.
+The top of HushGram's main page says HushGram.	Arriba de la página principal de HushGram dice HushGram.
 # context: Settings entry > summary of Settings page name; %1$s is the typed name (#872)
-The top of this page says %1$s.	Arriba de esta página dice %1$s.
+The top of HushGram's main page says %1$s.	Arriba de la página principal de HushGram dice %1$s.
 # context: Settings > Downloads > switch title, under Name saves by account and post time (#792)
 Date saves by when they were posted	Fechar lo guardado por la hora de publicación
 # context: Settings > Downloads > summary of Date saves by when they were posted (#792)
