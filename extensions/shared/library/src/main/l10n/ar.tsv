@@ -2917,3 +2917,10 @@ The buttons stay on both sides of the logo, as Instagram has them.	تبقى ال
 Every button sits together on the left of the logo. Restart Instagram to see the change.	تجتمع كل الأزرار معًا على يسار الشعار. أعد تشغيل Instagram لرؤية التغيير.
 Every button sits together on the right of the logo. Restart Instagram to see the change.	تجتمع كل الأزرار معًا على يمين الشعار. أعد تشغيل Instagram لرؤية التغيير.
 Turn on Center the logo on Home's header to use this choice.	شغّل توسيط الشعار في ترويسة الرئيسية لاستخدام هذا الخيار.
+# context: Liquid glass section, glass tab bar rows (#875): the outline switch, the Color saturation and Side margin sliders, and the Slim and Extra tall heights
+Color saturation	تشبع الألوان
+Side margin	الهامش الجانبي
+Slim	نحيف
+Extra tall	طويل جدًا
+Hide the pill's outline	إخفاء حدود الشكل الحبلي
+Takes the thin rim off the glass pill and its highlight, so the glass has no edge line.	يزيل الحافة الرفيعة عن الشكل الحبلي الزجاجي وتمييزه، فلا يبقى للزجاج خط عند حافته.

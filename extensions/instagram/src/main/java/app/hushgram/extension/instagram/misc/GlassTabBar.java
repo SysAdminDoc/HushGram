@@ -1691,6 +1691,12 @@ public final class GlassTabBar {
     static final int TALL_EXTRA_DP = 8;
     /** A tall bar is never made taller than this, so the screens above it keep their room. */
     static final int MAX_BAR_DP = 72;
+    /** Slim (#875): this much in from each side, down to {@link #MIN_SLIM_PILL_DP}, just room for an icon and its capsule. */
+    static final int SLIM_INSET_DP = 8;
+    static final int MIN_SLIM_PILL_DP = 34;
+    /** Extra tall (#875): twice Tall's extra height, up to {@link #MAX_EXTRA_TALL_BAR_DP}. */
+    static final int EXTRA_TALL_DP = 16;
+    static final int MAX_EXTRA_TALL_BAR_DP = 80;
 
     /**
      * How far the pill is drawn in from the top and the bottom of the bar, beyond the gap: 0 unless the
@@ -1698,9 +1704,10 @@ public final class GlassTabBar {
      * {@link #MIN_PILL_DP}. The bar and its tabs keep their size, so every touch target still fills the bar.
      */
     static int pillInsetPx(GlassHeight height, int barHeightPx, int gapPx, float density) {
-        if (height != GlassHeight.COMPACT) return 0;
-        int room = (barHeightPx - 2 * gapPx - Math.round(MIN_PILL_DP * density)) / 2;
-        return Math.max(0, Math.min(Math.round(COMPACT_INSET_DP * density), room));
+        if (height != GlassHeight.COMPACT && height != GlassHeight.SLIM) return 0;
+        boolean slim = height == GlassHeight.SLIM;
+        int room = (barHeightPx - 2 * gapPx - Math.round((slim ? MIN_SLIM_PILL_DP : MIN_PILL_DP) * density)) / 2;
+        return Math.max(0, Math.min(Math.round((slim ? SLIM_INSET_DP : COMPACT_INSET_DP) * density), room));
     }
 
     /**
@@ -1709,9 +1716,10 @@ public final class GlassTabBar {
      * a taller bar only gives them more to tap.
      */
     static int barHeightPx(GlassHeight height, int originalPx, float density) {
-        if (height != GlassHeight.TALL) return originalPx;
-        int limit = Math.max(originalPx, Math.round(MAX_BAR_DP * density));
-        return Math.min(originalPx + Math.round(TALL_EXTRA_DP * density), limit);
+        if (height != GlassHeight.TALL && height != GlassHeight.EXTRA_TALL) return originalPx;
+        boolean extra = height == GlassHeight.EXTRA_TALL;
+        int limit = Math.max(originalPx, Math.round((extra ? MAX_EXTRA_TALL_BAR_DP : MAX_BAR_DP) * density));
+        return Math.min(originalPx + Math.round((extra ? EXTRA_TALL_DP : TALL_EXTRA_DP) * density), limit);
     }
 
     /**
@@ -1785,6 +1793,16 @@ public final class GlassTabBar {
     public static int sheenTop(boolean dark, float scale) {
         int top = sheenTop(dark);
         return (top & 0x00ffffff) | (scaledAlpha(Color.alpha(top), Math.min(1f, scale)) << 24);
+    }
+
+    /** Whether the pill's outline is drawn: yes unless Hide the pill's outline is on (#875). */
+    public static boolean outlined() {
+        return !(Settings.GLASS_TAB_BAR_HIDE_OUTLINE.isAvailable() && Settings.GLASS_TAB_BAR_HIDE_OUTLINE.get());
+    }
+
+    /** How much the blur behind the pill boosts the colors, from Color saturation's percent (#875). 1.5 as it always was. */
+    static float saturation(int percent) {
+        return Math.max(0, Math.min(300, percent)) / 100f;
     }
 
     /** At most this share of the way between two tabs the bubble's leading edge runs ahead while it stretches (#912). */
@@ -1867,6 +1885,15 @@ public final class GlassTabBar {
         int byShare = Math.round(widthPx * SIDE_SHARE);
         int byWidth = Math.round((widthPx - MAX_PILL_DP * density) / 2f);
         return Math.max(minimum, Math.max(byShare, byWidth));
+    }
+
+    /**
+     * {@link #outerPx(int, float)} at [percent] of itself, from Side margin (#875): 0 runs the pill to the screen's
+     * edges and 100 is the margin it has always had. It never leaves the pill narrower than a quarter of the width.
+     */
+    static int outerPx(int widthPx, float density, int percent) {
+        int margin = Math.round(outerPx(widthPx, density) * Math.max(0, percent) / 100f);
+        return Math.max(0, Math.min(margin, Math.round(widthPx * 0.375f)));
     }
 
     /** Brings back every bar a scroll has hidden: the screen is going to the background. */
@@ -2728,7 +2755,7 @@ public final class GlassTabBar {
             View parent = bar.getParent() instanceof View ? (View) bar.getParent() : null;
             int width = parent != null && parent.getWidth() > 0 ? parent.getWidth()
                     : bar.getResources().getDisplayMetrics().widthPixels;
-            outer = outerPx(width, density);
+            outer = outerPx(width, density, Settings.GLASS_TAB_BAR_SIDE_MARGIN.get());
             room = lift + navRoom(floating);
 
             // Height: the bar's own, which is what Instagram keeps every screen's own controls above, and
@@ -3278,6 +3305,8 @@ public final class GlassTabBar {
             private int nodeHeight = -1;
             /** The blur slider's dp the node's effect was made for (#391). */
             private int nodeBlurDp = -1;
+            /** Color saturation's percent the node's effect was made for (#875). */
+            private int nodeSaturation = -1;
             private boolean drawingBackdrop;
             private float sheenTop = Float.NaN;
             private float sheenBottom = Float.NaN;
@@ -3395,6 +3424,7 @@ public final class GlassTabBar {
 
                 drawCapsule(canvas, rect, cornerPx(corners, true, rect.height() - 2 * dp(HIGHLIGHT_INSET_DP), density), 1f);
 
+                if (!outlined()) return;
                 stroke.setStrokeWidth(Math.max(1f, density));
                 stroke.setColor(edge(glassDrawn));
                 rect.inset(density / 2f, density / 2f);
@@ -3441,6 +3471,7 @@ public final class GlassTabBar {
                 RectF within = apart && selected != null && selected == search ? circle : shrunk;
                 drawCapsule(canvas, within, Math.max(0f, within.height() / 2f - dp(HIGHLIGHT_INSET_DP)), 1f - compact);
 
+                if (!outlined()) return;
                 stroke.setStrokeWidth(Math.max(1f, density));
                 stroke.setColor(edge(glassDrawn));
                 float half = density / 2f;
@@ -3690,6 +3721,8 @@ public final class GlassTabBar {
                 bubbleSheen.setAlpha(alpha);
                 bubbleRim.setAlpha(alpha);
                 canvas.drawRoundRect(capsule, corner, corner, bubbleSheen);
+                // Hide the pill's outline takes the bubble's rim off with the pill's (#875).
+                if (!outlined()) return;
                 float stroke = Math.max(1f, density * 1.25f);
                 bubbleRim.setStrokeWidth(stroke);
                 float half = stroke / 2f;
@@ -3963,11 +3996,13 @@ public final class GlassTabBar {
                         node = backdrop;
                         nodeBlurDp = -1;
                     }
-                    boolean newBlur = blurDp != nodeBlurDp;
+                    int saturationPercent = Settings.GLASS_TAB_BAR_SATURATION.get();
+                    boolean newBlur = blurDp != nodeBlurDp || saturationPercent != nodeSaturation;
                     if (newBlur) {
                         float blur = GlassBlur.effectRadius(blurDp, density, scale);
                         ColorMatrix saturate = new ColorMatrix();
-                        saturate.setSaturation(1.5f);
+                        saturate.setSaturation(saturation(saturationPercent));
+                        nodeSaturation = saturationPercent;
                         ColorFilter colour = new ColorMatrixColorFilter(saturate);
                         backdrop.setRenderEffect(RenderEffect.createChainEffect(
                                 RenderEffect.createColorFilterEffect(colour),

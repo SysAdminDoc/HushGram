@@ -159,7 +159,7 @@ public class TabBarAndBatterySettingsTest {
                 Settings.GLASS_TAB_BAR_LIQUID, Settings.GLASS_TAB_BAR_KEEP_SIZE, Settings.GLASS_TAB_BAR_SEARCH_IN_PILL,
                 Settings.GLASS_TAB_BAR_HOLD_LENS, Settings.GLASS_TAB_BAR_SHRINK_ON_SCROLL, Settings.GLASS_TAB_BAR_MATERIAL,
                 Settings.GLASS_TAB_BAR_REFRACT, Settings.GLASS_TAB_BAR_REELS_BEHIND, Settings.GLASS_TAB_BAR_TAP_SOUND,
-                Settings.GLASS_TAB_BAR_STRETCH, Settings.GLASS_HOME_BUTTONS,
+                Settings.GLASS_TAB_BAR_HIDE_OUTLINE, Settings.GLASS_TAB_BAR_STRETCH, Settings.GLASS_HOME_BUTTONS,
                 Settings.GLASS_STORY_EDGES, Settings.GLASS_REEL_EDGES, Settings.GLASS_SCREEN_EDGES, Settings.GLASS_SHEETS),
                 PatchFamily.GLASS_TAB_BAR.switches);
         for (String key : List.of(Settings.GLASS_TAB_BAR_BLUR.key, Settings.GLASS_TAB_BAR_HAPTICS.key, Settings.GLASS_TAB_BAR_FLOAT.key,
@@ -264,7 +264,7 @@ public class TabBarAndBatterySettingsTest {
         HushgramPreferenceFragment.GlassHeightRow height = (HushgramPreferenceFragment.GlassHeightRow) heightFound;
         List<String> entries = new ArrayList<>();
         for (CharSequence entry : height.getEntries()) entries.add(String.valueOf(entry));
-        assertEquals(Arrays.asList("Compact", "Standard", "Tall"), entries);
+        assertEquals(Arrays.asList("Slim", "Compact", "Standard", "Tall", "Extra tall"), entries);
         assertEquals("STANDARD", height.getValue());
         height.setValue("TALL");
         ShadowLooper.idleMainLooper();
@@ -561,8 +561,9 @@ public class TabBarAndBatterySettingsTest {
             if (Settings.GLASS_TAB_BAR_OPACITY.key.equals(key)) tintAt = i;
             if (Settings.GLASS_TAB_BAR_LIQUID.key.equals(key)) liquidAt = i;
         }
-        assertEquals("Tint right after Blur strength, so both share a screen with the preview", blurAt + 1, tintAt);
-        assertEquals("right after Tint and its color (#875)", tintAt + 3, liquidAt);
+        assertEquals("Tint after Blur strength and Color saturation, so they share a screen with the preview",
+                blurAt + 2, tintAt);
+        assertEquals("right after Tint, its color and Hide the pill's outline (#875)", tintAt + 4, liquidAt);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.GLASS_TAB_BAR_LIQUID.key));
 
         Settings.GLASS_TAB_BAR.save(false);

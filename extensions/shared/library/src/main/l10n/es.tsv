@@ -3380,3 +3380,10 @@ The buttons stay on both sides of the logo, as Instagram has them.	Los botones s
 Every button sits together on the left of the logo. Restart Instagram to see the change.	Todos los botones quedan juntos a la izquierda del logo. Reinicia Instagram para ver el cambio.
 Every button sits together on the right of the logo. Restart Instagram to see the change.	Todos los botones quedan juntos a la derecha del logo. Reinicia Instagram para ver el cambio.
 Turn on Center the logo on Home's header to use this choice.	Activa «Centrar el logo en el encabezado de Inicio» para usar esta opción.
+# context: Liquid glass section, glass tab bar rows (#875): the outline switch, the Color saturation and Side margin sliders, and the Slim and Extra tall heights
+Color saturation	Saturación del color
+Side margin	Margen lateral
+Slim	Delgada
+Extra tall	Extra alta
+Hide the pill's outline	Ocultar el borde de la píldora
+Takes the thin rim off the glass pill and its highlight, so the glass has no edge line.	Quita el borde fino de la píldora de cristal y de su resaltado, para que el cristal no tenga línea en el borde.

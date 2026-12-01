@@ -12,12 +12,15 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassLiftRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassOpacityRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassRefractRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassSaturationRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassSideMarginRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassTintCustomRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassTintRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.slowsOlderPhones;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.toggle;
 
 import android.content.Context;
+import android.preference.Preference;
 import android.preference.PreferenceCategory;
 import android.preference.PreferenceScreen;
 
@@ -109,6 +112,7 @@ final class LiquidGlassCategory {
         SliderRow blurRow = glassBlurRow(context);
         preview.follow(blurRow, GlassPreview.BLUR);
         glass.addPreference(blurRow);
+        glass.addPreference(glassSaturationRow(context));
         SliderRow tintRow = glassOpacityRow(context);
         preview.follow(tintRow, GlassPreview.TINT);
         glass.addPreference(tintRow);
@@ -119,6 +123,10 @@ final class LiquidGlassCategory {
         HushgramPreferenceFragment.GlassTintCustomRow tintCustomRow = glassTintCustomRow(context);
         preview.redrawOn(tintCustomRow);
         glass.addPreference(tintCustomRow);
+        Preference outline = toggle(context, Settings.GLASS_TAB_BAR_HIDE_OUTLINE, L10n.t("Hide the pill's outline"),
+                L10n.t("Takes the thin rim off the glass pill and its highlight, so the glass has no edge line."));
+        preview.redrawOn(outline);
+        glass.addPreference(outline);
         glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_LIQUID, L10n.t("Liquid glass look"),
                 slowsOlderPhones(L10n.t("Rounds the pill and its highlight and puts Search in a glass circle of its own. Scrolling "
                         + "a list down shrinks the bar to the tab you're on and Search, unless Hide the tab bar as "
@@ -152,6 +160,7 @@ final class LiquidGlassCategory {
                 L10n.t("With Liquid glass look off, the pill looks like Android's own Material 3 bars. It's solid, "
                         + "with no blur, in your phone's colors on Android 12 and newer, and a round marker sits on "
                         + "the tab you're on. Restart Instagram after changing it.")));
+        glass.addPreference(glassSideMarginRow(context));
         glass.addPreference(glassHeightRow(context));
         glass.addPreference(glassCornersRow(context));
         glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_FLOAT, L10n.t("Show content behind the tab bar"),

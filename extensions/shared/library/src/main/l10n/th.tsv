@@ -3377,3 +3377,10 @@ The buttons stay on both sides of the logo, as Instagram has them.	ปุ่ม�
 Every button sits together on the left of the logo. Restart Instagram to see the change.	ปุ่มทั้งหมดจะอยู่รวมกันทางซ้ายของโลโก้ โปรดรีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
 Every button sits together on the right of the logo. Restart Instagram to see the change.	ปุ่มทั้งหมดจะอยู่รวมกันทางขวาของโลโก้ โปรดรีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
 Turn on Center the logo on Home's header to use this choice.	เปิด "จัดโลโก้ให้อยู่กึ่งกลางบนส่วนหัวของหน้าหลัก" เพื่อใช้ตัวเลือกนี้
+# context: Liquid glass section, glass tab bar rows (#875): the outline switch, the Color saturation and Side margin sliders, and the Slim and Extra tall heights
+Color saturation	ความอิ่มตัวของสี
+Side margin	ระยะขอบด้านข้าง
+Slim	บาง
+Extra tall	สูงพิเศษ
+Hide the pill's outline	ซ่อนเส้นขอบของแถบแคปซูล
+Takes the thin rim off the glass pill and its highlight, so the glass has no edge line.	เอาขอบบางๆ ออกจากแถบแคปซูลกระจกและไฮไลต์ของมัน กระจกจึงไม่มีเส้นขอบ

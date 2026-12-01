@@ -203,7 +203,7 @@ public enum PatchFamily {
             Settings.GLASS_TAB_BAR_KEEP_SIZE, Settings.GLASS_TAB_BAR_SEARCH_IN_PILL, Settings.GLASS_TAB_BAR_HOLD_LENS,
             Settings.GLASS_TAB_BAR_SHRINK_ON_SCROLL,
             Settings.GLASS_TAB_BAR_MATERIAL, Settings.GLASS_TAB_BAR_REFRACT,
-            Settings.GLASS_TAB_BAR_REELS_BEHIND, Settings.GLASS_TAB_BAR_TAP_SOUND,
+            Settings.GLASS_TAB_BAR_REELS_BEHIND, Settings.GLASS_TAB_BAR_TAP_SOUND, Settings.GLASS_TAB_BAR_HIDE_OUTLINE,
             Settings.GLASS_TAB_BAR_STRETCH, Settings.GLASS_HOME_BUTTONS, Settings.GLASS_STORY_EDGES,
             Settings.GLASS_REEL_EDGES, Settings.GLASS_SCREEN_EDGES, Settings.GLASS_SHEETS),
     FULL_SCREEN_BARS(FamilyNames.FULL_SCREEN_BARS, "fullScreenBars", null, Settings.FULL_SCREEN_REELS,

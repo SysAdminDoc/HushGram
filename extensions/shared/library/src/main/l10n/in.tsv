@@ -3380,3 +3380,10 @@ The buttons stay on both sides of the logo, as Instagram has them.	Tombol tetap 
 Every button sits together on the left of the logo. Restart Instagram to see the change.	Semua tombol berkumpul di sebelah kiri logo. Mulai ulang Instagram untuk melihat perubahannya.
 Every button sits together on the right of the logo. Restart Instagram to see the change.	Semua tombol berkumpul di sebelah kanan logo. Mulai ulang Instagram untuk melihat perubahannya.
 Turn on Center the logo on Home's header to use this choice.	Aktifkan Tengahkan logo di header Beranda untuk menggunakan pilihan ini.
+# context: Liquid glass section, glass tab bar rows (#875): the outline switch, the Color saturation and Side margin sliders, and the Slim and Extra tall heights
+Color saturation	Saturasi warna
+Side margin	Margin samping
+Slim	Ramping
+Extra tall	Ekstra tinggi
+Hide the pill's outline	Sembunyikan garis tepi pil
+Takes the thin rim off the glass pill and its highlight, so the glass has no edge line.	Menghapus tepi tipis dari pil kaca dan sorotannya, jadi kaca tidak punya garis tepi.

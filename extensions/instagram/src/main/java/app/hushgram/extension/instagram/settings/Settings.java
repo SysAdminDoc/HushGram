@@ -2663,6 +2663,31 @@ public class Settings extends BaseSettings {
                     .withRange(0, 200);
 
     /**
+     * Under {@link #GLASS_TAB_BAR}: the thin rim round the pill and its highlight comes off (#875). Read as the
+     * pill draws, so a change shows at once. Off to start.
+     */
+    public static final BooleanSetting GLASS_TAB_BAR_HIDE_OUTLINE =
+            new BooleanSetting("hushgram_glass_tab_bar_hide_outline", FALSE, parent(GLASS_TAB_BAR));
+
+    /**
+     * Under {@link #GLASS_TAB_BAR}: the room between the pill and the screen's sides, in percent of the room it has
+     * always had, from a slider (#875). Zero runs the pill to the edges. Read as the bar lays out, so a change shows
+     * without a restart.
+     */
+    public static final IntegerSetting GLASS_TAB_BAR_SIDE_MARGIN =
+            new IntegerSetting("hushgram_glass_tab_bar_side_margin_percent", 100, false, parent(GLASS_TAB_BAR))
+                    .withRange(0, 300);
+
+    /**
+     * Under {@link #GLASS_TAB_BAR_BLUR}: how strong the colours of what's blurred behind the pill come through, in
+     * percent, from a slider (#875). 100 keeps them as they are, 150 is the look it has always had, 0 is grey.
+     * Read as each frame records the backdrop.
+     */
+    public static final IntegerSetting GLASS_TAB_BAR_SATURATION =
+            new IntegerSetting("hushgram_glass_tab_bar_saturation_percent", 150, false, parent(GLASS_TAB_BAR_BLUR))
+                    .withRange(0, 300);
+
+    /**
      * Under {@link #GLASS_TAB_BAR_LIQUID}: the bubble stretches toward the tab it's sliding to and settles back
      * round it, like a drop of liquid (#912). Read each frame. Off to start.
      */

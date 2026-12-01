@@ -3380,3 +3380,10 @@ The buttons stay on both sides of the logo, as Instagram has them.	Düğmeler, I
 Every button sits together on the left of the logo. Restart Instagram to see the change.	Tüm düğmeler logonun solunda bir arada durur. Değişikliği görmek için Instagram'ı yeniden başlat.
 Every button sits together on the right of the logo. Restart Instagram to see the change.	Tüm düğmeler logonun sağında bir arada durur. Değişikliği görmek için Instagram'ı yeniden başlat.
 Turn on Center the logo on Home's header to use this choice.	Bu seçimi kullanmak için Ana sayfa üstündeki logoyu ortala seçeneğini açın.
+# context: Liquid glass section, glass tab bar rows (#875): the outline switch, the Color saturation and Side margin sliders, and the Slim and Extra tall heights
+Color saturation	Renk doygunluğu
+Side margin	Yan boşluk
+Slim	İnce
+Extra tall	Ekstra yüksek
+Hide the pill's outline	Hapın kenar çizgisini gizle
+Takes the thin rim off the glass pill and its highlight, so the glass has no edge line.	Cam hapın ve vurgusunun ince kenarını kaldırır, böylece camda kenar çizgisi kalmaz.

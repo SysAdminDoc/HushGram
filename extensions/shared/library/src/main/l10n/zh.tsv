@@ -3383,3 +3383,10 @@ The buttons stay on both sides of the logo, as Instagram has them.	按钮保持�
 Every button sits together on the left of the logo. Restart Instagram to see the change.	所有按钮集中在标志左侧。请重新启动 Instagram 以应用变更.
 Every button sits together on the right of the logo. Restart Instagram to see the change.	所有按钮集中在标志右侧。请重新启动 Instagram 以应用变更.
 Turn on Center the logo on Home's header to use this choice.	请启用“将首页顶端标志置中”以使用此选项.
+# context: Liquid glass section, glass tab bar rows (#875): the outline switch, the Color saturation and Side margin sliders, and the Slim and Extra tall heights
+Color saturation	色彩饱和度
+Side margin	侧边边距
+Slim	纤薄
+Extra tall	特高
+Hide the pill's outline	隐藏胶囊外框
+Takes the thin rim off the glass pill and its highlight, so the glass has no edge line.	移除玻璃胶囊及其高亮的细框，让玻璃没有边线.

@@ -50,7 +50,7 @@ public class LiquidGlassSettingsTest {
 
     /** Built per call: a static field of Settings would poison the sandbox if Settings failed to load. */
     private static List<BooleanSetting> newSwitches() {
-        return Arrays.asList(
+        return Arrays.asList(Settings.GLASS_TAB_BAR_HIDE_OUTLINE,
                 Settings.GLASS_TAB_BAR_STRETCH, Settings.GLASS_HOME_BUTTONS, Settings.GLASS_SCREEN_EDGES,
                 Settings.GLASS_REEL_EDGES, Settings.GLASS_STORY_EDGES, Settings.GLASS_SHEETS, Settings.GLASS_SOFT_FADE);
     }
@@ -74,6 +74,8 @@ public class LiquidGlassSettingsTest {
         Settings.GLASS_TAB_BAR.resetToDefault();
         Settings.GLASS_TAB_BAR_BLUR.resetToDefault();
         Settings.GLASS_TAB_BAR_LIQUID.resetToDefault();
+        Settings.GLASS_TAB_BAR_SATURATION.resetToDefault();
+        Settings.GLASS_TAB_BAR_SIDE_MARGIN.resetToDefault();
         Settings.CENTER_HOME_LOGO.resetToDefault();
         Settings.HOME_HEADER_BUTTONS_SIDE.resetToDefault();
         BaseSettings.PAUSED.save(false);
@@ -105,13 +107,19 @@ public class LiquidGlassSettingsTest {
         assertEquals("Liquid glass", String.valueOf(glass.getTitle()));
         List<String> keys = keys(glass);
         assertEquals("first in the section", Settings.GLASS_TAB_BAR.key, keys.get(0));
+        int strength = keys.indexOf(Settings.GLASS_TAB_BAR_BLUR_RADIUS.key);
+        assertEquals("Color saturation right after Blur strength", Settings.GLASS_TAB_BAR_SATURATION.key, keys.get(strength + 1));
+        int custom = keys.indexOf(Settings.GLASS_TAB_BAR_TINT_CUSTOM.key);
+        assertEquals("the outline right after the tint", Settings.GLASS_TAB_BAR_HIDE_OUTLINE.key, keys.get(custom + 1));
         int liquid = keys.indexOf(Settings.GLASS_TAB_BAR_LIQUID.key);
         assertEquals("Stretch between tabs right after the liquid look", Settings.GLASS_TAB_BAR_STRETCH.key, keys.get(liquid + 1));
+        int height = keys.indexOf(Settings.GLASS_TAB_BAR_HEIGHT.key);
+        assertEquals("Side margin right before Tab bar height", Settings.GLASS_TAB_BAR_SIDE_MARGIN.key, keys.get(height - 1));
         int reels = keys.indexOf(Settings.GLASS_TAB_BAR_REELS_BEHIND.key);
         assertEquals(Arrays.asList(Settings.GLASS_HOME_BUTTONS.key, Settings.GLASS_SCREEN_EDGES.key, Settings.GLASS_REEL_EDGES.key,
                 Settings.GLASS_STORY_EDGES.key, Settings.GLASS_SHEETS.key), keys.subList(reels + 1, reels + 6));
 
-        for (BooleanSetting setting : Arrays.asList(Settings.GLASS_TAB_BAR_STRETCH,
+        for (BooleanSetting setting : Arrays.asList(Settings.GLASS_TAB_BAR_HIDE_OUTLINE, Settings.GLASS_TAB_BAR_STRETCH,
                 Settings.GLASS_HOME_BUTTONS, Settings.GLASS_SCREEN_EDGES, Settings.GLASS_REEL_EDGES,
                 Settings.GLASS_STORY_EDGES, Settings.GLASS_SHEETS)) {
             SwitchPreference toggle = (SwitchPreference) row(setting.key);
@@ -121,6 +129,16 @@ public class LiquidGlassSettingsTest {
             assertFalse(setting.key + " shows without a restart", setting.rebootApp);
             assertTrue(setting.key, ConfigurationBackup.eligible().containsKey(setting.key));
         }
+        HushgramPreferenceFragment.SliderRow saturation = (HushgramPreferenceFragment.SliderRow) row(Settings.GLASS_TAB_BAR_SATURATION.key);
+        HushgramPreferenceFragment.SliderRow margin = (HushgramPreferenceFragment.SliderRow) row(Settings.GLASS_TAB_BAR_SIDE_MARGIN.key);
+        assertEquals("Color saturation", String.valueOf(saturation.getTitle()));
+        assertEquals("Side margin", String.valueOf(margin.getTitle()));
+        assertEquals("the look the blur has always had", 150, (int) Settings.GLASS_TAB_BAR_SATURATION.defaultValue);
+        assertEquals("the room the pill has always had", 100, (int) Settings.GLASS_TAB_BAR_SIDE_MARGIN.defaultValue);
+        for (Setting<?> slider : Arrays.<Setting<?>>asList(Settings.GLASS_TAB_BAR_SATURATION, Settings.GLASS_TAB_BAR_SIDE_MARGIN)) {
+            assertFalse(slider.key, slider.rebootApp);
+            assertTrue(slider.key, ConfigurationBackup.eligible().containsKey(slider.key));
+        }
 
         for (BooleanSetting stays : Arrays.asList(Settings.GLASS_TAB_BAR_SLIDE, Settings.GLASS_TAB_BAR_HAPTICS,
                 Settings.GLASS_TAB_BAR_TAP_SOUND, Settings.GLASS_TAB_BAR_HIDE_ON_SCROLL)) {
@@ -129,14 +147,23 @@ public class LiquidGlassSettingsTest {
         assertEquals("Tab bar", String.valueOf(sectionOf(page.getPreferenceScreen(), row(Settings.GLASS_TAB_BAR_REELS_HIDE.key)).getTitle()));
     }
 
-    /** The new rows wait on the switch they follow: Stretch on the liquid look. */
+    /**
+     * The new rows wait on the switch they follow: saturation on the blur, the margin and the outline on the glass,
+     * Stretch on the liquid look.
+     */
     @Test public void theNewRowsWaitOnTheirSwitches() {
         Settings.GLASS_TAB_BAR.save(true);
+        Settings.GLASS_TAB_BAR_BLUR.save(false);
+        assertTrue(Settings.GLASS_TAB_BAR_SIDE_MARGIN.isAvailable());
+        assertFalse(Settings.GLASS_TAB_BAR_SATURATION.isAvailable());
+        Settings.GLASS_TAB_BAR_BLUR.save(true);
+        assertTrue(Settings.GLASS_TAB_BAR_SATURATION.isAvailable());
         assertFalse("Stretch needs the liquid look", Settings.GLASS_TAB_BAR_STRETCH.isAvailable());
         Settings.GLASS_TAB_BAR_LIQUID.save(true);
         assertTrue(Settings.GLASS_TAB_BAR_STRETCH.isAvailable());
         Settings.GLASS_TAB_BAR.save(false);
-        assertFalse(Settings.GLASS_TAB_BAR_STRETCH.isAvailable());
+        assertFalse(Settings.GLASS_TAB_BAR_SIDE_MARGIN.isAvailable());
+        assertFalse(Settings.GLASS_TAB_BAR_HIDE_OUTLINE.isAvailable());
     }
 
     /** Every glass row from every patch lands in the one section, the top bars' soft fade right after See-through. */

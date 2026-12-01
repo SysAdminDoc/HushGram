@@ -172,6 +172,7 @@ public final class GlassPreview extends View {
         for (int tab = 0; tab < 4; tab++) {
             canvas.drawCircle(pill.left + round + step * tab, pill.centerY(), 4.5f * density, paint);
         }
+        if (!GlassTabBar.outlined()) return;
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(Math.max(1f, density));
         paint.setColor(GlassTabBar.edge(glass));

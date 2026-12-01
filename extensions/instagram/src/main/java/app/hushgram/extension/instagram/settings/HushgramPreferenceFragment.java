@@ -922,7 +922,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                             || Settings.GLASS_TAB_BAR_BLUR_RADIUS.key.equals(key)
                             || Settings.GLASS_TAB_BAR_HEIGHT.key.equals(key) || Settings.GLASS_TAB_BAR_LIFT.key.equals(key)
                             || Settings.GLASS_TAB_BAR_CORNERS.key.equals(key) || Settings.GLASS_TAB_BAR_REELS_HIDE.key.equals(key)
-                            || Settings.GLASS_TAB_BAR_TINT.key.equals(key) || Settings.GLASS_TAB_BAR_TINT_CUSTOM.key.equals(key));
+                            || Settings.GLASS_TAB_BAR_TINT.key.equals(key) || Settings.GLASS_TAB_BAR_TINT_CUSTOM.key.equals(key)
+                            || Settings.GLASS_TAB_BAR_SIDE_MARGIN.key.equals(key)
+                            || Settings.GLASS_TAB_BAR_SATURATION.key.equals(key));
                     belongs |= family == PatchFamily.GLASS_CHAT && (Settings.GLASS_CHAT_TOP_BAR_OPACITY.key.equals(key)
                             || Settings.GLASS_CHAT_BOX_OPACITY.key.equals(key));
                     belongs |= family == PatchFamily.VIDEO_DOWNLOAD && (Settings.HOLD_TO_DOWNLOAD.key.equals(key)
@@ -6400,6 +6402,22 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         return row;
     }
 
+    /** How strong the colors behind the glass come through, from a slider in percent (#875). */
+    static SliderRow glassSaturationRow(Context context) {
+        SliderRow row = new SliderRow(context, Settings.GLASS_TAB_BAR_SATURATION, 10, L10n.t("%1$d%%"));
+        row.setTitle(L10n.t("Color saturation"));
+        row.setText(String.valueOf(Settings.GLASS_TAB_BAR_SATURATION.savedValue()));
+        return row;
+    }
+
+    /** How much room the pill leaves at the screen's sides, from a slider in percent of the room it always had (#875). */
+    static SliderRow glassSideMarginRow(Context context) {
+        SliderRow row = new SliderRow(context, Settings.GLASS_TAB_BAR_SIDE_MARGIN, 10, L10n.t("%1$d%%"));
+        row.setTitle(L10n.t("Side margin"));
+        row.setText(String.valueOf(Settings.GLASS_TAB_BAR_SIDE_MARGIN.savedValue()));
+        return row;
+    }
+
     /** How many reels play before Stop after a set number of reels stops the swiping, from a slider (#405). */
     static SliderRow reelCapCountRow(Context context) {
         SliderRow row = new SliderRow(context, Settings.REEL_CAP_COUNT, 5, L10n.t("%1$d reels"));
@@ -7579,10 +7597,14 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     /** What the list calls [step]. */
     static String glassHeightLabel(GlassHeight step) {
         switch (step) {
+            case SLIM:
+                return L10n.t("Slim");
             case COMPACT:
                 return L10n.t("Compact");
             case TALL:
                 return L10n.t("Tall");
+            case EXTRA_TALL:
+                return L10n.t("Extra tall");
             default:
                 return L10n.t("Standard");
         }

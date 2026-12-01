@@ -3295,3 +3295,10 @@ The buttons stay on both sides of the logo, as Instagram has them.	Các nút v�
 Every button sits together on the left of the logo. Restart Instagram to see the change.	Mọi nút nằm cùng nhau ở bên trái logo. Hãy khởi động lại Instagram để thấy thay đổi.
 Every button sits together on the right of the logo. Restart Instagram to see the change.	Mọi nút nằm cùng nhau ở bên phải logo. Hãy khởi động lại Instagram để thấy thay đổi.
 Turn on Center the logo on Home's header to use this choice.	Hãy bật Căn giữa logo ở đầu trang chủ để dùng lựa chọn này.
+# context: Liquid glass section, glass tab bar rows (#875): the outline switch, the Color saturation and Side margin sliders, and the Slim and Extra tall heights
+Color saturation	Độ bão hòa màu
+Side margin	Lề hai bên
+Slim	Mỏng
+Extra tall	Rất cao
+Hide the pill's outline	Ẩn viền của viên thanh
+Takes the thin rim off the glass pill and its highlight, so the glass has no edge line.	Bỏ viền mỏng của viên thanh kính và phần đánh dấu, để kính không còn đường viền.

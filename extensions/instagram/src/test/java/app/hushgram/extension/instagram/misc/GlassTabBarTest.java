@@ -102,6 +102,9 @@ public class GlassTabBarTest {
         Settings.GLASS_TAB_BAR_REFRACT.resetToDefault();
         Settings.GLASS_TAB_BAR_TINT.resetToDefault();
         Settings.GLASS_TAB_BAR_TINT_CUSTOM.resetToDefault();
+        Settings.GLASS_TAB_BAR_HIDE_OUTLINE.resetToDefault();
+        Settings.GLASS_TAB_BAR_SIDE_MARGIN.resetToDefault();
+        Settings.GLASS_TAB_BAR_SATURATION.resetToDefault();
         Settings.GLASS_TAB_BAR_STRETCH.resetToDefault();
         GlassTabBar.animationsOnForTests = null;
         BaseSettings.PAUSED.save(false);
@@ -2595,6 +2598,73 @@ public class GlassTabBarTest {
             assertEquals(Math.round(Color.alpha(full) * 0.5f), Color.alpha(GlassTabBar.sheenTop(dark, 0.5f)));
             assertEquals("still white", full & 0x00ffffff, GlassTabBar.sheenTop(dark, 0.3f) & 0x00ffffff);
         }
+    }
+
+    /** Slim (#875) takes up to 8dp off each side of the pill, but leaves it at least 34dp tall. */
+    @Test
+    public void aSlimPillIsSlimmerThanCompactButKeepsRoomForAnIcon() {
+        float density = 3f;
+        int gap = 3;
+        int bar = Math.round(52 * density);
+        int slim = GlassTabBar.pillInsetPx(GlassHeight.SLIM, bar, gap, density);
+        assertTrue(slim > GlassTabBar.pillInsetPx(GlassHeight.COMPACT, bar, gap, density));
+        assertEquals(Math.round(8 * density), slim);
+        for (int dp = 20; dp <= 90; dp++) {
+            int height = Math.round(dp * density);
+            int inset = GlassTabBar.pillInsetPx(GlassHeight.SLIM, height, gap, density);
+            assertTrue(dp + "dp", inset >= 0 && inset <= Math.round(8 * density));
+            assertTrue(dp + "dp", inset == 0 || height - 2 * gap - 2 * inset >= 34 * density - 1);
+        }
+        assertEquals("the bar keeps its height", bar, GlassTabBar.barHeightPx(GlassHeight.SLIM, bar, density));
+    }
+
+    /** Extra tall (#875) grows the bar by 16dp, up to 80dp, and never shrinks one already taller. */
+    @Test
+    public void anExtraTallBarGrowsBySixteenDpUpToEighty() {
+        float density = 2f;
+        assertEquals(Math.round(68 * density), GlassTabBar.barHeightPx(GlassHeight.EXTRA_TALL, Math.round(52 * density), density));
+        assertEquals(Math.round(80 * density), GlassTabBar.barHeightPx(GlassHeight.EXTRA_TALL, Math.round(70 * density), density));
+        assertEquals(Math.round(90 * density), GlassTabBar.barHeightPx(GlassHeight.EXTRA_TALL, Math.round(90 * density), density));
+        assertEquals(0, GlassTabBar.pillInsetPx(GlassHeight.EXTRA_TALL, Math.round(52 * density), 3, density));
+    }
+
+    /** Side margin (#875): 100% is the margin the pill always had, 0 runs it to the edges, and more never squeezes it to nothing. */
+    @Test
+    public void theSideMarginSliderScalesTheRoomAtEachSide() {
+        float density = 2.625f;
+        int standard = GlassTabBar.outerPx(1080, density);
+        assertEquals(standard, GlassTabBar.outerPx(1080, density, 100));
+        assertEquals(0, GlassTabBar.outerPx(1080, density, 0));
+        assertEquals(Math.round(standard * 0.5f), GlassTabBar.outerPx(1080, density, 50));
+        assertEquals(Math.round(standard * 2f), GlassTabBar.outerPx(1080, density, 200));
+        assertEquals(Math.round(standard * 3f), GlassTabBar.outerPx(1080, density, 300));
+        assertTrue(GlassTabBar.outerPx(2560, 2f) * 3 > Math.round(2560 * 0.375f));
+        assertEquals("a wide screen's pill keeps a quarter of the width", Math.round(2560 * 0.375f),
+                GlassTabBar.outerPx(2560, 2f, 300));
+        assertEquals(0, GlassTabBar.outerPx(1080, density, -20));
+        assertEquals(100, (int) Settings.GLASS_TAB_BAR_SIDE_MARGIN.defaultValue);
+    }
+
+    /** Color saturation (#875): 150% is the boost the blur always had, 100 leaves colors alone, 0 is grey. */
+    @Test
+    public void colorSaturationIsAShareOfTheColors() {
+        assertEquals(1.5f, GlassTabBar.saturation(Settings.GLASS_TAB_BAR_SATURATION.defaultValue), 0f);
+        assertEquals(1f, GlassTabBar.saturation(100), 0f);
+        assertEquals(0f, GlassTabBar.saturation(0), 0f);
+        assertEquals(0f, GlassTabBar.saturation(-5), 0f);
+        assertEquals(3f, GlassTabBar.saturation(400), 0f);
+    }
+
+    /** Hide the pill's outline (#875) starts off, and the outline shows until it's on. */
+    @Test
+    public void thePillKeepsItsOutlineUntilHideTheOutlineIsOn() {
+        assertEquals(Boolean.FALSE, Settings.GLASS_TAB_BAR_HIDE_OUTLINE.defaultValue);
+        Settings.GLASS_TAB_BAR.save(true);
+        assertTrue(GlassTabBar.outlined());
+        Settings.GLASS_TAB_BAR_HIDE_OUTLINE.save(true);
+        assertFalse(GlassTabBar.outlined());
+        Settings.GLASS_TAB_BAR.save(false);
+        assertTrue("with the glass tab bar off the row isn't there to count", GlassTabBar.outlined());
     }
 
     /**
