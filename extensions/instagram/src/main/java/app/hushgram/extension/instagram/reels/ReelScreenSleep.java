@@ -6,6 +6,7 @@ package app.hushgram.extension.instagram.reels;
 
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.Window;
 import android.view.WindowManager;
 
@@ -56,6 +57,13 @@ public final class ReelScreenSleep {
     /** How soon after a player starts the check runs, once its start has gone through. */
     static final long STARTED_MS = 500L;
 
+    /**
+     * How long after the player last advanced its position the reel still counts as playing. A reel
+     * that reaches its end with looping off stops without pausing the viewer, and its player still
+     * answers "playing", so the position is the sign the extension goes by.
+     */
+    static final long LEASE_MS = 6_000L;
+
     private static final Object LOCK = new Object();
 
     /** Every player that started lately. Weak, so a player Instagram lets go of goes too. */
@@ -67,6 +75,9 @@ public final class ReelScreenSleep {
 
     /** Whether this took the flag off {@link #awake}, so it's ours to give back. */
     private static boolean letGo;
+
+    /** When the player last advanced its playback position, on the elapsed clock. */
+    private static volatile long lastProgressAt;
 
     @Nullable
     private static Handler main;
@@ -115,6 +126,18 @@ public final class ReelScreenSleep {
         }
     }
 
+    /**
+     * At the top of each player method that reads the playback position, so the extension can tell a
+     * reel that still plays from one that reached its end and stopped. Never throws.
+     */
+    public static void progressed() {
+        try {
+            lastProgressAt = SystemClock.elapsedRealtime();
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_SCREEN_SLEEP, "playback position", failure);
+        }
+    }
+
     /** At the top of IgVideoPlayerImpl's playInternal, each time [player] starts playing. Never throws. */
     public static void started(@Nullable Object player) {
         try {
@@ -123,6 +146,7 @@ public final class ReelScreenSleep {
             synchronized (LOCK) {
                 players.put(player, Boolean.TRUE);
             }
+            lastProgressAt = SystemClock.elapsedRealtime();
             if (awake == null) return;
             Handler handler = handler();
             handler.removeCallbacks(CHECK);
@@ -133,6 +157,36 @@ public final class ReelScreenSleep {
     }
 
     // ---- The check ----
+
+    /** The flags a screen-on wake lock carries. */
+    static final int SCREEN_ON_BITS = 0x2;
+
+    /** A wake lock that keeps the processor awake and lets the display sleep. */
+    static final int PARTIAL_WAKE_LOCK = 1;
+
+    /** The step counted each time the player's screen lock is made a partial one. */
+    static final String PARTIAL_LOCK = "made the player's screen lock partial";
+
+    /**
+     * The flags to make a wake lock with. The Reels player takes a screen-bright wake lock when it
+     * starts, and holds it through a pause, so no window flag could let the display sleep. With the
+     * switch on, a lock that would hold the display becomes a partial one: the viewer's window flag
+     * keeps the screen on while a reel plays, and this patch lets go of that flag when playback
+     * stops. The flags come back unchanged when the switch is off, or for a lock that never held
+     * the display in the first place.
+     */
+    public static int lockLevel(int level) {
+        try {
+            HookStatus.invoked(FamilyNames.REEL_SCREEN_SLEEP);
+            if ((level & SCREEN_ON_BITS) == 0) return level;
+            if (!on()) return level;
+            HookStatus.counted(FamilyNames.REEL_SCREEN_SLEEP, PARTIAL_LOCK);
+            return PARTIAL_WAKE_LOCK;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_SCREEN_SLEEP, "screen lock flags", failure);
+            return level;
+        }
+    }
 
     /** Whether the switch is on: the settings are read and it's on, which a pause answers off. */
     private static boolean on() {
@@ -165,11 +219,14 @@ public final class ReelScreenSleep {
             }
             List<Object> started = startedPlayers();
             boolean seen = !started.isEmpty();
+            boolean playing = SystemClock.elapsedRealtime() - lastProgressAt < LEASE_MS;
             boolean any = false;
-            for (Object player : started) {
-                if (isPlaying(player)) {
-                    any = true;
-                    break;
+            if (playing) {
+                for (Object player : started) {
+                    if (isPlaying(player)) {
+                        any = true;
+                        break;
+                    }
                 }
             }
             if (any) {
@@ -233,6 +290,7 @@ public final class ReelScreenSleep {
             players.clear();
             awake = null;
             letGo = false;
+            lastProgressAt = 0L;
         }
         playingForTests = null;
         switchForTests = null;

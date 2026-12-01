@@ -4,6 +4,7 @@
  */
 package app.hushgram.extension.instagram.reels;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
@@ -158,6 +159,42 @@ public class ReelScreenSleepTest {
         playReel();
         waitFor(ReelScreenSleep.CHECK_MS * 2);
         assertTrue("a failing check leaves Instagram's flag", keptOn());
+    }
+
+    @Test
+    public void aReelThatReachedItsEndLetsTheScreenSleep() {
+        playReel();
+        waitFor(ReelScreenSleep.CHECK_MS * 2);
+        assertTrue("a playing reel keeps the screen on", keptOn());
+
+        // No more position ticks. The player still answers "playing", the way Instagram's does at a
+        // reel's end with looping off, but nothing advances, so the check lets the flag go.
+        waitFor(ReelScreenSleep.LEASE_MS + ReelScreenSleep.CHECK_MS);
+        assertFalse("a reel that stopped at its end lets it sleep", keptOn());
+    }
+
+    @Test
+    public void aPlayingReelKeepsTheScreenOnWhileItsPositionAdvances() {
+        playReel();
+        for (int i = 0; i < 6; i++) {
+            ReelScreenSleep.progressed();
+            waitFor(ReelScreenSleep.CHECK_MS);
+            assertTrue("playback advances, so the screen stays on", keptOn());
+        }
+    }
+
+    @Test
+    public void aScreenLockBecomesPartialWhileTheSwitchIsOn() {
+        assertEquals(ReelScreenSleep.PARTIAL_WAKE_LOCK,
+                ReelScreenSleep.lockLevel(ReelScreenSleep.PARTIAL_WAKE_LOCK));
+        assertEquals(ReelScreenSleep.PARTIAL_WAKE_LOCK, ReelScreenSleep.lockLevel(10));
+        assertEquals(ReelScreenSleep.PARTIAL_WAKE_LOCK, ReelScreenSleep.lockLevel(0x2000000A));
+    }
+
+    @Test
+    public void withTheSwitchOffAWakeLockKeepsItsFlags() {
+        on = false;
+        assertEquals(10, ReelScreenSleep.lockLevel(10));
     }
 
     /** A reel starts on [player] with the viewer open. */

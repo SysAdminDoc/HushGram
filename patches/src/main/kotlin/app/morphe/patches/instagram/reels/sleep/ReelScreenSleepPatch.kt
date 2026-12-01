@@ -30,6 +30,7 @@ import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -42,6 +43,10 @@ internal const val KEEP_AWAKE = "$REEL_SCREEN_SLEEP->keepAwake(Landroid/view/Win
 internal const val SLEEP_STARTED = "$REEL_SCREEN_SLEEP->started(Ljava/lang/Object;)V"
 internal const val GET_WINDOW = "Landroid/app/Activity;->getWindow()Landroid/view/Window;"
 internal const val CLEAR_FLAGS = "Landroid/view/Window;->clearFlags(I)V"
+internal const val LOCK_LEVEL = "$REEL_SCREEN_SLEEP->lockLevel(I)I"
+internal const val PLAYBACK_PROGRESS = "$REEL_SCREEN_SLEEP->progressed()V"
+internal const val WAKE_LOCK = "Landroid/os/PowerManager\$WakeLock;"
+internal const val NEW_WAKE_LOCK = "Landroid/os/PowerManager;->newWakeLock(ILjava/lang/String;)$WAKE_LOCK"
 
 /** WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON. */
 internal const val KEEP_SCREEN_ON = 0x80
@@ -85,7 +90,10 @@ val reelScreenSleepPatch = bytecodePatch(
 
     execute {
         requireStatusMethod("reelScreenSleep")
-        letTheScreenSleep(findReelScreenSleep())
+        val sites = findReelScreenSleep()
+        letTheScreenSleep(sites)
+        makeScreenWakeLocksPartial()
+        hookPlaybackProgress(sites.player)
         enableStatus("reelScreenSleep")
     }
 }
@@ -192,6 +200,102 @@ internal fun BytecodePatchContext.letTheScreenSleep(sites: ReelScreenSleepSites)
             return v0
         """,
     )
+}
+
+/**
+ * Turns every screen wake lock the player takes into a partial one while the switch is on.
+ *
+ * The Reels player takes a `SCREEN_BRIGHT` wake lock when it starts and keeps it through a pause.
+ * A held screen wake lock alone keeps the display on, so clearing the viewer window's
+ * FLAG_KEEP_SCREEN_ON cannot let the screen sleep. Each wake lock is therefore made with
+ * `PARTIAL_WAKE_LOCK` instead: sound keeps playing and the display can go. The viewer's window
+ * flag still keeps the screen on while a reel plays, and the patch lets go of that flag when
+ * playback stops.
+ *
+ * The flags of a lock are set right before `PowerManager.newWakeLock`, by a constant or by a read
+ * of an int field. The call takes the lock's owner and two arguments, the flags and the tag.
+ */
+internal fun BytecodePatchContext.makeScreenWakeLocksPartial() {
+    var hooked = 0
+    val unreadable = mutableListOf<String>()
+    classDefForEach { classDef ->
+        mutableClassDefBy(classDef.type).methods.toList().forEach { method ->
+            val instructions = method.code()
+            val sites = mutableListOf<Pair<Int, Int>>()
+            for ((index, instruction) in instructions.withIndex()) {
+                if (instruction.opcode != Opcode.INVOKE_VIRTUAL) continue
+                if (instruction.methodKey() != NEW_WAKE_LOCK) continue
+                val registers = instruction as? FiveRegisterInstruction
+                if (registers == null || registers.registerCount != 3) {
+                    unreadable += "${method.key()} makes a wake lock with a call this patch cannot read"
+                    continue
+                }
+                val level = registers.registerD
+                if (level > 15) {
+                    unreadable += "${method.key()} keeps a wake lock's flags in v$level, past v15"
+                    continue
+                }
+                val producer = (index - 1 downTo maxOf(0, index - 40)).firstOrNull { candidate ->
+                    val written = (instructions[candidate] as? OneRegisterInstruction)?.registerA
+                    written == level && instructions[candidate].opcode in WAKE_LOCK_LEVEL_SOURCES
+                }
+                if (producer == null) {
+                    unreadable += "${method.key()} makes a wake lock whose flags nothing before it sets in v$level"
+                    continue
+                }
+                sites += producer to level
+            }
+            sites.sortedByDescending { it.first }.forEach { (producer, level) ->
+                method.addInstructions(
+                    producer + 1,
+                    """
+                        invoke-static { v$level }, $LOCK_LEVEL
+                        move-result v$level
+                    """,
+                )
+                hooked++
+            }
+        }
+    }
+    if (hooked == 0) {
+        refuse(
+            "this build takes no wake lock this patch can reach" +
+                if (unreadable.isEmpty()) "" else ": " + unreadable.joinToString("; "),
+        )
+    }
+}
+
+private val WAKE_LOCK_LEVEL_SOURCES = setOf(
+    Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16, Opcode.IGET, Opcode.SGET,
+    Opcode.MOVE, Opcode.MOVE_RESULT,
+)
+
+/**
+ * Tells the extension each time the player advances its playback position.
+ *
+ * A reel that reaches its end with looping off stops without pausing the viewer: Instagram keeps
+ * the window flag on, and its player still answers "playing". The position it advances is the only
+ * sign that playback really continues, so the extension holds the screen only while that sign is
+ * fresh. The position lives in a double field of the player, and the methods that read it run on
+ * the player's own ticks.
+ */
+internal fun BytecodePatchContext.hookPlaybackProgress(player: String) {
+    val classDef = classDefByOrNull(player) ?: refuse("this build has no $player")
+    val positions = classDef.fields.filter { it.type == "D" }
+    if (positions.isEmpty()) refuse("$player has no double field holding its playback position")
+    val positionRefs = positions.map { "${player}->${it.name}:D" }.toSet()
+    var hooked = 0
+    mutableClassDefBy(player).methods.toList().forEach { method ->
+        if (AccessFlags.STATIC.isSet(method.accessFlags)) return@forEach
+        if (method.returnType != "V" || method.parameterTypes.isNotEmpty()) return@forEach
+        val readsPosition = method.code().any { instruction ->
+            (instruction as? ReferenceInstruction)?.reference?.toString() in positionRefs
+        }
+        if (!readsPosition) return@forEach
+        method.addInstructions(0, "invoke-static { }, $PLAYBACK_PROGRESS")
+        hooked++
+    }
+    if (hooked == 0) refuse("$player reads its playback position in no method this patch can hook")
 }
 
 private val NARROW_CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16)
