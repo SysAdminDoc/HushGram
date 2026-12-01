@@ -1119,6 +1119,7 @@ public final class GlassTopBar {
         private int sheenTop = Integer.MIN_VALUE;
         private int sheenBottom;
         private boolean sheenDark;
+        private float sheenScale = Float.NaN;
         /** Keeps what's under it as much as its gradient is opaque: the strip's fade (#450). */
         private final Paint fader = new Paint();
         private int fadeFrom = Integer.MIN_VALUE;
@@ -1237,14 +1238,19 @@ public final class GlassTopBar {
             kept.draw(canvas);
         }
 
-        /** Makes the sheen's gradient again when its [top], [bottom] or shade changed. */
+        /**
+         * Makes the sheen's gradient again when its [top], [bottom], shade or tint changed. It thins with the tint, as
+         * the tab bar's does, so glass with the tint taken to 0 is even from top to bottom (#875).
+         */
         private void keepSheen(boolean dark, int top, int bottom) {
-            if (sheenTop == top && sheenBottom == bottom && sheenDark == dark) return;
+            float scale = glass.tintScale();
+            if (sheenTop == top && sheenBottom == bottom && sheenDark == dark && sheenScale == scale) return;
             sheenTop = top;
             sheenBottom = bottom;
             sheenDark = dark;
+            sheenScale = scale;
             sheen.setShader(new LinearGradient(0, top, 0, bottom,
-                    GlassTabBar.sheenTop(dark), 0x00ffffff, Shader.TileMode.CLAMP));
+                    GlassTabBar.sheenTop(dark, scale), 0x00ffffff, Shader.TileMode.CLAMP));
         }
 
         @Override public void setAlpha(int alpha) { }

@@ -1777,6 +1777,16 @@ public final class GlassTabBar {
         return dark ? 0x22ffffff : 0x40ffffff;
     }
 
+    /**
+     * {@link #sheenTop(boolean)} at [scale] of its strength, Tint intensity's share (#875). The sheen is a white
+     * wash from the top down, so with the tint taken to 0 it was all that was left on dark glass, which then read
+     * lighter at the top than at the bottom. It thins with the tint and is gone at 0, so the glass is even.
+     */
+    public static int sheenTop(boolean dark, float scale) {
+        int top = sheenTop(dark);
+        return (top & 0x00ffffff) | (scaledAlpha(Color.alpha(top), Math.min(1f, scale)) << 24);
+    }
+
     /** Whether the glass tab bar is switched on and HushGram isn't paused. Home's see-through top bar takes its sheen then (#513). */
     public static boolean onNow() {
         return Utils.settingsReady() && Settings.GLASS_TAB_BAR.get() && !HushgramPause.isPaused();
@@ -3251,6 +3261,7 @@ public final class GlassTabBar {
             private float sheenTop = Float.NaN;
             private float sheenBottom = Float.NaN;
             private boolean sheenDark;
+            private float sheenScale = Float.NaN;
             /** Where the capsule is sliding from and to, and when the slide started, on the frame clock. */
             private float fromLeft = Float.NaN, fromRight, toLeft, toRight, nowLeft, nowRight;
             private long slideStart;
@@ -3475,14 +3486,16 @@ public final class GlassTabBar {
                 }
             }
 
-            /** Makes the sheen's gradient again when the pill's height or the glass's shade changed. */
+            /** Makes the sheen's gradient again when the pill's height, the glass's shade or Tint intensity changed (#875). */
             private void keepSheen(boolean dark) {
-                if (sheenTop != rect.top || sheenBottom != rect.bottom || sheenDark != dark) {
+                float scale = opacityScale();
+                if (sheenTop != rect.top || sheenBottom != rect.bottom || sheenDark != dark || sheenScale != scale) {
                     sheenTop = rect.top;
                     sheenBottom = rect.bottom;
                     sheenDark = dark;
+                    sheenScale = scale;
                     sheen.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
-                            sheenTop(dark), 0x00ffffff, Shader.TileMode.CLAMP));
+                            sheenTop(dark, scale), 0x00ffffff, Shader.TileMode.CLAMP));
                 }
             }
 

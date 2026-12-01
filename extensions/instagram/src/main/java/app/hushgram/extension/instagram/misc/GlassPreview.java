@@ -155,8 +155,11 @@ public final class GlassPreview extends View {
         // AMOLED black has no sheen, as on the bar (#875).
         if (GlassTabBar.tintPicked() != GlassTint.AMOLED) {
             // A shader is drawn at the paint color's alpha, so it starts from opaque rather than the tint's.
+            // It thins with Tint intensity as the bar's does, so the sample is even top to bottom at 0 (#875).
+            int top = dark ? 0x30ffffff : 0x66ffffff;
+            int scaled = GlassTabBar.scaledAlpha(Color.alpha(top), Math.min(1f, tintPercent() / 100f));
             paint.setColor(0xffffffff);
-            paint.setShader(new LinearGradient(0, pill.top, 0, pill.bottom, dark ? 0x30ffffff : 0x66ffffff, 0x00ffffff,
+            paint.setShader(new LinearGradient(0, pill.top, 0, pill.bottom, (top & 0x00ffffff) | (scaled << 24), 0x00ffffff,
                     Shader.TileMode.CLAMP));
             canvas.drawRoundRect(pill, round, round, paint);
             paint.setShader(null);

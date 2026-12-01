@@ -2580,6 +2580,22 @@ public class GlassTabBarTest {
         assertEquals(420 * density, width - 2f * outer, 1f);
     }
 
+    /**
+     * The sheen is a white wash from the pill's top down. It thins with Tint intensity and is gone at 0, so glass
+     * with the tint taken off is even from top to bottom instead of lighter at the top (#875, #841).
+     */
+    @Test
+    public void theSheenThinsWithTheTintAndIsGoneAtZero() {
+        for (boolean dark : new boolean[] {true, false}) {
+            int full = GlassTabBar.sheenTop(dark);
+            assertEquals(full, GlassTabBar.sheenTop(dark, 1f));
+            assertEquals("never stronger than the standard sheen", full, GlassTabBar.sheenTop(dark, 2f));
+            assertEquals(0, Color.alpha(GlassTabBar.sheenTop(dark, 0f)));
+            assertEquals(Math.round(Color.alpha(full) * 0.5f), Color.alpha(GlassTabBar.sheenTop(dark, 0.5f)));
+            assertEquals("still white", full & 0x00ffffff, GlassTabBar.sheenTop(dark, 0.3f) & 0x00ffffff);
+        }
+    }
+
     /** With the phone's animations off, a slide that starts now is already over, so the capsule jumps. */
     @Test
     public void withAnimationsOffTheCapsuleJumpsToTheNewTab() {

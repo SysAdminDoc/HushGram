@@ -99,6 +99,7 @@ public class GlassTopBarTest {
         Settings.GLASS_TAB_BAR_REFRACT.resetToDefault();
         Settings.GLASS_CHAT_TOP_BAR_OPACITY.resetToDefault();
         Settings.GLASS_CHAT_BOX_OPACITY.resetToDefault();
+        Settings.GLASS_TAB_BAR_OPACITY.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -388,6 +389,44 @@ public class GlassTopBarTest {
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
         drawn(header.getBackground());
         assertFalse("paused, the tab bar's look rests", GlassTopBar.sheened(header));
+    }
+
+    /**
+     * A chat's top bar with its tint taken to 0 under the glass tab bar is clear from top to bottom. The tab bar's
+     * sheen, a white wash from the top down, was all that was left of it, so the bar read as a grey band lighter at
+     * the top (#841). The sheen thins with the tint now.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = 33)
+    public void aChatsTopBarWithNoTintIsEvenFromTopToBottom() {
+        Settings.GLASS_TAB_BAR.save(true);
+        GlassTopBar.glazeChat(header, () -> true);
+        frame();
+        assertTrue(GlassTopBar.showing(header));
+        Bitmap standard = drawn(header.getBackground());
+        assertTrue("the sheen at the standard tint", Color.red(standard.getPixel(50, 2)) > Color.red(standard.getPixel(50, 40)));
+
+        Settings.GLASS_CHAT_TOP_BAR_OPACITY.save(0);
+        Bitmap clear = drawn(header.getBackground());
+        assertEquals("nothing left at the top", 0, Color.alpha(clear.getPixel(50, 2)));
+        assertEquals(clear.getPixel(50, 25), clear.getPixel(50, 2));
+    }
+
+    /** Home's see-through top bar with the tab bar's Tint intensity at 0 is even from top to bottom too (#875). */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = 33)
+    public void homesHeaderWithNoTintIsEvenFromTopToBottom() {
+        Settings.SEE_THROUGH_HOME_TOP_BAR.save(true);
+        Settings.GLASS_TAB_BAR.save(true);
+        Settings.GLASS_TAB_BAR_OPACITY.save(0);
+        HomeTopBar.slidingViews(views);
+        frame();
+        Bitmap clear = drawn(header.getBackground());
+        assertTrue(GlassTopBar.sheened(header));
+        assertEquals("nothing left at the top", 0, Color.alpha(clear.getPixel(50, 2)));
+        assertEquals(clear.getPixel(50, 25), clear.getPixel(50, 2));
     }
 
     /** A chat's header takes the glass tab bar's look too, its sheen and its rim bend along the bottom (#391). */
