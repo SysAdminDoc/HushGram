@@ -130,7 +130,6 @@ public class RestartReopensSettingsTest {
         HushgramPreferenceFragment restored = pageOf((SettingsDialog) shown);
         Preference restoredFeed = categoryRow(restored, "Feed");
         assertSame(restoredFeed, restored.findPreference(Settings.START_ON_FOLLOWING.key).getParent());
-        assertNotNull(restored.getPreferenceScreen().findPreference("hushgram_view_toggle"));
         assertNotNull(categoryRow(restored, "Ads and privacy"));
     }
 

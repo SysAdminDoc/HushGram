@@ -8,8 +8,6 @@ import static org.junit.Assert.*;
 import android.app.Activity;
 import android.content.pm.ApplicationInfo;
 import android.graphics.Rect;
-import android.preference.Preference;
-import android.preference.SwitchPreference;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
@@ -147,18 +145,8 @@ public class SettingsTitleBarTest {
         return count;
     }
 
-    /** What a tap on the Black settings page switch does: its change listener, then the new state. */
-    private void flip(boolean on) {
-        Preference row = page.findPreference(Settings.SETTINGS_BLACK_LOOK.key);
-        assertTrue("no Black settings page switch", row instanceof SwitchPreference);
-        assertTrue(row.getOnPreferenceChangeListener().onPreferenceChange(row, on));
-        ((SwitchPreference) row).setChecked(on);
-        layoutPage();
-    }
-
-    @Test public void theBlackPageShowsTheNameOnceInItsHeader() throws Exception {
+    @Test public void thePageShowsTheNameOnceInItsHeader() throws Exception {
         openDialog();
-        assertTrue("Black settings page is on by default", Settings.SETTINGS_BLACK_LOOK.savedValue());
         assertEquals(SettingsHeader.KEY, page.getPreferenceScreen().getPreference(0).getKey());
         TextView name = page.getView().findViewWithTag(SettingsHeader.NAME);
         assertNotNull("the header's name is on the page", name);
@@ -199,27 +187,4 @@ public class SettingsTitleBarTest {
         assertEquals(1, shown(dialog.getView(), "HushGram"));
     }
 
-    @Test public void theClassicPageKeepsTheNameInTheBar() throws Exception {
-        Settings.SETTINGS_BLACK_LOOK.save(false);
-        openDialog();
-        assertNull("no header", page.getPreferenceScreen().findPreference(SettingsHeader.KEY));
-        assertEquals(View.VISIBLE, barTitle().getVisibility());
-        assertEquals("HushGram", barTitle().getText().toString());
-        assertEquals(1, shown(dialog.getView(), "HushGram"));
-    }
-
-    @Test public void flippingBlackSettingsPageMovesTheName() throws Exception {
-        Settings.SETTINGS_BLACK_LOOK.save(false);
-        openDialog();
-        flip(true);
-        assertEquals(SettingsHeader.KEY, page.getPreferenceScreen().getPreference(0).getKey());
-        assertEquals(1, shown(dialog.getView(), "HushGram"));
-        scrollToTop();
-        assertEquals(View.INVISIBLE, barTitle().getVisibility());
-        assertEquals(1, shown(dialog.getView(), "HushGram"));
-        flip(false);
-        assertNull(page.getPreferenceScreen().findPreference(SettingsHeader.KEY));
-        assertEquals(View.VISIBLE, barTitle().getVisibility());
-        assertEquals(1, shown(dialog.getView(), "HushGram"));
-    }
 }

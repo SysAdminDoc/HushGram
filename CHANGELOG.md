@@ -48,6 +48,12 @@ Every HushGram release, newest first.
 * `Swipe through saved reels` is new under Reels. A reel opened from Saved or a collection swipes only through the reels saved there and stops at the last one. Starts off. `Hide captions` moved to Comments to make room. Asked for in #983.
 * `Open Saved with a tab long press` is new under Tab bar. A long press on the tab you pick opens Saved, glass tab bar or not. Starts off. Another long press choice on that tab goes first. Asked for in discussion #988.
 * A chat's long press menu ends with `Shortcut`, and `Open the shortcut chat with a tab long press` under Tab bar opens that chat in the app. Only its id is kept, per account, and exports leave it out. Asked for in discussion #988.
+* The settings screen now looks like the southstar21 one. Home has HushGram's header, the search field, group names over rounded cards with colored glyph tiles, and an `App` card with `Restart Instagram` and `Reset all settings`.
+* Each settings page has a large tile, its name, its description with `What is this?`, grouped cards with capital letter labels and a full width `Reset to defaults`, which asks first and follows the settings lock.
+* The `?` help button, the sheet it opens, the top bar, the restart banner and the page slide use southstar21's sizes, colors and timing. Setting keys, the lock, import and export are unchanged.
+* The `?` sits in the same place on every row, just before its switch. A row of choices shows the name of its choice, with what that choice does behind the `?`.
+* Every row's description sits behind its `?`, greyed out or not, and so do the dialog rows and the Pause and diagnostics entries. A greyed-out choice keeps its `Turn on` line under the title.
+* `Expandable categories`, `Categories on their own page`, the grid, `Black settings page`, `Light settings page`, `Instagram settings page` and the header's name and logo are gone. Categories always open on their own page.
 
 ### Bug Fixes
 
@@ -118,11 +124,11 @@ Every HushGram release, newest first.
 * With `Glass lens under your finger` on, tapping another tab now swells the bubble into the lens on its way there, so it looks like glass passing over the tabs. Asked for in #912.
 * `Heart picture` is new under Reels. With `Change the like animation` on, a picture or GIF from your phone pops up in place of the double tap heart, even over a picked animation. Asked for in #937.
 * `Hide stories you've watched` is new under Stories. Once you've seen all of an account's stories, it leaves the row at the top of Home and the viewer skips it. Starts off. Asked for in #940.
-* `Settings page follows dark mode` is new under Settings entry, below `Light settings page`. The HushGram settings go white while Instagram is light and dark while it's dark, so they follow your phone's dark mode. Starts off. Asked for in #930.
+* `Settings page follows dark mode` is new under Settings entry. The HushGram settings go white while Instagram is light and dark while it's dark, so they follow your phone's dark mode. Off keeps them dark. Starts on. Asked for in #930.
 * `Put the sound button on the reel` is new under Reels, below `Control the reel above comments`. With comments open, the sound button sits in the reel's bottom right corner instead of on top of the comments. Starts off. Asked for in #928.
 * `Move comments up to the reel` is new under Reels, below `Put the sound button on the reel`. With a landscape reel's comments open, they move up to meet the video instead of leaving a gap. Starts off. Asked for in #928.
 * `Hide the author's photo on reels` is new under Reels. The name moves into its place and still opens the profile. With both post time switches on, the time and how long ago share a line. Starts off. Asked for in #927.
-* `Material 3 switches` is new under Settings entry, below `Instagram settings page`. HushGram's switches turn into Android's Material 3 style, an outlined track while off and a filled one while on, in the colors of the page's look. Starts off. Asked for in #923.
+* `Material 3 switches` is new under Settings entry, below `Settings page follows dark mode`. HushGram's switches turn into Android's Material 3 style, an outlined track while off and a filled one while on, in the page's green. Starts off. Asked for in #923.
 * `Hide the cover before a reel plays` is new under Reels. A reel stays black until its video starts instead of flashing its cover first. Starts off. Asked for in #740.
 * `Seek bar right above the gesture line` is new under Reels. On reels that reach the bottom of the screen with gesture navigation, the seek bar sits just above the gesture line. Starts off. Asked for in #903.
 * `Don't reply on comment tap` is new under Comments, below `Back closes the comment photo`. Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does. Starts off. Asked for in #917.

@@ -50,7 +50,6 @@ From the next start, every switch but Debug logging acts as if it were off. Chan
 Full-size Reels icon	Biểu tượng Reels cỡ đầy đủ
 Here it is.	Đây rồi.
 Hides comments that hold a word or phrase from the list too, and comments by an account the list names with @. A hidden comment's replies go with it.	Ẩn cả bình luận chứa từ hoặc cụm từ trong danh sách, và bình luận của tài khoản mà danh sách ghi bằng @. Các trả lời của bình luận bị ẩn cũng biến mất theo.
-Instagram settings page	Trang cài đặt kiểu Instagram
 Jump to a date	Chuyển đến một ngày
 Jump to the first message	Chuyển đến tin nhắn đầu tiên
 Jump to the first message or a date	Chuyển đến tin nhắn đầu tiên hoặc một ngày
@@ -60,7 +59,6 @@ Loading older messages. %1$d messages so far.	Đang tải tin nhắn cũ hơn. �
 Lock these settings	Khóa các cài đặt này
 Mark a chat seen when you reply	Đánh dấu đã xem khi bạn trả lời
 Mark a chat seen when you react	Đánh dấu đã xem khi bạn bày tỏ cảm xúc
-Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	Hàng, công tắc và màu sắc đơn giản như phần cài đặt của chính Instagram, tối hoặc sáng theo Instagram. Thay cho Trang cài đặt màu đen và Trang cài đặt màu sáng khi đang bật.
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	Khi bạn bày tỏ cảm xúc với một tin nhắn trong cuộc trò chuyện, người kia sẽ thấy bạn đã đọc đến tin nhắn đó. Những gì họ gửi sau đó vẫn chưa được xem.
 No messages found to save.	Không có tin nhắn nào để lưu.
 Pick a wait from 1 to 72 hours. Locked, nothing here changes until you ask to unlock and the wait is over.	Chọn thời gian chờ từ 1 đến 72 giờ. Khi đã khóa, không có gì ở đây thay đổi được cho đến khi bạn yêu cầu mở khóa và hết thời gian chờ.
@@ -806,13 +804,6 @@ Hide comments	Ẩn bình luận
 Hide memories and recaps	Ẩn kỷ niệm và tổng kết
 Hide story rewinds	Ẩn tin xem lại
 Nothing in the row of stories at the top of Home loads, your own story included, and highlights on profiles stay empty too. Saves data. A story ring on a profile or in a chat still opens its stories.	Không có gì trong hàng tin ở đầu trang chủ được tải, kể cả tin của bạn, và tin nổi bật trên trang cá nhân cũng trống. Tiết kiệm dữ liệu. Vòng tin trên trang cá nhân hoặc trong cuộc trò chuyện vẫn mở tin.
-Expandable categories	Danh mục mở rộng được
-Tap a category to show or hide its settings on this page.	Nhấn vào một danh mục để hiện hoặc ẩn cài đặt của nó trên trang này.
-# context: Settings entry switch; with it on, tapping a settings category opens that category alone on its own page
-Categories on their own page	Danh mục trên trang riêng
-With Expandable categories on, a tap opens a category on a page of its own. Back takes you to the list.	Khi bật Danh mục mở rộng được, nhấn vào một danh mục sẽ mở nó trên một trang riêng. Quay lại sẽ đưa bạn về danh sách.
-Descriptions behind an info button	Mô tả sau nút thông tin
-Shows each switch by its name alone. Tap the i next to a name to read what it does.	Chỉ hiện tên của từng công tắc. Nhấn chữ i cạnh tên để đọc công dụng.
 Expanded	Đã mở rộng
 Collapsed	Đã thu gọn
 Hide the HushGram row in Instagram's menu	Ẩn hàng HushGram trong menu của Instagram
@@ -1274,10 +1265,6 @@ Hide the Share button on stories	Ẩn nút Chia sẻ trên tin
 Takes the paper plane off the bottom of other people's stories. No empty space is left behind.	Bỏ biểu tượng máy bay giấy ở cuối tin của người khác. Không để lại khoảng trống.
 Queued. It starts once the post before it is saved.	Đã xếp hàng. Bắt đầu khi bài viết trước đó lưu xong.
 Not saved: %1$d posts are already waiting	Chưa lưu: đã có %1$d bài viết đang chờ
-Show all settings as a list	Hiện mọi cài đặt dạng danh sách
-Show categories as a grid	Hiện danh mục dạng lưới
-Show categories as rows	Hiện danh mục dạng hàng
-Show settings by category	Hiện cài đặt theo danh mục
 Tab bar height	Chiều cao thanh tab
 # context: Tab bar settings: a list that draws the tab bar's icons bigger, by a share of Instagram's size (#541)
 Tab icon size	Kích thước biểu tượng tab
@@ -1335,7 +1322,6 @@ Full screen Messages	Tin nhắn toàn màn hình
 Hides the status bar and the navigation bar while your messages or a chat shows. Swipe in from the edge to bring them back for a moment. Back and the keyboard work as usual.	Ẩn thanh trạng thái và thanh điều hướng khi tin nhắn hoặc cuộc trò chuyện hiện. Vuốt từ mép vào để đưa chúng trở lại trong giây lát. Quay lại và bàn phím hoạt động như thường.
 Hide Notes on profile pictures	Ẩn Ghi chú trên ảnh đại diện
 Takes the Notes bubble off profile pictures, yours included. Notes in Messages stay as they are.	Gỡ bong bóng Ghi chú khỏi ảnh đại diện, kể cả của bạn. Ghi chú trong Tin nhắn giữ nguyên.
-How you open HushGram and lay out settings.	Cách mở HushGram và bố trí cài đặt.
 Hide ads and share less with Instagram.	Ẩn quảng cáo và chia sẻ ít hơn với Instagram.
 Choose what Home shows and how it behaves.	Chọn nội dung trang chủ hiện và cách hoạt động.
 Control where Meta AI appears.	Kiểm soát nơi Meta AI xuất hiện.
@@ -1493,7 +1479,6 @@ Instagram kept crashing, so HushGram paused itself.	Instagram liên tục sập 
 Turn it back on in HushGram settings.	Bật lại trong Cài đặt HushGram.
 Download failed. Check your connection and try again.	Tải xuống thất bại. Hãy kiểm tra kết nối và thử lại.
 Download didn't finish. Check your connection and free storage, then try again.	Tải xuống chưa xong. Hãy kiểm tra kết nối và bộ nhớ trống rồi thử lại.
-Some changes apply when Instagram restarts. Tap to restart it now.	Một số thay đổi áp dụng khi Instagram khởi động lại. Nhấn để khởi động lại ngay.
 Still saving or exporting. Restart once it's done.	Đang lưu hoặc xuất. Hãy khởi động lại khi xong.
 Couldn't restart Instagram. Close it and open it again.	Không khởi động lại được Instagram. Đóng rồi mở lại.
 Already saved. Download again within 30 seconds for a copy.	Đã lưu rồi. Tải lại trong 30 giây để có thêm một bản.
@@ -2113,14 +2098,8 @@ Hold a message with link buttons, like the ones automated accounts send, and tap
 # context: toast after Copy link put a chat button's link on the clipboard (#852)
 Link copied	Đã sao chép liên kết
 Instagram stopped loading older messages.	Instagram đã ngừng tải tin nhắn cũ hơn.
-Black settings page	Trang cài đặt màu đen
-Black rows and dialogs, with HushGram's name at the top.	Hàng và hộp thoại màu đen, tên HushGram ở trên cùng.
-Light settings page	Trang cài đặt màu sáng
-White rows and dialogs, with HushGram's name at the top. Takes the place of Black settings page while it's on.	Hàng và hộp thoại màu trắng, tên HushGram ở trên cùng. Thay cho Trang cài đặt màu đen khi đang bật.
 # context: Settings entry page, under Light settings page; HushGram's settings page turns white or dark as Instagram's own dark mode is (#930)
 Settings page follows dark mode	Trang cài đặt theo chế độ tối
-# context: summary of Settings page follows dark mode; Light settings page is the switch right above it, same words as that key (#930)
-White while Instagram is light and dark while it's dark. Takes the place of Light settings page while it's on.	Màu trắng khi Instagram sáng và màu tối khi Instagram tối. Thay cho Trang cài đặt màu sáng khi đang bật.
 Mark as read	Đánh dấu là đã đọc
 Nothing to mark as read	Không có gì để đánh dấu
 Mark as read button in chats	Nút Đánh dấu là đã đọc trong cuộc trò chuyện
@@ -2419,7 +2398,6 @@ A reel or story playing in its small window keeps going when you turn the screen
 # context: a switch on the Profiles page under Mark who doesn't follow you back; it means the mark goes on each profile picture of your own Following list
 Show it on the profile picture	Hiển thị trên ảnh đại diện
 Puts a green check on the picture of each account that follows you back and a red cross on each one that doesn't, instead of the words.	Đặt dấu tích xanh lá trên ảnh của mỗi tài khoản theo dõi lại bạn và dấu X đỏ trên mỗi tài khoản không theo dõi lại, thay cho dòng chữ.
-
 # context: Messages rows of Call blocker: Who can call you, its four choices and their summaries, and the list row with its dialog message (#578)
 Who can call you	Ai có thể gọi cho bạn
 Your call list	Danh sách cuộc gọi của bạn
@@ -3539,3 +3517,31 @@ When you're back in, turn off the switches marked with a red ! if you'd rather n
 To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	Để giảm rủi ro ngay từ đầu, hãy thử bằng một tài khoản phụ trước. Cài bản cập nhật đè lên với cùng khóa ký sẽ giữ dữ liệu Instagram và đăng nhập của bạn, và trên điện thoại đã root, cài đặt bằng Root Mount sẽ giữ phiên đăng nhập hiện có.
 Open Instagram's help page	Mở trang trợ giúp của Instagram
 Meta can see this. Using it can get your account suspended.	Meta có thể thấy điều này. Dùng nó có thể khiến tài khoản của bạn bị đình chỉ.
+# context: the label of the back bar on a category page; %1$s is the page it goes back to
+Back to %1$s	Quay lại %1$s
+Every setting on %1$s goes back to its default.	Mọi cài đặt trong %1$s trở về mặc định.
+Every setting on every page goes back to its default. Pause, backup and lock settings stay as they are.	Mọi cài đặt trên mọi trang trở về mặc định. Tạm dừng, sao lưu và khóa vẫn giữ nguyên.
+# context: the button that closes the help sheet a ? button opens
+Got it	Đã hiểu
+# context: the name of the app, as the heading of the group that holds its own categories
+HushGram	HushGram
+Patch descriptions behind a question mark	Mô tả bản vá sau dấu chấm hỏi
+# context: the button on the home page's App card that puts every setting back
+Reset all settings	Đặt lại tất cả cài đặt
+# context: the question that button asks first
+Reset all settings?	Đặt lại tất cả cài đặt?
+# context: the button at the foot of a category page that puts that page's settings back
+Reset to defaults	Đặt lại về mặc định
+# context: the question that button asks first
+Reset to defaults?	Đặt lại về mặc định?
+# context: the button on the floating banner that restarts Instagram to apply changes
+Restart	Khởi động lại
+Restart Instagram	Khởi động lại Instagram
+# context: the title of the floating banner that asks for a restart
+Restart required	Cần khởi động lại
+Shows patch and setting descriptions only when you tap the ? icon next to a title.	Chỉ hiện mô tả bản vá và cài đặt khi bạn chạm vào biểu tượng ? cạnh tiêu đề.
+Some changes apply when Instagram restarts.	Một số thay đổi có hiệu lực khi Instagram khởi động lại.
+Ways to open HushGram, description controls and how this page looks.	Cách mở HushGram, điều khiển mô tả và giao diện của trang này.
+# context: the link under a category's description that opens its help sheet
+What is this?	Đây là gì?
+White while Instagram is light and dark while it's dark. Off keeps the page dark.	Màu trắng khi Instagram sáng và màu tối khi Instagram tối. Tắt thì trang luôn tối.

@@ -101,16 +101,17 @@ public class ScreenColorsAccessibilityTest {
     }
 
     @Test public void enabledTextAndSwitchPartsRemainDistinctOnEverySurface() {
-        readable(ScreenColors.DEFAULT);
+        southstarReadable(ScreenColors.DEFAULT);
     }
 
-    @Test public void theLightPageKeepsEveryPartReadableOnWhite() {
+    @Test public void theLightPageKeepsEveryPartReadable() {
         ScreenColors light = ScreenColors.LIGHT;
         assertTrue(light.light);
-        assertEquals(Color.WHITE, light.background);
+        assertEquals("southstar21's grouped page", 0xFFF2F2F7, light.background);
+        assertEquals(Color.WHITE, light.card);
         assertEquals(Color.WHITE, light.dialog);
         contrast("card on the page", light.card, light.background, 1.05);
-        readable(light);
+        southstarReadable(light);
         ColorStateList summary = light.disabledSummary();
         int reason = color(summary, false, false);
         assertTrue("The reason line still looks unavailable", Color.alpha(reason) < 0xFF);
@@ -137,23 +138,21 @@ public class ScreenColorsAccessibilityTest {
         }
     }
 
-    @Test public void pureBlackTurnsCardsAndDialogsBlackAndKeepsTheirOutlines() {
-        ScreenColors black = new ScreenColors(true);
-        assertEquals(Color.BLACK, black.card);
-        assertEquals(Color.BLACK, black.dialog);
-        assertEquals(ScreenColors.DEFAULT.outline, black.outline);
-        contrast("card edge", black.outline, Color.BLACK, 1.3);
-        readable(black);
-        ScreenColors charcoal = new ScreenColors(false);
-        assertNotEquals(Color.BLACK, charcoal.card);
-        assertNotEquals(Color.BLACK, charcoal.dialog);
+    @Test public void theDarkPageKeepsEveryPartReadable() {
+        // One dark palette whatever Pure black dark mode says: southstar21's charcoal cards on black.
+        ScreenColors dark = new ScreenColors(true);
+        assertFalse(dark.light);
+        assertEquals(Color.BLACK, dark.background);
+        assertEquals(ScreenColors.DEFAULT.card, dark.card);
+        contrast("card on the page", dark.card, dark.background, 1.2);
+        southstarReadable(dark);
     }
 
     @Test public void anEmptyFieldsPlaceholderStaysReadableAndQuieterThanSavedText() {
         for (ScreenColors colors : new ScreenColors[]{ScreenColors.DEFAULT, new ScreenColors(true), new ScreenColors(false),
                 ScreenColors.LIGHT}) {
             for (int surface : new int[]{colors.background, colors.card, colors.dialog}) {
-                contrast("placeholder", colors.hint, surface, 4.5);
+                contrast("placeholder", colors.hint, surface, SOUTHSTAR_HINT);
             }
             // Quieter means closer to the surface: darker on the dark looks, lighter on the white one.
             assertTrue("A placeholder must read quieter than a saved summary", colors.light
@@ -182,6 +181,29 @@ public class ScreenColorsAccessibilityTest {
         assertEquals("The press keeps to the picked row's shape", dp(12),
                 ((InsetDrawable) mask).getDrawable().getBounds().left);
     }
+
+    /**
+     * southstar21's palette, which the settings page follows, sits under the bars the Instagram looks
+     * clear: its link blue is 2.8:1 to 4.4:1, its pale off track 1.1:1 to 1.2:1, white on that blue 3.2:1.
+     * These floors hold it where it is, so a change can't make it worse unnoticed.
+     */
+    private static void southstarReadable(ScreenColors colors) {
+        for (int surface : new int[]{colors.background, colors.card, colors.dialog}) {
+            contrast("title", colors.title, surface, 4.5);
+            contrast("summary", colors.summary, surface, 4.5);
+            contrast("validation error", colors.error, surface, 4.5);
+            contrast("heading and secondary action", colors.heading, surface, 2.8);
+            contrast("enabled on track", colors.accent, surface, 2.8);
+            contrast("enabled off track", colors.switchOff, surface, 1.05);
+        }
+        contrast("icon", colors.heading, colors.iconSurface, 2.5);
+        contrast("filled action text", colors.onAccent, colors.accent, 3.0);
+        contrast("thumb on checked track", colors.onAccent, colors.accent, 3.0);
+        contrast("thumb on unchecked track", colors.offThumb(), colors.switchOff, 3.0);
+    }
+
+    /** The quietest text on the southstar21 surfaces: a placeholder, at 3.98:1 at the least. */
+    private static final double SOUTHSTAR_HINT = 3.9;
 
     private static void readable(ScreenColors colors) {
         for (int surface : new int[]{colors.background, colors.card, colors.dialog}) {

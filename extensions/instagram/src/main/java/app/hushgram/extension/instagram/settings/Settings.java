@@ -156,92 +156,59 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_profile_menu_long_press", FALSE);
 
     /**
-     * Categories expand inline on the main settings screen. Off shows every setting in one list.
-     * Keep the existing stored key and default for upgrades and backups. Read the saved value
-     * because Pause doesn't change how settings are displayed.
+     * Legacy settings-layout preference. The southstar21-style UI always uses category pages.
+     * Keep this key and its value for old installations and configuration backups; the new UI ignores it.
      */
     public static final BooleanSetting CATEGORY_PAGES =
             new BooleanSetting("hushgram_category_pages", TRUE);
 
-    /**
-     * A tapped category opens on a page of its own instead of under its row, and Back returns to the
-     * list (#525). Only means something while {@link #CATEGORY_PAGES} is on. On to start (#650). A
-     * page-look choice, so Pause doesn't turn it off.
-     */
+    /** Legacy category-navigation preference. Retained for saved-setting and backup compatibility. */
     public static final BooleanSetting CATEGORY_OWN_PAGE =
             new BooleanSetting("hushgram_category_own_page", TRUE);
 
-    /**
-     * The categories as two-column tiles instead of rows (#494). A tile opens its section in place,
-     * below the tiles, as a row does. Only means something while {@link #CATEGORY_PAGES} is on.
-     * Off to start. A page-look choice, so Pause doesn't turn it off.
-     */
+    /** Legacy grid preference. Retained for saved-setting and backup compatibility; the UI no longer reads it. */
     public static final BooleanSetting CATEGORY_GRID =
             new BooleanSetting("hushgram_settings_category_grid", FALSE);
 
     /**
-     * Each switch's description behind an "i" at the end of its title, for a shorter page (#130).
-     * On to start (#650). A settings-page choice, read saved even during Pause ({@link DescriptionInfo}).
+     * Patch and setting descriptions behind a question mark, for a shorter page. On by default.
+     * The key stays unchanged for existing installations and backups ({@link DescriptionInfo}).
      */
     public static final BooleanSetting DESCRIPTIONS_BEHIND_INFO =
             new BooleanSetting("hushgram_descriptions_behind_info", TRUE);
 
-    /**
-     * The black look for HushGram's page (#455): black rows and dialogs, with HushGram's name at the
-     * top. On to start (the reporter asked for it as the default). A settings-page choice, read
-     * saved even during Pause.
-     */
+    /** Legacy settings appearance preference. Retained for backups; the UI now follows the system theme. */
     public static final BooleanSetting SETTINGS_BLACK_LOOK =
             new BooleanSetting("hushgram_settings_black_look", TRUE);
 
-    /**
-     * The white look for HushGram's page (#762): white rows and dialogs while the settings show,
-     * with HushGram's name at the top. It takes the place of the black look while it's on, and the
-     * dialogs over Instagram's own screens keep theirs. Off to start. A settings-page choice, read
-     * saved even during Pause.
-     */
+    /** Legacy light appearance preference. Retained for backups; the UI now follows the system theme. */
     public static final BooleanSetting SETTINGS_LIGHT_LOOK =
             new BooleanSetting("hushgram_settings_light_look", FALSE);
 
     /**
-     * HushGram's page in Instagram's own dark mode (#930): the white look while Instagram is light,
-     * and the dark one while it's dark (black with Black settings page on, else charcoal). It takes
-     * the place of the light look while it's on, and the Instagram look takes the place of both.
-     * Off to start. A settings-page choice, read saved even during Pause.
+     * HushGram's page in Instagram's own dark mode (#930): white while Instagram is light and dark
+     * while it's dark. Off keeps the page dark. On to start, as the redesigned page follows the
+     * phone's light and dark. A settings-page choice, read saved even during Pause.
      */
     public static final BooleanSetting SETTINGS_FOLLOW_DARK_MODE =
-            new BooleanSetting("hushgram_settings_follow_dark_mode", FALSE);
+            new BooleanSetting("hushgram_settings_follow_dark_mode", TRUE);
 
-    /**
-     * Instagram's own look for HushGram's page (#797): flat rows, plain section names and
-     * Instagram's switch, in its colours, dark or light as Instagram is. It takes the place of the
-     * black and light looks while it's on. Off to start. A settings-page choice, read saved even
-     * during Pause.
-     */
+    /** Legacy Instagram-style appearance preference. Retained for backups; the new UI ignores it. */
     public static final BooleanSetting SETTINGS_INSTAGRAM_LOOK =
             new BooleanSetting("hushgram_settings_instagram_look", FALSE);
 
     /**
      * Material 3's switch on HushGram's page (#923): an outlined track with a small handle while off,
-     * filled with a full size handle while on, in the colours of whichever look is on. Off to start.
+     * filled with a full size handle while on, in the page's switch colours. Off to start.
      * A settings-page choice, read saved even during Pause.
      */
     public static final BooleanSetting SETTINGS_MATERIAL_SWITCHES =
             new BooleanSetting("hushgram_settings_material_switches", FALSE);
 
-    /**
-     * A name of your own at the top of HushGram's page and on its bar, in place of HushGram (#872).
-     * The row saves it cleaned, one line of at most {@link SettingsHeader#MAX_NAME} characters, and
-     * blank shows HushGram. A settings-page choice, read saved even during Pause.
-     */
+    /** Legacy custom-header name. Retained for backup compatibility; the redesigned UI always shows HushGram. */
     public static final StringSetting SETTINGS_HEADER_NAME = new StringSetting("hushgram_settings_header_name", "");
 
-    /**
-     * What sits over that name (#872): HushGram's logo, Instagram's icon, or a picture of your own
-     * that the settings screen keeps in Instagram's files ({@link SettingsHeader#pictureFile}). A
-     * picture that's gone or won't decode shows HushGram's logo. A settings-page choice, read saved
-     * even during Pause. A settings file leaves it out: the picture can't travel in one.
-     */
+    /** Legacy custom-header logo. Retained for backup compatibility; the redesigned UI always shows HushGram. */
     public static final EnumSetting<SettingsHeader.Logo> SETTINGS_HEADER_LOGO =
             new EnumSetting<>("hushgram_settings_header_logo", SettingsHeader.Logo.HUSHGRAM, false, false);
 

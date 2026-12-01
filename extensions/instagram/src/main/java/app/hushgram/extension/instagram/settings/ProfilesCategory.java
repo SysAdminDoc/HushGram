@@ -84,7 +84,7 @@ final class ProfilesCategory {
                 clearProfileHistory.setPersistent(false);
                 clearProfileHistory.actsAtOnce = true;
                 clearProfileHistory.setTitle(L10n.t("Clear profile history"));
-                clearProfileHistory.setSummary(L10n.t("Forgets every username, bio and picture on the list, for all "
+                DescriptionInfo.describe(clearProfileHistory, L10n.t("Forgets every username, bio and picture on the list, for all "
                         + "your accounts. The switch stays as it is."));
                 clearProfileHistory.setOnPreferenceClickListener(p -> {
                     clearProfileHistory(p, profileChanges);
@@ -108,7 +108,7 @@ final class ProfilesCategory {
                 clearOnlineHistory.setPersistent(false);
                 clearOnlineHistory.actsAtOnce = true;
                 clearOnlineHistory.setTitle(L10n.t("Clear online history"));
-                clearOnlineHistory.setSummary(L10n.t("Forgets everyone on the list, for all your accounts. "
+                DescriptionInfo.describe(clearOnlineHistory, L10n.t("Forgets everyone on the list, for all your accounts. "
                         + "The switch stays as it is."));
                 clearOnlineHistory.setOnPreferenceClickListener(p -> {
                     clearOnlineHistory(p, onlineChanges);
@@ -156,7 +156,7 @@ final class ProfilesCategory {
                     clearUnfollowers.setPersistent(false);
                     clearUnfollowers.actsAtOnce = true;
                     clearUnfollowers.setTitle(L10n.t("Clear unfollower list"));
-                    clearUnfollowers.setSummary(L10n.t("Forgets the saved Followers lists and everyone listed above, "
+                    DescriptionInfo.describe(clearUnfollowers, L10n.t("Forgets the saved Followers lists and everyone listed above, "
                             + "for all your accounts."));
                     clearUnfollowers.setOnPreferenceClickListener(p -> {
                         clearUnfollowers(p, unfollowersList, followerHistory);
@@ -193,7 +193,7 @@ final class ProfilesCategory {
                 clearSentRequests.setPersistent(false);
                 clearSentRequests.actsAtOnce = true;
                 clearSentRequests.setTitle(L10n.t("Clear sent requests"));
-                clearSentRequests.setSummary(L10n.t("Forgets every request on the list, for all your accounts. The "
+                DescriptionInfo.describe(clearSentRequests, L10n.t("Forgets every request on the list, for all your accounts. The "
                         + "requests stay sent on Instagram."));
                 clearSentRequests.setOnPreferenceClickListener(p -> {
                     clearSentRequests(p, sentRequests);

@@ -197,7 +197,7 @@ final class DownloadsCategory {
                 clearHistory.setPersistent(false);
                 clearHistory.actsAtOnce = true;
                 clearHistory.setTitle(L10n.t("Clear download history"));
-                clearHistory.setSummary(L10n.t("Forgets everything Skip what's already saved remembers, for all your "
+                DescriptionInfo.describe(clearHistory, L10n.t("Forgets everything Skip what's already saved remembers, for all your "
                         + "accounts. Your saved files stay."));
                 clearHistory.setOnPreferenceClickListener(p -> {
                     clearDownloadHistory(p);

@@ -27,7 +27,7 @@ final class ViewingHistoryCategory {
     static void add(HushgramPreferenceFragment page, PreferenceScreen screen, Context context, Set<PatchFamily> build) {
         if (!build.contains(PatchFamily.VIDEO_DOWNLOAD)) return;
         PreferenceCategory section = category(screen, L10n.t("Viewing history"), SettingsIcons.UPDATES,
-                L10n.t("Find a post, reel, story or profile you saw before."));
+                SettingsGlyphs.Glyph.HISTORY, L10n.t("Find a post, reel, story or profile you saw before."));
         section.addPreference(toggle(context, Settings.VIEWING_HISTORY, L10n.t("Keep a viewing history"),
                 L10n.t("Remembers the posts, reels, stories and profiles that come up on screen, and who posted "
                         + "them, newest first, on this phone only. The list shows their pictures, loaded from "
@@ -40,7 +40,7 @@ final class ViewingHistoryCategory {
         clear.setPersistent(false);
         clear.actsAtOnce = true;
         clear.setTitle(L10n.t("Clear viewing history"));
-        clear.setSummary(L10n.t("Forgets every post, reel, story and profile on the list, for all your accounts. "
+        DescriptionInfo.describe(clear, L10n.t("Forgets every post, reel, story and profile on the list, for all your accounts. "
                 + "The switch stays as it is."));
         clear.setOnPreferenceClickListener(p -> {
             clearViewingHistory(p, history);

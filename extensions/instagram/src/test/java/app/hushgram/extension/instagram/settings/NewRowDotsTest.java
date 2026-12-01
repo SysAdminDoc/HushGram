@@ -342,11 +342,11 @@ public class NewRowDotsTest {
     /**
      * #689: with descriptions behind the "i" (on to start since #650), the "i" took the dot's place on
      * every new switch, so a category's opener said something was new and its page showed no dot.
-     * The new switch shows both, the "i" still opens its description, and the visit after shows the
-     * "i" alone, on a reused row too.
+     * The new switch shows both, the dot on the title and the "i" as a button beside the switch, and
+     * the visit after shows the "i" alone, on a reused row too.
      */
     @Test
-    // Real text widths, so the title is as wide as its words and the start of it is clear of the i.
+    // Real text widths, so the title is as wide as its words.
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     public void aNewSwitchWithItsDescriptionBehindTheInfoMarkKeepsItsDot() {
         Settings.DESCRIPTIONS_BEHIND_INFO.resetToDefault();
@@ -363,32 +363,21 @@ public class NewRowDotsTest {
         assertEquals("its description is behind the i", View.GONE,
                 row.findViewById(android.R.id.summary).getVisibility());
         assertTrue(title.getContentDescription().toString().endsWith(", New"));
-        Drawable end = title.getCompoundDrawablesRelative()[2];
-        assertTrue("the dot and the i side by side: " + end, end instanceof DescriptionInfo.Beside);
-        DescriptionInfo.Beside both = (DescriptionInfo.Beside) end;
+        Drawable dot = title.getCompoundDrawablesRelative()[2];
         float density = controller.get().getResources().getDisplayMetrics().density;
-        assertEquals("the dot comes first, its usual size", Math.round(8 * density), both.first.getBounds().width());
-        assertTrue("then the i", both.second instanceof DescriptionInfo.Mark);
-        assertEquals(both.first.getBounds().width() + both.gap + both.second.getBounds().width(),
-                both.getBounds().width());
-        assertEquals("the dot sits as far from the title as on any new row", Math.round(8 * density),
+        assertNotNull("the dot is at the end of the title", dot);
+        assertEquals("its usual size", Math.round(8 * density), dot.getBounds().width());
+        assertEquals("as far from the title as on any new row", Math.round(8 * density),
                 title.getCompoundDrawablePadding());
-        int right = title.getWidth() - title.getPaddingRight();
-        assertTrue("a tap on the i still opens the description", DescriptionInfo.onMark(title, right - 1));
-        int reach = both.second.getBounds().width() + both.gap + Math.round(12 * density);
-        assertTrue("with as much room around it as on a row that isn't new",
-                DescriptionInfo.onMark(title, right - reach + 1));
-        assertTrue("the title is wider than its dot and i, " + title.getWidth(), title.getWidth() > 2 * reach);
-        assertFalse("the title before it still flips the switch",
-                DescriptionInfo.onMark(title, title.getPaddingLeft() + 1));
+        assertNotNull("the i is a button of its own beside the switch", row.findViewWithTag(DescriptionInfo.BUTTON_TAG));
 
         enter();
         enter();
         assertEquals("seen now", new ArrayList<String>(), dottedTitles());
         View reused = page.findPreference(key).getView(row, list());
         TextView again = reused.findViewById(android.R.id.title);
-        assertEquals(DescriptionInfo.TAG, again.getTag());
-        assertTrue("the i alone", again.getCompoundDrawablesRelative()[2] instanceof DescriptionInfo.Mark);
+        assertNull("the dot is gone", again.getCompoundDrawablesRelative()[2]);
+        assertNotNull("the i alone", reused.findViewWithTag(DescriptionInfo.BUTTON_TAG));
         assertNull(again.getContentDescription());
     }
 }

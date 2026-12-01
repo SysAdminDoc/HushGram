@@ -617,12 +617,11 @@ public class FontSettingsTest {
         FontsForTests.loadEveryFile(Typeface.SERIF);
         keep(TRUE_TYPE);
         open(EnumSet.of(PatchFamily.FONT));
-        android.app.AlertDialog dialog = DescriptionInfo.show(controller.get(), "Change the font",
+        android.app.Dialog dialog = DescriptionInfo.show(controller.get(), "Change the font",
                 "Puts Instagram's text in the font you pick.");
         try {
-            android.widget.TextView message = dialog.findViewById(android.R.id.message);
-            int titleId = dialog.getContext().getResources().getIdentifier("alertTitle", "id", "android");
-            android.widget.TextView title = dialog.findViewById(titleId);
+            android.widget.TextView message = textOf(dialog.getWindow().getDecorView(), "Puts Instagram's text in the font you pick.");
+            android.widget.TextView title = textOf(dialog.getWindow().getDecorView(), "Change the font");
             // The picked font at the weight and slant each had, as the dialog painted them.
             Typeface messageWas = message.getTypeface();
             Typeface titleWas = title.getTypeface();
@@ -636,6 +635,21 @@ public class FontSettingsTest {
         } finally {
             dialog.dismiss();
         }
+    }
+
+    /** The text view in [view] that shows [text]. */
+    private static android.widget.TextView textOf(android.view.View view, String text) {
+        if (view instanceof android.widget.TextView && text.contentEquals(((android.widget.TextView) view).getText())) {
+            return (android.widget.TextView) view;
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                android.widget.TextView found = textOf(group.getChildAt(i), text);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private static Typeface serifLike(Typeface was) {

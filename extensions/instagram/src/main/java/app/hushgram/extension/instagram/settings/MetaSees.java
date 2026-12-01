@@ -146,22 +146,6 @@ final class MetaSees {
         summary.setVisibility(View.VISIBLE);
     }
 
-    /**
-     * Leaves only the red line in [summary] when the row's description goes behind its "i".
-     * Answers false for a summary with no line, which the caller hides as before.
-     */
-    static boolean keepOnlyLine(TextView summary) {
-        CharSequence text = summary.getText();
-        if (!(text instanceof Spanned)) return false;
-        Spanned spanned = (Spanned) text;
-        Line[] lines = spanned.getSpans(0, spanned.length(), Line.class);
-        if (lines.length == 0) return false;
-        int start = spanned.getSpanStart(lines[0]);
-        if (start > 0) summary.setText(spanned.subSequence(start, spanned.length()));
-        summary.setVisibility(View.VISIBLE);
-        return true;
-    }
-
     /** [own] with the red line after it, on a line of its own. A line already there isn't doubled. */
     static CharSequence withLine(@Nullable CharSequence own, int color) {
         CharSequence base = own;

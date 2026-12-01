@@ -48,11 +48,11 @@ public final class ShimmerTitle implements Runnable, View.OnAttachStateChangeLis
      */
     static final int[] COLORS = {0xFFFEDA75, 0xFFFA7E1E, 0xFFFF5C9A, 0xFFC77DFF, 0xFF85A1FF};
     /**
-     * The same gradient on the light look's white (#762), orange through raspberry and purple to
-     * blue, each stop darkened to 7:1 or better on it. Yellow can't read on white, so it starts at
-     * the orange.
+     * The same gradient on the light page (#762), orange through raspberry and purple to blue, each
+     * stop darkened to 7:1 or better on the page's grey, southstar21's F2F2F7. Yellow can't read on
+     * it, so it starts at the orange.
      */
-    static final int[] LIGHT_COLORS = {0xFF9A3412, 0xFFA01E50, 0xFF8E1A9A, 0xFF7520C0, 0xFF3346D3};
+    static final int[] LIGHT_COLORS = {0xFF913111, 0xFF9A1D4D, 0xFF8A1996, 0xFF731FBC, 0xFF2F41C3};
     private static final int[] SHEEN = {0x00FFFFFF, 0xB3FFFFFF, 0x00FFFFFF};
     /**
      * The sheen on the light look: fainter, since white over dark text on a white page fades it.

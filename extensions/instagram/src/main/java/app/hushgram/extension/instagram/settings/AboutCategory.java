@@ -67,7 +67,7 @@ final class AboutCategory {
         // repository does not reach them.
         Preference licenses = new Row(context);
         licenses.setTitle(L10n.t("Licenses"));
-        licenses.setSummary(L10n.t("GPL-3.0, with the notices of the projects this is built on"));
+        DescriptionInfo.describe(licenses, L10n.t("GPL-3.0, with the notices of the projects this is built on"));
         licenses.setPersistent(false);
         licenses.setOnPreferenceClickListener(p -> {
             page.showNotice(context);
