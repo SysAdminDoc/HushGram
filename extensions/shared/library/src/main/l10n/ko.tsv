@@ -2090,6 +2090,9 @@ Chat background set.	채팅 배경을 설정했습니다.
 Every chat	모든 채팅
 No chat has a background picture.	배경 사진이 있는 채팅이 없습니다.
 Chat background removed.	채팅 배경을 삭제했습니다.
+# context: Liquid glass section, a switch under Glass top bar in chats that puts a soft shadow behind the chat header's name and the line under it (username or status), then its summary (#966)
+Shadow behind a chat's name	채팅 이름 뒤 그림자
+Puts a soft shadow behind the name at the top of a chat and the line under it, so they stay easy to read over messages passing under the glass.	채팅 상단의 이름과 그 아래 줄 뒤에 부드러운 그림자를 넣어, 유리 아래로 지나가는 메시지 위에서도 잘 읽히게 합니다.
 # context: Reels switch Hide reels with few views, its summary, the Minimum views row, its dialog message and the row's summary, then the Minimum likes row, its dialog message, its summary and its summary at 0; %1$s is a number with thousands separators (#444)
 Hide reels with few views	조회수가 적은 릴스 숨기기
 Leaves out reels in the Reels tab outside the numbers below. Reels from accounts you follow, reels sent to you and reels that don't show a number still play.	아래 숫자 범위를 벗어난 릴스를 릴스 탭에서 숨깁니다. 팔로우하는 계정의 릴스, 받은 릴스, 숫자가 표시되지 않는 릴스는 그대로 재생됩니다.

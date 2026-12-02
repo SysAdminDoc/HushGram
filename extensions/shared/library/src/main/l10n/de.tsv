@@ -2091,6 +2091,9 @@ Chat background set.	Chat-Hintergrund festgelegt.
 Every chat	Alle Chats
 No chat has a background picture.	Kein Chat hat ein Hintergrundbild.
 Chat background removed.	Chat-Hintergrund entfernt.
+# context: Liquid glass section, a switch under Glass top bar in chats that puts a soft shadow behind the chat header's name and the line under it (username or status), then its summary (#966)
+Shadow behind a chat's name	Schatten hinter dem Namen eines Chats
+Puts a soft shadow behind the name at the top of a chat and the line under it, so they stay easy to read over messages passing under the glass.	Legt einen weichen Schatten hinter den Namen oben in einem Chat und die Zeile darunter, damit beide über Nachrichten, die unter dem Glas vorbeiziehen, gut lesbar bleiben.
 # context: Reels switch Hide reels with few views, its summary, the Minimum views row, its dialog message and the row's summary, then the Minimum likes row, its dialog message, its summary and its summary at 0; %1$s is a number with thousands separators (#444)
 Hide reels with few views	Reels mit wenigen Aufrufen ausblenden
 Leaves out reels in the Reels tab outside the numbers below. Reels from accounts you follow, reels sent to you and reels that don't show a number still play.	Lässt im Reels-Tab Reels weg, die außerhalb der Zahlen unten liegen. Reels von Konten, denen du folgst, Reels, die man dir schickt, und Reels, die keine Zahl zeigen, laufen weiter.

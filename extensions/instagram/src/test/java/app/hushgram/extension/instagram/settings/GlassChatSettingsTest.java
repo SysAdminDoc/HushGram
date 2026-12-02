@@ -159,7 +159,37 @@ public class GlassChatSettingsTest {
         assertTrue("and so does the chat background (#949)", Settings.CHAT_BACKGROUND.getParentSettings().isEmpty());
         java.util.List<Object> family = new java.util.ArrayList<>(java.util.Arrays.asList(switches));
         family.add(Settings.GLASS_SOFT_FADE);
+        family.add(Settings.GLASS_CHAT_NAME_SHADOW);
         assertEquals(family, new java.util.ArrayList<Object>(PatchFamily.GLASS_CHAT.switches));
+    }
+    /**
+     * #966: Shadow behind a chat's name comes right after the held message blur, starts off, waits on the top bar's
+     * glass, which is what passes under the name, and is backed up.
+     */
+    @Test public void theNameShadowFollowsTheHeldBlurAndWaitsOnTheTopBar() throws Exception {
+        try {
+            open(true);
+            Preference held = page.getPreferenceScreen().findPreference(Settings.HELD_MESSAGE_BLUR.key);
+            PreferenceCategory glass = categoryHolding(page.getPreferenceScreen(), held);
+            assertNotNull(glass);
+            int heldAt = -1;
+            for (int i = 0; i < glass.getPreferenceCount(); i++) {
+                if (glass.getPreference(i) == held) heldAt = i;
+            }
+            SwitchPreference row = (SwitchPreference) glass.getPreference(heldAt + 1);
+            assertEquals(Settings.GLASS_CHAT_NAME_SHADOW.key, row.getKey());
+            assertEquals("Shadow behind a chat's name", String.valueOf(row.getTitle()));
+            assertEquals("Puts a soft shadow behind the name at the top of a chat and the line under it, so they stay "
+                    + "easy to read over messages passing under the glass.", String.valueOf(row.getSummary()));
+            assertFalse(row.isChecked());
+            assertEquals(Boolean.FALSE, Settings.GLASS_CHAT_NAME_SHADOW.defaultValue);
+            assertEquals(Collections.singletonList(Settings.GLASS_CHAT_TOP_BAR), Settings.GLASS_CHAT_NAME_SHADOW.getParentSettings());
+            assertTrue(ConfigurationBackup.eligible().containsKey(Settings.GLASS_CHAT_NAME_SHADOW.key));
+            row.setChecked(true);
+            assertTrue(Settings.GLASS_CHAT_NAME_SHADOW.get());
+        } finally {
+            Settings.GLASS_CHAT_NAME_SHADOW.resetToDefault();
+        }
     }
     /** #684: the round buttons' switch and the held message blur come right after the two tint sliders. */
     @Test public void theButtonsAndHeldBlurSwitchesFollowTheTintSliders() throws Exception {

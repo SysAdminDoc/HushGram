@@ -1467,6 +1467,12 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting GLASS_CHAT_BUTTONS =
             new BooleanSetting("hushgram_glass_chat_buttons", TRUE, parent(GLASS_CHAT));
     /**
+     * Under {@link #GLASS_CHAT_TOP_BAR}: a soft shadow behind the chat's name and the line under it, so they stay
+     * easy to read over the messages passing under the glass (#966). Off to start.
+     */
+    public static final BooleanSetting GLASS_CHAT_NAME_SHADOW =
+            new BooleanSetting("hushgram_glass_chat_name_shadow", FALSE, parent(GLASS_CHAT_TOP_BAR));
+    /**
      * Holding a message blurs the rest of the chat behind it and its reactions, with or without the glass
      * ({@link app.hushgram.extension.instagram.direct.HeldMessageBlur}, #684). Off to start.
      */

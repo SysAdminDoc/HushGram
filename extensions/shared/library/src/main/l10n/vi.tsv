@@ -2006,6 +2006,9 @@ Chat background set.	Đã đặt hình nền đoạn chat.
 Every chat	Mọi đoạn chat
 No chat has a background picture.	Không đoạn chat nào có ảnh nền.
 Chat background removed.	Đã xóa hình nền đoạn chat.
+# context: Liquid glass section, a switch under Glass top bar in chats that puts a soft shadow behind the chat header's name and the line under it (username or status), then its summary (#966)
+Shadow behind a chat's name	Bóng sau tên cuộc trò chuyện
+Puts a soft shadow behind the name at the top of a chat and the line under it, so they stay easy to read over messages passing under the glass.	Thêm bóng mờ nhẹ sau tên ở đầu cuộc trò chuyện và dòng bên dưới, để chúng vẫn dễ đọc khi tin nhắn trôi qua bên dưới lớp kính.
 # context: Reels switch Hide reels with few views, its summary, the Minimum views row, its dialog message and the row's summary, then the Minimum likes row, its dialog message, its summary and its summary at 0; %1$s is a number with thousands separators (#444)
 Hide reels with few views	Ẩn reel có ít lượt xem
 Leaves out reels in the Reels tab outside the numbers below. Reels from accounts you follow, reels sent to you and reels that don't show a number still play.	Bỏ qua các reel trong tab Reels nằm ngoài các con số bên dưới. Reel của tài khoản bạn theo dõi, reel được gửi cho bạn và reel không hiện con số vẫn phát bình thường.

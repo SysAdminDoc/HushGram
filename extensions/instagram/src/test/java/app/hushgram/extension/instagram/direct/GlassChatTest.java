@@ -25,6 +25,7 @@ import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import org.junit.After;
 import org.junit.Before;
@@ -783,6 +784,79 @@ public class GlassChatTest {
         frames.dispatchOnPreDraw();
 
         assertTrue(GlassTopBar.boxShowing(pill));
+    }
+
+    /**
+     * #966: with Shadow behind a chat's name on, the name and the line under it, found by their ids in the header,
+     * take a soft shadow: dark behind light text, a light glow behind dark text. With the top bar's glass off, the
+     * switch off or the glass off, each gets back the shadow it had.
+     */
+    @Test
+    public void theNameShadowLiftsTheChatsNameOffTheGlass() {
+        int titleId = 0x7f000009;
+        int subtitleId = 0x7f00000a;
+        LinearLayout names = new LinearLayout(activity);
+        TextView name = new TextView(activity);
+        name.setId(titleId);
+        name.setTextColor(Color.WHITE);
+        name.setShadowLayer(1f, 2f, 3f, Color.RED);
+        // Instagram can hold the line's text in a view of its own: it's looked for inside.
+        FrameLayout line = new FrameLayout(activity);
+        line.setId(subtitleId);
+        TextView lineText = new TextView(activity);
+        lineText.setTextColor(0xff262626);
+        line.addView(lineText);
+        names.addView(name);
+        names.addView(line);
+        header.addView(names, new FrameLayout.LayoutParams(400, 100));
+        layout();
+        Map<String, Integer> ids = new HashMap<>(GlassChat.idsForTests);
+        ids.put(GlassChat.TITLE, titleId);
+        ids.put(GlassChat.SUBTITLE, subtitleId);
+        GlassChat.idsForTests = ids;
+        float density = activity.getResources().getDisplayMetrics().density;
+        try {
+            Settings.GLASS_CHAT.save(true);
+            frame();
+            assertTrue("the glass is on", GlassTopBar.showing(header));
+            assertEquals("off to start, the name keeps its own shadow", 1f, name.getShadowRadius(), 0f);
+
+            Settings.GLASS_CHAT_NAME_SHADOW.save(true);
+            frame();
+            assertEquals(GlassChat.NAME_SHADOW_DP * density, name.getShadowRadius(), 0.001f);
+            assertEquals(0f, name.getShadowDx(), 0f);
+            assertEquals(GlassChat.NAME_SHADOW_DROP_DP * density, name.getShadowDy(), 0.001f);
+            assertEquals("dark behind white text", GlassChat.NAME_SHADOW_DARK, name.getShadowColor());
+            assertEquals("a light glow behind dark text", GlassChat.NAME_SHADOW_LIGHT, lineText.getShadowColor());
+            assertEquals(GlassChat.NAME_SHADOW_DP * density, lineText.getShadowRadius(), 0.001f);
+
+            Settings.GLASS_CHAT_TOP_BAR.save(false);
+            frame();
+            assertEquals("no glass behind the name, its own shadow back", 1f, name.getShadowRadius(), 0f);
+            assertEquals(2f, name.getShadowDx(), 0f);
+            assertEquals(3f, name.getShadowDy(), 0f);
+            assertEquals(Color.RED, name.getShadowColor());
+            assertEquals(0f, lineText.getShadowRadius(), 0f);
+
+            Settings.GLASS_CHAT_TOP_BAR.save(true);
+            frame();
+            assertEquals(GlassChat.NAME_SHADOW_DARK, name.getShadowColor());
+
+            Settings.GLASS_CHAT_NAME_SHADOW.save(false);
+            frame();
+            assertEquals(Color.RED, name.getShadowColor());
+            assertEquals(1f, name.getShadowRadius(), 0f);
+
+            Settings.GLASS_CHAT_NAME_SHADOW.save(true);
+            frame();
+            assertEquals(GlassChat.NAME_SHADOW_DARK, name.getShadowColor());
+            Settings.GLASS_CHAT.save(false);
+            frame();
+            assertEquals("the glass off takes it off too", Color.RED, name.getShadowColor());
+            assertEquals(0f, lineText.getShadowRadius(), 0f);
+        } finally {
+            Settings.GLASS_CHAT_NAME_SHADOW.resetToDefault();
+        }
     }
 
     @Test

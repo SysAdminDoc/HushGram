@@ -2677,6 +2677,9 @@ Chat background set.	تم تعيين خلفية الدردشة.
 Every chat	كل الدردشات
 No chat has a background picture.	لا توجد دردشة لها صورة خلفية.
 Chat background removed.	تمت إزالة خلفية الدردشة.
+# context: Liquid glass section, a switch under Glass top bar in chats that puts a soft shadow behind the chat header's name and the line under it (username or status), then its summary (#966)
+Shadow behind a chat's name	ظل خلف اسم الدردشة
+Puts a soft shadow behind the name at the top of a chat and the line under it, so they stay easy to read over messages passing under the glass.	يضع ظلًا خفيفًا خلف الاسم أعلى الدردشة والسطر الذي تحته، ليبقيا سهلي القراءة فوق الرسائل التي تمر تحت الزجاج.
 # context: Feed and Stories settings: a switch under Start feed videos with sound (#762) and under Start stories with sound (#907) that starts them with sound while the phone is on silent or vibrate too
 Even on silent	حتى في الوضع الصامت
 Feed videos start with sound with the phone on silent or vibrate too. Only the media volume counts.	تبدأ فيديوهات الموجز بالصوت حتى والهاتف على الوضع الصامت أو الاهتزاز. يُحتسب مستوى صوت الوسائط فقط.

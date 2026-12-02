@@ -207,6 +207,9 @@ final class LiquidGlassCategory {
                 L10n.t("Turn it off for a plain blur with no round glass behind the buttons at the top of a chat.")));
         glass.addPreference(toggle(context, Settings.HELD_MESSAGE_BLUR, L10n.t("Blur the chat behind a held message"),
                 L10n.t("Hold a message and the rest of the chat blurs behind it and its reactions. Needs Android 12 or newer.")));
+        glass.addPreference(toggle(context, Settings.GLASS_CHAT_NAME_SHADOW, L10n.t("Shadow behind a chat's name"),
+                L10n.t("Puts a soft shadow behind the name at the top of a chat and the line under it, so they stay "
+                        + "easy to read over messages passing under the glass.")));
         glass.addPreference(toggle(context, Settings.GLASS_STORY_REPLY_BOX, L10n.t("Glass reply box on stories"),
                 L10n.t("Gives the Send message box on other people's stories frosted glass, so it's easy to read "
                         + "over any story. Needs Android 12 or newer for the blur.")));
