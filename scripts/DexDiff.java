@@ -2482,7 +2482,10 @@ public class DexDiff {
     /**
      * Why the calls at [sites] aren't each right before a return-object (or return-void) of [body],
      * one per return, or null when they are. A run of the extension's void static calls between one
-     * and its return still counts as right before.
+     * and its return still counts as right before. So does a hook that answers the value returned:
+     * its move-result-object into the returned register, and a check-cast of that register back to
+     * the method's return type, may sit between it and the return-object (Swipe through saved reels'
+     * SavedReels.opened in the Reels viewer factory).
      */
     static String beforeEachReturn(List<Instruction> body, List<Integer> sites) {
         int returns = 0;
@@ -2492,6 +2495,15 @@ public class DexDiff {
             if (op != Opcode.RETURN_OBJECT && op != Opcode.RETURN_VOID) continue;
             returns++;
             int before = k - 1;
+            if (op == Opcode.RETURN_OBJECT) {
+                int returned = ((OneRegisterInstruction) body.get(k)).getRegisterA();
+                int answer = before;
+                if (answer >= 0 && body.get(answer).getOpcode() == Opcode.CHECK_CAST
+                        && ((OneRegisterInstruction) body.get(answer)).getRegisterA() == returned) answer--;
+                if (answer >= 1 && body.get(answer).getOpcode() == Opcode.MOVE_RESULT_OBJECT
+                        && ((OneRegisterInstruction) body.get(answer)).getRegisterA() == returned
+                        && sites.contains(answer - 1)) before = answer - 1;
+            }
             while (before >= 0 && !sites.contains(before) && isExtensionVoidCall(body.get(before))) before--;
             if (!sites.contains(before)) bare.add(k);
         }
