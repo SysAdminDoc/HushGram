@@ -86,7 +86,8 @@ public class StorySpeedSettingsTest {
         assertEquals(Arrays.toString(keys), Settings.STORY_SEEK_BAR_LOOK.key, keys[at - 4]);
         assertEquals(Arrays.toString(keys), Settings.STORY_SEEK_BAR.key, keys[at - 5]);
         assertEquals(Arrays.toString(keys), Settings.HOLD_STORY_FAST.key, keys[at + 1]);
-        assertEquals(Arrays.toString(keys), Settings.BLOCK_STORY_AUTO_ADVANCE.key, keys[at + 2]);
+        assertEquals(Arrays.toString(keys), Settings.HOLD_STORY_FAST_SIDES.key, keys[at + 2]);
+        assertEquals(Arrays.toString(keys), Settings.BLOCK_STORY_AUTO_ADVANCE.key, keys[at + 3]);
 
         ((SwitchPreference) row).setChecked(true);
         assertTrue(Settings.STORY_SPEED_BUTTON.get());
@@ -126,7 +127,8 @@ public class StorySpeedSettingsTest {
         int at = Arrays.asList(keys).indexOf(Settings.STORY_SPEED_IN_MENU.key);
         assertEquals(Arrays.toString(keys), Settings.STORY_SPEED_BUTTON.key, keys[at - 1]);
         assertEquals(Arrays.toString(keys), Settings.HOLD_STORY_FAST.key, keys[at + 1]);
-        assertEquals(Arrays.toString(keys), Settings.BLOCK_STORY_AUTO_ADVANCE.key, keys[at + 2]);
+        assertEquals(Arrays.toString(keys), Settings.HOLD_STORY_FAST_SIDES.key, keys[at + 2]);
+        assertEquals(Arrays.toString(keys), Settings.BLOCK_STORY_AUTO_ADVANCE.key, keys[at + 3]);
 
         ((SwitchPreference) row).setChecked(true);
         assertTrue(Settings.STORY_SPEED_IN_MENU.get());

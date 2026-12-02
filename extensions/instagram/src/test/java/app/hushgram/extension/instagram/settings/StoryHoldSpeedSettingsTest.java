@@ -44,6 +44,7 @@ public class StoryHoldSpeedSettingsTest {
     @Before public void prepare() {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
         Settings.HOLD_STORY_FAST.resetToDefault();
+        Settings.HOLD_STORY_FAST_SIDES.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
@@ -55,6 +56,7 @@ public class StoryHoldSpeedSettingsTest {
         PatchFamily.inBuildForTests = null;
         PatchFamily.storyHoldSpeedForTests = null;
         Settings.HOLD_STORY_FAST.resetToDefault();
+        Settings.HOLD_STORY_FAST_SIDES.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
@@ -82,7 +84,8 @@ public class StoryHoldSpeedSettingsTest {
         int at = Arrays.asList(keys).indexOf(Settings.HOLD_STORY_FAST.key);
         assertEquals(Arrays.toString(keys), Settings.STORY_SPEED_IN_MENU.key, keys[at - 1]);
         assertEquals(Arrays.toString(keys), Settings.STORY_SPEED_BUTTON.key, keys[at - 2]);
-        assertEquals(Arrays.toString(keys), Settings.BLOCK_STORY_AUTO_ADVANCE.key, keys[at + 1]);
+        assertEquals(Arrays.toString(keys), Settings.HOLD_STORY_FAST_SIDES.key, keys[at + 1]);
+        assertEquals(Arrays.toString(keys), Settings.BLOCK_STORY_AUTO_ADVANCE.key, keys[at + 2]);
         // It works on its own, without the speed button.
         assertTrue(row.isEnabled());
 
@@ -91,6 +94,53 @@ public class StoryHoldSpeedSettingsTest {
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HOLD_STORY_FAST.key));
         assertTrue(PatchFamily.STORY_SPEED.switches.contains(Settings.HOLD_STORY_FAST));
     }
+    /**
+     * Only at the sides (#967) sits right under Hold for 2x on video stories, off, rests until that one
+     * is on, belongs to Speed button on stories, goes in a backup and comes up for sides or edges.
+     */
+    @Test public void onlyAtTheSidesFollowsTheHoldSwitch() throws Exception {
+        open(EnumSet.of(PatchFamily.STORY_SPEED, PatchFamily.STORY_AUTO_ADVANCE));
+        Preference row = page.getPreferenceScreen().findPreference(Settings.HOLD_STORY_FAST_SIDES.key);
+        assertNotNull(row);
+        assertEquals("Only at the sides", row.getTitle().toString());
+        assertEquals("Holding the left or right third plays at 2x. Holding the middle pauses the story, the way "
+                + "Instagram does.", row.getSummary().toString());
+        assertFalse(((SwitchPreference) row).isChecked());
+        assertFalse("greyed out with Hold for 2x on video stories off", row.isEnabled());
+        PreferenceGroup stories = row.getParent();
+        String[] keys = new String[stories.getPreferenceCount()];
+        for (int i = 0; i < keys.length; i++) keys[i] = stories.getPreference(i).getKey();
+        int at = Arrays.asList(keys).indexOf(Settings.HOLD_STORY_FAST_SIDES.key);
+        assertEquals(Arrays.toString(keys), Settings.HOLD_STORY_FAST.key, keys[at - 1]);
+        assertEquals(Arrays.toString(keys), Settings.BLOCK_STORY_AUTO_ADVANCE.key, keys[at + 1]);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HOLD_STORY_FAST_SIDES.key));
+        assertEquals(Arrays.asList(Settings.STORY_SPEED_BUTTON, Settings.STORY_SPEED_IN_MENU, Settings.HOLD_STORY_FAST,
+                Settings.HOLD_STORY_FAST_SIDES), PatchFamily.STORY_SPEED.switches);
+        for (String query : new String[]{"sides", "edges"}) {
+            page.searchSettings(query);
+            assertNotNull(query, row.getParent());
+        }
+        page.searchSettings("burn-in");
+        assertNull(row.getParent());
+        page.searchSettings("");
+        controller.close();
+        controller = null;
+
+        Settings.HOLD_STORY_FAST.save(true);
+        open(EnumSet.of(PatchFamily.STORY_SPEED));
+        Preference on = page.getPreferenceScreen().findPreference(Settings.HOLD_STORY_FAST_SIDES.key);
+        assertTrue("on with Hold for 2x on video stories on", on.isEnabled());
+        ((SwitchPreference) on).setChecked(true);
+        assertTrue(Settings.HOLD_STORY_FAST_SIDES.get());
+    }
+
+    /** A build without the hold hooks offers no Only at the sides either. */
+    @Test public void aBuildWithoutTheHoldHooksHasNoSidesSwitch() throws Exception {
+        PatchFamily.storyHoldSpeedForTests = false;
+        open(EnumSet.of(PatchFamily.STORY_SPEED));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.HOLD_STORY_FAST_SIDES.key));
+    }
+
     @Test public void aSavedSwitchAnswersOffWhilePaused() throws Exception {
         open(EnumSet.of(PatchFamily.STORY_SPEED));
         Settings.HOLD_STORY_FAST.save(true);

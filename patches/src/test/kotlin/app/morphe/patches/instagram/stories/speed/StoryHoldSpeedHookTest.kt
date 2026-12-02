@@ -40,21 +40,23 @@ import java.io.File
 /**
  * Hold for 2x on video stories (#967): the story item delegate's hold handler hands the story and the
  * viewer to StoryHoldSpeed right before its pause, which a yes skips, hands it the media type its
- * video scrubber is set up on, and the finger-up tells it first; a build where any of that can't be
- * placed leaves the patch without it, unchanged.
+ * video scrubber is set up on, and the finger-up tells it first; the handler hands over the finger's
+ * place first thing, for Only at the sides, and the reader gets the viewer's view to measure it
+ * against. A build where any of that can't be placed leaves the patch without it, unchanged.
  */
 class StoryHoldSpeedHookTest {
-    /** The calls the patch writes are in the StoryHoldSpeed the bundle ships, public and static, and the reader's stub is there. */
+    /** The calls the patch writes are in the StoryHoldSpeed the bundle ships, public and static, and the reader's stubs are there. */
     @Test
     fun theHooksAreInTheExtension() {
         val declared = ExtensionDex.classDef(HOLD_SPEED).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "$HOLD_SPEED->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        for (hook in listOf(HOLD_SPEED_STORY, HOLD_SPEED_SPEEDS, HOLD_SPEED_SCRUBBER, HOLD_SPEED_RELEASED)) {
+        for (hook in listOf(HOLD_SPEED_TOUCHED, HOLD_SPEED_STORY, HOLD_SPEED_SPEEDS, HOLD_SPEED_SCRUBBER, HOLD_SPEED_RELEASED)) {
             assertTrue("StoryHoldSpeed declares no $hook: $declared", hook in declared)
         }
         val reader = ExtensionDex.classDef(HOLD_SPEED_READER).methods.map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
         assertTrue("$reader", "video(Ljava/lang/Object;)Z" in reader)
+        assertTrue("$reader", "view(Ljava/lang/Object;)Landroid/view/View;" in reader)
     }
 
     /**
@@ -155,9 +157,18 @@ class StoryHoldSpeedHookTest {
         val hookedClass = context.mutableClassDefBy(sites.pressClass)
         val press = hookedClass.methods.single { it.name == sites.press && it.parameters() == sites.pressParameters }
         val code = press.code()
-        for (hook in listOf(HOLD_SPEED_STORY, HOLD_SPEED_SPEEDS, HOLD_SPEED_SCRUBBER)) {
+        for (hook in listOf(HOLD_SPEED_TOUCHED, HOLD_SPEED_STORY, HOLD_SPEED_SPEEDS, HOLD_SPEED_SCRUBBER)) {
             assertEquals("$label: ${sites.press} calls $hook once", 1, code.count { it.reference() == hook })
         }
+
+        // First thing, the finger's place: the handler's first parameter, a float, read before anything can reuse it.
+        assertEquals("$label: the hold handler's first parameter is a float", "F", sites.pressParameters.first())
+        assertEquals("$label: ${sites.press} starts by handing over the finger's place", HOLD_SPEED_TOUCHED, code.first().reference())
+        val inRegisters = 1 + sites.pressParameters.sumOf { if (it == "J" || it == "D") 2 else 1 }
+        val firstParameter = press.implementation!!.registerCount - inRegisters + 1
+        val touched = code.first() as RegisterRangeInstruction
+        assertEquals("$label: p1, the first float", firstParameter, touched.startRegister)
+        assertEquals("$label: alone", 1, touched.registerCount)
 
         // Before the pause: the story, then the viewer's ask, its answer, and a yes past the pause.
         val story = code.indexOfFirst { it.reference() == HOLD_SPEED_STORY }
@@ -197,7 +208,7 @@ class StoryHoldSpeedHookTest {
         assertEquals("$label: and the compare", Opcode.IF_NE, code[scrub + 4].opcode)
 
         // Everything else is Instagram's, in its order, and every branch lands where it did.
-        val injected = setOf(story, story + 1, story + 2, story + 3, scrub, scrub + 1, scrub + 2)
+        val injected = setOf(0, story, story + 1, story + 2, story + 3, scrub, scrub + 1, scrub + 2)
         val stock = stockPress.code()
         assertEquals("$label: ${sites.press} keeps its code",
             stock.filter { it.opcode != Opcode.NOP }.map { it.kind() },
@@ -224,6 +235,14 @@ class StoryHoldSpeedHookTest {
             video.filter { it.opcode == Opcode.IGET_OBJECT }.map { ((it as ReferenceInstruction).reference as FieldReference).short() })
         assertEquals("$label: against the video type", listOf(sites.videoType.short()),
             video.filter { it.opcode == Opcode.SGET_OBJECT }.map { ((it as ReferenceInstruction).reference as FieldReference).short() })
+
+        // And hands Only at the sides the viewer's own view to measure the hold against.
+        val view = context.mutableClassDefBy(HOLD_SPEED_READER).methods.single { it.name == "view" }.code()
+        assertEquals("$label: view is filled", Opcode.CHECK_CAST, view.first().opcode)
+        assertEquals("$label: as the viewer", REEL_VIEWER_FRAGMENT, ((view.first() as ReferenceInstruction).reference as TypeReference).type)
+        val getView = view.single { it.opcode == Opcode.INVOKE_VIRTUAL }.reference()
+        assertEquals("$label: its getView", "$REEL_VIEWER_FRAGMENT->getView()Landroid/view/View;", getView)
+        assertEquals("$label: and answers it", Opcode.RETURN_OBJECT, view.last().opcode)
         return sites
     }
 

@@ -3583,3 +3583,7 @@ Each time you leave Instagram, it queues a job that downloads your feed before y
 Hide wide videos in Explore	Ocultar los videos anchos en Explorar
 # context: Explore > summary of Hide wide videos in Explore; closes up means the tiles left move together so no gap stays; pull down means the swipe down that refreshes the Explore grid (#985)
 Leaves the wide, horizontal videos out of the Explore grid, and the rest of the grid closes up. Pull down on Explore to refresh it.	Quita de la cuadrícula de Explorar los videos anchos y horizontales, y el resto de la cuadrícula se junta. Desliza hacia abajo en Explorar para actualizarla.
+# context: Stories > title of a switch under Hold for 2x on video stories: a hold plays at 2x only on the story's left or right third, and a hold on the middle third pauses as Instagram does (#967); reuse this table's words from Hold the middle to pause it
+Only at the sides	Solo en los lados
+# context: Stories > summary of Only at the sides, under Hold for 2x on video stories; a third is a third of the story's width (#967)
+Holding the left or right third plays at 2x. Holding the middle pauses the story, the way Instagram does.	Mantener pulsado el tercio izquierdo o derecho reproduce a 2x. Mantener pulsado el centro pausa la historia, como hace Instagram.

@@ -185,6 +185,9 @@ final class StoriesCategory {
             stories.add(toggle(context, Settings.HOLD_STORY_FAST, L10n.t("Hold for 2x on video stories"),
                     L10n.t("Press and hold a video story to play it at 2x instead of pausing it. Let go and it goes "
                             + "back to the speed it was playing at. Photos and ads still pause.")));
+            stories.add(toggle(context, Settings.HOLD_STORY_FAST_SIDES, L10n.t("Only at the sides"),
+                    L10n.t("Holding the left or right third plays at 2x. Holding the middle pauses the story, the "
+                            + "way Instagram does.")));
         }
         if (build.contains(PatchFamily.FULL_SCREEN_BARS)) {
             stories.add(toggle(context, Settings.FULL_SCREEN_STORIES, L10n.t("Full screen stories"),

@@ -3582,3 +3582,7 @@ Each time you leave Instagram, it queues a job that downloads your feed before y
 Hide wide videos in Explore	탐색에서 가로로 넓은 동영상 숨기기
 # context: Explore > summary of Hide wide videos in Explore; closes up means the tiles left move together so no gap stays; pull down means the swipe down that refreshes the Explore grid (#985)
 Leaves the wide, horizontal videos out of the Explore grid, and the rest of the grid closes up. Pull down on Explore to refresh it.	탐색 그리드에서 가로로 넓은 동영상을 빼고, 나머지 그리드는 빈자리 없이 붙습니다. 탐색에서 아래로 당겨 새로고침하세요.
+# context: Stories > title of a switch under Hold for 2x on video stories: a hold plays at 2x only on the story's left or right third, and a hold on the middle third pauses as Instagram does (#967); reuse this table's words from Hold the middle to pause it
+Only at the sides	양옆에서만
+# context: Stories > summary of Only at the sides, under Hold for 2x on video stories; a third is a third of the story's width (#967)
+Holding the left or right third plays at 2x. Holding the middle pauses the story, the way Instagram does.	왼쪽이나 오른쪽 3분의 1을 길게 누르면 2배속으로 재생됩니다. 가운데를 길게 누르면 Instagram처럼 스토리가 일시정지됩니다.

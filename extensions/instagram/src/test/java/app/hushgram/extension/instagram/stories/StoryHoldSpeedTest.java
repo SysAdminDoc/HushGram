@@ -10,6 +10,8 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import android.view.View;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -21,6 +23,8 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.shadows.ShadowLog;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
@@ -37,6 +41,8 @@ import app.hushgram.extension.shared.settings.PauseForTests;
  */
 @RunWith(RobolectricTestRunner.class)
 public class StoryHoldSpeedTest {
+    private static final int WIDTH = 1080;
+
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
 
     /** The speeds handed to the player, in order. */
@@ -65,14 +71,26 @@ public class StoryHoldSpeedTest {
             set.add(speed);
             return true;
         }
+
+        @Override
+        public View view(Object of) {
+            assertSame(viewer, of);
+            return storyView;
+        }
     }
+
+    /** The viewer's view a hold is measured against: 1080 pixels wide, from the screen's left edge. */
+    private View storyView;
 
     @Before
     public void prepare() {
         StoryHoldSpeed.resetForTests();
         StorySpeed.resetForTests();
         StoryHoldSpeed.access = new Fake();
+        storyView = new View(RuntimeEnvironment.getApplication());
+        storyView.layout(0, 0, WIDTH, 1920);
         Settings.HOLD_STORY_FAST.resetToDefault();
+        Settings.HOLD_STORY_FAST_SIDES.resetToDefault();
         Settings.STORY_SPEED_BUTTON.resetToDefault();
         Settings.STORY_SPEED_IN_MENU.resetToDefault();
         BaseSettings.PAUSED.save(false);
@@ -85,6 +103,8 @@ public class StoryHoldSpeedTest {
         StoryHoldSpeed.resetForTests();
         StorySpeed.resetForTests();
         Settings.HOLD_STORY_FAST.resetToDefault();
+        Settings.HOLD_STORY_FAST_SIDES.resetToDefault();
+        BaseSettings.DEBUG.resetToDefault();
         Settings.STORY_SPEED_BUTTON.resetToDefault();
         Settings.STORY_SPEED_IN_MENU.resetToDefault();
         BaseSettings.PAUSED.save(false);
@@ -96,6 +116,19 @@ public class StoryHoldSpeedTest {
     private boolean hold(Object item) {
         StoryHoldSpeed.story(item);
         return StoryHoldSpeed.speeds(viewer);
+    }
+
+    /** The same, with the finger [x] pixels across the screen handed over first, as the handler starts. */
+    private boolean holdAt(Object item, float x) {
+        StoryHoldSpeed.touched(x);
+        return hold(item);
+    }
+
+    private static boolean logged(String text) {
+        for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+            if (item.msg != null && item.msg.contains(text)) return true;
+        }
+        return false;
     }
 
     private static String statusLine() {
@@ -211,6 +244,109 @@ public class StoryHoldSpeedTest {
         Settings.HOLD_STORY_FAST.save(true);
         StoryHoldSpeed.access = StoryHoldSpeed.PATCHED;
         assertFalse(StoryHoldSpeedReader.video(video));
+        assertNull(StoryHoldSpeedReader.view(viewer));
         assertFalse(hold(video));
+    }
+
+    /** Only at the sides starts off, sits under Hold for 2x on video stories and is read on every hold. */
+    @Test
+    public void onlyAtTheSidesStartsOffUnderHoldFor2x() {
+        assertEquals(Boolean.FALSE, Settings.HOLD_STORY_FAST_SIDES.defaultValue);
+        assertEquals(Collections.singletonList(Settings.HOLD_STORY_FAST), Settings.HOLD_STORY_FAST_SIDES.getParentSettings());
+        assertFalse(Settings.HOLD_STORY_FAST_SIDES.rebootApp);
+        Settings.HOLD_STORY_FAST.save(true);
+        assertFalse(StoryHoldSpeed.sidesOnly());
+        // Off, a hold on the middle plays at 2x as before.
+        assertTrue(holdAt(video, WIDTH / 2f));
+        assertEquals(Arrays.asList(2f), set);
+    }
+
+    /**
+     * With Only at the sides on, a hold starting on the middle third, its edges included, is left to
+     * Instagram's pause; one on the left or right third, out to the story's own edges, plays at 2x.
+     */
+    @Test
+    public void onlyAtTheSidesLeavesTheMiddleThirdToInstagram() {
+        Settings.HOLD_STORY_FAST.save(true);
+        Settings.HOLD_STORY_FAST_SIDES.save(true);
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.reset();
+        assertTrue(StoryHoldSpeed.sidesOnly());
+
+        for (float x : new float[]{WIDTH / 3f, WIDTH / 2f, WIDTH * 2f / 3f}) {
+            assertFalse("x " + x + " pauses", holdAt(video, x));
+            assertEquals("x " + x + " keeps Instagram's scrubber", 7, StoryHoldSpeed.scrubber(7));
+            StoryHoldSpeed.released();
+        }
+        assertEquals("nothing reached the player", Collections.emptyList(), set);
+        assertTrue(statusLine(), statusLine().contains(StoryHoldSpeed.LEFT_MIDDLE));
+        assertTrue("the diagnostics say which", logged("Story held in the middle: left to Instagram"));
+
+        for (float x : new float[]{0f, WIDTH / 3f - 1, WIDTH * 2f / 3f + 1, WIDTH - 1}) {
+            set.clear();
+            assertTrue("x " + x + " plays at 2x", holdAt(video, x));
+            assertNull("x " + x + " sets up no scrubber", StoryHoldSpeed.scrubber(7));
+            StoryHoldSpeed.released();
+            assertEquals("x " + x, Arrays.asList(2f, 1f), set);
+        }
+        assertTrue(logged("Story held: playing at 2.0x until it's let go"));
+    }
+
+    /** The thirds are the same thirds in a right-to-left layout: left and right sides both play at 2x. */
+    @Test
+    public void aRightToLeftLayoutHasTheSameThirds() {
+        Settings.HOLD_STORY_FAST.save(true);
+        Settings.HOLD_STORY_FAST_SIDES.save(true);
+        storyView.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        assertTrue(holdAt(video, 0f));
+        StoryHoldSpeed.released();
+        assertFalse(holdAt(video, WIDTH / 3f));
+        assertFalse(holdAt(video, WIDTH * 2f / 3f));
+        assertTrue(holdAt(video, WIDTH - 1));
+        StoryHoldSpeed.released();
+        assertEquals(Arrays.asList(2f, 1f, 2f, 1f), set);
+    }
+
+    /** With Hold for 2x on video stories off, Only at the sides changes nothing: every hold pauses. */
+    @Test
+    public void withTheParentOffOnlyAtTheSidesDoesNothing() {
+        Settings.HOLD_STORY_FAST_SIDES.save(true);
+        assertFalse(StoryHoldSpeed.sidesOnly());
+        assertFalse(holdAt(video, WIDTH / 2f));
+        assertFalse(holdAt(video, 0f));
+        assertEquals(Collections.emptyList(), set);
+        assertFalse(statusLine(), statusLine().contains(StoryHoldSpeed.LEFT_MIDDLE));
+    }
+
+    /** A photo story pauses wherever it's held, as it does without the switch, and isn't counted as a middle hold. */
+    @Test
+    public void aPhotoStoryHeldAnywhereStillPauses() {
+        Settings.HOLD_STORY_FAST.save(true);
+        Settings.HOLD_STORY_FAST_SIDES.save(true);
+        for (float x : new float[]{0f, WIDTH / 2f, WIDTH - 1}) {
+            assertFalse("x " + x, holdAt(photo, x));
+            assertFalse("x " + x, holdAt(ad, x));
+        }
+        assertEquals(Collections.emptyList(), set);
+        assertFalse(statusLine(), statusLine().contains(StoryHoldSpeed.LEFT_MIDDLE));
+    }
+
+    /**
+     * A hold whose place wasn't handed over, or whose story has no view yet, plays at 2x as without the
+     * switch, and a place counts for one hold only.
+     */
+    @Test
+    public void aPlaceOrViewThatIsNotKnownPlaysAt2x() {
+        Settings.HOLD_STORY_FAST.save(true);
+        Settings.HOLD_STORY_FAST_SIDES.save(true);
+        assertFalse(holdAt(video, WIDTH / 2f));
+        assertTrue("the middle's place was used up", hold(video));
+        StoryHoldSpeed.released();
+        storyView = null;
+        assertTrue("no view", holdAt(video, WIDTH / 2f));
+        StoryHoldSpeed.released();
+        assertEquals(Arrays.asList(2f, 1f, 2f, 1f), set);
+        assertFalse(StoryHoldSpeed.inMiddle(null, WIDTH / 2f));
+        assertFalse(StoryHoldSpeed.inMiddle(new View(RuntimeEnvironment.getApplication()), 0f));
     }
 }

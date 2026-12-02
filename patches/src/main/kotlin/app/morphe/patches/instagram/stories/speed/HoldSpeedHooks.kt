@@ -40,6 +40,7 @@ internal const val HOLD_SPEED_STORY = "$HOLD_SPEED->story(Ljava/lang/Object;)V"
 internal const val HOLD_SPEED_SPEEDS = "$HOLD_SPEED->speeds(Ljava/lang/Object;)Z"
 internal const val HOLD_SPEED_SCRUBBER = "$HOLD_SPEED->scrubber(Ljava/lang/Object;)Ljava/lang/Object;"
 internal const val HOLD_SPEED_RELEASED = "$HOLD_SPEED->released()V"
+internal const val HOLD_SPEED_TOUCHED = "$HOLD_SPEED->touched(F)V"
 
 /** The SettingsStatus method that says the hold hooks went in. */
 internal const val HOLD_SPEED_STATUS = "storyHoldSpeed"
@@ -51,6 +52,7 @@ private const val HOLD_PATCH = "Speed button on stories"
 private const val HOLD_STRING = "Ljava/lang/String;"
 private const val HOLD_INTEGER = "Ljava/lang/Integer;"
 private const val HOLD_OBJECT = "Ljava/lang/Object;"
+private const val HOLD_VIEW = "Landroid/view/View;"
 private val RELEASE_PARAMETERS = listOf("Landroid/view/View;", "F", "F", "Z")
 
 /** How far past the hold's pause the handler may read the story's media type. */
@@ -130,7 +132,8 @@ private fun holdSpots(method: Method): HoldSpots? {
  * check and where a photo goes; and its class's finger-up method, the one instance
  * (View, float, float, boolean) method reading that flag. Checks nothing jumps into the hooks' code
  * or past the pause onto the type read, that the story's register holds from the pause to the read,
- * and that the extension and the fields it reads are reachable. Changes nothing.
+ * and that the extension and the fields it reads are reachable. The handler's first parameter is the
+ * finger's place across the screen, a float, which Only at the sides reads. Changes nothing.
  */
 internal fun BytecodePatchContext.findHoldSpeed(): HoldSpeedSites {
     val pause = findViewerPlayback(HOLD_PATCH).pause
@@ -149,6 +152,9 @@ internal fun BytecodePatchContext.findHoldSpeed(): HoldSpeedSites {
     val where = "${press.definingClass}->${press.name}"
     val spots = holdSpots(press)!!
     val code = press.holdCode()
+    if (press.parameterTypes.firstOrNull()?.toString() != "F") {
+        refuseHold("$where takes (${press.parameterTypes.joinToString("")}), not the finger's place as a float first")
+    }
 
     val viewer = classDefByOrNull(REEL_VIEWER_FRAGMENT) ?: refuseHold("this build has no $REEL_VIEWER_FRAGMENT")
     val held = viewer.methods.singleOrNull { method ->
@@ -194,7 +200,7 @@ internal fun BytecodePatchContext.findHoldSpeed(): HoldSpeedSites {
     }
 
     val hooks = classDefByOrNull(HOLD_SPEED) ?: refuseHold("the extension has no $HOLD_SPEED")
-    for (hook in listOf(HOLD_SPEED_STORY, HOLD_SPEED_SPEEDS, HOLD_SPEED_SCRUBBER, HOLD_SPEED_RELEASED)) {
+    for (hook in listOf(HOLD_SPEED_TOUCHED, HOLD_SPEED_STORY, HOLD_SPEED_SPEEDS, HOLD_SPEED_SCRUBBER, HOLD_SPEED_RELEASED)) {
         val shape = hook.substringAfter("->")
         hooks.methods.singleOrNull { method ->
             AccessFlags.PUBLIC.isSet(method.accessFlags) && AccessFlags.STATIC.isSet(method.accessFlags) &&
@@ -206,6 +212,10 @@ internal fun BytecodePatchContext.findHoldSpeed(): HoldSpeedSites {
         AccessFlags.STATIC.isSet(method.accessFlags) && method.name == "video" && method.returnType == "Z" &&
             method.parameterTypes.map(Any::toString) == listOf(HOLD_OBJECT)
     } ?: refuseHold("$HOLD_SPEED_READER has no static video(Object)Z")
+    reader.methods.singleOrNull { method ->
+        AccessFlags.STATIC.isSet(method.accessFlags) && method.name == "view" && method.returnType == HOLD_VIEW &&
+            method.parameterTypes.map(Any::toString) == listOf(HOLD_OBJECT)
+    } ?: refuseHold("$HOLD_SPEED_READER has no static view(Object)View")
 
     return HoldSpeedSites(
         press.definingClass, press.name, press.parameterTypes.map(Any::toString), release.name, spots.typeField, spots.videoType,
@@ -221,11 +231,13 @@ internal fun BytecodePatchContext.findHoldSpeedOrWarn(): HoldSpeedSites? = try {
 }
 
 /**
- * Fills the reader's video stub, then hands the story and the viewer to the extension right before
- * the hold handler's pause, which a yes skips, hands the story's media type to the extension right
- * after the handler reads it, so a hold playing fast sets up no scrubber, and tells the extension
- * first thing in the finger-up method. Every place is counted again on the method as it is now, from
- * the last to the first, so each insert leaves the places before it where they were.
+ * Fills the reader's video and view stubs, then hands the story and the viewer to the extension right
+ * before the hold handler's pause, which a yes skips, hands the story's media type to the extension
+ * right after the handler reads it, so a hold playing fast sets up no scrubber, hands the finger's
+ * place to the extension first thing in the handler, before anything can reuse its parameter's
+ * register, and tells the extension first thing in the finger-up method. Every place is counted again
+ * on the method as it is now, from the last to the first, so each insert leaves the places before it
+ * where they were.
  */
 internal fun BytecodePatchContext.hookHoldSpeed(found: HoldSpeedSites) {
     fillStub(
@@ -242,6 +254,15 @@ internal fun BytecodePatchContext.hookHoldSpeed(found: HoldSpeedSites) {
             :not
             const/4 v0, 0x0
             return v0
+        """,
+    )
+    fillStub(
+        HOLD_SPEED_READER, "view", HOLD_VIEW, 2,
+        """
+            check-cast p0, $REEL_VIEWER_FRAGMENT
+            invoke-virtual { p0 }, $REEL_VIEWER_FRAGMENT->getView()$HOLD_VIEW
+            move-result-object v0
+            return-object v0
         """,
     )
 
@@ -269,6 +290,9 @@ internal fun BytecodePatchContext.hookHoldSpeed(found: HoldSpeedSites) {
         """,
         ExternalLabel("fast", press.getInstruction(spots.hold + 1)),
     )
+    // The finger's place, the handler's first parameter, read on the way in: a build can reuse the
+    // parameter's register before the pause. The range form, since a parameter can sit above v15.
+    press.addInstructions(0, "invoke-static/range { p1 .. p1 }, $HOLD_SPEED_TOUCHED")
 
     val release = pressClass.methods.single { it.name == found.release && it.parameterTypes.map(Any::toString) == RELEASE_PARAMETERS }
     release.addInstructions(0, "invoke-static { }, $HOLD_SPEED_RELEASED")

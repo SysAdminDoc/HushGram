@@ -2109,6 +2109,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hold_story_fast", FALSE);
 
     /**
+     * With {@link #HOLD_STORY_FAST} on, only a hold that starts on the left or right third of a video
+     * story plays it at 2x, and a hold on the middle third pauses it as Instagram does (#967,
+     * {@link app.hushgram.extension.instagram.stories.StoryHoldSpeed#sidesOnly}). Read on every hold,
+     * so it needs no restart. Off to start.
+     */
+    public static final BooleanSetting HOLD_STORY_FAST_SIDES =
+            new BooleanSetting("hushgram_hold_story_fast_sides", FALSE, parent(HOLD_STORY_FAST));
+
+    /**
      * Home opening on the Following feed, with Instagram's For you and Following picker at its top,
      * while you haven't picked a feed there. Instagram remembers a pick from then on. Off to start.
      */
