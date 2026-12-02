@@ -54,9 +54,14 @@ import app.hushgram.extension.shared.Utils;
  * folder, the writer takes {@link #takenVideoName} instead, the same name with the time of the save
  * on the end, before MediaStore's numbering can run out.
  *
+ * <p>{@link #CAPTION} is the post's caption on one line, and {@link #CAPTION_NO_HASHTAGS} the same
+ * without its hashtags (#961). Each takes at most {@link #MAX_CAPTION_CODE_POINTS} of it, goes in
+ * after everything else and gets only the bytes the rest of the name leaves, so it's the caption
+ * that gets cut, never the poster or a date. Captions repeat, so a caption doesn't keep saves apart.
+ *
  * <p>Photos keep their {@code IG_IMG_} names unless the template explicitly includes
- * {@link #SHORTCODE}. That choice applies the template to photos too, with the photo's usual
- * prefix when nothing known fills in.
+ * {@link #SHORTCODE} or a caption token ({@link #namesPhotos}). That choice applies the template
+ * to photos too, with the photo's usual prefix when nothing known fills in.
  *
  * <p>Name saves by account and post time ({@link #byPost}, #20) sets all of that aside for a save
  * that knows who posted and when: {@link #postName} names a photo and a video alike for the account
@@ -82,8 +87,17 @@ public final class FileNameTemplate {
     /** Fills in as the public parent post's shortcode, or nothing when it isn't known. */
     public static final String SHORTCODE = "{shortcode}";
 
+    /** Fills in as the post's caption on one line, cut to fit, or nothing when it has none. */
+    public static final String CAPTION = "{caption}";
+
+    /** Fills in as {@link #CAPTION} does, without the caption's hashtags. */
+    public static final String CAPTION_NO_HASHTAGS = "{caption_no_hashtags}";
+
     /** Every token, in the order the dialog names them. */
-    static final String[] TOKENS = {DATE, VIDEO_ID, OWNER, POSTED, SHORTCODE};
+    static final String[] TOKENS = {DATE, VIDEO_ID, OWNER, POSTED, SHORTCODE, CAPTION, CAPTION_NO_HASHTAGS};
+
+    /** The most of a caption one token takes, in code points, before the name's own bound cuts it further. */
+    static final int MAX_CAPTION_CODE_POINTS = 80;
 
     /** What stands between the account and the time of the save in a profile picture's name by post. */
     static final String PROFILE = "_profile_";
@@ -225,6 +239,19 @@ public final class FileNameTemplate {
         return template != null && template.contains(SHORTCODE);
     }
 
+    /** Whether [template] asks for the caption, with its hashtags or without. */
+    public static boolean usesCaption(String template) {
+        return template != null && (template.contains(CAPTION) || template.contains(CAPTION_NO_HASHTAGS));
+    }
+
+    /**
+     * Whether [template] names photos too: it asks for the shortcode or the caption, which say what
+     * post a photo is. Any other template leaves photos their {@link #PHOTO_PREFIX} names.
+     */
+    public static boolean namesPhotos(String template) {
+        return usesShortcode(template) || usesCaption(template);
+    }
+
     /** Whether [template] has any token at all. Without one it names every video the same. */
     static boolean usesAnyToken(String template) {
         for (String token : TOKENS) {
@@ -305,14 +332,17 @@ public final class FileNameTemplate {
             .replace(SHORTCODE, details.hasShortcode() ? details.shortcode : "")
             .replace(POSTED, details.hasPosted() ? postedStamp(details.posted) : "");
         String owner = ownerFor(rest, details, MAX_NAME_BYTES);
-        String name = filledIn(rest, owner);
+        String name = filledIn(rest, owner, details, MAX_NAME_BYTES);
         // Nothing left but the separators typed between tokens the save didn't know ({owner}_{posted}
         // with neither) is nothing.
         if (!hasLetterOrDigit(name)) return taken ? null : fallbackPrefix + stamp;
 
         if (!keepsApart(clean, hasId, !owner.isEmpty(), details.hasPosted(), details.hasShortcode())) {
             // Something this template counts on is missing, so the date and time keep the name apart.
-            return taken ? null : joined(cut(name, MAX_NAME_BYTES - 1 - stamp.length()), stamp);
+            // A caption is cut to the room the date leaves; any other name is the same one, cut.
+            if (taken) return null;
+            int room = MAX_NAME_BYTES - 1 - stamp.length();
+            return joined(cut(filledIn(rest, owner, details, room), room), stamp);
         }
         if (!taken) return cut(name, MAX_NAME_BYTES);
         if (usesDate(clean)) return null;
@@ -320,12 +350,83 @@ public final class FileNameTemplate {
         // Already in the folder: the time of the save goes on the end, and the poster's name makes room.
         String time = clock(when);
         int room = MAX_NAME_BYTES - 1 - time.length();
-        return joined(cut(filledIn(rest, ownerFor(rest, details, room)), room), time);
+        return joined(cut(filledIn(rest, ownerFor(rest, details, room), details, room), room), time);
     }
 
-    /** [rest] with [owner] where {@link #OWNER} stands, cleaned the way the whole name is. */
-    private static String filledIn(String rest, String owner) {
-        return asVideo(SaveFolder.clean(rest.replace(OWNER, owner), Integer.MAX_VALUE));
+    /**
+     * [rest] with [owner] where {@link #OWNER} stands and the caption where its tokens stand,
+     * cleaned the way the whole name is. The caption goes in last, in one pass, so nothing it says
+     * is read as a token, and it takes only the bytes up to [budget] that the rest leaves, shared
+     * between the places its tokens stand. A template without a caption token ignores [budget].
+     */
+    private static String filledIn(String rest, String owner, PostDetails details, int budget) {
+        String name = rest.replace(OWNER, owner);
+        if (!usesCaption(name)) return asVideo(SaveFolder.clean(name, Integer.MAX_VALUE));
+
+        int places = count(name, CAPTION) + count(name, CAPTION_NO_HASHTAGS);
+        String without = asVideo(SaveFolder.clean(withCaptions(name, "", ""), Integer.MAX_VALUE));
+        int room = Math.max(0, (budget - without.getBytes(StandardCharsets.UTF_8).length) / places);
+        String text = details.hasCaption() ? details.caption : "";
+        String caption = cut(SaveFolder.trim(firstCodePoints(text, MAX_CAPTION_CODE_POINTS)), room);
+        String bare = cut(SaveFolder.trim(firstCodePoints(withoutHashtags(text), MAX_CAPTION_CODE_POINTS)), room);
+        return asVideo(SaveFolder.clean(withCaptions(name, caption, bare), Integer.MAX_VALUE));
+    }
+
+    /** [name] with [caption] for each {@link #CAPTION} and [bare] for each {@link #CAPTION_NO_HASHTAGS}, in one pass. */
+    private static String withCaptions(String name, String caption, String bare) {
+        StringBuilder out = new StringBuilder(name.length() + caption.length() + bare.length());
+        for (int at = 0; at < name.length(); ) {
+            if (name.startsWith(CAPTION, at)) {
+                out.append(caption);
+                at += CAPTION.length();
+            } else if (name.startsWith(CAPTION_NO_HASHTAGS, at)) {
+                out.append(bare);
+                at += CAPTION_NO_HASHTAGS.length();
+            } else {
+                out.append(name.charAt(at++));
+            }
+        }
+        return out.toString();
+    }
+
+    /** How many times [token] stands in [text]. */
+    private static int count(String text, String token) {
+        int places = 0;
+        for (int at = text.indexOf(token); at >= 0; at = text.indexOf(token, at + token.length())) places++;
+        return places;
+    }
+
+    /**
+     * [caption] without its hashtags: each {@code #} that starts a word of letters, digits, marks or
+     * underscores goes with that word, and the spaces left behind close up. A {@code #} on its own stays.
+     */
+    static String withoutHashtags(String caption) {
+        StringBuilder out = new StringBuilder(caption.length());
+        for (int at = 0; at < caption.length(); ) {
+            int codePoint = caption.codePointAt(at);
+            int next = at + Character.charCount(codePoint);
+            if (codePoint == '#') {
+                int end = next;
+                while (end < caption.length() && isHashtagPart(caption.codePointAt(end))) {
+                    end += Character.charCount(caption.codePointAt(end));
+                }
+                if (end > next) {
+                    at = end;
+                    continue;
+                }
+            }
+            out.appendCodePoint(codePoint);
+            at = next;
+        }
+        return SaveFolder.clean(out.toString(), Integer.MAX_VALUE);
+    }
+
+    /** A character a hashtag can go on with: a letter, a digit, an underscore or a mark on one. */
+    private static boolean isHashtagPart(int codePoint) {
+        if (codePoint == '_' || Character.isLetterOrDigit(codePoint)) return true;
+        int type = Character.getType(codePoint);
+        return type == Character.NON_SPACING_MARK || type == Character.COMBINING_SPACING_MARK
+            || type == Character.ENCLOSING_MARK;
     }
 
     /** The date and time of a save, in Western digits and the Gregorian calendar whatever the locale. */
@@ -347,12 +448,12 @@ public final class FileNameTemplate {
      * The poster's name as [rest], the name with every other token filled in and {@link #OWNER}
      * still in it, leaves room for: the bytes up to [budget] that the rest doesn't take, shared
      * between the places the token stands. So the poster's name is what gets cut, never a date at
-     * the end of the template.
+     * the end of the template. A caption token takes no room here: the caption gets what's left.
      */
     private static String ownerFor(String rest, PostDetails details, int budget) {
         if (!details.hasOwner() || !rest.contains(OWNER)) return "";
-        int places = 0;
-        for (int at = rest.indexOf(OWNER); at >= 0; at = rest.indexOf(OWNER, at + OWNER.length())) places++;
+        if (usesCaption(rest)) rest = withCaptions(rest, "", "");
+        int places = count(rest, OWNER);
         int room = budget - (rest.getBytes(StandardCharsets.UTF_8).length - places * OWNER.length());
         return cut(details.owner, Math.max(0, room / places));
     }

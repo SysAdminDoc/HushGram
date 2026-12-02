@@ -1784,6 +1784,8 @@ Date in backup file names	백업 파일 이름에 날짜 넣기
 Add the current date and time when exporting settings. Off keeps HushGram-settings.json.	설정을 내보낼 때 현재 날짜와 시간을 덧붙입니다. 끄면 HushGram-settings.json을 유지합니다.
 %1$s is the post's shortcode. Stories and unknown posts leave it out. Using it also names photos.	%1$s는 게시물의 단축 코드입니다. 스토리나 알 수 없는 게시물에서는 생략됩니다. 이 토큰을 넣으면 사진 이름에도 템플릿이 적용됩니다.
 Videos and photos use %1$s. Unknown codes are left out.	동영상과 사진에 %1$s를 사용합니다. 알 수 없는 코드는 생략됩니다.
+%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. Using either also names photos.	%1$s는 게시물 캡션을 한 줄로 맞게 줄인 것이고, %2$s는 해시태그를 뺀 같은 캡션입니다. 둘 중 하나를 넣으면 사진 이름에도 템플릿이 적용됩니다.
+Videos and photos use %1$s. A post without a caption leaves it out.	동영상과 사진에 %1$s를 사용합니다. 캡션이 없는 게시물에서는 생략됩니다.
 Tab bar layout	탭 바 레이아웃
 Swipe between tabs	탭 사이 스와이프
 Classic	클래식

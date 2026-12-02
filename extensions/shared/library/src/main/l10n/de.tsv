@@ -1785,6 +1785,8 @@ Date in backup file names	Datum in Sicherungsdateinamen
 Add the current date and time when exporting settings. Off keeps HushGram-settings.json.	Fügt beim Export der Einstellungen das aktuelle Datum und die Uhrzeit hinzu. Aus behält HushGram-settings.json bei.
 %1$s is the post's shortcode. Stories and unknown posts leave it out. Using it also names photos.	%1$s ist der Kurzcode des Beitrags. Bei Storys und unbekannten Beiträgen entfällt er. Mit diesem Platzhalter gilt die Vorlage auch für Fotos.
 Videos and photos use %1$s. Unknown codes are left out.	Videos und Fotos verwenden %1$s. Unbekannte Codes werden weggelassen.
+%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. Using either also names photos.	%1$s ist die Bildunterschrift des Beitrags in einer Zeile, passend gekürzt, und %2$s dieselbe ohne Hashtags. Mit einem der beiden gilt die Vorlage auch für Fotos.
+Videos and photos use %1$s. A post without a caption leaves it out.	Videos und Fotos verwenden %1$s. Bei Beiträgen ohne Bildunterschrift entfällt sie.
 Tab bar layout	Layout der Tab-Leiste
 Swipe between tabs	Zwischen Tabs wischen
 Classic	Klassisch

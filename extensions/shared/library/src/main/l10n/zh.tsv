@@ -1788,6 +1788,8 @@ Date in backup file names	在备份文件名加入日期
 Add the current date and time when exporting settings. Off keeps HushGram-settings.json.	导出设置时加入目前的日期与时间。关闭时保留 HushGram-settings.json。
 %1$s is the post's shortcode. Stories and unknown posts leave it out. Using it also names photos.	%1$s 是帖子网址中的短代码。快拍和未知帖子会省略。加入此代码后，范本也会用于照片文件名。
 Videos and photos use %1$s. Unknown codes are left out.	视频和照片使用 %1$s。未知的代码会省略。
+%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. Using either also names photos.	%1$s 是帖子的说明文字，合并为一行并缩短到放得下，%2$s 是移除话题标签的同一段说明文字。加入任一代码后，范本也会用于照片文件名。
+Videos and photos use %1$s. A post without a caption leaves it out.	视频和照片使用 %1$s。没有说明文字的帖子会省略。
 Tab bar layout	标签栏版面
 Swipe between tabs	在标签页间滑动
 Classic	经典

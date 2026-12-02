@@ -722,8 +722,8 @@ public final class VideoDownload {
 
     /**
      * The file name's details for [shown], a carousel page of [post] or the post itself. A page
-     * keeps its own id, takes the poster and the day from the post when it doesn't list them, and
-     * knows its number among the post's pages.
+     * keeps its own id, takes the poster and the day from the post when it doesn't list them, takes
+     * the post's caption (a page has none of its own), and knows its number among the post's pages.
      */
     static PostDetails details(Object shown, Object post) {
         if (shown == post) return ReelDownload.details(post);
@@ -732,9 +732,11 @@ public final class VideoDownload {
         Long takenAt = InstagramMedia.takenAt(shown);
         if (takenAt == null || takenAt <= 0) takenAt = InstagramMedia.takenAt(post);
         String id = InstagramMedia.mediaId(shown);
+        String caption = ReelDownload.captionText(post);
         return PostDetails.of(id != null ? id : InstagramMedia.mediaId(post), user == null ? null : InstagramMedia.username(user),
                 takenAt == null || takenAt <= 0 ? null : new Date(takenAt * 1000L))
-                .withPostId(InstagramMedia.mediaId(post)).onPage(pageOf(shown, post));
+                .withPostId(InstagramMedia.mediaId(post)).onPage(pageOf(shown, post))
+                .withCaption(caption != null ? caption : ReelDownload.captionText(shown));
     }
 
     /** Which page of [post]'s carousel [shown] is, counted from 1, or 0 when it isn't one of them. */

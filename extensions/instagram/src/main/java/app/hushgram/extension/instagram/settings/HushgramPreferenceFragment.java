@@ -8838,7 +8838,10 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 L10n.isolate(FileNameTemplate.OWNER), L10n.isolate(FileNameTemplate.POSTED),
                 L10n.isolate(FileNameTemplate.DEFAULT)) + " "
                 + L10n.f("%1$s is the post's shortcode. Stories and unknown posts leave it out. Using it also names photos.",
-                L10n.isolate(FileNameTemplate.SHORTCODE)));
+                L10n.isolate(FileNameTemplate.SHORTCODE)) + " "
+                + L10n.f("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without "
+                        + "hashtags. Using either also names photos.",
+                L10n.isolate(FileNameTemplate.CAPTION), L10n.isolate(FileNameTemplate.CAPTION_NO_HASHTAGS)));
         row.setPositiveButtonText(L10n.t("Save"));
         // Android's own Cancel follows the activity's language, as the folder row's did.
         row.setNegativeButtonText(L10n.t("Cancel"));
@@ -8867,6 +8870,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     static String fileNameSummary(String template, boolean byPost) {
         String names = FileNameTemplate.usesShortcode(template)
                 ? L10n.f("Videos and photos use %1$s. Unknown codes are left out.", L10n.isolate(template))
+                : FileNameTemplate.usesCaption(template)
+                ? L10n.f("Videos and photos use %1$s. A post without a caption leaves it out.", L10n.isolate(template))
                 : L10n.f("Videos are named %1$s. Photos are named %2$s followed by the date and time.",
                         L10n.isolate(template), L10n.isolate(FileNameTemplate.PHOTO_PREFIX));
         return byPost ? names + " " + L10n.t("With Name saves by account and post time on, only a save that "

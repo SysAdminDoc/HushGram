@@ -1727,6 +1727,8 @@ Date in backup file names	Ngày trong tên tệp sao lưu
 Add the current date and time when exporting settings. Off keeps HushGram-settings.json.	Thêm ngày giờ hiện tại khi xuất cài đặt. Khi tắt giữ HushGram-settings.json.
 %1$s is the post's shortcode. Stories and unknown posts leave it out. Using it also names photos.	%1$s là mã rút gọn của bài viết. Tin và bài viết không rõ sẽ bỏ qua. Dùng nó cũng đặt tên cho ảnh.
 Videos and photos use %1$s. Unknown codes are left out.	Video và ảnh dùng %1$s. Mã không rõ sẽ bị bỏ qua.
+%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. Using either also names photos.	%1$s là chú thích của bài viết trên một dòng, rút gọn cho vừa, và %2$s là chú thích đó không kèm hashtag. Dùng một trong hai cũng đặt tên cho ảnh.
+Videos and photos use %1$s. A post without a caption leaves it out.	Video và ảnh dùng %1$s. Bài viết không có chú thích sẽ bỏ qua phần này.
 Tab bar layout	Bố cục thanh tab
 Swipe between tabs	Vuốt giữa các tab
 Classic	Cổ điển

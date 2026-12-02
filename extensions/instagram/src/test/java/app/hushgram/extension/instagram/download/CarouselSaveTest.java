@@ -72,7 +72,9 @@ import java.util.Calendar;
 import java.util.Collections;
 import java.util.GregorianCalendar;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
@@ -145,6 +147,7 @@ public class CarouselSaveTest {
         MediaBridge.story = null;
         MediaBridge.cover = null;
         MediaBridge.frames = null;
+        MediaBridge.captions.clear();
         CoverFrame.firstFrameForTests = null;
         Settings.DOWNLOAD_FEED_COVER.resetToDefault();
         Settings.DOWNLOAD_CHOOSE_PAGES.resetToDefault();
@@ -203,6 +206,45 @@ public class CarouselSaveTest {
         assertEquals("ybyPRoQWzX", handed.get(1).shortcode);
         assertNull(handed.get(2).shortcode);
         assertNull(handed.get(3).shortcode);
+        for (ContentValues row : gallery.rows.values()) {
+            assertEquals(Integer.valueOf(0), row.getAsInteger(MediaStore.MediaColumns.IS_PENDING));
+        }
+        assertClean();
+    }
+
+    /**
+     * #961: a single post's caption, and a carousel's own caption for each of its pages (a page
+     * has none), reach the file name through the feed's Download and Save all.
+     */
+    @Test public void captionTemplatesNameSinglePostsAndEveryCarouselPageFromThePostsCaption() throws Exception {
+        Settings.FILENAME_TEMPLATE.save("{shortcode} {caption_no_hashtags}");
+        List<PostDetails> handed = Collections.synchronizedList(new ArrayList<>());
+        MediaSave.detailsForTests = handed::add;
+        MediaSave.Item photo = page(false, "/post.jpg", "3549837394260045367");
+        MediaSave.Item video = page(true, "/post.mp4", "908540701891980503");
+        MediaBridge.captions.put(photo, "Pier at dusk\n#travel");
+        assertTrue(VideoDownload.save(photo, null, null));
+        waitForSaves();
+        assertTrue(VideoDownload.save(video, null, null));
+        waitForSaves();
+
+        MediaBridge.postId = "409960495_123";
+        MediaBridge.post = Arrays.asList(page(false, "/first.jpg", "101"), page(true, "/second.mp4", "102"));
+        MediaBridge.captions.put(MediaBridge.post, "Two pages #travel");
+        VideoDownload.saveAll(MediaBridge.post, null);
+        waitForSaves();
+
+        assertEquals("DFDjk1fRK43 Pier at dusk.jpg", gallery.rows.get(1L).getAsString(MediaStore.MediaColumns.DISPLAY_NAME));
+        assertEquals("ybyPRoQWzX.mp4", gallery.rows.get(2L).getAsString(MediaStore.MediaColumns.DISPLAY_NAME));
+        assertEquals(new HashSet<>(Arrays.asList("Yb4Av Two pages.jpg", "Yb4Av Two pages.mp4")), new HashSet<>(Arrays.asList(
+                gallery.rows.get(3L).getAsString(MediaStore.MediaColumns.DISPLAY_NAME),
+                gallery.rows.get(4L).getAsString(MediaStore.MediaColumns.DISPLAY_NAME))));
+        assertEquals(4, handed.size());
+        assertEquals("Pier at dusk #travel", handed.get(0).caption);
+        assertNull(handed.get(1).caption);
+        assertEquals("Two pages #travel", handed.get(2).caption);
+        assertEquals("Two pages #travel", handed.get(3).caption);
+        assertEquals(2, handed.get(3).page);
         for (ContentValues row : gallery.rows.values()) {
             assertEquals(Integer.valueOf(0), row.getAsInteger(MediaStore.MediaColumns.IS_PENDING));
         }
@@ -1529,6 +1571,10 @@ public class CarouselSaveTest {
         @Implementation protected static String mediaId(Object media) {
             return media == post ? postId : media instanceof MediaSave.Item ? ((MediaSave.Item) media).details.videoId : null;
         }
+        /** Each media's caption, by identity; the caption stands for its own comment object. */
+        static final Map<Object, String> captions = new IdentityHashMap<>();
+        @Implementation protected static Object caption(Object media) { return captions.get(media); }
+        @Implementation protected static String captionText(Object caption) { return (String) caption; }
     }
     @Test
     @Config(shadows = {LocalCandidates.class, MediaBridge.class, MetadataExif.class})

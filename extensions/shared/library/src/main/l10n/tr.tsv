@@ -1785,6 +1785,8 @@ Date in backup file names	Yedek dosyası adlarında tarih
 Add the current date and time when exporting settings. Off keeps HushGram-settings.json.	Ayarları dışa aktarırken geçerli tarih ve saati ekler. Kapalıyken HushGram-settings.json korunur.
 %1$s is the post's shortcode. Stories and unknown posts leave it out. Using it also names photos.	%1$s gönderinin kısa kodudur. Hikâyelerde ve bilinmeyen gönderilerde boş bırakılır. Bu alan kullanıldığında şablon fotoğrafları da adlandırır.
 Videos and photos use %1$s. Unknown codes are left out.	Videolar ve fotoğraflar %1$s kullanır. Bilinmeyen kodlar atlanır.
+%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. Using either also names photos.	%1$s gönderinin tek satıra alınıp sığacak kadar kısaltılmış açıklamasıdır, %2$s ise hashtag'ler olmadan aynı açıklamadır. İkisinden biri kullanıldığında şablon fotoğrafları da adlandırır.
+Videos and photos use %1$s. A post without a caption leaves it out.	Videolar ve fotoğraflar %1$s kullanır. Açıklaması olmayan gönderilerde atlanır.
 Tab bar layout	Sekme çubuğu düzeni
 Swipe between tabs	Sekmeler arasında kaydır
 Classic	Klasik

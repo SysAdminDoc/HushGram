@@ -206,6 +206,21 @@ public class ConfigurationBackupTest {
         assertEquals("{shortcode}", Settings.FILENAME_TEMPLATE.savedValue());
     }
 
+    /** #961: a caption template is a template with a token, so it comes in and goes out as written. */
+    @Test public void captionTemplatesImportAndRoundTripWithoutAnAddedDate() throws Exception {
+        for (String template : new String[]{"{caption}", "{posted} {caption_no_hashtags}"}) {
+            ConfigurationBackup.Result imported = ConfigurationBackup.restore(file(
+                    entry(Settings.FILENAME_TEMPLATE.key, "string", template)));
+            assertEquals(template, 1, imported.applied);
+            assertEquals(template, 0, imported.skipped);
+            assertEquals(template, Settings.FILENAME_TEMPLATE.savedValue());
+            byte[] exported = ConfigurationBackup.export();
+            Settings.FILENAME_TEMPLATE.save("Old_{date}");
+            assertEquals(0, ConfigurationBackup.restore(exported).skipped);
+            assertEquals(template, Settings.FILENAME_TEMPLATE.savedValue());
+        }
+    }
+
     @Test public void unknownAndAbsentFamilyKeysSkipWithoutChangingThemOrPause() throws Exception {
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS);
         Settings.DOWNLOAD_PHOTOS.save(false);

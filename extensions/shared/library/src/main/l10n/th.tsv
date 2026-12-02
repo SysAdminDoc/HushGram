@@ -1771,6 +1771,8 @@ Date in backup file names	ใส่วันที่ในชื่อไฟล
 Add the current date and time when exporting settings. Off keeps HushGram-settings.json.	เพิ่มวันที่และเวลาปัจจุบันเมื่อส่งออกการตั้งค่า หากปิดไว้จะใช้ชื่อ HushGram-settings.json ตามเดิม
 %1$s is the post's shortcode. Stories and unknown posts leave it out. Using it also names photos.	%1$s คือชอร์ตโค้ดของโพสต์ สำหรับสตอรี่และโพสต์ที่ไม่รู้จักจะละเว้นส่วนนี้ไว้ การใช้ตัวเลือกนี้จะนำไปใช้ตั้งชื่อรูปภาพด้วยเช่นกัน
 Videos and photos use %1$s. Unknown codes are left out.	วิดีโอและรูปภาพจะใช้ %1$s ส่วนรหัสที่ไม่รู้จักจะถูกละเว้นไว้
+%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. Using either also names photos.	%1$s คือคำบรรยายของโพสต์ในบรรทัดเดียว ตัดให้สั้นพอดี และ %2$s คือคำบรรยายเดียวกันโดยไม่มีแฮชแท็ก การใช้ตัวใดตัวหนึ่งจะนำไปใช้ตั้งชื่อรูปภาพด้วย
+Videos and photos use %1$s. A post without a caption leaves it out.	วิดีโอและรูปภาพจะใช้ %1$s ส่วนโพสต์ที่ไม่มีคำบรรยายจะละเว้นไว้
 Tab bar layout	เค้าโครงแถบแท็บ
 Swipe between tabs	ปัดระหว่างแท็บ
 Classic	คลาสสิก

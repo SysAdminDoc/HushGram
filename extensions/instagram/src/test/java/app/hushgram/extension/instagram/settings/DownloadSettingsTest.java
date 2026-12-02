@@ -1420,6 +1420,19 @@ public class DownloadSettingsTest {
             assertEquals("{shortcode}", Settings.FILENAME_TEMPLATE.savedValue());
             assertEquals("Videos and photos use " + L10n.isolate("{shortcode}")
                     + ". Unknown codes are left out.", name.getSummary().toString());
+
+            // #961: the dialog names both caption tokens, a template with one is kept as typed, and
+            // the summary says it names photos too.
+            assertTrue(message, message.contains(L10n.isolate("{caption}"))
+                    && message.contains(L10n.isolate("{caption_no_hashtags}")) && message.contains("without hashtags"));
+            ShadowToast.reset();
+            assertTrue("a caption template was changed", ok.onPreferenceChange(name, "{owner} {caption_no_hashtags}"));
+            name.setText("{owner} {caption_no_hashtags}");
+            ShadowLooper.idleMainLooper();
+            assertEquals("{owner} {caption_no_hashtags}", Settings.FILENAME_TEMPLATE.savedValue());
+            assertNull("a clean caption template raised a toast", ShadowToast.getLatestToast());
+            assertEquals("Videos and photos use " + L10n.isolate("{owner} {caption_no_hashtags}")
+                    + ". A post without a caption leaves it out.", name.getSummary().toString());
         }
     }
 

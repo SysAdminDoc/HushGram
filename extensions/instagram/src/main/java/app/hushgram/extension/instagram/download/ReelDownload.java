@@ -1116,14 +1116,20 @@ public final class ReelDownload {
         return renditions;
     }
 
-    /** The id, poster and posting day of [media], each null when it doesn't say. */
+    /** The id, poster, posting day and caption of [media], each null when it doesn't say. */
     static PostDetails details(Object media) {
         Object user = InstagramMedia.owner(media);
         String owner = user == null ? null : InstagramMedia.username(user);
         Long takenAt = InstagramMedia.takenAt(media);
         Date posted = takenAt == null || takenAt <= 0 ? null : new Date(takenAt * 1000L);
         String id = InstagramMedia.mediaId(media);
-        return PostDetails.of(id, owner, posted).withPostId(id);
+        return PostDetails.of(id, owner, posted).withPostId(id).withCaption(captionText(media));
+    }
+
+    /** [media]'s caption as its poster wrote it, or null when it has none or the build can't read it. */
+    static String captionText(Object media) {
+        Object caption = media == null ? null : InstagramMedia.caption(media);
+        return caption == null ? null : InstagramMedia.captionText(caption);
     }
 
     private static int orZero(Integer value) {
