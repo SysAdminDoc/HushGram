@@ -114,8 +114,8 @@ public class StorySpeedSettingsTest {
         assertNotNull(row);
         assertEquals("Speed in the story menu", row.getTitle().toString());
         assertEquals("Adds Playback speed to the menu a video story's three dots open, with the same 1x, 1.5x "
-                + "and 2x, and keeps the speed button off the story. Later video stories keep the speed you pick "
-                + "until you change it or restart Instagram.", row.getSummary().toString());
+                + "and 2x. Later video stories keep the speed you pick until you change it or restart Instagram.",
+                row.getSummary().toString());
         assertEquals("Stories", ((PreferenceGroup) row.getParent()).getTitle().toString());
         assertFalse(((SwitchPreference) row).isChecked());
         assertEquals(Boolean.FALSE, Settings.STORY_SPEED_IN_MENU.defaultValue);

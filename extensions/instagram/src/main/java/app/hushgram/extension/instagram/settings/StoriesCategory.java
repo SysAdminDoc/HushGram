@@ -163,8 +163,8 @@ final class StoriesCategory {
             if (build.contains(PatchFamily.STORY_DOWNLOAD)) {
                 stories.add(toggle(context, Settings.STORY_SPEED_IN_MENU, L10n.t("Speed in the story menu"),
                         L10n.t("Adds Playback speed to the menu a video story's three dots open, with the same 1x, "
-                                + "1.5x and 2x, and keeps the speed button off the story. Later video stories keep "
-                                + "the speed you pick until you change it or restart Instagram.")));
+                                + "1.5x and 2x. Later video stories keep the speed you pick until you change it or "
+                                + "restart Instagram.")));
             }
         }
         if (build.contains(PatchFamily.FULL_SCREEN_BARS)) {

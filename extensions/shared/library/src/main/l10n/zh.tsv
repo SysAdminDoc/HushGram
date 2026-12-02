@@ -2748,7 +2748,7 @@ Instagram keeps the screen on while Reels is open. With this on, a paused reel l
 # context: Stories settings: moves the story speed button into a video story's three-dot menu as a Playback speed row (#621)
 Speed in the story menu	快拍菜单中的速度
 # context: Summary of Speed in the story menu; Playback speed is the row's own label (#621)
-Adds Playback speed to the menu a video story's three dots open, with the same 1x, 1.5x and 2x, and keeps the speed button off the story. Later video stories keep the speed you pick until you change it or restart Instagram.	在视频快拍三个点打开的菜单中加入“播放速度”，提供相同的 1x、1.5x 和 2x，并移除快拍上的速度按钮。之后的视频快拍会沿用你选择的速度，直到你更改或重新启动 Instagram。
+Adds Playback speed to the menu a video story's three dots open, with the same 1x, 1.5x and 2x. Later video stories keep the speed you pick until you change it or restart Instagram.	在视频快拍三个点打开的菜单中加入“播放速度”，提供相同的 1x、1.5x 和 2x。之后的视频快拍会沿用你选择的速度，直到你更改或重新启动 Instagram。
 # context: Reels settings: hides the Create (+) button only on reels opened from Saved or a saved collection (#620)
 Hide the Create button on saved reels	隐藏已保存 Reels 上的创建按钮
 # context: Summary of Hide the Create button on saved reels; Saved is Instagram's own Saved page (#620)
