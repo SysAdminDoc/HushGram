@@ -35,6 +35,7 @@ Every HushGram release, newest first.
 * `Save photos with music as photos` is new under Downloads, below `Download feed photos`. Download on a photo post with a song saves the photo right away and doesn't ask video or photo. Holding the Download icon beside a reel still gives the choice. Starts off. Asked for in discussion #980.
 * `Show the pause button first` is new under Reels as well. A tap on a playing reel shows a pause button while the reel keeps playing, and a tap on the button pauses it. Starts off. Asked for in #706.
 * `Floating buttons on a long press` is new under Reels. A long press on a reel shows its menu as round buttons around your finger. Tap one to use it, or tap anywhere else or press Back to close them. A menu with more than the buttons can show opens the way it did. Starts off. Asked for in #943.
+* `iOS look for shared posts` is new under Stories. A post you share to your story gets a wider card with a soft shadow and a semibold name, the way the iPhone app draws it. Starts off. Asked for in #968.
 
 ### Bug Fixes
 
