@@ -3,8 +3,8 @@
 # at the version the stable Morphe Manager bundles: a newer pin trips the manager's
 # Patcher-Version gate and it refuses the bundle. Stable Manager 2.9.0 bundles 2.7.0, and so
 # does desktop 2.5.0 (all stable 2026-11-30). 2.7.0 moves smali to aee934e659 and ARSCLib to
-# e016e76dcc, removes BytecodeMode, stops shipping kotlin-reflect and kotlinx-serialization (nothing
-# here used either), narrows a fingerprint's candidate classes by its declared method, and gives
+# e016e76dcc, removes BytecodeMode, stops shipping kotlin-reflect and kotlinx-serialization (only
+# the catalog's option types went through kotlin-reflect; PatchListGenerator names them now), narrows a fingerprint's candidate classes by its declared method, and gives
 # PackageMetadata two more constructor arguments (PatchContexts passes false and null) and
 # ApkMerger.merge a device and a step callback in place of its last flag (MergeSplits.java).
 # Manager 2.8.0, desktop 2.4.0 and CLI 2.4.0 bundle 2.6.0 (all stable 2026-11-26). 2.6.0 moved smali to 5a5249e22f and
