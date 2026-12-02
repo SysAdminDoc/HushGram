@@ -100,6 +100,9 @@ final class FeedCategory {
             feed.addPreference(toggle(context, Settings.START_ON_FOLLOWING, L10n.t("Start Home on Following"),
                     L10n.t("Opens Home on posts from accounts you follow instead of For you. Tap the top of Home to "
                             + "switch. Restart Instagram to see the change.")));
+            feed.addPreference(toggle(context, Settings.START_ON_FAVORITES, L10n.t("Start Home on Favorites"),
+                    L10n.t("Opens Home on your Favorites, with your stories row still at the top. It wins over Start "
+                            + "Home on Following. Restart Instagram to see the change.")));
             feed.addPreference(toggle(context, Settings.ONLY_FOLLOWING, L10n.t("Only accounts you follow"),
                     L10n.t("Keeps Home to accounts you follow. For you leaves the choices at the top of Home, and a "
                             + "post from an account you don't follow is left out. Restart Instagram to see the change.")));

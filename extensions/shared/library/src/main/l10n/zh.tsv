@@ -431,6 +431,9 @@ Hide your active status	隐藏上线状态
 People don't see Active now for you while you use Instagram, and you still see when they're active. It takes effect the next time you come back to Instagram.	使用 Instagram 时，其他人不会看到你“目前在在线”，你仍可看到他人的上线状态。下次返回 Instagram 时生效。
 Start Home on Following	首页默认显示已关注
 Opens Home on posts from accounts you follow instead of For you. Tap the top of Home to switch. Restart Instagram to see the change.	打开首页时显示已关注账户的帖子，而非“为你推荐”。点击首页顶端即可切换。请重新启动 Instagram 以应用变更。
+# context: Feed: a switch beside Start Home on Following (#643). Favorites is Instagram's own name for the feed of accounts you marked as favorites in Home's feed picker; Following is that picker's feed of accounts you follow.
+Start Home on Favorites	首页默认显示特别关注
+Opens Home on your Favorites, with your stories row still at the top. It wins over Start Home on Following. Restart Instagram to see the change.	打开首页时显示“特别关注”，快拍栏仍在顶端，且优先于“首页默认显示已关注”。请重新启动 Instagram 以应用变更。
 Hide suggested stories	隐藏推荐快拍
 Hides stories from accounts you don't follow, and accounts Instagram suggests, in the row at the top of Home. Stories from accounts you follow stay.	隐藏首页顶端栏中来自未关注账户的快拍，以及 Instagram 推荐的账户。已关注账户的快拍仍会保留。
 Hide the Stories tray	隐藏快拍横幅

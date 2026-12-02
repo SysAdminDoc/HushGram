@@ -426,6 +426,9 @@ Hide your active status	Ocultar seu status de atividade
 People don't see Active now for you while you use Instagram, and you still see when they're active. It takes effect the next time you come back to Instagram.	As pessoas não veem que você está ativo agora enquanto usa o Instagram, e você continua vendo quando elas estão ativas. Vale a partir da próxima vez que você voltar ao Instagram.
 Start Home on Following	Abrir o Início em Seguindo
 Opens Home on posts from accounts you follow instead of For you. Tap the top of Home to switch. Restart Instagram to see the change.	Abre o Início com os posts de contas que você segue, em vez de Para você. Toque no topo do Início para alternar. Reinicie o Instagram para ver a mudança.
+# context: Feed: a switch beside Start Home on Following (#643). Favorites is Instagram's own name for the feed of accounts you marked as favorites in Home's feed picker; Following is that picker's feed of accounts you follow.
+Start Home on Favorites	Abrir o Início em Favoritos
+Opens Home on your Favorites, with your stories row still at the top. It wins over Start Home on Following. Restart Instagram to see the change.	Abre o Início nos seus Favoritos, com a fileira de stories ainda no topo. Tem prioridade sobre Abrir o Início em Seguindo. Reinicie o Instagram para ver a mudança.
 Hide suggested stories	Ocultar stories sugeridos
 Hides stories from accounts you don't follow, and accounts Instagram suggests, in the row at the top of Home. Stories from accounts you follow stay.	Esconde stories de contas que você não segue e contas sugeridas pelo Instagram na fileira no topo do Início. Stories de contas que você segue continuam.
 Hide the Stories tray	Ocultar a fileira de stories

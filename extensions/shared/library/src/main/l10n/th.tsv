@@ -423,6 +423,9 @@ Hide your active status	ซ่อนสถานะการใช้งาน�
 People don't see Active now for you while you use Instagram, and you still see when they're active. It takes effect the next time you come back to Instagram.	ผู้อื่นจะไม่เห็นสถานะ "กำลังใช้งาน" ของคุณขณะที่คุณใช้ Instagram และคุณจะยังคงเห็นเมื่อพวกเขาใช้งานอยู่ การตั้งค่านี้จะมีผลเมื่อคุณกลับเข้ามาที่ Instagram ในครั้งถัดไป
 Start Home on Following	เปิดหน้าหลักที่แท็บ "กำลังติดตาม"
 Opens Home on posts from accounts you follow instead of For you. Tap the top of Home to switch. Restart Instagram to see the change.	เปิดหน้าหลักด้วยโพสต์จากบัญชีที่คุณกำลังติดตามแทนที่จะเป็นแท็บ "สำหรับคุณ" แตะที่ด้านบนของหน้าหลักเพื่อสลับ รีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
+# context: Feed: a switch beside Start Home on Following (#643). Favorites is Instagram's own name for the feed of accounts you marked as favorites in Home's feed picker; Following is that picker's feed of accounts you follow.
+Start Home on Favorites	เปิดหน้าหลักที่ "รายการโปรด"
+Opens Home on your Favorites, with your stories row still at the top. It wins over Start Home on Following. Restart Instagram to see the change.	เปิดหน้าหลักที่ "รายการโปรด" ของคุณ โดยแถวสตอรี่ยังอยู่ด้านบน และมาก่อนการเปิดหน้าหลักที่แท็บ "กำลังติดตาม" รีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
 Hide suggested stories	ซ่อนสตอรี่ที่แนะนำ
 Hides stories from accounts you don't follow, and accounts Instagram suggests, in the row at the top of Home. Stories from accounts you follow stay.	ซ่อนสตอรี่จากบัญชีที่คุณไม่ได้ติดตาม และบัญชีที่ Instagram แนะนำในแถวด้านบนของหน้าหลัก โดยสตอรี่จากบัญชีที่คุณติดตามจะยังคงอยู่
 Hide the Stories tray	ซ่อนแถบสตอรี่

@@ -2068,6 +2068,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_start_on_following", FALSE, true);
 
     /**
+     * Home opening on Favorites in place, its stories row kept, each time Instagram starts (#643).
+     * A feed picked at the top of Home since the start holds until the next one. Goes before
+     * {@link #START_ON_FOLLOWING}. Off to start.
+     */
+    public static final BooleanSetting START_ON_FAVORITES =
+            new BooleanSetting("hushgram_start_on_favorites", FALSE, true);
+
+    /**
      * Home keeps to accounts you follow, with or without {@link #START_ON_FOLLOWING} (#925): For you
      * leaves the feed picker, a remembered For you opens Following, and a post whose author you
      * don't follow, nor any coauthor, leaves Home (#952). Off to start, so For you stays a tap away

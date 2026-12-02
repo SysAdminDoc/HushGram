@@ -426,6 +426,9 @@ Hide your active status	Etkinlik durumunu gizle
 People don't see Active now for you while you use Instagram, and you still see when they're active. It takes effect the next time you come back to Instagram.	Instagram'ı kullanırken başkaları senin şu anda aktif olduğunu görmez, sen ise onların ne zaman aktif olduğunu görmeye devam edersin. Değişiklik, Instagram'a bir sonraki dönüşünde geçerli olur.
 Start Home on Following	Ana Sayfa'yı Takip Edilenler ile aç
 Opens Home on posts from accounts you follow instead of For you. Tap the top of Home to switch. Restart Instagram to see the change.	Ana Sayfa'yı Senin için yerine takip ettiğin hesapların gönderileriyle açar. Geçiş yapmak için Ana Sayfa'nın üstüne dokun. Değişikliği görmek için Instagram'ı yeniden başlat.
+# context: Feed: a switch beside Start Home on Following (#643). Favorites is Instagram's own name for the feed of accounts you marked as favorites in Home's feed picker; Following is that picker's feed of accounts you follow.
+Start Home on Favorites	Ana Sayfa'yı Favoriler ile aç
+Opens Home on your Favorites, with your stories row still at the top. It wins over Start Home on Following. Restart Instagram to see the change.	Ana Sayfa'yı Favoriler'inle açar, hikaye satırı üstte kalır. Ana Sayfa'yı Takip Edilenler ile aç'tan önce gelir. Değişikliği görmek için Instagram'ı yeniden başlat.
 Hide suggested stories	Önerilen hikayeleri gizle
 Hides stories from accounts you don't follow, and accounts Instagram suggests, in the row at the top of Home. Stories from accounts you follow stay.	Ana Sayfa'nın üstündeki satırda, takip etmediğin hesapların hikâyelerini ve Instagram'ın önerdiği hesapları gizler. Takip ettiğin hesapların hikâyeleri kalır.
 Hide the Stories tray	Hikaye sırasını gizle

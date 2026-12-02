@@ -427,6 +427,9 @@ Hide your active status	활동 상태 숨기기
 People don't see Active now for you while you use Instagram, and you still see when they're active. It takes effect the next time you come back to Instagram.	Instagram을 사용하는 동안 다른 사람에게 현재 활동 중으로 표시되지 않으며, 다른 사람의 활동 상태는 계속 볼 수 있습니다. 다음에 Instagram으로 돌아올 때부터 적용됩니다.
 Start Home on Following	팔로잉에서 홈 시작
 Opens Home on posts from accounts you follow instead of For you. Tap the top of Home to switch. Restart Instagram to see the change.	홈을 추천 대신 팔로우하는 계정의 게시물로 엽니다. 홈 상단을 탭하면 전환할 수 있습니다. 변경 사항을 보려면 Instagram을 다시 시작하세요.
+# context: Feed: a switch beside Start Home on Following (#643). Favorites is Instagram's own name for the feed of accounts you marked as favorites in Home's feed picker; Following is that picker's feed of accounts you follow.
+Start Home on Favorites	즐겨찾기에서 홈 시작
+Opens Home on your Favorites, with your stories row still at the top. It wins over Start Home on Following. Restart Instagram to see the change.	홈을 즐겨찾기로 열고, 스토리 줄은 상단에 그대로 둡니다. 팔로잉에서 홈 시작보다 우선합니다. 변경 사항을 보려면 Instagram을 다시 시작하세요.
 Hide suggested stories	추천 스토리 숨기기
 Hides stories from accounts you don't follow, and accounts Instagram suggests, in the row at the top of Home. Stories from accounts you follow stay.	홈 상단 목록에서 팔로우하지 않는 계정의 스토리와 Instagram이 추천하는 계정을 숨깁니다. 팔로우하는 계정의 스토리는 그대로 남습니다.
 Hide the Stories tray	스토리 선반 숨기기

@@ -431,6 +431,9 @@ Hide your active status	隱藏上線狀態
 People don't see Active now for you while you use Instagram, and you still see when they're active. It takes effect the next time you come back to Instagram.	使用 Instagram 時，其他人不會看到你「目前在線上」，你仍可看到他人的上線狀態。下次返回 Instagram 時生效。
 Start Home on Following	首頁預設顯示追蹤中
 Opens Home on posts from accounts you follow instead of For you. Tap the top of Home to switch. Restart Instagram to see the change.	開啟首頁時顯示已追蹤帳號的貼文，而非「為你推薦」。點擊首頁頂端即可切換。請重新啟動 Instagram 以套用變更。
+# context: Feed: a switch beside Start Home on Following (#643). Favorites is Instagram's own name for the feed of accounts you marked as favorites in Home's feed picker; Following is that picker's feed of accounts you follow.
+Start Home on Favorites	首頁預設顯示最愛
+Opens Home on your Favorites, with your stories row still at the top. It wins over Start Home on Following. Restart Instagram to see the change.	開啟首頁時顯示「最愛」，限時動態列仍在頂端，且優先於「首頁預設顯示追蹤中」。請重新啟動 Instagram 以套用變更。
 Hide suggested stories	隱藏推薦限時動態
 Hides stories from accounts you don't follow, and accounts Instagram suggests, in the row at the top of Home. Stories from accounts you follow stay.	隱藏首頁頂端橫列中來自未追蹤帳號的限時動態，以及 Instagram 建議的帳號。已追蹤帳號的限時動態仍會保留。
 Hide the Stories tray	隱藏限時動態橫幅

@@ -1554,6 +1554,9 @@ Opening a Blend doesn't tell the chat it belongs to that you visited it. The Ble
 Opening a chat doesn't tell people you've seen their messages, and you still see when they've seen yours. To let one chat know, long press it in your messages and tap Mark as read.	فتح محادثة لا يُخبر الآخرين بأنك قرأت رسائلهم، ولا تزال ترى متى قرأوا رسائلك. لإعلام محادثة واحدة، اضغط مطولًا عليها في رسائلك وانقر وضع علامة كمقروء.
 Opening someone's profile takes you on to their posts as a scrolling list of full posts. Go Back for the grid. Your own profile keeps its grid.	فتح ملف شخص آخر ينقلك إلى منشوراته كقائمة تمرير من المنشورات الكاملة. ارجع للخلف لعرض الشبكة. ملفك الشخصي يحافظ على شبكته.
 Opens Home on posts from accounts you follow instead of For you. Tap the top of Home to switch. Restart Instagram to see the change.	يفتح الرئيسية على منشورات الحسابات التي تتابعها بدلاً من لك. اضغط أعلى الرئيسية للتبديل. أعد تشغيل Instagram لرؤية التغيير.
+# context: Feed: a switch beside Start Home on Following (#643). Favorites is Instagram's own name for the feed of accounts you marked as favorites in Home's feed picker; Following is that picker's feed of accounts you follow.
+Start Home on Favorites	ابدأ الرئيسية على المفضلة
+Opens Home on your Favorites, with your stories row still at the top. It wins over Start Home on Following. Restart Instagram to see the change.	يفتح الرئيسية على المفضلة، مع بقاء صف القصص في الأعلى، ويتقدّم على «ابدأ الرئيسية على Following». أعد تشغيل Instagram لرؤية التغيير.
 Opens a GitHub report with your versions and settings filled in. Add what happened.	يفتح تقرير GitHub مع تعبئة إصداراتك وإعداداتك. أضف ما حدث.
 Orange	برتقالي
 Other flags	أعلام أخرى

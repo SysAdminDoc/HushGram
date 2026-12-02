@@ -11,6 +11,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.content.Context;
+import android.os.Bundle;
 import android.view.View;
 import android.widget.FrameLayout;
 
@@ -255,6 +256,66 @@ public class FollowingFeedTest {
             Settings.ONLY_FOLLOWING.resetToDefault();
             Settings.START_ON_FOLLOWING.save(true);
         }
+    }
+
+    /**
+     * Start Home on Favorites (#643). Instagram takes a saved feed for Home only when it's For you
+     * or Following, so Home starts on its Following page, over a For you picked before the start,
+     * and that page, made fresh at a start, shows Favorites. A feed picked at the top of Home since
+     * holds until the next start: Following picked takes the page back. It works on its own, with
+     * the remembered feed on.
+     */
+    @Test
+    public void favoritesOpensHomesFollowingPageOnFavorites() {
+        Settings.START_ON_FOLLOWING.save(false);
+        Settings.START_ON_FAVORITES.save(true);
+        try {
+            FollowingFeed.activityCreated();
+            assertTrue("the remembered feed is on", FollowingFeed.flag(0));
+            assertEquals("nothing picked", "FOLLOWING", FollowingFeed.saved(null));
+            assertEquals("For you picked before this start", "FOLLOWING", FollowingFeed.saved("BLENDED_FOR_YOU"));
+            Object page = new Object();
+            assertEquals("Following's page shows Favorites", Feed.FAVORITES, FollowingFeed.followingPage(page, Feed.FOLLOWING, null));
+            assertEquals("For you's page keeps its feed", Feed.BLENDED_FOR_YOU, FollowingFeed.followingPage(new Object(), Feed.BLENDED_FOR_YOU, null));
+            assertEquals("a page restored keeps its own", Feed.FOLLOWING, FollowingFeed.followingPage(new Object(), Feed.FOLLOWING, new Bundle()));
+
+            HookStatus.clear();
+            assertEquals(Feed.FOLLOWING, FollowingFeed.picked(Feed.FOLLOWING));
+            ShadowLooper.idleMainLooper();
+            assertTrue("Following picked takes the page back", String.join("\n", HookStatus.report()).contains(FollowingFeed.FAVORITES_LEFT));
+            assertEquals("and holds", Feed.FOLLOWING, FollowingFeed.followingPage(new Object(), Feed.FOLLOWING, null));
+
+            FollowingFeed.activityDestroyed(false);
+            FollowingFeed.activityCreated();
+            assertEquals("the next start", Feed.FAVORITES, FollowingFeed.followingPage(new Object(), Feed.FOLLOWING, null));
+            assertEquals(Feed.BLENDED_FOR_YOU, FollowingFeed.picked(Feed.BLENDED_FOR_YOU));
+            assertEquals("For you picked since", "BLENDED_FOR_YOU", FollowingFeed.saved("BLENDED_FOR_YOU"));
+            assertEquals("Following's page made after it", Feed.FOLLOWING, FollowingFeed.followingPage(new Object(), Feed.FOLLOWING, null));
+            Settings.ONLY_FOLLOWING.save(true);
+            assertEquals("For you kept out", "FOLLOWING", FollowingFeed.saved("BLENDED_FOR_YOU"));
+
+            FollowingFeed.activityDestroyed(false);
+            FollowingFeed.activityCreated();
+            Object back = new Object();
+            assertEquals("a page brought back on Favorites", Feed.FAVORITES, FollowingFeed.followingPage(back, Feed.FAVORITES, new Bundle()));
+            HookStatus.clear();
+            FollowingFeed.picked(Feed.FOLLOWING);
+            ShadowLooper.idleMainLooper();
+            assertTrue("is taken back too", String.join("\n", HookStatus.report()).contains(FollowingFeed.FAVORITES_LEFT));
+        } finally {
+            Settings.START_ON_FAVORITES.resetToDefault();
+            Settings.ONLY_FOLLOWING.resetToDefault();
+            Settings.START_ON_FOLLOWING.save(true);
+        }
+    }
+
+    @Test
+    public void favoritesStartsOff() {
+        assertFalse(Settings.START_ON_FAVORITES.defaultValue);
+        assertEquals("FOLLOWING", FollowingFeed.saved("FOLLOWING"));
+        assertEquals("FOLLOWING", FollowingFeed.saved(null));
+        FollowingFeed.activityCreated();
+        assertEquals("the page keeps Following", Feed.FOLLOWING, FollowingFeed.followingPage(new Object(), Feed.FOLLOWING, null));
     }
 
     /**

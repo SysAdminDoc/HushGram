@@ -426,6 +426,9 @@ Hide your active status	Ẩn trạng thái hoạt động của bạn
 People don't see Active now for you while you use Instagram, and you still see when they're active. It takes effect the next time you come back to Instagram.	Mọi người không thấy Đang hoạt động của bạn khi bạn dùng Instagram, còn bạn vẫn thấy khi họ hoạt động. Có hiệu lực vào lần tới bạn quay lại Instagram.
 Start Home on Following	Mở trang chủ ở Đang theo dõi
 Opens Home on posts from accounts you follow instead of For you. Tap the top of Home to switch. Restart Instagram to see the change.	Mở trang chủ ở bài viết từ tài khoản bạn theo dõi thay vì Dành cho bạn. Nhấn vào đầu trang chủ để chuyển. Hãy khởi động lại Instagram để thấy thay đổi.
+# context: Feed: a switch beside Start Home on Following (#643). Favorites is Instagram's own name for the feed of accounts you marked as favorites in Home's feed picker; Following is that picker's feed of accounts you follow.
+Start Home on Favorites	Mở trang chủ ở Yêu thích
+Opens Home on your Favorites, with your stories row still at the top. It wins over Start Home on Following. Restart Instagram to see the change.	Mở trang chủ ở mục Yêu thích của bạn, hàng tin vẫn ở trên cùng. Được ưu tiên hơn Mở trang chủ ở Đang theo dõi. Hãy khởi động lại Instagram để thấy thay đổi.
 Hide suggested stories	Ẩn tin gợi ý
 Hides stories from accounts you don't follow, and accounts Instagram suggests, in the row at the top of Home. Stories from accounts you follow stay.	Ẩn tin từ tài khoản bạn không theo dõi và tài khoản Instagram gợi ý, trong hàng ở đầu trang chủ. Tin từ tài khoản bạn theo dõi vẫn hiện.
 Hide the Stories tray	Ẩn khay Tin
