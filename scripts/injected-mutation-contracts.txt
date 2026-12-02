@@ -1327,6 +1327,12 @@ sole-call Lapp/hushgram/extension/instagram/misc/FacebookAppLogin;->resolveActiv
 # 386314286). Left out, a link in a chat that an app patched with your key can open goes to the
 # browser; twice or elsewhere, it isn't the call the patch wrote.
 once-call Lapp/hushgram/extension/instagram/misc/InstagramSignature;->externalLaunchSameKey(Landroid/content/Context;Landroid/content/pm/ApplicationInfo;I)Z in instance (Landroid/content/Context;Landroid/content/Intent;Ljava/util/List;)Landroid/content/Intent; pooled holding ExternalIntentScope DifferentKeyIntentScope
+# It also asks PlayFeatureDownloads in place of the one PackageManager.getApplicationInfo call in
+# Play Core's split install service builder (#876), the provider method holding Play Core's unsigned
+# Play Store message (06zk.I7P on 386314341, 07AM.IAp on 386314340). Left out, a re-signed build
+# connects to Play's feature download service and Play shows its Download features dialog; twice
+# or elsewhere, it isn't the call the patch wrote.
+sole-call Lapp/hushgram/extension/instagram/misc/PlayFeatureDownloads;->applicationInfo(Landroid/content/pm/PackageManager;Ljava/lang/String;I)Landroid/content/pm/ApplicationInfo; replacing Landroid/content/pm/PackageManager;->getApplicationInfo(Ljava/lang/String;I)Landroid/content/pm/ApplicationInfo; in instance ()Ljava/lang/Object; pooled holding Phonesky\spackage\sis\snot\ssigned\s--\spossibly\sself-built\spackage.\sCould\snot\sverify.
 # Run without Play services (#767) asks FirebaseRpc in place of the one PendingIntent.getBroadcast
 # call in Firebase Instance ID's token request sender, the static method taking the request's
 # Bundle and the sender, answering a Bundle and naming the placeholder package its identity intent

@@ -29,8 +29,9 @@ val restoreTrustPatch = bytecodePatch(
     name = "Restore trust on re-signed builds",
     description = "Lets Instagram's own checks of who signed the app pass on a patched build, so the parts that " +
         "need them keep working. Threads, Facebook and Messenger patched with the same key work too. Facebook " +
-        "login goes through your browser instead of the Facebook app, which turns a patched Instagram away. Works " +
-        "as soon as you patch it in, with no switch.",
+        "login goes through your browser instead of the Facebook app, which turns a patched Instagram away. Play's " +
+        "\"Download features\" pop-up stops coming back, since Play can't add Meta's downloads to a patched build. " +
+        "Works as soon as you patch it in, with no switch.",
     default = true,
 ) {
     category("Fixes")
@@ -66,6 +67,7 @@ val restoreTrustPatch = bytecodePatch(
         }
         val providerDecisions = sameKeyProviderDecisions(providerRoles)
         val facebookLogin = facebookAppLoginHandler()
+        val playDownloads = splitInstallServiceBuilder()
         val launchFilter = externalLaunchFilter().let { found ->
             mutableClassDefBy(found.definingClass).methods.single { it.toString() == found.toString() }
         }
@@ -73,6 +75,8 @@ val restoreTrustPatch = bytecodePatch(
         method.answerOriginalSigners(packageInfo, signers)
         mutableClassDefBy(facebookLogin.definingClass).methods.single { it.toString() == facebookLogin.toString() }
             .lookUpFacebookAppThroughExtension()
+        mutableClassDefBy(playDownloads.definingClass).methods.single { it.toString() == playDownloads.toString() }
+            .checkPlayStoreThroughExtension()
         providerDecisions.forEach { target ->
             mutableClassDefBy(target.method.definingClass).methods.single {
                 it.name == target.method.name && it.parameterTypes.isEmpty() && it.returnType == "V"
