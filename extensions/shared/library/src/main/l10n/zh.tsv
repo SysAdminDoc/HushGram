@@ -3566,3 +3566,7 @@ Only these profiles	仅这些主页
 Every profile you open	你打开的每个主页
 # context: Profiles: the message in the Only these profiles dialog, above the text box for usernames (#966)
 Usernames, one on each line. Leave it empty to keep every profile you open. A leading @ and capital letters don't matter.	用户名，每行一个。留空则记录你打开的每个主页。开头的 @ 和大小写都没有影响。
+# context: Settings > Tab bar: title of a note shown when the build lacks the Hide the Reels tab patch, which brings the Tab order row (#971). Tab order is that row's title.
+Tab order isn't in this build	这个版本没有标签页顺序
+# context: Settings > Tab bar: the note under that title. Hide the Reels tab is the patch's name as Morphe Manager lists it, so it stays in English.
+Picking your tabs and their order, Activity on the tab bar and the buttons on Home's header come with the Hide the Reels tab patch. Pick it in Morphe Manager the next time you patch Instagram. Its switches all start off, so Reels stays where it is.	选择标签页及其顺序、标签栏上的动态，以及首页顶部的按钮，都随 Hide the Reels tab 补丁提供。下次修补 Instagram 时，请在 Morphe Manager 中选取它。它的开关一开始都是关闭的，所以 Reels 会留在原处.

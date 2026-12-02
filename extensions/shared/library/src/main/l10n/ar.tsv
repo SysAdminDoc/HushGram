@@ -3100,3 +3100,7 @@ Only these profiles	هذه الملفات الشخصية فقط
 Every profile you open	كل ملف شخصي تفتحه
 # context: Profiles: the message in the Only these profiles dialog, above the text box for usernames (#966)
 Usernames, one on each line. Leave it empty to keep every profile you open. A leading @ and capital letters don't matter.	أسماء المستخدمين، اسم في كل سطر. اتركها فارغة للاحتفاظ بكل ملف شخصي تفتحه. @ في البداية والأحرف الكبيرة لا تهم.
+# context: Settings > Tab bar: title of a note shown when the build lacks the Hide the Reels tab patch, which brings the Tab order row (#971). Tab order is that row's title.
+Tab order isn't in this build	ترتيب التبويبات غير موجود في هذا الإصدار
+# context: Settings > Tab bar: the note under that title. Hide the Reels tab is the patch's name as Morphe Manager lists it, so it stays in English.
+Picking your tabs and their order, Activity on the tab bar and the buttons on Home's header come with the Hide the Reels tab patch. Pick it in Morphe Manager the next time you patch Instagram. Its switches all start off, so Reels stays where it is.	اختيار التبويبات وترتيبها، والنشاط على شريط التبويبات، وأزرار أعلى الصفحة الرئيسية تأتي مع تعديل Hide the Reels tab. اختره في Morphe Manager عند تعديل Instagram المرة القادمة. كل مفاتيحه تبدأ مطفأة، فيبقى Reels في مكانه.

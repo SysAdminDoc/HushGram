@@ -868,6 +868,11 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 if (Settings.TAB_ORDER.key.equals(key)) {
                     aliases.append(' ').append(L10n.t("Show and reorder tabs")).append(" reorder rearrange move");
                 }
+                // A build without Hide the Reels tab says where Tab order and Activity on the bar come from (#971).
+                if (TabBarCategory.TABS_HINT_ROW.equals(key)) {
+                    aliases.append(' ').append(L10n.t("Tab order")).append(' ').append(L10n.t("Show the Activity tab"))
+                            .append(" tab order activity reorder");
+                }
                 if (Settings.VIEW_DM_MEDIA_ANONYMOUSLY.key.equals(key)) aliases.append(' ').append(L10n.t("Ads and privacy"));
                 // These sat under Ads and privacy until they got a category of their own (#228).
                 if (Settings.VIEWING_HISTORY.key.equals(key) || VIEWING_HISTORY_ROW.equals(key)

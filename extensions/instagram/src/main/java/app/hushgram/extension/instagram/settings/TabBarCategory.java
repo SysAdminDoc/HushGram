@@ -11,6 +11,8 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.hapticStrengthRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.hapticStyleRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.homeButtonsSideRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.info;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.mark;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.startTabRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.tabBarLayoutRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.tapSoundVolumeRow;
@@ -27,7 +29,23 @@ import app.hushgram.extension.shared.L10n;
 
 /** Builds the Tab bar category of HushGram settings. */
 final class TabBarCategory {
+    /** The key of the row saying Tab order and the tab switches come with Hide the Reels tab (#971). */
+    static final String TABS_HINT_ROW = "hushgram_tabs_hint_row";
+
     private TabBarCategory() { }
+
+    /**
+     * Tab bar shows for Glass tab bar or Tab bar layout alone, while picking tabs, their order, Activity on the
+     * bar and Home's header buttons come only with Hide the Reels tab, which a reader skipped for its name (#971).
+     */
+    private static android.preference.Preference tabsHint(Context context) {
+        android.preference.Preference hint = info(context, L10n.t("Tab order isn't in this build"),
+                L10n.t("Picking your tabs and their order, Activity on the tab bar and the buttons on Home's header come "
+                        + "with the Hide the Reels tab patch. Pick it in Morphe Manager the next time you patch Instagram. "
+                        + "Its switches all start off, so Reels stays where it is."));
+        hint.setKey(TABS_HINT_ROW);
+        return mark(hint, SettingsIcons.TAB_BAR);
+    }
 
     static void add(HushgramPreferenceFragment page, PreferenceScreen screen, Context context, Set<PatchFamily> build) {
         if (build.contains(PatchFamily.GLASS_TAB_BAR) || build.contains(PatchFamily.REELS_TAB)
@@ -38,6 +56,8 @@ final class TabBarCategory {
             if (build.contains(PatchFamily.TAB_BAR_LAYOUT)) glass.addPreference(tabBarLayoutRow(context));
             // Next, where picking tabs (Activity too) and their order is seen, not under thirty switches (#971).
             if (build.contains(PatchFamily.REELS_TAB)) glass.addPreference(page.tabOrderRow(context));
+            // Those and the switches below come with Hide the Reels tab, so a build without it says where to get them (#971).
+            else glass.addPreference(tabsHint(context));
             if (build.contains(PatchFamily.REELS_TAB)) {
                 glass.addPreference(toggle(context, Settings.HIDE_HOME_TAB, L10n.t("Hide the Home tab"),
                         L10n.t("Takes Home off the tab bar. Your Start tab opens wherever Home would, so pick one other than Home "

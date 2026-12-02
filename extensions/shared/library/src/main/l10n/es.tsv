@@ -3563,3 +3563,7 @@ Only these profiles	Solo estos perfiles
 Every profile you open	Cada perfil que abras
 # context: Profiles: the message in the Only these profiles dialog, above the text box for usernames (#966)
 Usernames, one on each line. Leave it empty to keep every profile you open. A leading @ and capital letters don't matter.	Nombres de usuario, uno por línea. Déjalo vacío para guardar cada perfil que abras. Da igual una @ inicial o las mayúsculas.
+# context: Settings > Tab bar: title of a note shown when the build lacks the Hide the Reels tab patch, which brings the Tab order row (#971). Tab order is that row's title.
+Tab order isn't in this build	Orden de las pestañas no está en esta compilación
+# context: Settings > Tab bar: the note under that title. Hide the Reels tab is the patch's name as Morphe Manager lists it, so it stays in English.
+Picking your tabs and their order, Activity on the tab bar and the buttons on Home's header come with the Hide the Reels tab patch. Pick it in Morphe Manager the next time you patch Instagram. Its switches all start off, so Reels stays where it is.	Elegir tus pestañas y su orden, Actividad en la barra de pestañas y los botones de arriba de Inicio vienen con el parche Hide the Reels tab. Elígelo en Morphe Manager la próxima vez que parchees Instagram. Todos sus interruptores empiezan apagados, así que Reels se queda donde está.
