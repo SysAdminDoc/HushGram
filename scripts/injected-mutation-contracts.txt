@@ -5133,6 +5133,11 @@ single-call Lapp/hushgram/extension/instagram/feed/FeedDoubleTapSkip;->doubleTap
 # patch wrote. HideCommentEmojiRowPatchTest checks the call, its register and the branch on all
 # the three 452 builds.
 once-call Lapp/hushgram/extension/instagram/feed/CommentEmojiRow;->hidesRow(I)Z holding replying_to_bar group_mention_banner
+# 457 can draw the same strip with Compose (#850): the composable handed that List checks isEmpty
+# and calls the strip only when it isn't, and the hook answers that check too. It is the one method
+# loading the two group keys below on all four 457 builds (0Dgg.A00 on 386314341, 0Dj5.A00 on
+# 386314286, 0Dxv.A00 on 386314340); left out, a Compose sheet keeps the strip.
+once-call Lapp/hushgram/extension/instagram/feed/CommentEmojiRow;->hidesRow(I)Z in static (*IIIZZZ)V holding const:0xbce8260f const:0x4b900793
 # Hide GIFs in comments (#511) asks CommentGifs before the comment row builder does anything, the one
 # method loading both keys below (LX/0JCn.A00 on 454's 386014758): hiding, then dropsComment with the
 # raw comment's GIF, its media's GIF and its words, answering null for no row. keptGif takes the GIF the

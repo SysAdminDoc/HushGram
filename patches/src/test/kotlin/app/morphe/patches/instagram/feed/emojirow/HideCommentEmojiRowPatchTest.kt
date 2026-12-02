@@ -19,11 +19,13 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
@@ -129,6 +131,94 @@ class HideCommentEmojiRowPatchTest {
             assertFalse("${bundle.name}: a jump lands in or skips the call", call in targets || call + 1 in targets || call + 2 in targets)
         }
     }
+
+    /**
+     * 457 can draw the area above the box with Compose, from the same emoji list (#850): in each build
+     * the patch also hooks the one composable check of that list, outside the component, in a static
+     * method reading the component's list field or one such a method calls. The hook goes right
+     * before the if-nez that takes the composable's way past the strip, and the list it checks is
+     * then handed to the strip's static call. Before, only the component's check was answered, so a
+     * Compose sheet kept its strip with the switch on.
+     */
+    @Test
+    fun eachBuildSkipsTheComposedStripToo() {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } + Fixtures.otherBuilds()
+        assertEquals("every ${Fixtures.VERSION} build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
+        for (bundle in bundles) {
+            val label = bundle.name
+            val holders = mutableListOf<ClassDef>()
+            FixtureDex.forEach(bundle) { dex ->
+                for (classDef in dex.classes) {
+                    if (classDef.methods.any { m -> m.code().any { it.string() == REPLYING_TO_BAR } }) holders += ImmutableClassDef.of(classDef)
+                }
+            }
+            val component = PatchContexts.of(holders).findEmojiStrip()
+            val componentCode = holders.single { it.type == component.type }.methods.single {
+                it.name == component.name && it.parameterTypes.map(CharSequence::toString) == component.parameters
+            }.code()
+            // The component's list comes straight from a field, read right before its check.
+            val read = componentCode[component.branch - 3]
+            assertEquals("$label: the component's list is a field's", Opcode.IGET_OBJECT, read.opcode)
+            val field = (read as ReferenceInstruction).reference as FieldReference
+            assertEquals("$label: the check reads it", (read as OneRegisterInstruction).registerA,
+                (componentCode[component.branch - 2] as FiveRegisterInstruction).registerC)
+            val readers = FixtureDex.methodsWhere(bundle, { dex -> dex.fieldSection.any { it.definingClass == field.definingClass && it.name == field.name } }) { method ->
+                method.definingClass != component.type && method.code().any { it.opcode == Opcode.IGET_OBJECT && it.field() == field.text() }
+            }
+            val callees = readers.flatMap { method ->
+                method.code().filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
+                    .map { ((it as ReferenceInstruction).reference as MethodReference).definingClass }
+            }
+            val looked = FixtureDex.classes(bundle, readers.map { it.definingClass }.toSet() + callees).values
+            val context = PatchContexts.of(
+                (holders + looked.map { ImmutableClassDef.of(it) }).distinctBy { it.type } + ExtensionDex.classDef(SETTINGS_STATUS),
+            )
+
+            hideCommentEmojiRowPatch.execute(context)
+
+            val hooked = (looked.map { it.type } + component.type).distinct().flatMap { type ->
+                context.mutableClassDefBy(type).methods.filter { method -> method.code().any { it.referenceText() == HIDES_EMOJI_ROW } }
+            }
+            assertEquals("$label: the component's check and one composable check: ${hooked.map { "${it.definingClass}->${it.name}" }}", 2, hooked.size)
+            val composed = hooked.single { it.definingClass != component.type }
+            assertTrue("$label: a static composable", AccessFlags.STATIC.isSet(composed.accessFlags))
+            assertTrue("$label: a reader of ${field.text()} or a method one calls",
+                readers.any { it.definingClass == composed.definingClass && it.name == composed.name } || composed.definingClass in callees)
+            val code = composed.code()
+            assertEquals("$label: one hook", 1, code.count { it.referenceText() == HIDES_EMOJI_ROW })
+            val call = code.indexOfFirst { it.referenceText() == HIDES_EMOJI_ROW }
+            val answer = (code[call - 1] as OneRegisterInstruction).registerA
+            assertEquals("$label: the emoji check", "Ljava/util/List;->isEmpty()Z", code[call - 2].referenceText())
+            assertEquals("$label: its answer", Opcode.MOVE_RESULT, code[call - 1].opcode)
+            assertEquals("$label: the call", Opcode.INVOKE_STATIC_RANGE, code[call].opcode)
+            assertEquals("$label: what it's handed", answer, (code[call] as RegisterRangeInstruction).startRegister)
+            assertEquals("$label: one register", 1, (code[call] as RegisterRangeInstruction).registerCount)
+            assertEquals("$label: the answer", Opcode.MOVE_RESULT, code[call + 1].opcode)
+            assertEquals("$label: the answer's register", answer, (code[call + 1] as OneRegisterInstruction).registerA)
+            assertEquals("$label: the way past the strip", Opcode.IF_NEZ, code[call + 2].opcode)
+            assertEquals("$label: what it tests", answer, (code[call + 2] as OneRegisterInstruction).registerA)
+            val list = (code[call - 2] as FiveRegisterInstruction).registerC
+            val strip = (call + 3 until minOf(code.size, call + 27)).firstOrNull { at ->
+                val step = code[at]
+                (step.opcode == Opcode.INVOKE_STATIC || step.opcode == Opcode.INVOKE_STATIC_RANGE) && list in step.handed()
+            }
+            assertTrue("$label: the list it checks goes to the strip's call", strip != null)
+            val targets = composed.jumpTargets()
+            assertFalse("$label: a jump lands in or skips the call", call in targets || call + 1 in targets || call + 2 in targets)
+        }
+    }
+
+    private fun Instruction.handed(): List<Int> = when (this) {
+        is FiveRegisterInstruction ->
+            listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+        is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
+        else -> emptyList()
+    }
+
+    private fun FieldReference.text() = "$definingClass->$name:$type"
+
+    private fun Instruction.field(): String? = ((this as? ReferenceInstruction)?.reference as? FieldReference)?.text()
 
     private fun declares(bundle: File, label: String) {
         assertEquals("$label: ids the build doesn't declare", emptyList<String>(),
