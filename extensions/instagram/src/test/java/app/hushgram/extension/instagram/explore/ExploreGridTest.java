@@ -22,6 +22,7 @@ import java.util.List;
 
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
+import app.hushgram.extension.shared.diagnostics.FeedFilterCounters;
 
 /** When Hide the Explore grid empties an Explore page and hides its load more row. */
 @RunWith(RobolectricTestRunner.class)
@@ -83,7 +84,10 @@ public class ExploreGridTest {
     }
 
     /** Stands in for Instagram's Explore layouts, an enum keeping the server's names. */
-    enum StockLayout { MEDIA_GRID, ONE_BY_TWO_LEFT, ONE_BY_TWO_RIGHT_WITH_AD, TWO_BY_TWO_RIGHT, MEMORY_GRID_ONE_BY_TWO_LEFT }
+    enum StockLayout {
+        MEDIA_GRID, ONE_BY_TWO_LEFT, ONE_BY_TWO_RIGHT_WITH_AD, TWO_BY_TWO_RIGHT, MEMORY_GRID_ONE_BY_TWO_LEFT,
+        FULL_WIDTH, TWO_BY_ONE_LEFT, TWO_BY_ONE_RIGHT, FULL_WIDTH_WITH_NESTED, DYNAMIC_GRID
+    }
 
     /** Stands in for an Explore page's section, DiscoverySection: its item info, content and layout. */
     static final class StockSection {
@@ -174,12 +178,114 @@ public class ExploreGridTest {
     @Test
     public void hidingTheGridWinsOverTheTallSwitch() {
         Settings.HIDE_EXPLORE_TALL_REELS.save(true);
+        Settings.HIDE_EXPLORE_WIDE_VIDEOS.save(true);
         try {
-            List<Object> sections = page(StockLayout.MEDIA_GRID, StockLayout.ONE_BY_TWO_LEFT);
+            List<Object> sections = page(StockLayout.MEDIA_GRID, StockLayout.ONE_BY_TWO_LEFT, StockLayout.FULL_WIDTH);
             assertTrue(ExploreGrid.hide(sections));
-            assertEquals(2, sections.size());
+            assertEquals(3, sections.size());
         } finally {
             Settings.HIDE_EXPLORE_TALL_REELS.resetToDefault();
+            Settings.HIDE_EXPLORE_WIDE_VIDEOS.resetToDefault();
         }
+    }
+
+    /** #985: with Hide wide videos in Explore on, the wide video sections leave the page and the rest stay in order. */
+    @Test
+    public void wideVideoSectionsLeaveThePage() {
+        Settings.HIDE_EXPLORE_GRID.save(false);
+        Settings.HIDE_EXPLORE_WIDE_VIDEOS.save(true);
+        FeedFilterCounters.clear();
+        try {
+            List<Object> sections = page(StockLayout.MEDIA_GRID, StockLayout.FULL_WIDTH, StockLayout.TWO_BY_TWO_RIGHT,
+                    StockLayout.TWO_BY_ONE_LEFT, StockLayout.ONE_BY_TWO_LEFT, StockLayout.FULL_WIDTH_WITH_NESTED,
+                    StockLayout.TWO_BY_ONE_RIGHT, StockLayout.DYNAMIC_GRID);
+
+            assertFalse(ExploreGrid.hide(sections));
+            assertEquals("tall reels and nested sections stay with only the wide switch on",
+                    "[MEDIA_GRID, TWO_BY_TWO_RIGHT, ONE_BY_TWO_LEFT, FULL_WIDTH_WITH_NESTED, DYNAMIC_GRID]",
+                    sections.toString());
+            String line = String.join("\n", FeedFilterCounters.report());
+            assertTrue(line, line.startsWith(ExploreGrid.ROUTE + ": 1 lists, 8 items, 3 removed"));
+            assertTrue(line, line.contains("Removed: wide video 3"));
+            assertTrue("every layout the page held is named", line.contains("FULL_WIDTH 1") && line.contains("TWO_BY_ONE_LEFT 1")
+                    && line.contains("TWO_BY_ONE_RIGHT 1") && line.contains("MEDIA_GRID 1"));
+        } finally {
+            Settings.HIDE_EXPLORE_WIDE_VIDEOS.resetToDefault();
+            Settings.HIDE_EXPLORE_GRID.save(true);
+            FeedFilterCounters.clear();
+        }
+    }
+
+    /** With the wide switch off nothing leaves, and the page's layouts are still counted for a report. */
+    @Test
+    public void withTheWideSwitchOffWideVideosStayAndAreCounted() {
+        Settings.HIDE_EXPLORE_GRID.save(false);
+        FeedFilterCounters.clear();
+        try {
+            List<Object> sections = page(StockLayout.MEDIA_GRID, StockLayout.FULL_WIDTH, StockLayout.FULL_WIDTH);
+            assertFalse(ExploreGrid.hide(sections));
+            assertEquals("[MEDIA_GRID, FULL_WIDTH, FULL_WIDTH]", sections.toString());
+            String line = String.join("\n", FeedFilterCounters.report());
+            assertTrue(line, line.startsWith(ExploreGrid.ROUTE + ": 1 lists, 3 items, 0 removed"));
+            assertTrue(line, line.contains("Kinds: FULL_WIDTH 2, MEDIA_GRID 1"));
+        } finally {
+            Settings.HIDE_EXPLORE_GRID.save(true);
+            FeedFilterCounters.clear();
+        }
+    }
+
+    /** Both switches on take both kinds out, and the line says how many went for each. */
+    @Test
+    public void bothSwitchesTakeBothKinds() {
+        Settings.HIDE_EXPLORE_GRID.save(false);
+        Settings.HIDE_EXPLORE_TALL_REELS.save(true);
+        Settings.HIDE_EXPLORE_WIDE_VIDEOS.save(true);
+        FeedFilterCounters.clear();
+        try {
+            List<Object> sections = page(StockLayout.ONE_BY_TWO_LEFT, StockLayout.MEDIA_GRID, StockLayout.TWO_BY_ONE_RIGHT,
+                    StockLayout.ONE_BY_TWO_RIGHT_WITH_AD, StockLayout.TWO_BY_TWO_RIGHT);
+            assertFalse(ExploreGrid.hide(sections));
+            assertEquals("[MEDIA_GRID, TWO_BY_TWO_RIGHT]", sections.toString());
+            String line = String.join("\n", FeedFilterCounters.report());
+            assertTrue(line, line.contains("5 items, 3 removed"));
+            assertTrue(line, line.contains("Removed: tall reel 2, wide video 1"));
+        } finally {
+            Settings.HIDE_EXPLORE_TALL_REELS.resetToDefault();
+            Settings.HIDE_EXPLORE_WIDE_VIDEOS.resetToDefault();
+            Settings.HIDE_EXPLORE_GRID.save(true);
+            FeedFilterCounters.clear();
+        }
+    }
+
+    /** A page of nothing but wide videos keeps them, the way a page of only tall reels does. */
+    @Test
+    public void aPageOfOnlyWideVideosStaysWhole() {
+        Settings.HIDE_EXPLORE_GRID.save(false);
+        Settings.HIDE_EXPLORE_WIDE_VIDEOS.save(true);
+        try {
+            List<Object> sections = page(StockLayout.FULL_WIDTH, StockLayout.TWO_BY_ONE_LEFT);
+            assertFalse(ExploreGrid.hide(sections));
+            assertEquals(2, sections.size());
+            List<Object> mixed = page(StockLayout.FULL_WIDTH, StockLayout.ONE_BY_TWO_LEFT);
+            assertFalse(ExploreGrid.hide(mixed));
+            assertEquals("the tall switch is off, so the tall reel holds the page", "[ONE_BY_TWO_LEFT]", mixed.toString());
+        } finally {
+            Settings.HIDE_EXPLORE_WIDE_VIDEOS.resetToDefault();
+            Settings.HIDE_EXPLORE_GRID.save(true);
+        }
+    }
+
+    /** Only the three wide layouts count as wide: no near name or nested full-width section. */
+    @Test
+    public void onlyTheThreeWideLayoutsAreWide() throws Exception {
+        assertTrue(ExploreGrid.isWide(new StockSection(StockLayout.FULL_WIDTH)));
+        assertTrue(ExploreGrid.isWide(new StockSection(StockLayout.TWO_BY_ONE_LEFT)));
+        assertTrue(ExploreGrid.isWide(new StockSection(StockLayout.TWO_BY_ONE_RIGHT)));
+        for (StockLayout other : new StockLayout[]{StockLayout.FULL_WIDTH_WITH_NESTED, StockLayout.MEDIA_GRID,
+                StockLayout.DYNAMIC_GRID, StockLayout.TWO_BY_TWO_RIGHT, StockLayout.ONE_BY_TWO_LEFT}) {
+            assertFalse(other.name(), ExploreGrid.isWide(new StockSection(other)));
+        }
+        assertFalse(ExploreGrid.isWide("section"));
+        assertFalse(ExploreGrid.isWide(null));
     }
 }

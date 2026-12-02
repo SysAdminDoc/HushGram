@@ -3576,3 +3576,7 @@ Instagram's map didn't open.	แผนที่ของ Instagram ไม่เ�
 Stop feed downloads after you leave	หยุดการดาวน์โหลดฟีดหลังจากคุณออก
 # context: Battery settings: summary of the Stop feed downloads after you leave switch
 Each time you leave Instagram, it queues a job that downloads your feed before you come back. This stops that. The feed loads when you open the app instead.	ทุกครั้งที่คุณออกจาก Instagram แอปจะตั้งเวลางานที่ดาวน์โหลดฟีดของคุณไว้ก่อนที่คุณจะกลับมา ตัวเลือกนี้จะหยุดการทำงานดังกล่าว ฟีดจะโหลดเมื่อคุณเปิดแอปแทน
+# context: Explore > title of the switch below Hide tall reels in Explore that leaves the wide, horizontal video sections out of the Explore grid (#985)
+Hide wide videos in Explore	ซ่อนวิดีโอแนวนอนในหน้าสำรวจ
+# context: Explore > summary of Hide wide videos in Explore; closes up means the tiles left move together so no gap stays; pull down means the swipe down that refreshes the Explore grid (#985)
+Leaves the wide, horizontal videos out of the Explore grid, and the rest of the grid closes up. Pull down on Explore to refresh it.	เอาวิดีโอแนวนอนแบบกว้างออกจากตารางหน้าสำรวจ แล้วส่วนที่เหลือของตารางจะเลื่อนมาชิดกัน ดึงหน้าสำรวจลงเพื่อรีเฟรช

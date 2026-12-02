@@ -3579,3 +3579,7 @@ Instagram's map didn't open.	Peta Instagram tidak terbuka.
 Stop feed downloads after you leave	Hentikan unduhan feed setelah kamu keluar
 # context: Battery settings: summary of the Stop feed downloads after you leave switch
 Each time you leave Instagram, it queues a job that downloads your feed before you come back. This stops that. The feed loads when you open the app instead.	Setiap kali kamu keluar dari Instagram, aplikasi ini menjadwalkan tugas yang mengunduh feed sebelum kamu kembali. Ini menghentikannya. Feed dimuat saat kamu membuka aplikasi.
+# context: Explore > title of the switch below Hide tall reels in Explore that leaves the wide, horizontal video sections out of the Explore grid (#985)
+Hide wide videos in Explore	Sembunyikan video lebar di Jelajahi
+# context: Explore > summary of Hide wide videos in Explore; closes up means the tiles left move together so no gap stays; pull down means the swipe down that refreshes the Explore grid (#985)
+Leaves the wide, horizontal videos out of the Explore grid, and the rest of the grid closes up. Pull down on Explore to refresh it.	Menghapus video lebar dan horizontal dari kisi Jelajahi, lalu sisa kisi merapat. Tarik ke bawah di Jelajahi untuk memuat ulang.

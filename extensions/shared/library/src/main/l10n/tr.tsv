@@ -3579,3 +3579,7 @@ Instagram's map didn't open.	Instagram'ın haritası açılmadı.
 Stop feed downloads after you leave	Çıkınca akış indirmelerini durdur
 # context: Battery settings: summary of the Stop feed downloads after you leave switch
 Each time you leave Instagram, it queues a job that downloads your feed before you come back. This stops that. The feed loads when you open the app instead.	Instagram'dan her çıktığında uygulama, sen dönmeden önce akışını indiren bir iş planlar. Bu, bunu durdurur. Akış bunun yerine uygulamayı açtığında yüklenir.
+# context: Explore > title of the switch below Hide tall reels in Explore that leaves the wide, horizontal video sections out of the Explore grid (#985)
+Hide wide videos in Explore	Keşfet'teki geniş videoları gizle
+# context: Explore > summary of Hide wide videos in Explore; closes up means the tiles left move together so no gap stays; pull down means the swipe down that refreshes the Explore grid (#985)
+Leaves the wide, horizontal videos out of the Explore grid, and the rest of the grid closes up. Pull down on Explore to refresh it.	Geniş, yatay videoları Keşfet ızgarasından çıkarır ve ızgaranın geri kalanı boşluğu kapatır. Yenilemek için Keşfet'te aşağı çek.

@@ -3579,3 +3579,7 @@ Instagram's map didn't open.	El mapa de Instagram no se abrió.
 Stop feed downloads after you leave	Detener las descargas del feed al salir
 # context: Battery settings: summary of the Stop feed downloads after you leave switch
 Each time you leave Instagram, it queues a job that downloads your feed before you come back. This stops that. The feed loads when you open the app instead.	Cada vez que sales de Instagram, programa una tarea que descarga tu feed antes de que vuelvas. Esto lo detiene. El feed se carga cuando abres la app.
+# context: Explore > title of the switch below Hide tall reels in Explore that leaves the wide, horizontal video sections out of the Explore grid (#985)
+Hide wide videos in Explore	Ocultar los videos anchos en Explorar
+# context: Explore > summary of Hide wide videos in Explore; closes up means the tiles left move together so no gap stays; pull down means the swipe down that refreshes the Explore grid (#985)
+Leaves the wide, horizontal videos out of the Explore grid, and the rest of the grid closes up. Pull down on Explore to refresh it.	Quita de la cuadrícula de Explorar los videos anchos y horizontales, y el resto de la cuadrícula se junta. Desliza hacia abajo en Explorar para actualizarla.

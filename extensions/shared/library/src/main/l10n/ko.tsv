@@ -3578,3 +3578,7 @@ Instagram's map didn't open.	Instagram 지도가 열리지 않았습니다.
 Stop feed downloads after you leave	나간 뒤 피드 다운로드 중지
 # context: Battery settings: summary of the Stop feed downloads after you leave switch
 Each time you leave Instagram, it queues a job that downloads your feed before you come back. This stops that. The feed loads when you open the app instead.	Instagram을 나갈 때마다 Instagram은 다시 돌아오기 전에 피드를 내려받는 작업을 예약합니다. 이를 멈춥니다. 피드는 앱을 열 때 불러옵니다.
+# context: Explore > title of the switch below Hide tall reels in Explore that leaves the wide, horizontal video sections out of the Explore grid (#985)
+Hide wide videos in Explore	탐색에서 가로로 넓은 동영상 숨기기
+# context: Explore > summary of Hide wide videos in Explore; closes up means the tiles left move together so no gap stays; pull down means the swipe down that refreshes the Explore grid (#985)
+Leaves the wide, horizontal videos out of the Explore grid, and the rest of the grid closes up. Pull down on Explore to refresh it.	탐색 그리드에서 가로로 넓은 동영상을 빼고, 나머지 그리드는 빈자리 없이 붙습니다. 탐색에서 아래로 당겨 새로고침하세요.

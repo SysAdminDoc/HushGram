@@ -2249,6 +2249,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hide_explore_tall_reels", FALSE);
 
     /**
+     * The wide videos, the whole grid's width or two tiles wide and a row tall, that
+     * {@link app.hushgram.extension.instagram.explore.ExploreGrid} leaves out of Explore's grid
+     * (#985). Pages read after the switch changes follow it. Off to start.
+     */
+    public static final BooleanSetting HIDE_EXPLORE_WIDE_VIDEOS =
+            new BooleanSetting("hushgram_hide_explore_wide_videos", FALSE);
+
+    /**
      * The Suggested for you accounts {@link app.hushgram.extension.instagram.explore.SearchSuggestions}
      * leaves out of what shows when you tap the search bar. Recent searches stay. Off to start.
      */

@@ -186,6 +186,44 @@ class HideExploreGridHookTest {
         assertTrue("no fixture of a declared build", checked > 0)
     }
 
+    /**
+     * #985: in each declared build, Explore's layout enum (the one enum whose names include the
+     * server's "one_by_two_left"; 457's LX/066K) still names the three wide layouts Hide wide videos
+     * in Explore takes out, and the extension asks for exactly those names.
+     */
+    @Test
+    fun eachDeclaredBuildNamesTheWideLayouts() {
+        val wide = setOf("FULL_WIDTH", "TWO_BY_ONE_LEFT", "TWO_BY_ONE_RIGHT")
+        val extension = ExtensionDex.classDef(HIDE_GRID.substringBefore("->")).methods
+            .flatMap { method -> wide.filter { method.holds(it) } }.toSet()
+        assertEquals("the extension's wide layouts", wide, extension)
+
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        var checked = 0
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
+                val enums = mutableListOf<String>()
+                val names = mutableSetOf<String>()
+                FixtureDex.forEach(bundle) { dex ->
+                    for (classDef in dex.classes) {
+                        if (classDef.superclass != "Ljava/lang/Enum;") continue
+                        val init = classDef.methods.firstOrNull { it.name == "<clinit>" } ?: continue
+                        if (!init.holds("one_by_two_left")) continue
+                        enums += classDef.type
+                        init.implementation?.instructions?.forEach {
+                            ((it as? ReferenceInstruction)?.reference as? StringReference)?.string?.let(names::add)
+                        }
+                    }
+                }
+                assertEquals("${bundle.name}: one layout enum, $enums", 1, enums.size)
+                assertTrue("${bundle.name}: ${enums.single()} names ${names.sorted()}", names.containsAll(wide))
+                assertTrue("${bundle.name}: the nested full width layout stays apart", "FULL_WIDTH_WITH_NESTED" in names)
+                checked++
+            }
+        }
+        assertTrue("no fixture of a declared build", checked > 0)
+    }
+
     /** The same in the other builds of each declared version; 451's 385713109 and 385713111 pool the sections key (#77). */
     @Test
     fun eachOtherBuildEmptiesTheExplorePage() {

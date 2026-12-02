@@ -3494,3 +3494,7 @@ Instagram's map didn't open.	Bản đồ của Instagram không mở được.
 Stop feed downloads after you leave	Ngừng tải bảng tin sau khi bạn rời đi
 # context: Battery settings: summary of the Stop feed downloads after you leave switch
 Each time you leave Instagram, it queues a job that downloads your feed before you come back. This stops that. The feed loads when you open the app instead.	Mỗi lần bạn rời Instagram, ứng dụng lên lịch một tác vụ tải bảng tin trước khi bạn quay lại. Mục này ngăn điều đó. Bảng tin sẽ tải khi bạn mở ứng dụng.
+# context: Explore > title of the switch below Hide tall reels in Explore that leaves the wide, horizontal video sections out of the Explore grid (#985)
+Hide wide videos in Explore	Ẩn video rộng trong Khám phá
+# context: Explore > summary of Hide wide videos in Explore; closes up means the tiles left move together so no gap stays; pull down means the swipe down that refreshes the Explore grid (#985)
+Leaves the wide, horizontal videos out of the Explore grid, and the rest of the grid closes up. Pull down on Explore to refresh it.	Bỏ các video rộng, nằm ngang khỏi lưới Khám phá, phần còn lại của lưới sẽ dồn lại. Kéo xuống trong Khám phá để làm mới.

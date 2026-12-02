@@ -37,6 +37,7 @@ public class ExploreTallReelsSettingsTest {
     @Before public void prepare() {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
         Settings.HIDE_EXPLORE_TALL_REELS.resetToDefault();
+        Settings.HIDE_EXPLORE_WIDE_VIDEOS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
@@ -47,6 +48,7 @@ public class ExploreTallReelsSettingsTest {
         Utils.awaitBackgroundTasksForTests();
         PatchFamily.inBuildForTests = null;
         Settings.HIDE_EXPLORE_TALL_REELS.resetToDefault();
+        Settings.HIDE_EXPLORE_WIDE_VIDEOS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
@@ -85,5 +87,49 @@ public class ExploreTallReelsSettingsTest {
     @Test public void missingPatchHasNoSwitch() throws Exception {
         open(EnumSet.of(PatchFamily.RECENT_SEARCHES));
         assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_EXPLORE_TALL_REELS.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_EXPLORE_WIDE_VIDEOS.key));
+    }
+
+    /** #985: Hide wide videos in Explore follows Hide tall reels, starts off, needs no restart and is kept in a backup. */
+    @Test public void theWideVideoSwitchFollowsTheTallReelsOneAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.EXPLORE_GRID));
+        android.preference.Preference row = page.getPreferenceScreen().findPreference(Settings.HIDE_EXPLORE_WIDE_VIDEOS.key);
+        assertNotNull(row);
+        assertEquals("Hide wide videos in Explore", row.getTitle().toString());
+        assertEquals("Explore", ((PreferenceGroup) row.getParent()).getTitle().toString());
+        assertFalse(Settings.HIDE_EXPLORE_WIDE_VIDEOS.get());
+        assertFalse(Settings.HIDE_EXPLORE_WIDE_VIDEOS.rebootApp);
+        PreferenceGroup explore = row.getParent();
+        String[] keys = new String[explore.getPreferenceCount()];
+        for (int i = 0; i < keys.length; i++) keys[i] = explore.getPreference(i).getKey();
+        int at = Arrays.asList(keys).indexOf(Settings.HIDE_EXPLORE_WIDE_VIDEOS.key);
+        assertEquals(Arrays.toString(keys), Settings.HIDE_EXPLORE_TALL_REELS.key, keys[at - 1]);
+        assertEquals(Arrays.toString(keys), Settings.FILTER_SEARCH_BY_DATE.key, keys[at + 1]);
+        assertTrue(PatchFamily.EXPLORE_GRID.switches.contains(Settings.HIDE_EXPLORE_WIDE_VIDEOS));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_EXPLORE_WIDE_VIDEOS.key));
+    }
+
+    /** A search for the words people use for these videos finds the switch. */
+    @Test public void searchFindsTheWideVideoSwitchByItsOtherNames() throws Exception {
+        open(EnumSet.of(PatchFamily.EXPLORE_GRID));
+        android.preference.Preference row = page.getPreferenceScreen().findPreference(Settings.HIDE_EXPLORE_WIDE_VIDEOS.key);
+        for (String query : new String[]{"horizontal", "landscape", "long videos", "wide"}) {
+            page.searchSettings(query);
+            assertNotNull(query, row.getParent());
+        }
+        page.searchSettings("burn-in");
+        assertNull(row.getParent());
+        page.searchSettings("");
+        assertNotNull(row.getParent());
+    }
+
+    @Test public void aSavedWideVideoSwitchAnswersOffWhilePaused() throws Exception {
+        open(EnumSet.of(PatchFamily.EXPLORE_GRID));
+        Settings.HIDE_EXPLORE_WIDE_VIDEOS.save(true);
+        assertTrue(Settings.HIDE_EXPLORE_WIDE_VIDEOS.get());
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertFalse(Settings.HIDE_EXPLORE_WIDE_VIDEOS.get());
+        assertTrue(Settings.HIDE_EXPLORE_WIDE_VIDEOS.savedValue());
     }
 }
