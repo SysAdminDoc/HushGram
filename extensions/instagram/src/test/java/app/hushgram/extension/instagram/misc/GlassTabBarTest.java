@@ -4671,6 +4671,22 @@ public class GlassTabBarTest {
     }
 
     /**
+     * #843: Run Reels behind the tab bar keeps a reel shorter than its viewer centred on the whole screen, auto-hide
+     * or not, so a whole reel on a tall phone isn't lifted a slot's height clear of the pill. Only a Reels auto-hide
+     * on its own lifts it to where the slot would put it (#450).
+     */
+    @Test
+    public void runReelsBehindTheTabBarLeavesAShortReelCentred() {
+        assertFalse("the switch", GlassTabBar.reelsMediaLifted(true, GlassReelsHide.NEVER));
+        assertFalse("the switch with no hide saved", GlassTabBar.reelsMediaLifted(true, null));
+        assertFalse("the switch and an auto-hide", GlassTabBar.reelsMediaLifted(true, GlassReelsHide.THREE_SECONDS));
+        assertTrue("an auto-hide alone", GlassTabBar.reelsMediaLifted(false, GlassReelsHide.THREE_SECONDS));
+        assertTrue(GlassTabBar.reelsMediaLifted(false, GlassReelsHide.EIGHT_SECONDS));
+        assertFalse("neither", GlassTabBar.reelsMediaLifted(false, GlassReelsHide.NEVER));
+        assertFalse(GlassTabBar.reelsMediaLifted(false, null));
+    }
+
+    /**
      * #450: a 1920 pixel reel centred in a 2260 pixel viewer that runs behind a 250 pixel slot sat 125
      * pixels lower than in the 2010 pixel viewer stopped at the slot. A 250 margin puts it back. A reel
      * with only 100 pixels to spare rises by those and no further, a reel filling the viewer or laid

@@ -333,6 +333,16 @@ public final class GlassTabBar {
         return Math.max(0, Math.min(slot, room - height)) / 2;
     }
 
+    /**
+     * Whether a reel shorter than its viewer is lifted to where the slot would put it ({@link #reelsMediaMargin}):
+     * only while a Reels auto-hide ([hide]) is what runs the reel behind the pill. With Run Reels behind the tab bar
+     * on ([runBehind]) the reel stays centred on the whole screen, as low as the switch says (#843): with Show the
+     * whole reel on a tall phone, the lift left a band as tall as the pill's slot between the reel and the pill.
+     */
+    static boolean reelsMediaLifted(boolean runBehind, @Nullable GlassReelsHide hide) {
+        return !runBehind && reelsRunBehind(false, hide);
+    }
+
     /** The class of a reel's video view, which Instagram's reel binder sizes and centres along with its cover. */
     static final String REEL_VIDEO_LAYOUT = "com.instagram.ui.simplevideolayout.SimpleVideoLayout";
 
@@ -2889,8 +2899,11 @@ public final class GlassTabBar {
             for (View viewer : viewers) {
                 if (viewer != null && viewer.isAttachedToWindow()) reelMedia(viewer, media, 0);
             }
+            // Run Reels behind the tab bar keeps a short reel centred on the whole screen; only an auto-hide lifts it (#843).
+            boolean lifts = behind && reelsMediaLifted(Settings.GLASS_TAB_BAR_REELS_BEHIND.get(),
+                    Settings.GLASS_TAB_BAR_REELS_HIDE.get());
             for (View view : media) {
-                if (placeReelMedia(view, keep, behind, slot, mediaMargins)) {
+                if (placeReelMedia(view, keep, lifts, slot, mediaMargins)) {
                     reelsMoved = true;
                     HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_REEL_MEDIA_PLACED);
                 }
