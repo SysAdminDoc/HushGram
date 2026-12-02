@@ -47,6 +47,7 @@ public class SignInNoticeTest {
 
     @After
     public void restore() {
+        PatchFamily.inBuildForTests = null;
         ScreenColors.shown = null;
         PauseForTests.resume();
         Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
@@ -131,6 +132,8 @@ public class SignInNoticeTest {
      */
     @Test
     public void settingsBackupsOwnPageKeepsItsOrder() throws Exception {
+        // Feed lists only with one of its patches in the build.
+        PatchFamily.inBuildForTests = java.util.EnumSet.of(PatchFamily.FOLLOWING_FEED);
         Settings.CATEGORY_PAGES.save(true);
         Settings.CATEGORY_OWN_PAGE.save(true);
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
