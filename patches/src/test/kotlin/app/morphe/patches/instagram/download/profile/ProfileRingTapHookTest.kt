@@ -53,6 +53,7 @@ class ProfileRingTapHookTest {
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "$RING_TAP->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
         assertTrue("$RING_TAP_HOOK is not in the extension: $declared", RING_TAP_HOOK in declared)
+        assertTrue("$RING_TAP_LOADED_HOOK is not in the extension: $declared", RING_TAP_LOADED_HOOK in declared)
     }
 
     @Test
@@ -79,6 +80,7 @@ class ProfileRingTapHookTest {
         assertEquals(TAP, read.type)
         assertEquals(3, read.moveResult)
         assertEquals(1, read.register)
+        assertNull("a tap that never looks in the store gets only the flag's answer", context.findStoredStoryCheck(read))
 
         context.applyRingTap(read)
 
@@ -137,13 +139,38 @@ class ProfileRingTapHookTest {
         assertEquals("$where: the read", result, read.moveResult)
         assertEquals("$where: its register", register, read.register)
 
+        // #823 again: the store's story for an account you don't follow has nothing loaded, and that ask shows the picture.
+        val stored = context.findStoredStoryCheck(read) ?: throw AssertionError("$where: no look for a stored story after the flag")
+        assertTrue("$where: the look comes after the flag", stored.moveResult > result)
+        val asked = (stockCode[stored.moveResult - 1] as ReferenceInstruction).reference as MethodReference
+        assertEquals("$where: the ask takes the session alone", listOf(SESSION), asked.parameterTypes.map(CharSequence::toString))
+        assertEquals("$where: and answers a boolean", "Z", asked.returnType)
+        assertEquals("$where: its answer", registerOf(stockCode[stored.moveResult]), stored.register)
+
         val method = context.mutableClassDefBy(read.type).methods.single {
             it.name == read.name && it.parameterTypes.map(CharSequence::toString) == read.parameters
         }
         val path = NeutralNativePath(method)
+        context.applyStoredStoryCheck(read, stored)
         context.applyRingTap(read)
         assertAnswered(where, method, result, register)
-        path.assertPreserved(where, method, setOf(result + 1, result + 2))
+        assertLoaded(where, method, stored.moveResult + 2, stored.register)
+        path.assertPreserved(where, method, setOf(result + 1, result + 2, stored.moveResult + 3, stored.moveResult + 4))
+    }
+
+    private fun registerOf(instruction: Instruction): Int = (instruction as OneRegisterInstruction).registerA
+
+    /** The stored story's ask, its answer at [result] on [register], goes through the hook on that register and comes back there. */
+    private fun assertLoaded(what: String, method: Method, result: Int, register: Int) {
+        val code = method.code()
+        assertEquals("$what: one stored story hook", listOf(result + 1), code.indices.filter { code[it].referenceText() == RING_TAP_LOADED_HOOK })
+        assertEquals("$what: right after the ask's answer", Opcode.MOVE_RESULT, code[result].opcode)
+        val hook = code[result + 1]
+        assertEquals("$what: a static range call", Opcode.INVOKE_STATIC_RANGE, hook.opcode)
+        assertEquals("$what: handed the ask's answer", register, (hook as RegisterRangeInstruction).startRegister)
+        assertEquals("$what: and only that", 1, hook.registerCount)
+        assertEquals("$what: the answer comes back", Opcode.MOVE_RESULT, code[result + 2].opcode)
+        assertEquals("$what: on the same register", register, registerOf(code[result + 2]))
     }
 
     private fun assertAnswered(what: String, method: Method, result: Int, register: Int) {
@@ -169,6 +196,7 @@ class ProfileRingTapHookTest {
         const val OTHER = "LX/0Zzz;"
         const val CONFIG = "Lcom/facebook/mobileconfig/factory/MobileConfigUnsafeContext;"
         const val LOGGER = "LX/0Log;"
+        const val SESSION = "Lcom/instagram/common/session/UserSession;"
 
         /** The tap's shape on every 456 and 457 build: a context, the picture's bounds, the view, three of Instagram's own and a callback. */
         const val TAP_SHAPE = "\\(Landroid/content/Context;Landroid/graphics/RectF;Landroid/view/View;LX/[^;]+;LX/[^;]+;LX/[^;]+;Lkotlin/jvm/functions/Function0;\\)V"

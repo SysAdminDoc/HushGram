@@ -84,6 +84,26 @@ public class ProfileRingTapTest {
         assertFalse("off again, the next tap is Instagram's", ProfileRingTap.storyFirst(0));
     }
 
+    @Test public void offAStoryWithNothingLoadedStillShowsThePicture() {
+        assertTrue("Instagram's yes stays yes", ProfileRingTap.nothingLoaded(1));
+        assertFalse("a loaded story opens as it always did", ProfileRingTap.nothingLoaded(0));
+    }
+
+    /** #823 again: for an account you don't follow, the store's story has nothing loaded yet. On, it opens and loads. */
+    @Test public void onAStoryWithNothingLoadedOpens() {
+        Settings.RING_TAP_OPENS_STORY.save(true);
+        assertFalse("Instagram's yes becomes a no, so the story opens", ProfileRingTap.nothingLoaded(1));
+        assertFalse(ProfileRingTap.nothingLoaded(-1));
+        assertFalse("a loaded story opens as it always did", ProfileRingTap.nothingLoaded(0));
+        assertTrue(HookStatus.report().toString(), HookStatus.report().toString().contains(ProfileRingTap.COUNT_NOT_LOADED + " 2"));
+    }
+
+    @Test public void pausedAStoryWithNothingLoadedStillShowsThePicture() {
+        Settings.RING_TAP_OPENS_STORY.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertTrue(ProfileRingTap.nothingLoaded(1));
+    }
+
     @Test public void pausedInstagramsAnswerStands() {
         Settings.RING_TAP_OPENS_STORY.save(true);
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
