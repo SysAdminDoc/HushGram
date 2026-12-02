@@ -77,7 +77,7 @@ Every HushGram release, newest first.
 * With `Swipe through a chat's reels` on, a reel tapped in a chat that has a Blend swipes through the chat's own reels before the Blend's. It was jumping straight to the Blend. Reported in #804.
 * `Hide the emoji row` and `Hide likes on comments` now work on accounts where Instagram draws the comment sheet its newer way. Reported in #850.
 * The Reels tab icon is sharp at its normal size when the installed app has no pictures made for the phone's screen. It was only redrawn when `Tab icon size` or `Full-size Reels icon` changed its size. Reported in #863 and #826.
-* With `Use the highest refresh rate` on, a playing video holds the fastest refresh rate whether `Match the video's frame rate` is on or off. Android was dropping to the video's own rate under it. Reported in #868.
+* With `Use the highest refresh rate` and `Match the video's frame rate` both on, a playing video now gets the fastest refresh rate its frame rate divides into, like 96 Hz for a 48 fps clip on a 120 Hz screen. With only the first on, a playing video keeps the fastest rate. Reported in #868.
 * `Glass in chats` blurs a chat's theme picture under the message bar, where it showed a flat color, and keeps up as the keyboard moves the bar. Reported in #966.
 * Fix the Online history page listing most changes as Unknown account. It now finds each account's name by its Instagram id. Reported in #966.
 * Fix `Keep profile history` adding an old picture or bio to Profile changes when a profile is opened or reloaded with nothing changed. Reported in #966.
