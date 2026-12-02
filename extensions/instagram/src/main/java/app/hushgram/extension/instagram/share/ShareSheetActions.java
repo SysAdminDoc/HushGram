@@ -9,6 +9,7 @@ import androidx.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -49,9 +50,10 @@ public final class ShareSheetActions {
     /**
      * Names a button goes by on some sheets, and the choice in [ACTIONS] that hides it. A reel the
      * poster lets people download gets its Download as clips_download, on a reel sent in a chat too,
-     * and download_media elsewhere. Both are Download in the list.
+     * and download_media elsewhere. Both are Download in the list. The Meta AI button comes as
+     * meta_ai on some accounts and as hatch on others (#826, #899), and both are Meta AI in the list.
      */
-    private static final Map<String, String> ALSO_CALLED = Collections.singletonMap("clips_download", "download_media");
+    private static final Map<String, String> ALSO_CALLED = alsoCalled();
 
     /** What a row with buttons taken off is counted under. */
     static final String APPLIED = "Share sheet buttons hidden";
@@ -59,6 +61,13 @@ public final class ShareSheetActions {
     private static volatile boolean logged;
 
     private ShareSheetActions() {
+    }
+
+    private static Map<String, String> alsoCalled() {
+        Map<String, String> names = new HashMap<>();
+        names.put("clips_download", "download_media");
+        names.put("hatch", "meta_ai");
+        return Collections.unmodifiableMap(names);
     }
 
     /**

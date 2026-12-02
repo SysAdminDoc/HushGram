@@ -84,6 +84,19 @@ public class ShareSheetActionsTest {
         assertEquals("meta_ai", ShareSheetActions.join(ShareSheetActions.hidden("meta_ai")));
     }
 
+    /**
+     * On some accounts the row names its Meta AI button hatch, and unticking Meta AI hides that one
+     * too (#826, #899). Other buttons keep their order.
+     */
+    @Test
+    public void metaAiHidesTheHatchButtonToo() {
+        List<String> row = Arrays.asList("whatsapp", "hatch", "copy_link", "system_share_sheet");
+        Settings.HIDDEN_SHARE_SHEET_BUTTONS.save("meta_ai");
+        assertEquals(Arrays.asList("whatsapp", "copy_link", "system_share_sheet"), ShareSheetActions.filter(row));
+        Settings.HIDDEN_SHARE_SHEET_BUTTONS.save("copy_link");
+        assertEquals(Arrays.asList("whatsapp", "hatch", "system_share_sheet"), ShareSheetActions.filter(row));
+    }
+
     /** A name the choice doesn't know is dropped on reading, so a stray one never hides a button. */
     @Test
     public void unknownNamesHideNothing() {
