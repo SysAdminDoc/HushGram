@@ -43,6 +43,8 @@ Every HushGram release, newest first.
 * `Only these profiles` is new under Profiles. With usernames on it, `Keep profile history` keeps only those profiles. Leave it empty to keep every profile you open. Asked for in #966.
 * `Map button on Search` is new under Explore. It puts a map button on the Search tab's top bar that opens Instagram's own map with its place search. Starts off. Asked for in #953.
 * `Stop feed downloads after you leave` is new under Battery. It keeps Instagram from queueing a feed download each time you leave the app, and the feed still loads when you open it. Starts off. Asked for in #341.
+* `Hide wide videos in Explore` is new under Explore. It keeps the wide, sideways video sections out of the Explore grid. Starts off. Asked for in #985.
+* `Only at the sides` is new under `Hold for 2x on video stories`. A hold in the middle of a video story pauses it the way Instagram does, and a hold at either side plays it at 2x. Starts off. Asked for in #967.
 
 ### Bug Fixes
 
@@ -84,6 +86,8 @@ Every HushGram release, newest first.
 * Fix a reel a friend sent you in a chat opening a different reel when the chat has a Blend and a reel filter like `Hide reels you've seen` is on. Reported in #982.
 * Fix feed captions wrapping after a word or two once a video went to picture in picture and came back, until Instagram was closed. Reported in #909.
 * With `Story buttons at the bottom` on, the story Download and Mark as seen buttons no longer jump back to the top on someone else's story when the reply box grows. Reported in #647.
+* `Start reels with sound` now works for a reel opened from a chat. It used to start muted there. Reported in #986.
+* `Download any video` lets 100 saves and 60 posts wait their turn. It used to stop at 20 and 10. Reported in #792.
 
 ### Improvements
 
@@ -92,6 +96,8 @@ Every HushGram release, newest first.
 * `Tab order` now sits right under `Tab bar layout` and says it picks which tabs show, Activity included. It was there all along, far down the page. Reported in #971.
 * Long scrolls with hide switches on are lighter. HushGram no longer makes an object for every view on screen each frame, which cuts lag and battery use in Search and the feed. Reported in #911 and discussion #972.
 * Tab bar now says that `Tab order` and `Show the Activity tab` come with the `Hide the Reels tab` patch when your build doesn't have it. Asked for in #971.
+* `Export HushGram settings` and `Import HushGram settings` now sit at the top of HushGram settings, right under the sign-in notice. Asked for in #984.
+* The diagnostic report now lists the glass tab bar's measured size, which helps when the bar comes out too big on a phone. Reported in #987.
 
 ## 0.0.23 (2026-11-30)
 
