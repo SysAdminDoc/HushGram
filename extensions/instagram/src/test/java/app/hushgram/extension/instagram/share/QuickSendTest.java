@@ -6,9 +6,13 @@ package app.hushgram.extension.instagram.share;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.os.Looper;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.PopupWindow;
@@ -211,6 +215,71 @@ public class QuickSendTest {
             assertTrue("unready, Instagram's own yes", QuickSend.enabled(1));
         });
         assertTrue("back on", QuickSend.enabled(0));
+    }
+
+    /**
+     * #889: a row Instagram kept that never opened is let go with the switch on, so the hold builds a
+     * new one, unless the last row was started under two seconds ago and may still be waiting for its
+     * people.
+     */
+    @Test
+    public void aRowThatNeverOpenedIsLetGo() {
+        Settings.QUICK_SEND.save(true);
+        assertNull("nothing kept", QuickSend.keptRow(null));
+        assertNull("nothing kept, the hold builds a row", QuickSend.keptRowAt(null, 10_000));
+        PopupWindow stale = new PopupWindow(Utils.getActivity());
+        assertSame("still loading", stale, QuickSend.keptRowAt(stale, 10_000 + QuickSend.LOADING_MS - 1));
+        assertNull("never opened", QuickSend.keptRowAt(stale, 10_000 + QuickSend.LOADING_MS));
+        // The hold that let it go builds the next row, which gets its own two seconds.
+        PopupWindow next = new PopupWindow(Utils.getActivity());
+        assertSame("the next one loading", next, QuickSend.keptRowAt(next, 10_000 + QuickSend.LOADING_MS + 1));
+        assertTrue(HookStatus.missing(FamilyNames.SHARE_SHEET).toString(), HookStatus.missing(FamilyNames.SHARE_SHEET).isEmpty());
+    }
+
+    /** #889: a row open on screen stays, and one left showing on a screen that's gone, which never closes either, is let go. */
+    @Test
+    public void aRowOnScreenStays() {
+        Settings.QUICK_SEND.save(true);
+        Activity activity = Utils.getActivity();
+        FrameLayout screen = new FrameLayout(activity);
+        activity.setContentView(screen);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertTrue("the screen is in a window", screen.isAttachedToWindow());
+        PopupWindow open = new OpenRow(screen);
+        assertSame("open", open, QuickSend.keptRowAt(open, 60_000));
+        PopupWindow gone = new OpenRow(new FrameLayout(activity));
+        assertNull("showing on a screen that's gone", QuickSend.keptRowAt(gone, 60_000));
+    }
+
+    /** #889: off, paused or before the settings are read, the row Instagram kept comes back as it was. */
+    @Test
+    public void offPausedAndUnreadyKeepTheRowInstagramKept() {
+        PopupWindow stale = new PopupWindow(Utils.getActivity());
+        assertSame("off", stale, QuickSend.keptRowAt(stale, 60_000));
+        Settings.QUICK_SEND.save(true);
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertSame("paused", stale, QuickSend.keptRowAt(stale, 60_000));
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertSame("unready", stale, QuickSend.keptRowAt(stale, 60_000)));
+        assertNull("back on", QuickSend.keptRowAt(stale, 60_000));
+    }
+
+    /** A row Instagram showed and hasn't closed: its content set before it reads as showing, since a showing popup takes none. */
+    private static final class OpenRow extends PopupWindow {
+        private final boolean open;
+
+        OpenRow(View content) {
+            super(content.getContext());
+            setContentView(content);
+            open = true;
+        }
+
+        @Override
+        public boolean isShowing() {
+            return open;
+        }
     }
 
     /** The popup's width for [people] faces, as Instagram's clamp works it out. */

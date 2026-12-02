@@ -26,6 +26,7 @@ import app.morphe.patches.instagram.misc.flags.answerFlagReads
 import app.morphe.patches.instagram.misc.flags.findFlagReads
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -53,6 +54,7 @@ internal const val QUICK_SEND_SLOTS = "$EXTENSION_PACKAGE/share/QuickSend;->addS
 internal const val QUICK_SEND_AVATAR = "$EXTENSION_PACKAGE/share/QuickSend;->avatarId(I)I"
 internal const val QUICK_SEND_LABEL = "$EXTENSION_PACKAGE/share/QuickSend;->labelId(I)I"
 internal const val QUICK_SEND_ON = "$EXTENSION_PACKAGE/share/QuickSend;->enabled(I)Z"
+internal const val QUICK_SEND_KEPT = "$EXTENSION_PACKAGE/share/QuickSend;->keptRow(Landroid/widget/PopupWindow;)Landroid/widget/PopupWindow;"
 
 /**
  * The server test that gives an account the row of people a long press on Share opens (#889). On
@@ -131,6 +133,7 @@ val hideShareSheetGroupPatch = bytecodePatch(
         val search = findSearchBoxOrWarn()
         val quickSend = findQuickSendOrWarn()
         val quickSendTest = findQuickSendTestOrWarn()
+        val quickSendKept = findQuickSendKeptOrWarn()
         guardGroupButton(sheet.build)
         guardGroupAction(sheet.reveals)
         guardGroupSend(send)
@@ -142,6 +145,8 @@ val hideShareSheetGroupPatch = bytecodePatch(
         }
         quickSend?.let { askQuickSendPeople(it) }
         quickSendTest?.let { answerFlagReads(it, QUICK_SEND_ON) }
+        // After the people's hooks, which go in further down the same method, so its index holds.
+        quickSendKept?.let { askAboutKeptRow(it) }
         enableStatus("shareSheet")
     }
 }
@@ -685,6 +690,73 @@ internal fun BytecodePatchContext.findQuickSendTestOrWarn(): List<FlagRead>? = t
     patchLog.warning("${refusal.message}. $PATCH goes in without the switch turning on the row a long press on Share opens.")
     null
 }
+
+/**
+ * Where the row a long press on Share opens starts (#889). The method loading [QUICK_SEND_NOTE]
+ * builds the row for posts, reels and stories alike, and first reads the row it kept from the last
+ * hold out of a PopupWindow field of its own class, building nothing while there is one. Only
+ * closing the row empties that field, so a row Instagram had nobody for, which never opens, keeps
+ * every later hold from doing anything until Instagram restarts. [read] is that `iget-object`'s
+ * index, right before the `if-nez` on it that jumps to a `return-void`; [row] and [holder] are its
+ * registers and [field] the field.
+ */
+internal class QuickSendKept(val method: SheetMethod, val read: Int, val row: Int, val holder: Int, val field: String)
+
+internal fun BytecodePatchContext.findQuickSendKept(): QuickSendKept {
+    val reads = classesLoadingString(QUICK_SEND_NOTE).flatMap { classDef ->
+        classDef.methods.filter { loadsString(it, QUICK_SEND_NOTE) }.mapNotNull { method ->
+            val code = method.implementation?.instructions?.toList() ?: emptyList()
+            val at = code.indexOfFirst { it.readsKeptRow(classDef.type) }
+            if (at < 0) null else Triple(classDef.type, method, at)
+        }
+    }
+    val (type, method, at) = reads.singleOrNull()
+        ?: refuse("expected one method loading $QUICK_SEND_NOTE that reads the row it kept, found ${reads.size}")
+    val where = "$type->${method.name}"
+    val code = method.implementation!!.instructions.toList()
+    if (code.any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == QUICK_SEND_KEPT }) {
+        refuse("$where already calls $QUICK_SEND_KEPT")
+    }
+    val read = code[at] as TwoRegisterInstruction
+    val check = code.getOrNull(at + 1)
+    if (check?.opcode != Opcode.IF_NEZ || (check as OneRegisterInstruction).registerA != read.registerA) {
+        refuse("$where doesn't check the row it kept right after reading it")
+    }
+    // A branch's target comes first among where it goes next.
+    val landing = ControlFlow.of(method).normal[at + 1].first()
+    if (code[landing].opcode != Opcode.RETURN_VOID) refuse("$where goes on to build a row when it kept one")
+    if (at + 1 in method.jumpTargets()) refuse("a branch enters $where between the row it kept and the check")
+    // The call and the write go in with a plain invoke and iput, which reach v15.
+    if (read.registerA > 15 || read.registerB > 15) refuse("$where keeps its row past v15")
+    val field = (code[at] as ReferenceInstruction).reference.toString()
+    return QuickSendKept(method.site(type), at, read.registerA, read.registerB, field)
+}
+
+internal fun BytecodePatchContext.findQuickSendKeptOrWarn(): QuickSendKept? = try {
+    findQuickSendKept()
+} catch (refusal: PatchException) {
+    patchLog.warning("${refusal.message}. $PATCH goes in without the switch retrying a hold whose row never opened.")
+    null
+}
+
+/**
+ * Hands the row the method kept to [QUICK_SEND_KEPT] right after reading it, and keeps the answer
+ * in the field and the register the check reads: the same row, or none when it never opened and
+ * the switch is on, so this hold builds a new one.
+ */
+internal fun BytecodePatchContext.askAboutKeptRow(kept: QuickSendKept) {
+    mutableMethod(kept.method).addInstructions(
+        kept.read + 1,
+        """
+            invoke-static { v${kept.row} }, $QUICK_SEND_KEPT
+            move-result-object v${kept.row}
+            iput-object v${kept.row}, v${kept.holder}, ${kept.field}
+        """,
+    )
+}
+
+private fun Instruction.readsKeptRow(type: String) = opcode == Opcode.IGET_OBJECT &&
+    ((this as ReferenceInstruction).reference as FieldReference).let { it.definingClass == type && it.type == POPUP_WINDOW }
 
 /**
  * Hands all three fours to [QUICK_SEND_PEOPLE] and goes on with its answer: right after the take's

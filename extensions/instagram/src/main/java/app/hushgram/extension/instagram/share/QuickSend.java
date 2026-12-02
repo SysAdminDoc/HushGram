@@ -7,6 +7,7 @@ package app.hushgram.extension.instagram.share;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.Resources;
+import android.os.SystemClock;
 import android.util.DisplayMetrics;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -59,6 +60,13 @@ public final class QuickSend {
     static final String BAR = "quick_send_popup_window";
 
     private static boolean logged;
+    /** Whether the log has said the switch turned the row on, and that a hold reached the row, once each. */
+    private static boolean turnedOn;
+    private static boolean reached;
+    /** How long a row Instagram just started may wait for its people before a hold lets it go. */
+    static final long LOADING_MS = 2000;
+    /** When the newest hold went on to build a row, in uptime milliseconds, zero before the first. */
+    private static long built;
     /** The layout the newest popup was made from, for the copies its extra slots come from. */
     private static int layout;
     /** How many faces the newest popup had slots for, {@link #MOST} until one is made. */
@@ -79,11 +87,64 @@ public final class QuickSend {
         boolean instagram = answer != 0;
         try {
             HookStatus.invoked(FamilyNames.SHARE_SHEET);
-            return instagram || (Utils.settingsReady() && !HushgramPause.isPaused() && Settings.QUICK_SEND.get());
+            if (instagram || !switchedOn()) return instagram;
+            if (!turnedOn) {
+                turnedOn = true;
+                Logger.printDebug(() -> "Quick send: turned on the hold row Instagram's test leaves off");
+            }
+            return true;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.SHARE_SHEET, "quick send test", failure);
             return instagram;
         }
+    }
+
+    /**
+     * Injected where Instagram starts the row a hold on Share opens, for posts, reels and stories
+     * (#889), with the row it kept from the last hold. Instagram builds no new row while it keeps
+     * one, and only closing a row lets it go, but a row it had nobody to show in never opens, so it's
+     * never closed and every hold after it does nothing until Instagram restarts. A row left showing
+     * on a screen that's gone is kept the same way. With Turn on Hold Share to send on, a kept row
+     * that isn't on screen is let go, so this hold builds a new one, unless the last one was built
+     * under {@link #LOADING_MS} ago and may still be waiting for its people; otherwise, paused, before
+     * the settings are ready or when anything goes wrong, the kept row comes back as it was. Never
+     * throws.
+     */
+    public static PopupWindow keptRow(PopupWindow kept) {
+        return keptRowAt(kept, SystemClock.uptimeMillis());
+    }
+
+    /** {@link #keptRow} at [now], in uptime milliseconds. */
+    static PopupWindow keptRowAt(PopupWindow kept, long now) {
+        try {
+            HookStatus.invoked(FamilyNames.SHARE_SHEET);
+            if (!reached) {
+                reached = true;
+                Logger.printDebug(() -> "Quick send: a hold on Share reached Instagram's row");
+            }
+            if (kept == null) {
+                built = now;
+                return null;
+            }
+            if (onScreen(kept) || !switchedOn() || (built != 0 && now - built < LOADING_MS)) return kept;
+            Logger.printDebug(() -> "Quick send: let go of a row that never opened, so this hold builds a new one");
+            built = now;
+            return null;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SHARE_SHEET, "quick send row", failure);
+            return kept;
+        }
+    }
+
+    /** Whether [row] is open on a screen that's still there: shown and not yet closed, and in a window. */
+    private static boolean onScreen(PopupWindow row) {
+        View content = row.getContentView();
+        return row.isShowing() && content != null && content.isAttachedToWindow();
+    }
+
+    /** Whether Turn on Hold Share to send is on, read only once the settings are ready and never while paused. */
+    private static boolean switchedOn() {
+        return Utils.settingsReady() && !HushgramPause.isPaused() && Settings.QUICK_SEND.get();
     }
 
     /**
@@ -194,6 +255,9 @@ public final class QuickSend {
         layout = 0;
         room = MOST;
         logged = false;
+        turnedOn = false;
+        reached = false;
+        built = 0;
         Arrays.fill(avatarIds, 0);
         Arrays.fill(labelIds, 0);
     }
