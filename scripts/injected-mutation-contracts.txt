@@ -5247,6 +5247,14 @@ once-call Lapp/hushgram/extension/instagram/feed/CaptionLength;->reelCaptionOpen
 # paused reel keeps the screen on; twice or elsewhere, it isn't the hook the patch wrote.
 once-call Lapp/hushgram/extension/instagram/reels/ReelScreenSleep;->keepAwake(Landroid/view/Window;I)V in instance (Z)V holding const:0x80 Landroid/app/Activity;->getWindow()Landroid/view/Window; Landroid/view/Window;->clearFlags(I)V
 once-call Lapp/hushgram/extension/instagram/reels/ReelScreenSleep;->started(Ljava/lang/Object;)V in static (L*;Ljava/lang/String;ZZ)V holding IgVideoPlayerImpl.playInternal\splayAfterSeek:\s
+# The player's own wake locks (#973) are made by ReelScreenSleep.newWakeLock in place of
+# PowerManager.newWakeLock, on the same registers: in IgVideoPlayerImpl's constructor and the
+# runnable of its that makes the lock again (each loading its lock tag), and in the (boolean) method
+# of the wake lock manager its Groot player makes (ExoPlayer's WakeLockManager). Left out, a paused
+# reel's screen lock keeps the screen on; left beside the call, the lock is made twice.
+sole-call Lapp/hushgram/extension/instagram/reels/ReelScreenSleep;->newWakeLock(Landroid/os/PowerManager;ILjava/lang/String;)Landroid/os/PowerManager$WakeLock; replacing Landroid/os/PowerManager;->newWakeLock(ILjava/lang/String;)Landroid/os/PowerManager$WakeLock; in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;LX/*;LX/*;Ljava/lang/String;)V holding VideoPlayerImpl:IgVideoPlayerlockTag
+sole-call Lapp/hushgram/extension/instagram/reels/ReelScreenSleep;->newWakeLock(Landroid/os/PowerManager;ILjava/lang/String;)Landroid/os/PowerManager$WakeLock; replacing Landroid/os/PowerManager;->newWakeLock(ILjava/lang/String;)Landroid/os/PowerManager$WakeLock; in instance ()V holding VideoPlayerImpl:IgVideoPlayerlockTag
+sole-call Lapp/hushgram/extension/instagram/reels/ReelScreenSleep;->newWakeLock(Landroid/os/PowerManager;ILjava/lang/String;)Landroid/os/PowerManager$WakeLock; replacing Landroid/os/PowerManager;->newWakeLock(ILjava/lang/String;)Landroid/os/PowerManager$WakeLock; in instance (Z)V holding WakeLockManager PowerManager\sis\snull,\stherefore\snot\screating\sthe\sWakeLock.
 #
 # Copy links from chat buttons (#852): the maker of a held message's menu model (09YM.invoke on
 # 386215122, the one method reading card buttons around xma_long_press_action) hands its card row list and the message

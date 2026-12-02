@@ -5,6 +5,7 @@
 package app.morphe.patches.instagram.reels.sleep
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -16,11 +17,13 @@ import app.morphe.patches.instagram.media.background.mutable
 import app.morphe.patches.instagram.media.taptoplay.findPlayInternal
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
+import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
+import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireParameterIntact
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
@@ -30,10 +33,12 @@ import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 internal const val REEL_SCREEN_SLEEP_PATCH = "Let the screen sleep when a reel stops"
@@ -42,11 +47,25 @@ internal const val KEEP_AWAKE = "$REEL_SCREEN_SLEEP->keepAwake(Landroid/view/Win
 internal const val SLEEP_STARTED = "$REEL_SCREEN_SLEEP->started(Ljava/lang/Object;)V"
 internal const val GET_WINDOW = "Landroid/app/Activity;->getWindow()Landroid/view/Window;"
 internal const val CLEAR_FLAGS = "Landroid/view/Window;->clearFlags(I)V"
+internal const val NEW_WAKE_LOCK = "Landroid/os/PowerManager;->newWakeLock(ILjava/lang/String;)Landroid/os/PowerManager\$WakeLock;"
+internal const val WAKE_LOCK_HOOK =
+    "$REEL_SCREEN_SLEEP->newWakeLock(Landroid/os/PowerManager;ILjava/lang/String;)Landroid/os/PowerManager\$WakeLock;"
+internal const val SLEEP_POSITION = "$REEL_SCREEN_SLEEP->position(Ljava/lang/Object;)I"
+
+/** The tag IgVideoPlayerImpl makes its own wake lock with. */
+internal const val PLAYER_LOCK_TAG = "VideoPlayerImpl:IgVideoPlayerlockTag"
+
+/** The tag the player's Groot player hands the wake lock manager it makes. */
+internal const val GROOT_LOCK_TAG = "GrootPlayer:WakeLock"
 
 /** WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON. */
 internal const val KEEP_SCREEN_ON = 0x80
 
 private const val STRING = "Ljava/lang/String;"
+private const val CONTEXT = "Landroid/content/Context;"
+
+/** A day in milliseconds, past which the player's position reader answers 0. */
+private const val DAY_MS = 86_400_000
 
 /**
  * The Reels viewer's keep-awake helper, [method]: [index] is where the hook goes, right after the
@@ -55,11 +74,21 @@ private const val STRING = "Ljava/lang/String;"
  */
 internal class KeepAwakeSite(val method: Method, val index: Int, val window: Int, val keep: Int)
 
-/** Everything the patch changes or calls: the helper, IgVideoPlayerImpl's playInternal, and its isPlaying. */
-internal class ReelScreenSleepSites(val keepAwake: KeepAwakeSite, val playInternal: Method, val player: String, val isPlaying: String)
+/**
+ * Everything the patch changes or calls: the helper, IgVideoPlayerImpl's playInternal, its
+ * isPlaying, the methods making the player's own wake locks, and its position reader when it has one.
+ */
+internal class ReelScreenSleepSites(
+    val keepAwake: KeepAwakeSite,
+    val playInternal: Method,
+    val player: String,
+    val isPlaying: String,
+    val wakeLocks: List<Method>,
+    val position: String?,
+)
 
 /**
- * Lets the phone's screen timeout run while a reel is paused or stuck (#777).
+ * Lets the phone's screen timeout run while a reel is paused, stuck or over (#777, #973).
  *
  * The Reels viewer keeps the screen on through one helper of its own, an instance (boolean) method
  * that gets its activity's window and adds FLAG_KEEP_SCREEN_ON to it when the boolean is true, or
@@ -68,8 +97,13 @@ internal class ReelScreenSleepSites(val keepAwake: KeepAwakeSite, val playIntern
  * about each call, with the window and the boolean, right after the helper gets the window, and
  * tells it each time IgVideoPlayerImpl's playInternal starts a video. The extension then checks
  * every couple of seconds whether any of those players plays, clears the flag when none does, and
- * puts it back the moment one plays. A stub this patch fills asks a player whether it plays. In
- * the default selection with its switch off.
+ * puts it back the moment one plays. Stubs this patch fills ask a player whether it plays and
+ * where it is, so a reel stopped at its end, which still answers "playing", counts as stopped.
+ *
+ * The player also takes a screen wake lock of its own, and so does the wake lock manager its
+ * Groot player makes; either keeps the screen on with the flag gone. Those two newWakeLock calls go
+ * through the extension on the same registers, so it knows the locks and lets go of them when
+ * nothing plays. In the default selection with its switch off.
  */
 @Suppress("unused")
 val reelScreenSleepPatch = bytecodePatch(
@@ -108,7 +142,7 @@ internal fun BytecodePatchContext.findReelScreenSleep(): ReelScreenSleepSites {
     val declared = extension.methods
         .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
         .map { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-    for (hook in listOf(KEEP_AWAKE, SLEEP_STARTED, "$REEL_SCREEN_SLEEP->playing(Ljava/lang/Object;)Z")) {
+    for (hook in listOf(KEEP_AWAKE, SLEEP_STARTED, WAKE_LOCK_HOOK, "$REEL_SCREEN_SLEEP->playing(Ljava/lang/Object;)Z", SLEEP_POSITION)) {
         if (hook !in declared) refuse("the extension has no public static $hook")
     }
 
@@ -133,7 +167,66 @@ internal fun BytecodePatchContext.findReelScreenSleep(): ReelScreenSleepSites {
 
     val playInternal = findPlayInternal(REEL_SCREEN_SLEEP_PATCH)
     val player = playInternal.definingClass
-    return ReelScreenSleepSites(KeepAwakeSite(helper, index, window, keep), playInternal, player, findIsPlaying(player))
+    val isPlaying = findIsPlaying(player)
+    return ReelScreenSleepSites(
+        KeepAwakeSite(helper, index, window, keep), playInternal, player, isPlaying, findPlayerWakeLocks(), findPosition(player),
+    )
+}
+
+/**
+ * The methods making the player's own wake locks (#973): each one loading [PLAYER_LOCK_TAG] that
+ * calls newWakeLock, which IgVideoPlayerImpl's constructor and a runnable of its own are, and the
+ * one method of the wake lock manager its Groot player makes that does, the manager being the class
+ * built with (Context, String, int) in a method loading [GROOT_LOCK_TAG]. ExoPlayer makes the same
+ * manager for a partial lock, which the extension leaves alone by its level. Each newWakeLock in
+ * them has to be a plain or range virtual call; anything else fails the patch.
+ */
+private fun BytecodePatchContext.findPlayerWakeLocks(): List<Method> {
+    val own = classesLoadingString(PLAYER_LOCK_TAG).flatMap { it.methods }
+        .filter { method -> method.makesWakeLocks() && loadsString(method, PLAYER_LOCK_TAG) }
+    if (own.isEmpty()) refuse("found no newWakeLock loading $PLAYER_LOCK_TAG")
+    val managers = classesLoadingString(GROOT_LOCK_TAG).flatMap { it.methods }
+        .filter { loadsString(it, GROOT_LOCK_TAG) }
+        .flatMap { method -> method.code().mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference } }
+        .filter { it.name == "<init>" && it.parameterTypes.map(Any::toString) == listOf(CONTEXT, STRING, "I") }
+        .map { it.definingClass }.distinct()
+    val manager = managers.singleOrNull()
+        ?: refuse("expected one wake lock manager built with $GROOT_LOCK_TAG, found ${managers.size}: $managers")
+    val makers = (classDefByOrNull(manager) ?: refuse("this build has no $manager")).methods.filter { it.makesWakeLocks() }
+    val made = makers.singleOrNull() ?: refuse("expected $manager to make its wake lock in one method, found ${makers.size}")
+    val methods = (own + made).distinctBy { it.key() }
+    for (method in methods) {
+        val odd = method.code().filter {
+            it.methodKey() == NEW_WAKE_LOCK && it.opcode != Opcode.INVOKE_VIRTUAL && it.opcode != Opcode.INVOKE_VIRTUAL_RANGE
+        }
+        if (odd.isNotEmpty()) refuse("${method.key()} makes a wake lock with ${odd.first().opcode}")
+    }
+    return methods
+}
+
+private fun Method.makesWakeLocks() = code().any { it.methodKey() == NEW_WAKE_LOCK }
+
+/**
+ * The player's position reader: its one public instance int reader loading [DAY_MS], which it
+ * answers 0 past, the one Resume long videos and Stop video looping read. It asks the player's
+ * engine each time. Without it the patch goes in and a reel stopped at its end keeps the screen on,
+ * as before.
+ */
+private fun BytecodePatchContext.findPosition(player: String): String? {
+    val playerClass = classDefByOrNull(player) ?: return null
+    val readers = playerClass.methods.filter { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "I" && method.parameterTypes.isEmpty() &&
+            method.code().any { it.loadsLiteral(DAY_MS) }
+    }
+    val reader = readers.singleOrNull()
+    if (reader == null || !AccessFlags.PUBLIC.isSet(playerClass.accessFlags) || !AccessFlags.PUBLIC.isSet(reader.accessFlags)) {
+        patchLog.warning(
+            "$REEL_SCREEN_SLEEP_PATCH: expected one public int reader of $player loading $DAY_MS, found ${readers.size}. " +
+                "It goes in without letting the screen sleep once a reel stops at its end.",
+        )
+        return null
+    }
+    return reader.key()
 }
 
 private fun Method.isKeepAwakeHelper(): Boolean {
@@ -173,7 +266,8 @@ private fun BytecodePatchContext.findIsPlaying(player: String): String {
 /**
  * Only called once [findReelScreenSleep] found everything: the helper tells [KEEP_AWAKE] with its
  * window and its boolean right after it gets the window, playInternal tells [SLEEP_STARTED] with
- * the player after any hooks other patches put first, and the extension's playing stub asks the
+ * the player after any hooks other patches put first, the player's wake locks are made by
+ * [WAKE_LOCK_HOOK] in place of newWakeLock, and the extension's playing and position stubs ask the
  * player.
  */
 internal fun BytecodePatchContext.letTheScreenSleep(sites: ReelScreenSleepSites) {
@@ -192,7 +286,38 @@ internal fun BytecodePatchContext.letTheScreenSleep(sites: ReelScreenSleepSites)
             return v0
         """,
     )
+    // The call is swapped where it is, so a branch landing on it still lands on the hook.
+    for (method in sites.wakeLocks) {
+        val mutable = mutable(method)
+        val code = mutable.implementation!!.instructions.toList()
+        for (at in code.indices.filter { code[it].methodKey() == NEW_WAKE_LOCK }) mutable.replaceInstruction(at, wakeLockCall(code[at]))
+    }
+    val position = sites.position ?: return
+    fillStub(
+        REEL_SCREEN_SLEEP, "position", "I", 2,
+        """
+            instance-of v0, p0, ${sites.player}
+            if-eqz v0, :unknown
+            check-cast p0, ${sites.player}
+            invoke-virtual { p0 }, $position
+            move-result v0
+            return v0
+            :unknown
+            const/4 v0, -0x1
+            return v0
+        """,
+    )
 }
+
+/** The hook in place of a newWakeLock call, on the same registers. */
+private fun wakeLockCall(call: Instruction): String = when (call) {
+    is FiveRegisterInstruction -> "invoke-static { v${call.registerC}, v${call.registerD}, v${call.registerE} }, $WAKE_LOCK_HOOK"
+    is RegisterRangeInstruction -> "invoke-static/range { v${call.startRegister} .. v${call.startRegister + 2} }, $WAKE_LOCK_HOOK"
+    else -> refuse("newWakeLock as ${call.opcode}")
+}
+
+private fun Instruction.loadsLiteral(value: Int) =
+    (opcode == Opcode.CONST || opcode == Opcode.CONST_HIGH16) && (this as NarrowLiteralInstruction).narrowLiteral == value
 
 private val NARROW_CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16)
 

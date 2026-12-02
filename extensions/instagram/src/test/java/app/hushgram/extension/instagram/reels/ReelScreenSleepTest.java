@@ -9,7 +9,10 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.content.Context;
 import android.os.Looper;
+import android.os.PowerManager;
+import android.os.SystemClock;
 import android.view.Window;
 
 import org.junit.After;
@@ -158,6 +161,114 @@ public class ReelScreenSleepTest {
         playReel();
         waitFor(ReelScreenSleep.CHECK_MS * 2);
         assertTrue("a failing check leaves Instagram's flag", keptOn());
+    }
+
+    @Test
+    public void aReelStoppedAtItsEndLetsTheScreenSleep() {
+        // At a reel's end with looping off, Instagram's player still answers "playing" (#973), but
+        // its position stays put, so once it has sat there a while the flag comes off.
+        ReelScreenSleep.positionForTests = p -> 15_000;
+        playReel();
+        waitFor(ReelScreenSleep.CHECK_MS * 2);
+        assertTrue("a reel that just started keeps the screen on", keptOn());
+
+        waitFor(ReelScreenSleep.STALL_MS + ReelScreenSleep.CHECK_MS);
+        assertFalse("a reel stopped at its end lets it sleep", keptOn());
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(ReelScreenSleep.STEP + " 1"));
+    }
+
+    @Test
+    public void aReelWhosePositionMovesOnKeepsTheScreenOn() {
+        ReelScreenSleep.positionForTests = p -> (int) SystemClock.uptimeMillis();
+        playReel();
+        waitFor(ReelScreenSleep.STALL_MS * 4);
+        assertTrue("a reel that plays on keeps the screen on", keptOn());
+    }
+
+    @Test
+    public void aPausedReelLetsGoOfThePlayersScreenLock() {
+        PowerManager.WakeLock lock = screenLock();
+        playReel();
+        waitFor(ReelScreenSleep.CHECK_MS * 2);
+        assertTrue("a playing reel keeps its lock", lock.isHeld());
+
+        playingNow.remove(player);
+        waitFor(ReelScreenSleep.CHECK_MS);
+        assertFalse("a paused reel's screen lock goes, so the screen can sleep", lock.isHeld());
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(ReelScreenSleep.LOCK_STEP + " 1"));
+    }
+
+    @Test
+    public void whenTheViewerClearsItsFlagAPausedPlayersLockGoesToo() {
+        PowerManager.WakeLock lock = screenLock();
+        playReel();
+        waitFor(ReelScreenSleep.CHECK_MS);
+        playingNow.remove(player);
+        viewerPauses();
+        waitFor(ReelScreenSleep.STARTED_MS);
+        assertFalse("with the flag gone, the lock was all that kept the screen on", lock.isHeld());
+    }
+
+    @Test
+    public void aVideoStartingRightAfterTheViewerLetsGoKeepsItsLock() {
+        PowerManager.WakeLock lock = screenLock();
+        playReel();
+        playingNow.remove(player);
+        viewerPauses();
+        ReelScreenSleep.started(new Object());
+        waitFor(ReelScreenSleep.STARTED_MS);
+        assertTrue("another video may be starting with that lock", lock.isHeld());
+    }
+
+    @Test
+    public void aLockThatLeavesTheScreenAloneStays() {
+        PowerManager.WakeLock lock = ReelScreenSleep.newWakeLock(power(), PowerManager.PARTIAL_WAKE_LOCK, "ExoPlayer:WakeLockManager");
+        lock.acquire(60_000L);
+        playReel();
+        playingNow.remove(player);
+        waitFor(ReelScreenSleep.CHECK_MS * 2);
+        assertTrue("a partial lock only keeps the processor awake", lock.isHeld());
+    }
+
+    @Test
+    public void withTheSwitchOffThePlayersLockStays() {
+        on = false;
+        PowerManager.WakeLock lock = screenLock();
+        playReel();
+        playingNow.remove(player);
+        waitFor(ReelScreenSleep.CHECK_MS * 2);
+        viewerPauses();
+        waitFor(ReelScreenSleep.STARTED_MS);
+        assertTrue(lock.isHeld());
+    }
+
+    @Test
+    public void instagramLettingGoOfTheLockAfterwardsIsHarmless() {
+        PowerManager.WakeLock lock = screenLock();
+        playReel();
+        playingNow.remove(player);
+        waitFor(ReelScreenSleep.CHECK_MS);
+        assertFalse(lock.isHeld());
+        lock.release();
+        assertFalse(lock.isHeld());
+    }
+
+    /**
+     * A screen-bright lock made through the hook and taken for a minute, the way the Groot
+     * player's wake lock manager makes and takes it: not reference counted.
+     */
+    @SuppressWarnings("deprecation")
+    private PowerManager.WakeLock screenLock() {
+        PowerManager.WakeLock lock = ReelScreenSleep.newWakeLock(power(), PowerManager.SCREEN_BRIGHT_WAKE_LOCK, "GrootPlayer:WakeLock");
+        lock.setReferenceCounted(false);
+        lock.acquire(60_000L);
+        return lock;
+    }
+
+    private PowerManager power() {
+        return (PowerManager) window.getContext().getSystemService(Context.POWER_SERVICE);
     }
 
     /** A reel starts on [player] with the viewer open. */

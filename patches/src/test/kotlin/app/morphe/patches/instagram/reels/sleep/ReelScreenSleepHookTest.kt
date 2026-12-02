@@ -13,6 +13,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.media.taptoplay.PLAY_INTERNAL
+import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -24,6 +25,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -48,7 +50,9 @@ class ReelScreenSleepHookTest {
         val declared = ExtensionDex.classDef(REEL_SCREEN_SLEEP).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { it.key() }
-        for (hook in listOf(KEEP_AWAKE, SLEEP_STARTED, PLAYING)) assertTrue("$hook is not in the extension: $declared", hook in declared)
+        for (hook in listOf(KEEP_AWAKE, SLEEP_STARTED, PLAYING, WAKE_LOCK_HOOK, SLEEP_POSITION)) {
+            assertTrue("$hook is not in the extension: $declared", hook in declared)
+        }
     }
 
     @Test
@@ -95,16 +99,21 @@ class ReelScreenSleepHookTest {
         return PatchContexts.of(keptFrom(build) + ExtensionDex.classDef(REEL_SCREEN_SLEEP))
     }
 
-    /** The build's classes calling Window.clearFlags, the player holding playInternal, and the string pools they ask. */
+    /**
+     * The build's classes calling Window.clearFlags or PowerManager.newWakeLock, the player holding
+     * playInternal, the classes holding the two wake lock tags, and the string pools they ask.
+     */
     private fun keptFrom(bundle: File): List<ClassDef> {
         val callers = mutableListOf<ClassDef>()
         FixtureDex.forEach(bundle) { dex ->
             for (classDef in dex.classes) {
-                if (classDef.methods.any { m -> m.code().any { it.reference() == CLEAR_FLAGS } }) callers += ImmutableClassDef.of(classDef)
+                if (classDef.methods.any { m -> m.code().any { it.reference() == CLEAR_FLAGS || it.reference() == NEW_WAKE_LOCK } }) {
+                    callers += ImmutableClassDef.of(classDef)
+                }
             }
         }
-        val players = FixtureDex.classesHolding(bundle, PLAY_INTERNAL)
-        return FixtureDex.withStringPools(bundle, (callers + players).distinctBy { it.type })
+        val holders = listOf(PLAY_INTERNAL, PLAYER_LOCK_TAG, GROOT_LOCK_TAG).flatMap { FixtureDex.classesHolding(bundle, it) }
+        return FixtureDex.withStringPools(bundle, (callers + holders).distinctBy { it.type })
     }
 
     private fun letsItSleep(bundle: File, label: String): String {
@@ -130,9 +139,69 @@ class ReelScreenSleepHookTest {
         assertTrue("$label: ${sites.isPlaying} is public", AccessFlags.PUBLIC.isSet(isPlaying.accessFlags))
         assertEquals("$label: ${sites.isPlaying} answers a boolean", "Z", isPlaying.returnType)
 
+        // The player's own screen wake locks (#973), read apart from the finder: each newWakeLock in
+        // a method loading the player's tag, and the one in the wake lock manager the Groot player
+        // makes with its tag, which ExoPlayer's partial lock shares.
+        val lockMethods = kept.flatMap { it.methods }.filter { m -> m.code().any { it.reference() == NEW_WAKE_LOCK } }
+        val ownLocks = lockMethods.filter { context.loadsString(it, PLAYER_LOCK_TAG) }
+        assertTrue("$label: IgVideoPlayerImpl makes its own lock", ownLocks.isNotEmpty())
+        val managers = kept.flatMap { it.methods }.filter { context.loadsString(it, GROOT_LOCK_TAG) }
+            .flatMap { m -> m.code().mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference } }
+            .filter { it.name == "<init>" && it.parameterTypes.map(Any::toString) == listOf(CONTEXT, STRING, "I") }
+            .map { it.definingClass }.distinct()
+        assertEquals("$label: one wake lock manager made with the Groot tag", 1, managers.size)
+        val managerLocks = lockMethods.filter { it.definingClass == managers.single() }
+        assertEquals("$label: the manager makes its lock in one method", 1, managerLocks.size)
+        val lockHooks = ownLocks + managerLocks
+        val locksBefore = lockHooks.associate { it.key() to context.mutable(it).code() }
+        val otherLocks = lockMethods.filter { it !in lockHooks }.associate { it.key() to context.mutable(it).code() }
+
         val helperBefore = context.mutable(helper).code()
         val playBefore = context.mutable(sites.playInternal).code()
         context.letTheScreenSleep(sites)
+
+        for (method in lockHooks) {
+            val stock = locksBefore.getValue(method.key())
+            val now = context.mutable(method).code()
+            val where = "$label: ${method.key()}"
+            val at = stock.indices.filter { stock[it].reference() == NEW_WAKE_LOCK }
+            assertEquals("$where: as many instructions", stock.size, now.size)
+            for (index in at) {
+                assertEquals("$where: the hook makes the lock", WAKE_LOCK_HOOK, now[index].reference())
+                assertTrue("$where: as a static call", now[index].opcode == Opcode.INVOKE_STATIC || now[index].opcode == Opcode.INVOKE_STATIC_RANGE)
+                assertEquals("$where: on Instagram's registers", stock[index].registers(), now[index].registers())
+            }
+            assertEquals(
+                "$where: the rest is Instagram's",
+                stock.filterIndexed { i, _ -> i !in at }.map { it.shape() },
+                now.filterIndexed { i, _ -> i !in at }.map { it.shape() },
+            )
+        }
+        for ((key, stock) in otherLocks) {
+            val now = context.mutable(lockMethods.single { it.key() == key }).code()
+            assertEquals("$label: $key is Instagram's own", stock.map { it.shape() }, now.map { it.shape() })
+        }
+
+        // The position stub: an instance-of the player, then its int reader loading a day in milliseconds.
+        val readers = context.classDefBy(sites.player).methods.filter { m ->
+            !AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == "I" && m.parameterTypes.isEmpty() &&
+                m.code().any { (it.opcode == Opcode.CONST || it.opcode == Opcode.CONST_HIGH16) && (it as NarrowLiteralInstruction).narrowLiteral == DAY_MS }
+        }
+        assertEquals("$label: one int reader of the player loads a day", 1, readers.size)
+        val position = context.mutableClassDefBy(REEL_SCREEN_SLEEP).methods.single { it.key() == SLEEP_POSITION }.code()
+        assertEquals(
+            "$label: the position stub",
+            listOf(
+                Opcode.INSTANCE_OF, Opcode.IF_EQZ, Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.RETURN,
+                Opcode.CONST_4, Opcode.RETURN,
+            ),
+            position.map { it.opcode },
+        )
+        assertEquals(
+            "$label: reads the player's position",
+            listOf(sites.player, sites.player, readers.single().key()),
+            listOf(position[0], position[2], position[3]).map { it.reference() },
+        )
 
         // The helper: one call right after the window's move-result, on the window and the boolean.
         val at = sites.keepAwake.index
@@ -183,6 +252,12 @@ class ReelScreenSleepHookTest {
     private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
     private fun Instruction.reference(): String? = (this as? ReferenceInstruction)?.reference?.toString()
 
+    private fun Instruction.registers(): List<Int> = when (this) {
+        is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+        is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
+        else -> emptyList()
+    }
+
     /** What an instruction does, with a widened goto read as the goto it was. */
     private fun Instruction.shape(): Pair<Opcode, String?> = when (opcode) {
         Opcode.GOTO_16, Opcode.GOTO_32 -> Opcode.GOTO
@@ -192,5 +267,10 @@ class ReelScreenSleepHookTest {
     private companion object {
         const val ADD_FLAGS = "Landroid/view/Window;->addFlags(I)V"
         const val PLAYING = "$REEL_SCREEN_SLEEP->playing(Ljava/lang/Object;)Z"
+        const val CONTEXT = "Landroid/content/Context;"
+        const val STRING = "Ljava/lang/String;"
+
+        /** A day in milliseconds, past which the player's position reader answers 0. */
+        const val DAY_MS = 86_400_000
     }
 }
