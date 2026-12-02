@@ -1572,6 +1572,15 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_CHAT_BACK_BUTTON = new BooleanSetting("hushgram_hide_chat_back_button", FALSE);
 
     /**
+     * The buttons at the top of a chat that go into one three-dot menu, in the menu's order
+     * ({@link app.hushgram.extension.instagram.direct.HeaderMenu}, #966): the names of
+     * {@link app.hushgram.extension.instagram.direct.HeaderMenu#ACTIONS} with commas between. The rest
+     * stay on the bar. Read as a chat's header is made, so a change shows the next time a chat opens.
+     * Empty to start: every button stays on the bar.
+     */
+    public static final StringSetting CHAT_HEADER_MENU = new StringSetting("hushgram_chat_header_menu", "");
+
+    /**
      * The banner reminding you to be respectful stays off the bottom of a chat
      * ({@link app.hushgram.extension.instagram.direct.KindnessReminder}, #588). Off to start.
      */

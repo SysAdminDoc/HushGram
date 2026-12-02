@@ -3527,3 +3527,21 @@ Download on a photo post with a song saves the photo right away, without asking 
 iOS look for shared posts	Aspetto iOS per i post condivisi
 # context: Summary of the iOS look for shared posts switch under Stories (#968): the card of a post shared to your story gets wider, a soft drop shadow and the account name in a semibold weight, as Instagram's iPhone app draws it; story is Instagram's Stories feature
 A post you share to your story gets a bigger card with a soft shadow and a semibold name, the way it looks on an iPhone.	Un post che condividi nella tua storia ha una scheda più grande con un'ombra morbida e il nome in semigrassetto, come appare su un iPhone.
+# context: Messages settings, Chat menu buttons list (discussion #966): Instagram's video call button at the top of a chat, as a line in the list and in the chat's three-dot menu.
+Video call	Videochiamata
+# context: Messages settings, Chat menu buttons list (discussion #966): Instagram's audio call button at the top of a chat, as a line in the list and in the chat's three-dot menu.
+Audio call	Chiamata vocale
+# context: Messages settings, Chat menu buttons list (discussion #966): Instagram's Blend button at the top of a chat, the shared reels feed, as Instagram names it in this language (Turkish Instagram: Derleme).
+Blend	Blend
+# context: Messages settings, Chat menu buttons list (discussion #966): HushGram's clock button at the top of a chat that jumps to the first message or a date, or exports the chat.
+Chat history	Cronologia chat
+# context: Messages settings, Chat menu buttons list (discussion #966): HushGram's eye button at the top of a chat that holds or sends Seen, the read receipt, named as Instagram names Seen in this language.
+Seen	Visualizzato
+# context: Messages settings: title of the row and of the list it opens (discussion #966). Picks which buttons at the top of a chat move into one three-dot menu.
+Chat menu buttons	Pulsanti del menu della chat
+# context: Summary of Chat menu buttons while nothing is picked (discussion #966). The three-dot menu is a More button HushGram adds at the top of a chat.
+Pick buttons at the top of a chat to put in one three-dot menu, in your own order. Right now they all stay on the bar.	Scegli i pulsanti in cima a una chat da mettere in un unico menu a tre puntini, nel tuo ordine. Per ora restano tutti sulla barra.
+# context: Summary of Chat menu buttons once some are picked (discussion #966). %1$s is the picked buttons' names in order, joined with commas.
+In the three-dot menu: %1$s. The rest stay on the bar. Shows the next time a chat opens.	Nel menu a tre puntini: %1$s. Il resto rimane sulla barra. Si vede la prossima volta che apri una chat.
+# context: Message of the Chat menu buttons list (discussion #966). Each line has a tick box and up and down arrows to move it.
+Ticked buttons go in the three-dot menu, in this order. The rest stay on the bar.	I pulsanti spuntati vanno nel menu a tre puntini, in quest'ordine. Il resto rimane sulla barra.

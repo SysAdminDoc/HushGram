@@ -1,0 +1,217 @@
+/*
+ * Copyright 2026 HushGram contributors
+ * https://github.com/SysAdminDoc/HushGram
+ */
+package app.hushgram.extension.instagram.misc;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
+import android.view.Menu;
+import android.view.MenuItem;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.widget.FrameLayout;
+import android.widget.PopupMenu;
+import android.widget.TextView;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.shadows.ShadowPopupMenu;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import app.hushgram.extension.instagram.settings.FamilyNames;
+import app.hushgram.extension.shared.diagnostics.HookStatus;
+
+/**
+ * HushGram's pop-up menus as glass (#966): the same lines in a rounded pane, a tap passed to the menu's own listener,
+ * the tint nearly solid where the phone doesn't blur, and the plain menu for anything it can't pass taps on for.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 33)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class GlassMenuTest {
+    private static final String FAMILY = FamilyNames.GLASS_CHAT;
+
+    private Activity activity;
+    private View anchor;
+    private final List<Integer> tapped = new ArrayList<>();
+
+    @Before
+    public void prepare() {
+        HookStatus.clear();
+        tapped.clear();
+    }
+
+    @After
+    public void restore() {
+        GlassMenu.resetForTests();
+        HookStatus.clear();
+    }
+
+    private PopupMenu menu() {
+        activity = Robolectric.buildActivity(Activity.class).setup().get();
+        FrameLayout root = new FrameLayout(activity);
+        anchor = new View(activity);
+        root.addView(anchor, new FrameLayout.LayoutParams(144, 144, Gravity.END | Gravity.TOP));
+        activity.setContentView(root);
+        ShadowLooper.idleMainLooper();
+        PopupMenu popup = new PopupMenu(activity, anchor, Gravity.END);
+        Menu menu = popup.getMenu();
+        menu.add(0, 7, 0, "Mark as read").setIcon(new ColorDrawable(Color.WHITE));
+        MenuItem held = menu.add(1, 8, 1, "Always hold Seen in this chat");
+        held.setCheckable(true);
+        held.setChecked(true);
+        menu.add(1, 9, 2, "Jump to a date");
+        popup.setOnMenuItemClickListener(item -> {
+            tapped.add(item.getItemId());
+            return true;
+        });
+        return popup;
+    }
+
+    private static List<View> lines(Dialog dialog) {
+        List<View> lines = new ArrayList<>();
+        collect(dialog.getWindow().getDecorView(), lines);
+        return lines;
+    }
+
+    private static void collect(View at, List<View> lines) {
+        if (at.getTag() instanceof MenuItem) lines.add(at);
+        if (!(at instanceof ViewGroup)) return;
+        for (int i = 0; i < ((ViewGroup) at).getChildCount(); i++) collect(((ViewGroup) at).getChildAt(i), lines);
+    }
+
+    private static String text(View line) {
+        StringBuilder said = new StringBuilder();
+        for (int i = 0; i < ((ViewGroup) line).getChildCount(); i++) {
+            View child = ((ViewGroup) line).getChildAt(i);
+            if (child instanceof TextView) said.append('[').append(((TextView) child).getText()).append(']');
+        }
+        return said.toString();
+    }
+
+    @Test
+    public void glassListsTheSameLinesAndATapReachesTheMenusListener() {
+        GlassMenu.blursForTests = true;
+        PopupMenu popup = menu();
+        assertTrue(GlassMenu.show(popup, anchor, true, FAMILY));
+        Dialog glass = GlassMenu.shownFor(popup);
+        assertNotNull(glass);
+        assertNull("the plain menu never opened", ShadowPopupMenu.getLatestPopupMenu());
+
+        List<View> lines = lines(glass);
+        assertEquals(3, lines.size());
+        assertEquals("[Mark as read]", text(lines.get(0)));
+        assertEquals("the checked line carries a tick",
+                "[Always hold Seen in this chat][" + GlassMenu.TICK + "]", text(lines.get(1)));
+        assertEquals("[Jump to a date]", text(lines.get(2)));
+        float density = activity.getResources().getDisplayMetrics().density;
+        assertEquals("a line is as tall as a button", Math.round(GlassMenu.ROW_DP * density), lines.get(0).getMinimumHeight());
+
+        assertTrue(lines.get(2).performClick());
+        ShadowLooper.idleMainLooper();
+        assertEquals(java.util.Collections.singletonList(9), tapped);
+        assertFalse("a tap closes it", glass.isShowing());
+        assertNull(GlassMenu.shownFor(popup));
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(GlassMenu.COUNT_SHOWN + " 1"));
+    }
+
+    /** A menu that waits for its close, as a story held still under a list does, hears the glass close too. */
+    @Test
+    public void whatWaitsForTheMenuToCloseHearsTheGlassClose() {
+        GlassMenu.blursForTests = false;
+        PopupMenu popup = menu();
+        List<PopupMenu> closed = new ArrayList<>();
+        assertTrue(GlassMenu.show(popup, anchor, true, FAMILY));
+        GlassMenu.onClose(popup, closed::add);
+        lines(GlassMenu.shownFor(popup)).get(0).performClick();
+        ShadowLooper.idleMainLooper();
+        assertEquals(java.util.Collections.singletonList(popup), closed);
+        assertEquals(java.util.Collections.singletonList(7), tapped);
+
+        GlassMenu.onClose(popup, closed::add);
+        assertTrue(GlassMenu.show(popup, anchor, true, FAMILY));
+        GlassMenu.dismiss(popup);
+        ShadowLooper.idleMainLooper();
+        assertEquals("closed from outside, once", 2, closed.size());
+    }
+
+    @Test
+    public void thePaneIsSeeThroughOverABlurAndNearlySolidWithout() {
+        GlassMenu.blursForTests = true;
+        PopupMenu popup = menu();
+        assertTrue(GlassMenu.show(popup, anchor, true, FAMILY));
+        Dialog glass = GlassMenu.shownFor(popup);
+        GradientDrawable pane = (GradientDrawable) glass.getWindow().getDecorView().getBackground();
+        assertEquals(GlassMenu.tint(GlassMenu.LIGHT, true), pane.getColor().getDefaultColor());
+        assertEquals(GlassMenu.GLASS_ALPHA, Color.alpha(pane.getColor().getDefaultColor()));
+        WindowManager.LayoutParams where = glass.getWindow().getAttributes();
+        assertEquals("no dimming behind a menu", 0, where.flags & WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        assertEquals(Gravity.TOP | Gravity.LEFT, where.gravity);
+        GlassMenu.dismiss(popup);
+        assertFalse(glass.isShowing());
+
+        GlassMenu.blursForTests = false;
+        assertTrue(GlassMenu.show(popup, anchor, true, FAMILY));
+        pane = (GradientDrawable) GlassMenu.shownFor(popup).getWindow().getDecorView().getBackground();
+        assertEquals(GlassMenu.CLEAR_ALPHA, Color.alpha(pane.getColor().getDefaultColor()));
+        assertEquals(0xf2ffffff, pane.getColor().getDefaultColor());
+    }
+
+    @Test
+    public void aDarkScreenGetsADarkPane() {
+        RuntimeEnvironment.setQualifiers("+night");
+        GlassMenu.blursForTests = true;
+        PopupMenu popup = menu();
+        assertTrue(GlassMenu.show(popup, anchor, true, FAMILY));
+        GradientDrawable pane = (GradientDrawable) GlassMenu.shownFor(popup).getWindow().getDecorView().getBackground();
+        assertEquals(GlassMenu.tint(GlassMenu.DARK, true), pane.getColor().getDefaultColor());
+    }
+
+    @Test
+    public void unwantedOrWithASubmenuItShowsThePlainMenu() {
+        PopupMenu popup = menu();
+        assertFalse(GlassMenu.show(popup, anchor, false, FAMILY));
+        assertSame(popup, ShadowPopupMenu.getLatestPopupMenu());
+        assertNull(GlassMenu.shownFor(popup));
+        GlassMenu.dismiss(popup);
+
+        PopupMenu nested = menu();
+        nested.getMenu().addSubMenu("More choices").add("Inside");
+        assertNull("a submenu can't pass its taps on", GlassMenu.lines(nested));
+        assertFalse(GlassMenu.show(nested, anchor, true, FAMILY));
+        assertSame(nested, ShadowPopupMenu.getLatestPopupMenu());
+        String report = HookStatus.report().toString();
+        assertFalse(report, report.contains(GlassMenu.COUNT_SHOWN));
+    }
+
+    @Test
+    public void tintKeepsTheColourAndSetsHowMuchShowsThrough() {
+        assertEquals(0xb4262628, GlassMenu.tint(GlassMenu.DARK, true));
+        assertEquals(0xf2262628, GlassMenu.tint(GlassMenu.DARK, false));
+        assertEquals(0xb4ffffff, GlassMenu.tint(GlassMenu.LIGHT, true));
+    }
+}

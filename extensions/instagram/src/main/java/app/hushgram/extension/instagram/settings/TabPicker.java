@@ -40,6 +40,9 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * list still shows the user's choice and OK doesn't save over it. Two boxes can't change and read
  * in the summary's colour: Messages on a bar Instagram put it on, since nothing takes it off, and a
  * tab Instagram left off with only a hide switch (Create on most 451 accounts), since nothing adds it.
+ *
+ * <p>The list of a chat's top bar buttons for its three-dot menu is built the same way, with its own
+ * {@link Names} (#966).
  */
 final class TabPicker {
     static final String HOME = "FEED";
@@ -49,6 +52,27 @@ final class TabPicker {
     static final String ACTIVITY = "NEWS";
     static final String CREATE = "CREATION";
     static final String PROFILE = "PROFILE";
+
+    /**
+     * What a list's rows are called and whether a row's box can change: the tabs' own, or another list's built the
+     * same way, such as the chat menu's buttons (#966).
+     */
+    interface Names {
+        String label(String name);
+
+        boolean fixed(String name);
+    }
+
+    /** The tab list's names. */
+    static final Names TABS = new Names() {
+        @Override public String label(String name) {
+            return HushgramPreferenceFragment.tabLabel(name);
+        }
+
+        @Override public boolean fixed(String name) {
+            return TabPicker.fixed(name);
+        }
+    };
 
     private TabPicker() {
     }
@@ -182,18 +206,28 @@ final class TabPicker {
 
     /** The list's rows, one per tab in [order], each ticked as [ticked] says. */
     static LinearLayout list(Context context, List<String> order, Set<String> ticked) {
+        return list(context, order, ticked, TABS);
+    }
+
+    /** A list's rows, one per name in [order], each ticked as [ticked] says and called as [names] says. */
+    static LinearLayout list(Context context, List<String> order, Set<String> ticked, Names names) {
         LinearLayout list = new LinearLayout(context);
         list.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(context, 12);
         list.setPadding(pad, pad / 2, pad, pad / 2);
-        fill(list, order, ticked);
+        fill(list, order, ticked, names);
         return list;
     }
 
     /** Puts [list]'s rows back to [order] and [ticked]. */
     static void fill(LinearLayout list, List<String> order, Set<String> ticked) {
+        fill(list, order, ticked, TABS);
+    }
+
+    /** Puts [list]'s rows back to [order] and [ticked], called as [names] says. */
+    static void fill(LinearLayout list, List<String> order, Set<String> ticked, Names names) {
         list.removeAllViews();
-        for (String tab : order) list.addView(row(list, tab, ticked.contains(tab)));
+        for (String tab : order) list.addView(row(list, tab, ticked.contains(tab), names));
     }
 
     /** The tabs in [list]'s order. */
@@ -248,7 +282,7 @@ final class TabPicker {
     }
 
     @SuppressLint("ClickableViewAccessibility")
-    private static View row(LinearLayout list, String tab, boolean on) {
+    private static View row(LinearLayout list, String tab, boolean on, Names names) {
         Context context = list.getContext();
         ScreenColors colors = ScreenColors.current();
         LinearLayout row = new LinearLayout(context);
@@ -258,9 +292,10 @@ final class TabPicker {
         row.setMinimumHeight(dp(context, 52));
 
         CheckBox box = new CheckBox(context);
-        box.setText(HushgramPreferenceFragment.tabLabel(tab));
+        String label = names.label(tab);
+        box.setText(label);
         box.setTextSize(16);
-        boolean fixed = fixed(tab);
+        boolean fixed = names.fixed(tab);
         // A box that can't change reads in the summary's colour, so it doesn't look like the others.
         box.setTextColor(fixed ? colors.summary : colors.title);
         box.setButtonTintList(ColorStateList.valueOf(fixed ? colors.summary : colors.accent));
@@ -275,11 +310,11 @@ final class TabPicker {
         handle.setScaleType(ImageView.ScaleType.FIT_CENTER);
         int inset = dp(context, 12);
         handle.setPadding(inset, inset, inset, inset);
-        handle.setContentDescription(L10n.f("Drag to move %1$s", HushgramPreferenceFragment.tabLabel(tab)));
+        handle.setContentDescription(L10n.f("Drag to move %1$s", label));
         int side = dp(context, 48);
         row.addView(handle, new LinearLayout.LayoutParams(side, side));
         handle.setOnTouchListener(new Drag(list, row));
-        handle.setAccessibilityDelegate(new Mover(list, row, tab));
+        handle.setAccessibilityDelegate(new Mover(list, row, label));
         return row;
     }
 
@@ -292,12 +327,12 @@ final class TabPicker {
     private static final class Mover extends View.AccessibilityDelegate {
         private final LinearLayout list;
         private final View row;
-        private final String tab;
+        private final String label;
 
-        Mover(LinearLayout list, View row, String tab) {
+        Mover(LinearLayout list, View row, String label) {
             this.list = list;
             this.row = row;
-            this.tab = tab;
+            this.label = label;
         }
 
         @Override public void onInitializeAccessibilityNodeInfo(View handle, AccessibilityNodeInfo info) {
@@ -316,8 +351,7 @@ final class TabPicker {
             else moveDown(list, was);
             int now = list.indexOfChild(row);
             if (now == was) return false;
-            String landed = L10n.f("%1$s is now %2$d of %3$d", HushgramPreferenceFragment.tabLabel(tab), now + 1,
-                    list.getChildCount());
+            String landed = L10n.f("%1$s is now %2$d of %3$d", label, now + 1, list.getChildCount());
             if (Build.VERSION.SDK_INT >= 30) {
                 // Only the row just moved tells a place. A row pushed along by another move would go on
                 // saying where it once landed, and clearing first means landing on the same place twice

@@ -32,6 +32,7 @@ import androidx.annotation.Nullable;
 import app.hushgram.extension.instagram.download.FileNameTemplate;
 import app.hushgram.extension.instagram.download.SaveFolder;
 import app.hushgram.extension.instagram.download.SavedProfiles;
+import app.hushgram.extension.instagram.direct.HeaderMenu;
 import app.hushgram.extension.instagram.direct.MessageBox;
 import app.hushgram.extension.instagram.explore.SearchDates;
 import app.hushgram.extension.instagram.feed.MenuItems;
@@ -268,6 +269,7 @@ public final class ConfigurationBackup {
         }
         if (PatchFamily.favoritesFeedInBuild()) settings.put(Settings.FAVORITES_TAB_TARGET.key, Settings.FAVORITES_TAB_TARGET);
         if (PatchFamily.MESSAGE_BOX.inBuild()) settings.put(Settings.HIDDEN_MESSAGE_BOX_BUTTONS.key, Settings.HIDDEN_MESSAGE_BOX_BUTTONS);
+        if (PatchFamily.ASK_BEFORE_CALL.inBuild()) settings.put(Settings.CHAT_HEADER_MENU.key, Settings.CHAT_HEADER_MENU);
         if (PatchFamily.MENU_ITEMS.inBuild()) settings.put(Settings.HIDDEN_MENU_ITEMS.key, Settings.HIDDEN_MENU_ITEMS);
         if (PatchFamily.PROFILE_TABS.inBuild()) {
             settings.put(Settings.HIDDEN_OWN_PROFILE_TABS.key, Settings.HIDDEN_OWN_PROFILE_TABS);
@@ -705,6 +707,8 @@ public final class ConfigurationBackup {
         }
         // The message box buttons left off, as the names of Instagram's enum with commas between, in the order the dialog lists them.
         if (setting == Settings.HIDDEN_MESSAGE_BOX_BUTTONS) return text.equals(MessageBox.join(MessageBox.parse(text)));
+        // The chat's top bar buttons in its three-dot menu, by the names the list keeps them by, in the menu's order (#966).
+        if (setting == Settings.CHAT_HEADER_MENU) return text.equals(HeaderMenu.join(HeaderMenu.parse(text)));
         // The three-dot menu items left out, as the names the list keeps them by with commas between, in the order it lists them.
         if (setting == Settings.HIDDEN_MENU_ITEMS) return text.equals(MenuItems.join(MenuItems.parse(text)));
         // The rows of Instagram's settings left off, as the names of Instagram's row ids with commas between, in name order.

@@ -3524,3 +3524,21 @@ Download on a photo post with a song saves the photo right away, without asking 
 iOS look for shared posts	หน้าตาแบบ iOS สำหรับโพสต์ที่แชร์
 # context: Summary of the iOS look for shared posts switch under Stories (#968): the card of a post shared to your story gets wider, a soft drop shadow and the account name in a semibold weight, as Instagram's iPhone app draws it; story is Instagram's Stories feature
 A post you share to your story gets a bigger card with a soft shadow and a semibold name, the way it looks on an iPhone.	โพสต์ที่คุณแชร์ลงสตอรี่จะได้การ์ดที่ใหญ่ขึ้น มีเงานุ่ม ๆ และชื่อตัวหนาปานกลาง แบบที่เห็นบน iPhone
+# context: Messages settings, Chat menu buttons list (discussion #966): Instagram's video call button at the top of a chat, as a line in the list and in the chat's three-dot menu.
+Video call	วิดีโอคอล
+# context: Messages settings, Chat menu buttons list (discussion #966): Instagram's audio call button at the top of a chat, as a line in the list and in the chat's three-dot menu.
+Audio call	โทรด้วยเสียง
+# context: Messages settings, Chat menu buttons list (discussion #966): Instagram's Blend button at the top of a chat, the shared reels feed, as Instagram names it in this language (Turkish Instagram: Derleme).
+Blend	Blend
+# context: Messages settings, Chat menu buttons list (discussion #966): HushGram's clock button at the top of a chat that jumps to the first message or a date, or exports the chat.
+Chat history	ประวัติแชท
+# context: Messages settings, Chat menu buttons list (discussion #966): HushGram's eye button at the top of a chat that holds or sends Seen, the read receipt, named as Instagram names Seen in this language.
+Seen	อ่านแล้ว
+# context: Messages settings: title of the row and of the list it opens (discussion #966). Picks which buttons at the top of a chat move into one three-dot menu.
+Chat menu buttons	ปุ่มในเมนูแชท
+# context: Summary of Chat menu buttons while nothing is picked (discussion #966). The three-dot menu is a More button HushGram adds at the top of a chat.
+Pick buttons at the top of a chat to put in one three-dot menu, in your own order. Right now they all stay on the bar.	เลือกปุ่มที่ด้านบนของแชทเพื่อรวมไว้ในเมนูสามจุดเดียว ตามลำดับที่คุณต้องการ ตอนนี้ปุ่มทั้งหมดยังอยู่บนแถบ
+# context: Summary of Chat menu buttons once some are picked (discussion #966). %1$s is the picked buttons' names in order, joined with commas.
+In the three-dot menu: %1$s. The rest stay on the bar. Shows the next time a chat opens.	ในเมนูสามจุด: %1$s ส่วนที่เหลืออยู่บนแถบ จะเห็นผลเมื่อเปิดแชทครั้งถัดไป
+# context: Message of the Chat menu buttons list (discussion #966). Each line has a tick box and up and down arrows to move it.
+Ticked buttons go in the three-dot menu, in this order. The rest stay on the bar.	ปุ่มที่ติ๊กไว้จะไปอยู่ในเมนูสามจุดตามลำดับนี้ ส่วนที่เหลืออยู่บนแถบ

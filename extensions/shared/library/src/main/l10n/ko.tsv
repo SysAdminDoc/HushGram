@@ -3526,3 +3526,21 @@ Download on a photo post with a song saves the photo right away, without asking 
 iOS look for shared posts	공유한 게시물에 iOS 스타일 적용
 # context: Summary of the iOS look for shared posts switch under Stories (#968): the card of a post shared to your story gets wider, a soft drop shadow and the account name in a semibold weight, as Instagram's iPhone app draws it; story is Instagram's Stories feature
 A post you share to your story gets a bigger card with a soft shadow and a semibold name, the way it looks on an iPhone.	스토리에 공유한 게시물이 iPhone에서처럼 더 큰 카드, 부드러운 그림자, 약간 굵은 이름으로 표시됩니다.
+# context: Messages settings, Chat menu buttons list (discussion #966): Instagram's video call button at the top of a chat, as a line in the list and in the chat's three-dot menu.
+Video call	영상 통화
+# context: Messages settings, Chat menu buttons list (discussion #966): Instagram's audio call button at the top of a chat, as a line in the list and in the chat's three-dot menu.
+Audio call	음성 통화
+# context: Messages settings, Chat menu buttons list (discussion #966): Instagram's Blend button at the top of a chat, the shared reels feed, as Instagram names it in this language (Turkish Instagram: Derleme).
+Blend	Blend
+# context: Messages settings, Chat menu buttons list (discussion #966): HushGram's clock button at the top of a chat that jumps to the first message or a date, or exports the chat.
+Chat history	채팅 기록
+# context: Messages settings, Chat menu buttons list (discussion #966): HushGram's eye button at the top of a chat that holds or sends Seen, the read receipt, named as Instagram names Seen in this language.
+Seen	읽음
+# context: Messages settings: title of the row and of the list it opens (discussion #966). Picks which buttons at the top of a chat move into one three-dot menu.
+Chat menu buttons	채팅 메뉴 버튼
+# context: Summary of Chat menu buttons while nothing is picked (discussion #966). The three-dot menu is a More button HushGram adds at the top of a chat.
+Pick buttons at the top of a chat to put in one three-dot menu, in your own order. Right now they all stay on the bar.	채팅 상단의 버튼 중 점 세 개 메뉴 하나에 넣을 버튼을 원하는 순서로 고르세요. 지금은 모두 막대에 그대로 있습니다.
+# context: Summary of Chat menu buttons once some are picked (discussion #966). %1$s is the picked buttons' names in order, joined with commas.
+In the three-dot menu: %1$s. The rest stay on the bar. Shows the next time a chat opens.	점 세 개 메뉴: %1$s. 나머지는 막대에 그대로 있습니다. 다음에 채팅을 열 때 적용됩니다.
+# context: Message of the Chat menu buttons list (discussion #966). Each line has a tick box and up and down arrows to move it.
+Ticked buttons go in the three-dot menu, in this order. The rest stay on the bar.	체크한 버튼은 이 순서대로 점 세 개 메뉴에 들어갑니다. 나머지는 막대에 그대로 있습니다.

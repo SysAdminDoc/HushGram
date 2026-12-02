@@ -307,6 +307,9 @@ public class ConfigurationBackupTest {
                 entry(Settings.TAB_ORDER.key, "string", "FEED,FEED"),
                 entry(Settings.TAB_ORDER.key, "string", "FEED, SEARCH"),
                 entry(Settings.TAB_ORDER.key, "string", "FEED,NOT_A_TAB"),
+                entry(Settings.CHAT_HEADER_MENU.key, "string", "SEEN,SEEN"),
+                entry(Settings.CHAT_HEADER_MENU.key, "string", "SEEN, BLEND"),
+                entry(Settings.CHAT_HEADER_MENU.key, "string", "SEEN,NOT_A_BUTTON"),
                 entry(Settings.LIKE_ANIMATION.key, "string", "<heart>"),
                 entry(Settings.LIKE_ANIMATION.key, "string", new String(new char[ConfigurationBackup.MAX_TEXT + 1]).replace('\0', 'A')),
                 "\"future_key\":{\"type\":\"boolean\",\"value\":null}",
@@ -325,7 +328,8 @@ public class ConfigurationBackupTest {
         assertEquals(PlaybackQuality.AUTO, Settings.PLAYBACK_QUALITY.savedValue());
         assertFalse(Settings.HIDE_REELS_TAB.savedValue());
         for (Setting<?> text : new Setting<?>[]{Settings.SAVE_FOLDER, Settings.FILENAME_TEMPLATE,
-                Settings.SHARING_DOMAIN, Settings.SPOOF_LOCATION_PLACE, Settings.TAB_ORDER, Settings.LIKE_ANIMATION}) {
+                Settings.SHARING_DOMAIN, Settings.SPOOF_LOCATION_PLACE, Settings.TAB_ORDER, Settings.CHAT_HEADER_MENU,
+                Settings.LIKE_ANIMATION}) {
             assertEquals(text.key, text.defaultValue, text.savedValue());
         }
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS);
@@ -340,15 +344,17 @@ public class ConfigurationBackupTest {
                 + entry(Settings.SPOOF_LOCATION_PLACE.key, "string", "40.7128, -74.006") + ","
                 + entry(Settings.TAB_ORDER.key, "string", "SEARCH,FEED") + ","
                 + entry(Settings.LIKE_ANIMATION.key, "string", "FIRE") + ","
-                + entry(Settings.SAVE_FOLDER.key, "string", "Clips");
+                + entry(Settings.SAVE_FOLDER.key, "string", "Clips") + ","
+                + entry(Settings.CHAT_HEADER_MENU.key, "string", "SEEN,VIDEO_CALL");
         ConfigurationBackup.Result result = ConfigurationBackup.restore(file(entries));
-        assertEquals(5, result.applied);
+        assertEquals(6, result.applied);
         assertEquals(0, result.skipped);
         assertEquals("dd.example.com", Settings.SHARING_DOMAIN.savedValue());
         assertEquals("40.7128, -74.006", Settings.SPOOF_LOCATION_PLACE.savedValue());
         assertEquals("SEARCH,FEED", Settings.TAB_ORDER.savedValue());
         assertEquals("FIRE", Settings.LIKE_ANIMATION.savedValue());
         assertEquals("Clips", Settings.SAVE_FOLDER.savedValue());
+        assertEquals("SEEN,VIDEO_CALL", Settings.CHAT_HEADER_MENU.savedValue());
         // The Place row saves blank text as typed, so a file of one restores it.
         assertEquals(1, ConfigurationBackup.restore(file(entry(Settings.SPOOF_LOCATION_PLACE.key, "string", "  "))).applied);
         assertEquals("  ", Settings.SPOOF_LOCATION_PLACE.savedValue());

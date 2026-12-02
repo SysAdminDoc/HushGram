@@ -107,6 +107,10 @@ public class ChatHeaderFitTest {
         Settings.MARK_READ_IN_CHAT.resetToDefault();
         Settings.SEEN_PER_CHAT.resetToDefault();
         Settings.JUMP_IN_CHAT.resetToDefault();
+        Settings.CHAT_HEADER_MENU.resetToDefault();
+        Settings.HIDE_CALL_BUTTONS.resetToDefault();
+        CallButtons.access = CallButtons.PATCHED;
+        HeaderMenu.resetForTests();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         ThreadSeen.forgetMarks();
@@ -483,5 +487,196 @@ public class ChatHeaderFitTest {
         assertTrue(shows(ours(MarkReadButton.TAG)));
         assertTrue(shows(ours(SeenChoiceButton.TAG)));
         assertTrue(shows(ours(ChatPager.BUTTON_TAG)));
+    }
+
+    // ---- the chat menu (#966) ----------------------------------------------------------------------
+
+    /**
+     * Instagram binds its three buttons as [kinds], each with its own glyph, its own name and a tap counter, the way
+     * its header binder does before HushGram's buttons go in.
+     */
+    private int[] bind(String... kinds) {
+        CallButtons.access = model -> model.toString();
+        final int[] taps = new int[kinds.length];
+        for (int i = 0; i < kinds.length; i++) {
+            final int at = i;
+            ImageView call = calls.get(i);
+            call.setImageDrawable(new ColorDrawable(Color.WHITE));
+            call.setContentDescription("Instagram " + kinds[i]);
+            call.setOnClickListener(tapped -> taps[at]++);
+            CallButtons.bound(call, kinds[i]);
+        }
+        settle();
+        return taps;
+    }
+
+    /** The reporter's ask: the calls they picked wait under one More, in their order, with room to spare on the bar. */
+    @Test
+    public void instagramsButtonsPickedForTheMenuWaitUnderMoreInTheirOrder() {
+        Settings.CHAT_HEADER_MENU.save("AUDIO_CALL,BLEND,VIDEO_CALL");
+        header(600);
+        int[] taps = bind("VIDEO_CALL", "AUDIO_CALL", "INFO");
+        open();
+
+        assertTrue("More comes for the menu even with room to spare", shows(more()));
+        assertFalse(shows(calls.get(0)));
+        assertFalse(shows(calls.get(1)));
+        assertTrue("a button left out of the menu stays on the bar", shows(calls.get(2)));
+        assertTrue("ours stay where there's room", shows(ours(SeenChoiceButton.TAG)));
+        assertTrue(shows(ours(ChatPager.BUTTON_TAG)));
+        assertNull("no dot, nothing of ours folded", more().getForeground());
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(HeaderMenu.MOVED + " 2"));
+
+        Menu menu = tapMore();
+        assertEquals("the picked order, by Instagram's own names",
+                java.util.Arrays.asList("Instagram AUDIO_CALL", "Instagram VIDEO_CALL"), titles(menu));
+        assertNotNull("with the button's glyph", menu.getItem(0).getIcon());
+        assertTrue(menu.performIdentifierAction(menu.getItem(1).getItemId(), 0));
+        ShadowLooper.idleMainLooper();
+        assertEquals("the line taps Instagram's own button", 1, taps[0]);
+        assertEquals(0, taps[1]);
+        assertFalse("which stays out of sight", shows(calls.get(0)));
+    }
+
+    /** On a narrow phone ours still fold for room, listed after the menu's own buttons, and the check mark stays. */
+    @Test
+    public void ourButtonsFoldForRoomAfterTheMenusOwn() {
+        Settings.CHAT_HEADER_MENU.save("VIDEO_CALL");
+        header(360);
+        bind("VIDEO_CALL", "AUDIO_CALL", "BLEND");
+        open();
+        held();
+
+        assertTrue(shows(more()));
+        assertEquals("one More for both", 1, countMore());
+        assertFalse(shows(calls.get(0)));
+        assertTrue(shows(calls.get(1)));
+        assertTrue(shows(calls.get(2)));
+        assertTrue("the check mark stays beside More", shows(ours(MarkReadButton.TAG)));
+        assertFalse(shows(ours(SeenChoiceButton.TAG)));
+        assertFalse(shows(ours(ChatPager.BUTTON_TAG)));
+        assertCallButtonsVisibleFit();
+        assertEquals("the name keeps 72dp", wide - 2 * BUTTON - 4 * BUTTON, nameArea.getWidth());
+
+        assertEquals(java.util.Arrays.asList("Instagram VIDEO_CALL", "Mark as read", "Use the HushGram setting",
+                "Always hold Seen in this chat", "Always send Seen in this chat", "Jump to the first message",
+                "Jump to a date"), titles(tapMore()));
+    }
+
+    /** The chat history button and the eye go under More when picked, the check mark doesn't, and the eye's lines work. */
+    @Test
+    public void historyAndTheEyePickedForTheMenuLeaveTheBar() {
+        Settings.CHAT_HEADER_MENU.save("HISTORY,SEEN");
+        header(600);
+        open();
+        held();
+
+        assertTrue(shows(more()));
+        assertFalse(shows(ours(ChatPager.BUTTON_TAG)));
+        assertFalse(shows(ours(SeenChoiceButton.TAG)));
+        assertTrue("the check mark isn't one of the menu's, so it shows as before", shows(ours(MarkReadButton.TAG)));
+        assertCallButtonsFit();
+
+        Menu menu = tapMore();
+        assertEquals(java.util.Arrays.asList("Jump to the first message", "Jump to a date", "Mark as read",
+                "Use the HushGram setting", "Always hold Seen in this chat", "Always send Seen in this chat"), titles(menu));
+        assertTrue(menu.performIdentifierAction(menu.getItem(5).getItemId(), 0));
+        ShadowLooper.idleMainLooper();
+        assertEquals(Choice.SEND, ThreadSeen.choiceOf("a1", "t1"));
+    }
+
+    /** Emptying the list gives Instagram's buttons and ours back on their next bind, and More goes. */
+    @Test
+    public void anEmptyMenuPutsEverythingBack() {
+        Settings.CHAT_HEADER_MENU.save("VIDEO_CALL,HISTORY");
+        header(600);
+        bind("VIDEO_CALL", "AUDIO_CALL", "INFO");
+        open();
+        assertTrue(shows(more()));
+        assertFalse(shows(calls.get(0)));
+        assertFalse(shows(ours(ChatPager.BUTTON_TAG)));
+
+        Settings.CHAT_HEADER_MENU.resetToDefault();
+        CallButtons.bound(calls.get(0), "VIDEO_CALL");
+        settle();
+        assertFalse(shows(more()));
+        assertTrue(shows(ours(ChatPager.BUTTON_TAG)));
+        assertTrue(shows(ours(SeenChoiceButton.TAG)));
+        assertCallButtonsFit();
+    }
+
+    /** Without a glyph for More there's nothing to open the menu from, so the picked buttons stay on the bar. */
+    @Test
+    public void withNoMoreTheMenusButtonsStayOnTheBar() {
+        ChatPager.iconsForTests.remove(ChatHeaderFit.MORE_ICONS[0]);
+        Settings.CHAT_HEADER_MENU.save("VIDEO_CALL,SEEN");
+        header(600);
+        bind("VIDEO_CALL", "AUDIO_CALL", "INFO");
+        open();
+
+        assertNull(more());
+        assertCallButtonsFit();
+        assertTrue(shows(ours(SeenChoiceButton.TAG)));
+        assertNull(HeaderMenu.inMenu(calls.get(0)));
+    }
+
+    /** With Glass in chats on, More opens as a pane of glass whose lines do what the plain menu's do. */
+    @Test
+    public void withGlassInChatsMoreOpensAsGlass() {
+        Settings.GLASS_CHAT.save(true);
+        try {
+            Settings.CHAT_HEADER_MENU.save("VIDEO_CALL");
+            header(600);
+            int[] taps = bind("VIDEO_CALL", "AUDIO_CALL", "INFO");
+            open();
+
+            assertTrue(more().performClick());
+            ShadowLooper.idleMainLooper();
+            android.app.Dialog glass = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+            assertNotNull("More opened no glass", glass);
+            assertTrue(glass.isShowing());
+            View line = findLine(glass.getWindow().getDecorView(), "Instagram VIDEO_CALL");
+            assertNotNull("the glass lists the picked call", line);
+            assertTrue(line.performClick());
+            ShadowLooper.idleMainLooper();
+            assertEquals(1, taps[0]);
+            assertFalse("a tap closes it", glass.isShowing());
+        } finally {
+            Settings.GLASS_CHAT.resetToDefault();
+        }
+    }
+
+    /** The line in [root] whose menu item is titled [title]. */
+    private static View findLine(View root, String title) {
+        if (root.getTag() instanceof android.view.MenuItem
+                && title.equals(String.valueOf(((android.view.MenuItem) root.getTag()).getTitle()))) {
+            return root;
+        }
+        if (!(root instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) root;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View found = findLine(group.getChildAt(i), title);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    private int countMore() {
+        int count = 0;
+        for (int i = 0; i < row.getChildCount(); i++) {
+            if (ChatHeaderFit.MORE_TAG.equals(row.getChildAt(i).getTag())) count++;
+        }
+        return count;
+    }
+
+    /** Every call button still showing shows whole, inside the row and the bar. */
+    private void assertCallButtonsVisibleFit() {
+        assertTrue("the row runs past the bar: " + row.getRight() + " of " + bar.getWidth(), row.getRight() <= bar.getWidth());
+        for (ImageView call : calls) {
+            if (call.getVisibility() != View.VISIBLE) continue;
+            assertTrue("a call button is cut off: it ends at " + call.getRight() + " in a row " + row.getWidth() + " wide",
+                    call.getRight() <= row.getWidth());
+        }
     }
 }

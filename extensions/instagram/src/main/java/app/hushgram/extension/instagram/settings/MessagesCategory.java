@@ -245,6 +245,7 @@ final class MessagesCategory {
                         L10n.t("Leaves the back arrow off the top left of a chat, and the picture and the name move "
                                 + "over. Swipe back or use the phone's back button to leave the chat. Shows the next "
                                 + "time a chat opens.")));
+                messages.addPreference(page.chatHeaderMenuRow(context));
             }
             if (build.contains(PatchFamily.CALL_BLOCKER)) {
                 messages.addPreference(callBlockModeRow(context));

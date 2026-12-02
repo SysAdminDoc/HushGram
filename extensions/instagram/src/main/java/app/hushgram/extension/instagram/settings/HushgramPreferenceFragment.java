@@ -100,6 +100,7 @@ import app.hushgram.extension.instagram.direct.ChatAccounts;
 import app.hushgram.extension.instagram.direct.ChatBackground;
 import app.hushgram.extension.instagram.direct.ChatLocks;
 import app.hushgram.extension.instagram.direct.CollectionLocks;
+import app.hushgram.extension.instagram.direct.HeaderMenu;
 import app.hushgram.extension.instagram.direct.HiddenChats;
 import app.hushgram.extension.instagram.direct.PinnedChats;
 import app.hushgram.extension.instagram.direct.LockDelay;
@@ -987,6 +988,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     belongs |= family == PatchFamily.PROFILE_TABS && (Settings.HIDDEN_PROFILE_TABS.key.equals(key)
                             || Settings.HIDDEN_OWN_PROFILE_TABS.key.equals(key));
                     belongs |= family == PatchFamily.MESSAGE_BOX && Settings.HIDDEN_MESSAGE_BOX_BUTTONS.key.equals(key);
+                    belongs |= family == PatchFamily.ASK_BEFORE_CALL && Settings.CHAT_HEADER_MENU.key.equals(key);
                     belongs |= family == PatchFamily.MENU_ITEMS && Settings.HIDDEN_MENU_ITEMS.key.equals(key);
                     belongs |= family == PatchFamily.COMMENT_TRANSLATE && Settings.AUTO_TRANSLATE_SKIP_LANGUAGES.key.equals(key);
                     belongs |= family == PatchFamily.REELS_TAB
@@ -7756,6 +7758,80 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             TabPicker.fill(list, instagrams, defaults);
             reset[0] = true;
         });
+    }
+
+    /** What the chat menu's list calls each button; any box can change. */
+    static final TabPicker.Names CHAT_MENU_BUTTONS = new TabPicker.Names() {
+        @Override public String label(String name) {
+            return HeaderMenu.label(name);
+        }
+
+        @Override public boolean fixed(String name) {
+            return false;
+        }
+    };
+
+    /** The row that opens the list of a chat's top bar buttons for its three-dot menu (#966). Its summary names them. */
+    Row chatHeaderMenuRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(Settings.CHAT_HEADER_MENU.key);
+        row.setPersistent(false);
+        row.setTitle(L10n.t("Chat menu buttons"));
+        row.setSummary(chatHeaderMenuSummary(Settings.CHAT_HEADER_MENU.savedValue()));
+        row.setOnPreferenceClickListener(tapped -> {
+            showChatHeaderMenu(row);
+            return true;
+        });
+        return row;
+    }
+
+    /** What the chat menu [saved] holds, for its row's summary. */
+    static String chatHeaderMenuSummary(String saved) {
+        List<String> picked = HeaderMenu.parse(saved);
+        if (picked.isEmpty()) {
+            return L10n.t("Pick buttons at the top of a chat to put in one three-dot menu, in your own order. "
+                    + "Right now they all stay on the bar.");
+        }
+        List<String> labels = new ArrayList<>();
+        for (String action : picked) labels.add(L10n.isolate(HeaderMenu.label(action)));
+        String moved = String.join(", ", labels);
+        return L10n.f("In the three-dot menu: %1$s. The rest stay on the bar. Shows the next time a chat opens.", moved);
+    }
+
+    /**
+     * The chat's top bar buttons, each with a box for whether it goes in the three-dot menu and a handle to drag it
+     * into the menu's order, built like the tab list ({@link TabPicker}). OK saves the ticked ones in the list's order,
+     * Reset unticks all of them without saving, and Cancel leaves everything as it was (#966).
+     */
+    void showChatHeaderMenu(Row row) {
+        Context context = getActivity();
+        if (context == null) return;
+        String saved = Settings.CHAT_HEADER_MENU.savedValue();
+        LinearLayout list = TabPicker.list(context, HeaderMenu.rows(saved), new LinkedHashSet<>(HeaderMenu.parse(saved)),
+                CHAT_MENU_BUTTONS);
+        ScrollView scroll = new ScrollView(context);
+        scroll.addView(list);
+        AlertDialog dialog = show(new AlertDialog.Builder(context)
+                .setTitle(L10n.t("Chat menu buttons"))
+                .setMessage(L10n.t("Ticked buttons go in the three-dot menu, in this order. The rest stay on the bar."))
+                .setView(scroll)
+                .setNeutralButton(L10n.t("Reset"), null)
+                .setNegativeButton(L10n.t("Cancel"), null)
+                .setPositiveButton(L10n.t("OK"), (shown, which) -> {
+                    if (!allowMutation(row, true)) return;
+                    Set<String> ticked = TabPicker.tickedOf(list);
+                    List<String> picked = new ArrayList<>();
+                    for (String action : TabPicker.orderOf(list)) {
+                        if (ticked.contains(action)) picked.add(action);
+                    }
+                    String chosen = HeaderMenu.join(picked);
+                    if (!chosen.equals(Settings.CHAT_HEADER_MENU.savedValue())) Settings.CHAT_HEADER_MENU.save(chosen);
+                    row.setSummary(chatHeaderMenuSummary(Settings.CHAT_HEADER_MENU.savedValue()));
+                }));
+        if (dialog == null) return;
+        // A click listener of its own, so Reset changes the list without closing it.
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(
+                tapped -> TabPicker.fill(list, HeaderMenu.ACTIONS, new LinkedHashSet<>(), CHAT_MENU_BUTTONS));
     }
 
     /** What a swipe right on Home opens (#589). Its summary says what the choice does. */
