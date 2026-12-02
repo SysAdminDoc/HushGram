@@ -343,6 +343,7 @@ public class SaveProgressTest {
             assertEquals(100, MediaSave.savesQueued());
         } finally {
             gate.countDown();
+            drained(workers);
         }
         for (Thread worker : workers) finish(worker);
         assertFalse("the refused save ran", began.contains(-1));
@@ -399,6 +400,7 @@ public class SaveProgressTest {
             }
         } finally {
             for (CountDownLatch gate : gates) if (gate != null) gate.countDown();
+            drained(workers);
         }
         for (Thread worker : workers) finish(worker);
 
@@ -443,6 +445,16 @@ public class SaveProgressTest {
                 running.decrementAndGet();
             }
         };
+    }
+
+    /**
+     * Waits for every save in [workers] to end, the refused ones (null) left out, so a test that
+     * fails partway still leaves the line empty for the next one. It asserts nothing, so the
+     * failure that brought it here is the one reported.
+     */
+    private static void drained(List<Thread> workers) throws InterruptedException {
+        for (Thread worker : workers) if (worker != null) worker.join(30_000);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
     }
 
     private static int saveNotifications() {
