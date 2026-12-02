@@ -49,6 +49,7 @@ class FontHookTest {
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
         assertTrue("$PRISM_TYPEFACE is not in the extension: $declared", PRISM_TYPEFACE in declared)
+        assertTrue("$PRISM_ANSWER is not in the extension: $declared", PRISM_ANSWER in declared)
         assertTrue("$TEXT_VIEW is not in the extension: $declared", TEXT_VIEW in declared)
         assertTrue("$RESOURCE_FONT is not in the extension: $declared", RESOURCE_FONT in declared)
         assertTrue("$EMOJI_TYPEFACE is not in the extension: $declared", EMOJI_TYPEFACE in declared)
@@ -60,10 +61,12 @@ class FontHookTest {
         val context = PatchContexts.of(listOf(helper(), textView(), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()))
         val found = context.findFontSites()
         assertEquals(6, found.writes.size)
+        assertEquals(2, found.answers.size)
         assertEquals(3, found.emojiCalls.size)
         context.swapFonts()
 
         assertWritesSwapped("stand-in", context.mutableClassDefBy(HELPER), 6)
+        assertAnswersSwapped("stand-in", context.mutableClassDefBy(HELPER).methods.single { it.name == "A0A" }, 2)
         assertTextViewHandedOn("stand-in", context.mutableClassDefBy(IG_TEXT_VIEW).methods.toList())
         assertGetFontAsksFirst("stand-in", context.mutableClassDefBy(COMPAT).methods.single { it.name == "getFont" })
         assertEmojiAnswersSwapped("stand-in", context.mutableClassDefBy(CALLER).methods.toList(),
@@ -94,6 +97,9 @@ class FontHookTest {
             "a weight its getter never loads" to listOf(helper(getters = 2), textView(), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
             "a weight written a third time" to listOf(helper(extraWrite = true), textView(), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
             "a getter's copy loading another font" to listOf(helper(copyLoads = 1), textView(), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
+            "no lookup by weight" to listOf(helper(weightLookups = 0), textView(), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
+            "two lookups by weight" to listOf(helper(weightLookups = 2), textView(), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
+            "a lookup writing over its fallback" to listOf(helper(spoilFallback = true), textView(), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
             "no IgTextView" to listOf(helper(), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
             "an IgTextView set up twice" to listOf(helper(), textView(calls = 2), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
             "a jump past the set-up" to listOf(helper(), textView(jumpAfter = true), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
@@ -205,11 +211,24 @@ class FontHookTest {
             assertEquals("$label ${write.method.name}@${write.at}: loaded by a call answering a Typeface", TYPEFACE, load.returnType)
         }
         assertEquals("$label: the set-up hands on the view first", 0, found.initializeAt)
+        // The lookup by weight (`LX/00xE;->A09` on 386314341): a field's answer, and the fallback it's handed (#965).
+        val lookup = helperClass.methods.single {
+            !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == TYPEFACE && it.parameterTypes.map(Any::toString) == listOf(CONTEXT, TYPEFACE, INTEGER)
+        }
+        val fallback = lookup.implementation!!.registerCount - 4 + 2
+        val stockAnswers = lookup.code().filter { it.opcode == Opcode.RETURN_OBJECT }.map { (it as OneRegisterInstruction).registerA }
+        assertTrue("$label: the lookup answers its fallback", fallback in stockAnswers)
+        assertTrue("$label: and a weight it keeps", stockAnswers.any { it != fallback })
+        assertEquals("$label: answers", stockAnswers.size, found.answers.size)
+        assertEquals("$label: the fallback's register", fallback, found.fallback)
         val helperType = holders.single().type
         context.swapFonts()
 
         val helper = context.mutableClassDefBy(helperType)
         assertWritesSwapped(label, helper, stockWrites)
+        assertAnswersSwapped(label, helper.methods.single {
+            it.name == lookup.name && it.parameterTypes.map(Any::toString) == listOf(CONTEXT, TYPEFACE, INTEGER)
+        }, stockAnswers.size)
         val fixed = helper.staticFields.filter { it.type == TYPEFACE && AccessFlags.FINAL.isSet(it.accessFlags) }.map { it.name }.toSet()
         assertEquals("$label: the fixed fonts", 3, fixed.size)
         for (method in helper.methods) {
@@ -303,6 +322,29 @@ class FontHookTest {
         assertTrue("$what: the answer's register is no parameter", answer < parameters)
     }
 
+    /**
+     * [count] answers of the lookup by weight, each right after the hook handed the answer and the
+     * fallback, which answers in the answer's place, none jumped past.
+     */
+    private fun assertAnswersSwapped(what: String, lookup: MutableMethod, count: Int) {
+        val code = lookup.code()
+        val fallback = lookup.implementation!!.registerCount - 4 + 2
+        val targets = lookup.jumpTargets()
+        val answers = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
+        assertEquals("$what: answers", count, answers.size)
+        for (at in answers) {
+            val answer = (code[at] as OneRegisterInstruction).registerA
+            val hook = code[at - 2]
+            assertEquals("$what ${lookup.name}@$at: the hook", PRISM_ANSWER, hook.methodCalled())
+            assertEquals("$what ${lookup.name}@$at: handed the answer", answer, (hook as FiveRegisterInstruction).registerC)
+            assertEquals("$what ${lookup.name}@$at: and the fallback", fallback, hook.registerD)
+            assertEquals("$what ${lookup.name}@$at: its answer", Opcode.MOVE_RESULT_OBJECT, code[at - 1].opcode)
+            assertEquals("$what ${lookup.name}@$at: answered", answer, (code[at - 1] as OneRegisterInstruction).registerA)
+            assertFalse("$what ${lookup.name}@$at: a jump lands past the hook", at in targets || at - 1 in targets)
+        }
+        assertEquals("$what: hooks", count, code.count { it.methodCalled() == PRISM_ANSWER })
+    }
+
     /** [count] writes of a Typeface field that can change, each right after the hook on its own register, none jumped past. */
     private fun assertWritesSwapped(what: String, helper: ClassDef, count: Int) {
         val changeable = helper.staticFields.filter { it.type == TYPEFACE && !AccessFlags.FINAL.isSet(it.accessFlags) }
@@ -362,6 +404,7 @@ class FontHookTest {
         const val REPOSITORY = "Lfixture/Typefaces;"
         const val TYPEFACE = "Landroid/graphics/Typeface;"
         const val CONTEXT = "Landroid/content/Context;"
+        const val INTEGER = "Ljava/lang/Integer;"
         val WEIGHTS = listOf("A00", "A01", "A02")
 
         const val COMPAT = "Lfixture/ResourcesCompat;"
@@ -533,7 +576,15 @@ class FontHookTest {
          * it starts (with the empty path jumping to the write with null, as 451's does) and again
          * in a getter of its own for the first [getters] of them.
          */
-        fun helper(type: String = HELPER, fields: Int = 3, getters: Int = 3, extraWrite: Boolean = false, copyLoads: Int? = null): ClassDef {
+        fun helper(
+            type: String = HELPER,
+            fields: Int = 3,
+            getters: Int = 3,
+            extraWrite: Boolean = false,
+            copyLoads: Int? = null,
+            weightLookups: Int = 1,
+            spoilFallback: Boolean = false,
+        ): ClassDef {
             val weights = WEIGHTS.take(fields)
             val start = buildString {
                 appendLine("const-string v1, \"sans-serif\"")
@@ -591,6 +642,20 @@ class FontHookTest {
                         sput-object v0, $type->${weights.first()}:$TYPEFACE
                         return-void
                     """,
+                )
+            }
+            // The lookup by weight: the kept weight when there is one, else the fallback it's handed.
+            repeat(weightLookups) { i ->
+                methods += method(
+                    type, "A0" + ('A' + i), listOf(CONTEXT, TYPEFACE, INTEGER), TYPEFACE, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, 5,
+                    buildString {
+                        appendLine("sget-object v0, $type->${weights.last()}:$TYPEFACE")
+                        if (spoilFallback) appendLine("const/4 p2, 0x0")
+                        appendLine("if-eqz v0, :fallback")
+                        appendLine("return-object v0")
+                        appendLine(":fallback")
+                        appendLine("return-object p2")
+                    },
                 )
             }
             val flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value

@@ -46,10 +46,11 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *
  * <p>Instagram's newer design draws its text in Prism Sans, which its font helper loads once per
  * weight (regular, semibold and bold) and keeps in static fields. The patch hands each Typeface
- * the helper loads to {@link #prismTypeface} before it's kept, and every IgTextView to
- * {@link #textView} once Instagram has set it up. Each answers the chosen font at the same weight
- * and slant as the one it replaces, so bold stays bold and italic stays italic. Letters the chosen
- * font lacks still draw from the phone's fonts, emoji included.
+ * the helper loads to {@link #prismTypeface} before it's kept, each answer of its lookup by weight
+ * to {@link #prismAnswer}, and every IgTextView to {@link #textView} once Instagram has set it up.
+ * Each answers the chosen font at the same weight and slant as the one it replaces, so bold stays
+ * bold and italic stays italic. Letters the chosen font lacks still draw from the phone's fonts,
+ * emoji included.
  *
  * <p>The fonts are kept for the life of the process, so a change shows after a restart. Every hook
  * fails open: with Instagram's font chosen, HushGram paused, the settings not read yet, a font
@@ -110,11 +111,50 @@ public final class Fonts {
     private static final int COLR = 0x434f4c52;
     private static final int COLLECTION = 0x74746366;
 
+    /** Whether the log already says a fallback took the chosen font in this process. */
+    private static volatile boolean fallbackSaid;
+
     /** The Typefaces this class answered, so a view already in the chosen font is left alone. */
     private static final Set<Typeface> OURS = Collections.synchronizedSet(
             Collections.newSetFromMap(new WeakHashMap<>()));
 
     private Fonts() {
+    }
+
+    /**
+     * Injected before each answer of the font helper's lookup by weight, which the Litho text of the
+     * comments sheet asks (a comment's body and its time among it, #965). It answers [fallback], the
+     * phone's sans, when Prism Sans is off for the session or the weight won't load, and that never
+     * went through {@link #prismTypeface}, so those lines drew in the phone's font under a picked
+     * file. Answers the chosen font at the weight and slant of [answered] when that's the phone's
+     * sans or Prism Sans that wasn't swapped. A fallback of another kind (monospace, a font of
+     * Instagram's own) and a Typeface already ours go through as they are. Never throws.
+     */
+    public static Typeface prismAnswer(@Nullable Typeface answered, @Nullable Typeface fallback) {
+        try {
+            HookStatus.invoked(FamilyNames.FONT);
+            if (!Utils.settingsReady() || (answered != null && OURS.contains(answered))) return answered;
+            boolean fellBack = answered == fallback;
+            if (fellBack && !phoneSans(answered)) return answered;
+            Typeface base = chosen();
+            if (base == null || (fellBack && base == Typeface.DEFAULT)) return answered;
+            Typeface swapped = styled(base, answered);
+            HookStatus.counted(FamilyNames.FONT, counted());
+            if (fellBack && !fallbackSaid) {
+                fallbackSaid = true;
+                Logger.printInfo(() -> "Font: text Instagram drew in the phone's font now takes the chosen one");
+            }
+            return swapped;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FONT, "Prism weight", failure);
+            return answered;
+        }
+    }
+
+    /** The phone's own sans, which a TextView with no Typeface (null) draws in too. */
+    private static boolean phoneSans(@Nullable Typeface typeface) {
+        return typeface == null || typeface == Typeface.DEFAULT || typeface == Typeface.DEFAULT_BOLD
+                || typeface == Typeface.SANS_SERIF;
     }
 
     /**
@@ -733,6 +773,7 @@ public final class Fonts {
     static void resetForTests() {
         chosen = UNREAD;
         fileRestartPending = false;
+        fallbackSaid = false;
         synchronized (Fonts.class) {
             importing = 0;
             importWatchers.clear();

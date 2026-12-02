@@ -20,6 +20,8 @@ import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
+import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
+import app.morphe.patches.instagram.misc.extension.requireParameterIntact
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -40,6 +42,7 @@ private const val PATCH = "Font"
 
 internal const val FONTS = "$EXTENSION_PACKAGE/misc/Fonts;"
 internal const val PRISM_TYPEFACE = "$FONTS->prismTypeface(Landroid/graphics/Typeface;)Landroid/graphics/Typeface;"
+internal const val PRISM_ANSWER = "$FONTS->prismAnswer(Landroid/graphics/Typeface;Landroid/graphics/Typeface;)Landroid/graphics/Typeface;"
 internal const val TEXT_VIEW = "$FONTS->textView(Landroid/widget/TextView;)V"
 internal const val RESOURCE_FONT = "$FONTS->resourceFont(Landroid/content/Context;I)Landroid/graphics/Typeface;"
 internal const val EMOJI_TYPEFACE = "$FONTS->emojiTypeface(Landroid/graphics/Typeface;)Landroid/graphics/Typeface;"
@@ -83,6 +86,7 @@ internal const val EVICT_ALL = "Landroid/util/LruCache;->evictAll()V"
 private const val TYPEFACE = "Landroid/graphics/Typeface;"
 private const val CONTEXT = "Landroid/content/Context;"
 private const val STRING = "Ljava/lang/String;"
+private const val INTEGER = "Ljava/lang/Integer;"
 private const val RESOURCES = "Landroid/content/res/Resources;"
 private const val CONFIGURATION = "Landroid/content/res/Configuration;"
 private const val DISPLAY_METRICS = "Landroid/util/DisplayMetrics;"
@@ -94,7 +98,10 @@ private const val DISPLAY_METRICS = "Landroid/util/DisplayMetrics;"
  * Instagram's newer design draws its text in Prism Sans. Its font helper loads the regular,
  * semibold and bold weights once each, as it's first used or later on first ask, and keeps them in
  * three static fields that every Prism text reads. The patch hands each Typeface to the extension
- * before it's kept, and it answers the chosen font at the same weight and slant. Each IgTextView,
+ * before it's kept, and it answers the chosen font at the same weight and slant. The helper's
+ * lookup by weight, which the Litho text of the comments sheet asks (a comment's body and time
+ * among it), answers the fallback it's handed, the phone's sans, when Prism Sans is off or a
+ * weight won't load, so each of its answers goes through the extension too (#965). Each IgTextView,
  * Instagram's own TextView, also goes to the extension right after Instagram sets it up, so text
  * outside Prism takes the chosen font too.
  *
@@ -143,6 +150,9 @@ private fun refuse(why: String): Nothing = throw PatchException("$PATCH: $why")
 /** One write of a Prism Sans Typeface into the helper's fields: where it is and the register written. */
 internal class PrismWrite(val method: Method, val at: Int, val register: Int)
 
+/** One answer of the helper's lookup by weight: the return-object and the register it returns. */
+internal class PrismAnswer(val at: Int, val register: Int)
+
 /** One call to the emoji lookup: where it is and the register its answer is moved into, the next instruction. */
 internal class EmojiCall(val method: Method, val at: Int, val register: Int)
 
@@ -152,6 +162,9 @@ internal class EmojiNaming(val method: Method, val at: Int, val register: Int)
 /** Every method the patch changes, found and checked before anything changes. */
 internal class FontSites(
     val writes: List<PrismWrite>,
+    val weightLookup: Method,
+    val answers: List<PrismAnswer>,
+    val fallback: Int,
     val textViewInit: Method,
     val initializeAt: Int,
     val view: Int,
@@ -170,6 +183,12 @@ internal class FontSites(
  * inlines that getter into other methods of the helper (`LX/01zB;->A09` and `A0E` on 386014758),
  * so a write elsewhere counts when it keeps the answer of the same load the getter makes. Any
  * other write means a build this wasn't written for.
+ *
+ * The helper's lookup by weight is its one instance (Context, Typeface, Integer) Typeface method
+ * (`LX/00xE;->A09` on 386314341). It answers the field for the weight asked, or the Typeface it was
+ * handed when Prism Sans is off for the session or the weight won't load. That Typeface has to
+ * still be in its parameter's register at each answer, and every register the hook reads has to
+ * fit a call's four bits.
  *
  * IgTextView's set-up is the one call in [IG_TEXT_VIEW] to [INITIALIZE], from an instance method,
  * with an instruction after it that nothing jumps to, so whatever runs next has the view in the
@@ -211,6 +230,20 @@ internal fun BytecodePatchContext.findFontSites(): FontSites {
             refuse("${helper.type}->$field is written ${into.size} times, not once as it starts and once by its getter and its copies")
         }
     }
+
+    val byWeight = helper.methods.filter {
+        !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == TYPEFACE &&
+            it.parameterTypes.map(Any::toString) == listOf(CONTEXT, TYPEFACE, INTEGER)
+    }
+    val weightLookup = byWeight.singleOrNull()
+        ?: refuse("expected one instance (Context, Typeface, Integer) Typeface in ${helper.type}, found ${byWeight.size}")
+    val lookupAt = "${helper.type}->${weightLookup.name}"
+    val answers = weightLookup.code().withIndex().filter { (_, instruction) -> instruction.opcode == Opcode.RETURN_OBJECT }
+        .map { (at, instruction) -> PrismAnswer(at, (instruction as OneRegisterInstruction).registerA) }
+    if (answers.isEmpty()) refuse("$lookupAt answers nothing")
+    weightLookup.requireParameterIntact(PATCH, 1, answers.map { it.at })
+    val fallback = weightLookup.parameterRegisterNumber(1)
+    if (fallback > 15 || answers.any { it.register > 15 }) refuse("$lookupAt keeps its answer or fallback past v15")
 
     val textView = classDefByOrNull(IG_TEXT_VIEW) ?: refuse("this build has no $IG_TEXT_VIEW")
     val calls = textView.methods.flatMap { method ->
@@ -289,7 +322,7 @@ internal fun BytecodePatchContext.findFontSites(): FontSites {
         EmojiNaming(namer, at, call.registerD)
     }
 
-    for (hook in listOf(PRISM_TYPEFACE, TEXT_VIEW, RESOURCE_FONT, EMOJI_TYPEFACE, EMOJI_NAME)) {
+    for (hook in listOf(PRISM_TYPEFACE, PRISM_ANSWER, TEXT_VIEW, RESOURCE_FONT, EMOJI_TYPEFACE, EMOJI_NAME)) {
         if (classDefByOrNull(FONTS)?.methods?.any {
                 "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == hook &&
                     AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)
@@ -298,14 +331,17 @@ internal fun BytecodePatchContext.findFontSites(): FontSites {
             refuse("the extension has no public static $hook")
         }
     }
-    return FontSites(writes, init, at, call.registerC, getFont, emojiCalls, emojiNames)
+    return FontSites(writes, weightLookup, answers, fallback, init, at, call.registerC, getFont, emojiCalls, emojiNames)
 }
 
 /**
  * Each Typeface the helper keeps goes through Fonts.prismTypeface first, at the write's own label,
  * since the helper's empty path jumps straight to the write with null. The latest write in each
- * method goes in first, so the earlier ones keep their places. Then Fonts.textView gets each
- * IgTextView right after Instagram sets it up. The range form takes any register. Last,
+ * method goes in first, so the earlier ones keep their places. Each answer of the lookup by weight
+ * goes through Fonts.prismAnswer with the fallback it was handed, also at its own label, since the
+ * empty path jumps to the answer; its writes and answers go in together, latest first. Then
+ * Fonts.textView gets each IgTextView right after Instagram sets it up. The range form takes any
+ * register. Last,
  * ResourcesCompat.getFont answers the extension's Typeface when there is one, and loads the
  * resource as before when it answers null. Each answer of Instagram's emoji lookup goes through
  * Fonts.emojiTypeface right after it's moved into its register, the latest call in each method first,
@@ -313,17 +349,25 @@ internal fun BytecodePatchContext.findFontSites(): FontSites {
  */
 internal fun BytecodePatchContext.swapFonts() {
     val found = findFontSites()
-    for ((method, writes) in found.writes.groupBy { it.method }) {
-        val mutable = mutable(method)
-        for (write in writes.sortedByDescending { it.at }) {
-            mutable.addInstructionsAtControlFlowLabel(
-                write.at,
-                """
-                    invoke-static/range { v${write.register} .. v${write.register} }, $PRISM_TYPEFACE
-                    move-result-object v${write.register}
-                """,
-            )
-        }
+    val swaps = found.writes.map { write ->
+        Triple(
+            mutable(write.method), write.at,
+            """
+                invoke-static/range { v${write.register} .. v${write.register} }, $PRISM_TYPEFACE
+                move-result-object v${write.register}
+            """,
+        )
+    } + found.answers.map { answer ->
+        Triple(
+            mutable(found.weightLookup), answer.at,
+            """
+                invoke-static { v${answer.register}, v${found.fallback} }, $PRISM_ANSWER
+                move-result-object v${answer.register}
+            """,
+        )
+    }
+    for ((method, here) in swaps.groupBy { it.first }) {
+        for ((_, at, code) in here.sortedByDescending { it.second }) method.addInstructionsAtControlFlowLabel(at, code)
     }
     mutable(found.textViewInit).addInstructions(
         found.initializeAt + 1,
