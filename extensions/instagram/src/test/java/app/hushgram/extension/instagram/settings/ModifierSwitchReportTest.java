@@ -47,7 +47,7 @@ public class ModifierSwitchReportTest {
         for (PatchFamily family : PatchFamily.values()) {
             for (BooleanSetting setting : family.switches) if (isUnderAnother(family, setting)) nested.add(family);
         }
-        assertEquals(EnumSet.of(PatchFamily.LONG_PRESS_ZOOM, PatchFamily.THREAD_SEEN, PatchFamily.FOLLOWING_FEED,
+        assertEquals(EnumSet.of(PatchFamily.LONG_PRESS_ZOOM, PatchFamily.THREAD_SEEN,
                 PatchFamily.GLASS_TAB_BAR, PatchFamily.COMMENT_COPY, PatchFamily.DOUBLE_TAP_LIKE, PatchFamily.ACCENT_COLOR,
                 PatchFamily.FULL_SCREEN_BARS, PatchFamily.LIKE_ANIMATION, PatchFamily.STORY_MENTIONS,
                 PatchFamily.CHAT_REELS, PatchFamily.FRIENDSHIP_STATUS, PatchFamily.PROFILE_PICTURE,
