@@ -1045,6 +1045,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                             || VIEWING_HISTORY_ROW.equals(key) || CLEAR_VIEWING_HISTORY.equals(key));
                     belongs |= family == PatchFamily.PROFILE_PICTURE
                             && (PROFILE_HISTORY_ROW.equals(key) || CLEAR_PROFILE_HISTORY.equals(key)
+                            || Settings.PROFILE_HISTORY_ACCOUNTS.key.equals(key)
                             || SAVED_PROFILES_ROW.equals(key) || Settings.SAVED_PROFILES_TAB_TARGET.key.equals(key));
                     belongs |= family == PatchFamily.ONLINE_HISTORY
                             && (ONLINE_HISTORY_ROW.equals(key) || CLEAR_ONLINE_HISTORY.equals(key));
@@ -9614,6 +9615,25 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         return row;
     }
 
+    /** The only profiles Keep profile history keeps, one to a line, or none for every profile you open (#966). */
+    static AccountsRow profileHistoryAccountsRow(Context context) {
+        AccountsRow row = new AccountsRow(context);
+        row.whenEmpty = L10n.t("Every profile you open");
+        row.setKey(Settings.PROFILE_HISTORY_ACCOUNTS.key);
+        row.setTitle(L10n.t("Only these profiles"));
+        row.setDialogTitle(L10n.t("Only these profiles"));
+        row.setDialogMessage(L10n.t("Usernames, one on each line. Leave it empty to keep every profile you open. "
+                + "A leading @ and capital letters don't matter."));
+        row.setPositiveButtonText(L10n.t("Save"));
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        EditText field = row.getEditText();
+        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        field.setMaxLines(8);
+        field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(ConfigurationBackup.MAX_WORDS_TEXT)});
+        row.setText(Settings.PROFILE_HISTORY_ACCOUNTS.savedValue());
+        return row;
+    }
+
     /** Who can ring your phone with a call (#578). Its summary says what the choice does. */
     static CallBlockModeRow callBlockModeRow(Context context) {
         CallBlockModeRow row = new CallBlockModeRow(context);
@@ -9710,6 +9730,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
      * whoever sets it: the person, the shared page syncing it from the setting, or an import.
      */
     static final class AccountsRow extends EditTextPreference {
+        /** What the summary says while the list holds no one, when that isn't No accounts yet. */
+        @Nullable String whenEmpty;
+
         AccountsRow(Context context) {
             super(context);
         }
@@ -9723,7 +9746,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         @Override
         public void setText(String text) {
             super.setText(text);
-            setSummary(priorityAccountsSummary(text));
+            setSummary(whenEmpty != null && StoryPriority.accounts(text).isEmpty() ? whenEmpty : priorityAccountsSummary(text));
         }
 
         @Override

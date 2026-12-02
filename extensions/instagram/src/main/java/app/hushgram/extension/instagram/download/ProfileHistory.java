@@ -24,11 +24,13 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.instagram.stories.StoryPriority;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
@@ -47,7 +49,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * comes with the full size. The list holds at most {@link #MAX_ACCOUNTS}
  * accounts and {@link #MAX_PER_FIELD} of each kind per account, in one small file in the app's own
  * storage, and it's left out of the settings backup. With its Save changed pictures switch on, a
- * picture that changed puts the old copy and the new one in the gallery, each once (#715).
+ * picture that changed puts the old copy and the new one in the gallery, each once (#715). With
+ * usernames in its Only these profiles list, only the profiles on it are kept (#966).
  */
 public final class ProfileHistory {
     /** What an entry keeps. */
@@ -241,6 +244,10 @@ public final class ProfileHistory {
             if (context == null) return;
             long now = System.currentTimeMillis();
             Runnable note = () -> {
+                if (!listed(context, id, username)) {
+                    Logger.printDebug(() -> "Profile history: @" + username + " isn't on the list, not noted");
+                    return;
+                }
                 String told = record(context, id, username, bio.isEmpty() ? null : bio, url, full, fullWidth, now);
                 Logger.printDebug(() -> "Profile history: @" + username + " settled, " + (told == null ? "no change" : told));
                 if (told != null) say.say(told);
@@ -277,6 +284,29 @@ public final class ProfileHistory {
     }
 
     static final String NOT_NOTED = "profile history not noted, no worker free";
+
+    /**
+     * Whether a profile opened as [id], @[username], is one to keep (#966): every profile while
+     * the Only these profiles list is empty, otherwise one whose username now, or one it was kept
+     * with, is on the list, so a listed account that renames is still noted. Reads the file: call it
+     * on a worker thread.
+     */
+    static boolean listed(Context context, String id, String username) {
+        List<String> names = StoryPriority.accounts(Settings.PROFILE_HISTORY_ACCOUNTS.get());
+        if (names.isEmpty() || names.contains(username.toLowerCase(Locale.ROOT))) return true;
+        Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        synchronized (LOCK) {
+            load(application);
+            // Not ACCOUNTS.get(id): a read moves the account to the end, as if it were seen now.
+            for (Account account : ACCOUNTS.values()) {
+                if (!account.id.equals(id)) continue;
+                for (Entry entry : account.entries) {
+                    if (entry.field == Field.USERNAME && names.contains(entry.value.toLowerCase(Locale.ROOT))) return true;
+                }
+            }
+        }
+        return false;
+    }
 
     /**
      * Adds what changed since [id] was last seen, or everything on its first sighting, writes the file

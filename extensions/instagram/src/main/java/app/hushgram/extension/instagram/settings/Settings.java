@@ -6434,6 +6434,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_profile_history_save_pictures", FALSE, parent(PROFILE_HISTORY));
 
     /**
+     * The usernames {@link #PROFILE_HISTORY} keeps, one per line, or empty for every profile you
+     * open (#966). Checked when you open a profile, against its username then or one it had when it
+     * was kept, so a listed account that renames stays kept. Nothing else is looked up. A value
+     * control, not a switch. Empty to start.
+     */
+    public static final StringSetting PROFILE_HISTORY_ACCOUNTS =
+            new StringSetting("hushgram_profile_history_accounts", "", parent(PROFILE_HISTORY));
+
+    /**
      * Keeps, only on this phone, who Instagram listed as viewers of your stories each time you open
      * a story's viewer list (#710), and sets them beside your last Followers list. Nothing is asked
      * for or sent. The lists stay out of settings backups and the diagnostic report, and Clear story

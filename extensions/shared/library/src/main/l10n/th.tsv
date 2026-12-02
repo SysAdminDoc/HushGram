@@ -3554,3 +3554,9 @@ HushGram's own pop-up menus open on a rounded glass pane with what's behind them
 Oldest first	เก่าสุดก่อน
 # context: Online history page: the order chip that lists the changes by the account's username, A to Z (#966)
 By username	ตามชื่อผู้ใช้
+# context: Profiles: row under Keep profile history that opens a list of usernames; with names on it, only those profiles are kept (#966)
+Only these profiles	เฉพาะโปรไฟล์เหล่านี้
+# context: Profiles: what the Only these profiles row says under its title while its list is empty, so Keep profile history keeps every profile opened (#966)
+Every profile you open	ทุกโปรไฟล์ที่คุณเปิด
+# context: Profiles: the message in the Only these profiles dialog, above the text box for usernames (#966)
+Usernames, one on each line. Leave it empty to keep every profile you open. A leading @ and capital letters don't matter.	ชื่อผู้ใช้ บรรทัดละหนึ่งชื่อ ปล่อยว่างไว้เพื่อเก็บทุกโปรไฟล์ที่คุณเปิด เครื่องหมาย @ นำหน้าและตัวพิมพ์ใหญ่ไม่มีผล

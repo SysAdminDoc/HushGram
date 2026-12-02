@@ -266,6 +266,7 @@ public final class ConfigurationBackup {
         }
         if (PatchFamily.PROFILE_PICTURE.inBuild()) {
             settings.put(Settings.SAVED_PROFILES_TAB_TARGET.key, Settings.SAVED_PROFILES_TAB_TARGET);
+            settings.put(Settings.PROFILE_HISTORY_ACCOUNTS.key, Settings.PROFILE_HISTORY_ACCOUNTS);
         }
         if (PatchFamily.favoritesFeedInBuild()) settings.put(Settings.FAVORITES_TAB_TARGET.key, Settings.FAVORITES_TAB_TARGET);
         if (PatchFamily.MESSAGE_BOX.inBuild()) settings.put(Settings.HIDDEN_MESSAGE_BOX_BUTTONS.key, Settings.HIDDEN_MESSAGE_BOX_BUTTONS);
@@ -627,7 +628,8 @@ public final class ConfigurationBackup {
         }
         int longest = setting == Settings.REELS_BLOCKED_WORDS || setting == Settings.REELS_KEPT_LANGUAGES
                 || setting == Settings.AUTO_TRANSLATE_SKIP_LANGUAGES || setting == Settings.STORY_PRIORITY_ACCOUNTS || setting == Settings.FRIENDS_TAB_PICKS
-                || setting == Settings.CALL_BLOCK_ACCOUNTS || setting == Settings.HIDDEN_SETTINGS_ROWS
+                || setting == Settings.CALL_BLOCK_ACCOUNTS || setting == Settings.PROFILE_HISTORY_ACCOUNTS
+                || setting == Settings.HIDDEN_SETTINGS_ROWS
                 || setting == Settings.MUTED_NOTIFICATION_CHANNELS || setting == Settings.HIDDEN_NOTIFICATION_KINDS
                 ? MAX_WORDS_TEXT : MAX_TEXT;
         if (!(value instanceof String) || ((String) value).length() > longest) return null;
@@ -729,7 +731,7 @@ public final class ConfigurationBackup {
         if (setting == Settings.REELS_BLOCKED_WORDS || setting == Settings.REELS_KEPT_LANGUAGES
                 || setting == Settings.AUTO_TRANSLATE_SKIP_LANGUAGES
                 || setting == Settings.STORY_PRIORITY_ACCOUNTS || setting == Settings.FRIENDS_TAB_PICKS
-                || setting == Settings.CALL_BLOCK_ACCOUNTS) {
+                || setting == Settings.CALL_BLOCK_ACCOUNTS || setting == Settings.PROFILE_HISTORY_ACCOUNTS) {
             return blockedWordsAllowed(text);
         }
         // An enum constant name of Instagram's; a name this Instagram lacks keeps its heart.

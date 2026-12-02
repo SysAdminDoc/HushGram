@@ -128,6 +128,49 @@ public class ProfileHistorySettingsTest {
         }
     }
 
+    /**
+     * #966: Only these profiles sits under Save changed pictures, says every profile while it's
+     * empty, counts the accounts once it isn't, waits for Keep profile history and goes in a
+     * settings file, with the same checks as the other username lists.
+     */
+    @Test public void theUsernameListSitsUnderTheGallerySwitchWaitsForKeepAndIsBackedUp() throws Exception {
+        assertEquals("", Settings.PROFILE_HISTORY_ACCOUNTS.get());
+        assertTrue(Settings.PROFILE_HISTORY_ACCOUNTS.includeWithImportExport);
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.PROFILE_PICTURE);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.PROFILE_HISTORY_ACCOUNTS.key));
+        assertTrue(ConfigurationBackup.textAllowed(Settings.PROFILE_HISTORY_ACCOUNTS, "ann" + (char) 10 + "bo"));
+        assertFalse(ConfigurationBackup.textAllowed(Settings.PROFILE_HISTORY_ACCOUNTS, "ann" + (char) 7));
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = DownloadSettingsTest.pageIn(controller);
+            SwitchPreference keep = (SwitchPreference) page.findPreference(Settings.PROFILE_HISTORY.key);
+            Preference save = page.findPreference(Settings.PROFILE_HISTORY_SAVE_PICTURES.key);
+            Preference found = page.findPreference(Settings.PROFILE_HISTORY_ACCOUNTS.key);
+            assertTrue(found instanceof HushgramPreferenceFragment.AccountsRow);
+            HushgramPreferenceFragment.AccountsRow list = (HushgramPreferenceFragment.AccountsRow) found;
+            assertEquals("Only these profiles", String.valueOf(list.getTitle()));
+            assertEquals("Usernames, one on each line. Leave it empty to keep every profile you open. A leading @ "
+                    + "and capital letters don't matter.", String.valueOf(list.getDialogMessage()));
+            assertEquals("Every profile you open", String.valueOf(list.getSummary()));
+            android.preference.PreferenceGroup profiles = StoryTimeSettingsTest.sectionOf(page.getPreferenceScreen(), list);
+            assertEquals("Profiles", String.valueOf(profiles.getTitle()));
+            int at = -1;
+            for (int row = 0; row < profiles.getPreferenceCount(); row++) {
+                if (profiles.getPreference(row) == save) at = row;
+            }
+            assertTrue("right under Save changed pictures", at >= 0 && profiles.getPreference(at + 1) == list);
+            assertFalse("it waits for Keep profile history", list.isEnabled());
+            keep.setChecked(true);
+            ShadowLooper.idleMainLooper();
+            assertTrue(list.isEnabled());
+            list.setText("@Ann" + (char) 10 + "bo" + (char) 10 + (char) 10 + "ann");
+            assertEquals("2 accounts", String.valueOf(list.getSummary()));
+            list.setText(" ");
+            assertEquals("Every profile you open", String.valueOf(list.getSummary()));
+        } finally {
+            Settings.PROFILE_HISTORY_ACCOUNTS.resetToDefault();
+        }
+    }
+
     @Test public void theRowReadsTheNewestChangesFirstAndNothingWhenEmpty() {
         long now = 10_000_000L;
         assertEquals("Nothing here yet. With Keep profile history on, the old usernames, bios and pictures "

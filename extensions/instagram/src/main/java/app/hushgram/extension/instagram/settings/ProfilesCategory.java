@@ -20,6 +20,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.mark;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.onFlip;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.onlineHistoryRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.profileHistoryAccountsRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.profileHistoryRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.savedProfilesRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.savedProfilesTabRow;
@@ -75,6 +76,7 @@ final class ProfilesCategory {
                         L10n.t("Save changed pictures to the gallery"),
                         L10n.t("When a profile you open has a new picture, puts the old picture and the new one in your "
                                 + "gallery, each once. Needs Keep profile history.")));
+                profiles.addPreference(profileHistoryAccountsRow(context));
                 Preference profileChanges = profileHistoryRow(context);
                 profiles.addPreference(profileChanges);
                 Row clearProfileHistory = new Row(context);

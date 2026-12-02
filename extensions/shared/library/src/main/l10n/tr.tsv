@@ -3557,3 +3557,9 @@ HushGram's own pop-up menus open on a rounded glass pane with what's behind them
 Oldest first	En eskiler önce
 # context: Online history page: the order chip that lists the changes by the account's username, A to Z (#966)
 By username	Kullanıcı adına göre
+# context: Profiles: row under Keep profile history that opens a list of usernames; with names on it, only those profiles are kept (#966)
+Only these profiles	Yalnızca bu profiller
+# context: Profiles: what the Only these profiles row says under its title while its list is empty, so Keep profile history keeps every profile opened (#966)
+Every profile you open	Açtığın her profil
+# context: Profiles: the message in the Only these profiles dialog, above the text box for usernames (#966)
+Usernames, one on each line. Leave it empty to keep every profile you open. A leading @ and capital letters don't matter.	Kullanıcı adları, her satıra bir tane. Açtığın her profili tutmak için boş bırak. Baştaki @ ve büyük harfler fark etmez.

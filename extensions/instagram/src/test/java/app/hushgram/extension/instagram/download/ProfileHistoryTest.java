@@ -90,6 +90,7 @@ public class ProfileHistoryTest {
         Utils.awaitBackgroundTasksForTests();
         Settings.PROFILE_HISTORY.resetToDefault();
         Settings.PROFILE_HISTORY_SAVE_PICTURES.resetToDefault();
+        Settings.PROFILE_HISTORY_ACCOUNTS.resetToDefault();
         ProfileHistory.clear(context);
         ProfileHistory.forgetForTests();
     }
@@ -239,6 +240,34 @@ public class ProfileHistoryTest {
         open();
         assertEquals("told once", 1, told.size());
         assertEquals("listed once", 3, ProfileHistory.past(context).size());
+    }
+
+    /**
+     * #966: with usernames in Only these profiles, only the profiles on it are noted, matched the
+     * way the list holds names, and a listed one that renames is still noted by the name it was
+     * kept with. The list waits for Keep profile history, and an empty one keeps every profile.
+     */
+    @Test public void withAListOnlyTheProfilesOnItAreNoted() throws Exception {
+        Settings.PROFILE_HISTORY_ACCOUNTS.save("@Ann" + (char) 10 + "bo");
+        show("1", "ann", "hello", "https://cdn.example/a.jpg");
+        open();
+        assertEquals("nothing while the switch is off, listed or not", 0, ProfileHistory.count(context));
+        Settings.PROFILE_HISTORY.save(true);
+        open();
+        show("2", "cy", "hi", "https://cdn.example/c.jpg");
+        open();
+        assertEquals("only the listed one", 1, ProfileHistory.count(context));
+        assertNull(ProfileHistory.account(context, "2"));
+        show("1", "ann.new", "hello", "https://cdn.example/a.jpg");
+        open();
+        assertEquals("renamed off the list and still noted", Collections.singletonList("Used to be @ann"), told);
+        show("3", "BO", "x", "https://cdn.example/b.jpg");
+        open();
+        assertEquals("capitals don't matter", 2, ProfileHistory.count(context));
+        Settings.PROFILE_HISTORY_ACCOUNTS.save("");
+        show("2", "cy", "hi", "https://cdn.example/c.jpg");
+        open();
+        assertEquals("an empty list keeps every profile", 3, ProfileHistory.count(context));
     }
 
     /** Two profiles opened one right after the other are each noted. */
