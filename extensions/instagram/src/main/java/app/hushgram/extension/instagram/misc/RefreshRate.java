@@ -45,6 +45,10 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * resumes when they close, so without that the request waited for the next screen or a cold start
  * (#401). Turning it off, pausing HushGram or a settings read that isn't ready puts back the
  * no-preference value, but only on windows this class asked for.
+ *
+ * <p>On Android 15 and up a playing video's view asks for the same fastest rate while this is on
+ * ({@link VideoFrameRate}), since a screen that decides per layer otherwise lowers the rate under a
+ * video even with the window holding the fastest mode (#868).
  */
 public final class RefreshRate {
     /** Windows this class set a mode on, so turning it off only undoes its own request. */

@@ -63,8 +63,16 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  *       highest refresh rate is on, which asks the same window for the fastest mode.
  * </ul>
  *
+ * <p>While Use the highest refresh rate is on, with this switch on or off, a playing video's view asks
+ * for the rate of that fastest mode instead of its own. A screen that decides per layer lowers the rate
+ * under a playing video that asks for nothing or for its own rate, even with the window holding the
+ * fastest mode, and the reporter of #868 traced Instagram's player handing a 60 fps reel's frames to
+ * its TextureView about 10 and 20 ms apart: at 60 Hz two frames often land in one refresh and the first
+ * is dropped, at 120 Hz they rarely do. When the display's modes can't be read it asks for Android's
+ * high category instead.
+ *
  * <p>Once a video's frames stop (paused, scrolled away), the view goes, the activity pauses or
- * closes, the switch is turned off or HushGram is paused, the view's request goes back to the
+ * closes, both switches are off or HushGram is paused, the view's request goes back to the
  * default and the window gets back what it held before. Below Android 15 it does nothing. Main
  * thread only.
  */
@@ -92,6 +100,8 @@ public final class VideoFrameRate {
     static final int VIDEO_LIMIT = 8;
     /** What a view asks for when it asks for nothing: Android's default, {@code REQUESTED_FRAME_RATE_CATEGORY_DEFAULT}. */
     static final float DEFAULT = Float.NaN;
+    /** What a video asks for to hold a fast rate when the display's modes can't be read. */
+    static final float HIGH = View.REQUESTED_FRAME_RATE_CATEGORY_HIGH;
     /** The slowest refresh rate a window is asked for, in Hz: below it, scrolling would stutter. */
     static final float LOWEST_REFRESH = 60f;
     /** How far apart, in Hz, two rates may be and still count as the same (displays report 60.000004). */
@@ -123,7 +133,7 @@ public final class VideoFrameRate {
     private VideoFrameRate() {
     }
 
-    /** Called as the application starts. Does nothing in a build without Use the highest refresh rate. */
+    /** Called as the application starts. Does nothing in a build without Use the highest refresh rate, or below Android 15. */
     public static void install(Context context) {
         try {
             if (registered || !(context instanceof Application) || !SettingsStatus.refreshRate()) return;
@@ -135,9 +145,13 @@ public final class VideoFrameRate {
         }
     }
 
-    /** Whether the switch answers yes right now. Off while paused or before the settings are read. */
+    /**
+     * Whether either switch has videos ask for a rate right now: this one, or Use the highest refresh
+     * rate, which holds its rate while a video plays. Off while paused or before the settings are read.
+     */
     static boolean on() {
-        return Utils.settingsReady() && !HushgramPause.isPaused() && Settings.MATCH_VIDEO_FRAME_RATE.get();
+        return Utils.settingsReady() && !HushgramPause.isPaused()
+                && (Settings.MATCH_VIDEO_FRAME_RATE.get() || Settings.HIGHEST_REFRESH_RATE.get());
     }
 
     /** Whether Use the highest refresh rate asks for the window itself right now, so the window is left to it. */
@@ -192,6 +206,17 @@ public final class VideoFrameRate {
             if (best == null || mode.hertz < best.hertz - HERTZ_SLACK) best = mode;
         }
         return best == null ? 0 : best.id;
+    }
+
+    /**
+     * The rate of the fastest mode with [current]'s pixel size, the one Use the highest refresh rate
+     * asks the window for, or 0 when there's none or [current] isn't in [modes].
+     */
+    static float fastestRate(int current, @Nullable RefreshRate.Mode[] modes) {
+        int id = RefreshRate.fastestId(current, modes);
+        if (id == 0 || modes == null) return 0;
+        for (RefreshRate.Mode mode : modes) if (mode != null && mode.id == id) return mode.hertz;
+        return 0;
     }
 
     /** The smallest whole multiple of [rate] that is at least {@link #LOWEST_REFRESH}: what's asked by rate when no mode has it. */
@@ -344,6 +369,8 @@ public final class VideoFrameRate {
         final List<Video> videos = new ArrayList<>();
         final WindowAsk window;
         private long scanned = Long.MIN_VALUE;
+        /** The rate a playing video holds while Use the highest refresh rate is on, read once per search; 0 until read. */
+        private float hold;
 
         Watched(View decor, @Nullable Window window) {
             this.decor = new WeakReference<>(decor);
@@ -372,12 +399,21 @@ public final class VideoFrameRate {
             if (scanned == Long.MIN_VALUE || now - scanned >= SCAN_EVERY_MS) {
                 scanned = now;
                 find(root, new int[]{SCAN_LIMIT});
+                hold = 0;
+            }
+            // Use the highest refresh rate holds the window at the fastest mode, and Android 15 lowers the
+            // rate under a playing video that asks for nothing or for its own rate (#868). So a video asks
+            // for the fastest mode's rate itself.
+            if (highestAsks()) {
+                if (hold == 0) hold = fastest(root);
+            } else {
+                hold = 0;
             }
             // The window follows the first video found that has a rate: one window has one refresh rate.
             float playing = 0;
             for (int i = videos.size() - 1; i >= 0; i--) {
                 Video video = videos.get(i);
-                if (!video.frame(now)) {
+                if (!video.frame(now, hold)) {
                     videos.remove(i);
                 } else if (video.asked > 0) {
                     playing = video.asked;
@@ -390,7 +426,21 @@ public final class VideoFrameRate {
             for (Video video : videos) video.stop();
             videos.clear();
             scanned = Long.MIN_VALUE;
+            hold = 0;
             window.giveBack();
+        }
+
+        /** The fastest mode's rate on [root]'s screen, or {@link #HIGH} when the modes can't be read. */
+        private float fastest(View root) {
+            try {
+                int[] current = new int[1];
+                RefreshRate.Mode[] found = modes.of(root, current);
+                float rate = fastestRate(current[0], found);
+                return rate > 0 ? rate : HIGH;
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.REFRESH_RATE, "video highest rate", failure);
+                return HIGH;
+            }
         }
 
         private void find(View view, int[] budget) {
@@ -419,15 +469,18 @@ public final class VideoFrameRate {
         private int count;
         private long newest;
         private long changedAt;
-        /** The rate asked for on the view, or 0 when it asks for nothing. */
+        /** The rate asked for on the view ({@link #HIGH} included), or 0 when it asks for nothing. */
         float asked;
 
         Video(TextureView view) {
             this.view = new WeakReference<>(view);
         }
 
-        /** Looks at the video before a frame drawn at [now]. False once the view is gone for good. */
-        boolean frame(long now) {
+        /**
+         * Looks at the video before a frame drawn at [now]. Once it plays it asks for [hold] when that
+         * isn't 0, whatever its own rate, and otherwise for its own rate. False once the view is gone for good.
+         */
+        boolean frame(long now, float hold) {
             TextureView video = view.get();
             if (video == null) return false;
             if (!video.isAttachedToWindow() || !video.isShown()) {
@@ -448,8 +501,8 @@ public final class VideoFrameRate {
             }
             long[] ordered = new long[count];
             for (int i = 0; i < count; i++) ordered[i] = ring[(start + i) % WINDOW];
-            float rate = rateOf(ordered, count);
-            if (rate > 0 && rate != asked) {
+            float rate = hold != 0 && count >= MIN_FRAMES ? hold : rateOf(ordered, count);
+            if (rate != 0 && rate != asked) {
                 HookStatus.invoked(FamilyNames.REFRESH_RATE);
                 voter.vote(video, rate);
                 asked = rate;

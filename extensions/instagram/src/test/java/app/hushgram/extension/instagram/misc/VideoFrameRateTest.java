@@ -379,7 +379,11 @@ public class VideoFrameRateTest {
         assertNull(VideoFrameRate.watchedForTests(decor));
     }
 
-    /** While Use the highest refresh rate is on the window is left to it: nothing is asked, and a request held goes back. */
+    /**
+     * While Use the highest refresh rate is on the window is left to it: nothing is asked, and a request
+     * held goes back. The video asks for the fastest mode's rate instead of its own, which let a screen
+     * that decides per layer drop to 60 Hz under it (#868).
+     */
     @Test
     public void theHighestRefreshRateComesFirst() {
         Settings.HIGHEST_REFRESH_RATE.save(true);
@@ -387,11 +391,12 @@ public class VideoFrameRateTest {
         play(reel, 30);
         run(1000);
         assertWindow("never asked", 0, 0f);
-        assertEquals("the view still asks", 30f, lastVote(reel), 0f);
+        assertEquals("the view asks for the fastest mode at this size", 120.00001f, lastVote(reel), 0f);
 
         Settings.HIGHEST_REFRESH_RATE.save(false);
         run(FRAME_MS);
         assertWindow("asked once it's off", 10, 0f);
+        assertEquals("the view asks for its own rate again", 30f, lastVote(reel), 0f);
         Settings.HIGHEST_REFRESH_RATE.save(true);
         run(FRAME_MS);
         assertWindow("given back as it comes on", 0, 0f);
@@ -404,6 +409,49 @@ public class VideoFrameRateTest {
         windowAsks(8, 0f);
         run(1000);
         assertWindow("its 120 Hz stays", 8, 0f);
+    }
+
+    /**
+     * #868: Use the highest refresh rate on its own holds its rate while a video plays. A 60 fps reel,
+     * which a vivo X300 Ultra showed at 60 Hz with Use the highest refresh rate on, asks for the fastest
+     * mode's rate, the window stays as Use the highest refresh rate asked, and a pause takes it back.
+     */
+    @Test
+    public void theHighestRefreshRateHoldsWhileAVideoPlays() {
+        Settings.MATCH_VIDEO_FRAME_RATE.save(false);
+        Settings.HIGHEST_REFRESH_RATE.save(true);
+        windowAsks(8, 0f);
+        TextureView reel = video();
+        play(reel, 60);
+        run(1000);
+        assertEquals(120.00001f, lastVote(reel), 0f);
+        assertEquals("asked once, not every frame", 1, votes.size());
+        assertWindow("left to Use the highest refresh rate", 8, 0f);
+
+        pause(reel);
+        run(VideoFrameRate.STOPPED_AFTER_MS + 50);
+        assertTrue("back to the default", Float.isNaN(lastVote(reel)));
+        assertWindow("still its fastest mode", 8, 0f);
+
+        Settings.HIGHEST_REFRESH_RATE.save(false);
+        play(reel, 60);
+        run(1000);
+        assertEquals("both switches off ask for nothing", 2, votes.size());
+    }
+
+    /** With the display's modes unreadable, Use the highest refresh rate has a playing video ask for Android's high category. */
+    @Test
+    public void unreadableModesHoldTheHighCategory() {
+        Settings.HIGHEST_REFRESH_RATE.save(true);
+        VideoFrameRate.modes = (decor, current) -> null;
+        TextureView reel = video();
+        play(reel, 30);
+        run(1000);
+        assertEquals(View.REQUESTED_FRAME_RATE_CATEGORY_HIGH, lastVote(reel), 0f);
+
+        pause(reel);
+        run(VideoFrameRate.STOPPED_AFTER_MS + 50);
+        assertTrue("back to the default", Float.isNaN(lastVote(reel)));
     }
 
     /** A window something else asked since keeps that request once the video stops. */

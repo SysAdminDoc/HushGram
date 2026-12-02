@@ -3006,16 +3006,17 @@ public class Settings extends BaseSettings {
 
     /**
      * Instagram's windows ask Android for the display's fastest mode at the resolution it runs at
-     * ({@link app.hushgram.extension.instagram.misc.RefreshRate}). Read as each activity resumes, so
-     * no restart. Off to start.
+     * ({@link app.hushgram.extension.instagram.misc.RefreshRate}), and on Android 15 and up a playing
+     * video's view asks for that rate too (#868). Read as each activity resumes, so no restart. Off to
+     * start.
      */
     public static final BooleanSetting HIGHEST_REFRESH_RATE =
             new BooleanSetting("hushgram_highest_refresh_rate", FALSE);
 
     /**
      * A playing video's view asks Android for the video's own frame rate, Android 15 and up (#868,
-     * {@link app.hushgram.extension.instagram.misc.VideoFrameRate}). Read before each frame, so no
-     * restart. Off to start.
+     * {@link app.hushgram.extension.instagram.misc.VideoFrameRate}), or for the fastest rate while
+     * {@link #HIGHEST_REFRESH_RATE} is on. Read before each frame, so no restart. Off to start.
      */
     public static final BooleanSetting MATCH_VIDEO_FRAME_RATE =
             new BooleanSetting("hushgram_match_video_frame_rate", FALSE);
