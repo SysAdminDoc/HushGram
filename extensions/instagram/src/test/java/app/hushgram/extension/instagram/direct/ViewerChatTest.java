@@ -87,4 +87,56 @@ public class ViewerChatTest {
         ViewerConfigs.reset();
         assertFalse("the stubs read no viewer as a chat's", ViewerChat.holdsChat(CHAT, FAMILY));
     }
+
+    /** A viewer's analytics module building its name with a chat's config has that very name kept (#982). */
+    @Test
+    public void aChatViewersModuleNameIsKept() {
+        String chat = new String("clips_viewer_clips_blend");
+        String blend = new String("clips_viewer_clips_blend");
+        ViewerChat.moduleBuilt(chat, CHATS_BLEND);
+        ViewerChat.moduleBuilt(blend, BLEND);
+        ViewerChat.moduleBuilt(chat, CHATS_BLEND);
+
+        assertTrue("the chat's viewer's name", ViewerChat.fromChat(chat));
+        assertFalse("a Blend from the inbox", ViewerChat.fromChat(blend));
+        assertFalse("the same text in another String", ViewerChat.fromChat(new String(chat)));
+        assertFalse("no name", ViewerChat.fromChat(null));
+
+        String search = new String("clips_viewer_direct_search");
+        String tab = new String("clips_viewer_clips_tab");
+        ViewerChat.moduleBuilt(search, SEARCH);
+        ViewerChat.moduleBuilt(tab, CLIPS_TAB);
+        ViewerChat.moduleBuilt(null, CHAT);
+        ViewerChat.moduleBuilt(new String("clips_viewer_direct"), null);
+        assertFalse(ViewerChat.fromChat(search));
+        assertFalse(ViewerChat.fromChat(tab));
+    }
+
+    /** Only the newest chat viewers' names are kept, so a long session doesn't pile them up. */
+    @Test
+    public void theOldestChatViewerGoesFirst() {
+        String first = new String("clips_viewer_direct");
+        ViewerChat.moduleBuilt(first, CHAT);
+        String[] later = new String[ViewerChat.MAX_CHAT_MODULES];
+        for (int at = 0; at < later.length; at++) {
+            later[at] = new String("clips_viewer_direct");
+            ViewerChat.moduleBuilt(later[at], CHAT);
+        }
+
+        assertFalse("the oldest went", ViewerChat.fromChat(first));
+        for (String name : later) assertTrue(ViewerChat.fromChat(name));
+    }
+
+    /** A config the bridges can't read keeps nothing, counted against the reel filters, and never throws. */
+    @Test
+    public void aChatViewerThatCantBeReadIsntKept() {
+        ViewerChat.readConfigsWith(config -> {
+            throw new ClassCastException("not a config");
+        }, config -> THREAD);
+        String chat = new String("clips_viewer_clips_blend");
+        ViewerChat.moduleBuilt(chat, CHATS_BLEND);
+
+        assertFalse(ViewerChat.fromChat(chat));
+        assertFalse("counted", HookStatus.missing(ViewerChat.REEL_FILTERS).isEmpty());
+    }
 }

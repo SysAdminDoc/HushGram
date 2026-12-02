@@ -9,6 +9,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.instagram.direct.reels.chatViewerModulesPatch
 import app.morphe.patches.instagram.download.mediaIdCall
 import app.morphe.patches.instagram.download.mediaIdGetter
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -59,7 +60,7 @@ val hideSeenReelsPatch = bytecodePatch(
         "Reels you open from a profile or a chat still play. Starts off. Turn it on in HushGram settings > Reels.",
 ) {
     category("Privacy")
-    dependsOn(settingsPatch, instagramExtensionPatch)
+    dependsOn(settingsPatch, instagramExtensionPatch, chatViewerModulesPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
     execute {

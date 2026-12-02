@@ -7,6 +7,7 @@ package app.morphe.patches.instagram.reels.lowviews
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.instagram.direct.reels.chatViewerModulesPatch
 import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patches.instagram.download.USER
 import app.morphe.patches.instagram.download.pandoGetter
@@ -84,7 +85,7 @@ val hideLowViewReelsPatch = bytecodePatch(
         "Starts off. Turn it on in HushGram settings > Reels.",
 ) {
     category("Reels")
-    dependsOn(settingsPatch, instagramExtensionPatch)
+    dependsOn(settingsPatch, instagramExtensionPatch, chatViewerModulesPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
     execute {

@@ -3787,6 +3787,12 @@ once-call Lapp/hushgram/extension/instagram/reels/SeenReels;->page(Ljava/util/Li
 shared-call Lapp/hushgram/extension/instagram/reels/SeenReels;->added(Ljava/util/List;Ljava/lang/String;I)Ljava/util/List; in instance (Ljava/util/List;)V calling instance LX/*;->*(Lcom/instagram/common/session/UserSession;)Z class-holding ClipsStandaloneAdapterDataSource:insertItemsGranular addItemInternal()
 shared-call Lapp/hushgram/extension/instagram/reels/SeenReels;->added(Ljava/util/List;Ljava/lang/String;I)Ljava/util/List; in instance (ILjava/util/List;)Z holding ClipsStandaloneAdapterDataSource:insertItemsGranular
 
+# Every reel filter keeps to the Reels tab's viewers by their module name, which a chat's viewer opened
+# as its Blend's shares (#982), so the viewer's analytics module hands ViewerChat.moduleBuilt the name
+# it built and its config right before keeping it, once, in the getModuleName that builds "clips_viewer_"
+# names and For you's homecoming one. ChatViewerModulesTest checks the hook.
+once-call Lapp/hushgram/extension/instagram/direct/ViewerChat;->moduleBuilt(Ljava/lang/String;Ljava/lang/Object;)V in instance ()Ljava/lang/String; pooled holding clips_viewer_ clips_viewer_homecoming_fyp
+
 # Hide AI-labeled reels, Hide reels by caption words and Hide reels by sound (#921) hand what the
 # data source takes in later to AiLabeledReels.added, CaptionWordReels.added and HiddenSounds.added,
 # in both methods, once each, as the filters above do. Left out, the matching reels of the tab's

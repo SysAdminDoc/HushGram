@@ -13,13 +13,18 @@ import app.morphe.patches.instagram.misc.comment.code
 import app.morphe.patches.instagram.misc.comment.field
 import app.morphe.patches.instagram.misc.comment.writes
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.instagram.misc.extension.classesLoadingString
+import app.morphe.patches.instagram.misc.extension.freeLocalsAt
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
+import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.poolAsks
 import app.morphe.patches.instagram.misc.extension.pooledString
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -172,6 +177,105 @@ internal fun BytecodePatchContext.readViewerChats(found: ViewerChatFields) {
             :read
             iget-object p0, p0, ${found.thread}
             return-object p0
+        """,
+    )
+}
+
+/** The extension's hook keeping the module name a Reels viewer opened from a chat built (#982). */
+internal const val CHAT_MODULE_BUILT = "$VIEWER_CHAT->moduleBuilt(Ljava/lang/String;Ljava/lang/Object;)V"
+
+/**
+ * The module name For you takes in Instagram's homecoming test, which only the method building a Reels
+ * viewer's module name loads: 457's ClipsViewerAnalyticsModule.getModuleName (LX/0AME; on 386314341).
+ */
+internal const val HOMECOMING_MODULE = "clips_viewer_homecoming_fyp"
+
+/** What that method puts in front of where the viewer was opened to name it. */
+internal const val VIEWER_MODULE_PREFIX = "clips_viewer_"
+
+private fun refuseChatModules(detail: String): Nothing = throw PatchException("Reel filters, chat viewers: $detail")
+
+/**
+ * Has each Reels viewer tell the extension the module name it built, with its config, so the reel
+ * filters, which keep to the Reels tab's viewers by that name, know a viewer opened from a chat (#982).
+ * A reel tapped in a chat that has a Blend opens in a viewer named like the Blend's own, so the filters
+ * took the chat's viewer for Instagram's picks and could take the tapped reel out, and the Blend's next
+ * reel played instead. Every reel filter depends on it. A build it can't read gets a warning, and the
+ * filters go in as they were.
+ */
+internal val chatViewerModulesPatch = bytecodePatch {
+    dependsOn(instagramExtensionPatch, viewerChatPatch)
+
+    execute {
+        val found = try {
+            findViewerModuleStore()
+        } catch (refusal: PatchException) {
+            patchLog.warning("${refusal.message}. The reel filters read a reel opened from a chat with a Blend as the Blend's.")
+            return@execute
+        }
+        keepChatViewerModules(found)
+    }
+}
+
+/**
+ * Where a Reels viewer's analytics module keeps the module name it built: [method], its getModuleName,
+ * stores the name from register [module] in a text field of the object in register [holder] at
+ * instruction [store], right before answering it. That object's [config] field, a `class->name:type`
+ * reference, is the viewer's ClipsViewerConfig.
+ */
+internal class ViewerModuleStore(val method: Method, val store: Int, val module: Int, val holder: Int, val config: String)
+
+/**
+ * Finds the [ViewerModuleStore] before anything changes: the one getModuleName loading both
+ * [VIEWER_MODULE_PREFIX] and [HOMECOMING_MODULE], whose class holds one [VIEWER_CONFIG] field, and the
+ * one place it keeps a name in its own text field and answers it, a field it reads back first. On 457
+ * every way through the method, the pooled name included, comes to that store. Fails when any of it
+ * isn't so, or a register the hook names is past v15.
+ */
+internal fun BytecodePatchContext.findViewerModuleStore(): ViewerModuleStore {
+    val methods = classesLoadingString(HOMECOMING_MODULE).flatMap { it.methods }.filter { method ->
+        method.name == "getModuleName" && method.parameterTypes.isEmpty() && method.returnType == TEXT &&
+            method.implementation != null && !AccessFlags.STATIC.isSet(method.accessFlags) &&
+            loadsString(method, HOMECOMING_MODULE) && loadsString(method, VIEWER_MODULE_PREFIX)
+    }
+    val method = methods.singleOrNull()
+        ?: refuseChatModules("${methods.size} getModuleName methods build a \"$VIEWER_MODULE_PREFIX\" name with \"$HOMECOMING_MODULE\", not one")
+    val owner = method.definingClass
+    val where = "$owner->getModuleName"
+    val configs = classDefByOrNull(owner)?.fields?.toList().orEmpty().filter { it.type == VIEWER_CONFIG && !AccessFlags.STATIC.isSet(it.accessFlags) }
+    val config = configs.singleOrNull() ?: refuseChatModules("$owner holds ${configs.size} $VIEWER_CONFIG fields, not one")
+    val code = method.code()
+    val stores = code.indices.filter { at ->
+        val field = code[at].field()
+        code[at].opcode == Opcode.IPUT_OBJECT && field != null && field.definingClass == owner && field.type == TEXT &&
+            code.getOrNull(at + 1)?.let { next ->
+                next.opcode == Opcode.RETURN_OBJECT && (next as OneRegisterInstruction).registerA == (code[at] as TwoRegisterInstruction).registerA
+            } == true
+    }
+    val store = stores.singleOrNull() ?: refuseChatModules("$where keeps the name it built and answers it ${stores.size} times, not once")
+    val kept = "${code[store].field()}"
+    if (code.none { it.opcode == Opcode.IGET_OBJECT && "${it.field()}" == kept }) {
+        refuseChatModules("$where never reads $kept back, so it isn't where the name is kept")
+    }
+    val put = code[store] as TwoRegisterInstruction
+    if (put.registerA > 15 || put.registerB > 15) {
+        refuseChatModules("$where keeps the name from v${put.registerA} on v${put.registerB}, past v15, which the hook's call can't name")
+    }
+    return ViewerModuleStore(method, store, put.registerA, put.registerB, "${config.definingClass}->${config.name}:${config.type}")
+}
+
+/**
+ * Hands [CHAT_MODULE_BUILT] the name [found] keeps and its holder's config, right before the store.
+ * Every way to the store jumps onto the hook, which borrows one local nothing reads after it.
+ */
+internal fun BytecodePatchContext.keepChatViewerModules(found: ViewerModuleStore) {
+    val free = found.method.freeLocalsAt("Reel filters, chat viewers", found.store, 1).single()
+    val method = mutableClassDefBy(found.method.definingClass).methods.single { it.name == found.method.name && it.parameterTypes.isEmpty() && it.returnType == TEXT }
+    method.addInstructionsAtControlFlowLabel(
+        found.store,
+        """
+            iget-object v$free, v${found.holder}, ${found.config}
+            invoke-static {v${found.module}, v$free}, $CHAT_MODULE_BUILT
         """,
     )
 }

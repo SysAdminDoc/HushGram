@@ -42,9 +42,10 @@ public final class ViewerConfigs {
             config -> config instanceof Config ? ((Config) config).thread : null);
     }
 
-    /** Puts the patch's bridges back. */
+    /** Puts the patch's bridges back, and forgets every chat viewer's module name (#982). */
     public static void reset() {
         ViewerChat.readConfigsWith(null, null);
+        ViewerChat.forgetChatModules();
     }
 
     /** A viewer config opened from [source], holding the chat with the id [thread], or none. */

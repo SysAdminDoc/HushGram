@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
+import app.hushgram.extension.instagram.direct.ViewerChat;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
@@ -185,9 +186,13 @@ public final class PaidPartnershipReels {
         return boostRan(reader.boostedStatus(media)) ? BOOSTED : null;
     }
 
-    /** Whether a viewer's module name is one of the Reels tab's, where Instagram picks every reel. */
+    /**
+     * Whether a viewer's module name is one of the Reels tab's, where Instagram picks every reel. A reel
+     * tapped in a chat that has a Blend opens in a viewer named like the Blend's (#804), with the tapped
+     * reel on it, so a name {@link ViewerChat#fromChat(String)} knows as a chat viewer's never is (#982).
+     */
     static boolean pickedByInstagram(String module) {
-        if (module == null) return false;
+        if (module == null || ViewerChat.fromChat(module)) return false;
         for (String picked : PICKED_BY_INSTAGRAM) {
             if (picked.equals(module)) return true;
         }

@@ -6,8 +6,13 @@ package app.hushgram.extension.instagram.direct;
 
 import androidx.annotation.Nullable;
 
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
 import java.util.function.Function;
 
+import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 
 /**
@@ -30,11 +35,70 @@ public final class ViewerChat {
      */
     static final String BLEND_SOURCE = "BLEND";
 
+    /** What a failed read in {@link #moduleBuilt(String, Object)} is counted against: the reel filters asking {@link #fromChat(String)}. */
+    static final String REEL_FILTERS = "Reel filters";
+
+    /** How many chat viewers' module names are kept at most, past which the oldest goes. */
+    static final int MAX_CHAT_MODULES = 32;
+
     /** How a viewer's config is read, its ClipsViewerSource and its chat's id: the patch's bridges, or a test's. */
     private static volatile Function<Object, Object> sources = ViewerChat::viewerSource;
     private static volatile Function<Object, String> threads = ViewerChat::chatThread;
 
+    /**
+     * The module names of the Reels viewers opened from a chat, each the very String its viewer built, while
+     * Instagram still holds it. A chat's Blend-opened viewer is named like the Blend's own ("clips_viewer_" and
+     * its source), so only the instance tells them apart (#982).
+     */
+    private static final List<WeakReference<String>> CHAT_MODULES = new ArrayList<>();
+
     private ViewerChat() {
+    }
+
+    /**
+     * Injected where a Reels viewer's analytics module keeps the module name it built, with the viewer's
+     * ClipsViewerConfig. Every page and insert of that viewer's reels carries this same String, so a chat's
+     * viewer ({@link #holdsChat(Object, String)}) has it kept for {@link #fromChat(String)}. Never throws.
+     */
+    public static void moduleBuilt(@Nullable String module, @Nullable Object config) {
+        if (module == null || config == null) return;
+        try {
+            if (!holdsChat(config, REEL_FILTERS)) return;
+            synchronized (CHAT_MODULES) {
+                for (Iterator<WeakReference<String>> kept = CHAT_MODULES.iterator(); kept.hasNext(); ) {
+                    String held = kept.next().get();
+                    if (held == null) kept.remove();
+                    else if (held == module) return;
+                }
+                if (CHAT_MODULES.size() >= MAX_CHAT_MODULES) CHAT_MODULES.remove(0);
+                CHAT_MODULES.add(new WeakReference<>(module));
+            }
+            Logger.printDebug(() -> "Reels viewer from a chat: the reel filters leave its reels alone");
+        } catch (Throwable failure) {
+            HookStatus.threw(REEL_FILTERS, "chat viewer's module name", failure);
+        }
+    }
+
+    /**
+     * Whether [module], a Reels viewer's module name as its pages and inserts carry it, is the very String a
+     * viewer opened from a chat built ({@link #moduleBuilt(String, Object)}). The reel filters leave such a viewer
+     * alone, since the reel the user tapped in the chat is on it (#982). Never throws.
+     */
+    public static boolean fromChat(@Nullable String module) {
+        if (module == null) return false;
+        synchronized (CHAT_MODULES) {
+            for (WeakReference<String> kept : CHAT_MODULES) {
+                if (kept.get() == module) return true;
+            }
+        }
+        return false;
+    }
+
+    /** Forgets every chat viewer's module name, for tests. */
+    static void forgetChatModules() {
+        synchronized (CHAT_MODULES) {
+            CHAT_MODULES.clear();
+        }
     }
 
     /**

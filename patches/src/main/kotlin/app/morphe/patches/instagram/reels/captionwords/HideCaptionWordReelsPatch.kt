@@ -10,6 +10,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.instagram.direct.reels.chatViewerModulesPatch
 import app.morphe.patches.instagram.download.authorBridges
 import app.morphe.patches.instagram.download.captionBridges
 import app.morphe.patches.instagram.feed.commentgifs.ROW_MISSING_INFO
@@ -82,7 +83,7 @@ val hideCaptionWordReelsPatch = bytecodePatch(
         "Turn it on and type the words or languages in HushGram settings > Reels.",
 ) {
     category("Reels")
-    dependsOn(settingsPatch, instagramExtensionPatch)
+    dependsOn(settingsPatch, instagramExtensionPatch, chatViewerModulesPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
     execute {
