@@ -11,17 +11,20 @@
 %1$d hours	%1$d год
 %1$d kind of notification is hidden.	Приховано %1$d тип сповіщень.
 %1$d kinds of notification are hidden.	Приховано %1$d типів сповіщень.
-%1$d mentions	%1$d згадок
+%1$d kinds of notification are hidden.|few	Приховано %1$d типи сповіщень.
+%1$d mentions	Згадок: %1$d
 %1$d minutes	%1$d хв
 %1$d minutes in the background	%1$d хв у фоновому режимі
 %1$d notification type is muted.	Вимкнено %1$d тип сповіщень.
 %1$d notification types are muted.	Вимкнено %1$d типів сповіщень.
+%1$d notification types are muted.|few	Вимкнено %1$d типи сповіщень.
 %1$d of them because storage is low.	%1$d із них через брак місця в пам'яті.
 %1$d people stopped following you	Від вас відписалися %1$d користувачів
 %1$d reels	%1$d Reels
 %1$d reels. Swipe again after %2$d minutes away.	%1$d Reels. Гортайте через %2$d хв.
 %1$d row is left off Instagram's Settings and activity.	У меню «Налаштування та дії» в Instagram прибрано %1$d рядок.
 %1$d rows are left off Instagram's Settings and activity.	У меню «Налаштування та дії» в Instagram прибрано %1$d рядків.
+%1$d rows are left off Instagram's Settings and activity.|few	У меню «Налаштування та дії» в Instagram прибрано %1$d рядки.
 %1$d saved in lower quality than on Instagram.	%1$d збережено в нижчій якості, ніж в Instagram.
 %1$d saves stopped. Reopen the media and save again.	Зупинено збережень: %1$d. Відкрийте медіа повторно та збережіть знову.
 %1$d saves were interrupted	Перервано збережень: %1$d
@@ -30,6 +33,7 @@
 %1$d story kept since %2$s. Tap to see who viewed it and who has no view recorded.	Збережено історій: %1$d (з %2$s). Натисніть, щоб переглянути, хто її бачив і в кого не зафіксовано перегляду.
 %1$d word	%1$d слово
 %1$d words	%1$d слів
+%1$d words|few	%1$d слова
 %1$d%%	%1$d%%
 %1$d%% of your followers viewed at least one.	%1$d%% ваших підписників переглянули хоча б одну.
 %1$dh %2$dm left	Залишилося %1$d год %2$d хв
@@ -65,6 +69,7 @@
 %1$s unfollowed you, %2$s	%1$s відписався(-лася) від вас, %2$s
 %1$s view	%1$s перегляд
 %1$s views	%1$s переглядів
+%1$s views|few	%1$s перегляди
 %1$s, gone by %2$s	%1$s, зник(ла) %2$s
 %1$s, see who this story mentions	%1$s, переглянути, кого згадано в цій історії
 %1$s. It shows once you leave Instagram. If the icon is gone from your home screen, add it again from the app drawer.	%1$s. Зміни набудуть чинності після виходу з Instagram. Якщо значок зникне з головного екрана, додайте його знову зі списку програм.
@@ -73,6 +78,7 @@
 %1$s. They were set when you patched, so Pause can't turn them off. To rule one out, patch again and leave out the patch in brackets after it.	%1$s. Їх було задано під час патчингу, тому пауза не може їх вимкнути. Щоб виключити будь-який із них, виконайте патчинг повторно без патча, зазначеного в дужках.
 %d notification	%d сповіщення
 %d notifications	%d сповіщень
+%d notifications|few	%d сповіщення
 1 day	1 день
 1 hour	1 година
 1 line	1 рядок
@@ -482,6 +488,7 @@ Converting to H.264	Конвертація в H.264
 Copied	Скопійовано
 Copied %1$d message.	Скопійовано %1$d повідомлення.
 Copied %1$d messages.	Скопійовано %1$d повідомлень.
+Copied %1$d messages.|few	Скопійовано %1$d повідомлення.
 Copy	Копіювати
 Copy a quick report or save the full one to %1$s. Links, IDs, cookies and sign-in details are left out. Check it for other private text before you share it.	Скопіюйте короткий звіт або збережіть повний у %1$s. Посилання, ідентифікатори, файли cookie та дані входу вилучено. Перевірте його на наявність іншого приватного тексту перед тим, як ділитися.
 Copy a short report to the clipboard.	Скопіювати короткий звіт до буфера обміну.
@@ -1790,6 +1797,8 @@ Post	Допис
 Posted %1$s	Опубліковано %1$s
 Posted more than %1$s day ago	Опубліковано понад %1$s день тому
 Posted more than %1$s days ago	Опубліковано понад %1$s дні(в) тому
+Posted more than %1$s days ago|few	Опубліковано понад %1$s дні тому
+Posted more than %1$s days ago|many	Опубліковано понад %1$s днів тому
 Posting is off in Ghost mode.	Публікацію вимкнено в режимі привида.
 Posts	Дописи
 Posts and reels	Дописи та Reels
@@ -2165,6 +2174,7 @@ Shortcut chat set	Чат-ярлик встановлено
 Shorter Active now	Коротший статус «У мережі»
 Shorter than %1$s second	Коротші за %1$s секунду
 Shorter than %1$s seconds	Коротші за %1$s секунд
+Shorter than %1$s seconds|few	Коротші за %1$s секунди
 Shortest video	Найкоротше відео
 Show 2x after you let go	Показувати 2x після відпускання
 Show a comment GIF's name	Показувати назву GIF у коментарі

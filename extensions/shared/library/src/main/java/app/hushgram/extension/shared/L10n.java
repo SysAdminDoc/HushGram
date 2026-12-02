@@ -141,11 +141,14 @@ public final class L10n {
 
     /**
      * As above, with the values both forms are formatted from. Both keys number their
-     * placeholders the same way, so the one form simply leaves the count unused.
+     * placeholders the same way, so the one form simply leaves the count unused. A one form
+     * with no placeholder ("1 mention") only ever means one: Russian and Ukrainian call 21 and
+     * 31 "one" too, so any other count takes the other form rather than read as 1.
      */
     public static String quantity(Context context, long count, String one, String other, Object... args) {
         List<String> tags = tags(context);
         String category = pluralCategory(context, count);
+        if ("one".equals(category) && count != 1 && one.indexOf('%') < 0) category = "other";
         String english = "one".equals(category) ? one : other;
         String row = pseudo(tags.get(0)) ? pseudolocalize(tags.get(0), english)
                 : pluralRow(category, one, other, tableFor(tags).translations);
