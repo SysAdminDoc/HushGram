@@ -6065,6 +6065,15 @@ public class Settings extends BaseSettings {
             new StringSetting("hushgram_save_folder", SaveFolder.DEFAULT);
 
     /**
+     * The folder a photo, GIF or video saved from a comment goes to in place of {@link #SAVE_FOLDER},
+     * under Movies and Pictures the same way, or inside a folder picked with {@link #SAVE_TREE}
+     * (#959). Empty, the default, sends it where every other save goes.
+     * {@link SaveFolder#comments} cleans it wherever it's read.
+     */
+    public static final StringSetting COMMENT_SAVE_FOLDER =
+            new StringSetting("hushgram_comment_save_folder", "");
+
+    /**
      * A save goes into a folder named for the account that posted, inside {@link #SAVE_FOLDER},
      * when the save knows who posted. Starts off, so saves land where they always have.
      */

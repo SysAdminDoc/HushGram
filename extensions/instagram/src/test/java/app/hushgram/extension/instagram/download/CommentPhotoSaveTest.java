@@ -108,6 +108,8 @@ public class CommentPhotoSaveTest {
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
         Settings.SAVE_FOLDER.resetToDefault();
+        Settings.COMMENT_SAVE_FOLDER.resetToDefault();
+        Settings.SAVE_FOLDER_PER_ACCOUNT.resetToDefault();
         NativePhoto.selected = null;
         NativePhoto.photo = null;
         NativePhoto.typed = true;
@@ -252,6 +254,41 @@ public class CommentPhotoSaveTest {
         assertEquals(1, names.size());
         assertTrue(names.get(0), names.get(0).startsWith("IG_IMG_"));
         clean();
+    }
+
+    /**
+     * #959: with Comment media folder set, the comment's photo saves in that folder under Pictures
+     * rather than in the save folder, and with Folder per account on, in its author's folder there.
+     */
+    @Test public void aCommentPhotoGoesToTheCommentMediaFolder() throws Exception {
+        Settings.COMMENT_SAVE_FOLDER.save("From comments");
+        Settings.SAVE_FOLDER_PER_ACCOUNT.save(true);
+        NativePhoto.author = "stevi.ous";
+        NativePhoto.written = 1_788_000_000L;
+        File comments = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "From comments");
+        File author = new File(comments, "stevi.ous");
+        try {
+            Row row = menu();
+            assertNull(row.callback.invoke());
+            waitForSave();
+            assertEquals(1, server.hits("/large.jpg"));
+            if (Build.VERSION.SDK_INT == 28) {
+                List<File> saved = savedIn(author);
+                assertEquals(1, saved.size());
+                assertEquals(body().length, saved.get(0).length());
+                assertTrue("it went to the save folder", savedIn(legacy).isEmpty());
+            } else {
+                assertEquals(1, gallery.rows.size());
+                assertEquals("Pictures/From comments/stevi.ous", gallery.rows.values().iterator().next()
+                        .getAsString(MediaStore.MediaColumns.RELATIVE_PATH));
+                assertArrayEquals(body(), published.toByteArray());
+            }
+            clean();
+        } finally {
+            File[] files = author.listFiles();
+            if (files != null) for (File file : files) assertTrue(file.delete());
+            for (File folder : new File[]{author, comments}) if (folder.isDirectory()) assertTrue(folder.delete());
+        }
     }
 
     private List<String> savedNames() {

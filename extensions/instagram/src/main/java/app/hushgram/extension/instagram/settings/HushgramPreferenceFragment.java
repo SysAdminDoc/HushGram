@@ -1020,6 +1020,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                             && (Settings.DOWNLOAD_QUALITY.key.equals(key)
                             || Settings.SAVE_FOLDER.key.equals(key) || Settings.FILENAME_TEMPLATE.key.equals(key)
                             || Settings.DOWNLOAD_COMPATIBLE.key.equals(key) || Settings.DOWNLOAD_CONVERT.key.equals(key));
+                    belongs |= family == PatchFamily.COMMENT_PHOTO && Settings.COMMENT_SAVE_FOLDER.key.equals(key);
                     belongs |= (family == PatchFamily.REEL_DOWNLOAD || family == PatchFamily.STORY_DOWNLOAD)
                             && (Settings.DOWNLOAD_SKIP_SAVED.key.equals(key) || CLEAR_DOWNLOAD_HISTORY.equals(key));
                     belongs |= family == PatchFamily.VIDEO_DOWNLOAD && CLEAR_DOWNLOAD_HISTORY.equals(key);
@@ -3447,6 +3448,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         if (galleryFolders != null) galleryFolders.setEnabled(!busy && SaveTree.picked());
         Preference folder = findPreference(Settings.SAVE_FOLDER.key);
         if (folder instanceof FolderRow) ((FolderRow) folder).showWhere();
+        Preference comments = findPreference(Settings.COMMENT_SAVE_FOLDER.key);
+        if (comments instanceof FolderRow) ((FolderRow) comments).showWhere();
     }
 
     private static boolean isFontRequest(int request) {
@@ -8603,6 +8606,39 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     }
 
     /**
+     * The folder media saved from a comment goes to in place of the save folder (#959), cleaned
+     * the way the save folder is. Blank, the default, keeps it with every other save.
+     */
+    static FolderRow commentFolderRow(Context context) {
+        FolderRow row = new CommentFolderRow(context);
+        row.setKey(Settings.COMMENT_SAVE_FOLDER.key);
+        row.setTitle(L10n.t("Comment media folder"));
+        row.setDialogTitle(L10n.t("Comment media folder"));
+        row.setDialogMessage(L10n.t("Photos, GIFs and videos you save from comments go to this folder, under Movies "
+                + "and Pictures or inside the folder you picked. Invalid characters become underscores. Leave it "
+                + "blank to keep them with your other saves."));
+        row.setPositiveButtonText(L10n.t("Save"));
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        EditText field = row.getEditText();
+        field.setSingleLine(true);
+        field.setHint(L10n.t("Folder name"));
+        row.setText(Settings.COMMENT_SAVE_FOLDER.savedValue());
+        row.setOnPreferenceChangeListener((preference, typed) -> {
+            String raw = typed == null ? "" : typed.toString();
+            if (raw.indexOf('/') >= 0 || raw.indexOf('\\') >= 0) {
+                Utils.showToastShort(L10n.t("Use Choose a folder for a path or an SD card."));
+                return false;
+            }
+            String clean = SaveFolder.cleanName(raw);
+            if (clean.equals(raw)) return true;
+            ((FolderRow) preference).setText(clean);
+            if (!clean.isEmpty()) Utils.showToastShort(L10n.f("Folder set to %1$s.", L10n.isolate(clean)));
+            return false;
+        });
+        return row;
+    }
+
+    /**
      * The name every saved video gets, next to the folder it goes to. What's typed is cleaned the
      * way the folder is, and held to the gallery's naming, so the row, the setting and the next
      * save all show the one template the save will use.
@@ -9715,7 +9751,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
      * The save folder's row. Its summary follows its text, whoever sets it: the person, the shared
      * page syncing it from the setting, or an import.
      */
-    static final class FolderRow extends EditTextPreference {
+    static class FolderRow extends EditTextPreference {
         FolderRow(Context context) {
             super(context);
         }
@@ -9754,6 +9790,29 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.showDialog(state);
             if (getDialog() instanceof AlertDialog) ScreenColors.dialog((AlertDialog) getDialog());
             fitAboveKeyboard(getDialog());
+        }
+    }
+
+    /**
+     * The comment media folder's row (#959): blank keeps comment media with the other saves, and a
+     * name is a folder of its own next to the save folder, or inside the folder that's picked.
+     */
+    static final class CommentFolderRow extends FolderRow {
+        CommentFolderRow(Context context) {
+            super(context);
+        }
+
+        @Override
+        void showWhere() {
+            String name = SaveFolder.cleanName(getText());
+            if (name.isEmpty()) {
+                setSummary(L10n.t("Photos, GIFs and videos you save from comments go with your other saves."));
+            } else if (SaveTree.reachable(getContext())) {
+                setSummary(L10n.f("Photos, GIFs and videos you save from comments go to %1$s inside the folder you picked.",
+                        L10n.isolate(name)));
+            } else {
+                setSummary(folderSummary(name));
+            }
         }
     }
 

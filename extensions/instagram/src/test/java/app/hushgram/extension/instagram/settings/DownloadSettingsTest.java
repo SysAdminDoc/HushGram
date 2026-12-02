@@ -81,6 +81,7 @@ public class DownloadSettingsTest {
         Settings.SAVE_FOLDER.resetToDefault();
         Settings.DOWNLOAD_QUALITY.resetToDefault();
         Settings.FILENAME_TEMPLATE.resetToDefault();
+        Settings.COMMENT_SAVE_FOLDER.resetToDefault();
         Settings.SAVE_FOLDER_PER_ACCOUNT.resetToDefault();
         Settings.SAVE_NAME_BY_POST.resetToDefault();
         Settings.SAVE_POST_DATE.resetToDefault();
@@ -1357,6 +1358,71 @@ public class DownloadSettingsTest {
     }
 
     /**
+     * #959: Comment media folder sits under the file name row with Save comment photo in the build,
+     * starts blank, keeps one clean name, refuses a path, says where comment media goes and goes in
+     * a settings file. Without the comment photo patch there's no row.
+     */
+    @Test
+    public void theCommentMediaFolderRowKeepsOneCleanNameUnderTheFileName() {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_DOWNLOAD);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            assertNull("a comment media folder without Save comment photo",
+                    pageIn(controller).findPreference(Settings.COMMENT_SAVE_FOLDER.key));
+            assertFalse(ConfigurationBackup.eligible().containsKey(Settings.COMMENT_SAVE_FOLDER.key));
+        }
+        String blank = "Photos, GIFs and videos you save from comments go with your other saves.";
+        Context context = RuntimeEnvironment.getApplication();
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_DOWNLOAD, PatchFamily.COMMENT_PHOTO);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            List<Preference> rows = rowsOf(pageIn(controller));
+            int at = indexOfKey(rows, Settings.COMMENT_SAVE_FOLDER.key);
+            assertEquals("the row isn't under the file name", indexOfKey(rows, Settings.FILENAME_TEMPLATE.key) + 1, at);
+            assertEquals("Folder per account isn't under it", at + 1, indexOfKey(rows, Settings.SAVE_FOLDER_PER_ACCOUNT.key));
+            HushgramPreferenceFragment.FolderRow folder = (HushgramPreferenceFragment.FolderRow) rows.get(at);
+            assertEquals("Comment media folder", String.valueOf(folder.getTitle()));
+            assertEquals("Folder name", String.valueOf(folder.getEditText().getHint()));
+            assertEquals(blank, String.valueOf(folder.getSummary()));
+            assertTrue(String.valueOf(folder.getDialogMessage()).endsWith("Leave it blank to keep them with your other saves."));
+            assertTrue(ConfigurationBackup.eligible().containsKey(Settings.COMMENT_SAVE_FOLDER.key));
+
+            Preference.OnPreferenceChangeListener ok = folder.getOnPreferenceChangeListener();
+            assertFalse("a bad character was kept as typed", ok.onPreferenceChange(folder, " From:comments "));
+            ShadowLooper.idleMainLooper();
+            assertEquals("From_comments", folder.getText());
+            assertEquals("From_comments", Settings.COMMENT_SAVE_FOLDER.savedValue());
+            assertEquals(HushgramPreferenceFragment.folderSummary("From_comments"), String.valueOf(folder.getSummary()));
+            assertEquals("Folder set to " + L10n.isolate("From_comments") + ".", ShadowToast.getTextOfLatestToast());
+
+            assertFalse("a path was kept", ok.onPreferenceChange(folder, "Instagram/Comments"));
+            ShadowLooper.idleMainLooper();
+            assertEquals("From_comments", Settings.COMMENT_SAVE_FOLDER.savedValue());
+            assertEquals("Use Choose a folder for a path or an SD card.", ShadowToast.getTextOfLatestToast());
+
+            assertFalse("blank text was kept as typed", ok.onPreferenceChange(folder, "   "));
+            ShadowLooper.idleMainLooper();
+            assertEquals("", folder.getText());
+            assertEquals("", Settings.COMMENT_SAVE_FOLDER.savedValue());
+            assertEquals(blank, String.valueOf(folder.getSummary()));
+
+            assertTrue("a clean name was changed", ok.onPreferenceChange(folder, "Comments"));
+            folder.setText("Comments");
+            ShadowLooper.idleMainLooper();
+            assertEquals("Comments", Settings.COMMENT_SAVE_FOLDER.savedValue());
+        }
+
+        // With a folder picked, the comment media folder is a folder inside it.
+        SaveTreeTest.install();
+        assertTrue(SaveTree.keep(context, SaveTreeTest.TREE));
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Preference row = pageIn(controller).findPreference(Settings.COMMENT_SAVE_FOLDER.key);
+            assertEquals(L10n.f("Photos, GIFs and videos you save from comments go to %1$s inside the folder you picked.",
+                    L10n.isolate("Comments")), String.valueOf(row.getSummary()));
+        } finally {
+            SaveTree.forget(context);
+        }
+    }
+
+    /**
      * The video file name's row, next to the folder, keeps the one clean template a save would use,
      * whatever is typed into it, says so in a toast when it changed what was typed, says what videos
      * and photos are named, and names every token in its dialog.
@@ -1511,6 +1577,7 @@ public class DownloadSettingsTest {
     public void bothEditDialogsResizeAboveTheKeyboardInTheScreensColours() {
         assertResizes(Settings.SAVE_FOLDER.key);
         assertResizes(Settings.FILENAME_TEMPLATE.key);
+        assertResizes(Settings.COMMENT_SAVE_FOLDER.key);
         HushgramPreferenceFragment.fitAboveKeyboard(null);
     }
 
@@ -1537,7 +1604,7 @@ public class DownloadSettingsTest {
     }
 
     private static void assertResizes(String key) {
-        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_DOWNLOAD);
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_DOWNLOAD, PatchFamily.COMMENT_PHOTO);
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             EditTextPreference row = (EditTextPreference) pageInDialog(controller).findPreference(key);
             assertNotNull("no row for " + key, row);

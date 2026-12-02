@@ -234,6 +234,10 @@ Each video saves at the best quality Instagram offers for it.	每部视频皆以
 Each video saves at its lowest quality, for the smallest file.	每部视频皆以最低画质保存，让文件最小。
 Each video saves at %1$s or the closest quality below it. A video with nothing that low saves at the closest quality above.	每部视频会以 %1$s 或最接近且较低的画质保存。若没有这么低的画质，则使用最接近且较高的画质。
 Save folder	保存文件夹
+Comment media folder	评论媒体文件夹
+Photos, GIFs and videos you save from comments go to this folder, under Movies and Pictures or inside the folder you picked. Invalid characters become underscores. Leave it blank to keep them with your other saves.	你从评论保存的照片、GIF 和视频会存到这个文件夹，位于 Movies 与 Pictures 底下或你选择的文件夹内。无效字符会替换为下划线。留空则与其他保存的文件放在一起。
+Photos, GIFs and videos you save from comments go with your other saves.	你从评论保存的照片、GIF 和视频会和其他保存的文件放在一起。
+Photos, GIFs and videos you save from comments go to %1$s inside the folder you picked.	你从评论保存的照片、GIF 和视频会存到你选择的文件夹内的 %1$s。
 Choose a folder name under Movies and Pictures. Invalid characters become underscores. Leave it blank to use the default folder, %1$s. For an SD card or anywhere else, use Choose a folder.	选择 Movies 与 Pictures 底下的文件夹名称。无效字符会替换为下划线。留空则使用默认文件夹 %1$s。 若要存到 SD 卡或其他位置，请使用“选择文件夹”。
 Use Choose a folder for a path or an SD card.	路径或 SD 卡请使用“选择文件夹”。
 Save	保存

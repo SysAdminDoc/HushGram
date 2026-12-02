@@ -55,9 +55,45 @@ public final class SaveFolder {
      * climb out. Never throws.
      */
     public static String leaf(PostDetails details) {
-        String leaf = leaf();
+        String comments = commentsFor(details);
+        String leaf = comments.isEmpty() ? leaf() : comments;
         String account = account(details);
         return account.isEmpty() ? leaf : leaf + "/" + account;
+    }
+
+    /**
+     * The folders a save of [details] goes to inside a folder picked in settings ({@link SaveTree}):
+     * the comment media folder for media saved from a comment, then the account's folder, each
+     * when it applies, or empty for the picked folder itself. Never throws.
+     */
+    static String treePath(PostDetails details) {
+        String comments = commentsFor(details);
+        String account = account(details);
+        if (comments.isEmpty()) return account;
+        return account.isEmpty() ? comments : comments + "/" + account;
+    }
+
+    /**
+     * The comment media folder (#959), cleaned to one name, or empty while media saved from
+     * comments goes where every other save does. Never throws.
+     */
+    public static String comments() {
+        try {
+            if (!Utils.settingsReady()) return "";
+            return cleanName(Settings.COMMENT_SAVE_FOLDER.get());
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /** {@link #sanitize}'s rules with no default: [raw] that cleans to nothing is empty. */
+    public static String cleanName(String raw) {
+        return clean(raw, MAX_CODE_POINTS);
+    }
+
+    /** {@link #comments()} for a save of media from a comment, and empty for any other save. */
+    private static String commentsFor(PostDetails details) {
+        return details != null && details.comment ? comments() : "";
     }
 
     /**

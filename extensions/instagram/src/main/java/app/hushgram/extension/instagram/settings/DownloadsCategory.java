@@ -9,6 +9,7 @@ package app.hushgram.extension.instagram.settings;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.CLEAR_DOWNLOAD_HISTORY;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.category;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.clearDownloadHistory;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.commentFolderRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.fileNameRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.folderRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.holdFingersRow;
@@ -151,6 +152,8 @@ final class DownloadsCategory {
             downloads.addPreference(qualityRow(context));
             downloads.addPreference(folderRow(context));
             downloads.addPreference(fileNameRow(context));
+            // Under the save folder's two rows, for the photos and GIFs Save comment photo saves (#959).
+            if (build.contains(PatchFamily.COMMENT_PHOTO)) downloads.addPreference(commentFolderRow(context));
             downloads.addPreference(toggle(context, Settings.SAVE_FOLDER_PER_ACCOUNT, L10n.t("Folder per account"),
                     L10n.t("Each save goes into a folder named for the account that posted it, inside the save folder. "
                             + "A save that doesn't know who posted stays in the save folder.")));

@@ -98,6 +98,7 @@ public class SaveTreeTest {
         SaveTree.forget(context);
         Settings.SAVE_FOLDER.resetToDefault();
         Settings.SAVE_FOLDER_PER_ACCOUNT.resetToDefault();
+        Settings.COMMENT_SAVE_FOLDER.resetToDefault();
         Settings.FILENAME_TEMPLATE.resetToDefault();
         MediaSave.policyForTests = null;
         ShadowMediaExtractor.reset();
@@ -215,6 +216,33 @@ public class SaveTreeTest {
         unknown.commit();
         assertEquals("a save that doesn't know its poster left the picked folder", Tree.ROOT,
                 tree.doc(unknown.publishedItem()).parent);
+    }
+
+    /**
+     * #959: with a folder picked, Comment media folder is a folder inside it, made once, with the
+     * poster's folder inside that for Folder per account. A post's save stays in the picked folder.
+     */
+    @Test
+    public void commentMediaFolderIsMadeOnceInsideThePickedOne() throws IOException {
+        assertTrue(SaveTree.keep(context, treeUri));
+        Settings.COMMENT_SAVE_FOLDER.save("Comments");
+        Settings.SAVE_FOLDER_PER_ACCOUNT.save(true);
+        PostDetails comment = PostDetails.of(null, "some.one", null).fromComment();
+
+        for (int i = 0; i < 2; i++) {
+            MediaStoreWriter photo = new MediaStoreWriter(context, false, comment);
+            write(photo.open("image/jpeg"), bytes(100, 'p'));
+            assertEquals("Download/.Insta/Comments/some.one", photo.savedLocation());
+            photo.commit();
+            assertEquals(Tree.ROOT + "/Comments/some.one", tree.doc(photo.publishedItem()).parent);
+        }
+        assertEquals("the comment media folder was made twice", 1, tree.folders(Tree.ROOT).size());
+        assertEquals("the account's folder was made twice", 1, tree.folders(Tree.ROOT + "/Comments").size());
+
+        MediaStoreWriter post = new MediaStoreWriter(context, false, PostDetails.of("1_2"));
+        write(post.open("image/jpeg"), bytes(100, 'p'));
+        post.commit();
+        assertEquals("a post's save went to the comment media folder", Tree.ROOT, tree.doc(post.publishedItem()).parent);
     }
 
     /**

@@ -230,6 +230,10 @@ Each video saves at the best quality Instagram offers for it.	แต่ละว
 Each video saves at its lowest quality, for the smallest file.	แต่ละวิดีโอจะถูกบันทึกในคุณภาพต่ำที่สุด เพื่อให้ไฟล์มีขนาดเล็กที่สุด
 Each video saves at %1$s or the closest quality below it. A video with nothing that low saves at the closest quality above.	แต่ละวิดีโอจะถูกบันทึกที่ %1$s หรือคุณภาพที่ใกล้เคียงที่สุดที่ต่ำกว่า วิดีโอที่ไม่มีคุณภาพต่ำขนาดนั้นจะบันทึกในคุณภาพที่ใกล้เคียงที่สุดที่สูงกว่า
 Save folder	โฟลเดอร์บันทึก
+Comment media folder	โฟลเดอร์สื่อจากความคิดเห็น
+Photos, GIFs and videos you save from comments go to this folder, under Movies and Pictures or inside the folder you picked. Invalid characters become underscores. Leave it blank to keep them with your other saves.	รูปภาพ GIF และวิดีโอที่คุณบันทึกจากความคิดเห็นจะไปยังโฟลเดอร์นี้ ภายใต้ Movies และ Pictures หรือภายในโฟลเดอร์ที่คุณเลือก อักขระที่ไม่ถูกต้องจะเปลี่ยนเป็นขีดล่าง เว้นว่างไว้เพื่อเก็บไว้รวมกับรายการที่บันทึกอื่นๆ
+Photos, GIFs and videos you save from comments go with your other saves.	รูปภาพ GIF และวิดีโอที่คุณบันทึกจากความคิดเห็นจะไปอยู่รวมกับรายการที่บันทึกอื่นๆ
+Photos, GIFs and videos you save from comments go to %1$s inside the folder you picked.	รูปภาพ GIF และวิดีโอที่คุณบันทึกจากความคิดเห็นจะไปยัง %1$s ภายในโฟลเดอร์ที่คุณเลือก
 Choose a folder name under Movies and Pictures. Invalid characters become underscores. Leave it blank to use the default folder, %1$s. For an SD card or anywhere else, use Choose a folder.	เลือกชื่อโฟลเดอร์ภายใต้ Movies และ Pictures อักขระที่ไม่ถูกต้องจะเปลี่ยนเป็นขีดล่าง เว้นว่างไว้เพื่อใช้โฟลเดอร์เริ่มต้น (%1$s) สำหรับการ์ด SD หรือตำแหน่งอื่น ให้ใช้ "เลือกโฟลเดอร์"
 Use Choose a folder for a path or an SD card.	ใช้ "เลือกโฟลเดอร์" สำหรับระบุเส้นทางหรือการ์ด SD
 Save	บันทึก

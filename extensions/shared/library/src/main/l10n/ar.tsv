@@ -1803,6 +1803,10 @@ Save changed pictures to the gallery	حفظ الصور المعدلة إلى ا�
 Save comment photo	حفظ صورة التعليق
 Save every page without asking	حفظ كل صفحة دون سؤال
 Save folder	مجلد الحفظ
+Comment media folder	مجلد وسائط التعليقات
+Photos, GIFs and videos you save from comments go to this folder, under Movies and Pictures or inside the folder you picked. Invalid characters become underscores. Leave it blank to keep them with your other saves.	الصور وصور GIF والفيديوهات التي تحفظها من التعليقات تُحفظ في هذا المجلد، ضمن Movies وPictures أو داخل المجلد الذي اخترته. تصبح الأحرف غير الصالحة شرطات سفلية. اتركه فارغًا لإبقائها مع باقي محفوظاتك.
+Photos, GIFs and videos you save from comments go with your other saves.	الصور وصور GIF والفيديوهات التي تحفظها من التعليقات تُحفظ مع باقي محفوظاتك.
+Photos, GIFs and videos you save from comments go to %1$s inside the folder you picked.	الصور وصور GIF والفيديوهات التي تحفظها من التعليقات تُحفظ في %1$s داخل المجلد الذي اخترته.
 Save full report	حفظ التقرير الكامل
 Save in the post menu	الحفظ في قائمة المنشور
 Save photos at full size	حفظ الصور بالحجم الكامل

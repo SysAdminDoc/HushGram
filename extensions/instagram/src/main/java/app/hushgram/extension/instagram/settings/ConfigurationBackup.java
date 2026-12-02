@@ -410,6 +410,8 @@ public final class ConfigurationBackup {
             settings.put(Settings.SEND_DOWNLOADS_TO_APP.key, Settings.SEND_DOWNLOADS_TO_APP);
             settings.put(Settings.DOWNLOAD_QUALITY.key, Settings.DOWNLOAD_QUALITY);
             settings.put(Settings.SAVE_FOLDER.key, Settings.SAVE_FOLDER);
+            // Its row shows only with Save comment photo in the build (#959).
+            if (PatchFamily.COMMENT_PHOTO.inBuild()) settings.put(Settings.COMMENT_SAVE_FOLDER.key, Settings.COMMENT_SAVE_FOLDER);
             settings.put(Settings.SAVE_FOLDER_PER_ACCOUNT.key, Settings.SAVE_FOLDER_PER_ACCOUNT);
             settings.put(Settings.SAVE_NAME_BY_POST.key, Settings.SAVE_NAME_BY_POST);
             settings.put(Settings.SAVE_POST_DATE.key, Settings.SAVE_POST_DATE);
@@ -670,6 +672,8 @@ public final class ConfigurationBackup {
      */
     static boolean textAllowed(Setting<?> setting, String text) {
         if (setting == Settings.SAVE_FOLDER) return SaveFolder.isImportable(text);
+        // Blank keeps comment media with the other saves, so a file holds it blank or as a clean name.
+        if (setting == Settings.COMMENT_SAVE_FOLDER) return text.isEmpty() || SaveFolder.isImportable(text);
         if (setting == Settings.FILENAME_TEMPLATE) return FileNameTemplate.isImportable(text);
         if (setting == Settings.SHARING_DOMAIN) return SharingDomain.normalize(text) != null;
         // The row saves the header text cleaned, so a file holds it that way or blank.

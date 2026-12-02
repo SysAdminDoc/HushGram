@@ -234,6 +234,10 @@ Each video saves at the best quality Instagram offers for it.	每部影片皆以
 Each video saves at its lowest quality, for the smallest file.	每部影片皆以最低畫質儲存，讓檔案最小。
 Each video saves at %1$s or the closest quality below it. A video with nothing that low saves at the closest quality above.	每部影片會以 %1$s 或最接近且較低的畫質儲存。若沒有這麼低的畫質，則使用最接近且較高的畫質。
 Save folder	儲存資料夾
+Comment media folder	留言媒體資料夾
+Photos, GIFs and videos you save from comments go to this folder, under Movies and Pictures or inside the folder you picked. Invalid characters become underscores. Leave it blank to keep them with your other saves.	你從留言儲存的相片、GIF 和影片會存到這個資料夾，位於 Movies 與 Pictures 底下或你選擇的資料夾內。無效字元會替換為底線。留空則與其他儲存的檔案放在一起。
+Photos, GIFs and videos you save from comments go with your other saves.	你從留言儲存的相片、GIF 和影片會和其他儲存的檔案放在一起。
+Photos, GIFs and videos you save from comments go to %1$s inside the folder you picked.	你從留言儲存的相片、GIF 和影片會存到你選擇的資料夾內的 %1$s。
 Choose a folder name under Movies and Pictures. Invalid characters become underscores. Leave it blank to use the default folder, %1$s. For an SD card or anywhere else, use Choose a folder.	選擇 Movies 與 Pictures 底下的資料夾名稱。無效字元會替換為底線。留空則使用預設資料夾 %1$s。 若要存到 SD 卡或其他位置，請使用「選擇資料夾」。
 Use Choose a folder for a path or an SD card.	路徑或 SD 卡請使用「選擇資料夾」。
 Save	儲存

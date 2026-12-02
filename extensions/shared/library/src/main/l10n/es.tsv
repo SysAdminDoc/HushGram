@@ -229,6 +229,10 @@ Each video saves at the best quality Instagram offers for it.	Cada video se guar
 Each video saves at its lowest quality, for the smallest file.	Cada video se guarda con su calidad más baja, para que el archivo sea lo más pequeño posible.
 Each video saves at %1$s or the closest quality below it. A video with nothing that low saves at the closest quality above.	Cada video se guarda en %1$s o en la calidad más cercana por debajo. Si un video no tiene ninguna tan baja, se guarda en la más cercana por encima.
 Save folder	Carpeta de guardado
+Comment media folder	Carpeta de contenido de comentarios
+Photos, GIFs and videos you save from comments go to this folder, under Movies and Pictures or inside the folder you picked. Invalid characters become underscores. Leave it blank to keep them with your other saves.	Las fotos, GIF y videos que guardes de los comentarios van a esta carpeta, dentro de Movies y Pictures o de la carpeta que elegiste. Los caracteres no válidos se convierten en guiones bajos. Déjalo vacío para mantenerlos con el resto de lo que guardas.
+Photos, GIFs and videos you save from comments go with your other saves.	Las fotos, GIF y videos que guardes de los comentarios van con el resto de lo que guardas.
+Photos, GIFs and videos you save from comments go to %1$s inside the folder you picked.	Las fotos, GIF y videos que guardes de los comentarios van a %1$s dentro de la carpeta que elegiste.
 Choose a folder name under Movies and Pictures. Invalid characters become underscores. Leave it blank to use the default folder, %1$s. For an SD card or anywhere else, use Choose a folder.	Elige un nombre de carpeta en Movies y Pictures. Los caracteres no válidos se convierten en guiones bajos. Déjalo vacío para usar la carpeta predeterminada, %1$s. Para una tarjeta SD u otro lugar, usa Elegir una carpeta.
 Use Choose a folder for a path or an SD card.	Para una ruta o tarjeta SD: Elegir una carpeta.
 Save	Guardar

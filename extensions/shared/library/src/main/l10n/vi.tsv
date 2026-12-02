@@ -227,6 +227,10 @@ Each video saves at the best quality Instagram offers for it.	Mỗi video đư�
 Each video saves at its lowest quality, for the smallest file.	Mỗi video được lưu ở chất lượng thấp nhất để tệp nhỏ nhất.
 Each video saves at %1$s or the closest quality below it. A video with nothing that low saves at the closest quality above.	Mỗi video được lưu ở %1$s hoặc chất lượng gần nhất bên dưới. Nếu không có chất lượng nào thấp đến vậy thì lưu ở chất lượng gần nhất bên trên.
 Save folder	Thư mục lưu
+Comment media folder	Thư mục phương tiện từ bình luận
+Photos, GIFs and videos you save from comments go to this folder, under Movies and Pictures or inside the folder you picked. Invalid characters become underscores. Leave it blank to keep them with your other saves.	Ảnh, GIF và video bạn lưu từ bình luận sẽ vào thư mục này, trong Movies và Pictures hoặc bên trong thư mục bạn đã chọn. Ký tự không hợp lệ sẽ thành dấu gạch dưới. Để trống để giữ chúng cùng các bản lưu khác.
+Photos, GIFs and videos you save from comments go with your other saves.	Ảnh, GIF và video bạn lưu từ bình luận sẽ vào cùng chỗ với các bản lưu khác.
+Photos, GIFs and videos you save from comments go to %1$s inside the folder you picked.	Ảnh, GIF và video bạn lưu từ bình luận sẽ vào %1$s bên trong thư mục bạn đã chọn.
 Choose a folder name under Movies and Pictures. Invalid characters become underscores. Leave it blank to use the default folder, %1$s. For an SD card or anywhere else, use Choose a folder.	Chọn tên thư mục trong Movies và Pictures. Ký tự không hợp lệ sẽ thành dấu gạch dưới. Để trống để dùng thư mục mặc định, %1$s. Với thẻ SD hoặc nơi khác, hãy dùng Chọn thư mục.
 Use Choose a folder for a path or an SD card.	Dùng Chọn thư mục cho một đường dẫn hoặc thẻ SD.
 Save	Lưu

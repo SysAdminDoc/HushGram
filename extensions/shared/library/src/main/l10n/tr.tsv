@@ -229,6 +229,10 @@ Each video saves at the best quality Instagram offers for it.	Her video, Instagr
 Each video saves at its lowest quality, for the smallest file.	Her video en düşük kalitesinde kaydedilir, böylece dosya en küçük olur.
 Each video saves at %1$s or the closest quality below it. A video with nothing that low saves at the closest quality above.	Her video %1$s kalitesinde ya da bunun altındaki en yakın kalitede kaydedilir. Bu kadar düşük kalitesi olmayan video, bunun üstündeki en yakın kalitede kaydedilir.
 Save folder	Kayıt klasörü
+Comment media folder	Yorum medyası klasörü
+Photos, GIFs and videos you save from comments go to this folder, under Movies and Pictures or inside the folder you picked. Invalid characters become underscores. Leave it blank to keep them with your other saves.	Yorumlardan kaydettiğin fotoğraflar, GIF'ler ve videolar, Movies ve Pictures altında ya da seçtiğin klasörün içinde bu klasöre gider. Geçersiz karakterler alt çizgiye dönüşür. Diğer kayıtlarınla birlikte tutmak için boş bırak.
+Photos, GIFs and videos you save from comments go with your other saves.	Yorumlardan kaydettiğin fotoğraflar, GIF'ler ve videolar diğer kayıtlarınla aynı yere gider.
+Photos, GIFs and videos you save from comments go to %1$s inside the folder you picked.	Yorumlardan kaydettiğin fotoğraflar, GIF'ler ve videolar seçtiğin klasörün içindeki %1$s klasörüne gider.
 Choose a folder name under Movies and Pictures. Invalid characters become underscores. Leave it blank to use the default folder, %1$s. For an SD card or anywhere else, use Choose a folder.	Movies ve Pictures altında bir klasör adı seç. Geçersiz karakterler alt çizgiye dönüşür. Varsayılan %1$s klasörünü kullanmak için boş bırak. SD kart veya başka bir yer için Klasör seç seçeneğini kullan.
 Use Choose a folder for a path or an SD card.	Yol veya SD kart için: Klasör seç.
 Save	Kaydet

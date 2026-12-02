@@ -283,14 +283,14 @@ final class MediaStoreWriter implements Downloader.Sink {
     }
 
     /**
-     * A picked folder: the hidden work file in [picked], or in the poster's folder there with Folder
-     * per account, on the list of leftovers before a byte goes in.
+     * A picked folder: the hidden work file in [picked], or in the comment media folder and the
+     * poster's folder there when they apply, on the list of leftovers before a byte goes in.
      */
     private OutputStream openTree(Uri picked, String mime) throws IOException {
-        String account = SaveFolder.account(details);
+        String path = SaveFolder.treePath(details);
         tree = picked;
-        location = SaveTree.label(context, picked) + (account.isEmpty() ? "" : "/" + account);
-        treeParent = SaveTree.folder(context, picked, account);
+        location = SaveTree.label(context, picked) + (path.isEmpty() ? "" : "/" + path);
+        treeParent = SaveTree.folder(context, picked, path);
         treeName = name(mime, null);
         treeWork = SaveTree.createWork(context, treeParent);
         if (!SaveLeftovers.pending(context, treeWork)) {

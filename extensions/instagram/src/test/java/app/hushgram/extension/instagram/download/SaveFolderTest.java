@@ -71,6 +71,7 @@ public class SaveFolderTest {
     public void tearDown() {
         Settings.SAVE_FOLDER.resetToDefault();
         Settings.SAVE_FOLDER_PER_ACCOUNT.resetToDefault();
+        Settings.COMMENT_SAVE_FOLDER.resetToDefault();
         MediaSave.policyForTests = null;
         ShadowMediaExtractor.reset();
         LogBufferManager.clearLogBuffer();
@@ -299,6 +300,62 @@ public class SaveFolderTest {
         assertEquals("Pictures/Clips", pathOf(gallery.rows.get(2L)));
         video.abandon();
         photo.abandon();
+    }
+
+    /**
+     * #959: Comment media folder sends what's saved from a comment to a folder of its own under
+     * Movies and Pictures, cleaned to one name, with the poster's folder inside it when Folder per
+     * account is on. Blank, the default, keeps it in the save folder, and no other save uses it.
+     */
+    @Test
+    public void commentMediaFolderTakesOnlyWhatsSavedFromAComment() throws IOException {
+        SaveProgressTest.Gallery gallery = gallery();
+        writable(ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, 1));
+        writable(ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, 2));
+        writable(gallery.videoUri(3));
+        Settings.SAVE_FOLDER.save("Clips");
+        PostDetails comment = PostDetails.of(null, "some.one", null).fromComment();
+        PostDetails post = PostDetails.of("1_2", "some.one", null);
+        // The mark survives every copy a save makes on its way to the writer.
+        assertTrue(comment.snapshot().comment && comment.onPage(2).comment && comment.withCaption("Pier").comment
+                && comment.withPostId("1").comment && PostDetails.NONE.fromComment().snapshot().comment);
+        assertTrue(comment == comment.fromComment());
+        assertFalse(post.snapshot().comment || PostDetails.NONE.comment);
+        assertEquals("it starts blank", "", Settings.COMMENT_SAVE_FOLDER.get());
+        assertEquals("", SaveFolder.comments());
+        assertEquals("Clips", SaveFolder.leaf(comment));
+        assertEquals("", SaveFolder.treePath(comment));
+
+        Settings.COMMENT_SAVE_FOLDER.save(" ../From:comments/ ");
+        assertEquals("From_comments", SaveFolder.comments());
+        assertEquals("From_comments", SaveFolder.leaf(comment));
+        assertEquals("From_comments", SaveFolder.treePath(comment));
+        assertEquals("a comment save that knows nothing else", "From_comments",
+                SaveFolder.leaf(PostDetails.NONE.fromComment()));
+        assertEquals("a post's save doesn't use it", "Clips", SaveFolder.leaf(post));
+        assertEquals("", SaveFolder.treePath(post));
+        assertEquals("Clips", SaveFolder.leaf(null));
+        assertEquals("", SaveFolder.treePath(null));
+
+        Settings.SAVE_FOLDER_PER_ACCOUNT.save(true);
+        assertEquals("From_comments/some.one", SaveFolder.leaf(comment));
+        assertEquals("From_comments/some.one", SaveFolder.treePath(comment));
+        assertEquals("Clips/some.one", SaveFolder.leaf(post));
+        assertEquals("some.one", SaveFolder.treePath(post));
+
+        MediaStoreWriter photo = new MediaStoreWriter(context, false, comment);
+        photo.open("image/jpeg").close();
+        MediaStoreWriter other = new MediaStoreWriter(context, false, post);
+        other.open("image/jpeg").close();
+        MediaStoreWriter video = new MediaStoreWriter(context, true, comment);
+        video.open("video/mp4").close();
+        assertEquals("Pictures/From_comments/some.one", pathOf(gallery.rows.get(1L)));
+        assertEquals("Pictures/Clips/some.one", pathOf(gallery.rows.get(2L)));
+        assertEquals("Movies/From_comments/some.one", pathOf(gallery.rows.get(3L)));
+        assertEquals("Movies/From_comments/some.one", video.savedLocation());
+        photo.abandon();
+        other.abandon();
+        video.abandon();
     }
 
     @Test

@@ -221,6 +221,38 @@ public class ConfigurationBackupTest {
         }
     }
 
+    /**
+     * #959: the comment media folder goes out and comes back as a clean name or blank, the way its
+     * row keeps it. A name its row would have changed, or a path, is skipped.
+     */
+    @Test public void theCommentMediaFolderRoundTripsAsACleanNameOrBlank() throws Exception {
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.COMMENT_SAVE_FOLDER.key));
+        Settings.COMMENT_SAVE_FOLDER.save("From comments");
+        byte[] exported = ConfigurationBackup.export();
+        Settings.COMMENT_SAVE_FOLDER.resetToDefault();
+        assertEquals(0, ConfigurationBackup.restore(exported).skipped);
+        assertEquals("From comments", Settings.COMMENT_SAVE_FOLDER.savedValue());
+
+        ConfigurationBackup.Result blank = ConfigurationBackup.restore(file(
+                entry(Settings.COMMENT_SAVE_FOLDER.key, "string", "")));
+        assertEquals(1, blank.applied);
+        assertEquals("", Settings.COMMENT_SAVE_FOLDER.savedValue());
+
+        Settings.COMMENT_SAVE_FOLDER.save("Comments");
+        for (String unclean : new String[]{"../Outside", " Comments ", "Clips/Comments"}) {
+            ConfigurationBackup.Result refused = ConfigurationBackup.restore(file(entry(Settings.HIDE_ADS.key, "boolean", false)
+                    + "," + entry(Settings.COMMENT_SAVE_FOLDER.key, "string", unclean)));
+            assertEquals(unclean, 1, refused.applied);
+            assertEquals(unclean, 1, refused.skipped);
+            assertEquals(unclean, "Comments", Settings.COMMENT_SAVE_FOLDER.savedValue());
+        }
+
+        Settings.COMMENT_SAVE_FOLDER.resetToDefault();
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_DOWNLOAD);
+        assertFalse("its row isn't in a build without Save comment photo",
+                ConfigurationBackup.eligible().containsKey(Settings.COMMENT_SAVE_FOLDER.key));
+    }
+
     @Test public void unknownAndAbsentFamilyKeysSkipWithoutChangingThemOrPause() throws Exception {
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS);
         Settings.DOWNLOAD_PHOTOS.save(false);
