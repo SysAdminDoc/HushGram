@@ -104,6 +104,7 @@ public class ScreenReportTest {
 
         assertTrue(text, lines.get(0).startsWith("activity: Probe"));
         assertTrue(text, lines.contains("tabs: feed_tab (selected), clips_tab"));
+        assertFalse("a bar without the glass has no pill line (#987):\n" + text, text.contains("glass pill:"));
         String home = only(lines, " id home_page ");
         assertTrue(home, home.contains(" gone"));
         assertFalse("a hidden page was walked into:\n" + text, text.contains("home_list"));

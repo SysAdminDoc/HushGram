@@ -478,6 +478,85 @@ public class GlassTabBarTest {
     }
 
     /**
+     * #987: a Xiaomi at density 2.75 with a three-button navigation bar 48 dp tall, then gesture insets of 16
+     * and 24 dp. The pill stays as tall as the bar Instagram laid out, less the 1 dp gap above and under it,
+     * whatever the navigation bar: its height only goes into the room kept under the pill. Font scale 1.3
+     * changes nothing, and the [SCREEN] report's line says each number.
+     */
+    @Test
+    @Config(sdk = 33, qualifiers = "en-rUS-w411dp-h891dp-440dpi")
+    public void aXiaomisPillKeepsInstagramsHeightOverEveryNavigationBar() {
+        RuntimeEnvironment.setFontScale(1.3f);
+        try {
+            pillKeepsInstagramsHeight(2.75f, 1.3f);
+        } finally {
+            RuntimeEnvironment.setFontScale(1f);
+        }
+    }
+
+    /** #987: the same at density 3.0, the Xiaomi's other setting and the S22's, at font scale 1.0. */
+    @Test
+    @Config(sdk = 33, qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
+    public void aPillAtTheS22sDensityKeepsInstagramsHeightOverEveryNavigationBar() {
+        pillKeepsInstagramsHeight(3f, 1f);
+    }
+
+    private static void pillKeepsInstagramsHeight(float density, float fontScale) {
+        GlassTabBar.resetForTests();
+        HookStatus.clear();
+        try (GlassHost host = new GlassHost(Color.BLACK, true, GlassHeight.STANDARD, false, false)) {
+            assertEquals(density, host.density, 0.001f);
+            assertEquals(fontScale, host.activity.getResources().getConfiguration().fontScale, 0.001f);
+            host.controller.pause().resume();
+            host.frame();
+            int instagrams = host.dp(52);
+            int pillHeight = instagrams - 2 * host.dp(GlassTabBar.FIT_GAP_DP);
+            int outer = GlassTabBar.outerPx(host.root.getWidth(), density, Settings.GLASS_TAB_BAR_SIDE_MARGIN.get());
+            int pillWidth = host.root.getWidth() - 2 * outer;
+            for (int navDp : new int[] {48, 16, 24}) {
+                int nav = host.dp(navDp);
+                assertEquals(navDp + " dp: shown in front", 0, GlassTabBar.navBarHeight(nav));
+                host.frame();
+                host.frame();
+                assertEquals(navDp + " dp: the bar makes the room under the pill", instagrams + nav, host.bar.getHeight());
+
+                String line = GlassTabBar.sizeLine(host.bar);
+                assertNotNull(line);
+                assertTrue(line, line.startsWith("glass pill: " + pillWidth + "x" + pillHeight + " px ("
+                        + Math.round(pillWidth / density) + "x50 dp), Instagram's bar " + instagrams + " px (52 dp), bar "
+                        + (instagrams + nav) + " px, room under " + nav + " px, navigation bar "));
+                assertTrue(line, line.endsWith(", density " + ScreenReport.number(density)
+                        + ", font scale " + ScreenReport.number(fontScale)));
+                assertTrue(line, ScreenReport.describe(host.activity).contains(line));
+            }
+        }
+    }
+
+    /**
+     * #987: the [SCREEN] report's glass line, numbers only, at a Xiaomi's 2.75 with a three-button bar, a
+     * gesture bar, none and one the phone can't name, and a bar Instagram gave no fixed height.
+     */
+    @Test
+    public void theGlassLineGivesThePillsNumbers() {
+        assertEquals("buttons", GlassTabBar.navKind(132, 132, true));
+        assertEquals("gesture", GlassTabBar.navKind(44, 0, true));
+        assertEquals("none", GlassTabBar.navKind(0, 0, true));
+        assertEquals("unknown", GlassTabBar.navKind(132, 0, false));
+
+        String xiaomi = GlassTabBar.sizeText(new RectF(57, 3, 1074, 141), 143, 275, 132, 132, "buttons", 2.75f, 1.3f);
+        assertEquals("glass pill: 1017x138 px (370x50 dp), Instagram's bar 143 px (52 dp), bar 275 px, room under 132 px, "
+                + "navigation bar 132 px (48 dp, buttons), density 2.75, font scale 1.30", xiaomi);
+        assertEquals("nothing in it is taken out of a report", xiaomi,
+                app.hushgram.extension.shared.diagnostics.DiagnosticRedactor.redact(xiaomi));
+        assertEquals("glass pill: 972x150 px (324x50 dp), Instagram's bar not fixed, bar 204 px, room under 48 px, "
+                        + "navigation bar 48 px (16 dp, gesture), density 3, font scale 1",
+                GlassTabBar.sizeText(new RectF(54, 3, 1026, 153), -1, 204, 48, 48, "gesture", 3f, 1f));
+        String line = GlassTabBar.sizeText(new RectF(0, 0, 10, 10), 0, 0, 0, 0, "none", 0f, 1f);
+        assertTrue(line, line.startsWith("glass pill: 10x10 px (0x0 dp)"));
+        assertNull("a bar without the glass has no line", GlassTabBar.sizeLine(null));
+    }
+
+    /**
      * #646: Instagram opens the story camera by moving its main screens, the tab bar with them, beside the
      * window, so the bar still counts as shown. The pill isn't on the screen then, so the camera gets the
      * navigation bar's real height and its bottom row stops above the buttons, and nothing is recorded

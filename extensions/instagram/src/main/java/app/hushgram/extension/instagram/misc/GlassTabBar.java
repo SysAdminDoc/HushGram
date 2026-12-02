@@ -1906,6 +1906,55 @@ public final class GlassTabBar {
         return Math.max(0, Math.min(margin, Math.round(widthPx * 0.375f)));
     }
 
+    /**
+     * The glass pill's line in the [SCREEN] report (#987), numbers only, so a report settles how big the pill
+     * came out on a phone: its width and height in pixels and dp, the height Instagram gave the bar, the bar's
+     * height now and the room kept under the pill, the navigation bar at the window's foot and its kind, the
+     * density and the font scale. Null when [bar] doesn't wear the glass or its pill has no size yet. Main thread.
+     */
+    @Nullable
+    static String sizeLine(@Nullable View bar) {
+        WeakReference<Glass> held = bar == null ? null : applied.get(bar);
+        Glass glass = held == null ? null : held.get();
+        return glass == null ? null : glass.sizeNow();
+    }
+
+    /**
+     * The navigation bar's kind for {@link #sizeLine(View)}: none with no bar at the window's foot, buttons when
+     * the bar can be tapped, gesture when it can't, and unknown where the phone can't say ([known] false, before
+     * Android 10).
+     */
+    static String navKind(int navPx, int tappablePx, boolean known) {
+        if (navPx <= 0) return "none";
+        if (!known) return "unknown";
+        return tappablePx > 0 ? "buttons" : "gesture";
+    }
+
+    /**
+     * {@link #sizeLine(View)} from its numbers: [pill] in the bar's pixels, [instagramPx] the height Instagram
+     * gave the bar (0 or less when it gave none), [barPx] the bar's height now, [roomPx] the room under the pill,
+     * and [navPx] the navigation bar's height, of [navKind].
+     */
+    static String sizeText(RectF pill, int instagramPx, int barPx, int roomPx, int navPx, String navKind,
+                           float density, float fontScale) {
+        StringBuilder line = new StringBuilder("glass pill: ")
+                .append(Math.round(pill.width())).append('x').append(Math.round(pill.height())).append(" px (")
+                .append(asDp(pill.width(), density)).append('x').append(asDp(pill.height(), density)).append(" dp)")
+                .append(", Instagram's bar ");
+        if (instagramPx > 0) line.append(instagramPx).append(" px (").append(asDp(instagramPx, density)).append(" dp)");
+        else line.append("not fixed");
+        return line.append(", bar ").append(barPx).append(" px, room under ").append(roomPx).append(" px")
+                .append(", navigation bar ").append(navPx).append(" px (").append(asDp(navPx, density)).append(" dp, ")
+                .append(navKind).append(')')
+                .append(", density ").append(ScreenReport.number(density))
+                .append(", font scale ").append(ScreenReport.number(fontScale))
+                .toString();
+    }
+
+    private static int asDp(float px, float density) {
+        return density > 0f ? Math.round(px / density) : 0;
+    }
+
     /** Brings back every bar a scroll has hidden: the screen is going to the background. */
     static void restoreAll() {
         try {
@@ -2239,6 +2288,27 @@ public final class GlassTabBar {
 
         private int dp(int value) {
             return Math.round(value * density);
+        }
+
+        /** {@link GlassTabBar#sizeLine(View)} for this bar, or null before its pill has a size. */
+        @Nullable
+        String sizeNow() {
+            RectF bounds = new RectF();
+            if (!pill.pillBounds(bounds)) return null;
+            WindowInsets insets = bar.getRootWindowInsets();
+            int nav = 0;
+            int tappable = 0;
+            boolean known = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q;
+            if (insets != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                nav = insets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom;
+                tappable = insets.getInsetsIgnoringVisibility(WindowInsets.Type.tappableElement()).bottom;
+            } else if (insets != null) {
+                nav = insets.getStableInsetBottom();
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) tappable = insets.getTappableElementInsets().bottom;
+            }
+            String kind = insets == null ? "unknown" : navKind(nav, tappable, known);
+            return sizeText(bounds, originalBarHeight, bar.getHeight(), room, nav, kind, density,
+                    bar.getResources().getConfiguration().fontScale);
         }
 
         void watchScrolling(Window window) {
