@@ -5658,6 +5658,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_save_photos_at_full_size", TRUE, true, parent(DOWNLOAD_PHOTOS));
 
     /**
+     * Download on a photo with music saves the photo without asking Download as video or Download as
+     * photo first (D#980): the menu's Download, the feed's Download icon, Hold to download and a tap on
+     * the Download icon beside a reel. A press and hold on that icon still asks. Off to start, so the
+     * question stays, under Download feed photos.
+     */
+    public static final BooleanSetting MUSIC_PHOTOS_AS_PHOTOS =
+            new BooleanSetting("hushgram_music_photos_as_photos", FALSE, parent(DOWNLOAD_PHOTOS));
+
+    /**
      * A feed post with a video, and a carousel showing one, gets Download cover in its menu, saving
      * the still picture Instagram shows before the video plays, as a reel's Download cover does
      * (#94). Under Download feed videos, which it needs. Starts off, so the menu stays as it was.

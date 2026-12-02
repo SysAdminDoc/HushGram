@@ -536,7 +536,8 @@ public final class ReelDownloadButton {
      * music a choice of video or photo first, or with Ask what to save on a choice of the reel, its
      * cover and its sound ({@link #ask}). With Save every page without asking on, a carousel skips
      * both and saves all its pages, as the feed's icon does (#190), and a photo with music skips the
-     * choice and saves as a photo, the way a carousel with music does. A reel with nothing to save, or one tapped after
+     * choice and saves as a photo, the way a carousel with music does. Save photos with music as photos
+     * (D#980) skips that choice too. A reel with nothing to save, or one tapped after
      * Download on reels went off, gets a short note. Off or paused, nothing. With Vibrate when you tap
      * Download on, a tap the icon takes ticks first (#792). Never throws.
      */
@@ -553,7 +554,8 @@ public final class ReelDownloadButton {
             boolean withoutAsking = Settings.FEED_DOWNLOAD_ALL_PAGES.get();
             boolean everyPage = withoutAsking && actions.carousel(media);
             if (actions.music(media)) {
-                if (withoutAsking) {
+                // Save photos with music as photos (D#980) skips the question on a tap as well. A hold still asks.
+                if (withoutAsking || VideoDownload.musicAsPhoto()) {
                     save(anchor, ReelDownload.PHOTO_OPTION, media, activity);
                     return;
                 }

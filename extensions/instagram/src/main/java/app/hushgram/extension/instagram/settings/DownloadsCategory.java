@@ -58,6 +58,9 @@ final class DownloadsCategory {
                                     + "Instagram shows. Grid pictures load larger too, which uses more data. "
                                     + "Restart Instagram to see the change.")));
                 }
+                downloads.addPreference(toggle(context, Settings.MUSIC_PHOTOS_AS_PHOTOS, L10n.t("Save photos with music as photos"),
+                        L10n.t("Download on a photo post with a song saves the photo right away, without asking photo or "
+                                + "video. Press and hold the Download icon beside a reel to still get the choice.")));
                 downloads.addPreference(toggle(context, Settings.POST_DETAILS, L10n.t("Details in a post's menu"),
                         L10n.t("Adds Details to a feed post's or reel's menu. It shows when it went up, who posted it, "
                                 + "its media ID and the size Download saves, with buttons to copy the file link, "

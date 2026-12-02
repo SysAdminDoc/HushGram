@@ -773,8 +773,9 @@ public class DownloadSettingsTest {
     }
 
     /**
-     * Details in a post's menu is under Downloads right below Download feed photos, with the feed
-     * video download in the build, starts off, belongs to that patch and goes in a settings file.
+     * Details in a post's menu is under Downloads right below Download feed photos and Save photos
+     * with music as photos, with the feed video download in the build, starts off, belongs to that
+     * patch and goes in a settings file.
      * A build with only reel downloads has no feed menu for it, so no row.
      */
     @Test
@@ -783,7 +784,7 @@ public class DownloadSettingsTest {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             List<Preference> rows = rowsOf(pageIn(controller));
             int details = indexOfKey(rows, Settings.POST_DETAILS.key);
-            assertEquals(indexOfKey(rows, Settings.DOWNLOAD_PHOTOS.key) + 1, details);
+            assertEquals(indexOfKey(rows, Settings.DOWNLOAD_PHOTOS.key) + 2, details);
             Preference row = rows.get(details);
             assertEquals("Details in a post's menu", String.valueOf(row.getTitle()));
             assertFalse(((SwitchPreference) row).isChecked());
@@ -794,6 +795,41 @@ public class DownloadSettingsTest {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             assertEquals(-1, indexOfKey(rowsOf(pageIn(controller)), Settings.POST_DETAILS.key));
             assertFalse(ConfigurationBackup.eligible().containsKey(Settings.POST_DETAILS.key));
+        }
+    }
+
+    /**
+     * Save photos with music as photos (D#980) sits right under Download feed photos with the feed
+     * video download in the build, starts off, waits for Download feed photos and goes in a settings
+     * file. A build with only reel downloads has no row.
+     */
+    @Test
+    public void savePhotosWithMusicAsPhotosSitsUnderDownloadFeedPhotos() {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.VIDEO_DOWNLOAD);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = pageIn(controller);
+            List<Preference> rows = rowsOf(page);
+            int music = indexOfKey(rows, Settings.MUSIC_PHOTOS_AS_PHOTOS.key);
+            assertEquals(indexOfKey(rows, Settings.DOWNLOAD_PHOTOS.key) + 1, music);
+            SwitchPreference row = (SwitchPreference) rows.get(music);
+            assertEquals("Save photos with music as photos", String.valueOf(row.getTitle()));
+            assertFalse("it starts off", row.isChecked());
+            assertFalse("it waits for Download feed photos", row.isEnabled());
+            ((SwitchPreference) page.findPreference(Settings.DOWNLOAD_PHOTOS.key)).setChecked(true);
+            ShadowLooper.idleMainLooper();
+            assertTrue(row.isEnabled());
+            assertEquals("Download on a photo post with a song saves the photo right away, without asking photo or "
+                    + "video. Press and hold the Download icon beside a reel to still get the choice.",
+                    String.valueOf(row.getSummary()));
+            assertTrue(Settings.MUSIC_PHOTOS_AS_PHOTOS.getParentSettings().contains(Settings.DOWNLOAD_PHOTOS));
+            assertTrue(ConfigurationBackup.eligible().containsKey(Settings.MUSIC_PHOTOS_AS_PHOTOS.key));
+        } finally {
+            Settings.DOWNLOAD_PHOTOS.resetToDefault();
+        }
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_DOWNLOAD);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            assertEquals(-1, indexOfKey(rowsOf(pageIn(controller)), Settings.MUSIC_PHOTOS_AS_PHOTOS.key));
+            assertFalse(ConfigurationBackup.eligible().containsKey(Settings.MUSIC_PHOTOS_AS_PHOTOS.key));
         }
     }
 
@@ -840,7 +876,8 @@ public class DownloadSettingsTest {
             List<Preference> rows = rowsOf(page);
             int full = indexOfKey(rows, Settings.SAVE_PHOTOS_AT_FULL_SIZE.key);
             assertEquals(indexOfKey(rows, Settings.DOWNLOAD_PHOTOS.key) + 1, full);
-            assertEquals(full + 1, indexOfKey(rows, Settings.POST_DETAILS.key));
+            assertEquals(full + 1, indexOfKey(rows, Settings.MUSIC_PHOTOS_AS_PHOTOS.key));
+            assertEquals(full + 2, indexOfKey(rows, Settings.POST_DETAILS.key));
             SwitchPreference row = (SwitchPreference) rows.get(full);
             assertEquals("Save photos at full size", String.valueOf(row.getTitle()));
             assertTrue(String.valueOf(row.getSummary()), String.valueOf(row.getSummary()).endsWith("Restart Instagram to see the change."));

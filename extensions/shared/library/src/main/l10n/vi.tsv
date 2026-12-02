@@ -3428,3 +3428,7 @@ Couldn't read that video.	Không đọc được video đó.
 Next arrow on the left	Mũi tên tiếp theo ở bên trái
 # context: Summary of Next arrow on the left (#981). Next and back are the two carousel arrows; the left thumb is the hand doing the tapping.
 Swaps the two arrows, so next sits on a carousel's left edge and back on its right. Handy when your left thumb does the tapping.	Đổi chỗ hai mũi tên, mũi tên tiếp theo nằm ở mép trái của bài viết nhiều trang và mũi tên quay lại ở mép phải. Tiện khi bạn chạm bằng ngón cái trái.
+# context: Downloads settings: a switch under Download feed photos (discussion #980). On a photo post that plays a song, Download saves the photo without first asking Download as video or Download as photo.
+Save photos with music as photos	Lưu ảnh có nhạc dưới dạng ảnh
+# context: Summary of Save photos with music as photos (discussion #980). Download is the Download row or icon; the Download icon beside a reel is the one in the Reels viewer.
+Download on a photo post with a song saves the photo right away, without asking photo or video. Press and hold the Download icon beside a reel to still get the choice.	Tải xuống trên bài viết ảnh có bài hát sẽ lưu ảnh ngay, không hỏi lưu ảnh hay video. Nhấn giữ biểu tượng Tải xuống bên cạnh reel nếu vẫn muốn chọn.

@@ -3510,3 +3510,7 @@ Couldn't read that video.	ไม่สามารถอ่านวิดีโ
 Next arrow on the left	ลูกศรถัดไปอยู่ทางซ้าย
 # context: Summary of Next arrow on the left (#981). Next and back are the two carousel arrows; the left thumb is the hand doing the tapping.
 Swaps the two arrows, so next sits on a carousel's left edge and back on its right. Handy when your left thumb does the tapping.	สลับลูกศรทั้งสอง ให้ลูกศรถัดไปอยู่ที่ขอบซ้ายของโพสต์ภาพหมุน และลูกศรย้อนกลับอยู่ที่ขอบขวา สะดวกเมื่อใช้นิ้วโป้งซ้ายแตะ
+# context: Downloads settings: a switch under Download feed photos (discussion #980). On a photo post that plays a song, Download saves the photo without first asking Download as video or Download as photo.
+Save photos with music as photos	บันทึกรูปภาพที่มีเพลงเป็นรูปภาพ
+# context: Summary of Save photos with music as photos (discussion #980). Download is the Download row or icon; the Download icon beside a reel is the one in the Reels viewer.
+Download on a photo post with a song saves the photo right away, without asking photo or video. Press and hold the Download icon beside a reel to still get the choice.	ดาวน์โหลดในโพสต์รูปภาพที่มีเพลงจะบันทึกรูปภาพทันทีโดยไม่ถามว่าจะเอารูปภาพหรือวิดีโอ กดค้างที่ไอคอนดาวน์โหลดข้างรีลส์หากยังอยากเลือก

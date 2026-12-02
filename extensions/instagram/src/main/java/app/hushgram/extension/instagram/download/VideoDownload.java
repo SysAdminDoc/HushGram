@@ -123,10 +123,12 @@ public final class VideoDownload {
 
     /**
      * Whether Download on [post], or the carousel page on screen its feed state [itemState] names,
-     * saves a photo with music, so it asks Download as video or Download as photo (#71). Never throws.
+     * saves a photo with music, so it asks Download as video or Download as photo (#71). With Save
+     * photos with music as photos on (D#980) it never asks. Never throws.
      */
     static boolean music(Object post, Object itemState) {
         try {
+            if (musicAsPhoto()) return false;
             Object shown = shown(post, itemState);
             return what(shown) == Save.PHOTO && musicOf(shown, post) != null
                 && MusicVideo.picture(StoryDownload.pictures(shown)) != null;
@@ -648,7 +650,7 @@ public final class VideoDownload {
             if (ExternalDownload.handOff(context, ExternalDownload.postLink(media, false), FamilyNames.VIDEO_DOWNLOAD)) {
                 return true;
             }
-            if (ask && what == Save.PHOTO && musicOf(shown, media) != null) {
+            if (ask && what == Save.PHOTO && !musicAsPhoto() && musicOf(shown, media) != null) {
                 HookStatus.counted(FamilyNames.VIDEO_DOWNLOAD, MUSIC_ASKED);
                 Logger.diagnosticInfo(DiagnosticCategory.DOWNLOADS, SOURCE, () -> "feed photo with music: asking video or photo");
                 final Context screen = context;
@@ -806,6 +808,15 @@ public final class VideoDownload {
 
     private static boolean photos() {
         return on(Settings.DOWNLOAD_PHOTOS);
+    }
+
+    /**
+     * Whether Download saves a photo with music as the photo without asking (D#980): Download feed photos and
+     * Save photos with music as photos both on. The switch keeps its saved value while its parent is off, so
+     * the parent is read here too.
+     */
+    static boolean musicAsPhoto() {
+        return photos() && on(Settings.MUSIC_PHOTOS_AS_PHOTOS);
     }
 
     /** Whether a post with a video gets Download cover: Download feed videos and Download video covers both on. */

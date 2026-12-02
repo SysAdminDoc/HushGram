@@ -94,6 +94,7 @@ public class FeedMusicDownloadTest {
         Bridges.pages = null;
         Settings.DOWNLOAD_PHOTOS.resetToDefault();
         Settings.DOWNLOAD_VIDEOS.resetToDefault();
+        Settings.MUSIC_PHOTOS_AS_PHOTOS.resetToDefault();
         HookStatus.clear();
     }
 
@@ -131,6 +132,26 @@ public class FeedMusicDownloadTest {
         waitForSaves();
         assertEquals("Download as video saves too", 2, started.size());
         assertTrue(report(), report().contains(VideoDownload.SAVED_AS_VIDEO + " 1"));
+    }
+
+    /** Save photos with music as photos (D#980): the menu's Download and the icon's check skip the question and save the picture. */
+    @Test
+    public void savePhotosWithMusicAsPhotosSavesThePictureWithoutAsking() throws InterruptedException {
+        Item post = single(TRACK);
+        Settings.MUSIC_PHOTOS_AS_PHOTOS.save(true);
+
+        assertFalse("the icon doesn't ask either", VideoDownload.music(post, null));
+        assertTrue("the tap is still taken from Instagram", VideoDownload.save(post, null, activity));
+        waitForSaves();
+        assertEquals("not asked", 0, asked);
+        assertEquals("the picture saved", 1, started.size());
+        assertFalse(report(), report().contains(VideoDownload.MUSIC_ASKED));
+        assertFalse(report(), report().contains(VideoDownload.SAVED_AS_VIDEO));
+
+        Settings.MUSIC_PHOTOS_AS_PHOTOS.save(false);
+        assertTrue("off again, the question is back", VideoDownload.music(post, null));
+        assertTrue(VideoDownload.save(post, null, activity));
+        assertEquals(1, asked);
     }
 
     @Test

@@ -3516,3 +3516,7 @@ Couldn't read that video.	無法讀取這段影片。
 Next arrow on the left	下一頁箭頭放在左邊
 # context: Summary of Next arrow on the left (#981). Next and back are the two carousel arrows; the left thumb is the hand doing the tapping.
 Swaps the two arrows, so next sits on a carousel's left edge and back on its right. Handy when your left thumb does the tapping.	交換兩個箭頭，下一頁箭頭放在輪播左邊緣，上一頁箭頭放在右邊緣。用左手拇指點按時更順手。
+# context: Downloads settings: a switch under Download feed photos (discussion #980). On a photo post that plays a song, Download saves the photo without first asking Download as video or Download as photo.
+Save photos with music as photos	有音樂的相片存成相片
+# context: Summary of Save photos with music as photos (discussion #980). Download is the Download row or icon; the Download icon beside a reel is the one in the Reels viewer.
+Download on a photo post with a song saves the photo right away, without asking photo or video. Press and hold the Download icon beside a reel to still get the choice.	在有歌曲的相片貼文上點下載會直接儲存相片，不再詢問相片還是影片。長按 Reel 旁的下載圖示仍可選擇。

@@ -222,6 +222,8 @@ public class ReelDownloadButtonTest {
         ReelDownloadButton.resetForTests();
         Settings.REEL_DOWNLOAD_BUTTON_ASKS.resetToDefault();
         Settings.FEED_DOWNLOAD_ALL_PAGES.resetToDefault();
+        Settings.MUSIC_PHOTOS_AS_PHOTOS.resetToDefault();
+        Settings.DOWNLOAD_PHOTOS.resetToDefault();
         Settings.DOWNLOAD_BUTTON_TICK.resetToDefault();
         Settings.REEL_DOWNLOAD_BUTTON.resetToDefault();
         Settings.DOWNLOAD_REELS.resetToDefault();
@@ -524,6 +526,27 @@ public class ReelDownloadButtonTest {
         ReelDownloadButton.litho(column, null, 120, 30);
         bridge.click.invoke(new View(activity));
         assertEquals(Collections.singletonList("save " + ReelDownload.PHOTO_OPTION + " song"), recorder.calls);
+    }
+
+    /** D#980: Save photos with music as photos takes a tap on a photo with music as a photo, and a hold still asks. */
+    @Test
+    public void savePhotosWithMusicAsPhotosSkipsTheChoiceOnATapOnly() {
+        Settings.DOWNLOAD_PHOTOS.save(true);
+        Settings.MUSIC_PHOTOS_AS_PHOTOS.save(true);
+        recorder.music.add("song");
+        Column column = new Column(new Item(Kind.ORGANIC, "song"));
+        ReelDownloadButton.litho(column, null, 120, 30);
+        bridge.click.invoke(new View(activity));
+        assertEquals(Collections.singletonList("save " + ReelDownload.PHOTO_OPTION + " song"), recorder.calls);
+
+        recorder.calls.clear();
+        bridge.hold.invoke(new View(activity));
+        assertEquals(Collections.singletonList("choose"), recorder.calls);
+
+        recorder.calls.clear();
+        Settings.DOWNLOAD_PHOTOS.save(false);
+        bridge.click.invoke(new View(activity));
+        assertEquals("with Download feed photos off it asks as before", Collections.singletonList("choose"), recorder.calls);
     }
 
     /** The switch leaves a single reel with no music to Ask what to save, since it has no pages to take. */
