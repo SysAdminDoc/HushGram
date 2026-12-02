@@ -237,7 +237,7 @@ public final class ChatReels {
             HookStatus.invoked(FamilyNames.CHAT_REELS);
             if (message == null || !Utils.settingsReady() || HushgramPause.isPaused()) return true;
             ChatReelsNotice.note(message, wrapper, chat);
-            if (!Settings.ONLY_RECEIVED_CHAT_REELS.get()) return true;
+            if (!onlyReceived()) return true;
             boolean flagged = sentByViewer(message);
             sent = flagged || bySender(message, wrapper);
             id = sent ? itemId(message) : null;
@@ -315,7 +315,7 @@ public final class ChatReels {
         try {
             HookStatus.invoked(FamilyNames.CHAT_REELS);
             if (built == 0 || !Utils.settingsReady() || HushgramPause.isPaused()) return built;
-            if (!Settings.ONLY_RECEIVED_CHAT_REELS.get() || !tappedLeftOut()) return built;
+            if (!onlyReceived() || !tappedLeftOut()) return built;
             HookStatus.counted(FamilyNames.CHAT_REELS, "chain rebuilt for a tapped sent reel");
             Logger.printDebug(() -> "Chat reels: the tapped reel you sent was out of the chain, rebuilding it");
             return 0;
@@ -323,6 +323,15 @@ public final class ChatReels {
             HookStatus.threw(FamilyNames.CHAT_REELS, "chat reels rebuild", failure);
             return built;
         }
+    }
+
+    /**
+     * Whether "Only received reels" applies: it and its parent, Swipe through a chat's reels, both on.
+     * A chat whose own chain Instagram builds with the parent off keeps the reels you sent, as Instagram
+     * would; the child alone left them out, and a tap on one opened the chain's first reel (#979).
+     */
+    static boolean onlyReceived() {
+        return Settings.SWIPE_CHAT_REELS.get() && Settings.ONLY_RECEIVED_CHAT_REELS.get();
     }
 
     /** Whether the message just tapped is one left out of the chain. */
@@ -408,7 +417,7 @@ public final class ChatReels {
             HookStatus.invoked(FamilyNames.CHAT_REELS);
             if (items == null || items.isEmpty() || !viewsChat(config)) return items;
             if (!Utils.settingsReady() || HushgramPause.isPaused()) return items;
-            boolean sent = Settings.ONLY_RECEIVED_CHAT_REELS.get() && anySent();
+            boolean sent = onlyReceived() && anySent();
             boolean stop = Settings.STOP_AFTER_CHAT_REELS.get();
             if (!sent && !stop) return items;
             boolean past = stop && hadChatsReel(config);

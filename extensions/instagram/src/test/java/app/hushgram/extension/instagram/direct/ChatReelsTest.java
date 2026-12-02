@@ -244,6 +244,26 @@ public class ChatReelsTest {
     }
 
     /**
+     * Only received reels is a child of Swipe through a chat's reels. With the parent off, a chain
+     * Instagram builds on its own keeps the reels you sent and a tap never has it rebuilt, and a
+     * server page keeps them too, whatever the child was left at (#979).
+     */
+    @Test
+    public void onlyReceivedReadsItsParentToo() {
+        Settings.ONLY_RECEIVED_CHAT_REELS.save(true);
+        assertFalse("both on, a sent reel is left out", ChatReels.received(true, "a1"));
+        assertTrue(ChatReels.open(new Identifier("a1", "6912"), null));
+        ChatReels.rememberSent("m1", "b2");
+        Settings.SWIPE_CHAT_REELS.save(false);
+        assertEquals("the parent off, no rebuild", 1, ChatReels.rebuilt(1));
+        List<String> items = Arrays.asList("m0", "m1");
+        assertSame("the parent off, the page stands", items, ChatReels.leaveOutSent(items, CHAT, String::valueOf));
+        Settings.SWIPE_CHAT_REELS.save(true);
+        assertEquals("the parent back on", 0, ChatReels.rebuilt(1));
+        assertEquals(Collections.singletonList("m0"), page(CHAT, "m0", "m1"));
+    }
+
+    /**
      * Shaped like 457's MessageIdentifier: a Parcelable with two public text fields, the message's
      * item id and its client context, and no text of its own past Object's.
      */
