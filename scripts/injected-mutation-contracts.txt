@@ -3036,6 +3036,12 @@ once-call Lapp/hushgram/extension/instagram/feed/CommentLikes;->hidden()Z in (LX
 # on 386314340). It asks first thing and returns on a yes, before opening its group.
 start-call Lapp/hushgram/extension/instagram/feed/CommentLikes;->hidden()Z in static (*)V pooled holding row_comment_textview_like_count row_comment_dislike_button_right_aligned
 once-call Lapp/hushgram/extension/instagram/feed/CommentLikes;->hidden()Z in static (*)V pooled holding row_comment_textview_like_count row_comment_dislike_button_right_aligned
+# The Compose sheet's row of buttons under a comment (#850), a message button and then the heart, is
+# one static composable loading both tags below (0EQp.A00 on 386314341 and 386314297, 0Ebg.A00 on
+# 386314286, 0Eo7.A00 on 386314340). It asks once, right before its own branch on the heart's flag,
+# and a yes goes where a false flag goes. Left out, that row keeps its heart with the switch on;
+# more often or elsewhere, it isn't the check the patch wrote.
+once-call Lapp/hushgram/extension/instagram/feed/CommentLikes;->hidden()Z in static (*)V pooled holding row_comment_message_button row_comment_like_button
 # Hide the comment box on 457's Compose comment sheet (#850), under Hide comments. The sheet places
 # its box from one of two hosts, the only composables loading comment_composer_page that are handed
 # the comment list's view model. The one also handed the screen's Fragment (0NRz.A00 on 386314341
