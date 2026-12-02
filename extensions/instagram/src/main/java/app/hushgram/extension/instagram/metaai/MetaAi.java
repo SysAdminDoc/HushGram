@@ -320,7 +320,8 @@ public final class MetaAi {
 
     /**
      * Injected right after the share sheet's target builder checks whether a name is Meta AI's
-     * ("hatch"), with the answer as an int (non-zero is yes). Answers false, which the builder takes
+     * ("hatch", and on 457 also "meta_ai", the bottom row's own Meta AI button, #899), with the
+     * answer as an int (non-zero is yes). Answers false, which the builder takes
      * as a name it doesn't know and builds no target for, while Hide Meta AI in the share sheet is
      * on, and the answer otherwise, or when anything goes wrong. Never throws.
      */

@@ -32,6 +32,9 @@ internal const val SHARE_TARGET = "$EXTENSION_PACKAGE/metaai/MetaAi;->shareTarge
 /** The name the share sheet gives Meta AI's target, the one that shows as Muse on some accounts. */
 internal const val HATCH_TARGET = "hatch"
 
+/** The name of the Meta AI button 457 adds to the bottom row beside the hatch one, with its own case (#899). */
+internal const val META_AI_TARGET = "meta_ai"
+
 /** Meta AI's target name and three more that only the share sheet's target builder compares on 450. */
 internal val SHARE_ROW_NAMES = listOf(HATCH_TARGET, "whatsapp_status", "add_to_audio_note", "screenshot_preview")
 
@@ -39,7 +42,8 @@ private const val EQUALS = "Ljava/lang/String;->equals(Ljava/lang/Object;)Z"
 
 /**
  * The share sheet's comparison of a target name with [HATCH_TARGET]: the method, and the index and
- * register of the move-result that takes the answer, just ahead of its if-eqz.
+ * register of the move-result that takes the answer, just ahead of its if-eqz. [metaAi] is the same
+ * for [META_AI_TARGET]'s case, on builds that have one.
  */
 internal class ShareTargetSite(
     val type: String,
@@ -48,7 +52,11 @@ internal class ShareTargetSite(
     val returnType: String,
     val moveResult: Int,
     val register: Int,
+    val metaAi: ShareTargetCase? = null,
 )
+
+/** One name's case in the target builder: the index and register of the move-result taking its answer. */
+internal class ShareTargetCase(val moveResult: Int, val register: Int)
 
 /**
  * The share sheet builds the targets in its bottom row from a list of names, one switch case per
@@ -57,7 +65,9 @@ internal class ShareTargetSite(
  * method loading [SHARE_ROW_NAMES], each itself or from a pool of shared strings: 450's 385611400
  * asks a pool for add_to_audio_note there (#77). Its case loads "hatch" itself on every build.
  * Another check in it, which moves an existing hatch target in the row, compares the other way
- * round and isn't the case.
+ * round and isn't the case. 457 builds a second Meta AI button, "meta_ai", in a case of the same
+ * shape, and the hatch hook alone left it in the row (#899). It goes through the hook too where a
+ * build has it.
  */
 internal fun BytecodePatchContext.findShareTargetCheck(): ShareTargetSite {
     val builders = mutableListOf<Pair<ClassDef, Method>>()
@@ -72,40 +82,56 @@ internal fun BytecodePatchContext.findShareTargetCheck(): ShareTargetSite {
         ?: refuseShare("${builders.size} methods hold ${SHARE_ROW_NAMES.joinToString(", ")}, not one")
     val where = "${classDef.type}->${method.name}"
     val code = method.implementation!!.instructions.toList()
-    val cases = code.indices.filter { at ->
-        val name = ((code[at] as? ReferenceInstruction)?.reference as? StringReference)?.string
-        if (name != HATCH_TARGET || at + 3 >= code.size) return@filter false
-        val hatch = (code[at] as OneRegisterInstruction).registerA
-        val compare = code[at + 1].targetArguments()
-        val result = code[at + 2] as? OneRegisterInstruction
-        val test = code[at + 3] as? OneRegisterInstruction
-        code[at + 1].opcode == Opcode.INVOKE_VIRTUAL && code[at + 1].targetMethod()?.toString() == EQUALS &&
-            compare.size == 2 && compare[1] == hatch && compare[0] != hatch &&
-            code[at + 2].opcode == Opcode.MOVE_RESULT && code[at + 3].opcode == Opcode.IF_EQZ &&
-            result != null && test != null && test.registerA == result.registerA
-    }
-    val case = cases.singleOrNull() ?: refuseShare("$where compares ${cases.size} target names with \"$HATCH_TARGET\", not one")
-    // The answer goes through the hook between its move-result and the test, so nothing may jump in there.
     val targets = method.jumpTargets()
-    if ((case + 1..case + 3).any { it in targets }) refuseShare("a branch enters $where's \"$HATCH_TARGET\" case")
+    val hatch = code.casesOf(HATCH_TARGET)
+    val case = hatch.singleOrNull() ?: refuseShare("$where compares ${hatch.size} target names with \"$HATCH_TARGET\", not one")
+    val metaAi = code.casesOf(META_AI_TARGET)
+    if (metaAi.size > 1) refuseShare("$where compares ${metaAi.size} target names with \"$META_AI_TARGET\", not one")
+    // The answer goes through the hook between its move-result and the test, so nothing may jump in there.
+    for ((at, name) in listOf(case to HATCH_TARGET) + metaAi.map { it to META_AI_TARGET }) {
+        if ((at + 1..at + 3).any { it in targets }) refuseShare("a branch enters $where's \"$name\" case")
+    }
     return ShareTargetSite(
         classDef.type, method.name, method.parameterTypes.map(CharSequence::toString), method.returnType,
         case + 2, (code[case + 2] as OneRegisterInstruction).registerA,
+        metaAi.singleOrNull()?.let { ShareTargetCase(it + 2, (code[it + 2] as OneRegisterInstruction).registerA) },
     )
 }
 
-/** Passes the answer of the share sheet's "hatch" comparison through MetaAi.shareTarget. */
+/**
+ * Where the code compares a target name with [name] in a case: const-string [name], the name's
+ * equals([name]), its move-result and an if-eqz on that answer. The comparison the other way round
+ * isn't one.
+ */
+private fun List<Instruction>.casesOf(name: String): List<Int> = indices.filter { at ->
+    val loaded = ((this[at] as? ReferenceInstruction)?.reference as? StringReference)?.string
+    if (loaded != name || at + 3 >= size) return@filter false
+    val held = (this[at] as OneRegisterInstruction).registerA
+    val compare = this[at + 1].targetArguments()
+    val result = this[at + 2] as? OneRegisterInstruction
+    val test = this[at + 3] as? OneRegisterInstruction
+    this[at + 1].opcode == Opcode.INVOKE_VIRTUAL && this[at + 1].targetMethod()?.toString() == EQUALS &&
+        compare.size == 2 && compare[1] == held && compare[0] != held &&
+        this[at + 2].opcode == Opcode.MOVE_RESULT && this[at + 3].opcode == Opcode.IF_EQZ &&
+        result != null && test != null && test.registerA == result.registerA
+}
+
+/** Passes the answer of the share sheet's "hatch" comparison, and of its "meta_ai" one, through MetaAi.shareTarget. */
 internal fun BytecodePatchContext.holdShareTarget(site: ShareTargetSite) {
     val method = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && it.returnType == site.returnType && it.parameterTypes.map(CharSequence::toString) == site.parameters
     }
-    method.addInstructions(
-        site.moveResult + 1,
-        """
-            invoke-static/range { v${site.register} .. v${site.register} }, $SHARE_TARGET
-            move-result v${site.register}
-        """,
-    )
+    // The later case first, so the earlier one's index still holds.
+    val cases = (listOf(ShareTargetCase(site.moveResult, site.register)) + listOfNotNull(site.metaAi)).sortedByDescending { it.moveResult }
+    for (case in cases) {
+        method.addInstructions(
+            case.moveResult + 1,
+            """
+                invoke-static/range { v${case.register} .. v${case.register} }, $SHARE_TARGET
+                move-result v${case.register}
+            """,
+        )
+    }
 }
 
 internal const val MUSE_RECIPIENT = "$EXTENSION_PACKAGE/metaai/MetaAi;->museRecipient(Ljava/lang/Object;)Ljava/lang/Object;"
