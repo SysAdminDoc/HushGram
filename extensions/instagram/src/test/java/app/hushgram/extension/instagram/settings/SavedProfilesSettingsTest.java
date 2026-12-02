@@ -259,6 +259,9 @@ public class SavedProfilesSettingsTest {
             try (ActivityController<Activity> profile = Robolectric.buildActivity(Activity.class).setup()) {
                 profile.pause();
                 controller.resume();
+                // The first pass runs the posted reopen, which starts the page's read off the main thread.
+                // The second waits for that read and runs what it posts back.
+                idle();
                 idle();
             }
             Dialog back = ShadowDialog.getLatestDialog();
