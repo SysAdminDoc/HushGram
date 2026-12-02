@@ -80,6 +80,7 @@ Every HushGram release, newest first.
 * Fix the Online history page listing most changes as Unknown account. It now finds each account's name by its Instagram id. Reported in #966.
 * Fix `Keep profile history` adding an old picture or bio to Profile changes when a profile is opened or reloaded with nothing changed. Reported in #966.
 * Fix a reel a friend sent you in a chat opening a different reel when the chat has a Blend and a reel filter like `Hide reels you've seen` is on. Reported in #982.
+* Fix feed captions wrapping after a word or two once a video went to picture in picture and came back, until Instagram was closed. Reported in #909.
 
 ### Improvements
 
