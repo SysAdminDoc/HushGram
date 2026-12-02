@@ -79,6 +79,7 @@ Every HushGram release, newest first.
 * `Glass in chats` blurs a chat's theme picture under the message bar, where it showed a flat color, and keeps up as the keyboard moves the bar. Reported in #966.
 * Fix the Online history page listing most changes as Unknown account. It now finds each account's name by its Instagram id. Reported in #966.
 * Fix `Keep profile history` adding an old picture or bio to Profile changes when a profile is opened or reloaded with nothing changed. Reported in #966.
+* Fix a reel a friend sent you in a chat opening a different reel when the chat has a Blend and a reel filter like `Hide reels you've seen` is on. Reported in #982.
 
 ### Improvements
 
@@ -86,6 +87,7 @@ Every HushGram release, newest first.
 * Every glass and blur switch now sits in one `Liquid glass` section. Your saved choices stay, and the tab bar's slide, sounds and hiding stay under Tab bar. Asked for in #912.
 * `Tab order` now sits right under `Tab bar layout` and says it picks which tabs show, Activity included. It was there all along, far down the page. Reported in #971.
 * Long scrolls with hide switches on are lighter. HushGram no longer makes an object for every view on screen each frame, which cuts lag and battery use in Search and the feed. Reported in #911 and discussion #972.
+* Tab bar now says that `Tab order` and `Show the Activity tab` come with the `Hide the Reels tab` patch when your build doesn't have it. Asked for in #971.
 
 ## 0.0.23 (2026-11-30)
 
