@@ -3503,3 +3503,6 @@ Turn on Move story controls off the story to use this choice.	請啟用「將控
 Vibrate when you tap Download	點按下載時震動
 # context: Downloads > summary of Vibrate when you tap Download; touch feedback is the phone's own vibration setting for taps (#792)
 A short tick when you tap one of HushGram's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	點按 HushGram 的下載圖示時短暫震動一下，包括貼文或 Reel 旁、限時動態上及歌曲頁面上的圖示。是否感覺得到仍由手機的觸控回饋設定決定。
+# context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out), or no system app gives Instagram's EmojiCompat its emoji font (#946)
+The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, so choose it again here.	這支手機上沒有表情符號檔案，所以顯示的是手機內建的表情符號。設定備份不包含該檔案，請在這裡重新選擇。
+No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.	這支手機上沒有系統應用程式為 Instagram 提供表情符號字型，所以文字仍顯示手機內建的表情符號。在大多數手機上，這個應用程式是 Google Play 服務。

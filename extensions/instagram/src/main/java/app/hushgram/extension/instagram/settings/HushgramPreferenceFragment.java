@@ -6806,19 +6806,32 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         }
     }
 
-    /** The sentence under the emoji row for [choice]. */
-    static String emojiSummary(EmojiChoice choice) {
+    /**
+     * The sentence under the emoji row for [choice], told the truth when [hindrance] keeps it off
+     * Instagram's text: no font kept (a settings backup leaves it out), or no system app to give
+     * Instagram's EmojiCompat its font (#946).
+     */
+    static String emojiSummary(EmojiChoice choice, EmojiFonts.Hindrance hindrance) {
+        if (hindrance == EmojiFonts.Hindrance.NOT_KEPT) {
+            return L10n.t("The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, "
+                    + "so choose it again here.");
+        }
+        String chosen;
         switch (choice) {
             case PHONE:
                 return L10n.t("Your phone's emoji, or Google's with the switch above on. You can also download a free "
                         + "emoji pack or pick a color emoji font file.");
             case FILE:
-                return L10n.t("Emoji draw from the emoji font file you picked. Pick it again to change the file. "
+                chosen = L10n.t("Emoji draw from the emoji font file you picked. Pick it again to change the file. "
                         + "Restart Instagram to see a change.");
+                break;
             default:
-                return L10n.f("Emoji draw as %1$s, downloaded from its maker. Restart Instagram to see a change.",
+                chosen = L10n.f("Emoji draw as %1$s, downloaded from its maker. Restart Instagram to see a change.",
                         L10n.isolate(emojiLabel(choice)));
         }
+        if (hindrance != EmojiFonts.Hindrance.NO_FONT_PROVIDER) return chosen;
+        return chosen + " " + L10n.t("No system app on this phone gives Instagram its emoji font, so text keeps your "
+                + "phone's emoji. On most phones that app is Google Play services.");
     }
 
     /**
@@ -11647,7 +11660,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
 
         /** The summary is the sentence for the emoji chosen, not the entry. */
         void showSummary() {
-            setSummary(emojiSummary(emojiChoice(getValue())));
+            EmojiChoice choice = emojiChoice(getValue());
+            setSummary(emojiSummary(choice, EmojiFonts.hindrance(getContext(), choice)));
         }
 
         @Override

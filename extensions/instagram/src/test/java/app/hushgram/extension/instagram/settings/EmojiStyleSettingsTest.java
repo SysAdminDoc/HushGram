@@ -7,6 +7,9 @@ package app.hushgram.extension.instagram.settings;
 import static org.junit.Assert.*;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.ProviderInfo;
+import android.content.pm.ResolveInfo;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.preference.ListPreference;
@@ -51,6 +54,8 @@ public class EmojiStyleSettingsTest {
     private static final Uri DOCUMENT = Uri.parse("content://test-documents/emoji.ttf");
     private static final byte[] COLOR = EmojiFontsForTests.font("cmap", "CBDT", "CBLC");
     private static final byte[] PLAIN = EmojiFontsForTests.font("cmap", "glyf");
+    /** What Instagram's EmojiCompat asks a system app for its emoji font with. */
+    private static final String LOAD_EMOJI_FONT = "androidx.content.action.LOAD_EMOJI_FONT";
 
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
     private ActivityController<Activity> controller;
@@ -230,5 +235,61 @@ public class EmojiStyleSettingsTest {
         assertEquals(EmojiChoice.FILE.name(), row.getValue());
         assertArrayEquals(COLOR, Files.readAllBytes(EmojiFontsForTests.kept().toPath()));
         assertTrue(row.getSummary().toString(), row.getSummary().toString().contains("emoji font file you picked"));
+    }
+
+    /**
+     * #946: a pack or file chosen with no font kept, as after a settings restore (backups leave the
+     * file out), says the phone's emoji show instead of naming the file. With the file kept, a phone
+     * whose only emoji font app isn't a system app, which Instagram's EmojiCompat won't take, says text
+     * keeps the phone's emoji, and one with a system app gets the usual sentence alone.
+     */
+    @Test public void theRowSaysWhenTheChosenEmojiCantShow() throws Exception {
+        String picked = "Emoji draw from the emoji font file you picked. Pick it again to change the file. "
+                + "Restart Instagram to see a change.";
+        String missing = "The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, "
+                + "so choose it again here.";
+        String noProvider = "No system app on this phone gives Instagram its emoji font, so text keeps your phone's "
+                + "emoji. On most phones that app is Google Play services.";
+        offerEmojiFont(ApplicationInfo.FLAG_SYSTEM);
+        Settings.EMOJI_FONT.save(EmojiChoice.FILE);
+        open(EnumSet.of(PatchFamily.EMOJI_STYLE));
+        HushgramPreferenceFragment.EmojiRow row = (HushgramPreferenceFragment.EmojiRow) emojiRow();
+        assertEquals(EmojiChoice.FILE.name(), row.getValue());
+        assertFalse(EmojiFontsForTests.kept().exists());
+        assertEquals(missing, row.getSummary().toString());
+
+        Settings.EMOJI_FONT.save(EmojiChoice.TWEMOJI);
+        row.setValue(EmojiChoice.TWEMOJI.name());
+        assertEquals("a restored pack says the same", missing, row.getSummary().toString());
+
+        Settings.EMOJI_FONT.save(EmojiChoice.FILE);
+        assertTrue(EmojiFontsForTests.kept().getParentFile().mkdirs() || EmojiFontsForTests.kept().getParentFile().isDirectory());
+        Files.write(EmojiFontsForTests.kept().toPath(), COLOR);
+        row.setValue(EmojiChoice.FILE.name());
+        assertEquals(picked, row.getSummary().toString());
+
+        Shadows.shadowOf(RuntimeEnvironment.getApplication().getPackageManager())
+                .removeResolveInfosForIntent(new Intent(LOAD_EMOJI_FONT), "com.google.android.gms");
+        offerEmojiFont(0);
+        row.showSummary();
+        assertEquals("Play services installed as an ordinary app isn't taken", picked + " " + noProvider,
+                row.getSummary().toString());
+
+        row.setValue(EmojiChoice.PHONE.name());
+        assertTrue(row.getSummary().toString(), row.getSummary().toString().startsWith("Your phone's emoji, or Google's"));
+    }
+
+    /** Has Play services answer EmojiCompat's font request, as a system app or, with [flags] 0, an ordinary one. */
+    private static void offerEmojiFont(int flags) {
+        ResolveInfo found = new ResolveInfo();
+        found.providerInfo = new ProviderInfo();
+        found.providerInfo.packageName = "com.google.android.gms";
+        found.providerInfo.name = "com.google.android.gms.fonts.provider.FontsProvider";
+        found.providerInfo.authority = "com.google.android.gms.fonts";
+        found.providerInfo.applicationInfo = new ApplicationInfo();
+        found.providerInfo.applicationInfo.packageName = "com.google.android.gms";
+        found.providerInfo.applicationInfo.flags = flags;
+        Shadows.shadowOf(RuntimeEnvironment.getApplication().getPackageManager())
+                .addResolveInfoForIntent(new Intent(LOAD_EMOJI_FONT), found);
     }
 }

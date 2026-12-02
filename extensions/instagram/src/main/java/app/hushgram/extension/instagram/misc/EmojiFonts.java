@@ -5,6 +5,10 @@
 package app.hushgram.extension.instagram.misc;
 
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.ProviderInfo;
+import android.content.pm.ResolveInfo;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Typeface;
@@ -21,6 +25,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.List;
 import java.util.Locale;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
@@ -55,6 +60,9 @@ public final class EmojiFonts {
 
     /** What's counted for each emoji drawn in the chosen font. */
     static final String DRAWN = "emoji drawn in the chosen pack or file";
+
+    /** What Instagram's EmojiCompat asks a system app's content provider for its emoji font with. */
+    static final String LOAD_EMOJI_FONT = "androidx.content.action.LOAD_EMOJI_FONT";
 
     private static final int CONNECT_TIMEOUT_MS = 15_000;
     private static final int READ_TIMEOUT_MS = 30_000;
@@ -153,27 +161,80 @@ public final class EmojiFonts {
         if (known != UNREAD) return (Typeface) known;
         synchronized (EmojiFonts.class) {
             if (read != UNREAD) return (Typeface) read;
-            Typeface loaded = loadKept();
+            Context context = Utils.getContext();
+            Typeface loaded = loadKept(context);
             if (loaded == null) Utils.showToastLong(L10n.t("Couldn't load your emoji, so the phone's show."));
+            else if (!fontProvider(context)) {
+                Logger.printInfo(() -> "Emoji: no system app offers EmojiCompat its emoji font, so Instagram's text keeps the phone's emoji");
+            }
             read = loaded;
             return loaded;
         }
     }
 
     @Nullable
-    private static Typeface loadKept() {
-        Context context = Utils.getContext();
-        if (context == null) return null;
+    private static Typeface loadKept(@Nullable Context context) {
+        if (context == null) return refused("there's no context yet");
         File file = kept(context);
-        if (!Fonts.readyForRead(file.getParentFile()) || !file.isFile() || !Fonts.drawsInColor(file)) return null;
+        if (!Fonts.readyForRead(file.getParentFile())) return refused("a change to it is still being written");
+        if (!file.isFile()) return refused("no file is kept, as after a settings restore, which leaves it out");
+        if (!Fonts.drawsInColor(file)) return refused("it has no color emoji");
         try {
             String seen = Long.toString(file.length(), 36) + "x" + Long.toString(file.lastModified(), 36);
             Typeface loaded = Fonts.load(file);
-            if (loaded != null) mark = seen;
+            if (loaded == null) return refused("Android built no typeface from it");
+            mark = seen;
             return loaded;
         } catch (Exception failure) {
             Logger.printInfo(() -> "Emoji: the kept file didn't load", failure);
             return null;
+        }
+    }
+
+    /** Logs why the kept font wasn't read and answers null, so every way to the phone's emoji leaves a line. */
+    @Nullable
+    private static Typeface refused(String why) {
+        Logger.printInfo(() -> "Emoji: the kept file didn't load: " + why);
+        return null;
+    }
+
+    /**
+     * What keeps a chosen pack or file off Instagram's text on this phone, for the Emoji pack row
+     * to say (#946). The phone's own emoji, or no context, answer {@link Hindrance#NONE}.
+     */
+    public static Hindrance hindrance(@Nullable Context context, EmojiChoice choice) {
+        if (context == null || choice == EmojiChoice.PHONE) return Hindrance.NONE;
+        if (!kept(context).isFile()) return Hindrance.NOT_KEPT;
+        return fontProvider(context) ? Hindrance.NONE : Hindrance.NO_FONT_PROVIDER;
+    }
+
+    /** What {@link #hindrance} found. */
+    public enum Hindrance {
+        NONE,
+        /** The choice is saved with no font kept, as after a settings restore: backups leave the file out. */
+        NOT_KEPT,
+        /** No system app offers EmojiCompat its emoji font, so Instagram's EmojiCompat never loads. */
+        NO_FONT_PROVIDER
+    }
+
+    /**
+     * Whether a system app answers {@link #LOAD_EMOJI_FONT} the way Instagram's EmojiCompat looks for
+     * its font: it takes only a provider whose app is a system app, and with none it fails, so no text
+     * gets the emoji spans a pack or file draws in. True when the phone can't be asked.
+     */
+    static boolean fontProvider(@Nullable Context context) {
+        if (context == null) return true;
+        try {
+            List<ResolveInfo> found = context.getPackageManager().queryIntentContentProviders(new Intent(LOAD_EMOJI_FONT), 0);
+            if (found == null) return false;
+            for (ResolveInfo candidate : found) {
+                ProviderInfo provider = candidate == null ? null : candidate.providerInfo;
+                if (provider != null && provider.applicationInfo != null
+                        && (provider.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0) return true;
+            }
+            return false;
+        } catch (Throwable failure) {
+            return true;
         }
     }
 

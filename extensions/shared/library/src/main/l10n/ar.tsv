@@ -3037,3 +3037,6 @@ Turn on Move story controls off the story to use this choice.	شغّل نقل ع
 Vibrate when you tap Download	الاهتزاز عند النقر على تنزيل
 # context: Downloads > summary of Vibrate when you tap Download; touch feedback is the phone's own vibration setting for taps (#792)
 A short tick when you tap one of HushGram's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	اهتزاز قصير عند النقر على إحدى أيقونات التنزيل في HushGram، بجانب منشور أو ريل، أو على قصة أو على صفحة أغنية. يبقى إعداد الاهتزاز عند اللمس في هاتفك هو ما يحدد إن كنت ستشعر به.
+# context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out), or no system app gives Instagram's EmojiCompat its emoji font (#946)
+The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, so choose it again here.	ملف الرموز التعبيرية غير موجود على هذا الهاتف، لذا تظهر رموز هاتفك. النسخ الاحتياطية للإعدادات لا تتضمنه، فاختره هنا مرة أخرى.
+No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.	لا يوجد تطبيق نظام على هذا الهاتف يمنح Instagram خط الرموز التعبيرية، لذا يبقى النص برموز هاتفك. في معظم الهواتف هذا التطبيق هو خدمات Google Play.
