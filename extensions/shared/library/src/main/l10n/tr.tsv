@@ -2868,6 +2868,8 @@ Only a tap in the middle of the video, where Instagram puts its play button, pau
 Show the pause button first	Önce duraklatma düğmesini göster
 # context: Summary of Show the pause button first (#706)
 A tap on the playing video shows a pause button and the video keeps playing. Tap the button to pause it. A tap anywhere else while it shows opens the video in Reels, unless Taps on feed videos stay in the feed is on.	Oynayan videoya dokunmak bir duraklatma düğmesi gösterir ve video oynamaya devam eder. Duraklatmak için düğmeye dokun. Düğme görünürken başka bir yere dokunmak videoyu Reels'te açar, Akış videolarına dokunmak akışta kalır açık değilse.
+# context: Reels settings: summary of Show the pause button first, a tap on a reel shows a pause button while it keeps playing; A tap on a reel is another row and Mute one of its choices, use their translations (#706)
+A tap on a playing reel shows a pause button and the reel keeps playing. Tap the button to pause it. A tap anywhere else while it shows takes it away. With A tap on a reel set to Mute, a tap mutes instead.	Oynayan bir reel'e dokunmak bir duraklatma düğmesi gösterir ve reel oynamaya devam eder. Duraklatmak için düğmeye dokun. Düğme görünürken başka bir yere dokunmak onu kaldırır. Reel'e dokunma Sessize al olarak ayarlıysa dokunmak bunun yerine sesi kapatır.
 # context: Item in Items in the three-dot menus under Feed: Instagram's Report row in the menus behind the three dots (#697)
 Report	Şikayet et
 # context: Item in Items in the three-dot menus under Feed: Instagram's Unfollow row (#697)

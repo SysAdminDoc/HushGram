@@ -2868,6 +2868,8 @@ Only a tap in the middle of the video, where Instagram puts its play button, pau
 Show the pause button first	Zuerst die Pausetaste zeigen
 # context: Summary of Show the pause button first (#706)
 A tap on the playing video shows a pause button and the video keeps playing. Tap the button to pause it. A tap anywhere else while it shows opens the video in Reels, unless Taps on feed videos stay in the feed is on.	Ein Tippen auf das laufende Video zeigt eine Pausetaste, und das Video läuft weiter. Tippe auf die Taste, um es zu pausieren. Ein Tippen anderswo, solange sie zu sehen ist, öffnet das Video in Reels, außer Tippen auf Feed-Videos bleibt im Feed ist an.
+# context: Reels settings: summary of Show the pause button first, a tap on a reel shows a pause button while it keeps playing; A tap on a reel is another row and Mute one of its choices, use their translations (#706)
+A tap on a playing reel shows a pause button and the reel keeps playing. Tap the button to pause it. A tap anywhere else while it shows takes it away. With A tap on a reel set to Mute, a tap mutes instead.	Ein Tippen auf ein laufendes Reel zeigt eine Pausetaste, und das Reel läuft weiter. Tippe auf die Taste, um es zu pausieren. Ein Tippen anderswo, solange sie zu sehen ist, blendet sie aus. Steht Tippen auf ein Reel auf Stummschalten, schaltet ein Tippen stattdessen stumm.
 # context: Item in Items in the three-dot menus under Feed: Instagram's Report row in the menus behind the three dots (#697)
 Report	Melden
 # context: Item in Items in the three-dot menus under Feed: Instagram's Unfollow row (#697)

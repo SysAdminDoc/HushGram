@@ -38,7 +38,8 @@ import app.hushgram.extension.shared.Utils;
  *
  * <p>{@link #showButton} shows Instagram's pause glyph on the same backing over a video that plays (#706), the button a
  * tap on it pauses the video with. It goes after the time it's given, the first time the video isn't playing or isn't
- * there any more, and the same other ways the paused icon goes.
+ * there any more, and the same other ways the paused icon goes. The Reels tab's taps, which reach the reel through the
+ * button since it's no view, ask {@link #buttonHas} whether a finger landed on it.
  */
 public final class PausedIcon {
     /** What an icon asks before each frame its host draws. */
@@ -56,6 +57,9 @@ public final class PausedIcon {
 
     /** The glyph's side inside it. */
     static final int GLYPH_DP = 24;
+
+    /** How far past the pause button's backing a finger may land and still be on the button. */
+    static final int BUTTON_SLOP_DP = 8;
 
     /** Instagram's play glyph, the one its Reels tab shows paused. */
     static final String GLYPH = "instagram_play_filled_24";
@@ -100,6 +104,28 @@ public final class PausedIcon {
     /** Takes the pause button away, when it's the icon showing. Never throws. */
     public static void hideButton() {
         if (buttonShowing()) hide();
+    }
+
+    /**
+     * Whether the pause button shows and the screen point [x], [y] is on it: inside its backing, or no more than
+     * {@link #BUTTON_SLOP_DP} past its edge, for a tap that tells a press on the button from one beside it (#706).
+     * Never throws.
+     */
+    public static boolean buttonHas(float x, float y) {
+        try {
+            Shown now = shown;
+            if (now == null || now.lasts <= 0) return false;
+            Rect bounds = now.icon.getBounds();
+            if (bounds.isEmpty()) return false;
+            int[] at = new int[2];
+            now.host.getLocationOnScreen(at);
+            float dx = x - (at[0] + bounds.exactCenterX());
+            float dy = y - (at[1] + bounds.exactCenterY());
+            float reach = bounds.width() / 2f + BUTTON_SLOP_DP * now.host.getResources().getDisplayMetrics().density;
+            return dx * dx + dy * dy <= reach * reach;
+        } catch (Throwable failure) {
+            return false;
+        }
     }
 
     /** The paused icon with no [lasts], the pause button for that long. */

@@ -2871,6 +2871,8 @@ Only a tap in the middle of the video, where Instagram puts its play button, pau
 Show the pause button first	先顯示暫停按鈕
 # context: Summary of Show the pause button first (#706)
 A tap on the playing video shows a pause button and the video keeps playing. Tap the button to pause it. A tap anywhere else while it shows opens the video in Reels, unless Taps on feed videos stay in the feed is on.	點擊正在播放的影片會顯示暫停按鈕，影片繼續播放。點擊按鈕即可暫停。按鈕顯示時點擊其他地方會在 Reels 中開啟影片，除非已開啟點擊動態影片時留在動態.
+# context: Reels settings: summary of Show the pause button first, a tap on a reel shows a pause button while it keeps playing; A tap on a reel is another row and Mute one of its choices, use their translations (#706)
+A tap on a playing reel shows a pause button and the reel keeps playing. Tap the button to pause it. A tap anywhere else while it shows takes it away. With A tap on a reel set to Mute, a tap mutes instead.	點擊正在播放的 Reel 會顯示暫停按鈕，Reel 繼續播放。點擊按鈕即可暫停。按鈕顯示時點擊其他地方會讓按鈕消失。若點擊 Reel 的操作設為靜音，點擊會改為靜音.
 # context: Item in Items in the three-dot menus under Feed: Instagram's Report row in the menus behind the three dots (#697)
 Report	檢舉
 # context: Item in Items in the three-dot menus under Feed: Instagram's Unfollow row (#697)

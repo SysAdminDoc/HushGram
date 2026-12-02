@@ -581,6 +581,12 @@ final class ReelsCategory {
                     L10n.t("Adds Show the whole reel to the menu a reel's three dots open. A tap fits that reel inside "
                             + "the screen until you swipe to the next one. Fill the screen there crops it again.")));
         }
+        if (build.contains(PatchFamily.REEL_TAP_AND_VOLUME)) {
+            reels.add(toggle(context, Settings.REEL_TAP_BUTTON_FIRST, L10n.t("Show the pause button first"),
+                    L10n.t("A tap on a playing reel shows a pause button and the reel keeps playing. Tap the button "
+                            + "to pause it. A tap anywhere else while it shows takes it away. With A tap on a reel "
+                            + "set to Mute, a tap mutes instead.")));
+        }
         if (!reels.isEmpty()) {
             PreferenceCategory section = category(screen, L10n.t("Reels"), SettingsIcons.REELS,
                     L10n.t("Playback and controls in the Reels tab."));

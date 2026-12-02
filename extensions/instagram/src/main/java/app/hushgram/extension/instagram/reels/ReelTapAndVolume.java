@@ -19,6 +19,7 @@ import androidx.annotation.VisibleForTesting;
 import java.lang.ref.WeakReference;
 
 import app.hushgram.extension.instagram.download.ReelMuteButton;
+import app.hushgram.extension.instagram.media.PausedIcon;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
@@ -49,6 +50,13 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * {@link #touch} first, which notes a finger that went down on the play icon shown under it and came
  * up there, and {@link #keepPlaying} lets that one tap pause the reel.
  *
+ * <p>Show the pause button first (#706) has a tap on a playing reel show a pause button in the middle of the reel's
+ * frame for {@link #BUTTON_MS} while it keeps playing, the feed's button ({@link PausedIcon#showButton}). The button
+ * is drawn, not a view, so a tap on it reaches the reel's tap too: {@link #touch} notes a finger that went down and
+ * came up on it, and {@link #keepPlaying} lets that tap pause the reel. A tap anywhere else while it shows takes it
+ * away and the reel keeps playing. With Mute picked a tap mutes, as before. Where no reel frame is under the tap, the
+ * tap does what the choice says without a button.
+ *
  * <p>Every answer is Instagram's own while the choice is Instagram's default, HushGram is paused,
  * the settings aren't ready, or anything in here throws.
  */
@@ -67,6 +75,16 @@ public final class ReelTapAndVolume {
     /** How long after the finger came up on the play icon the reel's tap still counts as that tap. */
     static final long TAP_FRESH_MS = 1000;
 
+    /** What {@link HookStatus} counts with Show the pause button first on (#706): a tap that showed the button, and a tap on it that paused. */
+    static final String TAP_BUTTON_SHOWN = "taps that showed the pause button";
+    static final String TAP_ON_BUTTON = "taps on the pause button that paused";
+
+    /** How long the pause button stays up, as long as the feed's. */
+    static final long BUTTON_MS = 3000;
+
+    /** The view id of the frame a reel's video sits in, which fills the page, for where the pause button goes. */
+    static final String FRAME = "clips_viewer_video_layout";
+
     /** The touch hook's name in a failure report. */
     static final String TOUCH = "reel touch";
 
@@ -79,6 +97,18 @@ public final class ReelTapAndVolume {
 
     /** When the last finger came up on the play icon it went down on, in uptime, or {@link #NO_TAP}. Main thread. */
     private static long iconTapUp = NO_TAP;
+
+    /** Whether the last finger went down on the pause button. Main thread. */
+    private static boolean buttonPressed;
+
+    /** When the last finger came up on the pause button it went down on, in uptime, or {@link #NO_TAP}. Main thread. */
+    private static long buttonTapUp = NO_TAP;
+
+    /** Where the last finger went down on screen, and in which activity, for the reel frame the button goes on. Main thread. */
+    private static float downX;
+    private static float downY;
+    @Nullable
+    private static WeakReference<Activity> downIn;
 
     /** What {@link HookStatus} counts for the volume keys: a volume up whose unmute was skipped. */
     static final String VOLUME_KEPT_MUTED = "volume ups kept muted";
@@ -165,12 +195,16 @@ public final class ReelTapAndVolume {
         return held == null ? null : held.get();
     }
 
-    /** Forgets the controller, the play icon's id and the last tap on it. For tests. */
+    /** Forgets the controller, the ids, the last taps and the pause button. For tests. */
     static void forget() {
         onScreen = null;
         ids.clear();
         pressed.setEmpty();
         iconTapUp = NO_TAP;
+        buttonPressed = false;
+        buttonTapUp = NO_TAP;
+        downIn = null;
+        PausedIcon.hide();
     }
 
     @VisibleForTesting
@@ -178,13 +212,19 @@ public final class ReelTapAndVolume {
         ids.putForTests(Utils.resourcePackage(context), PLAY_ICON, id);
     }
 
+    @VisibleForTesting
+    static void frameIdForTests(Context context, int id) {
+        ids.putForTests(Utils.resourcePackage(context), FRAME, id);
+    }
+
     // ------------------------------------------------------------------ the play icon (#554)
 
     /**
      * The hook, in IgFragmentActivity.dispatchTouchEvent, first or right after Tap to play's: every
      * touch on the activity. With Keep playing picked, it notes a finger that goes down on the play
-     * icon shown over a reel and comes up still on it. Never takes a touch away from Instagram and
-     * never throws.
+     * icon shown over a reel and comes up still on it. With Show the pause button first on, it notes
+     * where a finger went down and one that goes down on the pause button and comes up on it. Never
+     * takes a touch away from Instagram and never throws.
      */
     public static void touch(@Nullable Activity activity, @Nullable MotionEvent event) {
         try {
@@ -193,16 +233,31 @@ public final class ReelTapAndVolume {
                 case MotionEvent.ACTION_DOWN:
                     iconTapUp = NO_TAP;
                     pressed.setEmpty();
+                    buttonTapUp = NO_TAP;
+                    buttonPressed = false;
                     if (activity != null && keepPlayingPicked()) playIconUnder(activity, event.getRawX(), event.getRawY(), pressed);
+                    if (activity != null && buttonFirstPicked()) {
+                        WeakReference<Activity> held = downIn;
+                        if (held == null || held.get() != activity) downIn = new WeakReference<>(activity);
+                        downX = event.getRawX();
+                        downY = event.getRawY();
+                        buttonPressed = PausedIcon.buttonHas(downX, downY);
+                    }
                     break;
                 case MotionEvent.ACTION_UP:
                     if (!pressed.isEmpty() && pressed.contains((int) event.getRawX(), (int) event.getRawY())) iconTapUp = event.getEventTime();
                     pressed.setEmpty();
+                    // A button whose time ran out under the finger still takes the tap it went down for.
+                    if (buttonPressed && (PausedIcon.buttonHas(event.getRawX(), event.getRawY()) || !PausedIcon.buttonShowing())) {
+                        buttonTapUp = event.getEventTime();
+                    }
+                    buttonPressed = false;
                     break;
                 case MotionEvent.ACTION_POINTER_DOWN:
                 case MotionEvent.ACTION_CANCEL:
-                    // A second finger or a gesture taken over is no tap on the icon.
+                    // A second finger or a gesture taken over is no tap on the icon or the button.
                     pressed.setEmpty();
+                    buttonPressed = false;
                     break;
                 default:
                     break;
@@ -214,6 +269,78 @@ public final class ReelTapAndVolume {
 
     private static boolean keepPlayingPicked() {
         return Utils.settingsReady() && Settings.REEL_TAP_CHOICE.get() == ReelTapChoice.KEEP_PLAYING;
+    }
+
+    /** Whether a tap shows the pause button first: the switch on and a tap that doesn't mute (#706). */
+    private static boolean buttonFirstPicked() {
+        return Utils.settingsReady() && buttonFirst(Settings.REEL_TAP_CHOICE.get());
+    }
+
+    private static boolean buttonFirst(ReelTapChoice choice) {
+        return choice != ReelTapChoice.MUTE && Settings.REEL_TAP_BUTTON_FIRST.get();
+    }
+
+    /** Whether the reel's tap at [now] is the one that came up on the pause button, which it uses up. */
+    private static boolean onButton(long now) {
+        long up = buttonTapUp;
+        buttonTapUp = NO_TAP;
+        return up != NO_TAP && now >= up && now - up <= TAP_FRESH_MS;
+    }
+
+    /**
+     * Shows the pause button in the middle of the reel frame under where the last finger went down, over the
+     * activity's whole window, so it moves with the reel and goes once the reel is off the screen. False when there's
+     * no such frame.
+     */
+    private static boolean showButton() {
+        WeakReference<Activity> held = downIn;
+        Activity activity = held == null ? null : held.get();
+        if (activity == null) return false;
+        Window window = activity.getWindow();
+        View root = window == null ? null : window.peekDecorView();
+        if (!(root instanceof ViewGroup)) return false;
+        int id = ids.resolve(activity.getResources(), Utils.resourcePackage(activity), FRAME, false);
+        if (id == 0) {
+            HookStatus.missingViewId(FamilyNames.REEL_TAP_AND_VOLUME, FRAME);
+            return false;
+        }
+        View frame = find(root, id, downX, downY, new Rect(), new int[2]);
+        if (frame == null) return false;
+        PausedIcon.showButton(root, new FrameSpot(root, frame), BUTTON_MS);
+        return PausedIcon.buttonShowing();
+    }
+
+    /**
+     * The middle of a reel's frame in its host's coordinates, while the frame shows. It always says the reel plays:
+     * only a tap on a playing reel shows the button, and its time or the next tap ends it.
+     */
+    private static final class FrameSpot implements PausedIcon.Spot {
+        private final View host;
+        private final WeakReference<View> frame;
+        private final int[] at = new int[2];
+        private final int[] hostAt = new int[2];
+
+        FrameSpot(View host, View frame) {
+            this.host = host;
+            this.frame = new WeakReference<>(frame);
+        }
+
+        @Nullable
+        @Override
+        public Rect where() {
+            View shown = frame.get();
+            if (shown == null || !shown.isAttachedToWindow() || !shown.isShown()) return null;
+            shown.getLocationOnScreen(at);
+            host.getLocationOnScreen(hostAt);
+            int left = at[0] - hostAt[0];
+            int top = at[1] - hostAt[1];
+            return new Rect(left, top, left + shown.getWidth(), top + shown.getHeight());
+        }
+
+        @Override
+        public boolean playing() {
+            return true;
+        }
     }
 
     /**
@@ -239,26 +366,28 @@ public final class ReelTapAndVolume {
     }
 
     /**
-     * Looks under [view] for a view [id] at the screen point [x], [y] and sets [out] to its bounds.
-     * A view hidden or see-through at any level, its own included, doesn't count, so neither does an
-     * icon Instagram keeps laid out while it isn't showing.
+     * Looks under [view] for a view [id] at the screen point [x], [y], sets [out] to its bounds and
+     * returns it. A view hidden or see-through at any level, its own included, doesn't count, so
+     * neither does an icon Instagram keeps laid out while it isn't showing.
      */
-    private static boolean find(View view, int id, float x, float y, Rect out, int[] at) {
-        if (view.getVisibility() != View.VISIBLE || view.getAlpha() <= 0f) return false;
+    @Nullable
+    private static View find(View view, int id, float x, float y, Rect out, int[] at) {
+        if (view.getVisibility() != View.VISIBLE || view.getAlpha() <= 0f) return null;
         if (view.getId() == id) {
             view.getLocationOnScreen(at);
             out.set(at[0], at[1], at[0] + view.getWidth(), at[1] + view.getHeight());
-            if (out.contains((int) x, (int) y)) return true;
+            if (out.contains((int) x, (int) y)) return view;
             out.setEmpty();
-            return false;
+            return null;
         }
-        if (!(view instanceof ViewGroup)) return false;
+        if (!(view instanceof ViewGroup)) return null;
         ViewGroup group = (ViewGroup) view;
         // The last child draws on top, so it's the one under the finger.
         for (int child = group.getChildCount() - 1; child >= 0; child--) {
-            if (find(group.getChildAt(child), id, x, y, out, at)) return true;
+            View found = find(group.getChildAt(child), id, x, y, out, at);
+            if (found != null) return found;
         }
-        return false;
+        return null;
     }
 
     /**
@@ -275,8 +404,8 @@ public final class ReelTapAndVolume {
                 Logger.printDebug(() -> "Reel tap: muting instead of pausing");
                 return true;
             }
-            // Keep playing is asked next, by keepPlaying, and the reel doesn't pause.
-            if (choice == ReelTapChoice.KEEP_PLAYING) return false;
+            // Keep playing and Show the pause button first are asked next, by keepPlaying, which says whether the reel pauses.
+            if (choice == ReelTapChoice.KEEP_PLAYING || buttonFirst(choice)) return false;
             if (choice == ReelTapChoice.PAUSE) HookStatus.counted(FamilyNames.REEL_TAP_AND_VOLUME, TAP_PAUSED);
             // The reel is about to pause: Burn-in guard's Light when paused (#457) brings the controls back.
             BurnInGuard.reelPaused();
@@ -291,11 +420,15 @@ public final class ReelTapAndVolume {
      * Asked on the same pause path after {@link #muteInsteadOfPause} said no. True means leave the
      * playing reel as it is: the tap does nothing, so a stray touch doesn't stop it (#554). A tap that
      * went down and came up on the play icon shown over the reel still pauses it, since that's what
-     * the icon is for. A paused reel never gets here, so a tap still plays it. Never throws.
+     * the icon is for. With Show the pause button first on, {@link #buttonTap} answers instead. A
+     * paused reel never gets here, so a tap still plays it. Never throws.
      */
     public static boolean keepPlaying() {
         try {
-            if (!Utils.settingsReady() || Settings.REEL_TAP_CHOICE.get() != ReelTapChoice.KEEP_PLAYING) return false;
+            if (!Utils.settingsReady()) return false;
+            ReelTapChoice choice = Settings.REEL_TAP_CHOICE.get();
+            if (buttonFirst(choice)) return buttonTap(choice);
+            if (choice != ReelTapChoice.KEEP_PLAYING) return false;
             if (onPlayIcon(SystemClock.uptimeMillis())) {
                 HookStatus.counted(FamilyNames.REEL_TAP_AND_VOLUME, TAP_ON_PLAY_ICON);
                 Logger.printDebug(() -> "Reel tap: on the play icon, pausing");
@@ -310,6 +443,45 @@ public final class ReelTapAndVolume {
             HookStatus.threw(FamilyNames.REEL_TAP_AND_VOLUME, TAP, failure);
             return false;
         }
+    }
+
+    /**
+     * {@link #keepPlaying}'s answer with Show the pause button first on (#706). A tap that went down and came up on
+     * the pause button, or with Keep playing on Instagram's play icon, pauses the reel. A tap anywhere else while the
+     * button shows takes it away, and a tap with none showing shows it; both keep the reel playing. With no reel frame
+     * under the tap for the button, the tap does what [choice] says.
+     */
+    private static boolean buttonTap(ReelTapChoice choice) {
+        long now = SystemClock.uptimeMillis();
+        boolean onIcon = onPlayIcon(now);
+        if (onButton(now) || onIcon) {
+            PausedIcon.hideButton();
+            HookStatus.counted(FamilyNames.REEL_TAP_AND_VOLUME, TAP_ON_BUTTON);
+            Logger.printDebug(() -> "Reel tap: on the pause button, pausing");
+            // The reel is about to pause: Burn-in guard's Light when paused (#457) brings the controls back.
+            BurnInGuard.reelPaused();
+            return false;
+        }
+        if (PausedIcon.buttonShowing()) {
+            PausedIcon.hideButton();
+            HookStatus.counted(FamilyNames.REEL_TAP_AND_VOLUME, TAP_KEPT_PLAYING);
+            Logger.printDebug(() -> "Reel tap: off the pause button, it goes and the reel keeps playing");
+            return true;
+        }
+        if (showButton()) {
+            HookStatus.counted(FamilyNames.REEL_TAP_AND_VOLUME, TAP_BUTTON_SHOWN);
+            Logger.printDebug(() -> "Reel tap: showed the pause button, the reel keeps playing");
+            return true;
+        }
+        if (choice == ReelTapChoice.KEEP_PLAYING) {
+            HookStatus.counted(FamilyNames.REEL_TAP_AND_VOLUME, TAP_KEPT_PLAYING);
+            Logger.printDebug(() -> "Reel tap: no reel frame for the pause button, kept playing");
+            return true;
+        }
+        if (choice == ReelTapChoice.PAUSE) HookStatus.counted(FamilyNames.REEL_TAP_AND_VOLUME, TAP_PAUSED);
+        Logger.printDebug(() -> "Reel tap: no reel frame for the pause button, pausing");
+        BurnInGuard.reelPaused();
+        return false;
     }
 
     /**

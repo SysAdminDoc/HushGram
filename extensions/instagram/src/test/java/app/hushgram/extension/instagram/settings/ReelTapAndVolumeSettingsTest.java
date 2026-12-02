@@ -132,5 +132,36 @@ public class ReelTapAndVolumeSettingsTest {
     @Test public void missingPatchHasNoKeepMutedSwitch() throws Exception {
         open(EnumSet.of(PatchFamily.TAP_TO_PLAY));
         assertNull(page.getPreferenceScreen().findPreference(Settings.KEEP_REELS_MUTED.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.REEL_TAP_BUTTON_FIRST.key));
+    }
+    /** #706: Show the pause button first is the last row under Reels, starts off, is kept in a backup and answers off while paused. */
+    @Test public void theButtonFirstSwitchSitsUnderReels() throws Exception {
+        open(EnumSet.of(PatchFamily.REEL_TAP_AND_VOLUME, PatchFamily.REEL_DOWNLOAD));
+        android.preference.Preference row = page.getPreferenceScreen().findPreference(Settings.REEL_TAP_BUTTON_FIRST.key);
+        assertNotNull(row);
+        assertEquals("Show the pause button first", row.getTitle().toString());
+        PreferenceGroup reels = row.getParent();
+        assertEquals("Reels", reels.getTitle().toString());
+        String[] keys = new String[reels.getPreferenceCount()];
+        for (int i = 0; i < keys.length; i++) keys[i] = reels.getPreference(i).getKey();
+        assertEquals(Arrays.toString(keys), Settings.REEL_TAP_BUTTON_FIRST.key, keys[keys.length - 1]);
+        assertEquals(Arrays.toString(keys), Settings.WHOLE_REEL_IN_REEL_MENU.key, keys[keys.length - 2]);
+        controller.close();
+        controller = null;
+        open(EnumSet.of(PatchFamily.REEL_TAP_AND_VOLUME));
+        assertNotNull("the patch alone gets the row",
+                page.getPreferenceScreen().findPreference(Settings.REEL_TAP_BUTTON_FIRST.key));
+        assertFalse(Settings.REEL_TAP_BUTTON_FIRST.get());
+        assertFalse(Settings.REEL_TAP_BUTTON_FIRST.rebootApp);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REEL_TAP_BUTTON_FIRST.key));
+        try {
+            Settings.REEL_TAP_BUTTON_FIRST.save(true);
+            BaseSettings.PAUSED.save(true);
+            PauseForTests.pause(HushgramPause.Reason.SWITCH);
+            assertFalse(Settings.REEL_TAP_BUTTON_FIRST.get());
+            assertTrue(Settings.REEL_TAP_BUTTON_FIRST.savedValue());
+        } finally {
+            Settings.REEL_TAP_BUTTON_FIRST.resetToDefault();
+        }
     }
 }

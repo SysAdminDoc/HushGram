@@ -2783,6 +2783,8 @@ Only a tap in the middle of the video, where Instagram puts its play button, pau
 Show the pause button first	Hiện nút tạm dừng trước
 # context: Summary of Show the pause button first (#706)
 A tap on the playing video shows a pause button and the video keeps playing. Tap the button to pause it. A tap anywhere else while it shows opens the video in Reels, unless Taps on feed videos stay in the feed is on.	Chạm vào video đang phát sẽ hiện nút tạm dừng và video vẫn tiếp tục phát. Chạm vào nút để tạm dừng. Chạm ở chỗ khác khi nút đang hiện sẽ mở video trong Reels, trừ khi Chạm vào video bảng feed vẫn ở lại bảng feed đang bật.
+# context: Reels settings: summary of Show the pause button first, a tap on a reel shows a pause button while it keeps playing; A tap on a reel is another row and Mute one of its choices, use their translations (#706)
+A tap on a playing reel shows a pause button and the reel keeps playing. Tap the button to pause it. A tap anywhere else while it shows takes it away. With A tap on a reel set to Mute, a tap mutes instead.	Nhấn vào reel đang phát sẽ hiện nút tạm dừng và reel vẫn tiếp tục phát. Nhấn nút để tạm dừng. Nhấn vào chỗ khác khi nút đang hiện sẽ ẩn nút đi. Khi Nhấn vào reel được đặt là Tắt tiếng, một lần nhấn sẽ tắt tiếng thay vì tạm dừng.
 # context: Item in Items in the three-dot menus under Feed: Instagram's Report row in the menus behind the three dots (#697)
 Report	Báo cáo
 # context: Item in Items in the three-dot menus under Feed: Instagram's Unfollow row (#697)
