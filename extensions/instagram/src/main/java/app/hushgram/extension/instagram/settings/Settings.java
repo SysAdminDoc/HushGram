@@ -979,6 +979,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_carousel_arrows", FALSE);
 
     /**
+     * Puts {@link #CAROUSEL_ARROWS}' next arrow over a carousel's left edge and its back arrow over the
+     * right (#981), for a left thumb. Each arrow keeps its look and the way it moves. Read each time the
+     * arrows are placed. Off to start.
+     */
+    public static final BooleanSetting CAROUSEL_ARROWS_SWAPPED =
+            new BooleanSetting("hushgram_carousel_arrows_swapped", FALSE, parent(CAROUSEL_ARROWS));
+
+    /**
      * A feed carousel's page dots on a round pill over the bottom of its photo, in place of Instagram's own dots
      * under it ({@link app.hushgram.extension.instagram.feed.CarouselArrows}, #419). Off to start.
      */

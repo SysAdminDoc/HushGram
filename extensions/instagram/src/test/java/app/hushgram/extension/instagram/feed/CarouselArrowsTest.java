@@ -193,6 +193,7 @@ public class CarouselArrowsTest {
         Settings.FEED_SEEK_BAR.resetToDefault();
         Settings.FEED_SEEK_TIME.resetToDefault();
         Settings.CAROUSEL_ARROWS.resetToDefault();
+        Settings.CAROUSEL_ARROWS_SWAPPED.resetToDefault();
         Settings.CAROUSEL_DOTS_PILL.resetToDefault();
         Settings.CAROUSEL_PILL_LOOK.resetToDefault();
         Settings.CAROUSEL_HIDE_NUMBER.resetToDefault();
@@ -276,6 +277,35 @@ public class CarouselArrowsTest {
         assertFalse("nor on the next frame", frame());
         settle();
         assertEquals("a carousel gets its arrows once", 3, root.getChildCount());
+    }
+
+    /** Next arrow on the left (#981): next sits over the left edge, back over the right, and each still goes its own way. */
+    @Test
+    public void nextArrowOnTheLeftTradesTheTwoPlacesAndKeepsWhereEachGoes() {
+        Settings.CAROUSEL_ARROWS_SWAPPED.save(true);
+        on();
+        pager.at = 1;
+        pager.loop = 300;
+        settle();
+
+        float d = density(), touch = CarouselArrows.TOUCH * d;
+        float inset = (CarouselArrows.MARGIN - (CarouselArrows.TOUCH - CarouselArrows.BUTTON) / 2) * d;
+        float top = HEADER + HEIGHT / 2f - touch / 2;
+        assertEquals(Math.round(inset), next().getLeft() + next().getTranslationX(), 0f);
+        assertEquals(Math.round(WIDTH - inset - touch), back().getLeft() + back().getTranslationX(), 0f);
+        assertEquals(Math.round(top), next().getTop() + next().getTranslationY(), 0f);
+        assertEquals(Math.round(top), back().getTop() + back().getTranslationY(), 0f);
+        assertEquals("Next page", next().getContentDescription().toString());
+
+        assertTrue(next().performClick());
+        assertTrue(back().performClick());
+        assertEquals(Arrays.asList(302, 300), turned);
+
+        Settings.CAROUSEL_ARROWS_SWAPPED.save(false);
+        settle();
+        assertEquals("off again, next goes back to the right", Math.round(WIDTH - inset - touch),
+                next().getLeft() + next().getTranslationX(), 0f);
+        assertEquals(Math.round(inset), back().getLeft() + back().getTranslationX(), 0f);
     }
 
     @Test

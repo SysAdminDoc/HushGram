@@ -570,8 +570,10 @@ public final class CarouselArrows {
             if (back != null && next != null) {
                 float inset = (MARGIN - (TOUCH - BUTTON) / 2) * density;
                 float top = bounds.centerY() - TOUCH * density / 2;
-                place(back, bounds.left + inset, top);
-                place(next, bounds.right - inset - TOUCH * density, top);
+                // Next arrow on the left (#981) trades the two places. Each arrow keeps its look and its way.
+                boolean swapped = Settings.CAROUSEL_ARROWS_SWAPPED.get();
+                place(swapped ? next : back, bounds.left + inset, top);
+                place(swapped ? back : next, bounds.right - inset - TOUCH * density, top);
             }
             if (pill != null) {
                 float width = pill.getLayoutParams().width;

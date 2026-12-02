@@ -3512,3 +3512,7 @@ Android can't play that video.	Android 無法播放這段影片。
 That video is over %1$d MB.	這段影片超過 %1$d MB。
 Couldn't save the video.	無法儲存影片。
 Couldn't read that video.	無法讀取這段影片。
+# context: Feed settings: a switch right under Carousel arrows (#981). It puts the next arrow over a carousel post's left edge and the back arrow over its right edge.
+Next arrow on the left	下一頁箭頭放在左邊
+# context: Summary of Next arrow on the left (#981). Next and back are the two carousel arrows; the left thumb is the hand doing the tapping.
+Swaps the two arrows, so next sits on a carousel's left edge and back on its right. Handy when your left thumb does the tapping.	交換兩個箭頭，下一頁箭頭放在輪播左邊緣，上一頁箭頭放在右邊緣。用左手拇指點按時更順手。

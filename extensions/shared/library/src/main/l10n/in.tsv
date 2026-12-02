@@ -3509,3 +3509,7 @@ Android can't play that video.	Android tidak bisa memutar video itu.
 That video is over %1$d MB.	Video itu lebih dari %1$d MB.
 Couldn't save the video.	Video tidak bisa disimpan.
 Couldn't read that video.	Video itu tidak bisa dibaca.
+# context: Feed settings: a switch right under Carousel arrows (#981). It puts the next arrow over a carousel post's left edge and the back arrow over its right edge.
+Next arrow on the left	Panah berikutnya di kiri
+# context: Summary of Next arrow on the left (#981). Next and back are the two carousel arrows; the left thumb is the hand doing the tapping.
+Swaps the two arrows, so next sits on a carousel's left edge and back on its right. Handy when your left thumb does the tapping.	Menukar kedua panah, jadi panah berikutnya ada di tepi kiri carousel dan panah kembali di tepi kanannya. Berguna kalau kamu mengetuk dengan jempol kiri.

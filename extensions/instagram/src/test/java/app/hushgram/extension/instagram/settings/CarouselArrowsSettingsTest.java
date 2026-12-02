@@ -38,6 +38,7 @@ public class CarouselArrowsSettingsTest {
     @Before public void prepare() {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
         Settings.CAROUSEL_ARROWS.resetToDefault();
+        Settings.CAROUSEL_ARROWS_SWAPPED.resetToDefault();
         Settings.CAROUSEL_DOTS_PILL.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
@@ -50,6 +51,7 @@ public class CarouselArrowsSettingsTest {
         PatchFamily.inBuildForTests = null;
         CarouselArrows.resetForTests();
         Settings.CAROUSEL_ARROWS.resetToDefault();
+        Settings.CAROUSEL_ARROWS_SWAPPED.resetToDefault();
         Settings.CAROUSEL_DOTS_PILL.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
@@ -99,7 +101,7 @@ public class CarouselArrowsSettingsTest {
         assertNull(page.getPreferenceScreen().findPreference(Settings.CAROUSEL_DOTS_PILL.key));
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.CAROUSEL_DOTS_PILL.key));
     }
-    /** Page dots on a pill (#419) is the patch's second switch, right under the arrows, and starts off. */
+    /** Page dots on a pill (#419) comes right after the arrows and Next arrow on the left, and starts off. */
     @Test public void thePillSwitchFollowsTheArrowsAndStartsOff() throws Exception {
         open(EnumSet.of(PatchFamily.CAROUSEL_ARROWS));
         Preference arrows = page.getPreferenceScreen().findPreference(Settings.CAROUSEL_ARROWS.key);
@@ -114,10 +116,39 @@ public class CarouselArrowsSettingsTest {
         assertSame(feed, row.getParent());
         int at = -1;
         for (int i = 0; i < feed.getPreferenceCount(); i++) if (feed.getPreference(i) == arrows) at = i;
-        assertSame(row, feed.getPreference(at + 1));
+        assertSame(row, feed.getPreference(at + 2));
         assertFalse(Settings.CAROUSEL_DOTS_PILL.get());
         assertTrue(PatchFamily.CAROUSEL_ARROWS.switches.contains(Settings.CAROUSEL_DOTS_PILL));
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.CAROUSEL_DOTS_PILL.key));
+    }
+    /** Next arrow on the left (#981) sits right under the arrows, starts off, waits for them and is part of a backup. */
+    @Test public void nextArrowOnTheLeftSitsUnderTheArrowsAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.CAROUSEL_ARROWS));
+        Preference arrows = page.getPreferenceScreen().findPreference(Settings.CAROUSEL_ARROWS.key);
+        Preference row = page.getPreferenceScreen().findPreference(Settings.CAROUSEL_ARROWS_SWAPPED.key);
+        assertNotNull(row);
+        assertEquals("Next arrow on the left", row.getTitle().toString());
+        PreferenceGroup feed = arrows.getParent();
+        assertSame(feed, row.getParent());
+        int at = -1;
+        for (int i = 0; i < feed.getPreferenceCount(); i++) if (feed.getPreference(i) == arrows) at = i;
+        assertSame(row, feed.getPreference(at + 1));
+        assertFalse(Settings.CAROUSEL_ARROWS_SWAPPED.get());
+        assertFalse(row.isEnabled());
+        assertTrue(Settings.CAROUSEL_ARROWS_SWAPPED.getParentSettings().contains(Settings.CAROUSEL_ARROWS));
+        assertTrue(PatchFamily.CAROUSEL_ARROWS.switches.contains(Settings.CAROUSEL_ARROWS_SWAPPED));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.CAROUSEL_ARROWS_SWAPPED.key));
+
+        ((android.preference.SwitchPreference) arrows).setChecked(true);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        assertTrue(row.isEnabled());
+        assertEquals("Swaps the two arrows, so next sits on a carousel's left edge and back on its right. "
+                + "Handy when your left thumb does the tapping.", row.getSummary().toString());
+        Settings.CAROUSEL_ARROWS_SWAPPED.save(true);
+        assertTrue(Settings.CAROUSEL_ARROWS_SWAPPED.get());
+        Settings.CAROUSEL_ARROWS.save(false);
+        assertFalse("with the arrows off there's nothing to swap, and the row says so",
+                Settings.CAROUSEL_ARROWS_SWAPPED.isAvailable());
     }
     /** Hide page number (#581) sits with the carousel switches, starts off and is part of a backup. */
     @Test public void theNumberSwitchIsThereAndStartsOff() throws Exception {

@@ -3509,3 +3509,7 @@ Android can't play that video.	Android non riesce a riprodurre il video.
 That video is over %1$d MB.	Il video supera %1$d MB.
 Couldn't save the video.	Impossibile salvare il video.
 Couldn't read that video.	Impossibile leggere il video.
+# context: Feed settings: a switch right under Carousel arrows (#981). It puts the next arrow over a carousel post's left edge and the back arrow over its right edge.
+Next arrow on the left	Freccia avanti a sinistra
+# context: Summary of Next arrow on the left (#981). Next and back are the two carousel arrows; the left thumb is the hand doing the tapping.
+Swaps the two arrows, so next sits on a carousel's left edge and back on its right. Handy when your left thumb does the tapping.	Scambia le due frecce: avanti va sul bordo sinistro del carosello e indietro su quello destro. Comodo quando tocchi con il pollice sinistro.

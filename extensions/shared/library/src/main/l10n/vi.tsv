@@ -3424,3 +3424,7 @@ Android can't play that video.	Android không phát được video đó.
 That video is over %1$d MB.	Video đó lớn hơn %1$d MB.
 Couldn't save the video.	Không lưu được video.
 Couldn't read that video.	Không đọc được video đó.
+# context: Feed settings: a switch right under Carousel arrows (#981). It puts the next arrow over a carousel post's left edge and the back arrow over its right edge.
+Next arrow on the left	Mũi tên tiếp theo ở bên trái
+# context: Summary of Next arrow on the left (#981). Next and back are the two carousel arrows; the left thumb is the hand doing the tapping.
+Swaps the two arrows, so next sits on a carousel's left edge and back on its right. Handy when your left thumb does the tapping.	Đổi chỗ hai mũi tên, mũi tên tiếp theo nằm ở mép trái của bài viết nhiều trang và mũi tên quay lại ở mép phải. Tiện khi bạn chạm bằng ngón cái trái.

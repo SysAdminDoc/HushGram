@@ -3509,3 +3509,7 @@ Android can't play that video.	Android bu videoyu oynatamıyor.
 That video is over %1$d MB.	Bu video %1$d MB'tan büyük.
 Couldn't save the video.	Video kaydedilemedi.
 Couldn't read that video.	Bu video okunamadı.
+# context: Feed settings: a switch right under Carousel arrows (#981). It puts the next arrow over a carousel post's left edge and the back arrow over its right edge.
+Next arrow on the left	Sonraki oku solda
+# context: Summary of Next arrow on the left (#981). Next and back are the two carousel arrows; the left thumb is the hand doing the tapping.
+Swaps the two arrows, so next sits on a carousel's left edge and back on its right. Handy when your left thumb does the tapping.	İki okun yerini değiştirir, böylece sonraki ok çoklu gönderinin sol kenarında, geri ok da sağ kenarında durur. Sol başparmağınla dokunuyorsan işine yarar.

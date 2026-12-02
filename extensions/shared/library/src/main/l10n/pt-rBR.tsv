@@ -3509,3 +3509,7 @@ Android can't play that video.	O Android não consegue reproduzir esse vídeo.
 That video is over %1$d MB.	Esse vídeo passa de %1$d MB.
 Couldn't save the video.	Não foi possível salvar o vídeo.
 Couldn't read that video.	Não foi possível ler o vídeo.
+# context: Feed settings: a switch right under Carousel arrows (#981). It puts the next arrow over a carousel post's left edge and the back arrow over its right edge.
+Next arrow on the left	Seta de próxima à esquerda
+# context: Summary of Next arrow on the left (#981). Next and back are the two carousel arrows; the left thumb is the hand doing the tapping.
+Swaps the two arrows, so next sits on a carousel's left edge and back on its right. Handy when your left thumb does the tapping.	Troca as duas setas: a de próxima fica na borda esquerda do carrossel e a de voltar na direita. Bom quando você toca com o polegar esquerdo.
