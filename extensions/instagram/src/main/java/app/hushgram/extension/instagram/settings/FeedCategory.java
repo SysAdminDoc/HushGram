@@ -278,6 +278,10 @@ final class FeedCategory {
             feed.addPreference(toggle(context, Settings.FEED_TAP_MIDDLE_ONLY, L10n.t("Only the middle pauses it"),
                     L10n.t("Only a tap in the middle of the video, where Instagram puts its play button, pauses or plays "
                             + "it. A tap anywhere else opens it in Reels, unless Taps on feed videos stay in the feed is on.")));
+            feed.addPreference(toggle(context, Settings.FEED_TAP_BUTTON_FIRST, L10n.t("Show the pause button first"),
+                    L10n.t("A tap on the playing video shows a pause button and the video keeps playing. Tap the button "
+                            + "to pause it. A tap anywhere else while it shows opens the video in Reels, unless Taps on "
+                            + "feed videos stay in the feed is on.")));
         }
         if (watchAgain) {
             feed.addPreference(toggle(context, Settings.WATCH_AGAIN_IN_FEED, L10n.t("Watch again in the feed"),

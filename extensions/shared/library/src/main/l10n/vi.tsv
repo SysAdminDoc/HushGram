@@ -2752,6 +2752,10 @@ A tap on a feed video, or on the screen it shows when it ends, no longer opens i
 Only the middle pauses it	Chỉ phần giữa mới tạm dừng
 # context: Summary of Only the middle pauses it; Taps on feed videos stay in the feed is another switch, use its translation (#706)
 Only a tap in the middle of the video, where Instagram puts its play button, pauses or plays it. A tap anywhere else opens it in Reels, unless Taps on feed videos stay in the feed is on.	Chỉ khi chạm vào giữa video, nơi Instagram đặt nút phát, mới tạm dừng hoặc phát video. Chạm ở chỗ khác sẽ mở video trong Reels, trừ khi Chạm vào video bảng feed vẫn ở lại bảng feed đang bật.
+# context: Feed settings: under Tap a feed video to pause it, a tap shows a pause button while the video keeps playing (#706)
+Show the pause button first	Hiện nút tạm dừng trước
+# context: Summary of Show the pause button first (#706)
+A tap on the playing video shows a pause button and the video keeps playing. Tap the button to pause it. A tap anywhere else while it shows opens the video in Reels, unless Taps on feed videos stay in the feed is on.	Chạm vào video đang phát sẽ hiện nút tạm dừng và video vẫn tiếp tục phát. Chạm vào nút để tạm dừng. Chạm ở chỗ khác khi nút đang hiện sẽ mở video trong Reels, trừ khi Chạm vào video bảng feed vẫn ở lại bảng feed đang bật.
 # context: Item in Items in the three-dot menus under Feed: Instagram's Report row in the menus behind the three dots (#697)
 Report	Báo cáo
 # context: Item in Items in the three-dot menus under Feed: Instagram's Unfollow row (#697)

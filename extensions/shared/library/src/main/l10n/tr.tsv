@@ -2837,6 +2837,10 @@ A tap on a feed video, or on the screen it shows when it ends, no longer opens i
 Only the middle pauses it	Yalnızca orta kısım duraklatır
 # context: Summary of Only the middle pauses it; Taps on feed videos stay in the feed is another switch, use its translation (#706)
 Only a tap in the middle of the video, where Instagram puts its play button, pauses or plays it. A tap anywhere else opens it in Reels, unless Taps on feed videos stay in the feed is on.	Yalnızca videonun ortasına, Instagram'ın oynatma düğmesini koyduğu yere dokunmak onu duraklatır veya oynatır. Başka bir yere dokunmak onu Reels'te açar, Akış videolarına dokunmak akışta kalır açık değilse.
+# context: Feed settings: under Tap a feed video to pause it, a tap shows a pause button while the video keeps playing (#706)
+Show the pause button first	Önce duraklatma düğmesini göster
+# context: Summary of Show the pause button first (#706)
+A tap on the playing video shows a pause button and the video keeps playing. Tap the button to pause it. A tap anywhere else while it shows opens the video in Reels, unless Taps on feed videos stay in the feed is on.	Oynayan videoya dokunmak bir duraklatma düğmesi gösterir ve video oynamaya devam eder. Duraklatmak için düğmeye dokun. Düğme görünürken başka bir yere dokunmak videoyu Reels'te açar, Akış videolarına dokunmak akışta kalır açık değilse.
 # context: Item in Items in the three-dot menus under Feed: Instagram's Report row in the menus behind the three dots (#697)
 Report	Şikayet et
 # context: Item in Items in the three-dot menus under Feed: Instagram's Unfollow row (#697)

@@ -29,6 +29,7 @@ import org.robolectric.shadows.ShadowSystemClock;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
+import app.hushgram.extension.instagram.media.PausedIcon;
 import app.hushgram.extension.instagram.media.PausedIconForTests;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.PatchFamily;
@@ -200,6 +201,7 @@ public class FeedTapPauseTest {
         Settings.TAP_FEED_VIDEO_TO_PAUSE.resetToDefault();
         Settings.FEED_TAPS_STAY_IN_FEED.resetToDefault();
         Settings.FEED_TAP_MIDDLE_ONLY.resetToDefault();
+        Settings.FEED_TAP_BUTTON_FIRST.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -212,6 +214,7 @@ public class FeedTapPauseTest {
         Settings.TAP_FEED_VIDEO_TO_PAUSE.resetToDefault();
         Settings.FEED_TAPS_STAY_IN_FEED.resetToDefault();
         Settings.FEED_TAP_MIDDLE_ONLY.resetToDefault();
+        Settings.FEED_TAP_BUTTON_FIRST.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -897,6 +900,136 @@ public class FeedTapPauseTest {
         assertFalse(FeedTapPause.inMiddle(1080f, 1350f, 618f, 753f, density));
         assertTrue(FeedTapPause.inMiddle(0f, 0f, 500f, 500f, density));
         assertFalse(FeedTapPause.inMiddle(1080f, 1350f, 540f, 675f + 41f, 1f));
+    }
+
+    private void buttonFirstOn() {
+        Settings.TAP_FEED_VIDEO_TO_PAUSE.save(true);
+        Settings.FEED_TAP_BUTTON_FIRST.save(true);
+    }
+
+    /**
+     * #706: with Show the pause button first on, a tap on the playing video shows the pause button in the middle of its
+     * frame and the video keeps playing. A tap on the button pauses it under Instagram's paused icon, and the next tap
+     * plays it, with no button first.
+     */
+    @Test
+    public void aTapShowsThePauseButtonAndTheVideoKeepsPlaying() {
+        assertFalse(Settings.FEED_TAP_BUTTON_FIRST.defaultValue);
+        assertTrue(PatchFamily.FEED_TAP_PAUSE.switches.contains(Settings.FEED_TAP_BUTTON_FIRST));
+        buttonFirstOn();
+        frameWithCover();
+
+        assertTrue("the tap is taken", tap());
+        assertEquals("the video keeps playing", 0, feed.pauses + feed.starts);
+        assertNull("the post's state hears nothing", feed.marked);
+        assertTrue("the button shows", PausedIcon.buttonShowing());
+        assertEquals("in the middle of the frame", 200, PausedIconForTests.showing().getBounds().centerX());
+
+        assertTrue("a tap on the button", tap());
+        assertEquals("pauses it", 1, feed.pauses);
+        assertFalse("the button goes", PausedIcon.buttonShowing());
+        assertNotNull("for the paused icon", PausedIconForTests.showing());
+
+        assertTrue("a tap on the paused video", tap());
+        assertEquals("plays it", 1, feed.starts);
+        assertNull(PausedIconForTests.showing());
+        String report = report();
+        assertTrue(report, report.contains(FeedTapPause.BUTTON_SHOWN + " 1"));
+        assertTrue(report, report.contains(FeedTapPause.PAUSED + " 1"));
+        assertTrue(report, report.contains(FeedTapPause.PLAYED + " 1"));
+    }
+
+    /**
+     * #706: a tap off the button while it shows is Instagram's and the Reels opening it leads to goes ahead, unpaused,
+     * or stays in the feed with Taps on feed videos stay in the feed on. The button goes either way.
+     */
+    @Test
+    public void offTheButtonATapOpensReels() {
+        buttonFirstOn();
+        frameWithCover();
+        assertTrue(tap());
+        tapInTheCorner();
+        assertFalse("the tap is Instagram's", tap());
+        assertFalse("the button goes", PausedIcon.buttonShowing());
+        assertFalse("Reels opens", open(EntryPoint.VIDEO_TAP));
+        assertEquals("nothing paused or played", 0, feed.pauses + feed.starts);
+        assertTrue(report(), report().contains(FeedTapPause.LEFT_OFF_MIDDLE + " 1"));
+
+        Settings.FEED_TAPS_STAY_IN_FEED.save(true);
+        assertTrue("with no button up, a tap anywhere shows it", tap());
+        assertTrue(PausedIcon.buttonShowing());
+        assertFalse(tap());
+        assertTrue("kept in the feed", open(EntryPoint.VIDEO_TAP));
+        assertEquals("still nothing paused or played", 0, feed.pauses + feed.starts);
+    }
+
+    /** #706: the button is up for its time only, and a tap after that shows it again instead of pausing. */
+    @Test
+    public void theButtonGoesAfterItsTime() {
+        buttonFirstOn();
+        assertTrue(tap());
+        ShadowSystemClock.advanceBy(FeedTapPause.BUTTON_MS, TimeUnit.MILLISECONDS);
+        assertTrue(tap());
+        assertEquals("shown again, not paused", 0, feed.pauses);
+        tapInTheCorner();
+        assertFalse("off the button it showed again, a tap is Instagram's", tap());
+        assertTrue(report(), report().contains(FeedTapPause.BUTTON_SHOWN + " 2"));
+    }
+
+    /** #706: the button is for its own post: a tap on another post's state shows that one its own button first. */
+    @Test
+    public void theButtonIsForItsOwnPost() {
+        buttonFirstOn();
+        assertTrue(tap());
+        assertTrue(FeedTapPause.tapped(handler, media, new Object(), point));
+        assertEquals("shown again, not paused", 0, feed.pauses);
+        assertTrue(report(), report().contains(FeedTapPause.BUTTON_SHOWN + " 2"));
+    }
+
+    /**
+     * #706: a held press's lift and a tap that reaches only the Reels launcher, which bring no point of their own,
+     * show the button first and pause on the next one. A paused video plays on the first tap.
+     */
+    @Test
+    public void liftsAndLauncherTapsShowTheButtonFirstToo() {
+        buttonFirstOn();
+        assertTrue(press());
+        lift();
+        assertEquals("the lift shows the button", 0, feed.pauses);
+        assertTrue(press());
+        lift();
+        assertEquals("the next lift pauses", 1, feed.pauses);
+        assertTrue("a paused video", open(EntryPoint.VIDEO_TAP));
+        assertEquals("plays on the first tap", 1, feed.starts);
+        assertTrue(open(EntryPoint.VIDEO_TAP));
+        assertEquals("the launcher shows the button", 1, feed.pauses);
+        assertTrue(open(EntryPoint.VIDEO_TAP));
+        assertEquals("and pauses on the next", 2, feed.pauses);
+        assertTrue(report(), report().contains(FeedTapPause.BUTTON_SHOWN + " 2"));
+    }
+
+    /** #706: a press held off the button while it shows goes to Instagram, and the button goes. */
+    @Test
+    public void aHeldPressOffTheButtonIsInstagrams() {
+        buttonFirstOn();
+        frameWithCover();
+        assertTrue(tap());
+        tapInTheCorner();
+        assertFalse(press());
+        lift();
+        assertFalse(PausedIcon.buttonShowing());
+        assertEquals(0, feed.pauses + feed.starts);
+        assertTrue(report(), report().contains(FeedTapPause.PRESS_OFF_MIDDLE + " 1"));
+    }
+
+    /** #706: the button switch waits for Tap a feed video to pause it: with that off, every tap is Instagram's. */
+    @Test
+    public void theButtonWaitsForThePauseSwitch() {
+        Settings.FEED_TAP_BUTTON_FIRST.save(true);
+        assertFalse(tap());
+        assertFalse(PausedIcon.buttonShowing());
+        assertEquals(0, feed.pauses + feed.starts);
+        assertFalse(report(), report().contains(FeedTapPause.BUTTON_SHOWN));
     }
 
     /** #639: Hold for 2x and Hold the middle to pause it on, with Tap a feed video to pause it left off. */

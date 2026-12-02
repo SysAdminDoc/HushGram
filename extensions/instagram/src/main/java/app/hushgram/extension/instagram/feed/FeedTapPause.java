@@ -74,6 +74,13 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * A press held off the middle goes to Instagram too. A point this can't read counts as the middle, so
  * the tap pauses the way it did before.
  *
+ * <p>Show the pause button first (#706) has a tap on the playing video show a pause button in its middle for
+ * {@link #BUTTON_MS} while it keeps playing ({@link PausedIcon#showButton}), the way Hushfacebook's feed does. A tap
+ * within {@link #MIDDLE_DP} of the center while it shows pauses the video, and a tap anywhere else while it shows goes
+ * to Instagram, marked as off the middle, so it opens Reels or stays in the feed the same way. A tap on a paused video
+ * plays it as before. A held press's lift and a tap that reaches only the Reels launcher, which has no point, count as
+ * taps on the button.
+ *
  * <p>Hold the middle to pause it (#639), under Hold for 2x on feed videos, has {@link #pressed} take a press on the
  * middle third of the video before anything else, whether or not the pause switch is on: the playing video pauses
  * while the finger stays down, and the lift plays it again, whichever of the tap, the Reels launcher or the release
@@ -122,6 +129,12 @@ public final class FeedTapPause {
 
     /** How long a tap left off the middle stays marked for the Reels opening it leads to. */
     static final long OFF_MIDDLE_MS = 1500;
+
+    /** What {@link HookStatus} counts with Show the pause button first on: taps that showed the button over a playing video. */
+    static final String BUTTON_SHOWN = "pause buttons shown";
+
+    /** How long the pause button Show the pause button first shows stays up, as long as Hushfacebook's feed controls. */
+    static final long BUTTON_MS = 3000;
 
     /** What {@link HookStatus} counts: the tap that ends a hold for 2x, which leaves the video as it was. */
     static final String HOLD_LIFT_LEFT = "lifts of a hold for 2x left alone";
@@ -299,6 +312,11 @@ public final class FeedTapPause {
     private static volatile WeakReference<Object> offTap;
     private static volatile long offTapAt;
 
+    /** The post state of the tap that showed the pause button, and when, until its time is up or a tap ends it. */
+    @Nullable
+    private static volatile WeakReference<Object> buttonFor;
+    private static volatile long buttonAt;
+
     private FeedTapPause() {
     }
 
@@ -323,7 +341,7 @@ public final class FeedTapPause {
             // A tap that ends a held press this took is that press's own, which leaves its lift nothing to do.
             letGo(state);
             endsHold = letGoFast(state);
-            if (!endsHold && offMiddle(point)) {
+            if (!endsHold && (leavesButton(state, point) || offMiddle(point))) {
                 leaveOffMiddle(state);
                 return false;
             }
@@ -332,7 +350,7 @@ public final class FeedTapPause {
             return false;
         }
         Function<Videos, Object> reach = feed -> feed.controllerOf(handler);
-        return endsHold ? leftPlaying(reach, media, state, TAP) : toggle(reach, media, state, TAP);
+        return endsHold ? leftPlaying(reach, media, state, TAP) : tapOn(reach, media, state, TAP);
     }
 
     /**
@@ -358,7 +376,7 @@ public final class FeedTapPause {
                 return false;
             }
             HookStatus.bound(FamilyNames.FEED_TAP_PAUSE, PRESS);
-            if (offMiddle(point)) {
+            if (leavesButton(state, point) || offMiddle(point)) {
                 HookStatus.counted(FamilyNames.FEED_TAP_PAUSE, PRESS_OFF_MIDDLE);
                 Logger.printDebug(() -> "Feed video: left a held press off the middle to Instagram");
                 return false;
@@ -400,7 +418,7 @@ public final class FeedTapPause {
             HookStatus.threw(FamilyNames.FEED_TAP_PAUSE, RELEASE, failure);
             return;
         }
-        toggle(feed -> feed.controllerOf(handler), media, state, RELEASE);
+        tapOn(feed -> feed.controllerOf(handler), media, state, RELEASE);
     }
 
     /**
@@ -441,7 +459,7 @@ public final class FeedTapPause {
             return false;
         }
         Function<Videos, Object> reach = feed -> feed.controllerOfLauncher(launcher);
-        boolean handled = endsHold ? leftPlaying(reach, media, state, OPEN) : toggle(reach, media, state, OPEN);
+        boolean handled = endsHold ? leftPlaying(reach, media, state, OPEN) : tapOn(reach, media, state, OPEN);
         return handled || keeps && kept(VIDEO_TAP);
     }
 
@@ -484,20 +502,54 @@ public final class FeedTapPause {
      * still answers true, under the [hook]'s name in the report. Never throws.
      */
     private static boolean toggle(Function<Videos, Object> reach, Object media, Object state, String hook) {
+        return toggleOrShow(reach, media, state, hook, false);
+    }
+
+    /**
+     * A tap on [media] with the pause switch on: with Show the pause button first on and no button up for [state], a
+     * playing video gets the button ({@link #toggleOrShow}), and otherwise the tap pauses or plays it.
+     */
+    private static boolean tapOn(Function<Videos, Object> reach, Object media, Object state, String hook) {
+        boolean first;
+        try {
+            first = Settings.FEED_TAP_BUTTON_FIRST.get() && !buttonUp(state);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FEED_TAP_PAUSE, hook, failure);
+            first = false;
+        }
+        return toggleOrShow(reach, media, state, hook, first);
+    }
+
+    /**
+     * {@link #toggle}, except that with [buttonFirst] a video that plays isn't paused: it keeps playing under the pause
+     * button, for [state], and true takes the tap.
+     */
+    private static boolean toggleOrShow(Function<Videos, Object> reach, Object media, Object state, String hook,
+                                        boolean buttonFirst) {
         boolean handled = false;
         try {
             Videos feed = videos;
             Target target = target(feed, reach.apply(feed), media, state, false);
             if (target == null) return false;
             boolean wasPlaying = target.wasPlaying;
+            if (wasPlaying && buttonFirst) {
+                buttonFor = new WeakReference<>(state);
+                buttonAt = SystemClock.uptimeMillis();
+                handled = true;
+                HookStatus.counted(FamilyNames.FEED_TAP_PAUSE, BUTTON_SHOWN);
+                Logger.printDebug(() -> "Feed video: a tap showed the pause button, the video keeps playing");
+                showIcon(feed, target.controller, true);
+                return true;
+            }
             Object done = wasPlaying ? feed.pause(target.controller) : feed.start(target.controller);
             if (unfilled(done, wasPlaying ? "the controller's pause" : "the controller's play")) return false;
             handled = true;
+            buttonFor = null;
             HookStatus.counted(FamilyNames.FEED_TAP_PAUSE, wasPlaying ? PAUSED : PLAYED);
             String gesture = TAP.equals(hook) ? "a tap" : OPEN.equals(hook) ? "a tap opening Reels" : "a held press";
             Logger.printDebug(() -> "Feed video: " + gesture + (wasPlaying ? " paused it" : " played it"));
             unfilled(feed.mark(state, wasPlaying), "the post state's note");
-            if (wasPlaying) showPaused(feed, target.controller);
+            if (wasPlaying) showIcon(feed, target.controller, false);
             else PausedIcon.hide();
             return true;
         } catch (Throwable failure) {
@@ -562,7 +614,33 @@ public final class FeedTapPause {
      * pauses as it did before.
      */
     private static boolean offMiddle(@Nullable Object point) {
-        if (point == null || !Settings.FEED_TAP_MIDDLE_ONLY.get()) return false;
+        return Settings.FEED_TAP_MIDDLE_ONLY.get() && away(point);
+    }
+
+    /**
+     * Whether Show the pause button first is on, the pause button is up for [state] and Instagram's [point] puts the
+     * tap off it, more than {@link #MIDDLE_DP} from the middle; when it does, the button goes. False with no button up,
+     * no point, or a spot this can't read, so the tap is the button's.
+     */
+    private static boolean leavesButton(Object state, @Nullable Object point) {
+        if (!Settings.FEED_TAP_BUTTON_FIRST.get() || !buttonUp(state) || !away(point)) return false;
+        buttonFor = null;
+        PausedIcon.hideButton();
+        return true;
+    }
+
+    /** Whether the pause button a tap on [state] showed is still up: its time isn't over and no tap has ended it. */
+    private static boolean buttonUp(Object state) {
+        WeakReference<Object> button = buttonFor;
+        return button != null && button.get() == state && SystemClock.uptimeMillis() - buttonAt < BUTTON_MS;
+    }
+
+    /**
+     * Whether Instagram's [point] puts the tap more than {@link #MIDDLE_DP} from the middle of the view it landed on.
+     * False with no point or a spot this can't read.
+     */
+    private static boolean away(@Nullable Object point) {
+        if (point == null) return false;
         Object spot = videos.spotOf(point);
         if (unfilled(spot, "the tap's spot")) return false;
         if (!(spot instanceof float[]) || ((float[]) spot).length != 4) return false;
@@ -691,16 +769,17 @@ public final class FeedTapPause {
 
     /**
      * Shows Instagram's paused icon in the middle of the video the [controller] has (#926), over the frame its cover
-     * image sits in, until the controller's player plays again or the controller moves on to another video.
+     * image sits in, until the controller's player plays again or the controller moves on to another video. With
+     * [button], the pause button instead (#706), for {@link #BUTTON_MS} while the player plays.
      */
-    private static void showPaused(Videos feed, Object controller) {
+    private static void showIcon(Videos feed, Object controller, boolean button) {
         Object cover = feed.coverOf(controller);
         if (unfilled(cover, "the video's cover") || !(cover instanceof View)) return;
         View image = (View) cover;
         ViewParent frame = image.getParent();
         if (!(frame instanceof ViewGroup)) return;
         ViewGroup host = (ViewGroup) frame;
-        PausedIcon.show(host, new PausedIcon.Spot() {
+        PausedIcon.Spot spot = new PausedIcon.Spot() {
             @Override
             public Rect where() {
                 if (feed.coverOf(controller) != image || image.getParent() != host) return null;
@@ -712,7 +791,9 @@ public final class FeedTapPause {
                 Object player = feed.playerOf(controller);
                 return player == null || player == NOT_PATCHED || !Boolean.FALSE.equals(feed.playing(player));
             }
-        });
+        };
+        if (button) PausedIcon.showButton(host, spot, BUTTON_MS);
+        else PausedIcon.show(host, spot);
     }
 
     /** Whether [value] is a stub's unfilled answer, which is reported as the member the build is missing. */
@@ -730,5 +811,6 @@ public final class FeedTapPause {
         heldFast = null;
         heldStill = null;
         offTap = null;
+        buttonFor = null;
     }
 }

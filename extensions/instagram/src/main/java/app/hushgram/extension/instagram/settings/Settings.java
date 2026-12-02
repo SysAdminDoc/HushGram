@@ -690,6 +690,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_feed_tap_middle_only", FALSE, parent(TAP_FEED_VIDEO_TO_PAUSE));
 
     /**
+     * With {@link #TAP_FEED_VIDEO_TO_PAUSE} on, a tap on the playing feed video shows a pause button in its middle
+     * while it keeps playing, a tap on that button pauses it, and a tap anywhere else while it shows goes to
+     * Instagram, which opens Reels unless {@link #FEED_TAPS_STAY_IN_FEED} keeps it in the feed (#706,
+     * {@link app.hushgram.extension.instagram.feed.FeedTapPause}). Off to start.
+     */
+    public static final BooleanSetting FEED_TAP_BUTTON_FIRST =
+            new BooleanSetting("hushgram_feed_tap_button_first", FALSE, parent(TAP_FEED_VIDEO_TO_PAUSE));
+
+    /**
      * A press held on a video in a feed plays it at 2x until the finger lifts, with Instagram's own
      * speed-up ({@link app.hushgram.extension.instagram.feed.FeedHoldSpeed}). Off to start.
      */

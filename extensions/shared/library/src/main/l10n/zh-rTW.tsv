@@ -2840,6 +2840,10 @@ A tap on a feed video, or on the screen it shows when it ends, no longer opens i
 Only the middle pauses it	只有中間能暫停
 # context: Summary of Only the middle pauses it; Taps on feed videos stay in the feed is another switch, use its translation (#706)
 Only a tap in the middle of the video, where Instagram puts its play button, pauses or plays it. A tap anywhere else opens it in Reels, unless Taps on feed videos stay in the feed is on.	只有點擊影片中間，也就是 Instagram 放播放按鈕的地方，才會暫停或播放影片。點擊其他地方會在 Reels 中開啟影片，除非已開啟點擊動態影片時留在動態.
+# context: Feed settings: under Tap a feed video to pause it, a tap shows a pause button while the video keeps playing (#706)
+Show the pause button first	先顯示暫停按鈕
+# context: Summary of Show the pause button first (#706)
+A tap on the playing video shows a pause button and the video keeps playing. Tap the button to pause it. A tap anywhere else while it shows opens the video in Reels, unless Taps on feed videos stay in the feed is on.	點擊正在播放的影片會顯示暫停按鈕，影片繼續播放。點擊按鈕即可暫停。按鈕顯示時點擊其他地方會在 Reels 中開啟影片，除非已開啟點擊動態影片時留在動態.
 # context: Item in Items in the three-dot menus under Feed: Instagram's Report row in the menus behind the three dots (#697)
 Report	檢舉
 # context: Item in Items in the three-dot menus under Feed: Instagram's Unfollow row (#697)

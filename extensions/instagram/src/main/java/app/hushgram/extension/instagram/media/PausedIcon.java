@@ -35,6 +35,10 @@ import app.hushgram.extension.shared.Utils;
  * the video plays, and goes the first time the video plays again or isn't there any more, so a play Instagram starts
  * on its own takes it away as surely as a tap does. It also goes when its host leaves the window, and on
  * {@link #hide}. Everything here runs on the main thread, as the taps that call it do.
+ *
+ * <p>{@link #showButton} shows Instagram's pause glyph on the same backing over a video that plays (#706), the button a
+ * tap on it pauses the video with. It goes after the time it's given, the first time the video isn't playing or isn't
+ * there any more, and the same other ways the paused icon goes.
  */
 public final class PausedIcon {
     /** What an icon asks before each frame its host draws. */
@@ -56,6 +60,9 @@ public final class PausedIcon {
     /** Instagram's play glyph, the one its Reels tab shows paused. */
     static final String GLYPH = "instagram_play_filled_24";
 
+    /** Instagram's pause glyph, which {@link #showButton} draws over a video that plays. */
+    static final String PAUSE_GLYPH = "instagram_pause_filled_24";
+
     /** Instagram's half black the Reels tab's backing is filled with, and its value where that's missing. */
     static final String BACKING_COLOR = "bds_black_50_transparent";
     static final int BACKING_FALLBACK = 0x80000000;
@@ -73,16 +80,41 @@ public final class PausedIcon {
 
     /** Shows the icon over [host] where [spot] says, in place of any icon showing. Never throws. */
     public static void show(@Nullable View host, @Nullable Spot spot) {
+        show(host, spot, 0);
+    }
+
+    /**
+     * Shows the pause button over [host] where [spot] says, in place of any icon showing, for [lasts] milliseconds
+     * while the video plays (#706). Never throws.
+     */
+    public static void showButton(@Nullable View host, @Nullable Spot spot, long lasts) {
+        if (lasts > 0) show(host, spot, lasts);
+    }
+
+    /** Whether the icon showing is the pause button. */
+    public static boolean buttonShowing() {
+        Shown now = shown;
+        return now != null && now.lasts > 0;
+    }
+
+    /** Takes the pause button away, when it's the icon showing. Never throws. */
+    public static void hideButton() {
+        if (buttonShowing()) hide();
+    }
+
+    /** The paused icon with no [lasts], the pause button for that long. */
+    private static void show(@Nullable View host, @Nullable Spot spot, long lasts) {
         try {
             hide();
             if (!(host instanceof ViewGroup) || spot == null || !host.isAttachedToWindow()) return;
             Context context = host.getContext();
-            Drawable icon = new Icon(context);
-            Shown now = new Shown((ViewGroup) host, spot, icon);
+            Drawable icon = new Icon(context, lasts > 0 ? PAUSE_GLYPH : GLYPH);
+            Shown now = new Shown((ViewGroup) host, spot, icon, lasts);
             if (!now.place()) return;
             shown = now;
             now.attach();
-            Logger.printDebug(() -> "Paused icon: shown over " + host.getClass().getSimpleName());
+            String what = lasts > 0 ? "Pause button" : "Paused icon";
+            Logger.printDebug(() -> what + ": shown over " + host.getClass().getSimpleName());
         } catch (Throwable failure) {
             Logger.printException(() -> "Paused icon: couldn't show it", failure);
         }
@@ -107,19 +139,25 @@ public final class PausedIcon {
         return now == null ? null : now.icon;
     }
 
-    /** An icon over its host, until its spot or its host says otherwise. */
-    private static final class Shown implements ViewTreeObserver.OnPreDrawListener, View.OnAttachStateChangeListener {
+    /**
+     * An icon over its host, until its spot or its host says otherwise. A pause button ([lasts] above 0) also goes once
+     * its time is up, by a callback posted on its host as well, since a still frame draws nothing.
+     */
+    private static final class Shown implements ViewTreeObserver.OnPreDrawListener, View.OnAttachStateChangeListener,
+            Runnable {
         final ViewGroup host;
         final Spot spot;
         final Drawable icon;
+        final long lasts;
         final long since = SystemClock.uptimeMillis();
         @Nullable ViewTreeObserver observer;
         boolean seenPaused;
 
-        Shown(ViewGroup host, Spot spot, Drawable icon) {
+        Shown(ViewGroup host, Spot spot, Drawable icon, long lasts) {
             this.host = host;
             this.spot = spot;
             this.icon = icon;
+            this.lasts = lasts;
         }
 
         void attach() {
@@ -127,6 +165,7 @@ public final class PausedIcon {
             observer = host.getViewTreeObserver();
             observer.addOnPreDrawListener(this);
             host.addOnAttachStateChangeListener(this);
+            if (lasts > 0) host.postDelayed(this, lasts);
             host.invalidate();
         }
 
@@ -136,14 +175,28 @@ public final class PausedIcon {
             if (registered != null && registered.isAlive()) registered.removeOnPreDrawListener(this);
             else host.getViewTreeObserver().removeOnPreDrawListener(this);
             host.removeOnAttachStateChangeListener(this);
+            host.removeCallbacks(this);
             host.invalidate();
         }
 
-        /** Puts the icon in the middle of the spot's box. False when the video isn't there or plays again. */
+        /** The pause button's time is up. */
+        @Override
+        public void run() {
+            if (shown != this) return;
+            hide();
+            Logger.printDebug(() -> "Pause button: its time is up");
+        }
+
+        /**
+         * Puts the icon in the middle of the spot's box. False when the video isn't there or plays again, or for the
+         * pause button, when its time is up or the video isn't playing.
+         */
         boolean place() {
             Rect box = spot.where();
             if (box == null || box.isEmpty()) return false;
-            if (spot.playing()) {
+            if (lasts > 0) {
+                if (SystemClock.uptimeMillis() - since >= lasts || !spot.playing()) return false;
+            } else if (spot.playing()) {
                 if (seenPaused || SystemClock.uptimeMillis() - since > SETTLE_MS) return false;
             } else {
                 seenPaused = true;
@@ -183,18 +236,21 @@ public final class PausedIcon {
         }
     }
 
-    /** Instagram's play glyph in white, on a round backing of its half black filling the bounds. */
+    /** Instagram's play or pause glyph in white, on a round backing of its half black filling the bounds. */
     static final class Icon extends Drawable {
         private final Paint backing = new Paint(Paint.ANTI_ALIAS_FLAG);
         @Nullable private final Drawable glyph;
         private final int glyphSide;
+        /** The glyph's drawable name, for tests. */
+        final String glyphName;
 
-        Icon(Context context) {
+        Icon(Context context, String glyphName) {
+            this.glyphName = glyphName;
             Resources resources = context.getResources();
             String pkg = Utils.resourcePackage(context);
             int color = resources.getIdentifier(BACKING_COLOR, "color", pkg);
             backing.setColor(color == 0 ? BACKING_FALLBACK : context.getColor(color));
-            int id = resources.getIdentifier(GLYPH, "drawable", pkg);
+            int id = resources.getIdentifier(glyphName, "drawable", pkg);
             Drawable found = id == 0 ? null : context.getDrawable(id);
             glyph = found == null ? null : found.mutate();
             if (glyph != null) glyph.setColorFilter(new PorterDuffColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN));
