@@ -46,6 +46,7 @@ public class StoryHeaderLinesSettingsTest {
         Utils.awaitBackgroundTasksForTests();
         PatchFamily.inBuildForTests = null;
         Settings.HIDE_STORY_CAMERA_CREDIT.resetToDefault();
+        Settings.HIDE_STORY_APP_CREDIT.resetToDefault();
         Settings.HIDE_STORY_TRANSLATION.resetToDefault();
         Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
     }
@@ -60,6 +61,7 @@ public class StoryHeaderLinesSettingsTest {
         open(EnumSet.of(PatchFamily.STORY_TIME));
         assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_STORY_CAMERA_CREDIT.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_STORY_TRANSLATION.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_STORY_APP_CREDIT.key));
     }
     @Test public void bothStartOffUnderStoriesAfterHideFollow() throws Exception {
         open(EnumSet.of(PatchFamily.STORY_FOLLOW));
@@ -78,16 +80,33 @@ public class StoryHeaderLinesSettingsTest {
         int follow = Arrays.asList(keys).indexOf(Settings.HIDE_STORY_FOLLOW.key);
         assertTrue(Arrays.toString(keys), follow >= 0);
         assertEquals(Settings.HIDE_STORY_CAMERA_CREDIT.key, keys[follow + 1]);
-        assertEquals(Settings.HIDE_STORY_TRANSLATION.key, keys[follow + 2]);
+        assertEquals(Settings.HIDE_STORY_APP_CREDIT.key, keys[follow + 2]);
+        assertEquals(Settings.HIDE_STORY_TRANSLATION.key, keys[follow + 3]);
         assertFalse(camera.isChecked());
         assertFalse(translation.isChecked());
         assertFalse("each story's lines read the switch, so no restart prompt", Settings.HIDE_STORY_CAMERA_CREDIT.rebootApp);
         assertFalse(Settings.HIDE_STORY_TRANSLATION.rebootApp);
         assertEquals("they come with Hide Follow on stories",
-                Arrays.asList(Settings.HIDE_STORY_FOLLOW, Settings.HIDE_STORY_CAMERA_CREDIT, Settings.HIDE_STORY_TRANSLATION),
+                Arrays.asList(Settings.HIDE_STORY_FOLLOW, Settings.HIDE_STORY_CAMERA_CREDIT, Settings.HIDE_STORY_APP_CREDIT,
+                        Settings.HIDE_STORY_TRANSLATION),
                 PatchFamily.STORY_FOLLOW.switches);
         assertEquals("Hide Follow on stories", PatchFamily.STORY_FOLLOW.patchName);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_STORY_CAMERA_CREDIT.key));
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_STORY_TRANSLATION.key));
+    }
+
+    /** #570: Made with Edits on a story, beside the camera credit, starting off. */
+    @Test public void theAppCreditStartsOffBesideTheCameraCredit() throws Exception {
+        open(EnumSet.of(PatchFamily.STORY_FOLLOW));
+        SwitchPreference app = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.HIDE_STORY_APP_CREDIT.key);
+        assertEquals("Hide app credits on stories", app.getTitle().toString());
+        assertEquals("Takes the line naming the app a story was made with, like Made with Edits, off the story. "
+                + "The story stays.", app.getSummary().toString());
+        assertEquals("Stories", app.getParent().getTitle().toString());
+        assertFalse(app.isChecked());
+        assertFalse(Settings.HIDE_STORY_APP_CREDIT.get());
+        assertEquals("hushgram_hide_story_app_credit", Settings.HIDE_STORY_APP_CREDIT.key);
+        assertFalse("each story's lines read the switch, so no restart prompt", Settings.HIDE_STORY_APP_CREDIT.rebootApp);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_STORY_APP_CREDIT.key));
     }
 }

@@ -2872,6 +2872,10 @@ Opening the same post's or reel's comments again takes you back to where you lef
 Hide camera credits on stories	إخفاء إشارات الكاميرا على القصص
 # context: Stories settings > summary of Hide camera credits on stories; Layout and Boomerang are Instagram's camera tool names, keep Instagram's own label for them in your language (#866)
 Takes the line naming the camera tool or effect a story was made with, like Layout or Boomerang, out from under the name. The story stays.	يزيل السطر الذي يذكر أداة الكاميرا أو التأثير المستخدم في القصة، مثل Layout أو Boomerang، من أسفل الاسم. تبقى القصة.
+# context: Stories settings, beside Hide camera credits on stories; hides the line on a story that names the app it was made with, like Made with Edits (#570)
+Hide app credits on stories	إخفاء إشارات التطبيقات على القصص
+# context: Stories settings > summary of Hide app credits on stories; Made with Edits is Instagram's label for its Edits app, keep it as Instagram shows it in your language (#570)
+Takes the line naming the app a story was made with, like Made with Edits, off the story. The story stays.	يزيل السطر الذي يذكر التطبيق المستخدم في القصة، مثل Made with Edits. تبقى القصة.
 # context: Stories settings, under Hide camera credits on stories; See translation is Instagram's own link under a story's name, use Instagram's label for it in your language (#866)
 Hide See translation on stories	إخفاء عرض الترجمة على القصص
 # context: Stories settings > summary of Hide See translation on stories; See translation is Instagram's own link, use Instagram's label for it in your language (#866)

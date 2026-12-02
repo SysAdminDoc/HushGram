@@ -1602,8 +1602,9 @@ once-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->storyCredit(Ljava/la
 # Hide Follow on stories' header line switches (#866) ask StoryHeaderLines.hide(kind) at the start
 # of the same check, right behind Meta AI's ask when Hide Meta AI is in, since that patch runs later
 # and puts its ask in at the start too. A yes answers false, only for the camera credit
-# (EFFECT_ATTRIBUTION, Layout among its capture types) and See translation (TRANSLATION_ATTRIBUTION),
-# each with its switch on. Left out, both lines stay with the switches on; twice or elsewhere, it
+# (EFFECT_ATTRIBUTION, Layout among its capture types), the app credit (APP_ATTRIBUTION, Made with
+# Edits, #570) and See translation (TRANSLATION_ATTRIBUTION), each with its switch on. Left out,
+# those lines stay with the switches on; twice or elsewhere, it
 # isn't the guard the patch wrote.
 once-call Lapp/hushgram/extension/instagram/stories/StoryHeaderLines;->hide(Ljava/lang/Object;)Z in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;Lcom/instagram/model/reels/ReelHeaderAttributionType;Lcom/instagram/model/reels/ReelItem;LX/*;LX/*;)Z pooled holding Ljava/lang/Enum;->ordinal()I
 # The same switch on reels asks MetaAi.restyleByline(name) first in the instance gate a reel's byline

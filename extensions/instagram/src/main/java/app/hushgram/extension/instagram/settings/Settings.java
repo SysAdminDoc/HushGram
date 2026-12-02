@@ -353,6 +353,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hide_story_camera_credit", FALSE);
 
     /**
+     * The line on a story crediting the app it was made with, like Made with Edits, is left out
+     * ({@link app.hushgram.extension.instagram.stories.StoryHeaderLines}). Read as each story's header
+     * lines are picked. Off to start (#570).
+     */
+    public static final BooleanSetting HIDE_STORY_APP_CREDIT =
+            new BooleanSetting("hushgram_hide_story_app_credit", FALSE);
+
+    /**
      * The See translation line under a story's name is left out
      * ({@link app.hushgram.extension.instagram.stories.StoryHeaderLines}). Read as each story's header
      * lines are picked. Off to start (#866).

@@ -3338,6 +3338,10 @@ Opening the same post's or reel's comments again takes you back to where you lef
 Hide camera credits on stories	隱藏限時動態上的相機標示
 # context: Stories settings > summary of Hide camera credits on stories; Layout and Boomerang are Instagram's camera tool names, keep Instagram's own label for them in your language (#866)
 Takes the line naming the camera tool or effect a story was made with, like Layout or Boomerang, out from under the name. The story stays.	移除名稱下方標示限時動態所用相機工具或效果的那一行，例如 Layout 或 Boomerang。限時動態本身會保留。
+# context: Stories settings, beside Hide camera credits on stories; hides the line on a story that names the app it was made with, like Made with Edits (#570)
+Hide app credits on stories	隱藏限時動態上的應用程式標示
+# context: Stories settings > summary of Hide app credits on stories; Made with Edits is Instagram's label for its Edits app, keep it as Instagram shows it in your language (#570)
+Takes the line naming the app a story was made with, like Made with Edits, off the story. The story stays.	移除標示限時動態所用應用程式的那一行，例如 Made with Edits。限時動態本身會保留。
 # context: Stories settings, under Hide camera credits on stories; See translation is Instagram's own link under a story's name, use Instagram's label for it in your language (#866)
 Hide See translation on stories	隱藏限時動態上的查看翻譯
 # context: Stories settings > summary of Hide See translation on stories; See translation is Instagram's own link, use Instagram's label for it in your language (#866)

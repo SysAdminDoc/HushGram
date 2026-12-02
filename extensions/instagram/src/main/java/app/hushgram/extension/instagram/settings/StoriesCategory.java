@@ -281,6 +281,9 @@ final class StoriesCategory {
             stories.add(toggle(context, Settings.HIDE_STORY_CAMERA_CREDIT, L10n.t("Hide camera credits on stories"),
                     L10n.t("Takes the line naming the camera tool or effect a story was made with, like Layout or "
                             + "Boomerang, out from under the name. The story stays.")));
+            stories.add(toggle(context, Settings.HIDE_STORY_APP_CREDIT, L10n.t("Hide app credits on stories"),
+                    L10n.t("Takes the line naming the app a story was made with, like Made with Edits, off the "
+                            + "story. The story stays.")));
             stories.add(toggle(context, Settings.HIDE_STORY_TRANSLATION, L10n.t("Hide See translation on stories"),
                     L10n.t("Takes the See translation line out from under a story's name. The story stays as it was "
                             + "posted.")));

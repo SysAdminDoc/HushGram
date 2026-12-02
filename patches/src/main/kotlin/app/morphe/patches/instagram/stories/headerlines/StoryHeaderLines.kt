@@ -17,7 +17,8 @@ internal const val STORY_HEADER_LINES_PATCH = "Hide Follow on stories"
 
 /**
  * Leaves lines out of the row under a story's name (#866): the camera tool credit (Layout,
- * Boomerang, Superzoom, an effect's name) and See translation, each behind its own switch. Hide
+ * Boomerang, Superzoom, an effect's name), the app credit (Made with Edits, #570) and See
+ * translation, each behind its own switch. Hide
  * Follow on stories carries it, since a story's header is what that patch already cleans up, and
  * Stories in Manager has no room for another patch.
  *
@@ -27,8 +28,9 @@ internal const val STORY_HEADER_LINES_PATCH = "Hide Follow on stories"
  * line's kind, and a yes answers false, the answer a story with no such line gets. Patches run in
  * name order, so Hide Meta AI's ask goes in at the start afterwards and comes first. The camera tool
  * credit is the EFFECT_ATTRIBUTION kind (the Layout line is its "layout" capture type, not
- * CAMERA_FORMAT_ATTRIBUTION, which the check always turns down) and See translation is
- * TRANSLATION_ATTRIBUTION.
+ * CAMERA_FORMAT_ATTRIBUTION, which the check always turns down), the app credit is
+ * APP_ATTRIBUTION (0NcG.A00 builds it from the media's app attribution and its icon) and See
+ * translation is TRANSLATION_ATTRIBUTION.
  */
 internal fun BytecodePatchContext.findStoryHeaderLines(): StoryCreditCheck = findStoryCreditCheck(STORY_HEADER_LINES_PATCH)
 
