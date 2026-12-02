@@ -291,6 +291,11 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.BURN_IN_STORIES, L10n.t("Dim stories too"),
                     L10n.t("Burn-in guard also fades the top and bottom of a story while you watch without "
                             + "touching, the eye button too. Any tap brings them back.")));
+            if (build.contains(PatchFamily.LIKE_ANIMATION)) {
+                reels.add(toggle(context, Settings.BURN_IN_DIM_HEART, L10n.t("Dim the like animation too"),
+                        L10n.t("While Burn-in guard has the buttons faded, a double tap's heart, or your picture in its "
+                                + "place, plays just as faded instead of at full brightness.")));
+            }
             reels.add(toggle(context, Settings.KEEP_REEL_CLEAR_MODE, L10n.t("Keep clear mode on"),
                     L10n.t("Turn on Instagram's clear mode on a reel and the next reels open in it too. Leave clear "
                             + "mode yourself and the next reels show their buttons again.")));

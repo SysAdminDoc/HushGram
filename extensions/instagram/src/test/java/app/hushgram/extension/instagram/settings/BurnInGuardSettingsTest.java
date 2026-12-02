@@ -47,6 +47,7 @@ public class BurnInGuardSettingsTest {
         Settings.BURN_IN_STAY_DIM.resetToDefault();
         Settings.BURN_IN_LIGHT_WHEN_PAUSED.resetToDefault();
         Settings.BURN_IN_STORIES.resetToDefault();
+        Settings.BURN_IN_DIM_HEART.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
@@ -61,6 +62,7 @@ public class BurnInGuardSettingsTest {
         Settings.BURN_IN_STAY_DIM.resetToDefault();
         Settings.BURN_IN_LIGHT_WHEN_PAUSED.resetToDefault();
         Settings.BURN_IN_STORIES.resetToDefault();
+        Settings.BURN_IN_DIM_HEART.resetToDefault();
         Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
     }
     private void open(EnumSet<PatchFamily> build) throws Exception {
@@ -219,6 +221,35 @@ public class BurnInGuardSettingsTest {
             if (Settings.BURN_IN_STORIES.key.equals(key)) stories = i;
         }
         assertEquals("right after Stay dim when I tap", stay + 1, stories);
+    }
+    /** Dim the like animation too (#937) is a switch right after Dim stories too, off to start, and backed up. */
+    @Test public void dimTheLikeAnimationTooFollowsDimStoriesTooAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.REEL_DECLUTTER, PatchFamily.LIKE_ANIMATION));
+        Preference found = page.getPreferenceScreen().findPreference(Settings.BURN_IN_DIM_HEART.key);
+        assertTrue(found instanceof android.preference.SwitchPreference);
+        android.preference.SwitchPreference row = (android.preference.SwitchPreference) found;
+        assertEquals("Dim the like animation too", row.getTitle().toString());
+        assertEquals("While Burn-in guard has the buttons faded, a double tap's heart, or your picture in its place, "
+                + "plays just as faded instead of at full brightness.", row.getSummary().toString());
+        assertFalse(row.isChecked());
+        assertFalse(Settings.BURN_IN_DIM_HEART.defaultValue);
+        assertFalse(Settings.BURN_IN_DIM_HEART.rebootApp);
+        PreferenceGroup reels = (PreferenceGroup) row.getParent();
+        int stories = -1;
+        int heart = -1;
+        for (int i = 0; i < reels.getPreferenceCount(); i++) {
+            String key = reels.getPreference(i).getKey();
+            if (Settings.BURN_IN_STORIES.key.equals(key)) stories = i;
+            if (Settings.BURN_IN_DIM_HEART.key.equals(key)) heart = i;
+        }
+        assertEquals("right after Dim stories too", stories + 1, heart);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.BURN_IN_DIM_HEART.key));
+    }
+    /** The heart it dims is the Change the like animation patch's, so without that patch there's no row to show. */
+    @Test public void dimTheLikeAnimationTooHasNoRowWithoutTheLikeAnimationPatch() throws Exception {
+        open(EnumSet.of(PatchFamily.REEL_DECLUTTER));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.BURN_IN_DIM_HEART.key));
+        assertFalse(ConfigurationBackup.eligible().containsKey(Settings.BURN_IN_DIM_HEART.key));
     }
     @Test public void withoutCleanUpReelsThereIsNoRowAndNothingToBackUp() throws Exception {
         open(EnumSet.noneOf(PatchFamily.class));

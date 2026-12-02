@@ -2293,6 +2293,9 @@ Attachment	Ek
 Send	Gönder
 Dim stories too	Hikayeleri de karart
 Burn-in guard also fades the top and bottom of a story while you watch without touching, the eye button too. Any tap brings them back.	Ekran yanığı koruması, dokunmadan izlerken bir hikayenin üstünü ve altını da soldurur, göz tuşu dahil. Herhangi bir dokunuş geri getirir.
+# context: Reels settings: a switch after Dim stories too. While Burn-in guard has faded a reel's buttons, the heart a double tap plays (or the user's own picture set under Change the like animation) stays just as faded instead of showing at full brightness (#937). Burn-in guard is HushGram's switch of that name
+Dim the like animation too	Beğeni animasyonunu da karart
+While Burn-in guard has the buttons faded, a double tap's heart, or your picture in its place, plays just as faded instead of at full brightness.	Ekran yanığı koruması düğmeleri soldurmuşken, çift dokunmanın kalbi ya da onun yerindeki resmin tam parlaklık yerine aynı şekilde soluk oynar.
 # context: Reels settings: a switch for a speed icon beside each reel that opens a list of speeds, after Copy text button on reels (#480). Keep the reel speed is HushGram's switch of that name
 Speed button on reels	Reels'te hız düğmesi
 Puts a speed icon beside a reel. Tap it to pick a speed from 0.5x to 3x. With Keep the reel speed on, the next reels play at it too.	Bir reel'in yanına hız simgesi koyar. 0,5x ile 3x arasında bir hız seçmek için dokun. Reel hızını koru açıksa sonraki reel'ler de bu hızda oynar.

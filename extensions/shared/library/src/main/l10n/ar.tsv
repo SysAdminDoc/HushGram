@@ -379,6 +379,9 @@ Both bars	كلا الشريطين
 Break length	مدة الاستراحة
 Burn-in guard	حماية من الاحتراق
 Burn-in guard also fades the top and bottom of a story while you watch without touching, the eye button too. Any tap brings them back.	تُبهت حماية الاحتراق أيضًا أعلى وأسفل القصّة أثناء المشاهدة دون لمس، وزر العين كذلك. أي نقرة تعيدهما.
+# context: Reels settings: a switch after Dim stories too. While Burn-in guard has faded a reel's buttons, the heart a double tap plays (or the user's own picture set under Change the like animation) stays just as faded instead of showing at full brightness (#937). Burn-in guard is HushGram's switch of that name
+Dim the like animation too	تعتيم حركة الإعجاب أيضًا
+While Burn-in guard has the buttons faded, a double tap's heart, or your picture in its place, plays just as faded instead of at full brightness.	عندما تُبهت حماية من الاحتراق الأزرار، يظهر قلب النقر المزدوج، أو صورتك مكانه، باهتًا مثلها بدل السطوع الكامل.
 Buttons in the message box	الأزرار في مربع الرسالة
 Buttons on the share sheet	الأزرار في ورقة المشاركة
 By @%1$s	بواسطة @%1$s

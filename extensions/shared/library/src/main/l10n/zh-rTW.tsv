@@ -2296,6 +2296,9 @@ Attachment	附件
 Send	傳送
 Dim stories too	限時動態也調暗
 Burn-in guard also fades the top and bottom of a story while you watch without touching, the eye button too. Any tap brings them back.	不碰螢幕觀看限時動態時，防烙印保護也會讓上方和下方變暗，眼睛按鈕也一樣。輕觸任何地方即可恢復。
+# context: Reels settings: a switch after Dim stories too. While Burn-in guard has faded a reel's buttons, the heart a double tap plays (or the user's own picture set under Change the like animation) stays just as faded instead of showing at full brightness (#937). Burn-in guard is HushGram's switch of that name
+Dim the like animation too	「按讚」動畫也調暗
+While Burn-in guard has the buttons faded, a double tap's heart, or your picture in its place, plays just as faded instead of at full brightness.	防烙印保護淡化按鈕時，輕觸兩下出現的愛心，或取代它的你的圖片，也會一樣淡化，而不是以最高亮度顯示.
 # context: Reels settings: a switch for a speed icon beside each reel that opens a list of speeds, after Copy text button on reels (#480). Keep the reel speed is HushGram's switch of that name
 Speed button on reels	Reels 速度按鈕
 Puts a speed icon beside a reel. Tap it to pick a speed from 0.5x to 3x. With Keep the reel speed on, the next reels play at it too.	在 Reel 旁加入速度圖示。點一下即可選擇 0.5x 到 3x 的速度。開啟「保留 Reels 播放速度」時，之後的 Reels 也會以這個速度播放。

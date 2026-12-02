@@ -291,6 +291,11 @@ public final class BurnInGuard {
         return Settings.BURN_IN_STORIES.get();
     }
 
+    /** Dim the like animation too (#937): a double tap's heart plays as dim as the controls around it. */
+    static boolean dimHeart() {
+        return Settings.BURN_IN_DIM_HEART.get();
+    }
+
     /**
      * The Reels tap just paused the reel on screen (#457). With Light when paused on and the guard
      * watching Reels, the controls come back now and stay until a tap on the reel plays it again or a
@@ -601,11 +606,12 @@ public final class BurnInGuard {
      * alpha for {@link #HEART_MS}, and what's beside the heart dims in its place: each view beside its
      * way down from that one, and the views inside the one it's drawn on, since the heart is that
      * view's own drawing. A heart drawn outside the dimmed views is bright already and changes nothing.
+     * With Dim the like animation too on ({@link #dimHeart}), the heart stays as dim as the controls.
      * Never throws.
      */
     public static void heartPlayed(@Nullable Object heart) {
         try {
-            if (!dimming || !(heart instanceof Drawable)) return;
+            if (!dimming || !(heart instanceof Drawable) || dimHeart()) return;
             View host = hostOf((Drawable) heart);
             if (host != null) lift(host);
         } catch (Throwable failure) {

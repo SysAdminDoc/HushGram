@@ -4766,6 +4766,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_burn_in_stories", TRUE);
 
     /**
+     * Burn-in guard's Dim the like animation too (#937): a double tap's heart, or the picture Change the like
+     * animation puts in its place, fades with the dimmed controls instead of lifting them to full brightness
+     * while it plays. Read at each double tap, so a change needs no restart. Off to start.
+     */
+    public static final BooleanSetting BURN_IN_DIM_HEART =
+            new BooleanSetting("hushgram_burn_in_dim_heart", FALSE);
+
+    /**
      * Download in every reel's more menu, saving the reel through the save pipeline below instead
      * of Instagram's own save, which only some reels offer and which stamps a watermark on.
      */

@@ -80,6 +80,7 @@ public class BurnInGuardTest {
         Settings.BURN_IN_WAIT.resetToDefault();
         Settings.BURN_IN_STAY_DIM.resetToDefault();
         Settings.BURN_IN_LIGHT_WHEN_PAUSED.resetToDefault();
+        Settings.BURN_IN_DIM_HEART.resetToDefault();
         PauseForTests.resume();
         BurnInGuard.resetForTests();
         FullScreenBars.idForTests(FullScreenBars.VIEWER, VIEWER);
@@ -133,6 +134,7 @@ public class BurnInGuardTest {
         Settings.BURN_IN_WAIT.resetToDefault();
         Settings.BURN_IN_STAY_DIM.resetToDefault();
         Settings.BURN_IN_LIGHT_WHEN_PAUSED.resetToDefault();
+        Settings.BURN_IN_DIM_HEART.resetToDefault();
         PauseForTests.resume();
     }
 
@@ -931,6 +933,30 @@ public class BurnInGuardTest {
         assertHeartDone("after the heart");
         after(BurnInGuard.KEEP_MS + 10);
         assertHeartDone("the looks after it");
+    }
+
+    /**
+     * #937 follow-up: with Dim the like animation too on, the heart plays as dim as the controls. Its view
+     * stays dimmed, nothing beside it dims in its place, and the controls are still dimmed after it.
+     */
+    @Test public void dimTheLikeAnimationTooKeepsTheHeartDimmed() {
+        layOutTheHeart();
+        Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
+        Settings.BURN_IN_DIM_HEART.save(true);
+        BurnInGuard.resumed(activity);
+        after(IDLE + 100);
+        assertHeartDone("idle");
+
+        BurnInGuard.heartPlayed(heartOn(heartHost));
+        assertHeartDone("the heart playing stays dimmed");
+        activity.getWindow().getDecorView().getViewTreeObserver().dispatchOnPreDraw();
+        assertHeartDone("a frame while it plays");
+        after(BurnInGuard.HEART_MS + 100);
+        assertHeartDone("after the heart");
+
+        Settings.BURN_IN_DIM_HEART.save(false);
+        BurnInGuard.heartPlayed(heartOn(heartHost));
+        assertHeartBright("turned off, the next heart plays bright again");
     }
 
     /** #937: a touch while the heart plays brings everything back, and nothing dims when the heart is done. */

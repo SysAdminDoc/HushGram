@@ -2292,6 +2292,9 @@ Attachment	첨부 파일
 Send	보내기
 Dim stories too	스토리도 어둡게
 Burn-in guard also fades the top and bottom of a story while you watch without touching, the eye button too. Any tap brings them back.	화면을 만지지 않고 스토리를 볼 때 번인 방지가 스토리의 위아래도 흐리게 합니다. 눈 버튼도 포함됩니다. 아무 곳이나 탭하면 다시 밝아집니다.
+# context: Reels settings: a switch after Dim stories too. While Burn-in guard has faded a reel's buttons, the heart a double tap plays (or the user's own picture set under Change the like animation) stays just as faded instead of showing at full brightness (#937). Burn-in guard is HushGram's switch of that name
+Dim the like animation too	좋아요 애니메이션도 어둡게
+While Burn-in guard has the buttons faded, a double tap's heart, or your picture in its place, plays just as faded instead of at full brightness.	번인 방지가 버튼을 흐리게 하고 있을 때, 두 번 탭하면 나오는 하트나 그 자리의 내 이미지도 최대 밝기 대신 똑같이 흐리게 재생됩니다.
 # context: Reels settings: a switch for a speed icon beside each reel that opens a list of speeds, after Copy text button on reels (#480). Keep the reel speed is HushGram's switch of that name
 Speed button on reels	릴스 속도 버튼
 Puts a speed icon beside a reel. Tap it to pick a speed from 0.5x to 3x. With Keep the reel speed on, the next reels play at it too.	릴스 옆에 속도 아이콘을 추가합니다. 탭해서 0.5x에서 3x 사이의 속도를 고르세요. 릴스 속도 유지가 켜져 있으면 다음 릴스도 그 속도로 재생됩니다.
