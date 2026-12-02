@@ -3578,3 +3578,7 @@ Adds a map button to the Search tab's top bar. It opens Instagram's own map, whe
 Map	地圖
 # context: Toast when a tap on the Search tab's map button doesn't open Instagram's map
 Instagram's map didn't open.	Instagram 的地圖沒有開啟。
+# context: Battery settings: title of the switch that stops the feed download Instagram queues each time you leave it
+Stop feed downloads after you leave	離開後停止下載動態
+# context: Battery settings: summary of the Stop feed downloads after you leave switch
+Each time you leave Instagram, it queues a job that downloads your feed before you come back. This stops that. The feed loads when you open the app instead.	每次你離開 Instagram，它都會安排一項工作，在你回來之前下載你的動態。此選項會停止該行為。動態改在開啟應用程式時載入。

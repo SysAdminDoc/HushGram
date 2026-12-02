@@ -4462,6 +4462,14 @@ single-call Lapp/hushgram/extension/instagram/misc/Heartbeat;->answerAccountFeat
 start-call Lapp/hushgram/extension/instagram/misc/Heartbeat;->stopGalleryScan()Z in instance ()V pooled holding Start\sscheduling\smedia\sscan max\sscans\sper\ssession\sreached:\s
 once-call Lapp/hushgram/extension/instagram/misc/Heartbeat;->stopGalleryScan()Z in instance ()V pooled holding Start\sscheduling\smedia\sscan max\sscans\sper\ssession\sreached:\s
 single-call Lapp/hushgram/extension/instagram/misc/Heartbeat;->skipGalleryScan()Z in onStartJob
+# And it asks first thing in the feed download scheduler (02vP.A00 on 457's arm64 build, 03cX.A00 on 340),
+# the static method handed its own class and the delay that Instagram runs each time you leave it, which
+# queues BackgroundPrefetchJobService and logs the delay, the job class and the standby bucket as it does,
+# and in that job's onStartJob (#341). StopHeartbeatFixtureTest checks both calls come first, on each
+# declared build.
+start-call Lapp/hushgram/extension/instagram/misc/Heartbeat;->stopLeavePrefetch()Z in static (L*;J)V pooled holding scheduled_latency_ms job_class standby_bucket
+once-call Lapp/hushgram/extension/instagram/misc/Heartbeat;->stopLeavePrefetch()Z in static (L*;J)V pooled holding scheduled_latency_ms job_class standby_bucket
+single-call Lapp/hushgram/extension/instagram/misc/Heartbeat;->skipLeavePrefetch()Z in onStartJob
 
 # Ghost mode from the inbox: GhostModeEntry.longPress() goes into the inbox header's static builder
 # (07OJ.A01 on 450's 385611438), right after the New message button's tap listener is stored in its

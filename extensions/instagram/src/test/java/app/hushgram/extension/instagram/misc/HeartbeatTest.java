@@ -69,6 +69,7 @@ public class HeartbeatTest {
         Settings.STOP_UPLOAD_ALARM.resetToDefault();
         Settings.STOP_BACKGROUND_FETCH.resetToDefault();
         Settings.STOP_GALLERY_SCAN.resetToDefault();
+        Settings.STOP_LEAVE_PREFETCH.resetToDefault();
         Settings.ANSWER_ACCOUNT_CHECKS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
@@ -261,6 +262,78 @@ public class HeartbeatTest {
             assertFalse(Heartbeat.skipGalleryScan());
         });
         assertEquals(List.of(7931, 2131437137), pending(jobs));
+        assertEquals(List.of(), HookStatus.missing());
+    }
+
+    /** Instagram's feed download job, named the way Android starts it, under whatever package the app has. */
+    private static final String LEAVE_PREFETCH = "com.instagram.util.offline.BackgroundPrefetchJobService";
+
+    private JobScheduler queueLeave(int downloadId, int scanId, int otherId) {
+        JobScheduler jobs = queueScan(scanId, otherId);
+        Context context = RuntimeEnvironment.getApplication();
+        jobs.schedule(new JobInfo.Builder(downloadId, new ComponentName(context, LEAVE_PREFETCH))
+                .setMinimumLatency(600_000L).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
+        return jobs;
+    }
+
+    /**
+     * #341. Off to start, Instagram queues its feed download as you leave and the download runs. On, it queues
+     * none, the one it queued already is cancelled while the photo scan and the app's other jobs stay, and one
+     * that still starts ends at once. The other switches, the photo scan's included, leave the download alone.
+     */
+    @Test
+    public void theLeavePrefetchSwitchStopsOnlyThatJob() {
+        assertEquals(Boolean.FALSE, Settings.STOP_LEAVE_PREFETCH.defaultValue);
+        JobScheduler jobs = queueLeave(2131428529, 2131437137, 7931);
+        assertFalse(Heartbeat.stopLeavePrefetch());
+        assertFalse(Heartbeat.skipLeavePrefetch());
+        assertEquals(List.of(7931, 2131428529, 2131437137), pending(jobs));
+
+        Settings.STOP_HEARTBEAT.save(true);
+        Settings.STOP_UPLOAD_ALARM.save(true);
+        Settings.STOP_BACKGROUND_FETCH.save(true);
+        Settings.STOP_GALLERY_SCAN.save(true);
+        Settings.ANSWER_ACCOUNT_CHECKS.save(true);
+        assertFalse("the other switches leave the download alone", Heartbeat.stopLeavePrefetch());
+        assertFalse(Heartbeat.skipLeavePrefetch());
+        assertTrue(Heartbeat.stopBackgroundFetch(PrefetchService.class));
+        assertTrue(Heartbeat.stopGalleryScan());
+        assertEquals("the photo scan switch cancels only the scan", List.of(7931, 2131428529), pending(jobs));
+
+        Settings.STOP_HEARTBEAT.save(false);
+        Settings.STOP_UPLOAD_ALARM.save(false);
+        Settings.STOP_BACKGROUND_FETCH.save(false);
+        Settings.STOP_GALLERY_SCAN.save(false);
+        Settings.ANSWER_ACCOUNT_CHECKS.save(false);
+        Settings.STOP_LEAVE_PREFETCH.save(true);
+        jobs = queueLeave(2131428529, 2131437137, 7931);
+        assertTrue(Heartbeat.stopLeavePrefetch());
+        assertEquals(List.of(7931, 2131437137), pending(jobs));
+        assertTrue(Heartbeat.skipLeavePrefetch());
+        assertFalse(Heartbeat.stopGalleryScan());
+        assertFalse(Heartbeat.skipGalleryScan());
+        assertFalse(Heartbeat.stopBackgroundFetch(PrefetchService.class));
+        assertFalse(Heartbeat.skipBackgroundFetch());
+        assertFalse(Heartbeat.stop());
+        assertEquals(1, uploadAlarms());
+        assertEquals(List.of(), HookStatus.missing());
+    }
+
+    @Test
+    public void pausedOrUnreadyTheLeavePrefetchSwitchHoldsUp() {
+        Settings.STOP_LEAVE_PREFETCH.save(true);
+        JobScheduler jobs = queueLeave(2131428529, 2131437137, 7931);
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertFalse(Heartbeat.stopLeavePrefetch());
+        assertFalse(Heartbeat.skipLeavePrefetch());
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> {
+            assertFalse(Heartbeat.stopLeavePrefetch());
+            assertFalse(Heartbeat.skipLeavePrefetch());
+        });
+        assertEquals(List.of(7931, 2131428529, 2131437137), pending(jobs));
         assertEquals(List.of(), HookStatus.missing());
     }
 

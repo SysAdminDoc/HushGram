@@ -3575,3 +3575,7 @@ Adds a map button to the Search tab's top bar. It opens Instagram's own map, whe
 Map	Mapa
 # context: Toast when a tap on the Search tab's map button doesn't open Instagram's map
 Instagram's map didn't open.	O mapa do Instagram não abriu.
+# context: Battery settings: title of the switch that stops the feed download Instagram queues each time you leave it
+Stop feed downloads after you leave	Parar downloads do feed ao sair
+# context: Battery settings: summary of the Stop feed downloads after you leave switch
+Each time you leave Instagram, it queues a job that downloads your feed before you come back. This stops that. The feed loads when you open the app instead.	Sempre que você sai do Instagram, ele agenda uma tarefa que baixa seu feed antes de você voltar. Isso para essa atividade. O feed carrega quando você abre o app.

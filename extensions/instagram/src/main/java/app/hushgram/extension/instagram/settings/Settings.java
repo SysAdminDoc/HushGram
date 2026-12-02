@@ -3034,6 +3034,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_stop_gallery_scan", FALSE);
 
     /**
+     * Instagram stops queueing the feed download it runs while you're away each time you leave it, cancels one
+     * it queued, and ends any that still starts
+     * ({@link app.hushgram.extension.instagram.misc.Heartbeat#stopLeavePrefetch}, #341). Read each time a
+     * download would be queued or start. Off to start.
+     */
+    public static final BooleanSetting STOP_LEAVE_PREFETCH =
+            new BooleanSetting("hushgram_stop_leave_prefetch", FALSE);
+
+    /**
      * Instagram's account authenticator answers Android's account feature checks at once, so Android's
      * account service lets go of it instead of keeping it running for up to 15 minutes
      * ({@link app.hushgram.extension.instagram.misc.Heartbeat#answerAccountFeatures}, #341). Read each time

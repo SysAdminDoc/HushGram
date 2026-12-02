@@ -135,6 +135,50 @@ public final class Heartbeat {
         }
     }
 
+    /**
+     * Asked at the start of the method Instagram runs each time you leave it, which queues a job that downloads
+     * your feed before you come back (#341). The delay is a server value, a guess from how long you usually stay
+     * away, or ten minutes. True makes it return without queueing one, and cancels one it queued earlier. False
+     * while the switch is off, HushGram is paused or the settings aren't ready. Never throws.
+     */
+    public static boolean stopLeavePrefetch() {
+        if (!leavePrefetchOff("feed download scheduler switch read")) return false;
+        try {
+            Context context = Utils.getContext();
+            JobScheduler jobs = context == null ? null : (JobScheduler) context.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+            if (jobs != null) {
+                for (JobInfo job : jobs.getAllPendingJobs()) {
+                    ComponentName service = job.getService();
+                    if (service != null && LEAVE_PREFETCH_SERVICE.equals(service.getClassName())) jobs.cancel(job.getId());
+                }
+            }
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.STOP_HEARTBEAT, "feed download job cancel", t);
+        }
+        return true;
+    }
+
+    /**
+     * Asked as that feed download job starts. True ends it at once, done, with nothing downloaded: a job
+     * Instagram queued before the switch went on. Never throws.
+     */
+    public static boolean skipLeavePrefetch() {
+        return leavePrefetchOff("feed download job switch read");
+    }
+
+    /** Instagram's feed download job, which keeps its own name under a clone's package too. */
+    private static final String LEAVE_PREFETCH_SERVICE = "com.instagram.util.offline.BackgroundPrefetchJobService";
+
+    private static boolean leavePrefetchOff(String where) {
+        HookStatus.invoked(FamilyNames.STOP_HEARTBEAT);
+        try {
+            return Utils.settingsReady() && Settings.STOP_LEAVE_PREFETCH.get();
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.STOP_HEARTBEAT, where, t);
+            return false;
+        }
+    }
+
     private static boolean backgroundFetchOff(String where) {
         HookStatus.invoked(FamilyNames.STOP_HEARTBEAT);
         try {

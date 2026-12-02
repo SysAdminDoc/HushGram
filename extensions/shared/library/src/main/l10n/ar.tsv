@@ -3112,3 +3112,7 @@ Adds a map button to the Search tab's top bar. It opens Instagram's own map, whe
 Map	الخريطة
 # context: Toast when a tap on the Search tab's map button doesn't open Instagram's map
 Instagram's map didn't open.	لم تُفتح خريطة Instagram.
+# context: Battery settings: title of the switch that stops the feed download Instagram queues each time you leave it
+Stop feed downloads after you leave	إيقاف تنزيلات الموجز بعد مغادرتك
+# context: Battery settings: summary of the Stop feed downloads after you leave switch
+Each time you leave Instagram, it queues a job that downloads your feed before you come back. This stops that. The feed loads when you open the app instead.	في كل مرة تغادر فيها Instagram، يجدول مهمة تنزّل موجزك قبل عودتك. هذا يوقف ذلك. يُحمَّل الموجز عند فتح التطبيق بدلًا من ذلك.

@@ -3490,3 +3490,7 @@ Adds a map button to the Search tab's top bar. It opens Instagram's own map, whe
 Map	Bản đồ
 # context: Toast when a tap on the Search tab's map button doesn't open Instagram's map
 Instagram's map didn't open.	Bản đồ của Instagram không mở được.
+# context: Battery settings: title of the switch that stops the feed download Instagram queues each time you leave it
+Stop feed downloads after you leave	Ngừng tải bảng tin sau khi bạn rời đi
+# context: Battery settings: summary of the Stop feed downloads after you leave switch
+Each time you leave Instagram, it queues a job that downloads your feed before you come back. This stops that. The feed loads when you open the app instead.	Mỗi lần bạn rời Instagram, ứng dụng lên lịch một tác vụ tải bảng tin trước khi bạn quay lại. Mục này ngăn điều đó. Bảng tin sẽ tải khi bạn mở ứng dụng.

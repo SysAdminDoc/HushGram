@@ -126,3 +126,39 @@ internal object GalleryScanJobStartFingerprint : Fingerprint(
     returnType = "Z",
     parameters = listOf("Landroid/app/job/JobParameters;"),
 )
+
+/** Instagram's feed download job, which keeps its framework name since Android starts it by that name. */
+internal const val LEAVE_PREFETCH_SERVICE = "Lcom/instagram/util/offline/BackgroundPrefetchJobService;"
+
+/** The name the feed download scheduler gives its app-left observer, and two of the fields it logs as it queues. */
+internal const val LEAVE_PREFETCH_OBSERVER = "BackgroundPrefetchSchedulerOnAppBackgrounded"
+internal const val LEAVE_PREFETCH_LATENCY = "scheduled_latency_ms"
+internal const val LEAVE_PREFETCH_JOB_CLASS = "job_class"
+
+/**
+ * The method Instagram runs each time you leave it, which queues a download of your feed before you come back
+ * (#341), a delay that's a server value, a guess from how long you usually stay away, or ten minutes. A static
+ * method on the scheduler class that names its app-left observer, taking that class and the delay, and logging
+ * the delay and the job class as it queues. Found through the Redex string pool, since builds pool strings
+ * differently.
+ */
+internal fun BytecodePatchContext.findLeavePrefetchScheduler(): MutableMethod {
+    val found = classesLoadingString(LEAVE_PREFETCH_OBSERVER).flatMap { owner ->
+        owner.methods.filter { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+                method.parameterTypes.map(Any::toString) == listOf(owner.type, "J") &&
+                loadsString(method, LEAVE_PREFETCH_LATENCY) && loadsString(method, LEAVE_PREFETCH_JOB_CLASS)
+        }
+    }
+    val scheduler = found.singleOrNull()
+        ?: throw PatchException("Stop background wake-ups: expected one feed download scheduler, found ${found.size}")
+    return mutable(scheduler)
+}
+
+/** The feed download job's onStartJob, the framework's own, so its name and shape are kept. */
+internal object LeavePrefetchJobStartFingerprint : Fingerprint(
+    definingClass = LEAVE_PREFETCH_SERVICE,
+    name = "onStartJob",
+    returnType = "Z",
+    parameters = listOf("Landroid/app/job/JobParameters;"),
+)

@@ -915,6 +915,15 @@
           }
         },
         {
+          "title": "Stop feed downloads after you leave",
+          "when": {
+            "op": "any",
+            "patches": [
+              "Stop background wake-ups"
+            ]
+          }
+        },
+        {
           "title": "Let Instagram close after account checks",
           "when": {
             "op": "any",
