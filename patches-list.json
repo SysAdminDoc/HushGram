@@ -1023,7 +1023,7 @@
     },
     {
       "name": "Copy comment",
-      "description": "Adds Copy and Copy username to the menu you get on a comment, so you can copy its text or the commenter's username. Starts off. Turn it on in HushGram settings > Comments.",
+      "description": "Adds Copy and Copy username to the menu you get on a comment, so you can copy its text or the commenter's username. It can also add View profile, and Translate where Instagram offers it. Starts off. Turn it on in HushGram settings > Comments.",
       "category": "Comments",
       "use": true,
       "dependencies": [
@@ -1885,7 +1885,7 @@
     },
     {
       "name": "Glass in chats",
-      "description": "Gives a chat's top bar and message bar frosted glass that blurs the messages under them (Android 12 and newer) and puts the back, call and video buttons on round glass circles. `Glass top bar in chats` under it leaves the top bar plain while the buttons and message bar keep their glass. Another switch gives the reply box on other people's stories the same glass. Starts off. Turn them on in HushGram settings > Messages and Stories.",
+      "description": "Gives a chat's top bar and message bar frosted glass that blurs the messages under them (Android 12 and newer) and puts the back, call and video buttons on round glass circles. `Glass top bar in chats` under it leaves the top bar plain while the buttons and message bar keep their glass. Another switch gives the reply box on other people's stories the same glass, and `Chat background` shows a picture or GIF of your own behind a chat's messages. Starts off. Turn them on in HushGram settings > Messages and Stories.",
       "category": "Messages",
       "use": true,
       "dependencies": [
@@ -3719,7 +3719,7 @@
     },
     {
       "name": "Hide the line under names",
-      "description": "Takes the song, the place and the other labels off the line under the name on posts in your feed and on reels. Sponsored and Paid partnership stay, and `Keep the place` can leave a post's place there on its own. Starts off. Turn it on in HushGram settings > Feed and Reels.",
+      "description": "Takes the song, the place and the other labels off the line under the name on posts in your feed and on reels. Sponsored and Paid partnership stay, and `Keep the place` can leave a post's place there on its own. `Hide AI labels under names` takes only the AI labels off, on posts and reels. Starts off. Turn it on in HushGram settings > Feed and Reels.",
       "category": "Interaction",
       "use": true,
       "dependencies": [
@@ -5741,7 +5741,7 @@
     },
     {
       "name": "Restore trust on re-signed builds",
-      "description": "Lets Instagram's own checks of who signed the app pass on a patched build, so the parts that need them keep working. Threads, Facebook and Messenger patched with the same key work too. Facebook login goes through your browser instead of the Facebook app, which turns a patched Instagram away. Works as soon as you patch it in, with no switch.",
+      "description": "Lets Instagram's own checks of who signed the app pass on a patched build, so the parts that need them keep working. Threads, Facebook and Messenger patched with the same key work too. Facebook login goes through your browser instead of the Facebook app, which turns a patched Instagram away. Play's \"Download features\" pop-up stops coming back, since Play can't add Meta's downloads to a patched build. Works as soon as you patch it in, with no switch.",
       "category": "Fixes",
       "use": true,
       "dependencies": [
@@ -6209,7 +6209,7 @@
     },
     {
       "name": "Seek bar on feed videos",
-      "description": "Shows a bar along the bottom of the video playing in your feed that you can drag to jump to any point in it. Starts off. Turn it on in HushGram settings > Feed. Another switch there adds a small button on the video that shows or hides the bar, and a choice under it makes the bar see-through or puts it on frosted glass. Another puts the bar right on the video's bottom edge, where a scroll is less likely to catch it. One more lets a double tap on the left or right side of the video go back or ahead 10 seconds, while the middle still likes the post, and the arrows it flashes can be turned off. Two more choose a shape for every seek bar, story progress segments and videos in chats included, and show a preview above your finger while you drag one. Feed videos can also get a shape of their own, and the time over the bar, which a tap flips to the time left. The time can sit in the video's top corner instead, under Instagram's countdown. Photo posts that play a song can be left without a bar.",
+      "description": "Shows a bar along the bottom of the video playing in your feed that you can drag to jump to any point in it. Starts off. Turn it on in HushGram settings > Feed. Another switch there adds a small button on the video that shows or hides the bar, and a choice under it makes the bar see-through or puts it on frosted glass. Another puts the bar right on the video's bottom edge, where a scroll is less likely to catch it. One more lets a double tap on the left or right side of the video go back or ahead 10 seconds, while the middle still likes the post, and the arrows it flashes can be turned off. Two more choose a shape for every seek bar, story progress segments and videos in chats included, and show a preview above your finger while you drag one. Feed videos can also get a shape of their own, and the time over the bar, which a tap flips to the time left. The time can sit in the video's top corner instead, under Instagram's countdown, and Instagram's countdown can be hidden. Photo posts that play a song can be left without a bar.",
       "category": "Playback",
       "use": true,
       "dependencies": [
@@ -7263,7 +7263,7 @@
     },
     {
       "name": "Stop background wake-ups",
-      "description": "Stops four things that keep Instagram busy while it's in the background. One alarm goes off every minute or two only to note that Instagram is still running, another wakes it five minutes later to upload usage events, and a job about every half hour downloads your feed ahead of time. And when your phone checks its accounts, Instagram never answers, which keeps it running for up to 15 minutes. Messages and notifications still arrive. Starts off. Turn it on in HushGram settings > Battery.",
+      "description": "Stops five things that keep Instagram busy while it's in the background. One alarm goes off every minute or two only to note that Instagram is still running, another wakes it five minutes later to upload usage events, and a job about every half hour downloads your feed ahead of time. About ten minutes after you leave, another job scans the photos on your phone for suggestions. And when your phone checks its accounts, Instagram never answers, which keeps it running for up to 15 minutes. Messages and notifications still arrive. Starts off. Turn it on in HushGram settings > Battery.",
       "category": "Fixes",
       "use": true,
       "dependencies": [
