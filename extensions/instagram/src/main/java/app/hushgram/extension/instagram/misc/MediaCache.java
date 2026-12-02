@@ -134,7 +134,9 @@ public final class MediaCache {
             application.registerComponentCallbacks(new ComponentCallbacks2() {
                 @Override
                 public void onTrimMemory(int level) {
-                    if (level == TRIM_MEMORY_UI_HIDDEN) onBackground(application, MediaCache::switchedOn);
+                    if (level == TRIM_MEMORY_UI_HIDDEN && onBackground(application, MediaCache::switchedOn)) {
+                        BackgroundWork.ran(BackgroundWork.MEDIA_CACHE);
+                    }
                 }
 
                 @Override

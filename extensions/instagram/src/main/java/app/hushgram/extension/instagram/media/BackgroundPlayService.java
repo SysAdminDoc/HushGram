@@ -25,6 +25,7 @@ import android.os.Looper;
 
 import androidx.annotation.Nullable;
 
+import app.hushgram.extension.instagram.misc.BackgroundWork;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Logger;
@@ -257,6 +258,7 @@ public final class BackgroundPlayService extends Service {
 
         private void onTick() {
             try {
+                BackgroundWork.ran(BackgroundWork.BACKGROUND_PLAY);
                 BackgroundPlay.tick();
                 if (!BackgroundPlay.active()) {
                     end();

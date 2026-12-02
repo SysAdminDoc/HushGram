@@ -20,6 +20,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
+import app.hushgram.extension.instagram.misc.BackgroundWork;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.L10n;
@@ -1817,6 +1818,8 @@ public final class MediaSave {
             failure(() -> "the save failed", t);
             if (pages == 0) Feedback.show(application, L10n.t(application, "Download failed"), true);
         } finally {
+            // A save ending with Instagram behind is counted for the diagnostic report. Never throws.
+            BackgroundWork.ran(BackgroundWork.SAVES);
             // Each step is guarded on its own: one that throws must not keep the in-flight slot
             // or the Download all turn, or every later Download all would wait forever (#115).
             try { SaveLeftovers.finishJob(application, marker); }
