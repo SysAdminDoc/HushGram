@@ -78,6 +78,14 @@ internal const val SEEK_PAUSE_REASON = "seek"
 internal const val SEEK_PLAY_REASON = "start"
 
 /**
+ * Instagram's overlay on a feed video, which shows the countdown of the time left in the video's top
+ * corner only once its [COUNTDOWN_SETTER] says so (#788), and the hook that answers in its place.
+ */
+internal const val MEDIA_ACTIONS_VIEW = "Lcom/instagram/ui/mediaactions/MediaActionsView;"
+internal const val COUNTDOWN_SETTER = "setShouldShowCountdownTimer"
+internal const val FEED_COUNTDOWN = "$FEED_SEEK_BAR->countdown(I)Z"
+
+/**
  * Puts a seek bar along the bottom of the video playing in a feed (#389). See FeedSeekBar in the
  * extension. In the default selection with its switch off.
  *
@@ -107,6 +115,9 @@ internal const val SEEK_PLAY_REASON = "start"
  * The seek bar shape also draws a story's progress segments and the seek bar of a video opened from
  * a chat (#630). See [findStoryBarShape] and [findChatVideoShape]; a build without either goes in
  * with that one left as Instagram draws it.
+ *
+ * Hide Instagram's countdown (#788) answers Instagram's own countdown in the video's top corner: see
+ * [findFeedCountdown]. A build without it goes in with the countdown as Instagram shows it.
  */
 @Suppress("unused")
 val feedSeekBarPatch = bytecodePatch(
@@ -120,8 +131,8 @@ val feedSeekBarPatch = bytecodePatch(
         "shape for every seek bar, story progress segments " +
         "and videos in chats included, and show a preview above your finger while you drag one. Feed videos can " +
         "also get a shape of their own, and the time over the bar, which a tap flips to the time left. The time " +
-        "can sit in the video's top corner instead, under Instagram's countdown. Photo posts that play a song " +
-        "can be left without a bar.",
+        "can sit in the video's top corner instead, under Instagram's countdown, and Instagram's countdown can " +
+        "be hidden. Photo posts that play a song can be left without a bar.",
 ) {
     category("Playback")
     dependsOn(settingsPatch, instagramExtensionPatch, stopTabSwipingPatch)
@@ -134,11 +145,13 @@ val feedSeekBarPatch = bytecodePatch(
         val sheet = findFeedSeekSheet(seek)
         val storyBar = findStoryBarShape()
         val chatVideo = findChatVideoShape()
+        val countdown = findFeedCountdownOrWarn()
         hookFeedSeek(seek)
         hookFeedSeekSheet(seek, sheet)
         hookFeedDoubleTap(tap)
         storyBar?.let { hookStoryBarShape(it) }
         chatVideo?.let { hookChatVideoShape(it) }
+        countdown?.let { hookFeedCountdown(it) }
         enableStatus("feedSeekBar")
     }
 }
@@ -204,6 +217,46 @@ internal fun BytecodePatchContext.hookFeedDoubleTap(site: FeedDoubleTapSite) {
 }
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
+
+/**
+ * The countdown's setter (#788): the one instance (boolean) method named [COUNTDOWN_SETTER] in
+ * [MEDIA_ACTIONS_VIEW], with code, nothing jumping back to its start, and not calling the extension yet.
+ * On 457.0.0.55.73 it keeps the countdown's TextView (countdown_timer) gone unless its boolean is true,
+ * and the overlay's state changes only show it while that boolean was last true.
+ */
+internal fun BytecodePatchContext.findFeedCountdown(): Method {
+    val view = classDefByOrNull(MEDIA_ACTIONS_VIEW) ?: refuse("this build has no $MEDIA_ACTIONS_VIEW")
+    val setters = view.methods.filter {
+        it.name == COUNTDOWN_SETTER && !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null && it.shape() == "(Z)V"
+    }
+    val setter = setters.singleOrNull()
+        ?: refuse("expected $MEDIA_ACTIONS_VIEW to have one instance $COUNTDOWN_SETTER(boolean), found ${setters.size}")
+    val where = "$MEDIA_ACTIONS_VIEW->$COUNTDOWN_SETTER"
+    if (setter.code().any { it.method()?.definingClass == FEED_SEEK_BAR }) refuse("$where already calls $FEED_SEEK_BAR")
+    if (0 in setter.jumpTargets()) refuse("something in $where jumps back to its start")
+    return setter
+}
+
+/** [findFeedCountdown], or null after the log says why, so the rest of the patch still goes in. */
+internal fun BytecodePatchContext.findFeedCountdownOrWarn(): Method? = try {
+    findFeedCountdown()
+} catch (unknown: PatchException) {
+    patchLog.warning("${unknown.message}. $PATCH goes in with Instagram's countdown left as it is.")
+    null
+}
+
+/** First thing in the countdown's setter, its boolean goes through [FEED_COUNTDOWN], which can turn a show into a hide. */
+internal fun BytecodePatchContext.hookFeedCountdown(setter: Method) {
+    mutableClassDefBy(setter.definingClass).methods
+        .single { it.name == setter.name && it.shape() == "(Z)V" && !AccessFlags.STATIC.isSet(it.accessFlags) }
+        .addInstructions(
+            0,
+            """
+                invoke-static { p1 }, $FEED_COUNTDOWN
+                move-result p1
+            """,
+        )
+}
 
 /**
  * The player and its progress callback, the reads the view stub makes, the seek the seek stub makes

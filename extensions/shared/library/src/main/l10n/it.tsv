@@ -2825,6 +2825,10 @@ Puts the time in the corner under the tags button instead of the middle of the b
 Time in the top corner	Tempo nell'angolo in alto
 # context: Summary of Time in the top corner (#788)
 Puts the time in the top corner of the video instead of over the bar, just below anything Instagram shows there, like its countdown.	Mette il tempo nell'angolo in alto del video invece che sopra la barra, subito sotto ciò che Instagram mostra lì, come il suo conto alla rovescia.
+# context: Feed settings: a switch that hides the time left Instagram counts down in a feed video's top corner (#788)
+Hide Instagram's countdown	Nascondi il conto alla rovescia di Instagram
+# context: Summary of Hide Instagram's countdown (#788)
+Hides the time left Instagram counts down in the top corner of feed videos, so a video with the time on its seek bar doesn't show it twice.	Nasconde il tempo rimanente che Instagram conta alla rovescia nell'angolo in alto dei video del feed, così un video con il tempo sulla barra di scorrimento non lo mostra due volte.
 # context: Feed settings: a switch under Tap a feed video to pause it that keeps any tap on a feed video from opening Reels (#706)
 Taps on feed videos stay in the feed	I tocchi sui video del feed restano nel feed
 # context: Summary of Taps on feed videos stay in the feed; Tap a feed video to pause it is the switch above it, use its translation (#706)

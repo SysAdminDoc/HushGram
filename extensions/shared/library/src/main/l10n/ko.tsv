@@ -2824,6 +2824,10 @@ Puts the time in the corner under the tags button instead of the middle of the b
 Time in the top corner	위쪽 모서리에 시간 표시
 # context: Summary of Time in the top corner (#788)
 Puts the time in the top corner of the video instead of over the bar, just below anything Instagram shows there, like its countdown.	시간을 막대 위 대신 동영상 위쪽 모서리에, Instagram이 그곳에 표시하는 카운트다운 같은 항목 바로 아래에 표시합니다.
+# context: Feed settings: a switch that hides the time left Instagram counts down in a feed video's top corner (#788)
+Hide Instagram's countdown	Instagram 카운트다운 숨기기
+# context: Summary of Hide Instagram's countdown (#788)
+Hides the time left Instagram counts down in the top corner of feed videos, so a video with the time on its seek bar doesn't show it twice.	피드 동영상의 위쪽 모서리에 Instagram이 표시하는 남은 시간 카운트다운을 숨겨, 탐색 막대에 시간이 표시된 동영상에서 시간이 두 번 보이지 않게 합니다.
 # context: Feed settings: a switch under Tap a feed video to pause it that keeps any tap on a feed video from opening Reels (#706)
 Taps on feed videos stay in the feed	피드 동영상을 탭해도 피드에 머물기
 # context: Summary of Taps on feed videos stay in the feed; Tap a feed video to pause it is the switch above it, use its translation (#706)

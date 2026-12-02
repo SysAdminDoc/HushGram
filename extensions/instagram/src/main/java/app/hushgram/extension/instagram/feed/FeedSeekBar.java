@@ -95,6 +95,9 @@ public final class FeedSeekBar {
     static final String COUNT_TOGGLES = "feed seek bar toggles";
     static final String COUNT_TIME_FLIPS = "feed seek time flips";
     static final String SONG_LEFT_BARE = "songs on photo posts left without a bar";
+    /** Instagram's countdowns kept hidden by Hide Instagram's countdown (#788), and the hook that does it. */
+    static final String COUNTDOWNS_HIDDEN = "Instagram countdowns hidden";
+    static final String COUNTDOWN_HOOK = "feed countdown";
 
     /** A post's media_type when it's a video (#912). */
     static final int VIDEO = 2;
@@ -168,6 +171,8 @@ public final class FeedSeekBar {
     private static Player feed = PATCHED;
     @Nullable private static Overlay current;
     private static volatile boolean logged;
+    /** Whether the log has said Hide Instagram's countdown hid one yet (#788). */
+    private static volatile boolean countdownLogged;
 
     private FeedSeekBar() {
     }
@@ -193,6 +198,28 @@ public final class FeedSeekBar {
      */
     static boolean timeTopWanted() {
         return Settings.FEED_SEEK_TIME_TOP.isAvailable() && Settings.FEED_SEEK_TIME_TOP.get();
+    }
+
+    /**
+     * Injected first thing where Instagram shows or hides the countdown in a feed video's top corner
+     * (MediaActionsView.setShouldShowCountdownTimer), with what it asks for (#788): no while Hide
+     * Instagram's countdown is on, and Instagram's own answer while it's off, paused, before the
+     * settings are read or when anything goes wrong. Never throws.
+     */
+    public static boolean countdown(int show) {
+        boolean instagram = show != 0;
+        try {
+            if (!instagram || !Utils.settingsReady() || !Settings.FEED_HIDE_COUNTDOWN.get()) return instagram;
+            HookStatus.counted(FamilyNames.FEED_SEEK_BAR, COUNTDOWNS_HIDDEN);
+            if (!countdownLogged) {
+                countdownLogged = true;
+                Logger.printDebug(() -> "Feed seek bar: hid Instagram's countdown on a feed video");
+            }
+            return false;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FEED_SEEK_BAR, COUNTDOWN_HOOK, failure);
+            return instagram;
+        }
     }
 
     /**
@@ -336,6 +363,7 @@ public final class FeedSeekBar {
         current = null;
         feed = PATCHED;
         logged = false;
+        countdownLogged = false;
         ids.clear();
     }
 

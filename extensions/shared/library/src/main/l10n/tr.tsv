@@ -2825,6 +2825,10 @@ Puts the time in the corner under the tags button instead of the middle of the b
 Time in the top corner	Süre üst köşede
 # context: Summary of Time in the top corner (#788)
 Puts the time in the top corner of the video instead of over the bar, just below anything Instagram shows there, like its countdown.	Süreyi çubuğun üstü yerine videonun üst köşesine, Instagram'ın orada gösterdiği geri sayım gibi şeylerin hemen altına koyar.
+# context: Feed settings: a switch that hides the time left Instagram counts down in a feed video's top corner (#788)
+Hide Instagram's countdown	Instagram'ın geri sayımını gizle
+# context: Summary of Hide Instagram's countdown (#788)
+Hides the time left Instagram counts down in the top corner of feed videos, so a video with the time on its seek bar doesn't show it twice.	Instagram'ın akış videolarının üst köşesinde geri saydığı kalan süreyi gizler, böylece ilerleme çubuğunda süre olan bir video onu iki kez göstermez.
 # context: Feed settings: a switch under Tap a feed video to pause it that keeps any tap on a feed video from opening Reels (#706)
 Taps on feed videos stay in the feed	Akış videolarına dokunmak akışta kalır
 # context: Summary of Taps on feed videos stay in the feed; Tap a feed video to pause it is the switch above it, use its translation (#706)

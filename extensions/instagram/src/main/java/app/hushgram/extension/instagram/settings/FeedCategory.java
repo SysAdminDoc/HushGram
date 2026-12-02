@@ -334,6 +334,9 @@ final class FeedCategory {
             feed.addPreference(toggle(context, Settings.FEED_SEEK_TIME_UNDER_TAGS, L10n.t("Time under the tags button"),
                     L10n.t("Puts the time in the corner under the tags button instead of the middle of the bar.")));
             feed.addPreference(toggle(context, Settings.FEED_SEEK_TIME_TOP, L10n.t("Time in the top corner"), timeTopSummary()));
+            feed.addPreference(toggle(context, Settings.FEED_HIDE_COUNTDOWN, L10n.t("Hide Instagram's countdown"),
+                    L10n.t("Hides the time left Instagram counts down in the top corner of feed videos, so a video "
+                            + "with the time on its seek bar doesn't show it twice.")));
             feed.addPreference(toggle(context, Settings.FEED_DOUBLE_TAP_SKIP, L10n.t("Double tap to skip on feed videos"),
                     L10n.t("Double tap the left side of the video playing in a feed to go back, or the right side to go "
                             + "ahead, as far as Skip length says. A double tap in the middle works as before.")));

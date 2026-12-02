@@ -2336,6 +2336,10 @@ Puts the time in the corner under the tags button instead of the middle of the b
 Time in the top corner	الوقت في الزاوية العلوية
 # context: Summary of Time in the top corner (#788)
 Puts the time in the top corner of the video instead of over the bar, just below anything Instagram shows there, like its countdown.	يضع الوقت في الزاوية العلوية من الفيديو بدلًا من فوق الشريط، أسفل أي شيء يعرضه Instagram هناك مباشرةً، مثل العدّ التنازلي.
+# context: Feed settings: a switch that hides the time left Instagram counts down in a feed video's top corner (#788)
+Hide Instagram's countdown	إخفاء العدّ التنازلي في Instagram
+# context: Summary of Hide Instagram's countdown (#788)
+Hides the time left Instagram counts down in the top corner of feed videos, so a video with the time on its seek bar doesn't show it twice.	يخفي الوقت المتبقي الذي يعدّه Instagram تنازليًا في الزاوية العلوية لفيديوهات الخلاصة، حتى لا يظهر الوقت مرتين في فيديو يعرض الوقت على شريط التقدّم.
 The top of Home goes back to your header text, or to Instagram's logo.	أعلى الصفحة الرئيسية يعيد نص الترويسة الخاص بك، أو شعار Instagram.
 The top of Home says %1$s.	أعلى الصفحة الرئيسية يعرض %1$s.
 The top of Home shows %1$s. Tap to pick another.	أعلى الصفحة الرئيسية يعرض %1$s. انقر لاختيار غيره.

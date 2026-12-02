@@ -287,6 +287,7 @@ public final class ConfigurationBackup {
             settings.put(Settings.FEED_SEEK_TIME_LEFT.key, Settings.FEED_SEEK_TIME_LEFT);
             settings.put(Settings.FEED_SEEK_TIME_UNDER_TAGS.key, Settings.FEED_SEEK_TIME_UNDER_TAGS);
             settings.put(Settings.FEED_SEEK_TIME_TOP.key, Settings.FEED_SEEK_TIME_TOP);
+            settings.put(Settings.FEED_HIDE_COUNTDOWN.key, Settings.FEED_HIDE_COUNTDOWN);
         }
         if (PatchFamily.REEL_DOUBLE_TAP_SKIP.inBuild()) {
             settings.put(Settings.DOUBLE_TAP_SKIP_REELS_SECONDS.key, Settings.DOUBLE_TAP_SKIP_REELS_SECONDS);

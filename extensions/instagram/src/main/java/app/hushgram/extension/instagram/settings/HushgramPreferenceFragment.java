@@ -906,7 +906,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                             || Settings.FEED_DOUBLE_TAP_SKIP_SECONDS.key.equals(key)
                             || Settings.FEED_SEEK_TIME.key.equals(key) || Settings.FEED_SEEK_TIME_LEFT.key.equals(key)
                             || Settings.FEED_SEEK_TIME_UNDER_TAGS.key.equals(key)
-                            || Settings.FEED_SEEK_TIME_TOP.key.equals(key));
+                            || Settings.FEED_SEEK_TIME_TOP.key.equals(key)
+                            || Settings.FEED_HIDE_COUNTDOWN.key.equals(key));
                     belongs |= family == PatchFamily.REEL_DOUBLE_TAP_SKIP
                             && Settings.DOUBLE_TAP_SKIP_REELS_SECONDS.key.equals(key);
                     belongs |= family == PatchFamily.REEL_SEEK_BAR && Settings.REEL_SEEK_GESTURE_GAP.key.equals(key);

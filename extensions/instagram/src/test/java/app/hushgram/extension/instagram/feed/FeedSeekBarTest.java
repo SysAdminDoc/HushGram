@@ -183,6 +183,7 @@ public class FeedSeekBarTest {
         Settings.FEED_SEEK_TIME_LEFT.resetToDefault();
         Settings.FEED_SEEK_TIME_UNDER_TAGS.resetToDefault();
         Settings.FEED_SEEK_TIME_TOP.resetToDefault();
+        Settings.FEED_HIDE_COUNTDOWN.resetToDefault();
         Settings.FEED_SEEK_SKIP_MUSIC_PHOTOS.resetToDefault();
         HookStatus.clear();
     }
@@ -198,6 +199,7 @@ public class FeedSeekBarTest {
         Settings.FEED_SEEK_TIME_LEFT.resetToDefault();
         Settings.FEED_SEEK_TIME_UNDER_TAGS.resetToDefault();
         Settings.FEED_SEEK_TIME_TOP.resetToDefault();
+        Settings.FEED_HIDE_COUNTDOWN.resetToDefault();
         TabSwipe.forgetForTests();
         Settings.FEED_SEEK_BAR.resetToDefault();
         Settings.FEED_SEEK_BUTTON.resetToDefault();
@@ -757,6 +759,30 @@ public class FeedSeekBarTest {
         assertEquals("off again, back over the bar", Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, params.gravity);
         assertEquals(0, params.topMargin);
         assertEquals(0, params.getMarginEnd());
+    }
+
+    /**
+     * #788: with Hide Instagram's countdown on, Instagram's ask to show the countdown in a feed video's top
+     * corner gets a no, and a hide stays a hide. Off, paused or before the settings are read, Instagram's
+     * own answer goes through.
+     */
+    @Test
+    public void hideInstagramsCountdownAnswersNoToShowingIt() {
+        assertEquals(Boolean.FALSE, Settings.FEED_HIDE_COUNTDOWN.defaultValue);
+        assertTrue("off, Instagram shows it", FeedSeekBar.countdown(1));
+        assertFalse("off, Instagram hides it", FeedSeekBar.countdown(0));
+
+        Settings.FEED_HIDE_COUNTDOWN.save(true);
+        assertFalse("on, it stays hidden", FeedSeekBar.countdown(1));
+        assertFalse("on, a hide stays a hide", FeedSeekBar.countdown(0));
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains("Counted: " + FeedSeekBar.COUNTDOWNS_HIDDEN + " 1"));
+
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertTrue("paused, Instagram's answer", FeedSeekBar.countdown(1));
+        PauseForTests.resume();
+        Settings.FEED_HIDE_COUNTDOWN.save(false);
+        assertTrue("off again, Instagram's answer", FeedSeekBar.countdown(1));
     }
 
     /** #711: a row's buttons give the corner its inset from either side, read as the toggle reads them, right to left too. */

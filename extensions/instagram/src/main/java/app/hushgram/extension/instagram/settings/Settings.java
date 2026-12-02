@@ -820,6 +820,14 @@ public class Settings extends BaseSettings {
             });
 
     /**
+     * Instagram's countdown of the time left in a feed video's top corner stays hidden (#788,
+     * {@link app.hushgram.extension.instagram.feed.FeedSeekBar#countdown}). Read each time Instagram
+     * shows or hides it. Off to start.
+     */
+    public static final BooleanSetting FEED_HIDE_COUNTDOWN =
+            new BooleanSetting("hushgram_feed_hide_countdown", FALSE);
+
+    /**
      * A double tap on the left or right third of the video playing in a feed moves it back or ahead
      * {@link #FEED_DOUBLE_TAP_SKIP_SECONDS} instead of liking the post (#562,
      * {@link app.hushgram.extension.instagram.feed.FeedDoubleTapSkip}). Off to start.
