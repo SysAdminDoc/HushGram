@@ -1212,6 +1212,11 @@ once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->open(Ljava/lang/O
 # the share link's first path segment against "reel" and "reels". Left out, a reel shared in a chat
 # opens with the switch on; twice or elsewhere, some other media in a chat stays shut.
 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->mayOpen(Ljava/lang/Object;)Z in static (*Lcom/instagram/model/direct/DirectThreadKey;Lcom/instagram/model/direct/messageid/MessageIdentifier;*)V holding reel reels Landroid/net/Uri;->getPathSegments()Ljava/util/List;
+# Only received reels (#979) has the same opener (0gk6.A01 on 457's 386314341) ask ChatReels.rebuilt
+# about its read of whether the chat's chain was already built, right before it tests it, so a tap on
+# a reel you sent, left out of the chain, has Instagram build the chain again with it. Left out, that
+# tap opens the chain's first reel; twice or elsewhere, chains get rebuilt at taps that don't need it.
+once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->rebuilt(I)I in static (*Lcom/instagram/model/direct/DirectThreadKey;Lcom/instagram/model/direct/messageid/MessageIdentifier;*)V holding reel reels Landroid/net/Uri;->getPathSegments()Ljava/util/List;
 # Swipe through a chat's photos and posts (#350) asks ChatMediaWalk first thing in the media viewer's opener,
 # which hands the viewer the chat's pages, the tapped slot and the album mode, and hands the pager to it right
 # after the opener readies it. Left out, a photo opens on its own. Twice or elsewhere, a walk's list is replaced
