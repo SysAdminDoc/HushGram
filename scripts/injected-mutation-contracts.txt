@@ -5203,6 +5203,22 @@ once-call Lapp/hushgram/extension/instagram/stories/StoryEmoji;->drawing(Ljava/l
 # One sticker style below it (0Su2.A06 on 452, 0RVs.A06 on 57.79) measures its placeholder and its
 # last line the same way, so that measure gets the hook too and the line keeps the width it's drawn at.
 once-call Lapp/hushgram/extension/instagram/stories/StoryEmoji;->drawing(Ljava/lang/CharSequence;)Ljava/lang/CharSequence; in instance (Landroid/text/Spannable;Lkotlin/jvm/functions/Function1;)L*; holding Landroid/text/StaticLayout$Builder;->obtain(Ljava/lang/CharSequence;IILandroid/text/TextPaint;I)Landroid/text/StaticLayout$Builder; Landroid/text/StaticLayout$Builder;->setAlignment(Landroid/text/Layout$Alignment;)Landroid/text/StaticLayout$Builder; LX/*;->*(Ljava/lang/CharSequence;)Ljava/lang/CharSequence; LX/*;->*(Landroid/text/StaticLayout;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)LX/*;
+# iOS look for shared posts (#968). The story composer's sizing method (0TYA.A01 on 457's 386314341,
+# the static one holding its Media width error) loads 0.8, a feed post card's share of the story's
+# width, and hands it to SharedPostLook.cardWidth right after, so the card is drawn as wide as iOS
+# draws it. Left out, the card keeps Instagram's width; twice or elsewhere, it isn't the hook the patch wrote.
+once-call Lapp/hushgram/extension/instagram/stories/SharedPostLook;->cardWidth(F)F in static (Landroid/content/Context;Landroid/graphics/drawable/Drawable;Lcom/instagram/common/session/UserSession;Lcom/instagram/feed/media/Media;*)LX/*; pooled holding Media\swidth\smust\sbe\sgreater\sthan\szero const:0x3f4ccccd
+# The shared post's sticker (0H7a on 386314341), the drawable whose constructor takes the post's
+# ImageUrl and ellipsizes its name, hands its card's corner radius to SharedPostLook.cornerRadius
+# before keeping it, and the name's TextPaint to SharedPostLook.namePaint right after making it fake
+# bold. Left out, the corners and the name stay Instagram's.
+once-call Lapp/hushgram/extension/instagram/stories/SharedPostLook;->cornerRadius(F)F in instance (Landroid/content/Context;Landroid/graphics/drawable/Drawable;Landroid/graphics/drawable/Drawable;Landroid/text/Layout;Lcom/instagram/common/session/UserSession;Lcom/instagram/common/typedurl/ImageUrl;*)V holding Landroid/text/TextUtils;->ellipsize(Ljava/lang/CharSequence;Landroid/text/TextPaint;FLandroid/text/TextUtils$TruncateAt;)Ljava/lang/CharSequence;
+once-call Lapp/hushgram/extension/instagram/stories/SharedPostLook;->namePaint(Landroid/graphics/Paint;)V in instance (Landroid/content/Context;Landroid/graphics/drawable/Drawable;Landroid/graphics/drawable/Drawable;Landroid/text/Layout;Lcom/instagram/common/session/UserSession;Lcom/instagram/common/typedurl/ImageUrl;*)V holding Landroid/text/TextUtils;->ellipsize(Ljava/lang/CharSequence;Landroid/text/TextPaint;FLandroid/text/TextUtils$TruncateAt;)Ljava/lang/CharSequence;
+# Its draw, the (Canvas) void method holding profilePicBitmap that asks the picture's paint for its
+# shader (its private sibling 0H7a.A04 holds the string too but asks no paint for a shader), hands
+# SharedPostLook.cardShadow the canvas, card and picture right before each of the four styles that
+# draw the card flat draws it. The style with Instagram's own shadow draws the card once more, unhooked.
+once-call Lapp/hushgram/extension/instagram/stories/SharedPostLook;->cardShadow(Landroid/graphics/Canvas;Landroid/graphics/Path;Landroid/graphics/Paint;)V in instance (Landroid/graphics/Canvas;)V calling instance Landroid/graphics/Paint;->getShader()Landroid/graphics/Shader; sites 4 pooled holding profilePicBitmap
 
 # Feed Subscribe has a native eligibility branch inside the header, without a Subscribe view id.
 once-call Lapp/hushgram/extension/instagram/feed/FeedFollowButton;->showSubscribe(I)Z holding null\scannot\sbe\scast\sto\snon-null\stype\sinstagram.features.feed.ui.rows.mediaheader.domain.uicontract.MediaHeaderUiState

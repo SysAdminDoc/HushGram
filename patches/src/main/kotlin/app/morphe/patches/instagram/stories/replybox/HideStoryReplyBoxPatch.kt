@@ -61,7 +61,7 @@ val hideStoryReplyBoxPatch = bytecodePatch(
         "buttons off too, with no empty space left behind, and the comments floating over stories. A choice lifts " +
         "the line for writing a comment. All start off. Set them in HushGram settings > Stories.",
 ) {
-    category("Stories")
+    category("Comments")
     dependsOn(settingsPatch, instagramExtensionPatch)
     compatibleWith(*AppCompatibilities.instagram())
 

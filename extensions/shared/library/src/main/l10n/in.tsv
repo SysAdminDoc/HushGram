@@ -3523,3 +3523,7 @@ Swaps the two arrows, so next sits on a carousel's left edge and back on its rig
 Save photos with music as photos	Simpan foto bermusik sebagai foto
 # context: Summary of Save photos with music as photos (discussion #980). Download is the Download row or icon; the Download icon beside a reel is the one in the Reels viewer.
 Download on a photo post with a song saves the photo right away, without asking photo or video. Press and hold the Download icon beside a reel to still get the choice.	Unduh pada postingan foto dengan lagu langsung menyimpan fotonya, tanpa bertanya foto atau video. Tekan lama ikon Unduh di samping reel kalau tetap ingin memilih.
+# context: iOS look for shared posts switch under Stories (#968); it restyles the sticker of a feed post you share to your story in Instagram's story composer to look like the iPhone app's. iOS is Apple's iPhone system, keep the name as is
+iOS look for shared posts	Tampilan iOS untuk postingan yang dibagikan
+# context: Summary of the iOS look for shared posts switch under Stories (#968): the card of a post shared to your story gets wider, a soft drop shadow and the account name in a semibold weight, as Instagram's iPhone app draws it; story is Instagram's Stories feature
+A post you share to your story gets a bigger card with a soft shadow and a semibold name, the way it looks on an iPhone.	Postingan yang kamu bagikan ke ceritamu mendapat kartu lebih besar dengan bayangan lembut dan nama setengah tebal, seperti tampilannya di iPhone.

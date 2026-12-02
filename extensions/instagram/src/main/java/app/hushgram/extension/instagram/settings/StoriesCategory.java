@@ -389,6 +389,11 @@ final class StoriesCategory {
             stories.add(page.storyFontsRow(context));
             stories.add(page.storyEmojiRow(context));
         }
+        if (build.contains(PatchFamily.SHARED_POST_LOOK)) {
+            stories.add(toggle(context, Settings.IOS_SHARED_POST_LOOK, L10n.t("iOS look for shared posts"),
+                    L10n.t("A post you share to your story gets a bigger card with a soft shadow and a semibold name, "
+                            + "the way it looks on an iPhone.")));
+        }
         if (!stories.isEmpty()) {
             PreferenceCategory section = category(screen, L10n.t("Stories"), SettingsIcons.STORIES,
                     L10n.t("Viewing, sound and the stories tray."));

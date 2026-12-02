@@ -612,6 +612,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_story_emoji", FALSE);
 
     /**
+     * A post shared to your story gets the card the iPhone app draws for it: a wider card, a soft
+     * shadow and a semibold name ({@link app.hushgram.extension.instagram.stories.SharedPostLook}).
+     * Read each time the story composer builds or draws the sticker. Off to start.
+     */
+    public static final BooleanSetting IOS_SHARED_POST_LOOK =
+            new BooleanSetting("hushgram_ios_shared_post_look", FALSE);
+
+    /**
      * A video story is prepared the way Instagram prepares it with its own "Upload at highest quality"
      * setting on, at 1080p and 9 Mbps ({@link app.hushgram.extension.instagram.stories.StoryUploadQuality}). The server still
      * keeps story videos at 720p.
