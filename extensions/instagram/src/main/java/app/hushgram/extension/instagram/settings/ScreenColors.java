@@ -605,12 +605,20 @@ public final class ScreenColors {
 
     /**
      * Two neighbours on the page itself that draw as one card: both open a page, or one of the two
-     * last rows (Report a problem, Support HushGram) follows a page's row or the other one.
+     * last rows (Report a problem, Support HushGram) follows a page's row or the other one, or
+     * Import follows Export at the top (#984).
      */
     private static boolean sharesCard(Preference above, Preference below) {
         // A category open in place shows its rows under its own, so the next one starts a card.
         if (above instanceof HushgramPreferenceFragment.Heading && ((HushgramPreferenceFragment.Heading) above).expanded) return false;
-        return (opensPage(above) && (opensPage(below) || closesPage(below))) || (closesPage(above) && closesPage(below));
+        return (opensPage(above) && (opensPage(below) || closesPage(below))) || (closesPage(above) && closesPage(below))
+                || (backup(above) && backup(below));
+    }
+
+    /** Export and Import HushGram settings. */
+    private static boolean backup(Preference preference) {
+        String key = preference.getKey();
+        return HushgramPreferenceFragment.EXPORT_ROW_KEY.equals(key) || HushgramPreferenceFragment.IMPORT_ROW_KEY.equals(key);
     }
 
     /** Report a problem and Support HushGram, which end the page. */

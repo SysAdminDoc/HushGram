@@ -244,6 +244,22 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     static final String STAYS_WHILE_PAUSED = "Stays in while paused";
     /** The Before you sign in notice's key, which finds it on the screen. */
     static final String SIGN_IN_NOTICE_KEY = "hushgram_sign_in_notice";
+    /**
+     * Export and Import HushGram settings, which the Settings backup category builds. On the home
+     * page they sit right under the notice (#984); a search or the category's own page shows them
+     * in the category, as before.
+     */
+    static final String EXPORT_ROW_KEY = "hushgram_export_configuration";
+    static final String IMPORT_ROW_KEY = "hushgram_import_configuration";
+    /**
+     * Their orders, which put them after the notice and ahead of the grid switch on the home page,
+     * and the Date and Undo rows' around them in the category, so its own page keeps its order.
+     */
+    static final int EXPORT_ORDER = -28;
+    static final int DATE_IN_NAME_ORDER = -27;
+    static final int IMPORT_ORDER = -26;
+    static final int UNDO_ORDER = -25;
+    private static final int GRID_TOGGLE_ORDER = -24;
     static final String CLEAR_MEDIA_CACHE_NOW = "hushgram_clear_media_cache_now";
     static final String CLEAR_DOWNLOAD_HISTORY = "hushgram_clear_download_history";
     /** The row listing who left your Followers list, and the row that forgets them. */
@@ -731,7 +747,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         }
         viewToggle.setOrder(-45);
         screen.addPreference(viewToggle);
-        gridToggle.setOrder(-29);
+        gridToggle.setOrder(GRID_TOGGLE_ORDER);
         search = new SearchRow(context);
         search.setOrder(-50);
         search.setKey("hushgram_settings_search");
@@ -1452,8 +1468,25 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         for (Map.Entry<PreferenceCategory, List<Preference>> section : searchableRows.entrySet()) {
             PreferenceCategory group = section.getKey();
             if (group.getParent() != screen) screen.addPreference(group);
-            for (Preference row : section.getValue()) if (row.getParent() != group) group.addPreference(row);
+            for (Preference row : section.getValue()) if (row.getParent() != group) moveInto(group, row);
         }
+    }
+
+    /**
+     * Puts [row] in [group], taking it out of the group it was in first. A group only checks its
+     * own list, so a row added to a second one would stay listed in the first.
+     */
+    private static void moveInto(PreferenceGroup group, Preference row) {
+        PreferenceGroup from = row.getParent();
+        if (from == group) return;
+        if (from != null) from.removePreference(row);
+        group.addPreference(row);
+    }
+
+    /** Export and Import, which lead the home page (#984). */
+    private static boolean leadsHome(Preference row) {
+        String key = row.getKey();
+        return EXPORT_ROW_KEY.equals(key) || IMPORT_ROW_KEY.equals(key);
     }
 
     @Override protected void updateUIToSettingValues() {
@@ -2030,6 +2063,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         PreferenceCategory under = pages ? shownPage() : null;
         PreferenceCategory page = listing ? under : null;
         boolean own = listing && ownPages();
+        // The home page with no search: Export and Import sit on it under the notice (#984).
+        boolean home = under == null && terms.length == 0;
         // Each look puts HushGram's name at the top (#455, #762, #797).
         boolean named = Settings.SETTINGS_BLACK_LOOK.savedValue() || Settings.SETTINGS_LIGHT_LOOK.savedValue()
                 || Settings.SETTINGS_FOLLOW_DARK_MODE.savedValue() || Settings.SETTINGS_INSTAGRAM_LOOK.savedValue();
@@ -2095,6 +2130,15 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     : !listing || held || !own && expandedCategories.contains(group.getKey());
             boolean filled = false;
             for (Preference row : section.getValue()) {
+                // Export and Import lead the home page, one row each: moved there, never copied.
+                // Anywhere else they're back in their category like its other rows.
+                if (leadsHome(row)) {
+                    if (home) {
+                        if (row.getParent() != screen) moveInto(screen, row);
+                        continue;
+                    }
+                    if (row.getParent() == screen) screen.removePreference(row);
+                }
                 String text = searchText(group.getTitle()) + " " + searchText(row.getTitle()) + " "
                         + searchText(row.getSummary()) + " " + searchText(searchAliases.get(row));
                 boolean match = SearchWords.holdsAll(text, needs);

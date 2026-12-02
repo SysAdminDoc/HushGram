@@ -13,9 +13,15 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.preference.Preference;
+import android.preference.PreferenceCategory;
+import android.preference.PreferenceGroup;
 import android.preference.PreferenceScreen;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import app.hushgram.extension.shared.SettingsContextRule;
+import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.FailingStore;
 import app.hushgram.extension.shared.settings.HushgramPause;
@@ -27,6 +33,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowToast;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
@@ -43,6 +50,161 @@ public class SignInNoticeTest {
         ScreenColors.shown = null;
         PauseForTests.resume();
         Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        Settings.CATEGORY_PAGES.resetToDefault();
+        Settings.CATEGORY_OWN_PAGE.resetToDefault();
+    }
+
+    /**
+     * #984: Export and Import come right under the notice, one card, ahead of the first category,
+     * with the categories as pages and as one long list. Moved there, so each is on the page once.
+     */
+    @Test
+    public void exportAndImportFollowTheNoticeAheadOfTheCategories() {
+        for (boolean pages : new boolean[]{true, false}) {
+            Settings.CATEGORY_PAGES.save(pages);
+            try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+                PreferenceScreen screen = opened(controller).getPreferenceScreen();
+                int notice = indexOf(screen, HushgramPreferenceFragment.SIGN_IN_NOTICE_KEY);
+                assertEquals(pages + ": the notice under the view switch", 3, notice);
+                assertEquals(pages + ": Export under the notice", HushgramPreferenceFragment.EXPORT_ROW_KEY,
+                        screen.getPreference(notice + 1).getKey());
+                assertEquals(pages + ": Import under Export", HushgramPreferenceFragment.IMPORT_ROW_KEY,
+                        screen.getPreference(notice + 2).getKey());
+                assertTrue(pages + ": both ahead of the first category", notice + 2 < firstCategory(screen));
+                assertOnceEach(screen, pages + "");
+                Preference export = screen.getPreference(notice + 1);
+                Preference imports = screen.getPreference(notice + 2);
+                assertTrue(pages + ": Export opens their card", ScreenColors.opensCard(export));
+                assertFalse(pages + ": Import shares it", ScreenColors.closesCard(export));
+                assertFalse(pages + ": Import shares it", ScreenColors.opensCard(imports));
+                assertTrue(pages + ": Import closes their card", ScreenColors.closesCard(imports));
+            }
+        }
+    }
+
+    /** With the notice hidden for good, the two follow the view switch, the next thing above them. */
+    @Test
+    public void withTheNoticeHiddenExportAndImportFollowTheViewSwitch() {
+        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        for (boolean pages : new boolean[]{true, false}) {
+            Settings.CATEGORY_PAGES.save(pages);
+            try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+                PreferenceScreen screen = opened(controller).getPreferenceScreen();
+                assertNull(screen.findPreference(HushgramPreferenceFragment.SIGN_IN_NOTICE_KEY));
+                assertEquals(pages + "", "hushgram_view_toggle", screen.getPreference(2).getKey());
+                assertEquals(pages + "", HushgramPreferenceFragment.EXPORT_ROW_KEY, screen.getPreference(3).getKey());
+                assertEquals(pages + "", HushgramPreferenceFragment.IMPORT_ROW_KEY, screen.getPreference(4).getKey());
+                assertTrue(pages + ": both ahead of the first category", 4 < firstCategory(screen));
+                assertOnceEach(screen, pages + "");
+            }
+        }
+    }
+
+    /**
+     * A search finds them in Settings backup, where their words have always been, and ending it puts
+     * them back at the top. Neither is ever listed twice.
+     */
+    @Test
+    public void aSearchShowsThemInSettingsBackupAndEndingItPutsThemBack() {
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = opened(controller);
+            PreferenceScreen screen = page.getPreferenceScreen();
+            page.searchSettings("HushGram settings");
+            Preference export = screen.findPreference(HushgramPreferenceFragment.EXPORT_ROW_KEY);
+            assertNotNull("search finds Export", export);
+            assertTrue("in a category while searching", export.getParent() instanceof PreferenceCategory);
+            assertEquals("Settings backup", String.valueOf(export.getParent().getTitle()));
+            assertEquals(-1, indexOf(screen, HushgramPreferenceFragment.EXPORT_ROW_KEY));
+            assertEquals(-1, indexOf(screen, HushgramPreferenceFragment.IMPORT_ROW_KEY));
+            assertOnceEach(screen, "searching");
+            page.searchSettings("");
+            int notice = indexOf(screen, HushgramPreferenceFragment.SIGN_IN_NOTICE_KEY);
+            assertEquals(HushgramPreferenceFragment.EXPORT_ROW_KEY, screen.getPreference(notice + 1).getKey());
+            assertEquals(HushgramPreferenceFragment.IMPORT_ROW_KEY, screen.getPreference(notice + 2).getKey());
+            assertOnceEach(screen, "after the search");
+        }
+    }
+
+    /**
+     * Settings backup's own page lists them in its order (Export, Date, Import), and the home page's
+     * top keeps them off another category's page. Back puts them at the top again.
+     */
+    @Test
+    public void settingsBackupsOwnPageKeepsItsOrder() {
+        Settings.CATEGORY_PAGES.save(true);
+        Settings.CATEGORY_OWN_PAGE.save(true);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = opened(controller);
+            PreferenceScreen screen = page.getPreferenceScreen();
+            Preference backup = categoryRow(screen, "Settings backup");
+            assertTrue(backup.getOnPreferenceClickListener().onPreferenceClick(backup));
+            ShadowLooper.idleMainLooper();
+            PreferenceCategory group = (PreferenceCategory) backup;
+            assertEquals(HushgramPreferenceFragment.EXPORT_ROW_KEY, group.getPreference(0).getKey());
+            assertEquals(Settings.DATE_SETTINGS_EXPORT.key, group.getPreference(1).getKey());
+            assertEquals(HushgramPreferenceFragment.IMPORT_ROW_KEY, group.getPreference(2).getKey());
+            assertEquals(-1, indexOf(screen, HushgramPreferenceFragment.EXPORT_ROW_KEY));
+            assertOnceEach(screen, "on its page");
+            assertTrue("Back leaves the page", page.closeCategory());
+            ShadowLooper.idleMainLooper();
+            int notice = indexOf(screen, HushgramPreferenceFragment.SIGN_IN_NOTICE_KEY);
+            assertEquals(HushgramPreferenceFragment.EXPORT_ROW_KEY, screen.getPreference(notice + 1).getKey());
+            assertOnceEach(screen, "back home");
+
+            Preference feed = categoryRow(screen, "Feed");
+            assertTrue(feed.getOnPreferenceClickListener().onPreferenceClick(feed));
+            ShadowLooper.idleMainLooper();
+            assertNull("not on another category's page", screen.findPreference(HushgramPreferenceFragment.EXPORT_ROW_KEY));
+            assertNull(screen.findPreference(HushgramPreferenceFragment.IMPORT_ROW_KEY));
+            assertNotNull("still found for the lock and sync", page.findPreference(HushgramPreferenceFragment.EXPORT_ROW_KEY));
+        }
+    }
+
+    private static HushgramPreferenceFragment opened(ActivityController<Activity> controller) {
+        HushgramPreferenceFragment page = DownloadSettingsTest.pageIn(controller);
+        Utils.awaitBackgroundTasksForTests();
+        ShadowLooper.idleMainLooper();
+        return page;
+    }
+
+    private static int indexOf(PreferenceGroup group, String key) {
+        for (int i = 0; i < group.getPreferenceCount(); i++) if (key.equals(group.getPreference(i).getKey())) return i;
+        return -1;
+    }
+
+    private static int firstCategory(PreferenceScreen screen) {
+        for (int i = 0; i < screen.getPreferenceCount(); i++) {
+            if (screen.getPreference(i) instanceof PreferenceCategory) return i;
+        }
+        return screen.getPreferenceCount();
+    }
+
+    private static Preference categoryRow(PreferenceScreen screen, String title) {
+        for (int i = 0; i < screen.getPreferenceCount(); i++) {
+            Preference item = screen.getPreference(i);
+            if (item.getKey() != null && item.getKey().startsWith(HushgramPreferenceFragment.CATEGORY_ROW_KEY)
+                    && title.contentEquals(item.getTitle())) return item;
+        }
+        throw new AssertionError("no row for " + title);
+    }
+
+    /** Export and Import each listed once in the whole page, by the group its parent says it's in. */
+    private static void assertOnceEach(PreferenceScreen screen, String when) {
+        for (String key : new String[]{HushgramPreferenceFragment.EXPORT_ROW_KEY, HushgramPreferenceFragment.IMPORT_ROW_KEY}) {
+            List<Preference[]> listed = new ArrayList<>();
+            holding(screen, key, listed);
+            assertEquals(when + ": " + key + " listed once", 1, listed.size());
+            assertSame(when + ": " + key + "'s parent lists it", listed.get(0)[0], listed.get(0)[1].getParent());
+        }
+    }
+
+    /** Each group in [group] listing a row with [key], with the row: {group, row}. */
+    private static void holding(PreferenceGroup group, String key, List<Preference[]> listed) {
+        for (int i = 0; i < group.getPreferenceCount(); i++) {
+            Preference item = group.getPreference(i);
+            if (key.equals(item.getKey())) listed.add(new Preference[]{group, item});
+            if (item instanceof PreferenceGroup) holding((PreferenceGroup) item, key, listed);
+        }
     }
 
     /** Search and the view switch stay ahead of the notice, which a tap acts on. */
