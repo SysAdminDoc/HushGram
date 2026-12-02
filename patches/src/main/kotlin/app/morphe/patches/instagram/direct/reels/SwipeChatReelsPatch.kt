@@ -64,6 +64,11 @@ internal const val CHAIN = "$CHAT_REELS->chain(I)Z"
 internal const val STOP = "$CHAT_REELS->stop()Z"
 internal const val RECEIVED = "$CHAT_REELS->received(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z"
 internal const val REBUILT = "$CHAT_REELS->rebuilt(I)I"
+internal const val IN_CHAIN = "$CHAT_REELS->inChain(Ljava/lang/Object;Ljava/lang/Object;)I"
+internal const val CHAIN_LOOKED = "$CHAT_REELS->chainLooked(Ljava/util/List;Ljava/util/List;)V"
+
+/** What the chain's lookup of its reels answers. */
+private const val CHAIN_REELS_LIST = "Lcom/google/common/collect/ImmutableList;"
 internal const val LEAVE_OUT_SENT = "$CHAT_REELS->leaveOutSent(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List;"
 internal const val INSERTS_REEL = "$CHAT_REELS->insertsReel(Ljava/lang/Object;Ljava/lang/Object;)I"
 
@@ -213,6 +218,8 @@ val swipeChatReelsPatch = bytecodePatch(
         val carried = findReelMessageOrWarn(collector, replies)
         val opener = findChatReelOpener(read, collector)
         val rebuild = findChainRebuild(opener)
+        val chainFilter = findChainFilter(rebuild.definingClass, collector)
+        val lookup = findChainLookupOrWarn(chainFilter, collector)
         checkAddTakesReels(placeholders, collector)
         chainChatReels(read)
         skipSentReels(collector)
@@ -229,6 +236,8 @@ val swipeChatReelsPatch = bytecodePatch(
         guardChatMediaTaps(tap)
         keepChatReelsShut(opener)
         rebuildChainForSentTaps(opener, rebuild)
+        keepSentReelsOutOfTheChain(chainFilter)
+        lookup?.let { readChainLookups(it) }
         watchChatViewers(viewers)
         refreshFromChats(refreshes)
         enableStatus("chatReels")
@@ -372,7 +381,8 @@ internal fun checkAddTakesReels(placeholders: Placeholders, collector: ReelColle
 /**
  * Has the collector ask the extension through [RECEIVED] first, handing it the message, its wrapper and
  * itself, one collector per chat (#658), and return on a no, so a message the extension turns away never
- * joins the chain. Also writes the
+ * joins the chain. The extension lets every message in and remembers the reels you sent; the chain's own
+ * filter leaves those out ([keepSentReelsOutOfTheChain], #979). Also writes the
  * bodies of the extension's message bridges, `sentByViewer`, `senderId` and `itemId` from the fields the
  * chat history reads, `viewerId` from the wrapper's account, `reel` from the wrapper's reel item and
  * `mediaId` from an item's [MEDIA]. The sent-by-you flag isn't set on every copy of a message, the one
@@ -529,7 +539,8 @@ internal fun findChainRebuild(opener: ChatReelOpener): FieldReference {
  * Has the opener hand its read of [flag], whether the chat's chain was already rebuilt for a tap, to
  * [REBUILT] before it tests it, so a tap on a reel you sent, left out of the chain while Only received
  * reels is on, rebuilds the chain as Instagram does at a chat's first tap and the viewer opens on that
- * reel, not the chain's first (#979).
+ * reel, not the chain's first (#979). On 457 the opener reads it only when it opens a reel from a
+ * notification; a tap in the chat finds its reel through the chain's filter ([keepSentReelsOutOfTheChain]).
  */
 internal fun rebuildChainForSentTaps(opener: ChatReelOpener, flag: FieldReference) {
     val method = opener.opener
@@ -543,6 +554,190 @@ internal fun rebuildChainForSentTaps(opener: ChatReelOpener, flag: FieldReferenc
             invoke-static/range { v$answer .. v$answer }, $REBUILT
             move-result v$answer
         """,
+    )
+}
+
+/**
+ * The chain's own filter of a chat's messages (LX/07Go;->A07 on 457's 386314341), static and handed a
+ * message, the chain, whose reels to show, the media's product type name and whether to test it, and
+ * the chain's field holding its account ([session]), which the filter reads off the chain it's handed.
+ */
+internal class ChainFilter(val filter: MutableMethod, val chain: String, val session: FieldReference)
+
+/**
+ * Finds the chain's own filter before anything changes: the one static method of [chain], the class of
+ * the chain the chat opener reads, taking a [collector] message, the chain, an Integer, a String and a
+ * boolean and answering a boolean, that reads the account's [USER_ID]. The chain's lookup of its reels,
+ * the opener's search for the tapped message and the opener's list of the chain's keys all ask it. It
+ * reads one [USER_SESSION] field of the chain it's handed, it has a local for the hook's answer, nothing
+ * jumps to its first instruction, and the message and chain sit where a four-bit call reaches. Fails
+ * when any of it isn't so.
+ */
+internal fun BytecodePatchContext.findChainFilter(chain: String, collector: ReelCollector): ChainFilter {
+    val takes = listOf(collector.message.type, chain, POSITION, STRING, "Z")
+    val filters = classDefBy(chain).methods.filter { method ->
+        AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" &&
+            method.parameterTypes.map(CharSequence::toString) == takes &&
+            method.implementation?.instructions?.any { "${(it as? ReferenceInstruction)?.reference}" == USER_ID } == true
+    }
+    val filter = filters.singleOrNull() ?: refuse("expected one filter of $chain's messages reading the account's id, found ${filters.size}")
+    val where = "$chain->${filter.name}"
+    if (filter.localRegisterCount() < 1) refuse("$where has no local for the hook")
+    if (0 in filter.jumpTargets()) refuse("a jump or exception handler enters $where at its first instruction")
+    val chainRegister = filter.parameterRegisterNumber(1)
+    if (filter.parameterRegisterNumber(0) > 15 || chainRegister > 15) refuse("$where's message and chain sit past v15")
+    val sessions = filter.implementation!!.instructions.mapNotNull { instruction ->
+        fieldOf(instruction, Opcode.IGET_OBJECT, chain, USER_SESSION)?.takeIf { (instruction as TwoRegisterInstruction).registerB == chainRegister }
+    }.distinctBy { "$it" }
+    val session = sessions.singleOrNull() ?: refuse("$where reads ${sessions.size} accounts of the chain it's handed, not one")
+    val mutable = mutableClassDefBy(chain).methods.single { method ->
+        method.name == filter.name && AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.map(CharSequence::toString) == takes
+    }
+    return ChainFilter(mutable, chain, session)
+}
+
+/** The extension's public static bridge [name], taking an Object and answering [returns], for the patch to write. */
+private fun BytecodePatchContext.chatReelsBridge(name: String, returns: String): MutableMethod =
+    mutableClassDefBy(CHAT_REELS).methods.singleOrNull {
+        it.name == name && it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;") && it.returnType == returns &&
+            AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags)
+    } ?: refuse("the extension has no public static $name bridge")
+
+/**
+ * Has the chain's own filter [found] ask the extension through [IN_CHAIN] first, handing it the message
+ * and the chain, and answer no on a 0. With Only received reels on, a reel you sent is then out of the
+ * chain's lookup of its reels, the opener's search for the tapped message and its list of the chain's
+ * keys alike, while the one just tapped stays in at its own place, so the viewer opens on it with the
+ * chat's other received reels around it (#979). Turned away where the chat's messages are registered,
+ * a tapped reel you sent was missing from the chain and the viewer got it alone. Also writes the
+ * extension's `chainViewerId` bridge, the user id of the account the chain was made for, or null.
+ */
+internal fun BytecodePatchContext.keepSentReelsOutOfTheChain(found: ChainFilter) {
+    val viewer = chatReelsBridge("chainViewerId", STRING)
+    val filter = found.filter
+    filter.addInstructionsWithLabels(
+        0,
+        """
+            invoke-static { p0, p1 }, $IN_CHAIN
+            move-result v0
+            if-nez v0, :instagram
+            const/4 v0, 0x0
+            return v0
+        """,
+        ExternalLabel("instagram", filter.getInstruction(0)),
+    )
+    // No account goes back as a fresh null, so the return never merges a UserSession with a String.
+    viewer.addInstructionsWithLabels(
+        0,
+        """
+            check-cast p0, ${found.chain}
+            iget-object p0, p0, ${found.session}
+            if-nez p0, :account
+            const/4 p0, 0x0
+            return-object p0
+            :account
+            iget-object p0, p0, $USER_ID
+            return-object p0
+        """.trimIndent(),
+    )
+}
+
+/**
+ * The chain's lookup of its reels (LX/07Go;->A0E on 457's 386314341), which the chat viewer's sync
+ * and the opener ask: the chain's list of the chat's registered messages it reads first into [list],
+ * a register nothing else in it writes, as [entries], and the field of an entry holding its message.
+ */
+internal class ChainLookup(val lookup: MutableMethod, val entries: FieldReference, val list: Int, val message: FieldReference)
+
+/**
+ * Finds the chain's lookup of its reels before anything changes: the one instance method of [found]'s
+ * chain taking an Integer and a boolean, answering an ImmutableList and asking the chain's filter. It
+ * reads the chain's list of entries first, into a register nothing else in it writes, reads each
+ * entry's message from an Object field cast to the [collector]'s message type, hands out the
+ * collector's reel items, and returns from no try block, each answer where a four-bit call reaches.
+ * Fails when any of it isn't so.
+ */
+internal fun BytecodePatchContext.findChainLookup(found: ChainFilter, collector: ReelCollector): ChainLookup {
+    val chain = found.chain
+    val filter = found.filter.let { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+    val takes = listOf(POSITION, "Z")
+    val lookups = classDefBy(chain).methods.filter { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == CHAIN_REELS_LIST &&
+            method.parameterTypes.map(CharSequence::toString) == takes &&
+            method.implementation?.instructions?.any {
+                it.opcode == Opcode.INVOKE_STATIC && "${(it as ReferenceInstruction).reference}" == filter
+            } == true
+    }
+    val lookup = lookups.singleOrNull() ?: refuse("expected one lookup of $chain's reels asking its filter, found ${lookups.size}")
+    val where = "$chain->${lookup.name}"
+    val code = lookup.implementation!!.instructions.toList()
+    val first = code.firstOrNull()
+    val entries = (first as? ReferenceInstruction)?.reference as? FieldReference
+    if (first?.opcode != Opcode.IGET_OBJECT || entries == null || entries.definingClass != chain || entries.type != LIST ||
+        (first as TwoRegisterInstruction).registerB != lookup.localRegisterCount()
+    ) {
+        refuse("$where doesn't read the chain's list of messages first")
+    }
+    // An iget-object's registers are four-bit, so the list sits where the hook's call reaches.
+    val list = (first as TwoRegisterInstruction).registerA
+    if ((1 until code.size).any { code[it].writes(list) }) refuse("$where writes over its read of the chain's list")
+    val message = code.indices.firstNotNullOfOrNull { at ->
+        val read = code[at]
+        val field = (read as? ReferenceInstruction)?.reference as? FieldReference
+        val cast = code.getOrNull(at + 1)
+        if (read.opcode != Opcode.IGET_OBJECT || field == null || field.type != "Ljava/lang/Object;" || cast?.opcode != Opcode.CHECK_CAST) {
+            return@firstNotNullOfOrNull null
+        }
+        field.takeIf {
+            (cast as OneRegisterInstruction).registerA == (read as TwoRegisterInstruction).registerA &&
+                "${(cast as ReferenceInstruction).reference}" == collector.message.type
+        }
+    } ?: refuse("$where reads no entry's message as a ${collector.message.type}")
+    val item = collector.media.definingClass
+    if (code.none { it.opcode == Opcode.CHECK_CAST && "${(it as ReferenceInstruction).reference}" == item }) {
+        refuse("$where doesn't hand out $item, the reel items a chat's messages hold")
+    }
+    val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
+    if (returns.isEmpty()) refuse("$where never returns its reels")
+    if (returns.any { (code[it] as OneRegisterInstruction).registerA > 15 }) refuse("$where returns its reels from past v15")
+    val flow = ControlFlow.of(lookup)
+    if (returns.any { flow.exceptional[it].isNotEmpty() }) refuse("a try block covers a return of $where")
+    val mutable = mutableClassDefBy(chain).methods.single { method ->
+        method.name == lookup.name && !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.map(CharSequence::toString) == takes &&
+            method.returnType == CHAIN_REELS_LIST
+    }
+    return ChainLookup(mutable, entries, list, message)
+}
+
+/** [findChainLookup], or null with a warning, so the rest of the patch goes in without it. */
+internal fun BytecodePatchContext.findChainLookupOrWarn(found: ChainFilter, collector: ReelCollector): ChainLookup? = try {
+    findChainLookup(found, collector)
+} catch (refusal: PatchException) {
+    patchLog.warning("${refusal.message}. $PATCH goes in, but the debug log doesn't say what the chat's chain holds.")
+    null
+}
+
+/**
+ * Has the chain's lookup [found] hand each answer and the chain's list of messages to [CHAIN_LOOKED]
+ * right before it returns, so with debug logging on the extension says how many reel messages the
+ * chat's list holds, how many it handed out and where the tapped reel is (#979). Also writes the
+ * extension's `chainMessage` bridge, the message an entry of that list holds.
+ */
+internal fun BytecodePatchContext.readChainLookups(found: ChainLookup) {
+    val bridge = chatReelsBridge("chainMessage", "Ljava/lang/Object;")
+    val lookup = found.lookup
+    val code = lookup.implementation!!.instructions.toList()
+    for (at in code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }.asReversed()) {
+        val answer = (code[at] as OneRegisterInstruction).registerA
+        lookup.addInstructionsAtControlFlowLabel(at, "invoke-static { v$answer, v${found.list} }, $CHAIN_LOOKED")
+    }
+    bridge.addInstructionsWithLabels(
+        0,
+        """
+            check-cast p0, ${found.message.definingClass}
+            iget-object p0, p0, ${found.message}
+            return-object p0
+        """.trimIndent(),
     )
 }
 

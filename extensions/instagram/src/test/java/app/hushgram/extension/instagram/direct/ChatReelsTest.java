@@ -294,23 +294,36 @@ public class ChatReelsTest {
     /**
      * The copy of a reel you'd just sent, and of one that came in live while the chat was open, has no
      * sent-by-you flag, so the flag alone took it for one you received and it joined the chain. Its
-     * sender is the signed-in account, which is how Instagram tells it too, so it's left out and its
-     * reel kept out of the server's pages (#738).
+     * sender is the signed-in account, which is how Instagram tells it too, so its reel is kept out of
+     * the server's pages and the chain's filter leaves it out (#738, #979). Every message still joins
+     * the chat's list, so the one you tap is there to find.
      */
     @Test
     @Config(shadows = Messages.class)
     public void aReelYouSentWithoutTheFlagIsToldByItsSender() {
         Settings.ONLY_RECEIVED_CHAT_REELS.save(true);
-        assertFalse("yours, no flag", ChatReels.received(new Message("a1", "7", false), new Wrapper("7", "m1"), new Object()));
+        Chain chain = new Chain("7");
+        Message mine = new Message("a1", "7", false);
+        assertTrue("yours, no flag, joins the list", ChatReels.received(mine, new Wrapper("7", "m1"), new Object()));
+        assertEquals("and the chain leaves it out", 0, ChatReels.inChain(mine, chain));
         assertTrue("its reel is left out of the server's pages", ChatReels.isSent("m1"));
         assertEquals("the next page leaves it out", Collections.singletonList("m0"), page(CHAT, "m0", "m1"));
 
-        assertTrue("theirs", ChatReels.received(new Message("b2", "8", false), new Wrapper("7", "m2"), new Object()));
+        Message theirs = new Message("b2", "8", false);
+        assertTrue("theirs", ChatReels.received(theirs, new Wrapper("7", "m2"), new Object()));
+        assertEquals("theirs stays in the chain", 1, ChatReels.inChain(theirs, chain));
         assertFalse("their reel isn't remembered", ChatReels.isSent("m2"));
-        assertFalse("flagged, account unknown", ChatReels.received(new Message("c3", "7", true), new Wrapper(null, "m3"), new Object()));
+        Message flagged = new Message("c3", "7", true);
+        assertTrue("flagged, account unknown", ChatReels.received(flagged, new Wrapper(null, "m3"), new Object()));
+        assertTrue("remembered by its flag", ChatReels.isSent("m3"));
+        assertEquals("and out by its flag", 0, ChatReels.inChain(flagged, new Chain(null)));
         assertTrue("no account to compare", ChatReels.received(new Message("d4", "7", false), new Wrapper(null, "m4"), new Object()));
+        assertFalse(ChatReels.isSent("m4"));
+        assertEquals(1, ChatReels.inChain(new Message("d4", "7", false), new Chain(null)));
         assertTrue("no sender", ChatReels.received(new Message("e5", null, false), new Wrapper("7", "m5"), new Object()));
+        assertEquals(1, ChatReels.inChain(new Message("e5", null, false), chain));
         assertTrue("an empty sender", ChatReels.received(new Message("f6", "", false), new Wrapper("", "m6"), new Object()));
+        assertEquals(1, ChatReels.inChain(new Message("f6", "", false), new Chain("")));
         assertTrue("no wrapper", ChatReels.received(new Message("g7", "7", false), null, new Object()));
         assertTrue(HookStatus.missing(FamilyNames.CHAT_REELS).toString(), HookStatus.missing(FamilyNames.CHAT_REELS).isEmpty());
     }
@@ -325,11 +338,11 @@ public class ChatReelsTest {
     @Config(shadows = Messages.class)
     public void aReelYouSentIsKnownByTheMediaItShares() {
         Settings.ONLY_RECEIVED_CHAT_REELS.save(true);
-        assertFalse("yours", ChatReels.received(new Message("a1", "7", false, "3701"), new Wrapper("7", null), new Object()));
+        assertTrue("yours", ChatReels.received(new Message("a1", "7", false, "3701"), new Wrapper("7", null), new Object()));
         assertTrue("by its pk", ChatReels.isSent("3701_4788"));
         assertEquals("the next page leaves it out", Arrays.asList("3700_4788", "3702_7"),
                 page(CHAT, "3700_4788", "3701_4788", "3702_7"));
-        assertFalse("flagged, no wrapper", ChatReels.received(new Message("b2", "7", true, "3703"), null, new Object()));
+        assertTrue("flagged, no wrapper", ChatReels.received(new Message("b2", "7", true, "3703"), null, new Object()));
         assertTrue("remembered without a wrapper", ChatReels.isSent("3703_99"));
 
         assertTrue("theirs", ChatReels.received(new Message("c3", "8", false, "3704"), new Wrapper("7", null), new Object()));
@@ -432,45 +445,203 @@ public class ChatReelsTest {
         @Implementation protected static Object openedMessage(Object wrapper) {
             return wrapper instanceof Wrapper ? ((Wrapper) wrapper).message : null;
         }
+
+        @Implementation protected static String chainViewerId(Object chain) {
+            return chain instanceof Chain ? ((Chain) chain).viewer : null;
+        }
+    }
+
+    /** A chat's chain of reels, as its filter's bridge reads it: the account it was made for. */
+    static final class Chain {
+        final String viewer;
+
+        Chain(String viewer) {
+            this.viewer = viewer;
+        }
+    }
+
+    /** How often [what] was counted for the chat reels family in the diagnostic report, 0 when never. */
+    private static long counted(String what) {
+        for (String line : HookStatus.report()) {
+            int at = line.indexOf(what + " ");
+            if (!line.startsWith(FamilyNames.CHAT_REELS) || at < 0) continue;
+            int from = at + what.length() + 1;
+            int to = from;
+            while (to < line.length() && Character.isDigit(line.charAt(to))) to++;
+            return Long.parseLong(line.substring(from, to));
+        }
+        return 0;
     }
 
     /**
-     * On the phone a tap on a reel you sent opened an empty viewer: the tap's own note was gone by the
-     * time Instagram's opener ran, so the chain wasn't rebuilt, the reel stayed out of it, and the
-     * viewer's page left it out too. The opener notes the message it goes on to open by the item id
-     * the chain keys on, so the chain is rebuilt with that reel, the viewer's pages keep it, and the
-     * chat's other reels you sent stay out. The next tap puts it back on the ones you sent (#979).
+     * With Only received reels on, the chain's own filter leaves out the reels you sent, told by their
+     * flag or by their sender being the chain's account, and lets the tapped one in at its own place, so
+     * Instagram's opener finds it in the chain and the viewer opens on it with the chat's other reels.
+     * Each reel left out is counted once, and again once it's back out after the next tap (#979).
      */
     @Test
     @Config(shadows = Messages.class)
-    public void theOpenerKnowsTheTappedReelYouSentAfterTheTapsNoteIsGone() {
+    public void theChainsFilterLeavesOutTheReelsYouSentButTheTappedOne() {
+        Chain chain = new Chain("7");
+        Message mine = new Message("a1", "7", false, "3701");
+        Message flagged = new Message("b2", "8", true, "3702");
+        Message theirs = new Message("c3", "8", false, "3703");
+        assertEquals("off, yours stays", 1, ChatReels.inChain(mine, chain));
+        Settings.ONLY_RECEIVED_CHAT_REELS.save(true);
+        assertEquals("yours, by its sender", 0, ChatReels.inChain(mine, chain));
+        assertEquals("yours, by its flag", 0, ChatReels.inChain(flagged, chain));
+        assertEquals("theirs", 1, ChatReels.inChain(theirs, chain));
+        assertEquals("asked again", 0, ChatReels.inChain(mine, chain));
+        assertEquals("counted once per reel", 2, counted(ChatReels.SENT_CHAIN));
+
+        assertTrue(ChatReels.mayOpen(new Wrapper("7", null, mine)));
+        assertEquals("the tapped one is in", 1, ChatReels.inChain(mine, chain));
+        assertEquals("the other one you sent stays out", 0, ChatReels.inChain(flagged, chain));
+        assertTrue(ChatReels.mayOpen(new Wrapper("7", null, theirs)));
+        assertEquals("out again after the next tap", 0, ChatReels.inChain(mine, chain));
+        assertEquals("and counted again", 3, counted(ChatReels.SENT_CHAIN));
+
+        assertEquals("no chain, its sender can't be told", 1, ChatReels.inChain(new Message("d4", "7", false), null));
+        assertEquals("no chain, flagged", 0, ChatReels.inChain(new Message("e5", "8", true), null));
+        assertEquals("a chain with no account", 1, ChatReels.inChain(new Message("f6", "7", false), new Chain(null)));
+        assertEquals("no message", 1, ChatReels.inChain(null, chain));
+        assertTrue(HookStatus.missing(FamilyNames.CHAT_REELS).toString(), HookStatus.missing(FamilyNames.CHAT_REELS).isEmpty());
+    }
+
+    /** Off, paused or before the settings are read, every message stays in the chain. */
+    @Test
+    @Config(shadows = Messages.class)
+    public void offPausedAndUnreadyKeepEveryMessageInTheChain() {
+        Settings.ONLY_RECEIVED_CHAT_REELS.save(true);
+        Message mine = new Message("a1", "7", true);
+        Chain chain = new Chain("7");
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertEquals("paused", 1, ChatReels.inChain(mine, chain));
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertEquals("no context", 1, ChatReels.inChain(mine, chain)));
+        Settings.SWIPE_CHAT_REELS.save(false);
+        assertEquals("the parent off", 1, ChatReels.inChain(mine, chain));
+        Settings.SWIPE_CHAT_REELS.save(true);
+        assertEquals("back on", 0, ChatReels.inChain(mine, chain));
+    }
+
+    /**
+     * With debug logging on, each lookup of the chat's chain says how many reel messages the chat's
+     * list held, how many you sent were left out, how many reels it handed out and where the tapped one
+     * is, by counts and positions alone (#979).
+     */
+    @Test
+    @Config(shadows = Messages.class)
+    public void theChainsLineSaysWhatTheListHeldAndWhereTheTappedReelIs() {
+        Settings.ONLY_RECEIVED_CHAT_REELS.save(true);
+        Chain chain = new Chain("7");
+        Message tapped = new Message("b2", "7", false, "3701");
+        List<Message> messages = Arrays.asList(new Message("a1", "8", false, "3700"), tapped,
+            new Message("c3", "7", false, "3702"), new Message("d4", "8", false, "3703"), new Message("e5", "8", false, "3704"));
+        assertTrue(ChatReels.mayOpen(new Wrapper("7", "3701_7", tapped)));
+        for (Message message : messages) ChatReels.inChain(message, chain);
+        ChatReels.Tapped tap = new ChatReels.Tapped("b2", Collections.singletonList("3701"), Collections.emptyList());
+
+        String line = ChatReels.chainLine(Arrays.asList("3700_8", "3701_7", "3703_8"), messages, tap, 1, m -> m, String::valueOf);
+        assertEquals("Chat reels: chain lookup 1 since the tap: 5 reel messages in the chat's list, 1 you sent left out, 3 handed out, "
+            + "1 others not handed out, the tapped reel at index 1 (its message is in the list)", line);
+        assertFalse("no ids", line.contains("b2") || line.contains("3701"));
+        assertEquals("Chat reels: chain lookup 2 since the tap: 5 reel messages in the chat's list, 1 you sent left out, 2 handed out, "
+                + "2 others not handed out, the tapped reel not in it (its message is in the list)",
+            ChatReels.chainLine(Arrays.asList("3700_8", "3703_8"), messages, tap, 2, m -> m, String::valueOf));
+
+        ChatReels.Tapped elsewhere = new ChatReels.Tapped("z9", Collections.singletonList("3709"), Collections.emptyList());
+        assertTrue(ChatReels.chainLine(Collections.emptyList(), messages, elsewhere, 1, m -> m, String::valueOf)
+            .endsWith("0 handed out, 4 others not handed out, the tapped reel not in it (its message isn't in the list)"));
+        assertEquals("Chat reels: chain lookup with no tap noted: 0 reel messages in the chat's list, 0 you sent left out, 0 handed out, "
+                + "0 others not handed out, the tapped reel unknown, with no tap noted",
+            ChatReels.chainLine(Collections.emptyList(), Collections.emptyList(), null, 0, m -> m, String::valueOf));
+        ChatReels.Tapped unread = new ChatReels.Tapped("b2", Collections.emptyList(), Collections.emptyList());
+        assertTrue(ChatReels.chainLine(Collections.singletonList("3701_7"), messages, unread, 1, m -> m, String::valueOf)
+            .contains("the tapped reel unknown, with no media id read at the tap"));
+        assertTrue(ChatReels.chainLine(Collections.singletonList("3701_7"), messages, tap, 1, m -> m, reel -> {
+            throw new IllegalStateException("not a reel");
+        }).contains("the tapped reel unknown, its reels unreadable"));
+        assertEquals("Chat reels: chain lookup with an unreadable list", ChatReels.chainLine(Collections.emptyList(), messages, tap, 1, m -> {
+            throw new IllegalStateException("not an entry");
+        }, String::valueOf));
+    }
+
+    /**
+     * A chat viewer's first page is counted as the chat's chain when it holds more than one reel and as
+     * the tapped reel alone when it holds one, so the report tells which the viewer got. Later pages, a
+     * reel put in on its own, other viewers and the switch off aren't counted (#979).
+     */
+    @Test
+    public void aChatViewersFirstPageIsCountedAsTheChainOrTheTappedReelAlone() {
+        assertEquals(Arrays.asList("m0", "m1"), page(CHAT, "m0", "m1"));
+        assertEquals("a chain", 1, counted(ChatReels.GIVEN_CHAIN));
+        assertEquals(Collections.singletonList("m2"), page(CHAT, "m2"));
+        assertEquals("only the first page", 1, counted(ChatReels.GIVEN_CHAIN));
+        assertEquals(0, counted(ChatReels.GIVEN_ALONE));
+
+        ViewerConfigs.Config single = new ViewerConfigs.Config(Source.DIRECT, THREAD);
+        assertEquals(Collections.singletonList("m3"), page(single, "m3"));
+        assertEquals("one reel alone", 1, counted(ChatReels.GIVEN_ALONE));
+
+        ViewerConfigs.Config inserted = new ViewerConfigs.Config(Source.DIRECT, THREAD);
+        assertEquals(1, ChatReels.insertOf("m4", inserted, String::valueOf, item -> 1));
+        assertEquals(Arrays.asList("m5", "m6"), page(inserted, "m5", "m6"));
+        assertEquals("a reel put in on its own came first", 1, counted(ChatReels.GIVEN_CHAIN));
+        assertEquals(1, counted(ChatReels.GIVEN_ALONE));
+
+        List<String> tab = Arrays.asList("m7", "m8");
+        assertSame(tab, ChatReels.leaveOutSent(tab, CLIPS_TAB, String::valueOf));
+        Settings.SWIPE_CHAT_REELS.save(false);
+        page(new ViewerConfigs.Config(Source.DIRECT, THREAD), "m9", "m10");
+        assertEquals("the Reels tab and the switch off", 1, counted(ChatReels.GIVEN_CHAIN));
+    }
+
+    /**
+     * On the phone a tap on a reel you sent opened a viewer holding that reel alone: the chat's list
+     * of reel messages was built when the chat loaded, before the tap, without the reels you sent, so
+     * Instagram's opener couldn't find the tapped one in the chain and opened it by itself. On a plain
+     * tap the opener never asks whether to rebuild the chain; it only does from a notification. Every
+     * message now joins the list, and the chain's filter, which the opener's search asks after the tap,
+     * lets the tapped reel in and leaves the chat's other reels you sent out. The next tap puts it back
+     * on the ones you sent (#979).
+     */
+    @Test
+    @Config(shadows = Messages.class)
+    public void theOpenerFindsTheTappedReelYouSentInTheChain() {
         Settings.ONLY_RECEIVED_CHAT_REELS.save(true);
         Object chat = new Object();
+        Chain chain = new Chain("17841400000000001");
         Message tapped = new Message("32885327491205430148297081766215680", "17841400000000001", true, "3701239551235861249");
         Message other = new Message("32885327491205430148297081766215681", "17841400000000001", false, "3702239551235861249");
         Wrapper tappedWrapper = new Wrapper("17841400000000001", null, tapped);
         Wrapper otherWrapper = new Wrapper("17841400000000001", null, other);
-        assertFalse("the chat loads without the reel you sent", ChatReels.received(tapped, tappedWrapper, chat));
-        assertFalse("or the other one", ChatReels.received(other, otherWrapper, chat));
+        assertTrue("the chat's list takes the reel you sent", ChatReels.received(tapped, tappedWrapper, chat));
+        assertTrue("and the other one", ChatReels.received(other, otherWrapper, chat));
+        assertEquals("the chain leaves the reel you sent out", 0, ChatReels.inChain(tapped, chain));
+        assertEquals("and the other one", 0, ChatReels.inChain(other, chain));
 
         assertTrue(ChatReels.open(new Identifier(tapped.id, "6992311042387925871"), null));
         ChatReels.covered();
         assertTrue("the opener goes on", ChatReels.mayOpen(tappedWrapper));
-        assertEquals("and rebuilds the chain", 0, ChatReels.rebuilt(1));
-        assertTrue("which takes the tapped reel in", ChatReels.received(tapped, tappedWrapper, chat));
-        assertFalse("and leaves the other one you sent out", ChatReels.received(other, otherWrapper, chat));
-        assertEquals("back in, no second rebuild", 1, ChatReels.rebuilt(1));
+        assertEquals("its search of the chain finds the tapped reel", 1, ChatReels.inChain(tapped, chain));
+        assertEquals("and leaves the other one you sent out", 0, ChatReels.inChain(other, chain));
+        assertEquals("a notification's rebuild isn't needed", 1, ChatReels.rebuilt(1));
         assertEquals("the viewer's page keeps the tapped reel and leaves the other out",
             Arrays.asList("3700239551235861249_8", "3701239551235861249_4788"),
             page(CHAT, "3700239551235861249_8", "3701239551235861249_4788", "3702239551235861249_4788"));
         String report = HookStatus.report().toString();
         assertTrue(report, report.contains("tapped reel you sent kept in its viewer"));
-        assertTrue(report, report.contains("chain rebuilt for a tapped sent reel"));
+        assertEquals(report, 2, counted(ChatReels.SENT_CHAIN));
+        assertEquals(report, 1, counted(ChatReels.GIVEN_CHAIN));
 
         Message received = new Message("32885327491205430148297081766215682", "17841400000000002", false, "3703239551235861249");
         assertTrue("the next tap", ChatReels.mayOpen(new Wrapper("17841400000000001", null, received)));
         assertTrue("puts the earlier one back on the ones you sent", ChatReels.isSent("3701239551235861249_4788"));
-        assertFalse("and it's out of the chain again", ChatReels.received(tapped, tappedWrapper, chat));
+        assertEquals("and it's out of the chain again", 0, ChatReels.inChain(tapped, chain));
+        assertEquals("a received reel is in", 1, ChatReels.inChain(received, chain));
         assertEquals("a received reel needs no rebuild", 1, ChatReels.rebuilt(1));
         assertTrue(HookStatus.missing(FamilyNames.CHAT_REELS).toString(), HookStatus.missing(FamilyNames.CHAT_REELS).isEmpty());
     }
@@ -482,7 +653,7 @@ public class ChatReelsTest {
         Settings.ONLY_RECEIVED_CHAT_REELS.save(true);
         Message tapped = new Message("a1", "7", true, "3701");
         Wrapper wrapper = new Wrapper("7", null, tapped);
-        assertFalse(ChatReels.received(tapped, wrapper, new Object()));
+        assertTrue(ChatReels.received(tapped, wrapper, new Object()));
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
         assertTrue("paused", ChatReels.mayOpen(wrapper));
         PauseForTests.resume();

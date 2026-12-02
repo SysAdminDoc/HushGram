@@ -1213,10 +1213,25 @@ once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->open(Ljava/lang/O
 # opens with the switch on; twice or elsewhere, some other media in a chat stays shut.
 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->mayOpen(Ljava/lang/Object;)Z in static (*Lcom/instagram/model/direct/DirectThreadKey;Lcom/instagram/model/direct/messageid/MessageIdentifier;*)V holding reel reels Landroid/net/Uri;->getPathSegments()Ljava/util/List;
 # Only received reels (#979) has the same opener (0gk6.A01 on 457's 386314341) ask ChatReels.rebuilt
-# about its read of whether the chat's chain was already built, right before it tests it, so a tap on
-# a reel you sent, left out of the chain, has Instagram build the chain again with it. Left out, that
-# tap opens the chain's first reel; twice or elsewhere, chains get rebuilt at taps that don't need it.
+# about its read of whether the chat's chain was already built, right before it tests it. On 457 the
+# opener reads it only on its way in from a notification, where it has Instagram build the chain again
+# for a reel you sent. Left out, such an open can land on the chain's first reel; twice or elsewhere,
+# chains get rebuilt at opens that don't need it.
 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->rebuilt(I)I in static (*Lcom/instagram/model/direct/DirectThreadKey;Lcom/instagram/model/direct/messageid/MessageIdentifier;*)V holding reel reels Landroid/net/Uri;->getPathSegments()Ljava/util/List;
+# Only received reels (#979) also has the chain's own filter of a chat's messages (07Go.A07 on 457's
+# 386314341, static, handed the message, the chain, whose reels to show, the media's product type name
+# and whether to test it) ask ChatReels.inChain first, with the message and the chain. The chain's lookup
+# of its reels, the opener's search for the tapped message and its list of the chain's keys all ask that
+# filter, so a reel you sent stays out of each of them but the one just tapped, which opens in its place
+# among the chat's received reels. Left out, the reels you sent play in the chain; twice or elsewhere,
+# some other list of a chat's messages loses the reels you sent.
+start-call Lapp/hushgram/extension/instagram/direct/ChatReels;->inChain(Ljava/lang/Object;Ljava/lang/Object;)I in static (LX/*;LX/*;Ljava/lang/Integer;Ljava/lang/String;Z)Z holding Lcom/instagram/common/session/UserSession;->userId:Ljava/lang/String; Ljava/lang/Number;->intValue()I
+once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->inChain(Ljava/lang/Object;Ljava/lang/Object;)I in static (LX/*;LX/*;Ljava/lang/Integer;Ljava/lang/String;Z)Z holding Lcom/instagram/common/session/UserSession;->userId:Ljava/lang/String; Ljava/lang/Number;->intValue()I
+# The chain's lookup of its reels (07Go.A0E), the one asking that filter, hands each answer and the
+# chain's list of the chat's messages to ChatReels.chainLooked right before it returns, for the debug
+# log's line on what the chain held and where the tapped reel sat in it. Left out, the log says nothing
+# of the chain; twice or elsewhere, the line counts some other list.
+once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->chainLooked(Ljava/util/List;Ljava/util/List;)V in instance (Ljava/lang/Integer;Z)Lcom/google/common/collect/ImmutableList; sites returns holding Lcom/google/common/collect/ImmutableList;->copyOf(Ljava/util/Collection;)Lcom/google/common/collect/ImmutableList; LX/*;->*(LX/*;LX/*;Ljava/lang/Integer;Ljava/lang/String;Z)Z
 # Swipe through a chat's photos and posts (#350) asks ChatMediaWalk first thing in the media viewer's opener,
 # which hands the viewer the chat's pages, the tapped slot and the album mode, and hands the pager to it right
 # after the opener readies it. Left out, a photo opens on its own. Twice or elsewhere, a walk's list is replaced
@@ -1235,9 +1250,11 @@ once-call Lapp/hushgram/extension/instagram/direct/ChatMediaWalk;->tap(Ljava/lan
 # Only received reels (#460) also asks ChatReels.received first in the method that registers one of a chat's
 # messages for the chain (02YM.A01 on 453's 385914557, handed the message wrapper 01RZ; one per chat,
 # which hands itself along, #658), which reads the
-# Boolean function fields, hands the message's media on and calls a Function3 with it. A message the viewer
-# sent returns before anything of it is registered; twice or elsewhere, some other message goes missing
-# from the chain. The adapter's add (044l.A0a) also hands what it's given to ChatReels.leaveOutSent, right
+# Boolean function fields, hands the message's media on and calls a Function3 with it. It notes the message
+# for Messages after a reel and remembers a reel the viewer sent for leaveOutSent, then lets every message
+# on into the chain's list, a sent one included, since the chain's own filter leaves those out but the one
+# just tapped (#979). Left out, the chat's server pages keep the reels you sent; twice or elsewhere, some
+# other message is taken for one of the chat's. The adapter's add (044l.A0a) also hands what it's given to ChatReels.leaveOutSent, right
 # after the placeholder guard, so the chat's own server pages lose the sent reels too; left out, they come
 # back as the viewer pages on. The adapter's update (044l.A0b, updateClipsItems) and its insert at a
 # position (044l.A0Y) merge pages without the add, so each hands its reels to leaveOutSent first too.

@@ -68,6 +68,11 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * {@link #replyInfo(Object, Object, Object)} hand the bar the one for the reel on screen (#488).
  * {@link #received(Object, Object, Object)} also hands each message to {@link ChatReelsNotice}, chat by
  * chat, whose banner says when the other person wrote after the reel on screen (#489).
+ *
+ * <p>With "Only received reels" on, {@link #inChain(Object, Object)} leaves the reels you sent out of
+ * the chain's own filter, all but the one tapped, and {@link #leaveOutSent(List, Object)} out of the
+ * viewer's pages (#460, #979). With debug logging on, {@link #chainLooked(List, List)} and the
+ * viewer's first page say what the chain held and what the viewer was given.
  */
 public final class ChatReels {
     /** The product type name Instagram gives a reel's media. */
@@ -93,6 +98,12 @@ public final class ChatReels {
     static final String KEPT_WHOLE = "page kept whole so its viewer isn't empty";
     /** What a reel you sent, left out of a viewer's page, is counted as in the diagnostic report. */
     static final String SENT_PAGE = "sent reel left out of a page";
+    /** What a reel you sent, left out of the chat's chain, is counted as in the diagnostic report, once per reel. */
+    static final String SENT_CHAIN = "sent reel left out of the chain";
+    /** What a chat's viewer whose first page holds more than one reel is counted as in the diagnostic report. */
+    static final String GIVEN_CHAIN = "viewer given the chat's chain";
+    /** What a chat's viewer whose first page holds one reel is counted as in the diagnostic report. */
+    static final String GIVEN_ALONE = "viewer given the tapped reel alone";
     /** The media pks (see {@link #pkOf(String)}) of reels the viewer sent in chats, oldest first. */
     private static final Map<String, Boolean> SENT = new LinkedHashMap<String, Boolean>() {
         @Override protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) {
@@ -234,14 +245,16 @@ public final class ChatReels {
     }
 
     /**
-     * Whether [message], one of the chat's messages the opener is about to add to the chain of reels,
-     * joins it: no for a message the viewer sent while "Only received reels" is on, unless it's the one
-     * just tapped ({@link #isTapped(String)}). Yes for any other message, with the
-     * switch off, while HushGram is paused, before the settings are ready and on any failure. A sent
-     * message's reel, read from the media it shares and from [wrapper], the message's wrapper, is also
-     * remembered for {@link #leaveOutSent(List, Object)}, or forgotten when it's the one tapped. [chat], the chat's
-     * collector, keeps the message's note for {@link ChatReelsNotice} with that chat's. Who sent the
-     * message is read as {@link #isViewers(Object, Object)} reads it. Never throws.
+     * Whether [message], one of the chat's messages Instagram registers for its chain of reels, joins
+     * the chat's list of them: yes, every message. The chain's own filter leaves out a reel the viewer
+     * sent while "Only received reels" is on ({@link #inChain(Object, Object)}), so the reel just
+     * tapped is in the list at its own place even when you sent it. Turned away here, a tapped reel you
+     * sent was missing from the list, Instagram's opener couldn't find it there and the viewer got that
+     * reel alone (#979). With the switch on, a sent message's reel, read from the media it shares and
+     * from [wrapper], the message's wrapper, is remembered for {@link #leaveOutSent(List, Object)}, or
+     * forgotten when it's the one tapped. [chat], the chat's collector, keeps the message's note for
+     * {@link ChatReelsNotice} with that chat's. Who sent the message is read as
+     * {@link #isViewers(Object, Object)} reads it. Never throws.
      */
     public static boolean received(@Nullable Object message, @Nullable Object wrapper, @Nullable Object chat) {
         boolean sent;
@@ -260,7 +273,36 @@ public final class ChatReels {
             return true;
         }
         if (sent) remember(message, wrapper, id);
-        return received(sent, id);
+        return true;
+    }
+
+    /**
+     * Whether [message], one of a chat's messages the chain's own filter is asked about, stays in the
+     * chain: 0 to leave it out, for a message the account [chain], the chat's chain, was made for sent
+     * while "Only received reels" is on, unless it's the one just tapped ({@link #isTapped(String)}). 1
+     * for any other message, with the switch off, while HushGram is paused, before the settings are
+     * ready and on any failure. Instagram's lookup of the chain's reels, the opener's search for the
+     * tapped message in it and the opener's list of the chain's keys all ask that filter, so a reel you
+     * sent is out of all three alike, and the one you tapped is in all three at its own place (#979).
+     * Who sent the message is read as {@link #isViewers(Object, Object)} reads it, with the chain's
+     * account for the wrapper's. Never throws.
+     */
+    public static int inChain(@Nullable Object message, @Nullable Object chain) {
+        try {
+            HookStatus.invoked(FamilyNames.CHAT_REELS);
+            if (message == null || !Utils.settingsReady() || HushgramPause.isPaused() || !onlyReceived()) return 1;
+            if (!sentByViewer(message) && !(chain != null && sentBy(senderId(message), chainViewerId(chain)))) return 1;
+            return received(true, itemId(message)) ? 1 : 0;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.CHAT_REELS, "chat reels chain filter", failure);
+            return 1;
+        }
+    }
+
+    /** Stub: the patch writes this, answering the user id of the account [chain], a chat's chain of reels, was made for, or null. */
+    @Nullable
+    public static String chainViewerId(Object chain) {
+        return null;
     }
 
     /**
@@ -292,9 +334,9 @@ public final class ChatReels {
     }
 
     /**
-     * The test behind {@link #received(Object, Object, Object)}, for a message the viewer sent or not and
-     * its item id. A sent message's id is remembered while it's out of the chain, so a tap on it can have
-     * the chain rebuilt ({@link #rebuilt(int)}).
+     * The test behind {@link #inChain(Object, Object)}, for a message the viewer sent or not and its
+     * item id. A sent message's id is remembered while it's out of the chain, and counted as
+     * {@link #SENT_CHAIN} the first time it goes out, however often the chain asks.
      */
     static boolean received(boolean sent, @Nullable String id) {
         if (!sent) return true;
@@ -302,27 +344,38 @@ public final class ChatReels {
             leftOut(id, false);
             return true;
         }
-        leftOut(id, true);
-        HookStatus.counted(FamilyNames.CHAT_REELS, "sent reel left out of the chain");
+        if (leftOut(id, true)) HookStatus.counted(FamilyNames.CHAT_REELS, SENT_CHAIN);
         return false;
     }
 
-    /** Remembers [id], a sent message's item id, as left out of the chain, or forgets it once it's in. */
-    private static void leftOut(@Nullable String id, boolean out) {
-        if (id == null || id.isEmpty()) return;
+    /**
+     * Remembers [id], a sent message's item id, as left out of the chain, or forgets it once it's in.
+     * Whether that changed anything: a message newly out, or one back in. A missing id always counts.
+     */
+    private static boolean leftOut(@Nullable String id, boolean out) {
+        if (id == null || id.isEmpty()) return out;
         synchronized (LEFT_OUT) {
-            if (out) LEFT_OUT.put(id, Boolean.TRUE);
-            else LEFT_OUT.remove(id);
+            if (out) return LEFT_OUT.put(id, Boolean.TRUE) == null;
+            return LEFT_OUT.remove(id) != null;
+        }
+    }
+
+    /** Whether the message with item [id] is one {@link #inChain(Object, Object)} last left out. */
+    private static boolean isLeftOut(@Nullable String id) {
+        if (id == null || id.isEmpty()) return false;
+        synchronized (LEFT_OUT) {
+            return LEFT_OUT.containsKey(id);
         }
     }
 
     /**
      * The opener's read of whether the chat's chain was already rebuilt for a tap, [built] nonzero for
-     * yes. Instagram rebuilds a chat's chain only at its first tap, so a reel you sent, left out of the
-     * chain while "Only received reels" is on, was missing from it when tapped later, and the viewer
-     * opened on the chain's first reel instead (#979). No when the tapped message is one left out, so
-     * Instagram rebuilds the chain as at a first tap and the tapped reel joins it. [built] with the
-     * switch off, while HushGram is paused, before the settings are ready and on any failure. Never throws.
+     * yes. On 457 the opener reads it only when it opens a reel by itself from a notification, not on a
+     * tap in the chat. No when the tapped message is one left out of the chain, so Instagram rebuilds
+     * it as at a first open (#979). A tapped reel you sent no longer needs that: every message is in
+     * the chat's list and the chain's filter lets the tapped one in ({@link #inChain(Object, Object)}).
+     * [built] with the switch off, while HushGram is paused, before the settings are ready and on any
+     * failure. Never throws.
      */
     public static int rebuilt(int built) {
         try {
@@ -425,20 +478,67 @@ public final class ChatReels {
      * read, which keeps every reel the chat's. A page that would leave a viewer with no reel at all
      * because of the ones you sent comes in whole, so a viewer never opens empty: on 457 a tap on a
      * reel you sent that Instagram's opener can't find in the chain opens a page of that one reel,
-     * and leaving it out showed a black viewer (#979).
+     * and leaving it out showed a black viewer (#979). A chat viewer's first page is also counted and
+     * logged ({@link #firstPage(List, Function)}).
      */
     @Nullable
     static List<?> pageOf(@Nullable List<?> items, @Nullable Object config, Function<Object, String> ids, ToIntFunction<Object> carries) {
+        return taken(items, config, ids, carries, true);
+    }
+
+    /** {@link #pageOf}, for a [page] of reels or one reel put in at a position. */
+    @Nullable
+    private static List<?> taken(@Nullable List<?> items, @Nullable Object config, Function<Object, String> ids, ToIntFunction<Object> carries,
+                                 boolean page) {
         try {
             HookStatus.invoked(FamilyNames.CHAT_REELS);
             if (items == null || items.isEmpty() || !viewsChat(config)) return items;
             if (!Utils.settingsReady() || HushgramPause.isPaused()) return items;
-            List<?> page = leftFrom(items, config, ids, carries);
-            if (!page.isEmpty()) markViewer(SHOWN, config, true);
-            return page;
+            List<?> kept = leftFrom(items, config, ids, carries);
+            if (!kept.isEmpty()) {
+                if (page && !viewerIn(SHOWN, config)) firstPage(kept, ids);
+                markViewer(SHOWN, config, true);
+            }
+            return kept;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.CHAT_REELS, "chat reels page", failure);
             return items;
+        }
+    }
+
+    /**
+     * Counts [page], the first page a chat's viewer is given, while "Swipe through a chat's reels" is on:
+     * {@link #GIVEN_CHAIN} when it holds more than one reel, {@link #GIVEN_ALONE} when it holds one, as
+     * when Instagram's opener couldn't find the tapped reel in the chain and opened it alone. With debug
+     * logging on, says how many reels it holds and where the tapped one is, read by [ids], its media ids.
+     */
+    private static void firstPage(List<?> page, Function<Object, String> ids) {
+        if (!Settings.SWIPE_CHAT_REELS.get()) return;
+        boolean chain = page.size() > 1;
+        HookStatus.counted(FamilyNames.CHAT_REELS, chain ? GIVEN_CHAIN : GIVEN_ALONE);
+        Tapped tapped = lastTapped;
+        int size = page.size();
+        Logger.printDebug(() -> "Chat reels: the viewer's first page holds " + size + (size == 1 ? " reel" : " reels")
+            + ", the tapped one " + tappedIn(page, tapped, ids) + ", so it was given "
+            + (chain ? "the chat's chain" : "the tapped reel alone"));
+    }
+
+    /**
+     * Where [tapped]'s reel is in [reels], read by [ids], their media ids: "at index N", "not in it", or
+     * why that can't be told. Never throws.
+     */
+    static String tappedIn(List<?> reels, @Nullable Tapped tapped, Function<Object, String> ids) {
+        if (tapped == null) return "unknown, with no tap noted";
+        if (tapped.pks.isEmpty()) return "unknown, with no media id read at the tap";
+        try {
+            for (int i = 0; i < reels.size(); i++) {
+                Object reel = reels.get(i);
+                String media = reel == null ? null : ids.apply(reel);
+                if (media != null && !media.isEmpty() && tapped.pks.contains(pkOf(media))) return "at index " + i;
+            }
+            return "not in it";
+        } catch (Throwable failure) {
+            return "unknown, its reels unreadable";
         }
     }
 
@@ -512,7 +612,7 @@ public final class ChatReels {
     /** {@link #insertsReel(Object, Object)}, reading the reel's media id with [ids] and with [carries] whether it carries its message. */
     static int insertOf(@Nullable Object item, @Nullable Object config, Function<Object, String> ids, ToIntFunction<Object> carries) {
         if (item == null) return 1;
-        List<?> kept = pageOf(Collections.singletonList(item), config, ids, carries);
+        List<?> kept = taken(Collections.singletonList(item), config, ids, carries, false);
         if (kept == null || !kept.isEmpty()) return 1;
         if (!insertLogged) {
             insertLogged = true;
@@ -1084,8 +1184,10 @@ public final class ChatReels {
      * tap's own note ({@link #open(Object, View)}) goes once the bubble leaves the chat's window or an
      * activity pauses, and Instagram can run its opener after that, once the media is fetched, so it
      * found no tapped message, left a reel you'd sent out and opened an empty viewer (#979). The opener
-     * reads the chain, rebuilds it and takes in the chat's messages after this. The previous tap's reel
-     * goes back on the ones you sent; a null [wrapper] only does that. Never throws.
+     * looks the tapped message up in the chain after this, which asks the chain's filter
+     * ({@link #inChain(Object, Object)}). The tapped reel's media pks are kept for the chain's and the
+     * viewer's lines ({@link #chainLooked(List, List)}). The previous tap's reel goes back on the ones
+     * you sent; a null [wrapper] only does that. Never throws.
      */
     static void opened(@Nullable Object wrapper, Function<Object, Object> messages) {
         try {
@@ -1096,28 +1198,26 @@ public final class ChatReels {
             Object message = messages.apply(wrapper);
             if (message == null) return;
             String id = itemId(message);
+            List<String> pks = mediaPks(message, wrapper);
             if (!onlyReceived()) {
-                lastTapped = new Tapped(id, Collections.emptyList());
+                lastTapped = new Tapped(id, pks, Collections.emptyList());
                 return;
             }
             boolean sent = isViewers(message, wrapper);
-            Object reel = reel(wrapper);
             List<String> back = new ArrayList<>(2);
-            for (String media : new String[] {sharedMediaId(message), reel == null ? null : mediaId(reel)}) {
-                if (media == null || media.isEmpty()) continue;
-                String pk = pkOf(media);
+            for (String pk : pks) {
                 boolean was;
                 synchronized (SENT) {
                     was = SENT.remove(pk) != null;
                 }
-                if ((was || sent) && !back.contains(pk)) back.add(pk);
+                if (was || sent) back.add(pk);
             }
-            lastTapped = new Tapped(id, back);
+            lastTapped = new Tapped(id, pks, back);
             if (!sent) return;
             HookStatus.counted(FamilyNames.CHAT_REELS, TAPPED_SENT);
             String note = opening == null ? "gone" : id != null && noteNames(id) ? "naming it" : "naming another message";
-            int pks = back.size();
-            Logger.printDebug(() -> "Chat reels: the reel you tapped is one you sent (item " + id + ", " + pks
+            int media = back.size();
+            Logger.printDebug(() -> "Chat reels: the reel you tapped is one you sent (item " + id + ", " + media
                 + " media ids), so its viewer keeps it; the tap's own note was " + note);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.CHAT_REELS, "chat reels opened message", failure);
@@ -1132,15 +1232,99 @@ public final class ChatReels {
         }
     }
 
-    /** A message the chat's opener went on to open: its item id, and the media pks taken off the ones you sent for it. */
-    private static final class Tapped {
-        @Nullable final String id;
-        final List<String> back;
+    /**
+     * The media pks of the reel [message] shares, read from the media it shares and from [wrapper]'s
+     * reel, each once. As many as could be read when one read fails.
+     */
+    private static List<String> mediaPks(Object message, Object wrapper) {
+        List<String> pks = new ArrayList<>(2);
+        try {
+            addPk(pks, sharedMediaId(message));
+            Object reel = reel(wrapper);
+            addPk(pks, reel == null ? null : mediaId(reel));
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.CHAT_REELS, "chat reels tapped media", failure);
+        }
+        return pks;
+    }
 
-        Tapped(@Nullable String id, List<String> back) {
+    /** Adds [media]'s pk to [pks] when it has one that isn't there yet. */
+    private static void addPk(List<String> pks, @Nullable String media) {
+        if (media == null || media.isEmpty()) return;
+        String pk = pkOf(media);
+        if (!pks.contains(pk)) pks.add(pk);
+    }
+
+    /**
+     * A message the chat's opener went on to open: its item id, its reel's media pks, the ones of them
+     * taken off the reels you sent for it, and how often the chain was looked up since.
+     */
+    static final class Tapped {
+        @Nullable final String id;
+        final List<String> pks;
+        final List<String> back;
+        volatile int looks;
+
+        Tapped(@Nullable String id, List<String> pks, List<String> back) {
             this.id = id;
+            this.pks = pks;
             this.back = back;
         }
+    }
+
+    /**
+     * Logs, with debug logging on, a lookup of the chat's chain of reels: [entries], the chat's list of
+     * the messages Instagram registered for it, and [reels], the reels the lookup handed out. Says how
+     * many reel messages the list holds, how many of them you sent were left out
+     * ({@link #inChain(Object, Object)}), how many reels were handed out and where the tapped one is.
+     * Counts and positions only. Never throws.
+     */
+    public static void chainLooked(@Nullable List<?> reels, @Nullable List<?> entries) {
+        try {
+            HookStatus.invoked(FamilyNames.CHAT_REELS);
+            if (reels == null || entries == null || !Utils.settingsReady() || HushgramPause.isPaused()) return;
+            Tapped tapped = lastTapped;
+            int look = tapped == null ? 0 : ++tapped.looks;
+            Logger.printDebug(() -> chainLine(reels, entries, tapped, look, ChatReels::chainMessage, ChatReels::mediaId));
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.CHAT_REELS, "chat reels chain lookup", failure);
+        }
+    }
+
+    /**
+     * {@link #chainLooked(List, List)}'s line for [reels] and [entries], with [tapped] the last tap and
+     * [look] the lookups since it, reading each entry's message with [messages] and each reel's media
+     * id with [ids]. Never throws.
+     */
+    static String chainLine(List<?> reels, List<?> entries, @Nullable Tapped tapped, int look,
+                            Function<Object, Object> messages, Function<Object, String> ids) {
+        try {
+            int total = entries.size();
+            int out = 0;
+            boolean listed = false;
+            String tappedId = tapped == null ? null : tapped.id;
+            for (Object entry : entries) {
+                Object message = entry == null ? null : messages.apply(entry);
+                String id = message == null ? null : itemId(message);
+                if (isLeftOut(id)) out++;
+                if (id != null && id.equals(tappedId)) listed = true;
+            }
+            int given = reels.size();
+            int others = Math.max(0, total - out - given);
+            String where = tappedIn(reels, tapped, ids);
+            return "Chat reels: chain lookup " + (tapped == null ? "with no tap noted" : look + " since the tap") + ": "
+                + total + " reel messages in the chat's list, " + out + " you sent left out, " + given
+                + " handed out, " + others + " others not handed out, the tapped reel " + where
+                + (tapped == null ? "" : listed ? " (its message is in the list)" : " (its message isn't in the list)");
+        } catch (Throwable failure) {
+            return "Chat reels: chain lookup with an unreadable list";
+        }
+    }
+
+    /** Stub: the patch writes this, answering the message [entry], an entry of the chat's list of reel messages, holds. */
+    @Nullable
+    public static Object chainMessage(Object entry) {
+        return null;
     }
 
     /** Stub: the patch writes this, answering the message [wrapper], a message's wrapper the chat's opener looked up, holds, or null. */
