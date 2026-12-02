@@ -83,6 +83,7 @@ Every HushGram release, newest first.
 * Fix `Keep profile history` adding an old picture or bio to Profile changes when a profile is opened or reloaded with nothing changed. Reported in #966.
 * Fix a reel a friend sent you in a chat opening a different reel when the chat has a Blend and a reel filter like `Hide reels you've seen` is on. Reported in #982.
 * Fix feed captions wrapping after a word or two once a video went to picture in picture and came back, until Instagram was closed. Reported in #909.
+* With `Story buttons at the bottom` on, the story Download and Mark as seen buttons no longer jump back to the top on someone else's story when the reply box grows. Reported in #647.
 
 ### Improvements
 
