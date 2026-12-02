@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
@@ -83,6 +84,8 @@ public final class FeedSaveRow {
     static final String COUNT_LIKES_ROW_OFF = "feed likes rows left out";
     /** Like buttons left out of a feed post's row as Instagram builds it (D#877). */
     static final String COUNT_LIKE_LEFT_OUT = "feed like buttons left out";
+    /** Comment buttons built on the heart's spacing while the heart is left out (D#877). */
+    static final String COUNT_COMMENT_MOVED = "feed comment buttons moved into the heart's place";
 
     private FeedSaveRow() {
     }
@@ -209,6 +212,40 @@ public final class FeedSaveRow {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FEED_SAVE, HOOK, failure);
             return button;
+        }
+    }
+
+    /**
+     * The dimen Instagram's own Like button is built with for the gap before it, read from the
+     * Like button's class. The patch writes the body. Zero as built.
+     */
+    public static int heartSpacing() {
+        return 0;
+    }
+
+    /**
+     * Injected right before Feed's builder of a post's row of buttons makes the Comment button, with
+     * the dimen of the gap it leaves before the button, the one that follows the heart (D#877). While
+     * Hide the Like button is on the heart is left out, so this answers the heart's own spacing and
+     * the comment starts where the heart did, in line with the date under the post. [spacing]
+     * otherwise, and when the patch couldn't read the heart's. Never throws.
+     */
+    public static int commentSpacing(int spacing) {
+        return commentSpacing(spacing, () -> Utils.settingsReady() && Settings.HIDE_FEED_LIKE_BUTTON.get(),
+                FeedSaveRow::heartSpacing);
+    }
+
+    static int commentSpacing(int spacing, BooleanSupplier hide, IntSupplier heart) {
+        try {
+            HookStatus.invoked(FamilyNames.FEED_SAVE);
+            if (!hide.getAsBoolean()) return spacing;
+            int start = heart.getAsInt();
+            if (start == 0 || start == spacing) return spacing;
+            HookStatus.counted(FamilyNames.FEED_SAVE, COUNT_COMMENT_MOVED);
+            return start;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FEED_SAVE, HOOK, failure);
+            return spacing;
         }
     }
 

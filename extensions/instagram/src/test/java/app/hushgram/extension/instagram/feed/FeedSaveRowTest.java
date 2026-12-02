@@ -568,4 +568,31 @@ public class FeedSaveRowTest {
         String missing = HookStatus.missing(FamilyNames.FEED_SAVE).toString();
         assertTrue(missing, missing.contains(FeedSaveRow.HOOK));
     }
+
+    /**
+     * Hide the Like button's Comment button (D#877): with the heart left out, the comment's gap is the
+     * heart's spacing, so the comment starts where the heart did. Its own gap otherwise, and while the
+     * patch couldn't read the heart's.
+     */
+    @Test
+    public void theCommentTakesTheHeartsSpacingWhileTheHeartIsLeftOut() {
+        int gap = 0x7f070021;
+        int heart = 0x7f07002e;
+        assertEquals("off to start", gap, FeedSaveRow.commentSpacing(gap));
+        assertEquals("the stub reads nothing as built", 0, FeedSaveRow.heartSpacing());
+        Settings.HIDE_FEED_LIKE_BUTTON.save(true);
+        assertEquals("without the heart's spacing", gap, FeedSaveRow.commentSpacing(gap));
+
+        assertEquals("the heart left out", heart, FeedSaveRow.commentSpacing(gap, () -> true, () -> heart));
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(FeedSaveRow.COUNT_COMMENT_MOVED));
+        assertEquals("the heart kept", gap, FeedSaveRow.commentSpacing(gap, () -> false, () -> heart));
+        assertEquals("no spacing read", gap, FeedSaveRow.commentSpacing(gap, () -> true, () -> 0));
+
+        assertEquals("a switch that throws", gap, FeedSaveRow.commentSpacing(gap, () -> {
+            throw new IllegalStateException("broken switch");
+        }, () -> heart));
+        String missing = HookStatus.missing(FamilyNames.FEED_SAVE).toString();
+        assertTrue(missing, missing.contains(FeedSaveRow.HOOK));
+    }
 }

@@ -21,6 +21,7 @@ import app.morphe.patches.instagram.download.video.mutable
 import app.morphe.patches.instagram.download.video.postBridge
 import app.morphe.patches.instagram.feed.FeedStateWrite
 import app.morphe.patches.instagram.feed.back.enumConstantName
+import app.morphe.patches.instagram.feed.confirm.staticStub
 import app.morphe.patches.instagram.feed.comments.COMMENT_COUNT_LABEL
 import app.morphe.patches.instagram.feed.feedRowState
 import app.morphe.patches.instagram.feed.flagWrites
@@ -38,6 +39,7 @@ import app.morphe.patches.instagram.misc.extension.classesTouching
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.filterReturnAt
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
+import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
@@ -50,10 +52,14 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 internal const val FEED_SAVE_STATUS = "feedSave"
 internal const val SAVE_ROW = "$EXTENSION_PACKAGE/feed/FeedSaveRow;"
@@ -64,6 +70,10 @@ internal const val LIKE_COUNT_STATE = "$SAVE_ROW->likeCountState(I)Z"
 internal const val COUNT_STATE = "$SAVE_ROW->countState(I)Z"
 internal const val LIKES_ROW = "$SAVE_ROW->likesRow(Ljava/lang/Object;)Ljava/lang/Object;"
 internal const val LIKE_BUTTON = "$SAVE_ROW->likeButton(Ljava/lang/Object;)Ljava/lang/Object;"
+internal const val COMMENT_SPACING = "$SAVE_ROW->commentSpacing(I)I"
+
+/** The extension's stub the patch fills with the dimen the Like button is built with (D#877). */
+internal const val HEART_SPACING = "heartSpacing"
 
 /**
  * Strings only the builder of a feed post's row of buttons loads, both of them, as the names of the
@@ -454,6 +464,155 @@ internal fun BytecodePatchContext.findFeedLikeButtonOrWarn(): FeedLikeButton? = 
 }
 
 /**
+ * The Comment button's gap in the builder of a feed post's row of buttons (D#877). The Like and
+ * Comment buttons are one component class, built with the dimen of the gap before the button: the
+ * Like button's own class builds its component with no gap, and the builder builds the comment's
+ * with the gap that follows the heart. With the heart left out, that gap kept the comment off the
+ * line the date below starts on. [constructor] is the component's constructor, called once between
+ * the builder's [COMMENT_COMPONENT] and [SHARE_COMPONENT] loads with the gap's dimen in [register],
+ * and [heart] is the dimen the Like button's class builds its component with. Nothing is changed
+ * until [write].
+ */
+internal class FeedCommentSpacing(
+    val method: MutableMethod,
+    val constructor: String,
+    val register: Int,
+    val heart: Int,
+    private val stub: MutableMethod,
+) {
+    /**
+     * Fills [HEART_SPACING] with [heart], and hands the comment's dimen through [COMMENT_SPACING]
+     * right before its constructor, which is found again here, so a hook written into the builder
+     * since can't have moved it.
+     */
+    fun write() {
+        val code = method.implementation!!.instructions.toList()
+        val at = commentConstructions(code, constructor).singleOrNull()
+            ?: refuse("${method.definingClass}->${method.name} no longer builds one Comment button")
+        if (at in method.jumpTargets()) refuse("${method.definingClass}->${method.name} jumps onto the Comment button's constructor")
+        stub.addInstructions(0, """
+            const v0, 0x${heart.toString(16)}
+            return v0
+        """.trimIndent())
+        method.addInstructions(at, """
+            invoke-static/range { v$register .. v$register }, $COMMENT_SPACING
+            move-result v$register
+        """.trimIndent())
+    }
+}
+
+/**
+ * [FeedCommentSpacing] for the row [like] was found in. The Like button's class is the one whose
+ * object its wrapper takes beside the click area, followed back to where the builder made it. Of
+ * the constructors that class calls with one int loaded from a resource id, the comment's is the
+ * one the builder calls again between its Comment and Share names.
+ */
+internal fun BytecodePatchContext.findFeedCommentSpacing(like: FeedLikeButton): FeedCommentSpacing {
+    val code = like.method.implementation!!.instructions.toList()
+    val where = "${like.method.definingClass}->${like.method.name}"
+    val component = when (val wrap = code[like.at - 2]) {
+        is RegisterRangeInstruction -> (wrap.startRegister + 1).takeIf { wrap.registerCount >= 2 }
+        is FiveRegisterInstruction -> wrap.registerD.takeIf { wrap.registerCount >= 2 }
+        else -> null
+    } ?: refuse("$where wraps the Like button without a component beside the click area")
+    val heartType = madeType(code, like.at - 2, component) ?: refuse("$where doesn't make the Like button itself")
+    val heartClass = classDefByOrNull(heartType) ?: refuse("$where makes the Like button from $heartType, which isn't there")
+    val hearts = heartClass.methods.flatMap { method ->
+        val body = method.code()
+        body.indices.mapNotNull { dimenCallAt(body, it) }
+    }
+    val comments = commentWindow(code).mapNotNull { dimenCallAt(code, it) }
+        .filter { call -> hearts.any { it.constructor == call.constructor } }
+    val comment = comments.singleOrNull()
+        ?: refuse("$where builds ${comments.size} buttons with the Like button's component and a dimen")
+    val heart = hearts.filter { it.constructor == comment.constructor }.map { it.dimen }.distinct().singleOrNull()
+        ?: refuse("$heartType builds its component with more than one dimen")
+    if (heart ushr 16 != comment.dimen ushr 16) {
+        refuse("$heartType's spacing 0x${heart.toString(16)} isn't the comment's kind of resource")
+    }
+    if (comment.register > 255) refuse("$where holds the Comment button's gap in v${comment.register}, out of a result's reach")
+    val stub = mutableClassDefBy(SAVE_ROW).staticStub(HEART_SPACING, emptyList(), "I", 1)
+        ?: refuse("$SAVE_ROW has no static $HEART_SPACING()I to fill")
+    return FeedCommentSpacing(like.method, comment.constructor, comment.register, heart, stub)
+}
+
+/** [findFeedCommentSpacing] for [like], or null with a warning, so the heart still goes. Null without [like]. */
+internal fun BytecodePatchContext.findFeedCommentSpacingOrWarn(like: FeedLikeButton?): FeedCommentSpacing? = like?.let {
+    try {
+        findFeedCommentSpacing(it)
+    } catch (refusal: PatchException) {
+        patchLog.warning("${refusal.message}. $PATCH goes in leaving the Comment button's gap when the Like button is hidden.")
+        null
+    }
+}
+
+/** A constructor taking one int, with the register it's handed in and the resource id a `const` loads there. */
+private class DimenCall(val constructor: String, val register: Int, val dimen: Int)
+
+/**
+ * The [DimenCall] at [at]: a direct call of a constructor with one int and nothing wide, whose int
+ * was last written by a `const` of a resource id, with nothing landing between the two. Null for
+ * anything else.
+ */
+private fun dimenCallAt(code: List<Instruction>, at: Int): DimenCall? {
+    val call = code[at]
+    if (call.opcode != Opcode.INVOKE_DIRECT && call.opcode != Opcode.INVOKE_DIRECT_RANGE) return null
+    val constructor = (call as ReferenceInstruction).reference as? MethodReference ?: return null
+    if (constructor.name != "<init>") return null
+    val parameters = constructor.parameterTypes.map(CharSequence::toString)
+    if (parameters.count { it == "I" } != 1 || parameters.any { it == "J" || it == "D" }) return null
+    val slot = 1 + parameters.indexOf("I")
+    val register = when (call) {
+        is RegisterRangeInstruction -> call.startRegister + slot
+        is FiveRegisterInstruction -> listOf(call.registerC, call.registerD, call.registerE, call.registerF, call.registerG)
+            .take(call.registerCount).getOrNull(slot)
+        else -> null
+    } ?: return null
+    val write = (at - 1 downTo 0).firstOrNull { back ->
+        val written = code[back]
+        written.opcode.setsRegister() && (written as? OneRegisterInstruction)?.registerA.let {
+            it == register || written.opcode.setsWideRegister() && it == register - 1
+        }
+    } ?: return null
+    val load = code[write]
+    if (load.opcode !in setOf(Opcode.CONST, Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST_HIGH16)) return null
+    val dimen = (load as NarrowLiteralInstruction).narrowLiteral
+    if (dimen ushr 24 != 0x7f || (load as OneRegisterInstruction).registerA != register) return null
+    if ((write + 1..at).any { branchesOnto(code, it).isNotEmpty() }) return null
+    return DimenCall(constructor.toString(), register, dimen)
+}
+
+/** The type the object in [register] at [at] was made as with `new-instance`, followed back through plain moves. */
+private fun madeType(code: List<Instruction>, at: Int, register: Int): String? {
+    var wanted = register
+    for (back in at - 1 downTo 0) {
+        val written = code[back]
+        if (!written.opcode.setsRegister() || (written as? OneRegisterInstruction)?.registerA != wanted) continue
+        when (written.opcode) {
+            Opcode.NEW_INSTANCE -> return ((written as ReferenceInstruction).reference as TypeReference).type
+            Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16 -> wanted = (written as TwoRegisterInstruction).registerB
+            else -> return null
+        }
+    }
+    return null
+}
+
+/** The indexes between the builder's [COMMENT_COMPONENT] and [SHARE_COMPONENT] loads, empty without both in that order. */
+private fun commentWindow(code: List<Instruction>): IntRange {
+    fun loadOf(text: String) = code.indexOfFirst {
+        (it.opcode == Opcode.CONST_STRING || it.opcode == Opcode.CONST_STRING_JUMBO) &&
+            ((it as ReferenceInstruction).reference as StringReference).string == text
+    }
+    val from = loadOf(COMMENT_COMPONENT)
+    val share = loadOf(SHARE_COMPONENT)
+    return if (from < 0 || share < from) IntRange.EMPTY else from + 1 until share
+}
+
+/** The indexes in [commentWindow] calling [constructor]. */
+private fun commentConstructions(code: List<Instruction>, constructor: String): List<Int> =
+    commentWindow(code).filter { (code[it] as? ReferenceInstruction)?.reference?.toString() == constructor }
+
+/**
  * The type of the object [holder]'s toString prints after [label]: the field of its own whose value
  * the next `append(Object)` hands over. 456 reads every field into a register at the top and copies
  * it back right before appending it, so the value is followed back through those copies.
@@ -582,8 +741,11 @@ val saveInPostMenuPatch = bytecodePatch(
         val likeCount = findFeedLikeCountOrWarn()
         val likesRows = findLikesRowsOrWarn()
         val likeButton = findFeedLikeButtonOrWarn()
+        val commentSpacing = findFeedCommentSpacingOrWarn(likeButton)
         row.write()
         likeCount?.write()
+        // The comment comes after the heart in the builder, so its hook goes in first.
+        commentSpacing?.write()
         likeButton?.write()
         hideFeedCounts()
         likesRows?.write()
