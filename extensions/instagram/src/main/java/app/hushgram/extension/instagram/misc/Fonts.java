@@ -75,6 +75,12 @@ public final class Fonts {
 
     /** The weight a TextView with no Typeface of its own draws in. */
     static final int REGULAR = 400;
+    /**
+     * The heaviest weight the chosen font is given (#962). Instagram asks bold again of a Prism Sans
+     * face that's bold already, the Messages inbox's title among them (weight 1000), and Prism Sans
+     * draws that bold. A phone's font that goes heavier drew it black, wider than the title's room.
+     */
+    static final int HEAVIEST = 700;
 
     /** Loads a font file, or answers null when it isn't one. Tests put their own in. */
     interface Loader {
@@ -365,9 +371,9 @@ public final class Fonts {
         return changed;
     }
 
-    /** [base] at the weight and slant of [like], or regular and upright without one. */
+    /** [base] at the weight and slant of [like], or regular and upright without one, at most {@link #HEAVIEST}. */
     static Typeface styled(Typeface base, @Nullable Typeface like) {
-        int weight = like == null ? REGULAR : like.getWeight();
+        int weight = like == null ? REGULAR : Math.min(like.getWeight(), HEAVIEST);
         boolean italic = like != null && like.isItalic();
         Typeface styled = Typeface.create(base, weight, italic);
         OURS.add(styled);
