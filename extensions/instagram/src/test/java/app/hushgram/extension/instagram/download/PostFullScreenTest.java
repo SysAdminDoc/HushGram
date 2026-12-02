@@ -41,6 +41,7 @@ import org.robolectric.shadows.ShadowToast;
 import java.time.Duration;
 import java.util.function.Function;
 
+import app.hushgram.extension.instagram.misc.BackgroundWork;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 
@@ -179,6 +180,35 @@ public class PostFullScreenTest {
 
     private static void tapVideo(PostFullScreen.VideoScreen screen) {
         ((View) screen.video.getParent()).performClick();
+    }
+
+    /**
+     * With Instagram in the background (#890) the slider stops following the video, which a viewer left
+     * open would otherwise do for as long as it stays open, and follows it again as Instagram comes back.
+     */
+    @Test
+    public void theSliderRestsWithInstagramBehindAndFollowsAgainInFront() {
+        BackgroundWork.forgetForTests();
+        BackgroundWork.install(activity);
+        try {
+            PostFullScreen.VideoScreen screen = playing();
+            video.current = 1000;
+            tick();
+            assertEquals(1000, screen.slider.getProgress());
+
+            controller.pause().stop();
+            tick();
+            video.current = 4000;
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(PostFullScreen.TICK_MS * 8L));
+            assertEquals("the slider rests with Instagram behind", 1000, screen.slider.getProgress());
+            assertEquals(1L, BackgroundWork.countForTests(BackgroundWork.FULL_SCREEN_VIDEO));
+
+            controller.start().resume();
+            tick();
+            assertEquals(4000, screen.slider.getProgress());
+        } finally {
+            BackgroundWork.forgetForTests();
+        }
     }
 
     @Test

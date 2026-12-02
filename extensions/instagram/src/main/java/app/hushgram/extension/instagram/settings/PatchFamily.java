@@ -16,6 +16,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import app.hushgram.extension.instagram.misc.BackgroundWork;
 import app.hushgram.extension.instagram.misc.MicroG;
 import app.hushgram.extension.instagram.misc.ScreenReport;
 import app.hushgram.extension.instagram.misc.VersionCode;
@@ -1213,6 +1214,7 @@ public enum PatchFamily {
     public static void registerDiagnostics() {
         LogBufferManager.registerReportSection(REPORT);
         LogBufferManager.registerReportSection(ScreenReport.SECTION);
+        LogBufferManager.registerReportSection(BackgroundWork.SECTION);
         for (PatchFamily family : values()) {
             if (family.switches.isEmpty() && family.staysWhilePaused != null) HookStatus.runsWhilePaused(family.patchName);
         }

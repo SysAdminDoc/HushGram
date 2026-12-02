@@ -51,6 +51,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
+import app.hushgram.extension.instagram.misc.BackgroundWork;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.instagram.settings.SettingsStatus;
@@ -338,6 +339,7 @@ public final class CallRecorder {
         @Override
         public void run() {
             if (recording == null) return;
+            if (!BackgroundWork.mayRun(BackgroundWork.CALL_RECORDING, this)) return;
             refresh();
             main().postDelayed(this, LOOK_MS);
         }

@@ -46,6 +46,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import app.hushgram.extension.instagram.misc.BackgroundWork;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -284,6 +285,46 @@ public class FeedSeekBarTest {
         FeedSeekBar.progress(player, 3000, 15000);
         tick();
         assertEquals(View.VISIBLE, bar().getVisibility());
+    }
+
+    /**
+     * With Instagram in the background (#890) the bar stops at once, even while Background play keeps
+     * the player's progress coming, and follows its video again as Instagram comes back. Android hides
+     * a stopped activity's content, as here.
+     */
+    @Test
+    public void theBarRestsWithInstagramBehindAndComesBackInFront() {
+        Settings.FEED_SEEK_BAR.save(true);
+        BackgroundWork.forgetForTests();
+        BackgroundWork.install(controller.get());
+        try {
+            FeedSeekBar.progress(player, 3000, 15000);
+            tick();
+            SeekBar seek = bar();
+            assertEquals(View.VISIBLE, seek.getVisibility());
+
+            controller.pause().stop();
+            View content = controller.get().getWindow().getDecorView();
+            content.setVisibility(View.INVISIBLE);
+            int reads = stand.reads;
+            for (int i = 1; i <= 40; i++) {
+                FeedSeekBar.progress(player, 3000 + i * 250, 15000);
+                tick();
+            }
+            assertEquals("nothing looks at the player with Instagram behind", reads, stand.reads);
+            assertEquals(1L, BackgroundWork.countForTests(BackgroundWork.FEED_SEEK_BAR));
+
+            content.setVisibility(View.VISIBLE);
+            controller.start().resume();
+            tick();
+            assertTrue("ticking again", stand.reads > reads);
+            assertSame(seek, FeedSeekBar.barForTests());
+            assertEquals(View.VISIBLE, seek.getVisibility());
+            FeedSeekBar.progress(player, 9000, 15000);
+            assertEquals(9000, seek.getProgress());
+        } finally {
+            BackgroundWork.forgetForTests();
+        }
     }
 
     /** The player moving from a video to a photo's song hides the bar it had, and moving back shows it. */

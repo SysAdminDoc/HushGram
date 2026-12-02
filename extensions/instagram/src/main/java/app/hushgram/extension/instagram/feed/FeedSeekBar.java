@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.hushgram.extension.instagram.misc.BackgroundWork;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.L10n;
@@ -69,7 +70,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *
  * <p>With the switch off, HushGram paused or the settings not read, the bar hides and a drag does
  * nothing. A bar hidden for {@link #GONE_MS} goes away and stops ticking until the player plays
- * again. Anything thrown leaves the video as Instagram plays it.
+ * again. With Instagram in the background the tick stops at once and starts again as Instagram comes
+ * back, and the player's progress, which goes on under Background play, does nothing with the bar
+ * (#890). Anything thrown leaves the video as Instagram plays it.
  */
 public final class FeedSeekBar {
     /** How often the bar checks the player still shows its video. */
@@ -294,6 +297,7 @@ public final class FeedSeekBar {
                 return;
             }
             FeedDoubleTapSkip.fed(player, position, duration);
+            if (!BackgroundWork.inFront()) return;
             Overlay overlay = current;
             if (overlay == null || overlay.removed || overlay.player.get() != player) {
                 if (player == null || !active()) return;
@@ -416,6 +420,7 @@ public final class FeedSeekBar {
 
         void tick() {
             if (removed) return;
+            if (!BackgroundWork.mayRun(BackgroundWork.FEED_SEEK_BAR, this)) return;
             try {
                 Object owner = player.get();
                 if (owner == null) {

@@ -393,6 +393,7 @@ public final class BlockedSearch {
                     refreshNow();
                     return;
                 }
+                if (!BackgroundWork.mayRun(BackgroundWork.BLOCKED_SEARCH, this)) return;
                 int step = pager.next(host.pages(screen), loaded);
                 if (step == LOAD) host.loadMore(screen);
                 if (step == STOP) running = false;

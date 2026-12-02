@@ -28,11 +28,13 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
+import org.robolectric.android.controller.ActivityController;
 
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
+import app.hushgram.extension.instagram.misc.BackgroundWork;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.settings.HushgramPause;
@@ -53,6 +55,7 @@ public class ActivitySelectAllTest {
     private static final int BLOKS = View.generateViewId();
     private static final int ACTION_BAR = View.generateViewId();
 
+    private ActivityController<Activity> controller;
     private Activity activity;
     private LinearLayout bar;
     private TextView select;
@@ -62,7 +65,8 @@ public class ActivitySelectAllTest {
         ActivitySelectAll.bloksId = BLOKS;
         ActivitySelectAll.actionBarId = ACTION_BAR;
         Settings.ACTIVITY_SELECT_ALL.save(true);
-        activity = Robolectric.buildActivity(Activity.class).setup().get();
+        controller = Robolectric.buildActivity(Activity.class).setup();
+        activity = controller.get();
     }
 
     @After
@@ -197,6 +201,41 @@ public class ActivitySelectAllTest {
         assertEquals("Instagram counts every tick", 40, grid.counted);
         assertTrue("the grid was scrolled to its end", !grid.canScrollVertically(1));
         assertNull("the pass is over", ActivitySelectAll.running);
+    }
+
+    /**
+     * With Instagram in the background (#890) the pass ticks nothing more, and goes on down the grid to
+     * its end as Instagram comes back.
+     */
+    @Test
+    public void thePassRestsWithInstagramBehindAndGoesOnInFront() {
+        BackgroundWork.forgetForTests();
+        BackgroundWork.install(activity);
+        try {
+            Grid grid = screen(40, 3, 9);
+            grid.selecting(true);
+            handTick(grid, 4);
+            ActivitySelectAll.look(root());
+            button().performClick();
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ActivitySelectAll.STEP_MS));
+            controller.pause().stop();
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ActivitySelectAll.STEP_MS));
+            int taps = grid.taps;
+            settle();
+            assertEquals("no tile is ticked with Instagram behind", taps, grid.taps);
+            assertTrue("the pass had more to do", taps < 39);
+            assertEquals(1L, BackgroundWork.countForTests(BackgroundWork.SELECT_ALL));
+            assertNotNull("the pass waits", ActivitySelectAll.running);
+
+            controller.start().resume();
+            settle();
+            for (int i = 0; i < grid.count; i++) assertTrue("item " + i + " is ticked", grid.ticked[i]);
+            assertEquals(39, grid.taps);
+            assertEquals("Instagram counts every tick", 40, grid.counted);
+            assertNull("the pass is over", ActivitySelectAll.running);
+        } finally {
+            BackgroundWork.forgetForTests();
+        }
     }
 
     /**

@@ -448,6 +448,46 @@ public class BlockedSearchTest {
         }
     }
 
+    /**
+     * With Instagram in the background (#890) the search asks for no more pages, and goes on to the end
+     * of the list as Instagram comes back.
+     */
+    @Test
+    public void pagingRestsWithInstagramBehindAndGoesOnInFront() {
+        BackgroundWork.forgetForTests();
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            BackgroundWork.install(activity);
+            host.accounts.add(new Account("mia.lee", "Mia Lee"));
+            host.pagesToCome.add(Collections.singletonList(new Account("lee_r", "Rae Lee")));
+            host.pagesToCome.add(Collections.singletonList(new Account("kim", "Kim")));
+            host.pagesToCome.add(Collections.singletonList(new Account("al", "Al Lee")));
+            FrameLayout root = new FrameLayout(activity);
+            View list = new View(activity);
+            root.addView(list);
+            activity.setContentView(root);
+            ShadowLooper.idleMainLooper();
+            BlockedSearch.attach(new Object(), root, list);
+            EditText field = (EditText) ((ViewGroup) root.findViewWithTag(BlockedSearch.TAG)).getChildAt(0);
+
+            field.setText("lee");
+            ShadowLooper.idleMainLooper();
+            assertEquals("the first page is asked for", 1, host.loads);
+
+            controller.pause().stop();
+            ShadowLooper.idleMainLooper(BlockedSearch.TICK_MS * 10, TimeUnit.MILLISECONDS);
+            assertEquals("no page is asked for with Instagram behind", 1, host.loads);
+            assertEquals(1L, BackgroundWork.countForTests(BackgroundWork.BLOCKED_SEARCH));
+
+            controller.start().resume();
+            ShadowLooper.idleMainLooper(BlockedSearch.TICK_MS * 10, TimeUnit.MILLISECONDS);
+            assertEquals("the rest of the list loads", 3, host.loads);
+            assertEquals(3, host.lastShown.size());
+        } finally {
+            BackgroundWork.forgetForTests();
+        }
+    }
+
     private static String report() {
         return String.join("\n", HookStatus.report());
     }

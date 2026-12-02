@@ -27,6 +27,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.WeakHashMap;
 
+import app.hushgram.extension.instagram.misc.BackgroundWork;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.instagram.settings.SettingsStatus;
@@ -388,6 +389,7 @@ public final class ActivitySelectAll {
                     finish();
                     return;
                 }
+                if (!BackgroundWork.mayRun(BackgroundWork.SELECT_ALL, this)) return;
                 List<View> tiles = tiles(root);
                 if (!isGrid(tiles)) {
                     // Instagram left selection, or the screen went.

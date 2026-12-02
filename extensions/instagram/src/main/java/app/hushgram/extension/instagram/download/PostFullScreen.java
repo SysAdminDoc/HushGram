@@ -30,6 +30,7 @@ import androidx.annotation.VisibleForTesting;
 
 import java.util.function.Function;
 
+import app.hushgram.extension.instagram.misc.BackgroundWork;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.ScreenColors;
 import app.hushgram.extension.shared.L10n;
@@ -227,6 +228,7 @@ public final class PostFullScreen {
         @Override public void run() {
             try {
                 if (shut) return;
+                if (!BackgroundWork.mayRun(BackgroundWork.FULL_SCREEN_VIDEO, this)) return;
                 if (!dragging && video.isPlaying()) {
                     position = video.getCurrentPosition();
                     slider.setProgress(position);
