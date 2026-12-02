@@ -69,6 +69,7 @@ val hideCommentsPatch = bytecodePatch(
         val reply = findCommentReplyOrWarn()
         val rowReply = findCommentRowReplyOrWarn()
         val rowLikes = findCommentRowLikesOrWarn()
+        val composedLikes = findComposedRowLikesOrWarn()
         val aiLabel = findCommentAiLabelOrWarn()
         val about = findCommentAboutOrWarn()
         val aboutRow = findCommentAboutRowOrWarn()
@@ -77,12 +78,13 @@ val hideCommentsPatch = bytecodePatch(
         reply?.let { hideCommentReply(it) }
         rowReply?.let { hideCommentRowReply(it) }
         rowLikes?.let { hideCommentRowLikes(it) }
+        composedLikes?.let { hideComposedRowLikes(it) }
         aiLabel?.let { hideCommentAiLabel(it) }
         about?.let { hideCommentAbout(it) }
         aboutRow?.let { hideCommentAboutRow(it) }
         facebookRow?.let { hideCommentFacebookRow(it) }
         if (reply != null || rowReply != null) enableStatus(COMMENT_REPLY_STATUS)
-        if (rowLikes != null) enableStatus(COMMENT_LIKES_STATUS)
+        if (rowLikes != null || composedLikes != null) enableStatus(COMMENT_LIKES_STATUS)
         if (aiLabel != null) enableStatus(COMMENT_AI_LABEL_STATUS)
         if (about != null || aboutRow != null) enableStatus(COMMENT_ABOUT_BUTTON_STATUS)
         if (facebookRow != null) enableStatus(COMMENT_FACEBOOK_ROW_STATUS)

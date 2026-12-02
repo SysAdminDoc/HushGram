@@ -18,7 +18,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * <p>A comment sheet builds each comment as a row of components, and the column on the row's right
  * holds the heart and the like count under it as one component. The patch asks {@link #hidden}
  * right before the row adds that component to its column, and skips the add on a yes. The rest of
- * the row stays: the name, the text, Reply and See translation.
+ * the row stays: the name, the text, Reply and See translation. A row drawn with Compose asks first
+ * thing in the composable drawing the heart, its count and the dislike button, and leaves it out.
  *
  * <p>The hook fails open: with the switch off, HushGram paused, the settings not read yet or
  * anything thrown, the heart and the count are drawn as Instagram has them.

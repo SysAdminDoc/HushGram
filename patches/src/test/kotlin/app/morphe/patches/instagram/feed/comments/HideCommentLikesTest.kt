@@ -21,6 +21,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -134,6 +135,52 @@ class HideCommentLikesTest {
             assertEquals("$label: the row's own code is kept", stock.shape(), kept.shape())
         }
     }
+
+    /**
+     * #850: on every 457 build the Compose row's right column, the one method loading the dislike
+     * button's tag, asks CommentLikes.hidden first thing and returns on a yes, before it opens its
+     * group, and its own code follows whole.
+     */
+    @Test
+    fun eachBuildLeavesOutTheComposedColumn() {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } + Fixtures.otherBuilds()
+        assertEquals("every ${Fixtures.VERSION} build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
+        for (bundle in bundles) {
+            val label = bundle.name
+            val classes = (FixtureDex.classesLoading(bundle, COMMENT_DISLIKE_TAG) + FixtureDex.classesLoading(bundle, COMMENT_LIKE_COUNT_TAG)).distinctBy { it.type }
+            val holders = classes.flatMap { classDef -> classDef.methods.filter { m -> m.code().any { it.stringText() == COMMENT_DISLIKE_TAG } } }
+            assertEquals("$label: one method loads \"$COMMENT_DISLIKE_TAG\"", 1, holders.size)
+            val holder = holders.single()
+            assertTrue("$label: it loads the count's tag too", holder.code().any { it.stringText() == COMMENT_LIKE_COUNT_TAG })
+
+            val context = PatchContexts.of(classes)
+            val plan = context.findComposedRowLikes()
+            assertEquals("$label: the plan is that method", "${holder.definingClass}->${holder.name}${holder.parameterTypes}",
+                "${plan.type}->${plan.name}${plan.parameters}")
+            val column = context.mutableClassDefBy(plan.type).methods.single { it.name == plan.name && it.parameterTypes.map(CharSequence::toString) == plan.parameters }
+            val stock = column.code()
+            assertTrue("$label: a static composable", AccessFlags.STATIC.isSet(column.accessFlags) && column.returnType == "V")
+            val key = (stock[0] as OneRegisterInstruction).registerA
+            val opens = stock.first { it.reference() is MethodReference }
+            val call = opens.reference() as MethodReference
+            assertEquals("$label: the composer opens the group with the key loaded first", listOf(column.parameterTypes.first().toString(), "(I)V", key.toString()),
+                listOf(call.definingClass, "(${call.parameterTypes.joinToString("")})${call.returnType}", opens.arguments()[1].toString()))
+            assertEquals("$label: nothing jumps onto the start", 0, stock.jumpsInto(0))
+
+            context.hideComposedRowLikes(plan)
+
+            val code = column.code()
+            assertEquals("$label: one hook", listOf(0), code.indices.filter { code[it].referenceText() == COMMENT_LIKES_HIDDEN })
+            assertEquals("$label: its answer goes in the key's register", Opcode.MOVE_RESULT to key, code[1].opcode to (code[1] as OneRegisterInstruction).registerA)
+            assertEquals("$label: a no goes on", Opcode.IF_EQZ to key, code[2].opcode to (code[2] as OneRegisterInstruction).registerA)
+            assertEquals("$label: to the stock start", 4, (code[2] as BuilderOffsetInstruction).target.location.index)
+            assertEquals("$label: a yes returns", Opcode.RETURN_VOID, code[3].opcode)
+            assertEquals("$label: the column's own code follows", stock.shape(), code.drop(4).shape())
+        }
+    }
+
+    private fun Instruction.stringText() = (reference() as? StringReference)?.string
 
     private fun firstBundle(): File {
         val version = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.first()
