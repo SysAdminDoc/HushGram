@@ -421,6 +421,21 @@ public final class GlassTopBar {
         return background instanceof Frost && ((Frost) background).glass.recorded;
     }
 
+    /** How many times [view]'s glass recorded its backdrop, a message box's included. */
+    static int recordings(View view) {
+        Drawable frost = view.getBackground() instanceof Frost ? view.getBackground() : view.getForeground();
+        return frost instanceof Frost ? ((Frost) frost).glass.recordings : 0;
+    }
+
+    /**
+     * Draws what [view]'s glass last recorded under it into [canvas], full size and unblurred, with [view]'s top
+     * left at the canvas's, and says whether it had a recording.
+     */
+    static boolean replayBackdrop(View view, Canvas canvas) {
+        Drawable frost = view.getBackground() instanceof Frost ? view.getBackground() : view.getForeground();
+        return frost instanceof Frost && ((Frost) frost).glass.replay(canvas);
+    }
+
     /** How many times [header]'s glass recorded a chat's messages into its backdrop (#684). */
     static int messagesRecorded(View header) {
         Drawable background = header.getBackground();
@@ -482,6 +497,37 @@ public final class GlassTopBar {
         if (background instanceof ColorDrawable) return Color.alpha(((ColorDrawable) background).getColor()) != 0;
         return background.getOpacity() == PixelFormat.OPAQUE;
     }
+
+    /** How many views the glass looks through in a view behind a chat's messages before leaving it out (#966). */
+    static final int BEHIND_SCAN = 64;
+
+    /**
+     * Whether [view] or a view in it has a drawable of HushGram's own on it, glass that may record what's under it,
+     * looking through at most {@link #BEHIND_SCAN} views and saying yes past that (#966). Glass drawn into the
+     * recording of glass it records would draw the two into each other without end.
+     */
+    static boolean holdsGlass(View view) {
+        int[] left = {BEHIND_SCAN};
+        return holdsGlass(view, left);
+    }
+
+    private static boolean holdsGlass(View view, int[] left) {
+        if (--left[0] < 0) return true;
+        if (ours(view.getBackground()) || ours(view.getForeground())) return true;
+        if (!(view instanceof ViewGroup)) return false;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0, n = group.getChildCount(); i < n; i++) {
+            if (holdsGlass(group.getChildAt(i), left)) return true;
+        }
+        return false;
+    }
+
+    private static boolean ours(@Nullable Drawable drawable) {
+        return drawable != null && drawable.getClass().getName().startsWith(OUR_PACKAGES);
+    }
+
+    /** Where HushGram's own classes live. */
+    private static final String OUR_PACKAGES = "app.hushgram.";
 
     /** The colour the glass is tinted from: Instagram's own fill when it had a solid one, else the theme's. */
     static int base(@Nullable Drawable original, Iterable<Drawable> cleared, boolean night) {
@@ -587,6 +633,14 @@ public final class GlassTopBar {
         private final int[] cornerAt = new int[2];
         /** Whether a message box's glass stays dark whatever the theme. */
         private final boolean dark;
+        /**
+         * Whether a chat's message bar also records what the chat draws beside the view holding its messages, the
+         * chat's theme picture (#966).
+         */
+        private final boolean behind;
+        private final Set<View> leftOutBehind = new HashSet<>();
+        private float lastSourceX = Float.NaN;
+        private float lastSourceY = Float.NaN;
         /** Whether a message box takes the glass over itself, as a foreground, and not as its background. */
         final boolean over;
         /** Whether a message box's glass takes the place of its fill, which isn't drawn over it (#759). */
@@ -626,6 +680,12 @@ public final class GlassTopBar {
         private int nodeAbove;
         private int nodeBelow;
         boolean recorded;
+        /** How many times the backdrop was recorded. Read by tests. */
+        int recordings;
+        private float recordedLeft;
+        private float recordedTop;
+        private float recordedWide;
+        private float recordedTall;
         private long recordedAt;
         private float lastX = Float.NaN;
         private float lastY = Float.NaN;
@@ -640,6 +700,7 @@ public final class GlassTopBar {
             this.tintSlider = tintSlider;
             this.sourceId = sourceId;
             this.dark = dark;
+            this.behind = sourceId != 0 && !dark && FamilyNames.GLASS_CHAT.equals(family);
             this.replaces = sourceId != 0 && replaces;
             this.over = sourceId != 0 && !this.replaces && !(header instanceof ViewGroup);
             boolean home = sourceId == 0 && FamilyNames.HOME_TOP_BAR.equals(family);
@@ -941,6 +1002,7 @@ public final class GlassTopBar {
         private void forgetBackdrop() {
             recorded = false;
             lastX = Float.NaN;
+            lastSourceX = Float.NaN;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && node != null) node.discardDisplayList();
             GlassLens lens = rim;
             rim = null;
@@ -984,8 +1046,12 @@ public final class GlassTopBar {
             View messages = banded instanceof ViewGroup && banded.getParent() == source ? banded : null;
             // A chat's messages are recorded down to where the soft edge over them fades out.
             int down = messages == null ? below + softEdge : below + Math.max(0, Math.round(messages.getY() - y - height)) + edgeFade();
+            // A chat's bar records again at once when the view holding the messages moves over the theme picture.
+            float sourceX = behind ? source.getX() - source.getScrollX() : 0f;
+            float sourceY = behind ? source.getY() - source.getScrollY() : 0f;
             boolean same = recorded && x == lastX && y == lastY && width == lastWidth && height == lastHeight
-                    && blurDp == nodeBlurDp && up == nodeAbove && down == nodeBelow;
+                    && blurDp == nodeBlurDp && up == nodeAbove && down == nodeBelow
+                    && sourceX == lastSourceX && sourceY == lastSourceY;
             if (same && now - recordedAt < GlassTabBar.RECORD_EVERY_MS) return;
             if (tries.resting(now)) return;
             try {
@@ -1018,18 +1084,7 @@ public final class GlassTopBar {
                 Canvas recording = backdrop.beginRecording(nodeWidth, nodeHeight);
                 try {
                     recording.scale(scale, scale);
-                    recording.translate(-left, -top);
-                    recording.clipRect(left, top, left + wide, top + tall);
-                    // Where nothing draws, the glass shows the bar's own colour and not the sharp feed under it.
-                    recording.drawColor(base);
-                    GlassTabBar.surfacePaths(source, index, leftOut);
-                    for (int i = 0; i < index; i++) {
-                        View sibling = source.getChildAt(i);
-                        if (sibling.getWidth() <= 0 || sibling.getBottom() <= top || sibling.getTop() >= top + tall) continue;
-                        Throwable leftOutDraw = GlassTabBar.drawLeavingOutSurfaces(recording, sibling, leftOut, 0);
-                        if (leftOutDraw != null) HookStatus.threw(family, HOOK + " view", leftOutDraw);
-                    }
-                    if (messages != null) recordMessages(recording, (ViewGroup) messages);
+                    drawUnder(recording, source, index, messages, left, top, wide, tall);
                 } finally {
                     backdrop.endRecording();
                 }
@@ -1037,18 +1092,96 @@ public final class GlassTopBar {
                 nodePad = pad;
                 nodeAbove = up;
                 nodeBelow = down;
+                recordedLeft = left;
+                recordedTop = top;
+                recordedWide = wide;
+                recordedTall = tall;
+                recordings++;
                 recorded = true;
                 recordedAt = now;
                 lastX = x;
                 lastY = y;
                 lastWidth = width;
                 lastHeight = height;
+                lastSourceX = sourceX;
+                lastSourceY = sourceY;
                 tries.worked();
             } catch (Throwable failure) {
                 // A recording cut short isn't shown: the bar draws its plain tint until one works.
                 recorded = false;
                 if (tries.failed(now)) HookStatus.threw(family, HOOK, failure);
             }
+        }
+
+        /**
+         * Draws what's under the glass into [recording]: from [source]'s point at [left], [top], a box [wide] by
+         * [tall], the bar's colour and over it the views before [index] in [source], then a chat's [messages].
+         */
+        private void drawUnder(Canvas recording, ViewGroup source, int index, @Nullable View messages, float left,
+                               float top, float wide, float tall) {
+            recording.translate(-left, -top);
+            recording.clipRect(left, top, left + wide, top + tall);
+            // Where nothing draws, the glass shows the bar's own colour and not the sharp feed under it.
+            recording.drawColor(base);
+            if (behind) recordBehind(recording, source, top, tall);
+            GlassTabBar.surfacePaths(source, index, leftOut);
+            for (int i = 0; i < index; i++) {
+                View sibling = source.getChildAt(i);
+                if (sibling.getWidth() <= 0 || sibling.getBottom() <= top || sibling.getTop() >= top + tall) continue;
+                Throwable leftOutDraw = GlassTabBar.drawLeavingOutSurfaces(recording, sibling, leftOut, 0);
+                if (leftOutDraw != null) HookStatus.threw(family, HOOK + " view", leftOutDraw);
+            }
+            if (messages != null) recordMessages(recording, (ViewGroup) messages);
+        }
+
+        /**
+         * Draws into [recording], at [source]'s place, the views before [source] in its parent from [top] down
+         * [tall]: a chat draws its theme picture beside the view holding the messages, not in it, so without them the
+         * bar's glass showed the theme's colour in its place, the same wherever the keyboard moved the bar (#966).
+         * Skipped while [source] fills itself. A view holding HushGram's own glass is left out, as that glass records
+         * the messages, this bar with them, and the two would draw each other without end.
+         */
+        private void recordBehind(Canvas recording, ViewGroup source, float top, float tall) {
+            if (fills(source.getBackground()) || !(source.getParent() instanceof ViewGroup)) return;
+            ViewGroup parent = (ViewGroup) source.getParent();
+            int index = parent.indexOfChild(source);
+            float dx = source.getX() - source.getScrollX();
+            float dy = source.getY() - source.getScrollY();
+            float from = top + dy;
+            GlassTabBar.surfacePaths(parent, index, leftOutBehind);
+            int saved = recording.save();
+            try {
+                recording.translate(-dx, -dy);
+                for (int i = 0; i < index; i++) {
+                    View sibling = parent.getChildAt(i);
+                    if (sibling.getVisibility() != View.VISIBLE || sibling.getWidth() <= 0 || sibling.getBottom() <= from
+                            || sibling.getTop() >= from + tall || holdsGlass(sibling)) continue;
+                    Throwable failed = GlassTabBar.drawLeavingOutSurfaces(recording, sibling, leftOutBehind, 0);
+                    if (failed != null) HookStatus.threw(family, HOOK + " view", failed);
+                }
+            } finally {
+                recording.restoreToCount(saved);
+            }
+        }
+
+        /**
+         * Draws what the glass last recorded under it into [canvas], full size and unblurred, with the header's top
+         * left at the canvas's, and says whether there was a recording. Read by tests.
+         */
+        boolean replay(Canvas canvas) {
+            View host = host();
+            if (!recorded || host == null || !(host.getParent() instanceof ViewGroup)) return false;
+            ViewGroup source = (ViewGroup) host.getParent();
+            View messages = banded instanceof ViewGroup && banded.getParent() == source ? banded : null;
+            int saved = canvas.save();
+            try {
+                canvas.translate(-nodePad, -nodePad - nodeAbove);
+                drawUnder(canvas, source, source.indexOfChild(host), messages, recordedLeft, recordedTop, recordedWide,
+                        recordedTall);
+            } finally {
+                canvas.restoreToCount(saved);
+            }
+            return true;
         }
 
         /**
