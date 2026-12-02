@@ -3553,3 +3553,7 @@ Activity, the screen the heart opens, blurs softly under its top bar and above t
 Glass menus	Cam menüler
 # context: Summary of Glass menus (#966).
 HushGram's own pop-up menus open on a rounded glass pane with what's behind them blurred. Needs Android 12 or newer for the blur.	HushGram'ın kendi açılır menüleri yuvarlak bir cam panelde açılır, arkalarındaki her şey bulanıklaşır. Bulanıklık için Android 12 veya daha yenisi gerekir.
+# context: Online history page: one of three chips under the search box that put the list in order (#966). Its neighbours are Newest first and By username.
+Oldest first	En eskiler önce
+# context: Online history page: the order chip that lists the changes by the account's username, A to Z (#966)
+By username	Kullanıcı adına göre

@@ -3468,3 +3468,7 @@ Activity, the screen the heart opens, blurs softly under its top bar and above t
 Glass menus	Menu bằng kính
 # context: Summary of Glass menus (#966).
 HushGram's own pop-up menus open on a rounded glass pane with what's behind them blurred. Needs Android 12 or newer for the blur.	Menu bật lên của HushGram mở trên một tấm kính bo tròn, phía sau được làm mờ. Hiệu ứng làm mờ cần Android 12 trở lên.
+# context: Online history page: one of three chips under the search box that put the list in order (#966). Its neighbours are Newest first and By username.
+Oldest first	Cũ nhất trước
+# context: Online history page: the order chip that lists the changes by the account's username, A to Z (#966)
+By username	Theo tên người dùng

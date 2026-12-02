@@ -3556,3 +3556,7 @@ Activity, the screen the heart opens, blurs softly under its top bar and above t
 Glass menus	玻璃菜单
 # context: Summary of Glass menus (#966).
 HushGram's own pop-up menus open on a rounded glass pane with what's behind them blurred. Needs Android 12 or newer for the blur.	HushGram 自己的弹出菜单会显示在圆角玻璃面板上，后面的内容会被模糊。模糊效果需要 Android 12 或更新版本。
+# context: Online history page: one of three chips under the search box that put the list in order (#966). Its neighbours are Newest first and By username.
+Oldest first	最早的优先
+# context: Online history page: the order chip that lists the changes by the account's username, A to Z (#966)
+By username	按用户名

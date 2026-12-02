@@ -3552,3 +3552,7 @@ Activity, the screen the heart opens, blurs softly under its top bar and above t
 Glass menus	유리 메뉴
 # context: Summary of Glass menus (#966).
 HushGram's own pop-up menus open on a rounded glass pane with what's behind them blurred. Needs Android 12 or newer for the blur.	HushGram 자체 팝업 메뉴가 둥근 유리 판 위에 열리고 뒤쪽은 흐려집니다. 흐림 효과는 Android 12 이상이 필요합니다.
+# context: Online history page: one of three chips under the search box that put the list in order (#966). Its neighbours are Newest first and By username.
+Oldest first	오래된순
+# context: Online history page: the order chip that lists the changes by the account's username, A to Z (#966)
+By username	사용자 이름순

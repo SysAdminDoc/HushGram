@@ -53,6 +53,8 @@ public class OnlineHistorySettingsTest {
         Utils.awaitBackgroundTasksForTests();
         PatchFamily.inBuildForTests = null;
         Settings.ONLINE_HISTORY.resetToDefault();
+        Settings.ONLINE_HISTORY_ORDER.resetToDefault();
+        Settings.ONLINE_HISTORY_ACCOUNT.resetToDefault();
         OnlineHistory.clear(RuntimeEnvironment.getApplication());
         OnlineHistoryRows.forget();
     }
@@ -167,6 +169,121 @@ public class OnlineHistorySettingsTest {
             assertEquals("its own package, so a copy next to Instagram opens itself", context.getPackageName(), opened.getPackage());
             assertFalse(page.dialog.isShowing());
         }
+    }
+
+    /**
+     * #966: chips under the search put the changes newest or oldest first or by username and show one
+     * account alone. The page opens the next time as it was left, and a file of settings leaves both out.
+     */
+    @Test public void thePageOrdersTheChangesShowsOneAccountAndRemembersBoth() throws Exception {
+        long now = System.currentTimeMillis();
+        Context context = RuntimeEnvironment.getApplication();
+        OnlineHistoryRows.note(context, "1", "bea", true, 0, now - 9_000L);
+        OnlineHistoryRows.note(context, "2", "", true, 0, now - 8_000L);
+        OnlineHistoryRows.note(context, "3", "Amy", true, 0, now - 7_000L);
+        OnlineHistoryRows.note(context, "1", "bea", false, now - 6_000L, now - 5_000L);
+        assertFalse(Settings.ONLINE_HISTORY_ORDER.includeWithImportExport);
+        assertFalse(Settings.ONLINE_HISTORY_ACCOUNT.includeWithImportExport);
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.ONLINE_HISTORY);
+        assertFalse(ConfigurationBackup.eligible().containsKey(Settings.ONLINE_HISTORY_ORDER.key));
+        assertFalse(ConfigurationBackup.eligible().containsKey(Settings.ONLINE_HISTORY_ACCOUNT.key));
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment settings = DownloadSettingsTest.pageIn(controller);
+            Preference row = settings.findPreference(HushgramPreferenceFragment.ONLINE_HISTORY_ROW);
+            OnlineHistoryPage page = opened(controller, row);
+            assertEquals(Arrays.asList("Newest first", "Oldest first", "By username"), labels(page.orders));
+            assertEquals("an account Instagram never named gets no chip", Arrays.asList("Everyone", "@Amy", "@bea"), labels(page.accounts));
+            assertTrue(chip(page.orders, "Newest first").isSelected());
+            assertTrue(chip(page.accounts, "Everyone").isSelected());
+            assertEquals(Arrays.asList("bea", "Amy", "", "bea"), usernames(page));
+
+            chip(page.orders, "Oldest first").performClick();
+            assertEquals(Arrays.asList("bea", "", "Amy", "bea"), usernames(page));
+            assertTrue(chip(page.orders, "Oldest first").isSelected());
+            assertFalse(chip(page.orders, "Newest first").isSelected());
+            chip(page.orders, "By username").performClick();
+            assertEquals("A to Z in any case, each account newest first, the unnamed last",
+                    Arrays.asList("Amy", "bea", "bea", ""), usernames(page));
+            assertEquals(now - 6_000L, ((OnlineHistory.Event) page.list.getAdapter().getItem(1)).time);
+
+            chip(page.accounts, "@bea").performClick();
+            assertEquals(Arrays.asList("bea", "bea"), usernames(page));
+            assertTrue(chip(page.accounts, "@bea").isSelected());
+            assertFalse(chip(page.accounts, "Everyone").isSelected());
+            page.search.setText("amy");
+            assertEquals("the search works inside the account shown", 0, page.list.getAdapter().getCount());
+            assertEquals("Nothing matches.", String.valueOf(page.empty.getText()));
+            page.search.setText("");
+            page.dialog.dismiss();
+
+            OnlineHistoryPage again = opened(controller, row);
+            assertTrue("the order stays as it was left", chip(again.orders, "By username").isSelected());
+            assertTrue("and so does the account", chip(again.accounts, "@bea").isSelected());
+            assertEquals(Arrays.asList("bea", "bea"), usernames(again));
+            chip(again.accounts, "@bea").performClick();
+            assertEquals("a second tap on it shows everyone again", 4, again.list.getAdapter().getCount());
+            assertEquals("", Settings.ONLINE_HISTORY_ACCOUNT.savedValue());
+            chip(again.accounts, "@Amy").performClick();
+            assertEquals(Arrays.asList("Amy"), usernames(again));
+            chip(again.accounts, "Everyone").performClick();
+            assertEquals(4, again.list.getAdapter().getCount());
+
+            chip(again.accounts, "@Amy").performClick();
+            describedAs(again.dialog.getWindow().getDecorView(), "Clear online history").performClick();
+            // The clear, then the page's read of what's left.
+            for (int pass = 0; pass < 2; pass++) {
+                Utils.awaitBackgroundTasksForTests();
+                ShadowLooper.idleMainLooper();
+            }
+            assertEquals("Online history cleared.", ShadowToast.getTextOfLatestToast());
+            assertEquals("a cleared list goes back to everyone", "", Settings.ONLINE_HISTORY_ACCOUNT.savedValue());
+            assertEquals(android.view.View.GONE, ((android.view.View) again.accounts.getParent()).getVisibility());
+            assertEquals(android.view.View.GONE, ((android.view.View) again.orders.getParent()).getVisibility());
+            assertEquals("the order stays", "USERNAME", Settings.ONLINE_HISTORY_ORDER.savedValue());
+        }
+    }
+
+    private static OnlineHistoryPage opened(ActivityController<Activity> controller, Preference row) throws Exception {
+        OnlineHistoryPage page = OnlineHistoryPage.open(controller.get(), row);
+        Utils.awaitBackgroundTasksForTests();
+        ShadowLooper.idleMainLooper();
+        return page;
+    }
+
+    private static List<String> labels(android.widget.LinearLayout chips) {
+        List<String> labels = new java.util.ArrayList<>();
+        for (int at = 0; at < chips.getChildCount(); at++) {
+            labels.add(String.valueOf(((android.widget.TextView) chips.getChildAt(at)).getText()));
+        }
+        return labels;
+    }
+
+    private static android.widget.TextView chip(android.widget.LinearLayout chips, String label) {
+        for (int at = 0; at < chips.getChildCount(); at++) {
+            android.widget.TextView chip = (android.widget.TextView) chips.getChildAt(at);
+            if (label.contentEquals(chip.getText())) return chip;
+        }
+        throw new AssertionError("no chip " + label + " in " + labels(chips));
+    }
+
+    private static List<String> usernames(OnlineHistoryPage page) {
+        List<String> names = new java.util.ArrayList<>();
+        for (int at = 0; at < page.list.getAdapter().getCount(); at++) {
+            names.add(((OnlineHistory.Event) page.list.getAdapter().getItem(at)).username);
+        }
+        return names;
+    }
+
+    private static android.view.View describedAs(android.view.View view, String description) {
+        if (description.contentEquals(String.valueOf(view.getContentDescription()))) return view;
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int at = 0; at < group.getChildCount(); at++) {
+                android.view.View found = describedAs(group.getChildAt(at), description);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     @Test public void clearEmptiesTheListAtOnceAndSaysSoAndTheExportNeverHoldsIt() throws Exception {

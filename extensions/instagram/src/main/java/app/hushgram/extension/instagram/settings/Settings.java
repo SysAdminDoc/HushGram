@@ -6412,6 +6412,20 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_online_history", FALSE);
 
     /**
+     * The order the Online history page lists the changes in, by its Order's name: newest first,
+     * oldest first or by username (#966). Remembered for the page, never in a settings file.
+     */
+    public static final StringSetting ONLINE_HISTORY_ORDER =
+            new StringSetting("hushgram_online_history_order", "NEWEST", false, false);
+
+    /**
+     * The id of the one account the Online history page shows, empty for everyone (#966).
+     * Remembered for the page, never in a settings file.
+     */
+    public static final StringSetting ONLINE_HISTORY_ACCOUNT =
+            new StringSetting("hushgram_online_history_account", "", false, false);
+
+    /**
      * With Keep profile history on, a profile whose picture changed since the last visit puts the
      * old picture's kept copy and the new one in the gallery, each once, named like a Save profile
      * picture (#715). Only pictures of profiles you open, and only when they change. Starts off.

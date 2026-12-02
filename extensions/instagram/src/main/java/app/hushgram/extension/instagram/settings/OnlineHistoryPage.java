@@ -33,6 +33,7 @@ import android.view.inputmethod.EditorInfo;
 import android.widget.BaseAdapter;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -43,8 +44,10 @@ import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import app.hushgram.extension.instagram.direct.OnlineHistory;
 import app.hushgram.extension.shared.L10n;
@@ -53,13 +56,38 @@ import app.hushgram.extension.shared.ui.Dim;
 
 /**
  * The online history's own page (#590): a search box and every time someone in your messages was
- * seen coming online or going offline, the newest first, each with how long ago and the exact time.
- * Tapping a row opens that account's profile.
+ * seen coming online or going offline, each with how long ago and the exact time. Tapping a row
+ * opens that account's profile. Chips under the search put the list newest or oldest first or by
+ * username, and show one account alone (#966); the page remembers both for the next time it opens.
  */
 @SuppressWarnings("deprecation") // Preference is what the settings page builds on.
 final class OnlineHistoryPage {
+    /** The orders the page lists the changes in, saved by name. */
+    enum Order {
+        NEWEST, OLDEST, USERNAME;
+
+        /** The chip's words, each a literal of its own so the tables can carry it. */
+        String label(Context context) {
+            switch (this) {
+                case OLDEST: return L10n.t(context, "Oldest first");
+                case USERNAME: return L10n.t(context, "By username");
+                default: return L10n.t(context, "Newest first");
+            }
+        }
+
+        /** The order saved as [name], newest first for anything else. */
+        static Order of(@Nullable String name) {
+            for (Order order : values()) if (order.name().equals(name)) return order;
+            return NEWEST;
+        }
+    }
+
     final Dialog dialog;
     final EditText search;
+    /** The order chips. */
+    final LinearLayout orders;
+    /** Everyone, then a chip for each account with a username. */
+    final LinearLayout accounts;
     final ListView list;
     final TextView empty;
     private final ScreenColors palette = ScreenColors.current();
@@ -67,6 +95,8 @@ final class OnlineHistoryPage {
     private final Drawable nothingYet;
     private final Drawable nothingMatches;
     private List<OnlineHistory.Event> all = Collections.emptyList();
+    /** Whether the changes were read, so an account missing from them is really gone. */
+    private boolean readYet;
 
     private OnlineHistoryPage(Context context, Preference row) {
         dialog = new Dialog(context, palette.theme());
@@ -110,6 +140,8 @@ final class OnlineHistoryPage {
         searchSpace.topMargin = Dim.dp(4);
         searchSpace.bottomMargin = Dim.dp(4);
         root.addView(search, searchSpace);
+        orders = chipRow(context, root);
+        accounts = chipRow(context, root);
 
         FrameLayout body = new FrameLayout(context);
         list = new ListView(context);
@@ -140,7 +172,7 @@ final class OnlineHistoryPage {
             @Override public void onTextChanged(CharSequence text, int start, int before, int count) {
             }
             @Override public void afterTextChanged(Editable text) {
-                show();
+                list();
             }
         });
 
@@ -174,19 +206,102 @@ final class OnlineHistoryPage {
             List<OnlineHistory.Event> read = OnlineHistory.events(application);
             Utils.runOnMainThread(() -> {
                 all = read;
+                readYet = true;
                 show();
             });
         })) {
             all = OnlineHistory.events(application);
+            readYet = true;
             show();
         }
     }
 
+    /** The chips for the saved order and account, then the list. */
     private void show() {
-        rows.set(matching(all, String.valueOf(search.getText())));
+        Context context = dialog.getContext();
+        String account = Settings.ONLINE_HISTORY_ACCOUNT.savedValue();
+        if (readYet && !account.isEmpty() && !hasAccount(all, account)) {
+            // Its changes were cleared, so the page goes back to everyone.
+            Settings.ONLINE_HISTORY_ACCOUNT.save("");
+            account = "";
+        }
+        Order order = Order.of(Settings.ONLINE_HISTORY_ORDER.savedValue());
+        orders.removeAllViews();
+        for (Order one : Order.values()) {
+            orders.addView(chip(one.label(context), one == order, v -> {
+                Settings.ONLINE_HISTORY_ORDER.save(one.name());
+                show();
+                list.setSelection(0);
+            }));
+        }
+        accounts.removeAllViews();
+        List<OnlineHistory.Event> people = people(all);
+        if (!people.isEmpty()) {
+            accounts.addView(chip(L10n.t(context, "Everyone"), account.isEmpty(), v -> pick("")));
+            for (OnlineHistory.Event person : people) {
+                boolean picked = person.id.equals(account);
+                // A second tap on the account shown goes back to everyone.
+                accounts.addView(chip(HushgramPreferenceFragment.onlineName(person), picked, v -> pick(picked ? "" : person.id)));
+            }
+        }
+        ((View) orders.getParent()).setVisibility(all.isEmpty() ? View.GONE : View.VISIBLE);
+        ((View) accounts.getParent()).setVisibility(people.isEmpty() ? View.GONE : View.VISIBLE);
+        list();
+    }
+
+    private void pick(String account) {
+        Settings.ONLINE_HISTORY_ACCOUNT.save(account);
+        show();
+        list.setSelection(0);
+    }
+
+    /** Fills the list in the saved order, for the saved account, the search applied. */
+    private void list() {
+        rows.set(arranged(all, String.valueOf(search.getText()), Order.of(Settings.ONLINE_HISTORY_ORDER.savedValue()),
+                Settings.ONLINE_HISTORY_ACCOUNT.savedValue()));
         empty.setText(all.isEmpty() ? HushgramPreferenceFragment.onlineHistorySummary(all, System.currentTimeMillis())
                 : L10n.t(dialog.getContext(), "Nothing matches."));
         empty.setCompoundDrawablesRelative(null, all.isEmpty() ? nothingYet : nothingMatches, null, null);
+    }
+
+    /**
+     * The changes the page lists: those of [account] alone unless it's empty, whose username holds
+     * [query], in [order]. By username goes A to Z with the accounts Instagram never named last, and
+     * each account's changes newest first.
+     */
+    static List<OnlineHistory.Event> arranged(List<OnlineHistory.Event> events, @Nullable String query, Order order,
+            String account) {
+        List<OnlineHistory.Event> kept = new ArrayList<>();
+        for (OnlineHistory.Event event : matching(events, query)) {
+            if (account.isEmpty() || account.equals(event.id)) kept.add(event);
+        }
+        // A stable sort, so changes at the same moment keep the order they were noted in.
+        Collections.sort(kept, (a, b) -> {
+            if (order == Order.OLDEST) return Long.compare(a.time, b.time);
+            if (order == Order.USERNAME) {
+                if (a.username.isEmpty() != b.username.isEmpty()) return a.username.isEmpty() ? 1 : -1;
+                int byName = a.username.toLowerCase(Locale.ROOT).compareTo(b.username.toLowerCase(Locale.ROOT));
+                if (byName != 0) return byName;
+            }
+            return Long.compare(b.time, a.time);
+        });
+        return kept;
+    }
+
+    /** One change for each account Instagram named, by username A to Z, for its chip. */
+    static List<OnlineHistory.Event> people(List<OnlineHistory.Event> events) {
+        Map<String, OnlineHistory.Event> byId = new LinkedHashMap<>();
+        for (OnlineHistory.Event event : events) {
+            if (!event.username.isEmpty() && !byId.containsKey(event.id)) byId.put(event.id, event);
+        }
+        List<OnlineHistory.Event> people = new ArrayList<>(byId.values());
+        Collections.sort(people, (a, b) -> a.username.toLowerCase(Locale.ROOT).compareTo(b.username.toLowerCase(Locale.ROOT)));
+        return people;
+    }
+
+    private static boolean hasAccount(List<OnlineHistory.Event> events, String account) {
+        for (OnlineHistory.Event event : events) if (account.equals(event.id)) return true;
+        return false;
     }
 
     /** The changes whose account's username holds [query], in their order. */
@@ -227,6 +342,43 @@ final class OnlineHistoryPage {
         } catch (ActivityNotFoundException | SecurityException failure) {
             Utils.showToastShort(L10n.t("Couldn't open that one."));
         }
+    }
+
+    /** A row of chips that scrolls sideways, as the story viewers' page has. */
+    private static LinearLayout chipRow(Context context, LinearLayout root) {
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPaddingRelative(Dim.dp(18), 0, Dim.dp(10), 0);
+        HorizontalScrollView scroll = new HorizontalScrollView(context);
+        scroll.setHorizontalScrollBarEnabled(false);
+        scroll.addView(row);
+        scroll.setVisibility(View.GONE);
+        root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return row;
+    }
+
+    private TextView chip(String label, boolean picked, View.OnClickListener tap) {
+        TextView chip = new TextView(dialog.getContext());
+        chip.setText(label);
+        chip.setSingleLine(true);
+        chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        chip.setGravity(Gravity.CENTER);
+        chip.setTextColor(picked ? palette.onAccent : palette.title);
+        GradientDrawable shape = new GradientDrawable();
+        shape.setCornerRadius(Dim.dp(18));
+        shape.setColor(picked ? palette.accent : palette.card);
+        if (!picked) shape.setStroke(Dim.dp(1), palette.outline);
+        chip.setBackground(new RippleDrawable(ColorStateList.valueOf(ScreenColors.half(palette.heading)), shape, null));
+        chip.setPaddingRelative(Dim.dp(16), 0, Dim.dp(16), 0);
+        chip.setSelected(picked);
+        chip.setOnClickListener(tap);
+        // 36 dp tall, and with the space above and below, a 48 dp place to tap.
+        LinearLayout.LayoutParams space = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Dim.dp(36));
+        space.setMarginEnd(Dim.dp(8));
+        space.topMargin = Dim.dp(6);
+        space.bottomMargin = Dim.dp(6);
+        chip.setLayoutParams(space);
+        return chip;
     }
 
     private static RippleDrawable ripple(ScreenColors palette) {
