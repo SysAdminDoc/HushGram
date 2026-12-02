@@ -1235,6 +1235,13 @@ once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->inChain(Ljava/lan
 # log's line on what the chain held and where the tapped reel sat in it. Left out, the log says nothing
 # of the chain; twice or elsewhere, the line counts some other list.
 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->chainLooked(Ljava/util/List;Ljava/util/List;)V in instance (Ljava/lang/Integer;Z)Lcom/google/common/collect/ImmutableList; sites returns holding Lcom/google/common/collect/ImmutableList;->copyOf(Ljava/util/Collection;)Lcom/google/common/collect/ImmutableList; LX/*;->*(LX/*;LX/*;Ljava/lang/Integer;Ljava/lang/String;Z)Z
+# The Reels viewer's two asks for a chat's chain (0BhP.A00 by the chat's place, asking 07Go.A0E, and
+# 0BhP.A01 by its thread id, asking 07Go.A0F), the ones its sync with the tapped reel makes, each hand
+# their answer to ChatReels.viewerAsked right before they return, for the debug log's line on whether
+# the viewer asked for the chain at all, which it doesn't in a chat with disappearing messages on (#979).
+# Left out, the log says a viewer that asked didn't; twice or elsewhere, it counts asks that weren't.
+shared-call Lapp/hushgram/extension/instagram/direct/ChatReels;->viewerAsked(Ljava/util/List;)V in instance (Lcom/instagram/common/session/UserSession;Ljava/lang/Integer;Z)Lcom/google/common/collect/ImmutableList; sites returns holding LX/*;->*(Ljava/lang/Integer;Z)Lcom/google/common/collect/ImmutableList;
+shared-call Lapp/hushgram/extension/instagram/direct/ChatReels;->viewerAsked(Ljava/util/List;)V in instance (Lcom/instagram/common/session/UserSession;Ljava/lang/String;Z)Lcom/google/common/collect/ImmutableList; sites returns holding LX/*;->*(Ljava/lang/String;Z)LX/*;
 # Swipe through a chat's photos and posts (#350) asks ChatMediaWalk first thing in the media viewer's opener,
 # which hands the viewer the chat's pages, the tapped slot and the album mode, and hands the pager to it right
 # after the opener readies it. Left out, a photo opens on its own. Twice or elsewhere, a walk's list is replaced

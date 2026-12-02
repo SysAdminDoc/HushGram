@@ -34,9 +34,11 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
+import org.robolectric.shadows.ShadowLog;
 import org.robolectric.shadows.ShadowSystemClock;
 import org.robolectric.shadows.ShadowToast;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -449,6 +451,10 @@ public class ChatReelsTest {
         @Implementation protected static String chainViewerId(Object chain) {
             return chain instanceof Chain ? ((Chain) chain).viewer : null;
         }
+
+        @Implementation protected static boolean disappearingChat(Object config) {
+            return config instanceof ViewerConfigs.Config && ((ViewerConfigs.Config) config).disappearing;
+        }
     }
 
     /** A chat's chain of reels, as its filter's bridge reads it: the account it was made for. */
@@ -597,6 +603,108 @@ public class ChatReelsTest {
         Settings.SWIPE_CHAT_REELS.save(false);
         page(new ViewerConfigs.Config(Source.DIRECT, THREAD), "m9", "m10");
         assertEquals("the Reels tab and the switch off", 1, counted(ChatReels.GIVEN_CHAIN));
+    }
+
+    /**
+     * On 457 the Reels viewer asks for the chat's chain only when Instagram's chat reels test says yes
+     * and the chat has no disappearing messages on, and otherwise opens on the tapped reel alone. With
+     * debug logging on, the ask says how many reels the chain handed it, and the viewer's first page
+     * how many reels the viewer's own page holds and which way it came. A first page that came without
+     * the ask in a chat with disappearing messages on is counted under a name of its own, once a
+     * viewer; one after the ask, or without it in any other chat, isn't. No line names an id (#979).
+     */
+    @Test
+    @Config(shadows = Messages.class)
+    public void theFirstPageSaysWhetherTheViewerAskedForTheChain() {
+        BaseSettings.DEBUG.save(true);
+        try {
+            ViewerConfigs.Config disappearing = new ViewerConfigs.Config(Source.DIRECT, THREAD, true);
+            assertTrue(ChatReels.mayOpen(new Wrapper("7", "3701_8", new Message("a1", "8", false, "3701"))));
+            ShadowLog.reset();
+            assertEquals(Collections.singletonList("3701_8"), page(disappearing, "3701_8"));
+            assertEquals("the tapped reel alone", 1, counted(ChatReels.GIVEN_ALONE));
+            assertEquals("shut by the chat's disappearing messages", 1, counted(ChatReels.SHUT_DISAPPEARING));
+            assertEquals(Collections.singletonList("Chat reels: the viewer's first page holds 1 reel, the tapped one at index 0, so it "
+                + "was given the tapped reel alone, without asking for the chat's chain, which Instagram's viewer doesn't do in a chat "
+                + "with disappearing messages on"), viewerLines());
+            page(disappearing, "3702_8");
+            assertEquals("a later page isn't counted again", 1, counted(ChatReels.SHUT_DISAPPEARING));
+            assertEquals("nothing asked", 0, counted(ChatReels.ASKED));
+
+            assertTrue(ChatReels.mayOpen(new Wrapper("7", "3703_8", new Message("b2", "8", false, "3703"))));
+            ShadowLog.reset();
+            page(new ViewerConfigs.Config(Source.DIRECT, THREAD), "3703_8");
+            assertEquals("another chat the viewer didn't ask", 2, counted(ChatReels.GIVEN_ALONE));
+            assertEquals("isn't counted as shut", 1, counted(ChatReels.SHUT_DISAPPEARING));
+            assertEquals(Collections.singletonList("Chat reels: the viewer's first page holds 1 reel, the tapped one at index 0, so it "
+                + "was given the tapped reel alone, without asking for the chat's chain"), viewerLines());
+
+            assertTrue(ChatReels.mayOpen(new Wrapper("7", "3705_8", new Message("c3", "8", false, "3705"))));
+            Settings.ONLY_RECEIVED_CHAT_REELS.save(true);
+            ChatReels.rememberSent("3707_4788", "d4");
+            ShadowLog.reset();
+            ChatReels.viewerAsked(Arrays.asList("3704_8", "3705_8", "3706_8", "3707_4788"));
+            assertEquals("the ask is counted", 1, counted(ChatReels.ASKED));
+            assertEquals("the viewer's own page leaves out the reel you sent", Arrays.asList("3704_8", "3705_8", "3706_8"),
+                page(new ViewerConfigs.Config(Source.DIRECT, THREAD, true), "3704_8", "3705_8", "3706_8", "3707_4788"));
+            assertEquals("a chain", 1, counted(ChatReels.GIVEN_CHAIN));
+            assertEquals("a viewer that asked isn't counted as shut", 1, counted(ChatReels.SHUT_DISAPPEARING));
+            assertEquals(Arrays.asList("Chat reels: the viewer asked for the chat's chain and was handed 4 reels",
+                "Chat reels: the viewer's first page holds 3 reels, the tapped one at index 1, so it was given the chat's chain, after "
+                    + "asking for the chat's chain, which handed it 4 reels"), viewerLines());
+
+            assertTrue(ChatReels.mayOpen(new Wrapper("7", "3708_8", new Message("e5", "8", false, "3708"))));
+            ShadowLog.reset();
+            ChatReels.viewerAsked(Collections.emptyList());
+            page(new ViewerConfigs.Config(Source.DIRECT, THREAD), "3708_8");
+            assertEquals(Arrays.asList("Chat reels: the viewer asked for the chat's chain and was handed 0 reels, so it goes on with "
+                    + "the tapped reel alone",
+                "Chat reels: the viewer's first page holds 1 reel, the tapped one at index 0, so it was given the tapped reel alone, "
+                    + "after asking for the chat's chain, which handed it 0 reels"), viewerLines());
+            assertEquals(2, counted(ChatReels.ASKED));
+            for (String line : viewerLines()) assertFalse("no ids: " + line, line.contains("370") || line.contains(THREAD));
+            assertTrue(HookStatus.missing(FamilyNames.CHAT_REELS).toString(), HookStatus.missing(FamilyNames.CHAT_REELS).isEmpty());
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
+        }
+    }
+
+    /**
+     * The viewer's ask is neither counted nor noted on the tap with the switch off, while paused or
+     * before the settings are read, and an ask with no list read is an ask of none (#979).
+     */
+    @Test
+    @Config(shadows = Messages.class)
+    public void theViewersAskIsCountedOnlyWithTheSwitchOn() {
+        assertTrue(ChatReels.mayOpen(new Wrapper("7", "3701_8", new Message("a1", "8", false, "3701"))));
+        Settings.SWIPE_CHAT_REELS.save(false);
+        ChatReels.viewerAsked(Collections.singletonList("m0"));
+        Settings.SWIPE_CHAT_REELS.save(true);
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        ChatReels.viewerAsked(Collections.singletonList("m0"));
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> ChatReels.viewerAsked(Collections.singletonList("m0")));
+        assertEquals("off, paused and unready", 0, counted(ChatReels.ASKED));
+        page(new ViewerConfigs.Config(Source.DIRECT, THREAD, true), "3701_8");
+        assertEquals("nor noted on the tap", 1, counted(ChatReels.SHUT_DISAPPEARING));
+
+        assertTrue(ChatReels.mayOpen(new Wrapper("7", "3702_8", new Message("b2", "8", false, "3702"))));
+        ChatReels.viewerAsked(null);
+        assertEquals("no list read is an ask of none", 1, counted(ChatReels.ASKED));
+        page(new ViewerConfigs.Config(Source.DIRECT, THREAD, true), "3702_8");
+        assertEquals("asked since the tap, so not shut", 1, counted(ChatReels.SHUT_DISAPPEARING));
+        assertTrue(HookStatus.missing(FamilyNames.CHAT_REELS).toString(), HookStatus.missing(FamilyNames.CHAT_REELS).isEmpty());
+    }
+
+    /** The debug lines the viewer's ask and its first page wrote since the last {@link ShadowLog#reset()}. */
+    private static List<String> viewerLines() {
+        List<String> lines = new ArrayList<>();
+        for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+            if (item.msg != null && item.msg.startsWith("Chat reels: the viewer")) lines.add(item.msg);
+        }
+        return lines;
     }
 
     /**

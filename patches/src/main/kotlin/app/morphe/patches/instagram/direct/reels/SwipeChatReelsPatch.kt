@@ -30,6 +30,8 @@ import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.methodsCalling
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.misc.extension.patchLog
+import app.morphe.patches.instagram.misc.extension.poolAsks
+import app.morphe.patches.instagram.misc.extension.pooledString
 import app.morphe.patches.instagram.misc.extension.requireParameterIntact
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.extension.requireThisIntact
@@ -57,6 +59,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val PATCH = "Swipe through a chat's reels"
 internal const val CHAT_REELS = "$EXTENSION_PACKAGE/direct/ChatReels;"
@@ -66,6 +69,24 @@ internal const val RECEIVED = "$CHAT_REELS->received(Ljava/lang/Object;Ljava/lan
 internal const val REBUILT = "$CHAT_REELS->rebuilt(I)I"
 internal const val IN_CHAIN = "$CHAT_REELS->inChain(Ljava/lang/Object;Ljava/lang/Object;)I"
 internal const val CHAIN_LOOKED = "$CHAT_REELS->chainLooked(Ljava/util/List;Ljava/util/List;)V"
+internal const val VIEWER_ASKED = "$CHAT_REELS->viewerAsked(Ljava/util/List;)V"
+
+/**
+ * What the Reels viewer's sync with the reel it was opened on logs (LX/0AY1;->A1O on 457's 386314341).
+ * Opened from a chat, it asks the chat's chain for its reels only when Instagram's chat reels test says
+ * yes and the chat has no disappearing messages on, and otherwise opens on the tapped reel alone.
+ */
+internal const val VIEWER_SYNC = "ClipsViewerFragmentController.syncWithSourceMedia"
+
+/**
+ * What the chat data's toString names whether the chat has disappearing messages on by, right before
+ * appending it (457's ClipsViewerDirectData->A08, which the chat's opener sets from the thread's
+ * disappearing messages mode). Instagram's build keeps the generated toString, field names included.
+ */
+internal const val DISAPPEARING_LABEL = ", isCutoverOrDm="
+
+private const val TEXT_APPEND = "Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;"
+private const val FLAG_APPEND = "Ljava/lang/StringBuilder;->append(Z)Ljava/lang/StringBuilder;"
 
 /** What the chain's lookup of its reels answers. */
 private const val CHAIN_REELS_LIST = "Lcom/google/common/collect/ImmutableList;"
@@ -220,6 +241,8 @@ val swipeChatReelsPatch = bytecodePatch(
         val rebuild = findChainRebuild(opener)
         val chainFilter = findChainFilter(rebuild.definingClass, collector)
         val lookup = findChainLookupOrWarn(chainFilter, collector)
+        val asks = lookup?.let { findViewerChainAsksOrWarn(it) }
+        val disappearing = findDisappearingChatOrWarn()
         checkAddTakesReels(placeholders, collector)
         chainChatReels(read)
         skipSentReels(collector)
@@ -238,6 +261,8 @@ val swipeChatReelsPatch = bytecodePatch(
         rebuildChainForSentTaps(opener, rebuild)
         keepSentReelsOutOfTheChain(chainFilter)
         lookup?.let { readChainLookups(it) }
+        asks?.let { tellViewerChainAsks(it) }
+        disappearing?.let { readDisappearingChats(it) }
         watchChatViewers(viewers)
         refreshFromChats(refreshes)
         enableStatus("chatReels")
@@ -737,6 +762,173 @@ internal fun BytecodePatchContext.readChainLookups(found: ChainLookup) {
             check-cast p0, ${found.message.definingClass}
             iget-object p0, p0, ${found.message}
             return-object p0
+        """.trimIndent(),
+    )
+}
+
+/**
+ * Finds the Reels viewer's asks for the chat's chain before anything changes (LX/0BhP;->A00 by the
+ * chat's place and A01 by its thread id on 457's 386314341): each method answering an ImmutableList
+ * that the viewer's sync, the one method loading [VIEWER_SYNC] that calls such a method, calls and
+ * that asks [found], the chain's lookup of its reels, itself or through another method of the chain's
+ * class (A01 asks `07Go.A0F`, which asks the lookup). One at least, each returning from no try block,
+ * each answer where a four-bit call reaches. Fails when any of it isn't so.
+ */
+internal fun BytecodePatchContext.findViewerChainAsks(found: ChainLookup): List<MutableMethod> {
+    val lookup = found.lookup
+    fun named(method: MethodReference) = "${method.definingClass}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}"
+    fun Method.calls() = implementation?.instructions?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let(::named) }
+        ?: emptyList()
+    val looks = named(lookup)
+    val chain = classDefByOrNull(lookup.definingClass) ?: refuse("${lookup.definingClass} isn't in this build")
+    val reaching = chain.methods.filter { looks in it.calls() }.map(::named).toSet() + looks
+    fun takes(method: MethodReference) = method.parameterTypes.map(CharSequence::toString)
+    fun asksOf(sync: Method) = sync.implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        .filter { it.returnType == CHAIN_REELS_LIST }.distinctBy(::named)
+        .mapNotNull { call ->
+            classDefByOrNull(call.definingClass)?.methods?.firstOrNull { method ->
+                method.name == call.name && method.returnType == call.returnType && takes(method) == takes(call)
+            }
+        }.filter { method -> method.calls().any { it in reaching } }
+    // 457's syncWithGridStore (0AY1.A1e) loads the same name around its own call of the sync and asks nothing itself.
+    val syncs = classesLoadingString(VIEWER_SYNC).flatMap { it.methods }.filter { it.implementation != null && loadsString(it, VIEWER_SYNC) }
+    if (syncs.isEmpty()) refuse("found no Reels viewer sync loading \"$VIEWER_SYNC\"")
+    val asking = syncs.map(::asksOf).filter { it.isNotEmpty() }
+    if (asking.isEmpty()) refuse("no method loading \"$VIEWER_SYNC\" calls a method asking ${lookup.definingClass}->${lookup.name} for the chat's chain")
+    val asks = asking.singleOrNull()
+        ?: refuse("expected one Reels viewer sync loading \"$VIEWER_SYNC\" that asks for the chat's chain, found ${asking.size}")
+    return asks.map { ask ->
+        val where = "${ask.definingClass}->${ask.name}"
+        val code = ask.implementation!!.instructions.toList()
+        val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
+        if (returns.isEmpty()) refuse("$where never returns the chain's reels")
+        if (returns.any { (code[it] as OneRegisterInstruction).registerA > 15 }) refuse("$where returns the chain's reels from past v15")
+        val flow = ControlFlow.of(ask)
+        if (returns.any { flow.exceptional[it].isNotEmpty() }) refuse("a try block covers a return of $where")
+        mutableClassDefBy(ask.definingClass).methods.single { method ->
+            method.name == ask.name && method.returnType == ask.returnType && takes(method) == takes(ask)
+        }
+    }
+}
+
+/** [findViewerChainAsks], or null with a warning, so the rest of the patch goes in without them. */
+internal fun BytecodePatchContext.findViewerChainAsksOrWarn(found: ChainLookup): List<MutableMethod>? = try {
+    findViewerChainAsks(found)
+} catch (refusal: PatchException) {
+    patchLog.warning("${refusal.message}. $PATCH goes in, but the debug log doesn't say whether the Reels viewer asked for the chat's chain.")
+    null
+}
+
+/**
+ * Has each of the Reels viewer's asks for the chat's chain [asks] hand its answer to [VIEWER_ASKED]
+ * right before it returns, so the report counts each ask and the viewer's first page says whether it
+ * came after one and how many reels the chain handed the viewer (#979). On 457 the viewer opened from
+ * a chat with disappearing messages on never asks, and holds the tapped reel alone.
+ */
+internal fun tellViewerChainAsks(asks: List<MutableMethod>) {
+    for (ask in asks) {
+        val code = ask.implementation!!.instructions.toList()
+        for (at in code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }.asReversed()) {
+            val answer = (code[at] as OneRegisterInstruction).registerA
+            ask.addInstructionsAtControlFlowLabel(at, "invoke-static { v$answer }, $VIEWER_ASKED")
+        }
+    }
+}
+
+/**
+ * Where a Reels viewer's config tells whether its chat has disappearing messages on: its [direct] chat
+ * data field and that data's boolean [flag], each a `class->name:type` reference.
+ */
+internal class DisappearingChat(val direct: String, val flag: String)
+
+/**
+ * Finds [DisappearingChat] before anything changes: the [VIEWER_CONFIG]'s one [DIRECT_DATA] field, and
+ * the boolean field of the chat data that its toString appends right after [DISAPPEARING_LABEL], read
+ * through copies with nothing jumping in between (457's ClipsViewerDirectData->A08). On 457 the viewer's
+ * test of whether to ask the chat's chain answers no while it's set. Fails when any of it isn't so.
+ */
+internal fun BytecodePatchContext.findDisappearingChat(): DisappearingChat {
+    val config = classDefByOrNull(VIEWER_CONFIG) ?: refuse("$VIEWER_CONFIG isn't in this build")
+    val directs = config.fields.filter { it.type == DIRECT_DATA && !AccessFlags.STATIC.isSet(it.accessFlags) }
+    val direct = directs.singleOrNull() ?: refuse("$VIEWER_CONFIG holds ${directs.size} $DIRECT_DATA fields, not one")
+    val data = classDefByOrNull(DIRECT_DATA) ?: refuse("$DIRECT_DATA isn't in this build")
+    val texts = data.methods.filter {
+        it.name == "toString" && it.parameterTypes.isEmpty() && it.returnType == STRING && it.implementation != null &&
+            !AccessFlags.STATIC.isSet(it.accessFlags)
+    }
+    val text = texts.singleOrNull() ?: refuse("$DIRECT_DATA has ${texts.size} toString methods, not one")
+    val code = text.implementation!!.instructions.toList()
+    val where = "$DIRECT_DATA->toString"
+    // Redex pools the chat data's labels on some builds of one version (386314286 asks a pool for
+    // ", threadId="), so a pool call's result counts as the label too, read where its move-result lands it.
+    val pooled = poolAsks(code).filter { (at, number) ->
+        pooledString((code[at] as ReferenceInstruction).reference as MethodReference, number) == DISAPPEARING_LABEL
+    }.mapNotNull { (at, _) -> (at + 1).takeIf { code.getOrNull(it)?.opcode == Opcode.MOVE_RESULT_OBJECT } }
+    val labels = code.indices.filter { ((code[it] as? ReferenceInstruction)?.reference as? StringReference)?.string == DISAPPEARING_LABEL } + pooled
+    val label = labels.singleOrNull() ?: refuse("$where names \"$DISAPPEARING_LABEL\" ${labels.size} times, not once")
+    val appends = (label + 1 until code.size).filter { at ->
+        code[at].opcode == Opcode.INVOKE_VIRTUAL && ((code[at] as ReferenceInstruction).reference as? MethodReference)?.name == "append"
+    }
+    val labelRegister = (code[label] as OneRegisterInstruction).registerA
+    appends.getOrNull(0)?.takeIf { at ->
+        "${(code[at] as ReferenceInstruction).reference}" == TEXT_APPEND && (code[at] as? FiveRegisterInstruction)?.registerD == labelRegister &&
+            (label + 1 until at).none { code[it].writes(labelRegister) }
+    } ?: refuse("$where doesn't append \"$DISAPPEARING_LABEL\" right after loading it")
+    val flagAppend = appends.getOrNull(1)?.takeIf { "${(code[it] as ReferenceInstruction).reference}" == FLAG_APPEND && code[it] is FiveRegisterInstruction }
+        ?: refuse("$where doesn't append a boolean right after \"$DISAPPEARING_LABEL\"")
+    val (read, flag) = flagRead(code, flagAppend, (code[flagAppend] as FiveRegisterInstruction).registerD)
+        ?: refuse("$where appends a boolean after \"$DISAPPEARING_LABEL\" that isn't one of its own fields")
+    val jumps = text.jumpTargets()
+    if ((read + 1..flagAppend).any { it in jumps }) refuse("$where branches between reading the chat's disappearing messages and appending them")
+    if (flag.definingClass != DIRECT_DATA || flag.type != "Z") {
+        refuse("$where appends $flag after \"$DISAPPEARING_LABEL\", not a boolean field of its own")
+    }
+    return DisappearingChat("${direct.definingClass}->${direct.name}:${direct.type}", "$flag")
+}
+
+/**
+ * The boolean field read whose value reaches [register] at instruction [at] of [code], following copies
+ * back, with the read's index. Null when something else last wrote it.
+ */
+private fun flagRead(code: List<Instruction>, at: Int, register: Int): Pair<Int, FieldReference>? {
+    var held = register
+    for (index in at - 1 downTo 0) {
+        val instruction = code[index]
+        if (!instruction.writes(held)) continue
+        when (instruction.opcode) {
+            Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16 -> held = (instruction as TwoRegisterInstruction).registerB
+            Opcode.IGET_BOOLEAN -> return ((instruction as ReferenceInstruction).reference as? FieldReference)?.let { index to it }
+            else -> return null
+        }
+    }
+    return null
+}
+
+/** [findDisappearingChat], or null with a warning, so the rest of the patch goes in without it. */
+internal fun BytecodePatchContext.findDisappearingChatOrWarn(): DisappearingChat? = try {
+    findDisappearingChat()
+} catch (refusal: PatchException) {
+    patchLog.warning("${refusal.message}. $PATCH goes in, but the debug log doesn't say when a chat with disappearing messages keeps its chain shut.")
+    null
+}
+
+/**
+ * Writes the extension's `disappearingChat` bridge from [found]: whether the chat a Reels viewer's
+ * config holds has disappearing messages on, false when it holds none, for the viewer's first page to
+ * say why it came without the chat's chain (#979).
+ */
+internal fun BytecodePatchContext.readDisappearingChats(found: DisappearingChat) {
+    chatReelsBridge("disappearingChat", "Z").addInstructionsWithLabels(
+        0,
+        """
+            check-cast p0, $VIEWER_CONFIG
+            iget-object p0, p0, ${found.direct}
+            if-nez p0, :read
+            const/4 p0, 0x0
+            return p0
+            :read
+            iget-boolean p0, p0, ${found.flag}
+            return p0
         """.trimIndent(),
     )
 }

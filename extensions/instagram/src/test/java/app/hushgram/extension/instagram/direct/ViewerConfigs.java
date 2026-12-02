@@ -48,15 +48,24 @@ public final class ViewerConfigs {
         ViewerChat.forgetChatModules();
     }
 
-    /** A viewer config opened from [source], holding the chat with the id [thread], or none. */
+    /**
+     * A viewer config opened from [source], holding the chat with the id [thread], or none, which has
+     * disappearing messages on when [disappearing] is (457's isCutoverOrDm).
+     */
     public static final class Config {
         final Object source;
         /** The chat's id, or null for none. */
         final String thread;
+        final boolean disappearing;
 
         public Config(Object source, String thread) {
+            this(source, thread, false);
+        }
+
+        public Config(Object source, String thread, boolean disappearing) {
             this.source = source;
             this.thread = thread;
+            this.disappearing = disappearing;
         }
 
         @Override public String toString() {

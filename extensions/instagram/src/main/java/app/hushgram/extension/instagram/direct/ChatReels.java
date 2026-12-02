@@ -72,7 +72,9 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * <p>With "Only received reels" on, {@link #inChain(Object, Object)} leaves the reels you sent out of
  * the chain's own filter, all but the one tapped, and {@link #leaveOutSent(List, Object)} out of the
  * viewer's pages (#460, #979). With debug logging on, {@link #chainLooked(List, List)} and the
- * viewer's first page say what the chain held and what the viewer was given.
+ * viewer's first page say what the chain held and what the viewer was given, and
+ * {@link #viewerAsked(List)} whether the viewer asked for the chain at all, which Instagram's viewer
+ * doesn't in a chat with disappearing messages on.
  */
 public final class ChatReels {
     /** The product type name Instagram gives a reel's media. */
@@ -104,6 +106,14 @@ public final class ChatReels {
     static final String GIVEN_CHAIN = "viewer given the chat's chain";
     /** What a chat's viewer whose first page holds one reel is counted as in the diagnostic report. */
     static final String GIVEN_ALONE = "viewer given the tapped reel alone";
+    /** What a chat's viewer asking for the chat's chain of reels is counted as in the diagnostic report. */
+    static final String ASKED = "viewer asked for the chat's chain";
+    /**
+     * What a chat's viewer whose first page came without asking for the chain, in a chat with
+     * disappearing messages on, is counted as in the diagnostic report: Instagram's viewer doesn't take
+     * a chat's chain there.
+     */
+    static final String SHUT_DISAPPEARING = "chain shut in a chat with disappearing messages";
     /** The media pks (see {@link #pkOf(String)}) of reels the viewer sent in chats, oldest first. */
     private static final Map<String, Boolean> SENT = new LinkedHashMap<String, Boolean>() {
         @Override protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) {
@@ -479,7 +489,7 @@ public final class ChatReels {
      * because of the ones you sent comes in whole, so a viewer never opens empty: on 457 a tap on a
      * reel you sent that Instagram's opener can't find in the chain opens a page of that one reel,
      * and leaving it out showed a black viewer (#979). A chat viewer's first page is also counted and
-     * logged ({@link #firstPage(List, Function)}).
+     * logged ({@link #firstPage(List, Object, Function)}).
      */
     @Nullable
     static List<?> pageOf(@Nullable List<?> items, @Nullable Object config, Function<Object, String> ids, ToIntFunction<Object> carries) {
@@ -496,7 +506,7 @@ public final class ChatReels {
             if (!Utils.settingsReady() || HushgramPause.isPaused()) return items;
             List<?> kept = leftFrom(items, config, ids, carries);
             if (!kept.isEmpty()) {
-                if (page && !viewerIn(SHOWN, config)) firstPage(kept, ids);
+                if (page && !viewerIn(SHOWN, config)) firstPage(kept, config, ids);
                 markViewer(SHOWN, config, true);
             }
             return kept;
@@ -509,18 +519,86 @@ public final class ChatReels {
     /**
      * Counts [page], the first page a chat's viewer is given, while "Swipe through a chat's reels" is on:
      * {@link #GIVEN_CHAIN} when it holds more than one reel, {@link #GIVEN_ALONE} when it holds one, as
-     * when Instagram's opener couldn't find the tapped reel in the chain and opened it alone. With debug
-     * logging on, says how many reels it holds and where the tapped one is, read by [ids], its media ids.
+     * when Instagram's opener couldn't find the tapped reel in the chain and opened it alone. A page that
+     * came without the viewer asking for the chain ({@link #viewerAsked(List)}), from [config], a chat
+     * with disappearing messages on, is also counted as {@link #SHUT_DISAPPEARING}: on 457 Instagram's
+     * viewer doesn't ask there, so it holds the tapped reel alone whatever the chat reels test says. With
+     * debug logging on, says so ({@link #firstPageLine(List, Tapped, boolean, Function)}).
      */
-    private static void firstPage(List<?> page, Function<Object, String> ids) {
+    private static void firstPage(List<?> page, @Nullable Object config, Function<Object, String> ids) {
         if (!Settings.SWIPE_CHAT_REELS.get()) return;
         boolean chain = page.size() > 1;
         HookStatus.counted(FamilyNames.CHAT_REELS, chain ? GIVEN_CHAIN : GIVEN_ALONE);
         Tapped tapped = lastTapped;
+        boolean shut = (tapped == null || tapped.asked < 0) && disappearing(config);
+        if (shut) HookStatus.counted(FamilyNames.CHAT_REELS, SHUT_DISAPPEARING);
+        Logger.printDebug(() -> firstPageLine(page, tapped, shut, ids));
+    }
+
+    /**
+     * {@link #firstPage(List, Object, Function)}'s line for [page], with [tapped] the last tap, [shut]
+     * whether the page came without asking for the chain in a chat with disappearing messages on, and
+     * [ids] the page's media ids: how many reels the viewer's own page holds, where the tapped one is,
+     * and the way the page came, after the viewer asked for the chat's chain and how many reels that
+     * handed it, or without asking and why when that's known. Counts and positions only. Never throws.
+     */
+    static String firstPageLine(List<?> page, @Nullable Tapped tapped, boolean shut, Function<Object, String> ids) {
         int size = page.size();
-        Logger.printDebug(() -> "Chat reels: the viewer's first page holds " + size + (size == 1 ? " reel" : " reels")
+        int asked = tapped == null ? -1 : tapped.asked;
+        String route;
+        if (asked >= 0) {
+            route = "after asking for the chat's chain, which handed it " + asked + (asked == 1 ? " reel" : " reels");
+        } else if (shut) {
+            route = "without asking for the chat's chain, which Instagram's viewer doesn't do in a chat with disappearing messages on";
+        } else {
+            route = "without asking for the chat's chain";
+        }
+        return "Chat reels: the viewer's first page holds " + size + (size == 1 ? " reel" : " reels")
             + ", the tapped one " + tappedIn(page, tapped, ids) + ", so it was given "
-            + (chain ? "the chat's chain" : "the tapped reel alone"));
+            + (size > 1 ? "the chat's chain" : "the tapped reel alone") + ", " + route;
+    }
+
+    /**
+     * Notes, with "Swipe through a chat's reels" on, how many reels [chain] holds, the ones the Reels
+     * viewer was handed when it asked for the chat's chain, right as the ask answers, on the last tap
+     * ({@link Tapped#asked}), counts it as {@link #ASKED} and, with debug logging on, says how many. Off,
+     * paused or before the settings are read it does nothing. On 457 the viewer's sync
+     * with the reel it was opened on asks only when Instagram's chat reels test says yes and the chat
+     * has no disappearing messages on, and goes on with the tapped reel alone when the chain hands it
+     * none. The viewer's first page then says which way it came (#979). Never throws.
+     */
+    public static void viewerAsked(@Nullable List<?> chain) {
+        try {
+            HookStatus.invoked(FamilyNames.CHAT_REELS);
+            if (!Utils.settingsReady() || HushgramPause.isPaused() || !Settings.SWIPE_CHAT_REELS.get()) return;
+            int size = chain == null ? 0 : chain.size();
+            Tapped tapped = lastTapped;
+            if (tapped != null) tapped.asked = size;
+            HookStatus.counted(FamilyNames.CHAT_REELS, ASKED);
+            Logger.printDebug(() -> "Chat reels: the viewer asked for the chat's chain and was handed " + size
+                + (size == 1 ? " reel" : " reels") + (size == 0 ? ", so it goes on with the tapped reel alone" : ""));
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.CHAT_REELS, "chat reels viewer's ask", failure);
+        }
+    }
+
+    /** Whether [config]'s chat has disappearing messages on, through {@link #disappearingChat(Object)}; false on any failure. */
+    private static boolean disappearing(@Nullable Object config) {
+        if (config == null) return false;
+        try {
+            return disappearingChat(config);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.CHAT_REELS, "chat reels disappearing messages", failure);
+            return false;
+        }
+    }
+
+    /**
+     * Stub: the patch writes this, answering whether the chat a Reels viewer's config [config] holds has
+     * disappearing messages on (457's ClipsViewerDirectData isCutoverOrDm), false when it holds none.
+     */
+    public static boolean disappearingChat(Object config) {
+        return false;
     }
 
     /**
@@ -1257,13 +1335,15 @@ public final class ChatReels {
 
     /**
      * A message the chat's opener went on to open: its item id, its reel's media pks, the ones of them
-     * taken off the reels you sent for it, and how often the chain was looked up since.
+     * taken off the reels you sent for it, how often the chain was looked up since, and how many reels
+     * the viewer was handed when it asked for the chat's chain since, or -1 while it hasn't asked.
      */
     static final class Tapped {
         @Nullable final String id;
         final List<String> pks;
         final List<String> back;
         volatile int looks;
+        volatile int asked = -1;
 
         Tapped(@Nullable String id, List<String> pks, List<String> back) {
             this.id = id;

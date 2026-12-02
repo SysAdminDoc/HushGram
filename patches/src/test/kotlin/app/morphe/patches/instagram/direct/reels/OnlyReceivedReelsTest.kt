@@ -117,8 +117,10 @@ class OnlyReceivedReelsTest {
         val declared = ExtensionDex.classDef(CHAT_REELS).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        for (hook in listOf(RECEIVED, LEAVE_OUT_SENT, IN_CHAIN, CHAIN_LOOKED)) assertTrue("$hook is not in the extension: $declared", hook.substringAfter("->") in declared)
-        for (bridge in listOf("chainViewerId(Ljava/lang/Object;)Ljava/lang/String;", "chainMessage(Ljava/lang/Object;)Ljava/lang/Object;")) {
+        for (hook in listOf(RECEIVED, LEAVE_OUT_SENT, IN_CHAIN, CHAIN_LOOKED, VIEWER_ASKED)) assertTrue("$hook is not in the extension: $declared", hook.substringAfter("->") in declared)
+        for (bridge in listOf(
+            "chainViewerId(Ljava/lang/Object;)Ljava/lang/String;", "chainMessage(Ljava/lang/Object;)Ljava/lang/Object;", "disappearingChat(Ljava/lang/Object;)Z",
+        )) {
             assertTrue("$bridge is not in the extension: $declared", bridge in declared)
         }
     }
@@ -253,6 +255,144 @@ class OnlyReceivedReelsTest {
         }
     }
 
+    /**
+     * The Reels viewer's asks for the chat's chain each tell the extension what they were handed right
+     * before they return, by the thread's id through the chain's own ask and by the chat's place, and
+     * the sync's other list, which asks no chain, is left alone (#979).
+     */
+    @Test
+    fun theViewersAsksForTheChainTellTheExtensionBeforeEachReturn() {
+        val context = chainContext(chainMethods = listOf(reelsFor()), extra = askClasses())
+        val collector = context.findReelCollector(context.findChatReels(), fields)
+        val lookup = context.findChainLookup(context.findChainFilter(chain, collector), collector)
+        val asks = context.findViewerChainAsks(lookup)
+        assertEquals("by the thread's id, then by the chat's place", listOf("byThread", "byPlace"), asks.map { it.name })
+        val stock = asks.map { it.implementation!!.instructions.toList() }
+        assertEquals("a yes lands on the last return", 7, (stock[1][3] as BuilderOffsetInstruction).target.location.index)
+        tellViewerChainAsks(asks)
+        for ((ask, before) in asks.zip(stock)) {
+            val code = ask.implementation!!.instructions.toList()
+            val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
+            assertEquals("${ask.name}: added", before.size + returns.size, code.size)
+            for (at in returns) {
+                assertEquals("${ask.name} $at: told right before", VIEWER_ASKED, code[at - 1].text())
+                val tells = code[at - 1] as FiveRegisterInstruction
+                assertEquals("${ask.name} $at: the answer", listOf(1, (code[at] as OneRegisterInstruction).registerA), listOf(tells.registerCount, tells.registerC))
+            }
+            assertEquals("${ask.name}: Instagram's ask is kept", before.map { it.opcode to it.text() },
+                code.filter { it.text() != VIEWER_ASKED }.map { it.opcode to it.text() })
+        }
+        val place = asks[1].implementation!!.instructions.toList()
+        assertEquals("the returns", listOf(7, 9), place.indices.filter { place[it].opcode == Opcode.RETURN_OBJECT })
+        assertEquals("a yes lands on the tell before its return", 8, (place[3] as BuilderOffsetInstruction).target.location.index)
+        val told = listOf(asker, syncer, chain).flatMap { context.mutableClassDefBy(it).methods }.filter { m -> m.visualCode().any { it.text() == VIEWER_ASKED } }
+        assertEquals("only the asks tell", listOf("byPlace", "byThread"), told.map { it.name }.sorted())
+    }
+
+    @Test
+    fun viewerAsksItCantReadFailBeforeAnythingChanges() {
+        val where = "$asker->byPlace"
+        val pastV15 = """
+            sget-object v0, $chain->shared:$chain
+            const/4 v1, 0x0
+            const/4 v2, 0x0
+            invoke-virtual {v0, v1, v2}, $chain->reels(Ljava/lang/Integer;Z)$reelsList
+            move-result-object v0
+            move-object/from16 v16, v0
+            return-object v16
+        """.trimIndent()
+        val noAsks = syncCode.swap("invoke-virtual {v1, v2, v2, v3}, $byThread", "nop").swap("invoke-virtual {v1, v2, v2, v3}, $byPlace", "nop")
+        val cases = listOf(
+            askClasses(syncs = 0, traced = false) to "found no Reels viewer sync loading \"$VIEWER_SYNC\"",
+            askClasses(syncs = 0) to "no method loading \"$VIEWER_SYNC\" calls a method asking $chain->reels for the chat's chain",
+            askClasses(syncs = 2) to "expected one Reels viewer sync loading \"$VIEWER_SYNC\" that asks for the chat's chain, found 2",
+            askClasses(syncBody = noAsks) to "no method loading \"$VIEWER_SYNC\" calls a method asking $chain->reels for the chat's chain",
+            askClasses(placeBody = placeAsk.swap("return-object v1", "throw v1").swap("return-object v0", "throw v0")) to
+                "$where never returns the chain's reels",
+            askClasses(placeLocals = 17, placeBody = pastV15) to "$where returns the chain's reels from past v15",
+            askClasses(tried = 7 to 6) to "a try block covers a return of $where",
+        )
+        for ((extra, expected) in cases) {
+            val context = chainContext(chainMethods = listOf(reelsFor()), extra = extra)
+            val collector = context.findReelCollector(context.findChatReels(), fields)
+            val lookup = context.findChainLookup(context.findChainFilter(chain, collector), collector)
+            val failure = assertThrows(expected, PatchException::class.java) { context.findViewerChainAsks(lookup) }
+            assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
+            assertTrue("$expected: ${failure.message}", failure.message!!.startsWith("Swipe through a chat's reels: "))
+        }
+    }
+
+    private val asker = "Lfixture/Asker;"
+    private val syncer = "Lfixture/Sync;"
+    private val byPlace = "$asker->byPlace(${session}Ljava/lang/Integer;Z)$reelsList"
+    private val byThread = "$asker->byThread(${session}Ljava/lang/String;Z)$reelsList"
+
+    /** Shaped like 457's 0BhP.A00: it asks the chain's lookup for the chat's reels, and a yes branches onto its last return. */
+    private val placeAsk = """
+        sget-object v0, $chain->shared:$chain
+        invoke-virtual {v0, p2, p3}, $chain->reels(Ljava/lang/Integer;Z)$reelsList
+        move-result-object v0
+        if-nez v0, :done
+        invoke-static {}, $reelsList->of()$reelsList
+        move-result-object v1
+        return-object v1
+        :done
+        return-object v0
+    """.trimIndent()
+
+    /** Shaped like 457's 0BhP.A01: it asks by the chat's thread id, through the chain's own method asking the lookup (07Go.A0F). */
+    private val threadAsk = """
+        sget-object v0, $chain->shared:$chain
+        invoke-virtual {v0, p2, p3}, $chain->reelsFor(Ljava/lang/String;Z)Ljava/lang/Object;
+        move-result-object v0
+        check-cast v0, $reelsList
+        return-object v0
+    """.trimIndent()
+
+    /** Shaped like 457's 0AY1.A1O: it names itself, asks by the thread's id and by the chat's place, and takes the tapped reel's own list. */
+    private val syncCode = """
+        const-string v0, "$VIEWER_SYNC"
+        sget-object v1, $asker->shared:$asker
+        const/4 v2, 0x0
+        const/4 v3, 0x0
+        invoke-virtual {v1, v2, v2, v3}, $byThread
+        invoke-virtual {v1, v2, v2, v3}, $byPlace
+        invoke-direct {p0}, $syncer->head()$reelsList
+        return-void
+    """.trimIndent()
+
+    /** The chain's ask by a thread id (457's 07Go.A0F), which asks its lookup. */
+    private fun reelsFor(): Method = method(
+        chain, "reelsFor", listOf("Ljava/lang/String;", "Z"), "Ljava/lang/Object;", 1, final,
+        "const/4 v0, 0x0\ninvoke-virtual {p0, v0, p2}, $chain->reels(Ljava/lang/Integer;Z)$reelsList\nmove-result-object v0\nreturn-object v0",
+    )
+
+    /**
+     * The viewer's asks ([placeAsk] with [placeLocals] locals, its instruction [tried] covered by a try
+     * block whose handler is [tried]'s second, and [threadAsk]) and [syncs] syncs running [syncBody].
+     * [traced] adds a method shaped like 457's 0AY1.A1e, which loads the sync's name around its call of
+     * the sync and asks nothing itself.
+     */
+    private fun askClasses(
+        syncs: Int = 1,
+        syncBody: String = syncCode,
+        placeLocals: Int = 2,
+        placeBody: String = placeAsk,
+        tried: Pair<Int, Int>? = null,
+        traced: Boolean = true,
+    ): List<ClassDef> {
+        val place = method(asker, "byPlace", listOf(session, "Ljava/lang/Integer;", "Z"), reelsList, placeLocals, final, placeBody)
+        val thread = method(asker, "byThread", listOf(session, "Ljava/lang/String;", "Z"), reelsList, 1, final, threadAsk)
+        val syncing = List(syncs) { method(syncer, if (it == 0) "sync" else "sync$it", emptyList(), "V", 4, final, syncBody) }
+        val tracing = if (traced) {
+            listOf(method(syncer, "traced", emptyList(), "V", 1, final, "const-string v0, \"$VIEWER_SYNC\"\ninvoke-virtual {p0}, $syncer->sync()V\nreturn-void"))
+        } else {
+            emptyList()
+        }
+        val head = method(syncer, "head", emptyList(), reelsList, 1, AccessFlags.PRIVATE.value, "const/4 v0, 0x0\nreturn-object v0")
+        return listOf(classDef(asker, listOf(if (tried == null) place else withTry(place, tried), thread)), classDef(syncer, syncing + tracing + head))
+    }
+
     /** This text with [find], which it holds exactly once, replaced by [put]. */
     private fun String.swap(find: String, put: String): String {
         assertEquals("\"$find\" in the fixture", 1, split(find).size - 1)
@@ -262,7 +402,8 @@ class OnlyReceivedReelsTest {
     /**
      * The collector's classes and a chain shaped like 457's 07Go: its static filter of a chat's messages
      * ([filterReads]) and its lookup of its reels ([lookupCode]), the lookup's instruction [tried] covered
-     * by a try block whose handler is its instruction [tried]'s second.
+     * by a try block whose handler is its instruction [tried]'s second. The chain also holds
+     * [chainMethods], and the [extra] classes come along.
      */
     private fun chainContext(
         filters: Int = 1,
@@ -272,11 +413,13 @@ class OnlyReceivedReelsTest {
         lookupLocals: Int = 5,
         lookupBody: String = lookupCode,
         tried: Pair<Int, Int>? = null,
+        chainMethods: List<Method> = emptyList(),
+        extra: List<ClassDef> = emptyList(),
     ): BytecodePatchContext {
         val filtering = List(filters) { method(chain, if (it == 0) "filter" else "filter$it", filterTakes, "Z", filterLocals, statics, filterBody) }
         val looking = List(lookups) { lookupMethod(if (it == 0) "reels" else "reels$it", lookupLocals, lookupBody, tried) }
         return PatchContexts.of(
-            classes(1, 3, false, 1, 1, 1, true, 1, true, true) + classDef(chain, filtering + looking) +
+            classes(1, 3, false, 1, 1, 1, true, 1, true, true) + classDef(chain, filtering + looking + chainMethods) + extra +
                 ImmutableClassDef.of(ExtensionDex.classDef(CHAT_REELS)),
         )
     }
@@ -284,13 +427,17 @@ class OnlyReceivedReelsTest {
     private fun lookupMethod(name: String, locals: Int, body: String, tried: Pair<Int, Int>?): Method {
         val takes = listOf("Ljava/lang/Integer;", "Z")
         val built = method(chain, name, takes, reelsList, locals, final, body)
-        if (tried == null) return built
+        return if (tried == null) built else withTry(built, tried)
+    }
+
+    /** [built] with its instruction [tried] covered by a try block whose handler is its instruction [tried]'s second. */
+    private fun withTry(built: Method, tried: Pair<Int, Int>): Method {
         val code = built.implementation!!.instructions.toList()
         val addresses = code.runningFold(0) { address, instruction -> address + instruction.codeUnits }
         val (covered, handler) = tried
         val block = ImmutableTryBlock(addresses[covered], code[covered].codeUnits, listOf(ImmutableExceptionHandler(null, addresses[handler])))
         return ImmutableMethod(
-            chain, name, built.parameters, reelsList, final, null, null,
+            built.definingClass, built.name, built.parameters, built.returnType, built.accessFlags, null, null,
             ImmutableMethodImplementation(built.implementation!!.registerCount, code, listOf(block), null),
         )
     }
@@ -771,6 +918,45 @@ class OnlyReceivedReelsTest {
             chainBridges.getValue("chainViewerId").visualCode().take(2).map { it.text() })
         assertEquals("$name: the entry's message bridge", listOf(lookup.message.definingClass, "${lookup.message}"),
             chainBridges.getValue("chainMessage").visualCode().take(2).map { it.text() })
+
+        // The Reels viewer's sync asks the chain by the chat's thread id and by its place, each ask telling
+        // the extension what it was handed, and its config's chat data says whether the chat has
+        // disappearing messages on, when the sync asks nothing (#979).
+        val syncClasses = FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, VIEWER_SYNC)).associateBy { it.type }
+        val askOwners = syncClasses.values.flatMap { c -> c.methods }.flatMap { m ->
+            m.visualCode().mapNotNull { (it.visualReference() as? MethodReference)?.takeIf { call -> call.returnType == reelsList }?.definingClass }
+        }.toSet()
+        val chatData = FixtureDex.withStringPools(bundle, FixtureDex.classes(bundle, setOf(VIEWER_CONFIG, DIRECT_DATA)).values).associateBy { it.type }
+        val viewerClasses = classes + syncClasses + FixtureDex.classes(bundle, askOwners - classes.keys - syncClasses.keys) + chatData
+        val viewer = PatchContexts.of(viewerClasses.values)
+        val (viewerAsks, disappearing) = try {
+            viewer.findViewerChainAsks(lookup) to viewer.findDisappearingChat()
+        } catch (failure: PatchException) {
+            throw AssertionError("$name: ${failure.message}", failure)
+        }
+        assertEquals("$name: the viewer's asks", setOf("${session}Ljava/lang/String;Z", "${session}Ljava/lang/Integer;Z"),
+            viewerAsks.map { it.parameterTypes.joinToString("") }.toSet())
+        val askStock = viewerAsks.map { ask -> ask.implementation!!.instructions.count { it.opcode != Opcode.NOP } }
+        tellViewerChainAsks(viewerAsks)
+        for ((ask, before) in viewerAsks.zip(askStock)) {
+            val code = ask.implementation!!.instructions.toList()
+            val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
+            assertEquals("$name: added to ${ask.name}", before + returns.size, code.count { it.opcode != Opcode.NOP })
+            for (at in returns) {
+                assertEquals("$name: ${ask.name} tells before its return at $at", VIEWER_ASKED, code[at - 1].text())
+                assertEquals("$name: ${ask.name} hands its answer at $at", (code[at] as OneRegisterInstruction).registerA,
+                    (code[at - 1] as FiveRegisterInstruction).registerC)
+            }
+        }
+        val askTellers = viewerClasses.keys.flatMap { type -> viewer.mutableClassDefBy(type).methods }
+            .filter { m -> m.visualCode().any { it.text() == VIEWER_ASKED } }
+        assertEquals("$name: only the asks tell", viewerAsks.map { "${it.definingClass}->${it.name}" }.sorted(),
+            askTellers.map { "${it.definingClass}->${it.name}" }.sorted())
+        assertTrue("$name: the config's chat data, ${disappearing.direct}", disappearing.direct.startsWith("$VIEWER_CONFIG->") && disappearing.direct.endsWith(":$DIRECT_DATA"))
+        assertTrue("$name: the chat data's own flag, ${disappearing.flag}", disappearing.flag.startsWith("$DIRECT_DATA->") && disappearing.flag.endsWith(":Z"))
+        viewer.readDisappearingChats(disappearing)
+        assertEquals("$name: the disappearing messages bridge", listOf(VIEWER_CONFIG, disappearing.direct, null, null, null, disappearing.flag),
+            viewer.mutableClassDefBy(CHAT_REELS).methods.single { it.name == "disappearingChat" }.visualCode().take(6).map { it.text() })
 
         // The adapter's add takes the reel items the wrappers answer.
         val adds = PatchContexts.of(FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, ADD_REELS)))
