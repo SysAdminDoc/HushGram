@@ -59,7 +59,7 @@ public class SignInNoticeTest {
      * with the categories as pages and as one long list. Moved there, so each is on the page once.
      */
     @Test
-    public void exportAndImportFollowTheNoticeAheadOfTheCategories() {
+    public void exportAndImportFollowTheNoticeAheadOfTheCategories() throws Exception {
         for (boolean pages : new boolean[]{true, false}) {
             Settings.CATEGORY_PAGES.save(pages);
             try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
@@ -84,7 +84,7 @@ public class SignInNoticeTest {
 
     /** With the notice hidden for good, the two follow the view switch, the next thing above them. */
     @Test
-    public void withTheNoticeHiddenExportAndImportFollowTheViewSwitch() {
+    public void withTheNoticeHiddenExportAndImportFollowTheViewSwitch() throws Exception {
         Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
         for (boolean pages : new boolean[]{true, false}) {
             Settings.CATEGORY_PAGES.save(pages);
@@ -105,7 +105,7 @@ public class SignInNoticeTest {
      * them back at the top. Neither is ever listed twice.
      */
     @Test
-    public void aSearchShowsThemInSettingsBackupAndEndingItPutsThemBack() {
+    public void aSearchShowsThemInSettingsBackupAndEndingItPutsThemBack() throws Exception {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             HushgramPreferenceFragment page = opened(controller);
             PreferenceScreen screen = page.getPreferenceScreen();
@@ -130,7 +130,7 @@ public class SignInNoticeTest {
      * top keeps them off another category's page. Back puts them at the top again.
      */
     @Test
-    public void settingsBackupsOwnPageKeepsItsOrder() {
+    public void settingsBackupsOwnPageKeepsItsOrder() throws Exception {
         Settings.CATEGORY_PAGES.save(true);
         Settings.CATEGORY_OWN_PAGE.save(true);
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
@@ -160,7 +160,7 @@ public class SignInNoticeTest {
         }
     }
 
-    private static HushgramPreferenceFragment opened(ActivityController<Activity> controller) {
+    private static HushgramPreferenceFragment opened(ActivityController<Activity> controller) throws Exception {
         HushgramPreferenceFragment page = DownloadSettingsTest.pageIn(controller);
         Utils.awaitBackgroundTasksForTests();
         ShadowLooper.idleMainLooper();
