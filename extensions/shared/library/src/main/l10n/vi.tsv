@@ -1981,6 +1981,24 @@ Glass buttons in chats	Nút kính trong trò chuyện
 Turn it off for a plain blur with no round glass behind the buttons at the top of a chat.	Tắt để chỉ làm mờ đơn giản, không có kính tròn sau các nút ở đầu cuộc trò chuyện.
 Blur the chat behind a held message	Làm mờ cuộc trò chuyện sau tin nhắn đang giữ
 Hold a message and the rest of the chat blurs behind it and its reactions. Needs Android 12 or newer.	Nhấn giữ một tin nhắn, phần còn lại của cuộc trò chuyện sẽ mờ đi phía sau tin nhắn đó và các cảm xúc của nó. Cần Android 12 trở lên.
+# context: Messages switch Chat background and its rows: a picture or GIF behind a chat's messages for every chat or for the chat opened last, the list that removes one, and their toasts (#949)
+Chat background	Hình nền đoạn chat
+Shows a picture or GIF of your own behind a chat's messages. Pick one below for every chat, or one for a single chat. It stays on your phone.	Hiện ảnh hoặc GIF của riêng bạn phía sau tin nhắn trong đoạn chat. Chọn bên dưới một ảnh cho mọi đoạn chat, hoặc một ảnh cho một đoạn chat. Ảnh chỉ nằm trên điện thoại của bạn.
+Picture for every chat	Ảnh cho mọi đoạn chat
+Picture for the chat you opened last	Ảnh cho đoạn chat bạn mở gần nhất
+Remove a chat background	Xóa một hình nền đoạn chat
+Pick the one to take off. A chat with its own picture goes back to the one for every chat.	Chọn hình nền cần xóa. Đoạn chat có ảnh riêng sẽ quay về ảnh cho mọi đoạn chat.
+Turn on Chat background to use this choice.	Hãy bật Hình nền đoạn chat để dùng lựa chọn này.
+Pick a picture or GIF from your phone to show behind the messages in every chat.	Chọn ảnh hoặc GIF từ điện thoại để hiện phía sau tin nhắn trong mọi đoạn chat.
+%1$s shows behind the messages in every chat. Tap to pick another.	%1$s hiện phía sau tin nhắn trong mọi đoạn chat. Chạm để chọn ảnh khác.
+Open a chat in Instagram, then come back here to give it a picture of its own.	Mở một đoạn chat trong Instagram, rồi quay lại đây để đặt ảnh riêng cho nó.
+%1$s has a picture of its own. Tap to pick another.	%1$s có ảnh riêng. Chạm để chọn ảnh khác.
+Pick a picture or GIF just for %1$s. It shows there in place of the one for every chat.	Chọn ảnh hoặc GIF chỉ cho %1$s. Ảnh hiện ở đó thay cho ảnh của mọi đoạn chat.
+Chat background set.	Đã đặt hình nền đoạn chat.
+%1$s has its own background now.	%1$s giờ có hình nền riêng.
+Every chat	Mọi đoạn chat
+No chat has a background picture.	Không đoạn chat nào có ảnh nền.
+Chat background removed.	Đã xóa hình nền đoạn chat.
 # context: Reels switch Hide reels with few views, its summary, the Minimum views row, its dialog message and the row's summary, then the Minimum likes row, its dialog message, its summary and its summary at 0; %1$s is a number with thousands separators (#444)
 Hide reels with few views	Ẩn reel có ít lượt xem
 Leaves out reels in the Reels tab outside the numbers below. Reels from accounts you follow, reels sent to you and reels that don't show a number still play.	Bỏ qua các reel trong tab Reels nằm ngoài các con số bên dưới. Reel của tài khoản bạn theo dõi, reel được gửi cho bạn và reel không hiện con số vẫn phát bình thường.

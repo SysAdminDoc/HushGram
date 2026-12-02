@@ -2069,6 +2069,24 @@ Glass buttons in chats	聊天室玻璃按鈕
 Turn it off for a plain blur with no round glass behind the buttons at the top of a chat.	關閉後改為一般模糊，聊天室頂端按鈕後面不再有圓形玻璃。
 Blur the chat behind a held message	長按訊息時模糊聊天室背景
 Hold a message and the rest of the chat blurs behind it and its reactions. Needs Android 12 or newer.	長按一則訊息，聊天室的其餘部分會在這則訊息及其心情回應後面變模糊。需要 Android 12 或更新版本。
+# context: Messages switch Chat background and its rows: a picture or GIF behind a chat's messages for every chat or for the chat opened last, the list that removes one, and their toasts (#949)
+Chat background	聊天室背景
+Shows a picture or GIF of your own behind a chat's messages. Pick one below for every chat, or one for a single chat. It stays on your phone.	在聊天室的訊息後方顯示你自己的圖片或 GIF。在下方為所有聊天室選一張，或為單一聊天室選一張。圖片只會留在你的手機上。
+Picture for every chat	所有聊天室的圖片
+Picture for the chat you opened last	最後開啟的聊天室的圖片
+Remove a chat background	移除聊天室背景
+Pick the one to take off. A chat with its own picture goes back to the one for every chat.	選擇要移除的背景。有專屬圖片的聊天室會改回所有聊天室的圖片。
+Turn on Chat background to use this choice.	請啟用「聊天室背景」以使用此選項。
+Pick a picture or GIF from your phone to show behind the messages in every chat.	從手機選擇一張圖片或 GIF，顯示在所有聊天室的訊息後方。
+%1$s shows behind the messages in every chat. Tap to pick another.	%1$s 會顯示在所有聊天室的訊息後方。點一下即可改選其他圖片。
+Open a chat in Instagram, then come back here to give it a picture of its own.	先在 Instagram 開啟一個聊天室，再回到這裡為它設定專屬圖片。
+%1$s has a picture of its own. Tap to pick another.	%1$s 已有專屬圖片。點一下即可改選其他圖片。
+Pick a picture or GIF just for %1$s. It shows there in place of the one for every chat.	只為 %1$s 選擇圖片或 GIF。它會在該聊天室取代所有聊天室的圖片。
+Chat background set.	已設定聊天室背景.
+%1$s has its own background now.	%1$s 現在有專屬背景了.
+Every chat	所有聊天室
+No chat has a background picture.	沒有聊天室設定背景圖片。
+Chat background removed.	已移除聊天室背景.
 # context: Reels switch Hide reels with few views, its summary, the Minimum views row, its dialog message and the row's summary, then the Minimum likes row, its dialog message, its summary and its summary at 0; %1$s is a number with thousands separators (#444)
 Hide reels with few views	隱藏觀看次數少的 Reels
 Leaves out reels in the Reels tab outside the numbers below. Reels from accounts you follow, reels sent to you and reels that don't show a number still play.	在 Reels 分頁中略過超出下方數字範圍的 Reels。你追蹤的帳號、別人傳給你的 Reels，以及沒有顯示數字的 Reels 仍會播放。

@@ -2066,6 +2066,24 @@ Glass buttons in chats	Glas-Knöpfe in Chats
 Turn it off for a plain blur with no round glass behind the buttons at the top of a chat.	Schalte es aus für einen schlichten Weichzeichner ohne runde Glasflächen hinter den Knöpfen oben in einem Chat.
 Blur the chat behind a held message	Chat hinter einer gehaltenen Nachricht weichzeichnen
 Hold a message and the rest of the chat blurs behind it and its reactions. Needs Android 12 or newer.	Halte eine Nachricht gedrückt, und der Rest des Chats wird hinter ihr und ihren Reaktionen weichgezeichnet. Braucht Android 12 oder neuer.
+# context: Messages switch Chat background and its rows: a picture or GIF behind a chat's messages for every chat or for the chat opened last, the list that removes one, and their toasts (#949)
+Chat background	Chat-Hintergrund
+Shows a picture or GIF of your own behind a chat's messages. Pick one below for every chat, or one for a single chat. It stays on your phone.	Zeigt ein eigenes Bild oder GIF hinter den Nachrichten eines Chats. Wähle unten eins für alle Chats oder eins für einen einzelnen Chat. Es bleibt auf deinem Handy.
+Picture for every chat	Bild für alle Chats
+Picture for the chat you opened last	Bild für den zuletzt geöffneten Chat
+Remove a chat background	Einen Chat-Hintergrund entfernen
+Pick the one to take off. A chat with its own picture goes back to the one for every chat.	Wähle den, der weg soll. Ein Chat mit eigenem Bild bekommt wieder das Bild für alle Chats.
+Turn on Chat background to use this choice.	Schalte Chat-Hintergrund ein, um diese Auswahl zu nutzen.
+Pick a picture or GIF from your phone to show behind the messages in every chat.	Wähle ein Bild oder GIF von deinem Handy, das hinter den Nachrichten in allen Chats erscheint.
+%1$s shows behind the messages in every chat. Tap to pick another.	%1$s erscheint hinter den Nachrichten in allen Chats. Tippe, um ein anderes zu wählen.
+Open a chat in Instagram, then come back here to give it a picture of its own.	Öffne einen Chat in Instagram und komm dann hierher zurück, um ihm ein eigenes Bild zu geben.
+%1$s has a picture of its own. Tap to pick another.	%1$s hat ein eigenes Bild. Tippe, um ein anderes zu wählen.
+Pick a picture or GIF just for %1$s. It shows there in place of the one for every chat.	Wähle ein Bild oder GIF nur für %1$s. Es erscheint dort statt des Bilds für alle Chats.
+Chat background set.	Chat-Hintergrund festgelegt.
+%1$s has its own background now.	%1$s hat jetzt einen eigenen Hintergrund.
+Every chat	Alle Chats
+No chat has a background picture.	Kein Chat hat ein Hintergrundbild.
+Chat background removed.	Chat-Hintergrund entfernt.
 # context: Reels switch Hide reels with few views, its summary, the Minimum views row, its dialog message and the row's summary, then the Minimum likes row, its dialog message, its summary and its summary at 0; %1$s is a number with thousands separators (#444)
 Hide reels with few views	Reels mit wenigen Aufrufen ausblenden
 Leaves out reels in the Reels tab outside the numbers below. Reels from accounts you follow, reels sent to you and reels that don't show a number still play.	Lässt im Reels-Tab Reels weg, die außerhalb der Zahlen unten liegen. Reels von Konten, denen du folgst, Reels, die man dir schickt, und Reels, die keine Zahl zeigen, laufen weiter.

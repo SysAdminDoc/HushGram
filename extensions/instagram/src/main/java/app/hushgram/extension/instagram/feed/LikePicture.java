@@ -181,7 +181,7 @@ public final class LikePicture {
         try {
             File copy = file(context);
             if (copy.isFile()) {
-                decoded = decode(copy);
+                decoded = decode(copy, DECODE_PX);
             } else {
                 Logger.printInfo(() -> "Heart picture: the saved copy is missing, so the heart stays as it was");
             }
@@ -207,17 +207,18 @@ public final class LikePicture {
     }
 
     /**
-     * [copy] decoded at most {@link #DECODE_PX} on its longer side, animated when it is. Its bytes are
+     * [copy] decoded at most [longest] pixels on its longer side, animated when it is. Its bytes are
      * read whole first, as the pick checked them, and an animated picture keeps them to draw from.
+     * The chat background (#949) reads its copies this way too.
      */
-    private static Drawable decode(File copy) throws IOException {
+    public static Drawable decode(File copy, int longest) throws IOException {
         if (copy.length() > MAX_BYTES) throw new IOException("Larger than " + MAX_BYTES + " bytes");
         byte[] bytes = Files.readAllBytes(copy.toPath());
         Drawable decoded = ImageDecoder.decodeDrawable(ImageDecoder.createSource(ByteBuffer.wrap(bytes)), (decoder, info, source) -> {
             // A software bitmap draws on any canvas the heart is drawn on.
             decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
             Size size = info.getSize();
-            int[] kept = shrunk(size.getWidth(), size.getHeight(), DECODE_PX);
+            int[] kept = shrunk(size.getWidth(), size.getHeight(), longest);
             if (kept[0] != size.getWidth() || kept[1] != size.getHeight()) decoder.setTargetSize(kept[0], kept[1]);
         });
         if (decoded.getIntrinsicWidth() == 0 || decoded.getIntrinsicHeight() == 0) throw new IOException("Decoded to nothing");
@@ -249,9 +250,20 @@ public final class LikePicture {
      * when Android decodes it as a picture. It goes to a file beside [target] first and replaces it
      * only once it's whole and [choice] has saved, in one rename, so a refused file, a name that won't
      * save and a copy that can't move in all leave [target] and the name as they were. Reading stops
-     * one chunk past the limit, so a stream that never ends is turned down too.
+     * one chunk past the limit, so a stream that never ends is turned down too. Then the heart reads
+     * its copy again.
      */
     public static void copy(@Nullable InputStream input, File target, HeaderPicture.Choice choice) throws HeaderPicture.Refused {
+        keepAsItCame(input, target, choice);
+        changed();
+    }
+
+    /**
+     * {@link #copy} for a picture other than the heart's, the chat background's (#949): the same checks
+     * and the same one rename, and the heart's picture is left as it is.
+     */
+    public static void keepAsItCame(@Nullable InputStream input, File target, HeaderPicture.Choice choice)
+            throws HeaderPicture.Refused {
         if (input == null) throw new HeaderPicture.Refused(HeaderPicture.Refusal.UNREADABLE, "No stream to read");
         File partial = new File(target.getParentFile(), target.getName() + ".part");
         boolean kept = false;
@@ -283,7 +295,6 @@ public final class LikePicture {
                 throw new HeaderPicture.Refused(HeaderPicture.Refusal.NOT_SAVED, failure.getClass().getSimpleName());
             }
             kept = true;
-            changed();
         } finally {
             try {
                 input.close();

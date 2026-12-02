@@ -193,6 +193,8 @@ public final class GlassChat {
      * boxes on stories. Never throws.
      */
     static void check(Activity activity) {
+        // Its own switch too, on with or without the glass, and first, so the glass blurs the picture (#949).
+        ChatBackground.check(activity);
         checkChat(activity);
         // Its own switch, on with or without the glass (#684).
         HeldMessageBlur.check(activity);
@@ -267,7 +269,7 @@ public final class GlassChat {
 
     /** The view with [id] in [root] or in the nearest of its parents, at most {@link #REACH} up. */
     @Nullable
-    private static View nearest(View root, int id) {
+    static View nearest(View root, int id) {
         View at = root;
         for (int up = 0; up <= REACH && at != null; up++) {
             View found = at.findViewById(id);
@@ -649,6 +651,11 @@ public final class GlassChat {
         }
     }
 
+    /** A search of another part of the chat was skipped this frame: look again once it's due, as for the header's. */
+    static void lookAgainSoon() {
+        putOff = true;
+    }
+
     static void unfollow() {
         Activity activity = watched.get();
         ViewTreeObserver.OnPreDrawListener listener = drawListener;
@@ -661,6 +668,7 @@ public final class GlassChat {
         try {
             restore();
             HeldMessageBlur.forget();
+            ChatBackground.forget();
             if (activity == null) return;
             View decor = activity.getWindow().getDecorView();
             if (later != null) decor.removeCallbacks(later);

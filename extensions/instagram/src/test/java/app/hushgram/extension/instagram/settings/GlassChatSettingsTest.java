@@ -63,7 +63,7 @@ public class GlassChatSettingsTest {
     }
     private static BooleanSetting[] all() {
         return new BooleanSetting[]{Settings.GLASS_CHAT, Settings.GLASS_CHAT_TOP_BAR, Settings.GLASS_STORY_REPLY_BOX,
-                Settings.GLASS_CHAT_BUTTONS, Settings.HELD_MESSAGE_BLUR};
+                Settings.GLASS_CHAT_BUTTONS, Settings.HELD_MESSAGE_BLUR, Settings.CHAT_BACKGROUND};
     }
     private static void resetAll() {
         for (BooleanSetting each : all()) each.resetToDefault();
@@ -135,9 +135,10 @@ public class GlassChatSettingsTest {
     @Test public void theSwitchesSitUnderLiquidGlass() throws Exception {
         open(true);
         String[] titles = {"Glass in chats", "Glass top bar in chats", "Glass reply box on stories",
-                "Glass buttons in chats", "Blur the chat behind a held message"};
-        String[] sections = {"Liquid glass", "Liquid glass", "Liquid glass", "Liquid glass", "Liquid glass"};
-        boolean[] starts = {false, true, false, true, false};
+                "Glass buttons in chats", "Blur the chat behind a held message", "Chat background"};
+        String[] sections = {"Liquid glass", "Liquid glass", "Liquid glass", "Liquid glass", "Liquid glass",
+                "Messages"};
+        boolean[] starts = {false, true, false, true, false, false};
         BooleanSetting[] switches = all();
         for (int i = 0; i < switches.length; i++) {
             SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(switches[i].key);
@@ -155,6 +156,7 @@ public class GlassChatSettingsTest {
         assertEquals(Collections.singletonList(Settings.GLASS_CHAT), Settings.GLASS_CHAT_TOP_BAR.getParentSettings());
         assertEquals(Collections.singletonList(Settings.GLASS_CHAT), Settings.GLASS_CHAT_BUTTONS.getParentSettings());
         assertTrue("the held message blur works without the glass", Settings.HELD_MESSAGE_BLUR.getParentSettings().isEmpty());
+        assertTrue("and so does the chat background (#949)", Settings.CHAT_BACKGROUND.getParentSettings().isEmpty());
         java.util.List<Object> family = new java.util.ArrayList<>(java.util.Arrays.asList(switches));
         family.add(Settings.GLASS_SOFT_FADE);
         assertEquals(family, new java.util.ArrayList<Object>(PatchFamily.GLASS_CHAT.switches));

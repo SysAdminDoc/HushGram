@@ -276,6 +276,15 @@ final class MessagesCategory {
                         L10n.t("Moves the gallery and microphone buttons off the message bar and into the plus menu. "
                                 + "They work as before. Turn it off and they're back the next time a chat opens.")));
             }
+            if (build.contains(PatchFamily.GLASS_CHAT)) {
+                messages.addPreference(toggle(context, Settings.CHAT_BACKGROUND, L10n.t("Chat background"),
+                        L10n.t("Shows a picture or GIF of your own behind a chat's messages. Pick one below for every chat, "
+                                + "or one for a single chat. It stays on your phone.")));
+                messages.addPreference(page.chatBackgroundRow(context));
+                // A chat's own picture is kept by the chat's id, which only Lock messages reads as a chat opens.
+                if (build.contains(PatchFamily.MESSAGES_LOCK)) messages.addPreference(page.chatBackgroundHereRow(context));
+                messages.addPreference(page.removeChatBackgroundRow(context));
+            }
             if (build.contains(PatchFamily.CENTER_CHAT_NAME)) {
                 messages.addPreference(toggle(context, Settings.CENTER_CHAT_NAME, L10n.t("Center names in chats"),
                         L10n.t("Puts the name and username at the top of a chat in the middle of the bar. A long name "

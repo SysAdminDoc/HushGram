@@ -94,6 +94,7 @@ import java.util.regex.Pattern;
 
 import app.hushgram.extension.instagram.direct.CallBlockMode;
 import app.hushgram.extension.instagram.direct.ChatAccounts;
+import app.hushgram.extension.instagram.direct.ChatBackground;
 import app.hushgram.extension.instagram.direct.ChatLocks;
 import app.hushgram.extension.instagram.direct.CollectionLocks;
 import app.hushgram.extension.instagram.direct.HiddenChats;
@@ -296,6 +297,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     private static final int PICK_HEADER_PICTURE = 0x4853;
     private static final int PICK_SETTINGS_LOGO = 0x4854;
     private static final int PICK_LIKE_PICTURE = 0x4855;
+    private static final int PICK_CHAT_BACKGROUND = 0x4856;
     /** Framework fragment callbacks run on the main thread. Never reuse a code across pages. */
     private static int documentSequence = PICK_FONT;
     private int documentRequest;
@@ -395,6 +397,12 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     @Nullable Row removeHeaderPicture;
     @Nullable Row likePicture;
     @Nullable Row removeLikePicture;
+    /** Chat background's rows (#949), and the chat and account a picture being picked is for: null for every chat. */
+    @Nullable Row chatBackground;
+    @Nullable Row chatBackgroundHere;
+    @Nullable Row removeChatBackground;
+    @Nullable private ChatLocks.Chat pickingChat;
+    @Nullable private String pickingAccount;
     @Nullable PreferenceCategory recovery;
     @Nullable private Row interruptedSaves;
     @Nullable private Row lastCarouselSave;
@@ -1433,7 +1441,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     @Override protected void updateUIAvailability() {
         availabilityRefreshesForTests++;
         restoreSearchRows();
-        try { super.updateUIAvailability(); } finally { showGhostMode(); showLikePicture(); filterSettings(); }
+        try { super.updateUIAvailability(); } finally { showGhostMode(); showLikePicture(); showChatBackground(); filterSettings(); }
     }
 
     /**
@@ -2621,6 +2629,17 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             if (result == Activity.RESULT_OK) keepLikePicture(data == null ? null : data.getData());
             return;
         }
+        if (request == PICK_CHAT_BACKGROUND) {
+            documentRequest = 0;
+            documentCode = 0;
+            ChatLocks.Chat chat = pickingChat;
+            String account = pickingAccount;
+            pickingChat = null;
+            pickingAccount = null;
+            // Canceled: nothing to do and nothing to say.
+            if (result == Activity.RESULT_OK) keepChatBackground(data == null ? null : data.getData(), chat, account);
+            return;
+        }
         if (request == PICK_SETTINGS_LOGO) {
             documentRequest = 0;
             documentCode = 0;
@@ -2993,6 +3012,215 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     static String likePictureRefusal(HeaderPicture.Refusal reason) {
         if (reason == HeaderPicture.Refusal.TOO_LARGE) return L10n.f("That picture is over %1$d MB.", LikePicture.MAX_MEGABYTES);
         return headerPictureRefusal(reason);
+    }
+
+    static final String CHAT_BACKGROUND_KEY = "hushgram_chat_background_row";
+    static final String CHAT_BACKGROUND_HERE_KEY = "hushgram_chat_background_here_row";
+    static final String REMOVE_CHAT_BACKGROUND_KEY = "hushgram_remove_chat_background";
+
+    /**
+     * The picture behind every chat (#949): Android's picture picker, then the file kept as it came in
+     * Instagram's files, so a GIF keeps its frames. It waits for Chat background, as its other rows do.
+     */
+    Row chatBackgroundRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(CHAT_BACKGROUND_KEY);
+        row.setPersistent(false);
+        row.actsAtOnce = true;
+        row.setTitle(L10n.t("Picture for every chat"));
+        row.setOnPreferenceClickListener(p -> {
+            pickingChat = null;
+            pickingAccount = null;
+            pickPicture(PICK_CHAT_BACKGROUND);
+            return true;
+        });
+        chatBackground = row;
+        return row;
+    }
+
+    /**
+     * The picture for one chat: the chat you opened last on the account in front, as Locked chats offers
+     * it. Its picture shows there in place of the one for every chat.
+     */
+    Row chatBackgroundHereRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(CHAT_BACKGROUND_HERE_KEY);
+        row.setPersistent(false);
+        row.actsAtOnce = true;
+        row.setTitle(L10n.t("Picture for the chat you opened last"));
+        row.setOnPreferenceClickListener(p -> {
+            String account = ChatAccounts.active();
+            ChatLocks.Chat chat = ChatBackground.lastChat(account);
+            if (chat == null) return true;
+            pickingChat = chat;
+            pickingAccount = account;
+            pickPicture(PICK_CHAT_BACKGROUND);
+            return true;
+        });
+        chatBackgroundHere = row;
+        return row;
+    }
+
+    /** Takes a chat background off: a list of them, and a tap takes that one off at once. */
+    Row removeChatBackgroundRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(REMOVE_CHAT_BACKGROUND_KEY);
+        row.setPersistent(false);
+        row.setTitle(L10n.t("Remove a chat background"));
+        row.setSummary(L10n.t("Pick the one to take off. A chat with its own picture goes back to the one for every chat."));
+        row.setOnPreferenceClickListener(p -> {
+            showChatBackgrounds();
+            return true;
+        });
+        removeChatBackground = row;
+        showChatBackground();
+        return row;
+    }
+
+    /**
+     * What the chat background rows say and allow now. None is keyed to a setting, so the page's own
+     * availability pass leaves them to this, run with it.
+     */
+    void showChatBackground() {
+        boolean available = Settings.CHAT_BACKGROUND_PICTURE.isAvailable();
+        String name = Settings.CHAT_BACKGROUND_PICTURE.savedValue();
+        String waits = L10n.t("Turn on Chat background to use this choice.");
+        Row every = chatBackground;
+        if (every != null) {
+            every.setEnabled(available);
+            if (!available) {
+                every.setSummary(waits);
+            } else if (name.isEmpty()) {
+                every.setSummary(L10n.t("Pick a picture or GIF from your phone to show behind the messages in every chat."));
+            } else {
+                every.setSummary(L10n.f("%1$s shows behind the messages in every chat. Tap to pick another.",
+                        L10n.isolate(name)));
+            }
+        }
+        String account = ChatAccounts.active();
+        Row here = chatBackgroundHere;
+        if (here != null) {
+            ChatLocks.Chat last = ChatBackground.lastChat(account);
+            here.setEnabled(available && last != null);
+            if (!available) {
+                here.setSummary(waits);
+            } else if (last == null) {
+                here.setSummary(L10n.t("Open a chat in Instagram, then come back here to give it a picture of its own."));
+            } else if (ChatBackground.hasOwn(account, last.id)) {
+                here.setSummary(L10n.f("%1$s has a picture of its own. Tap to pick another.", L10n.isolate(last.name)));
+            } else {
+                here.setSummary(L10n.f("Pick a picture or GIF just for %1$s. It shows there in place of the one for every chat.",
+                        L10n.isolate(last.name)));
+            }
+        }
+        if (removeChatBackground != null) {
+            removeChatBackground.setEnabled(available && (!name.isEmpty() || !ChatBackground.chats(account).isEmpty()));
+        }
+    }
+
+    /**
+     * Copies the picked picture into Instagram's files off the main thread, for every chat or for
+     * [chat] of [account]. The name is saved before the copy moves in and put back if it can't, so the
+     * rows and the copy never disagree.
+     */
+    private void keepChatBackground(@Nullable Uri uri, @Nullable ChatLocks.Chat chat, @Nullable String account) {
+        Activity activity = getActivity();
+        if (uri == null || activity == null || (chat != null && account == null)) return;
+        Context context = activity.getApplicationContext();
+        Utils.runOnBackgroundThread(() -> {
+            String said;
+            try {
+                if (chat == null) {
+                    String name = pictureName(context, uri);
+                    String before = Settings.CHAT_BACKGROUND_PICTURE.savedValue();
+                    LikePicture.keepAsItCame(context.getContentResolver().openInputStream(uri),
+                            ChatBackground.everyChatFile(context), new HeaderPicture.Choice() {
+                                @Override
+                                public boolean save() {
+                                    return Settings.CHAT_BACKGROUND_PICTURE.save(name);
+                                }
+
+                                @Override
+                                public void undo() {
+                                    Settings.CHAT_BACKGROUND_PICTURE.save(before);
+                                }
+                            });
+                    said = L10n.t("Chat background set.");
+                } else {
+                    boolean had = ChatBackground.hasOwn(account, chat.id);
+                    LikePicture.keepAsItCame(context.getContentResolver().openInputStream(uri),
+                            ChatBackground.chatFile(context, account, chat.id), new HeaderPicture.Choice() {
+                                @Override
+                                public boolean save() {
+                                    return ChatBackground.give(account, chat.id, chat.name);
+                                }
+
+                                @Override
+                                public void undo() {
+                                    if (!had) ChatBackground.takeBack(account, chat.id);
+                                }
+                            });
+                    said = L10n.f("%1$s has its own background now.", L10n.isolate(chat.name));
+                }
+                ChatBackground.changed();
+            } catch (HeaderPicture.Refused refused) {
+                Logger.printInfo(() -> "Chat background refused: " + refused.reason);
+                said = likePictureRefusal(refused.reason);
+            } catch (Exception failure) {
+                // The class only: a provider's message can carry the document's name or address.
+                Logger.printInfo(() -> "Chat background unreadable: " + failure.getClass().getSimpleName());
+                said = likePictureRefusal(HeaderPicture.Refusal.UNREADABLE);
+            }
+            String result = said;
+            Utils.runOnMainThread(() -> {
+                showChatBackground();
+                Utils.showToastShort(result);
+            });
+        });
+    }
+
+    /**
+     * The chat backgrounds set on the account in front: the one for every chat first, then each chat's own.
+     * A tap takes that one off at once.
+     */
+    private void showChatBackgrounds() {
+        Context context = getActivity();
+        if (context == null) return;
+        String account = ChatAccounts.active();
+        List<ChatLocks.Chat> chats = ChatBackground.chats(account);
+        boolean every = !Settings.CHAT_BACKGROUND_PICTURE.savedValue().isEmpty();
+        List<CharSequence> names = new ArrayList<>();
+        if (every) names.add(L10n.t("Every chat"));
+        for (ChatLocks.Chat chat : chats) names.add(chat.name);
+        AlertDialog.Builder builder = new AlertDialog.Builder(context).setTitle(L10n.t("Remove a chat background"));
+        if (names.isEmpty()) {
+            builder.setMessage(L10n.t("No chat has a background picture."));
+        } else {
+            builder.setItems(names.toArray(new CharSequence[0]), (dialog, which) -> {
+                if (!allowMutation()) return;
+                ChatLocks.Chat chat = every && which == 0 ? null : chats.get(which - (every ? 1 : 0));
+                removeChatBackground(context.getApplicationContext(), chat, account);
+            });
+        }
+        show(builder.setNegativeButton(L10n.t("Close"), null));
+    }
+
+    /** Takes the picture for every chat, or [chat]'s own, off, then its copy away, off the main thread. */
+    private void removeChatBackground(Context context, @Nullable ChatLocks.Chat chat, @Nullable String account) {
+        Utils.runOnBackgroundThread(() -> {
+            boolean saved = chat == null ? Settings.CHAT_BACKGROUND_PICTURE.save("")
+                    : account != null && ChatBackground.takeBack(account, chat.id);
+            if (saved) {
+                ChatBackground.changed();
+                File copy = chat == null ? ChatBackground.everyChatFile(context)
+                        : ChatBackground.chatFile(context, account, chat.id);
+                if (copy.exists() && !copy.delete()) Logger.printInfo(() -> "A chat background copy couldn't be removed");
+            }
+            Utils.runOnMainThread(() -> {
+                showChatBackground();
+                Utils.showToastShort(saved ? L10n.t("Chat background removed.") : L10n.t("Couldn't start that. Try again."));
+            });
+        });
     }
 
     static final String RESET_SETTINGS_HEADER_KEY = "hushgram_reset_settings_header";

@@ -2066,6 +2066,24 @@ Glass buttons in chats	Sohbetlerde cam düğmeler
 Turn it off for a plain blur with no round glass behind the buttons at the top of a chat.	Bir sohbetin üstündeki düğmelerin arkasında yuvarlak cam olmadan düz bir bulanıklık için kapat.
 Blur the chat behind a held message	Basılı tutulan mesajın arkasındaki sohbeti bulanıklaştır
 Hold a message and the rest of the chat blurs behind it and its reactions. Needs Android 12 or newer.	Bir mesajı basılı tut, sohbetin geri kalanı mesajın ve tepkilerinin arkasında bulanıklaşsın. Android 12 veya daha yenisi gerekir.
+# context: Messages switch Chat background and its rows: a picture or GIF behind a chat's messages for every chat or for the chat opened last, the list that removes one, and their toasts (#949)
+Chat background	Sohbet arka planı
+Shows a picture or GIF of your own behind a chat's messages. Pick one below for every chat, or one for a single chat. It stays on your phone.	Bir sohbetin mesajlarının arkasında kendi seçtiğin bir resim veya GIF gösterir. Aşağıdan tüm sohbetler için bir tane ya da tek bir sohbet için bir tane seç. Telefonunda kalır.
+Picture for every chat	Tüm sohbetler için resim
+Picture for the chat you opened last	En son açtığın sohbet için resim
+Remove a chat background	Bir sohbet arka planını kaldır
+Pick the one to take off. A chat with its own picture goes back to the one for every chat.	Kaldırılacak olanı seç. Kendi resmi olan bir sohbet, tüm sohbetler için olan resme döner.
+Turn on Chat background to use this choice.	Bu seçimi kullanmak için Sohbet arka planı'nı aç.
+Pick a picture or GIF from your phone to show behind the messages in every chat.	Tüm sohbetlerde mesajların arkasında gösterilecek bir resim veya GIF'i telefonundan seç.
+%1$s shows behind the messages in every chat. Tap to pick another.	%1$s tüm sohbetlerde mesajların arkasında görünüyor. Başka birini seçmek için dokun.
+Open a chat in Instagram, then come back here to give it a picture of its own.	Instagram'da bir sohbet aç, sonra ona kendi resmini vermek için buraya dön.
+%1$s has a picture of its own. Tap to pick another.	%1$s sohbetinin kendi resmi var. Başka birini seçmek için dokun.
+Pick a picture or GIF just for %1$s. It shows there in place of the one for every chat.	Yalnızca %1$s için bir resim veya GIF seç. Orada, tüm sohbetler için olanın yerine görünür.
+Chat background set.	Sohbet arka planı ayarlandı.
+%1$s has its own background now.	%1$s artık kendi arka planına sahip.
+Every chat	Tüm sohbetler
+No chat has a background picture.	Hiçbir sohbetin arka plan resmi yok.
+Chat background removed.	Sohbet arka planı kaldırıldı.
 # context: Reels switch Hide reels with few views, its summary, the Minimum views row, its dialog message and the row's summary, then the Minimum likes row, its dialog message, its summary and its summary at 0; %1$s is a number with thousands separators (#444)
 Hide reels with few views	Az izlenen reelleri gizle
 Leaves out reels in the Reels tab outside the numbers below. Reels from accounts you follow, reels sent to you and reels that don't show a number still play.	Reels sekmesinde aşağıdaki sayıların dışında kalan reelleri çıkarır. Takip ettiğin hesapların reelleri, sana gönderilen reeller ve sayı göstermeyen reeller oynamaya devam eder.

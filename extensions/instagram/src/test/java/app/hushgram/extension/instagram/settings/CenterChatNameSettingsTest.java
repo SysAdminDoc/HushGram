@@ -27,7 +27,7 @@ import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.PauseForTests;
 
-/** Center names in chats (#779): a switch under Messages right after the glass rows, off to start. */
+/** Center names in chats (#779): a switch under Messages right after the chat background's rows, off to start. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {28, 37})
 @SuppressWarnings("deprecation")
@@ -87,8 +87,9 @@ public class CenterChatNameSettingsTest {
         for (int i = 0; i < messages.getPreferenceCount(); i++) {
             if (messages.getPreference(i) == row) at = i;
         }
-        // The last of the glass rows is the held message blur (#684).
-        assertEquals(Settings.HELD_MESSAGE_BLUR.key, messages.getPreference(at - 1).getKey());
+        // The glass rows moved to Liquid glass (#912); the chat background's rows (#949) come right before.
+        assertEquals(HushgramPreferenceFragment.REMOVE_CHAT_BACKGROUND_KEY, messages.getPreference(at - 1).getKey());
+        assertEquals(Settings.CHAT_BACKGROUND.key, messages.getPreference(at - 3).getKey());
     }
     private static PreferenceCategory categoryHolding(PreferenceGroup group, Preference row) {
         for (int i = 0; i < group.getPreferenceCount(); i++) {

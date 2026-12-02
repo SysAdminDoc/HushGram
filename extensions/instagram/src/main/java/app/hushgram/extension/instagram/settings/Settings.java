@@ -1454,6 +1454,25 @@ public class Settings extends BaseSettings {
      * ({@link app.hushgram.extension.instagram.direct.HeldMessageBlur}, #684). Off to start.
      */
     public static final BooleanSetting HELD_MESSAGE_BLUR = new BooleanSetting("hushgram_held_message_blur", FALSE);
+    /**
+     * A picture or GIF of your own shows behind a chat's messages, with or without the glass
+     * ({@link app.hushgram.extension.instagram.direct.ChatBackground}, #949). Off to start.
+     */
+    public static final BooleanSetting CHAT_BACKGROUND = new BooleanSetting("hushgram_chat_background", FALSE);
+    /**
+     * Under {@link #CHAT_BACKGROUND}: the name of the picture shown behind every chat's messages, empty
+     * for none. Only the settings screen writes it, after the file's copy is in Instagram's files. A
+     * settings file leaves it out: the picture can't travel in one.
+     */
+    public static final StringSetting CHAT_BACKGROUND_PICTURE =
+            new StringSetting("hushgram_chat_background_picture", "", false, false, null, parent(CHAT_BACKGROUND));
+    /**
+     * Under {@link #CHAT_BACKGROUND}: the chats given a picture of their own, kept as the locked chats
+     * are (each chat's account, thread id and name). A chat's own shows there in place of the one for
+     * every chat. A settings file leaves it out with the pictures.
+     */
+    public static final StringSetting CHAT_BACKGROUND_CHATS =
+            new StringSetting("hushgram_chat_background_chats", "", false, false, null, parent(CHAT_BACKGROUND));
     /** The Send message box on other people's stories takes the same glass, as a pill (#391). Off to start. */
     public static final BooleanSetting GLASS_STORY_REPLY_BOX = new BooleanSetting("hushgram_glass_story_reply_box", FALSE);
     /**
