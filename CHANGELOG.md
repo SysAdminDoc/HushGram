@@ -21,6 +21,18 @@ Every HushGram release, newest first.
 * `Download file name` takes two new tokens, `{caption}` and `{caption_no_hashtags}`, for the post's caption on one line. It's cut to fit, so a long caption never pushes out the poster or date. Asked for in #961.
 * `Comment media folder` is new under Downloads, below `Download file name`. Media you save from a comment goes to a folder of its own. Blank keeps it with your other saves. Asked for in #959.
 * `Stop background photo scans` is new under Battery. It keeps Instagram from queueing a scan of your camera roll each time you leave the app. Posting photos still works. Starts off. Asked for in #341.
+* `Story controls spacing` is new under Stories, below `Move story controls off the story`. It keeps Instagram's spacing, centers the name and progress bar above the story, or puts the same gap between every part. Asked for in #957.
+* Press and hold the Download icon beside a reel to pick the reel, its cover or its sound. `Vibrate when you tap Download` is new under Downloads and starts off. Asked for in #792.
+* `Mark what you've saved` is new under Downloads, below `Skip what's already saved`. A reel you saved before shows a small green dot on its Download icon. Starts off. Asked for in #792.
+* `Hide app credits on stories` is new under Stories. It takes the line naming the app a story was made with, like Made with Edits, off the story. Starts off. Asked for in #570.
+* `Settings language` is new under Settings entry. HushGram's settings and messages can use a language of their own instead of Instagram's. Asked for in #947.
+* `Start Home on Favorites` is new under Feed. Home opens on Favorites with the stories row still at the top, and a feed you pick at the top of Home holds until the next start. Starts off. Asked for in #643.
+* `Hide stories from business and creator accounts` is new under Stories. Pages and creator accounts leave the row at the top of Home and the viewer skips them. Starts off. Asked for in #940.
+* `Hide stories you've muted` is new under Stories. Accounts whose stories you muted stop sitting at the end of the row with a gray ring. Starts off. Asked for in discussion #977.
+* `Hold for 2x on video stories` is new under Stories. Holding a video story plays it at 2x instead of pausing it, and letting go puts back the speed it had. Photos and ads still pause. Starts off. Asked for in #967.
+* `Chat background` under Messages takes a short video too. It plays muted and looped while the chat is open, stops when you leave, and shows its first frame if it can't play. Asked for in discussion #949.
+* `Next arrow on the left` is new under Feed, right below `Carousel arrows`. It swaps the two arrows, so next sits on a carousel's left edge and back on its right, for when your left thumb does the tapping. Starts off. Asked for in #981.
+* `Save photos with music as photos` is new under Downloads, below `Download feed photos`. Download on a photo post with a song saves the photo right away and doesn't ask video or photo. Holding the Download icon beside a reel still gives the choice. Starts off. Asked for in discussion #980.
 
 ### Bug Fixes
 
@@ -38,6 +50,19 @@ Every HushGram release, newest first.
 * With `Font` set, the Messages title no longer comes out heavier and wider than other headers. Reported in #962.
 * On a re-signed install, a link in a chat now opens in an app patched with the same key. It used to go to the browser. Reported in #941.
 * On a re-signed install Instagram stops opening Play's "Download features" dialog every day. Play can't install those parts into a patched app, so `Restore trust` now tells Instagram the Play Store isn't there. Reported in #876.
+* With `Progress bar above the name` off, the story's progress bar no longer ends up above the name. Reported in #950.
+* With `Smooth story opening` on, the first story's header no longer sits inside the story for a second and then jumps up. Reported in #948.
+* `A story ring opens the story` now opens the story from a ring on a profile you don't follow. It used to open the picture there. Reported in #823.
+* With `Story buttons at the bottom` on, the Download icon no longer covers the toolbar on your own story. Reported in #964.
+* With `Icons in the accent color` on, the story Download and Seen buttons take the same color as the heart. Reported in #963.
+* `Speed button on stories` now shows with `Speed in the story menu` on too. Reported in #976.
+* The buttons below a story now sit evenly spaced with Like and Share, and the story time starts past a corner picture. Reported in #891.
+* `App icon` now shows each choice's own icon even under a phone icon theme, and says when the theme draws its own. `Settings page name` says which page it renames. Reported in #951.
+* Posts from accounts you don't follow no longer slip into Following after a restart, and `Only accounts you follow` works without `Start Home on Following`. Reported in #952 and #925.
+* With `Hide the Like button` on, the comment button moves into the heart's place and lines up with the date under the post. Reported in discussion #877.
+* With `Drop quality to keep playing` on, a reel Instagram loaded ahead no longer counts as stalled, so new videos stop starting below the quality you picked on a fast connection. Reported in #761.
+* With `Start feed videos with sound` on, feed videos start with sound again after a call or another app took the sound. Reported in #820.
+* The `Emoji pack` row now says when your phone has no system app giving Instagram its emoji font, or when a restored backup left the emoji file behind. Reported in #946.
 
 ### Improvements
 
