@@ -3566,3 +3566,11 @@ Usernames, one on each line. Leave it empty to keep every profile you open. A le
 Tab order isn't in this build	이 빌드에는 탭 순서가 없습니다
 # context: Settings > Tab bar: the note under that title. Hide the Reels tab is the patch's name as Morphe Manager lists it, so it stays in English.
 Picking your tabs and their order, Activity on the tab bar and the buttons on Home's header come with the Hide the Reels tab patch. Pick it in Morphe Manager the next time you patch Instagram. Its switches all start off, so Reels stays where it is.	탭과 탭 순서 고르기, 탭 바의 활동, 홈 상단의 버튼은 Hide the Reels tab 패치에 들어 있습니다. 다음에 Instagram을 패치할 때 Morphe Manager에서 이 패치를 선택하세요. 스위치는 모두 꺼진 상태로 시작하므로 릴스는 그대로 있습니다.
+# context: Explore settings: title of the switch that adds a map button to the Search tab's top bar
+Map button on Search	검색의 지도 버튼
+# context: Explore settings: summary of the Map button on Search switch
+Adds a map button to the Search tab's top bar. It opens Instagram's own map, where you can search for a place and see posts from around it.	검색 탭 상단 바에 지도 버튼을 추가합니다. Instagram 자체 지도가 열리며, 장소를 검색하고 그 주변의 게시물을 볼 수 있습니다.
+# context: Screen reader label of the map button on the Search tab's top bar
+Map	지도
+# context: Toast when a tap on the Search tab's map button doesn't open Instagram's map
+Instagram's map didn't open.	Instagram 지도가 열리지 않았습니다.

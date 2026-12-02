@@ -1738,6 +1738,14 @@ once-call Lapp/hushgram/extension/instagram/explore/ExploreMenu;->keepUnpersonal
 single-call Lapp/hushgram/extension/instagram/explore/ExploreMenu;->unpersonalize()Z in onResume|A05
 single-call Lapp/hushgram/extension/instagram/explore/ExploreMenu;->reloaded()V in onResume|A05
 #
+# Map button on Search (#953) hands the Search tab's top bar, the fragment, the activity and the
+# session to SearchMapButton.bind first thing in the bar's bind, the one instance method of the bar
+# loading its trace name, and nowhere else. Left out, the button never shows; twice or elsewhere,
+# it isn't the hook the patch wrote. The map stub is the extension's own and calls Instagram's map
+# launcher, so no rule. SearchMapButtonHookTest checks the bind and the stub on every fixture.
+start-call Lapp/hushgram/extension/instagram/explore/SearchMapButton;->bind(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V in instance (Landroidx/fragment/app/Fragment;Landroidx/fragment/app/FragmentActivity;Lcom/instagram/common/session/UserSession;LX/*;LX/*;LX/*;Z)V pooled holding ExploreActionBar.bind
+once-call Lapp/hushgram/extension/instagram/explore/SearchMapButton;->bind(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V in instance (Landroidx/fragment/app/Fragment;Landroidx/fragment/app/FragmentActivity;Lcom/instagram/common/session/UserSession;LX/*;LX/*;LX/*;Z)V pooled holding ExploreActionBar.bind
+#
 # Hide the Join bar on channel posts (#625) runs the bar binder's parameters through
 # ChannelJoinBar.details first thing (0fkf.A01 on 454's 386014758), so a no takes the binder's own
 # path for a post that isn't from a channel. The binder is found by its listeners and its holder,

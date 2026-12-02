@@ -3570,3 +3570,11 @@ Usernames, one on each line. Leave it empty to keep every profile you open. A le
 Tab order isn't in this build	這個版本沒有分頁順序
 # context: Settings > Tab bar: the note under that title. Hide the Reels tab is the patch's name as Morphe Manager lists it, so it stays in English.
 Picking your tabs and their order, Activity on the tab bar and the buttons on Home's header come with the Hide the Reels tab patch. Pick it in Morphe Manager the next time you patch Instagram. Its switches all start off, so Reels stays where it is.	選擇分頁及其順序、分頁列上的動態，以及首頁頂端的按鈕，都隨 Hide the Reels tab 修補程式提供。下次修補 Instagram 時，請在 Morphe Manager 中選取它。它的開關一開始都是關閉的，所以 Reels 會留在原處.
+# context: Explore settings: title of the switch that adds a map button to the Search tab's top bar
+Map button on Search	搜尋中的地圖按鈕
+# context: Explore settings: summary of the Map button on Search switch
+Adds a map button to the Search tab's top bar. It opens Instagram's own map, where you can search for a place and see posts from around it.	在搜尋分頁的頂端列加入一個地圖按鈕。它會開啟 Instagram 自己的地圖，你可以在其中搜尋地點並查看附近的貼文。
+# context: Screen reader label of the map button on the Search tab's top bar
+Map	地圖
+# context: Toast when a tap on the Search tab's map button doesn't open Instagram's map
+Instagram's map didn't open.	Instagram 的地圖沒有開啟。

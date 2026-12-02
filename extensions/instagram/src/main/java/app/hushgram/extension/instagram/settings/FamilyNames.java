@@ -86,6 +86,7 @@ public final class FamilyNames {
     public static final String RECENT_SEARCHES = "Don't save recent searches";
     public static final String ALL_RECENT_SEARCHES = "Show all recent searches";
     public static final String EXPLORE_MENU = "Explore without personalization";
+    public static final String SEARCH_MAP = "Map button on Search";
     public static final String NOTES_ROW = "Hide the notes row";
     public static final String SPLIT_NOTES_ROW = "Split the notes row";
     public static final String INBOX_TABS = "Primary and General tabs";

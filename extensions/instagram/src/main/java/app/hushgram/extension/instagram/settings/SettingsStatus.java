@@ -228,6 +228,10 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean searchMap() {
+        return false;
+    }
+
     public static boolean notesRow() {
         return false;
     }

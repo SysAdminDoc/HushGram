@@ -2310,6 +2310,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hide_explore_menu", FALSE);
 
     /**
+     * A map button on the Search tab's top bar that opens Instagram's own map and its place search
+     * (#953). Read as the bar is bound and when settings close. Off to start.
+     */
+    public static final BooleanSetting SEARCH_MAP_BUTTON =
+            new BooleanSetting("hushgram_search_map_button", FALSE);
+
+    /**
      * The row of notes at the top of your messages, its Map bubble included
      * ({@link app.hushgram.extension.instagram.direct.NotesRow}). Read each time Instagram works out
      * your messages again, so a change shows the next time they update. Off to start.

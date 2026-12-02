@@ -3567,3 +3567,11 @@ Usernames, one on each line. Leave it empty to keep every profile you open. A le
 Tab order isn't in this build	Urutan tab tidak ada di build ini
 # context: Settings > Tab bar: the note under that title. Hide the Reels tab is the patch's name as Morphe Manager lists it, so it stays in English.
 Picking your tabs and their order, Activity on the tab bar and the buttons on Home's header come with the Hide the Reels tab patch. Pick it in Morphe Manager the next time you patch Instagram. Its switches all start off, so Reels stays where it is.	Memilih tab dan urutannya, Aktivitas di bilah tab, dan tombol di bagian atas Beranda ada di patch Hide the Reels tab. Pilih patch itu di Morphe Manager saat Anda menambal Instagram berikutnya. Semua sakelarnya mulai mati, jadi Reels tetap di tempatnya.
+# context: Explore settings: title of the switch that adds a map button to the Search tab's top bar
+Map button on Search	Tombol peta di Pencarian
+# context: Explore settings: summary of the Map button on Search switch
+Adds a map button to the Search tab's top bar. It opens Instagram's own map, where you can search for a place and see posts from around it.	Menambahkan tombol peta ke bilah atas tab Pencarian. Tombol ini membuka peta milik Instagram sendiri, tempat kamu bisa mencari tempat dan melihat postingan di sekitarnya.
+# context: Screen reader label of the map button on the Search tab's top bar
+Map	Peta
+# context: Toast when a tap on the Search tab's map button doesn't open Instagram's map
+Instagram's map didn't open.	Peta Instagram tidak terbuka.

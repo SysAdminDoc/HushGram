@@ -3567,3 +3567,11 @@ Usernames, one on each line. Leave it empty to keep every profile you open. A le
 Tab order isn't in this build	Ordem das abas não está nesta versão
 # context: Settings > Tab bar: the note under that title. Hide the Reels tab is the patch's name as Morphe Manager lists it, so it stays in English.
 Picking your tabs and their order, Activity on the tab bar and the buttons on Home's header come with the Hide the Reels tab patch. Pick it in Morphe Manager the next time you patch Instagram. Its switches all start off, so Reels stays where it is.	Escolher suas abas e a ordem delas, Atividade na barra de abas e os botões no topo do Início vêm com o patch Hide the Reels tab. Escolha ele no Morphe Manager na próxima vez que fizer o patch do Instagram. Todas as chaves dele começam desligadas, então o Reels fica onde está.
+# context: Explore settings: title of the switch that adds a map button to the Search tab's top bar
+Map button on Search	Botão de mapa na Pesquisa
+# context: Explore settings: summary of the Map button on Search switch
+Adds a map button to the Search tab's top bar. It opens Instagram's own map, where you can search for a place and see posts from around it.	Adiciona um botão de mapa à barra superior da aba Pesquisa. Ele abre o mapa do próprio Instagram, onde você pode pesquisar um lugar e ver posts dos arredores.
+# context: Screen reader label of the map button on the Search tab's top bar
+Map	Mapa
+# context: Toast when a tap on the Search tab's map button doesn't open Instagram's map
+Instagram's map didn't open.	O mapa do Instagram não abriu.

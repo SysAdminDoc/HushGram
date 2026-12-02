@@ -39,6 +39,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import app.hushgram.extension.instagram.direct.MessagesLock;
+import app.hushgram.extension.instagram.explore.SearchMapButton;
 import app.hushgram.extension.instagram.media.SettingsPause;
 import app.hushgram.extension.instagram.misc.Fonts;
 import app.hushgram.extension.shared.L10n;
@@ -389,6 +390,7 @@ public final class SettingsDialog extends DialogFragment {
     public void onDismiss(android.content.DialogInterface dialog) {
         super.onDismiss(dialog);
         GhostHeaderButton.settingsClosed();
+        SearchMapButton.settingsClosed();
     }
 
     @Override

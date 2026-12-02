@@ -110,7 +110,7 @@ val pickAppIconPatch = bytecodePatch(
         "your home screen again from the app drawer. Starts on Instagram's own. Pick one in HushGram settings > Layout.",
     default = true,
 ) {
-    category("Interface")
+    category("Settings")
     dependsOn(settingsPatch, instagramExtensionPatch, appIconResourcesPatch)
     compatibleWith(*AppCompatibilities.instagram())
 

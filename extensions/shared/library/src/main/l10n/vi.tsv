@@ -3482,3 +3482,11 @@ Usernames, one on each line. Leave it empty to keep every profile you open. A le
 Tab order isn't in this build	Bản này không có Thứ tự tab
 # context: Settings > Tab bar: the note under that title. Hide the Reels tab is the patch's name as Morphe Manager lists it, so it stays in English.
 Picking your tabs and their order, Activity on the tab bar and the buttons on Home's header come with the Hide the Reels tab patch. Pick it in Morphe Manager the next time you patch Instagram. Its switches all start off, so Reels stays where it is.	Chọn tab và thứ tự của chúng, Hoạt động trên thanh tab và các nút ở đầu Trang chủ đi kèm bản vá Hide the Reels tab. Hãy chọn nó trong Morphe Manager lần tới khi bạn vá Instagram. Mọi công tắc của nó đều tắt lúc đầu, nên Reels vẫn ở chỗ cũ.
+# context: Explore settings: title of the switch that adds a map button to the Search tab's top bar
+Map button on Search	Nút bản đồ trong Tìm kiếm
+# context: Explore settings: summary of the Map button on Search switch
+Adds a map button to the Search tab's top bar. It opens Instagram's own map, where you can search for a place and see posts from around it.	Thêm nút bản đồ vào thanh trên cùng của tab Tìm kiếm. Nút này mở bản đồ của chính Instagram, nơi bạn có thể tìm một địa điểm và xem bài viết quanh đó.
+# context: Screen reader label of the map button on the Search tab's top bar
+Map	Bản đồ
+# context: Toast when a tap on the Search tab's map button doesn't open Instagram's map
+Instagram's map didn't open.	Bản đồ của Instagram không mở được.
