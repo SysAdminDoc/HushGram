@@ -49,14 +49,15 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * so on while it still can't keep up. A video that has never played, and still sits at its start
  * with little buffered {@link #FIRST_FRAMES_MS} after it started or a choice asked for its rung,
  * takes the rung below too, from a check on the main thread, since no choice comes while a chunk
- * loads (#934). One Instagram made ready ahead while another video loads keeps its rung. For {@link #HELD_DOWN_MS} after a step down, new videos start
+ * loads (#934). One Instagram made ready ahead while another video loads, or after the last one
+ * judged kept up, keeps its rung (#761). For {@link #HELD_DOWN_MS} after a step down, new videos start
  * no higher than the rung it took, so a slow connection stalls one video and not each one, and then
  * at the chosen quality again. A video under the chosen rung that keeps loading well ahead of itself,
  * or keeps its buffer full while it plays on, climbs back a rung at a time, though not again onto a rung it climbed to and then fell behind on,
  * and the rung it climbs to lifts that hold for new videos too, so one slow stretch doesn't leave
- * the next two minutes of videos low (#761). Data saver's lowest rung has nothing below it to take. With
- * {@link Settings#PLAYBACK_QUALITY_STEPS_DOWN} off, a video keeps the chosen quality however the
- * connection does, and no hold applies (#761).
+ * the next two minutes of videos low (#761). Data saver's lowest rung has nothing below it to take.
+ * With {@link Settings#PLAYBACK_QUALITY_STEPS_DOWN} off, a video keeps the chosen quality however
+ * the connection does, and no hold applies (#761).
  *
  * <p>It fails open: with the patch not in the build, the switch off, HushGram paused, the settings
  * not ready yet, Auto chosen, or a failure in here, Instagram picks the quality as it plays. A
@@ -193,6 +194,13 @@ public final class QualityChoice {
     /** When a choice last came for any video this kept to a track, on the {@link #choosing} clock; -1 before any. */
     private static volatile long lastChoiceMs = -1;
 
+    /**
+     * Whether the last choice judged for any video showed its rung keeping up, with no step down
+     * since; false before any. A video no choice has come for since its start while that holds is
+     * one Instagram made ready ahead and the playing one already loaded, not one that can't start.
+     */
+    private static volatile boolean keptUp;
+
     /** A track this kept an evaluator to, and what the evaluator's last choice saw. */
     private static final class Pin {
         /** The label of the rung kept now. */
@@ -235,13 +243,16 @@ public final class QualityChoice {
          * less than {@link #LOW_BUFFER_US} is buffered, and {@link #FIRST_FRAMES_MS} went by since a
          * choice asked for the rung. A video no choice has asked about since its start counts from
          * the start, while no other video was asked about since either: Instagram makes the next
-         * reels ready ahead while one loads, and asks about those only once they play. A rung the
-         * check took waits for the next choice, which comes once the last rung's chunk is in.
+         * reels ready ahead while one loads, and asks about those only once they play. Nor does it
+         * count while the last choice judged kept up: a reel that loaded whole, a photo or a paused
+         * video brings no choice either, and the one made ready ahead behind it waits only for a
+         * swipe (#761). A rung the check took waits for the next choice, which comes once the last
+         * rung's chunk is in.
          */
         boolean waitingToStart(long nowMs) {
             if (started || checkTook || bufferedUs >= LOW_BUFFER_US) return false;
             if (askedAtMs >= 0) return nowMs - askedAtMs >= FIRST_FRAMES_MS;
-            return nowMs - changedAtMs >= FIRST_FRAMES_MS && lastChoiceMs < changedAtMs;
+            return nowMs - changedAtMs >= FIRST_FRAMES_MS && lastChoiceMs < changedAtMs && !keptUp;
         }
 
         /** How long until a video that hasn't started, with little buffered, could be {@link #waitingToStart}; 0 for one not waiting, or due now. */
@@ -310,6 +321,7 @@ public final class QualityChoice {
             }
             long loadedUs = playedUs + bufferedUs - lastBufferedUs;
             boolean fellShort = played && bufferedUs < LOW_BUFFER_US && loadedUs + KEEP_UP_SLACK_US < tookUs;
+            if (played) keptUp = !fellShort;
             behind = !fellShort ? 0 : loadedUs * 2 < tookUs ? BEHIND_IN_A_ROW : behind + 1;
             if (playedUs + KEEP_UP_SLACK_US < tookUs) {
                 ahead = 0;
@@ -491,6 +503,7 @@ public final class QualityChoice {
         // Instagram chooses again at once for the new rung while the video still waits, so
         // it's judged only once it plays again.
         pin.played = false;
+        keptUp = false;
         hold(PlaybackQuality.qualityOf(lower), nowMs);
         HookStatus.counted(FAMILY, STEPPED_DOWN);
         Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE, () -> PREFIX + "stepped " + from + " down to "
@@ -571,5 +584,6 @@ public final class QualityChoice {
         heldQuality = 0;
         heldAtMs = 0;
         lastChoiceMs = -1;
+        keptUp = false;
     }
 }

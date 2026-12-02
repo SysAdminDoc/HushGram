@@ -384,6 +384,37 @@ public class QualityChoiceTest {
     }
 
     /**
+     * #761 again on 0.0.23 with Drop quality to keep playing on, on a fast connection: a short
+     * reel loads whole in its first second, so no choice comes for it after that, and the reel
+     * Instagram makes ready ahead behind it gets none either until it plays. Six seconds on, the
+     * start check took it for one that can't start, stepped it down and held every new video
+     * under 1080p for two minutes. The reel before it kept up, so the one made ready keeps its rung.
+     */
+    @Test
+    public void aVideoMadeReadyAheadOfALoadedReelKeepsItsRung() {
+        Settings.PLAYBACK_QUALITY.save(PlaybackQuality.HIGHEST);
+        Evaluator playing = new Evaluator(REEL);
+        assertEquals("1080p", firstChoice(playing));
+        later(134);
+        eachChoice(playing, 0, 0);
+        later(1000);
+        eachChoice(playing, 1000, 7000);
+        later(500);
+        Evaluator next = new Evaluator(REEL);
+        assertEquals("1080p", firstChoice(next));
+        later(60000);
+        assertEquals("ready ahead a minute", "1080p", next.playing());
+        assertEquals("1080p", playing.playing());
+        assertEquals("new videos start at the pick", "1080p", firstChoice(new Evaluator(REEL)));
+        assertFalse(statusLine(), statusLine().contains(QualityChoice.STEPPED_DOWN));
+
+        // Once it plays, the ready reel is judged by its own choices like any other.
+        eachChoice(next, 0, 0);
+        later(6000);
+        assertEquals("asked for and six seconds without it", "720p", next.playing());
+    }
+
+    /**
      * After a step down Instagram chooses again at once, several times while the video still
      * waits for the new rung, and those don't step it further: the video is judged again once it
      * plays. Without that, this 1080p reel on the #599 device check fell to 270p in two seconds.
