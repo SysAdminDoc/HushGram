@@ -5057,6 +5057,12 @@ first-call Lapp/hushgram/extension/instagram/feed/FeedSeekReader;->view(Ljava/la
 first-call Lapp/hushgram/extension/instagram/feed/FeedSeekReader;->sheet(Ljava/lang/Object;)Ljava/util/Map; outside Lapp/hushgram/extension/
 first-call Lapp/hushgram/extension/instagram/feed/FeedSeekReader;->scrubberSheet(Ljava/lang/Object;)Ljava/util/Map; outside Lapp/hushgram/extension/
 first-call Lapp/hushgram/extension/instagram/feed/FeedSeekReader;->seekTo(Ljava/lang/Object;IZ)Z outside Lapp/hushgram/extension/
+# Hide Instagram's countdown (#788) passes the boolean of MediaActionsView.setShouldShowCountdownTimer,
+# the overlay's one instance (boolean) setter that keeps a feed video's countdown_timer gone unless
+# it's true, through FeedSeekBar.countdown first thing, which can turn a show into a hide. Left out,
+# the switch leaves Instagram's countdown under the bar's time; twice or elsewhere, it isn't the call
+# the patch wrote. FeedCountdownHookTest checks it lands first on the 457 fixture.
+single-call Lapp/hushgram/extension/instagram/feed/FeedSeekBar;->countdown(I)Z in setShouldShowCountdownTimer
 # Auto scroll in Home (#660): the feed video player (07jT on 454's 386014758, the class holding its
 # persistent cover report) hands itself and the count to FeedAutoScroll.looped first thing in Foo,
 # its one instance (int) void method, which IgVideoPlayerImpl calls on its listener when a video
