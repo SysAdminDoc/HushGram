@@ -45,6 +45,7 @@ Every HushGram release, newest first.
 * `Stop feed downloads after you leave` is new under Battery. It keeps Instagram from queueing a feed download each time you leave the app, and the feed still loads when you open it. Starts off. Asked for in #341.
 * `Hide wide videos in Explore` is new under Explore. It keeps the wide, sideways video sections out of the Explore grid. Starts off. Asked for in #985.
 * `Only at the sides` is new under `Hold for 2x on video stories`. A hold in the middle of a video story pauses it the way Instagram does, and a hold at either side plays it at 2x. Starts off. Asked for in #967.
+* `Swipe through saved reels` is new under Reels. A reel you open from Saved > All posts or one of your collections, with Watch more reels or a tap, swipes through the reels you saved there and stops at the last one instead of running into reels Instagram picks. Starts off. `Hide captions` moved to Comments to make room for it. Asked for in #983.
 
 ### Bug Fixes
 
@@ -77,7 +78,8 @@ Every HushGram release, newest first.
 * The `Emoji pack` row now says when your phone has no system app giving Instagram its emoji font, or when a restored backup left the emoji file behind. Reported in #946.
 * With `Only received reels` on, a reel you sent in a chat opens on that reel now. It used to open a different reel or a black screen. Turning `Swipe through a chat's reels` off also stops `Only received reels` from dropping your sent reels. Reported in #979.
 * With `Swipe through a chat's reels` on, a reel tapped in a chat that has a Blend swipes through the chat's own reels before the Blend's. It was jumping straight to the Blend. Reported in #804.
-* `Hide the emoji row` and `Hide likes on comments` now work on accounts where Instagram draws the comment sheet its newer way. Reported in #850.
+* In a chat with disappearing messages on, Instagram opens only the reel you tapped, whatever `Swipe through a chat's reels` says. Diagnostics now counts it when that happens. Reported in #979.
+* `Hide the emoji row`, `Hide likes on comments` and `Hide the comment box` now work on accounts where Instagram draws the comment sheet its newer way. That covers the heart on the row of buttons some accounts get under each comment, too. Reported in #850.
 * The Reels tab icon is sharp at its normal size when the installed app has no pictures made for the phone's screen. It was only redrawn when `Tab icon size` or `Full-size Reels icon` changed its size. Reported in #863 and #826.
 * With `Use the highest refresh rate` and `Match the video's frame rate` both on, a playing video now gets the fastest refresh rate its frame rate divides into, like 96 Hz for a 48 fps clip on a 120 Hz screen. With only the first on, a playing video keeps the fastest rate. Reported in #868.
 * `Glass in chats` blurs a chat's theme picture under the message bar, where it showed a flat color, and keeps up as the keyboard moves the bar. Reported in #966.
