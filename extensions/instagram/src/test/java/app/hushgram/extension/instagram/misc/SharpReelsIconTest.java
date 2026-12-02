@@ -5,6 +5,7 @@
 package app.hushgram.extension.instagram.misc;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -19,6 +20,7 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.StateListDrawable;
+import android.util.TypedValue;
 
 import org.junit.After;
 import org.junit.Before;
@@ -171,5 +173,22 @@ public class SharpReelsIconTest {
         assertInk("Instagram's own picture", shot, 15f, 36f, Color.WHITE);
         assertInk("all of it", shot, 33f, 36f, Color.WHITE);
         assertTrue(sharp.getIntrinsicWidth() > 0);
+    }
+
+    /**
+     * #863: a picture is stretched up when it was made for fewer dots per inch than the screen has, as
+     * the pictures for 320 dpi are on a 450 dpi phone. The 480 dpi ones drawn there are made smaller.
+     */
+    @Test
+    public void aPictureForALowerDensityIsStretchedUp() {
+        assertTrue("xhdpi pictures on a 450 dpi screen", SharpReelsIcon.stretchedUp(320, 450));
+        assertTrue("xxhdpi pictures on a 560 dpi screen", SharpReelsIcon.stretchedUp(480, 560));
+        assertTrue("a picture with no density of its own is for 160 dpi",
+                SharpReelsIcon.stretchedUp(TypedValue.DENSITY_DEFAULT, 450));
+        assertFalse("xxhdpi pictures on a 450 dpi screen", SharpReelsIcon.stretchedUp(480, 450));
+        assertFalse("made for the screen", SharpReelsIcon.stretchedUp(480, 480));
+        assertFalse("drawn at its own size anywhere", SharpReelsIcon.stretchedUp(TypedValue.DENSITY_NONE, 450));
+        assertFalse("an app without the pictures",
+                SharpReelsIcon.upscaled(resources, RuntimeEnvironment.getApplication().getPackageName()));
     }
 }

@@ -420,6 +420,71 @@ public class TabIconsTest {
         assertSame("Instagram's own picture again", picture, reels.getDrawable());
     }
 
+    /** A Reels tab showing Instagram's outlined picture, as the second tab. */
+    private ImageView reelsTabShowing(BitmapDrawable picture) {
+        ImageView reels = icon(home.getId());
+        reels.setImageDrawable(picture);
+        reels.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        FrameLayout reelsTab = tab(reels);
+        reelsTab.setId(View.generateViewId());
+        bar.addView(reelsTab, 1, tabParams());
+        layOut();
+        return reels;
+    }
+
+    /**
+     * #863: at Instagram's size the Reels icon was still soft. Its 72 pixel pictures come only in the
+     * density splits, and an app put together without the screen's split has them for a lower density,
+     * which Android stretches up. There they're drawn as a path at Instagram's size too, and nothing else
+     * on the bar changes.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void aStretchedReelsPictureIsAPathAtInstagramsSizeToo() {
+        Bitmap outline = Bitmap.createBitmap(72, 72, Bitmap.Config.ARGB_8888);
+        outline.eraseColor(Color.WHITE);
+        SharpReelsIcon.picturesForTests(activity.getResources(), outline, null);
+        SharpReelsIcon.upscaledForTests(activity.getResources(), true);
+        BitmapDrawable picture = new BitmapDrawable(activity.getResources(), outline);
+        ImageView reels = reelsTabShowing(picture);
+        Drawable homePicture = picture(24, 24);
+        home.setImageDrawable(homePicture);
+        layOut();
+        TabIcons.watch(activity);
+
+        frame();
+
+        assertTrue("drawn as a path", reels.getDrawable() instanceof SharpReelsIcon);
+        assertScale("the Reels icon keeps Instagram's size", 1f, reels);
+        assertEquals("placed as Instagram placed it", ImageView.ScaleType.CENTER_INSIDE, reels.getScaleType());
+        assertTrue("the Reels tab still clips", ((ViewGroup) reels.getParent()).getClipChildren());
+        assertSame("Home's picture is left alone", homePicture, home.getDrawable());
+        assertScale("home", 1f, home);
+        Bitmap shot = shot(reels);
+        assertEquals("the box's line", 255, Color.alpha(pixel(reels, shot, 9f, 36f)));
+        assertEquals("inside the box, clear as in Instagram's picture", 0, Color.alpha(pixel(reels, shot, 15f, 36f)));
+
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        root.getViewTreeObserver().dispatchOnPreDraw();
+        assertSame("paused, Instagram's own picture again", picture, reels.getDrawable());
+    }
+
+    /** A Reels picture made for the screen's density stays Instagram's at Instagram's size. */
+    @Test
+    public void aReelsPictureMadeForTheScreenStaysInstagramsAtItsSize() {
+        Bitmap outline = Bitmap.createBitmap(72, 72, Bitmap.Config.ARGB_8888);
+        SharpReelsIcon.picturesForTests(activity.getResources(), outline, null);
+        SharpReelsIcon.upscaledForTests(activity.getResources(), false);
+        BitmapDrawable picture = new BitmapDrawable(activity.getResources(), outline);
+        ImageView reels = reelsTabShowing(picture);
+        TabIcons.watch(activity);
+
+        frame();
+
+        assertSame("Instagram's own picture", picture, reels.getDrawable());
+    }
+
     /** [view] drawn on its own. */
     private static Bitmap shot(View view) {
         Bitmap shot = Bitmap.createBitmap(view.getWidth(), view.getHeight(), Bitmap.Config.ARGB_8888);

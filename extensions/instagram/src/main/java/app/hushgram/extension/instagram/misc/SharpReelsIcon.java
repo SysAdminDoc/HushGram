@@ -18,6 +18,8 @@ import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.DrawableWrapper;
 import android.graphics.drawable.LayerDrawable;
+import android.util.DisplayMetrics;
+import android.util.TypedValue;
 import android.widget.ImageView;
 
 import androidx.annotation.Nullable;
@@ -33,7 +35,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * <p>The Reels tab shows {@link #OUTLINE}, or {@link #FILLED} while it's the tab you're on. Instagram
  * ships both only as 72 pixel pictures for 480 dpi, where its other tab icons are vector drawings, so
  * drawn any bigger they're stretched and go soft. While HushGram draws the Reels icon at another size,
- * this stands in for Instagram's picture and draws the same shape as a path. State, tint, color filter,
+ * or when the app only has the pictures for a lower density than the screen's (#863), this stands in
+ * for Instagram's picture and draws the same shape as a path. State, tint, color filter,
  * alpha and bounds all still go to Instagram's picture, and the path takes the color that picture draws
  * in, so it follows the theme and the selected tab as before. When Instagram's picture is anything
  * else, it's drawn as it is.
@@ -70,6 +73,8 @@ final class SharpReelsIcon extends DrawableWrapper {
 
     /** Instagram's two pictures for each set of resources, outline first; a missing one is null. */
     private static final WeakHashMap<Resources, Bitmap[]> known = new WeakHashMap<>();
+    /** For each set of resources, the screen density last read and whether the pictures were made for less (1) or not (0). */
+    private static final WeakHashMap<Resources, int[]> stretched = new WeakHashMap<>();
     /** Pictures compared with the known ones by their pixels, and what they turned out to be. */
     private static final WeakHashMap<Bitmap, Integer> compared = new WeakHashMap<>();
 
@@ -182,6 +187,48 @@ final class SharpReelsIcon extends DrawableWrapper {
             return picture instanceof BitmapDrawable ? ((BitmapDrawable) picture).getBitmap() : null;
         } catch (Throwable missing) {
             return null;
+        }
+    }
+
+    /**
+     * Whether Instagram's Reels pictures were made for a lower density than the screen's, so Android
+     * stretches them up and they're soft even at Instagram's own size (#863). The two pictures come only
+     * in the density splits, and an app put together without its screen's split has a smaller one. Read
+     * once per screen density. Never throws.
+     */
+    static boolean upscaled(Resources resources, String packageName) {
+        try {
+            int screen = resources.getDisplayMetrics().densityDpi;
+            synchronized (stretched) {
+                int[] read = stretched.get(resources);
+                if (read != null && read[0] == screen) return read[1] != 0;
+                boolean soft = stretchedUp(density(resources, packageName, OUTLINE), screen)
+                        || stretchedUp(density(resources, packageName, FILLED), screen);
+                stretched.put(resources, new int[]{screen, soft ? 1 : 0});
+                return soft;
+            }
+        } catch (Throwable failure) {
+            return false;
+        }
+    }
+
+    /** Whether a picture made for [picture] dpi (a {@link TypedValue} density) is stretched up on a [screen] dpi screen. */
+    static boolean stretchedUp(int picture, int screen) {
+        if (picture == TypedValue.DENSITY_NONE || screen <= 0) return false;
+        int dpi = picture == TypedValue.DENSITY_DEFAULT ? DisplayMetrics.DENSITY_DEFAULT : picture;
+        return dpi < screen;
+    }
+
+    /** The density the picture [name] resolves to on this screen, or {@link TypedValue#DENSITY_NONE} when it's missing. */
+    private static int density(Resources resources, String packageName, String name) {
+        try {
+            int id = resources.getIdentifier(name, "drawable", packageName);
+            if (id == 0) return TypedValue.DENSITY_NONE;
+            TypedValue value = new TypedValue();
+            resources.getValue(id, value, true);
+            return value.density;
+        } catch (Throwable missing) {
+            return TypedValue.DENSITY_NONE;
         }
     }
 
@@ -304,9 +351,19 @@ final class SharpReelsIcon extends DrawableWrapper {
         compared.clear();
     }
 
+    /** Tests say whether the pictures are stretched up on this screen, since a test app has none of them. */
+    static void upscaledForTests(Resources resources, boolean soft) {
+        synchronized (stretched) {
+            stretched.put(resources, new int[]{resources.getDisplayMetrics().densityDpi, soft ? 1 : 0});
+        }
+    }
+
     static void resetForTests() {
         synchronized (known) {
             known.clear();
+        }
+        synchronized (stretched) {
+            stretched.clear();
         }
         compared.clear();
     }
