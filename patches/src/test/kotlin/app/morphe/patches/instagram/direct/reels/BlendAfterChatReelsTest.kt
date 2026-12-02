@@ -21,6 +21,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import org.junit.Assert.assertEquals
@@ -106,8 +107,13 @@ class BlendAfterChatReelsTest {
         assertEquals("$label: asked with where it opened and the chat's id", listOf(b, c), (code[ask] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) })
         assertEquals("$label: the config's source", found.configSource, code[found.after + 1].text())
         assertEquals("$label: the chat's id", found.thread, code[found.after + 6].text())
-        assertEquals("$label: the Blend's own chat id", found.blendThread, code[found.after + 9].text())
-        assertEquals("$label: a Blend paging the chat itself keeps Instagram's", Opcode.IF_NEZ, code[found.after + 10].opcode)
+        // A Blend source holding the chat's id is asked about too: the opener gives it the id on every
+        // tap that turns dual paging on, so skipping it kept the Blend first for those taps (#804).
+        assertEquals("$label: asked right after the chat's id", found.after + 8, ask)
+        assertTrue(
+            "$label: the Blend's source isn't read before the ask",
+            code.subList(found.after, ask).none { it.opcode == Opcode.IGET_OBJECT && (it.reference() as? FieldReference)?.definingClass == blend },
+        )
 
         val made = code.indexOfLast { it.opcode == Opcode.NEW_INSTANCE && it.text() == end.chat }
         assertTrue("$label: the chat's source is made after the ask", made > ask)
@@ -120,7 +126,7 @@ class BlendAfterChatReelsTest {
         assertEquals("$label: the Blend's register takes the chat's source", Opcode.MOVE_OBJECT_FROM16, swap.opcode)
         assertEquals("$label: into the Blend's register", found.blend, (swap as OneRegisterInstruction).registerA)
         assertEquals("$label: Instagram's own code follows", before[found.after].opcode, code[made + 8].opcode)
-        assertEquals("$label: only the hook was added", before.size + 25, code.size)
+        assertEquals("$label: only the hook was added", before.size + 22, code.size)
         assertTrue("$label: scratch registers fit a 4-bit form", found.scratch.all { it <= 15 } && found.blend !in found.scratch)
     }
 

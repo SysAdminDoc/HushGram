@@ -54,8 +54,11 @@ private fun refuseBlend(detail: String): Nothing = throw PatchException("Swipe t
  * ([configSource]), its dual paging switch ([dual]) and its chat ([direct]), whose [thread] id and
  * [position] the chat's source takes, [firstPosition] when the chat has none. The chat's source class
  * [chat] is built through [chatInit] and holds the chat's id ([chatThread]), its second side
- * ([chatSecond]) and the position ([chatPosition]). [blendThread] is the Blend source's chat id, set
- * only when Instagram already has it page the chat's reels itself.
+ * ([chatSecond]) and the position ([chatPosition]).
+ *
+ * The Blend source also takes the chat's id when the config asks it to (457's ClipsViewerConfig.A34),
+ * which the opener sets on every tap that turns dual paging on, so that id never tells the chat's
+ * reels apart from the Blend's and the hook doesn't read it.
  */
 internal class BlendSites(
     val picker: MutableMethod,
@@ -73,7 +76,6 @@ internal class BlendSites(
     val chatThread: String,
     val chatSecond: String,
     val chatPosition: String,
-    val blendThread: String,
     val scratch: List<Int>,
 )
 
@@ -147,27 +149,6 @@ internal fun BytecodePatchContext.findBlendAfterChat(chat: String): BlendSites {
     val sources = classDefBy(VIEWER_CONFIG).fields.filter { it.type == VIEWER_SOURCE && !AccessFlags.STATIC.isSet(it.accessFlags) }
     val source = sources.singleOrNull() ?: refuseBlend("$VIEWER_CONFIG holds ${sources.size} $VIEWER_SOURCE fields, not one")
 
-    // The Blend source's own chat id: the field its page of the chat's reels tests, then hands the request.
-    val blendThreads = classDefBy(blend).methods.mapNotNull { method ->
-        val body = method.code()
-        body.withIndex().firstNotNullOfOrNull { (at, instruction) ->
-            val read = instruction.field()
-            val register = (instruction as? OneRegisterInstruction)?.registerA
-            if (instruction.opcode != Opcode.IGET_OBJECT || read?.definingClass != blend || read.type != BLEND_TEXT || register == null) return@firstNotNullOfOrNull null
-            // The test comes within a few instructions (a copy may sit between), and the request takes
-            // the field's value, still in its register, after it.
-            val test = (at + 1..minOf(at + 3, body.size - 1)).firstOrNull { body[it].opcode == Opcode.IF_EQZ && (body[it] as OneRegisterInstruction).registerA == register }
-                ?.takeIf { end -> (at + 1 until end).none { body[it].writes(register) } } ?: return@firstNotNullOfOrNull null
-            val call = (test + 1 until body.size).firstOrNull { index ->
-                body[index].opcode in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE) && register in body[index].arguments()
-            } ?: return@firstNotNullOfOrNull null
-            val handed = (test + 1 until call).none { body[it].writes(register) } &&
-                body[call].call()?.parameterTypes?.firstOrNull()?.toString() == "Lcom/instagram/common/session/UserSession;"
-            read.takeIf { handed }
-        }
-    }.distinctBy { it.name }
-    val blendThread = blendThreads.singleOrNull() ?: refuseBlend("$blend tests and hands on ${blendThreads.size} chat ids of its own, not one")
-
     val configIndex = found.parameterTypes.indexOfFirst { "$it" == VIEWER_CONFIG }
     picker.requireParameterIntact("Swipe through a chat's reels", configIndex, listOf(after))
     val scratch = picker.freeLocalsAt("Swipe through a chat's reels", after, 4, except = listOf(blendRegister))
@@ -175,15 +156,15 @@ internal fun BytecodePatchContext.findBlendAfterChat(chat: String): BlendSites {
     return BlendSites(
         picker, after, blendRegister, picker.parameterRegisterNumber(configIndex),
         "$VIEWER_CONFIG->${source.name}:$VIEWER_SOURCE", "$dual", "$VIEWER_CONFIG->${direct.name}:$DIRECT_DATA",
-        "$thread", "$position", "$firstPosition", chat, chatInit, "$chatThread", "$chatSecond", "$chatPosition", "$blendThread",
+        "$thread", "$position", "$firstPosition", chat, chatInit, "$chatThread", "$chatSecond", "$chatPosition",
         scratch,
     )
 }
 
 /**
  * Right after the picker builds a Blend's source, asks [BLEND_AFTER_CHAT] with where the viewer was
- * opened and the chat's id, when the config pages two sides, holds a chat with an id, and the Blend
- * source doesn't page that chat's reels itself. On a yes it builds the chat's own source the way the
+ * opened and the chat's id, when the config pages two sides and holds a chat with an id, whether or
+ * not the Blend's source took that id too (#804). On a yes it builds the chat's own source the way the
  * picker would without a Blend, with the Blend's source as its second side, so the chat's shared reels
  * come first and the Blend's after them. Anything else keeps Instagram's Blend source.
  */
@@ -200,9 +181,6 @@ internal fun BytecodePatchContext.keepChatReelsBeforeBlend(found: BlendSites) {
             if-eqz v$a, :instagram
             iget-object v$c, v$a, ${found.thread}
             if-eqz v$c, :instagram
-            move-object/from16 v$d, v${found.blend}
-            iget-object v$d, v$d, ${found.blendThread}
-            if-nez v$d, :instagram
             invoke-static {v$b, v$c}, $BLEND_AFTER_CHAT
             move-result v$b
             if-eqz v$b, :instagram
