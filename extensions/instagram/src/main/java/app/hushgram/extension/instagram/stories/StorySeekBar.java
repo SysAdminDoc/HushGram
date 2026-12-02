@@ -1028,7 +1028,12 @@ public final class StorySeekBar {
     static int cornerEnd(ViewGroup frame, TextView shown, int over, List<View> skip) {
         int width = frame.getWidth();
         int height = frame.getHeight();
-        int tall = shown.getHeight() > 0 ? shown.getHeight() : shown.getMeasuredHeight();
+        int tall = shown.getHeight();
+        if (tall <= 0) {
+            // The time just added isn't laid out yet, on the story's first frame.
+            if (shown.getMeasuredHeight() <= 0) shown.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+            tall = shown.getMeasuredHeight();
+        }
         if (width <= 0 || height <= 0 || tall <= 0) return -1;
         int[] origin = new int[2];
         frame.getLocationInWindow(origin);
