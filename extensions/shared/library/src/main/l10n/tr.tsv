@@ -1551,6 +1551,9 @@ Couldn't load your font. Pick it again in Layout.	Yazı tipin yüklenemedi. Düz
 Hide AI-labeled reels	Yapay zeka etiketli reel'leri gizle
 # context: the line under the Hide AI-labeled reels switch
 Leaves out reels that carry Instagram's own AI label. A reel without that label stays, even if AI made it.	Instagram'ın kendi yapay zeka etiketini taşıyan reel'leri dışarıda bırakır. Bu etiketi olmayan bir reel, yapay zekayla yapılmış olsa bile kalır.
+# context: Reels switch Hide AI labels under names and its summary: it takes only the AI labels off the line under names on reels and posts, the rest of the line stays (#787)
+Hide AI labels under names	İsimlerin altındaki yapay zeka etiketlerini gizle
+Takes AI info, the AI-generated profile label, Translated with AI and Meta AI credits off the line under the name on reels and posts. The song and the place stay.	Reels ve gönderilerde ismin altındaki satırdan yapay zeka bilgisini, yapay zekayla oluşturulmuş profil etiketini, Yapay zekayla çevrildi ibaresini ve Meta AI notlarını kaldırır. Şarkı ve konum kalır.
 # context: Downloads switch under Download button on feed posts; on a carousel the icon saves every page instead of asking which
 Save every page without asking	Tüm sayfaları sormadan kaydet
 On a carousel, the download icon saves all of its pages at once instead of asking. A photo with music saves as a photo.	Karuselde indirme simgesi sormak yerine tüm sayfaları tek seferde kaydeder. Müzikli bir fotoğraf, fotoğraf olarak kaydedilir.

@@ -1550,6 +1550,9 @@ Couldn't load your font. Pick it again in Layout.	글꼴을 불러오지 못했�
 Hide AI-labeled reels	AI 라벨이 있는 릴스 숨기기
 # context: the line under the Hide AI-labeled reels switch
 Leaves out reels that carry Instagram's own AI label. A reel without that label stays, even if AI made it.	Instagram 자체 AI 라벨이 붙은 릴스를 뺍니다. 그 라벨이 없는 릴스는 AI로 만들었더라도 그대로 둡니다.
+# context: Reels switch Hide AI labels under names and its summary: it takes only the AI labels off the line under names on reels and posts, the rest of the line stays (#787)
+Hide AI labels under names	이름 아래 AI 표시 숨기기
+Takes AI info, the AI-generated profile label, Translated with AI and Meta AI credits off the line under the name on reels and posts. The song and the place stay.	릴스와 게시물에서 이름 아래 줄의 AI 정보, AI 생성 프로필 표시, AI 번역 표시, Meta AI 표시를 없앱니다. 노래와 장소는 그대로 둡니다.
 # context: Downloads switch under Download button on feed posts; on a carousel the icon saves every page instead of asking which
 Save every page without asking	묻지 않고 모든 페이지 저장
 On a carousel, the download icon saves all of its pages at once instead of asking. A photo with music saves as a photo.	캐러셀에서는 다운로드 아이콘이 묻지 않고 모든 페이지를 한 번에 저장합니다. 음악이 있는 사진은 사진으로 저장됩니다.

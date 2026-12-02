@@ -1551,6 +1551,9 @@ Couldn't load your font. Pick it again in Layout.	Font kamu gagal dimuat. Pilih 
 Hide AI-labeled reels	Sembunyikan reel berlabel AI
 # context: the line under the Hide AI-labeled reels switch
 Leaves out reels that carry Instagram's own AI label. A reel without that label stays, even if AI made it.	Menghilangkan reel yang membawa label AI milik Instagram. Reel tanpa label itu tetap ada, meski dibuat dengan AI.
+# context: Reels switch Hide AI labels under names and its summary: it takes only the AI labels off the line under names on reels and posts, the rest of the line stays (#787)
+Hide AI labels under names	Sembunyikan label AI di bawah nama
+Takes AI info, the AI-generated profile label, Translated with AI and Meta AI credits off the line under the name on reels and posts. The song and the place stay.	Menghapus info AI, label profil buatan AI, Diterjemahkan dengan AI, dan kredit Meta AI dari baris di bawah nama pada reel dan postingan. Lagu dan tempat tetap ada.
 # context: Downloads switch under Download button on feed posts; on a carousel the icon saves every page instead of asking which
 Save every page without asking	Simpan semua halaman tanpa bertanya
 On a carousel, the download icon saves all of its pages at once instead of asking. A photo with music saves as a photo.	Pada carousel, ikon unduh menyimpan semua halamannya sekaligus tanpa bertanya. Foto dengan musik disimpan sebagai foto.

@@ -1538,6 +1538,9 @@ Couldn't load your font. Pick it again in Layout.	โหลดแบบอัก
 Hide AI-labeled reels	ซ่อนรีลส์ที่มีป้ายกำกับ AI
 # context: the line under the Hide AI-labeled reels switch
 Leaves out reels that carry Instagram's own AI label. A reel without that label stays, even if AI made it.	ละเว้นรีลส์ที่มีป้ายกำกับ AI ของ Instagram โดยรีลส์ที่ไม่มีป้ายกำกับดังกล่าวจะยังคงอยู่ แม้ว่าจะสร้างโดย AI ก็ตาม
+# context: Reels switch Hide AI labels under names and its summary: it takes only the AI labels off the line under names on reels and posts, the rest of the line stays (#787)
+Hide AI labels under names	ซ่อนป้าย AI ใต้ชื่อ
+Takes AI info, the AI-generated profile label, Translated with AI and Meta AI credits off the line under the name on reels and posts. The song and the place stay.	นำข้อมูล AI ป้ายโปรไฟล์ที่สร้างด้วย AI ข้อความแปลด้วย AI และเครดิต Meta AI ออกจากบรรทัดใต้ชื่อบนรีลส์และโพสต์ เพลงและสถานที่ยังคงอยู่
 # context: Downloads switch under Download button on feed posts; on a carousel the icon saves every page instead of asking which
 Save every page without asking	บันทึกทุกหน้าโดยไม่ต้องถาม
 On a carousel, the download icon saves all of its pages at once instead of asking. A photo with music saves as a photo.	ในโพสต์รูปภาพแบบเลื่อน ไอคอนดาวน์โหลดจะบันทึกทุกหน้าพร้อมกันในครั้งเดียวแทนที่จะถาม รูปภาพที่มีเพลงจะบันทึกเป็นรูปภาพ

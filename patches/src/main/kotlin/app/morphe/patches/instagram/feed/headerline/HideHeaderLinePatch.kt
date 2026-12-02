@@ -263,7 +263,8 @@ val hideHeaderLinePatch = bytecodePatch(
     name = "Hide the line under names",
     description = "Takes the song, the place and the other labels off the line under the " +
         "name on posts in your feed and on reels. Sponsored and Paid partnership stay, and `Keep the place` can " +
-        "leave a post's place there on its own. Starts off. " +
+        "leave a post's place there on its own. `Hide AI labels under names` takes only the AI labels off, on " +
+        "posts and reels. Starts off. " +
         "Turn it on in HushGram settings > Feed and Reels.",
 ) {
     category("Interaction")

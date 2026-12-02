@@ -4229,6 +4229,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hide_reel_header_line", FALSE);
 
     /**
+     * Only the AI labels off the line under names, on reels and posts: AI info, the AI-generated
+     * profile label, Translated with AI and Meta AI's credits (#787,
+     * {@link app.hushgram.extension.instagram.feed.HeaderLine#withoutAi}). Read as each header and
+     * reel author row is built, so it needs no restart. Off to start.
+     */
+    public static final BooleanSetting HIDE_AI_HEADER_LABELS =
+            new BooleanSetting("hushgram_hide_ai_header_labels", FALSE);
+
+    /**
      * Reels on Home laid out like other posts, the name and the three-dot menu above the video
      * instead of on top of it (#788, {@link app.hushgram.extension.instagram.feed.HomeReelHeader}).
      * Read as each row of Home is laid out, so it needs no restart. Off to start.

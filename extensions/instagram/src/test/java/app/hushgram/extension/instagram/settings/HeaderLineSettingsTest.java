@@ -49,6 +49,7 @@ public class HeaderLineSettingsTest {
         Settings.KEEP_FEED_HEADER_PLACE.resetToDefault();
         Settings.HIDE_FEED_HEADER_LINE.resetToDefault();
         Settings.HIDE_REEL_HEADER_LINE.resetToDefault();
+        Settings.HIDE_AI_HEADER_LABELS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
@@ -88,8 +89,8 @@ public class HeaderLineSettingsTest {
         assertFalse(row.isChecked());
         assertFalse(Settings.HIDE_FEED_HEADER_LINE.get());
         assertFalse("each header reads the switch as it's built, so no restart prompt", Settings.HIDE_FEED_HEADER_LINE.rebootApp);
-        assertEquals(Arrays.asList(Settings.HIDE_FEED_HEADER_LINE, Settings.KEEP_FEED_HEADER_PLACE, Settings.HIDE_REEL_HEADER_LINE),
-                PatchFamily.FEED_HEADER_LINE.switches);
+        assertEquals(Arrays.asList(Settings.HIDE_FEED_HEADER_LINE, Settings.KEEP_FEED_HEADER_PLACE, Settings.HIDE_REEL_HEADER_LINE,
+                Settings.HIDE_AI_HEADER_LABELS), PatchFamily.FEED_HEADER_LINE.switches);
         assertEquals("Hide the line under names", PatchFamily.FEED_HEADER_LINE.patchName);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_FEED_HEADER_LINE.key));
     }
@@ -129,6 +130,28 @@ public class HeaderLineSettingsTest {
         assertFalse(Settings.HIDE_REEL_HEADER_LINE.get());
         assertFalse("each reel's author row reads the switch as it's built, so no restart prompt", Settings.HIDE_REEL_HEADER_LINE.rebootApp);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_REEL_HEADER_LINE.key));
+    }
+    /** #787: the AI labels' switch sits in Reels right under Hide AI-labeled reels, off to start, with no restart. */
+    @Test public void aiLabelSwitchSitsUnderAiLabeledReels() throws Exception {
+        open(EnumSet.of(PatchFamily.FEED_HEADER_LINE, PatchFamily.AI_LABELED_REELS));
+        SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.HIDE_AI_HEADER_LABELS.key);
+        SwitchPreference reels = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.HIDE_AI_LABELED_REELS.key);
+        assertNotNull(row);
+        assertEquals("Hide AI labels under names", row.getTitle().toString());
+        assertEquals("Takes AI info, the AI-generated profile label, Translated with AI and Meta AI credits off the line "
+                + "under the name on reels and posts. The song and the place stay.", row.getSummary().toString());
+        assertEquals("Reels", row.getParent().getTitle().toString());
+        assertSame(reels.getParent(), row.getParent());
+        assertEquals(reels.getOrder() + 1, row.getOrder());
+        assertFalse(row.isChecked());
+        assertFalse(Settings.HIDE_AI_HEADER_LABELS.get());
+        assertFalse("each header and reel author row reads it as it's built, so no restart prompt", Settings.HIDE_AI_HEADER_LABELS.rebootApp);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_AI_HEADER_LABELS.key));
+
+        controller.close();
+        controller = null;
+        open(EnumSet.of(PatchFamily.AI_LABELED_REELS));
+        assertNull("it needs the line's patch", page.getPreferenceScreen().findPreference(Settings.HIDE_AI_HEADER_LABELS.key));
     }
     @Test public void reelSwitchNeedsThePatch() throws Exception {
         open(EnumSet.of(PatchFamily.REEL_DECLUTTER));

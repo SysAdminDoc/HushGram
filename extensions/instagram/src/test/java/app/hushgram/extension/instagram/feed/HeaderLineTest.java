@@ -35,7 +35,10 @@ import app.hushgram.extension.shared.settings.PauseForTests;
 @Config(sdk = {28, 37})
 public class HeaderLineTest {
     /** Label kinds named the way Instagram's enum names them on 456. */
-    enum Kind { LOCATION, CLIPS_AUDIO_ATTRIBUTION, MUSIC_ATTRIBUTION, SPONSORED, ORGANIC_BRANDED_CONTENT, MEDIA_TOPIC, BASEL_ATTRIBUTION }
+    enum Kind {
+        LOCATION, CLIPS_AUDIO_ATTRIBUTION, MUSIC_ATTRIBUTION, SPONSORED, ORGANIC_BRANDED_CONTENT, MEDIA_TOPIC, BASEL_ATTRIBUTION,
+        GEN_AI_ATTRIBUTION, AIGM_ACCOUNT_LABEL
+    }
 
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
 
@@ -52,6 +55,7 @@ public class HeaderLineTest {
         Settings.KEEP_FEED_HEADER_PLACE.resetToDefault();
         Settings.HIDE_FEED_HEADER_LINE.resetToDefault();
         Settings.HIDE_REEL_HEADER_LINE.resetToDefault();
+        Settings.HIDE_AI_HEADER_LABELS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -159,7 +163,7 @@ public class HeaderLineTest {
     }
 
     /** A reel line's kinds, named the way Instagram 456 names them. */
-    enum ReelKind { MUSIC, SUGGESTED_IN_TOPIC, AIGM_ACCOUNT_LABEL, SPONSORED_LABEL, PAID_PARTNERSHIP }
+    enum ReelKind { MUSIC, SUGGESTED_IN_TOPIC, AIGM_ACCOUNT_LABEL, SPONSORED_LABEL, PAID_PARTNERSHIP, TRANSLATED_WITH_AI }
 
     /** Stand-ins for the reel line's shapes on 456: an interface, an empty object, one label, a sliding line. */
     interface ReelLine { }
@@ -172,6 +176,16 @@ public class HeaderLineTest {
 
     static final class Partnership implements ReelLine {
         final Object state = "paid partnership state";
+    }
+
+    /** One AI label alone, its toString opening the way 457's AI-generated content label's does. */
+    static final class AiInfo implements ReelLine {
+        final Object media = "a reel";
+
+        @Override
+        public String toString() {
+            return "AIGMMediaLabel(media=" + media + ")";
+        }
     }
 
     static final class Turn {
@@ -278,6 +292,73 @@ public class HeaderLineTest {
 
         SettingsContextRule.withoutContext(() -> assertSame(song, HeaderLine.reelLine(song, noLine)));
         assertSame(noLine, HeaderLine.reelLine(song, noLine));
+    }
+
+    /** #787: with only the AI switch on, a post keeps its song and place and loses its AI labels. */
+    @Test
+    public void aPostLosesOnlyItsAiLabels() {
+        Settings.HIDE_FEED_HEADER_LINE.save(false);
+        List<Kind> kinds = Arrays.asList(Kind.MUSIC_ATTRIBUTION, Kind.GEN_AI_ATTRIBUTION, Kind.LOCATION, Kind.AIGM_ACCOUNT_LABEL);
+        assertSame("off to start", kinds, HeaderLine.kinds(kinds));
+
+        Settings.HIDE_AI_HEADER_LABELS.save(true);
+        assertEquals(Arrays.asList(Kind.MUSIC_ATTRIBUTION, Kind.LOCATION), HeaderLine.kinds(kinds));
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(HeaderLine.COUNT_AI_HIDDEN));
+        List<Kind> plain = Arrays.asList(Kind.MUSIC_ATTRIBUTION, Kind.LOCATION);
+        assertSame("no AI label, the same list", plain, HeaderLine.kinds(plain));
+
+        Settings.HIDE_FEED_HEADER_LINE.save(true);
+        assertEquals("the whole line's switch still takes everything", Collections.emptyList(), HeaderLine.kinds(kinds));
+    }
+
+    /** #787: a reel whose line is an AI label alone gets Instagram's empty line; a song alone stays. */
+    @Test
+    public void aReelsAiLabelAloneBecomesTheEmptyLine() {
+        AiInfo label = new AiInfo();
+        assertSame("off to start", label, HeaderLine.reelLine(label, noLine));
+        Settings.HIDE_AI_HEADER_LABELS.save(true);
+
+        assertSame(noLine, HeaderLine.reelLine(label, noLine));
+        Song song = new Song();
+        assertSame(song, HeaderLine.reelLine(song, noLine));
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(HeaderLine.COUNT_AI_HIDDEN));
+    }
+
+    /** #787: a sliding line with an AI turn keeps its first other turn, on its own; one without stays as it came. */
+    @Test
+    public void aSlidingLineLosesItsAiTurns() {
+        Settings.HIDE_AI_HEADER_LABELS.save(true);
+        Song song = new Song();
+        Sliding labeled = new Sliding(new Turn(ReelKind.AIGM_ACCOUNT_LABEL, new AiInfo()), new Turn(ReelKind.MUSIC, song),
+                new Turn(ReelKind.SUGGESTED_IN_TOPIC, new Song()));
+        assertSame(song, HeaderLine.reelLine(labeled, noLine));
+
+        Sliding onlyAi = new Sliding(new Turn(ReelKind.AIGM_ACCOUNT_LABEL, new AiInfo()), new Turn(ReelKind.TRANSLATED_WITH_AI, new Song()));
+        assertSame(noLine, HeaderLine.reelLine(onlyAi, noLine));
+
+        Sliding plain = new Sliding(new Turn(ReelKind.MUSIC, new Song()), new Turn(ReelKind.SUGGESTED_IN_TOPIC, new Song()));
+        assertSame(plain, HeaderLine.reelLine(plain, noLine));
+    }
+
+    /** #787: the whole line's reel switch wins over the AI one, and paused or unread the AI switch leaves the line. */
+    @Test
+    public void theAiSwitchStepsAsideForTheLineAndThePause() {
+        Settings.HIDE_AI_HEADER_LABELS.save(true);
+        Song song = new Song();
+        reelOn();
+        assertSame(noLine, HeaderLine.reelLine(song, noLine));
+        Settings.HIDE_REEL_HEADER_LINE.save(false);
+
+        AiInfo label = new AiInfo();
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertSame(label, HeaderLine.reelLine(label, noLine));
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertSame(label, HeaderLine.reelLine(label, noLine)));
+        assertSame(noLine, HeaderLine.reelLine(label, noLine));
     }
 
     /** A switch that throws keeps the reel's line and says which hook threw. */
