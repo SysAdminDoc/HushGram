@@ -2411,6 +2411,14 @@ once-call Lapp/hushgram/extension/instagram/media/ReelsPipStills;->skip(Landroid
 # pause stub the patch fills is the extension's own, so it gets no rule.
 once-call Lapp/hushgram/extension/instagram/media/StoriesPip;->pausing(Ljava/lang/Object;Ljava/lang/String;)Z in static (Linstagram/features/stories/fragment/ReelViewerFragment;Ljava/lang/String;)V pooled holding pause_story
 once-call Lapp/hushgram/extension/instagram/media/StoriesPip;->resumed(Ljava/lang/Object;)V in instance (Ljava/lang/String;Z)V pooled holding resume_story_request_skipped
+# After either window (#909) the constructor of each account's holder of the feed's caption
+# builders (LX/02oK on 386314341), the instance (Context, UserSession, three) one making LruCaches
+# and a WeakHashMap and calling the builders' static (Context, builders, int) maker, hands itself to
+# captionsMade right after it stores the builders. Left out, a screen back from the window has its
+# captions laid out at the window's width, a few letters to a line; twice or elsewhere, it isn't
+# the hook the patch wrote. The remakeCaptions and forget stubs the patch fills are the extension's
+# own, so they get no rule; PipWindowWidthsTest checks them and that this rule picks the one method.
+once-call Lapp/hushgram/extension/instagram/media/PipWindowWidths;->captionsMade(Ljava/lang/Object;)V in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;LX/*;LX/*;LX/*;)V holding Landroid/util/LruCache;-><init>(I)V Ljava/util/WeakHashMap;-><init>()V LX/*;->*(Landroid/content/Context;LX/*;I)V
 #
 # Default playback quality tells firstChoice() about the DASH format evaluator right after its
 # choice of a track first keeps its tracks, so the call isn't first. The choice is the one method

@@ -131,6 +131,8 @@ internal val backgroundPlayServicePatch = resourcePatch {
  * going to another reel: see [addReelsPipTurns]. Picture in picture for stories makes a window Instagram has none of for stories: see
  * [keepStoriesInPip]. A screen back from either window has Instagram's map of the window's width
  * emptied, so captions aren't laid out at the window's width afterwards: see [forgetWindowWidths].
+ * Each account's feed caption builders, which break the text at the width they were made at, are
+ * made again then at the screen's width: see [keepCaptionBuilders].
  */
 @Suppress("unused")
 val backgroundPlayPatch = bytecodePatch(
@@ -157,6 +159,7 @@ val backgroundPlayPatch = bytecodePatch(
         val stories = findStoriesPip(PATCH)
         val springs = findSpringActivate(PATCH)
         val widths = findWindowWidths(PATCH)
+        val captions = findCaptionBuilders(PATCH)
         keepPlayingInBackground(sites)
         keepSpringsMoving(PATCH, springs)
         allowReelsPip(PATCH, pip)
@@ -168,6 +171,7 @@ val backgroundPlayPatch = bytecodePatch(
         stillBridges.forEach { it() }
         keepStoriesInPip(PATCH, stories)
         forgetWindowWidths(widths)
+        keepCaptionBuilders(captions)
         enableStatus("backgroundPlay")
     }
 }

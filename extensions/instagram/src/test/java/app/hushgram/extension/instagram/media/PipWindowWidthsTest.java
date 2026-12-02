@@ -5,9 +5,15 @@
 package app.hushgram.extension.instagram.media;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.view.View;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
 
 import org.junit.After;
 import org.junit.Before;
@@ -128,9 +134,84 @@ public class PipWindowWidthsTest {
         assertEquals(1, screens.forgets);
     }
 
+    /**
+     * The S22 still broke captions a few letters in after the map was emptied: each account's caption
+     * builders were made at the window's width. Every holder Instagram made has them made again at the
+     * screen's width, with the screen that came back, at both moments the map is emptied.
+     */
+    @Test
+    public void aScreenBackFromTheWindowRemakesEachAccountsCaptions() {
+        Object first = new Object();
+        Object second = new Object();
+        PipWindowWidths.captionsMade(first);
+        PipWindowWidths.captionsMade(second);
+        PipWindowWidths.captionsMade(first);
+        View decor = screen.getWindow().getDecorView();
+        screens.windowed = true;
+        decor.layout(0, 0, 200, 300);
+        PipWindowWidths.screenLeft(screen);
+        assertEquals("nothing while it's in the window", 0, screens.remade.size());
+
+        screens.windowed = false;
+        PipWindowWidths.screenResumed(screen);
+        assertEquals("each holder once, back on the full screen", 2, screens.remade.size());
+        assertTrue(screens.remade.contains(first));
+        assertTrue(screens.remade.contains(second));
+        assertEquals("with the screen that came back", Collections.singleton(screen), new HashSet<>(screens.on));
+        decor.layout(0, 0, 1080, 2000);
+        assertEquals("and again at the full width", 4, screens.remade.size());
+        assertEquals(Collections.singleton(screen), new HashSet<>(screens.on));
+        String report = String.valueOf(HookStatus.report());
+        assertTrue(report, report.contains(PipWindowWidths.CAPTIONS_REMADE + " 4"));
+        assertTrue(report, report.contains(PipWindowWidths.CAPTIONS_KEPT + " 3"));
+
+        PipWindowWidths.screenResumed(screen);
+        assertEquals("a later resume with no trip", 4, screens.remade.size());
+    }
+
+    @Test
+    public void noTripRemakesNoCaptions() {
+        PipWindowWidths.captionsMade(new Object());
+        PipWindowWidths.captionsMade(null);
+        PipWindowWidths.screenLeft(screen);
+        PipWindowWidths.screenResumed(screen);
+        assertEquals(0, screens.remade.size());
+    }
+
+    @Test
+    public void pausedRemakesNoCaptions() {
+        PipWindowWidths.captionsMade(new Object());
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        screens.windowed = true;
+        PipWindowWidths.screenLeft(screen);
+        screens.windowed = false;
+        PipWindowWidths.screenResumed(screen);
+        assertEquals(0, screens.remade.size());
+    }
+
+    /** One holder that throws leaves the next one made again, and nothing reaches Instagram. */
+    @Test
+    public void aHolderThatThrowsLeavesTheRest() {
+        Object first = new Object();
+        Object second = new Object();
+        PipWindowWidths.captionsMade(first);
+        PipWindowWidths.captionsMade(second);
+        screens.throwing = first;
+        screens.windowed = true;
+        PipWindowWidths.screenLeft(screen);
+        screens.windowed = false;
+        PipWindowWidths.screenResumed(screen);
+        assertEquals(Collections.singletonList(second), screens.remade);
+        assertEquals(1, screens.forgets);
+    }
+
     private static final class FakeScreens implements PipWindowWidths.Screens {
         boolean windowed;
         int forgets;
+        Object throwing;
+        final List<Object> remade = new ArrayList<>();
+        final List<Activity> on = new ArrayList<>();
 
         @Override
         public boolean showing(Activity screen) {
@@ -140,6 +221,13 @@ public class PipWindowWidthsTest {
         @Override
         public void forget() {
             forgets++;
+        }
+
+        @Override
+        public void remake(Object captions, Activity screen) {
+            if (captions == throwing) throw new IllegalStateException("test");
+            remade.add(captions);
+            on.add(screen);
         }
     }
 }

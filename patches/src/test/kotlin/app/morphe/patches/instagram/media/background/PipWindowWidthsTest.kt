@@ -8,11 +8,18 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.instagram.FixtureDex
+import app.morphe.patches.instagram.feed.headerline.branchesOnto
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
+import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction3rc
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -64,5 +71,119 @@ class PipWindowWidthsTest {
             checked++
         }
         assertEquals("every build is read", Fixtures.BUILDS, checked)
+    }
+
+    /** The hook Instagram calls and the stub the patch fills for the caption builders, public and static. */
+    @Test
+    fun theCaptionHookAndStubAreInTheExtension() {
+        val methods = ExtensionDex.classDef(PIP_WINDOW_WIDTHS).methods
+            .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
+            .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+        assertTrue(methods.toString(), "captionsMade(Ljava/lang/Object;)V" in methods)
+        assertTrue(methods.toString(), "remakeCaptions(Ljava/lang/Object;Landroid/content/Context;)V" in methods)
+        assertEquals("one of each", 2, methods.count { it.startsWith("captionsMade(") || it.startsWith("remakeCaptions(") })
+    }
+
+    /**
+     * The S22 still broke captions a few letters in after the map was emptied (#909): the feed's
+     * caption builders were made at the window's width. In every build the patch finds them and their
+     * holder, has the holder's constructor hand itself over right after it stores them, and fills the
+     * stub to call the holder's way to empty its laid-out text and make them again at a Context's
+     * width, not the one that keeps their old width.
+     */
+    @Test
+    fun eachBuildKeepsAndRemakesTheCaptionBuilders() {
+        var checked = 0
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        val declared = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } }
+        for (bundle in declared + Fixtures.otherBuilds()) {
+            val label = bundle.name
+            val makers = FixtureDex.classesLoading(bundle, CAPTION_KIND)
+            val pools = FixtureDex.withStringPools(bundle, makers).associateBy { it.type }
+            val refill = makers.flatMap { it.methods }.single { method ->
+                AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+                    method.parameterTypes.map(Any::toString) == listOf("Landroid/content/Context;", method.definingClass, "I") &&
+                    FixtureDex.loads(method, CAPTION_KIND, pools)
+            }
+            val builders = refill.definingClass
+            val callers = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == builders } }) { method ->
+                method.implementation?.instructions?.any { it.text() == "$builders->${refill.name}(Landroid/content/Context;${builders}I)V" } == true
+            }
+            assertTrue("$label: a constructor makes them", callers.any { it.name == "<init>" })
+            val holders = FixtureDex.classes(bundle, callers.mapTo(HashSet()) { it.definingClass }).values
+            val context = PatchContexts.of(FixtureDex.withStringPools(bundle, makers + holders) + ExtensionDex.classDef(PIP_WINDOW_WIDTHS))
+
+            val captions = context.findCaptionBuilders("test")
+            assertEquals("$label: the builders", builders, captions.builders)
+            assertEquals("$label: their holder makes them", captions.holder, callers.single { it.name == "<init>" }.definingClass)
+            assertEquals("$label: remade from a Context", "${captions.holder}->${captions.remake.name}(Landroid/content/Context;)V", "${captions.remake}")
+            val remake = holders.single { it.type == captions.holder }.methods.single { it.name == captions.remake.name && it.parameterTypes.size == 1 }
+            val remakeCalls = remake.implementation!!.instructions.mapNotNull { instruction ->
+                ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let { "$it" }
+            }
+            assertTrue("$label: empties the laid-out text first: $remakeCalls", remakeCalls.indexOfFirst { it.startsWith("${captions.holder}->") && it.endsWith("()V") } in 0 until remakeCalls.indexOfFirst { it.startsWith("$builders->${refill.name}(") })
+            assertTrue("$label: at the width read for the Context: $remakeCalls", remakeCalls.any { it.startsWith("$builders->") && it.endsWith("(Landroid/content/Context;)I") })
+            assertTrue("$label: never comparing it with theirs", remake.implementation!!.instructions.none { it.opcode == Opcode.IGET && it.text().startsWith("$builders->") })
+
+            val stock = context.classDefBy(captions.holder).methods.single { it.name == "<init>" }.implementation!!.instructions.filter { it.opcode != Opcode.NOP }.size
+            context.keepCaptionBuilders(captions)
+            val made = context.mutableClassDefBy(captions.holder).methods.single { it.name == "<init>" }
+            val code = made.implementation!!.instructions.filter { it.opcode != Opcode.NOP }
+            assertEquals("$label: one instruction more", stock + 1, code.size)
+            val hooks = code.indices.filter { code[it].text() == CAPTIONS_MADE }
+            assertEquals("$label: one hook", 1, hooks.size)
+            val hook = hooks.single()
+            val store = code[hook - 1]
+            assertEquals("$label: right after the builders are stored", Opcode.IPUT_OBJECT, store.opcode)
+            assertEquals("$label: their field", "${captions.field}", store.text())
+            val call = code[hook] as Instruction3rc
+            assertEquals("$label: a static call", Opcode.INVOKE_STATIC_RANGE, call.opcode)
+            assertEquals("$label: of the holder itself", (store as TwoRegisterInstruction).registerB, call.startRegister)
+            assertEquals("$label: and nothing else", 1, call.registerCount)
+            val all = made.implementation!!.instructions.toList()
+            assertTrue("$label: no branch skips it", branchesOnto(all, all.indexOf(code[hook])).isEmpty())
+            val superCall = all.indexOfFirst { it.opcode == Opcode.INVOKE_DIRECT && it.text() == "Ljava/lang/Object;-><init>()V" }
+            assertTrue("$label: after the holder is made", superCall in 0 until all.indexOf(code[hook]))
+            val picked = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == "Ljava/util/WeakHashMap;" } }) { it.pickedByCaptionsRule() }
+            assertEquals("$label: the contract rule picks that constructor alone", listOf("${captions.holder}-><init>"), picked.map { "${it.definingClass}->${it.name}" })
+
+            val stub = context.mutableClassDefBy(PIP_WINDOW_WIDTHS).methods.single { it.name == "remakeCaptions" }
+            val body = stub.implementation!!.instructions.filter { it.opcode != Opcode.NOP }
+            assertEquals("$label: two registers, the holder and the Context", 2, stub.implementation!!.registerCount)
+            assertEquals("$label: casts the holder", Opcode.CHECK_CAST, body[0].opcode)
+            assertEquals("$label: to its class", captions.holder, body[0].text())
+            assertEquals("$label: has it remake them", Opcode.INVOKE_VIRTUAL, body[1].opcode)
+            assertEquals("$label: by the way that doesn't keep the old width", "${captions.remake}", body[1].text())
+            assertEquals("$label: with the screen", listOf(0, 1), (body[1] as Instruction35c).let { listOf(it.registerC, it.registerD) })
+            assertEquals("$label: then returns", Opcode.RETURN_VOID, body[2].opcode)
+            assertEquals("$label: nothing else", 3, body.size)
+            checked++
+        }
+        assertEquals("every build is read", Fixtures.BUILDS, checked)
+    }
+
+    /**
+     * What scripts/injected-mutation-contracts.txt picks captionsMade's method by: an instance
+     * (Context, UserSession, then three Redex classes) void method calling LruCache(int),
+     * WeakHashMap() and a Redex class's method taking (Context, a Redex class, int).
+     */
+    private fun Method.pickedByCaptionsRule(): Boolean {
+        if (AccessFlags.STATIC.isSet(accessFlags) || returnType != "V") return false
+        val types = parameterTypes.map(Any::toString)
+        if (types.size != 5 || types[0] != "Landroid/content/Context;" || types[1] != "Lcom/instagram/common/session/UserSession;") return false
+        if (types.drop(2).any { !it.startsWith("LX/") }) return false
+        val calls = implementation?.instructions?.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference } ?: emptyList()
+        return calls.any { "$it" == "Landroid/util/LruCache;-><init>(I)V" } && calls.any { "$it" == "Ljava/util/WeakHashMap;-><init>()V" } &&
+            calls.any { call ->
+                val taking = call.parameterTypes.map(Any::toString)
+                call.definingClass.startsWith("LX/") && call.returnType == "V" && taking.size == 3 &&
+                    taking[0] == "Landroid/content/Context;" && taking[1].startsWith("LX/") && taking[2] == "I"
+            }
+    }
+
+    private fun Instruction.text(): String = when (val reference = (this as? ReferenceInstruction)?.reference) {
+        is StringReference -> reference.string
+        null -> ""
+        else -> "$reference"
     }
 }
