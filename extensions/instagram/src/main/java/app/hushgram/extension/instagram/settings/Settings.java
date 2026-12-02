@@ -6253,6 +6253,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_download_skip_saved", FALSE);
 
     /**
+     * A small green dot on the Download icon beside a reel when something of it was saved before,
+     * from what Skip what's already saved remembers
+     * ({@link app.hushgram.extension.instagram.download.SavedDot}, #792). Starts off.
+     */
+    public static final BooleanSetting DOWNLOAD_SAVED_MARK =
+            new BooleanSetting("hushgram_download_saved_mark", FALSE, parent(DOWNLOAD_SKIP_SAVED));
+
+    /**
      * A tap on one of HushGram's Download icons (beside a post, a reel, on a story and on a song's
      * page) plays a short tick, the one a key press plays, so the phone's own touch feedback
      * setting can still silence it (#792). Starts off.

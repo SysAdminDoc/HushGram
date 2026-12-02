@@ -368,6 +368,57 @@ public final class DownloadHistory {
         }
     }
 
+    /**
+     * Whether anything of the media with Instagram's id [mediaId], its [page] in a carousel or 0, was
+     * saved for the account in front, of any kind, for Mark what you've saved (#792). Answers from
+     * memory only and doesn't ask the gallery, so it's quick enough for a bind: until the list is
+     * read it answers no and has it read off the main thread. False with Skip what's already saved
+     * off. Never throws.
+     */
+    static boolean remembersAny(Context application, String mediaId, int page) {
+        if (application == null || mediaId == null || mediaId.isEmpty() || reading || !on()) return false;
+        try {
+            // Instagram's <pk>_<owner's id> to the pk a key holds, as the save itself does.
+            PostDetails details = PostDetails.of(mediaId, null, null);
+            if (!details.hasVideoId()) return false;
+            String start = owner() + '/' + details.videoId + '/' + page + '/';
+            synchronized (LOCK) {
+                if (!file(application).equals(loadedFrom)) {
+                    readSoon(application);
+                    return false;
+                }
+                for (Kind kind : Kind.values()) {
+                    if (ENTRIES.containsKey(start + kind.code)) return true;
+                }
+                return false;
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "download history mark", failure);
+            return false;
+        }
+    }
+
+    /** Set while {@link #readSoon} reads the list, so a bind never waits on the file. */
+    private static volatile boolean reading;
+
+    /** Reads the list into memory off the main thread, once at a time. Called holding {@link #LOCK}. */
+    private static void readSoon(Context application) {
+        if (reading) return;
+        reading = true;
+        boolean queued = Utils.runOnBackgroundThread(() -> {
+            try {
+                synchronized (LOCK) {
+                    load(application);
+                }
+            } catch (Throwable failure) {
+                HookStatus.threw(FAMILY, "download history read", failure);
+            } finally {
+                reading = false;
+            }
+        });
+        if (!queued) reading = false;
+    }
+
     /** Forgets what's in memory, so the next ask reads the file again, and every waiting second ask. */
     static void forgetForTests() {
         synchronized (LOCK) {
@@ -376,6 +427,7 @@ public final class DownloadHistory {
             SAVING.clear();
             lines = 0;
             loadedFrom = null;
+            reading = false;
         }
         accounts = DownloadHistory::accountInFront;
     }

@@ -1288,6 +1288,23 @@ public class DownloadSettingsTest {
             assertNotNull(page.findPreference(Settings.DOWNLOAD_SKIP_SAVED.key));
             assertNotNull(page.findPreference(HushgramPreferenceFragment.CLEAR_DOWNLOAD_HISTORY));
             assertTrue(ConfigurationBackup.eligible().containsKey(Settings.DOWNLOAD_SKIP_SAVED.key));
+
+            // Mark what you've saved (#792) sits right under Skip, off at first, and only with reels' icon.
+            PreferenceGroup downloads = section(page.getPreferenceScreen(), "Downloads");
+            int skip = -1;
+            int mark = -1;
+            for (int i = 0; i < downloads.getPreferenceCount(); i++) {
+                String key = downloads.getPreference(i).getKey();
+                if (Settings.DOWNLOAD_SKIP_SAVED.key.equals(key)) skip = i;
+                if (Settings.DOWNLOAD_SAVED_MARK.key.equals(key)) mark = i;
+            }
+            assertEquals(skip + 1, mark);
+            Preference markRow = downloads.getPreference(mark);
+            assertTrue(markRow instanceof SwitchPreference);
+            assertEquals("Mark what you've saved", String.valueOf(markRow.getTitle()));
+            assertTrue(String.valueOf(markRow.getSummary()), String.valueOf(markRow.getSummary()).contains("green dot"));
+            assertFalse(((SwitchPreference) markRow).isChecked());
+            assertTrue(ConfigurationBackup.eligible().containsKey(Settings.DOWNLOAD_SAVED_MARK.key));
         }
 
         // Voice messages and profile pictures are never remembered, so alone they don't offer it.
@@ -1297,6 +1314,7 @@ public class DownloadSettingsTest {
             assertNotNull(section(page.getPreferenceScreen(), "Downloads"));
             assertNull(page.findPreference(Settings.DOWNLOAD_SKIP_SAVED.key));
             assertNull(page.findPreference(HushgramPreferenceFragment.CLEAR_DOWNLOAD_HISTORY));
+            assertNull(page.findPreference(Settings.DOWNLOAD_SAVED_MARK.key));
         }
     }
 

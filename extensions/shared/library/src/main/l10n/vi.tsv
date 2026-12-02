@@ -1493,6 +1493,10 @@ Already saved. Download again within 30 seconds for a copy.	Đã lưu rồi. T�
 Already saved %1$d. Download again within 30 seconds for those.	Đã lưu %1$d rồi. Tải lại trong 30 giây để lấy chúng.
 Skip what's already saved	Bỏ qua những gì đã lưu
 Remembers what you save while it's on, so a post, carousel page, reel or story isn't saved twice. Save all skips the pages you already have. Download again within 30 seconds to save another copy. A file you deleted or moved saves again.	Ghi nhớ những gì bạn lưu khi bật, để bài viết, trang ảnh nhiều trang, reel hoặc tin không bị lưu hai lần. Lưu tất cả bỏ qua các trang bạn đã có. Tải lại trong 30 giây để lưu thêm một bản. Tệp bạn đã xóa hoặc di chuyển sẽ được lưu lại.
+# context: Downloads > switch under Skip what's already saved; marks the Download icon beside a reel that was saved before (#792)
+Mark what you've saved	Đánh dấu những gì đã lưu
+# context: Downloads > summary of Mark what you've saved; Skip what's already saved is the switch of that name above it, use its translation (#792)
+Puts a small green dot on the Download icon beside a reel you saved before. Needs Skip what's already saved, which keeps the list.	Thêm một chấm xanh lá nhỏ lên biểu tượng Tải xuống cạnh reel bạn đã lưu trước đó. Cần bật Bỏ qua những gì đã lưu, nơi giữ danh sách.
 Clear download history	Xóa lịch sử tải xuống
 Forgets everything Skip what's already saved remembers, for all your accounts. Your saved files stay.	Quên mọi thứ mà Bỏ qua những gì đã lưu ghi nhớ, cho mọi tài khoản của bạn. Tệp đã lưu vẫn giữ.
 Download history cleared.	Đã xóa lịch sử tải xuống.

@@ -1502,6 +1502,10 @@ Already saved. Download again within 30 seconds for a copy.	已保存过。若�
 Already saved %1$d. Download again within 30 seconds for those.	已有 %1$d 项保存过。若要再次保存这些项目，请在 30 秒内再次下载。
 Skip what's already saved	略过已保存的内容
 Remembers what you save while it's on, so a post, carousel page, reel or story isn't saved twice. Save all skips the pages you already have. Download again within 30 seconds to save another copy. A file you deleted or moved saves again.	启用时会记住保存过的内容，避免重复保存帖子、轮播页面、Reel 或快拍。“保存全部”会略过已有的页面。在 30 秒内再次下载即可另存副本。已删除或移动的文件则会重新保存。
+# context: Downloads > switch under Skip what's already saved; marks the Download icon beside a reel that was saved before (#792)
+Mark what you've saved	标记已保存的内容
+# context: Downloads > summary of Mark what you've saved; Skip what's already saved is the switch of that name above it, use its translation (#792)
+Puts a small green dot on the Download icon beside a reel you saved before. Needs Skip what's already saved, which keeps the list.	在你保存过的 Reel 旁的下载图标上显示一个绿色小圆点。需要开启“略过已保存的内容”，由它记住列表。
 Clear download history	清除下载记录
 Forgets everything Skip what's already saved remembers, for all your accounts. Your saved files stay.	清除所有账户中“略过已保存的内容”记住的项目。已保存的文件仍会保留。
 Download history cleared.	已清除下载记录。

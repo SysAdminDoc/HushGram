@@ -178,11 +178,21 @@ public final class ReelDownloadButton {
         /** Shows [labels] by [anchor] and runs the one tapped, from [runs] at the same place. */
         default void pick(View anchor, List<CharSequence> labels, List<Runnable> runs) {
         }
+
+        /** [media]'s own id on Instagram, the one a save's history key holds, or null. */
+        @Nullable
+        default String mediaId(Object media) {
+            return null;
+        }
     }
 
     static Actions actions = new Actions() {
         @Override public boolean savable(Object media) {
             return ReelDownload.savable(media);
+        }
+
+        @Override public String mediaId(Object media) {
+            return InstagramMedia.mediaId(media);
         }
 
         @Override public boolean music(Object media) {
@@ -336,6 +346,8 @@ public final class ReelDownloadButton {
             if (media == null || !actions.savable(media)) return null;
             Context context = Utils.getContext();
             Drawable drawable = context == null ? null : drawable(context, filter instanceof ColorFilter ? (ColorFilter) filter : null);
+            // A green dot on it when something of this reel was saved before (#792).
+            if (drawable != null && SavedDot.wanted()) drawable = SavedDot.mark(context, drawable, actions.mediaId(media));
             long under = aboveMore && drawable != null ? underAboveMore(column, context, margin) : margin;
             Object icon = drawable == null ? null
                     : ReelColumnFit.heldIcon(drawable, FeedDownloadButton.description(context), new Click(column),

@@ -1722,6 +1722,10 @@ Remembered playback positions restored.	تمت استعادة مواضع الت�
 Remembers the posts, reels, stories and profiles that come up on screen, and who posted them, newest first, on this phone only. The list shows their pictures, loaded from Instagram's image servers and kept on the phone. Turn it off and it stops at once.	يحفظ المنشورات وReels والقصص والملفات الشخصية التي تظهر على الشاشة، ومن نشرها، الأحدث أولاً، وعلى هذا الهاتف فقط. تعرض القائمة صورها المحمّلة من خوادم صور Instagram والمحفوظة على الهاتف. أوقفه فيتوقف فورًا.
 Remembers the username, bio and profile picture of each profile you open, on this phone only, and tells you when one changed since your last visit. Pictures are copied from Instagram's image servers. Turn it off and it stops at once.	يحفظ اسم المستخدم والنبذة وصورة الملف الشخصي لكل ملف تفتحه، وعلى هذا الهاتف فقط، ويخبرك بتغيّر أي منها منذ زيارتك الأخيرة. تُنسخ الصور من خوادم صور Instagram. أوقفه فيتوقف فورًا.
 Remembers what you save while it's on, so a post, carousel page, reel or story isn't saved twice. Save all skips the pages you already have. Download again within 30 seconds to save another copy. A file you deleted or moved saves again.	يتذكر ما تحفظه أثناء تشغيله، حتى لا يُحفظ المنشور أو صفحة الكاروسيل أو الـreel أو القصة مرتين. يتخطى حفظ الكل الصفحات الموجودة لديك. نزّل مرة أخرى خلال 30 ثانية لحفظ نسخة أخرى. الملف الذي حذفته أو نقلته يُحفظ من جديد.
+# context: Downloads > switch under Skip what's already saved; marks the Download icon beside a reel that was saved before (#792)
+Mark what you've saved	تمييز ما حفظته
+# context: Downloads > summary of Mark what you've saved; Skip what's already saved is the switch of that name above it, use its translation (#792)
+Puts a small green dot on the Download icon beside a reel you saved before. Needs Skip what's already saved, which keeps the list.	يضع نقطة خضراء صغيرة على أيقونة التنزيل بجانب ريل حفظته من قبل. يحتاج إلى خيار تخطي ما هو محفوظ بالفعل، فهو الذي يحتفظ بالقائمة.
 Remix and sequence	إعادة المزج والتسلسل
 Remove @%s from saved	إزالة @%s من المحفوظات
 Remove build expired popup	إزالة نافذة انتهاء صلاحية الإصدار

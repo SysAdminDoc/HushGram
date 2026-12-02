@@ -405,6 +405,7 @@ public final class ConfigurationBackup {
             settings.put(Settings.SAVE_VIDEOS_AS_MKV.key, Settings.SAVE_VIDEOS_AS_MKV);
             // The switch only. What it remembered stays in DownloadHistory's own file, never exported.
             settings.put(Settings.DOWNLOAD_SKIP_SAVED.key, Settings.DOWNLOAD_SKIP_SAVED);
+            settings.put(Settings.DOWNLOAD_SAVED_MARK.key, Settings.DOWNLOAD_SAVED_MARK);
             settings.put(Settings.DOWNLOAD_BUTTON_TICK.key, Settings.DOWNLOAD_BUTTON_TICK);
             // The switch only, like the one above. The list itself stays on the phone and is never exported.
             settings.put(Settings.VIEWING_HISTORY.key, Settings.VIEWING_HISTORY);

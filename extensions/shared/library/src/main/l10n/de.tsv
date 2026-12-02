@@ -1526,6 +1526,10 @@ Already saved. Download again within 30 seconds for a copy.	Schon gespeichert. F
 Already saved %1$d. Download again within 30 seconds for those.	Schon gespeichert: %1$d. Für diese binnen 30 Sekunden erneut herunterladen.
 Skip what's already saved	Bereits Gespeichertes überspringen
 Remembers what you save while it's on, so a post, carousel page, reel or story isn't saved twice. Save all skips the pages you already have. Download again within 30 seconds to save another copy. A file you deleted or moved saves again.	Merkt sich, was du speicherst, solange es an ist, damit ein Beitrag, eine Karussellseite, ein Reel oder eine Story nicht doppelt gespeichert wird. Alle speichern überspringt die Seiten, die du schon hast. Lade innerhalb von 30 Sekunden noch einmal herunter, um eine weitere Kopie zu speichern. Eine Datei, die du gelöscht oder verschoben hast, wird wieder gespeichert.
+# context: Downloads > switch under Skip what's already saved; marks the Download icon beside a reel that was saved before (#792)
+Mark what you've saved	Gespeichertes markieren
+# context: Downloads > summary of Mark what you've saved; Skip what's already saved is the switch of that name above it, use its translation (#792)
+Puts a small green dot on the Download icon beside a reel you saved before. Needs Skip what's already saved, which keeps the list.	Setzt einen kleinen grünen Punkt auf das Download-Symbol neben einem Reel, das du schon gespeichert hast. Braucht Bereits Gespeichertes überspringen, das die Liste führt.
 Clear download history	Download-Verlauf löschen
 Forgets everything Skip what's already saved remembers, for all your accounts. Your saved files stay.	Vergisst alles, was sich Bereits Gespeichertes überspringen gemerkt hat, für alle deine Konten. Deine gespeicherten Dateien bleiben.
 Download history cleared.	Download-Verlauf gelöscht.

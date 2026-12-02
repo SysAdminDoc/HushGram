@@ -1526,6 +1526,10 @@ Already saved. Download again within 30 seconds for a copy.	Zaten kaydedildi. Ko
 Already saved %1$d. Download again within 30 seconds for those.	Zaten kaydedilen %1$d. Bunlar için 30 saniye içinde yeniden indir.
 Skip what's already saved	Zaten kaydedilenleri atla
 Remembers what you save while it's on, so a post, carousel page, reel or story isn't saved twice. Save all skips the pages you already have. Download again within 30 seconds to save another copy. A file you deleted or moved saves again.	Açıkken kaydettiklerini hatırlar, böylece bir gönderi, karusel sayfası, reel ya da hikaye iki kez kaydedilmez. Tümünü kaydet, zaten sende olan sayfaları atlar. Bir kopya daha kaydetmek için 30 saniye içinde yeniden indir. Sildiğin ya da taşıdığın bir dosya yeniden kaydedilir.
+# context: Downloads > switch under Skip what's already saved; marks the Download icon beside a reel that was saved before (#792)
+Mark what you've saved	Kaydettiklerini işaretle
+# context: Downloads > summary of Mark what you've saved; Skip what's already saved is the switch of that name above it, use its translation (#792)
+Puts a small green dot on the Download icon beside a reel you saved before. Needs Skip what's already saved, which keeps the list.	Daha önce kaydettiğin bir reel'in yanındaki indirme simgesine küçük yeşil bir nokta koyar. Listeyi tutan Zaten kaydedilenleri atla özelliği açık olmalı.
 Clear download history	İndirme geçmişini sil
 Forgets everything Skip what's already saved remembers, for all your accounts. Your saved files stay.	Zaten kaydedilenleri atla özelliğinin hatırladığı her şeyi tüm hesapların için unutur. Kaydettiğin dosyalar yerinde kalır.
 Download history cleared.	İndirme geçmişi silindi.

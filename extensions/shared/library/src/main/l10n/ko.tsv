@@ -1525,6 +1525,10 @@ Already saved. Download again within 30 seconds for a copy.	이미 저장되었�
 Already saved %1$d. Download again within 30 seconds for those.	%1$d개는 이미 저장되어 있습니다. 30초 안에 다시 다운로드하면 저장됩니다.
 Skip what's already saved	이미 저장한 항목 건너뛰기
 Remembers what you save while it's on, so a post, carousel page, reel or story isn't saved twice. Save all skips the pages you already have. Download again within 30 seconds to save another copy. A file you deleted or moved saves again.	켜져 있는 동안 저장한 항목을 기억하여 게시물, 캐러셀 페이지, 릴스, 스토리가 두 번 저장되지 않습니다. 모두 저장은 이미 있는 페이지를 건너뜁니다. 사본을 하나 더 저장하려면 30초 안에 다시 다운로드하세요. 삭제하거나 옮긴 파일은 다시 저장됩니다.
+# context: Downloads > switch under Skip what's already saved; marks the Download icon beside a reel that was saved before (#792)
+Mark what you've saved	저장한 항목 표시
+# context: Downloads > summary of Mark what you've saved; Skip what's already saved is the switch of that name above it, use its translation (#792)
+Puts a small green dot on the Download icon beside a reel you saved before. Needs Skip what's already saved, which keeps the list.	이미 저장한 릴스 옆의 다운로드 아이콘에 작은 초록색 점을 표시합니다. 목록을 기억하는 이미 저장한 항목 건너뛰기가 켜져 있어야 합니다.
 Clear download history	다운로드 기록 지우기
 Forgets everything Skip what's already saved remembers, for all your accounts. Your saved files stay.	이미 저장한 항목 건너뛰기가 기억한 내용을 모든 계정에서 지웁니다. 저장된 파일은 그대로 남습니다.
 Download history cleared.	다운로드 기록을 지웠습니다.

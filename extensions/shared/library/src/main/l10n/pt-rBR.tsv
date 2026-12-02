@@ -1526,6 +1526,10 @@ Already saved. Download again within 30 seconds for a copy.	Já foi salvo. Baixe
 Already saved %1$d. Download again within 30 seconds for those.	Já salvos %1$d. Baixe de novo em até 30 segundos para esses.
 Skip what's already saved	Pular o que já foi salvo
 Remembers what you save while it's on, so a post, carousel page, reel or story isn't saved twice. Save all skips the pages you already have. Download again within 30 seconds to save another copy. A file you deleted or moved saves again.	Lembra o que você salva enquanto está ativado, para que um post, uma página de carrossel, um reel ou um story não sejam salvos duas vezes. Salvar tudo pula as páginas que você já tem. Baixe de novo em até 30 segundos para salvar outra cópia. Um arquivo que você apagou ou moveu é salvo de novo.
+# context: Downloads > switch under Skip what's already saved; marks the Download icon beside a reel that was saved before (#792)
+Mark what you've saved	Marcar o que você já salvou
+# context: Downloads > summary of Mark what you've saved; Skip what's already saved is the switch of that name above it, use its translation (#792)
+Puts a small green dot on the Download icon beside a reel you saved before. Needs Skip what's already saved, which keeps the list.	Coloca um pequeno ponto verde no ícone de download ao lado de um reel que você já salvou. Precisa de Pular o que já foi salvo, que guarda a lista.
 Clear download history	Apagar histórico de downloads
 Forgets everything Skip what's already saved remembers, for all your accounts. Your saved files stay.	Esquece tudo o que Pular o que já foi salvo lembra, em todas as suas contas. Seus arquivos salvos continuam onde estão.
 Download history cleared.	Histórico de downloads apagado.

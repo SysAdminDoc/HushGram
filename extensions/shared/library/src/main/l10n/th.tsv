@@ -1513,6 +1513,10 @@ Already saved. Download again within 30 seconds for a copy.	บันทึก�
 Already saved %1$d. Download again within 30 seconds for those.	บันทึกไปแล้ว %1$d รายการ ดาวน์โหลดอีกครั้งภายใน 30 วินาทีสำหรับรายการเหล่านั้น
 Skip what's already saved	ข้ามสิ่งที่บันทึกไว้แล้ว
 Remembers what you save while it's on, so a post, carousel page, reel or story isn't saved twice. Save all skips the pages you already have. Download again within 30 seconds to save another copy. A file you deleted or moved saves again.	จดจำสิ่งที่คุณบันทึกในขณะที่เปิดใช้งานอยู่ เพื่อไม่ให้บันทึกโพสต์ หน้ารูปภาพแบบเลื่อน รีลส์ หรือสตอรี่ซ้ำซ้อน "บันทึกทั้งหมด" จะข้ามหน้าที่คุณมีอยู่แล้ว ดาวน์โหลดอีกครั้งภายใน 30 วินาทีเพื่อบันทึกสำเนาอีกชุด หากคุณลบหรือย้ายไฟล์ไปแล้ว จะสามารถบันทึกได้อีกครั้ง
+# context: Downloads > switch under Skip what's already saved; marks the Download icon beside a reel that was saved before (#792)
+Mark what you've saved	ทำเครื่องหมายสิ่งที่บันทึกแล้ว
+# context: Downloads > summary of Mark what you've saved; Skip what's already saved is the switch of that name above it, use its translation (#792)
+Puts a small green dot on the Download icon beside a reel you saved before. Needs Skip what's already saved, which keeps the list.	ใส่จุดสีเขียวเล็กๆ บนไอคอนดาวน์โหลดข้างรีลที่คุณเคยบันทึกไว้ ต้องเปิด "ข้ามสิ่งที่บันทึกไว้แล้ว" ซึ่งเป็นตัวจดจำรายการ
 Clear download history	ล้างประวัติการดาวน์โหลด
 Forgets everything Skip what's already saved remembers, for all your accounts. Your saved files stay.	ลบข้อมูลทั้งหมดที่ "ข้ามสิ่งที่บันทึกไว้แล้ว" จดจำไว้สำหรับทุกบัญชีของคุณ โดยไฟล์ที่บันทึกไว้จะยังคงอยู่
 Download history cleared.	ล้างประวัติการดาวน์โหลดแล้ว

@@ -199,6 +199,10 @@ public class ReelDownloadButtonTest {
             for (CharSequence label : labels) this.labels.add(String.valueOf(label));
             this.runs = runs;
         }
+
+        @Override public String mediaId(Object media) {
+            return String.valueOf(media);
+        }
     }
 
     @Before
@@ -301,6 +305,46 @@ public class ReelDownloadButtonTest {
         ColorFilter instagrams = new PorterDuffColorFilter(0xFF262626, PorterDuff.Mode.SRC_IN);
         assertSame(bridge.made, ReelDownloadButton.litho(column, instagrams, 120, 30));
         assertSame("Instagram's own tint where it has one", instagrams, bridge.drawable.getColorFilter());
+    }
+
+    /** #792: Mark what you've saved puts the green dot on the icon beside a reel saved before, and only there. */
+    @Test
+    public void aReelSavedBeforeGetsTheGreenDotWithMarkWhatYouveSavedOn() throws Exception {
+        Context application = activity.getApplicationContext();
+        DownloadHistory.forgetForTests();
+        try {
+            assertFalse("starts off", Settings.DOWNLOAD_SAVED_MARK.defaultValue);
+            assertEquals(Collections.singletonList(Settings.DOWNLOAD_SKIP_SAVED),
+                    Settings.DOWNLOAD_SAVED_MARK.getParentSettings());
+            Settings.DOWNLOAD_SKIP_SAVED.save(true);
+            Settings.DOWNLOAD_SAVED_MARK.save(true);
+            DownloadHistory.remember(application, DownloadHistory.key(DownloadHistory.owner(), PostDetails.of("3456"),
+                    DownloadHistory.Kind.VIDEO), "file:///saved.mp4", null, null);
+
+            ColorFilter instagrams = new PorterDuffColorFilter(0xFF262626, PorterDuff.Mode.SRC_IN);
+            assertSame(bridge.made, ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "3456_12")), instagrams, 120, 30));
+            assertTrue("the reel saved before gets the dot, its <pk>_<owner> id read as the pk a save keeps",
+                    bridge.drawable instanceof SavedDot);
+            assertTrue(((SavedDot) bridge.drawable).icon instanceof FeedDownloadButton.Glyph);
+            assertSame("Instagram's tint still reaches the icon under it", instagrams, bridge.drawable.getColorFilter());
+
+            ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "7890")), null, 120, 30);
+            assertFalse("a reel never saved has none", bridge.drawable instanceof SavedDot);
+
+            Settings.DOWNLOAD_SAVED_MARK.save(false);
+            ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "3456")), null, 120, 30);
+            assertFalse("none with the switch off", bridge.drawable instanceof SavedDot);
+
+            Settings.DOWNLOAD_SAVED_MARK.save(true);
+            Settings.DOWNLOAD_SKIP_SAVED.save(false);
+            ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "3456")), null, 120, 30);
+            assertFalse("none without Skip what's already saved, which keeps the list", bridge.drawable instanceof SavedDot);
+        } finally {
+            Settings.DOWNLOAD_SAVED_MARK.resetToDefault();
+            Settings.DOWNLOAD_SKIP_SAVED.resetToDefault();
+            DownloadHistory.clear(application);
+            DownloadHistory.forgetForTests();
+        }
     }
 
     @Test

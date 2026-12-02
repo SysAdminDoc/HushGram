@@ -1526,6 +1526,10 @@ Already saved. Download again within 30 seconds for a copy.	Ya está guardado. D
 Already saved %1$d. Download again within 30 seconds for those.	Ya guardados %1$d. Descarga de nuevo en 30 segundos para esos.
 Skip what's already saved	Omitir lo que ya está guardado
 Remembers what you save while it's on, so a post, carousel page, reel or story isn't saved twice. Save all skips the pages you already have. Download again within 30 seconds to save another copy. A file you deleted or moved saves again.	Recuerda lo que guardas mientras está activado, para que una publicación, una página de carrusel, un reel o una historia no se guarden dos veces. Guardar todo omite las páginas que ya tienes. Descarga de nuevo en los próximos 30 segundos para guardar otra copia. Un archivo que borraste o moviste se vuelve a guardar.
+# context: Downloads > switch under Skip what's already saved; marks the Download icon beside a reel that was saved before (#792)
+Mark what you've saved	Marcar lo que ya guardaste
+# context: Downloads > summary of Mark what you've saved; Skip what's already saved is the switch of that name above it, use its translation (#792)
+Puts a small green dot on the Download icon beside a reel you saved before. Needs Skip what's already saved, which keeps the list.	Pone un pequeño punto verde en el icono de descarga junto a un reel que ya guardaste. Necesita Omitir lo que ya está guardado, que lleva la lista.
 Clear download history	Borrar el historial de descargas
 Forgets everything Skip what's already saved remembers, for all your accounts. Your saved files stay.	Olvida todo lo que recuerda Omitir lo que ya está guardado, en todas tus cuentas. Tus archivos guardados se quedan.
 Download history cleared.	Historial de descargas borrado.
