@@ -39,6 +39,8 @@ Every HushGram release, newest first.
 * `Chat menu buttons` is new under Messages. Pick which of a chat's top bar buttons move into one three-dot More menu, in your order. With `Glass in chats` on the menu opens as glass. Asked for in #966.
 * `Frosted edges on Activity` is new under Liquid glass. Activity, the screen the heart opens, blurs softly under its top bar and above the tab bar. Starts off. Asked for in #966.
 * `Glass menus` is new under Liquid glass. HushGram's own pop-up menus open on a rounded glass pane with what's behind them blurred. Starts off. Asked for in #966.
+* `Online history` can now list the changes oldest first or by username, and show one account at a time. Both choices stay the next time you open it. Asked for in #966.
+* `Only these profiles` is new under Profiles. With usernames on it, `Keep profile history` keeps only those profiles. Leave it empty to keep every profile you open. Asked for in #966.
 
 ### Bug Fixes
 
@@ -75,6 +77,8 @@ Every HushGram release, newest first.
 * The Reels tab icon is sharp at its normal size when the installed app has no pictures made for the phone's screen. It was only redrawn when `Tab icon size` or `Full-size Reels icon` changed its size. Reported in #863 and #826.
 * With `Use the highest refresh rate` on, a playing video holds the fastest refresh rate whether `Match the video's frame rate` is on or off. Android was dropping to the video's own rate under it. Reported in #868.
 * `Glass in chats` blurs a chat's theme picture under the message bar, where it showed a flat color, and keeps up as the keyboard moves the bar. Reported in #966.
+* Fix the Online history page listing most changes as Unknown account. It now finds each account's name by its Instagram id. Reported in #966.
+* Fix `Keep profile history` adding an old picture or bio to Profile changes when a profile is opened or reloaded with nothing changed. Reported in #966.
 
 ### Improvements
 
