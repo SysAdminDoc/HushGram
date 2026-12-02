@@ -103,6 +103,9 @@ public final class ReelAboveComments {
     /** How many times the sheet moves up between two touches, so it never fights Instagram over its height. */
     static final int MOVES_PER_TOUCH = 3;
 
+    /** The most, in dp, Instagram is believed to keep a reel under its parent's top; a reel stopped lower than this isn't held there. */
+    static final int FLOOR_MAX_DP = 24;
+
     /** What this class reads from Instagram's sheet and does to its player. {@link #PATCHED} is the patch's; tests stand in. */
     interface Sheet {
         /** Whether the manager's comments sheet is open and not on its way out. */
@@ -259,6 +262,12 @@ public final class ReelAboveComments {
     /** Whether a finger is down on the screen, and how often the sheet moved up since one came down. Main thread only. */
     private static boolean fingerDown;
     private static int moves;
+
+    /**
+     * How far under its parent's top Instagram stopped a reel the sheet was moved up to, in pixels,
+     * once seen (#960), so later moves stop the sheet there; 0 until then.
+     */
+    private static volatile float reelFloor;
 
     /** Measures the gap under the reel once the sheet sits still. */
     private static final Runnable SETTLED = ReelAboveComments::settled;
@@ -483,13 +492,13 @@ public final class ReelAboveComments {
             float density = media.getResources().getDisplayMetrics().density;
             int top = lastTop;
             int room = sheet.room(bottomSheet);
-            float ratio = moveUp(media, sheet.top(manager), top, room, GAP_SLACK_DP * density);
+            float ratio = fit(media, sheet.top(manager), top, room, GAP_SLACK_DP * density, moves > 0);
             if (ratio <= 0f || moves >= MOVES_PER_TOUCH) return;
             moves++;
             sheet.move(bottomSheet, ratio);
             HookStatus.bound(FAMILY, "comments under the reel");
             HookStatus.counted(FAMILY, MOVED_UP);
-            Logger.printDebug(() -> "Reel above comments: moved the comments up to the reel, from " + top + " of " + room
+            Logger.printDebug(() -> "Reel above comments: moved the comments to the reel, from " + top + " of " + room
                     + " to " + ratio + " of it");
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "comments under the reel", failure);
@@ -509,6 +518,19 @@ public final class ReelAboveComments {
      * at most.
      */
     static float moveUp(View media, int layoutTop, int top, int room, float slack) {
+        return fit(media, layoutTop, top, room, slack, false);
+    }
+
+    /**
+     * {@link #moveUp}, and when [ours], the sheet having been moved here since the last touch, a sheet
+     * covering more than [slack] of the reel goes back down by what it covers (#960): Instagram keeps
+     * the reel a few pixels under its parent's top (at least 10 in 457's reel layout), so the sheet moved
+     * by the whole room over the reel ended that far over its bottom, its rounded corners and the sound
+     * button. Where the reel stopped is kept, and later moves leave that much of the room over the reel,
+     * so they end flush in one move. A sheet over the reel this class didn't put there is Instagram's or
+     * the finger's, and stays.
+     */
+    static float fit(View media, int layoutTop, int top, int room, float slack, boolean ours) {
         if (layoutTop < 0 || top < 0 || room <= 0 || media.getWidth() <= 0 || media.getHeight() <= 0) return 0f;
         ViewParent parent = media.getParent();
         if (!(parent instanceof View) || ((View) parent).getWidth() <= 0) return 0f;
@@ -522,8 +544,18 @@ public final class ReelAboveComments {
         Logger.printDebug(() -> "Reel above comments: sheet top " + layoutTop + " in the reel's parent, " + top + " of " + room
                 + " in its own, reel " + reel.toShortString() + " in " + width + " across, gap " + gap
                 + (wide ? "" : ", not as wide as its parent"));
-        if (!wide || gap <= slack || gap > top) return 0f;
-        float up = Math.min(gap + Math.max(0f, reel.top), top);
+        if (!wide) return 0f;
+        if (gap < -slack) {
+            if (!ours) return 0f;
+            float floor = reel.top;
+            if (floor >= 0f && floor <= FLOOR_MAX_DP * media.getResources().getDisplayMetrics().density) reelFloor = floor;
+            float shown = room - top + gap;
+            Logger.printDebug(() -> "Reel above comments: the sheet covers " + (-gap) + " of the reel, which stopped " + floor
+                    + " under its parent's top");
+            return shown > 0f ? shown / room : 0f;
+        }
+        if (gap <= slack || gap > top) return 0f;
+        float up = Math.min(gap + Math.max(0f, reel.top - reelFloor), top);
         return (room - top + up) / room;
     }
 
@@ -819,6 +851,7 @@ public final class ReelAboveComments {
         settling = null;
         fingerDown = false;
         moves = 0;
+        reelFloor = 0f;
         PausedIcon.hide();
         holdDown = NONE;
         tapDown = NONE;

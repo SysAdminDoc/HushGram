@@ -773,6 +773,61 @@ public class ReelAboveCommentsTest {
         assertEquals(ReelAboveComments.MOVES_PER_TOUCH + 1, sheet.calls.size());
     }
 
+    /**
+     * Instagram lays the reel out again over the moved sheet, but keeps it a few pixels under its
+     * parent's top (10 px on the device, #960): the reel stops at 10..190 and the sheet, moved to 180,
+     * covers its bottom 10, its rounded corners and the sound button with them.
+     */
+    private void instagramStopsTheReelShortOfTheTop() {
+        media.setTranslationY(-90f);
+        sheet.top = 180;
+        ReelAboveComments.sheetMoved(manager, 50);
+    }
+
+    /** The sheet this class moved over the reel goes back down by what it covers, and the next reel's sheet stops there right away. */
+    @Test
+    public void aSheetMovedOverTheReelGoesBackDownToIt() {
+        Settings.COMMENTS_UNDER_REEL.save(true);
+        landscapeWithAGap();
+        ReelAboveComments.laidOut(manager);
+        idle(ReelAboveComments.SETTLE_MS + 50);
+        assertEquals(List.of("move 0.95"), sheet.calls);
+
+        instagramStopsTheReelShortOfTheTop();
+        ReelAboveComments.laidOut(manager);
+        idle(ReelAboveComments.SETTLE_MS + 50);
+        assertEquals("down by the 10 it covers", List.of("move 0.95", "move 0.94"), sheet.calls);
+
+        // Where the reel stopped flush with the sheet, nothing moves again.
+        media.setTranslationY(-90f);
+        sheet.top = 190;
+        ReelAboveComments.sheetMoved(manager, 60);
+        ReelAboveComments.laidOut(manager);
+        idle(ReelAboveComments.SETTLE_MS + 50);
+        assertEquals(2, sheet.calls.size());
+
+        // The next reel's comments: the sheet goes up by the gap and the room over the reel past those 10.
+        long down = down(160, 600);
+        ReelAboveComments.touch(activity, event(down, MotionEvent.ACTION_UP, 160, 600));
+        media.setTranslationY(0f);
+        sheet.top = 380;
+        ReelAboveComments.sheetMoved(manager, 250);
+        ReelAboveComments.laidOut(manager);
+        idle(ReelAboveComments.SETTLE_MS + 50);
+        assertEquals("flush in one move", "move 0.94", sheet.calls.get(sheet.calls.size() - 1));
+    }
+
+    /** A sheet over a landscape reel that this class didn't put there since the last touch is Instagram's or the finger's, and stays. */
+    @Test
+    public void aSheetOverTheReelThatThisClassDidNotMoveStays() {
+        Settings.COMMENTS_UNDER_REEL.save(true);
+        landscapeWithAGap();
+        instagramStopsTheReelShortOfTheTop();
+        ReelAboveComments.laidOut(manager);
+        idle(ReelAboveComments.SETTLE_MS + 50);
+        assertTrue(sheet.calls.isEmpty());
+    }
+
     @Test
     public void aClosedSheetNoBottomSheetOrUnfilledStubsLeaveItAlone() {
         Settings.COMMENTS_UNDER_REEL.save(true);
