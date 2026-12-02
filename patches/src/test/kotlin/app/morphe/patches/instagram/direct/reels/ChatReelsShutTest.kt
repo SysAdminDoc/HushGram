@@ -168,7 +168,8 @@ class ChatReelsShutTest {
         assertEquals("Instagram's test follows", Opcode.IF_NEZ, code[read + 3].opcode)
         assertEquals("on the answer", answer, (code[read + 3] as OneRegisterInstruction).registerA)
         val skip = code.indexOfFirst { it.opcode == Opcode.IF_EQZ }
-        assertEquals("a missing chain still skips the read", read + 4 + 3, (code[skip] as BuilderOffsetInstruction).target.location.index)
+        // Past the read, the two hook instructions, the test, the reset and the flag set.
+        assertEquals("a missing chain still skips the read", read + 6, (code[skip] as BuilderOffsetInstruction).target.location.index)
     }
 
     @Test
@@ -257,12 +258,12 @@ class ChatReelsShutTest {
         invoke-static {p2}, $chains->of(Ljava/lang/Object;)$chain
         move-result-object v1
         const/4 v2, 0x0
+        const/4 v3, 0x1
         if-eqz v1, ${if (jumped) ":test$at" else ":later$at"}
         iget-boolean v2, v1, $chain->rebuilt:Z
         :test$at
         if-nez v2, :later$at
         invoke-static {v1}, $chain->reset($chain)V
-        const/4 v3, 0x1
         iput-boolean v3, v1, $chain->${if (setsOther) "shown" else "rebuilt"}:Z
         :later$at
     """.trimIndent()
