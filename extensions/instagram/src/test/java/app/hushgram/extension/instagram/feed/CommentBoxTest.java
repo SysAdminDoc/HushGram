@@ -155,6 +155,47 @@ public class CommentBoxTest {
         assertEquals("the comments stay", View.VISIBLE, list.getVisibility());
     }
 
+    /**
+     * 457's Compose sheet (#850): the host's test of the box's state and the composable drawing the
+     * box both ask the extension, and only the switch takes the box out.
+     */
+    @Test
+    public void theComposeSheetLeavesOutItsBoxOnlyWhileOn() {
+        assertTrue("off, a box to type in is drawn", CommentBox.composerShown(1));
+        assertFalse("no box stays no box", CommentBox.composerShown(0));
+        assertFalse("off, the box's composable draws it", CommentBox.composerLeftOut());
+        assertFalse(String.join("\n", HookStatus.report()), String.join("\n", HookStatus.report()).contains(CommentBox.COUNT_HIDDEN));
+
+        Settings.HIDE_COMMENT_BOX.save(true);
+
+        assertFalse("on, the host draws no box", CommentBox.composerShown(1));
+        assertFalse(CommentBox.composerShown(0));
+        assertTrue("on, the box's composable returns before drawing", CommentBox.composerLeftOut());
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(CommentBox.COUNT_HIDDEN + " 2"));
+        assertTrue(HookStatus.missing(FamilyNames.HIDE_COMMENTS).toString(),
+                HookStatus.missing(FamilyNames.HIDE_COMMENTS).isEmpty());
+    }
+
+    /** Hide comments on its own leaves the Compose sheet's box drawn too. */
+    @Test
+    public void hideCommentsAloneKeepsTheComposeBox() {
+        Settings.HIDE_COMMENTS.save(true);
+
+        assertTrue(CommentBox.composerShown(1));
+        assertFalse(CommentBox.composerLeftOut());
+    }
+
+    @Test
+    public void pausedLeavesTheComposeBoxDrawn() {
+        Settings.HIDE_COMMENT_BOX.save(true);
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+
+        assertTrue(CommentBox.composerShown(1));
+        assertFalse(CommentBox.composerLeftOut());
+    }
+
     @Test
     public void pausedReadsAsOff() {
         Settings.HIDE_COMMENT_BOX.save(true);
