@@ -14,6 +14,7 @@ import android.content.ContentUris;
 import android.content.ContentValues;
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.os.Looper;
 import android.provider.MediaStore;
 
 import org.junit.After;
@@ -33,6 +34,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -150,8 +152,21 @@ public class ProfileHistoryTest {
         shown[3] = picture;
     }
 
+    /** A visit: the profile's bar binds once, then stays as it is. */
     private void open() throws Exception {
+        bind();
+        settle();
+    }
+
+    /** One bind of the profile's bar, with what the fake profile shows now. */
+    private void bind() throws Exception {
         ProfileHistory.seen(new Object());
+        Utils.awaitBackgroundTasksForTests();
+    }
+
+    /** The bar stays as it is long after its last bind. */
+    private void settle() throws Exception {
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(10));
         Utils.awaitBackgroundTasksForTests();
     }
 
@@ -176,6 +191,65 @@ public class ProfileHistoryTest {
         show("1", "ann.new", "hello", "https://cdn.example/a.jpg");
         open();
         assertEquals(Collections.singletonList("Used to be @ann"), told);
+    }
+
+    /**
+     * #966: the bar binds more than once as a profile opens, first with what another screen last
+     * left in the one copy of the account Instagram keeps, here a bio and a picture it has since
+     * replaced, then with what the profile itself loaded, under a new signature and expiry each
+     * time. Opening it again, or reloading it, is no change.
+     */
+    @Test public void whatAProfileShowsForAMomentWhileItLoadsIsNoChange() throws Exception {
+        Settings.PROFILE_HISTORY.save(true);
+        String picture = "https://scontent.cdninstagram.com/v/t51.2885-19/now_n.jpg?stp=dst-jpg_s150x150&oh=00_a1&oe=6800AA";
+        String before = "https://scontent.cdninstagram.com/v/t51.2885-19/before_n.jpg?stp=dst-jpg_s150x150&oh=00_b1&oe=6700AA";
+        show("5", "eve", "today", picture);
+        open();
+        for (int visit = 2; visit < 5; visit++) {
+            show("5", "eve", "yesterday", before);
+            bind();
+            show("5", "eve", " today ", "https://scontent-lga3-" + visit + ".cdninstagram.com/v/t51.2885-19/now_n.jpg"
+                    + "?stp=dst-jpg_s320x320&oh=00_a" + visit + "&oe=6800B" + visit);
+            bind();
+            bind();
+            settle();
+        }
+        assertEquals("nothing told", Collections.emptyList(), told);
+        assertTrue("nothing listed", ProfileHistory.past(context).isEmpty());
+        ProfileHistory.Account account = ProfileHistory.account(context, "5");
+        assertEquals("today", account.latest(Field.BIO).value);
+        assertEquals("now_n.jpg", account.latest(Field.PICTURE).value);
+        assertEquals("one of each", 3, account.entries.size());
+    }
+
+    /** A real change shows on the last bind of a visit, and is told and listed once. */
+    @Test public void aRealChangeIsToldAndListedOnce() throws Exception {
+        Settings.PROFILE_HISTORY.save(true);
+        show("6", "finn", "old bio", "https://cdn.example/v/f1_n.jpg?oh=1");
+        open();
+        bind();
+        show("6", "finn.new", "new bio", "https://cdn.example/v/f2_n.jpg?oh=2");
+        bind();
+        bind();
+        settle();
+        assertEquals(Collections.singletonList("Used to be @finn"), told);
+        assertEquals("the username, the bio and the picture it had", 3, ProfileHistory.past(context).size());
+        open();
+        show("6", "finn.new", "new bio", "https://cdn.example/v/f2_n.jpg?oh=3");
+        open();
+        assertEquals("told once", 1, told.size());
+        assertEquals("listed once", 3, ProfileHistory.past(context).size());
+    }
+
+    /** Two profiles opened one right after the other are each noted. */
+    @Test public void twoProfilesOpenedOneAfterTheOtherAreEachNoted() throws Exception {
+        Settings.PROFILE_HISTORY.save(true);
+        show("7", "gia", "a", "https://cdn.example/g_n.jpg");
+        bind();
+        show("8", "hu", "b", "https://cdn.example/h_n.jpg");
+        bind();
+        settle();
+        assertEquals(2, ProfileHistory.count(context));
     }
 
     @Test public void eachKindOfChangeHasItsOwnToast() {
