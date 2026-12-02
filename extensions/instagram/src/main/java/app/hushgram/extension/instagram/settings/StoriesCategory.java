@@ -175,6 +175,12 @@ final class StoriesCategory {
                                 + "restart Instagram.")));
             }
         }
+        // Rides on the speed patch's player, with the hold hooks it can go in without (#967).
+        if (build.contains(PatchFamily.STORY_SPEED) && PatchFamily.storyHoldSpeedInBuild()) {
+            stories.add(toggle(context, Settings.HOLD_STORY_FAST, L10n.t("Hold for 2x on video stories"),
+                    L10n.t("Press and hold a video story to play it at 2x instead of pausing it. Let go and it goes "
+                            + "back to the speed it was playing at. Photos and ads still pause.")));
+        }
         if (build.contains(PatchFamily.FULL_SCREEN_BARS)) {
             stories.add(toggle(context, Settings.FULL_SCREEN_STORIES, L10n.t("Full screen stories"),
                     L10n.t("Hides the status bar and the navigation bar while a story shows. Swipe in from the edge "

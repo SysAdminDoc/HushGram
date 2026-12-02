@@ -1632,6 +1632,9 @@ Press and hold a comment that has its own photo, GIF or sticker, and its menu ge
 Press and hold a photo in a feed to see it twice as big around your finger, and slide to look around. Let go to close it. While this is on, it takes the place of Instagram's own long press on a photo.	اضغط مطوّلًا على صورة في الخلاصة لتظهر بضعف حجمها حول إصبعك، واسحب للتنقل. أفلت للإغلاق. عندما يكون مفعّلًا يحل محل الضغط المطوّل في Instagram على الصورة.
 Press and hold a post in a feed to open it full screen. Pinch a photo to zoom and tap it to close. A video plays with a slider and a Close button. While this is on, it goes before the zoom and Instagram's own long press. With Hold for 2x on feed videos on, holding a video's left or right third plays it at 2x.	اضغط مطوّلًا على منشور في الخلاصة لفتحه بملء الشاشة. قرّص الصورة للتكبير وانقر عليها للإغلاق. يُشغَّل الفيديو مع شريط تمرير وزر إغلاق. عندما يكون مفعّلًا يسبق التكبير والضغط المطوّل في Instagram. مع تفعيل «اضغط مطوّلًا للسرعة 2x على فيديوهات الموجز»، يؤدي الضغط المطوّل على الثلث الأيسر أو الأيمن من الفيديو إلى تشغيله بسرعة 2x.
 Press and hold a video in a feed to play it at 2x, and let go to go back to normal speed.	اضغط مطوّلًا على فيديو في الخلاصة لتشغيله بسرعة 2x، وأفلت للعودة إلى السرعة الطبيعية.
+# context: Stories > title and summary of Hold for 2x on video stories (#967), a switch that plays a held video story at 2x instead of pausing it; reuse this table's words from Hold for 2x on feed videos and Speed button on stories
+Hold for 2x on video stories	اضغط مطوّلًا للسرعة 2x على قصص الفيديو
+Press and hold a video story to play it at 2x instead of pausing it. Let go and it goes back to the speed it was playing at. Photos and ads still pause.	اضغط مطوّلًا على قصة فيديو لتشغيلها بسرعة 2x بدلًا من إيقافها مؤقتًا. أفلت لتعود إلى السرعة التي كانت تعمل بها. تتوقف الصور والإعلانات مؤقتًا كالمعتاد.
 Preview	معاينة
 Preview chats	معاينة المحادثات
 Preview of the tab bar	معاينة شريط التبويبات

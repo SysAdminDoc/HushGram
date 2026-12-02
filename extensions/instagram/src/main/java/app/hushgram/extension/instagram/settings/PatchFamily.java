@@ -157,7 +157,8 @@ public enum PatchFamily {
     STORY_RING(FamilyNames.STORY_RING, "storyRingSize", null, Settings.STORY_RING, Settings.HIDE_OTHER_STORY_RINGS),
     STORY_PROGRESS_BAR(FamilyNames.STORY_PROGRESS_BAR, "storyProgressBar", null, Settings.THICKER_STORY_BAR),
     STORY_SEEK_BAR(FamilyNames.STORY_SEEK_BAR, "storySeekBar", null, Settings.STORY_SEEK_BAR),
-    STORY_SPEED(FamilyNames.STORY_SPEED, "storySpeed", null, Settings.STORY_SPEED_BUTTON, Settings.STORY_SPEED_IN_MENU),
+    STORY_SPEED(FamilyNames.STORY_SPEED, "storySpeed", null, Settings.STORY_SPEED_BUTTON, Settings.STORY_SPEED_IN_MENU,
+            Settings.HOLD_STORY_FAST),
     FEED_REELS(FamilyNames.FEED_REELS, "feedReels", null, Settings.HIDE_FEED_REELS),
     FEED_SUGGESTIONS(FamilyNames.FEED_SUGGESTIONS, "feedSuggestions", null, Settings.HIDE_SUGGESTED_ACCOUNTS,
             Settings.HIDE_SUGGESTED_POSTS, Settings.HIDE_THREADS_POSTS, Settings.HIDE_FEED_SURVEYS,
@@ -826,6 +827,22 @@ public enum PatchFamily {
         return SAVED_ON_PROFILE.inBuild() && SettingsStatus.exploreSaved();
     }
 
+    /** Whether a test says this build plays a held video story at 2x, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean storyHoldSpeedForTests;
+
+    /**
+     * Whether this build can play a held video story at 2x (#967). Speed button on stories goes in
+     * without it when the story viewer's hold handler has moved, so its switch isn't offered then.
+     */
+    public static boolean storyHoldSpeedInBuild() {
+        Boolean forced = storyHoldSpeedForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(STORY_SPEED);
+        return STORY_SPEED.inBuild() && SettingsStatus.storyHoldSpeed();
+    }
+
     /** Whether this build's Saved bookmark opens the tabbed Saved on All, instead of the collections grid. */
     public static boolean savedOnAllInBuild() {
         Set<PatchFamily> families = inBuildForTests;
@@ -946,6 +963,9 @@ public enum PatchFamily {
                 }
                 if (family == PROFILE_BANNERS && !profileLinksInBuild()) {
                     lines.add("  Hide links: not in this build (the profile header's links row didn't match)");
+                }
+                if (family == STORY_SPEED && !storyHoldSpeedInBuild()) {
+                    lines.add("  Hold for 2x on video stories: not in this build (the story viewer's hold didn't match)");
                 }
                 if (family == FRIENDSHIP_STATUS && !followingListMarkInBuild()) {
                     lines.add("  Mark who doesn't follow you back: not in this build (Instagram's follow list didn't match)");

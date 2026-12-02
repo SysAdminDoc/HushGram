@@ -80,7 +80,13 @@ val storySpeedPatch = bytecodePatch(
 
     execute {
         requireStatusMethod("storySpeed")
+        requireStatusMethod(HOLD_SPEED_STATUS)
         hookStorySpeed(findStorySpeed())
+        // Hold for 2x on video stories (#967) goes in when the viewer's hold handler matches, else it's left out.
+        findHoldSpeedOrWarn()?.let {
+            hookHoldSpeed(it)
+            enableStatus(HOLD_SPEED_STATUS)
+        }
         enableStatus("storySpeed")
     }
 }

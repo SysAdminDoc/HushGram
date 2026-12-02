@@ -1329,6 +1329,9 @@ Tap a feed video to pause it	แตะวิดีโอบนฟีดเพื
 Tap the video playing in a feed to pause it in place instead of opening it in Reels, and tap it again to play it. Ads keep Instagram's own tap.	แตะวิดีโอที่กำลังเล่นอยู่ในฟีดเพื่อหยุดเล่นชั่วคราวตรงนั้นแทนที่จะเปิดในรีลส์ และแตะอีกครั้งเพื่อเล่นต่อ ทั้งนี้โฆษณาจะยังคงใช้การแตะตามเดิมของ Instagram
 Hold for 2x on feed videos	กดค้างเพื่อเล่น 2 เท่าในวิดีโอบนฟีด
 Press and hold a video in a feed to play it at 2x, and let go to go back to normal speed.	กดค้างที่วิดีโอในฟีดเพื่อเล่นด้วยความเร็ว 2 เท่า และปล่อยเพื่อกลับสู่ความเร็วปกติ
+# context: Stories > title and summary of Hold for 2x on video stories (#967), a switch that plays a held video story at 2x instead of pausing it; reuse this table's words from Hold for 2x on feed videos and Speed button on stories
+Hold for 2x on video stories	กดค้างเพื่อเล่น 2 เท่าในสตอรี่วิดีโอ
+Press and hold a video story to play it at 2x instead of pausing it. Let go and it goes back to the speed it was playing at. Photos and ads still pause.	กดค้างที่สตอรี่วิดีโอเพื่อเล่นด้วยความเร็ว 2 เท่าแทนการหยุดชั่วคราว ปล่อยแล้วจะกลับไปเล่นที่ความเร็วเดิม รูปภาพและโฆษณายังคงหยุดชั่วคราวตามปกติ
 Long press a photo to zoom	กดค้างที่รูปภาพเพื่อซูม
 Press and hold a photo in a feed to see it twice as big around your finger, and slide to look around. Let go to close it. While this is on, it takes the place of Instagram's own long press on a photo.	กดค้างที่รูปภาพในฟีดเพื่อดูรูปภาพขนาดใหญ่ขึ้นสองเท่ารอบๆ นิ้วของคุณ และเลื่อนนิ้วเพื่อดูรอบๆ ปล่อยนิ้วเพื่อปิด ขณะที่เปิดใช้การตั้งค่านี้ จะแทนที่การกดค้างที่รูปภาพตามเดิมของ Instagram
 Keep the zoom open	เปิดการซูมค้างไว้

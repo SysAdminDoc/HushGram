@@ -1342,6 +1342,9 @@ Tap a feed video to pause it	Toca un video del feed para pausarlo
 Tap the video playing in a feed to pause it in place instead of opening it in Reels, and tap it again to play it. Ads keep Instagram's own tap.	Toca el video que se reproduce en un feed para pausarlo en vez de abrirlo en Reels, y tócalo otra vez para reanudarlo. Los anuncios conservan el toque propio de Instagram.
 Hold for 2x on feed videos	Mantener para 2x en videos del feed
 Press and hold a video in a feed to play it at 2x, and let go to go back to normal speed.	Mantén presionado un video del feed para reproducirlo a 2x, y suéltalo para volver a la velocidad normal.
+# context: Stories > title and summary of Hold for 2x on video stories (#967), a switch that plays a held video story at 2x instead of pausing it; reuse this table's words from Hold for 2x on feed videos and Speed button on stories
+Hold for 2x on video stories	Mantener para 2x en historias de video
+Press and hold a video story to play it at 2x instead of pausing it. Let go and it goes back to the speed it was playing at. Photos and ads still pause.	Mantén presionada una historia de video para reproducirla a 2x en lugar de pausarla. Suéltala y vuelve a la velocidad que tenía. Las fotos y los anuncios se siguen pausando.
 Long press a photo to zoom	Mantén pulsada una foto para hacer zoom
 Press and hold a photo in a feed to see it twice as big around your finger, and slide to look around. Let go to close it. While this is on, it takes the place of Instagram's own long press on a photo.	Mantén pulsada una foto de un feed para verla al doble de tamaño alrededor de tu dedo, y desliza para recorrerla. Suelta para cerrarla. Mientras esté activado, sustituye a la pulsación larga de Instagram en una foto.
 Keep the zoom open	Mantener el zoom abierto

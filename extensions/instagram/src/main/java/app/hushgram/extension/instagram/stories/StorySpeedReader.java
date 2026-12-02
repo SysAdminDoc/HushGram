@@ -13,8 +13,8 @@ import androidx.annotation.Nullable;
  * view holder is one of the viewer's pages, a page's media view, and whether a story is an ad.
  *
  * <p>Apart from {@link StorySpeed} for the reason StorySeekReader is: a stub the phone's verifier
- * refused would take the class the viewer's hooks call down with it. Only StorySpeed reaches this
- * class, inside its tries.
+ * refused would take the class the viewer's hooks call down with it. Only StorySpeed and
+ * StoryHoldSpeed reach this class, inside their tries.
  */
 final class StorySpeedReader {
     private StorySpeedReader() { }

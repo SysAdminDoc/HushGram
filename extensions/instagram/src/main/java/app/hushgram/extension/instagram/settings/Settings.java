@@ -2075,6 +2075,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_story_speed_in_menu", FALSE);
 
     /**
+     * A press and hold on a video story plays it at 2x for as long as it's held, instead of pausing
+     * it, and letting go puts its speed back (#967,
+     * {@link app.hushgram.extension.instagram.stories.StoryHoldSpeed}). Photos and ads still pause.
+     * Rides on the Speed button on stories patch, through the same player speed setter. Off to start.
+     */
+    public static final BooleanSetting HOLD_STORY_FAST =
+            new BooleanSetting("hushgram_hold_story_fast", FALSE);
+
+    /**
      * Home opening on the Following feed, with Instagram's For you and Following picker at its top,
      * while you haven't picked a feed there. Instagram remembers a pick from then on. Off to start.
      */

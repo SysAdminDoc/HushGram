@@ -1031,6 +1031,16 @@ shared-call Lapp/hushgram/extension/instagram/stories/StorySpeed;->bound(Ljava/l
 # (float) setter. On 453.0.0.57.79 that's ReelViewerFragment.GZ0, with a single return-void that
 # branches land on, so the call takes the branch label. Left out, no story gets the button.
 once-call Lapp/hushgram/extension/instagram/stories/StorySpeed;->playing(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V in instance (Lcom/instagram/model/reels/ReelItem;L*;ZZ)V pooled holding STORY_SOUND_ON audio\sstate\sdid\snot\smatch
+# Hold a video story for 2x (#967) goes in the story item delegate's hold handler, the one instance
+# (float, float) method pausing the viewer for long_pressed and checking its scrubber (067p.Fsx on
+# 457): StoryHoldSpeed.story() and speeds() right before the pause, which a yes skips, and
+# scrubber() on the story's media type the handler reads next. The delegate's finger-up (067p.Ge9,
+# its (View, float, float, boolean) method holding tap_up) calls released() first. Left out, a hold
+# pauses as it does in Instagram, or a held story stays at 2x after the finger lifts.
+once-call Lapp/hushgram/extension/instagram/stories/StoryHoldSpeed;->story(Ljava/lang/Object;)V in instance (FF)V pooled holding long_pressed reelScrubberController
+once-call Lapp/hushgram/extension/instagram/stories/StoryHoldSpeed;->speeds(Ljava/lang/Object;)Z in instance (FF)V pooled holding long_pressed reelScrubberController
+once-call Lapp/hushgram/extension/instagram/stories/StoryHoldSpeed;->scrubber(Ljava/lang/Object;)Ljava/lang/Object; in instance (FF)V pooled holding long_pressed reelScrubberController
+once-call Lapp/hushgram/extension/instagram/stories/StoryHoldSpeed;->released()V in instance (Landroid/view/View;FFZ)V pooled holding tap_up reelScrubberController
 # Show a post's exact time puts PostTime.time() in place of Instagram's relative formatter call,
 # on the same registers, wherever a post's or a comment's time is written. On 453.0.0.57.79's arm64
 # build: twice in the feed post footer's builder (08lL.A03), which took in the label below the

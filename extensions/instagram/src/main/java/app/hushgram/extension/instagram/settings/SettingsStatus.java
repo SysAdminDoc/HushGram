@@ -286,6 +286,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Hold for 2x on video stories, the Speed button on stories patch's hold hooks, which a build can lack (#967). */
+    public static boolean storyHoldSpeed() {
+        return false;
+    }
+
     public static boolean repostButton() {
         return false;
     }
