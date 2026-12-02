@@ -8,8 +8,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
+import androidx.annotation.Nullable;
+
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.instagram.settings.SettingsStatus;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.FeedFilterCounters;
@@ -146,14 +149,40 @@ public final class TrayAccounts {
         return null;
     }
 
-    /** Whether Hide stories you've muted is on, read only once the settings are; off while paused. */
-    static boolean mutedOn() {
-        return Utils.settingsReady() && Settings.HIDE_MUTED_STORIES.get();
+    /** Whether a test says the patch filled the muted reader, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean mutedReaderForTests;
+
+    /** Whether a test says the patch filled the account type reader, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean pagesReaderForTests;
+
+    /** Whether this build's patch filled {@link #muted}; on a build where the muted flag moved it didn't. */
+    static boolean mutedReader() {
+        Boolean forced = mutedReaderForTests;
+        return forced != null ? forced : SettingsStatus.trayMuted();
     }
 
-    /** Whether Hide stories from business and creator accounts is on, read only once the settings are; off while paused. */
+    /** Whether this build's patch filled {@link #owner}, {@link #professional} and {@link #accountType}. */
+    static boolean pagesReader() {
+        Boolean forced = pagesReaderForTests;
+        return forced != null ? forced : SettingsStatus.trayPages();
+    }
+
+    /**
+     * Whether Hide stories you've muted is on, read only once the settings are; off while paused, and
+     * off on a build whose patch couldn't fill the muted reader.
+     */
+    static boolean mutedOn() {
+        return Utils.settingsReady() && Settings.HIDE_MUTED_STORIES.get() && mutedReader();
+    }
+
+    /**
+     * Whether Hide stories from business and creator accounts is on, read only once the settings are;
+     * off while paused, and off on a build whose patch couldn't fill the account type reader.
+     */
     static boolean pagesOn() {
-        return Utils.settingsReady() && Settings.HIDE_PAGE_STORIES.get();
+        return Utils.settingsReady() && Settings.HIDE_PAGE_STORIES.get() && pagesReader();
     }
 
     /**

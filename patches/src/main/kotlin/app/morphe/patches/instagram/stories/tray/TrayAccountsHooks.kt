@@ -9,6 +9,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.download.pandoGetter
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
+import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.poolAsks
@@ -32,6 +33,10 @@ internal const val REEL_MUTED_KEY = "muted"
 
 /** The tray's reel response, which keeps "muted" as a Boolean. */
 internal const val REEL_RESPONSE = "Lcom/instagram/model/reels/ReelResponseItem;"
+
+/** The SettingsStatus methods saying this build filled the muted reader (#977) and the account type reader (#940). */
+internal const val TRAY_MUTED_STATUS = "trayMuted"
+internal const val TRAY_PAGES_STATUS = "trayPages"
 
 private const val ACCOUNTS_PATCH = "Hide suggested stories"
 private const val ACCOUNTS_USER = "Lcom/instagram/user/model/User;"
@@ -152,6 +157,22 @@ internal fun BytecodePatchContext.findReelOwnerTypeOrWarn(tray: StoryTrayTargets
 } catch (moved: PatchException) {
     patchLog.warning("${moved.message}. Hide suggested stories goes in without Hide stories from business and creator accounts.")
     null
+}
+
+/**
+ * Fills the readers this build has and switches on each one's own status, so the settings offer
+ * only the switches that work. A reader that didn't match ([muted] or [ownerType] null) leaves its
+ * stub as built and its status off: its switch isn't offered and reads off at run time.
+ */
+internal fun BytecodePatchContext.hookTrayAccounts(muted: ReelMuted?, ownerType: ReelOwnerType?) {
+    muted?.let {
+        fillReelMuted(it)
+        enableStatus(TRAY_MUTED_STATUS)
+    }
+    ownerType?.let {
+        fillReelOwnerType(it)
+        enableStatus(TRAY_PAGES_STATUS)
+    }
 }
 
 /** Fills TrayAccounts' muted stub: 1 when the reel's muted flag is set, 0 for anything else. */

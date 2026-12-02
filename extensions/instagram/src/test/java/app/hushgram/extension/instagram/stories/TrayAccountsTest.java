@@ -179,6 +179,8 @@ public class TrayAccountsTest {
     /** Both switches start off, and read off while HushGram is paused. */
     @Test
     public void theSwitchesStartOffAndReadOffWhilePaused() {
+        TrayAccounts.mutedReaderForTests = true;
+        TrayAccounts.pagesReaderForTests = true;
         assertFalse(Settings.HIDE_MUTED_STORIES.get());
         assertFalse(Settings.HIDE_PAGE_STORIES.get());
         assertFalse(TrayAccounts.mutedOn());
@@ -197,6 +199,31 @@ public class TrayAccountsTest {
             PauseForTests.resume();
             Settings.HIDE_MUTED_STORIES.save(false);
             Settings.HIDE_PAGE_STORIES.save(false);
+            TrayAccounts.mutedReaderForTests = null;
+            TrayAccounts.pagesReaderForTests = null;
+        }
+    }
+
+    /** A switch whose reader the patch couldn't fill on this build reads off, so its hook does nothing, even when saved on. */
+    @Test
+    public void aSwitchWithoutItsReaderReadsOff() {
+        Settings.HIDE_MUTED_STORIES.save(true);
+        Settings.HIDE_PAGE_STORIES.save(true);
+        try {
+            assertFalse("unpatched, neither reader is in", TrayAccounts.mutedOn() || TrayAccounts.pagesOn());
+            TrayAccounts.mutedReaderForTests = false;
+            TrayAccounts.pagesReaderForTests = true;
+            assertFalse(TrayAccounts.mutedOn());
+            assertTrue(TrayAccounts.pagesOn());
+            TrayAccounts.mutedReaderForTests = true;
+            TrayAccounts.pagesReaderForTests = false;
+            assertTrue(TrayAccounts.mutedOn());
+            assertFalse(TrayAccounts.pagesOn());
+        } finally {
+            Settings.HIDE_MUTED_STORIES.save(false);
+            Settings.HIDE_PAGE_STORIES.save(false);
+            TrayAccounts.mutedReaderForTests = null;
+            TrayAccounts.pagesReaderForTests = null;
         }
     }
 

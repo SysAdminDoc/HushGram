@@ -843,6 +843,39 @@ public enum PatchFamily {
         return STORY_SPEED.inBuild() && SettingsStatus.storyHoldSpeed();
     }
 
+    /** Whether a test says this build reads a reel's muted flag, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean trayMutedForTests;
+
+    /**
+     * Whether this build can tell a muted account's stories in the tray (#977). Hide suggested
+     * stories goes in without it when the reel's muted flag has moved, so its switch isn't offered then.
+     */
+    public static boolean trayMutedInBuild() {
+        Boolean forced = trayMutedForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(STORIES_TRAY);
+        return STORIES_TRAY.inBuild() && SettingsStatus.trayMuted();
+    }
+
+    /** Whether a test says this build reads a story owner's account type, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean trayPagesForTests;
+
+    /**
+     * Whether this build can tell a business or creator account's stories in the tray (#940). Hide
+     * suggested stories goes in without it when the owner's account type has moved, so its switch
+     * isn't offered then.
+     */
+    public static boolean trayPagesInBuild() {
+        Boolean forced = trayPagesForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(STORIES_TRAY);
+        return STORIES_TRAY.inBuild() && SettingsStatus.trayPages();
+    }
+
     /** Whether this build's Saved bookmark opens the tabbed Saved on All, instead of the collections grid. */
     public static boolean savedOnAllInBuild() {
         Set<PatchFamily> families = inBuildForTests;
@@ -966,6 +999,12 @@ public enum PatchFamily {
                 }
                 if (family == STORY_SPEED && !storyHoldSpeedInBuild()) {
                     lines.add("  Hold for 2x on video stories: not in this build (the story viewer's hold didn't match)");
+                }
+                if (family == STORIES_TRAY && !trayMutedInBuild()) {
+                    lines.add("  Hide stories you've muted: not in this build (the tray's muted flag didn't match)");
+                }
+                if (family == STORIES_TRAY && !trayPagesInBuild()) {
+                    lines.add("  Hide stories from business and creator accounts: not in this build (a story owner's account type didn't match)");
                 }
                 if (family == FRIENDSHIP_STATUS && !followingListMarkInBuild()) {
                     lines.add("  Mark who doesn't follow you back: not in this build (Instagram's follow list didn't match)");

@@ -10,6 +10,7 @@ import android.preference.Preference;
 import android.preference.PreferenceGroup;
 import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.List;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -28,8 +29,8 @@ import app.hushgram.extension.shared.settings.PauseForTests;
 
 /**
  * Hide stories you've muted (#977) and Hide stories from business and creator accounts (#940):
- * Stories rows right below Hide stories you've watched that start off, are kept in a backup and
- * answer off while paused.
+ * Stories rows right below Hide stories you've watched that start off, are kept in a backup,
+ * answer off while paused, and aren't offered when the patch went in without their reader.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {28, 37})
@@ -52,6 +53,8 @@ public class TrayAccountsSettingsTest {
         if (controller != null) controller.close();
         Utils.awaitBackgroundTasksForTests();
         PatchFamily.inBuildForTests = null;
+        PatchFamily.trayMutedForTests = null;
+        PatchFamily.trayPagesForTests = null;
         Settings.HIDE_MUTED_STORIES.resetToDefault();
         Settings.HIDE_PAGE_STORIES.resetToDefault();
         BaseSettings.PAUSED.save(false);
@@ -99,6 +102,43 @@ public class TrayAccountsSettingsTest {
         assertFalse(Settings.HIDE_PAGE_STORIES.get());
         assertTrue(Settings.HIDE_MUTED_STORIES.savedValue());
     }
+
+    /** A build whose muted flag didn't match keeps the other switch and offers no muted switch that does nothing. */
+    @Test public void aBuildWithoutTheMutedReaderHasNoMutedSwitchAndSaysSo() throws Exception {
+        PatchFamily.trayMutedForTests = false;
+        open(EnumSet.of(PatchFamily.STORIES_TRAY));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_MUTED_STORIES.key));
+        assertNotNull(page.getPreferenceScreen().findPreference(Settings.HIDE_PAGE_STORIES.key));
+        assertNotNull(page.getPreferenceScreen().findPreference(Settings.HIDE_WATCHED_STORIES.key));
+        List<String> report = PatchFamily.reportLines(EnumSet.of(PatchFamily.STORIES_TRAY), false);
+        assertTrue(report.toString(), report.contains(MUTED_MISSING));
+        assertFalse(report.toString(), report.contains(PAGES_MISSING));
+    }
+
+    /** A build whose account type didn't match keeps the muted switch and offers no page switch that does nothing. */
+    @Test public void aBuildWithoutTheAccountTypeReaderHasNoPageSwitchAndSaysSo() throws Exception {
+        PatchFamily.trayPagesForTests = false;
+        open(EnumSet.of(PatchFamily.STORIES_TRAY));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_PAGE_STORIES.key));
+        assertNotNull(page.getPreferenceScreen().findPreference(Settings.HIDE_MUTED_STORIES.key));
+        List<String> report = PatchFamily.reportLines(EnumSet.of(PatchFamily.STORIES_TRAY), false);
+        assertTrue(report.toString(), report.contains(PAGES_MISSING));
+        assertFalse(report.toString(), report.contains(MUTED_MISSING));
+    }
+
+    @Test public void aBuildWithBothReadersReportsNothingMissing() throws Exception {
+        open(EnumSet.of(PatchFamily.STORIES_TRAY));
+        assertTrue(PatchFamily.trayMutedInBuild());
+        assertTrue(PatchFamily.trayPagesInBuild());
+        for (String line : PatchFamily.reportLines(EnumSet.of(PatchFamily.STORIES_TRAY), false)) {
+            assertFalse(line, line.contains("not in this build ("));
+        }
+    }
+
+    private static final String MUTED_MISSING =
+            "  Hide stories you've muted: not in this build (the tray's muted flag didn't match)";
+    private static final String PAGES_MISSING =
+            "  Hide stories from business and creator accounts: not in this build (a story owner's account type didn't match)";
 
     @Test public void missingPatchHasNoSwitch() throws Exception {
         open(EnumSet.of(PatchFamily.STORY_LOOP));

@@ -7,8 +7,10 @@ package app.morphe.patches.instagram.stories.tray
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
+import app.morphe.patches.instagram.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.instagram.stories.seen.StoryTrayOrderHookTest
 import app.morphe.patches.instagram.stories.seen.findStoryRings
 import app.morphe.patches.instagram.stories.seen.findStoryTray
@@ -18,6 +20,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
@@ -82,8 +85,12 @@ class TrayAccountsHookTest {
         assertEquals("Ljava/lang/Boolean;", ownerType.professional.returnType)
         assertEquals("Ljava/lang/Integer;", ownerType.accountType.returnType)
 
-        context.fillReelMuted(muted)
-        context.fillReelOwnerType(ownerType)
+        assertEquals("$label: as built the muted switch isn't offered", 0, context.status(TRAY_MUTED_STATUS))
+        assertEquals("$label: as built the account type switch isn't offered", 0, context.status(TRAY_PAGES_STATUS))
+        context.hookTrayAccounts(muted, ownerType)
+        assertEquals("$label: the muted reader matched, so its switch is offered", 1, context.status(TRAY_MUTED_STATUS))
+        assertEquals("$label: the account type reader matched, so its switch is offered", 1, context.status(TRAY_PAGES_STATUS))
+        assertEquals("$label: the family's own status is the patch's to set", 0, context.status("storiesTray"))
         val stubs = context.mutableClassDefBy(TRAY_ACCOUNTS).methods
         fun reads(name: String) = stubs.single { it.name == name }.code().mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
         assertTrue("$label: muted reads the flag", muted.field.toString() in reads("muted"))
@@ -109,8 +116,33 @@ class TrayAccountsHookTest {
         val tray = moved.findStoryTray(moved.findStoryRings().reelClass, WATCHED_STORIES, WATCHED_HIDE)
         assertThrows(PatchException::class.java) { moved.findReelMuted(tray) }
         assertNull(moved.findReelMutedOrWarn(tray))
+        moved.hookTrayAccounts(moved.findReelMutedOrWarn(tray), moved.findReelOwnerTypeOrWarn(tray))
         val stub = moved.mutableClassDefBy(TRAY_ACCOUNTS).methods.single { it.name == "muted" }.code()
         assertTrue("a refusal leaves the stub as built", stub.none { it.opcode == Opcode.IGET_BOOLEAN })
+        assertEquals("without its reader Hide stories you've muted isn't offered", 0, moved.status(TRAY_MUTED_STATUS))
+        assertEquals("the account type reader still matched", 1, moved.status(TRAY_PAGES_STATUS))
+    }
+
+    /** A User without its account_type getter leaves Hide stories from business and creator accounts out, and changes nothing. */
+    @Test
+    fun anOwnerWithoutItsAccountTypeLeavesThatSwitchOut() {
+        val classes = accountsClasses(Fixtures.files { it.extension == "apks" }.first())
+        val trimmed = classes.map { classDef ->
+            if (classDef.type != USER) classDef else ImmutableClassDef(
+                classDef.type, classDef.accessFlags, classDef.superclass, classDef.interfaces, classDef.sourceFile,
+                classDef.annotations, classDef.fields,
+                classDef.methods.filterNot { it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/Integer;" },
+            )
+        }
+        val moved = PatchContexts.of(trimmed)
+        val tray = moved.findStoryTray(moved.findStoryRings().reelClass, WATCHED_STORIES, WATCHED_HIDE)
+        assertThrows(PatchException::class.java) { moved.findReelOwnerType(tray) }
+        assertNull(moved.findReelOwnerTypeOrWarn(tray))
+        moved.hookTrayAccounts(moved.findReelMutedOrWarn(tray), moved.findReelOwnerTypeOrWarn(tray))
+        val owner = moved.mutableClassDefBy(TRAY_ACCOUNTS).methods.single { it.name == "owner" }.code()
+        assertTrue("a refusal leaves the owner stub as built", owner.none { it.opcode == Opcode.INVOKE_VIRTUAL })
+        assertEquals("without its reader Hide stories from business and creator accounts isn't offered", 0, moved.status(TRAY_PAGES_STATUS))
+        assertEquals("the muted reader still matched", 1, moved.status(TRAY_MUTED_STATUS))
     }
 
     /**
@@ -122,9 +154,13 @@ class TrayAccountsHookTest {
         val tray = StoryTrayOrderHookTest().trayClasses(bundle)
         val writers = FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, REEL_MUTED_KEY))
         val models = FixtureDex.classes(bundle, setOf(REEL_RESPONSE, TRAY_ITEM_INTF, USER)).values
-        return (tray + writers + models + ExtensionDex.classDef(WATCHED_STORIES) + ExtensionDex.classDef(TRAY_ACCOUNTS))
-            .map { ImmutableClassDef.of(it) }.distinctBy { it.type }
+        val extension = listOf(WATCHED_STORIES, TRAY_ACCOUNTS, SETTINGS_STATUS).map { ExtensionDex.classDef(it) }
+        return (tray + writers + models + extension).map { ImmutableClassDef.of(it) }.distinctBy { it.type }
     }
+
+    /** What SettingsStatus' [name] answers: 1 once the patch switched it on, 0 as built. */
+    private fun BytecodePatchContext.status(name: String): Int =
+        (classDefBy(SETTINGS_STATUS).methods.first { it.name == name }.implementation!!.instructions.first() as NarrowLiteralInstruction).narrowLiteral
 
     private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
 
