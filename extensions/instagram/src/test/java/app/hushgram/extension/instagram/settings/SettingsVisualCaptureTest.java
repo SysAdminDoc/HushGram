@@ -128,11 +128,15 @@ public class SettingsVisualCaptureTest {
         assertEquals(SettingsHeader.KEY, screen.getPreference(0).getKey());
         assertEquals("hushgram_settings_search", screen.getPreference(1).getKey());
         assertEquals("hushgram_view_toggle", screen.getPreference(2).getKey());
+        // #984: with the notice hidden, Export and Import come right after the view switch.
+        assertEquals(HushgramPreferenceFragment.EXPORT_ROW_KEY, screen.getPreference(3).getKey());
+        assertEquals(HushgramPreferenceFragment.IMPORT_ROW_KEY, screen.getPreference(4).getKey());
         assertNull("the active banner must not occupy a row", screen.findPreference("hushgram_status"));
         capturePage("00-overview", false);
         ListView list = page.getView().findViewById(android.R.id.list);
         // #642: the categories sit in groups under their names, so the first screen shows the whole first
-        // group and the start of the next.
+        // group. It showed the start of the next one too until Export and Import took that room at the
+        // top (#984).
         int[] inGroup = new int[CategoryGroups.COUNT];
         for (int i = 0; i < screen.getPreferenceCount(); i++) {
             Preference item = screen.getPreference(i);
@@ -153,7 +157,6 @@ public class SettingsVisualCaptureTest {
             }
         }
         assertTrue("the first group shows in full: " + visible[0] + " of " + inGroup[0], inGroup[0] > 0 && visible[0] == inGroup[0]);
-        assertTrue("the next group starts on the first screen", visible[CategoryGroups.CONTENT] > 0);
         Preference feed = titled(screen, "Feed");
         clickInList(feed);
         assertNotNull(page.findPreference(Settings.START_ON_FOLLOWING.key));
