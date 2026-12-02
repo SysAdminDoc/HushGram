@@ -4497,6 +4497,11 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelTapAndVolume;->keepPlaying
 # TapClock, so Keep playing can tell a tap on the play icon over a reel, which then pauses it (#554). Left out, that tap
 # keeps the reel playing like any other; twice or elsewhere, it isn't the hook the patch wrote.
 once-call Lapp/hushgram/extension/instagram/reels/ReelTapAndVolume;->touch(Landroid/app/Activity;Landroid/view/MotionEvent;)V in instance (Landroid/view/MotionEvent;)Z holding dispatchTouchEvent
+# The long press sheet's show (the (Context)V that asks for the reel's fragment host, reads the sheet's speed and
+# auto scroll values and stamps when it opened) asks LongPressButtons.show first and returns when the buttons took
+# over (#943). Left out, Instagram's sheet opens every time; twice or elsewhere, it isn't the hook the patch wrote.
+start-call Lapp/hushgram/extension/instagram/reels/LongPressButtons;->show(Ljava/lang/Object;Landroid/content/Context;)Z in instance (Landroid/content/Context;)V calling instance LX/*;->*(Landroid/content/Context;Landroidx/fragment/app/Fragment;)LX/*; holding LX/*;->*:Ljava/lang/Float; LX/*;->*:Ljava/lang/Integer; LX/*;->*:Ljava/lang/Long;
+once-call Lapp/hushgram/extension/instagram/reels/LongPressButtons;->show(Ljava/lang/Object;Landroid/content/Context;)Z in instance (Landroid/content/Context;)V calling instance LX/*;->*(Landroid/content/Context;Landroidx/fragment/app/Fragment;)LX/*; holding LX/*;->*:Ljava/lang/Float; LX/*;->*:Ljava/lang/Integer; LX/*;->*:Ljava/lang/Long;
 # The volume half asks ReelTapAndVolume.keepMuted in the Reels controller's volume runnable (the run()V that traces
 # ClipsVideoPlayerController_onVolumeAdjustedByUser), right after the marker call and past the stream adjustment, so
 # the key still does its work. Left out, the switch does nothing; twice or elsewhere, it isn't the hook the patch wrote.

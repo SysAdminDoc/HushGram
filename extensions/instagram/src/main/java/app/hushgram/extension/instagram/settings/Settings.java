@@ -5881,6 +5881,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_reel_tap_button_first", FALSE);
 
     /**
+     * A long press on a reel shows the rows of Instagram's long press sheet as round buttons around the finger, and a
+     * tap off them or Back closes them (#943, {@link app.hushgram.extension.instagram.reels.LongPressButtons}). A sheet
+     * with more than the buttons can show opens as before. Off to start.
+     */
+    public static final BooleanSetting REEL_LONG_PRESS_BUTTONS =
+            new BooleanSetting("hushgram_reel_long_press_buttons", FALSE);
+
+    /**
      * A reel opened from a post on Home starts with its sound on, through Instagram's own audio
      * state, when the phone's ringer is on and its volume is up, and Home is muted again on the way
      * back ({@link app.hushgram.extension.instagram.reels.ReelSound}). Off to start.

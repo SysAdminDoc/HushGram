@@ -63,9 +63,10 @@ public class ChoiceReportTest {
     @Test
     public void theReelTapLineSaysWhatATapDoes() {
         Settings.REEL_TAP_CHOICE.save(ReelTapChoice.PAUSE);
-        // The pause button switch (#706) shows too, since it changes what the first tap does.
+        // The pause button switch (#706) and the long press buttons (#943) show too, since they change what a touch does.
         assertEquals("Control taps and volume on Reels: on (hushgram_keep_reels_muted=off, "
-                        + "hushgram_reel_tap_button_first=off, hushgram_reel_tap_choice=PAUSE)",
+                        + "hushgram_reel_tap_button_first=off, hushgram_reel_long_press_buttons=off, "
+                        + "hushgram_reel_tap_choice=PAUSE)",
                 line(PatchFamily.REEL_TAP_AND_VOLUME));
     }
 

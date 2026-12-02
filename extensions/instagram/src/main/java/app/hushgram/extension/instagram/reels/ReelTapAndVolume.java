@@ -231,6 +231,7 @@ public final class ReelTapAndVolume {
             if (event == null) return;
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
+                    LongPressButtons.fingerDown(event.getRawX(), event.getRawY());
                     iconTapUp = NO_TAP;
                     pressed.setEmpty();
                     buttonTapUp = NO_TAP;

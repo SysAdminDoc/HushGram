@@ -154,10 +154,13 @@ val reelTapAndVolumePatch = bytecodePatch(
         val volumeSite = findVolumeSite()
         val speakerSite = findSpeakerSite(tapSite, volumeSite)
         val touch = findPlayIconTouch()
+        // The long press buttons (#943) are optional: a build whose sheet the patch can't read keeps Instagram's sheet.
+        val longPress = findLongPressButtons()
         applyReelTap(tapSite)
         applyKeepMuted(volumeSite)
         speakerSite?.let { applySpeaker(it) }
         touch?.let { applyPlayIconTouch(it) }
+        longPress?.let { applyLongPressButtons(it) }
         enableStatus("reelTapAndVolume")
     }
 }

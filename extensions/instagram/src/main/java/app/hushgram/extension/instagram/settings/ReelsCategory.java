@@ -586,6 +586,10 @@ final class ReelsCategory {
                     L10n.t("A tap on a playing reel shows a pause button and the reel keeps playing. Tap the button "
                             + "to pause it. A tap anywhere else while it shows takes it away. With A tap on a reel "
                             + "set to Mute, a tap mutes instead.")));
+            reels.add(toggle(context, Settings.REEL_LONG_PRESS_BUTTONS, L10n.t("Floating buttons on a long press"),
+                    L10n.t("A long press on a reel shows round buttons around your finger instead of Instagram's "
+                            + "menu. Tap one to use it. Tap anywhere else or press Back to close them. A menu with "
+                            + "more than the buttons can show opens as before.")));
         }
         if (!reels.isEmpty()) {
             PreferenceCategory section = category(screen, L10n.t("Reels"), SettingsIcons.REELS,

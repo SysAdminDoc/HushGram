@@ -51,6 +51,7 @@ public class ReelTapAndVolumeSettingsTest {
         PatchFamily.inBuildForTests = null;
         Settings.REEL_TAP_CHOICE.resetToDefault();
         Settings.KEEP_REELS_MUTED.resetToDefault();
+        Settings.REEL_LONG_PRESS_BUTTONS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
@@ -133,8 +134,9 @@ public class ReelTapAndVolumeSettingsTest {
         open(EnumSet.of(PatchFamily.TAP_TO_PLAY));
         assertNull(page.getPreferenceScreen().findPreference(Settings.KEEP_REELS_MUTED.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.REEL_TAP_BUTTON_FIRST.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.REEL_LONG_PRESS_BUTTONS.key));
     }
-    /** #706: Show the pause button first is the last row under Reels, starts off, is kept in a backup and answers off while paused. */
+    /** #706: Show the pause button first sits under Reels right before the long press row, starts off, is kept in a backup and answers off while paused. */
     @Test public void theButtonFirstSwitchSitsUnderReels() throws Exception {
         open(EnumSet.of(PatchFamily.REEL_TAP_AND_VOLUME, PatchFamily.REEL_DOWNLOAD));
         android.preference.Preference row = page.getPreferenceScreen().findPreference(Settings.REEL_TAP_BUTTON_FIRST.key);
@@ -144,8 +146,8 @@ public class ReelTapAndVolumeSettingsTest {
         assertEquals("Reels", reels.getTitle().toString());
         String[] keys = new String[reels.getPreferenceCount()];
         for (int i = 0; i < keys.length; i++) keys[i] = reels.getPreference(i).getKey();
-        assertEquals(Arrays.toString(keys), Settings.REEL_TAP_BUTTON_FIRST.key, keys[keys.length - 1]);
-        assertEquals(Arrays.toString(keys), Settings.WHOLE_REEL_IN_REEL_MENU.key, keys[keys.length - 2]);
+        assertEquals(Arrays.toString(keys), Settings.REEL_TAP_BUTTON_FIRST.key, keys[keys.length - 2]);
+        assertEquals(Arrays.toString(keys), Settings.WHOLE_REEL_IN_REEL_MENU.key, keys[keys.length - 3]);
         controller.close();
         controller = null;
         open(EnumSet.of(PatchFamily.REEL_TAP_AND_VOLUME));
@@ -162,6 +164,31 @@ public class ReelTapAndVolumeSettingsTest {
             assertTrue(Settings.REEL_TAP_BUTTON_FIRST.savedValue());
         } finally {
             Settings.REEL_TAP_BUTTON_FIRST.resetToDefault();
+        }
+    }
+    /** #943: Floating buttons on a long press is the last row under Reels, starts off, is kept in a backup and answers off while paused. */
+    @Test public void theLongPressSwitchIsTheLastRowUnderReels() throws Exception {
+        open(EnumSet.of(PatchFamily.REEL_TAP_AND_VOLUME, PatchFamily.REEL_DOWNLOAD));
+        android.preference.Preference row = page.getPreferenceScreen().findPreference(Settings.REEL_LONG_PRESS_BUTTONS.key);
+        assertNotNull(row);
+        assertEquals("Floating buttons on a long press", row.getTitle().toString());
+        assertTrue(row.getSummary().toString(), row.getSummary().toString().startsWith("A long press on a reel shows round buttons"));
+        PreferenceGroup reels = row.getParent();
+        assertEquals("Reels", reels.getTitle().toString());
+        String[] keys = new String[reels.getPreferenceCount()];
+        for (int i = 0; i < keys.length; i++) keys[i] = reels.getPreference(i).getKey();
+        assertEquals(Arrays.toString(keys), Settings.REEL_LONG_PRESS_BUTTONS.key, keys[keys.length - 1]);
+        assertFalse(Settings.REEL_LONG_PRESS_BUTTONS.get());
+        assertFalse("it takes effect on the next long press, so no restart prompt", Settings.REEL_LONG_PRESS_BUTTONS.rebootApp);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REEL_LONG_PRESS_BUTTONS.key));
+        try {
+            Settings.REEL_LONG_PRESS_BUTTONS.save(true);
+            BaseSettings.PAUSED.save(true);
+            PauseForTests.pause(HushgramPause.Reason.SWITCH);
+            assertFalse(Settings.REEL_LONG_PRESS_BUTTONS.get());
+            assertTrue(Settings.REEL_LONG_PRESS_BUTTONS.savedValue());
+        } finally {
+            Settings.REEL_LONG_PRESS_BUTTONS.resetToDefault();
         }
     }
 }

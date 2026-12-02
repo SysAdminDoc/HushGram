@@ -2873,6 +2873,10 @@ Show the pause button first	先顯示暫停按鈕
 A tap on the playing video shows a pause button and the video keeps playing. Tap the button to pause it. A tap anywhere else while it shows opens the video in Reels, unless Taps on feed videos stay in the feed is on.	點擊正在播放的影片會顯示暫停按鈕，影片繼續播放。點擊按鈕即可暫停。按鈕顯示時點擊其他地方會在 Reels 中開啟影片，除非已開啟點擊動態影片時留在動態.
 # context: Reels settings: summary of Show the pause button first, a tap on a reel shows a pause button while it keeps playing; A tap on a reel is another row and Mute one of its choices, use their translations (#706)
 A tap on a playing reel shows a pause button and the reel keeps playing. Tap the button to pause it. A tap anywhere else while it shows takes it away. With A tap on a reel set to Mute, a tap mutes instead.	點擊正在播放的 Reel 會顯示暫停按鈕，Reel 繼續播放。點擊按鈕即可暫停。按鈕顯示時點擊其他地方會讓按鈕消失。若點擊 Reel 的操作設為靜音，點擊會改為靜音.
+# context: Reels settings: a switch, a long press on a reel shows round buttons around the finger in place of Instagram's long press menu (#943)
+Floating buttons on a long press	長按時顯示浮動按鈕
+# context: Summary of Floating buttons on a long press; the menu is the one Instagram shows on a long press on a reel, Back is the phone's Back (#943)
+A long press on a reel shows round buttons around your finger instead of Instagram's menu. Tap one to use it. Tap anywhere else or press Back to close them. A menu with more than the buttons can show opens as before.	長按 Reel 會在手指周圍顯示圓形按鈕，取代 Instagram 的選單。點擊其中一個即可使用。點擊其他地方或按返回鍵即可關閉。選單內容多於按鈕所能顯示時，會照常開啟選單.
 # context: Item in Items in the three-dot menus under Feed: Instagram's Report row in the menus behind the three dots (#697)
 Report	檢舉
 # context: Item in Items in the three-dot menus under Feed: Instagram's Unfollow row (#697)
