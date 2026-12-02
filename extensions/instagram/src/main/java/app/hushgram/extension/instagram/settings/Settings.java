@@ -1879,6 +1879,20 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hide_watched_stories", FALSE);
 
     /**
+     * Accounts you've muted, left out of the stories tray at the top of Home and the story viewer it
+     * opens ({@link app.hushgram.extension.instagram.stories.TrayAccounts}, #977). Off to start.
+     */
+    public static final BooleanSetting HIDE_MUTED_STORIES =
+            new BooleanSetting("hushgram_hide_muted_stories", FALSE);
+
+    /**
+     * Business and creator accounts, left out of the stories tray at the top of Home and the story
+     * viewer it opens ({@link app.hushgram.extension.instagram.stories.TrayAccounts}, #940). Off to start.
+     */
+    public static final BooleanSetting HIDE_PAGE_STORIES =
+            new BooleanSetting("hushgram_hide_page_stories", FALSE);
+
+    /**
      * Nothing in the stories tray at the top of Home loads: its items and the reels it fetches after
      * them are dropped as the tray's response is read. Off to start.
      */

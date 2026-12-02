@@ -905,6 +905,12 @@ Takes accounts that are live right now out of the row of stories at the top of H
 # context: Stories > title and summary of Hide stories you've watched (#940), the switch that takes accounts whose stories you've all watched out of the row of stories at the top of Home; reuse this table's names for View stories anonymously and Gray out stories you've watched
 Hide stories you've watched	隱藏已看過的限時動態
 Takes an account out of the row of stories at the top of Home once you've watched all its stories, so the row and the stories it opens show only what's new. With View stories anonymously on, turn on Gray out stories you've watched too. Pull down on Home to refresh after changing it.	看完一個帳號的所有限時動態後，將它從首頁頂端的限時動態橫列中移除，讓橫列和從中開啟的限時動態只顯示新的內容。開啟「匿名觀看限時動態」時，也請開啟「將已看過的限時動態顯示為灰色」。變更後請在首頁下拉以重新整理.
+# context: Stories > title and summary of Hide stories you've muted (#977), the switch that takes accounts whose stories you muted in Instagram out of the row of stories at the top of Home; use Instagram's own word for Mute in this language
+Hide stories you've muted	隱藏已靜音的限時動態
+Takes accounts whose stories you've muted out of the row of stories at the top of Home and the stories it opens. Pull down on Home to refresh after changing it.	將你已將限時動態設為靜音的帳號，從首頁頂端的限時動態橫列和從中開啟的限時動態中移除。變更後請在首頁下拉以重新整理。
+# context: Stories > title and summary of Hide stories from business and creator accounts (#940), the switch that takes stories of business and creator (professional) accounts out of the row of stories at the top of Home; reuse this table's words from Hide posts from business and creator accounts
+Hide stories from business and creator accounts	隱藏商業和創作者帳號的限時動態
+Takes stories from business and creator accounts, like brands, shops and pages, out of the row of stories at the top of Home. Friends with a creator account go too. To pick accounts one at a time, mute their stories and turn on Hide stories you've muted instead. Pull down on Home to refresh after changing it.	將商業和創作者帳號（例如品牌、商店和粉絲專頁）的限時動態從首頁頂端的限時動態橫列中移除。使用創作者帳號的朋友也會一併移除。若要逐一挑選帳號，請將他們的限時動態設為靜音，並改為開啟「隱藏已靜音的限時動態」。變更後請在首頁下拉以重新整理。
 A double tap on a comment doesn't like it. Starts off, so comments keep double tap to like until you turn this on.	雙擊留言不會按讚。預設關閉，因此留言會保留雙擊按讚功能，直到你啟用此選項。
 On messages	訊息
 A double tap on a message in a chat doesn't react to it. Starts off. A long press still shows the reactions.	雙擊聊天中的訊息不會傳送心情回應。預設關閉。長按仍會顯示心情回應選項。

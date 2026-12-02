@@ -74,6 +74,14 @@ final class StoriesCategory {
                             + "stories, so the row and the stories it opens show only what's new. With View stories "
                             + "anonymously on, turn on Gray out stories you've watched too. Pull down on Home to "
                             + "refresh after changing it.")));
+            stories.add(toggle(context, Settings.HIDE_MUTED_STORIES, L10n.t("Hide stories you've muted"),
+                    L10n.t("Takes accounts whose stories you've muted out of the row of stories at the top of Home "
+                            + "and the stories it opens. Pull down on Home to refresh after changing it.")));
+            stories.add(toggle(context, Settings.HIDE_PAGE_STORIES, L10n.t("Hide stories from business and creator accounts"),
+                    L10n.t("Takes stories from business and creator accounts, like brands, shops and pages, out of "
+                            + "the row of stories at the top of Home. Friends with a creator account go too. To pick "
+                            + "accounts one at a time, mute their stories and turn on Hide stories you've muted "
+                            + "instead. Pull down on Home to refresh after changing it.")));
             stories.add(toggle(context, Settings.STOP_LOADING_STORIES, L10n.t("Stop loading stories and highlights"),
                     L10n.t("Nothing in the row of stories at the top of Home loads, your own story included, and "
                             + "highlights on profiles stay empty too. Saves data. A story ring on a profile or in a chat "

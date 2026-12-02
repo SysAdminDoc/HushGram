@@ -65,11 +65,12 @@ public final class WatchedStories {
 
     /**
      * Put by the patch on each list of reels Home's stories tray or the story viewer opened from it
-     * is handed, [holder] being the tray's controller or the viewer. Returns [reels] itself unless
-     * an account is left out. Never throws.
+     * is handed, [holder] being the tray's controller or the viewer, then hands what's left to
+     * {@link TrayAccounts} for the muted and business or creator switches. Returns [reels] itself
+     * unless an account is left out. Never throws.
      */
     public static List<Object> hide(Object holder, List<Object> reels) {
-        return hideWith(holder, reels, WatchedStories::on, STUBS);
+        return TrayAccounts.hide(holder, hideWith(holder, reels, WatchedStories::on, STUBS));
     }
 
     static List<Object> hideWith(Object holder, List<Object> reels, BooleanSupplier on, Reader reader) {
