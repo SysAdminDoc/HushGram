@@ -71,6 +71,19 @@ public final class SaveLeftovers {
     private static final String INTERRUPTED = "interrupted_jobs";
     private static final String OUTCOMES = "hushgram-save-outcomes";
 
+    /**
+     * How many markers the list takes. Every save running or waiting holds one, and a save taking
+     * its turn holds its own for a moment before its place is crossed off, so full lines hold
+     * {@link MediaSave#MAX_IN_FLIGHT} + {@link MediaSave#MAX_QUEUED} + {@link MediaSave#MAX_WAITING}
+     * + 1. It was 64, which the longer lines would pass (#792), and a save whose turn came with
+     * the list full failed. Twice that leaves room for a marker a failed write couldn't cross off.
+     *
+     * <p>Each save that waits adds one write of a byte and one write of the list, on a worker and
+     * not on the tap. With full lines the list is about 10 KB of random names, against the
+     * megabytes of the save itself.
+     */
+    static final int MAX_JOBS = 2 * (MediaSave.MAX_IN_FLIGHT + MediaSave.MAX_QUEUED + MediaSave.MAX_WAITING + 1);
+
     private static final Object LOCK = new Object();
     private static boolean swept;
     private static boolean cleanupFinished;
@@ -126,7 +139,7 @@ public final class SaveLeftovers {
         synchronized (LOCK) {
             SharedPreferences ledger = application.getSharedPreferences(LEDGER, Context.MODE_PRIVATE);
             Set<String> jobs = new HashSet<>(ledger.getStringSet(JOBS, new HashSet<>()));
-            if (jobs.size() >= 64) throw new IllegalStateException("Save cleanup ledger is full");
+            if (jobs.size() >= MAX_JOBS) throw new IllegalStateException("Save cleanup ledger is full");
             String token = UUID.randomUUID().toString();
             File marker = outcome(application, token);
             try {

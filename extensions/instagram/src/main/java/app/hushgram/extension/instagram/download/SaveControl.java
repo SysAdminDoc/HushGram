@@ -408,12 +408,22 @@ public final class SaveControl {
         }
 
         /**
-         * The save waits its turn behind the ones running, and its notification and line say so.
-         * For a save not shown yet, which this reveals.
+         * The save waits its turn behind the ones running, and its line says so. With [notify] its
+         * notification says so too. One further back in line posts none until its turn comes
+         * ({@link #started}), so a long line can't use up Instagram's notifications. For a save
+         * not shown yet, which this reveals.
          */
-        void waiting() {
+        void waiting(boolean notify) {
             phase = Phase.WAITING;
-            reveal();
+            if (notify) {
+                reveal();
+                return;
+            }
+            synchronized (this) {
+                if (revealed) return;
+                revealed = true;
+            }
+            tell();
         }
 
         /** Its turn came: it starts downloading. */

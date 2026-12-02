@@ -181,6 +181,31 @@ public class SaveInterruptionTest {
         assertTrue(active().isEmpty());
     }
 
+    /**
+     * Full lines fit on the list (#792): three saves running, a hundred waiting and sixty posts
+     * waiting are all listed, the oldest waiting save still gets its own marker when its turn
+     * comes, and the next start tells of every one. The list took 64, so with the longer lines a
+     * save whose turn came would have failed.
+     */
+    @Test public void fullLinesFitOnTheListAndAreAllToldOnTheNextStart() throws Exception {
+        int full = MediaSave.MAX_IN_FLIGHT + 100 + 60;
+        for (int i = 0; i < MediaSave.MAX_IN_FLIGHT; i++) SaveLeftovers.beginJob(context);
+        for (int i = 0; i < 100 + 60; i++) {
+            SaveLeftovers.waiting(context);
+            // Taps come one at a time, so the worker queue never fills with these.
+            if (i % 16 == 15) Utils.awaitBackgroundTasksForTests();
+        }
+        Utils.awaitBackgroundTasksForTests();
+        assertEquals("a waiting save isn't listed", full, active().size());
+        SaveLeftovers.beginJob(context);
+        assertEquals(full + 1, active().size());
+        SaveLeftovers.forgetSweepForTests();
+        notice();
+        assertEquals(full + 1, SaveLeftovers.interruptedCount());
+        assertEquals((full + 1) + " saves stopped. Reopen the media and save again.", ShadowToast.getTextOfLatestToast());
+        assertTrue(active().isEmpty());
+    }
+
     /** One that started or ended is crossed off, even when the worker lists it only after that. */
     @Test public void aWaitingSaveThatLeftTheLineIsNotCounted() throws Exception {
         SaveLeftovers.Waiting started = SaveLeftovers.waiting(context);

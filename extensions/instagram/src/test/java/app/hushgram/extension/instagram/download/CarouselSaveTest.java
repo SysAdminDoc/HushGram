@@ -510,26 +510,51 @@ public class CarouselSaveTest {
         assertClean();
     }
 
-    /** With the line full, one more Download all says so and saves nothing, and the ones waiting still run. */
+    /**
+     * With the line full, one more Download all says so and saves nothing, and the ones waiting
+     * still run, in the order they were asked for. The line was ten long, and a person saving many
+     * posts in a row filled it (#792): now the sixtieth waits and the sixty first is refused, with
+     * its toast and log line. A waiting post is on the list, with no Cancel or worker until its turn.
+     */
     @Test public void aFullLineSaysSoAndTheWaitingOnesStillRun() throws Exception {
+        assertEquals(60, MediaSave.MAX_WAITING);
         CountDownLatch entered = new CountDownLatch(1);
         MediaSave.detailsForTests = details -> { entered.countDown(); await(release); };
         assertTrue(MediaSave.saveBatch(context, Collections.singletonList(page(false, "/first.jpg", "1")), null));
         assertTrue(entered.await(10, TimeUnit.SECONDS));
         List<CompletableFuture<MediaSave.BatchResult>> waiting = new ArrayList<>();
-        for (int i = 0; i < MediaSave.MAX_WAITING; i++) {
+        List<Integer> order = Collections.synchronizedList(new ArrayList<>());
+        for (int i = 0; i < 60; i++) {
             CompletableFuture<MediaSave.BatchResult> ended = new CompletableFuture<>();
             waiting.add(ended);
-            assertTrue(MediaSave.saveBatch(context, Collections.singletonList((MediaSave.Item) null), ended::complete));
+            final int number = i;
+            assertTrue(MediaSave.saveBatch(context, Collections.singletonList((MediaSave.Item) null), result -> {
+                order.add(number);
+                ended.complete(result);
+            }));
+            // Taps come one at a time: each waiting post's place goes on the list before the next.
+            Utils.awaitBackgroundTasksForTests();
         }
-        assertEquals(MediaSave.MAX_WAITING, MediaSave.batchesWaiting());
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("the sixtieth waits", "Queued. It starts once the post before it is saved.",
+                ShadowToast.getTextOfLatestToast());
+        assertEquals(60, MediaSave.batchesWaiting());
+        assertEquals("a waiting post isn't on the list", 61, active().size());
+        assertEquals("only the post saving has a Cancel", 1, SaveControl.running().size());
+        assertEquals("a waiting post holds a slot", 0, MediaSave.savesQueued());
+        LogBufferManager.clearLogBuffer();
         assertTrue("refused with its own message", MediaSave.saveBatch(context, Collections.singletonList(page(false, "/late.jpg", "2")), null));
         Shadows.shadowOf(Looper.getMainLooper()).idle();
-        assertEquals("Not saved: 10 posts are already waiting", ShadowToast.getTextOfLatestToast());
-        assertEquals(MediaSave.MAX_WAITING, MediaSave.batchesWaiting());
+        assertEquals("Not saved: 60 posts are already waiting", ShadowToast.getTextOfLatestToast());
+        String report = LogBufferManager.buildExportText();
+        assertTrue(report, report.contains("carousel not queued: 60 already waiting"));
+        assertEquals(60, MediaSave.batchesWaiting());
         release.countDown();
         for (CompletableFuture<MediaSave.BatchResult> ended : waiting) assertEquals(1, ended.get(20, TimeUnit.SECONDS).skipped);
         waitForSaves();
+        List<Integer> asked = new ArrayList<>();
+        for (int i = 0; i < 60; i++) asked.add(i);
+        assertEquals("the waiting posts ran out of order", asked, order);
         assertEquals(1, server.hits("/first.jpg"));
         assertEquals(0, server.hits("/late.jpg"));
         assertClean();
