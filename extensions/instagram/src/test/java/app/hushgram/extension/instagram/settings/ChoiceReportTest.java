@@ -82,27 +82,28 @@ public class ChoiceReportTest {
             assertEquals("Hide group buttons on the share sheet: disabled by its switch (hushgram_hide_share_sheet_group=off,"
                     + " hushgram_hide_share_sheet_search=off, hushgram_hide_share_sheet_people=off, hushgram_quick_send=off, hushgram_more_quick_send_people=off, hushgram_hidden_share_sheet_buttons=)", line(PatchFamily.SHARE_SHEET));
 
-            // Hide the search bar is a switch of the family too, so it alone makes the line say on (#545).
+            // Hide the search bar is a switch of the family too, so it alone makes the line say on (#545),
+            // through the family's other switches, since the group switch it's named after is off (#979).
             Settings.HIDE_SHARE_SHEET_SEARCH.save(true);
-            assertEquals("Hide group buttons on the share sheet: on (hushgram_hide_share_sheet_group=off,"
+            assertEquals("Hide group buttons on the share sheet: on through its other switches (hushgram_hide_share_sheet_group=off,"
                     + " hushgram_hide_share_sheet_search=on, hushgram_hide_share_sheet_people=off, hushgram_quick_send=off, hushgram_more_quick_send_people=off, hushgram_hidden_share_sheet_buttons=)", line(PatchFamily.SHARE_SHEET));
 
             // So is More people when you hold Share (discussion #811).
             Settings.HIDE_SHARE_SHEET_SEARCH.save(false);
             Settings.MORE_QUICK_SEND_PEOPLE.save(true);
-            assertEquals("Hide group buttons on the share sheet: on (hushgram_hide_share_sheet_group=off,"
+            assertEquals("Hide group buttons on the share sheet: on through its other switches (hushgram_hide_share_sheet_group=off,"
                     + " hushgram_hide_share_sheet_search=off, hushgram_hide_share_sheet_people=off, hushgram_quick_send=off, hushgram_more_quick_send_people=on, hushgram_hidden_share_sheet_buttons=)", line(PatchFamily.SHARE_SHEET));
 
             // And Turn on Hold Share to send (#889).
             Settings.MORE_QUICK_SEND_PEOPLE.save(false);
             Settings.QUICK_SEND.save(true);
-            assertEquals("Hide group buttons on the share sheet: on (hushgram_hide_share_sheet_group=off,"
+            assertEquals("Hide group buttons on the share sheet: on through its other switches (hushgram_hide_share_sheet_group=off,"
                     + " hushgram_hide_share_sheet_search=off, hushgram_hide_share_sheet_people=off, hushgram_quick_send=on, hushgram_more_quick_send_people=off, hushgram_hidden_share_sheet_buttons=)", line(PatchFamily.SHARE_SHEET));
 
             // And Hide people until you search (#899).
             Settings.QUICK_SEND.save(false);
             Settings.HIDE_SHARE_SHEET_PEOPLE.save(true);
-            assertEquals("Hide group buttons on the share sheet: on (hushgram_hide_share_sheet_group=off,"
+            assertEquals("Hide group buttons on the share sheet: on through its other switches (hushgram_hide_share_sheet_group=off,"
                     + " hushgram_hide_share_sheet_search=off, hushgram_hide_share_sheet_people=on, hushgram_quick_send=off, hushgram_more_quick_send_people=off, hushgram_hidden_share_sheet_buttons=)", line(PatchFamily.SHARE_SHEET));
         } finally {
             Settings.HIDDEN_SHARE_SHEET_BUTTONS.resetToDefault();

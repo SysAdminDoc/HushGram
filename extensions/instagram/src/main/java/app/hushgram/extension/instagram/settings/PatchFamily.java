@@ -1088,7 +1088,10 @@ public enum PatchFamily {
                 found.matched, found.expected);
     }
 
-    /** "on", "disabled by its switch" or "disabled while paused", then the saved switches. */
+    /**
+     * "on", "on through its other switches", "disabled by its switch" or "disabled while paused", then
+     * the saved switches.
+     */
     private String reportLine(boolean paused) {
         StringBuilder line = new StringBuilder(patchName).append(": ");
         if (switches.isEmpty() && staysWhilePaused == null) {
@@ -1109,9 +1112,15 @@ public enum PatchFamily {
         if (this == DOUBLE_TAP_LIKE) {
             for (BooleanSetting setting : switches) parents.addAll(setting.getParentSettings());
         }
+        boolean othersOn = false;
         for (BooleanSetting setting : switches) {
-            anyOn |= setting.savedValue() && reachable(setting) && !parents.contains(setting);
+            boolean acts = setting.savedValue() && reachable(setting) && !parents.contains(setting);
+            anyOn |= acts;
+            othersOn |= acts && setting != switches.get(0);
         }
+        // A family is named after its first switch, so with that one off and another acting, a bare "on"
+        // read as the first switch being on (#979).
+        boolean throughOthers = othersOn && !switches.get(0).savedValue();
         // What a tap on a reel does is a choice beside the switch, and a saved Pause or Mute counts as on.
         anyOn |= this == REEL_TAP_AND_VOLUME
                 && Settings.REEL_TAP_CHOICE.savedValue() != app.hushgram.extension.instagram.reels.ReelTapChoice.DEFAULT;
@@ -1121,7 +1130,8 @@ public enum PatchFamily {
         anyOn |= this == NOTIFICATION_GROUPS && !Settings.MUTED_NOTIFICATION_CHANNELS.savedValue().trim().isEmpty();
         // Notification kinds picked to hide act with every switch of the family off (#756).
         anyOn |= this == PROFILE_SUGGESTIONS && !Settings.HIDDEN_NOTIFICATION_KINDS.savedValue().trim().isEmpty();
-        line.append(paused ? "disabled while paused (saved " : anyOn ? "on (" : "disabled by its switch (");
+        line.append(paused ? "disabled while paused (saved " : !anyOn ? "disabled by its switch ("
+                : throughOthers ? "on through its other switches (" : "on (");
         for (int i = 0; i < switches.size(); i++) {
             if (i > 0) line.append(", ");
             BooleanSetting setting = switches.get(i);
