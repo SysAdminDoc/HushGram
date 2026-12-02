@@ -36,6 +36,9 @@ Every HushGram release, newest first.
 * `Show the pause button first` is new under Reels as well. A tap on a playing reel shows a pause button while the reel keeps playing, and a tap on the button pauses it. Starts off. Asked for in #706.
 * `Floating buttons on a long press` is new under Reels. A long press on a reel shows its menu as round buttons around your finger. Tap one to use it, or tap anywhere else or press Back to close them. A menu with more than the buttons can show opens the way it did. Starts off. Asked for in #943.
 * `iOS look for shared posts` is new under Stories. A post you share to your story gets a wider card with a soft shadow and a semibold name, the way the iPhone app draws it. Starts off. Asked for in #968.
+* `Chat menu buttons` is new under Messages. Pick which of a chat's top bar buttons move into one three-dot More menu, in your order. With `Glass in chats` on the menu opens as glass. Asked for in #966.
+* `Frosted edges on Activity` is new under Liquid glass. Activity, the screen the heart opens, blurs softly under its top bar and above the tab bar. Starts off. Asked for in #966.
+* `Glass menus` is new under Liquid glass. HushGram's own pop-up menus open on a rounded glass pane with what's behind them blurred. Starts off. Asked for in #966.
 
 ### Bug Fixes
 
@@ -71,6 +74,7 @@ Every HushGram release, newest first.
 * `Hide the emoji row` and `Hide likes on comments` now work on accounts where Instagram draws the comment sheet its newer way. Reported in #850.
 * The Reels tab icon is sharp at its normal size when the installed app has no pictures made for the phone's screen. It was only redrawn when `Tab icon size` or `Full-size Reels icon` changed its size. Reported in #863 and #826.
 * With `Use the highest refresh rate` on, a playing video holds the fastest refresh rate whether `Match the video's frame rate` is on or off. Android was dropping to the video's own rate under it. Reported in #868.
+* `Glass in chats` blurs a chat's theme picture under the message bar, where it showed a flat color, and keeps up as the keyboard moves the bar. Reported in #966.
 
 ### Improvements
 
