@@ -404,9 +404,17 @@ public class SaveProgressTest {
         }
         for (Thread worker : workers) finish(worker);
 
+        // The first three start together, each on its own worker, so which of them gets going first
+        // is up to the threads. Every save after them starts on its turn, in the order asked.
+        assertEquals("not every save started: " + began, total, began.size());
+        java.util.Set<Integer> together = new java.util.HashSet<>();
+        for (int number = 0; number < MediaSave.MAX_IN_FLIGHT; number++) together.add(number);
+        assertEquals("the first saves to start", together,
+                new java.util.HashSet<>(began.subList(0, MediaSave.MAX_IN_FLIGHT)));
         List<Integer> asked = new ArrayList<>();
-        for (int number = 0; number < total; number++) asked.add(number);
-        assertEquals("the saves started out of order", asked, began);
+        for (int number = MediaSave.MAX_IN_FLIGHT; number < total; number++) asked.add(number);
+        assertEquals("the waiting saves started out of order", asked,
+                new ArrayList<>(began.subList(MediaSave.MAX_IN_FLIGHT, total)));
         assertEquals("more than three saves ran at once", MediaSave.MAX_IN_FLIGHT, most.get());
         assertEquals(Downloader.Status.EXPIRED, expired.get(20, TimeUnit.SECONDS).status);
         String report = LogBufferManager.buildExportText();
