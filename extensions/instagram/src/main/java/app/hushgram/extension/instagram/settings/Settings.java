@@ -3062,8 +3062,10 @@ public class Settings extends BaseSettings {
 
     /**
      * A playing video's view asks Android for the video's own frame rate, Android 15 and up (#868,
-     * {@link app.hushgram.extension.instagram.misc.VideoFrameRate}), or for the fastest rate while
-     * {@link #HIGHEST_REFRESH_RATE} is on. Read before each frame, so no restart. Off to start.
+     * {@link app.hushgram.extension.instagram.misc.VideoFrameRate}), and its window for a refresh rate
+     * that frame rate divides into. While {@link #HIGHEST_REFRESH_RATE} is on, the window gets the
+     * fastest mode the video fits and the view asks for that mode's rate. Works on its own, with no
+     * parent switch. Read before each frame, so no restart. Off to start.
      */
     public static final BooleanSetting MATCH_VIDEO_FRAME_RATE =
             new BooleanSetting("hushgram_match_video_frame_rate", FALSE);

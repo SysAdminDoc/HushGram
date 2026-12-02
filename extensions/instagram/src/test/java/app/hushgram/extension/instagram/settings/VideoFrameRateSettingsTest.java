@@ -90,7 +90,7 @@ public class VideoFrameRateSettingsTest {
         assertNotNull(row);
         assertEquals("Match the video's frame rate", row.getTitle().toString());
         assertEquals("While a video plays, tells Android its frame rate and asks for a refresh rate that frame rate "
-                + "divides into, like 60 Hz for a 30 fps reel. Use the highest refresh rate comes first while it's on.",
+                + "divides into, like 60 Hz for a 30 fps reel. With Use the highest refresh rate on, it asks for the fastest one that fits.",
                 row.getSummary().toString());
         PreferenceCategory section = categoryHolding(page.getPreferenceScreen(), row);
         assertNotNull(section);

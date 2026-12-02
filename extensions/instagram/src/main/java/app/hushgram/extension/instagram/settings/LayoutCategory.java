@@ -147,8 +147,8 @@ final class LayoutCategory {
                 if (Build.VERSION.SDK_INT >= 35) {
                     layout.addPreference(mark(toggle(context, Settings.MATCH_VIDEO_FRAME_RATE, L10n.t("Match the video's frame rate"),
                             L10n.t("While a video plays, tells Android its frame rate and asks for a refresh rate that "
-                                    + "frame rate divides into, like 60 Hz for a 30 fps reel. Use the highest refresh rate "
-                                    + "comes first while it's on.")), SettingsIcons.PHONE));
+                                    + "frame rate divides into, like 60 Hz for a 30 fps reel. With Use the highest refresh "
+                                    + "rate on, it asks for the fastest one that fits.")), SettingsIcons.PHONE));
                 }
             }
             if (build.contains(PatchFamily.APP_ICON)) {

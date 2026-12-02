@@ -109,6 +109,22 @@ public class VideoFrameRateTest {
         };
     }
 
+    /** A Galaxy S22's modes, as its dumpsys display lists them: 120, 96, 60, 48, 30, 24 and 10 Hz at 1080 x 2316 (#868). */
+    private static RefreshRate.Mode[] s22() {
+        return new RefreshRate.Mode[]{
+                new RefreshRate.Mode(1, 1440, 3088, 120.00001f),
+                new RefreshRate.Mode(2, 1440, 3088, 96.00001f),
+                new RefreshRate.Mode(3, 1440, 3088, 60.000004f),
+                new RefreshRate.Mode(8, 1080, 2316, 120.00001f),
+                new RefreshRate.Mode(9, 1080, 2316, 96.00001f),
+                new RefreshRate.Mode(10, 1080, 2316, 60.000004f),
+                new RefreshRate.Mode(11, 1080, 2316, 48.000004f),
+                new RefreshRate.Mode(12, 1080, 2316, 30.000002f),
+                new RefreshRate.Mode(13, 1080, 2316, 24.000002f),
+                new RefreshRate.Mode(14, 1080, 2316, 10f),
+        };
+    }
+
     private WindowManager.LayoutParams window() {
         return controller.get().getWindow().getAttributes();
     }
@@ -380,9 +396,10 @@ public class VideoFrameRateTest {
     }
 
     /**
-     * While Use the highest refresh rate is on the window is left to it: nothing is asked, and a request
-     * held goes back. The video asks for the fastest mode's rate instead of its own, which let a screen
-     * that decides per layer drop to 60 Hz under it (#868).
+     * While Use the highest refresh rate is on, a 30 fps reel fits its fastest mode, 120 Hz, so the window
+     * is left to it, a request held goes back, and Hook status says the window already fits. The video
+     * asks for the fastest mode's rate instead of its own, which let a screen that decides per layer drop
+     * to 60 Hz under it (#868).
      */
     @Test
     public void theHighestRefreshRateComesFirst() {
@@ -392,6 +409,7 @@ public class VideoFrameRateTest {
         run(1000);
         assertWindow("never asked", 0, 0f);
         assertEquals("the view asks for the fastest mode at this size", 120.00001f, lastVote(reel), 0f);
+        assertTrue(HookStatus.report().toString(), HookStatus.report().toString().contains("window already fits the video 1"));
 
         Settings.HIGHEST_REFRESH_RATE.save(false);
         run(FRAME_MS);
@@ -437,6 +455,83 @@ public class VideoFrameRateTest {
         play(reel, 60);
         run(1000);
         assertEquals("both switches off ask for nothing", 2, votes.size());
+        String report = HookStatus.report().toString();
+        assertFalse("with Match the video's frame rate off the window isn't looked at: " + report,
+                report.contains("window already fits the video") || report.contains(VideoFrameRate.WINDOW_ASKED));
+    }
+
+    /**
+     * #868 on a Galaxy S22: with both switches on, a playing video's window was never asked, so the screen
+     * stayed at Use the highest refresh rate's 120 Hz whatever the video. A 48 fps video, which 120 Hz
+     * doesn't fit, gets the fastest mode it does fit, 96 Hz, its view asks for the same rate, and the window
+     * goes back to 120 Hz once the video stops or the viewer closes.
+     */
+    @Test
+    public void bothOnAVideoTheFastestModeDoesntFitGetsTheFastestModeItFits() {
+        Settings.HIGHEST_REFRESH_RATE.save(true);
+        modes = s22();
+        currentMode = 8;
+        Window window = controller.get().getWindow();
+        VideoFrameRate.track(window);
+        View decor = window.getDecorView();
+        watched = VideoFrameRate.watchedForTests(decor);
+        assertNotNull(watched);
+        // Use the highest refresh rate asked the window for 120 Hz as the activity resumed.
+        windowAsks(8, 0f);
+        TextureView reel = video();
+        play(reel, 48);
+        run(1500);
+        assertWindow("48 fps", 9, 0f);
+        assertEquals("the view asks for the window's rate", 96.00001f, lastVote(reel), 0f);
+        assertTrue(HookStatus.report().toString(), HookStatus.report().toString().contains(VideoFrameRate.WINDOW_ASKED + " 1"));
+
+        pause(reel);
+        run(VideoFrameRate.STOPPED_AFTER_MS + 50);
+        assertWindow("stopped: back to the fastest mode", 8, 0f);
+        play(reel, 48);
+        run(1500);
+        assertWindow("playing again", 9, 0f);
+        VideoFrameRate.quiet(decor);
+        assertWindow("activity paused: back to the fastest mode", 8, 0f);
+        run(1500);
+        assertWindow("back on screen", 9, 0f);
+        VideoFrameRate.release(decor);
+        assertWindow("viewer closed: back to the fastest mode", 8, 0f);
+    }
+
+    /**
+     * With both switches on, a video the fastest mode already fits (30 and 24 fps at 120 Hz) leaves the
+     * window at 120 Hz, and so does one no mode fits (25 fps on an S22). Nothing changes on screen, so
+     * Hook status counts each, once per video rate, for a phone pass to tell it from never running.
+     */
+    @Test
+    public void bothOnAVideoTheFastestModeFitsKeepsItAndSaysSo() {
+        Settings.HIGHEST_REFRESH_RATE.save(true);
+        modes = s22();
+        currentMode = 8;
+        windowAsks(8, 0f);
+        TextureView reel = video();
+        play(reel, 30);
+        run(1500);
+        assertWindow("30 fps", 8, 0f);
+        assertEquals(120.00001f, lastVote(reel), 0f);
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains("window already fits the video 1"));
+        assertFalse(report, report.contains(VideoFrameRate.WINDOW_ASKED));
+
+        clips.put(reel, new long[]{2 * NS_PER_SECOND, Math.round(NS_PER_SECOND / 24.0)});
+        run(1500);
+        assertWindow("24 fps", 8, 0f);
+        report = HookStatus.report().toString();
+        assertTrue(report, report.contains("window already fits the video 2"));
+
+        clips.put(reel, new long[]{4 * NS_PER_SECOND, Math.round(NS_PER_SECOND / 25.0)});
+        run(1500);
+        assertWindow("25 fps", 8, 0f);
+        report = HookStatus.report().toString();
+        assertTrue(report, report.contains("no display mode fits the video 1"));
+        assertFalse(report, report.contains(VideoFrameRate.WINDOW_ASKED));
+        assertEquals("the view still holds the fastest rate", 120.00001f, lastVote(reel), 0f);
     }
 
     /** With the display's modes unreadable, Use the highest refresh rate has a playing video ask for Android's high category. */

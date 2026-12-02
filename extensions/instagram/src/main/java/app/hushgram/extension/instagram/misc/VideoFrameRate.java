@@ -31,6 +31,7 @@ import java.util.WeakHashMap;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.instagram.settings.SettingsStatus;
+import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.HushgramPause;
@@ -59,12 +60,16 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  *       slowest display mode at the current resolution whose rate is a whole multiple of the video's
  *       and at least {@link #LOWEST_REFRESH} Hz, so 60 Hz for a 30 fps reel and 120 Hz for a 24 fps
  *       film where the screen has it. With no such mode it asks for that multiple by rate
- *       ({@code preferredRefreshRate}) and leaves the phone to pick. It stands aside while Use the
- *       highest refresh rate is on, which asks the same window for the fastest mode.
+ *       ({@code preferredRefreshRate}) and leaves the phone to pick. While Use the highest refresh rate
+ *       is on, which asks the same window for the fastest mode, it asks for the fastest mode the video
+ *       fits instead, so 96 Hz for a 48 fps video on a 120 Hz screen with a 96 Hz mode. When the fastest
+ *       mode already fits (a 30 fps reel at 120 Hz), or no mode fits, the window keeps the fastest mode
+ *       and Hook status counts it. One UI ignores the view's ask, so this one is what a Galaxy goes by.
  * </ul>
  *
  * <p>While Use the highest refresh rate is on, with this switch on or off, a playing video's view asks
- * for the rate of that fastest mode instead of its own. A screen that decides per layer lowers the rate
+ * for the rate of that fastest mode instead of its own, or for the slower one its window holds for it.
+ * A screen that decides per layer lowers the rate
  * under a playing video that asks for nothing or for its own rate, even with the window holding the
  * fastest mode, and the reporter of #868 traced Instagram's player handing a 60 fps reel's frames to
  * its TextureView about 10 and 20 ms apart: at 60 Hz two frames often land in one refresh and the first
@@ -73,14 +78,21 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  *
  * <p>Once a video's frames stop (paused, scrolled away), the view goes, the activity pauses or
  * closes, both switches are off or HushGram is paused, the view's request goes back to the
- * default and the window gets back what it held before. Below Android 15 it does nothing. Main
- * thread only.
+ * default and the window gets back what it held before, the fastest mode while Use the highest
+ * refresh rate is on. Below Android 15 it does nothing. Main thread only.
  */
 public final class VideoFrameRate {
     /** How each rate asked for on a video is counted in Hook status. */
     static final String ASKED = "Video frame rates asked for";
     /** How each refresh rate asked of a video's window is counted in Hook status. */
     static final String WINDOW_ASKED = "Video refresh rates asked of the window";
+    /**
+     * How a video's window left at the fastest mode, because that mode's rate is already a whole
+     * multiple of the video's, is counted in Hook status: nothing changes on screen, but it ran.
+     */
+    static final String FITS = "window already fits the video";
+    /** How a video's window left at the fastest mode, because no mode at its size fits the video, is counted in Hook status. */
+    static final String NO_FIT = "no display mode fits the video";
     /** How often a watched window is searched for videos. */
     static final long SCAN_EVERY_MS = 500;
     /** A video with no new frame for this long has stopped, and its request is taken back. */
@@ -154,9 +166,14 @@ public final class VideoFrameRate {
                 && (Settings.MATCH_VIDEO_FRAME_RATE.get() || Settings.HIGHEST_REFRESH_RATE.get());
     }
 
-    /** Whether Use the highest refresh rate asks for the window itself right now, so the window is left to it. */
+    /** Whether Use the highest refresh rate asks for the window itself right now, so the window gets the fastest mode a video fits. */
     static boolean highestAsks() {
         return Settings.HIGHEST_REFRESH_RATE.get();
+    }
+
+    /** Whether Match the video's frame rate asks a playing video's window for a rate the video fits. */
+    static boolean matchAsks() {
+        return Settings.MATCH_VIDEO_FRAME_RATE.get();
     }
 
     /**
@@ -209,14 +226,36 @@ public final class VideoFrameRate {
     }
 
     /**
+     * The id of the fastest mode with [current]'s pixel size whose rate is [rate] or a whole multiple of
+     * it, what a video's window asks for while Use the highest refresh rate is on, or 0 when there's
+     * none or [current] isn't in [modes]. The first of equal rates wins.
+     */
+    static int fastestModeFor(float rate, int current, @Nullable RefreshRate.Mode[] modes) {
+        if (modes == null || rate <= 0) return 0;
+        RefreshRate.Mode now = null;
+        for (RefreshRate.Mode mode : modes) if (mode != null && mode.id == current) now = mode;
+        if (now == null) return 0;
+        RefreshRate.Mode best = null;
+        for (RefreshRate.Mode mode : modes) {
+            if (mode == null || mode.width != now.width || mode.height != now.height || !multipleOf(mode.hertz, rate)) continue;
+            if (best == null || mode.hertz > best.hertz + HERTZ_SLACK) best = mode;
+        }
+        return best == null ? 0 : best.id;
+    }
+
+    /** The rate of the mode [id] in [modes], or 0 when it isn't there. */
+    static float hertzOf(int id, @Nullable RefreshRate.Mode[] modes) {
+        if (modes == null || id == 0) return 0;
+        for (RefreshRate.Mode mode : modes) if (mode != null && mode.id == id) return mode.hertz;
+        return 0;
+    }
+
+    /**
      * The rate of the fastest mode with [current]'s pixel size, the one Use the highest refresh rate
      * asks the window for, or 0 when there's none or [current] isn't in [modes].
      */
     static float fastestRate(int current, @Nullable RefreshRate.Mode[] modes) {
-        int id = RefreshRate.fastestId(current, modes);
-        if (id == 0 || modes == null) return 0;
-        for (RefreshRate.Mode mode : modes) if (mode != null && mode.id == id) return mode.hertz;
-        return 0;
+        return hertzOf(RefreshRate.fastestId(current, modes), modes);
     }
 
     /** The smallest whole multiple of [rate] that is at least {@link #LOWEST_REFRESH}: what's asked by rate when no mode has it. */
@@ -287,8 +326,17 @@ public final class VideoFrameRate {
         private float earlierRefresh;
         private int askedMode;
         private float askedRefresh;
-        /** The video rate the window was asked about, or 0 when it holds nothing of this class's. */
+        /** The video rate the window was last asked or left about, or 0 when it holds nothing of this class's. */
         float rate;
+        /** Whether Use the highest refresh rate was on when the window was last asked or left about. */
+        private boolean underHighest;
+        /** Whether the window was left as it was for [rate]: the fastest mode already fits it, or none does. */
+        private boolean left;
+        /**
+         * The rate of the mode the window holds for a video while Use the highest refresh rate is on, or 0.
+         * The video's view asks for the same rate.
+         */
+        float held;
         /** Set once a request threw: from then on this window is left as Instagram has it. */
         private boolean broken;
 
@@ -296,23 +344,42 @@ public final class VideoFrameRate {
             this.window = new WeakReference<>(window);
         }
 
-        /** Asks the window for [video]'s refresh rate, or gives it back with 0 or while Use the highest refresh rate asks. */
+        /**
+         * Asks the window for a refresh rate [video]'s frame rate divides into, or gives it back with 0.
+         * Alone, that's the slowest mode of 60 Hz or more ({@link #modeFor}). While Use the highest
+         * refresh rate is on, it's the fastest mode the video fits ({@link #fastestModeFor}): when that's
+         * the fastest mode itself, or no mode fits, the window keeps the fastest mode Use the highest
+         * refresh rate asked for, and Hook status counts it ({@link #FITS}, {@link #NO_FIT}). It used to
+         * stand aside whenever Use the highest refresh rate was on, so with both on a video's window was
+         * never asked (#868).
+         */
         void ask(View decor, float video) {
             if (broken) return;
             try {
                 Window target = window.get();
                 if (target == null) return;
-                if (video <= 0 || highestAsks()) {
+                if (video <= 0) {
                     giveBack();
                     return;
                 }
+                boolean highest = highestAsks();
                 WindowManager.LayoutParams params = target.getAttributes();
                 // Something else asked the window since: what it asked is what comes back later.
                 if (holding && !holds(params)) holding = false;
-                if (holding && video == rate) return;
+                if (video == rate && highest == underHighest && (holding || left)) return;
                 int[] current = new int[1];
                 RefreshRate.Mode[] found = modes.of(decor, current);
-                int id = modeFor(video, current[0], found);
+                int id;
+                if (highest) {
+                    int fastest = RefreshRate.fastestId(current[0], found);
+                    id = fastestModeFor(video, current[0], found);
+                    if (id == 0 || id == fastest) {
+                        leave(video, id != 0, hertzOf(fastest, found));
+                        return;
+                    }
+                } else {
+                    id = modeFor(video, current[0], found);
+                }
                 if (!holding) {
                     earlierMode = params.preferredDisplayModeId;
                     earlierRefresh = params.preferredRefreshRate;
@@ -328,13 +395,37 @@ public final class VideoFrameRate {
                 askedRefresh = params.preferredRefreshRate;
                 holding = true;
                 rate = video;
+                underHighest = highest;
+                left = false;
+                float hertz = id != 0 ? hertzOf(id, found) : askedRefresh;
+                held = highest ? hertz : 0;
                 target.setAttributes(params);
                 HookStatus.counted(FamilyNames.REFRESH_RATE, WINDOW_ASKED);
+                int mode = id;
+                Logger.printDebug(() -> "Video frame rate: the video runs at " + Math.round(video) + " fps, so its window asks for "
+                        + Math.round(hertz) + " Hz" + (mode != 0 ? " (display mode " + mode + ")" : " by rate")
+                        + (highest ? ", the fastest the video fits" : ""));
             } catch (Throwable failure) {
                 broken = true;
                 HookStatus.threw(FamilyNames.REFRESH_RATE, "video refresh rate", failure);
                 giveBack();
             }
+        }
+
+        /**
+         * Leaves the window at the fastest mode Use the highest refresh rate asked for ([fastest] Hz) while
+         * [video] plays: that mode already [fits] it, or none fits. What this class held goes back first.
+         */
+        private void leave(float video, boolean fits, float fastest) {
+            giveBack();
+            rate = video;
+            underHighest = true;
+            left = true;
+            HookStatus.counted(FamilyNames.REFRESH_RATE, fits ? FITS : NO_FIT);
+            String mode = fastest > 0 ? "its fastest mode, " + Math.round(fastest) + " Hz" : "its fastest mode";
+            Logger.printDebug(() -> "Video frame rate: the video runs at " + Math.round(video) + " fps, and "
+                    + (fits ? "the window's fastest mode already fits it, so the window keeps " + mode
+                    : "no display mode at this size fits it, so the window keeps " + mode));
         }
 
         private boolean holds(WindowManager.LayoutParams params) {
@@ -346,9 +437,11 @@ public final class VideoFrameRate {
          * request: a window something else asked since (Use the highest refresh rate) keeps that.
          */
         void giveBack() {
+            rate = 0;
+            left = false;
+            held = 0;
             if (!holding) return;
             holding = false;
-            rate = 0;
             try {
                 Window target = window.get();
                 if (target == null) return;
@@ -409,17 +502,20 @@ public final class VideoFrameRate {
             } else {
                 hold = 0;
             }
+            // With Match the video's frame rate on too, the window may hold a slower mode the video fits, and
+            // the video asks for that one: a view asking for the fastest would pull the other way.
+            float vote = hold != 0 && window.held > 0 ? window.held : hold;
             // The window follows the first video found that has a rate: one window has one refresh rate.
             float playing = 0;
             for (int i = videos.size() - 1; i >= 0; i--) {
                 Video video = videos.get(i);
-                if (!video.frame(now, hold)) {
+                if (!video.frame(now, vote)) {
                     videos.remove(i);
-                } else if (video.asked > 0) {
-                    playing = video.asked;
+                } else if (video.own > 0) {
+                    playing = video.own;
                 }
             }
-            window.ask(root, playing);
+            window.ask(root, matchAsks() ? playing : 0);
         }
 
         void stopAll() {
@@ -471,6 +567,8 @@ public final class VideoFrameRate {
         private long changedAt;
         /** The rate asked for on the view ({@link #HIGH} included), or 0 when it asks for nothing. */
         float asked;
+        /** The video's own rate as last worked out, or 0 when it isn't known, held fast rate or not. */
+        float own;
 
         Video(TextureView view) {
             this.view = new WeakReference<>(view);
@@ -501,7 +599,9 @@ public final class VideoFrameRate {
             }
             long[] ordered = new long[count];
             for (int i = 0; i < count; i++) ordered[i] = ring[(start + i) % WINDOW];
-            float rate = hold != 0 && count >= MIN_FRAMES ? hold : rateOf(ordered, count);
+            // The video's own rate is worked out while it holds a fast rate too: the window asks by it.
+            own = rateOf(ordered, count);
+            float rate = hold != 0 && count >= MIN_FRAMES ? hold : own;
             if (rate != 0 && rate != asked) {
                 HookStatus.invoked(FamilyNames.REFRESH_RATE);
                 voter.vote(video, rate);
@@ -515,6 +615,7 @@ public final class VideoFrameRate {
         void stop() {
             count = 0;
             start = 0;
+            own = 0;
             if (asked == 0) return;
             asked = 0;
             TextureView video = view.get();

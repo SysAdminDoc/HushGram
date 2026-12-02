@@ -48,7 +48,9 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  *
  * <p>On Android 15 and up a playing video's view asks for the same fastest rate while this is on
  * ({@link VideoFrameRate}), since a screen that decides per layer otherwise lowers the rate under a
- * video even with the window holding the fastest mode (#868).
+ * video even with the window holding the fastest mode (#868). With Match the video's frame rate on as
+ * well, a playing video's window gets the fastest mode the video's frame rate divides into instead, and
+ * this request back once the video stops.
  */
 public final class RefreshRate {
     /** Windows this class set a mode on, so turning it off only undoes its own request. */
