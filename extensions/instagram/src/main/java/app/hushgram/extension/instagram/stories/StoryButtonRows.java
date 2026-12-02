@@ -47,6 +47,10 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *
  * <p>Both buttons draw in the color Instagram's own icons on a story take: white, or the picked
  * color's shade with Icons in the accent color on (#963).
+ *
+ * <p>In the bottom row the buttons take the step Instagram puts between Like and Share rather than
+ * their 48dp boxes, so every icon along the row is the same distance from the next (#891,
+ * {@link #space}).
  */
 final class StoryButtonRows {
     /** Instagram's row of buttons at the bottom right of a story, and the Like button's box and Share in it. */
@@ -60,6 +64,14 @@ final class StoryButtonRows {
     private static final ColorStateList WHITE = ColorStateList.valueOf(Color.WHITE);
 
     static final String FOLLOW_HOOK = "story button in the bottom row";
+
+    /**
+     * The narrowest and widest step from Like's middle to Share's, in dp, that HushGram's buttons in the
+     * bottom row take as their own (#891). Past these the row's layout isn't the one known, and the
+     * buttons keep their 48dp boxes.
+     */
+    static final int MIN_STEP_DP = 28;
+    static final int MAX_STEP_DP = 72;
 
     /** The look each button in a bottom row gets each frame, by the button. Main thread only. */
     private static final Map<View, Follow> FOLLOWS = new WeakHashMap<>();
@@ -156,7 +168,10 @@ final class StoryButtonRows {
             if (low) intoFooter(target, button);
             else intoHeader.accept(target, button);
         }
-        if (low) follow(button).watch(root, header, target, intoHeader, family);
+        if (low) {
+            follow(button).watch(root, header, target, intoHeader, family);
+            space(target);
+        }
         if (recheck && byThumb && footer != null) {
             button.post(() -> place(button, root, header, footer, true, intoHeader, false, family));
         }
@@ -173,7 +188,8 @@ final class StoryButtonRows {
 
     /**
      * Looks at a button in the bottom row before each frame, and puts it where {@link #place} would
-     * once the row stops showing Like and Share (#964). Stops as soon as the button is out of the row.
+     * once the row stops showing Like and Share (#964), and while they show, spaces the row again in
+     * case they moved (#891). Stops as soon as the button is out of the row.
      * Holds every view weakly, so a recycled page lets go of it.
      */
     private static final class Follow implements ViewTreeObserver.OnPreDrawListener {
@@ -220,7 +236,8 @@ final class StoryButtonRows {
                     stop();
                     return true;
                 }
-                if (!bare(row, page)) return true;
+                // Spaced again when Like or Share moved, and this frame laid out again if it changed.
+                if (!bare(row, page)) return !space(row);
                 stop();
                 place(view, page, header.get(), row, true, intoHeader, false, family);
                 // The rows changed, so this frame is laid out again with the button where it went.
@@ -236,7 +253,7 @@ final class StoryButtonRows {
     /**
      * Puts [button] before Like in the bottom row, or first when the row has no Like, so Instagram's
      * Like and Share keep their places at the edge. The same 48dp box as in the header, taking 40dp
-     * of the row's height.
+     * of the row's height, until {@link #space} gives it the row's step.
      */
     static void intoFooter(LinearLayout row, View button) {
         int at = 0;
@@ -255,6 +272,86 @@ final class StoryButtonRows {
         params.bottomMargin = overhang;
         params.gravity = Gravity.CENTER;
         row.addView(button, at, params);
+    }
+
+    /**
+     * Spaces HushGram's buttons in the bottom row [row] the way Instagram spaces Like and Share (#891):
+     * each button's box is as wide as the step from Like's middle to Share's, so every middle along the
+     * row is one step from the next, and the first button's middle sits as far past what comes before
+     * it as Like's middle did. A step outside {@link #MIN_STEP_DP} to {@link #MAX_STEP_DP} keeps the
+     * 48dp boxes. Nothing changes until Like and Share are laid out and showing. True when a button's
+     * layout changed.
+     */
+    static boolean space(LinearLayout row) {
+        int likeId = id(row, LIKE);
+        int shareId = id(row, SHARE);
+        if (likeId == 0 || shareId == 0) return false;
+        View like = row.findViewById(likeId);
+        View share = row.findViewById(shareId);
+        if (like == null || share == null || like.getWidth() <= 0 || share.getWidth() <= 0
+                || !shownWithin(like, row) || !shownWithin(share, row)) {
+            return false;
+        }
+        View likeChild = like;
+        while (likeChild.getParent() != row) {
+            if (!(likeChild.getParent() instanceof View)) return false;
+            likeChild = (View) likeChild.getParent();
+        }
+        float density = row.getResources().getDisplayMetrics().density;
+        int likeMiddle = middleIn(like, row);
+        int step = Math.abs(middleIn(share, row) - likeMiddle);
+        int width = Math.round(48 * density);
+        int first = 0;
+        if (step >= Math.round(MIN_STEP_DP * density) && step <= Math.round(MAX_STEP_DP * density)) {
+            ViewGroup.LayoutParams raw = likeChild.getLayoutParams();
+            int margin = raw instanceof ViewGroup.MarginLayoutParams ? ((ViewGroup.MarginLayoutParams) raw).getMarginStart() : 0;
+            boolean rtl = row.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            int fromStart = rtl ? likeChild.getRight() + margin - likeMiddle : likeMiddle - (likeChild.getLeft() - margin);
+            width = step;
+            first = fromStart - step / 2;
+        }
+        int likeAt = row.indexOfChild(likeChild);
+        int firstAt = -1;
+        int lastAt = -1;
+        for (int i = 0; i < likeAt; i++) {
+            if (!ours(row.getChildAt(i))) continue;
+            if (firstAt < 0) firstAt = i;
+            lastAt = i;
+        }
+        boolean changed = false;
+        for (int i = Math.max(firstAt, 0); firstAt >= 0 && i <= lastAt; i++) {
+            View child = row.getChildAt(i);
+            if (!ours(child)) continue;
+            changed |= size(child, width, i == firstAt ? first : 0, i == lastAt ? -first : 0);
+        }
+        return changed;
+    }
+
+    /** Whether [view] is one of HushGram's buttons in a bottom row, and takes room in it. */
+    private static boolean ours(View view) {
+        return view.getVisibility() != View.GONE && FOLLOWS.containsKey(view);
+    }
+
+    /** Gives [button] [width] and the start and end margins, keeping its height; true when that changed it. */
+    private static boolean size(View button, int width, int start, int end) {
+        ViewGroup.LayoutParams raw = button.getLayoutParams();
+        if (!(raw instanceof LinearLayout.LayoutParams)) return false;
+        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) raw;
+        if (params.width == width && params.getMarginStart() == start && params.getMarginEnd() == end) return false;
+        params.width = width;
+        params.setMarginStart(start);
+        params.setMarginEnd(end);
+        button.setLayoutParams(params);
+        return true;
+    }
+
+    /** Where [view]'s middle is laid out past [row]'s left edge. */
+    private static int middleIn(View view, View row) {
+        int left = 0;
+        for (View at = view; at != row && at != null; at = at.getParent() instanceof View ? (View) at.getParent() : null) {
+            left += at.getLeft();
+        }
+        return left + view.getWidth() / 2;
     }
 
     private static int id(View view, String name) {

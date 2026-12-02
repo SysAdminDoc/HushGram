@@ -6,11 +6,13 @@ package app.hushgram.extension.instagram.stories;
 
 import android.os.Build;
 import android.os.SystemClock;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
@@ -693,7 +695,8 @@ public final class StorySeekBar {
 
         /**
          * Puts the time at the start of [seek] (#784), {@link #timeBottom} up, the text's start where the
-         * bar's line starts, or takes it away with its switch off.
+         * bar's line starts, or a gap past the small views in the story's bottom start corner at the
+         * time's height (#891, {@link #cornerEnd}), or takes it away with its switch off.
          */
         private void showTime(SeekBar seek) {
             if (!timeWanted()) {
@@ -716,6 +719,18 @@ public final class StorySeekBar {
             }
             int start = Math.max(dp(seek, TIME_START_DP), seek.getPaddingStart() - shown.getPaddingStart());
             int over = timeBottomFor(shown, start);
+            List<View> skip = new ArrayList<>();
+            skip.add(seek);
+            skip.add(shown);
+            for (WeakReference<View> held : timeRows) {
+                View row = held.get();
+                if (row != null) skip.add(row);
+            }
+            int past = cornerEnd(parent, shown, over, skip);
+            if (past >= 0 && past + dp(seek, TIME_START_DP) > start) {
+                start = past + dp(seek, TIME_START_DP);
+                over = timeBottomFor(shown, start);
+            }
             FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) shown.getLayoutParams();
             if (params.bottomMargin != over || params.getMarginStart() != start) {
                 params.bottomMargin = over;
@@ -1000,6 +1015,90 @@ public final class StorySeekBar {
             lowest = Math.max(lowest, drawnBottomAcross(child, at, into, wide, depth + 1));
         }
         return lowest;
+    }
+
+    /**
+     * How far in from the start edge of [frame] the small views Instagram draws in the story's bottom
+     * start corner end where the time [shown] sits [over] pixels up from the frame's bottom (#891): the
+     * picture of someone who reposted it, an emoji bubble beside it and the like. -1 when none reaches
+     * the time's height. Each counts as a view that draws something, less than half the frame's width
+     * and a third of its height, starting in its first quarter; a small group with a background counts
+     * whole. The views in [skip] and everything under them don't count.
+     */
+    static int cornerEnd(ViewGroup frame, TextView shown, int over, List<View> skip) {
+        int width = frame.getWidth();
+        int height = frame.getHeight();
+        int tall = shown.getHeight() > 0 ? shown.getHeight() : shown.getMeasuredHeight();
+        if (width <= 0 || height <= 0 || tall <= 0) return -1;
+        int[] origin = new int[2];
+        frame.getLocationInWindow(origin);
+        Corner corner = new Corner(frame, origin, height - over - tall, height - over, skip);
+        return corner.endUnder(frame, 0, -1);
+    }
+
+    /** How deep under the time's frame {@link #cornerEnd} looks. */
+    static final int CORNER_LEVELS = 16;
+
+    /** One look for {@link #cornerEnd}: the frame, where it is, and the time's band in it. */
+    private static final class Corner {
+        private final int width;
+        private final int height;
+        private final int left;
+        private final int top;
+        private final int bandTop;
+        private final int bandBottom;
+        private final boolean rtl;
+        private final List<View> skip;
+        private final int[] at = new int[2];
+
+        Corner(ViewGroup frame, int[] origin, int bandTop, int bandBottom, List<View> skip) {
+            this.width = frame.getWidth();
+            this.height = frame.getHeight();
+            this.left = origin[0];
+            this.top = origin[1];
+            this.bandTop = bandTop;
+            this.bandBottom = bandBottom;
+            this.rtl = frame.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            this.skip = skip;
+        }
+
+        /** The furthest end under [group], at least [end]. */
+        int endUnder(ViewGroup group, int depth, int end) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                if (child.getVisibility() != View.VISIBLE || child.getAlpha() == 0f || skip.contains(child)) continue;
+                if (child instanceof ViewGroup && (child.getBackground() == null || !small(child))) {
+                    if (depth < CORNER_LEVELS) end = endUnder((ViewGroup) child, depth + 1, end);
+                    continue;
+                }
+                end = Math.max(end, endOf(child));
+            }
+            return end;
+        }
+
+        private boolean small(View view) {
+            int w = view.getWidth();
+            int h = view.getHeight();
+            return w > 0 && h > 0 && w * 2 <= width && h * 3 <= height;
+        }
+
+        /** Where [view] ends past the frame's start edge, when it's in the corner at the time's height; -1 if not. */
+        private int endOf(View view) {
+            if (!small(view)) return -1;
+            if (view.getBackground() == null) {
+                // A plain view with no background, an image with nothing in it or a text with no words draws nothing.
+                if (view.getClass() == View.class) return -1;
+                if (view instanceof ImageView && ((ImageView) view).getDrawable() == null) return -1;
+                if (view instanceof TextView && TextUtils.isEmpty(((TextView) view).getText())) return -1;
+            }
+            view.getLocationInWindow(at);
+            int x = at[0] - left;
+            int y = at[1] - top;
+            int w = view.getWidth();
+            if (y >= bandBottom || y + view.getHeight() <= bandTop) return -1;
+            if (rtl) return x + w <= width + 1 && (width - x - w) * 4 <= width ? width - x : -1;
+            return x >= -1 && x * 4 <= width ? x + w : -1;
+        }
     }
 
     /**

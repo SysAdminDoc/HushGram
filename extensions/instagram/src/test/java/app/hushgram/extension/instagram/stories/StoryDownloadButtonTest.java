@@ -498,6 +498,81 @@ public class StoryDownloadButtonTest {
         assertEquals(2, story.row.getChildCount());
     }
 
+    /** Lays [row] out [width] pixels wide and 100 tall, as the window would. */
+    private static void layOut(LinearLayout row, int width) {
+        row.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(100, View.MeasureSpec.EXACTLY));
+        row.layout(0, 0, width, 100);
+    }
+
+    private static int middle(View view) {
+        return view.getLeft() + view.getWidth() / 2;
+    }
+
+    /**
+     * #891: in the bottom row the Seen and Download buttons sat 48dp apart while Instagram puts Like and
+     * Share closer, so the gaps along the row didn't match. On a 1080 pixel row, each button's middle is
+     * now as far from the next one's as Like's is from Share's, and the Send message box ends as far
+     * from the first button's middle as it did from Like's.
+     */
+    @Test
+    public void theBottomRowSpacesOurButtonsAsInstagramSpacesLikeAndShare() {
+        LinearLayout row = new LinearLayout(activity);
+        row.setId(footerId);
+        View box = new View(activity);
+        row.addView(box, new LinearLayout.LayoutParams(0, 100, 1f));
+        FrameLayout like = new FrameLayout(activity);
+        like.setId(likeId);
+        LinearLayout.LayoutParams likeAt = new LinearLayout.LayoutParams(36, 100);
+        likeAt.setMarginStart(14);
+        row.addView(like, likeAt);
+        ImageView share = new ImageView(activity);
+        share.setId(shareId);
+        LinearLayout.LayoutParams shareAt = new LinearLayout.LayoutParams(36, 100);
+        shareAt.setMarginStart(4);
+        shareAt.setMarginEnd(14);
+        row.addView(share, shareAt);
+        FrameLayout root = new FrameLayout(activity);
+        root.addView(row);
+        activity.setContentView(root);
+        layOut(row, 1080);
+        int pitch = middle(share) - middle(like);
+        int boxToLike = middle(like) - box.getRight();
+        int likeAtStart = middle(like);
+        assertEquals(40, pitch);
+
+        ImageView seen = new ImageView(activity);
+        ImageView download = new ImageView(activity);
+        BiConsumer<LinearLayout, View> intoHeader = LinearLayout::addView;
+        StoryButtonRows.place(seen, root, null, row, true, intoHeader, false, "test");
+        StoryButtonRows.place(download, root, null, row, true, intoHeader, false, "test");
+        assertEquals(Arrays.asList(box, seen, download, like, share), children(row));
+        layOut(row, 1080);
+        row.getViewTreeObserver().dispatchOnPreDraw();
+        layOut(row, 1080);
+
+        assertEquals("Seen to Download", pitch, middle(download) - middle(seen));
+        assertEquals("Download to Like", pitch, middle(like) - middle(download));
+        assertEquals("Like to Share", pitch, middle(share) - middle(like));
+        assertEquals("the box to the first button", boxToLike, middle(seen) - box.getRight());
+        assertEquals("Like stays where it was", likeAtStart, middle(like));
+        float density = activity.getResources().getDisplayMetrics().density;
+        assertEquals("still 40dp of the row's height", Math.round(40 * density),
+                seen.getLayoutParams().height + ((LinearLayout.LayoutParams) seen.getLayoutParams()).topMargin
+                        + ((LinearLayout.LayoutParams) seen.getLayoutParams()).bottomMargin);
+
+        row.getViewTreeObserver().dispatchOnPreDraw();
+        layOut(row, 1080);
+        assertEquals("a second frame changes nothing", pitch, middle(download) - middle(seen));
+        assertEquals(boxToLike, middle(seen) - box.getRight());
+    }
+
+    private static List<View> children(LinearLayout row) {
+        List<View> all = new ArrayList<>();
+        for (int i = 0; i < row.getChildCount(); i++) all.add(row.getChildAt(i));
+        return all;
+    }
+
     /**
      * With Icons in the accent color on, the arrow takes the shade Instagram's own icons on a story
      * take, as the heart beside it and the three dots do, and turns white again once it's off (#963).

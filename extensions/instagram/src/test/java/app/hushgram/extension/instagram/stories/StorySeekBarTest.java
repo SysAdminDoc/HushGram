@@ -983,6 +983,70 @@ public class StorySeekBarTest {
         assertTrue("clear of the buttons: " + timeEnd + " vs " + at[0], timeEnd <= at[0]);
     }
 
+    /**
+     * #891: on a story with a picture and an emoji bubble in its bottom start corner, just above the
+     * bar, the time sat on both. It now starts a gap past them, as the feed's time does past a
+     * reposter's picture, and comes back to the start once they're gone.
+     */
+    @Test
+    public void theTimeStartsPastPicturesInTheStorysBottomCorner() {
+        android.widget.ImageView face = new android.widget.ImageView(activity);
+        face.setImageDrawable(new android.graphics.drawable.ColorDrawable(0xFFFFFFFF));
+        FrameLayout.LayoutParams faceAt = new FrameLayout.LayoutParams(48, 48, Gravity.BOTTOM | Gravity.START);
+        faceAt.bottomMargin = 140;
+        faceAt.setMarginStart(16);
+        viewerView.addView(face, faceAt);
+        TextView bubble = new TextView(activity);
+        bubble.setText("fire");
+        FrameLayout.LayoutParams bubbleAt = new FrameLayout.LayoutParams(64, 40, Gravity.BOTTOM | Gravity.START);
+        bubbleAt.bottomMargin = 148;
+        bubbleAt.setMarginStart(72);
+        viewerView.addView(bubble, bubbleAt);
+        idle();
+        Settings.STORY_SEEK_BAR.save(true);
+        Settings.STORY_SEEK_TIME.save(true);
+        StorySeekBar.resumed(viewer);
+        idle();
+        TextView time = time();
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) time.getLayoutParams();
+        assertEquals("still right over the bar", 120 + 32 + 2, params.bottomMargin);
+        assertTrue("past the bubble's end: " + params.getMarginStart(), params.getMarginStart() >= 72 + 64 + 2);
+
+        face.setVisibility(View.GONE);
+        bubble.setVisibility(View.GONE);
+        tick();
+        idle();
+        params = (FrameLayout.LayoutParams) time.getLayoutParams();
+        int rest = Math.max(8, bar().getPaddingStart() - time.getPaddingStart());
+        assertEquals("back at the start", rest, params.getMarginStart());
+    }
+
+    /**
+     * #891, the other way: what's drawn in the corner above the time, or across most of the story,
+     * leaves the time at the start.
+     */
+    @Test
+    public void theTimeStaysAtTheStartPastWhatIsntInItsWay() {
+        TextView above = new TextView(activity);
+        above.setText("caption");
+        FrameLayout.LayoutParams aboveAt = new FrameLayout.LayoutParams(64, 40, Gravity.BOTTOM | Gravity.START);
+        aboveAt.bottomMargin = 260;
+        viewerView.addView(above, aboveAt);
+        TextView wide = new TextView(activity);
+        wide.setText("a sticker across the story");
+        FrameLayout.LayoutParams wideAt = new FrameLayout.LayoutParams(280, 40, Gravity.BOTTOM | Gravity.START);
+        wideAt.bottomMargin = 150;
+        viewerView.addView(wide, wideAt);
+        idle();
+        Settings.STORY_SEEK_BAR.save(true);
+        Settings.STORY_SEEK_TIME.save(true);
+        StorySeekBar.resumed(viewer);
+        idle();
+        TextView time = time();
+        int rest = Math.max(8, bar().getPaddingStart() - time.getPaddingStart());
+        assertEquals("where the bar's line starts", rest, ((FrameLayout.LayoutParams) time.getLayoutParams()).getMarginStart());
+    }
+
     /** #784: what a row draws over a span, its children read where they sit and a group with a background whole. */
     @Test
     public void whatARowDrawsOverASpan() {
