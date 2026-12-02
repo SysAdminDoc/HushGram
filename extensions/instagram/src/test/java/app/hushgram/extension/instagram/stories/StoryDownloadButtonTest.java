@@ -62,6 +62,7 @@ public class StoryDownloadButtonTest {
     private int footerId;
     private int likeId;
     private int shareId;
+    private int selfId;
     private final AtomicBoolean thumb = new AtomicBoolean(false);
 
     /** A story's view holder: its header root, with the row of buttons and the three-dot menu in it. */
@@ -82,25 +83,46 @@ public class StoryDownloadButtonTest {
 
     /**
      * A story's view holder with Instagram's bottom row too (#647): the toolbar under the story, and
-     * in it the row with Like and Share at the end.
+     * in it the Send message box taking what the row leaves (48dp tall, as 457's) and the row with
+     * Like and Share at the end. Your own toolbar sits beside it, hidden as on someone else's story.
      */
     private final class Footed {
         final Header header = new Header();
         final LinearLayout toolbar = new LinearLayout(activity);
+        final View box = new View(activity);
         final LinearLayout row = new LinearLayout(activity);
         final FrameLayout like = new FrameLayout(activity);
         final ImageView share = new ImageView(activity);
+        final LinearLayout self = new LinearLayout(activity);
 
         Footed() {
             row.setId(footerId);
             like.setId(likeId);
             share.setId(shareId);
+            self.setId(selfId);
+            self.setVisibility(View.GONE);
             row.addView(like);
             row.addView(share);
-            toolbar.addView(new View(activity));
+            toolbar.addView(box, new LinearLayout.LayoutParams(0, dp(48), 1f));
             toolbar.addView(row);
             header.root.addView(toolbar);
+            header.root.addView(self);
         }
+
+        /** Your own story: Instagram shows your own toolbar (Activity to More) under it. */
+        void yourOwn() {
+            self.setVisibility(View.VISIBLE);
+        }
+
+        /** The Send message box at [height] dp, as a longer hint or a reply being typed makes it. */
+        void boxTall(int height) {
+            box.getLayoutParams().height = dp(height);
+            box.requestLayout();
+        }
+    }
+
+    private int dp(int value) {
+        return Math.round(value * activity.getResources().getDisplayMetrics().density);
     }
 
     /** A story item whose Media is [media], read the way the patch's stub reads it. */
@@ -158,9 +180,11 @@ public class StoryDownloadButtonTest {
         footerId = View.generateViewId();
         likeId = View.generateViewId();
         shareId = View.generateViewId();
+        selfId = View.generateViewId();
         StoryButtonRows.putIdForTests(activity, StoryButtonRows.FOOTER, footerId);
         StoryButtonRows.putIdForTests(activity, StoryButtonRows.LIKE, likeId);
         StoryButtonRows.putIdForTests(activity, StoryButtonRows.SHARE, shareId);
+        StoryButtonRows.putIdForTests(activity, StoryButtonRows.SELF, selfId);
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -421,7 +445,8 @@ public class StoryDownloadButtonTest {
     /**
      * Your own highlight (#850): Instagram leaves the bottom row showing with Like and Share hidden in
      * it, over your own toolbar, and a button put there sat on Send and More. It stays at the top, also
-     * after the look that follows Instagram's bind, and comes back down on a story showing Like.
+     * after the look that follows Instagram's bind and through the frames after, and comes back down
+     * on a story showing Like.
      */
     @Test
     public void aBottomRowWithLikeAndShareHiddenKeepsItAtTheTop() {
@@ -429,6 +454,7 @@ public class StoryDownloadButtonTest {
         thumb.set(true);
         story.like.setVisibility(View.GONE);
         story.share.setVisibility(View.GONE);
+        story.yourOwn();
         activity.setContentView(story.header.root);
         bind(new Item(new Object()), story);
         ImageView button = StoryDownloadButton.find(story.header.row);
@@ -436,6 +462,7 @@ public class StoryDownloadButtonTest {
         assertEquals(1, story.header.row.indexOfChild(button));
         assertEquals(2, story.row.getChildCount());
         afterTheBind();
+        nextFrame(story);
         assertSame(button, StoryDownloadButton.find(story.header.row));
         assertEquals(2, story.row.getChildCount());
 
@@ -447,9 +474,9 @@ public class StoryDownloadButtonTest {
 
     /**
      * Your own story (#964): the holder was last bound for someone else's, so the bottom row still
-     * shows Like when the button is bound, and Instagram hides Like and Share after its bind is done.
-     * The button goes back up with the next frame instead of staying on your own toolbar, and comes
-     * back down on a story showing Like.
+     * shows Like when the button is bound, and Instagram hides Like and Share and shows your own
+     * toolbar after its bind is done. The button goes back up with the next frame instead of staying
+     * on your own toolbar, and comes back down on a story showing Like.
      */
     @Test
     public void aBottomRowThatHidesLikeLaterSendsItBackUp() {
@@ -465,13 +492,17 @@ public class StoryDownloadButtonTest {
 
         story.like.setVisibility(View.INVISIBLE);
         story.share.setVisibility(View.GONE);
+        story.yourOwn();
         nextFrame(story);
         assertSame(button, StoryDownloadButton.find(story.header.row));
         assertEquals(1, story.header.row.indexOfChild(button));
         assertEquals(2, story.row.getChildCount());
+        nextFrame(story);
+        assertSame("and stays up", button, StoryDownloadButton.find(story.header.row));
 
         story.like.setVisibility(View.VISIBLE);
         story.share.setVisibility(View.VISIBLE);
+        story.self.setVisibility(View.GONE);
         bind(new Item(new Object()), story);
         assertSame(button, StoryDownloadButton.find(story.row));
         nextFrame(story);
@@ -493,9 +524,104 @@ public class StoryDownloadButtonTest {
         assertNotNull(StoryDownloadButton.find(story.row));
         story.like.setVisibility(View.GONE);
         story.share.setVisibility(View.GONE);
+        story.yourOwn();
         afterTheBind();
         assertNull(StoryDownloadButton.find(story.row));
         assertEquals(2, story.row.getChildCount());
+    }
+
+    /**
+     * #647: on someone else's story Instagram can hide Like and Share after the button went in the
+     * bottom row, and the Send message box takes the row's width and grows taller. Your own toolbar
+     * stays hidden. That read as your own story and sent the button back up over the story; it stays
+     * in the row, beside the box and never over it, at every height.
+     */
+    @Test
+    public void someoneElsesReplyBoxGrowingKeepsItByTheThumb() {
+        Footed story = new Footed();
+        thumb.set(true);
+        activity.setContentView(story.header.root);
+        bind(new Item(new Object()), story);
+        afterTheBind();
+        nextFrame(story);
+        ImageView button = StoryDownloadButton.find(story.row);
+        assertNotNull(button);
+
+        story.like.setVisibility(View.GONE);
+        story.share.setVisibility(View.GONE);
+        story.boxTall(96);
+        nextFrame(story);
+        afterTheBind();
+        nextFrame(story);
+        assertSame("still by the thumb", button, StoryDownloadButton.find(story.row));
+        assertNull("not back over the story", StoryDownloadButton.find(story.header.row));
+        assertEquals(2, story.header.row.getChildCount());
+        besideTheBox(story, button);
+
+        story.boxTall(48);
+        story.like.setVisibility(View.VISIBLE);
+        story.share.setVisibility(View.VISIBLE);
+        nextFrame(story);
+        assertSame(button, StoryDownloadButton.find(story.row));
+        assertEquals("still before Like", story.row.indexOfChild(button) + 1, story.row.indexOfChild(story.like));
+    }
+
+    /**
+     * #647: someone else's story bound with Like and Share already hidden and the Send message box
+     * already tall, as when Instagram, or their Hide switches, emptied the row for the story before
+     * the button was bound. The button goes in the row from the bind and stays there.
+     */
+    @Test
+    public void someoneElsesReplyBoxTallAtTheBindPutsItByTheThumb() {
+        Footed story = new Footed();
+        thumb.set(true);
+        story.like.setVisibility(View.GONE);
+        story.share.setVisibility(View.GONE);
+        story.boxTall(96);
+        activity.setContentView(story.header.root);
+        bind(new Item(new Object()), story);
+        ImageView button = StoryDownloadButton.find(story.row);
+        assertNotNull("by the thumb from the bind", button);
+        afterTheBind();
+        nextFrame(story);
+        assertSame(button, StoryDownloadButton.find(story.row));
+        assertEquals(2, story.header.row.getChildCount());
+        besideTheBox(story, button);
+    }
+
+    /**
+     * #647: a bottom row Instagram shows only after the look that follows its bind left the button
+     * at the top for the rest of the story, as nothing looked at the header again. With the next
+     * frame after the row shows, it comes down before Like.
+     */
+    @Test
+    public void aBottomRowShownAfterTheLookBringsItDown() {
+        Footed story = new Footed();
+        thumb.set(true);
+        story.toolbar.setVisibility(View.GONE);
+        activity.setContentView(story.header.root);
+        bind(new Item(new Object()), story);
+        afterTheBind();
+        nextFrame(story);
+        ImageView button = StoryDownloadButton.find(story.header.row);
+        assertNotNull("up while the row is hidden", button);
+
+        story.toolbar.setVisibility(View.VISIBLE);
+        nextFrame(story);
+        assertSame(button, StoryDownloadButton.find(story.row));
+        assertEquals(0, story.row.indexOfChild(button));
+        assertEquals(2, story.header.row.getChildCount());
+    }
+
+    /** Lays [story]'s toolbar out 720 pixels wide and checks [button] sits in it past the Send message box's end. */
+    private static void besideTheBox(Footed story, View button) {
+        story.toolbar.measure(View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        story.toolbar.layout(0, 0, 720, story.toolbar.getMeasuredHeight());
+        assertTrue("the box keeps a width", story.box.getWidth() > 0);
+        int left = story.row.getLeft() + button.getLeft();
+        assertTrue("starts past the box's end", left >= story.box.getRight());
+        assertTrue("ends on the toolbar", story.row.getLeft() + button.getRight() <= 720);
     }
 
     /** Lays [row] out [width] pixels wide and 100 tall, as the window would. */

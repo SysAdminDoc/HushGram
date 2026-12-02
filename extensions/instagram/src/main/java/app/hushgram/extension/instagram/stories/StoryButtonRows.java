@@ -42,8 +42,17 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *
  * <p>On your own story or highlight Instagram can leave that row showing with Like and Share hidden in
  * it, over your own toolbar (Activity to More), so a button put there sat on Send and More (#850). The
- * row counts only while it shows Like or Share. Instagram can hide them well after its bind, so a
- * button in the row is looked at again each frame and goes back up the moment they're gone (#964).
+ * row doesn't count while it shows neither Like nor Share and your own toolbar ({@link #SELF}) shows.
+ * Instagram can hide them well after its bind, so a button in the row is looked at again each frame
+ * and goes back up the moment they're gone (#964).
+ *
+ * <p>Someone else's story can show the row without Like and Share too: Instagram hides them at times
+ * and lets the Send message box take the row's width, and their Hide switches hide them on every
+ * story. Taking that for your own story sent the buttons back up over the story, and nothing looked
+ * at a button in the header again, so it stayed there until the next story (#647). The row still
+ * counts while your own toolbar is hidden, however tall or wide the box gets, and with Story buttons
+ * at the bottom on a button left in the header is looked at each frame as well, and comes down as
+ * soon as the row is the story's again. In the row the buttons sit beside the box, never over it.
  *
  * <p>Both buttons draw in the color Instagram's own icons on a story take: white, or the picked
  * color's shade with Icons in the accent color on (#963).
@@ -57,6 +66,11 @@ final class StoryButtonRows {
     static final String FOOTER = "toolbar_buttons_container";
     static final String LIKE = "toolbar_like_container";
     static final String SHARE = "toolbar_reshare_button";
+    /**
+     * Your own toolbar under a story (Activity to More), beside the toolbar holding the bottom row.
+     * Instagram shows it on your own story or highlight and hides it on everyone else's.
+     */
+    static final String SELF = "self_reel_item_toolbar_container";
 
     private static final ResourceIdCache IDS = new ResourceIdCache();
 
@@ -129,15 +143,21 @@ final class StoryButtonRows {
     }
 
     /**
-     * Whether [footer] shows within [root] with neither Like nor Share showing in it, as on your own
-     * story (#850). False when this build names neither, so the row is taken as it shows.
+     * Whether [footer] shows within [root] with neither Like nor Share showing in it, over your own
+     * toolbar, as on your own story (#850). False when this build names neither, so the row is taken
+     * as it shows, and false while your own toolbar is hidden: that's someone else's story, whose row
+     * Instagram or a Hide switch emptied of Like and Share (#647). A build or page without your own
+     * toolbar keeps the rule from before, the row with neither being bare.
      */
     static boolean bare(LinearLayout footer, View root) {
         if (!shownWithin(footer, root)) return false;
         int like = id(footer, LIKE);
         int share = id(footer, SHARE);
         if (like == 0 && share == 0) return false;
-        return !shows(footer, like, root) && !shows(footer, share, root);
+        if (shows(footer, like, root) || shows(footer, share, root)) return false;
+        int self = id(footer, SELF);
+        View own = self == 0 ? null : root.findViewById(self);
+        return own == null || shownWithin(own, root);
     }
 
     private static boolean shows(LinearLayout row, int id, View root) {
@@ -148,11 +168,12 @@ final class StoryButtonRows {
 
     /**
      * Puts [button] in the row it belongs in on this story: the bottom row while [byThumb] is on and
-     * that row shows Like or Share (or the header has no row and the bottom row is hidden), the
+     * that row shows and isn't {@link #bare} (or the header has no row and the bottom row is hidden), the
      * header's row otherwise, moving it out of the other row when it's there. With neither, it comes
      * out of the bottom row (#964). [intoHeader] adds a button to the header's row where that button
-     * goes. With [recheck], posts the same look on the button for after Instagram's bind. A button
-     * left in the bottom row gets the same look each frame while it's there, reporting for [family].
+     * goes. With [recheck], posts the same look on the button for after Instagram's bind. With
+     * [byThumb] on, a button left in either row gets the same look each frame while it's there
+     * (#647), reporting for [family].
      */
     static void place(View button, View root, @Nullable LinearLayout header, @Nullable LinearLayout footer,
                       boolean byThumb, BiConsumer<LinearLayout, View> intoHeader, boolean recheck, String family) {
@@ -171,6 +192,12 @@ final class StoryButtonRows {
         if (low) {
             follow(button).watch(root, header, target, intoHeader, family);
             space(target);
+        } else if (byThumb && footer != null) {
+            // Up only while the row isn't this story's, so it comes down once it is (#647).
+            follow(button).watch(root, header, footer, intoHeader, family);
+        } else {
+            Follow follow = FOLLOWS.get(button);
+            if (follow != null) follow.stop();
         }
         if (recheck && byThumb && footer != null) {
             button.post(() -> place(button, root, header, footer, true, intoHeader, false, family));
@@ -188,8 +215,10 @@ final class StoryButtonRows {
 
     /**
      * Looks at a button in the bottom row before each frame, and puts it where {@link #place} would
-     * once the row stops showing Like and Share (#964), and while they show, spaces the row again in
-     * case they moved (#891). Stops as soon as the button is out of the row.
+     * once the row stops showing Like and Share over your own toolbar (#964), and while it counts,
+     * spaces the row again in case Like and Share moved (#891). A button in the header's row is
+     * looked at the same way and goes down as soon as the bottom row shows and counts (#647). Stops
+     * as soon as the button is in neither row.
      * Holds every view weakly, so a recycled page lets go of it.
      */
     private static final class Follow implements ViewTreeObserver.OnPreDrawListener {
@@ -232,14 +261,22 @@ final class StoryButtonRows {
                 View view = button.get();
                 View page = root.get();
                 LinearLayout row = footer.get();
-                if (view == null || page == null || row == null || intoHeader == null || view.getParent() != row) {
+                LinearLayout top = header.get();
+                ViewParent parent = view == null ? null : view.getParent();
+                if (view == null || page == null || row == null || intoHeader == null
+                        || (parent != row && (top == null || parent != top))) {
                     stop();
                     return true;
                 }
-                // Spaced again when Like or Share moved, and this frame laid out again if it changed.
-                if (!bare(row, page)) return !space(row);
+                if (parent == row) {
+                    // Spaced again when Like or Share moved, and this frame laid out again if it changed.
+                    if (!bare(row, page)) return !space(row);
+                } else if (!shownWithin(row, page) || bare(row, page)) {
+                    // In the header while the bottom row is hidden or your own story's.
+                    return true;
+                }
                 stop();
-                place(view, page, header.get(), row, true, intoHeader, false, family);
+                place(view, page, top, row, true, intoHeader, false, family);
                 // The rows changed, so this frame is laid out again with the button where it went.
                 return false;
             } catch (Throwable failure) {

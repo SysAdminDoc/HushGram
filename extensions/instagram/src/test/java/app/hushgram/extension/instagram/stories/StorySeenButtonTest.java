@@ -275,9 +275,11 @@ public class StorySeenButtonTest {
         int footerId = View.generateViewId();
         int likeId = View.generateViewId();
         int shareId = View.generateViewId();
+        int selfId = View.generateViewId();
         StoryButtonRows.putIdForTests(context, StoryButtonRows.FOOTER, footerId);
         StoryButtonRows.putIdForTests(context, StoryButtonRows.LIKE, likeId);
         StoryButtonRows.putIdForTests(context, StoryButtonRows.SHARE, shareId);
+        StoryButtonRows.putIdForTests(context, StoryButtonRows.SELF, selfId);
         Header header = new Header();
         LinearLayout bottom = new LinearLayout(context);
         bottom.setId(footerId);
@@ -290,6 +292,9 @@ public class StorySeenButtonTest {
         bottom.addView(like);
         bottom.addView(share);
         header.root.addView(bottom);
+        View own = new LinearLayout(context);
+        own.setId(selfId);
+        header.root.addView(own);
         StorySeenButton.bind(session, new Object(), header, reader(STORY), switches, () -> true, marks, sender);
         ImageView button = header.button();
         assertNotNull(button);
@@ -300,6 +305,44 @@ public class StorySeenButtonTest {
         StorySeenButton.bind(session, new Object(), header, reader(STORY), switches, () -> true, marks, sender);
         assertNull("Share showing, it goes down", header.button());
         assertSame(button, bottom.getChildAt(0));
+    }
+
+    /**
+     * #647: by the thumb, someone else's story whose bottom row Instagram, or the Hide Like and Hide
+     * Share switches, emptied of Like and Share while the Send message box took its room. Your own
+     * toolbar is hidden, so the row is still this story's and the eye goes in it, not back up.
+     */
+    @Test
+    public void byTheThumbSomeoneElsesRowWithoutLikeOrShareStillTakesTheEye() {
+        int footerId = View.generateViewId();
+        int likeId = View.generateViewId();
+        int shareId = View.generateViewId();
+        int selfId = View.generateViewId();
+        StoryButtonRows.putIdForTests(context, StoryButtonRows.FOOTER, footerId);
+        StoryButtonRows.putIdForTests(context, StoryButtonRows.LIKE, likeId);
+        StoryButtonRows.putIdForTests(context, StoryButtonRows.SHARE, shareId);
+        StoryButtonRows.putIdForTests(context, StoryButtonRows.SELF, selfId);
+        Header header = new Header();
+        LinearLayout bottom = new LinearLayout(context);
+        bottom.setId(footerId);
+        View like = new View(context);
+        like.setId(likeId);
+        like.setVisibility(View.GONE);
+        View share = new View(context);
+        share.setId(shareId);
+        share.setVisibility(View.GONE);
+        bottom.addView(like);
+        bottom.addView(share);
+        header.root.addView(bottom);
+        View own = new LinearLayout(context);
+        own.setId(selfId);
+        own.setVisibility(View.GONE);
+        header.root.addView(own);
+        StorySeenButton.bind(session, new Object(), header, reader(STORY), switches, () -> true, marks, sender);
+        assertNull("not at the top", header.button());
+        assertEquals(3, bottom.getChildCount());
+        assertTrue(((ImageView) bottom.getChildAt(0)).getDrawable() instanceof StorySeenButton.Eye);
+        assertSame(like, bottom.getChildAt(1));
     }
 
     /** A tap marks the story and the eye turns solid; a second takes the mark back. Nothing is sent from the tap. */
