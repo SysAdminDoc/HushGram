@@ -34,7 +34,7 @@ val hideCaptionsPatch = bytecodePatch(
         "still shows it. A second switch takes it off reels alone, and a third starts a reel's comments with its " +
         "caption. All start off. Turn them on in HushGram settings > Feed and Reels.",
 ) {
-    category("Interaction")
+    category("Comments")
     dependsOn(settingsPatch, instagramExtensionPatch)
     compatibleWith(*AppCompatibilities.instagram())
 

@@ -3586,3 +3586,7 @@ Leaves the wide, horizontal videos out of the Explore grid, and the rest of the 
 Only at the sides	양옆에서만
 # context: Stories > summary of Only at the sides, under Hold for 2x on video stories; a third is a third of the story's width (#967)
 Holding the left or right third plays at 2x. Holding the middle pauses the story, the way Instagram does.	왼쪽이나 오른쪽 3분의 1을 길게 누르면 2배속으로 재생됩니다. 가운데를 길게 누르면 Instagram처럼 스토리가 일시정지됩니다.
+# context: Settings > Reels: title of the switch that makes a reel opened in Reels from Saved (All posts or a saved collection) swipe through the reels saved there (#983); saved reels are the ones on Instagram's Saved page
+Swipe through saved reels	저장한 릴스 넘겨보기
+# context: Settings > Reels: summary of Swipe through saved reels (#983); Watch more reels is the button Instagram shows on a reel in the feed (the same label as in Hide Watch more reels), and a collection is one of Instagram's saved collections
+A reel you open in Reels from your saved posts or a collection, with Watch more reels or a tap, swipes through the reels you saved there instead of ones Instagram picks, and stops at the last one.	저장한 게시물이나 컬렉션에서 더 많은 릴스 보기 또는 탭으로 릴스를 열면 Instagram이 고른 릴스 대신 그곳에 저장한 릴스를 넘겨보고 마지막 릴스에서 멈춥니다.

@@ -377,6 +377,7 @@ public enum PatchFamily {
     REEL_SCROLLING(FamilyNames.REEL_SCROLLING, "reelScrolling", null, Settings.STOP_REELS_SCROLLING,
             Settings.REEL_SCROLL_FROM_PROFILE, Settings.REEL_SCROLL_FROM_SEARCH, Settings.REEL_SCROLL_FROM_AUDIO,
             Settings.PLAY_ONE_REEL, Settings.REEL_CAP),
+    SAVED_REELS_SWIPE(FamilyNames.SAVED_REELS_SWIPE, "savedReelsSwipe", null, Settings.SWIPE_SAVED_REELS),
     SWIPE_TO_PROFILE(FamilyNames.SWIPE_TO_PROFILE, "swipeToProfile", null, Settings.REEL_SWIPE_TO_PROFILE),
     REEL_PROFILE_TAB_BAR(FamilyNames.REEL_PROFILE_TAB_BAR, "reelProfileTabBar", null, Settings.REEL_PROFILE_TAB_BAR),
     REEL_LINK_TAB_BAR(FamilyNames.REEL_LINK_TAB_BAR, "reelLinkTabBar", null, Settings.REEL_LINK_TAB_BAR),

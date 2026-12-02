@@ -188,6 +188,7 @@ public final class FamilyNames {
     public static final String HIDE_REEL_2X_POPUP = "Hide the 2x popup on Reels";
     public static final String REEL_AUTO_SCROLL = "Keep Reels auto scroll on";
     public static final String REEL_SCROLLING = "Stop Reels scrolling";
+    public static final String SAVED_REELS_SWIPE = "Swipe through saved reels";
     public static final String SWIPE_TO_PROFILE = "Swipe left to open the profile";
     public static final String REEL_PROFILE_TAB_BAR = "Keep the tab bar on a reel's profile";
     public static final String REEL_LINK_TAB_BAR = "Keep the tab bar on reel links";

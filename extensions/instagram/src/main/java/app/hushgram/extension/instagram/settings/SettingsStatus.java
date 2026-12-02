@@ -839,6 +839,10 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean savedReelsSwipe() {
+        return false;
+    }
+
     public static boolean swipeToProfile() {
         return false;
     }

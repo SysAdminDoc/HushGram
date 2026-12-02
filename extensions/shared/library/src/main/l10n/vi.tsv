@@ -3502,3 +3502,7 @@ Leaves the wide, horizontal videos out of the Explore grid, and the rest of the 
 Only at the sides	Chỉ ở hai bên
 # context: Stories > summary of Only at the sides, under Hold for 2x on video stories; a third is a third of the story's width (#967)
 Holding the left or right third plays at 2x. Holding the middle pauses the story, the way Instagram does.	Nhấn giữ một phần ba bên trái hoặc bên phải để phát 2x. Nhấn giữ phần giữa sẽ tạm dừng tin, giống như Instagram.
+# context: Settings > Reels: title of the switch that makes a reel opened in Reels from Saved (All posts or a saved collection) swipe through the reels saved there (#983); saved reels are the ones on Instagram's Saved page
+Swipe through saved reels	Vuốt qua các reel đã lưu
+# context: Settings > Reels: summary of Swipe through saved reels (#983); Watch more reels is the button Instagram shows on a reel in the feed (the same label as in Hide Watch more reels), and a collection is one of Instagram's saved collections
+A reel you open in Reels from your saved posts or a collection, with Watch more reels or a tap, swipes through the reels you saved there instead of ones Instagram picks, and stops at the last one.	Reel bạn mở trong Reels từ bài viết đã lưu hoặc một bộ sưu tập, bằng Xem thêm thước phim hoặc một lần chạm, sẽ vuốt qua các reel bạn đã lưu ở đó thay vì các reel Instagram chọn, và dừng ở reel cuối cùng.

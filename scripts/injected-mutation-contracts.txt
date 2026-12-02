@@ -5414,3 +5414,11 @@ start-call Lapp/hushgram/extension/instagram/direct/ChatButtonLinks;->picked(Lan
 once-call Lapp/hushgram/extension/instagram/direct/ChatButtonLinks;->picked(Landroid/app/Activity;Ljava/lang/Object;Ljava/lang/String;)Z in instance ()Ljava/lang/Object; calling instance LX/*;->*(Landroid/app/Activity;Landroid/view/View;*)V pooled holding more_action_sheet
 start-call Lapp/hushgram/extension/instagram/direct/ChatButtonLinks;->picked(Landroid/app/Activity;Ljava/lang/Object;Ljava/lang/String;)Z in instance (Landroid/view/View;)V calling instance LX/*;->*(Landroid/app/Activity;Landroid/view/View;*)V pooled holding more_action_sheet
 once-call Lapp/hushgram/extension/instagram/direct/ChatButtonLinks;->picked(Landroid/app/Activity;Ljava/lang/Object;Ljava/lang/String;)Z in instance (Landroid/view/View;)V calling instance LX/*;->*(Landroid/app/Activity;Landroid/view/View;*)V pooled holding more_action_sheet
+# Swipe through saved reels hands SavedReels.opening() the fragment first in the factory every feed
+# post's Reels viewer is built by, and has SavedReels.opened() answer right before each of its
+# returns, where a viewer opened from the saved feed comes back as the Saved reels tab's (#983).
+# Not first, the fragment's register is already written over; left out at a return, a reel from
+# All posts or a collection still swipes into reels Instagram picks.
+start-call Lapp/hushgram/extension/instagram/reels/SavedReels;->opening(Ljava/lang/Object;)V in static (Landroidx/fragment/app/Fragment;*Lcom/instagram/clips/intf/ClipsViewerSource;*)LX/*; pooled holding homecoming_all homecoming_friends
+once-call Lapp/hushgram/extension/instagram/reels/SavedReels;->opening(Ljava/lang/Object;)V in static (Landroidx/fragment/app/Fragment;*Lcom/instagram/clips/intf/ClipsViewerSource;*)LX/*; pooled holding homecoming_all homecoming_friends
+once-call Lapp/hushgram/extension/instagram/reels/SavedReels;->opened(Ljava/lang/Object;)Ljava/lang/Object; in static (Landroidx/fragment/app/Fragment;*Lcom/instagram/clips/intf/ClipsViewerSource;*)LX/*; sites returns pooled holding homecoming_all homecoming_friends

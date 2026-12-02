@@ -5552,6 +5552,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_play_one_reel", FALSE);
 
     /**
+     * A reel opened in the Reels viewer from the feed of your saved posts (All posts or a
+     * collection's Saved posts), by Watch more reels or a tap, opens as the Saved reels tab's viewer
+     * on that reel, so swipes go through the reels saved there and stop at the last one (#983,
+     * {@link app.hushgram.extension.instagram.reels.SavedReels}). Read as each viewer is built, so it
+     * needs no restart. Off to start.
+     */
+    public static final BooleanSetting SWIPE_SAVED_REELS =
+            new BooleanSetting("hushgram_swipe_saved_reels", FALSE);
+
+    /**
      * A left swipe on a reel opens its creator's profile ({@link app.hushgram.extension.instagram.reels.SwipeToProfile}),
      * as older Instagram builds did. The swipe setup reads it once to build the profile panel, so a
      * change takes a restart. Off to start.
