@@ -166,7 +166,8 @@ public final class StorySeenButton {
                 button = create(root.getContext(), on, marks, sender);
                 added = true;
             }
-            StoryButtonRows.place(button, root, row, footer, low, StorySeenButton::insert, true);
+            StoryButtonRows.place(button, root, row, footer, low, StorySeenButton::insert, true, FamilyNames.STORY_SEEN);
+            StoryButtonRows.color(button);
             button.setTag(new Bound(story, account, session));
             show(button, marks.state(account, story));
             button.setVisibility(View.VISIBLE);
@@ -306,9 +307,9 @@ public final class StorySeenButton {
     /**
      * The button's eye, drawn rather than taken from Instagram's resources: crossed out while the
      * story is held back, solid once it's marked or sent. White with a soft shadow, like the
-     * header's other buttons over a story.
+     * header's other buttons over a story, or in the color {@link StoryButtonRows#color} gives it.
      */
-    static final class Eye extends Drawable {
+    static final class Eye extends Drawable implements StoryButtonRows.Colored {
         private final float unit;
         private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint solid = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -333,6 +334,16 @@ public final class StorySeenButton {
 
         StoryMarks.State state() {
             return state;
+        }
+
+        @Override
+        public void color(int color) {
+            int rgb = color & 0xffffff;
+            int now = (line.getColor() & 0xff000000) | rgb;
+            if (line.getColor() == now) return;
+            line.setColor(now);
+            solid.setColor((solid.getColor() & 0xff000000) | rgb);
+            invalidateSelf();
         }
 
         void setState(StoryMarks.State state) {

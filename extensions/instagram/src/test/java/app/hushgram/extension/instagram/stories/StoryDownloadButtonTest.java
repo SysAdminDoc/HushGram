@@ -11,6 +11,9 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Paint;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -35,6 +38,8 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 
 import app.hushgram.extension.instagram.download.TickedImageView;
+import app.hushgram.extension.instagram.misc.AccentHue;
+import app.hushgram.extension.instagram.misc.AccentTheme;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -169,6 +174,9 @@ public class StoryDownloadButtonTest {
         Settings.MARK_STORIES_SEEN.resetToDefault();
         Settings.STORY_BUTTONS_BY_THUMB.resetToDefault();
         Settings.DOWNLOAD_BUTTON_TICK.resetToDefault();
+        Settings.ACCENT_COLOR.resetToDefault();
+        Settings.ACCENT_HUE.resetToDefault();
+        Settings.ACCENT_ICONS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -186,6 +194,18 @@ public class StoryDownloadButtonTest {
     /** Runs what's posted on the main thread, as the next frame would once Instagram's bind is done. */
     private static void afterTheBind() {
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+    }
+
+    /** What the window does just before it draws a frame of [story]. */
+    private static void nextFrame(Footed story) {
+        story.header.root.getViewTreeObserver().dispatchOnPreDraw();
+    }
+
+    /** The color [button]'s arrow draws its lines in. */
+    private static int drawnIn(ImageView button) throws ReflectiveOperationException {
+        java.lang.reflect.Field line = StoryDownloadButton.Arrow.class.getDeclaredField("line");
+        line.setAccessible(true);
+        return ((Paint) line.get(button.getDrawable())).getColor();
     }
 
     /** A hold on a reel of stories asks, with every story in order and the one in front, and saves nothing yet (#745). */
@@ -423,6 +443,89 @@ public class StoryDownloadButtonTest {
         bind(new Item(new Object()), story);
         assertSame(button, StoryDownloadButton.find(story.row));
         assertEquals(0, story.row.indexOfChild(button));
+    }
+
+    /**
+     * Your own story (#964): the holder was last bound for someone else's, so the bottom row still
+     * shows Like when the button is bound, and Instagram hides Like and Share after its bind is done.
+     * The button goes back up with the next frame instead of staying on your own toolbar, and comes
+     * back down on a story showing Like.
+     */
+    @Test
+    public void aBottomRowThatHidesLikeLaterSendsItBackUp() {
+        Footed story = new Footed();
+        thumb.set(true);
+        activity.setContentView(story.header.root);
+        bind(new Item(new Object()), story);
+        ImageView button = StoryDownloadButton.find(story.row);
+        assertNotNull(button);
+        afterTheBind();
+        nextFrame(story);
+        assertSame("Like still shows, so it stays by the thumb", button, StoryDownloadButton.find(story.row));
+
+        story.like.setVisibility(View.INVISIBLE);
+        story.share.setVisibility(View.GONE);
+        nextFrame(story);
+        assertSame(button, StoryDownloadButton.find(story.header.row));
+        assertEquals(1, story.header.row.indexOfChild(button));
+        assertEquals(2, story.row.getChildCount());
+
+        story.like.setVisibility(View.VISIBLE);
+        story.share.setVisibility(View.VISIBLE);
+        bind(new Item(new Object()), story);
+        assertSame(button, StoryDownloadButton.find(story.row));
+        nextFrame(story);
+        assertSame("a row showing Like keeps it", button, StoryDownloadButton.find(story.row));
+    }
+
+    /**
+     * A story whose header has no row of buttons (#964): the bottom row shows Like when the button is
+     * bound, so it goes there, and once Instagram's bind hides Like and Share it comes out of the row
+     * rather than sitting on your own toolbar.
+     */
+    @Test
+    public void withoutAHeaderRowABottomRowLosingLikeLetsItGo() {
+        Footed story = new Footed();
+        story.header.root.removeView(story.header.row);
+        thumb.set(true);
+        activity.setContentView(story.header.root);
+        bind(new Item(new Object()), story);
+        assertNotNull(StoryDownloadButton.find(story.row));
+        story.like.setVisibility(View.GONE);
+        story.share.setVisibility(View.GONE);
+        afterTheBind();
+        assertNull(StoryDownloadButton.find(story.row));
+        assertEquals(2, story.row.getChildCount());
+    }
+
+    /**
+     * With Icons in the accent color on, the arrow takes the shade Instagram's own icons on a story
+     * take, as the heart beside it and the three dots do, and turns white again once it's off (#963).
+     */
+    @Test
+    public void theArrowTakesTheAccentInstagramsStoryIconsTake() throws ReflectiveOperationException {
+        Footed story = new Footed();
+        thumb.set(true);
+        bind(new Item(new Object()), story);
+        ImageView button = StoryDownloadButton.find(story.row);
+        assertEquals(Color.WHITE, drawnIn(button));
+
+        Settings.ACCENT_COLOR.save(true);
+        Settings.ACCENT_HUE.save(AccentHue.TEAL);
+        Settings.ACCENT_ICONS.save(true);
+        int shade = AccentTheme.storyButton(ColorStateList.valueOf(Color.WHITE)).getDefaultColor();
+        assertTrue("a shade of its own", shade != Color.WHITE);
+        bind(new Item(new Object()), story);
+        assertEquals("by Like", shade, drawnIn(button));
+
+        thumb.set(false);
+        bind(new Item(new Object()), story);
+        assertSame(button, StoryDownloadButton.find(story.header.row));
+        assertEquals("by the three dots", shade, drawnIn(button));
+
+        Settings.ACCENT_ICONS.save(false);
+        bind(new Item(new Object()), story);
+        assertEquals(Color.WHITE, drawnIn(button));
     }
 
     /** A story with no bottom row in its layout, as your own, keeps the button at the top. */
