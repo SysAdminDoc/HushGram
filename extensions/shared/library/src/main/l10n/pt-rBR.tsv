@@ -1242,7 +1242,8 @@ This button needs Search on your tab bar.	Este botão precisa da Pesquisa na bar
 Turn off Hide the Search tab and restart.	Desative Ocultar a aba Pesquisar e reinicie.
 Restart Instagram to bring Search back to your tab bar.	Reinicie o Instagram para a Pesquisa voltar.
 Tab order	Ordem das abas
-The tab bar keeps Instagram's order.	A barra de abas mantém a ordem do Instagram.
+# context: Tab bar section, the Tab order row's summary before any order is saved; a tap opens the Show and reorder tabs list, where Activity has a box like every tab (#971)
+Pick which tabs the bar shows, Activity included, and drag them into your own order. Right now it keeps Instagram's order.	Escolha quais abas a barra mostra, Atividade incluída, e arraste-as para a sua própria ordem. Agora ela mantém a ordem do Instagram.
 Tabs go in this order: %1$s. Restart Instagram to see the change.	As abas ficam nesta ordem: %1$s. Reinicie o Instagram para ver a mudança.
 Show and reorder tabs	Mostrar e reordenar abas
 Drag to move %1$s	Arraste para mover %1$s

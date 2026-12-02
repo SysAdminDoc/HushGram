@@ -1229,7 +1229,8 @@ This button needs Search on your tab bar.	ปุ่มนี้ต้องม�
 Turn off Hide the Search tab and restart.	ปิด "ซ่อนแท็บค้นหา" แล้วรีสตาร์ท
 Restart Instagram to bring Search back to your tab bar.	รีสตาร์ท Instagram เพื่อนำ "ค้นหา" กลับมายังแถบแท็บของคุณ
 Tab order	ลำดับแท็บ
-The tab bar keeps Instagram's order.	แถบแท็บจะคงลำดับตามเดิมของ Instagram
+# context: Tab bar section, the Tab order row's summary before any order is saved; a tap opens the Show and reorder tabs list, where Activity has a box like every tab (#971)
+Pick which tabs the bar shows, Activity included, and drag them into your own order. Right now it keeps Instagram's order.	เลือกแท็บที่จะแสดงบนแถบ รวมถึงกิจกรรม แล้วลากจัดลำดับเองได้ ตอนนี้แถบแท็บยังคงลำดับตามเดิมของ Instagram
 Tabs go in this order: %1$s. Restart Instagram to see the change.	แท็บจะเรียงตามลำดับนี้: %1$s โปรดรีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
 Show and reorder tabs	แสดงและจัดลำดับแท็บใหม่
 Drag to move %1$s	ลากเพื่อย้าย %1$s

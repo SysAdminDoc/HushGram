@@ -156,8 +156,35 @@ public class TabOrderSettingsTest {
         assertNotNull(row());
         assertEquals("Tab bar", String.valueOf(sectionOf(page.getPreferenceScreen(), row()).getTitle()));
         assertEquals("Tab order", String.valueOf(row().getTitle()));
-        assertEquals("The tab bar keeps Instagram's order.", String.valueOf(row().getSummary()));
+        assertEquals(UNSAVED, String.valueOf(row().getSummary()));
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.TAB_ORDER.key));
+    }
+
+    private static final String UNSAVED = "Pick which tabs the bar shows, Activity included, and drag them into your own "
+            + "order. Right now it keeps Instagram's order.";
+
+    /**
+     * #971: the row sat 24th of the Tab bar rows, under every header switch, and its summary named
+     * neither picking tabs nor Activity, so it read as gone once Tab bar layout came first. It comes
+     * right after Tab bar layout, or first without it, and a search for reorder or Activity finds it.
+     */
+    @Test public void theRowComesRightAfterTabBarLayoutAndSaysItPicksTabsAndActivity() throws Exception {
+        open(PatchFamily.REELS_TAB, PatchFamily.TAB_BAR_LAYOUT, PatchFamily.GLASS_TAB_BAR);
+        android.preference.PreferenceGroup tabBar = sectionOf(page.getPreferenceScreen(), row());
+        assertEquals(Settings.TAB_BAR_LAYOUT.key, tabBar.getPreference(0).getKey());
+        assertEquals("second, right under Tab bar layout", Settings.TAB_ORDER.key, tabBar.getPreference(1).getKey());
+        assertEquals(Settings.HIDE_HOME_TAB.key, tabBar.getPreference(2).getKey());
+        assertTrue(String.valueOf(row().getSummary()).contains("Activity"));
+        page.searchSettings("reorder");
+        assertNotNull("a search for reorder finds it", row());
+        page.searchSettings("Activity");
+        assertNotNull("a search for Activity finds it", row());
+        controller.close();
+        controller = null;
+
+        open(PatchFamily.REELS_TAB);
+        tabBar = sectionOf(page.getPreferenceScreen(), row());
+        assertEquals("first without Tab bar layout", Settings.TAB_ORDER.key, tabBar.getPreference(0).getKey());
     }
 
     /** The row shows its own summary, so opening settings and saving the list log no patch error. */
@@ -327,7 +354,7 @@ public class TabOrderSettingsTest {
         assertEquals("Instagram's order saves as none", "", Settings.TAB_ORDER.get());
         assertFalse(Settings.HIDE_CREATE_TAB.get());
         assertFalse(Settings.SHOW_ACTIVITY_TAB.get());
-        assertEquals("The tab bar keeps Instagram's order.", String.valueOf(row().getSummary()));
+        assertEquals(UNSAVED, String.valueOf(row().getSummary()));
     }
 
     /**

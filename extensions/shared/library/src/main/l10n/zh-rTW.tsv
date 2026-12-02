@@ -1222,7 +1222,8 @@ This button needs Search on your tab bar.	搜尋不在分頁列上，因此此�
 Turn off Hide the Search tab and restart.	若要在此開啟搜尋，請關閉「隱藏搜尋分頁」並重新啟動。
 Restart Instagram to bring Search back to your tab bar.	請重新啟動 Instagram，將搜尋加回分頁列。
 Tab order	分頁順序
-The tab bar keeps Instagram's order.	分頁列維持 Instagram 原本的順序。
+# context: Tab bar section, the Tab order row's summary before any order is saved; a tap opens the Show and reorder tabs list, where Activity has a box like every tab (#971)
+Pick which tabs the bar shows, Activity included, and drag them into your own order. Right now it keeps Instagram's order.	選擇分頁列要顯示哪些分頁，包括「動態」，並拖曳成你想要的順序。目前維持 Instagram 原本的順序。
 Tabs go in this order: %1$s. Restart Instagram to see the change.	分頁順序：%1$s。請重新啟動 Instagram 以套用變更。
 Show and reorder tabs	顯示與排列分頁
 Drag to move %1$s	拖曳以移動 %1$s

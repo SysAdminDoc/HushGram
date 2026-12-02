@@ -1242,7 +1242,8 @@ This button needs Search on your tab bar.	Serve Cerca nella barra delle schede.
 Turn off Hide the Search tab and restart.	Disattiva Nascondi la scheda Cerca e riavvia.
 Restart Instagram to bring Search back to your tab bar.	Riavvia Instagram per riavere Cerca.
 Tab order	Ordine delle schede
-The tab bar keeps Instagram's order.	La barra delle schede mantiene l'ordine di Instagram.
+# context: Tab bar section, the Tab order row's summary before any order is saved; a tap opens the Show and reorder tabs list, where Activity has a box like every tab (#971)
+Pick which tabs the bar shows, Activity included, and drag them into your own order. Right now it keeps Instagram's order.	Scegli quali schede mostra la barra, Attività compresa, e trascinale nell'ordine che vuoi. Ora mantiene l'ordine di Instagram.
 Tabs go in this order: %1$s. Restart Instagram to see the change.	Le schede vanno in quest'ordine: %1$s. Riavvia Instagram per vedere la modifica.
 Show and reorder tabs	Mostra e riordina le schede
 Drag to move %1$s	Trascina per spostare %1$s

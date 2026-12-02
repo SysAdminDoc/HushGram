@@ -1242,7 +1242,8 @@ This button needs Search on your tab bar.	Diese Taste braucht die Suche in der T
 Turn off Hide the Search tab and restart.	„Den Suche-Tab ausblenden“ ausschalten, neu starten.
 Restart Instagram to bring Search back to your tab bar.	Starte Instagram neu, um die Suche zurückzuholen.
 Tab order	Tab-Reihenfolge
-The tab bar keeps Instagram's order.	Die Tab-Leiste behält Instagrams Reihenfolge.
+# context: Tab bar section, the Tab order row's summary before any order is saved; a tap opens the Show and reorder tabs list, where Activity has a box like every tab (#971)
+Pick which tabs the bar shows, Activity included, and drag them into your own order. Right now it keeps Instagram's order.	Wähle, welche Tabs die Leiste zeigt, Aktivität eingeschlossen, und zieh sie in deine eigene Reihenfolge. Gerade behält sie Instagrams Reihenfolge.
 Tabs go in this order: %1$s. Restart Instagram to see the change.	Die Tabs stehen in dieser Reihenfolge: %1$s. Starte Instagram neu, um die Änderung zu sehen.
 Show and reorder tabs	Tabs zeigen und ordnen
 Drag to move %1$s	Ziehen, um %1$s zu verschieben

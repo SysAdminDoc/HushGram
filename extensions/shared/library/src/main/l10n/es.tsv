@@ -1242,7 +1242,8 @@ This button needs Search on your tab bar.	Este botón necesita Búsqueda en tu b
 Turn off Hide the Search tab and restart.	Desactiva Ocultar la pestaña de Búsqueda y reinicia.
 Restart Instagram to bring Search back to your tab bar.	Reinicia Instagram para recuperar Búsqueda.
 Tab order	Orden de las pestañas
-The tab bar keeps Instagram's order.	La barra de pestañas mantiene el orden de Instagram.
+# context: Tab bar section, the Tab order row's summary before any order is saved; a tap opens the Show and reorder tabs list, where Activity has a box like every tab (#971)
+Pick which tabs the bar shows, Activity included, and drag them into your own order. Right now it keeps Instagram's order.	Elige qué pestañas muestra la barra, Actividad incluida, y arrástralas a tu propio orden. Ahora mismo mantiene el orden de Instagram.
 Tabs go in this order: %1$s. Restart Instagram to see the change.	Las pestañas van en este orden: %1$s. Reinicia Instagram para ver el cambio.
 Show and reorder tabs	Mostrar y reordenar pestañas
 Drag to move %1$s	Arrastra para mover %1$s

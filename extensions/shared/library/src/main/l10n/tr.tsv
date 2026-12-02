@@ -1242,7 +1242,8 @@ This button needs Search on your tab bar.	Bu düğme için Ara sekme çubuğunda
 Turn off Hide the Search tab and restart.	Ara sekmesini gizle'yi kapat ve yeniden başlat.
 Restart Instagram to bring Search back to your tab bar.	Ara'yı geri getirmek için Instagram'ı yeniden başlat.
 Tab order	Sekme sırası
-The tab bar keeps Instagram's order.	Sekme çubuğu Instagram'ın sırasını korur.
+# context: Tab bar section, the Tab order row's summary before any order is saved; a tap opens the Show and reorder tabs list, where Activity has a box like every tab (#971)
+Pick which tabs the bar shows, Activity included, and drag them into your own order. Right now it keeps Instagram's order.	Çubukta hangi sekmelerin görüneceğini, Hareketler dahil, seç ve onları kendi sırana sürükle. Şu an Instagram'ın sırasını koruyor.
 Tabs go in this order: %1$s. Restart Instagram to see the change.	Sekmeler bu sırada: %1$s. Değişikliği görmek için Instagram'ı yeniden başlat.
 Show and reorder tabs	Sekmeleri göster ve sırala
 Drag to move %1$s	%1$s öğesini taşımak için sürükle

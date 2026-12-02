@@ -1224,7 +1224,8 @@ This button needs Search on your tab bar.	Tìm kiếm không ở thanh tab nên 
 Turn off Hide the Search tab and restart.	Để mở Tìm kiếm, tắt Ẩn tab Tìm kiếm rồi khởi động lại.
 Restart Instagram to bring Search back to your tab bar.	Khởi động lại Instagram để Tìm kiếm về thanh tab.
 Tab order	Thứ tự tab
-The tab bar keeps Instagram's order.	Thanh tab giữ thứ tự của Instagram.
+# context: Tab bar section, the Tab order row's summary before any order is saved; a tap opens the Show and reorder tabs list, where Activity has a box like every tab (#971)
+Pick which tabs the bar shows, Activity included, and drag them into your own order. Right now it keeps Instagram's order.	Chọn những tab hiện trên thanh, gồm cả Hoạt động, rồi kéo chúng theo thứ tự của riêng bạn. Hiện thanh tab đang giữ thứ tự của Instagram.
 Tabs go in this order: %1$s. Restart Instagram to see the change.	Các tab theo thứ tự này: %1$s. Hãy khởi động lại Instagram để thấy thay đổi.
 Show and reorder tabs	Hiện và sắp xếp lại tab
 Drag to move %1$s	Kéo để di chuyển %1$s

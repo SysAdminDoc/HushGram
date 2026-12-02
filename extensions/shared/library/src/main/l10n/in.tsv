@@ -1242,7 +1242,8 @@ This button needs Search on your tab bar.	Tombol ini perlu Cari di bilah tab kam
 Turn off Hide the Search tab and restart.	Nonaktifkan Sembunyikan tab Cari lalu mulai ulang.
 Restart Instagram to bring Search back to your tab bar.	Mulai ulang Instagram agar Cari kembali.
 Tab order	Urutan tab
-The tab bar keeps Instagram's order.	Bilah tab memakai urutan Instagram.
+# context: Tab bar section, the Tab order row's summary before any order is saved; a tap opens the Show and reorder tabs list, where Activity has a box like every tab (#971)
+Pick which tabs the bar shows, Activity included, and drag them into your own order. Right now it keeps Instagram's order.	Pilih tab yang tampil di bilah, termasuk Aktivitas, lalu seret ke urutan Anda sendiri. Saat ini bilah memakai urutan Instagram.
 Tabs go in this order: %1$s. Restart Instagram to see the change.	Tab diurutkan seperti ini: %1$s. Mulai ulang Instagram untuk melihat perubahannya.
 Show and reorder tabs	Tampilkan dan atur ulang tab
 Drag to move %1$s	Seret untuk memindahkan %1$s

@@ -2334,7 +2334,8 @@ The screens asking you to sync your contacts and turn on location services stop 
 The search terms Instagram suggests near a reel's author.	مصطلحات البحث التي يقترحها Instagram قرب صاحب reel.
 The sounds you hid with the music icon. Uncheck one to see its reels again.	الأصوات التي أخفيتها بأيقونة الموسيقى. ألغِ تحديد أحدها لرؤية reels من جديد.
 The status bar only	شريط الحالة فقط
-The tab bar keeps Instagram's order.	يحافظ شريط التبويبات على ترتيب Instagram.
+# context: Tab bar section, the Tab order row's summary before any order is saved; a tap opens the Show and reorder tabs list, where Activity has a box like every tab (#971)
+Pick which tabs the bar shows, Activity included, and drag them into your own order. Right now it keeps Instagram's order.	اختر التبويبات التي يعرضها الشريط، ومنها النشاط، واسحبها إلى الترتيب الذي تريده. حاليًا يحافظ على ترتيب Instagram.
 The time on the seek bar counts down what's left of the video, like -0:33 / 0:45. A tap on the time switches back.	الوقت على شريط التقدّم يعدّ تنازليًا لما تبقّى من الفيديو، مثل -0:33 / 0:45. النقر على الوقت يعيد العرض.
 # context: Feed settings: a switch under Time on the seek bar that moves the time from the middle of the bar to the corner under Instagram's tags button (#711)
 Time under the tags button	الوقت تحت زر الإشارات

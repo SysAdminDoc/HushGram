@@ -1222,7 +1222,8 @@ This button needs Search on your tab bar.	搜索不在标签栏上，因此此�
 Turn off Hide the Search tab and restart.	若要在此打开搜索，请关闭“隐藏搜索标签页”并重新启动。
 Restart Instagram to bring Search back to your tab bar.	请重新启动 Instagram，将搜索加回标签栏。
 Tab order	标签页顺序
-The tab bar keeps Instagram's order.	标签栏维持 Instagram 原本的顺序。
+# context: Tab bar section, the Tab order row's summary before any order is saved; a tap opens the Show and reorder tabs list, where Activity has a box like every tab (#971)
+Pick which tabs the bar shows, Activity included, and drag them into your own order. Right now it keeps Instagram's order.	选择标签栏显示哪些标签页，包括“动态”，并拖动它们排成你想要的顺序。目前维持 Instagram 原本的顺序.
 Tabs go in this order: %1$s. Restart Instagram to see the change.	标签页顺序：%1$s。请重新启动 Instagram 以应用变更。
 Show and reorder tabs	显示与排列标签页
 Drag to move %1$s	拖动以移动 %1$s

@@ -858,6 +858,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 if (Settings.HIDE_REELS_TAB.key.equals(key) || Settings.SHOW_REELS_TAB.key.equals(key)) {
                     aliases.append(' ').append(L10n.t("Reels"));
                 }
+                if (Settings.TAB_ORDER.key.equals(key)) {
+                    aliases.append(' ').append(L10n.t("Show and reorder tabs")).append(" reorder rearrange move");
+                }
                 if (Settings.VIEW_DM_MEDIA_ANONYMOUSLY.key.equals(key)) aliases.append(' ').append(L10n.t("Ads and privacy"));
                 // These sat under Ads and privacy until they got a category of their own (#228).
                 if (Settings.VIEWING_HISTORY.key.equals(key) || VIEWING_HISTORY_ROW.equals(key)
@@ -7571,7 +7574,10 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
 
     /** What the tab order [saved] does, for its row's summary. */
     static String tabOrderSummary(String saved) {
-        if (TabOrder.parse(saved).isEmpty()) return L10n.t("The tab bar keeps Instagram's order.");
+        if (TabOrder.parse(saved).isEmpty()) {
+            return L10n.t("Pick which tabs the bar shows, Activity included, and drag them into your own order. "
+                    + "Right now it keeps Instagram's order.");
+        }
         List<String> labels = new ArrayList<>();
         for (String name : TabOrder.choices(saved)) labels.add(L10n.isolate(tabLabel(name)));
         String order = String.join(", ", labels);

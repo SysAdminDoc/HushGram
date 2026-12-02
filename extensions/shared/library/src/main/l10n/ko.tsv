@@ -1241,7 +1241,8 @@ This button needs Search on your tab bar.	검색이 하단바에 없어서 이 �
 Turn off Hide the Search tab and restart.	여기서 검색을 열려면 검색 탭 숨기기를 끄고 다시 시작하세요.
 Restart Instagram to bring Search back to your tab bar.	검색을 하단바에 다시 표시하려면 Instagram을 다시 시작하세요.
 Tab order	탭 순서
-The tab bar keeps Instagram's order.	하단바는 Instagram의 순서를 유지합니다.
+# context: Tab bar section, the Tab order row's summary before any order is saved; a tap opens the Show and reorder tabs list, where Activity has a box like every tab (#971)
+Pick which tabs the bar shows, Activity included, and drag them into your own order. Right now it keeps Instagram's order.	탭 바에 보일 탭을 활동까지 포함해 고르고, 원하는 순서로 끌어 옮기세요. 지금은 Instagram의 순서를 유지합니다.
 Tabs go in this order: %1$s. Restart Instagram to see the change.	탭 순서: %1$s. 변경 사항을 보려면 Instagram을 다시 시작하세요.
 Show and reorder tabs	탭 표시 및 순서 변경
 Drag to move %1$s	드래그해서 %1$s 이동

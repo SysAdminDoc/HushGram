@@ -36,6 +36,8 @@ final class TabBarCategory {
                     L10n.t("Pick your tabs, their order and how the bar looks."));
             // First, since it picks which bar the rows below work on (#356).
             if (build.contains(PatchFamily.TAB_BAR_LAYOUT)) glass.addPreference(tabBarLayoutRow(context));
+            // Next, where picking tabs (Activity too) and their order is seen, not under thirty switches (#971).
+            if (build.contains(PatchFamily.REELS_TAB)) glass.addPreference(page.tabOrderRow(context));
             if (build.contains(PatchFamily.REELS_TAB)) {
                 glass.addPreference(toggle(context, Settings.HIDE_HOME_TAB, L10n.t("Hide the Home tab"),
                         L10n.t("Takes Home off the tab bar. Your Start tab opens wherever Home would, so pick one other than Home "
@@ -120,7 +122,6 @@ final class TabBarCategory {
                         L10n.t("Puts Instagram's logo and every bar's title at the start of the bar, where Instagram used "
                                 + "to show them. Turn it on if Instagram centers them for you. It wins over the centering "
                                 + "switches above. Restart Instagram to see the change on Home.")));
-                glass.addPreference(page.tabOrderRow(context));
                 glass.addPreference(startTabRow(context));
                 glass.addPreference(tabIconSizeRow(context));
                 glass.addPreference(toggle(context, Settings.FULL_SIZE_REELS_ICON, L10n.t("Full-size Reels icon"),
