@@ -48,6 +48,21 @@ public class ToastWidthTest {
     }
 
     @Test
+    public void aChatBackgroundVideosToastsFitTwoLinesInEveryLanguage() throws IOException {
+        // A helper picks these and the toast call only gets its answer, so the scan can't see them (#949).
+        Map<String, String> keys = new TreeMap<>();
+        for (String english : new String[]{"That isn't a picture or video.", "Android can't play that video.",
+                "That video is over %1$d MB.", "Couldn't save the video.", "Couldn't read that video."}) {
+            keys.put(english, "HushgramPreferenceFragment.java");
+            for (String language : L10nTranslations.LANGUAGES) {
+                assertTrue(language + " lacks " + english, L10nCatalogTest.readTable(language).containsKey(english));
+            }
+        }
+        Set<String> found = longToasts(keys);
+        assertTrue("Toasts past two lines of " + WIDTH + " characters:\n" + String.join("\n", found), found.isEmpty());
+    }
+
+    @Test
     public void theScanFindsToastsAndCountsLines() throws IOException {
         // Positive controls: the scan has to find this change's toasts, and the wrap has to be
         // able to say three.

@@ -8,16 +8,19 @@ import static org.junit.Assert.*;
 
 import android.app.Activity;
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.Animatable;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.media.MediaMetadataRetriever;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
 import java.io.File;
+import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +35,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.shadows.ShadowMediaMetadataRetriever;
 
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
@@ -196,6 +200,33 @@ public class ChatBackgroundTest {
         ShadowLooper.idleMainLooper();
         ChatBackground.check(activity);
         assertSame(theirs, list.getBackground());
+    }
+
+    @Test public void aVideosCopyShowsAndItsPlayerGoesWithTheChat() throws Exception {
+        File copy = ChatBackground.everyChatFile(context());
+        byte[] bytes = new byte[4096];
+        byte[] head = {0, 0, 0, 0x18, 'f', 't', 'y', 'p', 'm', 'p', '4', '2'};
+        System.arraycopy(head, 0, bytes, 0, head.length);
+        Files.write(copy.toPath(), bytes);
+        String path = copy.getPath();
+        ShadowMediaMetadataRetriever.addMetadata(path, MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO, "yes");
+        ShadowMediaMetadataRetriever.addMetadata(path, MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH, "40");
+        ShadowMediaMetadataRetriever.addMetadata(path, MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT, "30");
+        ShadowMediaMetadataRetriever.addFrame(path, 0, Bitmap.createBitmap(40, 30, Bitmap.Config.ARGB_8888));
+        Settings.CHAT_BACKGROUND_PICTURE.save("waves.mp4");
+
+        ChatBackground.check(activity);
+        Utils.awaitBackgroundTasksForTests();
+        ShadowLooper.idleMainLooper();
+        ChatBackground.check(activity);
+        assertTrue("read as a video, not turned down as a picture", list.getBackground() instanceof ChatBackground.Cover);
+        Drawable shown = ((ChatBackground.Cover) list.getBackground()).picture;
+        assertEquals("its first frame's size", 40, shown.getIntrinsicWidth());
+        assertEquals(30, shown.getIntrinsicHeight());
+        assertTrue("it plays like a GIF does", shown instanceof Animatable);
+        ChatBackground.forget();
+        assertSame(theirs, list.getBackground());
+        assertFalse("nothing plays once the chat leaves the front", ((Animatable) shown).isRunning());
     }
 
     @Test public void thePictureCoversTheListFromItsMiddleWithoutStretching() {

@@ -2090,19 +2090,19 @@ Glass buttons in chats	Tombol kaca di chat
 Turn it off for a plain blur with no round glass behind the buttons at the top of a chat.	Matikan untuk blur polos tanpa kaca bulat di balik tombol di bagian atas chat.
 Blur the chat behind a held message	Blur chat di balik pesan yang ditahan
 Hold a message and the rest of the chat blurs behind it and its reactions. Needs Android 12 or newer.	Tahan sebuah pesan dan bagian chat lainnya menjadi blur di belakang pesan itu dan reaksinya. Butuh Android 12 atau lebih baru.
-# context: Messages switch Chat background and its rows: a picture or GIF behind a chat's messages for every chat or for the chat opened last, the list that removes one, and their toasts (#949)
+# context: Messages switch Chat background and its rows: a picture, GIF or short video behind a chat's messages for every chat or for the chat opened last, the list that removes one, and their toasts (#949)
 Chat background	Latar chat
-Shows a picture or GIF of your own behind a chat's messages. Pick one below for every chat, or one for a single chat. It stays on your phone.	Menampilkan gambar atau GIF pilihanmu di belakang pesan chat. Pilih satu di bawah untuk semua chat, atau satu untuk satu chat saja. Gambar tetap di ponselmu.
+Shows a picture, GIF or short video of your own behind a chat's messages. A video plays muted. Pick one below for every chat, or one for a single chat. It stays on your phone.	Menampilkan gambar, GIF, atau video pendek pilihanmu di belakang pesan chat. Video diputar tanpa suara. Pilih satu di bawah untuk semua chat, atau satu untuk satu chat saja. File tetap di ponselmu.
 Picture for every chat	Gambar untuk semua chat
 Picture for the chat you opened last	Gambar untuk chat yang terakhir kamu buka
 Remove a chat background	Hapus latar chat
 Pick the one to take off. A chat with its own picture goes back to the one for every chat.	Pilih yang mau dihapus. Chat dengan gambarnya sendiri kembali ke gambar untuk semua chat.
 Turn on Chat background to use this choice.	Nyalakan Latar chat untuk memakai pilihan ini.
-Pick a picture or GIF from your phone to show behind the messages in every chat.	Pilih gambar atau GIF dari ponselmu untuk ditampilkan di belakang pesan di semua chat.
+Pick a picture, GIF or short video from your phone to show behind the messages in every chat.	Pilih gambar, GIF, atau video pendek dari ponselmu untuk ditampilkan di belakang pesan di semua chat.
 %1$s shows behind the messages in every chat. Tap to pick another.	%1$s tampil di belakang pesan di semua chat. Ketuk untuk memilih yang lain.
 Open a chat in Instagram, then come back here to give it a picture of its own.	Buka chat di Instagram, lalu kembali ke sini untuk memberinya gambar sendiri.
 %1$s has a picture of its own. Tap to pick another.	%1$s punya gambar sendiri. Ketuk untuk memilih yang lain.
-Pick a picture or GIF just for %1$s. It shows there in place of the one for every chat.	Pilih gambar atau GIF khusus untuk %1$s. Gambar itu tampil di sana menggantikan gambar untuk semua chat.
+Pick a picture, GIF or short video just for %1$s. It shows there in place of the one for every chat.	Pilih gambar, GIF, atau video pendek khusus untuk %1$s. File itu tampil di sana menggantikan yang untuk semua chat.
 Chat background set.	Latar chat dipasang.
 %1$s has its own background now.	%1$s sekarang punya latar sendiri.
 Every chat	Semua chat
@@ -3503,3 +3503,9 @@ A short tick when you tap one of HushGram's Download icons, beside a post or a r
 # context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out), or no system app gives Instagram's EmojiCompat its emoji font (#946)
 The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, so choose it again here.	File emoji tidak ada di ponsel ini, jadi emoji ponselmu yang tampil. Cadangan pengaturan tidak menyertakannya, jadi pilih lagi di sini.
 No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.	Tidak ada aplikasi sistem di ponsel ini yang memberi Instagram font emojinya, jadi teks tetap memakai emoji ponselmu. Di kebanyakan ponsel, aplikasi itu adalah Layanan Google Play.
+# context: Messages > Chat background toasts after picking a short video for every chat or one chat, or a file that's neither a picture nor a video (#949)
+That isn't a picture or video.	Itu bukan gambar atau video.
+Android can't play that video.	Android tidak bisa memutar video itu.
+That video is over %1$d MB.	Video itu lebih dari %1$d MB.
+Couldn't save the video.	Video tidak bisa disimpan.
+Couldn't read that video.	Video itu tidak bisa dibaca.

@@ -2090,19 +2090,19 @@ Glass buttons in chats	Botones de cristal en los chats
 Turn it off for a plain blur with no round glass behind the buttons at the top of a chat.	Desactívalo para un desenfoque simple sin cristal redondo detrás de los botones de la parte superior de un chat.
 Blur the chat behind a held message	Desenfocar el chat detrás de un mensaje mantenido
 Hold a message and the rest of the chat blurs behind it and its reactions. Needs Android 12 or newer.	Mantén pulsado un mensaje y el resto del chat se desenfoca detrás de él y de sus reacciones. Necesita Android 12 o más reciente.
-# context: Messages switch Chat background and its rows: a picture or GIF behind a chat's messages for every chat or for the chat opened last, the list that removes one, and their toasts (#949)
+# context: Messages switch Chat background and its rows: a picture, GIF or short video behind a chat's messages for every chat or for the chat opened last, the list that removes one, and their toasts (#949)
 Chat background	Fondo del chat
-Shows a picture or GIF of your own behind a chat's messages. Pick one below for every chat, or one for a single chat. It stays on your phone.	Muestra una imagen o GIF tuyo detrás de los mensajes de un chat. Elige una abajo para todos los chats, o una para un solo chat. Se queda en tu teléfono.
+Shows a picture, GIF or short video of your own behind a chat's messages. A video plays muted. Pick one below for every chat, or one for a single chat. It stays on your phone.	Muestra una imagen, GIF o video corto tuyo detrás de los mensajes de un chat. Un video se reproduce sin sonido. Elige uno abajo para todos los chats, o uno para un solo chat. Se queda en tu teléfono.
 Picture for every chat	Imagen para todos los chats
 Picture for the chat you opened last	Imagen para el último chat que abriste
 Remove a chat background	Quitar un fondo de chat
 Pick the one to take off. A chat with its own picture goes back to the one for every chat.	Elige el que quieres quitar. Un chat con su propia imagen vuelve a la de todos los chats.
 Turn on Chat background to use this choice.	Activa Fondo del chat para usar esta opción.
-Pick a picture or GIF from your phone to show behind the messages in every chat.	Elige una imagen o GIF de tu teléfono para mostrarla detrás de los mensajes en todos los chats.
+Pick a picture, GIF or short video from your phone to show behind the messages in every chat.	Elige una imagen, GIF o video corto de tu teléfono para mostrarlo detrás de los mensajes en todos los chats.
 %1$s shows behind the messages in every chat. Tap to pick another.	%1$s se muestra detrás de los mensajes en todos los chats. Toca para elegir otra.
 Open a chat in Instagram, then come back here to give it a picture of its own.	Abre un chat en Instagram y vuelve aquí para darle una imagen propia.
 %1$s has a picture of its own. Tap to pick another.	%1$s tiene una imagen propia. Toca para elegir otra.
-Pick a picture or GIF just for %1$s. It shows there in place of the one for every chat.	Elige una imagen o GIF solo para %1$s. Se muestra ahí en lugar de la de todos los chats.
+Pick a picture, GIF or short video just for %1$s. It shows there in place of the one for every chat.	Elige una imagen, GIF o video corto solo para %1$s. Se muestra ahí en lugar del de todos los chats.
 Chat background set.	Fondo del chat establecido.
 %1$s has its own background now.	%1$s ya tiene su propio fondo.
 Every chat	Todos los chats
@@ -3503,3 +3503,9 @@ A short tick when you tap one of HushGram's Download icons, beside a post or a r
 # context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out), or no system app gives Instagram's EmojiCompat its emoji font (#946)
 The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, so choose it again here.	El archivo de emojis no está en este teléfono, así que se ven los emojis de tu teléfono. Las copias de seguridad de los ajustes no lo incluyen, así que vuelve a elegirlo aquí.
 No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.	Ninguna app del sistema de este teléfono le da a Instagram su fuente de emojis, así que el texto mantiene los emojis de tu teléfono. En la mayoría de los teléfonos esa app es Servicios de Google Play.
+# context: Messages > Chat background toasts after picking a short video for every chat or one chat, or a file that's neither a picture nor a video (#949)
+That isn't a picture or video.	Eso no es una imagen ni un video.
+Android can't play that video.	Android no puede reproducir ese video.
+That video is over %1$d MB.	Ese video pasa de %1$d MB.
+Couldn't save the video.	No se pudo guardar el video.
+Couldn't read that video.	No se pudo leer ese video.

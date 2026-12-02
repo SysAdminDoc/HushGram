@@ -32,7 +32,8 @@ val glassChatPatch = bytecodePatch(
         "(Android 12 and newer) and puts the back, call and video buttons on round glass circles. " +
         "`Glass top bar in chats` under it leaves the top bar plain while the buttons and message bar keep " +
         "their glass. Another switch gives the reply box on other people's stories the same glass, and " +
-        "`Chat background` shows a picture or GIF of your own behind a chat's messages. Starts off. " +
+        "`Chat background` shows a picture, GIF or short muted video of your own behind a chat's messages. " +
+        "Starts off. " +
         "Turn them on in HushGram settings > Messages and Stories.",
 ) {
     category("Messages")

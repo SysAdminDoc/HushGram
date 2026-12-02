@@ -2090,19 +2090,19 @@ Glass buttons in chats	Sohbetlerde cam düğmeler
 Turn it off for a plain blur with no round glass behind the buttons at the top of a chat.	Bir sohbetin üstündeki düğmelerin arkasında yuvarlak cam olmadan düz bir bulanıklık için kapat.
 Blur the chat behind a held message	Basılı tutulan mesajın arkasındaki sohbeti bulanıklaştır
 Hold a message and the rest of the chat blurs behind it and its reactions. Needs Android 12 or newer.	Bir mesajı basılı tut, sohbetin geri kalanı mesajın ve tepkilerinin arkasında bulanıklaşsın. Android 12 veya daha yenisi gerekir.
-# context: Messages switch Chat background and its rows: a picture or GIF behind a chat's messages for every chat or for the chat opened last, the list that removes one, and their toasts (#949)
+# context: Messages switch Chat background and its rows: a picture, GIF or short video behind a chat's messages for every chat or for the chat opened last, the list that removes one, and their toasts (#949)
 Chat background	Sohbet arka planı
-Shows a picture or GIF of your own behind a chat's messages. Pick one below for every chat, or one for a single chat. It stays on your phone.	Bir sohbetin mesajlarının arkasında kendi seçtiğin bir resim veya GIF gösterir. Aşağıdan tüm sohbetler için bir tane ya da tek bir sohbet için bir tane seç. Telefonunda kalır.
+Shows a picture, GIF or short video of your own behind a chat's messages. A video plays muted. Pick one below for every chat, or one for a single chat. It stays on your phone.	Bir sohbetin mesajlarının arkasında kendi seçtiğin bir resim, GIF veya kısa video gösterir. Video sessiz oynar. Aşağıdan tüm sohbetler için bir tane ya da tek bir sohbet için bir tane seç. Telefonunda kalır.
 Picture for every chat	Tüm sohbetler için resim
 Picture for the chat you opened last	En son açtığın sohbet için resim
 Remove a chat background	Bir sohbet arka planını kaldır
 Pick the one to take off. A chat with its own picture goes back to the one for every chat.	Kaldırılacak olanı seç. Kendi resmi olan bir sohbet, tüm sohbetler için olan resme döner.
 Turn on Chat background to use this choice.	Bu seçimi kullanmak için Sohbet arka planı'nı aç.
-Pick a picture or GIF from your phone to show behind the messages in every chat.	Tüm sohbetlerde mesajların arkasında gösterilecek bir resim veya GIF'i telefonundan seç.
+Pick a picture, GIF or short video from your phone to show behind the messages in every chat.	Tüm sohbetlerde mesajların arkasında gösterilecek bir resim, GIF veya kısa videoyu telefonundan seç.
 %1$s shows behind the messages in every chat. Tap to pick another.	%1$s tüm sohbetlerde mesajların arkasında görünüyor. Başka birini seçmek için dokun.
 Open a chat in Instagram, then come back here to give it a picture of its own.	Instagram'da bir sohbet aç, sonra ona kendi resmini vermek için buraya dön.
 %1$s has a picture of its own. Tap to pick another.	%1$s sohbetinin kendi resmi var. Başka birini seçmek için dokun.
-Pick a picture or GIF just for %1$s. It shows there in place of the one for every chat.	Yalnızca %1$s için bir resim veya GIF seç. Orada, tüm sohbetler için olanın yerine görünür.
+Pick a picture, GIF or short video just for %1$s. It shows there in place of the one for every chat.	Yalnızca %1$s için bir resim, GIF veya kısa video seç. Orada, tüm sohbetler için olanın yerine görünür.
 Chat background set.	Sohbet arka planı ayarlandı.
 %1$s has its own background now.	%1$s artık kendi arka planına sahip.
 Every chat	Tüm sohbetler
@@ -3503,3 +3503,9 @@ A short tick when you tap one of HushGram's Download icons, beside a post or a r
 # context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out), or no system app gives Instagram's EmojiCompat its emoji font (#946)
 The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, so choose it again here.	Emoji dosyası bu telefonda yok, bu yüzden telefonunun emojileri görünüyor. Ayar yedekleri bu dosyayı içermez, burada yeniden seç.
 No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.	Bu telefonda Instagram'a emoji yazı tipini veren bir sistem uygulaması yok, bu yüzden metinler telefonunun emojilerini korur. Çoğu telefonda bu uygulama Google Play Hizmetleri'dir.
+# context: Messages > Chat background toasts after picking a short video for every chat or one chat, or a file that's neither a picture nor a video (#949)
+That isn't a picture or video.	Bu bir resim ya da video değil.
+Android can't play that video.	Android bu videoyu oynatamıyor.
+That video is over %1$d MB.	Bu video %1$d MB'tan büyük.
+Couldn't save the video.	Video kaydedilemedi.
+Couldn't read that video.	Bu video okunamadı.

@@ -11,6 +11,7 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.preference.Preference;
 import android.preference.PreferenceGroup;
@@ -31,6 +32,7 @@ import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowActivity;
 import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.shadows.ShadowMediaMetadataRetriever;
 import org.robolectric.shadows.ShadowToast;
 
 import java.io.ByteArrayInputStream;
@@ -58,6 +60,7 @@ import app.hushgram.extension.shared.settings.PauseForTests;
 @SuppressWarnings("deprecation")
 public class ChatBackgroundSettingsTest {
     private static final Uri DOCUMENT = Uri.parse("content://test-documents/sky.png");
+    private static final Uri CLIP = Uri.parse("content://test-documents/waves.mp4");
     private static final String ME = ChatBackgroundTest.ME;
 
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
@@ -133,10 +136,12 @@ public class ChatBackgroundSettingsTest {
         assertFalse(here.isEnabled());
         assertFalse(remove.isEnabled());
         assertEquals("Turn on Chat background to use this choice.", every.getSummary().toString());
+        assertTrue(on.getSummary().toString(), on.getSummary().toString().startsWith(
+                "Shows a picture, GIF or short video of your own behind a chat's messages. A video plays muted."));
         on.setChecked(true);
         ShadowLooper.idleMainLooper();
         assertTrue(every.isEnabled());
-        assertEquals("Pick a picture or GIF from your phone to show behind the messages in every chat.",
+        assertEquals("Pick a picture, GIF or short video from your phone to show behind the messages in every chat.",
                 every.getSummary().toString());
         assertFalse("no chat opened yet", here.isEnabled());
         assertEquals("Open a chat in Instagram, then come back here to give it a picture of its own.",
@@ -163,7 +168,9 @@ public class ChatBackgroundSettingsTest {
         byte[] bytes = png();
         ShadowActivity.IntentForResult asked = pick(every, bytes);
         assertEquals(Intent.ACTION_OPEN_DOCUMENT, asked.intent.getAction());
-        assertEquals("pictures and GIFs", "image/*", asked.intent.getType());
+        assertEquals("*/*", asked.intent.getType());
+        assertArrayEquals("pictures, GIFs and videos", new String[]{"image/*", "video/*"},
+                asked.intent.getStringArrayExtra(Intent.EXTRA_MIME_TYPES));
         assertEquals("Chat background set.", ShadowToast.getTextOfLatestToast());
         String name = Settings.CHAT_BACKGROUND_PICTURE.savedValue();
         assertFalse(name.isEmpty());
@@ -191,7 +198,7 @@ public class ChatBackgroundSettingsTest {
         String chat = ChatBackground.lastChat(ME).name;
         Preference here = find(HushgramPreferenceFragment.CHAT_BACKGROUND_HERE_KEY);
         assertTrue(here.isEnabled());
-        assertEquals("Pick a picture or GIF just for " + chat + ". It shows there in place of the one for every chat.",
+        assertEquals("Pick a picture, GIF or short video just for " + chat + ". It shows there in place of the one for every chat.",
                 bare(here.getSummary()));
         byte[] bytes = png();
         pick(here, bytes);
@@ -217,23 +224,91 @@ public class ChatBackgroundSettingsTest {
         Settings.CHAT_BACKGROUND.save(true);
         open();
         pick(find(HushgramPreferenceFragment.CHAT_BACKGROUND_KEY), "not a picture".getBytes(StandardCharsets.UTF_8));
-        assertEquals("That isn't a picture.", ShadowToast.getTextOfLatestToast());
+        assertEquals("That isn't a picture or video.", ShadowToast.getTextOfLatestToast());
         assertEquals("", Settings.CHAT_BACKGROUND_PICTURE.savedValue());
         assertFalse(every().exists());
         assertFalse(find(HushgramPreferenceFragment.REMOVE_CHAT_BACKGROUND_KEY).isEnabled());
     }
 
+    @Test public void aShortVideoIsKeptAsItCameForEveryChatOrTheChatOpenedLast() throws Exception {
+        Settings.CHAT_BACKGROUND.save(true);
+        ChatBackgroundTest.openChatForTests(ME, "340");
+        open();
+        byte[] bytes = mp4(64 * 1024);
+        playable(new File(every().getParentFile(), every().getName() + ".part"));
+        pick(find(HushgramPreferenceFragment.CHAT_BACKGROUND_KEY), bytes, CLIP);
+        assertEquals("Chat background set.", ShadowToast.getTextOfLatestToast());
+        assertFalse(Settings.CHAT_BACKGROUND_PICTURE.savedValue().isEmpty());
+        assertArrayEquals("kept as it came", bytes, Files.readAllBytes(every().toPath()));
+        assertFalse("nothing left half written", new File(every().getParentFile(), every().getName() + ".part").exists());
+
+        String chat = ChatBackground.lastChat(ME).name;
+        byte[] own = mp4(32 * 1024);
+        playable(new File(own().getParentFile(), own().getName() + ".part"));
+        pick(find(HushgramPreferenceFragment.CHAT_BACKGROUND_HERE_KEY), own, CLIP);
+        assertEquals(chat + " has its own background now.", bare(ShadowToast.getTextOfLatestToast()));
+        assertTrue(ChatBackground.hasOwn(ME, "340"));
+        assertArrayEquals(own, Files.readAllBytes(own().toPath()));
+    }
+
+    @Test public void aVideoOverTheLimitOrOneAndroidCantPlayIsTurnedDownInAToast() throws Exception {
+        Settings.CHAT_BACKGROUND.save(true);
+        open();
+        Preference every = find(HushgramPreferenceFragment.CHAT_BACKGROUND_KEY);
+        File partial = new File(every().getParentFile(), every().getName() + ".part");
+        pick(every, mp4(64 * 1024), CLIP);
+        assertEquals("no frame Android can read", "Android can't play that video.", ShadowToast.getTextOfLatestToast());
+        assertEquals("", Settings.CHAT_BACKGROUND_PICTURE.savedValue());
+        assertFalse(every().exists());
+        assertFalse(partial.exists());
+
+        playable(partial);
+        // The chat picture's limit is 8 MB, read whole. A video is copied in chunks, so it may be 20.
+        pick(every, mp4(12 * 1024 * 1024), CLIP);
+        assertEquals("Chat background set.", ShadowToast.getTextOfLatestToast());
+        assertTrue(every().delete());
+        Settings.CHAT_BACKGROUND_PICTURE.save("");
+        pick(every, mp4(20 * 1024 * 1024 + 1), CLIP);
+        assertEquals("That video is over 20 MB.", ShadowToast.getTextOfLatestToast());
+        assertEquals("", Settings.CHAT_BACKGROUND_PICTURE.savedValue());
+        assertFalse(every().exists());
+        assertFalse(partial.exists());
+    }
+
     /** Taps [row], answers the picker with a file of [bytes], and waits for the copy. */
     private ShadowActivity.IntentForResult pick(Preference row, byte[] bytes) throws Exception {
+        return pick(row, bytes, DOCUMENT);
+    }
+
+    private ShadowActivity.IntentForResult pick(Preference row, byte[] bytes, Uri document) throws Exception {
         assertTrue(row.isEnabled());
         row.getOnPreferenceClickListener().onPreferenceClick(row);
         ShadowActivity.IntentForResult asked = Shadows.shadowOf(controller.get()).getNextStartedActivityForResult();
         assertNotNull("the picker opened", asked);
-        Shadows.shadowOf(controller.get().getContentResolver()).registerInputStream(DOCUMENT, new ByteArrayInputStream(bytes));
-        Shadows.shadowOf(controller.get()).receiveResult(asked.intent, Activity.RESULT_OK, new Intent().setData(DOCUMENT));
+        Shadows.shadowOf(controller.get().getContentResolver()).registerInputStream(document, new ByteArrayInputStream(bytes));
+        Shadows.shadowOf(controller.get()).receiveResult(asked.intent, Activity.RESULT_OK, new Intent().setData(document));
         Utils.awaitBackgroundTasksForTests();
         ShadowLooper.idleMainLooper();
         return asked;
+    }
+
+    /** An MP4's first bytes, then zeros to [size]. */
+    static byte[] mp4(int size) {
+        byte[] bytes = new byte[size];
+        byte[] head = {0, 0, 0, 0x18, 'f', 't', 'y', 'p', 'i', 's', 'o', 'm', 0, 0, 2, 0, 'i', 's', 'o', 'm', 'm', 'p', '4', '2'};
+        System.arraycopy(head, 0, bytes, 0, head.length);
+        return bytes;
+    }
+
+    /** Android reads [file] as a 40 by 30 video with a first frame. */
+    static void playable(File file) {
+        String path = file.getPath();
+        ShadowMediaMetadataRetriever.addMetadata(path, MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO, "yes");
+        ShadowMediaMetadataRetriever.addMetadata(path, MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH, "40");
+        ShadowMediaMetadataRetriever.addMetadata(path, MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT, "30");
+        Bitmap frame = Bitmap.createBitmap(40, 30, Bitmap.Config.ARGB_8888);
+        frame.eraseColor(Color.YELLOW);
+        ShadowMediaMetadataRetriever.addFrame(path, 0, frame);
     }
 
     private static byte[] png() {

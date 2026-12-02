@@ -2093,19 +2093,19 @@ Glass buttons in chats	聊天室玻璃按鈕
 Turn it off for a plain blur with no round glass behind the buttons at the top of a chat.	關閉後改為一般模糊，聊天室頂端按鈕後面不再有圓形玻璃。
 Blur the chat behind a held message	長按訊息時模糊聊天室背景
 Hold a message and the rest of the chat blurs behind it and its reactions. Needs Android 12 or newer.	長按一則訊息，聊天室的其餘部分會在這則訊息及其心情回應後面變模糊。需要 Android 12 或更新版本。
-# context: Messages switch Chat background and its rows: a picture or GIF behind a chat's messages for every chat or for the chat opened last, the list that removes one, and their toasts (#949)
+# context: Messages switch Chat background and its rows: a picture, GIF or short video behind a chat's messages for every chat or for the chat opened last, the list that removes one, and their toasts (#949)
 Chat background	聊天室背景
-Shows a picture or GIF of your own behind a chat's messages. Pick one below for every chat, or one for a single chat. It stays on your phone.	在聊天室的訊息後方顯示你自己的圖片或 GIF。在下方為所有聊天室選一張，或為單一聊天室選一張。圖片只會留在你的手機上。
+Shows a picture, GIF or short video of your own behind a chat's messages. A video plays muted. Pick one below for every chat, or one for a single chat. It stays on your phone.	在聊天室的訊息後方顯示你自己的圖片、GIF 或短片。影片會靜音播放。在下方為所有聊天室選一個，或為單一聊天室選一個。檔案只會留在你的手機上。
 Picture for every chat	所有聊天室的圖片
 Picture for the chat you opened last	最後開啟的聊天室的圖片
 Remove a chat background	移除聊天室背景
 Pick the one to take off. A chat with its own picture goes back to the one for every chat.	選擇要移除的背景。有專屬圖片的聊天室會改回所有聊天室的圖片。
 Turn on Chat background to use this choice.	請啟用「聊天室背景」以使用此選項。
-Pick a picture or GIF from your phone to show behind the messages in every chat.	從手機選擇一張圖片或 GIF，顯示在所有聊天室的訊息後方。
+Pick a picture, GIF or short video from your phone to show behind the messages in every chat.	從手機選擇一張圖片、GIF 或一段短片，顯示在所有聊天室的訊息後方。
 %1$s shows behind the messages in every chat. Tap to pick another.	%1$s 會顯示在所有聊天室的訊息後方。點一下即可改選其他圖片。
 Open a chat in Instagram, then come back here to give it a picture of its own.	先在 Instagram 開啟一個聊天室，再回到這裡為它設定專屬圖片。
 %1$s has a picture of its own. Tap to pick another.	%1$s 已有專屬圖片。點一下即可改選其他圖片。
-Pick a picture or GIF just for %1$s. It shows there in place of the one for every chat.	只為 %1$s 選擇圖片或 GIF。它會在該聊天室取代所有聊天室的圖片。
+Pick a picture, GIF or short video just for %1$s. It shows there in place of the one for every chat.	只為 %1$s 選擇圖片、GIF 或短片。它會在該聊天室取代所有聊天室的背景。
 Chat background set.	已設定聊天室背景.
 %1$s has its own background now.	%1$s 現在有專屬背景了.
 Every chat	所有聊天室
@@ -3506,3 +3506,9 @@ A short tick when you tap one of HushGram's Download icons, beside a post or a r
 # context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out), or no system app gives Instagram's EmojiCompat its emoji font (#946)
 The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, so choose it again here.	這支手機上沒有表情符號檔案，所以顯示的是手機內建的表情符號。設定備份不包含該檔案，請在這裡重新選擇。
 No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.	這支手機上沒有系統應用程式為 Instagram 提供表情符號字型，所以文字仍顯示手機內建的表情符號。在大多數手機上，這個應用程式是 Google Play 服務。
+# context: Messages > Chat background toasts after picking a short video for every chat or one chat, or a file that's neither a picture nor a video (#949)
+That isn't a picture or video.	這不是圖片或影片。
+Android can't play that video.	Android 無法播放這段影片。
+That video is over %1$d MB.	這段影片超過 %1$d MB。
+Couldn't save the video.	無法儲存影片。
+Couldn't read that video.	無法讀取這段影片。

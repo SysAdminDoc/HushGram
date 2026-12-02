@@ -7,23 +7,42 @@ package app.hushgram.extension.instagram.direct;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
+import android.graphics.ImageFormat;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.drawable.Animatable;
 import android.graphics.drawable.Drawable;
+import android.hardware.HardwareBuffer;
+import android.media.AudioAttributes;
+import android.media.Image;
+import android.media.ImageReader;
+import android.media.MediaMetadataRetriever;
+import android.media.MediaPlayer;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.RequiresApi;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.lang.ref.WeakReference;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -31,6 +50,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import app.hushgram.extension.instagram.feed.LikePicture;
+import app.hushgram.extension.instagram.misc.HeaderPicture;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
@@ -50,8 +70,13 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * Glass in chats blurs it like anything else under the top bar and the message bar. A GIF plays while the chat
  * shows and stops when it goes.
  *
+ * <p>A short video ({@link Video}) plays muted and looped behind the messages while the chat is on screen, one
+ * player at a time, and its player is let go when the chat closes or Instagram leaves the front. It never asks
+ * for audio focus. Android 10 or newer plays it, and when the player can't, its first frame shows as a still.
+ *
  * <p>The files are picked in HushGram's settings and kept as they came in Instagram's files, at most
- * {@link #MAX_MEGABYTES}, the way the heart picture is: nothing is uploaded or fetched. Which chat is on
+ * {@link #MAX_MEGABYTES} for a picture, the way the heart picture is, and {@link #MAX_VIDEO_MEGABYTES} for a video,
+ * which is copied in chunks and played from its copy, never read whole: nothing is uploaded or fetched. Which chat is on
  * screen comes from the chat's id that Lock messages reads as a chat opens, so a build without that patch
  * shows the picture for every chat only. The picture is decoded off the main thread, at most
  * {@link #DECODE_PX} on its longer side, and only the one on screen is kept decoded.
@@ -66,6 +91,12 @@ public final class ChatBackground {
 
     /** The largest file taken, the same as the heart picture's. */
     public static final int MAX_MEGABYTES = LikePicture.MAX_MEGABYTES;
+    /**
+     * The largest video taken: the header picture's limit, the largest a picked picture may be. A video is
+     * copied in chunks and played from its copy, so unlike a chat picture it's never held in memory whole.
+     */
+    public static final int MAX_VIDEO_MEGABYTES = HeaderPicture.MAX_MEGABYTES;
+    static final long MAX_VIDEO_BYTES = MAX_VIDEO_MEGABYTES * 1024L * 1024L;
     /** The decoded picture's longer side at most, in pixels: about a phone screen's height. */
     static final int DECODE_PX = 1440;
     /** The copy for every chat, in Instagram's files folder. A chat's own adds its account and id. */
@@ -278,7 +309,7 @@ public final class ChatBackground {
         try {
             File copy = file(context, key);
             if (copy.isFile()) {
-                decoded = LikePicture.decode(copy, DECODE_PX);
+                decoded = isVideo(copy) ? Video.read(copy) : LikePicture.decode(copy, DECODE_PX);
             } else {
                 Logger.printInfo(() -> "Chat background: the saved copy is missing, so the chat stays as it was");
             }
@@ -397,6 +428,459 @@ public final class ChatBackground {
         return new Rect(left, top, left + w, top + h);
     }
 
+    /** Whether the copy [file] is a video, by its first bytes. Anything else is read as a picture. */
+    static boolean isVideo(File file) {
+        byte[] head = new byte[12];
+        int count = 0;
+        try (InputStream input = new FileInputStream(file)) {
+            while (count < head.length) {
+                int read = input.read(head, count, head.length - count);
+                if (read < 0) break;
+                count += read;
+            }
+        } catch (IOException failure) {
+            return false;
+        }
+        return looksLikeVideo(head, count);
+    }
+
+    /**
+     * Whether a file starting with [count] bytes of [head] is a video: an MP4, MOV or 3GP (an ISO media file,
+     * "ftyp" at its fifth byte) whose brand isn't one of HEIF's or AVIF's pictures, or a WebM or MKV.
+     */
+    public static boolean looksLikeVideo(byte[] head, int count) {
+        if (count >= 4 && (head[0] & 0xff) == 0x1a && (head[1] & 0xff) == 0x45 && (head[2] & 0xff) == 0xdf
+                && (head[3] & 0xff) == 0xa3) return true;
+        if (count < 12 || head[4] != 'f' || head[5] != 't' || head[6] != 'y' || head[7] != 'p') return false;
+        String brand = new String(head, 8, 4, StandardCharsets.US_ASCII);
+        switch (brand) {
+            case "heic": case "heix": case "heim": case "heis": case "hevc": case "hevx":
+            case "mif1": case "msf1": case "avif": case "avis":
+                return false;
+            default:
+                return true;
+        }
+    }
+
+    /**
+     * Copies a picked video from [input] to [target] in chunks and closes [input], the way
+     * {@link LikePicture#keepAsItCame} keeps a picture: at most {@link #MAX_VIDEO_BYTES}, and only when Android
+     * reads a first frame from it. It's written beside [target] first, [choice] saves, then one rename puts it
+     * in place, so a refused file, a name that won't save and a copy that can't move in all leave [target] and
+     * the name as they were. Reading stops one chunk past the limit, so a stream that never ends is turned down too.
+     */
+    public static void keepVideo(@Nullable InputStream input, File target, HeaderPicture.Choice choice)
+            throws HeaderPicture.Refused {
+        if (input == null) throw new HeaderPicture.Refused(HeaderPicture.Refusal.UNREADABLE, "No stream to read");
+        File partial = new File(target.getParentFile(), target.getName() + ".part");
+        boolean kept = false;
+        try {
+            long total = 0;
+            try (FileOutputStream output = new FileOutputStream(partial)) {
+                byte[] buffer = new byte[64 * 1024];
+                while (true) {
+                    int count;
+                    try {
+                        count = input.read(buffer);
+                    } catch (IOException | RuntimeException error) {
+                        throw new HeaderPicture.Refused(HeaderPicture.Refusal.UNREADABLE, error.getClass().getSimpleName());
+                    }
+                    if (count == -1) break;
+                    total += count;
+                    if (total > MAX_VIDEO_BYTES) {
+                        throw new HeaderPicture.Refused(HeaderPicture.Refusal.TOO_LARGE, "Larger than " + MAX_VIDEO_BYTES + " bytes");
+                    }
+                    output.write(buffer, 0, count);
+                }
+            } catch (IOException error) {
+                // The class only: a message can carry a path.
+                throw new HeaderPicture.Refused(HeaderPicture.Refusal.NOT_SAVED, error.getClass().getSimpleName());
+            }
+            if (total == 0 || !isVideo(partial)) {
+                throw new HeaderPicture.Refused(HeaderPicture.Refusal.NOT_A_PICTURE, "Not a video");
+            }
+            Facts facts;
+            try {
+                facts = Video.facts(partial);
+            } catch (IOException | RuntimeException error) {
+                facts = null;
+            }
+            if (facts == null) throw new HeaderPicture.Refused(HeaderPicture.Refusal.NOT_A_PICTURE, "No first frame");
+            facts.still.recycle();
+            boolean saved;
+            try {
+                saved = choice.save();
+            } catch (RuntimeException failure) {
+                saved = false;
+            }
+            if (!saved) throw new HeaderPicture.Refused(HeaderPicture.Refusal.NOT_SAVED, "The video's name couldn't be saved");
+            try {
+                Files.move(partial.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING,
+                        StandardCopyOption.ATOMIC_MOVE);
+            } catch (IOException | RuntimeException failure) {
+                try {
+                    choice.undo();
+                } catch (RuntimeException ignored) {
+                    // The name stays the new one, and the copy the old one. Picking again mends it.
+                }
+                throw new HeaderPicture.Refused(HeaderPicture.Refusal.NOT_SAVED, failure.getClass().getSimpleName());
+            }
+            kept = true;
+        } finally {
+            try {
+                input.close();
+            } catch (IOException | RuntimeException ignored) {
+                // Every byte wanted was read, or the copy was already turned down.
+            }
+            // A leftover that won't go is written over by the next pick.
+            if (!kept) partial.delete();
+        }
+    }
+
+    /** What a video's copy gives before it plays: its first frame upright, and how its player's frames stand. */
+    static final class Facts {
+        final Bitmap still;
+        /** Degrees the player's frames turn clockwise to stand upright. */
+        final int rotation;
+        /** The size the player's frames come in, before they turn. */
+        final int width;
+        final int height;
+
+        Facts(Bitmap still, int rotation, int width, int height) {
+            this.still = still;
+            this.rotation = rotation;
+            this.width = width;
+            this.height = height;
+        }
+    }
+
+    /** One video playing for {@link Video}: let go with {@link #release}. */
+    interface Playback {
+        void release();
+    }
+
+    /** Starts a video's copy playing for a {@link Video}, muted and looped, or throws when it can't. Swapped in tests. */
+    interface Player {
+        Playback play(File file, Video video) throws Exception;
+    }
+
+    static final Player PLATFORM = (file, video) -> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) throw new IOException("Android 10 or newer plays a video here");
+        return new Platform(file, video);
+    };
+    static volatile Player player = PLATFORM;
+
+    /**
+     * Sets [media] up to play [path] the way a chat background plays: muted, looped, as a movie. Nothing here
+     * or after asks for audio focus, so whatever else plays keeps playing.
+     */
+    static void configure(MediaPlayer media, String path) throws IOException {
+        media.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE).build());
+        media.setVolume(0f, 0f);
+        media.setLooping(true);
+        media.setDataSource(path);
+    }
+
+    /**
+     * The phone's player: a MediaPlayer drawing into an ImageReader, whose frames become bitmaps over the
+     * frame's own memory with no copy. The frame drawn and the one before stay open, since the renderer may
+     * still be reading the older one. Main thread.
+     */
+    @RequiresApi(Build.VERSION_CODES.Q)
+    static final class Platform implements Playback, ImageReader.OnImageAvailableListener {
+        private final Video video;
+        private final MediaPlayer media;
+        private final ImageReader reader;
+        @Nullable private Image drawn;
+        @Nullable private Image before;
+        private boolean released;
+        private boolean showing;
+
+        Platform(File file, Video video) throws IOException {
+            this.video = video;
+            reader = ImageReader.newInstance(Math.max(1, video.frameWidth), Math.max(1, video.frameHeight),
+                    ImageFormat.PRIVATE, 4, HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE);
+            MediaPlayer made;
+            try {
+                made = new MediaPlayer();
+            } catch (RuntimeException failure) {
+                reader.close();
+                throw failure;
+            }
+            media = made;
+            try {
+                reader.setOnImageAvailableListener(this, new Handler(Looper.getMainLooper()));
+                configure(media, file.getPath());
+                media.setSurface(reader.getSurface());
+                media.setOnPreparedListener(prepared -> {
+                    if (!released) prepared.start();
+                });
+                media.setOnErrorListener((failed, what, extra) -> {
+                    Logger.printInfo(() -> "Chat background: the video's player stopped (" + what + ", " + extra + ")");
+                    video.failed(this);
+                    return true;
+                });
+                media.prepareAsync();
+            } catch (IOException | RuntimeException failure) {
+                release();
+                throw failure;
+            }
+        }
+
+        @Override
+        public void onImageAvailable(ImageReader source) {
+            Image image;
+            try {
+                image = source.acquireLatestImage();
+            } catch (RuntimeException failure) {
+                return;
+            }
+            if (image == null) return;
+            if (released) {
+                image.close();
+                return;
+            }
+            Bitmap frame = null;
+            String why = "no buffer";
+            try {
+                HardwareBuffer buffer = image.getHardwareBuffer();
+                if (buffer != null) {
+                    frame = Bitmap.wrapHardwareBuffer(buffer, null);
+                    buffer.close();
+                }
+            } catch (RuntimeException failure) {
+                why = failure.getClass().getSimpleName();
+            }
+            if (frame == null) {
+                image.close();
+                String reason = why;
+                Logger.printInfo(() -> "Chat background: the video's frames can't be drawn here (" + reason
+                        + "), so its first frame shows");
+                video.failed(this);
+                return;
+            }
+            Rect crop = image.getCropRect();
+            if (before != null) before.close();
+            before = drawn;
+            drawn = image;
+            if (!showing) {
+                showing = true;
+                Logger.printInfo(() -> "Chat background: the video's frames are showing behind the messages");
+            }
+            video.showFrame(this, frame, crop);
+        }
+
+        @Override
+        public void release() {
+            if (released) return;
+            released = true;
+            try {
+                media.release();
+            } catch (RuntimeException ignored) {
+                // Going anyway.
+            }
+            reader.setOnImageAvailableListener(null, null);
+            if (drawn != null) drawn.close();
+            if (before != null) before.close();
+            drawn = null;
+            before = null;
+            reader.close();
+        }
+    }
+
+    /**
+     * A chat background video: its first frame until frames come, then the player's latest frame, turned
+     * upright and filling its bounds. Playing it ({@link #start}) starts a player and stops any other video's
+     * first, so one player plays at a time; {@link #stop} lets it go. A player that fails is let go and the first
+     * frame stays. A frame over the player's memory draws only on a hardware canvas; anything else gets the still.
+     */
+    static final class Video extends Drawable implements Animatable {
+        /** The one video playing now. Main thread only. */
+        @Nullable private static Video playing;
+
+        final File file;
+        final Bitmap still;
+        final int rotation;
+        final int frameWidth;
+        final int frameHeight;
+        private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+        @Nullable private Playback playback;
+        @Nullable private Bitmap frame;
+        @Nullable private Rect frameCrop;
+
+        Video(File file, Facts facts) {
+            this.file = file;
+            this.still = facts.still;
+            this.rotation = facts.rotation;
+            this.frameWidth = facts.width;
+            this.frameHeight = facts.height;
+        }
+
+        /** The video in [copy] with its first frame read, or a throw when it gives none. Off the main thread. */
+        static Video read(File copy) throws IOException {
+            if (copy.length() > MAX_VIDEO_BYTES) throw new IOException("Larger than " + MAX_VIDEO_BYTES + " bytes");
+            Facts facts = facts(copy);
+            if (facts == null) throw new IOException("No first frame");
+            return new Video(copy, facts);
+        }
+
+        /** [copy]'s first frame, at most {@link #DECODE_PX} on its longer side, and its frames' turn and size, or null. */
+        @Nullable
+        static Facts facts(File copy) throws IOException {
+            MediaMetadataRetriever retriever = new MediaMetadataRetriever();
+            try {
+                retriever.setDataSource(copy.getPath());
+                if (!"yes".equals(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO))) return null;
+                int width = number(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
+                int height = number(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
+                int rotation = ((number(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)) % 360) + 360) % 360;
+                boolean turned = rotation % 180 != 0;
+                int upright = turned ? height : width;
+                int tall = turned ? width : height;
+                Bitmap still;
+                if (Math.max(upright, tall) > DECODE_PX) {
+                    float scale = DECODE_PX / (float) Math.max(upright, tall);
+                    still = retriever.getScaledFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                            Math.max(1, Math.round(upright * scale)), Math.max(1, Math.round(tall * scale)));
+                } else {
+                    still = retriever.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+                }
+                if (still == null || still.getWidth() == 0 || still.getHeight() == 0) return null;
+                if (width <= 0 || height <= 0) {
+                    width = turned ? still.getHeight() : still.getWidth();
+                    height = turned ? still.getWidth() : still.getHeight();
+                }
+                return new Facts(still, rotation, width, height);
+            } catch (RuntimeException failure) {
+                throw new IOException(failure.getClass().getSimpleName());
+            } finally {
+                try {
+                    retriever.release();
+                } catch (IOException | RuntimeException ignored) {
+                    // Read already.
+                }
+            }
+        }
+
+        private static int number(@Nullable String text) {
+            if (text == null) return 0;
+            try {
+                return Integer.parseInt(text.trim());
+            } catch (NumberFormatException failure) {
+                return 0;
+            }
+        }
+
+        @Override
+        public void start() {
+            if (playback != null) return;
+            Video other = playing;
+            if (other != null && other != this) other.stop();
+            playing = this;
+            try {
+                playback = player.play(file, this);
+                Logger.printInfo(() -> "Chat background: a video plays behind the messages, muted");
+            } catch (Throwable failure) {
+                playback = null;
+                playing = null;
+                Logger.printInfo(() -> "Chat background: the video won't play (" + failure.getClass().getSimpleName()
+                        + "), so its first frame shows");
+            }
+        }
+
+        @Override
+        public void stop() {
+            Playback was = playback;
+            playback = null;
+            frame = null;
+            frameCrop = null;
+            if (playing == this) playing = null;
+            if (was != null) {
+                try {
+                    was.release();
+                } catch (Throwable failure) {
+                    HookStatus.threw(FamilyNames.GLASS_CHAT, HOOK, failure);
+                }
+            }
+            invalidateSelf();
+        }
+
+        @Override
+        public boolean isRunning() {
+            return playback != null;
+        }
+
+        /**
+         * [from]'s newest frame and the part of it that's picture ([crop], null for all of it), drawn from the next
+         * draw, unless [from] has been let go since. Main thread.
+         */
+        void showFrame(Playback from, Bitmap next, @Nullable Rect crop) {
+            if (playback != from) return;
+            frame = next;
+            frameCrop = crop == null || crop.isEmpty() ? null : crop;
+            invalidateSelf();
+        }
+
+        /** Whether a player's frame is what draws now, rather than the first frame. */
+        boolean showsFrame() {
+            return frame != null;
+        }
+
+        /** [from] failed: it's let go, and the first frame shows as a still. Main thread. */
+        void failed(Playback from) {
+            if (playback == from) stop();
+            else from.release();
+        }
+
+        @Override
+        public void draw(@NonNull Canvas canvas) {
+            Rect bounds = getBounds();
+            if (bounds.isEmpty()) return;
+            Bitmap shown = frame;
+            if (shown != null && (canvas.isHardwareAccelerated() || shown.getConfig() != Bitmap.Config.HARDWARE)) {
+                int saved = canvas.save();
+                try {
+                    canvas.translate(bounds.exactCenterX(), bounds.exactCenterY());
+                    canvas.rotate(rotation);
+                    boolean turned = rotation % 180 != 0;
+                    float width = turned ? bounds.height() : bounds.width();
+                    float height = turned ? bounds.width() : bounds.height();
+                    canvas.drawBitmap(shown, frameCrop, new RectF(-width / 2, -height / 2, width / 2, height / 2), paint);
+                } finally {
+                    canvas.restoreToCount(saved);
+                }
+                return;
+            }
+            canvas.drawBitmap(still, null, bounds, paint);
+        }
+
+        @Override public int getIntrinsicWidth() {
+            return still.getWidth();
+        }
+
+        @Override public int getIntrinsicHeight() {
+            return still.getHeight();
+        }
+
+        @Override public void setAlpha(int alpha) { }
+        @Override public void setColorFilter(@Nullable ColorFilter colorFilter) { }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public int getOpacity() {
+            return PixelFormat.OPAQUE;
+        }
+
+        /** Stops whatever plays and puts the phone's player back, for a test. */
+        static void resetForTests() {
+            Video now = playing;
+            if (now != null) now.stop();
+            playing = null;
+            player = PLATFORM;
+        }
+    }
+
     /** [picture] stands in for the decoded copy of [key]. */
     static void showForTests(String key, @Nullable Drawable picture) {
         synchronized (lock) {
@@ -407,6 +891,7 @@ public final class ChatBackground {
     static void resetForTests() {
         forget();
         changed();
+        Video.resetForTests();
         synchronized (lock) {
             reading = null;
         }

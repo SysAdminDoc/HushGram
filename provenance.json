@@ -737,6 +737,7 @@
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/direct/HeldMessageBlurTest.java",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/direct/ChatBackground.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/direct/ChatBackgroundTest.java",
+        "extensions/instagram/src/test/java/app/hushgram/extension/instagram/direct/ChatBackgroundVideoTest.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/settings/ChatBackgroundSettingsTest.java",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/direct/ChatGroups.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/direct/ChatGroupsTest.java",

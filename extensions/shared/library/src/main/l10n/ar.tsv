@@ -2676,19 +2676,19 @@ Glass buttons in chats	أزرار زجاجية في الدردشات
 Turn it off for a plain blur with no round glass behind the buttons at the top of a chat.	أوقفه لضبابية عادية بدون زجاج دائري خلف الأزرار في أعلى الدردشة.
 Blur the chat behind a held message	ضبابية الدردشة خلف رسالة مضغوط عليها
 Hold a message and the rest of the chat blurs behind it and its reactions. Needs Android 12 or newer.	اضغط مطولًا على رسالة فتصبح بقية الدردشة ضبابية خلفها وخلف تفاعلاتها. يتطلب Android 12 أو أحدث.
-# context: Messages switch Chat background and its rows: a picture or GIF behind a chat's messages for every chat or for the chat opened last, the list that removes one, and their toasts (#949)
+# context: Messages switch Chat background and its rows: a picture, GIF or short video behind a chat's messages for every chat or for the chat opened last, the list that removes one, and their toasts (#949)
 Chat background	خلفية الدردشة
-Shows a picture or GIF of your own behind a chat's messages. Pick one below for every chat, or one for a single chat. It stays on your phone.	يعرض صورة أو GIF من اختيارك خلف رسائل الدردشة. اختر واحدة أدناه لكل الدردشات، أو واحدة لدردشة واحدة. تبقى على هاتفك.
+Shows a picture, GIF or short video of your own behind a chat's messages. A video plays muted. Pick one below for every chat, or one for a single chat. It stays on your phone.	يعرض صورة أو GIF أو فيديو قصيرًا من اختيارك خلف رسائل الدردشة. يُشغَّل الفيديو بلا صوت. اختر واحدًا أدناه لكل الدردشات، أو واحدًا لدردشة واحدة. يبقى على هاتفك.
 Picture for every chat	صورة لكل الدردشات
 Picture for the chat you opened last	صورة لآخر دردشة فتحتها
 Remove a chat background	إزالة خلفية دردشة
 Pick the one to take off. A chat with its own picture goes back to the one for every chat.	اختر الخلفية التي تريد إزالتها. الدردشة التي لها صورتها الخاصة تعود إلى صورة كل الدردشات.
 Turn on Chat background to use this choice.	شغّل خلفية الدردشة لاستخدام هذا الخيار.
-Pick a picture or GIF from your phone to show behind the messages in every chat.	اختر صورة أو GIF من هاتفك لعرضها خلف الرسائل في كل الدردشات.
+Pick a picture, GIF or short video from your phone to show behind the messages in every chat.	اختر صورة أو GIF أو فيديو قصيرًا من هاتفك لعرضه خلف الرسائل في كل الدردشات.
 %1$s shows behind the messages in every chat. Tap to pick another.	تظهر %1$s خلف الرسائل في كل الدردشات. انقر لاختيار غيرها.
 Open a chat in Instagram, then come back here to give it a picture of its own.	افتح دردشة في Instagram، ثم ارجع إلى هنا لتمنحها صورة خاصة بها.
 %1$s has a picture of its own. Tap to pick another.	لدى %1$s صورة خاصة بها. انقر لاختيار غيرها.
-Pick a picture or GIF just for %1$s. It shows there in place of the one for every chat.	اختر صورة أو GIF لـ %1$s فقط. تظهر هناك بدلًا من صورة كل الدردشات.
+Pick a picture, GIF or short video just for %1$s. It shows there in place of the one for every chat.	اختر صورة أو GIF أو فيديو قصيرًا لـ %1$s فقط. يظهر هناك بدلًا من خلفية كل الدردشات.
 Chat background set.	تم تعيين خلفية الدردشة.
 %1$s has its own background now.	أصبحت لـ %1$s خلفية خاصة بها الآن.
 Every chat	كل الدردشات
@@ -3040,3 +3040,9 @@ A short tick when you tap one of HushGram's Download icons, beside a post or a r
 # context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out), or no system app gives Instagram's EmojiCompat its emoji font (#946)
 The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, so choose it again here.	ملف الرموز التعبيرية غير موجود على هذا الهاتف، لذا تظهر رموز هاتفك. النسخ الاحتياطية للإعدادات لا تتضمنه، فاختره هنا مرة أخرى.
 No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.	لا يوجد تطبيق نظام على هذا الهاتف يمنح Instagram خط الرموز التعبيرية، لذا يبقى النص برموز هاتفك. في معظم الهواتف هذا التطبيق هو خدمات Google Play.
+# context: Messages > Chat background toasts after picking a short video for every chat or one chat, or a file that's neither a picture nor a video (#949)
+That isn't a picture or video.	هذا ليس صورة أو فيديو.
+Android can't play that video.	لا يستطيع Android تشغيل هذا الفيديو.
+That video is over %1$d MB.	حجم هذا الفيديو أكبر من %1$d ميغابايت.
+Couldn't save the video.	تعذّر حفظ الفيديو.
+Couldn't read that video.	تعذّر قراءة ذلك الفيديو.

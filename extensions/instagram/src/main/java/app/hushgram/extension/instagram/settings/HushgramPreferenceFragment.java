@@ -68,7 +68,10 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
+import java.io.BufferedInputStream;
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
 import java.text.NumberFormat;
 import java.lang.ref.WeakReference;
 import java.text.Normalizer;
@@ -2836,6 +2839,10 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         documentRequest = request;
         documentCode = ++documentSequence;
         Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+        // A chat background may be a short video too (#949).
+        if (request == PICK_CHAT_BACKGROUND) {
+            picker.setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
+        }
         try {
             startActivityForResult(picker, documentCode);
         } catch (ActivityNotFoundException | SecurityException failure) {
@@ -3034,8 +3041,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     static final String REMOVE_CHAT_BACKGROUND_KEY = "hushgram_remove_chat_background";
 
     /**
-     * The picture behind every chat (#949): Android's picture picker, then the file kept as it came in
-     * Instagram's files, so a GIF keeps its frames. It waits for Chat background, as its other rows do.
+     * The picture behind every chat (#949): Android's file picker for a picture or a short video, then the file
+     * kept as it came in Instagram's files, so a GIF keeps its frames. It waits for Chat background, as its
+     * other rows do.
      */
     Row chatBackgroundRow(Context context) {
         Row row = new Row(context);
@@ -3106,7 +3114,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             if (!available) {
                 every.setSummary(waits);
             } else if (name.isEmpty()) {
-                every.setSummary(L10n.t("Pick a picture or GIF from your phone to show behind the messages in every chat."));
+                every.setSummary(L10n.t("Pick a picture, GIF or short video from your phone to show behind the messages in every chat."));
             } else {
                 every.setSummary(L10n.f("%1$s shows behind the messages in every chat. Tap to pick another.",
                         L10n.isolate(name)));
@@ -3124,7 +3132,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             } else if (ChatBackground.hasOwn(account, last.id)) {
                 here.setSummary(L10n.f("%1$s has a picture of its own. Tap to pick another.", L10n.isolate(last.name)));
             } else {
-                here.setSummary(L10n.f("Pick a picture or GIF just for %1$s. It shows there in place of the one for every chat.",
+                here.setSummary(L10n.f("Pick a picture, GIF or short video just for %1$s. It shows there in place of the one for every chat.",
                         L10n.isolate(last.name)));
             }
         }
@@ -3134,9 +3142,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     }
 
     /**
-     * Copies the picked picture into Instagram's files off the main thread, for every chat or for
-     * [chat] of [account]. The name is saved before the copy moves in and put back if it can't, so the
-     * rows and the copy never disagree.
+     * Copies the picked picture or video into Instagram's files off the main thread, for every chat or for
+     * [chat] of [account]. Its first bytes say which it is. The name is saved before the copy moves in and
+     * put back if it can't, so the rows and the copy never disagree.
      */
     private void keepChatBackground(@Nullable Uri uri, @Nullable ChatLocks.Chat chat, @Nullable String account) {
         Activity activity = getActivity();
@@ -3144,12 +3152,13 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         Context context = activity.getApplicationContext();
         Utils.runOnBackgroundThread(() -> {
             String said;
+            boolean[] video = {false};
             try {
                 if (chat == null) {
                     String name = pictureName(context, uri);
                     String before = Settings.CHAT_BACKGROUND_PICTURE.savedValue();
-                    LikePicture.keepAsItCame(context.getContentResolver().openInputStream(uri),
-                            ChatBackground.everyChatFile(context), new HeaderPicture.Choice() {
+                    keepChatBackgroundFile(context.getContentResolver().openInputStream(uri),
+                            ChatBackground.everyChatFile(context), video, new HeaderPicture.Choice() {
                                 @Override
                                 public boolean save() {
                                     return Settings.CHAT_BACKGROUND_PICTURE.save(name);
@@ -3163,8 +3172,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     said = L10n.t("Chat background set.");
                 } else {
                     boolean had = ChatBackground.hasOwn(account, chat.id);
-                    LikePicture.keepAsItCame(context.getContentResolver().openInputStream(uri),
-                            ChatBackground.chatFile(context, account, chat.id), new HeaderPicture.Choice() {
+                    keepChatBackgroundFile(context.getContentResolver().openInputStream(uri),
+                            ChatBackground.chatFile(context, account, chat.id), video, new HeaderPicture.Choice() {
                                 @Override
                                 public boolean save() {
                                     return ChatBackground.give(account, chat.id, chat.name);
@@ -3179,12 +3188,12 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 }
                 ChatBackground.changed();
             } catch (HeaderPicture.Refused refused) {
-                Logger.printInfo(() -> "Chat background refused: " + refused.reason);
-                said = likePictureRefusal(refused.reason);
+                Logger.printInfo(() -> "Chat background refused: " + refused.reason + (video[0] ? " (video)" : ""));
+                said = chatBackgroundRefusal(refused.reason, video[0]);
             } catch (Exception failure) {
                 // The class only: a provider's message can carry the document's name or address.
                 Logger.printInfo(() -> "Chat background unreadable: " + failure.getClass().getSimpleName());
-                said = likePictureRefusal(HeaderPicture.Refusal.UNREADABLE);
+                said = chatBackgroundRefusal(HeaderPicture.Refusal.UNREADABLE, video[0]);
             }
             String result = said;
             Utils.runOnMainThread(() -> {
@@ -3192,6 +3201,59 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 Utils.showToastShort(result);
             });
         });
+    }
+
+    /**
+     * Keeps the picked file from [input] as [target]: a video, by its first bytes, in chunks under the video
+     * limit, anything else as a picture. [video] says afterwards which it was taken for.
+     */
+    private static void keepChatBackgroundFile(@Nullable InputStream input, File target, boolean[] video,
+            HeaderPicture.Choice choice) throws HeaderPicture.Refused {
+        if (input == null) throw new HeaderPicture.Refused(HeaderPicture.Refusal.UNREADABLE, "No stream to read");
+        BufferedInputStream buffered = new BufferedInputStream(input);
+        byte[] head = new byte[12];
+        int count = 0;
+        try {
+            buffered.mark(head.length);
+            while (count < head.length) {
+                int read = buffered.read(head, count, head.length - count);
+                if (read < 0) break;
+                count += read;
+            }
+            buffered.reset();
+        } catch (IOException | RuntimeException failure) {
+            try {
+                buffered.close();
+            } catch (IOException ignored) {
+                // Turned down already.
+            }
+            throw new HeaderPicture.Refused(HeaderPicture.Refusal.UNREADABLE, failure.getClass().getSimpleName());
+        }
+        video[0] = ChatBackground.looksLikeVideo(head, count);
+        if (video[0]) {
+            ChatBackground.keepVideo(buffered, target, choice);
+        } else {
+            LikePicture.keepAsItCame(buffered, target, choice);
+        }
+    }
+
+    /** One short sentence per refusal of a chat background, each fitting a toast: a video's own, or a picture's. */
+    static String chatBackgroundRefusal(HeaderPicture.Refusal reason, boolean video) {
+        if (!video) {
+            return reason == HeaderPicture.Refusal.NOT_A_PICTURE
+                    ? L10n.t("That isn't a picture or video.")
+                    : likePictureRefusal(reason);
+        }
+        switch (reason) {
+            case NOT_A_PICTURE:
+                return L10n.t("Android can't play that video.");
+            case TOO_LARGE:
+                return L10n.f("That video is over %1$d MB.", ChatBackground.MAX_VIDEO_MEGABYTES);
+            case NOT_SAVED:
+                return L10n.t("Couldn't save the video.");
+            default:
+                return L10n.t("Couldn't read that video.");
+        }
     }
 
     /**

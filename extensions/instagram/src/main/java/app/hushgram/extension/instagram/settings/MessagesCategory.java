@@ -279,8 +279,8 @@ final class MessagesCategory {
             }
             if (build.contains(PatchFamily.GLASS_CHAT)) {
                 messages.addPreference(toggle(context, Settings.CHAT_BACKGROUND, L10n.t("Chat background"),
-                        L10n.t("Shows a picture or GIF of your own behind a chat's messages. Pick one below for every chat, "
-                                + "or one for a single chat. It stays on your phone.")));
+                        L10n.t("Shows a picture, GIF or short video of your own behind a chat's messages. A video plays "
+                                + "muted. Pick one below for every chat, or one for a single chat. It stays on your phone.")));
                 messages.addPreference(page.chatBackgroundRow(context));
                 // A chat's own picture is kept by the chat's id, which only Lock messages reads as a chat opens.
                 if (build.contains(PatchFamily.MESSAGES_LOCK)) messages.addPreference(page.chatBackgroundHereRow(context));
