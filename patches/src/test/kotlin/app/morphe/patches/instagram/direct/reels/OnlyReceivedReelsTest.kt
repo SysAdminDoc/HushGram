@@ -500,6 +500,9 @@ class OnlyReceivedReelsTest {
         val shutBridges = context.mutableClassDefBy(CHAT_REELS).methods.associateBy { it.name }
         assertTrue("$name: the product bridge", shutBridges.getValue("sharedProduct").visualCode().any { it.text() == "${shut.product}" })
         assertTrue("$name: the link bridge", shutBridges.getValue("shareLink").visualCode().any { it.text() == "${shut.link}" })
+        val openedCode = shutBridges.getValue("openedMessage").visualCode()
+        assertEquals("$name: the opened message bridge reads the message the chain's collector reads",
+            listOf(found.message.definingClass, "${found.message}"), openedCode.take(2).map { it.text() })
 
         // The adapter's add takes the reel items the wrappers answer.
         val adds = PatchContexts.of(FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, ADD_REELS)))

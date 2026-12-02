@@ -378,14 +378,20 @@ public class ChatReelsTest {
         }
     }
 
-    /** A message's wrapper, as the bridges read it: the account it was made for and its reel's media id. */
+    /** A message's wrapper, as the bridges read it: the account it was made for, its reel's media id and its message. */
     static final class Wrapper {
         final String viewer;
         final String media;
+        final Message message;
 
         Wrapper(String viewer, String media) {
+            this(viewer, media, null);
+        }
+
+        Wrapper(String viewer, String media, Message message) {
             this.viewer = viewer;
             this.media = media;
+            this.message = message;
         }
     }
 
@@ -422,6 +428,101 @@ public class ChatReelsTest {
         @Implementation protected static String mediaId(Object reel) {
             return reel instanceof Wrapper ? ((Wrapper) reel).media : null;
         }
+
+        @Implementation protected static Object openedMessage(Object wrapper) {
+            return wrapper instanceof Wrapper ? ((Wrapper) wrapper).message : null;
+        }
+    }
+
+    /**
+     * On the phone a tap on a reel you sent opened an empty viewer: the tap's own note was gone by the
+     * time Instagram's opener ran, so the chain wasn't rebuilt, the reel stayed out of it, and the
+     * viewer's page left it out too. The opener notes the message it goes on to open by the item id
+     * the chain keys on, so the chain is rebuilt with that reel, the viewer's pages keep it, and the
+     * chat's other reels you sent stay out. The next tap puts it back on the ones you sent (#979).
+     */
+    @Test
+    @Config(shadows = Messages.class)
+    public void theOpenerKnowsTheTappedReelYouSentAfterTheTapsNoteIsGone() {
+        Settings.ONLY_RECEIVED_CHAT_REELS.save(true);
+        Object chat = new Object();
+        Message tapped = new Message("32885327491205430148297081766215680", "17841400000000001", true, "3701239551235861249");
+        Message other = new Message("32885327491205430148297081766215681", "17841400000000001", false, "3702239551235861249");
+        Wrapper tappedWrapper = new Wrapper("17841400000000001", null, tapped);
+        Wrapper otherWrapper = new Wrapper("17841400000000001", null, other);
+        assertFalse("the chat loads without the reel you sent", ChatReels.received(tapped, tappedWrapper, chat));
+        assertFalse("or the other one", ChatReels.received(other, otherWrapper, chat));
+
+        assertTrue(ChatReels.open(new Identifier(tapped.id, "6992311042387925871"), null));
+        ChatReels.covered();
+        assertTrue("the opener goes on", ChatReels.mayOpen(tappedWrapper));
+        assertEquals("and rebuilds the chain", 0, ChatReels.rebuilt(1));
+        assertTrue("which takes the tapped reel in", ChatReels.received(tapped, tappedWrapper, chat));
+        assertFalse("and leaves the other one you sent out", ChatReels.received(other, otherWrapper, chat));
+        assertEquals("back in, no second rebuild", 1, ChatReels.rebuilt(1));
+        assertEquals("the viewer's page keeps the tapped reel and leaves the other out",
+            Arrays.asList("3700239551235861249_8", "3701239551235861249_4788"),
+            page(CHAT, "3700239551235861249_8", "3701239551235861249_4788", "3702239551235861249_4788"));
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains("tapped reel you sent kept in its viewer"));
+        assertTrue(report, report.contains("chain rebuilt for a tapped sent reel"));
+
+        Message received = new Message("32885327491205430148297081766215682", "17841400000000002", false, "3703239551235861249");
+        assertTrue("the next tap", ChatReels.mayOpen(new Wrapper("17841400000000001", null, received)));
+        assertTrue("puts the earlier one back on the ones you sent", ChatReels.isSent("3701239551235861249_4788"));
+        assertFalse("and it's out of the chain again", ChatReels.received(tapped, tappedWrapper, chat));
+        assertEquals("a received reel needs no rebuild", 1, ChatReels.rebuilt(1));
+        assertTrue(HookStatus.missing(FamilyNames.CHAT_REELS).toString(), HookStatus.missing(FamilyNames.CHAT_REELS).isEmpty());
+    }
+
+    /** The opener's note keeps nothing back while paused, before the settings are read, unpatched or with Only received reels off. */
+    @Test
+    @Config(shadows = Messages.class)
+    public void theOpenersNoteLeavesTheSentReelsAloneWhenItCantTell() {
+        Settings.ONLY_RECEIVED_CHAT_REELS.save(true);
+        Message tapped = new Message("a1", "7", true, "3701");
+        Wrapper wrapper = new Wrapper("7", null, tapped);
+        assertFalse(ChatReels.received(tapped, wrapper, new Object()));
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertTrue("paused", ChatReels.mayOpen(wrapper));
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertTrue("no context", ChatReels.mayOpen(wrapper)));
+        assertTrue("no message read", ChatReels.mayOpen(new Wrapper("7", null, null)));
+        assertTrue("still one you sent", ChatReels.isSent("3701_4788"));
+        assertEquals("and no rebuild", 1, ChatReels.rebuilt(1));
+
+        Settings.ONLY_RECEIVED_CHAT_REELS.save(false);
+        assertTrue("off", ChatReels.mayOpen(wrapper));
+        Settings.ONLY_RECEIVED_CHAT_REELS.save(true);
+        assertTrue("kept as sent while it was off", ChatReels.isSent("3701_4788"));
+        assertFalse(HookStatus.report().toString(), HookStatus.report().toString().contains("tapped reel you sent kept in its viewer"));
+    }
+
+    /**
+     * A page that leaving out the reels you sent would empty comes in whole, counted, while its viewer
+     * has had no reel yet, so a viewer never opens on nothing. Once the viewer has a reel, a later page
+     * of only reels you sent still stays out, and a reel put in on its own does the same (#979).
+     */
+    @Test
+    public void aViewerNeverOpensOnNothing() {
+        Settings.ONLY_RECEIVED_CHAT_REELS.save(true);
+        ChatReels.rememberSent("m1", "a1");
+        ChatReels.rememberSent("m2", "b2");
+        assertEquals("a first page of only reels you sent", Arrays.asList("m1", "m2"), page(CHAT, "m1", "m2"));
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains("page kept whole so its viewer isn't empty"));
+        assertFalse("nothing counted as left out", report.contains("sent reel left out of a page"));
+        assertEquals("a later page of only reels you sent", Collections.emptyList(), page(CHAT, "m1"));
+        assertEquals("a later page's received reel", Collections.singletonList("m0"), page(CHAT, "m1", "m0"));
+
+        ViewerConfigs.Config single = new ViewerConfigs.Config(Source.DIRECT, THREAD);
+        assertEquals("a reel you sent put in on its own into an empty viewer", 1, ChatReels.insertOf("m1", single, String::valueOf, item -> 1));
+        assertEquals("then another one you sent stays out", 0, ChatReels.insertOf("m2", single, String::valueOf, item -> 1));
+
+        Settings.STOP_AFTER_CHAT_REELS.save(true);
+        ViewerConfigs.Config stopped = new ViewerConfigs.Config(Source.DIRECT, THREAD);
+        assertEquals("the chat's reel first", Collections.singletonList("c1"), stopPage(stopped, "c1", "m1"));
+        assertEquals("then suggested and sent reels stay out", Collections.emptyList(), stopPage(stopped, "s1", "m2"));
     }
 
     /** A page of a chat's reels from the server, read by media id: the item itself here. */

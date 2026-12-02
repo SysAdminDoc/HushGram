@@ -60,7 +60,8 @@ class ChatReelsShutTest {
         val declared = ExtensionDex.classDef(CHAT_REELS).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        for (hook in listOf(MAY_OPEN.substringAfter("->"), REBUILT.substringAfter("->"), "sharedProduct(Ljava/lang/Object;)$string", "shareLink(Ljava/lang/Object;)$string")) {
+        for (hook in listOf(MAY_OPEN.substringAfter("->"), REBUILT.substringAfter("->"), "sharedProduct(Ljava/lang/Object;)$string", "shareLink(Ljava/lang/Object;)$string",
+            "openedMessage(Ljava/lang/Object;)Ljava/lang/Object;")) {
             assertTrue("$hook is not in the extension: $declared", hook in declared)
         }
     }
@@ -119,6 +120,11 @@ class ChatReelsShutTest {
             assertEquals("a miss answers a fresh null", Opcode.RETURN_OBJECT, bridge[none + 1].opcode)
             assertEquals("and a hit answers what it read", Opcode.RETURN_OBJECT, bridge[none - 1].opcode)
         }
+        // The opener's message, noted as the one tapped, is the wrapper's message the reel test reads (#979).
+        val opened = bridges.getValue("openedMessage").visualCode()
+        assertEquals("the message bridge's cast", wrapper, opened[0].text())
+        assertEquals("then the message", "${found.message}", opened[1].text())
+        assertEquals("answered as read", Opcode.RETURN_OBJECT, opened[2].opcode)
     }
 
     /**

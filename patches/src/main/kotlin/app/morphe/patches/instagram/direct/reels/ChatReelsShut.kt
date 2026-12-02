@@ -28,6 +28,7 @@ private const val SHUT_PATCH = "Swipe through a chat's reels"
 internal const val MAY_OPEN = "$CHAT_REELS->mayOpen(Ljava/lang/Object;)Z"
 
 private const val TEXT = "Ljava/lang/String;"
+private const val OBJECT = "Ljava/lang/Object;"
 private const val PARSED_URI = "Landroid/net/Uri;"
 private const val ANY_LIST = "Ljava/util/List;"
 private const val CARD_LIST = "Lcom/google/common/collect/ImmutableList;"
@@ -209,7 +210,8 @@ private fun BytecodePatchContext.isPublicMethod(method: MethodReference): Boolea
  * right after it looks the wrapper up and before it opens anything. A no returns, so the reel stays
  * shut; a yes, a missing wrapper and everything else go on to Instagram. Also writes the bodies of
  * the extension's `sharedProduct` and `shareLink` bridges from the reads Instagram's own reel test
- * makes there, each answering null where a piece is missing.
+ * makes there, each answering null where a piece is missing, and of its `openedMessage` bridge,
+ * answering the wrapper's message, which the extension notes as the one tapped (#979).
  */
 internal fun BytecodePatchContext.keepChatReelsShut(found: ChatReelOpener) {
     val opener = found.opener
@@ -229,6 +231,18 @@ internal fun BytecodePatchContext.keepChatReelsShut(found: ChatReelOpener) {
             AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags)
     } ?: refuseShut("the extension has no public static $name bridge")
     val message = found.message
+    val opened = stubs.singleOrNull {
+        it.name == "openedMessage" && it.parameterTypes.map(Any::toString) == listOf(OBJECT) && it.returnType == OBJECT &&
+            AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags)
+    } ?: refuseShut("the extension has no public static openedMessage bridge")
+    opened.addInstructionsWithLabels(
+        0,
+        """
+            check-cast p0, ${message.definingClass}
+            iget-object p0, p0, $message
+            return-object p0
+        """.trimIndent(),
+    )
     // A pick answering Object (456.1's 64-bit builds) hands the card over uncast, so the bridge casts it as Instagram does.
     val castCard = if (found.firstCard.returnType == found.link.definingClass) "" else "check-cast p0, ${found.link.definingClass}"
     bridge("sharedProduct").addInstructionsWithLabels(
