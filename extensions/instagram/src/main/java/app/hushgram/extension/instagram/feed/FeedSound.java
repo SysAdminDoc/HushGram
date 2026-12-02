@@ -46,6 +46,12 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * controller had already used its turn, so Home came back muted (#762). The patch tells
  * {@link #audioStateChanging(Object)} what the state's setter is about to store, and a null gives
  * every feed its turn again.
+ *
+ * <p>When another app takes the sound for good, a call or a video in another app, Instagram mutes the
+ * playing video from its audio focus listener and stores off as the account's state, the same off a
+ * tap on the speaker stores. Every video after it then started muted, mid-scroll and after a return
+ * from the other app alike (#820). An off stored from inside an audio focus change gives every feed
+ * its turn again too, so the next video starts with sound; an off you tap still keeps them muted.
  */
 public final class FeedSound {
     /** What {@link HookStatus} counts: a feed video started with the sound turned on. */
@@ -66,8 +72,14 @@ public final class FeedSound {
     /** What {@link HookStatus} counts: Instagram reset the account's audio state (#762). */
     static final String RESET = "feed sound resets heard";
 
+    /** What {@link HookStatus} counts: Instagram muted the account's audio when another app took the sound (#820). */
+    static final String FOCUS_LOST = "feed sound losses to another app heard";
+
     /** The reset hook's name in a failure report. */
     static final String RESET_HOOK = "feed sound reset";
+
+    /** The audio focus callback every app's listener implements, kept by name through Instagram's obfuscation. */
+    private static final String FOCUS_CHANGE = "onAudioFocusChange";
 
     /**
      * Every controller that already had its turn, held weakly so a closed feed is not kept alive.
@@ -151,19 +163,44 @@ public final class FeedSound {
      * Told with the value Instagram is about to store as the account's audio state. A null is Instagram
      * forgetting the state, after ten minutes in the background or on a foreground its server asked for,
      * and every video after it would start muted again by the old flag (#762). So a null forgets which
-     * controller had its turn, and each feed starts its next video with sound once more. True or false
-     * is a speaker tap or a play, which the turns already follow. Never throws.
+     * controller had its turn, and each feed starts its next video with sound once more. A false stored
+     * from inside an audio focus change is Instagram muting because another app took the sound, not
+     * you, and forgets the turns the same way (#820). Any other true or false is a speaker tap, a volume
+     * key or a play, which the turns already follow. Never throws.
      */
     public static void audioStateChanging(Object value) {
         try {
-            if (value != null) return;
-            synchronized (FeedSound.class) {
-                served.clear();
+            if (value == null) {
+                forgetTurns();
+                HookStatus.counted(FamilyNames.FEED_SOUND, RESET);
+                Logger.printDebug(() -> "Feed video: Instagram reset the sound, each feed gets its turn again");
+                return;
             }
-            HookStatus.counted(FamilyNames.FEED_SOUND, RESET);
-            Logger.printDebug(() -> "Feed video: Instagram reset the sound, each feed gets its turn again");
+            if (!Boolean.FALSE.equals(value) || !inFocusChange()) return;
+            forgetTurns();
+            HookStatus.counted(FamilyNames.FEED_SOUND, FOCUS_LOST);
+            Logger.printDebug(() -> "Feed video: another app took the sound, each feed gets its turn again");
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FEED_SOUND, RESET_HOOK, failure);
+        }
+    }
+
+    /**
+     * Whether an audio focus listener's {@link #FOCUS_CHANGE} is on the stack. Android calls it by that name on
+     * whichever listener holds the sound, and the feed's player stores its mute on a loss from there, as does any
+     * other Instagram player that mutes that way. A tap, a volume key or a play never runs inside one. Only a stored
+     * false asks.
+     */
+    private static boolean inFocusChange() {
+        for (StackTraceElement element : Thread.currentThread().getStackTrace()) {
+            if (FOCUS_CHANGE.equals(element.getMethodName())) return true;
+        }
+        return false;
+    }
+
+    private static void forgetTurns() {
+        synchronized (FeedSound.class) {
+            served.clear();
         }
     }
 
