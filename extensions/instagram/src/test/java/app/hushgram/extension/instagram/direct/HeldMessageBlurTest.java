@@ -152,6 +152,7 @@ public class HeldMessageBlurTest {
     public void restore() {
         HeldMessageBlur.forget();
         HeldMessageBlur.windowsForTests = null;
+        HeldMessageBlur.statusBar = HeldMessageBlur::statusBarBottom;
         GlassChat.idsForTests = null;
         resetAll();
     }
@@ -609,6 +610,61 @@ public class HeldMessageBlurTest {
         assertEquals(0f, rows[2].getTranslationY(), 0f);
         assertEquals(0f, rows[2].getTranslationZ(), 0f);
         assertEquals(1f, rows[2].getScaleY(), 0f);
+    }
+
+    /**
+     * #684's second look: the only stretch with room is above the reactions, and the chat runs on up under the
+     * status bar. The message moved there stays below the status bar, shrunk to the room that leaves.
+     */
+    @Test
+    @Config(sdk = 37)
+    public void aMessageMovedUpStaysBelowTheStatusBar() {
+        Settings.HELD_MESSAGE_BLUR.save(true);
+        Map<String, Integer> ids = new HashMap<>(GlassChat.idsForTests);
+        ids.put(HeldMessageBlur.REACTIONS, REACTIONS_ID);
+        ids.put(HeldMessageBlur.MENU_ITEM, MENU_ITEM_ID);
+        ids.put(HeldMessageBlur.COMPOSER, COMPOSER_ID);
+        GlassChat.idsForTests = ids;
+        composer.setId(COMPOSER_ID);
+        FrameLayout menu = new FrameLayout(activity);
+        View item = new View(activity);
+        item.setId(MENU_ITEM_ID);
+        menu.addView(item, new FrameLayout.LayoutParams(MATCH, 100));
+        FrameLayout.LayoutParams menuAt = new FrameLayout.LayoutParams(400, 1190);
+        menuAt.topMargin = 260;
+        root.addView(menu, menuAt);
+        HeldMessageBlur.windowsForTests = Arrays.asList(activity.getWindow().getDecorView(), menu);
+        hold(rows[0]);
+        View reactions = new View(activity);
+        reactions.setId(REACTIONS_ID);
+        FrameLayout.LayoutParams reactionsAt = new FrameLayout.LayoutParams(MATCH, 100);
+        reactionsAt.topMargin = 150;
+        actions.addView(reactions, reactionsAt);
+        layout();
+        int[] at = new int[2];
+        list.getLocationOnScreen(at);
+        int clock = at[1] + 90;
+        HeldMessageBlur.statusBar = view -> clock;
+        Rect before = HeldMessageBlur.shownRect(rows[0]);
+
+        HeldMessageBlur.step(activity, 1_000L);
+        HeldMessageBlur.step(activity, 1_000L + HeldMessageBlur.FADE_MS);
+        Rect after = HeldMessageBlur.shownRect(rows[0]);
+        float shown = rows[0].getHeight() * rows[0].getScaleY();
+        assertTrue("moved up: " + after, after.top < before.top);
+        assertTrue("below the status bar: " + after + ", the clock to " + clock, after.top >= clock);
+        assertTrue("above the reactions: " + after, after.top + shown <= HeldMessageBlur.shownRect(reactions).top);
+        assertTrue("shrunk to fit: " + rows[0].getScaleY(), rows[0].getScaleY() < 1f);
+    }
+
+    /** Where the status bar ends on screen: never above the window, and the screen's top for a view in none. */
+    @Test
+    @Config(sdk = 37)
+    public void theStatusBarIsNeverAboveTheWindow() {
+        int[] at = new int[2];
+        activity.getWindow().getDecorView().getLocationOnScreen(at);
+        assertTrue(HeldMessageBlur.statusBarBottom(rows[0]) >= at[1]);
+        assertEquals("a view in no window", 0, HeldMessageBlur.statusBarBottom(new View(activity)));
     }
 
     /** Before Android 12 there's no blur to give, so nothing is touched. */

@@ -22,6 +22,7 @@ import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.view.WindowInsets;
 import android.view.inspector.WindowInspector;
 
 import androidx.annotation.Nullable;
@@ -36,6 +37,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.ToIntFunction;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
@@ -125,6 +127,8 @@ public final class HeldMessageBlur {
     @Nullable private static Lift lifted;
     /** The views of the app's windows, for tests, in place of the platform's list. */
     @Nullable static volatile List<View> windowsForTests;
+    /** Where the status bar ends on screen, over a view of the chat, for tests to stand in for. */
+    static volatile ToIntFunction<View> statusBar = HeldMessageBlur::statusBarBottom;
 
     private HeldMessageBlur() {
     }
@@ -580,7 +584,9 @@ public final class HeldMessageBlur {
             Rect area = parent instanceof View ? shownRect((View) parent) : null;
             if (area == null) return;
             int room = Math.round(ROOM_DP * row.getResources().getDisplayMetrics().density);
-            float[] to = place(bubble, area.top, area.bottom, covers, room);
+            // The chat runs on up under the status bar, and a message moved up there went under the clock (#684).
+            int top = Math.max(area.top, statusBar.applyAsInt(row));
+            float[] to = place(bubble, top, area.bottom, covers, room);
             if ((to[0] != 0f || to[1] != 1f) && (moveTo[0] == 0f && moveTo[1] == 1f)) {
                 HookStatus.counted(FamilyNames.GLASS_CHAT, COUNT_MOVED);
             }
@@ -609,6 +615,19 @@ public final class HeldMessageBlur {
         row.setScaleY(movedFrom[2] * scale);
         // Drawn over the rows after it in the list when it slides down onto them.
         row.setTranslationZ(movedFrom[5] + (level > 0f ? 1f : 0f));
+    }
+
+    /**
+     * Where the status bar, or a camera cutout reaching lower, ends on screen over [view]'s window, or the window's
+     * top when the window has no insets.
+     */
+    static int statusBarBottom(View view) {
+        int[] at = new int[2];
+        View root = view.getRootView();
+        root.getLocationOnScreen(at);
+        WindowInsets insets = root.getRootWindowInsets();
+        if (insets == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return at[1];
+        return at[1] + insets.getInsets(WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout()).top;
     }
 
     /** Where the move of the held message is going: how far down, in pixels, and its scale. */
