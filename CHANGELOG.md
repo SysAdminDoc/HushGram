@@ -4,6 +4,48 @@ Every HushGram release, newest first.
 
 ## Unreleased
 
+### Features
+
+* `Liquid glass` gains `Stretch between tabs`, `Glass buttons on Home's header`, `Glass share and comments sheets`, `Soft fade under glass top bars` and frosted edges for Home, Search, reels and stories. All start off. Asked for in #912.
+* `Home header buttons` is new in `Liquid glass`. It puts the buttons at the top of Home on one side of the centered logo, left or right. Asked for in #912.
+* The glass tab bar gets `Hide the pill's outline`, `Color saturation` and `Side margin` in `Liquid glass`, and `Tab bar height` gains Slim and Extra tall. Asked for in #875.
+* `Shadow behind a chat's name` is new in `Liquid glass`, under `Glass top bar in chats`. It puts a soft shadow behind the name at the top of a chat and the line under it. Starts off. Asked for in discussion #966.
+* `Chat background` is new under Messages. It puts your own picture or GIF behind a chat's messages, for every chat or just one. The file stays on your phone. Starts off. Asked for in discussion #949.
+* `Keep the reel above other sheets` is new under Reels, below `Move comments up to the reel`. Likes, Share and the More menu open part way up with the reel still playing above them, like comments do. Starts off. Asked for in #939.
+* `Gap above the gesture line` is a new slider under `Seek bar right above the gesture line`. It lifts the reel's seek bar off the gesture line by as much as you set. Asked for in #956.
+* `Dim the like animation too` is new under Reels, below `Dim stories too`. The double tap heart, or your own picture, stays as faded as the buttons while `Burn-in guard` dims them. Starts off. Asked for in #937.
+* `Hide AI labels under names` is new under Reels. It takes AI info, Translated with AI and Meta AI credits off the line under names on posts and reels. The song and the place stay. Starts off. Asked for in #787.
+* `Hide Instagram's countdown` is new under Feed. A feed video that shows the seek bar's time stops showing Instagram's countdown in the corner too. Starts off. Asked for in #788.
+* `Show the pause button first` is new under Feed, below `Tap a feed video to pause it`. A tap shows a pause button while the video keeps playing, and a tap on the button pauses it. Starts off. Asked for in #706.
+* `View the commenter's profile` and `Translate from a comment's menu` are new under Comments, below `Copy username`. They add View profile and Translate to the menu you get by holding a comment. Both start off. Asked for in #944.
+* `Download file name` takes two new tokens, `{caption}` and `{caption_no_hashtags}`, for the post's caption on one line. It's cut to fit, so a long caption never pushes out the poster or date. Asked for in #961.
+* `Comment media folder` is new under Downloads, below `Download file name`. Media you save from a comment goes to a folder of its own. Blank keeps it with your other saves. Asked for in #959.
+* `Stop background photo scans` is new under Battery. It keeps Instagram from queueing a scan of your camera roll each time you leave the app. Posting photos still works. Starts off. Asked for in #341.
+
+### Bug Fixes
+
+* With the glass tint at 0, dark glass no longer looks lighter at the top, and a chat's glass top bar no longer shows a gray band. Reported in #875 and #841.
+* The Save icon under a post keeps its size with the download switch off. It came out stretched in 0.0.23. Reported in #840.
+* With `Reel buttons in a row` on, `Burn-in guard` now dims the row and the buttons keep their order when you come back to a reel. Holding Share there no longer leaves the row of friends stuck on screen. Reported in #954 and #955.
+* With `Run Reels behind the tab bar` on, a short reel no longer sits above a dark band over the glass tab bar. Reported in #843.
+* `Move comments up to the reel` no longer lifts a landscape reel's comments over its bottom edge and the sound button. Reported in #960.
+* With `Let the screen sleep when a reel stops` on, a paused reel, or one that ended with looping off, now lets the screen sleep. Reported in #973.
+* `Turn on Hold Share to send` no longer goes quiet after a hold that found nobody to show. The next hold opens the row again without a restart. Reported in #889.
+* `Hide Meta AI in the share sheet` and the Meta AI tick in `Buttons on the share sheet` now catch the button on accounts where Instagram names it differently. Reported in #899 and #826.
+* The eye's menu and a chat's More menu list Mark as read again. It sends the held Seen once and leaves that chat's own choice alone. Reported in #924.
+* `Blur the chat behind a held message` keeps a message it moves up below the status bar and the camera cutout. Reported in #684.
+* `Font` now reaches comment text in the comments sheet. It used to change only usernames and buttons there. Reported in #965.
+* With `Font` set, the Messages title no longer comes out heavier and wider than other headers. Reported in #962.
+* On a re-signed install, a link in a chat now opens in an app patched with the same key. It used to go to the browser. Reported in #941.
+* On a re-signed install Instagram stops opening Play's "Download features" dialog every day. Play can't install those parts into a patched app, so `Restore trust` now tells Instagram the Play Store isn't there. Reported in #876.
+
+### Improvements
+
+* HushGram now builds on Morphe patcher 2.7.0, so patching needs Morphe Manager 2.9.0 or newer. On a computer, use Morphe Desktop 2.5.0 or newer.
+* Every glass and blur switch now sits in one `Liquid glass` section. Your saved choices stay, and the tab bar's slide, sounds and hiding stay under Tab bar. Asked for in #912.
+* `Tab order` now sits right under `Tab bar layout` and says it picks which tabs show, Activity included. It was there all along, far down the page. Reported in #971.
+* Long scrolls with hide switches on are lighter. HushGram no longer makes an object for every view on screen each frame, which cuts lag and battery use in Search and the feed. Reported in #911 and discussion #972.
+
 ## 0.0.23 (2026-11-30)
 
 ### Features
