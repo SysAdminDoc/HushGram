@@ -1548,12 +1548,13 @@ shared-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->aboutThisReel(Ljav
 shared-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->aboutThisReel(Ljava/lang/Object;)Ljava/lang/Object; in static (Landroid/view/View;L*;L*;Lcom/instagram/feed/media/Media;L*;ZZZ)V holding ClipsOrganicMediaItemViewMoreOptionsController
 once-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->askMetaAiBox(Landroid/view/ViewGroup;Landroid/view/View;)V in instance ()V holding overflow_open defer_eligibility_enabled
 # The share sheet's target builder, the one static method holding these four target names (450
-# 0nuj.A00), passes the answer of its "hatch" case's name check through shareTarget(), once, between
-# the move-result and the if-eqz. A no there skips the name as an unknown one, so the bottom row has
-# no Meta AI target. Left out, the target stays with Hide Meta AI in the share sheet on.
+# 0nuj.A00), passes the answer of its "hatch" case's name check, and of its "meta_ai" case's on 457,
+# through shareTarget(), once each, between the move-result and the if-eqz (sites 2). A no there
+# skips the name as an unknown one, so the bottom row has no Meta AI target. Left out, the target
+# stays with Hide Meta AI in the share sheet on.
 # 385611400 and 439 ask a string pool for some of these names there, so pool asks count (pooled).
 # 457's builder (0PvV.A03 on 386314341) is an instance method taking only the object.
-once-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->shareTarget(I)Z in instance (Ljava/lang/Object;)Ljava/util/ArrayList; pooled holding hatch whatsapp_status add_to_audio_note screenshot_preview
+once-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->shareTarget(I)Z in instance (Ljava/lang/Object;)Ljava/util/ArrayList; sites 2 pooled holding hatch whatsapp_status add_to_audio_note screenshot_preview
 # The share sheet's grid of people holds Meta AI (Muse on some accounts) as Meta AI's share action,
 # not as a person or a chat (#879). The grid adapter, the class loading its New group button's view
 # name, takes the action through one static (adapter, action, callback, boolean) setter (0ZxB.A0D on
