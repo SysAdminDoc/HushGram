@@ -153,6 +153,66 @@ class StopHeartbeatFixtureTest {
     }
 
     /**
+     * #341: every build has one photo scan scheduler, an instance method with no inputs and no type dispatch
+     * (so returning from it stops only the scan), with a register free and nothing branching onto its first
+     * instruction, and the scan job's onStartJob has a register free too. The patch's own finders pick them,
+     * and patched, each asks the extension first: the scheduler returning when told, and onStartJob answering
+     * false, done, when told.
+     */
+    @Test
+    fun eachBuildsPhotoScanSchedulerAndJobStartAskTheExtensionFirst() {
+        var checked = 0
+        for (build in builds()) {
+            val label = "${build.parentFile.name}/${build.name}"
+            val classes = FixtureDex.classesLoading(build, GALLERY_SCAN_QUEUED) +
+                FixtureDex.classes(build, setOf(GALLERY_SCAN_SERVICE)).values
+            val context = PatchContexts.of(classes.distinctBy { it.type })
+
+            val scheduler = context.findGalleryScanScheduler()
+            assertTrue("$label: the scheduler is static", !scheduler.isStatic())
+            assertTrue("$label: no register free in the scheduler", scheduler.implementation!!.registerCount - 1 >= 1)
+            val stockScheduler = scheduler.implementation!!.instructions.toList()
+            val dispatch = stockScheduler.filter {
+                it.opcode == Opcode.PACKED_SWITCH || it.opcode == Opcode.SPARSE_SWITCH || it.opcode == Opcode.INSTANCE_OF
+            }
+            assertEquals("$label: the scheduler dispatches on type or case, so it may be merged", listOf<Opcode>(), dispatch.map { it.opcode })
+            assertEquals("$label: something branches onto the scheduler's first instruction", 0,
+                stockScheduler.count { (it as? BuilderOffsetInstruction)?.target?.location?.index == 0 })
+            val start = context.uniqueMethod("Stop background wake-ups", "photo scan job", GalleryScanJobStartFingerprint)
+            assertTrue("$label: no register free in onStartJob", start.implementation!!.registerCount - 2 >= 1)
+            val stockStart = start.implementation!!.instructions.toList()
+
+            stopGalleryScans(scheduler, start)
+
+            val patched = scheduler.implementation!!.instructions.toList()
+            assertEquals("$label: the scheduler asks first", "$EXTENSION/misc/Heartbeat;->stopGalleryScan()Z",
+                (patched[0] as? ReferenceInstruction)?.reference?.toString())
+            assertEquals(Opcode.MOVE_RESULT, patched[1].opcode)
+            assertEquals(Opcode.IF_EQZ, patched[2].opcode)
+            assertEquals("$label: it tests the answer it got",
+                (patched[1] as OneRegisterInstruction).registerA, (patched[2] as OneRegisterInstruction).registerA)
+            assertEquals("$label: no goes on to Instagram's own code", 4, (patched[2] as BuilderOffsetInstruction).target.location.index)
+            assertEquals(Opcode.RETURN_VOID, patched[3].opcode)
+            assertEquals("$label: only the check lands on Instagram's own first instruction", 1,
+                patched.count { (it as? BuilderOffsetInstruction)?.target?.location?.index == 4 })
+            assertEquals("$label: the scheduler's own code follows", stockScheduler.kinds(), patched.drop(4).kinds())
+
+            val started = start.implementation!!.instructions.toList()
+            assertEquals("$label: the job asks first", "$EXTENSION/misc/Heartbeat;->skipGalleryScan()Z",
+                (started[0] as? ReferenceInstruction)?.reference?.toString())
+            assertEquals(Opcode.MOVE_RESULT, started[1].opcode)
+            assertEquals(Opcode.IF_EQZ, started[2].opcode)
+            assertEquals("$label: a no runs the job", 5, (started[2] as BuilderOffsetInstruction).target.location.index)
+            assertEquals(Opcode.CONST_4, started[3].opcode)
+            assertEquals(0, (started[3] as NarrowLiteralInstruction).narrowLiteral)
+            assertEquals(Opcode.RETURN, started[4].opcode)
+            assertEquals("$label: onStartJob's own code follows", stockStart.kinds(), started.drop(5).kinds())
+            checked++
+        }
+        assertEquals("every build is read", Fixtures.BUILDS, checked)
+    }
+
+    /**
      * #341: every build has one account authenticator, and its hasFeatures returns null without ever
      * answering, which is what keeps Android's account service bound to Instagram. The patch's fingerprint
      * picks it, and patched, it returns the extension's answer when there is one and runs Instagram's own

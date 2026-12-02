@@ -2886,6 +2886,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_stop_background_fetch", FALSE);
 
     /**
+     * Instagram stops queueing the scan of the phone's photos it runs ten minutes after you leave it, cancels
+     * one it queued, and ends any that still starts
+     * ({@link app.hushgram.extension.instagram.misc.Heartbeat#stopGalleryScan}, #341). Read each time a scan
+     * would be queued or start. Off to start.
+     */
+    public static final BooleanSetting STOP_GALLERY_SCAN =
+            new BooleanSetting("hushgram_stop_gallery_scan", FALSE);
+
+    /**
      * Instagram's account authenticator answers Android's account feature checks at once, so Android's
      * account service lets go of it instead of keeping it running for up to 15 minutes
      * ({@link app.hushgram.extension.instagram.misc.Heartbeat#answerAccountFeatures}, #341). Read each time

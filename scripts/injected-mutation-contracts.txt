@@ -4359,6 +4359,14 @@ once-call Lapp/hushgram/extension/instagram/misc/Heartbeat;->skipBackgroundFetch
 # nothing, so the rule names the framework's method alone. StopHeartbeatFixtureTest checks the call
 # comes first, on each declared build.
 single-call Lapp/hushgram/extension/instagram/misc/Heartbeat;->answerAccountFeatures()Landroid/os/Bundle; in hasFeatures
+# And it asks first thing in the photo scan scheduler (02vS.A04 on 457's arm64 build, 03dB.A04 on 340), the
+# instance method with no inputs Instagram runs each time you leave it, which queues MediaScannerJobService
+# ten minutes on and holds both its log messages, and in that job's onStartJob (#341). The job service's
+# onStartJob and onStopJob share a shape, so the job's rule names the framework's method alone.
+# StopHeartbeatFixtureTest checks both calls come first, on each declared build.
+start-call Lapp/hushgram/extension/instagram/misc/Heartbeat;->stopGalleryScan()Z in instance ()V pooled holding Start\sscheduling\smedia\sscan max\sscans\sper\ssession\sreached:\s
+once-call Lapp/hushgram/extension/instagram/misc/Heartbeat;->stopGalleryScan()Z in instance ()V pooled holding Start\sscheduling\smedia\sscan max\sscans\sper\ssession\sreached:\s
+single-call Lapp/hushgram/extension/instagram/misc/Heartbeat;->skipGalleryScan()Z in onStartJob
 
 # Ghost mode from the inbox: GhostModeEntry.longPress() goes into the inbox header's static builder
 # (07OJ.A01 on 450's 385611438), right after the New message button's tap listener is stored in its

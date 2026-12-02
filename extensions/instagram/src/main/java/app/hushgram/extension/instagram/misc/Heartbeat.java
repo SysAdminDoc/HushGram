@@ -91,6 +91,50 @@ public final class Heartbeat {
         return backgroundFetchOff("prefetch job switch read");
     }
 
+    /**
+     * Asked at the start of the method Instagram runs each time you leave it, which queues a scan of the photos
+     * on your phone ten minutes on, for its camera roll suggestions (#341). True makes it return without
+     * queueing one, and cancels a scan it queued earlier. False while the switch is off, HushGram is paused or
+     * the settings aren't ready. Never throws.
+     */
+    public static boolean stopGalleryScan() {
+        if (!galleryScanOff("photo scan scheduler switch read")) return false;
+        try {
+            Context context = Utils.getContext();
+            JobScheduler jobs = context == null ? null : (JobScheduler) context.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+            if (jobs != null) {
+                for (JobInfo job : jobs.getAllPendingJobs()) {
+                    ComponentName service = job.getService();
+                    if (service != null && GALLERY_SCAN_SERVICE.equals(service.getClassName())) jobs.cancel(job.getId());
+                }
+            }
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.STOP_HEARTBEAT, "photo scan job cancel", t);
+        }
+        return true;
+    }
+
+    /**
+     * Asked as a photo scan job starts. True ends it at once, done, with nothing scanned: a scan Instagram
+     * queued before the switch went on. Never throws.
+     */
+    public static boolean skipGalleryScan() {
+        return galleryScanOff("photo scan job switch read");
+    }
+
+    /** Instagram's photo scan job, which keeps its own name under a clone's package too. */
+    private static final String GALLERY_SCAN_SERVICE = "com.instagram.gallery.scanner.MediaScannerJobService";
+
+    private static boolean galleryScanOff(String where) {
+        HookStatus.invoked(FamilyNames.STOP_HEARTBEAT);
+        try {
+            return Utils.settingsReady() && Settings.STOP_GALLERY_SCAN.get();
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.STOP_HEARTBEAT, where, t);
+            return false;
+        }
+    }
+
     private static boolean backgroundFetchOff(String where) {
         HookStatus.invoked(FamilyNames.STOP_HEARTBEAT);
         try {
