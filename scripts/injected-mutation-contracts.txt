@@ -4630,12 +4630,13 @@ once-call Lapp/hushgram/extension/instagram/stories/StoryButtonsRoom;->touch(Lan
 once-call Lapp/hushgram/extension/instagram/stories/StoryListHold;->viewerShown(Ljava/lang/Object;)V in instance ()V holding ReelViewerFragment.onResume
 # Start reels with sound asks ReelSound.wanted() once, right after the Reels viewer's onCreate
 # (the one holding ClipsViewerFragment.onCreate) calls its super, and on a yes hands the viewer's
-# source to ReelSound.startWithSound() and tells ReelSound.opened() whether the sound was on, in
-# the same onCreate. The viewer's onPause asks ReelSound.pausing() first and ReelSound.paused()
-# once, and its onResume asks ReelSound.resuming() first, so a reel opened from Home puts the
-# sound back before the feed resumes (#342). Left out, reels open as Instagram's sound says.
+# source and config to ReelSound.startWithSound() (the config tells a chat's viewer, #986) and
+# tells ReelSound.opened() whether the sound was on, in the same onCreate. The viewer's onPause asks
+# ReelSound.pausing() first and ReelSound.paused() once, and its onResume asks ReelSound.resuming()
+# first, so a reel opened from Home puts the sound back before the feed resumes (#342). Left out,
+# reels open as Instagram's sound says.
 once-call Lapp/hushgram/extension/instagram/reels/ReelSound;->wanted()I in instance (Landroid/os/Bundle;)V holding ClipsViewerFragment.onCreate
-once-call Lapp/hushgram/extension/instagram/reels/ReelSound;->startWithSound(Ljava/lang/Object;Ljava/lang/Object;)I in instance (Landroid/os/Bundle;)V holding ClipsViewerFragment.onCreate
+once-call Lapp/hushgram/extension/instagram/reels/ReelSound;->startWithSound(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)I in instance (Landroid/os/Bundle;)V holding ClipsViewerFragment.onCreate
 once-call Lapp/hushgram/extension/instagram/reels/ReelSound;->opened(Ljava/lang/Object;I)I in instance (Landroid/os/Bundle;)V holding ClipsViewerFragment.onCreate
 # 456 drops the PiP marker; the viewer's onPause also loads fragment_paused (06ZV.onPause on 386214574).
 start-call Lapp/hushgram/extension/instagram/reels/ReelSound;->pausing(Ljava/lang/Object;)I in instance ()V holding onOfflineViewerPaused\sfailed fragment_paused

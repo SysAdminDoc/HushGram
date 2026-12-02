@@ -126,6 +126,14 @@ class StartReelsWithSoundHookTest {
                 assertEquals("$what: the config", site.config.toString(), code[ask + 3].referenceText())
                 assertEquals("$what: its source", site.source.toString(), code[ask + 6].referenceText())
                 assertEquals("$what: asked with the source", REEL_START_WITH_SOUND, code[ask + 8].referenceText())
+                // #986: the viewer, its source and its config, which tells a chat's viewer opened as its Blend's.
+                val configAt = (code[ask + 4] as OneRegisterInstruction).registerA
+                val sourceRead = code[ask + 6] as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+                assertEquals("$what: the source is read off the config", configAt, sourceRead.registerB)
+                assertTrue("$what: the source lands apart from the config", sourceRead.registerA != configAt)
+                assertEquals("$what: asked with the viewer, its source and its config",
+                    listOf((code[ask + 7] as OneRegisterInstruction).registerA, sourceRead.registerA, configAt),
+                    code[ask + 8].arguments())
                 assertEquals("$what: the session getter", "$viewerType->${site.session.name}()$userSession", code[ask + 11].referenceText())
                 assertEquals("$what: the factory", site.factory.toString(), code[ask + 14].referenceText())
                 assertEquals("$what: the getter", site.getter.toString(), code[ask + 16].referenceText())
