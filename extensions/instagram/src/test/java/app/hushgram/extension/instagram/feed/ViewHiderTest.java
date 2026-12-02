@@ -382,6 +382,11 @@ public class ViewHiderTest {
     private static final int INSTAGRAM_IDS = 0x7f0b1000;
     private static final int ROWS = 1500;
     private static final int SCROLL_FRAMES = 20;
+    /**
+     * The most bytes a look at one view may cost on average: half of one boxed id. Sets of boxed ids
+     * cost 34 a look; the test JVM's own bookkeeping comes to about 2.
+     */
+    private static final int BYTES_PER_LOOK = 8;
 
     /**
      * A scroll looks through the whole window on every frame it draws, and a feed's views carry
@@ -411,13 +416,19 @@ public class ViewHiderTest {
         frame();
         scrollFrames(threads, allocated);
 
-        long bare = scrollFrames(threads, allocated);
+        // The window without ids is measured before and after, since what a frame costs besides the
+        // views creeps up as the test's frames pile up undrawn.
+        long before = scrollFrames(threads, allocated);
         for (int i = 0; i < ROWS; i++) rows[i].setId(INSTAGRAM_IDS + i);
         long named = scrollFrames(threads, allocated);
+        for (int i = 0; i < ROWS; i++) rows[i].setId(View.NO_ID);
+        long after = scrollFrames(threads, allocated);
 
+        long bare = Math.max(before, after);
         long perLook = (named - bare) / ((long) ROWS * SCROLL_FRAMES);
-        assertTrue("bytes made for each view a scroll frame looks at: " + perLook + " (" + (named - bare) + " in all)",
-                named - bare < (long) ROWS * SCROLL_FRAMES);
+        assertTrue("bytes made for each view a scroll frame looks at: " + perLook + " (" + named + " with ids, "
+                        + before + " and " + after + " without)",
+                named - bare < (long) ROWS * SCROLL_FRAMES * BYTES_PER_LOOK);
         for (View row : rows) assertEquals(View.VISIBLE, row.getVisibility());
     }
 
