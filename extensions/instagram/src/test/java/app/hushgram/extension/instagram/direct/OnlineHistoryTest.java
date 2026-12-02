@@ -189,6 +189,37 @@ public class OnlineHistoryTest {
         for (OnlineHistory.Event event : events) assertEquals("ann.b", event.username);
     }
 
+    /**
+     * #966: someone whose update came before Instagram's cache knew their name was kept as an
+     * unknown account for good. Once the cache has the name, the list names them, and keeps it.
+     */
+    @Test public void aNameInstagramLearnsLaterNamesTheChangesAlreadyKept() throws Exception {
+        Settings.ONLINE_HISTORY.save(true);
+        Object session = new Object();
+        OnlineHistory.received(session, Collections.singletonMap("7", state("{\"user_id\":\"7\",\"is_active\":true}")));
+        Utils.awaitBackgroundTasksForTests();
+        assertEquals("not known yet", "", OnlineHistory.events(context).get(0).username);
+
+        names.put("7", " ann ");
+        List<OnlineHistory.Event> events = OnlineHistory.events(context);
+        assertEquals(1, events.size());
+        assertEquals("named once Instagram knows them", "ann", events.get(0).username);
+        assertEquals("7", events.get(0).id);
+
+        names.clear();
+        OnlineHistory.Reads cache = OnlineHistory.reads;
+        OnlineHistoryRows.forget();
+        OnlineHistory.reads = cache;
+        assertEquals("and the name was saved", "ann", OnlineHistory.events(context).get(0).username);
+    }
+
+    /** Nothing seen yet this run means no session to ask, so a name stays unknown rather than guessed. */
+    @Test public void withNoSessionSeenANameStaysUnknown() {
+        OnlineHistoryRows.note(context, "8", "", true, 0, 1000);
+        names.put("8", "bo");
+        assertEquals("", OnlineHistory.events(context).get(0).username);
+    }
+
     @Test public void onlyTheNewestFiftyChangesEachAreKept() {
         for (int at = 0; at < 60; at++) {
             long now = (at + 1) * 1000L;

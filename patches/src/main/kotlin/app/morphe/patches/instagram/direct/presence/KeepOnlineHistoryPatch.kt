@@ -25,6 +25,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 internal const val ONLINE_HISTORY_PATCH = "Keep online history"
@@ -41,6 +42,14 @@ internal const val ONLINE_SESSION = "Lcom/instagram/common/session/UserSession;"
 
 /** Instagram's cache of the accounts it has seen, which keeps its name. */
 internal const val USER_CACHE = "Lcom/instagram/user/model/UserCache;"
+
+/**
+ * What the cache's get-or-put by Instagram id logs when handed no id, a string only that method
+ * loads. The map it looks in first is the one keyed by Instagram id.
+ */
+internal const val USER_CACHE_GET_OR_PUT = "UserCache getOrPut called with empty String"
+
+private const val CONCURRENT_MAP = "Ljava/util/concurrent/ConcurrentMap;"
 
 /**
  * Where the online history hook goes: the presence store's merge, which every update to the
@@ -139,10 +148,7 @@ internal fun BytecodePatchContext.keepOnlineHistory(site: OnlineHistorySite) {
         AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == USER_CACHE &&
             method.parameterTypes.map(Any::toString) == listOf(ONLINE_SESSION)
     } ?: refuse("expected one $USER_CACHE for a session")
-    val byId = caches.filter { method ->
-        !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == USER &&
-            method.parameterTypes.map(Any::toString) == listOf("J")
-    }.singleOrNull() ?: refuse("expected one account by id on $USER_CACHE")
+    val byId = accountById(caches)
 
     val stubs = mutableClassDefBy(ONLINE_HISTORY).methods
     val presence = stubs.singleOrNull {
@@ -151,8 +157,8 @@ internal fun BytecodePatchContext.keepOnlineHistory(site: OnlineHistorySite) {
     } ?: refuse("$ONLINE_HISTORY has no static presence(Object)")
     val user = stubs.singleOrNull {
         it.name == "user" && AccessFlags.STATIC.isSet(it.accessFlags) &&
-            it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;", "J")
-    } ?: refuse("$ONLINE_HISTORY has no static user(Object, long)")
+            it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;", "Ljava/lang/String;")
+    } ?: refuse("$ONLINE_HISTORY has no static user(Object, String)")
 
     merge.addInstructions(
         0,
@@ -181,10 +187,35 @@ internal fun BytecodePatchContext.keepOnlineHistory(site: OnlineHistorySite) {
                 check-cast p0, $ONLINE_SESSION
                 invoke-static {p0}, $USER_CACHE->${cacheFor.name}($ONLINE_SESSION)$USER_CACHE
                 move-result-object p0
-                invoke-virtual {p0, p1, p2}, $USER_CACHE->${byId.name}(J)$USER
+                invoke-virtual {p0, p1}, $USER_CACHE->${byId.name}(Ljava/lang/String;)$USER
                 move-result-object p0
                 return-object p0
             """,
         )
     }
 }
+
+/**
+ * The cache's lookup by Instagram id (#966). The cache keeps accounts in three maps: by Instagram
+ * id, by username, and by the Messenger id of an account reached through Messenger. Its only
+ * `(long)User` lookup reads the Messenger one, which never holds an Instagram id, so every name
+ * came back empty. This is the one `(String)User` lookup reading only the map the get-or-put by id
+ * ([USER_CACHE_GET_OR_PUT]) looks in first.
+ */
+internal fun BytecodePatchContext.accountById(caches: Iterable<Method>): Method {
+    val getOrPut = caches.filter { method -> loadsString(method, USER_CACHE_GET_OR_PUT) }
+    val byIdMap = getOrPut.singleOrNull()?.let { method -> cacheMapsRead(method).firstOrNull() }
+        ?: refuse("expected one get-or-put by id on $USER_CACHE reading a map, found ${getOrPut.size}")
+    val lookups = caches.filter { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == USER &&
+            method.parameterTypes.map(Any::toString) == listOf("Ljava/lang/String;") && cacheMapsRead(method) == listOf(byIdMap)
+    }
+    return lookups.singleOrNull()
+        ?: refuse("expected one account by id on $USER_CACHE reading $byIdMap, found ${lookups.size}")
+}
+
+/** The [USER_CACHE] map fields [method] reads, in order. */
+internal fun cacheMapsRead(method: Method): List<String> = method.implementation?.instructions?.mapNotNull { instruction ->
+    val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+    field?.takeIf { instruction.opcode == Opcode.IGET_OBJECT && it.definingClass == USER_CACHE && it.type == CONCURRENT_MAP }?.name
+}.orEmpty()

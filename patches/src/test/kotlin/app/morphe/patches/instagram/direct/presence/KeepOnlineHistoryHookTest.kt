@@ -20,6 +20,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
@@ -32,6 +34,8 @@ import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstructio
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21t
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22c
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
 import org.junit.Assert.assertEquals
@@ -43,8 +47,8 @@ import java.io.File
 /**
  * Keep online history (#590): the presence store's merge hands its session and the map of updates
  * to the extension before anything else, and the extension's two bridges read an update's own
- * description and an account from Instagram's cache. Anything the patch can't tell apart fails it
- * before an instruction changes.
+ * description and an account from Instagram's cache, by the Instagram id the update carries
+ * (#966). Anything the patch can't tell apart fails it before an instruction changes.
  */
 class KeepOnlineHistoryHookTest {
     @Test
@@ -55,7 +59,7 @@ class KeepOnlineHistoryHookTest {
         }.also { assertTrue(name, AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags)) }
         assertEquals("V", one("received", "Ljava/lang/Object;", "Ljava/util/Map;").returnType)
         assertEquals("Ljava/lang/String;", one("presence", "Ljava/lang/Object;").returnType)
-        assertEquals("Ljava/lang/Object;", one("user", "Ljava/lang/Object;", "J").returnType)
+        assertEquals("Ljava/lang/Object;", one("user", "Ljava/lang/Object;", "Ljava/lang/String;").returnType)
         assertEquals("$ONLINE_HISTORY->received(Ljava/lang/Object;Ljava/util/Map;)V", ONLINE_HISTORY_RECEIVED)
     }
 
@@ -68,7 +72,7 @@ class KeepOnlineHistoryHookTest {
         assertEquals("$STORE->A10:$ONLINE_SESSION", site.session)
         assertEquals(MODEL, site.model)
         assertEquals("A00", site.describe.name)
-        assertHooked(context, "stand-in", site)
+        assertEquals("the lookup by Instagram id, not by Messenger id or username", "B08", assertHooked(context, "stand-in", site))
     }
 
     @Test
@@ -82,6 +86,8 @@ class KeepOnlineHistoryHookTest {
         refuses("fewer than two locals", standIns(locals = 1))
         refuses("for a session", standIns(caches = 0))
         refuses("account by id", standIns(byIds = 2))
+        refuses("account by id", standIns(byIds = 0))
+        refuses("get-or-put by id", standIns(getOrPut = false))
     }
 
     /** In each declared build: the one merge, asking the extension first, and both bridges written. */
@@ -113,15 +119,41 @@ class KeepOnlineHistoryHookTest {
         val site = context.findOnlineHistory()
         assertEquals("$label: the merge takes the store and a map", listOf(site.store, "Ljava/util/Map;"),
             site.merge.parameterTypes.map(Any::toString).take(2))
-        assertHooked(context, label, site)
+        val lookup = assertHooked(context, label, site)
+        val cache = classes.single { it.type == USER_CACHE }
+        val read = cache.methods.single { it.name == lookup && it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/String;") }
+            .code().mapNotNull(::mapRead)
+        assertEquals("$label: the lookup reads only the map the cache adds accounts to by id", listOf(mapFilledById(cache)), read)
     }
+
+    /**
+     * The map Instagram's cache hands to computeIfAbsent when it adds an account by its Instagram
+     * id, told apart without the patch's own finder: the last map each such method reads before it.
+     */
+    private fun mapFilledById(cache: ClassDef): String {
+        val fed = cache.methods.mapNotNull { method ->
+            val code = method.code()
+            val adds = code.indexOfFirst { instruction ->
+                ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                    it.definingClass == MAPS && it.name == "computeIfAbsent"
+                } == true
+            }
+            if (adds < 0) null else code.take(adds).mapNotNull(::mapRead).lastOrNull()
+        }.toSet()
+        assertEquals("one map fed to computeIfAbsent, found $fed", 1, fed.size)
+        return fed.single()
+    }
+
+    private fun mapRead(instruction: Instruction): String? = ((instruction as? ReferenceInstruction)?.reference as? FieldReference)
+        ?.takeIf { instruction.opcode == Opcode.IGET_OBJECT && it.definingClass == USER_CACHE && it.type == MAPS }?.name
 
     /**
      * The merge hands the store's session and its map to [ONLINE_HISTORY_RECEIVED] in two locals
      * before its own first instruction, which follows unchanged; the presence bridge describes the
-     * model and the user bridge asks the session's cache for the id.
+     * model and the user bridge asks the session's cache for the account by its Instagram id, whose
+     * name this answers.
      */
-    private fun assertHooked(context: BytecodePatchContext, what: String, site: OnlineHistorySite) {
+    private fun assertHooked(context: BytecodePatchContext, what: String, site: OnlineHistorySite): String {
         val stock = site.merge.code().kept()
         val registers = site.merge.implementation!!.registerCount
         context.keepOnlineHistory(site)
@@ -160,8 +192,11 @@ class KeepOnlineHistoryHookTest {
             cache.startsWith("$USER_CACHE->") && cache.endsWith("($ONLINE_SESSION)$USER_CACHE"))
         val account = (user[3] as ReferenceInstruction).reference.toString()
         assertEquals("$what: then the account by id", Opcode.INVOKE_VIRTUAL, user[3].opcode)
-        assertTrue("$what: then the account by id, not $account", account.startsWith("$USER_CACHE->") && account.endsWith("(J)$USER"))
+        assertTrue("$what: then the account by its Instagram id, not $account",
+            account.startsWith("$USER_CACHE->") && account.endsWith("(Ljava/lang/String;)$USER"))
+        assertEquals("$what: the cache and the id, one register each", 2, (user[3] as FiveRegisterInstruction).registerCount)
         assertEquals(listOf(Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT), user.subList(4, 6).map { it.opcode })
+        return ((user[3] as ReferenceInstruction).reference as MethodReference).name
     }
 
     /** The patch refuses for the reason given, and nothing has changed. */
@@ -194,12 +229,14 @@ class KeepOnlineHistoryHookTest {
     private companion object {
         const val STORE = "Lfixture/PresenceStore;"
         const val MODEL = "Lfixture/Presence;"
+        const val MAPS = "Ljava/util/concurrent/ConcurrentMap;"
+        const val GET_OR_PUT = "UserCache getOrPut called with empty String"
 
         /**
-         * Shaped like 454's: the model describing itself with the keys, the store polling with the
+         * Shaped like 457's: the model describing itself with the keys, the store polling with the
          * request, holding [sessions] session fields and [merges] static merges of (store, Map, Z, Z)
          * each casting to the model, and Instagram's cache of accounts with [caches] ways to get it
-         * for a session and [byIds] ways to get an account by id.
+         * for a session and [byIds] ways to get an account by Instagram id.
          */
         fun standIns(
             describes: Boolean = true,
@@ -209,7 +246,8 @@ class KeepOnlineHistoryHookTest {
             locals: Int = 4,
             caches: Int = 1,
             byIds: Int = 1,
-        ): List<ClassDef> = listOf(model(describes), store(merges, sessions, loops, locals), cache(caches, byIds),
+            getOrPut: Boolean = true,
+        ): List<ClassDef> = listOf(model(describes), store(merges, sessions, loops, locals), cache(caches, byIds, getOrPut),
             ExtensionDex.classDef(ONLINE_HISTORY))
 
         fun model(describes: Boolean): ClassDef {
@@ -244,15 +282,32 @@ class KeepOnlineHistoryHookTest {
             return ImmutableClassDef(STORE, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, fields, merge + poll)
         }
 
-        fun cache(caches: Int, byIds: Int): ClassDef {
-            fun returnsNull(name: String, parameters: List<String>, returns: String, static: Boolean) = ImmutableMethod(
-                USER_CACHE, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returns,
-                AccessFlags.PUBLIC.value or (if (static) AccessFlags.STATIC.value else 0), null, null,
-                ImmutableMethodImplementation(4, listOf(ImmutableInstruction11n(Opcode.CONST_4, 0, 0), ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)), null, null),
-            )
-            val methods = List(caches) { returnsNull("A0$it", listOf(ONLINE_SESSION), USER_CACHE, true) } +
-                List(byIds) { returnsNull("A1$it", listOf("J"), USER, false) }
-            return ImmutableClassDef(USER_CACHE, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, methods)
+        /**
+         * The cache's three maps as 457 has them: A01 by the Messenger id of an account reached
+         * through Messenger, A02 by Instagram id and A03 by username. Its only (long) lookup reads
+         * A01, the get-or-put by id (when [getOrPut]) reads A02 and then A01, one lookup reads A03,
+         * and [byIds] lookups read A02.
+         */
+        fun cache(caches: Int, byIds: Int, getOrPut: Boolean): ClassDef {
+            fun method(name: String, parameters: List<String>, returns: String, maps: List<String>, loads: String? = null): ImmutableMethod {
+                val static = returns == USER_CACHE
+                val self = 4 - 1 - parameters.size - parameters.count { it == "J" }
+                val code = listOfNotNull<ImmutableInstruction>(loads?.let { ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(it)) }) +
+                    maps.map { ImmutableInstruction22c(Opcode.IGET_OBJECT, 0, self, ImmutableFieldReference(USER_CACHE, it, MAPS)) } +
+                    ImmutableInstruction11n(Opcode.CONST_4, 0, 0) + ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)
+                return ImmutableMethod(USER_CACHE, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returns,
+                    AccessFlags.PUBLIC.value or (if (static) AccessFlags.STATIC.value else 0), null, null,
+                    ImmutableMethodImplementation(4, code, null, null))
+            }
+            val maps = listOf("A01", "A02", "A03").map {
+                ImmutableField(USER_CACHE, it, MAPS, AccessFlags.PRIVATE.value or AccessFlags.FINAL.value, null, null, null)
+            }
+            val methods = List(caches) { method("A0$it", listOf(ONLINE_SESSION), USER_CACHE, emptyList()) } +
+                method("B02", listOf("J"), USER, listOf("A01")) +
+                listOfNotNull(if (getOrPut) method("B06", listOf("Ljava/lang/String;", "Ljava/lang/Object;"), USER, listOf("A02", "A01"), GET_OR_PUT) else null) +
+                method("B07", listOf("Ljava/lang/String;"), USER, listOf("A03")) +
+                List(byIds) { method("B0${8 + it}", listOf("Ljava/lang/String;"), USER, listOf("A02")) }
+            return ImmutableClassDef(USER_CACHE, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, maps, methods)
         }
     }
 }

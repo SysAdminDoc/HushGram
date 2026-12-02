@@ -14,6 +14,7 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.io.IOException;
+import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
@@ -26,6 +27,7 @@ import java.util.Map;
 import app.hushgram.extension.instagram.download.InstagramMedia;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 
@@ -36,7 +38,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *
  * <p>It reads only the active status Instagram already received for its own Active now dots, from
  * the store every update goes through, so nothing is asked for and nothing is sent. Names come
- * from Instagram's own cache of accounts. At most {@link #MAX_PEOPLE} people and
+ * from Instagram's own cache of accounts, by Instagram id, and someone Instagram had no name for
+ * yet gets theirs when it turns up there (#966). At most {@link #MAX_PEOPLE} people and
  * {@link #MAX_EVENTS} changes each are kept, in one small file in the app's own storage, which the
  * settings backup leaves out.
  */
@@ -103,13 +106,7 @@ public final class OnlineHistory {
         }
 
         @Override public String username(Object session, String id) {
-            long number;
-            try {
-                number = Long.parseLong(id);
-            } catch (NumberFormatException notAnId) {
-                return null;
-            }
-            Object user = session == null ? null : OnlineHistory.user(session, number);
+            Object user = session == null || id.isEmpty() ? null : OnlineHistory.user(session, id);
             return user == null ? null : InstagramMedia.username(user);
         }
     };
@@ -130,6 +127,11 @@ public final class OnlineHistory {
     /** By id, the person changed last at the end. */
     private static final LinkedHashMap<String, Person> PEOPLE = new LinkedHashMap<>(16, 0.75f, true);
     private static File loadedFrom;
+    /**
+     * The session the last update came for, so a name Instagram learns after someone's change was
+     * noted can be read from its cache when the list is read (#966). Never keeps the session alive.
+     */
+    private static volatile WeakReference<Object> lastSession = new WeakReference<>(null);
 
     private OnlineHistory() {
     }
@@ -143,10 +145,12 @@ public final class OnlineHistory {
     }
 
     /**
-     * Answers an Object: the account with the id [id] in Instagram's cache of accounts for the
-     * signed-in [session], or null. The patch writes the body at patch time.
+     * Answers an Object: the account with the Instagram id [id] in Instagram's cache of accounts for
+     * the signed-in [session], or null. The patch writes the body at patch time, from the cache's map
+     * by Instagram id; its lookup by a number reads the Messenger ids instead, which presence never
+     * carries (#966).
      */
-    public static Object user(Object session, long id) {
+    public static Object user(Object session, String id) {
         return null;
     }
 
@@ -168,6 +172,7 @@ public final class OnlineHistory {
         try {
             if (updates == null || updates.isEmpty() || !on()) return;
             HookStatus.invoked(FAMILY);
+            if (session != null) lastSession = new WeakReference<>(session);
             List<Seen> seen = new ArrayList<>();
             for (Map.Entry<?, ?> update : updates.entrySet()) {
                 Seen one = read(session, update.getKey(), update.getValue());
@@ -261,18 +266,50 @@ public final class OnlineHistory {
         return true;
     }
 
-    /** Every change kept, newest first. */
+    /**
+     * Every change kept, newest first. Someone noted before Instagram knew their name gets it here
+     * once Instagram's cache has it, and keeps it (#966).
+     */
     public static List<Event> events(Context context) {
         Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
         List<Event> found = new ArrayList<>();
         synchronized (LOCK) {
             load(application);
+            if (name(lastSession.get()) > 0) save(application);
             for (Person person : PEOPLE.values()) {
                 for (long[] event : person.events) found.add(new Event(person.id, person.username, event[1] != 0, event[0]));
             }
         }
         Collections.sort(found, (a, b) -> Long.compare(b.time, a.time));
         return found;
+    }
+
+    /**
+     * Gives everyone kept without a name the one Instagram's cache for [session] has for them now,
+     * when it has one. Only reads what the app already holds. Call it under the lock. Answers how
+     * many got a name.
+     */
+    private static int name(@Nullable Object session) {
+        if (session == null) return 0;
+        int named = 0;
+        for (Person person : PEOPLE.values()) {
+            if (!person.username.isEmpty()) continue;
+            String username;
+            try {
+                username = reads.username(session, person.id);
+            } catch (Throwable failure) {
+                HookStatus.threw(FAMILY, "online history name", failure);
+                return named;
+            }
+            if (username == null || username.trim().isEmpty()) continue;
+            person.username = username.trim();
+            named++;
+        }
+        if (named > 0) {
+            int count = named;
+            Logger.printDebug(() -> "Online history: named " + count + " accounts Instagram knows now");
+        }
+        return named;
     }
 
     /** Forgets everyone and deletes the file. Answers whether it's gone. */
@@ -356,6 +393,7 @@ public final class OnlineHistory {
             PEOPLE.clear();
             loadedFrom = null;
         }
+        lastSession = new WeakReference<>(null);
         reads = PATCHED;
     }
 }
