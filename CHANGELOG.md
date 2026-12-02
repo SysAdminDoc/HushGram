@@ -95,6 +95,7 @@ Every HushGram release, newest first.
 
 * HushGram now builds on Morphe patcher 2.7.0, so patching needs Morphe Manager 2.9.0 or newer. On a computer, use Morphe Desktop 2.5.0 or newer.
 * Every glass and blur switch now sits in one `Liquid glass` section. Your saved choices stay, and the tab bar's slide, sounds and hiding stay under Tab bar. Asked for in #912.
+* HushGram's own timers now stop while Instagram is in the background or the screen is off, and pick up again when you come back. The full screen video slider, blocked accounts search, `Select all` in Your activity, the call recording timer and the feed seek bar under Background play kept going before. A save, Background play and loading older messages still run to the end. The diagnostic report gets a Background work part that counts what ran with Instagram behind. Reported in #890.
 * `Tab order` now sits right under `Tab bar layout` and says it picks which tabs show, Activity included. It was there all along, far down the page. Reported in #971.
 * Long scrolls with hide switches on are lighter. HushGram no longer makes an object for every view on screen each frame, which cuts lag and battery use in Search and the feed. Reported in #911 and discussion #972.
 * Tab bar now says that `Tab order` and `Show the Activity tab` come with the `Hide the Reels tab` patch when your build doesn't have it. Asked for in #971.
