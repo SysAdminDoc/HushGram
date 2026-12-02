@@ -47,6 +47,7 @@ import app.morphe.patches.instagram.share.REPOST_COUNT_LABEL
 import app.morphe.patches.instagram.share.SHARE_COUNT_LABEL
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -490,10 +491,7 @@ internal class FeedCommentSpacing(
         val at = commentConstructions(code, constructor).singleOrNull()
             ?: refuse("${method.definingClass}->${method.name} no longer builds one Comment button")
         if (at in method.jumpTargets()) refuse("${method.definingClass}->${method.name} jumps onto the Comment button's constructor")
-        stub.addInstructions(0, """
-            const v0, 0x${heart.toString(16)}
-            return v0
-        """.trimIndent())
+        stub.returnEarly(heart)
         method.addInstructions(at, """
             invoke-static/range { v$register .. v$register }, $COMMENT_SPACING
             move-result v$register
