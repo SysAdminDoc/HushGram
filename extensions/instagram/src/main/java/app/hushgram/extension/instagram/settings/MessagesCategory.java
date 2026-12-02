@@ -54,6 +54,7 @@ final class MessagesCategory {
                 || build.contains(PatchFamily.KINDNESS_REMINDER)
                 || build.contains(PatchFamily.MESSAGE_BOX)
                 || build.contains(PatchFamily.PLUS_MENU)
+                || build.contains(PatchFamily.GLASS_CHAT)
                 || build.contains(PatchFamily.CENTER_CHAT_NAME)
                 || build.contains(PatchFamily.FULL_SCREEN_BARS)
                 || build.contains(PatchFamily.SAVED_ON_PROFILE)) {
