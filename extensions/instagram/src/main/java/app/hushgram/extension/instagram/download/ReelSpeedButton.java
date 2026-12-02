@@ -18,6 +18,7 @@ import androidx.annotation.Nullable;
 
 import kotlin.jvm.functions.Function1;
 
+import app.hushgram.extension.instagram.misc.GlassMenu;
 import app.hushgram.extension.instagram.reels.ReelSpeed;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.PatchFamily;
@@ -98,7 +99,7 @@ public final class ReelSpeedButton {
             if (at >= 0 && at < SPEEDS.length) chosen.chose(SPEEDS[at]);
             return true;
         });
-        menu.show();
+        GlassMenu.pop(menu, anchor);
     };
 
     /** Shows the speeds as a list over [activity], [playing] checked, and hands a pick to [chosen]. Replaced by tests. */

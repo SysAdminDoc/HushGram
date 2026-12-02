@@ -28,6 +28,7 @@ import android.widget.TextView;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -42,7 +43,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
+import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
+import app.hushgram.extension.shared.settings.BaseSettings;
+import app.hushgram.extension.shared.settings.HushgramPause;
+import app.hushgram.extension.shared.settings.PauseForTests;
 
 /**
  * HushGram's pop-up menus as glass (#966): the same lines in a rounded pane, a tap passed to the menu's own listener,
@@ -53,6 +59,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class GlassMenuTest {
     private static final String FAMILY = FamilyNames.GLASS_CHAT;
+
+    @Rule public final SettingsContextRule settings = new SettingsContextRule();
 
     private Activity activity;
     private View anchor;
@@ -68,6 +76,54 @@ public class GlassMenuTest {
     public void restore() {
         GlassMenu.resetForTests();
         HookStatus.clear();
+        Settings.GLASS_MENUS.resetToDefault();
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+    }
+
+    /** The line Diagnostics shows for [family], or "" when it has none. */
+    private static String reportLine(String family) {
+        for (String line : HookStatus.report()) {
+            if (line.startsWith(family + ":")) return line;
+        }
+        return "";
+    }
+
+    /**
+     * Glass menus (#966): off by default, so HushGram's own menus stay plain; on, each one goes through
+     * {@link GlassMenu#pop} as glass, counted under the glass tab bar's family, whose section holds the switch; and
+     * plain again while HushGram is paused.
+     */
+    @Test
+    public void glassMenusPutsHushGramsOwnMenusOnGlassWhileItsOn() {
+        GlassMenu.blursForTests = true;
+        assertEquals(Boolean.FALSE, Settings.GLASS_MENUS.defaultValue);
+        assertFalse("off by default", GlassMenu.wanted());
+        PopupMenu plain = menu();
+        GlassMenu.pop(plain, anchor);
+        assertNull(GlassMenu.shownFor(plain));
+        assertSame(plain, ShadowPopupMenu.getLatestPopupMenu());
+        GlassMenu.dismiss(plain);
+
+        Settings.GLASS_MENUS.save(true);
+        assertTrue(GlassMenu.wanted());
+        PopupMenu popup = menu();
+        GlassMenu.pop(popup, anchor);
+        Dialog glass = GlassMenu.shownFor(popup);
+        assertNotNull("shown as glass", glass);
+        String line = reportLine(FamilyNames.GLASS_TAB_BAR);
+        assertTrue(line, line.contains(GlassMenu.COUNT_SHOWN + " 1"));
+        assertTrue(lines(glass).get(1).performClick());
+        ShadowLooper.idleMainLooper();
+        assertEquals(java.util.Collections.singletonList(8), tapped);
+
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertFalse("paused", GlassMenu.wanted());
+        PopupMenu paused = menu();
+        GlassMenu.pop(paused, anchor);
+        assertNull(GlassMenu.shownFor(paused));
+        assertSame(paused, ShadowPopupMenu.getLatestPopupMenu());
     }
 
     private PopupMenu menu() {

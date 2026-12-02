@@ -59,6 +59,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import app.hushgram.extension.instagram.download.ExternalDownload;
 import app.hushgram.extension.instagram.download.ViewingHistory;
 import app.hushgram.extension.instagram.download.ViewingHistory.Kind;
+import app.hushgram.extension.instagram.misc.GlassMenu;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.ui.Dim;
@@ -429,7 +430,7 @@ final class ViewingHistoryPage {
         PopupMenu menu = new PopupMenu(anchor.getContext(), anchor);
         fill(menu.getMenu(), row);
         menu.setOnMenuItemClickListener(item -> pick(item.getItemId(), row));
-        menu.show();
+        GlassMenu.pop(menu, anchor);
     }
 
     /** Does what the long press menu's [id] says for [row]. */

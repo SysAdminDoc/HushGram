@@ -65,7 +65,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *
  * <p>Buttons picked for the chat menu ({@link HeaderMenu}, #966) live under More whatever the room: Instagram's
  * call and Blend buttons, the chat history button and the eye. More's menu lists them first, in the order picked,
- * then whatever folded for room. It opens as glass while Glass in chats is on ({@link GlassMenu}).
+ * then whatever folded for room. It opens as glass while Glass in chats or Glass menus is on ({@link GlassMenu}).
  */
 final class ChatHeaderFit {
     static final String MORE_TAG = "hushgram_chat_more";
@@ -484,7 +484,7 @@ final class ChatHeaderFit {
             if (shown.get() == closed) shown = new WeakReference<>(null);
         });
         shown = new WeakReference<>(popup);
-        GlassMenu.show(popup, anchor, GlassChat.on(), FamilyNames.THREAD_SEEN);
+        GlassMenu.show(popup, anchor, GlassChat.on() || GlassMenu.wanted(), FamilyNames.THREAD_SEEN);
     }
 
     /** Whether [button] of ours is wanted and out of sight, so More holds what it does. */

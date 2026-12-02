@@ -49,6 +49,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import app.hushgram.extension.instagram.misc.GlassMenu;
 import app.hushgram.extension.instagram.profile.SentRequests;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Utils;
@@ -219,7 +220,7 @@ public final class SentRequestsPage {
         PopupMenu menu = new PopupMenu(anchor.getContext(), anchor);
         fill(menu.getMenu());
         menu.setOnMenuItemClickListener(item -> pick(item.getItemId(), request));
-        menu.show();
+        GlassMenu.pop(menu, anchor);
         return true;
     }
 

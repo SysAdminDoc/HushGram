@@ -59,6 +59,7 @@ import java.util.List;
 import java.util.Objects;
 
 import app.hushgram.extension.instagram.download.SavedProfiles;
+import app.hushgram.extension.instagram.misc.GlassMenu;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -422,7 +423,7 @@ public final class SavedProfilesPage {
         PopupMenu menu = new PopupMenu(anchor.getContext(), anchor);
         fill(menu.getMenu());
         menu.setOnMenuItemClickListener(item -> pick(item.getItemId(), profile));
-        menu.show();
+        GlassMenu.pop(menu, anchor);
         return true;
     }
 
@@ -489,7 +490,7 @@ public final class SavedProfilesPage {
         PopupMenu menu = new PopupMenu(anchor.getContext(), anchor);
         fillFolder(menu.getMenu());
         menu.setOnMenuItemClickListener(item -> pickForFolder(item.getItemId(), name));
-        menu.show();
+        GlassMenu.pop(menu, anchor);
         return true;
     }
 

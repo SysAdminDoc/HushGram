@@ -3545,3 +3545,11 @@ Pick buttons at the top of a chat to put in one three-dot menu, in your own orde
 In the three-dot menu: %1$s. The rest stay on the bar. Shows the next time a chat opens.	No menu de três pontos: %1$s. O resto fica na barra. Aparece na próxima vez que você abrir uma conversa.
 # context: Message of the Chat menu buttons list (discussion #966). Each line has a tick box and up and down arrows to move it.
 Ticked buttons go in the three-dot menu, in this order. The rest stay on the bar.	Os botões marcados vão para o menu de três pontos, nesta ordem. O resto fica na barra.
+# context: Liquid glass switch title (#966): frosted blur bands on Instagram's Activity screen, the one the heart on Home opens. Activity is the page name used in the Show the Activity tab row.
+Frosted edges on Activity	Bordas foscas em Atividade
+# context: Summary of Frosted edges on Activity (#966).
+Activity, the screen the heart opens, blurs softly under its top bar and above the tab bar. Needs Android 12 or newer for the blur.	Atividade, a tela que o coração abre, fica suavemente desfocada sob a barra de cima e acima da barra de abas. O desfoque exige Android 12 ou mais recente.
+# context: Liquid glass switch title (#966): HushGram's own pop-up menus shown on a glass pane.
+Glass menus	Menus de vidro
+# context: Summary of Glass menus (#966).
+HushGram's own pop-up menus open on a rounded glass pane with what's behind them blurred. Needs Android 12 or newer for the blur.	Os menus pop-up do HushGram abrem sobre um painel de vidro arredondado, com o que está atrás desfocado. O desfoque exige Android 12 ou mais recente.

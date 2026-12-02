@@ -647,6 +647,31 @@ public class ChatHeaderFitTest {
         }
     }
 
+    /** Glass menus (#966) puts More on glass too, with Glass in chats off. */
+    @Test
+    public void withGlassMenusMoreOpensAsGlassToo() {
+        Settings.GLASS_MENUS.save(true);
+        try {
+            Settings.CHAT_HEADER_MENU.save("VIDEO_CALL");
+            header(600);
+            int[] taps = bind("VIDEO_CALL", "AUDIO_CALL", "INFO");
+            open();
+
+            assertTrue(more().performClick());
+            ShadowLooper.idleMainLooper();
+            android.app.Dialog glass = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+            assertNotNull("More opened no glass", glass);
+            assertTrue(glass.isShowing());
+            View line = findLine(glass.getWindow().getDecorView(), "Instagram VIDEO_CALL");
+            assertNotNull(line);
+            assertTrue(line.performClick());
+            ShadowLooper.idleMainLooper();
+            assertEquals(1, taps[0]);
+        } finally {
+            Settings.GLASS_MENUS.resetToDefault();
+        }
+    }
+
     /** The line in [root] whose menu item is titled [title]. */
     private static View findLine(View root, String title) {
         if (root.getTag() instanceof android.view.MenuItem

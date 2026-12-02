@@ -36,7 +36,11 @@ import java.util.WeakHashMap;
 
 import app.hushgram.extension.instagram.download.FeedDownloadButton;
 import app.hushgram.extension.instagram.download.TextGrab;
+import app.hushgram.extension.instagram.settings.FamilyNames;
+import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
+import app.hushgram.extension.shared.settings.HushgramPause;
 
 /**
  * HushGram's pop-up menus as a small pane of glass (#966).
@@ -46,6 +50,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * (Android 12 and newer, unless battery saver or the phone turns it off). Without the blur the tint is nearly solid,
  * so the lines stay easy to read over anything. It opens under what was tapped, its end edge at that view's, and a
  * tap on a line does what the plain menu's line does, through the menu's own listener. A tap outside closes it.
+ *
+ * <p>Glass menus ({@link Settings#GLASS_MENUS}) turns it on for every menu HushGram builds, through {@link #pop}; a
+ * chat's More menu follows Glass in chats too.
  *
  * <p>A menu with a submenu, or two lines sharing an id, isn't one this can pass taps on for, and shows as the plain
  * menu, as does any menu while no activity holds what was tapped. Anything thrown shows the plain menu too.
@@ -79,6 +86,19 @@ public final class GlassMenu {
     private static final Map<PopupMenu, PopupMenu.OnDismissListener> CLOSERS = new WeakHashMap<>();
 
     private GlassMenu() {
+    }
+
+    /** Whether Glass menus is on: off while HushGram is paused or its settings aren't read yet. */
+    public static boolean wanted() {
+        return Utils.settingsReady() && !HushgramPause.isPaused() && Settings.GLASS_MENUS.get();
+    }
+
+    /**
+     * Shows one of HushGram's own menus, [popup] built for [anchor], as glass while Glass menus is on, else as the
+     * plain menu, counting each glass one under the glass tab bar's family, whose section holds the switch.
+     */
+    public static void pop(PopupMenu popup, View anchor) {
+        show(popup, anchor, wanted(), FamilyNames.GLASS_TAB_BAR);
     }
 
     /**

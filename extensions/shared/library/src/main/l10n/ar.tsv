@@ -3082,3 +3082,11 @@ Pick buttons at the top of a chat to put in one three-dot menu, in your own orde
 In the three-dot menu: %1$s. The rest stay on the bar. Shows the next time a chat opens.	في القائمة ذات النقاط الثلاث: %1$s. يبقى الباقي على الشريط. يظهر ذلك في المرة التالية التي تفتح فيها محادثة.
 # context: Message of the Chat menu buttons list (discussion #966). Each line has a tick box and up and down arrows to move it.
 Ticked buttons go in the three-dot menu, in this order. The rest stay on the bar.	تنتقل الأزرار المحددة إلى القائمة ذات النقاط الثلاث بهذا الترتيب. يبقى الباقي على الشريط.
+# context: Liquid glass switch title (#966): frosted blur bands on Instagram's Activity screen, the one the heart on Home opens. Activity is the page name used in the Show the Activity tab row.
+Frosted edges on Activity	حواف مصنفرة في النشاط
+# context: Summary of Frosted edges on Activity (#966).
+Activity, the screen the heart opens, blurs softly under its top bar and above the tab bar. Needs Android 12 or newer for the blur.	يصبح النشاط، الشاشة التي يفتحها القلب، ضبابيًا بنعومة تحت شريطه العلوي وفوق شريط التبويبات. يحتاج إلى Android 12 أو أحدث للتمويه.
+# context: Liquid glass switch title (#966): HushGram's own pop-up menus shown on a glass pane.
+Glass menus	قوائم زجاجية
+# context: Summary of Glass menus (#966).
+HushGram's own pop-up menus open on a rounded glass pane with what's behind them blurred. Needs Android 12 or newer for the blur.	تفتح قوائم HushGram المنبثقة على لوح زجاجي مستدير مع تمويه ما خلفها. يحتاج إلى Android 12 أو أحدث للتمويه.

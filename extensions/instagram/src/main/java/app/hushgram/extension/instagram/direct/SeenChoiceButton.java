@@ -16,6 +16,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import app.hushgram.extension.instagram.download.FeedDownloadButton;
+import app.hushgram.extension.instagram.misc.GlassMenu;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Utils;
@@ -120,7 +121,7 @@ public final class SeenChoiceButton {
         if (parent instanceof ViewGroup) ((ViewGroup) parent).removeView(ours);
         PopupMenu open = shown.get();
         shown = new WeakReference<>(null);
-        if (open != null) open.dismiss();
+        GlassMenu.dismiss(open);
     }
 
     /** Opens Mark as read while a Seen is held and the chat's choices under [anchor], the one it has now checked. */
@@ -137,9 +138,9 @@ public final class SeenChoiceButton {
             if (index >= 0 && index < actions.size()) actions.get(index).run();
             return true;
         });
-        popup.setOnDismissListener(closed -> shown = new WeakReference<>(null));
+        GlassMenu.onClose(popup, closed -> shown = new WeakReference<>(null));
         shown = new WeakReference<>(popup);
-        popup.show();
+        GlassMenu.pop(popup, anchor);
     }
 
     /**

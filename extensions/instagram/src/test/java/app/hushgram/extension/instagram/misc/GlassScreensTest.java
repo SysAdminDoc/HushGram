@@ -55,11 +55,16 @@ public class GlassScreensTest {
     private static final int HOME_BAR_ID = 0x7f0c0001;
     private static final int LEFT_ROW_ID = 0x7f0c0002;
     private static final int RIGHT_ROW_ID = 0x7f0c0003;
+    private static final int TAB_BAR_ID = 0x7f0c0004;
+    private static final int ACTION_BAR_ID = 0x7f0c0005;
+    private static final int ACTIVITY_BAR_ID = 0x7f0c0006;
+    private static final int ACTIVITY_PAGE_ID = 0x7f0c0007;
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
-    /** The five switches, built per call: a static field of Settings would poison the sandbox if Settings failed to load. */
+    /** The switches, built per call: a static field of Settings would poison the sandbox if Settings failed to load. */
     private static BooleanSetting[] switches() {
         return new BooleanSetting[] {Settings.GLASS_HOME_BUTTONS, Settings.GLASS_STORY_EDGES,
-                Settings.GLASS_REEL_EDGES, Settings.GLASS_SCREEN_EDGES, Settings.GLASS_SHEETS};
+                Settings.GLASS_REEL_EDGES, Settings.GLASS_SCREEN_EDGES, Settings.GLASS_SHEETS,
+                Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_MENUS};
     }
 
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
@@ -76,6 +81,10 @@ public class GlassScreensTest {
         GlassTabBar.idForTests(GlassScreens.HOME_BAR, HOME_BAR_ID);
         GlassTabBar.idForTests(GlassScreens.HOME_ROWS[0], LEFT_ROW_ID);
         GlassTabBar.idForTests(GlassScreens.HOME_ROWS[1], RIGHT_ROW_ID);
+        GlassTabBar.idForTests(GlassTabBar.TAB_BAR, TAB_BAR_ID);
+        GlassTabBar.idForTests(GlassScreens.ACTION_BAR, ACTION_BAR_ID);
+        GlassTabBar.idForTests(GlassScreens.ACTIVITY_BAR, ACTIVITY_BAR_ID);
+        GlassTabBar.idForTests(GlassScreens.ACTIVITY_PAGE, ACTIVITY_PAGE_ID);
     }
 
     @After
@@ -83,6 +92,10 @@ public class GlassScreensTest {
         GlassTabBar.idForTests(GlassScreens.HOME_BAR, null);
         GlassTabBar.idForTests(GlassScreens.HOME_ROWS[0], null);
         GlassTabBar.idForTests(GlassScreens.HOME_ROWS[1], null);
+        GlassTabBar.idForTests(GlassTabBar.TAB_BAR, null);
+        GlassTabBar.idForTests(GlassScreens.ACTION_BAR, null);
+        GlassTabBar.idForTests(GlassScreens.ACTIVITY_BAR, null);
+        GlassTabBar.idForTests(GlassScreens.ACTIVITY_PAGE, null);
         resetAll();
     }
 
@@ -117,6 +130,110 @@ public class GlassScreensTest {
         assertFalse(GlassScreens.reelEdgesOn());
         assertFalse(GlassScreens.screenEdgesOn());
         assertFalse(GlassScreens.sheetsOn());
+        assertFalse(GlassScreens.activityEdgesOn());
+        assertFalse(GlassMenu.wanted());
+    }
+
+    /**
+     * Frosted edges on Activity (#966): with its own switch on, the screen under the tab bar gets the bands while
+     * Activity's list shows, the top one starting under Activity's bar, counted once each time it goes there. They
+     * come off with the switch, while paused, and once the list goes; Frosted edges on Home and Search alone leaves
+     * Activity be. The window matches the laid-out size, so what's on screen counts as on screen.
+     */
+    @Test
+    @Config(qualifiers = "w1080dp-h2000dp")
+    public void activityGetsTheFrostedEdgesUnderItsOwnBarWithItsOwnSwitch() {
+        FrameLayout parent = new FrameLayout(activity);
+        FrameLayout screen = new FrameLayout(activity);
+        View actionBar = new View(activity);
+        actionBar.setId(ACTION_BAR_ID);
+        View list = new View(activity);
+        list.setId(ACTIVITY_PAGE_ID);
+        screen.addView(actionBar, new FrameLayout.LayoutParams(MATCH, 140));
+        FrameLayout.LayoutParams under = new FrameLayout.LayoutParams(MATCH, MATCH);
+        under.topMargin = 140;
+        screen.addView(list, under);
+        View tabBar = new View(activity);
+        tabBar.setId(TAB_BAR_ID);
+        FrameLayout.LayoutParams foot = new FrameLayout.LayoutParams(MATCH, 150);
+        foot.gravity = android.view.Gravity.BOTTOM;
+        parent.addView(screen, new FrameLayout.LayoutParams(MATCH, MATCH));
+        parent.addView(tabBar, foot);
+        root.addView(parent, new FrameLayout.LayoutParams(MATCH, MATCH));
+        layout();
+        assertTrue("the list counts as on screen", GlassScreens.onScreen(list));
+
+        GlassScreens.check(decor());
+        assertNull("off", GlassScreens.bandsForTests());
+        Settings.GLASS_SCREEN_EDGES.save(true);
+        GlassScreens.check(decor());
+        assertNull("Home and Search's switch leaves Activity be", GlassScreens.bandsForTests());
+        Settings.GLASS_SCREEN_EDGES.save(false);
+
+        Settings.GLASS_ACTIVITY_EDGES.save(true);
+        GlassScreens.check(decor());
+        GlassScreens.Bands bands = GlassScreens.bandsForTests();
+        assertNotNull("on", bands);
+        assertSame(screen, GlassScreens.bandsHostForTests());
+        assertEquals("the top band starts under Activity's bar", 140, bands.topFrom);
+        assertTrue(bands.topTo > bands.topFrom);
+        assertEquals(screen.getHeight(), bands.bottomTo);
+        assertTrue("the bottom band reaches over the tab bar", bands.bottomFrom < screen.getHeight() - 150);
+        GlassScreens.check(decor());
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(GlassScreens.COUNT_ACTIVITY_BAND + " 1"));
+
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        GlassScreens.check(decor());
+        assertNull("paused", GlassScreens.bandsForTests());
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        GlassScreens.check(decor());
+        assertNotNull("back after the pause", GlassScreens.bandsForTests());
+        report = HookStatus.report().toString();
+        assertTrue(report, report.contains(GlassScreens.COUNT_ACTIVITY_BAND + " 2"));
+
+        list.setVisibility(View.GONE);
+        GlassScreens.check(decor());
+        assertNull("Activity's list gone", GlassScreens.bandsForTests());
+        list.setVisibility(View.VISIBLE);
+        layout();
+        GlassScreens.check(decor());
+        assertNotNull(GlassScreens.bandsForTests());
+        Settings.GLASS_ACTIVITY_EDGES.save(false);
+        GlassScreens.check(decor());
+        assertNull("the switch off", GlassScreens.bandsForTests());
+    }
+
+    /** On large screens Activity draws its own bar in place of the shared one, and the band starts under that. */
+    @Test
+    @Config(qualifiers = "w1080dp-h2000dp")
+    public void onLargeScreensTheBandStartsUnderActivitysOwnBar() {
+        FrameLayout parent = new FrameLayout(activity);
+        FrameLayout screen = new FrameLayout(activity);
+        View ownBar = new View(activity);
+        ownBar.setId(ACTIVITY_BAR_ID);
+        View list = new View(activity);
+        list.setId(ACTIVITY_PAGE_ID);
+        screen.addView(ownBar, new FrameLayout.LayoutParams(MATCH, 180));
+        FrameLayout.LayoutParams under = new FrameLayout.LayoutParams(MATCH, MATCH);
+        under.topMargin = 180;
+        screen.addView(list, under);
+        View tabBar = new View(activity);
+        tabBar.setId(TAB_BAR_ID);
+        FrameLayout.LayoutParams foot = new FrameLayout.LayoutParams(MATCH, 150);
+        foot.gravity = android.view.Gravity.BOTTOM;
+        parent.addView(screen, new FrameLayout.LayoutParams(MATCH, MATCH));
+        parent.addView(tabBar, foot);
+        root.addView(parent, new FrameLayout.LayoutParams(MATCH, MATCH));
+        layout();
+
+        Settings.GLASS_ACTIVITY_EDGES.save(true);
+        GlassScreens.check(decor());
+        GlassScreens.Bands bands = GlassScreens.bandsForTests();
+        assertNotNull(bands);
+        assertEquals(180, bands.topFrom);
     }
 
     /** Home's header buttons, each row's, wear a glass disc with the switch on, and give it back off or paused. */

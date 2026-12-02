@@ -20,6 +20,7 @@ import java.util.List;
 import kotlin.jvm.functions.Function1;
 
 import app.hushgram.extension.instagram.feed.FeedItemKinds;
+import app.hushgram.extension.instagram.misc.GlassMenu;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.L10n;
@@ -211,7 +212,7 @@ public final class ReelDownloadButton {
                 (item.getItemId() == 0 ? video : photo).run();
                 return true;
             });
-            menu.show();
+            GlassMenu.pop(menu, anchor);
         }
 
         @Override public void nothing(Context context) {
@@ -243,7 +244,7 @@ public final class ReelDownloadButton {
                 runs.get(item.getItemId()).run();
                 return true;
             });
-            menu.show();
+            GlassMenu.pop(menu, anchor);
         }
     };
 

@@ -6,9 +6,11 @@ package app.hushgram.extension.instagram.stories;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.os.Looper;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -28,8 +30,11 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
+import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.util.ReflectionHelpers;
 
+import app.hushgram.extension.instagram.misc.GlassMenu;
+import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 
@@ -71,6 +76,7 @@ public class StoryListHoldTest {
     public void tearDown() {
         StoryListHold.forget();
         HookStatus.clear();
+        Settings.GLASS_MENUS.resetToDefault();
         controller.pause().stop().destroy();
     }
 
@@ -155,6 +161,38 @@ public class StoryListHoldTest {
         assertTrue(report, report.contains(StoryListHold.HOOK));
     }
 
+    /**
+     * With Glass menus on (#966) the list shows as glass, which never calls the menu's own dismiss listener: its close
+     * still lets the story play, and the viewer coming back closes it and leaves the play to Instagram.
+     */
+    @Test
+    public void aGlassListHoldsTheStoryUntilItClosesToo() {
+        Settings.GLASS_MENUS.save(true);
+        StoryListHold.viewerShown(viewer);
+        PopupMenu list = unshown();
+        GlassMenu.pop(list, button);
+        StoryListHold.over(list);
+        Dialog glass = ShadowDialog.getLatestDialog();
+        assertNotNull("shown as glass", glass);
+        assertTrue(glass.isShowing());
+        assertEquals(Collections.singletonList("hold"), calls);
+
+        GlassMenu.dismiss(list);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertFalse(glass.isShowing());
+        assertEquals(Arrays.asList("hold", "play"), calls);
+
+        PopupMenu next = unshown();
+        GlassMenu.pop(next, button);
+        StoryListHold.over(next);
+        Dialog nextGlass = ShadowDialog.getLatestDialog();
+        assertTrue(nextGlass.isShowing());
+        StoryListHold.viewerShown(viewer);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertFalse("coming back closes the glass list", nextGlass.isShowing());
+        assertEquals("and leaves the play to Instagram", Arrays.asList("hold", "play", "hold"), calls);
+    }
+
     /** Closes [list] as Android does. Robolectric's dismiss only marks it closed, so its listener is run here. */
     private static void close(PopupMenu list) {
         list.dismiss();
@@ -166,9 +204,14 @@ public class StoryListHoldTest {
     }
 
     private PopupMenu shown() {
+        PopupMenu list = unshown();
+        list.show();
+        return list;
+    }
+
+    private PopupMenu unshown() {
         PopupMenu list = new PopupMenu(button.getContext(), button);
         list.getMenu().add("Download");
-        list.show();
         return list;
     }
 }

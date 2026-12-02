@@ -171,7 +171,10 @@ final class LiquidGlassCategory {
                 L10n.t("The Reels video fills the screen behind the pill. Its caption, buttons and seek bar sit just above the pill.")));
     }
 
-    /** Glass on Home's header, the screens' edges and the sheets (#912). Each works with or without the glass tab bar. */
+    /**
+     * Glass on Home's header, the screens' edges and the sheets (#912), Activity's edges and HushGram's menus (#966).
+     * Each works with or without the glass tab bar.
+     */
     private static void screens(PreferenceCategory glass, Context context) {
         glass.addPreference(toggle(context, Settings.GLASS_HOME_BUTTONS, L10n.t("Glass buttons on Home's header"),
                 L10n.t("Puts each button at the top of Home on a round glass disc, HushGram's own buttons included.")));
@@ -189,6 +192,12 @@ final class LiquidGlassCategory {
                 slowsOlderPhones(L10n.t("The share and comments sheets turn see-through, with the screen behind them "
                         + "blurred, a playing reel included. Over a video in your feed the sheet is see-through "
                         + "without the blur. Needs Android 12 or newer for the blur."))));
+        glass.addPreference(toggle(context, Settings.GLASS_ACTIVITY_EDGES, L10n.t("Frosted edges on Activity"),
+                slowsOlderPhones(L10n.t("Activity, the screen the heart opens, blurs softly under its top bar and "
+                        + "above the tab bar. Needs Android 12 or newer for the blur."))));
+        glass.addPreference(toggle(context, Settings.GLASS_MENUS, L10n.t("Glass menus"),
+                L10n.t("HushGram's own pop-up menus open on a rounded glass pane with what's behind them blurred. "
+                        + "Needs Android 12 or newer for the blur.")));
     }
 
     /** Glass in chats, and on the reply box of stories, which Glass in chats' patch draws. */

@@ -3548,3 +3548,11 @@ Pick buttons at the top of a chat to put in one three-dot menu, in your own orde
 In the three-dot menu: %1$s. The rest stay on the bar. Shows the next time a chat opens.	三点菜单中：%1$s。其余按钮留在栏上。下次打开聊天时生效。
 # context: Message of the Chat menu buttons list (discussion #966). Each line has a tick box and up and down arrows to move it.
 Ticked buttons go in the three-dot menu, in this order. The rest stay on the bar.	勾选的按钮会按此顺序放进三点菜单。其余按钮留在栏上。
+# context: Liquid glass switch title (#966): frosted blur bands on Instagram's Activity screen, the one the heart on Home opens. Activity is the page name used in the Show the Activity tab row.
+Frosted edges on Activity	动态的毛玻璃边缘
+# context: Summary of Frosted edges on Activity (#966).
+Activity, the screen the heart opens, blurs softly under its top bar and above the tab bar. Needs Android 12 or newer for the blur.	“动态”，即爱心按钮打开的画面，会在顶部栏下方和标签栏上方柔和地模糊。模糊效果需要 Android 12 或更新版本。
+# context: Liquid glass switch title (#966): HushGram's own pop-up menus shown on a glass pane.
+Glass menus	玻璃菜单
+# context: Summary of Glass menus (#966).
+HushGram's own pop-up menus open on a rounded glass pane with what's behind them blurred. Needs Android 12 or newer for the blur.	HushGram 自己的弹出菜单会显示在圆角玻璃面板上，后面的内容会被模糊。模糊效果需要 Android 12 或更新版本。

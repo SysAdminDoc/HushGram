@@ -10,6 +10,7 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 
+import app.hushgram.extension.instagram.misc.GlassMenu;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 
@@ -65,7 +66,7 @@ public final class StoryListHold {
             held = new WeakReference<>(null);
             List<PopupMenu> lists = new ArrayList<>(OPEN);
             OPEN.clear();
-            for (PopupMenu list : lists) list.dismiss();
+            for (PopupMenu list : lists) GlassMenu.dismiss(list);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORY_DOWNLOAD, HOOK, failure);
         }
@@ -74,7 +75,7 @@ public final class StoryListHold {
     /** [list] has just opened over the story: the story waits until the last open list closes. Never throws. */
     public static void over(PopupMenu list) {
         try {
-            list.setOnDismissListener(StoryListHold::closed);
+            GlassMenu.onClose(list, StoryListHold::closed);
             OPEN.add(list);
             if (OPEN.size() > 1) return;
             Object viewer = shown.get();

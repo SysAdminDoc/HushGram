@@ -2848,6 +2848,20 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting GLASS_SHEETS =
             new BooleanSetting("hushgram_glass_sheets", FALSE);
 
+    /**
+     * Activity, the screen the heart opens, gets the frosted fade under its top bar and over the tab bar
+     * ({@link app.hushgram.extension.instagram.misc.GlassScreens}, #966). Off to start.
+     */
+    public static final BooleanSetting GLASS_ACTIVITY_EDGES =
+            new BooleanSetting("hushgram_glass_activity_edges", FALSE);
+
+    /**
+     * HushGram's own pop-up menus open on a pane of glass over a blur
+     * ({@link app.hushgram.extension.instagram.misc.GlassMenu}, #966). Off to start.
+     */
+    public static final BooleanSetting GLASS_MENUS =
+            new BooleanSetting("hushgram_glass_menus", FALSE);
+
     /** Where the steps the blur and opacity had before their sliders were saved (#391). */
     static final String OLD_GLASS_BLUR_KEY = "hushgram_glass_tab_bar_blur_strength";
     static final String OLD_GLASS_OPACITY_KEY = "hushgram_glass_tab_bar_opacity";

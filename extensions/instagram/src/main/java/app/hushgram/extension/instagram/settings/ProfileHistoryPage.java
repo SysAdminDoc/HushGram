@@ -52,6 +52,7 @@ import java.util.Locale;
 
 import app.hushgram.extension.instagram.download.ProfileHistory;
 import app.hushgram.extension.instagram.download.ProfileHistory.Field;
+import app.hushgram.extension.instagram.misc.GlassMenu;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.ui.Dim;
@@ -242,7 +243,7 @@ final class ProfileHistoryPage {
         fill(menu.getMenu(), change);
         if (menu.getMenu().size() == 0) return false;
         menu.setOnMenuItemClickListener(item -> pick(item.getItemId(), change));
-        menu.show();
+        GlassMenu.pop(menu, anchor);
         return true;
     }
 

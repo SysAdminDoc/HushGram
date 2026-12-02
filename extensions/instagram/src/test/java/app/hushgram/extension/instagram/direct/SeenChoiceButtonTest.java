@@ -11,11 +11,14 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -28,7 +31,9 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.shadows.ShadowPopupMenu;
 import org.robolectric.shadows.ShadowToast;
 
 import java.util.HashMap;
@@ -103,6 +108,7 @@ public class SeenChoiceButtonTest {
         Settings.READ_WITHOUT_SEEN_RECEIPT.resetToDefault();
         Settings.MARK_READ_IN_CHAT.resetToDefault();
         Settings.SEEN_PER_CHAT.resetToDefault();
+        Settings.GLASS_MENUS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         ThreadSeen.forgetMarks();
@@ -258,6 +264,47 @@ public class SeenChoiceButtonTest {
         assertEquals("Marked as read", toast());
         assertEquals(Choice.SWITCH, ThreadSeen.choiceOf("a1", "t1"));
         assertNothingReported();
+    }
+
+    /** With Glass menus on (#966) the eye's menu opens as glass: a line still picks, and leaving the chat closes it. */
+    @Test
+    public void withGlassMenusTheEyesMenuOpensAsGlass() {
+        Settings.GLASS_MENUS.save(true);
+        Settings.READ_WITHOUT_SEEN_RECEIPT.save(false);
+        open();
+        assertTrue(eye().performClick());
+        Dialog glass = ShadowDialog.getLatestDialog();
+        assertNotNull("shown as glass", glass);
+        assertTrue(glass.isShowing());
+        assertNull("the plain menu never opened", ShadowPopupMenu.getLatestPopupMenu());
+        View hold = line(glass.getWindow().getDecorView(), "Always hold Seen in this chat");
+        assertNotNull(hold);
+        assertTrue(hold.performClick());
+        assertEquals("Seen held in this chat", toast());
+        assertEquals(Choice.HOLD, ThreadSeen.choiceOf("a1", "t1"));
+        assertFalse("a tap closes it", glass.isShowing());
+        assertNull("and lets go of the menu", SeenChoiceButton.shownForTests());
+
+        assertTrue(eye().performClick());
+        Dialog again = ShadowDialog.getLatestDialog();
+        assertTrue(again.isShowing());
+        MarkReadButton.closed(fragment);
+        ShadowLooper.idleMainLooper();
+        assertFalse("leaving the chat closes it", again.isShowing());
+        assertNothingReported();
+    }
+
+    /** The line in [root] whose menu item is titled [title], or null. */
+    private static View line(View root, String title) {
+        if (root.getTag() instanceof MenuItem && title.equals(String.valueOf(((MenuItem) root.getTag()).getTitle()))) {
+            return root;
+        }
+        if (!(root instanceof ViewGroup)) return null;
+        for (int i = 0; i < ((ViewGroup) root).getChildCount(); i++) {
+            View found = line(((ViewGroup) root).getChildAt(i), title);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     @Test

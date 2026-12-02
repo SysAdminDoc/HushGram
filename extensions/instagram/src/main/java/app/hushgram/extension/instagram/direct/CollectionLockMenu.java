@@ -17,6 +17,7 @@ import androidx.annotation.Nullable;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.hushgram.extension.instagram.misc.GlassMenu;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Utils;
@@ -158,7 +159,7 @@ public final class CollectionLockMenu {
             PopupMenu menu = new PopupMenu(tile.getContext(), tile);
             fill(menu.getMenu(), locked);
             menu.setOnMenuItemClickListener(item -> pick(tile, item.getItemId(), account, name));
-            menu.show();
+            GlassMenu.pop(menu, tile);
             return true;
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.MESSAGES_LOCK, STEP, t);

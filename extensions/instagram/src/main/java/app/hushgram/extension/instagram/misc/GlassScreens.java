@@ -76,6 +76,9 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  *   <li>Frosted screen edges on Home and Search: the bottom of the screen, round the tab bar, and the top just
  *       under Home's header or Search's bar blur softly, the way the glass tab bar records what's under it
  *       ({@link GlassTabBar#drawLeavingOutSurfaces}), with videos left out. Search's box takes a glass pill.</li>
+ *   <li>Frosted edges on Activity (#966): the same bands on Activity, the screen the heart opens, the top one
+ *       just under its bar. On a phone that bar is Instagram's own top bar over every pushed screen, on a tablet
+ *       the one Activity draws itself; Activity's list is told apart by the box Instagram puts it in.</li>
  *   <li>Glass sheets: while a bottom sheet such as comments or share is up, its background turns see-through
  *       and the screen under it, a playing reel included, blurs live behind it on Android 12 and newer. A screen
  *       holding a SurfaceView, such as a feed video, isn't blurred, since a blurred layer hides the video's hole
@@ -94,6 +97,7 @@ public final class GlassScreens {
     static final String COUNT_SHEETS = "sheets made see-through";
     static final String COUNT_SHEET_BLURS = "screens blurred behind a sheet";
     static final String COUNT_SHEET_VIDEO = "screens left sharp behind a sheet, a video in them";
+    static final String COUNT_ACTIVITY_BAND = "frosted edges put on Activity";
 
     /** Home's header, and the two rows of buttons in it on 457 (the patched {@link HomeHeader} rows come first). */
     static final String HOME_BAR = "main_feed_action_bar";
@@ -109,6 +113,14 @@ public final class GlassScreens {
     /** The bars holding Search's box: Explore's own, and the one over search results. The top edge starts under it. */
     static final String[] SEARCH_BARS = {"explore_action_bar", "action_bar_container"};
     static final String FEED_TAB = "feed_tab";
+    /**
+     * Activity's list, the box NewsfeedFragment puts its You list in on 457, which tells Activity is on screen, and
+     * its top bars: the one Activity draws itself on a tablet, and Instagram's own top bar it uses on a phone.
+     */
+    static final String ACTIVITY_PAGE = "newsfeed_you";
+    static final String ACTIVITY_BAR = "newsfeed_action_bar_container";
+    static final String ACTION_BAR = "action_bar_container";
+    static final String[] ACTIVITY_BARS = {ACTIVITY_BAR, ACTION_BAR};
 
     /** How long a search for the views waits between tries, so a screen isn't searched every frame. */
     static final long SEARCH_EVERY_MS = 400L;
@@ -162,6 +174,8 @@ public final class GlassScreens {
     private static WeakReference<View> bandsHost = new WeakReference<>(null);
     private static WeakReference<View> bandsBar = new WeakReference<>(null);
     @Nullable private static Bands bands;
+    /** Whether the top band sits under Activity's bar now, so each time it goes there is counted once. */
+    private static boolean onActivity;
     /** The sheet holder, the backgrounds thinned in the sheet showing in it, and the views blurred behind it. */
     private static WeakReference<View> sheetHolder = new WeakReference<>(null);
     private static final Map<View, Thinned> THINNED = new WeakHashMap<>();
@@ -205,6 +219,10 @@ public final class GlassScreens {
 
     static boolean sheetsOn() {
         return wanted(Settings.GLASS_SHEETS);
+    }
+
+    static boolean activityEdgesOn() {
+        return wanted(Settings.GLASS_ACTIVITY_EDGES);
     }
 
     /** Whether [view] can take a render effect: Android 12 or newer, drawn on the GPU. */
@@ -590,17 +608,20 @@ public final class GlassScreens {
     // ---- frosted bands on Home and Search ----------------------------------------------------------
 
     /**
-     * Puts the frosted bands on the screen drawn under the tab bar while Home or Search is the tab picked and no
-     * reel or story shows over it, and takes them off otherwise.
+     * Puts the frosted bands on the screen drawn under the tab bar while Home or Search is the tab picked, or Activity
+     * is on screen with its own switch on, and no reel or story shows over it, and takes them off otherwise.
      */
     private static void screenBands(View decor) {
-        if (!screenEdgesOn()) {
+        boolean screens = screenEdgesOn();
+        boolean activity = activityEdgesOn();
+        if (!screens && !activity) {
             takeBandsOff();
             return;
         }
         View bar = GlassTabBar.find(decor, GlassTabBar.TAB_BAR);
         View screen = bar == null || !bar.isShown() ? null : screenUnder(bar);
-        boolean shows = screen != null && onHomeOrSearch(decor) && !reelOnScreen(decor)
+        boolean onPage = activity && screen != null && activityShown(decor);
+        boolean shows = screen != null && (onPage || (screens && onHomeOrSearch(decor))) && !reelOnScreen(decor)
                 && GlassTabBar.storyShownOnTop(decor) == null;
         if (!shows) {
             takeBandsOff();
@@ -608,7 +629,7 @@ public final class GlassScreens {
         }
         float density = screen.getResources().getDisplayMetrics().density;
         int height = screen.getHeight();
-        int topFrom = topBandStart(decor, screen);
+        int topFrom = onPage ? activityBandStart(decor, screen) : topBandStart(decor, screen);
         int topTo = topFrom < 0 ? -1 : topFrom + Math.round(SCREEN_TOP_DP * density);
         int bottom = Math.min(Math.round(SCREEN_BOTTOM_DP * density) + barRoom(bar, screen), height / 2);
         if (bandsHost.get() != screen || bandsBar.get() != bar || bands == null) {
@@ -621,6 +642,23 @@ public final class GlassScreens {
         }
         bands.setBounds(0, 0, screen.getWidth(), height);
         bands.place(topFrom, topTo, height - bottom, height);
+        boolean underActivity = onPage && topFrom >= 0;
+        if (underActivity && !onActivity) HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_ACTIVITY_BAND);
+        onActivity = underActivity;
+    }
+
+    /** Whether Activity's list is on screen, not in a page kept beside it. */
+    static boolean activityShown(View decor) {
+        return firstOnScreen(decor, ACTIVITY_PAGE) != null;
+    }
+
+    /** Where the frosted top band starts on [screen] over Activity: under the first of its bars on screen, or -1. */
+    static int activityBandStart(View decor, View screen) {
+        for (String name : ACTIVITY_BARS) {
+            View bar = firstOnScreen(decor, name);
+            if (bar != null) return bottomOn(bar, screen);
+        }
+        return -1;
     }
 
     /**
@@ -704,6 +742,7 @@ public final class GlassScreens {
     private static void takeBandsOff() {
         Bands drawn = bands;
         View host = bandsHost.get();
+        onActivity = false;
         bands = null;
         bandsHost = new WeakReference<>(null);
         bandsBar = new WeakReference<>(null);

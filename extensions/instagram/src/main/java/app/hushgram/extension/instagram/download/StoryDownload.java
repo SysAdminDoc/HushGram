@@ -21,6 +21,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 import app.hushgram.extension.instagram.feed.MenuItems;
+import app.hushgram.extension.instagram.misc.GlassMenu;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.instagram.settings.SettingsStatus;
@@ -567,7 +568,7 @@ public final class StoryDownload {
                 picked(choices[row.getItemId()], media);
                 return true;
             });
-            list.show();
+            GlassMenu.pop(list, button);
             StoryListHold.over(list);
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.STORY_DOWNLOAD, "story button", t);
@@ -601,7 +602,7 @@ public final class StoryDownload {
                 else all.accept(stories);
                 return true;
             });
-            list.show();
+            GlassMenu.pop(list, button);
             StoryListHold.over(list);
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.STORY_DOWNLOAD, "story button", t);

@@ -28,6 +28,7 @@ import androidx.annotation.Nullable;
 import java.util.List;
 
 import app.hushgram.extension.instagram.download.FeedDownloadButton;
+import app.hushgram.extension.instagram.misc.GlassMenu;
 import app.hushgram.extension.instagram.reels.HomeHeader;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Logger;
@@ -135,7 +136,7 @@ public final class HomeMenuButton {
             fill(menu.getMenu());
             Context context = view.getContext();
             menu.setOnMenuItemClickListener(item -> pick(item, context));
-            menu.show();
+            GlassMenu.pop(menu, view);
             HookStatus.counted(ROUTE, OPENED);
             Logger.printDebug(() -> "Home menu: the header's menu button opened its menu");
         } catch (Throwable failure) {

@@ -52,7 +52,8 @@ public class LiquidGlassSettingsTest {
     private static List<BooleanSetting> newSwitches() {
         return Arrays.asList(Settings.GLASS_TAB_BAR_HIDE_OUTLINE,
                 Settings.GLASS_TAB_BAR_STRETCH, Settings.GLASS_HOME_BUTTONS, Settings.GLASS_SCREEN_EDGES,
-                Settings.GLASS_REEL_EDGES, Settings.GLASS_STORY_EDGES, Settings.GLASS_SHEETS, Settings.GLASS_SOFT_FADE);
+                Settings.GLASS_REEL_EDGES, Settings.GLASS_STORY_EDGES, Settings.GLASS_SHEETS, Settings.GLASS_SOFT_FADE,
+                Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_MENUS);
     }
 
     @Before public void prepare() {
@@ -117,11 +118,12 @@ public class LiquidGlassSettingsTest {
         assertEquals("Side margin right before Tab bar height", Settings.GLASS_TAB_BAR_SIDE_MARGIN.key, keys.get(height - 1));
         int reels = keys.indexOf(Settings.GLASS_TAB_BAR_REELS_BEHIND.key);
         assertEquals(Arrays.asList(Settings.GLASS_HOME_BUTTONS.key, Settings.GLASS_SCREEN_EDGES.key, Settings.GLASS_REEL_EDGES.key,
-                Settings.GLASS_STORY_EDGES.key, Settings.GLASS_SHEETS.key), keys.subList(reels + 1, reels + 6));
+                Settings.GLASS_STORY_EDGES.key, Settings.GLASS_SHEETS.key, Settings.GLASS_ACTIVITY_EDGES.key,
+                Settings.GLASS_MENUS.key), keys.subList(reels + 1, reels + 8));
 
         for (BooleanSetting setting : Arrays.asList(Settings.GLASS_TAB_BAR_HIDE_OUTLINE, Settings.GLASS_TAB_BAR_STRETCH,
                 Settings.GLASS_HOME_BUTTONS, Settings.GLASS_SCREEN_EDGES, Settings.GLASS_REEL_EDGES,
-                Settings.GLASS_STORY_EDGES, Settings.GLASS_SHEETS)) {
+                Settings.GLASS_STORY_EDGES, Settings.GLASS_SHEETS, Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_MENUS)) {
             SwitchPreference toggle = (SwitchPreference) row(setting.key);
             assertNotNull(setting.key, toggle);
             assertFalse(setting.key, toggle.isChecked());
@@ -192,7 +194,8 @@ public class LiquidGlassSettingsTest {
         for (Setting<?> stayed : Arrays.<Setting<?>>asList(Settings.GLASS_TAB_BAR_SLIDE, Settings.GLASS_TAB_BAR_HAPTICS,
                 Settings.GLASS_TAB_BAR_HAPTIC_STYLE, Settings.GLASS_TAB_BAR_HAPTIC_STRENGTH, Settings.GLASS_TAB_BAR_TAP_SOUND,
                 Settings.GLASS_TAB_BAR_TAP_SOUND_VOLUME, Settings.GLASS_TAB_BAR_HIDE_ON_SCROLL,
-                Settings.GLASS_TAB_BAR_REELS_HIDE, Settings.GLASS_SHEETS, Settings.CENTER_HOME_LOGO)) {
+                Settings.GLASS_TAB_BAR_REELS_HIDE, Settings.GLASS_SHEETS, Settings.CENTER_HOME_LOGO,
+                Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_MENUS)) {
             assertNull(stayed.key, LiquidGlassCategory.movedFrom(stayed.key));
         }
         assertNull(LiquidGlassCategory.movedFrom(null));

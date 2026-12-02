@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.WeakHashMap;
 
+import app.hushgram.extension.instagram.misc.GlassMenu;
 import app.hushgram.extension.instagram.profile.GridJump;
 import app.hushgram.extension.instagram.reels.HomeHeader;
 import app.hushgram.extension.instagram.settings.FamilyNames;
@@ -548,7 +549,7 @@ public final class ProfileExtras {
                 }
                 return true;
             });
-            menu.show();
+            GlassMenu.pop(menu, button);
         } catch (Throwable failure) {
             HookStatus.threw(ROUTE, "profile extras tap", failure);
             Logger.printException(() -> "Profile extras: the button's tap failed", failure);

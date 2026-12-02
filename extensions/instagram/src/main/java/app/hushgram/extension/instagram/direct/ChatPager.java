@@ -39,6 +39,7 @@ import java.util.Set;
 
 import app.hushgram.extension.instagram.download.FeedDownloadButton;
 import app.hushgram.extension.instagram.download.TextGrab;
+import app.hushgram.extension.instagram.misc.GlassMenu;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.L10n;
@@ -684,7 +685,7 @@ public final class ChatPager {
                 return true;
             }
         });
-        popup.show();
+        GlassMenu.pop(popup, pressed);
     }
 
     private static void act(Activity activity, View root, String name, int action) {

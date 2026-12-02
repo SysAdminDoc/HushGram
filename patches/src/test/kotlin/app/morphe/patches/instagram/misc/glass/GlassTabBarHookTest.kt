@@ -45,10 +45,13 @@ import java.io.File
  */
 class GlassTabBarHookTest {
     private val glass = "$EXTENSION_PACKAGE/misc/GlassTabBar;"
+    private val screens = "$EXTENSION_PACKAGE/misc/GlassScreens;"
     private val ids = listOf(
         "TAB_BAR", "TAB_BAR_SHADOW", "CONTENT", "SWIPE_PAGER", "REELS_ROOT", "TOUCH_STRIP", "SCRUBBER", "REEL_INFO",
         "REEL_MEDIA", "REEL_FOOTERS", "SEARCH_TAB", "REELS_TAB", "SHEET_HOLDER", "SHEET_DIMMER", "STORY_ROOT",
-    ).map { ExtensionDex.stringConstant(glass, it) }
+    ).map { ExtensionDex.stringConstant(glass, it) } +
+        // Frosted edges on Activity (#966) find Activity's list and its bars, the large screens' own and the shared one.
+        listOf("ACTIVITY_PAGE", "ACTIVITY_BAR", "ACTION_BAR").map { ExtensionDex.stringConstant(screens, it) }
 
     /** The patch switches its status method on and leaves the others as they were. */
     @Test

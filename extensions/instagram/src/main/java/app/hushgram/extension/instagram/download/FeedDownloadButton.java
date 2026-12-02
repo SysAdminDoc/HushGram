@@ -39,6 +39,7 @@ import java.util.List;
 
 import kotlin.jvm.functions.Function1;
 
+import app.hushgram.extension.instagram.misc.GlassMenu;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.L10n;
@@ -196,7 +197,7 @@ public final class FeedDownloadButton {
                 (id == 0 ? page : id == 1 || some == null ? all : some).run();
                 return true;
             });
-            menu.show();
+            GlassMenu.pop(menu, anchor);
         }
 
         @Override public void chooseMusic(View anchor, Runnable video, Runnable photo) {
@@ -207,7 +208,7 @@ public final class FeedDownloadButton {
                 (item.getItemId() == 0 ? video : photo).run();
                 return true;
             });
-            menu.show();
+            GlassMenu.pop(menu, anchor);
         }
 
         @Override public void nothing(Context context) {
