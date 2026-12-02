@@ -24,6 +24,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -468,9 +469,29 @@ class OnlyReceivedReelsTest {
         assertEquals("$name: the message's media", found.message.type, shut.media.definingClass)
         assertEquals("$name: the share card's link", "Ljava/lang/String;", shut.link.type)
         val stock = shut.opener.implementation!!.instructions.toList()
+        val rebuild = try {
+            findChainRebuild(shut)
+        } catch (failure: PatchException) {
+            throw AssertionError("$name: ${failure.message}", failure)
+        }
         context.keepChatReelsShut(shut)
         val opened = shut.opener.implementation!!.instructions.toList()
         assertEquals("$name: added to the opener", stock.count { it.opcode != Opcode.NOP } + 4, opened.count { it.opcode != Opcode.NOP })
+
+        // A tap on a reel you sent, out of the chain, has the opener rebuild the chain (#979).
+        rebuildChainForSentTaps(shut, rebuild)
+        val rebuilt = shut.opener.implementation!!.instructions.toList()
+        assertEquals("$name: the rebuild read is asked once", 1, rebuilt.count { it.text() == REBUILT })
+        val asked = rebuilt.indexOfFirst { it.text() == REBUILT }
+        val flagRead = rebuilt[asked - 1]
+        assertEquals("$name: right after the chain's flag is read", "$rebuild", "${(flagRead as ReferenceInstruction).reference}")
+        val answer = (flagRead as TwoRegisterInstruction).registerA
+        assertEquals("$name: its answer replaces the read", answer, (rebuilt[asked + 1] as OneRegisterInstruction).registerA)
+        assertEquals("$name: and Instagram tests it", Opcode.IF_NEZ, rebuilt[asked + 2].opcode)
+        assertTrue("$name: the reset follows", rebuilt.subList(asked + 3, minOf(rebuilt.size, asked + 16)).any { it.opcode == Opcode.IPUT_BOOLEAN && "${(it as ReferenceInstruction).reference}" == "$rebuild" })
+        assertTrue("$name: next to the trace", rebuilt.subList(asked, minOf(rebuilt.size, asked + 24)).any {
+            (it as? ReferenceInstruction)?.reference?.toString() == "DirectInitialReshareChain.notificationControl"
+        })
         assertEquals("$name: asked once", 1, opened.count { it.text() == MAY_OPEN })
         assertEquals("$name: right after the lookup", MAY_OPEN, opened[shut.index].text())
         assertEquals("$name: the lookup's answer", Opcode.MOVE_RESULT_OBJECT, opened[shut.index - 1].opcode)

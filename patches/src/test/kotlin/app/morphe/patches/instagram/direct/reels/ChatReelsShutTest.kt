@@ -21,6 +21,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -48,6 +49,8 @@ class ChatReelsShutTest {
     private val cards = "Lfixture/Cards;"
     private val card = "Lfixture/Card;"
     private val links = "Lfixture/Links;"
+    private val chains = "Lfixture/Chains;"
+    private val chain = "Lfixture/Chain;"
     private val string = "Ljava/lang/String;"
     private val final = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
     private val static = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value
@@ -57,7 +60,7 @@ class ChatReelsShutTest {
         val declared = ExtensionDex.classDef(CHAT_REELS).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        for (hook in listOf(MAY_OPEN.substringAfter("->"), "sharedProduct(Ljava/lang/Object;)$string", "shareLink(Ljava/lang/Object;)$string")) {
+        for (hook in listOf(MAY_OPEN.substringAfter("->"), REBUILT.substringAfter("->"), "sharedProduct(Ljava/lang/Object;)$string", "shareLink(Ljava/lang/Object;)$string")) {
             assertTrue("$hook is not in the extension: $declared", hook in declared)
         }
     }
@@ -138,6 +141,53 @@ class ChatReelsShutTest {
         assertEquals("and comes before the link's read", Opcode.IGET_OBJECT, link[cast + 1].opcode)
     }
 
+    /**
+     * The opener hands its read of whether the chat's chain was rebuilt for a tap to the extension
+     * before its own test, so a tap on a reel you sent that's out of the chain rebuilds it (#979).
+     */
+    @Test
+    fun theOpenersRebuildReadAsksTheExtension() {
+        val context = context()
+        val found = context.findChatReelOpener(context.findChatReels(), collector())
+        val flag = findChainRebuild(found)
+        assertEquals("$chain->rebuilt:Z", "$flag")
+        val stock = found.opener.implementation!!.instructions.toList()
+        context.keepChatReelsShut(found)
+        rebuildChainForSentTaps(found, flag)
+
+        val code = found.opener.implementation!!.instructions.toList()
+        assertEquals("added", stock.size + 4 + 2, code.size)
+        assertEquals("asked once", 1, code.count { it.text() == REBUILT })
+        val read = code.indexOfFirst { it.opcode == Opcode.IGET_BOOLEAN }
+        val answer = (code[read] as TwoRegisterInstruction).registerA
+        val asks = code[read + 1] as RegisterRangeInstruction
+        assertEquals("right after the read", REBUILT, code[read + 1].text())
+        assertEquals("handed the read", listOf(answer, 1), listOf(asks.startRegister, asks.registerCount))
+        assertEquals("its answer", Opcode.MOVE_RESULT, code[read + 2].opcode)
+        assertEquals("replaces the read", answer, (code[read + 2] as OneRegisterInstruction).registerA)
+        assertEquals("Instagram's test follows", Opcode.IF_NEZ, code[read + 3].opcode)
+        assertEquals("on the answer", answer, (code[read + 3] as OneRegisterInstruction).registerA)
+        val skip = code.indexOfFirst { it.opcode == Opcode.IF_EQZ }
+        assertEquals("a missing chain still skips the read", read + 4 + 3, (code[skip] as BuilderOffsetInstruction).target.location.index)
+    }
+
+    @Test
+    fun anOpenerWithoutOneRebuildReadFails() {
+        val none = "expected one read in $opener->open of whether the chat's chain was rebuilt for a tap, found"
+        val cases = listOf(
+            context(chainReads = 0) to "$none 0",
+            context(chainReads = 2) to "$none 2",
+            context(chainSetsOther = true) to "$none 0",
+            context(chainJumped = true) to "something in $opener->open jumps to the test of whether the chat's chain was rebuilt",
+        )
+        for ((context, expected) in cases) {
+            PatchContexts.use(context)
+            val found = context.findChatReelOpener(context.findChatReels(), collector())
+            val failure = assertThrows(expected, PatchException::class.java) { findChainRebuild(found) }
+            assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
+        }
+    }
+
     @Test
     fun aBuildItCantReadFailsBeforeAnythingChanges() {
         val none = "expected one chat opener that looks a message up and tests it for a reel, found 0"
@@ -192,12 +242,35 @@ class ChatReelsShutTest {
         publicFirst: Boolean = true,
         objectFirst: Boolean = false,
         castFirst: Boolean = true,
-    ) = PatchContexts.of(classes(lookup, product, link, reels, openers, entered, publicLink, publicFirst, objectFirst, castFirst) +
-        ImmutableClassDef.of(ExtensionDex.classDef(CHAT_REELS)))
+        chainReads: Int = 1,
+        chainJumped: Boolean = false,
+        chainSetsOther: Boolean = false,
+    ) = PatchContexts.of(classes(lookup, product, link, reels, openers, entered, publicLink, publicFirst, objectFirst, castFirst,
+        chainReads, chainJumped, chainSetsOther) + ImmutableClassDef.of(ExtensionDex.classDef(CHAT_REELS)))
+
+    /**
+     * Shaped like 457's opener reading its chain's rebuilt flag (07Go.A0F): a static call answers the
+     * chat's chain, the flag is read and tested, and a reset handed only the chain comes before the flag
+     * is set on it. [chainJumped] has a jump land on the flag's test, [chainSetsOther] sets another flag.
+     */
+    private fun chainRead(at: Int, jumped: Boolean, setsOther: Boolean) = """
+        invoke-static {p2}, $chains->of(Ljava/lang/Object;)$chain
+        move-result-object v1
+        const/4 v2, 0x0
+        if-eqz v1, ${if (jumped) ":test$at" else ":later$at"}
+        iget-boolean v2, v1, $chain->rebuilt:Z
+        :test$at
+        if-nez v2, :later$at
+        invoke-static {v1}, $chain->reset($chain)V
+        const/4 v3, 0x1
+        iput-boolean v3, v1, $chain->${if (setsOther) "shown" else "rebuilt"}:Z
+        :later$at
+    """.trimIndent()
 
     /**
      * [objectFirst] makes the first card's pick answer Object, as 456.1's arm64-v8a and x86_64 builds'
      * shared helper does, and [castFirst] casts its answer to the card before the link is read.
+     * [chainReads] is how many times the opener reads its chain's rebuilt flag ([chainRead]).
      */
     private fun classes(
         lookup: Boolean,
@@ -210,6 +283,9 @@ class ChatReelsShutTest {
         publicFirst: Boolean,
         objectFirst: Boolean,
         castFirst: Boolean,
+        chainReads: Int,
+        chainJumped: Boolean,
+        chainSetsOther: Boolean,
     ): List<ClassDef> {
         val picked = if (objectFirst) "Ljava/lang/Object;" else card
         val test = method(
@@ -225,7 +301,9 @@ class ChatReelsShutTest {
             """.trimIndent(),
         )
         val finds = if (lookup) "invoke-virtual {p2, v1}, $store->find($string)$wrapper" else "invoke-virtual {p2, v1}, $store->find($string)$message"
+        val chained = List(chainReads) { chainRead(it, chainJumped, chainSetsOther) }.joinToString("\n")
         val body = """
+            $chained
             const/4 v0, 0x0
             invoke-virtual {p3, v0}, $gates->chain($session)Z
             ${if (entered) "if-nez v0, :after" else "const/4 v3, 0x0"}

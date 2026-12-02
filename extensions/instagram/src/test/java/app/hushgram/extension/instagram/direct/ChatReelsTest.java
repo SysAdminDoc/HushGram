@@ -181,20 +181,82 @@ public class ChatReelsTest {
         assertTrue(HookStatus.missing(FamilyNames.CHAT_REELS).toString(), HookStatus.missing(FamilyNames.CHAT_REELS).isEmpty());
     }
 
-    /** The reel just tapped stays in the chain even when you sent it. */
+    /**
+     * The reel just tapped stays in the chain even when you sent it. 457's MessageIdentifier has no
+     * text of its own, only its id fields, so the tapped one is known by those (#979).
+     */
     @Test
     public void theTappedReelStaysEvenWhenSent() {
         Settings.ONLY_RECEIVED_CHAT_REELS.save(true);
-        Object tapped = new Object() {
-            @Override public String toString() {
-                return "MessageIdentifier{itemId=a1}";
-            }
-        };
-        assertTrue(ChatReels.open(tapped, null));
+        assertTrue(ChatReels.open(new Identifier("a1", "6912"), null));
         assertTrue("the tapped one", ChatReels.received(true, "a1"));
         assertFalse("another sent one", ChatReels.received(true, "b2"));
+        assertFalse("not by a class field", ChatReels.received(true, Identifier.SHARED));
+        assertFalse("no id", ChatReels.received(true, ""));
         ChatReels.covered();
         assertFalse("after the viewer opened", ChatReels.received(true, "a1"));
+    }
+
+    /**
+     * A tap on a reel you sent, left out of the chain, has Instagram rebuild the chain as at a chat's
+     * first tap, which lets the tapped reel in, so the viewer opens on it and not the chain's first
+     * reel. A tap on any other reel, or one already back in, keeps Instagram's answer (#979).
+     */
+    @Test
+    public void aTapOnASentReelOutOfTheChainRebuildsIt() {
+        Settings.ONLY_RECEIVED_CHAT_REELS.save(true);
+        assertFalse("left out", ChatReels.received(true, "a1"));
+        assertFalse("left out", ChatReels.received(true, "b2"));
+        assertEquals("nothing tapped", 1, ChatReels.rebuilt(1));
+        assertTrue(ChatReels.open(new Identifier("a1", "6912"), null));
+        assertEquals("the tapped reel is out of the chain", 0, ChatReels.rebuilt(1));
+        assertEquals("not rebuilt yet stays so", 0, ChatReels.rebuilt(0));
+        assertTrue("the rebuild lets it in", ChatReels.received(true, "a1"));
+        assertFalse("the others stay out", ChatReels.received(true, "b2"));
+        assertEquals("back in, no second rebuild", 1, ChatReels.rebuilt(1));
+        ChatReels.covered();
+        assertTrue(ChatReels.open(new Identifier("c3", "6913"), null));
+        assertEquals("a reel never left out", 1, ChatReels.rebuilt(1));
+        ChatReels.covered();
+        assertTrue(ChatReels.open(new Identifier("b2", "6914"), null));
+        assertEquals("another left out", 0, ChatReels.rebuilt(1));
+        assertTrue(HookStatus.missing(FamilyNames.CHAT_REELS).toString(), HookStatus.missing(FamilyNames.CHAT_REELS).isEmpty());
+    }
+
+    /** Off, paused or before the settings are read, a tap never has the chain rebuilt. */
+    @Test
+    public void offPausedAndUnreadyNeverRebuildTheChain() {
+        Settings.ONLY_RECEIVED_CHAT_REELS.save(true);
+        assertFalse(ChatReels.received(true, "a1"));
+        assertTrue(ChatReels.open(new Identifier("a1", "6912"), null));
+        Settings.ONLY_RECEIVED_CHAT_REELS.save(false);
+        assertEquals("off", 1, ChatReels.rebuilt(1));
+        Settings.ONLY_RECEIVED_CHAT_REELS.save(true);
+
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertEquals("paused", 1, ChatReels.rebuilt(1));
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertEquals("no context", 1, ChatReels.rebuilt(1)));
+
+        assertEquals("back on", 0, ChatReels.rebuilt(1));
+    }
+
+    /**
+     * Shaped like 457's MessageIdentifier: a Parcelable with two public text fields, the message's
+     * item id and its client context, and no text of its own past Object's.
+     */
+    public static final class Identifier {
+        /** A class field, which never names the tapped message. */
+        public static final String SHARED = "s9";
+        public String context;
+        public String item;
+
+        Identifier(String item, String context) {
+            this.item = item;
+            this.context = context;
+        }
     }
 
     /** Off, paused or before the settings are read, every message joins the chain. */
@@ -257,12 +319,7 @@ public class ChatReelsTest {
         // A reel item's own id keys by its pk too, and the tapped message forgets its media.
         ChatReels.rememberSent("3705_4788", "e5");
         assertTrue("an item's id, by its pk", ChatReels.isSent("3705"));
-        Object tapped = new Object() {
-            @Override public String toString() {
-                return "MessageIdentifier{itemId=f6}";
-            }
-        };
-        assertTrue(ChatReels.open(tapped, null));
+        assertTrue(ChatReels.open(new Identifier("f6", "6912"), null));
         assertTrue("the tapped one", ChatReels.received(new Message("f6", "7", true, "3701"), new Wrapper("7", null), new Object()));
         assertFalse("is forgotten", ChatReels.isSent("3701_4788"));
         assertTrue(HookStatus.missing(FamilyNames.CHAT_REELS).toString(), HookStatus.missing(FamilyNames.CHAT_REELS).isEmpty());
@@ -383,12 +440,7 @@ public class ChatReelsTest {
         Settings.ONLY_RECEIVED_CHAT_REELS.save(true);
         ChatReels.rememberSent("m1", "a1");
         ChatReels.rememberSent("m2", "b2");
-        Object tapped = new Object() {
-            @Override public String toString() {
-                return "MessageIdentifier{itemId=a1}";
-            }
-        };
-        assertTrue(ChatReels.open(tapped, null));
+        assertTrue(ChatReels.open(new Identifier("a1", "6912"), null));
         ChatReels.rememberSent("m1", "a1");
         ChatReels.covered();
         assertEquals(Arrays.asList("m0", "m1"), page(CHAT, "m0", "m1", "m2"));

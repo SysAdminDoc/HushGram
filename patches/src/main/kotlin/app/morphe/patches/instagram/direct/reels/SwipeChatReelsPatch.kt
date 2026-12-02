@@ -63,6 +63,7 @@ internal const val CHAT_REELS = "$EXTENSION_PACKAGE/direct/ChatReels;"
 internal const val CHAIN = "$CHAT_REELS->chain(I)Z"
 internal const val STOP = "$CHAT_REELS->stop()Z"
 internal const val RECEIVED = "$CHAT_REELS->received(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z"
+internal const val REBUILT = "$CHAT_REELS->rebuilt(I)I"
 internal const val LEAVE_OUT_SENT = "$CHAT_REELS->leaveOutSent(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List;"
 internal const val INSERTS_REEL = "$CHAT_REELS->insertsReel(Ljava/lang/Object;Ljava/lang/Object;)I"
 
@@ -211,6 +212,7 @@ val swipeChatReelsPatch = bytecodePatch(
         val page = findReplyPage(collector, replies)
         val carried = findReelMessageOrWarn(collector, replies)
         val opener = findChatReelOpener(read, collector)
+        val rebuild = findChainRebuild(opener)
         checkAddTakesReels(placeholders, collector)
         chainChatReels(read)
         skipSentReels(collector)
@@ -226,6 +228,7 @@ val swipeChatReelsPatch = bytecodePatch(
         skipPlaceholders(placeholders)
         guardChatMediaTaps(tap)
         keepChatReelsShut(opener)
+        rebuildChainForSentTaps(opener, rebuild)
         watchChatViewers(viewers)
         refreshFromChats(refreshes)
         enableStatus("chatReels")
@@ -471,6 +474,75 @@ internal fun BytecodePatchContext.skipSentReels(found: ReelCollector = findReelC
             move-result-object p0
             return-object p0
         """.trimIndent(),
+    )
+}
+
+/**
+ * The register an `invoke-static` hands as its one argument, in either form, or null when it hands
+ * more or fewer.
+ */
+private fun Instruction.onlyArgument(): Int? = when (this) {
+    is FiveRegisterInstruction -> if (registerCount == 1) registerC else null
+    is RegisterRangeInstruction -> if (registerCount == 1) startRegister else null
+    else -> null
+}
+
+/**
+ * Where in [code] the opener reads whether its chat's chain was already rebuilt for a tap: an
+ * `iget-boolean` of a chain's flag tested by an `if-nez` right after, where a few instructions on a
+ * static call handed only that chain resets it and the opener sets the same flag on it (LX/07Go;->A0F
+ * on 457's 386314341, read before the "DirectInitialReshareChain.notificationControl" trace).
+ */
+private fun chainRebuildReads(code: List<Instruction>): List<Int> = code.indices.filter { at ->
+    val read = code[at]
+    val flag = (read as? ReferenceInstruction)?.reference as? FieldReference
+    if (read.opcode != Opcode.IGET_BOOLEAN || flag == null || flag.type != "Z") return@filter false
+    val answer = (read as TwoRegisterInstruction).registerA
+    val chain = read.registerB
+    val test = code.getOrNull(at + 1)
+    if (test?.opcode != Opcode.IF_NEZ || (test as OneRegisterInstruction).registerA != answer) return@filter false
+    (at + 2 until minOf(code.size - 1, at + 14)).any { reset ->
+        val call = code[reset]
+        val method = (call as? ReferenceInstruction)?.reference as? MethodReference
+        val set = code[reset + 1]
+        (call.opcode == Opcode.INVOKE_STATIC || call.opcode == Opcode.INVOKE_STATIC_RANGE) && method != null &&
+            method.returnType == "V" && method.parameterTypes.map(CharSequence::toString) == listOf(flag.definingClass) &&
+            call.onlyArgument() == chain && set.opcode == Opcode.IPUT_BOOLEAN &&
+            "${(set as ReferenceInstruction).reference}" == "$flag" && (set as TwoRegisterInstruction).registerB == chain
+    }
+}
+
+/**
+ * Finds the chat opener's read of whether its chain was already rebuilt for a tap, before anything
+ * changes ([chainRebuildReads]). Fails when the opener has none or more than one.
+ */
+internal fun findChainRebuild(opener: ChatReelOpener): FieldReference {
+    val code = opener.opener.implementation?.instructions?.toList().orEmpty()
+    val where = "${opener.opener.definingClass}->${opener.opener.name}"
+    val reads = chainRebuildReads(code)
+    val at = reads.singleOrNull() ?: refuse("expected one read in $where of whether the chat's chain was rebuilt for a tap, found ${reads.size}")
+    if (at + 1 in opener.opener.jumpTargets()) refuse("something in $where jumps to the test of whether the chat's chain was rebuilt")
+    return (code[at] as ReferenceInstruction).reference as FieldReference
+}
+
+/**
+ * Has the opener hand its read of [flag], whether the chat's chain was already rebuilt for a tap, to
+ * [REBUILT] before it tests it, so a tap on a reel you sent, left out of the chain while Only received
+ * reels is on, rebuilds the chain as Instagram does at a chat's first tap and the viewer opens on that
+ * reel, not the chain's first (#979).
+ */
+internal fun rebuildChainForSentTaps(opener: ChatReelOpener, flag: FieldReference) {
+    val method = opener.opener
+    val code = method.implementation!!.instructions.toList()
+    val at = code.indices.singleOrNull { it in chainRebuildReads(code) && "${(code[it] as ReferenceInstruction).reference}" == "$flag" }
+        ?: refuse("the read of $flag moved before the hook went in")
+    val answer = (code[at] as TwoRegisterInstruction).registerA
+    method.addInstructions(
+        at + 1,
+        """
+            invoke-static/range { v$answer .. v$answer }, $REBUILT
+            move-result v$answer
+        """,
     )
 }
 

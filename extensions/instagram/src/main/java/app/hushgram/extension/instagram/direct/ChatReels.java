@@ -17,6 +17,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -82,6 +84,12 @@ public final class ChatReels {
     private static volatile long openedAt;
     /** The media pks (see {@link #pkOf(String)}) of reels the viewer sent in chats, oldest first. */
     private static final Map<String, Boolean> SENT = new LinkedHashMap<String, Boolean>() {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) {
+            return size() > SENT_KEPT;
+        }
+    };
+    /** The item ids of messages the viewer sent that are out of the chain, oldest first. */
+    private static final Map<String, Boolean> LEFT_OUT = new LinkedHashMap<String, Boolean>() {
         @Override protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) {
             return size() > SENT_KEPT;
         }
@@ -215,7 +223,7 @@ public final class ChatReels {
     /**
      * Whether [message], one of the chat's messages the opener is about to add to the chain of reels,
      * joins it: no for a message the viewer sent while "Only received reels" is on, unless it's the one
-     * just tapped (its id shows in the tapped message's text). Yes for any other message, with the
+     * just tapped ({@link #isTapped(String)}). Yes for any other message, with the
      * switch off, while HushGram is paused, before the settings are ready and on any failure. A sent
      * message's reel, read from the media it shares and from [wrapper], the message's wrapper, is also
      * remembered for {@link #leaveOutSent(List, Object)}, or forgotten when it's the one tapped. [chat], the chat's
@@ -270,10 +278,61 @@ public final class ChatReels {
         Logger.printDebug(() -> "Chat reels: message " + id + " has no sent-by-you flag, but you sent it");
     }
 
-    /** The test behind {@link #received(Object, Object, Object)}, for a message the viewer sent or not and its item id. */
+    /**
+     * The test behind {@link #received(Object, Object, Object)}, for a message the viewer sent or not and
+     * its item id. A sent message's id is remembered while it's out of the chain, so a tap on it can have
+     * the chain rebuilt ({@link #rebuilt(int)}).
+     */
     static boolean received(boolean sent, @Nullable String id) {
-        if (!sent || isTapped(id)) return true;
+        if (!sent) return true;
+        if (isTapped(id)) {
+            leftOut(id, false);
+            return true;
+        }
+        leftOut(id, true);
         HookStatus.counted(FamilyNames.CHAT_REELS, "sent reel left out of the chain");
+        return false;
+    }
+
+    /** Remembers [id], a sent message's item id, as left out of the chain, or forgets it once it's in. */
+    private static void leftOut(@Nullable String id, boolean out) {
+        if (id == null || id.isEmpty()) return;
+        synchronized (LEFT_OUT) {
+            if (out) LEFT_OUT.put(id, Boolean.TRUE);
+            else LEFT_OUT.remove(id);
+        }
+    }
+
+    /**
+     * The opener's read of whether the chat's chain was already rebuilt for a tap, [built] nonzero for
+     * yes. Instagram rebuilds a chat's chain only at its first tap, so a reel you sent, left out of the
+     * chain while "Only received reels" is on, was missing from it when tapped later, and the viewer
+     * opened on the chain's first reel instead (#979). No when the tapped message is one left out, so
+     * Instagram rebuilds the chain as at a first tap and the tapped reel joins it. [built] with the
+     * switch off, while HushGram is paused, before the settings are ready and on any failure. Never throws.
+     */
+    public static int rebuilt(int built) {
+        try {
+            HookStatus.invoked(FamilyNames.CHAT_REELS);
+            if (built == 0 || !Utils.settingsReady() || HushgramPause.isPaused()) return built;
+            if (!Settings.ONLY_RECEIVED_CHAT_REELS.get() || !tappedLeftOut()) return built;
+            HookStatus.counted(FamilyNames.CHAT_REELS, "chain rebuilt for a tapped sent reel");
+            Logger.printDebug(() -> "Chat reels: the tapped reel you sent was out of the chain, rebuilding it");
+            return 0;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.CHAT_REELS, "chat reels rebuild", failure);
+            return built;
+        }
+    }
+
+    /** Whether the message just tapped is one left out of the chain. */
+    private static boolean tappedLeftOut() {
+        if (opening == null) return false;
+        synchronized (LEFT_OUT) {
+            for (String id : LEFT_OUT.keySet()) {
+                if (isTapped(id)) return true;
+            }
+        }
         return false;
     }
 
@@ -485,17 +544,36 @@ public final class ChatReels {
         }
     }
 
-    /** Forgets every reel remembered as sent, for tests. */
+    /** Forgets every reel remembered as sent, and every sent message left out of the chain, for tests. */
     static void forgetSent() {
         synchronized (SENT) {
             SENT.clear();
         }
+        synchronized (LEFT_OUT) {
+            LEFT_OUT.clear();
+        }
     }
 
-    /** Whether the message just tapped is the one with [id]. */
+    /**
+     * Whether the message just tapped is the one with item [id]: one of the public text fields of its
+     * MessageIdentifier is [id]. 457's MessageIdentifier keeps the item id in one of its two id fields
+     * and has no text of its own, so reading its text never found the id and the reel you'd tapped was
+     * left out of the chain when you'd sent it (#979). Never throws.
+     */
     static boolean isTapped(@Nullable String id) {
         Object tapped = opening;
-        return id != null && tapped != null && String.valueOf(tapped).contains(id);
+        if (id == null || id.isEmpty() || tapped == null) return false;
+        try {
+            for (Field field : tapped.getClass().getFields()) {
+                if (field.getType() == String.class && !Modifier.isStatic(field.getModifiers()) && id.equals(field.get(tapped))) {
+                    return true;
+                }
+            }
+            return false;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.CHAT_REELS, "chat reels tapped message", failure);
+            return false;
+        }
     }
 
     /** Stub: the patch writes this, answering [message]'s sent-by-you flag (is_sent_by_viewer). */
