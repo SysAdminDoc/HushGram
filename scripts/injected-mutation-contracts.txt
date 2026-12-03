@@ -3180,6 +3180,37 @@ start-call Lapp/hushgram/extension/instagram/misc/EmojiFonts;->viewText(Ljava/la
 once-call Lapp/hushgram/extension/instagram/misc/EmojiFonts;->viewText(Ljava/lang/CharSequence;)Ljava/lang/CharSequence; in instance (Ljava/lang/CharSequence;Landroid/widget/TextView$BufferType;)V holding Lcom/instagram/common/ui/base/IgTextView;->transformText:Z accessibility
 start-call Lapp/hushgram/extension/instagram/misc/EmojiFonts;->viewText(Ljava/lang/CharSequence;)Ljava/lang/CharSequence; in instance (Ljava/lang/CharSequence;Landroid/widget/TextView$BufferType;)V class-holding const:0x347671a7 const:0x63a89458
 once-call Lapp/hushgram/extension/instagram/misc/EmojiFonts;->viewText(Ljava/lang/CharSequence;)Ljava/lang/CharSequence; in instance (Ljava/lang/CharSequence;Landroid/widget/TextView$BufferType;)V class-holding const:0x347671a7 const:0x63a89458
+# Compose's paragraph (AndroidParagraphIntrinsics, 04m6.<init> on 457) hands the text it keeps to
+# EmojiFonts.composeText right after keeping it and keeps the answer, before its LayoutIntrinsics lays
+# the text out (#946). It's the one instance constructor holding the string below that builds a
+# (TextPaint, CharSequence, int) object. Left out, a bio keeps the phone's emoji; twice or elsewhere,
+# it isn't the hook the patch wrote. EmojiStyleHookTest checks it on every fixture build. Both 457
+# builds load the string themselves; a pool ask counts too (pooled).
+once-call Lapp/hushgram/extension/instagram/misc/EmojiFonts;->composeText(Ljava/lang/CharSequence;)Ljava/lang/CharSequence; in instance (*)V calling instance LX/*;-><init>(Landroid/text/TextPaint;Ljava/lang/CharSequence;I)V pooled holding Invalid\sTextDirection.
+# Litho's text layout (TextSpec's createTextLayout, 02Dk.A00 on 457: the static method starting with
+# the text's ColorStateList and Typeface that answers a Layout) hands its text, a comment's body, to
+# EmojiFonts.lithoText first thing and lays out the answer through fbui's TextLayoutBuilder (#946).
+# A branch lands on its setText call, so the hook goes at the start, where the text is still its
+# parameter. Left out, a comment's body keeps the phone's emoji; anywhere but first, the builder may
+# already hold the plain text. EmojiStyleHookTest checks it on every fixture build.
+start-call Lapp/hushgram/extension/instagram/misc/EmojiFonts;->lithoText(Ljava/lang/CharSequence;)Ljava/lang/CharSequence; in static (Landroid/content/res/ColorStateList;Landroid/graphics/Typeface;*)Landroid/text/Layout; holding LX/*;->*:Landroid/text/Layout;
+once-call Lapp/hushgram/extension/instagram/misc/EmojiFonts;->lithoText(Ljava/lang/CharSequence;)Ljava/lang/CharSequence; in static (Landroid/content/res/ColorStateList;Landroid/graphics/Typeface;*)Landroid/text/Layout; holding LX/*;->*:Landroid/text/Layout;
+# rendercore's text layout (TextMeasurementUtils' createTextLayout, 03Tl.A02 on 457: the static
+# (Context, style, CharSequence, int, int) method answering a Layout) hands its text, RCTextView's (a
+# comment's Reply line and like count), to EmojiFonts.rendercoreText first thing and lays out the
+# answer through the same builder (#946). Left out, that text keeps the phone's emoji; anywhere but
+# first, the builder may already hold the plain text. EmojiStyleHookTest checks it on every fixture build.
+start-call Lapp/hushgram/extension/instagram/misc/EmojiFonts;->rendercoreText(Ljava/lang/CharSequence;)Ljava/lang/CharSequence; in static (Landroid/content/Context;LX/*;Ljava/lang/CharSequence;II)Landroid/text/Layout; holding LX/*;->*:Landroid/text/Layout;
+once-call Lapp/hushgram/extension/instagram/misc/EmojiFonts;->rendercoreText(Ljava/lang/CharSequence;)Ljava/lang/CharSequence; in static (Landroid/content/Context;LX/*;Ljava/lang/CharSequence;II)Landroid/text/Layout; holding LX/*;->*:Landroid/text/Layout;
+# IgTextLayoutView draws captions from a Layout built off the main thread, so no setText sees their
+# text. The three methods taking a post that build that StaticLayout from the text layout params' paint
+# (05h3.A03 and 05h3.A01, 05h9 on the x86_64 build, and 02oK.A0E on 457) hand the text to
+# EmojiFonts.layoutText right before the constructor and build the layout from the answer (#946). Left
+# out, that caption or comment row keeps the phone's emoji; twice or elsewhere, it isn't the hook the
+# patch wrote. EmojiStyleHookTest checks all three on every fixture build.
+once-call Lapp/hushgram/extension/instagram/misc/EmojiFonts;->layoutText(Ljava/lang/CharSequence;)Ljava/lang/CharSequence; in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;LX/*;Lcom/instagram/feed/media/Media;*)Landroid/text/StaticLayout; calling Landroid/text/StaticLayout;-><init>(Ljava/lang/CharSequence;Landroid/text/TextPaint;ILandroid/text/Layout$Alignment;FFZ)V holding LX/*;->*:Landroid/text/TextPaint;
+once-call Lapp/hushgram/extension/instagram/misc/EmojiFonts;->layoutText(Ljava/lang/CharSequence;)Ljava/lang/CharSequence; in static (Landroid/content/Context;LX/*;Lcom/instagram/common/session/UserSession;LX/*;Lcom/instagram/feed/media/Media;*)Landroid/text/StaticLayout; calling Landroid/text/StaticLayout;-><init>(Ljava/lang/CharSequence;Landroid/text/TextPaint;ILandroid/text/Layout$Alignment;FFZ)V holding LX/*;->*:Landroid/text/TextPaint;
+once-call Lapp/hushgram/extension/instagram/misc/EmojiFonts;->layoutText(Ljava/lang/CharSequence;)Ljava/lang/CharSequence; in instance (Landroid/content/Context;Lcom/instagram/feed/media/Media;LX/*;Ljava/lang/String;I)Landroid/text/Layout; calling Landroid/text/StaticLayout;-><init>(Ljava/lang/CharSequence;Landroid/text/TextPaint;ILandroid/text/Layout$Alignment;FFZ)V holding LX/*;->*:Landroid/text/TextPaint;
 # Accent color hands each color state list AndroidX ResourcesCompat's loader returns to AccentColor.list
 # at all three of its returns (00Et.A01 on 450, the one static (Context, int) list holding the log line
 # below), and the color each of Instagram's two theme color reads returns to AccentColor.color (00ON.A0Y
