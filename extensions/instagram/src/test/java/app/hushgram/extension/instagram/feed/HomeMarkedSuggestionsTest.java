@@ -91,6 +91,7 @@ public class HomeMarkedSuggestionsTest {
     public void restore() {
         FeedSuggestions.homePageParsed();
         Settings.START_ON_FOLLOWING.resetToDefault();
+        Settings.START_ON_FAVORITES.resetToDefault();
         Settings.ONLY_FOLLOWING.resetToDefault();
         Settings.HIDE_SUGGESTED_POSTS.resetToDefault();
         BaseSettings.DEBUG.resetToDefault();
@@ -223,6 +224,43 @@ public class HomeMarkedSuggestionsTest {
         FollowingFeed.picked(Feed.FAVORITES);
         HiddenAccounts.homeRequest(Map.of());
         assertSame(post, home(post));
+    }
+
+    /**
+     * A request for the top of Home as 457's builder makes it, with nothing in it yet: the source
+     * check, the remembered feed flag, the saved feed [savedName], and that feed's paging source.
+     */
+    private static void builderRequest(String savedName) {
+        assertTrue(FollowingFeed.savedFeedWins(new java.util.HashMap<>(), 1));
+        assertTrue(FollowingFeed.flag(0));
+        String feed = FollowingFeed.saved(savedName);
+        request(feed.toLowerCase(java.util.Locale.ROOT));
+    }
+
+    /**
+     * #643 with #989's switches as the emulator had them, Start Home on Following and Start Home
+     * on Favorites on, For you picked before the start: Home starts on Favorites, which keeps what
+     * it shows, and Following picked at the top of Home since gets #989's filter.
+     */
+    @Test
+    public void aStartOnFavoritesKeepsMarkedPostsAndFollowingPickedTakesThemOut() {
+        Settings.START_ON_FOLLOWING.save(true);
+        Settings.START_ON_FAVORITES.save(true);
+        FollowingFeed.activityCreated();
+        assertEquals("For you was picked before this start", FollowingFeed.FOLLOWING, FollowingFeed.saved("BLENDED_FOR_YOU"));
+        builderRequest("BLENDED_FOR_YOU");
+        FeedSuggestions.homePageStarts();
+        Item post = suggested();
+        assertSame("Favorites keeps it", post, home(post));
+        FeedSuggestions.homePageParsed();
+        assertFalse(report(), report().contains(FeedSuggestions.FOLLOWING_ROUTE));
+
+        FollowingFeed.picked(Feed.FOLLOWING);
+        builderRequest("FOLLOWING");
+        FeedSuggestions.homePageStarts();
+        assertNull("Following picked since", home(suggested()));
+        FeedSuggestions.homePageParsed();
+        assertTrue(report(), report().contains(FeedSuggestions.FOLLOWING_ROUTE + ": 1 lists, 1 items, 1 removed"));
     }
 
     /** An ad stays for Hide ads, and so do a followed author, an author that doesn't say, and an unmarked post. */

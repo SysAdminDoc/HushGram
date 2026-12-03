@@ -54,7 +54,10 @@ public class FollowingFeedTest {
     @After
     public void switchBack() {
         FollowingFeed.forgetStartForTests();
+        HiddenAccounts.resetForTests();
         Settings.START_ON_FOLLOWING.resetToDefault();
+        Settings.START_ON_FAVORITES.resetToDefault();
+        Settings.ONLY_FOLLOWING.resetToDefault();
         Settings.LOGO_ON_FOLLOWING.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
@@ -316,6 +319,128 @@ public class FollowingFeedTest {
         assertEquals("FOLLOWING", FollowingFeed.saved(null));
         FollowingFeed.activityCreated();
         assertEquals("the page keeps Following", Feed.FOLLOWING, FollowingFeed.followingPage(new Object(), Feed.FOLLOWING, null));
+        assertEquals("Home's request keeps Following", "FOLLOWING", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
+    }
+
+    /**
+     * A start of Instagram on the plain Home some accounts get on 457 (#643, m21): the first
+     * activity is created, then Home's fragment reads the remembered feed flag and the saved feed.
+     * Answers what Home's fragment got.
+     */
+    private static String start(String savedName) {
+        new FollowingFeed.Watcher().onActivityCreated(Robolectric.buildActivity(Activity.class).get(), null);
+        assertTrue("the remembered feed is on", FollowingFeed.flag(0));
+        return FollowingFeed.saved(savedName);
+    }
+
+    /** Instagram closing for good: its last activity goes without coming back. */
+    private static void close() {
+        new FollowingFeed.Watcher().onActivityDestroyed(Robolectric.buildActivity(Activity.class).get());
+    }
+
+    /**
+     * A request for the top of Home as 457's builder makes it: the source check with [params]
+     * so far, the remembered feed flag, the saved feed ([savedName], the last For you or
+     * Following picked), and the saved feed's paging source put in, which For you has none of.
+     * Answers the feed the request went out for, as the builder's saved read got it.
+     */
+    private static String homeRequest(String savedName, Map<String, Object> params) {
+        Map<String, Object> sent = new HashMap<>(params);
+        if (FollowingFeed.savedFeedWins(params, params.isEmpty() ? 1 : 0)) {
+            assertTrue(FollowingFeed.flag(0));
+            String feed = FollowingFeed.saved(savedName);
+            if (feed != null && !FollowingFeed.FOR_YOU.contains(feed)) {
+                sent.put(FollowingFeed.SOURCE_PARAM, feed.toLowerCase(java.util.Locale.ROOT));
+            }
+            HiddenAccounts.homeRequest(sent);
+            return feed;
+        }
+        HiddenAccounts.homeRequest(sent);
+        return null;
+    }
+
+    private static Map<String, Object> homecoming() {
+        Map<String, Object> params = new HashMap<>();
+        params.put(FollowingFeed.SOURCE_PARAM, "homecoming_all");
+        return params;
+    }
+
+    private static String status() {
+        return String.join("\n", HookStatus.report());
+    }
+
+    /**
+     * #643 on m21, Start Home on Favorites alone: that Home is the plain one, with no page for
+     * Following, so the request for the top of Home is where Favorites wins. Home's own read keeps
+     * Following, the request asks for Favorites, Home's feed reads as Favorites, and the logo
+     * stands in for Following's name at the top.
+     */
+    @Test
+    public void favoritesAloneStartsPlainHomeOnFavorites() {
+        Settings.START_ON_FOLLOWING.save(false);
+        Settings.START_ON_FAVORITES.save(true);
+        HookStatus.clear();
+        assertEquals("Home's own read", "FOLLOWING", start("BLENDED_FOR_YOU"));
+        assertEquals("the request for the top of Home", "FAVORITES", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
+        assertEquals(FollowingFeed.FAVORITES, FeedSuggestions.homeFeed());
+        assertTrue(status(), status().contains(FollowingFeed.FAVORITES_ASKED + " 1"));
+        assertEquals("the logo in place of Following's name", 1, FollowingFeed.keepLogo(titleInHomeHeader()));
+        assertEquals("pulled to refresh", "FAVORITES", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
+        assertEquals("over Instagram's own source", "FAVORITES", homeRequest("BLENDED_FOR_YOU", homecoming()));
+        assertEquals("nothing ever picked", "FAVORITES", homeRequest(null, new HashMap<>()));
+        assertEquals("Home's fragment made again keeps Following", "FOLLOWING", FollowingFeed.saved("BLENDED_FOR_YOU"));
+    }
+
+    /**
+     * #643 with the switches as the emulator had them: Start Home on Following, Start Home on
+     * Favorites and the logo on, For you picked before the start. Favorites wins at each start. A
+     * For you picked at the top of Home holds through a rotation until the next start, Following
+     * picked holds too, and Favorites picked while Home is on it keeps the start.
+     */
+    @Test
+    public void favoritesWinsOverFollowingAtEachStartAndAPickHolds() {
+        Settings.START_ON_FAVORITES.save(true);
+        Settings.LOGO_ON_FOLLOWING.save(true);
+        HookStatus.clear();
+        assertEquals("For you was picked before this start", "FOLLOWING", start("BLENDED_FOR_YOU"));
+        assertEquals("FAVORITES", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
+        assertEquals(FollowingFeed.FAVORITES, FeedSuggestions.homeFeed());
+        assertTrue(status(), status().contains(FollowingFeed.FAVORITES_ASKED + " 1"));
+
+        assertEquals(Feed.BLENDED_FOR_YOU, FollowingFeed.picked(Feed.BLENDED_FOR_YOU));
+        assertEquals("For you picked", "BLENDED_FOR_YOU", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
+        assertEquals(FeedSuggestions.FOR_YOU_FEED, FeedSuggestions.homeFeed());
+        FollowingFeed.activityDestroyed(true);
+        FollowingFeed.activityCreated();
+        assertEquals("through a rotation", "BLENDED_FOR_YOU", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
+
+        close();
+        assertEquals("FOLLOWING", start("BLENDED_FOR_YOU"));
+        assertEquals("the next start", "FAVORITES", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
+        assertEquals(Feed.FOLLOWING, FollowingFeed.picked(Feed.FOLLOWING));
+        assertEquals("Following picked", "FOLLOWING", homeRequest("FOLLOWING", new HashMap<>()));
+        assertEquals(FollowingFeed.FOLLOWING, FeedSuggestions.homeFeed());
+
+        close();
+        start("FOLLOWING");
+        assertEquals("FAVORITES", homeRequest("FOLLOWING", new HashMap<>()));
+        assertEquals(Feed.FAVORITES, FollowingFeed.picked(Feed.FAVORITES));
+        assertEquals("Favorites picked while Home is on it", "FAVORITES", homeRequest("FOLLOWING", new HashMap<>()));
+    }
+
+    /**
+     * #643 with Only accounts you follow: Favorites wins at the start, and a For you picked since
+     * still goes to Following, as it does without Favorites.
+     */
+    @Test
+    public void favoritesWithOnlyFollowingKeepsForYouOut() {
+        Settings.START_ON_FOLLOWING.save(false);
+        Settings.ONLY_FOLLOWING.save(true);
+        Settings.START_ON_FAVORITES.save(true);
+        assertEquals("FOLLOWING", start("BLENDED_FOR_YOU"));
+        assertEquals("FAVORITES", homeRequest("BLENDED_FOR_YOU", homecoming()));
+        FollowingFeed.picked(Feed.BLENDED_FOR_YOU);
+        assertEquals("For you kept out", "FOLLOWING", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
     }
 
     /**
