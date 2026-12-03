@@ -124,6 +124,7 @@ public class FullScreenBarsTest {
         FullScreenBars.nowResumed(null);
         FullScreenBars.resetHeightsForTests(null);
         ReflectionHelpers.callStaticMethod(app.hushgram.extension.instagram.misc.BottomSpace.class, "forgetGuess");
+        ReflectionHelpers.callStaticMethod(app.hushgram.extension.instagram.misc.HomeTopReport.class, "forgetForTests");
     }
 
     private View tab(int id) {
@@ -444,6 +445,108 @@ public class FullScreenBarsTest {
         assertTrue(list.getClipToPadding());
         assertEquals(0, top.getPaddingTop());
         assertEquals(0, session.barsBelowTheClock());
+    }
+
+    /**
+     * #1010, both account shapes. On one, Instagram keeps no room for the clock and Home's bar and list both
+     * start under it, so both go down by the status bar's height. On the other, Instagram lays the bar out
+     * below the clock itself while the list runs up behind it with room for the bar of its own. The bar
+     * stays as it is there, and so does the list: padded anyway, its first post started a status bar's
+     * height below the bar, an empty band at the top of Home.
+     */
+    @Test public void seeThroughStatusBarPadsHomesListOnlyAsFarAsItsBarWasLowered() {
+        Settings.SEE_THROUGH_STATUS_BAR.save(true);
+        ViewGroup top = homeTopBar(0);
+        int status = statusPast(top);
+        heights(status, 63);
+        FullScreenBars.Session session = watch();
+        assertTrue(session.runsBehindNow());
+        assertEquals(30, top.getPaddingTop());
+        assertEquals("the posts go down with the bar", 30, feed.getPaddingTop());
+        Settings.SEE_THROUGH_STATUS_BAR.save(false);
+        session.evaluate();
+        assertEquals(0, top.getPaddingTop());
+        assertEquals(0, feed.getPaddingTop());
+
+        // The other account: the bar laid out below the clock by Instagram, the list behind it.
+        FrameLayout.LayoutParams below = (FrameLayout.LayoutParams) top.getLayoutParams();
+        below.topMargin = 30;
+        top.setLayoutParams(below);
+        relayout();
+        Settings.SEE_THROUGH_STATUS_BAR.save(true);
+        session.evaluate();
+        assertTrue(session.runsBehindNow());
+        assertEquals("the bar is clear of the clock already", 0, top.getPaddingTop());
+        assertEquals("so the list keeps its own room for it, with no band above its first post", 0, feed.getPaddingTop());
+        assertEquals(0, session.barsBelowTheClock());
+    }
+
+    /**
+     * #1010: the list's room is for a lowered bar on screen. A Home with no bar by its name keeps the list's
+     * own padding, and when Instagram takes a lowered bar away the list gets its padding back, and its room
+     * again once the bar is back.
+     */
+    @Test public void seeThroughStatusBarGivesBackHomesListRoomWithoutItsBar() {
+        Settings.SEE_THROUGH_STATUS_BAR.save(true);
+        ViewGroup top = homeTopBar(0);
+        int status = statusPast(top);
+        heights(status, 63);
+        FullScreenBars.Session session = watch();
+        assertEquals(30, feed.getPaddingTop());
+
+        top.setVisibility(View.GONE);
+        relayout();
+        session.evaluate();
+        assertEquals("no bar, no room for one", 0, feed.getPaddingTop());
+
+        top.setVisibility(View.VISIBLE);
+        relayout();
+        session.evaluate();
+        assertEquals(30, top.getPaddingTop());
+        assertEquals("the bar back, its room back", 30, feed.getPaddingTop());
+
+        root.removeView(top);
+        relayout();
+        session.evaluate();
+        assertTrue("Home's feed still runs behind the clock", session.runsBehindNow());
+        assertEquals("a Home with no bar by its name", 0, feed.getPaddingTop());
+    }
+
+    /**
+     * #1010: the [HOME TOP] report says who set what at the top of Home, for which view: the 0 answered for
+     * Instagram's room for the status bar, how far the bar and the list went down, and the room given back.
+     */
+    @Test public void seeThroughStatusBarSaysInTheReportWhatItSetAtTheTopOfHome() {
+        Settings.SEE_THROUGH_STATUS_BAR.save(true);
+        ViewGroup top = homeTopBar(0);
+        int status = statusPast(top);
+        heights(status, 63);
+        FullScreenBars.Session session = watch();
+        assertEquals(0, FullScreenBars.barHeight(status));
+        String notes = homeTopNotes();
+        assertTrue(notes, notes.contains("Full screen and See-through status bar: Instagram's room for the status bar answered 0 of " + status));
+        assertTrue(notes, notes.contains("See-through status bar: FrameLayout ")
+                && notes.contains(" lowered by 30 for a " + status + " status bar, top padding 0 to 30, height 20 to 50"));
+        assertTrue(notes, notes.contains("See-through status bar: MainFeedRecyclerView ")
+                && notes.contains(" padded by 30 for a " + status + " status bar, top padding 0 to 30"));
+
+        top.setVisibility(View.GONE);
+        relayout();
+        session.evaluate();
+        notes = homeTopNotes();
+        assertTrue(notes, notes.contains(" gave back its room, top padding 0"));
+        assertFalse("the list's newest note replaces its last:\n" + notes, notes.contains(" padded by 30 for a "));
+
+        Settings.SEE_THROUGH_STATUS_BAR.save(false);
+        session.evaluate();
+        notes = homeTopNotes();
+        assertTrue(notes, notes.contains(" put back, top padding 0"));
+    }
+
+    /** The [HOME TOP] report's notes, one per line. */
+    private static String homeTopNotes() {
+        List<String> notes = ReflectionHelpers.callStaticMethod(app.hushgram.extension.instagram.misc.HomeTopReport.class, "notes");
+        return String.join("\n", notes);
     }
 
     /**

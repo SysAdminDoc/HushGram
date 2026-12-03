@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.hushgram.extension.instagram.misc.HomeTopReport;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 
@@ -36,9 +37,15 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *
  * <p>Home's bar floats over Home's list, which starts its posts a bar's height down from its own top. With
  * the list running up behind the clock too, its first posts would sit under the lowered bar, so the list is
- * padded by as much and told not to clip to its padding: the posts start below the bar and scroll up behind
- * the clock. A list padded after it laid out keeps its first row where it was, part way under the bar, so a
- * list that was at its top is scrolled back to it once it has laid out again.
+ * padded by as much as the bar was lowered and told not to clip to its padding: the posts start below the
+ * bar and scroll up behind the clock. A list padded after it laid out keeps its first row where it was, part
+ * way under the bar, so a list that was at its top is scrolled back to it once it has laid out again.
+ *
+ * <p>The list's room is only for a lowered bar on screen. On some accounts Instagram lays Home's bar out
+ * below the clock itself while its list runs up behind it with room for the bar of its own, and a Home can
+ * come without a bar by this name. Padded there anyway, the list started its posts a status bar's height
+ * below the bar, an empty band at the top of Home (#1010). There it keeps its own padding, and a bar
+ * Instagram takes away takes the list's room with it. Each change goes in the [HOME TOP] report.
  *
  * <p>As the feed scrolls Instagram slides the bar up by the height it had before it was lowered, which would
  * leave the lowered part showing behind the clock. So while the bar slides, the part of it still on screen
@@ -52,6 +59,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 final class StatusBarRoom implements ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnPreDrawListener {
     static final String COUNT_LOWERED = "top bar lowered below the status bar";
     static final String COUNT_SCROLLED_BACK = "list scrolled back to its top below the lowered bar";
+    /** Who the [HOME TOP] report says set the room. */
+    static final String WHO = "See-through status bar";
     /** Home's top bar, by the name Instagram gives it. */
     static final String[] BAR_IDS = {"main_feed_action_bar"};
     /** Home's list, by the name its class keeps in Instagram, that runs under Home's bar. */
@@ -162,7 +171,15 @@ final class StatusBarRoom implements ViewTreeObserver.OnGlobalLayoutListener, Vi
             watch(decor);
             if (!dirty) return;
             dirty = false;
-            for (View bar : bars(decor)) lower(bar, decor, status);
+            List<View> found = bars(decor);
+            // The bars first: the list is lowered by no more than the bar on screen was.
+            int barBy = 0;
+            for (View bar : found) {
+                if (!isList(bar)) barBy = Math.max(barBy, lower(bar, decor, status, Integer.MAX_VALUE));
+            }
+            for (View list : found) {
+                if (isList(list)) lower(list, decor, status, barBy);
+            }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FULL_SCREEN_BARS, "top bar below the status bar", failure);
         }
@@ -177,6 +194,7 @@ final class StatusBarRoom implements ViewTreeObserver.OnGlobalLayoutListener, Vi
                 if (bar == null) continue;
                 uncut(bar, entry.getValue());
                 if (entry.getValue().kept(bar)) giveBack(bar, entry.getValue());
+                HomeTopReport.note(WHO, bar, "put back, top padding " + bar.getPaddingTop());
             }
             lowered.clear();
             dirty = true;
@@ -260,8 +278,11 @@ final class StatusBarRoom implements ViewTreeObserver.OnGlobalLayoutListener, Vi
         return false;
     }
 
-    /** Lowers [view], Home's top bar or list, so it starts below the status bar's foot at [status]. */
-    private void lower(View view, View decor, int status) {
+    /**
+     * Lowers [view], Home's top bar or list, so it starts below the status bar's foot at [status], by no more
+     * than [most]. Says how far it's lowered now, 0 when it has its own padding.
+     */
+    private int lower(View view, View decor, int status, int most) {
         Lowered was = lowered.get(view);
         if (was != null && !was.kept(view)) {
             // Instagram padded or sized it itself since: that's its own from now on.
@@ -275,15 +296,16 @@ final class StatusBarRoom implements ViewTreeObserver.OnGlobalLayoutListener, Vi
         // A list keeps its height and scrolls its posts up through the padding.
         int height = list ? 0 : was == null ? (params == null ? 0 : params.height) : was.height;
         boolean clips = was == null ? list && ((ViewGroup) view).getClipToPadding() : was.clips;
-        int by = Math.max(0, status - ReelsBarCutout.layoutTop(view, decor) - padding);
-        if (was != null && was.by == by) return;
+        int by = Math.min(most, Math.max(0, status - ReelsBarCutout.layoutTop(view, decor) - padding));
+        if (was != null && was.by == by) return by;
         if (by == 0) {
             if (was != null) {
                 uncut(view, was);
                 giveBack(view, was);
+                HomeTopReport.note(WHO, view, "gave back its room, top padding " + was.padding);
             }
             lowered.remove(view);
-            return;
+            return 0;
         }
         boolean atTop = list && was == null && !view.canScrollVertically(-1);
         if (was != null) uncut(view, was);
@@ -296,6 +318,10 @@ final class StatusBarRoom implements ViewTreeObserver.OnGlobalLayoutListener, Vi
             if (atTop) view.post(() -> backToTop(view, now));
         }
         HookStatus.counted(FamilyNames.FULL_SCREEN_BARS, COUNT_LOWERED);
+        HomeTopReport.note(WHO, view, (list ? "padded by " : "lowered by ") + by + " for a " + status
+                + " status bar, top padding " + padding + " to " + (padding + by)
+                + (height > 0 ? ", height " + height + " to " + (height + by) : ""));
+        return by;
     }
 
     /** Scrolls [list], at its top before it was lowered as [mark], back there now that it has laid out again. */
