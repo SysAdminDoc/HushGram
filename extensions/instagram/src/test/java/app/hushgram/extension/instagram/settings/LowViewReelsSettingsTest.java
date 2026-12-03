@@ -66,14 +66,14 @@ public class LowViewReelsSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
         Utils.awaitBackgroundTasksForTests();
         PatchFamily.inBuildForTests = null;
         resetAll();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(PatchFamily... installed) throws Exception {
         PatchFamily.inBuildForTests = installed.length == 0

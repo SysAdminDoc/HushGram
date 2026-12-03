@@ -113,7 +113,7 @@ val cleanUpReelsPatch = bytecodePatch(
         "Pinch for clear mode turns clear mode on and off with two fingers, and can hide the button that leaves it. " +
         "Reel buttons in a row moves the buttons beside a reel into a row next to the author's name. " +
         "Show view counts on reels adds how many times a reel was played under its comment count. " +
-        "Starts off. Turn it on in HushGram settings > Reels.",
+        "Starts off. Turn it on in HushGram settings > Reels. Meta can see Show the Friends tab on Reels.",
 ) {
     category("Reels")
     dependsOn(settingsPatch)

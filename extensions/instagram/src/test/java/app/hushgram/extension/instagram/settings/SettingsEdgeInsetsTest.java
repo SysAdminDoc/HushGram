@@ -60,7 +60,7 @@ public class SettingsEdgeInsetsTest {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
 
     @After public void close() throws Exception {
@@ -72,7 +72,7 @@ public class SettingsEdgeInsetsTest {
         ScreenColors.shown = null;
         Settings.SETTINGS_BLACK_LOOK.resetToDefault();
         Settings.CATEGORY_PAGES.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         Settings.VIEWING_HISTORY.resetToDefault();
         SettingsEntry.onClosedByUser();
     }

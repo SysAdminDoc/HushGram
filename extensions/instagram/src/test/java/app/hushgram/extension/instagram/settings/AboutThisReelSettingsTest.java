@@ -54,7 +54,7 @@ public class AboutThisReelSettingsTest {
         Settings.HIDE_META_AI_SHARE_TARGET.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
 
     @After public void close() throws Exception {
@@ -66,7 +66,7 @@ public class AboutThisReelSettingsTest {
         Settings.HIDE_META_AI_SHARE_TARGET.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
 
     private void open(EnumSet<PatchFamily> build) throws Exception {

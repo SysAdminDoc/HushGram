@@ -44,7 +44,7 @@ public class MediaCacheSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
@@ -52,7 +52,7 @@ public class MediaCacheSettingsTest {
         PatchFamily.inBuildForTests = null;
         Settings.CLEAR_MEDIA_CACHE.resetToDefault();
         Settings.MEDIA_CACHE_LIMIT_MB.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(boolean installed) throws Exception {
         PatchFamily.inBuildForTests = installed ? EnumSet.of(PatchFamily.MEDIA_CACHE) : EnumSet.noneOf(PatchFamily.class);

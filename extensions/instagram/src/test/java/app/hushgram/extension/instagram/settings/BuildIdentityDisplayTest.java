@@ -49,7 +49,7 @@ public class BuildIdentityDisplayTest {
     @Before public void prepare() {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
         Utils.setContext(RuntimeEnvironment.getApplication());
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS, PatchFamily.DM_MEDIA_SEEN);
     }
 
@@ -58,7 +58,7 @@ public class BuildIdentityDisplayTest {
         Utils.awaitBackgroundTasksForTests();
         PatchFamily.inBuildForTests = null;
         ScreenColors.shown = null;
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         LogBufferManager.clearLogBuffer();
     }
 

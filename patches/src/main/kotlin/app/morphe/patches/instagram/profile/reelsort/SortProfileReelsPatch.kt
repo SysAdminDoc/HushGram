@@ -75,7 +75,7 @@ private fun BytecodePatchContext.loading(string: String): Method {
 val sortProfileReelsPatch = bytecodePatch(
     name = "Sort reels on profiles",
     description = "Brings back the arrow next to Reels on a profile, with Latest and Most viewed, on profiles " +
-        "where Instagram took it away. Starts off. Turn it on in HushGram settings > Profiles.",
+        "where Instagram took it away. Starts off. Turn it on in HushGram settings > Profiles. Meta can see this one.",
 ) {
     category("Profiles")
     dependsOn(settingsPatch, instagramExtensionPatch)

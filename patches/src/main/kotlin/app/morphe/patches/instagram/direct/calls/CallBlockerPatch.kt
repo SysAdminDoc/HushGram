@@ -43,7 +43,7 @@ val callBlockerPatch = bytecodePatch(
     name = "Call blocker",
     description = "Lets you choose who can ring your phone with an Instagram call: everyone, nobody, only people " +
         "on your list, or everyone except them. A stopped call just goes unanswered for the caller. Everyone to " +
-        "start. Change it in HushGram settings > Messages.",
+        "start. Change it in HushGram settings > Messages. Meta can see Decline calls that don't ring.",
     default = true,
 ) {
     category("Privacy")

@@ -56,7 +56,7 @@ public class SettingsLanguageSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
 
     @After public void restore() throws Exception {
@@ -65,7 +65,7 @@ public class SettingsLanguageSettingsTest {
         PauseForTests.resume();
         BaseSettings.SETTINGS_LANGUAGE.resetToDefault();
         AbstractPreferenceFragment.restartPending.remove(BaseSettings.SETTINGS_LANGUAGE.key);
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
 
     @Test public void aPickedSettingsLanguageSavesOwesARestartAndTheTextFollows() throws Exception {

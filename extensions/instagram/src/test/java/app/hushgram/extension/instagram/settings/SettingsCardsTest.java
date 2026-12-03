@@ -63,7 +63,7 @@ public class SettingsCardsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         // The classic charcoal cards and category lines; BlackSettingsPageTest covers the black ones.
         Settings.SETTINGS_BLACK_LOOK.save(false);
     }
@@ -75,7 +75,7 @@ public class SettingsCardsTest {
         ScreenColors.shown = null;
         Settings.SETTINGS_BLACK_LOOK.resetToDefault();
         Settings.CATEGORY_PAGES.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         RuntimeEnvironment.setFontScale(1f);
         SettingsEntry.onClosedByUser();
     }
@@ -100,8 +100,8 @@ public class SettingsCardsTest {
     private List<Preference> categoryRows() {
         List<Preference> rows = new ArrayList<>();
         for (Preference item : onScreen()) {
-            if (item instanceof HushgramPreferenceFragment.Heading
-                    && ((HushgramPreferenceFragment.Heading) item).collapsible) rows.add(item);
+            if (item instanceof HushgramPreferenceFragment.Heading && ((HushgramPreferenceFragment.Heading) item).collapsible
+                    && !HushgramPreferenceFragment.SUSPENDED_KEY.equals(item.getKey())) rows.add(item);
         }
         return rows;
     }

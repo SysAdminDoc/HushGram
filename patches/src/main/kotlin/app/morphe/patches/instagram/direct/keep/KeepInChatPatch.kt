@@ -100,7 +100,7 @@ val keepInChatPatch = bytecodePatch(
     name = "Keep in chat",
     description = "Keeps view once and replayable photos and videos in your chats after you open them, so they " +
         "don't disappear. A photo or video you send stays Instagram's own sent bubble. Starts off. Turn it on " +
-        "in HushGram settings > Messages.",
+        "in HushGram settings > Messages. Meta can see this one.",
     default = true,
 ) {
     category("Downloads")

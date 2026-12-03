@@ -846,7 +846,7 @@ val autoTranslateCommentsPatch = bytecodePatch(
     name = "Translate comments automatically",
     description = "Comments and post captions Instagram offers to translate are translated as they show, as if " +
         "you'd tapped See translation, one a second. You can list languages to leave alone. Starts off. Turn it " +
-        "on in HushGram settings > Comments.",
+        "on in HushGram settings > Comments. Meta can see this one.",
 ) {
     category("Comments")
     dependsOn(settingsPatch, instagramExtensionPatch)

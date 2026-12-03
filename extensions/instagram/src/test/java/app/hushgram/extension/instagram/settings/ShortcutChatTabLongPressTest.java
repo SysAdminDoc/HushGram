@@ -123,7 +123,7 @@ public class ShortcutChatTabLongPressTest {
         Settings.FAVORITES_TAB_TARGET.resetToDefault();
         Settings.SAVED_TAB_TARGET.resetToDefault();
         Settings.SHORTCUT_CHAT_TAB_TARGET.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         Utils.awaitBackgroundTasksForTests();
     }
 
@@ -331,7 +331,7 @@ public class ShortcutChatTabLongPressTest {
 
     private HushgramPreferenceFragment page(EnumSet<PatchFamily> build) throws Exception {
         PatchFamily.inBuildForTests = build;
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         HushgramPreferenceFragment page = new HushgramPreferenceFragment();
         activity.getFragmentManager().beginTransaction().add(android.R.id.content, page).commitNow();
         Utils.awaitBackgroundTasksForTests();

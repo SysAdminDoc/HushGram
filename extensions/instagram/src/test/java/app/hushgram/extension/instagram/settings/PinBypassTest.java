@@ -64,7 +64,7 @@ public class PinBypassTest {
     public void setup() throws Exception {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
         MessagesLockForTests.reset();
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         Settings.LOCK_MESSAGES.save(true);
         Settings.LOCK_APP.save(true);
         Settings.LOCK_SAVED.save(true);
@@ -96,7 +96,7 @@ public class PinBypassTest {
         Settings.LOCK_PIN.resetToDefault();
         Settings.LOCK_PIN_MISSES.resetToDefault();
         Settings.LOCK_PIN_WAIT_UNTIL.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         PatchFamily.inBuildForTests = null;
     }
 

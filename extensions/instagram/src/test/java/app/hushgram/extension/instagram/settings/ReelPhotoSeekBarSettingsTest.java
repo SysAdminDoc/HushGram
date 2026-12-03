@@ -44,7 +44,7 @@ public class ReelPhotoSeekBarSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
 
     @After public void close() throws Exception {
@@ -55,7 +55,7 @@ public class ReelPhotoSeekBarSettingsTest {
         Settings.REEL_SEEK_LINE_UP.resetToDefault();
         Settings.REEL_SEEK_ON_GESTURE_LINE.resetToDefault();
         Settings.REEL_SEEK_GESTURE_GAP.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
 
     @Test public void itIsAnOwnSwitchUnderReelsAndStartsOff() throws Exception {

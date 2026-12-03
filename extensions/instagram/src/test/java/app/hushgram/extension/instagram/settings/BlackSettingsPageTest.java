@@ -58,7 +58,7 @@ public class BlackSettingsPageTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         Settings.CATEGORY_PAGES.save(true);
         Settings.SETTINGS_BLACK_LOOK.resetToDefault();
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS, PatchFamily.FOLLOWING_FEED,
@@ -72,7 +72,7 @@ public class BlackSettingsPageTest {
         ScreenColors.shown = null;
         Settings.SETTINGS_BLACK_LOOK.resetToDefault();
         Settings.CATEGORY_PAGES.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         SettingsEntry.onClosedByUser();
     }
 

@@ -101,7 +101,7 @@ public class SavedProfilesTabLongPressTest {
         Settings.GHOST_TAB_TARGET.resetToDefault();
         Settings.SAVED_PROFILES_TAB_TARGET.resetToDefault();
         Settings.SAVED_PROFILES.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         Utils.awaitBackgroundTasksForTests();
         SavedProfilesRows.clear(RuntimeEnvironment.getApplication());
         SavedProfilesRows.forget();
@@ -211,7 +211,7 @@ public class SavedProfilesTabLongPressTest {
     /** The row sits right after Your saved profiles, starts off, says what it does and is backed up. */
     @Test public void theRowSitsUnderYourSavedProfilesAndStartsOff() throws Exception {
         Settings.SAVED_PROFILES_TAB_TARGET.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         HushgramPreferenceFragment page = new HushgramPreferenceFragment();
         controller.get().getFragmentManager().beginTransaction().add(android.R.id.content, page).commitNow();
         Utils.awaitBackgroundTasksForTests();
@@ -242,7 +242,7 @@ public class SavedProfilesTabLongPressTest {
 
     @Test public void withoutTheProfilePicturePatchThereIsNoRowAndNothingToBackUp() throws Exception {
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         HushgramPreferenceFragment page = new HushgramPreferenceFragment();
         controller.get().getFragmentManager().beginTransaction().add(android.R.id.content, page).commitNow();
         Utils.awaitBackgroundTasksForTests();

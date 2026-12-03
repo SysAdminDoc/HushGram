@@ -77,7 +77,7 @@ public class ScreenColorsAccessibilityTest {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
         RuntimeEnvironment.getApplication().getApplicationInfo().flags |= ApplicationInfo.FLAG_SUPPORTS_RTL;
         RuntimeEnvironment.setFontScale(1f);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         Settings.TAB_ORDER.resetToDefault();
         Settings.DOWNLOAD_QUALITY.resetToDefault();
         BaseSettings.SAFE_MODE.save(false);
@@ -91,7 +91,7 @@ public class ScreenColorsAccessibilityTest {
         for (AlertDialog alert : opened) alert.dismiss();
         if (controller != null) controller.close();
         Utils.awaitBackgroundTasksForTests();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         Settings.TAB_ORDER.resetToDefault();
         Settings.DOWNLOAD_QUALITY.resetToDefault();
         PatchFamily.inBuildForTests = null;

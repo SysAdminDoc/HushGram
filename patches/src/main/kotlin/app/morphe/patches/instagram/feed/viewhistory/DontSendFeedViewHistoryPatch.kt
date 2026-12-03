@@ -42,7 +42,7 @@ val dontSendFeedViewHistoryPatch = bytecodePatch(
     name = "Don't send feed view history",
     description = "Stops Instagram from learning which posts in Home you looked at and for how long. Posts " +
         "you've already seen may come back. Ghost mode, at the top of Ads and privacy, turns it on with the " +
-        "others. Starts off. Turn it on in HushGram settings > Feed.",
+        "others. Starts off. Turn it on in HushGram settings > Feed. Meta can see this one.",
 ) {
     // Ghost mode turns its switch, so it sits with the other switches Ghost mode turns.
     category("Ghost mode")

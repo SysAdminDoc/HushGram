@@ -58,7 +58,7 @@ public class ConfigurationBackupTest {
         original = Setting.preferences.preferences;
         ConfigurationBackup.forgetUndo();
         for (Setting<?> setting : ConfigurationBackup.eligible().values()) setting.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
 
     @After public void restore() throws Exception {
@@ -67,7 +67,7 @@ public class ConfigurationBackupTest {
         PauseForTests.resume();
         ConfigurationBackup.forgetUndo();
         for (Setting<?> setting : ConfigurationBackup.eligible().values()) setting.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         PatchFamily.inBuildForTests = null;
     }
 
@@ -139,7 +139,7 @@ public class ConfigurationBackupTest {
 
     @Test public void exportUsesSavedChoicesAndOnlyInstalledControls() throws Exception {
         Settings.HIDE_ADS.save(true);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
         original.edit().putString("private-session", "secret-token").commit();
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS);
@@ -168,7 +168,6 @@ public class ConfigurationBackupTest {
         assertFalse(values.has(BaseSettings.PAUSED.key));
         assertFalse(values.has(BaseSettings.SAFE_MODE.key));
         assertFalse(values.has(BaseSettings.FIRST_TIME_APP_LAUNCHED.key));
-        assertFalse(values.has(Settings.SIGN_IN_NOTICE_HIDDEN.key));
         assertFalse(new String(ConfigurationBackup.export(), StandardCharsets.UTF_8).contains("secret-token"));
         assertFalse(values.has(Settings.DOWNLOAD_QUALITY.key));
     }

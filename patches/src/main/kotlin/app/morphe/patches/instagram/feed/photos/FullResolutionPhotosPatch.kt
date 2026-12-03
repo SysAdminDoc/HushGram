@@ -72,7 +72,8 @@ val fullResolutionPhotosPatch = bytecodePatch(
     name = "Full resolution photos",
     description = "Loads photos in the largest size Instagram sends instead of one picked for your screen. A " +
         "second switch asks for a larger size on screens under 1440 pixels wide, and a third gets reel covers and " +
-        "grid pictures at full size. Uses more data. Starts off. Turn it on in HushGram settings > Feed.",
+        "grid pictures at full size. Uses more data. Starts off. Turn it on in HushGram settings > Feed. " +
+        "Meta can see Ask for larger photos and Full size covers.",
     default = true,
 ) {
     category("Downloads")

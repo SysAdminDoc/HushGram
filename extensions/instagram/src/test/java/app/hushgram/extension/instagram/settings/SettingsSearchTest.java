@@ -65,7 +65,7 @@ public class SettingsSearchTest {
 
     @Before public void host() {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         Settings.START_ON_FOLLOWING.resetToDefault();
         Settings.ONLY_FOLLOWING.resetToDefault();
         Settings.DOWNLOAD_QUALITY.resetToDefault();
@@ -79,7 +79,7 @@ public class SettingsSearchTest {
         Utils.awaitBackgroundTasksForTests();
         RuntimeEnvironment.setFontScale(1f);
         PatchFamily.inBuildForTests = null;
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         Settings.LONG_PRESS_TO_ZOOM.resetToDefault();
         Settings.LONG_PRESS_ZOOM_STAYS_OPEN.resetToDefault();
         Settings.START_ON_FOLLOWING.resetToDefault();

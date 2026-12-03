@@ -47,7 +47,7 @@ public class ShareSheetButtonsSettingsTest {
         Settings.HIDDEN_SHARE_SHEET_BUTTONS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
 
     @Test public void everyButtonShowsToStart() {
@@ -91,7 +91,7 @@ public class ShareSheetButtonsSettingsTest {
         Settings.HIDDEN_SHARE_SHEET_BUTTONS.save("whatsapp,download_media");
         BaseSettings.PAUSED.save(true);
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         assertEquals("", Settings.HIDDEN_SHARE_SHEET_BUTTONS.get());
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.SHARE_SHEET);

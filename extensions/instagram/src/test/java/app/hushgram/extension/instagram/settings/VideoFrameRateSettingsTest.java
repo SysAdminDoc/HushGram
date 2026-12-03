@@ -50,7 +50,7 @@ public class VideoFrameRateSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
 
     @After public void close() throws Exception {
@@ -59,7 +59,7 @@ public class VideoFrameRateSettingsTest {
         PatchFamily.inBuildForTests = null;
         Settings.HIGHEST_REFRESH_RATE.resetToDefault();
         Settings.MATCH_VIDEO_FRAME_RATE.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
 
     private void open(boolean installed) throws Exception {

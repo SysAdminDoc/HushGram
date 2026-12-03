@@ -19,7 +19,6 @@ Asks Android to run Instagram at your screen's fastest refresh rate, at the same
 Match the video's frame rate	Khớp tốc độ khung hình của video
 While a video plays, tells Android its frame rate and asks for a refresh rate that frame rate divides into, like 60 Hz for a 30 fps reel. With Use the highest refresh rate on, it asks for the fastest one that fits.	Khi video đang phát, báo cho Android tốc độ khung hình của video và yêu cầu một tốc độ làm mới là bội số của nó, như 60 Hz cho reel 30 fps. Khi Dùng tốc độ làm mới cao nhất đang bật, sẽ yêu cầu tốc độ nhanh nhất phù hợp.
 Back	Quay lại
-Before you sign in	Trước khi đăng nhập
 Cancel	Hủy
 Chat saved in Downloads/HushGram.	Đã lưu cuộc trò chuyện vào Downloads/HushGram.
 Chat saved in the app's Download folder.	Đã lưu cuộc trò chuyện vào thư mục Download.
@@ -110,7 +109,6 @@ Instagram's own checks of who signed the app keep passing on this patched build.
 Joining the picture and sound	Đang ghép hình và âm thanh
 Licenses	Giấy phép
 Link expired. Reopen the item and try again.	Liên kết đã hết hạn. Hãy mở lại mục đó và thử lại.
-Nobody outside Meta knows what gets an account suspended. A patched Instagram can't pass Google's check that it came from the Play Store, and no patch changes that. If you'd rather not risk your account, try a spare one first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in. On a rooted phone, a Root Mount install keeps the sign-in you already have.	Ngoài Meta ra thì không ai biết điều gì khiến tài khoản bị đình chỉ. Instagram đã vá không qua được bước Google kiểm tra ứng dụng có đến từ Play Store hay không và không bản vá nào đổi được điều đó. Nếu không muốn mạo hiểm với tài khoản, hãy thử bằng một tài khoản phụ trước. Cài bản cập nhật đè lên với cùng khóa ký sẽ giữ dữ liệu Instagram và đăng nhập của bạn. Trên điện thoại đã root, cài đặt bằng Root Mount sẽ giữ phiên đăng nhập hiện có.
 # context: a toast when Source code and issues or the Ko-fi row finds no browser; the next toast shows the address
 No app can open this link.	Không có ứng dụng nào mở được liên kết này.
 # context: a toast when Report a problem finds no browser; the next toast shows the GitHub address
@@ -146,8 +144,6 @@ Hide Instagram Plus prompts	Ẩn lời mời Instagram Plus
 Takes Instagram's offers to try Plus out of chats, stories and menus. Nothing that comes with Plus is turned on.	Gỡ các lời mời dùng thử Plus của Instagram khỏi đoạn chat, tin và menu. Không tính năng nào của Plus được bật.
 Stays in while paused	Vẫn giữ khi tạm dừng
 Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile.	Gỡ thẻ theo dõi khỏi liên kết bạn sao chép hoặc chia sẻ và mở liên kết trong tiểu sử mà không qua trình theo dõi lượt nhấp của Instagram. Liên kết vẫn mở đúng bài viết, reel hoặc trang cá nhân đó.
-Tap to hide this.	Nhấn để ẩn mục này.
-Couldn't hide this notice. Try again.	Không ẩn được thông báo này. Hãy thử lại.
 Tap to turn it back on.	Nhấn để bật lại.
 The report isn't saved yet. Try again in a moment.	Chưa lưu được báo cáo chẩn đoán. Thử lại sau giây lát.
 Couldn't save the diagnostic report. Try again.	Không lưu được báo cáo chẩn đoán. Hãy thử lại.
@@ -3531,3 +3527,15 @@ Shortcut	Lối tắt
 Pick a chat first. Long press it in your inbox and tap Shortcut.	Hãy chọn một cuộc trò chuyện trước. Nhấn giữ cuộc trò chuyện đó trong hộp thư rồi nhấn Lối tắt.
 # context: Layout > Emoji pack row summary, added after the chosen pack's or file's sentence when no system app offers Instagram's EmojiCompat its emoji font (Google Play services on most phones). Instagram's own text views still draw the chosen emoji then; the rest of its text keeps the phone's.
 No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.	Không có ứng dụng hệ thống nào trên điện thoại này cung cấp phông emoji cho Instagram, nên một số văn bản vẫn dùng emoji của điện thoại. Trên hầu hết điện thoại, ứng dụng đó là Dịch vụ Google Play.
+# context: Settings > top risk notice, the If your account gets suspended section, and the red line under switches Meta can see
+Use at your own risk	Tự chịu rủi ro khi sử dụng
+Meta doesn't allow modified versions of Instagram and can suspend accounts that use them. Switches marked with a red ! change what Instagram sends to Meta, so Meta can see them. What you turn on is up to you.	Meta không cho phép các phiên bản Instagram đã sửa đổi và có thể đình chỉ tài khoản dùng chúng. Các công tắc có dấu ! màu đỏ thay đổi những gì Instagram gửi cho Meta, nên Meta có thể thấy. Bật gì là do bạn quyết định.
+If your account gets suspended	Nếu tài khoản của bạn bị đình chỉ
+What to do and how to appeal	Cần làm gì và cách kháng nghị
+Open Instagram or instagram.com in a browser, sign in and follow the steps on the suspension screen. The notice says how long you have to appeal, usually 180 days.	Mở Instagram hoặc instagram.com trong trình duyệt, đăng nhập và làm theo các bước trên màn hình đình chỉ. Thông báo cho biết bạn có bao lâu để kháng nghị, thường là 180 ngày.
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	Bạn có thể được yêu cầu quay video selfie hoặc chụp ảnh giấy tờ tùy thân. Đó là bước kiểm tra bình thường của Meta.
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	Đừng tạo tài khoản mới trong lúc chờ, và hãy bỏ qua bất kỳ ai đề nghị lấy lại tài khoản cho bạn để đổi lấy tiền.
+When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	Khi đã vào lại được, hãy tắt các công tắc có dấu ! màu đỏ nếu bạn không muốn mạo hiểm thêm lần nữa.
+To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	Để giảm rủi ro ngay từ đầu, hãy thử bằng một tài khoản phụ trước. Cài bản cập nhật đè lên với cùng khóa ký sẽ giữ dữ liệu Instagram và đăng nhập của bạn, và trên điện thoại đã root, cài đặt bằng Root Mount sẽ giữ phiên đăng nhập hiện có.
+Open Instagram's help page	Mở trang trợ giúp của Instagram
+Meta can see this. Using it can get your account suspended.	Meta có thể thấy điều này. Dùng nó có thể khiến tài khoản của bạn bị đình chỉ.

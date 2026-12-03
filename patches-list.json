@@ -319,7 +319,7 @@
     },
     {
       "name": "Ask for VP9 instead of AV1",
-      "description": "Tells Instagram your phone has no AV1 decoder, which takes a restart. A post or reel that still comes as AV1 is saved as VP9 from Instagram's website when it offers one. Stories can still be AV1, and Convert to keep the full size turns those into H.264. Starts off. Turn it on in HushGram settings > Downloads.",
+      "description": "Tells Instagram your phone has no AV1 decoder, which takes a restart. A post or reel that still comes as AV1 is saved as VP9 from Instagram's website when it offers one. Stories can still be AV1, and Convert to keep the full size turns those into H.264. Starts off. Turn it on in HushGram settings > Downloads. Meta can see this one.",
       "category": "Downloads",
       "use": true,
       "dependencies": [
@@ -555,7 +555,7 @@
     },
     {
       "name": "Call blocker",
-      "description": "Lets you choose who can ring your phone with an Instagram call: everyone, nobody, only people on your list, or everyone except them. A stopped call just goes unanswered for the caller. Everyone to start. Change it in HushGram settings > Messages.",
+      "description": "Lets you choose who can ring your phone with an Instagram call: everyone, nobody, only people on your list, or everyone except them. A stopped call just goes unanswered for the caller. Everyone to start. Change it in HushGram settings > Messages. Meta can see Decline calls that don't ring.",
       "category": "Privacy",
       "use": true,
       "dependencies": [
@@ -867,7 +867,7 @@
     },
     {
       "name": "Clean up Reels",
-      "description": "Hides extra buttons and prompts on reels, such as Follow, Edits, templates, Meta AI, Ray-Ban Meta glasses, friends' activity, the Add a comment bar, the reply bar on reels from chats, the Like, Comment, Save and More buttons, the count under any of the buttons beside a reel, the pause icon on a paused reel, the author's photo, the Create and Your algorithm buttons, the Friends tab and the Reels tab's top bar. Each one has its own switch, and Burn-in guard can dim a reel's buttons, and a story's, while you aren't touching the screen. Keep clear mode on carries Instagram's clear mode to the next reels, and can start every reel in it. Pinch for clear mode turns clear mode on and off with two fingers, and can hide the button that leaves it. Reel buttons in a row moves the buttons beside a reel into a row next to the author's name. Show view counts on reels adds how many times a reel was played under its comment count. Starts off. Turn it on in HushGram settings > Reels.",
+      "description": "Hides extra buttons and prompts on reels, such as Follow, Edits, templates, Meta AI, Ray-Ban Meta glasses, friends' activity, the Add a comment bar, the reply bar on reels from chats, the Like, Comment, Save and More buttons, the count under any of the buttons beside a reel, the pause icon on a paused reel, the author's photo, the Create and Your algorithm buttons, the Friends tab and the Reels tab's top bar. Each one has its own switch, and Burn-in guard can dim a reel's buttons, and a story's, while you aren't touching the screen. Keep clear mode on carries Instagram's clear mode to the next reels, and can start every reel in it. Pinch for clear mode turns clear mode on and off with two fingers, and can hide the button that leaves it. Reel buttons in a row moves the buttons beside a reel into a row next to the author's name. Show view counts on reels adds how many times a reel was played under its comment count. Starts off. Turn it on in HushGram settings > Reels. Meta can see Show the Friends tab on Reels.",
       "category": "Reels",
       "use": true,
       "dependencies": [
@@ -1220,7 +1220,7 @@
     },
     {
       "name": "Don't report Blend visits",
-      "description": "Stops Instagram from telling a chat that you opened its Blend. Ghost mode, at the top of Ads and privacy, turns it on with the others. Starts off. Turn it on in HushGram settings > Messages.",
+      "description": "Stops Instagram from telling a chat that you opened its Blend. Ghost mode, at the top of Ads and privacy, turns it on with the others. Starts off. Turn it on in HushGram settings > Messages. Meta can see this one.",
       "category": "Ghost mode",
       "use": true,
       "dependencies": [
@@ -1259,7 +1259,7 @@
     },
     {
       "name": "Don't report screenshots",
-      "description": "Stops Instagram from telling people when you take a screenshot of their disappearing photo or video. Ghost mode, at the top of Ads and privacy, turns it on with the others. Starts off. Turn it on in HushGram settings > Messages.",
+      "description": "Stops Instagram from telling people when you take a screenshot of their disappearing photo or video. Ghost mode, at the top of Ads and privacy, turns it on with the others. Starts off. Turn it on in HushGram settings > Messages. Meta can see this one.",
       "category": "Ghost mode",
       "use": true,
       "dependencies": [
@@ -1298,7 +1298,7 @@
     },
     {
       "name": "Don't save recent searches",
-      "description": "Keeps the accounts and tags you open from search out of your Recent list. Searches already in Recent stay until you clear them. Starts off. Turn it on in HushGram settings > Explore.",
+      "description": "Keeps the accounts and tags you open from search out of your Recent list. Searches already in Recent stay until you clear them. Starts off. Turn it on in HushGram settings > Explore. Meta can see this one.",
       "category": "Privacy",
       "use": true,
       "dependencies": [
@@ -1337,7 +1337,7 @@
     },
     {
       "name": "Don't send feed view history",
-      "description": "Stops Instagram from learning which posts in Home you looked at and for how long. Posts you've already seen may come back. Ghost mode, at the top of Ads and privacy, turns it on with the others. Starts off. Turn it on in HushGram settings > Feed.",
+      "description": "Stops Instagram from learning which posts in Home you looked at and for how long. Posts you've already seen may come back. Ghost mode, at the top of Ads and privacy, turns it on with the others. Starts off. Turn it on in HushGram settings > Feed. Meta can see this one.",
       "category": "Ghost mode",
       "use": true,
       "dependencies": [
@@ -1376,7 +1376,7 @@
     },
     {
       "name": "Don't send reel watch history",
-      "description": "Stops Instagram from learning which reels you watched and how far you got. Reels you've already watched may come back. Starts off. Turn it on in HushGram settings > Reels.",
+      "description": "Stops Instagram from learning which reels you watched and how far you got. Reels you've already watched may come back. Starts off. Turn it on in HushGram settings > Reels. Meta can see this one.",
       "category": "Privacy",
       "use": true,
       "dependencies": [
@@ -1807,7 +1807,7 @@
     },
     {
       "name": "Full resolution photos",
-      "description": "Loads photos in the largest size Instagram sends instead of one picked for your screen. A second switch asks for a larger size on screens under 1440 pixels wide, and a third gets reel covers and grid pictures at full size. Uses more data. Starts off. Turn it on in HushGram settings > Feed.",
+      "description": "Loads photos in the largest size Instagram sends instead of one picked for your screen. A second switch asks for a larger size on screens under 1440 pixels wide, and a third gets reel covers and grid pictures at full size. Uses more data. Starts off. Turn it on in HushGram settings > Feed. Meta can see Ask for larger photos and Full size covers.",
       "category": "Downloads",
       "use": true,
       "dependencies": [
@@ -3290,7 +3290,7 @@
     },
     {
       "name": "Hide that you're typing",
-      "description": "Stops the people you're chatting with from seeing when you're typing. You still see when they type. Ghost mode, at the top of Ads and privacy, turns it on with the others. Starts off. Turn it on in HushGram settings > Messages.",
+      "description": "Stops the people you're chatting with from seeing when you're typing. You still see when they type. Ghost mode, at the top of Ads and privacy, turns it on with the others. Starts off. Turn it on in HushGram settings > Messages. Meta can see this one.",
       "category": "Ghost mode",
       "use": true,
       "dependencies": [
@@ -3875,7 +3875,7 @@
     },
     {
       "name": "Hide your active status",
-      "description": "Stops people from seeing Active now for you while you use Instagram. You still see when they're active. Ghost mode, at the top of Ads and privacy, turns it on with the others. Starts off. Turn it on in HushGram settings > Messages.",
+      "description": "Stops people from seeing Active now for you while you use Instagram. You still see when they're active. Ghost mode, at the top of Ads and privacy, turns it on with the others. Starts off. Turn it on in HushGram settings > Messages. Meta can see this one.",
       "category": "Ghost mode",
       "use": true,
       "dependencies": [
@@ -4137,7 +4137,7 @@
     },
     {
       "name": "Jump a profile's posts to a date",
-      "description": "Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day, with older posts as you scroll. Pull down for the newest again. Starts off. Turn it on in HushGram settings > Profiles.",
+      "description": "Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day, with older posts as you scroll. Pull down for the newest again. Starts off. Turn it on in HushGram settings > Profiles. Meta can see this one.",
       "category": "Profiles",
       "use": true,
       "dependencies": [
@@ -4371,7 +4371,7 @@
     },
     {
       "name": "Keep in chat",
-      "description": "Keeps view once and replayable photos and videos in your chats after you open them, so they don't disappear. A photo or video you send stays Instagram's own sent bubble. Starts off. Turn it on in HushGram settings > Messages.",
+      "description": "Keeps view once and replayable photos and videos in your chats after you open them, so they don't disappear. A photo or video you send stays Instagram's own sent bubble. Starts off. Turn it on in HushGram settings > Messages. Meta can see this one.",
       "category": "Downloads",
       "use": true,
       "dependencies": [
@@ -5427,7 +5427,7 @@
     },
     {
       "name": "Primary and General tabs",
-      "description": "Adds the Primary and General tabs professional accounts get to your messages, for any account. Experimental. It takes a restart. Starts off. Turn it on in HushGram settings > Messages.",
+      "description": "Adds the Primary and General tabs professional accounts get to your messages, for any account. Experimental. It takes a restart. Starts off. Turn it on in HushGram settings > Messages. Meta can see this one.",
       "category": "Messages",
       "use": true,
       "dependencies": [
@@ -5545,7 +5545,7 @@
     },
     {
       "name": "Read messages without the seen receipt",
-      "description": "Opening a chat no longer tells people you've seen their messages. You still see when they've seen yours. Mark as read, or the check mark at the top of a chat, still tells them. With `Choose Seen in each chat` on, an eye at the top of each chat holds or sends Seen in that chat alone, whichever way the main switch is. Ghost mode turns it on too. Starts off. Turn it on in HushGram settings > Messages.",
+      "description": "Opening a chat no longer tells people you've seen their messages. You still see when they've seen yours. Mark as read, or the check mark at the top of a chat, still tells them. With `Choose Seen in each chat` on, an eye at the top of each chat holds or sends Seen in that chat alone, whichever way the main switch is. Ghost mode turns it on too. Starts off. Turn it on in HushGram settings > Messages. Meta can see this one.",
       "category": "Ghost mode",
       "use": true,
       "dependencies": [
@@ -6639,7 +6639,7 @@
     },
     {
       "name": "Show if a profile follows you",
-      "description": "Adds Follows you or Doesn't follow you beside the name on someone's profile. Other switches add a chip and mark accounts on your Following list that don't follow you back, in words or as a red cross on the profile picture with a green check for those that do, and Recent unfollowers shows who left your Followers list, with a Follower history of who left, came back or is new. Holding a follow list's tabs can show only its public or private accounts, and your own lists can show since when each follow started, counted from when you turn that on. The chip is blue for Follows you, green for Following each other and red for Doesn't follow you, and it can go small under the profile picture. Tap the chip to see the rest of what Instagram says about you two, like Close Friends, Favorites, mutes, restrictions and pending follow requests. On by default. Turn it off in HushGram settings > Profiles.",
+      "description": "Adds Follows you or Doesn't follow you beside the name on someone's profile. Other switches add a chip and mark accounts on your Following list that don't follow you back, in words or as a red cross on the profile picture with a green check for those that do, and Recent unfollowers shows who left your Followers list, with a Follower history of who left, came back or is new. Holding a follow list's tabs can show only its public or private accounts, and your own lists can show since when each follow started, counted from when you turn that on. The chip is blue for Follows you, green for Following each other and red for Doesn't follow you, and it can go small under the profile picture. Tap the chip to see the rest of what Instagram says about you two, like Close Friends, Favorites, mutes, restrictions and pending follow requests. On by default. Turn it off in HushGram settings > Profiles. Meta can see Mark who doesn't follow you back.",
       "category": "Profiles",
       "use": true,
       "dependencies": [
@@ -6873,7 +6873,7 @@
     },
     {
       "name": "Sort reels on profiles",
-      "description": "Brings back the arrow next to Reels on a profile, with Latest and Most viewed, on profiles where Instagram took it away. Starts off. Turn it on in HushGram settings > Profiles.",
+      "description": "Brings back the arrow next to Reels on a profile, with Latest and Most viewed, on profiles where Instagram took it away. Starts off. Turn it on in HushGram settings > Profiles. Meta can see this one.",
       "category": "Profiles",
       "use": true,
       "dependencies": [
@@ -6951,7 +6951,7 @@
     },
     {
       "name": "Split the notes row",
-      "description": "Splits the row of notes at the top of your messages into three stacks, Instants, Notes and Stories, the layout Instagram is trying out. It takes a restart. Starts off. Turn it on in HushGram settings > Messages.",
+      "description": "Splits the row of notes at the top of your messages into three stacks, Instants, Notes and Stories, the layout Instagram is trying out. It takes a restart. Starts off. Turn it on in HushGram settings > Messages. Meta can see this one.",
       "category": "Messages",
       "use": true,
       "dependencies": [
@@ -6990,7 +6990,7 @@
     },
     {
       "name": "Spoof location",
-      "description": "Tells Instagram your phone is at a place you pick, for the location sticker, nearby places and maps. Photos keep their own places. You need to pick a place too. Starts off. Turn it on in HushGram settings > Ads and privacy.",
+      "description": "Tells Instagram your phone is at a place you pick, for the location sticker, nearby places and maps. Photos keep their own places. You need to pick a place too. Starts off. Turn it on in HushGram settings > Ads and privacy. Meta can see this one.",
       "category": "Privacy",
       "use": true,
       "dependencies": [
@@ -7965,7 +7965,7 @@
     },
     {
       "name": "Three-dot menu items",
-      "description": "Lets you leave Report, Mute and other items out of the menus behind the three dots on posts, reels and stories. Every item shows until you untick it in HushGram settings > Feed. A switch there also adds Interested to the menus that leave it out, like reels from accounts you follow. It starts off.",
+      "description": "Lets you leave Report, Mute and other items out of the menus behind the three dots on posts, reels and stories. Every item shows until you untick it in HushGram settings > Feed. A switch there also adds Interested to the menus that leave it out, like reels from accounts you follow. It starts off. Meta can see Interested on every post and reel.",
       "category": "Fixes",
       "use": true,
       "dependencies": [
@@ -8004,7 +8004,7 @@
     },
     {
       "name": "Translate comments automatically",
-      "description": "Comments and post captions Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second. You can list languages to leave alone. Starts off. Turn it on in HushGram settings > Comments.",
+      "description": "Comments and post captions Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second. You can list languages to leave alone. Starts off. Turn it on in HushGram settings > Comments. Meta can see this one.",
       "category": "Comments",
       "use": true,
       "dependencies": [
@@ -8199,7 +8199,7 @@
     },
     {
       "name": "View DM photos and videos anonymously",
-      "description": "Holds back the Opened notice for view once photos and videos in messages, so the sender doesn't see you opened them. Ghost mode turns it on too. Starts off. Turn it on in HushGram settings > Ads and privacy.",
+      "description": "Holds back the Opened notice for view once photos and videos in messages, so the sender doesn't see you opened them. Ghost mode turns it on too. Starts off. Turn it on in HushGram settings > Ads and privacy. Meta can see this one.",
       "category": "Ghost mode",
       "use": false,
       "dependencies": [
@@ -8238,7 +8238,7 @@
     },
     {
       "name": "View live anonymously",
-      "description": "Keeps you off the viewer list of the lives you watch, so the host isn't told you're there. Your own lives still count their viewers. An optional eye button at the top of a live puts you on that one's list. Ghost mode turns it on too. Starts off. Turn it on in HushGram settings > Stories.",
+      "description": "Keeps you off the viewer list of the lives you watch, so the host isn't told you're there. Your own lives still count their viewers. An optional eye button at the top of a live puts you on that one's list. Ghost mode turns it on too. Starts off. Turn it on in HushGram settings > Stories. Meta can see this one.",
       "category": "Ghost mode",
       "use": true,
       "dependencies": [
@@ -8277,7 +8277,7 @@
     },
     {
       "name": "View stories anonymously",
-      "description": "Keeps you off the viewer list of the stories you watch. Replying or reacting still shows you. An optional Mark as seen button lets you choose. Ghost mode turns it on too. Starts off. Turn it on in HushGram settings > Stories.",
+      "description": "Keeps you off the viewer list of the stories you watch. Replying or reacting still shows you. An optional Mark as seen button lets you choose. Ghost mode turns it on too. Starts off. Turn it on in HushGram settings > Stories. Meta can see this one.",
       "category": "Ghost mode",
       "use": true,
       "dependencies": [

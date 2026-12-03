@@ -51,7 +51,7 @@ public class HideCommentsSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
@@ -71,7 +71,7 @@ public class HideCommentsSettingsTest {
         Settings.HIDE_COMMENT_GIFT_BUTTON.resetToDefault();
         Settings.HIDE_COMMENT_ABOUT_BUTTON.resetToDefault();
         Settings.HIDE_COMMENT_FACEBOOK_ROW.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(boolean installed) throws Exception {
         PatchFamily.inBuildForTests = installed ? EnumSet.of(PatchFamily.HIDE_COMMENTS) : EnumSet.noneOf(PatchFamily.class);

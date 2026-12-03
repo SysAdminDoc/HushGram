@@ -70,7 +70,7 @@ public class LikePictureSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
 
     @After public void close() throws Exception {
@@ -81,7 +81,7 @@ public class LikePictureSettingsTest {
         Settings.GROW_LIKE_HEART.resetToDefault();
         Settings.LIKE_ANIMATION.resetToDefault();
         Settings.LIKE_PICTURE.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         File copy = copy();
         if (copy.exists()) assertTrue(copy.delete());
     }

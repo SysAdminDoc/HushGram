@@ -60,7 +60,7 @@ public class CategoryPagesSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS, PatchFamily.FOLLOWING_FEED,
                 PatchFamily.NOTIFICATION_GROUPS);
     }
@@ -77,7 +77,7 @@ public class CategoryPagesSettingsTest {
         Settings.ONLY_FOLLOWING.resetToDefault();
         Settings.LONG_PRESS_TO_ZOOM.resetToDefault();
         Settings.LONG_PRESS_ZOOM_STAYS_OPEN.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         SettingsEntry.onClosedByUser();
     }
 
@@ -95,6 +95,8 @@ public class CategoryPagesSettingsTest {
         List<String> titles = new ArrayList<>();
         for (int i = 0; i < screen.getPreferenceCount(); i++) {
             Preference item = screen.getPreference(i);
+            // Not a category: the section on a suspended account below them.
+            if (HushgramPreferenceFragment.SUSPENDED_KEY.equals(item.getKey())) continue;
             boolean row = item instanceof HushgramPreferenceFragment.Heading
                     && ((HushgramPreferenceFragment.Heading) item).collapsible;
             if (type == PreferenceCategory.class ? item instanceof PreferenceCategory
@@ -339,27 +341,25 @@ public class CategoryPagesSettingsTest {
         assertTrue(Settings.LONG_PRESS_ZOOM_STAYS_OPEN.savedValue());
     }
 
-    @Test public void expansionKeepsTheSignInNoticeAndNavigationOnTheMainScreen() throws Exception {
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(false);
+    @Test public void expansionKeepsTheRiskNoticeAndNavigationOnTheMainScreen() throws Exception {
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         Settings.CATEGORY_PAGES.save(true);
         open();
         PreferenceScreen screen = page.getPreferenceScreen();
-        Preference notice = screen.findPreference(HushgramPreferenceFragment.SIGN_IN_NOTICE_KEY);
+        Preference notice = screen.findPreference(HushgramPreferenceFragment.RISK_NOTICE_KEY);
         assertNotNull(notice);
         tap(categoryRow("Feed"));
         assertSame("expansion keeps the notice attached", notice,
-                screen.findPreference(HushgramPreferenceFragment.SIGN_IN_NOTICE_KEY));
-        assertEquals("Search leads the page", "hushgram_settings_search", screen.getPreference(0).getKey());
-        assertEquals("the list switch follows Search", "hushgram_view_toggle", screen.getPreference(1).getKey());
-        assertEquals("the notice follows navigation", HushgramPreferenceFragment.SIGN_IN_NOTICE_KEY,
-                screen.getPreference(2).getKey());
+                screen.findPreference(HushgramPreferenceFragment.RISK_NOTICE_KEY));
+        assertEquals("the notice leads the page", HushgramPreferenceFragment.RISK_NOTICE_KEY,
+                screen.getPreference(0).getKey());
+        assertEquals("Search follows it", "hushgram_settings_search", screen.getPreference(1).getKey());
+        assertEquals("the list switch follows Search", "hushgram_view_toggle", screen.getPreference(2).getKey());
 
-        assertTrue(notice.getOnPreferenceClickListener().onPreferenceClick(notice));
-        assertTrue(Settings.SIGN_IN_NOTICE_HIDDEN.savedValue());
+        assertNull("nothing on it takes a tap", notice.getOnPreferenceClickListener());
+        assertFalse(notice.isSelectable());
         tap(categoryRow("Feed"));
-        tap(categoryRow("Feed"));
-        assertNull("a notice hidden by a tap stays hidden",
-                screen.findPreference(HushgramPreferenceFragment.SIGN_IN_NOTICE_KEY));
+        assertSame("folding keeps it too", notice, screen.findPreference(HushgramPreferenceFragment.RISK_NOTICE_KEY));
     }
 
     @Test public void searchRevealsCollapsedMatchesThenRestoresEveryExpansion() throws Exception {

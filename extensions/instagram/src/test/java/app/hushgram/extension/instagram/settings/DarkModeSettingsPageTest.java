@@ -49,7 +49,7 @@ public class DarkModeSettingsPageTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         Settings.CATEGORY_PAGES.save(true);
         Settings.SETTINGS_BLACK_LOOK.resetToDefault();
         Settings.SETTINGS_LIGHT_LOOK.resetToDefault();
@@ -76,7 +76,7 @@ public class DarkModeSettingsPageTest {
             Settings.SETTINGS_LIGHT_LOOK.resetToDefault();
             Settings.SETTINGS_BLACK_LOOK.resetToDefault();
             Settings.CATEGORY_PAGES.resetToDefault();
-            Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+            HushgramPreferenceFragment.riskNoticeOffForTests = false;
             SettingsEntry.onClosedByUser();
         }
     }

@@ -53,7 +53,7 @@ public class CategoryGridTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS, PatchFamily.FOLLOWING_FEED,
                 PatchFamily.NOTIFICATION_GROUPS);
     }
@@ -67,7 +67,7 @@ public class CategoryGridTest {
         Settings.CATEGORY_GRID.resetToDefault();
         Settings.SETTINGS_BLACK_LOOK.resetToDefault();
         Settings.START_ON_FOLLOWING.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         BaseSettings.PAUSED.save(false);
         SettingsEntry.onClosedByUser();
     }
@@ -152,7 +152,9 @@ public class CategoryGridTest {
         List<String> titles = new ArrayList<>();
         for (int i = 0; i < screen.getPreferenceCount(); i++) {
             Preference item = screen.getPreference(i);
-            if (item instanceof HushgramPreferenceFragment.Heading) titles.add(String.valueOf(item.getTitle()));
+            // The section on a suspended account is no category, so it has no tile to stand in for it.
+            if (item instanceof HushgramPreferenceFragment.Heading
+                    && !HushgramPreferenceFragment.SUSPENDED_KEY.equals(item.getKey())) titles.add(String.valueOf(item.getTitle()));
         }
         return titles;
     }

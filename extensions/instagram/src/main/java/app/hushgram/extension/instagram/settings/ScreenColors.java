@@ -582,9 +582,9 @@ public final class ScreenColors {
 
     /**
      * Whether [preference] is the top row of the card it sits in. A section's rows share one card.
-     * On the page itself, the rows that open each category's page share one too, and Report a
-     * problem and Support HushGram join the About row they follow; every other row there is a card
-     * of its own.
+     * On the page itself, the rows that open each category's page share one too, and the rows that
+     * end the page (Report a problem, If your account gets suspended, Support HushGram) join the About
+     * row they follow; every other row there is a card of its own.
      */
     static boolean opensCard(Preference preference) {
         PreferenceGroup parent = preference.getParent();
@@ -604,8 +604,8 @@ public final class ScreenColors {
     }
 
     /**
-     * Two neighbours on the page itself that draw as one card: both open a page, or one of the two
-     * last rows (Report a problem, Support HushGram) follows a page's row or the other one, or
+     * Two neighbours on the page itself that draw as one card: both open a page, or one of the
+     * rows that end the page follows a page's row or another of them, or
      * Import follows Export at the top (#984).
      */
     private static boolean sharesCard(Preference above, Preference below) {
@@ -621,10 +621,11 @@ public final class ScreenColors {
         return HushgramPreferenceFragment.EXPORT_ROW_KEY.equals(key) || HushgramPreferenceFragment.IMPORT_ROW_KEY.equals(key);
     }
 
-    /** Report a problem and Support HushGram, which end the page. */
+    /** Report a problem, If your account gets suspended and Support HushGram, which end the page. */
     private static boolean closesPage(Preference preference) {
         String key = preference.getKey();
-        return HushgramPreferenceFragment.REPORT_ROW_KEY.equals(key) || HushgramPreferenceFragment.SUPPORT_ROW_KEY.equals(key);
+        return HushgramPreferenceFragment.REPORT_ROW_KEY.equals(key) || HushgramPreferenceFragment.SUSPENDED_KEY.equals(key)
+                || HushgramPreferenceFragment.SUPPORT_ROW_KEY.equals(key);
     }
 
     private static boolean opensPage(Preference preference) {
@@ -1104,6 +1105,8 @@ public final class ScreenColors {
         ScreenColors used = current();
         used.paintRow(row, preference);
         NewRowDots.paint(row, preference, used.accent);
+        // After paintRow, whose icon tint would turn the red "!" the heading's colour.
+        MetaSees.paint(row, preference, used);
     }
 
     /** Paints a section title with the colours on show, if there are any. */

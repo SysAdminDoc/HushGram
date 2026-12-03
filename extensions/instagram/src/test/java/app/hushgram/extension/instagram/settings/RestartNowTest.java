@@ -100,7 +100,8 @@ public class RestartNowTest {
             View bar = dialog.getView().findViewById(SettingsDialog.RESTART_ID);
             assertNull(page.getPreferenceScreen().findPreference("hushgram_status"));
             assertEquals(SettingsHeader.KEY, page.getPreferenceScreen().getPreference(0).getKey());
-            assertEquals("hushgram_settings_search", page.getPreferenceScreen().getPreference(1).getKey());
+            assertEquals(HushgramPreferenceFragment.RISK_NOTICE_KEY, page.getPreferenceScreen().getPreference(1).getKey());
+            assertEquals("hushgram_settings_search", page.getPreferenceScreen().getPreference(2).getKey());
             assertEquals("nothing owed, so no bar", View.GONE, bar.getVisibility());
 
             TwoStatePreference following = (TwoStatePreference) page.findPreference(Settings.START_ON_FOLLOWING.key);

@@ -367,7 +367,6 @@ Badges in the accent color	الشارات بلون التمييز
 Band	النطاق
 Bars to hide	الأشرطة المطلوب إخفاؤها
 Battery	البطارية
-Before you sign in	قبل تسجيل الدخول
 Below the Send message box	أسفل مربع إرسال الرسالة
 Bend light at the edges	ثني الضوء عند الحواف
 Best	الأفضل
@@ -539,7 +538,6 @@ Couldn't find the reel you came from	لم يتم العثور على Reel الذ
 Couldn't find this chat's messages.	لم يتم العثور على رسائل هذه المحادثة.
 Couldn't finish that change. Showing what's saved.	لم يتم إكمال ذلك التغيير. تُعرض المحفوظات.
 Couldn't hide this account	لم يتم إخفاء هذا الحساب
-Couldn't hide this notice. Try again.	لم يتم إخفاء هذا الإشعار. حاول مرة أخرى.
 Couldn't load this chat	لم يتم تحميل هذه المحادثة
 Couldn't load your emoji, so the phone's show.	تعذّر تحميل رموزك، فتظهر رموز الهاتف.
 Couldn't load your font. Pick it again in Layout.	لم يتم تحميل خطك. اختره مجددًا في التخطيط.
@@ -1456,7 +1454,6 @@ No view recorded	لا توجد مشاهدة مسجلة
 No view recorded since %s	لا توجد مشاهدة مسجلة منذ %s
 No words yet	لا توجد كلمات بعد
 Nobody	لا أحد
-Nobody outside Meta knows what gets an account suspended. A patched Instagram can't pass Google's check that it came from the Play Store, and no patch changes that. If you'd rather not risk your account, try a spare one first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in. On a rooted phone, a Root Mount install keeps the sign-in you already have.	لا أحد خارج Meta يعرف ما الذي يؤدي إلى تعليق الحساب. لا يمكن لـ Instagram المُعدَّل اجتياز تحقق Google من أنه جاء من Play Store، ولا يوجد تعديل يغيّر ذلك. إن كنت تفضّل عدم المخاطرة بحسابك، فجرّب حسابًا احتياطيًا أولًا. تثبيت التحديثات فوق النسخة الحالية بالمفتاح نفسه يحافظ على بيانات Instagram وتسجيل دخولك. وعلى هاتف الروت، يحافظ تثبيت Root Mount على تسجيل الدخول الذي لديك.
 None in this period. The last story they viewed is from %s	لا شيء في هذه الفترة. آخر قصة شاهدوها هي من %s
 None yet. Custom keeps Instagram's colors until you type one.	لا شيء بعد. يبقى الخيار المخصص بألوان Instagram حتى تكتب لونًا.
 None yet. Custom stays Instagram's blue until you type one.	لا شيء بعد. يبقى الخيار المخصص بأزرق Instagram حتى تكتب لونًا.
@@ -2277,7 +2274,6 @@ Tap an account to open its profile, where its follow button cancels the request.
 Tap sound on the tab bar	انقر على صوت النقر في شريط التبويبات
 Tap sound volume	مستوى صوت النقر
 Tap the video playing in a feed to pause it in place instead of opening it in Reels, and tap it again to play it. Ads keep Instagram's own tap.	انقر على الفيديو قيد التشغيل في الخلاصة لإيقافه في مكانه بدلًا من فتحه في Reels، وانقر عليه مجددًا لتشغيله. تظل الإعلانات تستجيب للنقر كما في Instagram.
-Tap to hide this.	انقر لإخفاء هذا.
 Tap to play	انقر للتشغيل
 Tap to see all %1$d, by kind or by search.	انقر لعرض كل %1$d، حسب النوع أو بالبحث.
 Tap to see all %1$d, or search them.	انقر لعرض كل %1$d، أو ابحث عنها.
@@ -3153,3 +3149,15 @@ Shortcut	اختصار
 Pick a chat first. Long press it in your inbox and tap Shortcut.	اختر دردشة أولًا. اضغط عليها مطولًا في صندوق الوارد واختر «اختصار».
 # context: Layout > Emoji pack row summary, added after the chosen pack's or file's sentence when no system app offers Instagram's EmojiCompat its emoji font (Google Play services on most phones). Instagram's own text views still draw the chosen emoji then; the rest of its text keeps the phone's.
 No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.	لا يوجد تطبيق نظام على هذا الهاتف يمنح Instagram خط الرموز التعبيرية، لذا يبقى بعض النص برموز هاتفك. في معظم الهواتف هذا التطبيق هو خدمات Google Play.
+# context: Settings > top risk notice, the If your account gets suspended section, and the red line under switches Meta can see
+Use at your own risk	الاستخدام على مسؤوليتك
+Meta doesn't allow modified versions of Instagram and can suspend accounts that use them. Switches marked with a red ! change what Instagram sends to Meta, so Meta can see them. What you turn on is up to you.	لا تسمح Meta بالنسخ المعدّلة من Instagram ويمكنها تعليق الحسابات التي تستخدمها. المفاتيح المميزة بعلامة ! حمراء تغيّر ما يرسله Instagram إلى Meta، لذا يمكن لـ Meta رؤيتها. ما تشغّله قرارك أنت.
+If your account gets suspended	إذا تم تعليق حسابك
+What to do and how to appeal	ما الذي تفعله وكيف تقدّم طعنًا
+Open Instagram or instagram.com in a browser, sign in and follow the steps on the suspension screen. The notice says how long you have to appeal, usually 180 days.	افتح Instagram أو instagram.com في متصفح، وسجّل الدخول واتبع الخطوات في شاشة التعليق. يذكر الإشعار المدة المتاحة لك لتقديم الطعن، وهي عادةً 180 يومًا.
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	قد يُطلب منك فيديو سيلفي أو صورة لبطاقة هويتك. هذا هو التحقق المعتاد من Meta.
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	لا تنشئ حسابًا جديدًا أثناء الانتظار، وتجاهل أي شخص يعرض استعادة حسابك مقابل المال.
+When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	عندما تعود إلى حسابك، أوقف المفاتيح المميزة بعلامة ! حمراء إن كنت تفضّل عدم المخاطرة مرة أخرى.
+To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	لتقليل المخاطرة من البداية، جرّب حسابًا احتياطيًا أولًا. تثبيت التحديثات فوق النسخة الحالية بالمفتاح نفسه يحافظ على بيانات Instagram وتسجيل دخولك، وعلى هاتف الروت يحافظ تثبيت Root Mount على تسجيل الدخول الذي لديك.
+Open Instagram's help page	فتح صفحة مساعدة Instagram
+Meta can see this. Using it can get your account suspended.	يمكن لـ Meta رؤية هذا. قد يؤدي استخدامه إلى تعليق حسابك.

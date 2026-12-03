@@ -65,7 +65,7 @@ public class SettingsRowAccessibilityTest {
 
     @Before public void prepare() {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         Settings.HIDE_ADS.save(false);
         Settings.START_ON_FOLLOWING.save(false);
         Settings.ONLY_FOLLOWING.save(true);
@@ -84,7 +84,7 @@ public class SettingsRowAccessibilityTest {
         PatchFamily.inBuildForTests = null;
         ScreenColors.shown = null;
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         Settings.CATEGORY_PAGES.resetToDefault();
         Settings.HIDE_ADS.resetToDefault();
         Settings.START_ON_FOLLOWING.resetToDefault();

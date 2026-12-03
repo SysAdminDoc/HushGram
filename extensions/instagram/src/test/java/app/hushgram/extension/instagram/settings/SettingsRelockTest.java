@@ -72,7 +72,7 @@ public class SettingsRelockTest {
         MessagesLockForTests.reset();
         MessagesLockForTests.askWith(asks);
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.MESSAGES_LOCK, PatchFamily.HIDE_ADS);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         Settings.UNLOCK_WITH.save(UnlockWith.PHONE_LOCK);
         Settings.LOCK_MESSAGES.save(true);
         Settings.HIDE_ADS.save(true);
@@ -94,7 +94,7 @@ public class SettingsRelockTest {
         Settings.LOCK_APP.resetToDefault();
         Settings.UNLOCK_WITH.resetToDefault();
         Settings.HIDE_ADS.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         PatchFamily.inBuildForTests = null;
     }
 

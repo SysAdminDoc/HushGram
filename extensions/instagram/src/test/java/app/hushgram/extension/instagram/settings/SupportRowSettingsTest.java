@@ -44,7 +44,7 @@ public class SupportRowSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS, PatchFamily.FOLLOWING_FEED);
         ShadowToast.reset();
     }
@@ -54,7 +54,7 @@ public class SupportRowSettingsTest {
         Utils.awaitBackgroundTasksForTests();
         PatchFamily.inBuildForTests = null;
         Settings.CATEGORY_PAGES.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         shadowOf(RuntimeEnvironment.getApplication()).checkActivities(false);
         SettingsEntry.onClosedByUser();
     }
@@ -146,16 +146,17 @@ public class SupportRowSettingsTest {
     }
 
     /**
-     * Report a problem sits right above it and opens HushGram's bug form with the versions, the
-     * phone and the switches that are on filled in, the ones a category page keeps off the screen
-     * too.
+     * Report a problem sits above it, with If your account gets suspended between, and opens HushGram's
+     * bug form with the versions, the phone and the switches that are on filled in, the ones a
+     * category page keeps off the screen too.
      */
     @Test public void reportAProblemSitsAboveItAndFillsInTheBugForm() throws Exception {
         Settings.CATEGORY_PAGES.save(true);
         Settings.HIDE_ADS.save(true);
         open();
         PreferenceScreen screen = page.getPreferenceScreen();
-        Preference report = screen.getPreference(screen.getPreferenceCount() - 2);
+        assertEquals(HushgramPreferenceFragment.SUSPENDED_KEY, screen.getPreference(screen.getPreferenceCount() - 2).getKey());
+        Preference report = screen.getPreference(screen.getPreferenceCount() - 3);
         assertEquals(HushgramPreferenceFragment.REPORT_ROW_KEY, report.getKey());
         assertEquals("Report a problem", String.valueOf(report.getTitle()));
         assertNull("Hide ads is on a category's page, not the home", screen.findPreference(Settings.HIDE_ADS.key));
@@ -184,7 +185,8 @@ public class SupportRowSettingsTest {
         open();
         shadowOf(RuntimeEnvironment.getApplication()).checkActivities(true);
         PreferenceScreen screen = page.getPreferenceScreen();
-        Preference report = screen.getPreference(screen.getPreferenceCount() - 2);
+        assertEquals(HushgramPreferenceFragment.SUSPENDED_KEY, screen.getPreference(screen.getPreferenceCount() - 2).getKey());
+        Preference report = screen.getPreference(screen.getPreferenceCount() - 3);
         assertEquals(HushgramPreferenceFragment.REPORT_ROW_KEY, report.getKey());
         assertTrue(report.getOnPreferenceClickListener().onPreferenceClick(report));
         ShadowLooper.idleMainLooper();

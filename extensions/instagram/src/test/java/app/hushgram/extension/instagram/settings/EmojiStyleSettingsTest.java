@@ -68,7 +68,7 @@ public class EmojiStyleSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         FontsForTests.reset();
         EmojiFontsForTests.reset();
     }
@@ -80,7 +80,7 @@ public class EmojiStyleSettingsTest {
         Settings.EMOJI_FONT.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         FontsForTests.reset();
         EmojiFontsForTests.reset();
         EmojiFontsForTests.removeKept();

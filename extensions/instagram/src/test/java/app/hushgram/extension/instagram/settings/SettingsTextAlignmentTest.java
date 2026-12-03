@@ -60,7 +60,7 @@ public class SettingsTextAlignmentTest {
     @Before public void host() {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
         RuntimeEnvironment.getApplication().getApplicationInfo().flags |= ApplicationInfo.FLAG_SUPPORTS_RTL;
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         RuntimeEnvironment.setFontScale(1f);
     }
 
@@ -71,7 +71,7 @@ public class SettingsTextAlignmentTest {
         Utils.awaitBackgroundTasksForTests();
         RuntimeEnvironment.setFontScale(1f);
         PatchFamily.inBuildForTests = null;
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
 
     @Test @Config(qualifiers = "ar-rEG-ldrtl-w320dp-h640dp-xhdpi")

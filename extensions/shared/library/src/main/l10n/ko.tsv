@@ -20,7 +20,6 @@ Asks Android to run Instagram at your screen's fastest refresh rate, at the same
 Match the video's frame rate	동영상 프레임 속도에 맞추기
 While a video plays, tells Android its frame rate and asks for a refresh rate that frame rate divides into, like 60 Hz for a 30 fps reel. With Use the highest refresh rate on, it asks for the fastest one that fits.	동영상이 재생되는 동안 프레임 속도를 Android에 알리고 그 배수인 주사율을 요청합니다. 예를 들어 30fps 릴스에는 60Hz입니다. 가장 높은 주사율 사용이 켜져 있으면 맞는 주사율 중 가장 빠른 것을 요청합니다.
 Back	뒤로
-Before you sign in	로그인 전에 읽어보세요
 Cancel	취소
 Chat saved in Downloads/HushGram.	Download/HushGram에 저장했어요.
 Chat saved in the app's Download folder.	앱의 Download 폴더에 저장했어요.
@@ -113,7 +112,6 @@ Instagram's own checks of who signed the app keep passing on this patched build.
 Joining the picture and sound	사진과 소리가 결합하는 중
 Licenses	라이선스
 Link expired. Reopen the item and try again.	링크가 만료되었습니다. 항목을 다시 열고 다시 시도하세요.
-Nobody outside Meta knows what gets an account suspended. A patched Instagram can't pass Google's check that it came from the Play Store, and no patch changes that. If you'd rather not risk your account, try a spare one first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in. On a rooted phone, a Root Mount install keeps the sign-in you already have.	Meta 밖에서는 아무도 어떤 행동이 계정 정지로 이어지는지 모릅니다. 패치된 Instagram은 Play 스토어에서 받은 앱인지 확인하는 Google의 검사를 통과할 수 없고, 어떤 패치로도 바꿀 수 없습니다. 계정이 위험해지는 것이 싫다면 먼저 보조 계정으로 시도해 보세요. 같은 서명 키로 위에 업데이트를 설치하면 Instagram 데이터와 로그인이 유지됩니다. 루팅된 휴대폰에서는 Root Mount 설치가 지금 로그인된 상태를 그대로 유지합니다.
 # context: a toast when Source code and issues or the Ko-fi row finds no browser; the next toast shows the address
 No app can open this link.	이 링크를 열 수 있는 앱이 없습니다.
 # context: a toast when Report a problem finds no browser; the next toast shows the GitHub address
@@ -149,8 +147,6 @@ Hide Instagram Plus prompts	Instagram Plus 안내 숨기기
 Takes Instagram's offers to try Plus out of chats, stories and menus. Nothing that comes with Plus is turned on.	채팅, 스토리, 메뉴에서 Plus를 사용해 보라는 Instagram의 제안을 없앱니다. Plus에 포함된 기능은 켜지지 않습니다.
 Stays in while paused	일시 정지 중에 유지되는 기능
 Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile.	복사하거나 공유하는 링크에서 추적 태그를 제거하고, 소개의 링크를 Instagram의 클릭 추적 없이 엽니다. 링크는 같은 게시물, 릴스, 프로필을 그대로 엽니다.
-Tap to hide this.	탭하여 이것을 숨기세요
-Couldn't hide this notice. Try again.	이 알림을 숨길 수 없습니다. 다시 시도하세요
 Tap to turn it back on.	탭하여 이것을 다시 활성화하세요
 The report isn't saved yet. Try again in a moment.	아직 진단 보고서를 저장할 수 없습니다. 잠시 후 다시 시도하세요
 Couldn't save the diagnostic report. Try again.	진단 보고서를 저장할 수 없습니다. 다시 시도하세요
@@ -3615,3 +3611,15 @@ Shortcut	바로가기
 Pick a chat first. Long press it in your inbox and tap Shortcut.	먼저 채팅을 고르세요. 받은 메시지함에서 채팅을 길게 누르고 바로가기를 탭하세요.
 # context: Layout > Emoji pack row summary, added after the chosen pack's or file's sentence when no system app offers Instagram's EmojiCompat its emoji font (Google Play services on most phones). Instagram's own text views still draw the chosen emoji then; the rest of its text keeps the phone's.
 No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.	이 휴대폰에는 Instagram에 이모지 글꼴을 제공하는 시스템 앱이 없어 일부 텍스트에는 휴대폰의 이모지가 그대로 표시됩니다. 대부분의 휴대폰에서는 Google Play 서비스가 그 앱입니다.
+# context: Settings > top risk notice, the If your account gets suspended section, and the red line under switches Meta can see
+Use at your own risk	사용에 따른 위험은 본인 책임입니다
+Meta doesn't allow modified versions of Instagram and can suspend accounts that use them. Switches marked with a red ! change what Instagram sends to Meta, so Meta can see them. What you turn on is up to you.	Meta는 수정된 Instagram을 허용하지 않으며, 이를 사용하는 계정을 정지할 수 있습니다. 빨간 ! 표시가 있는 스위치는 Instagram이 Meta로 보내는 내용을 바꾸기 때문에 Meta가 알 수 있습니다. 무엇을 켤지는 본인이 결정합니다.
+If your account gets suspended	계정이 정지되었다면
+What to do and how to appeal	해야 할 일과 이의 제기 방법
+Open Instagram or instagram.com in a browser, sign in and follow the steps on the suspension screen. The notice says how long you have to appeal, usually 180 days.	브라우저에서 Instagram 또는 instagram.com을 열고 로그인한 뒤 정지 안내 화면의 단계를 따르세요. 이의 제기 기한은 안내에 나와 있으며 보통 180일입니다.
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	셀피 동영상이나 신분증 사진을 요청할 수 있습니다. Meta의 일반적인 확인 절차입니다.
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	기다리는 동안 새 계정을 만들지 말고, 돈을 받고 계정을 되찾아 주겠다는 사람은 무시하세요.
+When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	다시 로그인되면, 위험을 다시 감수하고 싶지 않을 경우 빨간 ! 표시가 있는 스위치를 끄세요.
+To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	처음부터 위험을 줄이려면 먼저 보조 계정으로 시도해 보세요. 같은 서명 키로 위에 업데이트를 설치하면 Instagram 데이터와 로그인이 유지되고, 루팅된 휴대폰에서는 Root Mount 설치가 지금 로그인된 상태를 그대로 유지합니다.
+Open Instagram's help page	Instagram 도움말 페이지 열기
+Meta can see this. Using it can get your account suspended.	Meta가 알 수 있습니다. 사용하면 계정이 정지될 수 있습니다.

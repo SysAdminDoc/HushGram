@@ -82,7 +82,7 @@ public class SettingsHeaderLookTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         Settings.SETTINGS_BLACK_LOOK.resetToDefault();
         forgetEverything();
     }
@@ -92,7 +92,7 @@ public class SettingsHeaderLookTest {
         Utils.awaitBackgroundTasksForTests();
         PatchFamily.inBuildForTests = null;
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         Settings.SETTINGS_BLACK_LOOK.resetToDefault();
         forgetEverything();
         SettingsEntry.onClosedByUser();

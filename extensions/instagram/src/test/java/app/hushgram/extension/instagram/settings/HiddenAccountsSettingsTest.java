@@ -47,7 +47,7 @@ public class HiddenAccountsSettingsTest {
         clear();
         Settings.FEED_ACCOUNT.save("1");
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
@@ -55,7 +55,7 @@ public class HiddenAccountsSettingsTest {
         PatchFamily.inBuildForTests = null;
         PatchFamily.feedTypesForTests = null;
         clear();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void clear() {
         Settings.HIDDEN_ACCOUNTS.resetToDefault();

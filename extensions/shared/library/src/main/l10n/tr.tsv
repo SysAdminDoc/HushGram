@@ -19,7 +19,6 @@ Asks Android to run Instagram at your screen's fastest refresh rate, at the same
 Match the video's frame rate	Videonun kare hızına uy
 While a video plays, tells Android its frame rate and asks for a refresh rate that frame rate divides into, like 60 Hz for a 30 fps reel. With Use the highest refresh rate on, it asks for the fastest one that fits.	Bir video oynarken kare hızını Android'e bildirir ve bu hızın katı olan bir yenileme hızı ister, örneğin 30 fps bir reels videosu için 60 Hz. En yüksek yenileme hızını kullan açıkken uyan en yüksek hızı ister.
 Back	Geri
-Before you sign in	Giriş yapmadan önce
 Cancel	İptal
 Chat saved in Downloads/HushGram.	Sohbet İndirilenler/HushGram klasörüne kaydedildi.
 Chat saved in the app's Download folder.	Sohbet uygulamanın İndirme klasörüne kaydedildi.
@@ -112,7 +111,6 @@ Instagram's own checks of who signed the app keep passing on this patched build.
 Joining the picture and sound	Görüntü ve ses birleştiriliyor
 Licenses	Lisanslar
 Link expired. Reopen the item and try again.	Bağlantının süresi doldu. Öğeyi yeniden açıp tekrar dene.
-Nobody outside Meta knows what gets an account suspended. A patched Instagram can't pass Google's check that it came from the Play Store, and no patch changes that. If you'd rather not risk your account, try a spare one first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in. On a rooted phone, a Root Mount install keeps the sign-in you already have.	Meta dışında kimse bir hesabın neden askıya alındığını bilmiyor. Yamalı bir Instagram, Google'ın Play Store'dan geldiğini doğrulayan kontrolünü geçemez ve hiçbir yama bunu değiştirmez. Hesabını riske atmak istemiyorsan önce yedek bir hesapla dene. Güncellemeleri aynı imza anahtarıyla üzerine kurmak Instagram'ın verilerini ve oturumunu korur. Root'lu bir telefonda Root Mount kurulumu mevcut oturumunu korur.
 # context: a toast when Source code and issues or the Ko-fi row finds no browser; the next toast shows the address
 No app can open this link.	Bu bağlantıyı açabilecek uygulama yok.
 # context: a toast when Report a problem finds no browser; the next toast shows the GitHub address
@@ -148,8 +146,6 @@ Hide Instagram Plus prompts	Instagram Plus önerilerini gizle
 Takes Instagram's offers to try Plus out of chats, stories and menus. Nothing that comes with Plus is turned on.	Instagram'ın Plus'ı denemeni isteyen tekliflerini sohbetlerden, hikayelerden ve menülerden kaldırır. Plus ile gelen hiçbir şey açılmaz.
 Stays in while paused	Duraklatılsa da devrede kalır
 Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile.	Kopyaladığın veya paylaştığın bağlantılardan izleme etiketlerini kaldırır ve biyografideki bağlantıları Instagram'ın tıklama izleyicisi olmadan açar. Bağlantı yine aynı gönderiyi, reels'i veya profili açar.
-Tap to hide this.	Gizlemek için dokun.
-Couldn't hide this notice. Try again.	Bu bildirim gizlenemedi. Tekrar dene.
 Tap to turn it back on.	Yeniden açmak için dokun.
 The report isn't saved yet. Try again in a moment.	Rapor henüz kaydedilmedi. Birazdan tekrar dene.
 Couldn't save the diagnostic report. Try again.	Tanılama raporu kaydedilemedi. Tekrar dene.
@@ -3616,3 +3612,15 @@ Shortcut	Kısayol
 Pick a chat first. Long press it in your inbox and tap Shortcut.	Önce bir sohbet seç. Gelen kutunda ona uzun bas ve Kısayol'a dokun.
 # context: Layout > Emoji pack row summary, added after the chosen pack's or file's sentence when no system app offers Instagram's EmojiCompat its emoji font (Google Play services on most phones). Instagram's own text views still draw the chosen emoji then; the rest of its text keeps the phone's.
 No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.	Bu telefonda Instagram'a emoji yazı tipini veren bir sistem uygulaması yok, bu yüzden bazı metinler telefonunun emojilerini korur. Çoğu telefonda bu uygulama Google Play Hizmetleri'dir.
+# context: Settings > top risk notice, the If your account gets suspended section, and the red line under switches Meta can see
+Use at your own risk	Kullanım riski sana ait
+Meta doesn't allow modified versions of Instagram and can suspend accounts that use them. Switches marked with a red ! change what Instagram sends to Meta, so Meta can see them. What you turn on is up to you.	Meta, Instagram'ın değiştirilmiş sürümlerine izin vermez ve bunları kullanan hesapları askıya alabilir. Kırmızı ! ile işaretli anahtarlar Instagram'ın Meta'ya gönderdiklerini değiştirir, bu yüzden Meta onları görebilir. Neyi açacağın sana kalmış.
+If your account gets suspended	Hesabın askıya alınırsa
+What to do and how to appeal	Ne yapmalı ve nasıl itiraz edilir
+Open Instagram or instagram.com in a browser, sign in and follow the steps on the suspension screen. The notice says how long you have to appeal, usually 180 days.	Instagram'ı ya da bir tarayıcıda instagram.com'u aç, giriş yap ve askıya alma ekranındaki adımları izle. Bildirim, itiraz için ne kadar süren olduğunu söyler, genellikle 180 gün.
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	Senden bir video selfie ya da kimliğinin fotoğrafı istenebilir. Bu, Meta'nın olağan kontrolüdür.
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	Beklerken yeni hesap açma ve hesabını para karşılığında geri getirmeyi teklif eden herkesi görmezden gel.
+When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	Tekrar girdiğinde, yeniden risk almak istemiyorsan kırmızı ! ile işaretli anahtarları kapat.
+To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	Riski baştan azaltmak için önce yedek bir hesapla dene. Güncellemeleri aynı imza anahtarıyla üzerine kurmak Instagram'ın verilerini ve oturumunu korur, root'lu bir telefonda ise Root Mount kurulumu mevcut oturumunu korur.
+Open Instagram's help page	Instagram'ın yardım sayfasını aç
+Meta can see this. Using it can get your account suspended.	Meta bunu görebilir. Kullanmak hesabının askıya alınmasına yol açabilir.

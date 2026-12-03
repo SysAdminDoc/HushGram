@@ -108,7 +108,7 @@ val profileGridJumpPatch = bytecodePatch(
     name = "Jump a profile's posts to a date",
     description = "Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day, " +
         "with older posts as you scroll. Pull down for the newest again. Starts off. Turn it on in HushGram " +
-        "settings > Profiles.",
+        "settings > Profiles. Meta can see this one.",
 ) {
     category("Profiles")
     dependsOn(settingsPatch, instagramExtensionPatch)

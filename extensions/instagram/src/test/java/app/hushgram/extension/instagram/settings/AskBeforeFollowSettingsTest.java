@@ -46,7 +46,7 @@ public class AskBeforeFollowSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
@@ -54,7 +54,7 @@ public class AskBeforeFollowSettingsTest {
         PatchFamily.inBuildForTests = null;
         Settings.ASK_BEFORE_FOLLOW.resetToDefault();
         Settings.SKIP_FOLLOW_REVIEW.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(boolean installed) throws Exception {
         PatchFamily.inBuildForTests = installed ? EnumSet.of(PatchFamily.ASK_BEFORE_FOLLOW) : EnumSet.noneOf(PatchFamily.class);

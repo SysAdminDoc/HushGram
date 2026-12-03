@@ -45,7 +45,7 @@ public class AppProxySettingsTest {
         Settings.APP_PROXY.resetToDefault();
         Settings.APP_PROXY_SERVER.resetToDefault();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
@@ -53,7 +53,7 @@ public class AppProxySettingsTest {
         PatchFamily.inBuildForTests = null;
         Settings.APP_PROXY.resetToDefault();
         Settings.APP_PROXY_SERVER.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(boolean installed) throws Exception {
         PatchFamily.inBuildForTests = installed ? EnumSet.of(PatchFamily.APP_PROXY) : EnumSet.noneOf(PatchFamily.class);

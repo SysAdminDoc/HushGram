@@ -54,7 +54,7 @@ val splitNotesRowPatch = bytecodePatch(
     name = "Split the notes row",
     description = "Splits the row of notes at the top of your messages into three stacks, Instants, Notes and " +
         "Stories, the layout Instagram is trying out. It takes a restart. Starts off. Turn it on in HushGram " +
-        "settings > Messages.",
+        "settings > Messages. Meta can see this one.",
     default = true,
 ) {
     category("Messages")

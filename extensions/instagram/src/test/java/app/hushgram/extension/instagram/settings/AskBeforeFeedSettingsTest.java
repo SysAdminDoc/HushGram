@@ -44,7 +44,7 @@ public class AskBeforeFeedSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
 
     @After public void close() throws Exception {
@@ -53,7 +53,7 @@ public class AskBeforeFeedSettingsTest {
         PatchFamily.inBuildForTests = null;
         Settings.ASK_BEFORE_LIKE.resetToDefault();
         Settings.ASK_BEFORE_REFRESH.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
 
     private void open(EnumSet<PatchFamily> installed) throws Exception {

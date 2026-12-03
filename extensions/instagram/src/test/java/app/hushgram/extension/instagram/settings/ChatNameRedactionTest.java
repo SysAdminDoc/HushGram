@@ -77,7 +77,7 @@ public class ChatNameRedactionTest {
         MessagesLockForTests.askWith(asks);
         MessagesLockForTests.signIn(ACCOUNT);
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.MESSAGES_LOCK);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         BaseSettings.DEBUG.save(true);
         BaseSettings.DEBUG_LOG_FILTERS.save("all");
         for (int i = 0; i < NAMES.length; i++) {
@@ -102,7 +102,7 @@ public class ChatNameRedactionTest {
         MessagesLockForTests.reset();
         Settings.LOCKED_CHATS.resetToDefault();
         Settings.HIDDEN_CHATS.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         BaseSettings.DEBUG.resetToDefault();
         BaseSettings.DEBUG_LOG_FILTERS.resetToDefault();
         PatchFamily.inBuildForTests = null;

@@ -19,7 +19,6 @@ Asks Android to run Instagram at your screen's fastest refresh rate, at the same
 Match the video's frame rate	Bildrate des Videos übernehmen
 While a video plays, tells Android its frame rate and asks for a refresh rate that frame rate divides into, like 60 Hz for a 30 fps reel. With Use the highest refresh rate on, it asks for the fastest one that fits.	Teilt Android beim Abspielen eines Videos seine Bildrate mit und fragt nach einer Bildwiederholrate, die ein Vielfaches davon ist, etwa 60 Hz für ein Reel mit 30 fps. Ist „Höchste Bildwiederholrate nutzen“ an, fragt es nach der schnellsten, die passt.
 Back	Zurück
-Before you sign in	Bevor du dich anmeldest
 Cancel	Abbrechen
 Chat saved in Downloads/HushGram.	Chat in Downloads/HushGram gespeichert.
 Chat saved in the app's Download folder.	Chat im Download-Ordner der App gespeichert.
@@ -112,7 +111,6 @@ Instagram's own checks of who signed the app keep passing on this patched build.
 Joining the picture and sound	Bild und Ton werden zusammengefügt
 Licenses	Lizenzen
 Link expired. Reopen the item and try again.	Link abgelaufen. Öffne den Inhalt neu und versuche es noch einmal.
-Nobody outside Meta knows what gets an account suspended. A patched Instagram can't pass Google's check that it came from the Play Store, and no patch changes that. If you'd rather not risk your account, try a spare one first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in. On a rooted phone, a Root Mount install keeps the sign-in you already have.	Niemand außerhalb von Meta weiß, was zur Sperrung eines Kontos führt. Ein gepatchtes Instagram kann Googles Prüfung, ob es aus dem Play Store stammt, nicht bestehen, und kein Patch ändert das. Wenn du dein Konto nicht riskieren möchtest, probiere es zuerst mit einem Zweitkonto. Updates, die mit demselben Signaturschlüssel darüber installiert werden, behalten die Daten von Instagram und deine Anmeldung. Auf einem gerooteten Handy behält eine Root-Mount-Installation die Anmeldung, die du schon hast.
 # context: a toast when Source code and issues or the Ko-fi row finds no browser; the next toast shows the address
 No app can open this link.	Keine App kann diesen Link öffnen.
 # context: a toast when Report a problem finds no browser; the next toast shows the GitHub address
@@ -148,8 +146,6 @@ Hide Instagram Plus prompts	Instagram Plus-Hinweise ausblenden
 Takes Instagram's offers to try Plus out of chats, stories and menus. Nothing that comes with Plus is turned on.	Entfernt die Angebote von Instagram, Plus auszuprobieren, aus Chats, Storys und Menüs. Nichts, was zu Plus gehört, wird eingeschaltet.
 Stays in while paused	Bleibt während der Pause aktiv
 Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile.	Entfernt Tracking-Zusätze aus Links, die du kopierst oder teilst, und öffnet Links in der Biografie ohne Instagrams Klick-Tracker. Der Link öffnet weiterhin denselben Beitrag, dasselbe Reel oder Profil.
-Tap to hide this.	Zum Ausblenden tippen.
-Couldn't hide this notice. Try again.	Hinweis nicht ausgeblendet. Versuch es noch mal.
 Tap to turn it back on.	Zum Wiedereinschalten tippen.
 The report isn't saved yet. Try again in a moment.	Bericht noch ungespeichert. Versuch es gleich.
 Couldn't save the diagnostic report. Try again.	Bericht nicht gespeichert. Versuch es noch mal.
@@ -3616,3 +3612,15 @@ Shortcut	Kurzwahl
 Pick a chat first. Long press it in your inbox and tap Shortcut.	Wähle zuerst einen Chat. Halte ihn im Posteingang gedrückt und tippe auf „Kurzwahl“.
 # context: Layout > Emoji pack row summary, added after the chosen pack's or file's sentence when no system app offers Instagram's EmojiCompat its emoji font (Google Play services on most phones). Instagram's own text views still draw the chosen emoji then; the rest of its text keeps the phone's.
 No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.	Keine System-App auf diesem Handy gibt Instagram seine Emoji-Schrift, daher behält ein Teil des Textes die Emojis deines Handys. Auf den meisten Handys sind das die Google Play-Dienste.
+# context: Settings > top risk notice, the If your account gets suspended section, and the red line under switches Meta can see
+Use at your own risk	Nutzung auf eigene Gefahr
+Meta doesn't allow modified versions of Instagram and can suspend accounts that use them. Switches marked with a red ! change what Instagram sends to Meta, so Meta can see them. What you turn on is up to you.	Meta erlaubt keine veränderten Versionen von Instagram und kann Konten sperren, die sie nutzen. Schalter mit einem roten ! ändern, was Instagram an Meta sendet, deshalb kann Meta sie sehen. Was du einschaltest, liegt bei dir.
+If your account gets suspended	Wenn dein Konto gesperrt wird
+What to do and how to appeal	Was du tun kannst und wie du Einspruch einlegst
+Open Instagram or instagram.com in a browser, sign in and follow the steps on the suspension screen. The notice says how long you have to appeal, usually 180 days.	Öffne Instagram oder instagram.com in einem Browser, melde dich an und folge den Schritten auf dem Sperrbildschirm. Dort steht, wie lange du Einspruch einlegen kannst, meist 180 Tage.
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	Möglicherweise wirst du um ein Video-Selfie oder ein Foto deines Ausweises gebeten. Das ist Metas übliche Prüfung.
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	Erstelle kein neues Konto, während du wartest, und ignoriere alle, die anbieten, dein Konto gegen Geld zurückzuholen.
+When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	Wenn du wieder drin bist, schalte die Schalter mit einem roten ! aus, falls du es nicht noch einmal riskieren möchtest.
+To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	Um das Risiko von Anfang an zu senken, probiere es zuerst mit einem Zweitkonto. Updates, die mit demselben Signaturschlüssel darüber installiert werden, behalten die Daten von Instagram und deine Anmeldung, und auf einem gerooteten Handy behält eine Installation mit Root Mount die Anmeldung, die du schon hast.
+Open Instagram's help page	Hilfeseite von Instagram öffnen
+Meta can see this. Using it can get your account suspended.	Meta kann das sehen. Die Nutzung kann zur Sperrung deines Kontos führen.

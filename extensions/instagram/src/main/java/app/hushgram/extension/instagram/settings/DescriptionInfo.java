@@ -56,8 +56,8 @@ final class DescriptionInfo {
             return;
         }
         // Android's own bind shows the summary again on the next bind, so hiding it here is undone
-        // for a row that no longer wants it.
-        summary.setVisibility(View.GONE);
+        // for a row that no longer wants it. A switch Meta can see keeps its red line in sight.
+        if (!MetaSees.keepOnlyLine(summary)) summary.setVisibility(View.GONE);
         // As tall as the title's letters, so a larger font size grows it along with them.
         int size = Math.max(dp(title, 16), Math.round(title.getTextSize()));
         Mark mark = new Mark(title.getCurrentTextColor(), size);

@@ -63,7 +63,7 @@ public class RestartReopensSettingsTest {
         app.getApplicationInfo().targetSdkVersion = 37;
         SettingsEntry.onClosedByUser();
         Settings.CATEGORY_PAGES.save(true);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS, PatchFamily.FOLLOWING_FEED);
@@ -84,7 +84,7 @@ public class RestartReopensSettingsTest {
         RestartNow.endProcessForTests = null;
         PatchFamily.inBuildForTests = null;
         Settings.START_ON_FOLLOWING.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         SettingsEntry.onClosedByUser();
     }
 

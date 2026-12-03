@@ -19,7 +19,6 @@ Asks Android to run Instagram at your screen's fastest refresh rate, at the same
 Match the video's frame rate	Sesuaikan dengan frame rate video
 While a video plays, tells Android its frame rate and asks for a refresh rate that frame rate divides into, like 60 Hz for a 30 fps reel. With Use the highest refresh rate on, it asks for the fastest one that fits.	Saat video diputar, memberi tahu Android frame rate-nya dan meminta refresh rate kelipatannya, misalnya 60 Hz untuk reel 30 fps. Saat Gunakan refresh rate tertinggi aktif, yang diminta adalah yang tercepat yang cocok.
 Back	Kembali
-Before you sign in	Sebelum Anda masuk
 Cancel	Batal
 Chat saved in Downloads/HushGram.	Obrolan disimpan di Download/HushGram.
 Chat saved in the app's Download folder.	Obrolan disimpan di folder Download aplikasi.
@@ -112,7 +111,6 @@ Instagram's own checks of who signed the app keep passing on this patched build.
 Joining the picture and sound	Menggabungkan gambar dan suara
 Licenses	Lisensi
 Link expired. Reopen the item and try again.	Tautan kedaluwarsa. Buka ulang kontennya lalu coba lagi.
-Nobody outside Meta knows what gets an account suspended. A patched Instagram can't pass Google's check that it came from the Play Store, and no patch changes that. If you'd rather not risk your account, try a spare one first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in. On a rooted phone, a Root Mount install keeps the sign-in you already have.	Tidak ada yang tahu di luar Meta apa yang membuat akun ditangguhkan. Instagram yang sudah di-patch tidak bisa lolos pemeriksaan Google bahwa aplikasi itu berasal dari Play Store, dan tidak ada patch yang mengubahnya. Jika tidak ingin mempertaruhkan akunmu, coba dulu dengan akun cadangan. Memasang pembaruan di atasnya dengan kunci penandatanganan yang sama menjaga data Instagram dan loginmu. Di ponsel yang di-root, pemasangan Root Mount menjaga login yang sudah ada.
 # context: a toast when Source code and issues or the Ko-fi row finds no browser; the next toast shows the address
 No app can open this link.	Tidak ada aplikasi untuk membuka tautan ini.
 # context: a toast when Report a problem finds no browser; the next toast shows the GitHub address
@@ -148,8 +146,6 @@ Hide Instagram Plus prompts	Sembunyikan ajakan Instagram Plus
 Takes Instagram's offers to try Plus out of chats, stories and menus. Nothing that comes with Plus is turned on.	Menghapus tawaran Instagram untuk mencoba Plus dari chat, cerita, dan menu. Tidak ada fitur Plus yang diaktifkan.
 Stays in while paused	Tetap aktif saat dijeda
 Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile.	Menghapus tag pelacak dari tautan yang kamu salin atau bagikan, dan membuka tautan di bio tanpa pelacak klik Instagram. Tautan tetap membuka postingan, reel, atau profil yang sama.
-Tap to hide this.	Ketuk untuk menyembunyikan ini.
-Couldn't hide this notice. Try again.	Pemberitahuan gagal disembunyikan. Coba lagi.
 Tap to turn it back on.	Ketuk untuk mengaktifkan HushGram lagi.
 The report isn't saved yet. Try again in a moment.	Laporan belum tersimpan. Coba lagi sebentar lagi.
 Couldn't save the diagnostic report. Try again.	Laporan diagnostik tidak dapat disimpan. Coba lagi.
@@ -3616,3 +3612,15 @@ Shortcut	Pintasan
 Pick a chat first. Long press it in your inbox and tap Shortcut.	Pilih chat dulu. Tekan lama chat itu di kotak masuk, lalu ketuk Pintasan.
 # context: Layout > Emoji pack row summary, added after the chosen pack's or file's sentence when no system app offers Instagram's EmojiCompat its emoji font (Google Play services on most phones). Instagram's own text views still draw the chosen emoji then; the rest of its text keeps the phone's.
 No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.	Tidak ada aplikasi sistem di ponsel ini yang memberi Instagram font emojinya, jadi sebagian teks tetap memakai emoji ponselmu. Di kebanyakan ponsel, aplikasi itu adalah Layanan Google Play.
+# context: Settings > top risk notice, the If your account gets suspended section, and the red line under switches Meta can see
+Use at your own risk	Gunakan dengan risiko Anda sendiri
+Meta doesn't allow modified versions of Instagram and can suspend accounts that use them. Switches marked with a red ! change what Instagram sends to Meta, so Meta can see them. What you turn on is up to you.	Meta tidak mengizinkan versi Instagram yang dimodifikasi dan dapat menangguhkan akun yang menggunakannya. Sakelar bertanda ! merah mengubah apa yang dikirim Instagram ke Meta, jadi Meta dapat melihatnya. Apa yang Anda nyalakan adalah keputusan Anda.
+If your account gets suspended	Jika akun Anda ditangguhkan
+What to do and how to appeal	Apa yang harus dilakukan dan cara mengajukan banding
+Open Instagram or instagram.com in a browser, sign in and follow the steps on the suspension screen. The notice says how long you have to appeal, usually 180 days.	Buka Instagram atau instagram.com di browser, masuk, lalu ikuti langkah di layar penangguhan. Pemberitahuan itu menyebutkan berapa lama waktu Anda untuk mengajukan banding, biasanya 180 hari.
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	Anda mungkin diminta video selfie atau foto kartu identitas. Itu pemeriksaan biasa dari Meta.
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	Jangan membuat akun baru selama menunggu, dan abaikan siapa pun yang menawarkan untuk mengembalikan akun Anda dengan bayaran.
+When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	Setelah bisa masuk lagi, matikan sakelar bertanda ! merah jika Anda tidak ingin mengambil risiko lagi.
+To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	Untuk menurunkan risiko sejak awal, coba dulu dengan akun cadangan. Memasang pembaruan di atasnya dengan kunci penandatanganan yang sama menjaga data Instagram dan login Anda, dan di ponsel yang di-root, pemasangan Root Mount menjaga login yang sudah ada.
+Open Instagram's help page	Buka halaman bantuan Instagram
+Meta can see this. Using it can get your account suspended.	Meta dapat melihat ini. Menggunakannya dapat membuat akun Anda ditangguhkan.

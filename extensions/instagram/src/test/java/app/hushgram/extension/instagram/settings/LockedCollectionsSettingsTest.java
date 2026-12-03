@@ -65,7 +65,7 @@ public class LockedCollectionsSettingsTest {
         MessagesLockForTests.askWith(asks);
         MessagesLockForTests.signIn(ACCOUNT);
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.MESSAGES_LOCK);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         Settings.LOCK_MESSAGES.save(false);
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
@@ -84,7 +84,7 @@ public class LockedCollectionsSettingsTest {
         MessagesLockForTests.reset();
         Settings.LOCKED_COLLECTIONS.resetToDefault();
         Settings.LOCK_MESSAGES.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         PatchFamily.inBuildForTests = null;
     }
 

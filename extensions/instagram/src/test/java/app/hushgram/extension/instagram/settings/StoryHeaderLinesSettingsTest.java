@@ -39,7 +39,7 @@ public class StoryHeaderLinesSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
@@ -48,7 +48,7 @@ public class StoryHeaderLinesSettingsTest {
         Settings.HIDE_STORY_CAMERA_CREDIT.resetToDefault();
         Settings.HIDE_STORY_APP_CREDIT.resetToDefault();
         Settings.HIDE_STORY_TRANSLATION.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(EnumSet<PatchFamily> build) throws Exception {
         PatchFamily.inBuildForTests = build;

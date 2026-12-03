@@ -99,7 +99,7 @@ public class SettingsVisualCaptureTest {
         RuntimeEnvironment.setFontScale(1f);
         PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
         Settings.CATEGORY_PAGES.save(true);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         BaseSettings.PAUSED.save(false);
         BaseSettings.SAFE_MODE.save(false);
         PauseForTests.resume();
@@ -111,7 +111,7 @@ public class SettingsVisualCaptureTest {
         Utils.awaitBackgroundTasksForTests();
         PatchFamily.inBuildForTests = null;
         Settings.CATEGORY_PAGES.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         Settings.DATE_SETTINGS_EXPORT.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
@@ -998,7 +998,8 @@ public class SettingsVisualCaptureTest {
         for (int i = 0; i < screen.getPreferenceCount(); i++) {
             Preference item = screen.getPreference(i);
             if (item instanceof HushgramPreferenceFragment.Heading
-                    && ((HushgramPreferenceFragment.Heading) item).collapsible) result.add(item);
+                    && ((HushgramPreferenceFragment.Heading) item).collapsible
+                    && !HushgramPreferenceFragment.SUSPENDED_KEY.equals(item.getKey())) result.add(item);
         }
         return result;
     }

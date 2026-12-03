@@ -55,7 +55,8 @@ internal const val INBOX_TABS_FLAG = 0x81064000001ec6L
 val inboxTabsPatch = bytecodePatch(
     name = "Primary and General tabs",
     description = "Adds the Primary and General tabs professional accounts get to your messages, for any " +
-        "account. Experimental. It takes a restart. Starts off. Turn it on in HushGram settings > Messages.",
+        "account. Experimental. It takes a restart. Starts off. Turn it on in HushGram settings > Messages. " +
+        "Meta can see this one.",
     default = true,
 ) {
     category("Messages")

@@ -243,18 +243,29 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     static final String LOCK_ROW_KEY = "hushgram_settings_lock_row";
     /** The English of the row listing what Pause can't reach, and its key in {@link L10n}. */
     static final String STAYS_WHILE_PAUSED = "Stays in while paused";
-    /** The Before you sign in notice's key, which finds it on the screen. */
-    static final String SIGN_IN_NOTICE_KEY = "hushgram_sign_in_notice";
+    /** The Use at your own risk notice's key, which finds it on the screen. */
+    static final String RISK_NOTICE_KEY = "hushgram_risk_notice";
+    /** If your account gets suspended, the section above Support HushGram, and its link's key. */
+    static final String SUSPENDED_KEY = "hushgram_if_suspended";
+    static final String SUSPENDED_HELP_KEY = "hushgram_if_suspended_help";
+    /** Instagram's help page on a suspended or disabled account and how to appeal. */
+    static final String SUSPENDED_HELP_URL = "https://help.instagram.com/366993040048856";
+    static final String SUSPENDED_HELP_ADDRESS = SUSPENDED_HELP_URL.substring(SUSPENDED_HELP_URL.indexOf("://") + 3);
+    /**
+     * Set by tests that count the home page's rows from Search down, written before the notice
+     * came first. The page always shows it.
+     */
+    static boolean riskNoticeOffForTests;
     /**
      * Export and Import HushGram settings, which the Settings backup category builds. On the home
-     * page they sit right under the notice (#984); a search or the category's own page shows them
-     * in the category, as before.
+     * page they sit right under the list switch (#984); a search or the category's own page shows
+     * them in the category, as before.
      */
     static final String EXPORT_ROW_KEY = "hushgram_export_configuration";
     static final String IMPORT_ROW_KEY = "hushgram_import_configuration";
     /**
-     * Their orders, which put them after the notice and ahead of the grid switch on the home page,
-     * and the Date and Undo rows' around them in the category, so its own page keeps its order.
+     * Their orders, which put them after the list switch and ahead of the grid switch on the home
+     * page, and the Date and Undo rows' around them in the category, so its own page keeps its order.
      */
     static final int EXPORT_ORDER = -28;
     static final int DATE_IN_NAME_ORDER = -27;
@@ -399,8 +410,13 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     private int shownGroup = -1;
     /** HushGram's name over the page while the black or the light look is on (#455, #762). */
     @Nullable private Preference header;
-    /** Before you sign in, while no tap has hidden it. The home page's, like the status card. */
-    @Nullable private Preference beforeSignIn;
+    /** Use at your own risk, under the header. The home page's, like the status card. */
+    @Nullable private Preference riskNotice;
+    /** If your account gets suspended, and its rows, kept apart from the categories above it. */
+    @Nullable private Heading suspended;
+    private final List<Preference> suspendedRows = new ArrayList<>();
+    /** Whether a tap has opened it. */
+    private boolean suspendedOpen;
     @Nullable private String restoredCategory;
     private int restoredPosition = -1;
     private int restoredTop;
@@ -446,6 +462,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             restoredPosition = state.getInt("hushgram_category_position", -1);
             restoredTop = state.getInt("hushgram_category_top", 0);
             shownGroup = state.getInt("hushgram_category_group", -1);
+            suspendedOpen = state.getBoolean("hushgram_suspended_open", false);
             documentRequest = state.getInt("hushgram_document_request", 0);
             // Older saved pages used the operation itself as their Android request code.
             documentCode = state.getInt("hushgram_document_code", documentRequest);
@@ -486,6 +503,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         state.putString("hushgram_configuration_export", configurationExportToken);
         state.putStringArrayList("hushgram_expanded_categories", new ArrayList<>(expandedCategories));
         state.putInt("hushgram_category_group", shownGroup);
+        state.putBoolean("hushgram_suspended_open", suspendedOpen);
         if (lastCategory != null) state.putString("hushgram_open_category", lastCategory);
         ListView list = listView();
         boolean searching = !searchQuery.trim().isEmpty();
@@ -739,11 +757,12 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         Preference status = statusCard(context);
         status.setOrder(-40);
         screen.addPreference(status);
-        // Search and the list switch lead the page; notices and recovery follow them.
-        beforeSignIn = null;
-        if (!Settings.SIGN_IN_NOTICE_HIDDEN.savedValue()) {
-            Preference notice = beforeSignIn = signInNotice(context, screen);
-            notice.setOrder(-30);
+        // The risk notice comes first, under the header, then Search and the list switch; recovery
+        // follows them.
+        riskNotice = null;
+        if (!riskNoticeOffForTests) {
+            Preference notice = riskNotice = riskNotice(context);
+            notice.setOrder(-55);
             screen.addPreference(notice);
         }
         viewToggle.setOrder(-45);
@@ -820,7 +839,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         bug.setTitle(L10n.t("Report a problem"));
         bug.setSummary(L10n.t("Opens a GitHub report with your versions and settings filled in. Add what happened."));
         bug.setPersistent(false);
-        bug.setOrder(Integer.MAX_VALUE / 2 - 1);
+        // Above If your account gets suspended, which sits right above Support HushGram.
+        bug.setOrder(Integer.MAX_VALUE / 2 - 2);
         bug.setOnPreferenceClickListener(p -> {
             ReportProblemForm.open(p.getContext(), everyRow());
             return true;
@@ -1133,6 +1153,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 return true;
             });
         }
+        // After the categories are walked, so it isn't taken for one of them.
+        suspended = suspendedSection(context, screen);
         // After every row is known: a first open counts them all as seen, so a fresh install has no dots.
         NewRowDots.start(context, searchableRows);
         Set<String> available = new HashSet<>();
@@ -1995,6 +2017,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         });
         row.setChecked(GhostMode.on(GhostMode.picked(ghostSwitches)));
         mark(row, SettingsIcons.HIDDEN);
+        // Every switch it turns is one Meta can see. No key: a key with no setting is logged as a fault.
+        MetaSees.mark(row);
         return row;
     }
 
@@ -2077,17 +2101,16 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         PreferenceCategory under = pages ? shownPage() : null;
         PreferenceCategory page = listing ? under : null;
         boolean own = listing && ownPages();
-        // The home page with no search: Export and Import sit on it under the notice (#984).
+        // The home page with no search: Export and Import sit on it under the list switch (#984).
         boolean home = under == null && terms.length == 0;
         // Each look puts HushGram's name at the top (#455, #762, #797).
         boolean named = Settings.SETTINGS_BLACK_LOOK.savedValue() || Settings.SETTINGS_LIGHT_LOOK.savedValue()
                 || Settings.SETTINGS_FOLLOW_DARK_MODE.savedValue() || Settings.SETTINGS_INSTAGRAM_LOOK.savedValue();
-        for (Preference top : new Preference[]{header, statusCard, beforeSignIn, viewToggle, gridToggle, search}) {
+        for (Preference top : new Preference[]{header, riskNotice, statusCard, viewToggle, gridToggle, search}) {
             if (top == null) continue;
-            // A tap hid the notice for good and took it off the screen. It stays off.
-            if (top == beforeSignIn && Settings.SIGN_IN_NOTICE_HIDDEN.savedValue()) continue;
-            // The header stays while searching. Taking a row off above the field moved the field's
-            // place in the list mid-word, and a hardware keyboard's next key was dropped.
+            // The header and the risk notice stay while searching, and the search scrolls them off.
+            // Taking a row off above the field moved the field's place in the list mid-word, and a
+            // hardware keyboard's next key was dropped.
             boolean hidden = under != null && top != search || (top == statusCard ? !HushgramPause.isPaused()
                     : top == gridToggle ? !listing : top == header && !named);
             if (hidden) {
@@ -2225,6 +2248,27 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             if (shown) {
                 if (row.getParent() != screen) screen.addPreference(row);
             } else if (row.getParent() == screen) screen.removePreference(row);
+        }
+        // If your account gets suspended, between those two: open in place after a tap on its
+        // heading, and in a search, its rows that match. Never a tile, a chip or a page of its own.
+        if (suspended != null) {
+            boolean open = !listing || suspendedOpen;
+            String heading = searchText(suspended.getTitle()) + " " + searchText(suspended.getSummary());
+            boolean filled = false;
+            for (Preference row : suspendedRows) {
+                String text = heading + " " + searchText(row.getTitle()) + " " + searchText(row.getSummary())
+                        + " banned ban suspended suspension disabled disable appeal locked account help";
+                boolean match = SearchWords.holdsAll(text, needs);
+                if (terms.length > 0 && match) matches++;
+                filled |= match;
+                if (open && match) {
+                    if (row.getParent() != suspended) suspended.addPreference(row);
+                } else if (row.getParent() == suspended) suspended.removePreference(row);
+            }
+            suspended.display(listing, open, named);
+            if (filled && page == null) {
+                if (suspended.getParent() != screen) screen.addPreference(suspended);
+            } else if (suspended.getParent() == screen) screen.removePreference(suspended);
         }
         // removePreference notifies even when absent. No-op changes mustn't rebind live Cancel.
         if (terms.length > 0 && matches == 0) {
@@ -4317,31 +4361,122 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     }
 
     /**
-     * What's known about the account and a patched Instagram, under the status card until a tap
-     * hides it for good: Google's check fails on a re-signed build whatever the patches do, and
-     * what keeps the sign-in. It ranks no install or account as safer, since nobody outside Meta
-     * knows what gets an account suspended.
+     * Use at your own risk, at the top of the home page for good (Matt, 2026-12-03): Meta can
+     * suspend an account on a modified Instagram, and the switches with a red "!" are ones Meta can
+     * see. Plain text with no tap, so nothing hides it. The "!" is {@link MetaSees}' red one.
      */
-    private static Preference signInNotice(Context context, PreferenceScreen screen) {
+    private static Preference riskNotice(Context context) {
         Row notice = new Row(context);
         notice.setPersistent(false);
-        notice.setKey(SIGN_IN_NOTICE_KEY);
+        notice.setKey(RISK_NOTICE_KEY);
+        notice.setSelectable(false);
+        // A stand-in that sizes the icon's place. MetaSees paints the red "!" over it as it binds.
         notice.setIcon(SettingsIcons.icon(context, SettingsIcons.ABOUT, ScreenColors.current().heading));
-        notice.setTitle(L10n.t("Before you sign in"));
-        notice.setSummary(L10n.t("Nobody outside Meta knows what gets an account suspended. A patched Instagram "
-                + "can't pass Google's check that it came from the Play Store, and no patch changes that. If you'd "
-                + "rather not risk your account, try a spare one first. Installing updates over the top with the "
-                + "same signing key keeps Instagram's data and your sign-in. On a rooted phone, a Root Mount install "
-                + "keeps the sign-in you already have.")
-                // Its own line: two translations joined by a space can read as one broken sentence.
-                + "\n\n" + L10n.t("Tap to hide this."));
-        notice.actsAtOnce = true;
-        notice.setOnPreferenceClickListener(row -> {
-            if (Settings.SIGN_IN_NOTICE_HIDDEN.save(true)) screen.removePreference(row);
-            else Utils.showToastLong(L10n.t(context, "Couldn't hide this notice. Try again."));
+        notice.setTitle(L10n.t("Use at your own risk"));
+        notice.setSummary(L10n.t("Meta doesn't allow modified versions of Instagram and can suspend accounts that use "
+                + "them. Switches marked with a red ! change what Instagram sends to Meta, so Meta can see them. "
+                + "What you turn on is up to you."));
+        return notice;
+    }
+
+    /**
+     * If your account gets suspended, just above Support HushGram: what to do and how to appeal,
+     * opened in place with a tap on its heading. Kept apart from the categories, so it's never a tile,
+     * a chip or a page of its own, and filterSettings shows it as the rows below the categories.
+     */
+    private Heading suspendedSection(Context context, PreferenceScreen screen) {
+        Heading section = new Heading(context);
+        section.setTitle(L10n.t("If your account gets suspended"));
+        section.icon = SettingsIcons.ABOUT;
+        section.intro = L10n.t("What to do and how to appeal");
+        section.setKey(SUSPENDED_KEY);
+        // Right above Support HushGram, below Report a problem.
+        section.setOrder(Integer.MAX_VALUE / 2 - 1);
+        mark(section, SettingsIcons.ABOUT);
+        section.setOnPreferenceClickListener(tapped -> {
+            toggleSuspended();
             return true;
         });
-        return notice;
+        screen.addPreference(section);
+        suspendedRows.clear();
+        // Text with no title, each with an icon like every row in a category, so they line up.
+        String[][] steps = {
+                {SettingsIcons.PHONE, L10n.t("Open Instagram or instagram.com in a browser, sign in and follow the steps "
+                        + "on the suspension screen. The notice says how long you have to appeal, usually 180 days.")},
+                {SettingsIcons.PERSON, L10n.t("It may ask for a video selfie or a photo of your ID. That's Meta's normal check.")},
+                {SettingsIcons.BLOCK, L10n.t("Don't make a new account while you wait, and ignore anyone who offers to get "
+                        + "your account back for money.")},
+                {SettingsIcons.SETTINGS, L10n.t("When you're back in, turn off the switches marked with a red ! if you'd "
+                        + "rather not risk it again.")},
+                {SettingsIcons.UPDATES, L10n.t("To lower the risk from the start, try a spare account first. Installing "
+                        + "updates over the top with the same signing key keeps Instagram's data and your sign-in, and on "
+                        + "a rooted phone a Root Mount install keeps the sign-in you already have.")},
+        };
+        for (String[] step : steps) {
+            Preference row = info(context, null, step[1]);
+            suspendedRows.add(mark(row, step[0]));
+        }
+        Row help = new Row(context);
+        help.setKey(SUSPENDED_HELP_KEY);
+        help.setTitle(L10n.t("Open Instagram's help page"));
+        help.setSummary(SUSPENDED_HELP_ADDRESS);
+        help.setPersistent(false);
+        help.setOnPreferenceClickListener(p -> {
+            openSuspendedHelp(p.getContext());
+            return true;
+        });
+        mark(help, SettingsIcons.OPENING);
+        suspendedRows.add(help);
+        // Orders of their own, so a row a search added first doesn't stay ahead of the others.
+        for (int i = 0; i < suspendedRows.size(); i++) suspendedRows.get(i).setOrder(i);
+        return section;
+    }
+
+    /** Opens or folds If your account gets suspended, keeping the row tapped where it was. */
+    private void toggleSuspended() {
+        if (!categoryPages() || !searchQuery.trim().isEmpty()) return;
+        suspendedOpen = !suspendedOpen;
+        ListView list = listView();
+        Heading section = suspended;
+        int top = 0;
+        if (list != null && section != null) {
+            for (int i = 0; i < list.getChildCount(); i++) {
+                int at = list.getFirstVisiblePosition() + i;
+                if (at < list.getCount() && list.getItemAtPosition(at) == section) {
+                    top = list.getChildAt(i).getTop() - list.getPaddingTop();
+                    break;
+                }
+            }
+        }
+        filterSettings();
+        int kept = top;
+        if (list != null && section != null) list.post(() -> {
+            if (list != listView()) return;
+            for (int i = 0; i < list.getCount(); i++) {
+                if (list.getItemAtPosition(i) == section) {
+                    list.setSelectionFromTop(i, kept);
+                    return;
+                }
+            }
+        });
+    }
+
+    /** Instagram's help page on appeals, for a browser, in a task of its own like the Ko-fi page. */
+    static Intent suspendedHelpIntent() {
+        return new Intent(Intent.ACTION_VIEW, Uri.parse(SUSPENDED_HELP_URL))
+                .addCategory(Intent.CATEGORY_BROWSABLE)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    }
+
+    /** Opens Instagram's help page, or says no app here can, as Support HushGram does. */
+    static void openSuspendedHelp(Context context) {
+        try {
+            context.startActivity(suspendedHelpIntent());
+        } catch (ActivityNotFoundException | SecurityException missing) {
+            Logger.printInfo(() -> "No app opened the suspension help link");
+            Utils.showToastLong(L10n.t("No app can open this link."));
+            Utils.showToastLong(SUSPENDED_HELP_ADDRESS);
+        }
     }
 
     void resumeFromOverview() {
@@ -12584,7 +12719,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             }
             info.setClassName(role.getName());
             // A Switch role reads its own label instead of aggregating descendant TextViews.
-            CharSequence title = preference.getTitle(), summary = preference.getSummary();
+            CharSequence title = preference.getTitle(), summary = MetaSees.spoken(preference, preference.getSummary());
             info.setContentDescription(TextUtils.isEmpty(summary) ? title : TextUtils.isEmpty(title)
                     ? summary : TextUtils.concat(title, "\n", summary));
             if (preference instanceof TwoStatePreference) {

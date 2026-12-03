@@ -69,7 +69,7 @@ public class NewRowDotsTest {
         PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         locate(key());
     }
 
@@ -92,7 +92,7 @@ public class NewRowDotsTest {
         if (controller != null) controller.close();
         Settings.CATEGORY_PAGES.resetToDefault();
         Settings.DESCRIPTIONS_BEHIND_INFO.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         BaseSettings.PAUSED.resetToDefault();
         PatchFamily.inBuildForTests = null;
         ScreenColors.shown = null;

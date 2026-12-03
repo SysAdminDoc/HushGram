@@ -78,8 +78,8 @@ public class PauseRecoveryTest {
                 page.searchSettings("");
                 Preference status = statusCard(page);
                 page.searchSettings("zzzz no settings");
-                // The black page's header, the search field and the view toggle sit above it.
-                assertSame(status, page.getPreferenceScreen().getPreference(3));
+                // The black page's header, the risk notice, the search field and the view toggle sit above it.
+                assertSame(status, page.getPreferenceScreen().getPreference(4));
                 assertNull(page.findPreference(HushgramPreferenceFragment.SUPPORT_ROW_KEY));
                 page.searchSettings("coffee");
                 assertSame(status, statusCard(page));

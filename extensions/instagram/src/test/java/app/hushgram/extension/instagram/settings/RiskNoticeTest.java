@@ -1,0 +1,482 @@
+/*
+ * Copyright 2026 HushGram contributors
+ * https://github.com/SysAdminDoc/HushGram
+ */
+package app.hushgram.extension.instagram.settings;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.preference.Preference;
+import android.preference.PreferenceCategory;
+import android.preference.PreferenceGroup;
+import android.preference.PreferenceScreen;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.ListAdapter;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import app.hushgram.extension.shared.SettingsContextRule;
+import app.hushgram.extension.shared.Utils;
+import app.hushgram.extension.shared.settings.HushgramPause;
+import app.hushgram.extension.shared.settings.PauseForTests;
+import org.junit.After;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.shadows.ShadowToast;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+
+/**
+ * Use at your own risk at the top of the settings, which nothing hides, and If your account gets
+ * suspended at the bottom, just above Support HushGram (Matt, 2026-12-03).
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 30)
+@SuppressWarnings("deprecation")
+public class RiskNoticeTest {
+    private static final String SUMMARY = "Meta doesn't allow modified versions of Instagram and can suspend accounts "
+            + "that use them. Switches marked with a red ! change what Instagram sends to Meta, so Meta can see them. "
+            + "What you turn on is up to you.";
+
+    @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
+
+    @After
+    public void restore() {
+        PatchFamily.inBuildForTests = null;
+        ScreenColors.shown = null;
+        PauseForTests.resume();
+        Settings.CATEGORY_PAGES.resetToDefault();
+        Settings.CATEGORY_OWN_PAGE.resetToDefault();
+        Settings.CATEGORY_GRID.resetToDefault();
+        shadowOf(RuntimeEnvironment.getApplication()).checkActivities(false);
+    }
+
+    /** Under the header, above Search and the list switch, in words that need no tap. */
+    @Test
+    public void aFreshScreenShowsTheNoticeUnderTheHeaderAboveSearch() throws Exception {
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            PreferenceScreen screen = DownloadSettingsTest.pageIn(controller).getPreferenceScreen();
+            assertEquals(SettingsHeader.KEY, screen.getPreference(0).getKey());
+            Preference notice = screen.getPreference(1);
+            assertEquals(HushgramPreferenceFragment.RISK_NOTICE_KEY, notice.getKey());
+            assertEquals("hushgram_settings_search", screen.getPreference(2).getKey());
+            assertEquals("hushgram_view_toggle", screen.getPreference(3).getKey());
+            assertEquals("Use at your own risk", String.valueOf(notice.getTitle()));
+            assertEquals(SUMMARY, String.valueOf(notice.getSummary()));
+            assertFalse("no button", notice.isSelectable());
+            assertNull("nothing on it hides it", notice.getOnPreferenceClickListener());
+            assertFalse(notice.isPersistent());
+        }
+    }
+
+    /** It's there on every open, paused or not: there's no tap or switch that takes it away. */
+    @Test
+    public void everyOpenShowsItPausedOrNot() throws Exception {
+        for (boolean paused : new boolean[]{false, true}) {
+            if (paused) PauseForTests.pause(HushgramPause.Reason.SWITCH);
+            for (boolean pages : new boolean[]{true, false}) {
+                Settings.CATEGORY_PAGES.save(pages);
+                try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+                    PreferenceScreen screen = opened(controller).getPreferenceScreen();
+                    assertEquals(paused + "/" + pages, 1, indexOf(screen, HushgramPreferenceFragment.RISK_NOTICE_KEY));
+                }
+            }
+        }
+    }
+
+    /**
+     * A search leaves it where it is, above the field, and scrolls it off: taking a row off above
+     * the field moved the field mid-word and dropped a hardware keyboard's next key.
+     */
+    @Test
+    public void aSearchKeepsItAboveTheField() throws Exception {
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = opened(controller);
+            PreferenceScreen screen = page.getPreferenceScreen();
+            Preference notice = screen.findPreference(HushgramPreferenceFragment.RISK_NOTICE_KEY);
+            page.searchSettings("feed");
+            assertSame(notice, screen.getPreference(1));
+            assertEquals("hushgram_settings_search", screen.getPreference(2).getKey());
+            page.searchSettings("");
+            assertSame(notice, screen.getPreference(1));
+        }
+    }
+
+    /** A category's own page shows Search and its rows, nothing of the home page (#525); Back brings it again. */
+    @Test
+    public void aCategorysOwnPageLeavesItOffAndBackBringsIt() throws Exception {
+        PatchFamily.inBuildForTests = java.util.EnumSet.of(PatchFamily.FOLLOWING_FEED);
+        Settings.CATEGORY_PAGES.save(true);
+        Settings.CATEGORY_OWN_PAGE.save(true);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = opened(controller);
+            PreferenceScreen screen = page.getPreferenceScreen();
+            Preference feed = categoryRow(screen, "Feed");
+            assertTrue(feed.getOnPreferenceClickListener().onPreferenceClick(feed));
+            ShadowLooper.idleMainLooper();
+            assertNull(screen.findPreference(HushgramPreferenceFragment.RISK_NOTICE_KEY));
+            assertTrue(page.closeCategory());
+            ShadowLooper.idleMainLooper();
+            assertEquals(1, indexOf(screen, HushgramPreferenceFragment.RISK_NOTICE_KEY));
+        }
+    }
+
+    /** Its icon is the red "!" the switches Meta can see carry, so the two read as one. */
+    @Test
+    public void itLeadsWithTheRedMark() throws Exception {
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = opened(controller);
+            View row = render(controller, page, page.getPreferenceScreen().findPreference(HushgramPreferenceFragment.RISK_NOTICE_KEY));
+            ImageView icon = row.findViewById(android.R.id.icon);
+            assertTrue(icon.getDrawable() instanceof MetaSees.Bang);
+            assertEquals(MetaSees.red(ScreenColors.current()), ((MetaSees.Bang) icon.getDrawable()).color());
+            assertNull("no tint over the red", icon.getImageTintList());
+            assertEquals(View.VISIBLE, icon.getVisibility());
+        }
+    }
+
+    /**
+     * #984: Export and Import come right under the list switch, one card, ahead of the first
+     * category, with the categories as pages and as one long list. Moved there, so each is on the
+     * page once.
+     */
+    @Test
+    public void exportAndImportFollowTheListSwitchAheadOfTheCategories() throws Exception {
+        for (boolean pages : new boolean[]{true, false}) {
+            Settings.CATEGORY_PAGES.save(pages);
+            try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+                PreferenceScreen screen = opened(controller).getPreferenceScreen();
+                int toggle = indexOf(screen, "hushgram_view_toggle");
+                assertEquals(pages + ": the list switch under Search", 3, toggle);
+                assertEquals(pages + ": Export under it", HushgramPreferenceFragment.EXPORT_ROW_KEY,
+                        screen.getPreference(toggle + 1).getKey());
+                assertEquals(pages + ": Import under Export", HushgramPreferenceFragment.IMPORT_ROW_KEY,
+                        screen.getPreference(toggle + 2).getKey());
+                assertTrue(pages + ": both ahead of the first category", toggle + 2 < firstCategory(screen));
+                assertOnceEach(screen, pages + "");
+                Preference export = screen.getPreference(toggle + 1);
+                Preference imports = screen.getPreference(toggle + 2);
+                assertTrue(pages + ": Export opens their card", ScreenColors.opensCard(export));
+                assertFalse(pages + ": Import shares it", ScreenColors.closesCard(export));
+                assertFalse(pages + ": Import shares it", ScreenColors.opensCard(imports));
+                assertTrue(pages + ": Import closes their card", ScreenColors.closesCard(imports));
+            }
+        }
+    }
+
+    /**
+     * A search finds them in Settings backup, where their words have always been, and ending it puts
+     * them back at the top. Neither is ever listed twice.
+     */
+    @Test
+    public void aSearchShowsThemInSettingsBackupAndEndingItPutsThemBack() throws Exception {
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = opened(controller);
+            PreferenceScreen screen = page.getPreferenceScreen();
+            page.searchSettings("HushGram settings");
+            Preference export = screen.findPreference(HushgramPreferenceFragment.EXPORT_ROW_KEY);
+            assertNotNull("search finds Export", export);
+            assertTrue("in a category while searching", export.getParent() instanceof PreferenceCategory);
+            assertEquals("Settings backup", String.valueOf(export.getParent().getTitle()));
+            assertEquals(-1, indexOf(screen, HushgramPreferenceFragment.EXPORT_ROW_KEY));
+            assertEquals(-1, indexOf(screen, HushgramPreferenceFragment.IMPORT_ROW_KEY));
+            assertOnceEach(screen, "searching");
+            page.searchSettings("");
+            int toggle = indexOf(screen, "hushgram_view_toggle");
+            assertEquals(HushgramPreferenceFragment.EXPORT_ROW_KEY, screen.getPreference(toggle + 1).getKey());
+            assertEquals(HushgramPreferenceFragment.IMPORT_ROW_KEY, screen.getPreference(toggle + 2).getKey());
+            assertOnceEach(screen, "after the search");
+        }
+    }
+
+    /**
+     * Settings backup's own page lists them in its order (Export, Date, Import), and the home page's
+     * top keeps them off another category's page. Back puts them at the top again.
+     */
+    @Test
+    public void settingsBackupsOwnPageKeepsItsOrder() throws Exception {
+        // Feed lists only with one of its patches in the build.
+        PatchFamily.inBuildForTests = java.util.EnumSet.of(PatchFamily.FOLLOWING_FEED);
+        Settings.CATEGORY_PAGES.save(true);
+        Settings.CATEGORY_OWN_PAGE.save(true);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = opened(controller);
+            PreferenceScreen screen = page.getPreferenceScreen();
+            Preference backup = categoryRow(screen, "Settings backup");
+            assertTrue(backup.getOnPreferenceClickListener().onPreferenceClick(backup));
+            ShadowLooper.idleMainLooper();
+            PreferenceCategory group = (PreferenceCategory) backup;
+            assertEquals(HushgramPreferenceFragment.EXPORT_ROW_KEY, group.getPreference(0).getKey());
+            assertEquals(Settings.DATE_SETTINGS_EXPORT.key, group.getPreference(1).getKey());
+            assertEquals(HushgramPreferenceFragment.IMPORT_ROW_KEY, group.getPreference(2).getKey());
+            assertEquals(-1, indexOf(screen, HushgramPreferenceFragment.EXPORT_ROW_KEY));
+            assertOnceEach(screen, "on its page");
+            assertTrue("Back leaves the page", page.closeCategory());
+            ShadowLooper.idleMainLooper();
+            int toggle = indexOf(screen, "hushgram_view_toggle");
+            assertEquals(HushgramPreferenceFragment.EXPORT_ROW_KEY, screen.getPreference(toggle + 1).getKey());
+            assertOnceEach(screen, "back home");
+
+            Preference feed = categoryRow(screen, "Feed");
+            assertTrue(feed.getOnPreferenceClickListener().onPreferenceClick(feed));
+            ShadowLooper.idleMainLooper();
+            assertNull("not on another category's page", screen.findPreference(HushgramPreferenceFragment.EXPORT_ROW_KEY));
+            assertNull(screen.findPreference(HushgramPreferenceFragment.IMPORT_ROW_KEY));
+            assertNotNull("still found for the lock and sync", page.findPreference(HushgramPreferenceFragment.EXPORT_ROW_KEY));
+        }
+    }
+
+    /** Folded, just above Support HushGram and under Report a problem, saying what it holds. */
+    @Test
+    public void theSuspendedSectionSitsFoldedRightAboveSupport() throws Exception {
+        Settings.CATEGORY_PAGES.save(true);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            PreferenceScreen screen = opened(controller).getPreferenceScreen();
+            int count = screen.getPreferenceCount();
+            assertEquals(HushgramPreferenceFragment.SUPPORT_ROW_KEY, screen.getPreference(count - 1).getKey());
+            HushgramPreferenceFragment.Heading section = suspended(screen);
+            assertSame(section, screen.getPreference(count - 2));
+            assertEquals(HushgramPreferenceFragment.REPORT_ROW_KEY, screen.getPreference(count - 3).getKey());
+            assertEquals("If your account gets suspended", String.valueOf(section.getTitle()));
+            assertEquals("What to do and how to appeal", String.valueOf(section.getSummary()));
+            assertTrue("a tap opens it", section.collapsible);
+            assertFalse(section.expanded);
+            assertEquals("folded, it lists nothing", 0, section.getPreferenceCount());
+        }
+    }
+
+    /**
+     * A tap opens it in place, on the home page, even with categories on pages of their own: its
+     * steps and the help link, with Support HushGram still last. Another tap folds it.
+     */
+    @Test
+    public void aTapOpensItInPlaceAndAnotherFoldsIt() throws Exception {
+        for (boolean own : new boolean[]{true, false}) {
+            Settings.CATEGORY_PAGES.save(true);
+            Settings.CATEGORY_OWN_PAGE.save(own);
+            try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+                HushgramPreferenceFragment page = opened(controller);
+                PreferenceScreen screen = page.getPreferenceScreen();
+                HushgramPreferenceFragment.Heading section = suspended(screen);
+                assertTrue(section.getOnPreferenceClickListener().onPreferenceClick(section));
+                ShadowLooper.idleMainLooper();
+                assertTrue(own + ": open", section.expanded);
+                assertSame(own + ": no page of its own", section, screen.findPreference(HushgramPreferenceFragment.SUSPENDED_KEY));
+                assertEquals(own + "", HushgramPreferenceFragment.RISK_NOTICE_KEY, screen.getPreference(1).getKey());
+                assertEquals(own + "", steps(), texts(section));
+                Preference help = section.getPreference(5);
+                assertEquals(HushgramPreferenceFragment.SUSPENDED_HELP_KEY, help.getKey());
+                assertEquals("Open Instagram's help page", String.valueOf(help.getTitle()));
+                assertEquals(HushgramPreferenceFragment.SUPPORT_ROW_KEY,
+                        screen.getPreference(screen.getPreferenceCount() - 1).getKey());
+
+                assertTrue(section.getOnPreferenceClickListener().onPreferenceClick(section));
+                ShadowLooper.idleMainLooper();
+                assertFalse(own + ": folded", section.expanded);
+                assertEquals(0, section.getPreferenceCount());
+            }
+        }
+    }
+
+    /** As one long list, it's open like every section, above Support HushGram. */
+    @Test
+    public void theLongListShowsItOpen() throws Exception {
+        Settings.CATEGORY_PAGES.save(false);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            PreferenceScreen screen = opened(controller).getPreferenceScreen();
+            HushgramPreferenceFragment.Heading section = suspended(screen);
+            assertFalse(section.collapsible);
+            assertEquals(steps(), texts(section));
+            assertSame(section, screen.getPreference(screen.getPreferenceCount() - 2));
+        }
+    }
+
+    /** The grid's tiles are the categories only: it stays a row of its own under them. */
+    @Test
+    public void theGridLeavesItARow() throws Exception {
+        Settings.CATEGORY_PAGES.save(true);
+        Settings.CATEGORY_GRID.save(true);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            PreferenceScreen screen = opened(controller).getPreferenceScreen();
+            HushgramPreferenceFragment.Heading section = suspended(screen);
+            assertTrue(section.collapsible);
+            assertSame(section, screen.getPreference(screen.getPreferenceCount() - 2));
+        }
+    }
+
+    /** Words a person would look for all find it, with its rows. */
+    @Test
+    public void aSearchFindsItByTheWordsPeopleUse() throws Exception {
+        Settings.CATEGORY_PAGES.save(true);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = opened(controller);
+            PreferenceScreen screen = page.getPreferenceScreen();
+            for (String words : new String[]{"suspended", "banned", "ban", "appeal", "disabled", "account help"}) {
+                page.searchSettings(words);
+                HushgramPreferenceFragment.Heading section =
+                        (HushgramPreferenceFragment.Heading) screen.findPreference(HushgramPreferenceFragment.SUSPENDED_KEY);
+                assertNotNull(words, section);
+                assertEquals(words, steps(), texts(section));
+                assertNull(words + ": no empty-search row", screen.findPreference("hushgram_settings_search_empty"));
+            }
+            page.searchSettings("selfie");
+            HushgramPreferenceFragment.Heading section =
+                    (HushgramPreferenceFragment.Heading) screen.findPreference(HushgramPreferenceFragment.SUSPENDED_KEY);
+            assertNotNull(section);
+            assertEquals("just the row that says it", 1, section.getPreferenceCount());
+            page.searchSettings("zzzz nothing");
+            assertNull(screen.findPreference(HushgramPreferenceFragment.SUSPENDED_KEY));
+            page.searchSettings("");
+            assertEquals("a search doesn't open it", 0, suspended(screen).getPreferenceCount());
+        }
+    }
+
+    /** The help link opens Instagram's appeal page in a browser task of its own, as Ko-fi does. */
+    @Test
+    public void theHelpLinkOpensInABrowserTask() throws Exception {
+        Settings.CATEGORY_PAGES.save(false);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            PreferenceScreen screen = opened(controller).getPreferenceScreen();
+            Preference help = screen.findPreference(HushgramPreferenceFragment.SUSPENDED_HELP_KEY);
+            assertNotNull(help);
+            assertTrue(help.getOnPreferenceClickListener().onPreferenceClick(help));
+            Intent started = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedActivity();
+            if (started == null) started = shadowOf(controller.get()).getNextStartedActivity();
+            assertNotNull(started);
+            assertEquals(Intent.ACTION_VIEW, started.getAction());
+            assertEquals(Uri.parse("https://help.instagram.com/366993040048856"), started.getData());
+            assertTrue(started.hasCategory(Intent.CATEGORY_BROWSABLE));
+            assertTrue((started.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) != 0);
+        }
+    }
+
+    /** With no browser it says so, then shows the address, and Instagram keeps running. */
+    @Test
+    public void theHelpLinkWithNoBrowserShowsTheAddress() throws Exception {
+        Settings.CATEGORY_PAGES.save(false);
+        ShadowToast.reset();
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            PreferenceScreen screen = opened(controller).getPreferenceScreen();
+            shadowOf(RuntimeEnvironment.getApplication()).checkActivities(true);
+            Preference help = screen.findPreference(HushgramPreferenceFragment.SUSPENDED_HELP_KEY);
+            assertTrue(help.getOnPreferenceClickListener().onPreferenceClick(help));
+            ShadowLooper.idleMainLooper();
+            assertEquals("the sentence, then the address", 2, ShadowToast.shownToastCount());
+            assertTrue(ShadowToast.showedToast("No app can open this link."));
+            assertEquals("help.instagram.com/366993040048856", ShadowToast.getTextOfLatestToast());
+        }
+    }
+
+    /** A category's own page leaves it off, like Report a problem and Support HushGram. */
+    @Test
+    public void aCategorysOwnPageLeavesTheSectionOff() throws Exception {
+        PatchFamily.inBuildForTests = java.util.EnumSet.of(PatchFamily.FOLLOWING_FEED);
+        Settings.CATEGORY_PAGES.save(true);
+        Settings.CATEGORY_OWN_PAGE.save(true);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            PreferenceScreen screen = opened(controller).getPreferenceScreen();
+            Preference feed = categoryRow(screen, "Feed");
+            assertTrue(feed.getOnPreferenceClickListener().onPreferenceClick(feed));
+            ShadowLooper.idleMainLooper();
+            assertNull(screen.findPreference(HushgramPreferenceFragment.SUSPENDED_KEY));
+        }
+    }
+
+    private static List<String> steps() {
+        return List.of(
+                "Open Instagram or instagram.com in a browser, sign in and follow the steps on the suspension screen. "
+                        + "The notice says how long you have to appeal, usually 180 days.",
+                "It may ask for a video selfie or a photo of your ID. That's Meta's normal check.",
+                "Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.",
+                "When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.",
+                "To lower the risk from the start, try a spare account first. Installing updates over the top with the "
+                        + "same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount "
+                        + "install keeps the sign-in you already have.",
+                "help.instagram.com/366993040048856");
+    }
+
+    /** Each row's summary, in the order the section shows them. */
+    private static List<String> texts(PreferenceGroup section) {
+        List<String> texts = new ArrayList<>();
+        for (int i = 0; i < section.getPreferenceCount(); i++) texts.add(String.valueOf(section.getPreference(i).getSummary()));
+        return texts;
+    }
+
+    private static HushgramPreferenceFragment.Heading suspended(PreferenceScreen screen) {
+        Preference found = screen.findPreference(HushgramPreferenceFragment.SUSPENDED_KEY);
+        assertTrue("on the page", found instanceof HushgramPreferenceFragment.Heading);
+        return (HushgramPreferenceFragment.Heading) found;
+    }
+
+    private static View render(ActivityController<Activity> controller, HushgramPreferenceFragment page, Preference wanted) {
+        ListAdapter adapter = page.getPreferenceScreen().getRootAdapter();
+        for (int i = 0; i < adapter.getCount(); i++) {
+            if (adapter.getItem(i) == wanted) return adapter.getView(i, null, new FrameLayout(controller.get()));
+        }
+        throw new AssertionError("not on the page: " + wanted.getTitle());
+    }
+
+    private static HushgramPreferenceFragment opened(ActivityController<Activity> controller) throws Exception {
+        HushgramPreferenceFragment page = DownloadSettingsTest.pageIn(controller);
+        Utils.awaitBackgroundTasksForTests();
+        ShadowLooper.idleMainLooper();
+        return page;
+    }
+
+    private static int indexOf(PreferenceGroup group, String key) {
+        for (int i = 0; i < group.getPreferenceCount(); i++) if (key.equals(group.getPreference(i).getKey())) return i;
+        return -1;
+    }
+
+    private static int firstCategory(PreferenceScreen screen) {
+        for (int i = 0; i < screen.getPreferenceCount(); i++) {
+            if (screen.getPreference(i) instanceof PreferenceCategory) return i;
+        }
+        return screen.getPreferenceCount();
+    }
+
+    private static Preference categoryRow(PreferenceScreen screen, String title) {
+        for (int i = 0; i < screen.getPreferenceCount(); i++) {
+            Preference item = screen.getPreference(i);
+            if (item.getKey() != null && item.getKey().startsWith(HushgramPreferenceFragment.CATEGORY_ROW_KEY)
+                    && title.contentEquals(item.getTitle())) return item;
+        }
+        throw new AssertionError("no row for " + title);
+    }
+
+    /** Export and Import each listed once in the whole page, by the group its parent says it's in. */
+    private static void assertOnceEach(PreferenceScreen screen, String when) {
+        for (String key : new String[]{HushgramPreferenceFragment.EXPORT_ROW_KEY, HushgramPreferenceFragment.IMPORT_ROW_KEY}) {
+            List<Preference[]> listed = new ArrayList<>();
+            holding(screen, key, listed);
+            assertEquals(when + ": " + key + " listed once", 1, listed.size());
+            assertSame(when + ": " + key + "'s parent lists it", listed.get(0)[0], listed.get(0)[1].getParent());
+        }
+    }
+
+    /** Each group in [group] listing a row with [key], with the row: {group, row}. */
+    private static void holding(PreferenceGroup group, String key, List<Preference[]> listed) {
+        for (int i = 0; i < group.getPreferenceCount(); i++) {
+            Preference item = group.getPreference(i);
+            if (key.equals(item.getKey())) listed.add(new Preference[]{group, item});
+            if (item instanceof PreferenceGroup) holding((PreferenceGroup) item, key, listed);
+        }
+    }
+}

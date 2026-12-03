@@ -82,7 +82,7 @@ public class FontSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         FontsForTests.reset();
     }
 
@@ -96,7 +96,7 @@ public class FontSettingsTest {
         SettingsLock.clocks = SettingsLock.PHONE;
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         FontsForTests.reset();
         File kept = FontsForTests.kept();
         if (kept.exists()) kept.delete();

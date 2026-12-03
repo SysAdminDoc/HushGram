@@ -24,7 +24,6 @@ Asks Android to run Instagram at your screen's fastest refresh rate, at the same
 Match the video's frame rate	匹配视频的帧率
 While a video plays, tells Android its frame rate and asks for a refresh rate that frame rate divides into, like 60 Hz for a 30 fps reel. With Use the highest refresh rate on, it asks for the fastest one that fits.	视频播放时告诉 Android 它的帧率，并请求一个是帧率整数倍的刷新率，例如 30 fps 的 Reels 用 60 Hz。开启“使用最高更新率”时，改为请求符合的最高刷新率。
 Back	返回
-Before you sign in	登录之前
 Cancel	取消
 Chat saved in Downloads/HushGram.	聊天已存到下载/HushGram。
 Chat saved in the app's Download folder.	聊天已存到应用程序的下载文件夹。
@@ -117,7 +116,6 @@ Instagram's own checks of who signed the app keep passing on this patched build.
 Joining the picture and sound	正在合并图像与声音
 Licenses	授权条款
 Link expired. Reopen the item and try again.	链接已过期。请重新打开该项目后再试一次。
-Nobody outside Meta knows what gets an account suspended. A patched Instagram can't pass Google's check that it came from the Play Store, and no patch changes that. If you'd rather not risk your account, try a spare one first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in. On a rooted phone, a Root Mount install keeps the sign-in you already have.	除了 Meta，没有人知道哪些行为会导致账户被封禁。打过补丁的 Instagram 无法通过 Google 对 Play 商店来源的检查，也没有任何补丁能改变这点。若不想让账户承担风险，可以先使用备用账户。同一签署密钥的更新可直接覆盖安装，保留 Instagram 数据与登录状态。已取得 Root 权限的手机可通过 Root Mount 安装，保留既有登录状态。
 # context: a toast when Source code and issues or the Ko-fi row finds no browser; the next toast shows the address
 No app can open this link.	手机上没有可打开此链接的应用程序。
 # context: a toast when Report a problem finds no browser; the next toast shows the GitHub address
@@ -153,8 +151,6 @@ Hide Instagram Plus prompts	隐藏 Instagram Plus 推广
 Takes Instagram's offers to try Plus out of chats, stories and menus. Nothing that comes with Plus is turned on.	移除聊天、快拍和菜单中 Instagram 邀你试用 Plus 的推广。Plus 的功能都不会因此打开。
 Stays in while paused	暂停时仍生效
 Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile.	移除复制或分享链接中的跟踪标记，并略过 Instagram 的点击跟踪器打开个人简介链接。链接仍会打开相同的帖子、Reel 或主页。
-Tap to hide this.	点击即可隐藏。
-Couldn't hide this notice. Try again.	无法隐藏此通知，请再试一次。
 Tap to turn it back on.	点击即可重新启用。
 The report isn't saved yet. Try again in a moment.	目前还无法保存诊断报告，请稍后再试。
 Couldn't save the diagnostic report. Try again.	无法保存诊断报告，请再试一次。
@@ -3619,3 +3615,15 @@ Shortcut	快捷聊天
 Pick a chat first. Long press it in your inbox and tap Shortcut.	请先选一个聊天。在收件匣中长按该聊天，然后点按“快捷聊天”。
 # context: Layout > Emoji pack row summary, added after the chosen pack's or file's sentence when no system app offers Instagram's EmojiCompat its emoji font (Google Play services on most phones). Instagram's own text views still draw the chosen emoji then; the rest of its text keeps the phone's.
 No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.	这部手机上没有系统应用为 Instagram 提供表情字体，所以部分文字仍显示手机自带的表情。在大多数手机上，这个应用是 Google Play 服务。
+# context: Settings > top risk notice, the If your account gets suspended section, and the red line under switches Meta can see
+Use at your own risk	使用风险自负
+Meta doesn't allow modified versions of Instagram and can suspend accounts that use them. Switches marked with a red ! change what Instagram sends to Meta, so Meta can see them. What you turn on is up to you.	Meta 不允许使用修改版 Instagram，并可能封禁使用它的账户。标有红色 ! 的开关会改变 Instagram 发送给 Meta 的内容，因此 Meta 能看到。开启哪些功能由你决定。
+If your account gets suspended	如果你的账户被封禁
+What to do and how to appeal	该怎么做以及如何申诉
+Open Instagram or instagram.com in a browser, sign in and follow the steps on the suspension screen. The notice says how long you have to appeal, usually 180 days.	在浏览器中打开 Instagram 或 instagram.com，登录后按照封禁页面上的步骤操作。通知会说明你有多长时间可以申诉，通常是 180 天。
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	系统可能会要求你提供自拍视频或证件照片。这是 Meta 的常规检查。
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	等待期间不要创建新账户，也不要理会任何声称可以收费帮你找回账户的人。
+When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	恢复使用后，如果不想再冒险，请关闭标有红色 ! 的开关。
+To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	若想从一开始就降低风险，可以先使用备用账户。用同一签署密钥直接覆盖安装更新，可保留 Instagram 数据与登录状态。已取得 Root 权限的手机可通过 Root Mount 安装，保留既有登录状态。
+Open Instagram's help page	打开 Instagram 帮助页面
+Meta can see this. Using it can get your account suspended.	Meta 能看到这项操作。使用它可能导致你的账户被封禁。

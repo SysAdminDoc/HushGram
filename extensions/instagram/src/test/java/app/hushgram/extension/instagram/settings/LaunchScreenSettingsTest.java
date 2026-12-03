@@ -50,7 +50,7 @@ public class LaunchScreenSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
 
     @After public void close() throws Exception {
@@ -59,7 +59,7 @@ public class LaunchScreenSettingsTest {
         PatchFamily.inBuildForTests = null;
         Settings.LAUNCH_SCREEN.resetToDefault();
         Settings.LAUNCH_SCREEN_ACCENT.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
 
     private void open(EnumSet<PatchFamily> build) throws Exception {
