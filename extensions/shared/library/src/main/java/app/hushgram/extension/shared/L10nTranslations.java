@@ -2528,6 +2528,8 @@ public final class L10nTranslations {
                     "\u0644\u0627 \u064a\u0633\u062a\u0637\u064a\u0639 Instagram \u0642\u0631\u0627\u0621\u0629 \u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0625\u0639\u0644\u0627\u0646\u0627\u062a \u0641\u064a \u0647\u0627\u062a\u0641\u0643 \u0623\u0648 \u0625\u062e\u0628\u0627\u0631 \u062e\u062f\u0645\u0627\u062a \u0627\u0644\u0625\u0639\u0644\u0627\u0646\u0627\u062a \u0641\u064a Android \u0628\u0627\u0644\u0625\u0639\u0644\u0627\u0646\u0627\u062a \u0627\u0644\u062a\u064a \u0631\u0623\u064a\u062a\u0647\u0627 \u0623\u0648 \u0646\u0642\u0631\u062a \u0639\u0644\u064a\u0647\u0627. \u0623\u064f\u0632\u064a\u0644\u062a \u0627\u0644\u0623\u0630\u0648\u0646\u0627\u062a \u0627\u0644\u062e\u0627\u0635\u0629 \u0628\u0647\u0627 \u0645\u0646 \u0647\u0630\u0647 \u0627\u0644\u0628\u0646\u064a\u0629.");
             table.put("Instagram crashed or froze within a minute of starting three times in a row, so HushGram paused itself.",
                     "\u062a\u0639\u0637\u0644 Instagram \u0623\u0648 \u062a\u062c\u0645\u062f \u062e\u0644\u0627\u0644 \u062f\u0642\u064a\u0642\u0629 \u0645\u0646 \u0627\u0644\u062a\u0634\u063a\u064a\u0644 \u062b\u0644\u0627\u062b \u0645\u0631\u0627\u062a \u0645\u062a\u062a\u0627\u0644\u064a\u0629\u060c \u0644\u0630\u0627 \u0623\u0648\u0642\u0641 HushGram \u0646\u0641\u0633\u0647 \u0645\u0624\u0642\u062a\u064b\u0627.");
+            table.put("Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try HushGram on a spare account first.",
+                    "\u0644\u0627 \u064a\u0633\u0645\u062d Instagram \u0628\u0627\u0644\u0646\u0633\u062e \u0627\u0644\u0645\u0639\u062f\u0651\u0644\u0629 \u0645\u0646 \u062a\u0637\u0628\u064a\u0642\u0647 \u0645\u062b\u0644 \u0647\u0630\u0647\u060c \u0648\u064a\u0645\u0643\u0646\u0647 \u062a\u0639\u0644\u064a\u0642 \u0627\u0644\u062d\u0633\u0627\u0628\u0627\u062a \u0627\u0644\u062a\u064a \u062a\u0633\u062a\u062e\u062f\u0645\u0647\u0627 \u0623\u0648 \u062d\u0638\u0631\u0647\u0627\u060c \u0648\u0623\u062d\u064a\u0627\u0646\u064b\u0627 \u0646\u0647\u0627\u0626\u064a\u064b\u0627. \u0627\u0644\u0645\u0641\u0627\u062a\u064a\u062d \u0627\u0644\u062a\u064a \u0639\u0644\u064a\u0647\u0627 \u0639\u0644\u0627\u0645\u0629 ! \u062d\u0645\u0631\u0627\u0621 \u062a\u063a\u064a\u0651\u0631 \u0645\u0627 \u064a\u0631\u0633\u0644\u0647 \u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0625\u0644\u0649 Meta\u060c \u0627\u0644\u0634\u0631\u0643\u0629 \u0627\u0644\u0645\u0627\u0644\u0643\u0629 \u0644\u0640 Instagram\u060c \u0644\u0630\u0627 \u064a\u0645\u0643\u0646 \u0644\u0640 Meta \u0623\u0646 \u062a\u0631\u0649 \u0645\u062a\u0649 \u062a\u0643\u0648\u0646 \u0645\u0641\u0639\u0651\u0644\u0629. \u0627\u062a\u0631\u0643\u0647\u0627 \u0645\u062a\u0648\u0642\u0641\u0629 \u0625\u0646 \u0643\u0646\u062a \u0642\u0644\u0642\u064b\u0627. \u0648\u0625\u0646 \u0643\u0627\u0646 \u062d\u0633\u0627\u0628\u0643 \u0645\u0647\u0645\u064b\u0627 \u0644\u0643 \u062d\u0642\u064b\u0627\u060c \u0641\u062c\u0631\u0651\u0628 HushGram \u0639\u0644\u0649 \u062d\u0633\u0627\u0628 \u0627\u062d\u062a\u064a\u0627\u0637\u064a \u0623\u0648\u0644\u064b\u0627.");
             table.put("Instagram doesn't notice when you take a screenshot, so whoever sent you a disappearing photo or video isn't told. Your screenshots save as usual.",
                     "\u0644\u0627 \u064a\u0644\u0627\u062d\u0638 Instagram \u0639\u0646\u062f \u0627\u0644\u062a\u0642\u0627\u0637\u0643 \u0644\u0642\u0637\u0629 \u0634\u0627\u0634\u0629\u060c \u0644\u0630\u0627 \u0644\u0627 \u064a\u064f\u0628\u0644\u064e\u0651\u063a \u0645\u0646 \u0623\u0631\u0633\u0644 \u0644\u0643 \u0635\u0648\u0631\u0629 \u0623\u0648 \u0641\u064a\u062f\u064a\u0648 \u0645\u0624\u0642\u062a\u064b\u0627. \u062a\u064f\u062d\u0641\u0638 \u0644\u0642\u0637\u0627\u062a \u0634\u0627\u0634\u0627\u062a\u0643 \u0643\u0627\u0644\u0645\u0639\u062a\u0627\u062f.");
             table.put("Instagram goes through %1$s.",
@@ -2576,11 +2578,11 @@ public final class L10nTranslations {
                     "\u062a\u062e\u062a\u0627\u0631 Instagram \u0634\u0631\u064a\u0637 \u0627\u0644\u062a\u0628\u0648\u064a\u0628\u0627\u062a \u0627\u0644\u0645\u0646\u0627\u0633\u0628 \u0644\u062d\u0633\u0627\u0628\u0643\u060c \u0648\u0642\u062f \u064a\u062a\u0628\u062f\u0644 \u0628\u064a\u0646 \u0627\u0644\u0627\u062b\u0646\u064a\u0646 \u0645\u0646 \u062a\u0644\u0642\u0627\u0621 \u0646\u0641\u0633\u0647.");
             table.put("Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.",
                     "\u062a\u0636\u0628\u0637 Instagram \u0645\u0646\u0628\u0647\u064b\u0627 \u0644\u0625\u064a\u0642\u0627\u0638 \u0647\u0627\u062a\u0641\u0643 \u0648\u0625\u0631\u0633\u0627\u0644 \u0623\u062d\u062f\u0627\u062b \u0627\u0644\u0627\u0633\u062a\u062e\u062f\u0627\u0645 \u0628\u0639\u062f \u062e\u0645\u0633 \u062f\u0642\u0627\u0626\u0642. \u0647\u0630\u0627 \u0627\u0644\u062e\u064a\u0627\u0631 \u064a\u0648\u0642\u0641 \u0630\u0644\u0643 \u0627\u0644\u0645\u0646\u0628\u0647. \u0633\u062a\u064f\u0631\u0633\u0644 \u0627\u0644\u0623\u062d\u062f\u0627\u062b \u0641\u064a \u0627\u0644\u0645\u0631\u0629 \u0627\u0644\u0642\u0627\u062f\u0645\u0629 \u0627\u0644\u062a\u064a \u062a\u0633\u062a\u062e\u062f\u0645 \u0641\u064a\u0647\u0627 \u0627\u0644\u062a\u0637\u0628\u064a\u0642.");
-            table.put("Instagram settings page",
-                    "\u0635\u0641\u062d\u0629 \u0625\u0639\u062f\u0627\u062f\u0627\u062a Instagram");
         }
 
         private static void fill20(Map<String, String> table) {
+            table.put("Instagram settings page",
+                    "\u0635\u0641\u062d\u0629 \u0625\u0639\u062f\u0627\u062f\u0627\u062a Instagram");
             table.put("Instagram stopped loading older messages.",
                     "\u062a\u0648\u0642\u0641\u062a Instagram \u0639\u0646 \u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u0631\u0633\u0627\u0626\u0644 \u0627\u0644\u0623\u0642\u062f\u0645.");
             table.put("Instagram stops showing the screen that says this version is too old. A patched build doesn't update on its own, so this keeps it usable.",
@@ -2699,11 +2701,11 @@ public final class L10nTranslations {
                     "\u062a\u0627\u0628\u0639 \u0627\u0644\u062a\u0634\u063a\u064a\u0644");
             table.put("Keep playing in the background",
                     "\u062a\u0627\u0628\u0639 \u0627\u0644\u062a\u0634\u063a\u064a\u0644 \u0641\u064a \u0627\u0644\u062e\u0644\u0641\u064a\u0629");
-            table.put("Keep profile history",
-                    "\u0627\u062d\u062a\u0641\u0638 \u0628\u0633\u062c\u0644 \u0627\u0644\u0645\u0644\u0641 \u0627\u0644\u0634\u062e\u0635\u064a");
         }
 
         private static void fill21(Map<String, String> table) {
+            table.put("Keep profile history",
+                    "\u0627\u062d\u062a\u0641\u0638 \u0628\u0633\u062c\u0644 \u0627\u0644\u0645\u0644\u0641 \u0627\u0644\u0634\u062e\u0635\u064a");
             table.put("Keep reels muted on the volume keys",
                     "\u0623\u0628\u0642\u0650 Reels \u0645\u0643\u062a\u0648\u0645\u0629 \u0645\u0639 \u0645\u0641\u0627\u062a\u064a\u062d \u0627\u0644\u0635\u0648\u062a");
             table.put("Keep stories playing while zooming",
@@ -2822,11 +2824,11 @@ public final class L10nTranslations {
                     "\u064a\u0633\u062a\u0628\u0639\u062f \u0623\u064a\u0636\u064b\u0627 \u0645\u0646\u0634\u0648\u0631\u0627\u062a \u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629 \u0627\u0644\u062a\u064a \u064a\u0643\u0648\u0646 \u062a\u0639\u0644\u064a\u0642\u0647\u0627 \u0628\u0644\u063a\u0629 \u0623\u062e\u0631\u0649. \u0627\u0633\u062d\u0628 \u0644\u0644\u0623\u0633\u0641\u0644 \u0641\u064a \u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629 \u0644\u0644\u062a\u062d\u062f\u064a\u062b \u0628\u0639\u062f \u062a\u063a\u064a\u064a\u0631\u0647\u0627.");
             table.put("Leaves out reels in the Reels tab outside the numbers below. Reels from accounts you follow, reels sent to you and reels that don't show a number still play.",
                     "\u064a\u0633\u062a\u0628\u0639\u062f \u0645\u0642\u0627\u0637\u0639 Reels \u0641\u064a \u062a\u0628\u0648\u064a\u0628 Reels \u062e\u0627\u0631\u062c \u0627\u0644\u0623\u0631\u0642\u0627\u0645 \u0623\u062f\u0646\u0627\u0647. \u062a\u0633\u062a\u0645\u0631 \u0645\u0642\u0627\u0637\u0639 \u0627\u0644\u062d\u0633\u0627\u0628\u0627\u062a \u0627\u0644\u062a\u064a \u062a\u062a\u0627\u0628\u0639\u0647\u0627\u060c \u0648\u0627\u0644\u0645\u0642\u0627\u0637\u0639 \u0627\u0644\u0645\u0631\u0633\u0644\u0629 \u0625\u0644\u064a\u0643\u060c \u0648\u0627\u0644\u0645\u0642\u0627\u0637\u0639 \u0627\u0644\u062a\u064a \u0644\u0627 \u062a\u0639\u0631\u0636 \u0631\u0642\u0645\u064b\u0627.");
-            table.put("Leaves out reels in the Reels tab whose caption holds a word or phrase from the list below. A reel you open yourself still plays.",
-                    "\u064a\u0633\u062a\u0628\u0639\u062f \u0645\u0642\u0627\u0637\u0639 Reels \u0641\u064a \u062a\u0628\u0648\u064a\u0628 Reels \u0627\u0644\u062a\u064a \u064a\u062d\u0648\u064a \u062a\u0639\u0644\u064a\u0642\u0647\u0627 \u0643\u0644\u0645\u0629 \u0623\u0648 \u0639\u0628\u0627\u0631\u0629 \u0645\u0646 \u0627\u0644\u0642\u0627\u0626\u0645\u0629 \u0623\u062f\u0646\u0627\u0647. \u0627\u0644\u0645\u0642\u0637\u0639 \u0627\u0644\u0630\u064a \u062a\u0641\u062a\u062d\u0647 \u0628\u0646\u0641\u0633\u0643 \u064a\u0638\u0644 \u064a\u0639\u0645\u0644.");
         }
 
         private static void fill22(Map<String, String> table) {
+            table.put("Leaves out reels in the Reels tab whose caption holds a word or phrase from the list below. A reel you open yourself still plays.",
+                    "\u064a\u0633\u062a\u0628\u0639\u062f \u0645\u0642\u0627\u0637\u0639 Reels \u0641\u064a \u062a\u0628\u0648\u064a\u0628 Reels \u0627\u0644\u062a\u064a \u064a\u062d\u0648\u064a \u062a\u0639\u0644\u064a\u0642\u0647\u0627 \u0643\u0644\u0645\u0629 \u0623\u0648 \u0639\u0628\u0627\u0631\u0629 \u0645\u0646 \u0627\u0644\u0642\u0627\u0626\u0645\u0629 \u0623\u062f\u0646\u0627\u0647. \u0627\u0644\u0645\u0642\u0637\u0639 \u0627\u0644\u0630\u064a \u062a\u0641\u062a\u062d\u0647 \u0628\u0646\u0641\u0633\u0643 \u064a\u0638\u0644 \u064a\u0639\u0645\u0644.");
             table.put("Leaves out reels in the Reels tab whose caption is in a language you didn't list below. A caption too short to tell, or a reel you open yourself, still shows.",
                     "\u064a\u0633\u062a\u0628\u0639\u062f \u0645\u0642\u0627\u0637\u0639 Reels \u0641\u064a \u062a\u0628\u0648\u064a\u0628 Reels \u0627\u0644\u062a\u064a \u064a\u0643\u0648\u0646 \u062a\u0639\u0644\u064a\u0642\u0647\u0627 \u0628\u0644\u063a\u0629 \u0644\u0645 \u062a\u062f\u0631\u062c\u0647\u0627 \u0623\u062f\u0646\u0627\u0647. \u0627\u0644\u062a\u0639\u0644\u064a\u0642 \u0627\u0644\u0642\u0635\u064a\u0631 \u0627\u0644\u0630\u064a \u064a\u062a\u0639\u0630\u0631 \u062a\u062d\u062f\u064a\u062f \u0644\u063a\u062a\u0647\u060c \u0648\u0627\u0644\u0645\u0642\u0637\u0639 \u0627\u0644\u0630\u064a \u062a\u0641\u062a\u062d\u0647 \u0628\u0646\u0641\u0633\u0643\u060c \u064a\u0638\u0644\u0627\u0646 \u0638\u0627\u0647\u0631\u064a\u0646.");
             table.put("Leaves out reels that carry Instagram's own AI label. A reel without that label stays, even if AI made it.",
@@ -2945,11 +2947,11 @@ public final class L10nTranslations {
                     "\u0627\u0642\u0641\u0644 \u0645\u0642\u0637\u0639 Reels \u0628\u0633\u0631\u0639\u0629 2x (\u0627\u0636\u063a\u0637 \u0639\u0644\u0649 \u062d\u0627\u0641\u062a\u0647 \u062b\u0645 \u0627\u0633\u062d\u0628 \u0644\u0644\u0623\u0633\u0641\u0644) \u0648\u0633\u062a\u064f\u0634\u063a\u064e\u0651\u0644 \u0627\u0644\u0645\u0642\u0627\u0637\u0639 \u0627\u0644\u062a\u0627\u0644\u064a\u0629 \u0628\u0633\u0631\u0639\u0629 2x \u0623\u064a\u0636\u064b\u0627. \u0627\u0633\u062d\u0628 \u0627\u0644\u0642\u0641\u0644 \u0644\u0625\u0632\u0627\u0644\u062a\u0647\u060c \u0623\u0648 \u0627\u0636\u063a\u0637 \u0639\u0644\u0649 \u0627\u0644\u062d\u0627\u0641\u0629 \u062b\u0645 \u0623\u0641\u0644\u062a\u0647\u0627\u060c \u0644\u0644\u0639\u0648\u062f\u0629 \u0625\u0644\u0649 \u0627\u0644\u0633\u0631\u0639\u0629 \u0627\u0644\u0639\u0627\u062f\u064a\u0629.");
             table.put("Lock again",
                     "\u0623\u0639\u062f \u0627\u0644\u0642\u0641\u0644");
-            table.put("Lock all of Instagram",
-                    "\u0642\u0641\u0644 Instagram \u0628\u0627\u0644\u0643\u0627\u0645\u0644");
         }
 
         private static void fill23(Map<String, String> table) {
+            table.put("Lock all of Instagram",
+                    "\u0642\u0641\u0644 Instagram \u0628\u0627\u0644\u0643\u0627\u0645\u0644");
             table.put("Lock collection",
                     "\u0642\u0641\u0644 \u0627\u0644\u0645\u062c\u0645\u0648\u0639\u0629");
             table.put("Lock single chats. A locked chat opens only once you unlock it the way Unlock with says, and its notifications say only that a message came.",
@@ -3068,11 +3070,11 @@ public final class L10nTranslations {
                     "\u0627\u0644\u0645\u0637\u0627\u0628\u0642\u0627\u062a: %1$d \u0645\u0646 %2$d \u062d\u0633\u0627\u0628\u0627\u062a \u062a\u0645 \u062a\u062d\u0645\u064a\u0644\u0647\u0627 \u062d\u062a\u0649 \u0627\u0644\u0622\u0646. \u062c\u0627\u0631\u064d \u062a\u062d\u0645\u064a\u0644 \u0628\u0642\u064a\u0629 \u0642\u0627\u0626\u0645\u062a\u0643.");
             table.put("Matches: %1$d of %2$d blocked account",
                     "\u0627\u0644\u0645\u0637\u0627\u0628\u0642\u0627\u062a: %1$d \u0645\u0646 %2$d \u062d\u0633\u0627\u0628 \u0645\u062d\u0638\u0648\u0631");
-            table.put("Matches: %1$d of %2$d blocked accounts",
-                    "\u0627\u0644\u0645\u0637\u0627\u0628\u0642\u0627\u062a: %1$d \u0645\u0646 %2$d \u062d\u0633\u0627\u0628\u0627\u062a \u0645\u062d\u0638\u0648\u0631\u0629");
         }
 
         private static void fill24(Map<String, String> table) {
+            table.put("Matches: %1$d of %2$d blocked accounts",
+                    "\u0627\u0644\u0645\u0637\u0627\u0628\u0642\u0627\u062a: %1$d \u0645\u0646 %2$d \u062d\u0633\u0627\u0628\u0627\u062a \u0645\u062d\u0638\u0648\u0631\u0629");
             table.put("Matches: %1$d of the %2$d account that loaded. Instagram didn't send the rest.",
                     "\u0627\u0644\u0645\u0637\u0627\u0628\u0642\u0627\u062a: %1$d \u0645\u0646 %2$d \u062d\u0633\u0627\u0628 \u062a\u0645 \u062a\u062d\u0645\u064a\u0644\u0647. \u0644\u0645 \u064a\u0631\u0633\u0644 Instagram \u0627\u0644\u0628\u0627\u0642\u064a.");
             table.put("Matches: %1$d of the %2$d accounts that loaded. Instagram didn't send the rest.",
@@ -3127,8 +3129,6 @@ public final class L10nTranslations {
                     "Meta AI");
             table.put("Meta can see this. Using it can get your account suspended.",
                     "\u064a\u0645\u0643\u0646 \u0644\u0640 Meta \u0631\u0624\u064a\u0629 \u0647\u0630\u0627. \u0642\u062f \u064a\u0624\u062f\u064a \u0627\u0633\u062a\u062e\u062f\u0627\u0645\u0647 \u0625\u0644\u0649 \u062a\u0639\u0644\u064a\u0642 \u062d\u0633\u0627\u0628\u0643.");
-            table.put("Meta doesn't allow modified versions of Instagram and can suspend accounts that use them. Switches marked with a red ! change what Instagram sends to Meta, so Meta can see them. What you turn on is up to you.",
-                    "\u0644\u0627 \u062a\u0633\u0645\u062d Meta \u0628\u0627\u0644\u0646\u0633\u062e \u0627\u0644\u0645\u0639\u062f\u0651\u0644\u0629 \u0645\u0646 Instagram \u0648\u064a\u0645\u0643\u0646\u0647\u0627 \u062a\u0639\u0644\u064a\u0642 \u0627\u0644\u062d\u0633\u0627\u0628\u0627\u062a \u0627\u0644\u062a\u064a \u062a\u0633\u062a\u062e\u062f\u0645\u0647\u0627. \u0627\u0644\u0645\u0641\u0627\u062a\u064a\u062d \u0627\u0644\u0645\u0645\u064a\u0632\u0629 \u0628\u0639\u0644\u0627\u0645\u0629 ! \u062d\u0645\u0631\u0627\u0621 \u062a\u063a\u064a\u0651\u0631 \u0645\u0627 \u064a\u0631\u0633\u0644\u0647 Instagram \u0625\u0644\u0649 Meta\u060c \u0644\u0630\u0627 \u064a\u0645\u0643\u0646 \u0644\u0640 Meta \u0631\u0624\u064a\u062a\u0647\u0627. \u0645\u0627 \u062a\u0634\u063a\u0651\u0644\u0647 \u0642\u0631\u0627\u0631\u0643 \u0623\u0646\u062a.");
             table.put("Minimum comments",
                     "\u0623\u062f\u0646\u0649 \u0639\u062f\u062f \u062a\u0639\u0644\u064a\u0642\u0627\u062a");
             table.put("Minimum likes",
@@ -5682,8 +5682,6 @@ public final class L10nTranslations {
                     "\u0627\u0633\u062a\u062e\u062f\u0645 \u00ab\u0627\u0644\u0623\u0641\u0644\u0627\u0645 \u0648\u0627\u0644\u0635\u0648\u0631\u00bb");
             table.put("Use as reference",
                     "\u0627\u0633\u062a\u062e\u062f\u0645 \u0643\u0645\u0631\u062c\u0639");
-            table.put("Use at your own risk",
-                    "\u0627\u0644\u0627\u0633\u062a\u062e\u062f\u0627\u0645 \u0639\u0644\u0649 \u0645\u0633\u0624\u0648\u0644\u064a\u062a\u0643");
             table.put("Use template",
                     "\u0627\u0633\u062a\u062e\u062f\u0645 \u0627\u0644\u0642\u0627\u0644\u0628");
             table.put("Use the HushGram setting",
@@ -5776,11 +5774,11 @@ public final class L10nTranslations {
                     "\u0633\u062c\u0644 \u0627\u0644\u0645\u0634\u0627\u0647\u062f\u0629");
             table.put("Viewing history cleared.",
                     "\u062a\u0645 \u0645\u0633\u062d \u0633\u062c\u0644 \u0627\u0644\u0645\u0634\u0627\u0647\u062f\u0629.");
+            table.put("Viewing, sound and the stories tray.",
+                    "\u0627\u0644\u0639\u0631\u0636\u060c \u0648\u0627\u0644\u0635\u0648\u062a\u060c \u0648\u0634\u0631\u064a\u0637 \u0627\u0644\u0642\u0635\u0635");
         }
 
         private static void fill46(Map<String, String> table) {
-            table.put("Viewing, sound and the stories tray.",
-                    "\u0627\u0644\u0639\u0631\u0636\u060c \u0648\u0627\u0644\u0635\u0648\u062a\u060c \u0648\u0634\u0631\u064a\u0637 \u0627\u0644\u0642\u0635\u0635");
             table.put("Views aren't looked at",
                     "\u0644\u0627 \u064a\u064f\u0646\u0638\u0631 \u0625\u0644\u0649 \u0627\u0644\u0645\u0634\u0627\u0647\u062f\u0627\u062a");
             table.put("Voice message",
@@ -5899,11 +5897,11 @@ public final class L10nTranslations {
                     "\u0645\u0639 \u062a\u0634\u063a\u064a\u0644 \u062a\u0633\u0645\u064a\u0629 \u0627\u0644\u062d\u0641\u0638\u0627\u062a \u062d\u0633\u0628 \u0627\u0644\u062d\u0633\u0627\u0628 \u0648\u0648\u0642\u062a \u0627\u0644\u0646\u0634\u0631\u060c \u0644\u0627 \u064a\u064f\u0633\u0645\u0651\u0649 \u0628\u0647\u0630\u0647 \u0627\u0644\u0637\u0631\u064a\u0642\u0629 \u0625\u0644\u0627 \u0627\u0644\u062d\u0641\u0638 \u0627\u0644\u0630\u064a \u0644\u0627 \u064a\u0639\u0631\u0641 \u0645\u0646 \u0646\u0634\u0631\u0647 \u0623\u0648 \u0645\u062a\u0649.");
             table.put("With Stop Reels scrolling on, reels you open from Search, Explore, a hashtag or a place still move on when you swipe.",
                     "\u0645\u0639 \u062a\u0634\u063a\u064a\u0644 \u0625\u064a\u0642\u0627\u0641 \u062a\u0645\u0631\u064a\u0631 Reels\u060c \u062a\u0638\u0644 Reels \u0627\u0644\u062a\u064a \u062a\u0641\u062a\u062d\u0647\u0627 \u0645\u0646 Search \u0623\u0648 Explore \u0623\u0648 \u0647\u0627\u0634\u062a\u0627\u063a \u0623\u0648 \u0645\u0643\u0627\u0646 \u062a\u062a\u062d\u0631\u0643 \u0639\u0646\u062f \u0627\u0644\u062a\u0645\u0631\u064a\u0631.");
+            table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
+                    "\u0645\u0639 \u062a\u0634\u063a\u064a\u0644 \u0625\u064a\u0642\u0627\u0641 \u062a\u0645\u0631\u064a\u0631 Reels\u060c \u062a\u0638\u0644 Reels \u0627\u0644\u062a\u064a \u062a\u0641\u062a\u062d\u0647\u0627 \u0645\u0646 \u0645\u0644\u0641 \u0634\u062e\u0635\u064a \u062a\u062a\u062d\u0631\u0643 \u0639\u0646\u062f \u0627\u0644\u062a\u0645\u0631\u064a\u0631.");
         }
 
         private static void fill47(Map<String, String> table) {
-            table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
-                    "\u0645\u0639 \u062a\u0634\u063a\u064a\u0644 \u0625\u064a\u0642\u0627\u0641 \u062a\u0645\u0631\u064a\u0631 Reels\u060c \u062a\u0638\u0644 Reels \u0627\u0644\u062a\u064a \u062a\u0641\u062a\u062d\u0647\u0627 \u0645\u0646 \u0645\u0644\u0641 \u0634\u062e\u0635\u064a \u062a\u062a\u062d\u0631\u0643 \u0639\u0646\u062f \u0627\u0644\u062a\u0645\u0631\u064a\u0631.");
             table.put("With Stop Reels scrolling on, reels you open from a song or audio page still move on when you swipe.",
                     "\u0645\u0639 \u062a\u0634\u063a\u064a\u0644 \u0625\u064a\u0642\u0627\u0641 \u062a\u0645\u0631\u064a\u0631 Reels\u060c \u062a\u0638\u0644 Reels \u0627\u0644\u062a\u064a \u062a\u0641\u062a\u062d\u0647\u0627 \u0645\u0646 \u0635\u0641\u062d\u0629 \u0623\u063a\u0646\u064a\u0629 \u0623\u0648 \u0635\u0648\u062a \u062a\u062a\u062d\u0631\u0643 \u0639\u0646\u062f \u0627\u0644\u062a\u0645\u0631\u064a\u0631.");
             table.put("With a large font or display size, the reply box and buttons at the bottom of a story sit in the space under it instead of covering the story.",
@@ -5962,6 +5960,8 @@ public final class L10nTranslations {
                     "\u0642\u0645\u062a \u0628\u062a\u0642\u064a\u064a\u062f\u0647\u0645");
             table.put("You're subscribed to them",
                     "\u0623\u0646\u062a \u0645\u0634\u062a\u0631\u0643 \u0641\u064a \u062d\u0633\u0627\u0628\u0647\u0645");
+            table.put("Your account could get banned",
+                    "\u0642\u062f \u064a\u062a\u0645 \u062d\u0638\u0631 \u062d\u0633\u0627\u0628\u0643");
             table.put("Your call list",
                     "\u0642\u0627\u0626\u0645\u0629 \u0645\u0643\u0627\u0644\u0645\u0627\u062a\u0643");
             table.put("Your fingerprint, face or screen lock unlocks your messages.",
@@ -8498,6 +8498,8 @@ public final class L10nTranslations {
                     "Instagram kann die Werbe-ID deines Telefons nicht lesen und den Werbediensten von Android nicht mitteilen, welche Anzeigen du gesehen oder angetippt hast. Die Berechtigungen daf\u00fcr fehlen in diesem Build.");
             table.put("Instagram crashed or froze within a minute of starting three times in a row, so HushGram paused itself.",
                     "Instagram ist dreimal hintereinander innerhalb einer Minute nach dem Start abgest\u00fcrzt oder h\u00e4ngen geblieben, deshalb hat sich HushGram selbst pausiert.");
+            table.put("Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try HushGram on a spare account first.",
+                    "Instagram erlaubt keine ver\u00e4nderten Versionen seiner App wie diese und kann Konten, die sie nutzen, sperren, manchmal f\u00fcr immer. Schalter mit einem roten ! \u00e4ndern, was die App an Meta sendet, die Firma hinter Instagram, deshalb sieht Meta, wenn sie an sind. Lass sie aus, wenn du dir Sorgen machst. Wenn dir dein Konto wirklich wichtig ist, probiere HushGram zuerst mit einem Zweitkonto aus.");
             table.put("Instagram doesn't notice when you take a screenshot, so whoever sent you a disappearing photo or video isn't told. Your screenshots save as usual.",
                     "Instagram bemerkt nicht, wenn du einen Screenshot machst, also erf\u00e4hrt niemand davon, der dir ein verschwindendes Foto oder Video geschickt hat. Deine Screenshots werden wie gewohnt gespeichert.");
             table.put("Instagram goes through %1$s.",
@@ -8546,11 +8548,11 @@ public final class L10nTranslations {
                     "Instagram w\u00e4hlt die Tab-Leiste f\u00fcr dein Konto und kann von selbst zwischen den beiden wechseln.");
             table.put("Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.",
                     "Instagram stellt einen Wecker, der dein Handy f\u00fcnf Minuten sp\u00e4ter weckt, um Nutzungsdaten zu senden. Das stoppt diesen Wecker. Die Daten gehen beim n\u00e4chsten \u00d6ffnen der App raus.");
-            table.put("Instagram settings page",
-                    "Instagram-Einstellungsseite");
         }
 
         private static void fill20(Map<String, String> table) {
+            table.put("Instagram settings page",
+                    "Instagram-Einstellungsseite");
             table.put("Instagram stopped loading older messages.",
                     "Instagram l\u00e4dt keine \u00e4lteren Nachrichten mehr.");
             table.put("Instagram stops showing the screen that says this version is too old. A patched build doesn't update on its own, so this keeps it usable.",
@@ -8669,11 +8671,11 @@ public final class L10nTranslations {
                     "Weiterspielen");
             table.put("Keep playing in the background",
                     "Im Hintergrund weiterspielen");
-            table.put("Keep profile history",
-                    "Profilverlauf f\u00fchren");
         }
 
         private static void fill21(Map<String, String> table) {
+            table.put("Keep profile history",
+                    "Profilverlauf f\u00fchren");
             table.put("Keep reels muted on the volume keys",
                     "Reels bei den Lautst\u00e4rketasten stumm lassen");
             table.put("Keep stories playing while zooming",
@@ -8792,11 +8794,11 @@ public final class L10nTranslations {
                     "L\u00e4sst auf der Startseite auch Beitr\u00e4ge weg, deren Bildunterschrift in einer anderen Sprache steht. Nach dem \u00c4ndern auf der Startseite nach unten ziehen, um zu aktualisieren.");
             table.put("Leaves out reels in the Reels tab outside the numbers below. Reels from accounts you follow, reels sent to you and reels that don't show a number still play.",
                     "L\u00e4sst im Reels-Tab Reels weg, die au\u00dferhalb der Zahlen unten liegen. Reels von Konten, denen du folgst, Reels, die man dir schickt, und Reels, die keine Zahl zeigen, laufen weiter.");
-            table.put("Leaves out reels in the Reels tab whose caption holds a word or phrase from the list below. A reel you open yourself still plays.",
-                    "L\u00e4sst im Reels-Tab Reels weg, deren Bildunterschrift ein Wort oder eine Wortgruppe aus der Liste unten enth\u00e4lt. Ein Reel, das du selbst \u00f6ffnest, wird weiter abgespielt.");
         }
 
         private static void fill22(Map<String, String> table) {
+            table.put("Leaves out reels in the Reels tab whose caption holds a word or phrase from the list below. A reel you open yourself still plays.",
+                    "L\u00e4sst im Reels-Tab Reels weg, deren Bildunterschrift ein Wort oder eine Wortgruppe aus der Liste unten enth\u00e4lt. Ein Reel, das du selbst \u00f6ffnest, wird weiter abgespielt.");
             table.put("Leaves out reels in the Reels tab whose caption is in a language you didn't list below. A caption too short to tell, or a reel you open yourself, still shows.",
                     "L\u00e4sst im Reels-Tab Reels weg, deren Bildunterschrift in einer Sprache steht, die du unten nicht angegeben hast. Eine zu kurze Bildunterschrift oder ein Reel, das du selbst \u00f6ffnest, wird trotzdem gezeigt.");
             table.put("Leaves out reels that carry Instagram's own AI label. A reel without that label stays, even if AI made it.",
@@ -8915,11 +8917,11 @@ public final class L10nTranslations {
                     "Sperre ein Reel auf 2x (Rand gedr\u00fcckt halten, dann nach unten wischen), dann laufen auch die n\u00e4chsten Reels mit 2x. Wische die Sperre weg oder halte den Rand und lass los, um zur normalen Geschwindigkeit zur\u00fcckzukehren.");
             table.put("Lock again",
                     "Erneut sperren");
-            table.put("Lock all of Instagram",
-                    "Ganz Instagram sperren");
         }
 
         private static void fill23(Map<String, String> table) {
+            table.put("Lock all of Instagram",
+                    "Ganz Instagram sperren");
             table.put("Lock collection",
                     "Sammlung sperren");
             table.put("Lock single chats. A locked chat opens only once you unlock it the way Unlock with says, and its notifications say only that a message came.",
@@ -9038,11 +9040,11 @@ public final class L10nTranslations {
                     "Treffer: %1$d von %2$d bisher geladenen Konten. Der Rest deiner Liste wird geladen.");
             table.put("Matches: %1$d of %2$d blocked account",
                     "Treffer: %1$d von %2$d blockierten Konto");
-            table.put("Matches: %1$d of %2$d blocked accounts",
-                    "Treffer: %1$d von %2$d blockierten Konten");
         }
 
         private static void fill24(Map<String, String> table) {
+            table.put("Matches: %1$d of %2$d blocked accounts",
+                    "Treffer: %1$d von %2$d blockierten Konten");
             table.put("Matches: %1$d of the %2$d account that loaded. Instagram didn't send the rest.",
                     "Treffer: %1$d von %2$d geladenen Konto. Instagram hat den Rest nicht geschickt.");
             table.put("Matches: %1$d of the %2$d accounts that loaded. Instagram didn't send the rest.",
@@ -9097,8 +9099,6 @@ public final class L10nTranslations {
                     "Meta AI");
             table.put("Meta can see this. Using it can get your account suspended.",
                     "Meta kann das sehen. Die Nutzung kann zur Sperrung deines Kontos f\u00fchren.");
-            table.put("Meta doesn't allow modified versions of Instagram and can suspend accounts that use them. Switches marked with a red ! change what Instagram sends to Meta, so Meta can see them. What you turn on is up to you.",
-                    "Meta erlaubt keine ver\u00e4nderten Versionen von Instagram und kann Konten sperren, die sie nutzen. Schalter mit einem roten ! \u00e4ndern, was Instagram an Meta sendet, deshalb kann Meta sie sehen. Was du einschaltest, liegt bei dir.");
             table.put("Minimum comments",
                     "Mindest-Kommentare");
             table.put("Minimum likes",
@@ -11652,8 +11652,6 @@ public final class L10nTranslations {
                     "Movies und Pictures verwenden");
             table.put("Use as reference",
                     "Als Referenz verwenden");
-            table.put("Use at your own risk",
-                    "Nutzung auf eigene Gefahr");
             table.put("Use template",
                     "Vorlage verwenden");
             table.put("Use the HushGram setting",
@@ -11746,11 +11744,11 @@ public final class L10nTranslations {
                     "Verlauf der angesehenen Inhalte");
             table.put("Viewing history cleared.",
                     "Verlauf der angesehenen Inhalte gel\u00f6scht.");
+            table.put("Viewing, sound and the stories tray.",
+                    "Ansicht, Ton und die Story-Leiste.");
         }
 
         private static void fill46(Map<String, String> table) {
-            table.put("Viewing, sound and the stories tray.",
-                    "Ansicht, Ton und die Story-Leiste.");
             table.put("Views aren't looked at",
                     "Aufrufe z\u00e4hlen nicht");
             table.put("Voice message",
@@ -11869,11 +11867,11 @@ public final class L10nTranslations {
                     "Ist \u201eGespeichertes nach Konto und Beitragszeit benennen\u201c an, gilt dieser Name nur f\u00fcr Gespeichertes, bei dem nicht bekannt ist, wer es gepostet hat oder wann.");
             table.put("With Stop Reels scrolling on, reels you open from Search, Explore, a hashtag or a place still move on when you swipe.",
                     "Wenn Scrollen in Reels stoppen an ist, wechseln Reels, die du \u00fcber Suche, Entdecken, einen Hashtag oder einen Ort \u00f6ffnest, beim Wischen trotzdem weiter.");
+            table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
+                    "Wenn Scrollen in Reels stoppen an ist, wechseln Reels, die du von einem Profil aus \u00f6ffnest, beim Wischen trotzdem weiter.");
         }
 
         private static void fill47(Map<String, String> table) {
-            table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
-                    "Wenn Scrollen in Reels stoppen an ist, wechseln Reels, die du von einem Profil aus \u00f6ffnest, beim Wischen trotzdem weiter.");
             table.put("With Stop Reels scrolling on, reels you open from a song or audio page still move on when you swipe.",
                     "Wenn Scrollen in Reels stoppen an ist, wechseln Reels, die du von einer Song- oder Audioseite \u00f6ffnest, beim Wischen trotzdem weiter.");
             table.put("With a large font or display size, the reply box and buttons at the bottom of a story sit in the space under it instead of covering the story.",
@@ -11932,6 +11930,8 @@ public final class L10nTranslations {
                     "Du hast das Konto eingeschr\u00e4nkt");
             table.put("You're subscribed to them",
                     "Du hast das Konto abonniert");
+            table.put("Your account could get banned",
+                    "Dein Konto k\u00f6nnte gesperrt werden");
             table.put("Your call list",
                     "Deine Anrufliste");
             table.put("Your fingerprint, face or screen lock unlocks your messages.",
@@ -14468,6 +14468,8 @@ public final class L10nTranslations {
                     "Instagram no puede leer el ID de publicidad de tu tel\u00e9fono ni decir a los servicios de publicidad de Android qu\u00e9 anuncios viste o tocaste. Los permisos para ello ya no est\u00e1n en esta versi\u00f3n.");
             table.put("Instagram crashed or froze within a minute of starting three times in a row, so HushGram paused itself.",
                     "Tres veces seguidas, Instagram fall\u00f3 o se congel\u00f3 durante el primer minuto tras iniciarse, as\u00ed que HushGram se paus\u00f3 solo.");
+            table.put("Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try HushGram on a spare account first.",
+                    "Instagram no permite versiones modificadas de su app como esta y puede suspender o bloquear las cuentas que las usan, a veces para siempre. Los interruptores con un ! rojo cambian lo que la app le env\u00eda a Meta, la empresa detr\u00e1s de Instagram, as\u00ed que Meta puede ver cu\u00e1ndo est\u00e1n activados. D\u00e9jalos desactivados si te preocupa. Si tu cuenta te importa de verdad, prueba HushGram primero con una cuenta secundaria.");
             table.put("Instagram doesn't notice when you take a screenshot, so whoever sent you a disappearing photo or video isn't told. Your screenshots save as usual.",
                     "Instagram no detecta cuando haces una captura de pantalla, as\u00ed que quien te envi\u00f3 una foto o un video temporal no recibe aviso. Tus capturas se guardan como siempre.");
             table.put("Instagram goes through %1$s.",
@@ -14516,11 +14518,11 @@ public final class L10nTranslations {
                     "Instagram elige la barra de pesta\u00f1as para tu cuenta y puede cambiar entre las dos por su cuenta.");
             table.put("Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.",
                     "Instagram programa una alarma que despierta tu tel\u00e9fono para enviar sus datos de uso cinco minutos despu\u00e9s. Esto detiene esa alarma. Los datos se env\u00edan la pr\u00f3xima vez que uses la app.");
-            table.put("Instagram settings page",
-                    "P\u00e1gina de ajustes de Instagram");
         }
 
         private static void fill20(Map<String, String> table) {
+            table.put("Instagram settings page",
+                    "P\u00e1gina de ajustes de Instagram");
             table.put("Instagram stopped loading older messages.",
                     "Instagram dej\u00f3 de cargar mensajes anteriores.");
             table.put("Instagram stops showing the screen that says this version is too old. A patched build doesn't update on its own, so this keeps it usable.",
@@ -14639,11 +14641,11 @@ public final class L10nTranslations {
                     "Seguir reproduciendo");
             table.put("Keep playing in the background",
                     "Seguir reproduciendo en segundo plano");
-            table.put("Keep profile history",
-                    "Guardar un historial de perfiles");
         }
 
         private static void fill21(Map<String, String> table) {
+            table.put("Keep profile history",
+                    "Guardar un historial de perfiles");
             table.put("Keep reels muted on the volume keys",
                     "Mantener los reels silenciados con las teclas de volumen");
             table.put("Keep stories playing while zooming",
@@ -14762,11 +14764,11 @@ public final class L10nTranslations {
                     "Tambi\u00e9n deja fuera las publicaciones de Inicio cuya descripci\u00f3n est\u00e1 en otro idioma. Desliza hacia abajo en Inicio para actualizar despu\u00e9s de cambiarlo.");
             table.put("Leaves out reels in the Reels tab outside the numbers below. Reels from accounts you follow, reels sent to you and reels that don't show a number still play.",
                     "Omite en la pesta\u00f1a Reels los reels que quedan fuera de los n\u00fameros de abajo. Los reels de cuentas que sigues, los que te env\u00edan y los que no muestran cifras se siguen viendo.");
-            table.put("Leaves out reels in the Reels tab whose caption holds a word or phrase from the list below. A reel you open yourself still plays.",
-                    "Quita de la pesta\u00f1a Reels los reels cuyo texto contiene una palabra o frase de la lista de abajo. Un reel que abras t\u00fa sigue reproduci\u00e9ndose.");
         }
 
         private static void fill22(Map<String, String> table) {
+            table.put("Leaves out reels in the Reels tab whose caption holds a word or phrase from the list below. A reel you open yourself still plays.",
+                    "Quita de la pesta\u00f1a Reels los reels cuyo texto contiene una palabra o frase de la lista de abajo. Un reel que abras t\u00fa sigue reproduci\u00e9ndose.");
             table.put("Leaves out reels in the Reels tab whose caption is in a language you didn't list below. A caption too short to tell, or a reel you open yourself, still shows.",
                     "Deja fuera los reels de la pesta\u00f1a Reels cuya descripci\u00f3n est\u00e1 en un idioma que no indicaste abajo. Una descripci\u00f3n demasiado corta, o un reel que abres t\u00fa, se sigue mostrando.");
             table.put("Leaves out reels that carry Instagram's own AI label. A reel without that label stays, even if AI made it.",
@@ -14885,11 +14887,11 @@ public final class L10nTranslations {
                     "Bloquea un reel a 2x (mant\u00e9n pulsado el borde y desliza hacia abajo) y los siguientes reels tambi\u00e9n se reproducen a 2x. Desliza el bloqueo para quitarlo, o mant\u00e9n pulsado el borde y suelta, para volver a la velocidad normal.");
             table.put("Lock again",
                     "Volver a bloquear");
-            table.put("Lock all of Instagram",
-                    "Bloquear todo Instagram");
         }
 
         private static void fill23(Map<String, String> table) {
+            table.put("Lock all of Instagram",
+                    "Bloquear todo Instagram");
             table.put("Lock collection",
                     "Bloquear colecci\u00f3n");
             table.put("Lock single chats. A locked chat opens only once you unlock it the way Unlock with says, and its notifications say only that a message came.",
@@ -15008,11 +15010,11 @@ public final class L10nTranslations {
                     "Coincidencias: %1$d de %2$d cuentas cargadas hasta ahora. Cargando el resto de tu lista.");
             table.put("Matches: %1$d of %2$d blocked account",
                     "Coincidencias: %1$d de %2$d cuenta bloqueada");
-            table.put("Matches: %1$d of %2$d blocked accounts",
-                    "Coincidencias: %1$d de %2$d cuentas bloqueadas");
         }
 
         private static void fill24(Map<String, String> table) {
+            table.put("Matches: %1$d of %2$d blocked accounts",
+                    "Coincidencias: %1$d de %2$d cuentas bloqueadas");
             table.put("Matches: %1$d of the %2$d account that loaded. Instagram didn't send the rest.",
                     "Coincidencias: %1$d de %2$d cuenta cargada. Instagram no envi\u00f3 el resto.");
             table.put("Matches: %1$d of the %2$d accounts that loaded. Instagram didn't send the rest.",
@@ -15067,8 +15069,6 @@ public final class L10nTranslations {
                     "Meta AI");
             table.put("Meta can see this. Using it can get your account suspended.",
                     "Meta puede ver esto. Usarlo puede hacer que suspendan tu cuenta.");
-            table.put("Meta doesn't allow modified versions of Instagram and can suspend accounts that use them. Switches marked with a red ! change what Instagram sends to Meta, so Meta can see them. What you turn on is up to you.",
-                    "Meta no permite versiones modificadas de Instagram y puede suspender las cuentas que las usan. Los interruptores marcados con un ! rojo cambian lo que Instagram env\u00eda a Meta, as\u00ed que Meta puede verlos. Lo que actives depende de ti.");
             table.put("Minimum comments",
                     "M\u00ednimo de comentarios");
             table.put("Minimum likes",
@@ -17622,8 +17622,6 @@ public final class L10nTranslations {
                     "Usar Movies y Pictures");
             table.put("Use as reference",
                     "Usar como referencia");
-            table.put("Use at your own risk",
-                    "\u00dasalo bajo tu propia responsabilidad");
             table.put("Use template",
                     "Usar plantilla");
             table.put("Use the HushGram setting",
@@ -17716,11 +17714,11 @@ public final class L10nTranslations {
                     "Historial de lo visto");
             table.put("Viewing history cleared.",
                     "Historial de lo visto borrado.");
+            table.put("Viewing, sound and the stories tray.",
+                    "Visualizaci\u00f3n, sonido y la bandeja de historias.");
         }
 
         private static void fill46(Map<String, String> table) {
-            table.put("Viewing, sound and the stories tray.",
-                    "Visualizaci\u00f3n, sonido y la bandeja de historias.");
             table.put("Views aren't looked at",
                     "No se tienen en cuenta las reproducciones");
             table.put("Voice message",
@@ -17839,11 +17837,11 @@ public final class L10nTranslations {
                     "Con \u00abNombrar lo guardado por cuenta y hora de publicaci\u00f3n\u00bb activado, este nombre solo se usa cuando no se sabe qui\u00e9n lo public\u00f3 o cu\u00e1ndo.");
             table.put("With Stop Reels scrolling on, reels you open from Search, Explore, a hashtag or a place still move on when you swipe.",
                     "Con Detener el desplazamiento en Reels activado, los reels que abres desde Buscar, Explorar, un hashtag o un lugar siguen avanzando al deslizar.");
+            table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
+                    "Con Detener el desplazamiento en Reels activado, los reels que abres desde un perfil siguen avanzando al deslizar.");
         }
 
         private static void fill47(Map<String, String> table) {
-            table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
-                    "Con Detener el desplazamiento en Reels activado, los reels que abres desde un perfil siguen avanzando al deslizar.");
             table.put("With Stop Reels scrolling on, reels you open from a song or audio page still move on when you swipe.",
                     "Con Detener el desplazamiento en Reels activado, los reels que abres desde la p\u00e1gina de una canci\u00f3n o un audio siguen avanzando al deslizar.");
             table.put("With a large font or display size, the reply box and buttons at the bottom of a story sit in the space under it instead of covering the story.",
@@ -17902,6 +17900,8 @@ public final class L10nTranslations {
                     "Restringiste a esta cuenta");
             table.put("You're subscribed to them",
                     "Est\u00e1s suscrito a esta cuenta");
+            table.put("Your account could get banned",
+                    "Podr\u00edan bloquear tu cuenta");
             table.put("Your call list",
                     "Tu lista de llamadas");
             table.put("Your fingerprint, face or screen lock unlocks your messages.",
@@ -20438,6 +20438,8 @@ public final class L10nTranslations {
                     "Instagram tidak dapat membaca ID iklan ponselmu atau memberi tahu layanan iklan Android iklan mana yang kamu lihat atau ketuk. Izin untuk itu sudah dihapus dari build ini.");
             table.put("Instagram crashed or froze within a minute of starting three times in a row, so HushGram paused itself.",
                     "Instagram berhenti mendadak atau macet dalam satu menit setelah dibuka, tiga kali berturut-turut, jadi HushGram menjeda dirinya sendiri.");
+            table.put("Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try HushGram on a spare account first.",
+                    "Instagram tidak mengizinkan versi aplikasinya yang dimodifikasi seperti ini, dan dapat menangguhkan atau memblokir akun yang menggunakannya, terkadang untuk selamanya. Sakelar bertanda ! merah mengubah apa yang dikirim aplikasi ke Meta, perusahaan di balik Instagram, jadi Meta dapat melihat saat sakelar itu menyala. Biarkan mati jika Anda khawatir. Jika akun Anda sangat penting, coba HushGram di akun cadangan terlebih dahulu.");
             table.put("Instagram doesn't notice when you take a screenshot, so whoever sent you a disappearing photo or video isn't told. Your screenshots save as usual.",
                     "Instagram tidak tahu saat Anda mengambil tangkapan layar, jadi pengirim foto atau video sementara tidak diberi tahu. Tangkapan layar Anda tersimpan seperti biasa.");
             table.put("Instagram goes through %1$s.",
@@ -20486,11 +20488,11 @@ public final class L10nTranslations {
                     "Instagram memilih bilah tab untuk akunmu, dan bisa beralih di antara keduanya dengan sendirinya.");
             table.put("Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.",
                     "Instagram memasang alarm yang membangunkan ponselmu untuk mengirim data penggunaannya lima menit kemudian. Ini menghentikan alarm itu. Data dikirim saat kamu memakai aplikasi berikutnya.");
-            table.put("Instagram settings page",
-                    "Halaman pengaturan Instagram");
         }
 
         private static void fill20(Map<String, String> table) {
+            table.put("Instagram settings page",
+                    "Halaman pengaturan Instagram");
             table.put("Instagram stopped loading older messages.",
                     "Instagram berhenti memuat pesan lama.");
             table.put("Instagram stops showing the screen that says this version is too old. A patched build doesn't update on its own, so this keeps it usable.",
@@ -20609,11 +20611,11 @@ public final class L10nTranslations {
                     "Tetap putar");
             table.put("Keep playing in the background",
                     "Tetap putar di latar belakang");
-            table.put("Keep profile history",
-                    "Simpan riwayat profil");
         }
 
         private static void fill21(Map<String, String> table) {
+            table.put("Keep profile history",
+                    "Simpan riwayat profil");
             table.put("Keep reels muted on the volume keys",
                     "Tetap bisukan reel dengan tombol volume");
             table.put("Keep stories playing while zooming",
@@ -20732,11 +20734,11 @@ public final class L10nTranslations {
                     "Menyembunyikan juga kiriman di Beranda yang keterangannya memakai bahasa lain. Tarik ke bawah di Beranda untuk menyegarkan setelah mengubahnya.");
             table.put("Leaves out reels in the Reels tab outside the numbers below. Reels from accounts you follow, reels sent to you and reels that don't show a number still play.",
                     "Menyembunyikan reel di tab Reels yang berada di luar angka di bawah. Reel dari akun yang kamu ikuti, reel yang dikirim kepadamu, dan reel yang tidak menampilkan angka tetap diputar.");
-            table.put("Leaves out reels in the Reels tab whose caption holds a word or phrase from the list below. A reel you open yourself still plays.",
-                    "Menyisihkan reel di tab Reels yang keterangannya memuat kata atau frasa dari daftar di bawah. Reel yang kamu buka sendiri tetap diputar.");
         }
 
         private static void fill22(Map<String, String> table) {
+            table.put("Leaves out reels in the Reels tab whose caption holds a word or phrase from the list below. A reel you open yourself still plays.",
+                    "Menyisihkan reel di tab Reels yang keterangannya memuat kata atau frasa dari daftar di bawah. Reel yang kamu buka sendiri tetap diputar.");
             table.put("Leaves out reels in the Reels tab whose caption is in a language you didn't list below. A caption too short to tell, or a reel you open yourself, still shows.",
                     "Menyembunyikan reel di tab Reels yang keterangannya memakai bahasa yang tidak kamu tulis di bawah. Keterangan yang terlalu pendek, atau reel yang kamu buka sendiri, tetap tampil.");
             table.put("Leaves out reels that carry Instagram's own AI label. A reel without that label stays, even if AI made it.",
@@ -20855,11 +20857,11 @@ public final class L10nTranslations {
                     "Kunci reel di 2x (tahan tepinya, lalu geser ke bawah) dan reels berikutnya juga diputar di 2x. Geser kuncinya untuk melepasnya, atau tahan tepinya lalu lepaskan, untuk kembali ke kecepatan normal.");
             table.put("Lock again",
                     "Kunci lagi");
-            table.put("Lock all of Instagram",
-                    "Kunci seluruh Instagram");
         }
 
         private static void fill23(Map<String, String> table) {
+            table.put("Lock all of Instagram",
+                    "Kunci seluruh Instagram");
             table.put("Lock collection",
                     "Kunci koleksi");
             table.put("Lock single chats. A locked chat opens only once you unlock it the way Unlock with says, and its notifications say only that a message came.",
@@ -20978,11 +20980,11 @@ public final class L10nTranslations {
                     "Cocok: %1$d dari %2$d akun yang dimuat sejauh ini. Memuat sisa daftarmu.");
             table.put("Matches: %1$d of %2$d blocked account",
                     "Cocok: %1$d dari %2$d akun yang diblokir");
-            table.put("Matches: %1$d of %2$d blocked accounts",
-                    "Cocok: %1$d dari %2$d akun yang diblokir");
         }
 
         private static void fill24(Map<String, String> table) {
+            table.put("Matches: %1$d of %2$d blocked accounts",
+                    "Cocok: %1$d dari %2$d akun yang diblokir");
             table.put("Matches: %1$d of the %2$d account that loaded. Instagram didn't send the rest.",
                     "Cocok: %1$d dari %2$d akun yang dimuat. Instagram tidak mengirim sisanya.");
             table.put("Matches: %1$d of the %2$d accounts that loaded. Instagram didn't send the rest.",
@@ -21037,8 +21039,6 @@ public final class L10nTranslations {
                     "Meta AI");
             table.put("Meta can see this. Using it can get your account suspended.",
                     "Meta dapat melihat ini. Menggunakannya dapat membuat akun Anda ditangguhkan.");
-            table.put("Meta doesn't allow modified versions of Instagram and can suspend accounts that use them. Switches marked with a red ! change what Instagram sends to Meta, so Meta can see them. What you turn on is up to you.",
-                    "Meta tidak mengizinkan versi Instagram yang dimodifikasi dan dapat menangguhkan akun yang menggunakannya. Sakelar bertanda ! merah mengubah apa yang dikirim Instagram ke Meta, jadi Meta dapat melihatnya. Apa yang Anda nyalakan adalah keputusan Anda.");
             table.put("Minimum comments",
                     "Komentar minimum");
             table.put("Minimum likes",
@@ -23592,8 +23592,6 @@ public final class L10nTranslations {
                     "Gunakan Movies dan Pictures");
             table.put("Use as reference",
                     "Gunakan sebagai referensi");
-            table.put("Use at your own risk",
-                    "Gunakan dengan risiko Anda sendiri");
             table.put("Use template",
                     "Gunakan template");
             table.put("Use the HushGram setting",
@@ -23686,11 +23684,11 @@ public final class L10nTranslations {
                     "Riwayat tontonan");
             table.put("Viewing history cleared.",
                     "Riwayat tontonan dihapus.");
+            table.put("Viewing, sound and the stories tray.",
+                    "Tampilan, suara, dan deretan cerita.");
         }
 
         private static void fill46(Map<String, String> table) {
-            table.put("Viewing, sound and the stories tray.",
-                    "Tampilan, suara, dan deretan cerita.");
             table.put("Views aren't looked at",
                     "Tayangan tidak dihitung");
             table.put("Voice message",
@@ -23809,11 +23807,11 @@ public final class L10nTranslations {
                     "Jika Beri nama simpanan menurut akun dan waktu posting aktif, nama ini hanya dipakai saat tidak diketahui siapa yang memposting atau kapan.");
             table.put("With Stop Reels scrolling on, reels you open from Search, Explore, a hashtag or a place still move on when you swipe.",
                     "Saat Hentikan gulir Reels aktif, reel yang kamu buka dari Cari, Jelajahi, tagar, atau tempat tetap berpindah saat kamu menggeser.");
+            table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
+                    "Saat Hentikan gulir Reels aktif, reel yang kamu buka dari profil tetap berpindah saat kamu menggeser.");
         }
 
         private static void fill47(Map<String, String> table) {
-            table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
-                    "Saat Hentikan gulir Reels aktif, reel yang kamu buka dari profil tetap berpindah saat kamu menggeser.");
             table.put("With Stop Reels scrolling on, reels you open from a song or audio page still move on when you swipe.",
                     "Saat Hentikan gulir Reels aktif, reel yang kamu buka dari halaman lagu atau audio tetap berpindah saat kamu menggeser.");
             table.put("With a large font or display size, the reply box and buttons at the bottom of a story sit in the space under it instead of covering the story.",
@@ -23872,6 +23870,8 @@ public final class L10nTranslations {
                     "Kamu membatasinya");
             table.put("You're subscribed to them",
                     "Kamu berlangganan akunnya");
+            table.put("Your account could get banned",
+                    "Akun Anda bisa diblokir");
             table.put("Your call list",
                     "Daftar panggilanmu");
             table.put("Your fingerprint, face or screen lock unlocks your messages.",
@@ -26408,6 +26408,8 @@ public final class L10nTranslations {
                     "Instagram non pu\u00f2 leggere l'ID pubblicitario del telefono n\u00e9 dire ai servizi pubblicitari di Android quali annunci hai visto o toccato. I permessi per farlo sono stati tolti da questa build.");
             table.put("Instagram crashed or froze within a minute of starting three times in a row, so HushGram paused itself.",
                     "Instagram si \u00e8 chiuso o bloccato entro un minuto dall'avvio tre volte di fila, quindi HushGram si \u00e8 messo in pausa da solo.");
+            table.put("Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try HushGram on a spare account first.",
+                    "Instagram non consente versioni modificate della sua app come questa e pu\u00f2 sospendere o bloccare gli account che le usano, a volte per sempre. Gli interruttori con un ! rosso cambiano ci\u00f2 che l'app invia a Meta, l'azienda dietro Instagram, quindi Meta pu\u00f2 vedere quando sono attivi. Lasciali spenti se sei preoccupato. Se il tuo account ti sta davvero a cuore, prova prima HushGram su un account secondario.");
             table.put("Instagram doesn't notice when you take a screenshot, so whoever sent you a disappearing photo or video isn't told. Your screenshots save as usual.",
                     "Instagram non si accorge quando fai uno screenshot, quindi chi ti ha inviato una foto o un video a scomparsa non viene avvisato. I tuoi screenshot si salvano come al solito.");
             table.put("Instagram goes through %1$s.",
@@ -26456,11 +26458,11 @@ public final class L10nTranslations {
                     "Instagram sceglie la barra delle schede per il tuo account e pu\u00f2 passare dall'una all'altra da sola.");
             table.put("Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.",
                     "Instagram imposta una sveglia per risvegliare il telefono e inviare i suoi eventi di utilizzo cinque minuti dopo. Questo ferma quella sveglia. Gli eventi partono la prossima volta che usi l'app.");
-            table.put("Instagram settings page",
-                    "Pagina delle impostazioni di Instagram");
         }
 
         private static void fill20(Map<String, String> table) {
+            table.put("Instagram settings page",
+                    "Pagina delle impostazioni di Instagram");
             table.put("Instagram stopped loading older messages.",
                     "Instagram non carica pi\u00f9 i messaggi vecchi.");
             table.put("Instagram stops showing the screen that says this version is too old. A patched build doesn't update on its own, so this keeps it usable.",
@@ -26579,11 +26581,11 @@ public final class L10nTranslations {
                     "Continua a riprodurre");
             table.put("Keep playing in the background",
                     "Continua la riproduzione in background");
-            table.put("Keep profile history",
-                    "Tieni una cronologia dei profili");
         }
 
         private static void fill21(Map<String, String> table) {
+            table.put("Keep profile history",
+                    "Tieni una cronologia dei profili");
             table.put("Keep reels muted on the volume keys",
                     "Mantieni i reel muti con i tasti del volume");
             table.put("Keep stories playing while zooming",
@@ -26702,11 +26704,11 @@ public final class L10nTranslations {
                     "Esclude anche i post in Home la cui didascalia \u00e8 in un'altra lingua. Dopo la modifica, trascina verso il basso in Home per aggiornare.");
             table.put("Leaves out reels in the Reels tab outside the numbers below. Reels from accounts you follow, reels sent to you and reels that don't show a number still play.",
                     "Esclude dalla scheda Reels i reel fuori dai numeri qui sotto. I reel degli account che segui, quelli che ti vengono inviati e quelli che non mostrano un numero restano visibili.");
-            table.put("Leaves out reels in the Reels tab whose caption holds a word or phrase from the list below. A reel you open yourself still plays.",
-                    "Esclude dalla scheda Reels i reel la cui didascalia contiene una parola o una frase dell'elenco qui sotto. Un reel che apri tu viene comunque riprodotto.");
         }
 
         private static void fill22(Map<String, String> table) {
+            table.put("Leaves out reels in the Reels tab whose caption holds a word or phrase from the list below. A reel you open yourself still plays.",
+                    "Esclude dalla scheda Reels i reel la cui didascalia contiene una parola o una frase dell'elenco qui sotto. Un reel che apri tu viene comunque riprodotto.");
             table.put("Leaves out reels in the Reels tab whose caption is in a language you didn't list below. A caption too short to tell, or a reel you open yourself, still shows.",
                     "Esclude dalla scheda Reels i reel la cui didascalia \u00e8 in una lingua che non hai indicato sotto. Una didascalia troppo corta, o un reel che apri tu, resta visibile.");
             table.put("Leaves out reels that carry Instagram's own AI label. A reel without that label stays, even if AI made it.",
@@ -26825,11 +26827,11 @@ public final class L10nTranslations {
                     "Blocca un reel a 2x (tieni premuto il bordo, poi scorri verso il basso) e anche i reel successivi vanno a 2x. Fai scorrere via il blocco, o tieni premuto il bordo e lascia, per tornare alla velocit\u00e0 normale.");
             table.put("Lock again",
                     "Blocca di nuovo");
-            table.put("Lock all of Instagram",
-                    "Blocca tutto Instagram");
         }
 
         private static void fill23(Map<String, String> table) {
+            table.put("Lock all of Instagram",
+                    "Blocca tutto Instagram");
             table.put("Lock collection",
                     "Blocca raccolta");
             table.put("Lock single chats. A locked chat opens only once you unlock it the way Unlock with says, and its notifications say only that a message came.",
@@ -26948,11 +26950,11 @@ public final class L10nTranslations {
                     "Corrispondenze: %1$d su %2$d account caricati finora. Caricamento del resto del tuo elenco.");
             table.put("Matches: %1$d of %2$d blocked account",
                     "Corrispondenze: %1$d su %2$d account bloccato");
-            table.put("Matches: %1$d of %2$d blocked accounts",
-                    "Corrispondenze: %1$d su %2$d account bloccati");
         }
 
         private static void fill24(Map<String, String> table) {
+            table.put("Matches: %1$d of %2$d blocked accounts",
+                    "Corrispondenze: %1$d su %2$d account bloccati");
             table.put("Matches: %1$d of the %2$d account that loaded. Instagram didn't send the rest.",
                     "Corrispondenze: %1$d su %2$d account caricato. Instagram non ha inviato il resto.");
             table.put("Matches: %1$d of the %2$d accounts that loaded. Instagram didn't send the rest.",
@@ -27007,8 +27009,6 @@ public final class L10nTranslations {
                     "Meta AI");
             table.put("Meta can see this. Using it can get your account suspended.",
                     "Meta pu\u00f2 vederlo. Usarlo pu\u00f2 portare alla sospensione del tuo account.");
-            table.put("Meta doesn't allow modified versions of Instagram and can suspend accounts that use them. Switches marked with a red ! change what Instagram sends to Meta, so Meta can see them. What you turn on is up to you.",
-                    "Meta non consente versioni modificate di Instagram e pu\u00f2 sospendere gli account che le usano. Gli interruttori segnati con un ! rosso cambiano ci\u00f2 che Instagram invia a Meta, quindi Meta pu\u00f2 vederli. Cosa attivare dipende da te.");
             table.put("Minimum comments",
                     "Commenti minimi");
             table.put("Minimum likes",
@@ -29562,8 +29562,6 @@ public final class L10nTranslations {
                     "Usa Movies e Pictures");
             table.put("Use as reference",
                     "Usa come riferimento");
-            table.put("Use at your own risk",
-                    "Usalo a tuo rischio");
             table.put("Use template",
                     "Usa modello");
             table.put("Use the HushGram setting",
@@ -29656,11 +29654,11 @@ public final class L10nTranslations {
                     "Cronologia di ci\u00f2 che guardi");
             table.put("Viewing history cleared.",
                     "Cronologia cancellata.");
+            table.put("Viewing, sound and the stories tray.",
+                    "Visualizzazione, audio e vassoio delle storie.");
         }
 
         private static void fill46(Map<String, String> table) {
-            table.put("Viewing, sound and the stories tray.",
-                    "Visualizzazione, audio e vassoio delle storie.");
             table.put("Views aren't looked at",
                     "Le visualizzazioni non contano");
             table.put("Voice message",
@@ -29779,11 +29777,11 @@ public final class L10nTranslations {
                     "Con \u00abDai un nome ai salvataggi con account e ora del post\u00bb attivo, questo nome vale solo per i salvataggi di cui non si sa chi li ha pubblicati o quando.");
             table.put("With Stop Reels scrolling on, reels you open from Search, Explore, a hashtag or a place still move on when you swipe.",
                     "Con Blocca lo scorrimento dei reel attivo, i reel aperti da Cerca, Esplora, un hashtag o un luogo vanno comunque avanti quando scorri.");
+            table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
+                    "Con Blocca lo scorrimento dei reel attivo, i reel aperti da un profilo vanno comunque avanti quando scorri.");
         }
 
         private static void fill47(Map<String, String> table) {
-            table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
-                    "Con Blocca lo scorrimento dei reel attivo, i reel aperti da un profilo vanno comunque avanti quando scorri.");
             table.put("With Stop Reels scrolling on, reels you open from a song or audio page still move on when you swipe.",
                     "Con Blocca lo scorrimento dei reel attivo, i reel aperti dalla pagina di un brano o di un audio vanno comunque avanti quando scorri.");
             table.put("With a large font or display size, the reply box and buttons at the bottom of a story sit in the space under it instead of covering the story.",
@@ -29842,6 +29840,8 @@ public final class L10nTranslations {
                     "Hai limitato questo account");
             table.put("You're subscribed to them",
                     "Sei abbonato a questo account");
+            table.put("Your account could get banned",
+                    "Il tuo account potrebbe essere bloccato");
             table.put("Your call list",
                     "La tua lista chiamate");
             table.put("Your fingerprint, face or screen lock unlocks your messages.",
@@ -32378,6 +32378,8 @@ public final class L10nTranslations {
                     "Instagram\uc740 \ud734\ub300\uc804\ud654\uc758 \uad11\uace0 ID\ub97c \uc77d\uac70\ub098 Android\uc758 \uad11\uace0 \uc11c\ube44\uc2a4\uc5d0 \uc5b4\ub5a4 \uad11\uace0\ub97c \ubcf4\uac70\ub098 \ud0ed\ud588\ub294\uc9c0 \uc804\ub2ec\ud560 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4. \ud574\ub2f9 \uae30\ub2a5\uc5d0 \ud544\uc694\ud55c \uad8c\ud55c\uc774 \uc774 \ube4c\ub4dc\uc5d0\uc11c \uc81c\uac70\ub418\uc5c8\uc2b5\ub2c8\ub2e4");
             table.put("Instagram crashed or froze within a minute of starting three times in a row, so HushGram paused itself.",
                     "Instagram\uc774 \uc2dc\uc791\ud55c \uc9c0 1\ubd84 \uc774\ub0b4\uc5d0 \uc5f0\uc18d\uc73c\ub85c \uc138 \ubc88 \ucda9\ub3cc\ud558\uac70\ub098 \uba48\ucdb0\uc11c HushGram\uc774 \uc77c\uc2dc\uc801\uc73c\ub85c \uc791\ub3d9\uc744 \uc815\uc9c0\ud558\uc600\uc2b5\ub2c8\ub2e4");
+            table.put("Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try HushGram on a spare account first.",
+                    "Instagram\uc740 \uc774\ucc98\ub7fc \uc218\uc815\ub41c \uc571\uc744 \ud5c8\uc6a9\ud558\uc9c0 \uc54a\uc73c\uba70, \uc774\ub97c \uc0ac\uc6a9\ud558\ub294 \uacc4\uc815\uc744 \uc815\uc9c0\ud558\uac70\ub098 \ucc28\ub2e8\ud560 \uc218 \uc788\uace0, \uc601\uad6c\uc801\uc77c \ub54c\ub3c4 \uc788\uc2b5\ub2c8\ub2e4. \ube68\uac04 ! \ud45c\uc2dc\uac00 \uc788\ub294 \uc2a4\uc704\uce58\ub294 \uc571\uc774 Instagram\uc758 \uc6b4\uc601\uc0ac\uc778 Meta\ub85c \ubcf4\ub0b4\ub294 \ub0b4\uc6a9\uc744 \ubc14\uafb8\uae30 \ub54c\ubb38\uc5d0 Meta\uac00 \ucf1c\uc838 \uc788\ub294\uc9c0 \uc54c \uc218 \uc788\uc2b5\ub2c8\ub2e4. \uac71\uc815\ub41c\ub2e4\uba74 \uaebc \ub450\uc138\uc694. \uacc4\uc815\uc774 \uc815\ub9d0 \uc911\uc694\ud558\ub2e4\uba74 \uba3c\uc800 \ubcf4\uc870 \uacc4\uc815\uc73c\ub85c HushGram\uc744 \uc0ac\uc6a9\ud574 \ubcf4\uc138\uc694.");
             table.put("Instagram doesn't notice when you take a screenshot, so whoever sent you a disappearing photo or video isn't told. Your screenshots save as usual.",
                     "\uc2a4\ud06c\ub9b0\uc0f7\uc744 \ucc0d\uc5b4\ub3c4 Instagram\uc774 \uc54c\uc544\ucc44\uc9c0 \ubabb\ud558\ubbc0\ub85c \uc0ac\ub77c\uc9c0\ub294 \uc0ac\uc9c4\uc774\ub098 \ub3d9\uc601\uc0c1\uc744 \ubcf4\ub0b8 \uc0ac\ub78c\uc5d0\uac8c \uc54c\ub9bc\uc774 \uac00\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4. \uc2a4\ud06c\ub9b0\uc0f7\uc740 \ud3c9\uc18c\ucc98\ub7fc \uc800\uc7a5\ub429\ub2c8\ub2e4.");
             table.put("Instagram goes through %1$s.",
@@ -32426,11 +32428,11 @@ public final class L10nTranslations {
                     "Instagram\uc774 \uacc4\uc815\uc758 \ud0ed \ubc14\ub97c \uace0\ub974\uba70, \ub450 \uac00\uc9c0 \uc0ac\uc774\ub97c \uc2a4\uc2a4\ub85c \ubc14\uafc0 \uc218 \uc788\uc2b5\ub2c8\ub2e4.");
             table.put("Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.",
                     "Instagram\uc740 5\ubd84 \ub4a4 \uc0ac\uc6a9 \ub370\uc774\ud130\ub97c \ubcf4\ub0b4\uae30 \uc704\ud574 \ud734\ub300\ud3f0\uc744 \uae68\uc6b0\ub294 \uc54c\ub78c\uc744 \uc124\uc815\ud569\ub2c8\ub2e4. \uc774 \uc54c\ub78c\uc744 \uba48\ucda5\ub2c8\ub2e4. \ub370\uc774\ud130\ub294 \ub2e4\uc74c\uc5d0 \uc571\uc744 \uc0ac\uc6a9\ud560 \ub54c \uc804\uc1a1\ub429\ub2c8\ub2e4.");
-            table.put("Instagram settings page",
-                    "Instagram \uc124\uc815 \ud398\uc774\uc9c0");
         }
 
         private static void fill20(Map<String, String> table) {
+            table.put("Instagram settings page",
+                    "Instagram \uc124\uc815 \ud398\uc774\uc9c0");
             table.put("Instagram stopped loading older messages.",
                     "Instagram\uc774 \uc774\uc804 \uba54\uc2dc\uc9c0 \ubd88\ub7ec\uc624\uae30\ub97c \uba48\ucdc4\uc2b5\ub2c8\ub2e4.");
             table.put("Instagram stops showing the screen that says this version is too old. A patched build doesn't update on its own, so this keeps it usable.",
@@ -32549,11 +32551,11 @@ public final class L10nTranslations {
                     "\uacc4\uc18d \uc7ac\uc0dd");
             table.put("Keep playing in the background",
                     "\ubc31\uadf8\ub77c\uc6b4\ub4dc\uc5d0\uc11c \uacc4\uc18d \uc7ac\uc0dd");
-            table.put("Keep profile history",
-                    "\ud504\ub85c\ud544 \uae30\ub85d \ub0a8\uae30\uae30");
         }
 
         private static void fill21(Map<String, String> table) {
+            table.put("Keep profile history",
+                    "\ud504\ub85c\ud544 \uae30\ub85d \ub0a8\uae30\uae30");
             table.put("Keep reels muted on the volume keys",
                     "\ubcfc\ub968 \ud0a4\ub97c \ub20c\ub7ec\ub3c4 \ub9b4\uc2a4 \uc74c\uc18c\uac70 \uc720\uc9c0");
             table.put("Keep stories playing while zooming",
@@ -32672,11 +32674,11 @@ public final class L10nTranslations {
                     "\ud648\uc5d0\uc11c\ub3c4 \uc124\uba85\uc774 \ub2e4\ub978 \uc5b8\uc5b4\ub85c \ub41c \uac8c\uc2dc\ubb3c\uc744 \uc81c\uc678\ud569\ub2c8\ub2e4. \ubc14\uafbc \ub4a4\uc5d0\ub294 \ud648\uc5d0\uc11c \uc544\ub798\ub85c \ub2f9\uaca8 \uc0c8\ub85c\uace0\uce68\ud558\uc138\uc694.");
             table.put("Leaves out reels in the Reels tab outside the numbers below. Reels from accounts you follow, reels sent to you and reels that don't show a number still play.",
                     "\uc544\ub798 \uc22b\uc790 \ubc94\uc704\ub97c \ubc97\uc5b4\ub09c \ub9b4\uc2a4\ub97c \ub9b4\uc2a4 \ud0ed\uc5d0\uc11c \uc228\uae41\ub2c8\ub2e4. \ud314\ub85c\uc6b0\ud558\ub294 \uacc4\uc815\uc758 \ub9b4\uc2a4, \ubc1b\uc740 \ub9b4\uc2a4, \uc22b\uc790\uac00 \ud45c\uc2dc\ub418\uc9c0 \uc54a\ub294 \ub9b4\uc2a4\ub294 \uadf8\ub300\ub85c \uc7ac\uc0dd\ub429\ub2c8\ub2e4.");
-            table.put("Leaves out reels in the Reels tab whose caption holds a word or phrase from the list below. A reel you open yourself still plays.",
-                    "\ub9b4\uc2a4 \ud0ed\uc5d0\uc11c \ucea1\uc158\uc5d0 \uc544\ub798 \ubaa9\ub85d\uc758 \ub2e8\uc5b4\ub098 \ubb38\uad6c\uac00 \ub4e4\uc5b4 \uc788\ub294 \ub9b4\uc2a4\ub97c \ube8d\ub2c8\ub2e4. \uc9c1\uc811 \uc5f0 \ub9b4\uc2a4\ub294 \uadf8\ub300\ub85c \uc7ac\uc0dd\ub429\ub2c8\ub2e4.");
         }
 
         private static void fill22(Map<String, String> table) {
+            table.put("Leaves out reels in the Reels tab whose caption holds a word or phrase from the list below. A reel you open yourself still plays.",
+                    "\ub9b4\uc2a4 \ud0ed\uc5d0\uc11c \ucea1\uc158\uc5d0 \uc544\ub798 \ubaa9\ub85d\uc758 \ub2e8\uc5b4\ub098 \ubb38\uad6c\uac00 \ub4e4\uc5b4 \uc788\ub294 \ub9b4\uc2a4\ub97c \ube8d\ub2c8\ub2e4. \uc9c1\uc811 \uc5f0 \ub9b4\uc2a4\ub294 \uadf8\ub300\ub85c \uc7ac\uc0dd\ub429\ub2c8\ub2e4.");
             table.put("Leaves out reels in the Reels tab whose caption is in a language you didn't list below. A caption too short to tell, or a reel you open yourself, still shows.",
                     "\uc544\ub798\uc5d0 \uc801\uc9c0 \uc54a\uc740 \uc5b8\uc5b4\ub85c \ub41c \uc124\uba85\uc774 \ub2ec\ub9b0 \ub9b4\uc2a4\ub97c \ub9b4\uc2a4 \ud0ed\uc5d0\uc11c \uc81c\uc678\ud569\ub2c8\ub2e4. \ub108\ubb34 \uc9e7\uc544\uc11c \ud310\ub2e8\ud560 \uc218 \uc5c6\ub294 \uc124\uba85\uc774\ub098 \uc9c1\uc811 \uc5f0 \ub9b4\uc2a4\ub294 \uadf8\ub300\ub85c \ud45c\uc2dc\ub429\ub2c8\ub2e4.");
             table.put("Leaves out reels that carry Instagram's own AI label. A reel without that label stays, even if AI made it.",
@@ -32795,11 +32797,11 @@ public final class L10nTranslations {
                     "\ub9b4\uc2a4\ub97c 2\ubc30\uc18d\uc73c\ub85c \uace0\uc815\ud558\uba74 (\ub9b4\uc2a4 \uac00\uc7a5\uc790\ub9ac\ub97c \uae38\uac8c \ud0ed\ud55c \ub2e4\uc74c \uc544\ub798\ub85c \ubc00\uae30), \ub2e4\uc74c \ub9b4\uc2a4\ub3c4 2\ubc30\uc18d\uc73c\ub85c \uc7ac\uc0dd\ub429\ub2c8\ub2e4. \uc77c\ubc18 \uc18d\ub3c4\ub85c \ub3cc\uc544\uac00\ub824\uba74 \uc7a0\uae08 \ud45c\uc2dc\ub97c \ubc00\uc5b4\uc11c \ud574\uc81c\ud558\uac70\ub098, \uac00\uc7a5\uc790\ub9ac\ub97c \uae38\uac8c \ub204\ub978 \ud6c4 \uc190\uc744 \ub5bc\uc138\uc694");
             table.put("Lock again",
                     "\ub2e4\uc2dc \uc7a0\uadf8\uae30");
-            table.put("Lock all of Instagram",
-                    "Instagram \uc804\uccb4 \uc7a0\uadf8\uae30");
         }
 
         private static void fill23(Map<String, String> table) {
+            table.put("Lock all of Instagram",
+                    "Instagram \uc804\uccb4 \uc7a0\uadf8\uae30");
             table.put("Lock collection",
                     "\uceec\ub809\uc158 \uc7a0\uae08");
             table.put("Lock single chats. A locked chat opens only once you unlock it the way Unlock with says, and its notifications say only that a message came.",
@@ -32918,11 +32920,11 @@ public final class L10nTranslations {
                     "\uc77c\uce58: \uc9c0\uae08\uae4c\uc9c0 \ubd88\ub7ec\uc628 \uacc4\uc815 %2$d\uac1c \uc911 %1$d\uac1c. \ub098\uba38\uc9c0 \ubaa9\ub85d\uc744 \ubd88\ub7ec\uc624\ub294 \uc911\uc785\ub2c8\ub2e4.");
             table.put("Matches: %1$d of %2$d blocked account",
                     "\uc77c\uce58: \ucc28\ub2e8\ub41c \uacc4\uc815 %2$d\uac1c \uc911 %1$d\uac1c");
-            table.put("Matches: %1$d of %2$d blocked accounts",
-                    "\uc77c\uce58: \ucc28\ub2e8\ub41c \uacc4\uc815 %2$d\uac1c \uc911 %1$d\uac1c");
         }
 
         private static void fill24(Map<String, String> table) {
+            table.put("Matches: %1$d of %2$d blocked accounts",
+                    "\uc77c\uce58: \ucc28\ub2e8\ub41c \uacc4\uc815 %2$d\uac1c \uc911 %1$d\uac1c");
             table.put("Matches: %1$d of the %2$d account that loaded. Instagram didn't send the rest.",
                     "\uc77c\uce58: \ubd88\ub7ec\uc628 \uacc4\uc815 %2$d\uac1c \uc911 %1$d\uac1c. Instagram\uc774 \ub098\uba38\uc9c0\ub97c \ubcf4\ub0b4\uc9c0 \uc54a\uc558\uc2b5\ub2c8\ub2e4.");
             table.put("Matches: %1$d of the %2$d accounts that loaded. Instagram didn't send the rest.",
@@ -32977,8 +32979,6 @@ public final class L10nTranslations {
                     "Meta AI");
             table.put("Meta can see this. Using it can get your account suspended.",
                     "Meta\uac00 \uc54c \uc218 \uc788\uc2b5\ub2c8\ub2e4. \uc0ac\uc6a9\ud558\uba74 \uacc4\uc815\uc774 \uc815\uc9c0\ub420 \uc218 \uc788\uc2b5\ub2c8\ub2e4.");
-            table.put("Meta doesn't allow modified versions of Instagram and can suspend accounts that use them. Switches marked with a red ! change what Instagram sends to Meta, so Meta can see them. What you turn on is up to you.",
-                    "Meta\ub294 \uc218\uc815\ub41c Instagram\uc744 \ud5c8\uc6a9\ud558\uc9c0 \uc54a\uc73c\uba70, \uc774\ub97c \uc0ac\uc6a9\ud558\ub294 \uacc4\uc815\uc744 \uc815\uc9c0\ud560 \uc218 \uc788\uc2b5\ub2c8\ub2e4. \ube68\uac04 ! \ud45c\uc2dc\uac00 \uc788\ub294 \uc2a4\uc704\uce58\ub294 Instagram\uc774 Meta\ub85c \ubcf4\ub0b4\ub294 \ub0b4\uc6a9\uc744 \ubc14\uafb8\uae30 \ub54c\ubb38\uc5d0 Meta\uac00 \uc54c \uc218 \uc788\uc2b5\ub2c8\ub2e4. \ubb34\uc5c7\uc744 \ucf24\uc9c0\ub294 \ubcf8\uc778\uc774 \uacb0\uc815\ud569\ub2c8\ub2e4.");
             table.put("Minimum comments",
                     "\ucd5c\uc18c \ub313\uae00 \uc218");
             table.put("Minimum likes",
@@ -35532,8 +35532,6 @@ public final class L10nTranslations {
                     "Movies\uc640 Pictures \uc0ac\uc6a9");
             table.put("Use as reference",
                     "\ucc38\uace0 \uc790\ub8cc\ub85c \uc0ac\uc6a9");
-            table.put("Use at your own risk",
-                    "\uc0ac\uc6a9\uc5d0 \ub530\ub978 \uc704\ud5d8\uc740 \ubcf8\uc778 \ucc45\uc784\uc785\ub2c8\ub2e4");
             table.put("Use template",
                     "\ud15c\ud50c\ub9bf \uc0ac\uc6a9");
             table.put("Use the HushGram setting",
@@ -35626,11 +35624,11 @@ public final class L10nTranslations {
                     "\ubcf8 \uae30\ub85d");
             table.put("Viewing history cleared.",
                     "\ubcf8 \uae30\ub85d\uc744 \uc9c0\uc6e0\uc2b5\ub2c8\ub2e4.");
+            table.put("Viewing, sound and the stories tray.",
+                    "\uc2dc\uccad, \uc0ac\uc6b4\ub4dc \ubc0f \uc2a4\ud1a0\ub9ac \ud2b8\ub808\uc774.");
         }
 
         private static void fill46(Map<String, String> table) {
-            table.put("Viewing, sound and the stories tray.",
-                    "\uc2dc\uccad, \uc0ac\uc6b4\ub4dc \ubc0f \uc2a4\ud1a0\ub9ac \ud2b8\ub808\uc774.");
             table.put("Views aren't looked at",
                     "\uc870\ud68c\uc218\ub97c \ubcf4\uc9c0 \uc54a\uc74c");
             table.put("Voice message",
@@ -35749,11 +35747,11 @@ public final class L10nTranslations {
                     "\u2018\uacc4\uc815\uacfc \uac8c\uc2dc \uc2dc\uac04\uc73c\ub85c \uc800\uc7a5 \ud30c\uc77c \uc774\ub984 \uc9d3\uae30\u2019\ub97c \ucf1c\uba74 \uac8c\uc2dc\ud55c \uc0ac\ub78c\uc774\ub098 \uc2dc\uac04\uc744 \ubaa8\ub974\ub294 \uc800\uc7a5 \ud30c\uc77c\uc5d0\ub9cc \uc774 \uc774\ub984\uc774 \ubd99\uc2b5\ub2c8\ub2e4.");
             table.put("With Stop Reels scrolling on, reels you open from Search, Explore, a hashtag or a place still move on when you swipe.",
                     "\ub9b4\uc2a4 \uc2a4\ud06c\ub864 \uc815\uc9c0\uac00 \ucf1c\uc838 \uc788\uc5b4\ub3c4 \uac80\uc0c9, \ud0d0\uc0c9, \ud574\uc2dc\ud0dc\uadf8, \uc7a5\uc18c\uc5d0\uc11c \uc5f0 \ub9b4\uc2a4\ub294 \uc2a4\uc640\uc774\ud504\ud558\uba74 \ub2e4\uc74c\uc73c\ub85c \ub118\uc5b4\uac11\ub2c8\ub2e4.");
+            table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
+                    "\ub9b4\uc2a4 \uc2a4\ud06c\ub864 \uc815\uc9c0\uac00 \ucf1c\uc838 \uc788\uc5b4\ub3c4 \ud504\ub85c\ud544\uc5d0\uc11c \uc5f0 \ub9b4\uc2a4\ub294 \uc2a4\uc640\uc774\ud504\ud558\uba74 \ub2e4\uc74c\uc73c\ub85c \ub118\uc5b4\uac11\ub2c8\ub2e4.");
         }
 
         private static void fill47(Map<String, String> table) {
-            table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
-                    "\ub9b4\uc2a4 \uc2a4\ud06c\ub864 \uc815\uc9c0\uac00 \ucf1c\uc838 \uc788\uc5b4\ub3c4 \ud504\ub85c\ud544\uc5d0\uc11c \uc5f0 \ub9b4\uc2a4\ub294 \uc2a4\uc640\uc774\ud504\ud558\uba74 \ub2e4\uc74c\uc73c\ub85c \ub118\uc5b4\uac11\ub2c8\ub2e4.");
             table.put("With Stop Reels scrolling on, reels you open from a song or audio page still move on when you swipe.",
                     "\ub9b4\uc2a4 \uc2a4\ud06c\ub864 \uc815\uc9c0\uac00 \ucf1c\uc838 \uc788\uc5b4\ub3c4 \ub178\ub798\ub098 \uc624\ub514\uc624 \ud398\uc774\uc9c0\uc5d0\uc11c \uc5f0 \ub9b4\uc2a4\ub294 \uc2a4\uc640\uc774\ud504\ud558\uba74 \ub2e4\uc74c\uc73c\ub85c \ub118\uc5b4\uac11\ub2c8\ub2e4.");
             table.put("With a large font or display size, the reply box and buttons at the bottom of a story sit in the space under it instead of covering the story.",
@@ -35812,6 +35810,8 @@ public final class L10nTranslations {
                     "\ub0b4\uac00 \uc81c\ud55c\ud568");
             table.put("You're subscribed to them",
                     "\ub0b4\uac00 \uad6c\ub3c5 \uc911\uc784");
+            table.put("Your account could get banned",
+                    "\uacc4\uc815\uc774 \uc815\uc9c0\ub420 \uc218 \uc788\uc2b5\ub2c8\ub2e4");
             table.put("Your call list",
                     "\ub0b4 \ud1b5\ud654 \ubaa9\ub85d");
             table.put("Your fingerprint, face or screen lock unlocks your messages.",
@@ -38348,6 +38348,8 @@ public final class L10nTranslations {
                     "O Instagram n\u00e3o consegue ler o ID de publicidade do seu celular nem informar aos servi\u00e7os de an\u00fancios do Android quais an\u00fancios voc\u00ea viu ou tocou. As permiss\u00f5es para isso foram removidas desta vers\u00e3o.");
             table.put("Instagram crashed or froze within a minute of starting three times in a row, so HushGram paused itself.",
                     "O Instagram fechou com erro ou travou no primeiro minuto ap\u00f3s iniciar, tr\u00eas vezes seguidas, ent\u00e3o o HushGram foi pausado automaticamente.");
+            table.put("Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try HushGram on a spare account first.",
+                    "O Instagram n\u00e3o permite vers\u00f5es modificadas do app como esta e pode suspender ou banir as contas que as usam, \u00e0s vezes para sempre. As chaves com um ! vermelho mudam o que o app envia para a Meta, a empresa por tr\u00e1s do Instagram, ent\u00e3o a Meta consegue ver quando elas est\u00e3o ativadas. Deixe-as desativadas se estiver preocupado. Se a sua conta \u00e9 muito importante para voc\u00ea, teste o HushGram primeiro em uma conta reserva.");
             table.put("Instagram doesn't notice when you take a screenshot, so whoever sent you a disappearing photo or video isn't told. Your screenshots save as usual.",
                     "O Instagram n\u00e3o percebe quando voc\u00ea faz uma captura de tela, ent\u00e3o quem te mandou uma foto ou v\u00eddeo tempor\u00e1rio n\u00e3o \u00e9 avisado. Suas capturas s\u00e3o salvas normalmente.");
             table.put("Instagram goes through %1$s.",
@@ -38396,11 +38398,11 @@ public final class L10nTranslations {
                     "O Instagram escolhe a barra de abas da sua conta e pode trocar entre as duas sozinho.");
             table.put("Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.",
                     "O Instagram define um alarme para acordar seu telefone e enviar os dados de uso cinco minutos depois. Isso para esse alarme. Os dados v\u00e3o na pr\u00f3xima vez que voc\u00ea usar o app.");
-            table.put("Instagram settings page",
-                    "P\u00e1gina de configura\u00e7\u00f5es do Instagram");
         }
 
         private static void fill20(Map<String, String> table) {
+            table.put("Instagram settings page",
+                    "P\u00e1gina de configura\u00e7\u00f5es do Instagram");
             table.put("Instagram stopped loading older messages.",
                     "O Instagram parou de carregar mensagens antigas.");
             table.put("Instagram stops showing the screen that says this version is too old. A patched build doesn't update on its own, so this keeps it usable.",
@@ -38519,11 +38521,11 @@ public final class L10nTranslations {
                     "Continuar tocando");
             table.put("Keep playing in the background",
                     "Continuar tocando em segundo plano");
-            table.put("Keep profile history",
-                    "Manter um hist\u00f3rico de perfis");
         }
 
         private static void fill21(Map<String, String> table) {
+            table.put("Keep profile history",
+                    "Manter um hist\u00f3rico de perfis");
             table.put("Keep reels muted on the volume keys",
                     "Manter reels silenciados com as teclas de volume");
             table.put("Keep stories playing while zooming",
@@ -38642,11 +38644,11 @@ public final class L10nTranslations {
                     "Tamb\u00e9m deixa de fora as publica\u00e7\u00f5es do In\u00edcio cuja legenda est\u00e1 em outro idioma. Depois de mudar, puxe para baixo no In\u00edcio para atualizar.");
             table.put("Leaves out reels in the Reels tab outside the numbers below. Reels from accounts you follow, reels sent to you and reels that don't show a number still play.",
                     "Deixa de fora, na aba Reels, os reels fora dos n\u00fameros abaixo. Reels de contas que voc\u00ea segue, reels enviados a voc\u00ea e reels que n\u00e3o mostram um n\u00famero continuam aparecendo.");
-            table.put("Leaves out reels in the Reels tab whose caption holds a word or phrase from the list below. A reel you open yourself still plays.",
-                    "Deixa de fora da aba Reels os reels cuja legenda tem uma palavra ou frase da lista abaixo. Um reel que voc\u00ea mesmo abre continua tocando.");
         }
 
         private static void fill22(Map<String, String> table) {
+            table.put("Leaves out reels in the Reels tab whose caption holds a word or phrase from the list below. A reel you open yourself still plays.",
+                    "Deixa de fora da aba Reels os reels cuja legenda tem uma palavra ou frase da lista abaixo. Um reel que voc\u00ea mesmo abre continua tocando.");
             table.put("Leaves out reels in the Reels tab whose caption is in a language you didn't list below. A caption too short to tell, or a reel you open yourself, still shows.",
                     "Deixa de fora, na aba Reels, os reels cuja legenda est\u00e1 em um idioma que voc\u00ea n\u00e3o listou abaixo. Uma legenda curta demais, ou um reel que voc\u00ea mesmo abre, continua aparecendo.");
             table.put("Leaves out reels that carry Instagram's own AI label. A reel without that label stays, even if AI made it.",
@@ -38765,11 +38767,11 @@ public final class L10nTranslations {
                     "Trave um reel em 2x (segure a borda e deslize para baixo) e os pr\u00f3ximos reels tamb\u00e9m tocam em 2x. Deslize a trava para tir\u00e1-la, ou segure a borda e solte, para voltar \u00e0 velocidade normal.");
             table.put("Lock again",
                     "Bloquear de novo");
-            table.put("Lock all of Instagram",
-                    "Bloquear todo o Instagram");
         }
 
         private static void fill23(Map<String, String> table) {
+            table.put("Lock all of Instagram",
+                    "Bloquear todo o Instagram");
             table.put("Lock collection",
                     "Bloquear cole\u00e7\u00e3o");
             table.put("Lock single chats. A locked chat opens only once you unlock it the way Unlock with says, and its notifications say only that a message came.",
@@ -38888,11 +38890,11 @@ public final class L10nTranslations {
                     "Resultados: %1$d de %2$d contas carregadas at\u00e9 agora. Carregando o resto da sua lista.");
             table.put("Matches: %1$d of %2$d blocked account",
                     "Resultados: %1$d de %2$d conta bloqueada");
-            table.put("Matches: %1$d of %2$d blocked accounts",
-                    "Resultados: %1$d de %2$d contas bloqueadas");
         }
 
         private static void fill24(Map<String, String> table) {
+            table.put("Matches: %1$d of %2$d blocked accounts",
+                    "Resultados: %1$d de %2$d contas bloqueadas");
             table.put("Matches: %1$d of the %2$d account that loaded. Instagram didn't send the rest.",
                     "Resultados: %1$d de %2$d conta carregada. O Instagram n\u00e3o enviou o resto.");
             table.put("Matches: %1$d of the %2$d accounts that loaded. Instagram didn't send the rest.",
@@ -38947,8 +38949,6 @@ public final class L10nTranslations {
                     "Meta AI");
             table.put("Meta can see this. Using it can get your account suspended.",
                     "A Meta consegue ver isso. Usar pode fazer sua conta ser suspensa.");
-            table.put("Meta doesn't allow modified versions of Instagram and can suspend accounts that use them. Switches marked with a red ! change what Instagram sends to Meta, so Meta can see them. What you turn on is up to you.",
-                    "A Meta n\u00e3o permite vers\u00f5es modificadas do Instagram e pode suspender as contas que as usam. As chaves marcadas com um ! vermelho mudam o que o Instagram envia para a Meta, ent\u00e3o a Meta consegue v\u00ea-las. O que voc\u00ea ativa \u00e9 escolha sua.");
             table.put("Minimum comments",
                     "M\u00ednimo de coment\u00e1rios");
             table.put("Minimum likes",
@@ -41502,8 +41502,6 @@ public final class L10nTranslations {
                     "Usar Movies e Pictures");
             table.put("Use as reference",
                     "Usar como refer\u00eancia");
-            table.put("Use at your own risk",
-                    "Use por sua conta e risco");
             table.put("Use template",
                     "Usar modelo");
             table.put("Use the HushGram setting",
@@ -41596,11 +41594,11 @@ public final class L10nTranslations {
                     "Hist\u00f3rico do que voc\u00ea viu");
             table.put("Viewing history cleared.",
                     "Hist\u00f3rico apagado.");
+            table.put("Viewing, sound and the stories tray.",
+                    "Visualiza\u00e7\u00e3o, som e a bandeja de stories.");
         }
 
         private static void fill46(Map<String, String> table) {
-            table.put("Viewing, sound and the stories tray.",
-                    "Visualiza\u00e7\u00e3o, som e a bandeja de stories.");
             table.put("Views aren't looked at",
                     "Visualiza\u00e7\u00f5es n\u00e3o s\u00e3o consideradas");
             table.put("Voice message",
@@ -41719,11 +41717,11 @@ public final class L10nTranslations {
                     "Com Nomear o que \u00e9 salvo por conta e hora do post ativado, s\u00f3 recebe este nome o que for salvo sem saber quem postou ou quando.");
             table.put("With Stop Reels scrolling on, reels you open from Search, Explore, a hashtag or a place still move on when you swipe.",
                     "Com Parar a rolagem no Reels ligado, os reels abertos de Busca, Explorar, uma hashtag ou um local continuam avan\u00e7ando quando voc\u00ea desliza.");
+            table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
+                    "Com Parar a rolagem no Reels ligado, os reels abertos de um perfil continuam avan\u00e7ando quando voc\u00ea desliza.");
         }
 
         private static void fill47(Map<String, String> table) {
-            table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
-                    "Com Parar a rolagem no Reels ligado, os reels abertos de um perfil continuam avan\u00e7ando quando voc\u00ea desliza.");
             table.put("With Stop Reels scrolling on, reels you open from a song or audio page still move on when you swipe.",
                     "Com Parar a rolagem no Reels ligado, os reels abertos da p\u00e1gina de uma m\u00fasica ou \u00e1udio continuam avan\u00e7ando quando voc\u00ea desliza.");
             table.put("With a large font or display size, the reply box and buttons at the bottom of a story sit in the space under it instead of covering the story.",
@@ -41782,6 +41780,8 @@ public final class L10nTranslations {
                     "Voc\u00ea restringiu a conta");
             table.put("You're subscribed to them",
                     "Voc\u00ea \u00e9 assinante da conta");
+            table.put("Your account could get banned",
+                    "Sua conta pode ser banida");
             table.put("Your call list",
                     "Sua lista de chamadas");
             table.put("Your fingerprint, face or screen lock unlocks your messages.",
@@ -44318,6 +44318,8 @@ public final class L10nTranslations {
                     "Instagram \u0e44\u0e21\u0e48\u0e2a\u0e32\u0e21\u0e32\u0e23\u0e16\u0e2d\u0e48\u0e32\u0e19\u0e23\u0e2b\u0e31\u0e2a\u0e42\u0e06\u0e29\u0e13\u0e32\u0e02\u0e2d\u0e07\u0e42\u0e17\u0e23\u0e28\u0e31\u0e1e\u0e17\u0e4c\u0e04\u0e38\u0e13 \u0e2b\u0e23\u0e37\u0e2d\u0e2a\u0e48\u0e07\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e44\u0e1b\u0e22\u0e31\u0e07\u0e1a\u0e23\u0e34\u0e01\u0e32\u0e23\u0e42\u0e06\u0e29\u0e13\u0e32\u0e02\u0e2d\u0e07 Android \u0e27\u0e48\u0e32\u0e04\u0e38\u0e13\u0e14\u0e39\u0e2b\u0e23\u0e37\u0e2d\u0e41\u0e15\u0e30\u0e42\u0e06\u0e29\u0e13\u0e32\u0e43\u0e14 \u0e2a\u0e34\u0e17\u0e18\u0e34\u0e4c\u0e01\u0e32\u0e23\u0e40\u0e02\u0e49\u0e32\u0e16\u0e36\u0e07\u0e2a\u0e33\u0e2b\u0e23\u0e31\u0e1a\u0e1f\u0e31\u0e07\u0e01\u0e4c\u0e0a\u0e31\u0e19\u0e14\u0e31\u0e07\u0e01\u0e25\u0e48\u0e32\u0e27\u0e16\u0e39\u0e01\u0e19\u0e33\u0e2d\u0e2d\u0e01\u0e08\u0e32\u0e01\u0e1a\u0e34\u0e25\u0e14\u0e4c\u0e19\u0e35\u0e49\u0e41\u0e25\u0e49\u0e27");
             table.put("Instagram crashed or froze within a minute of starting three times in a row, so HushGram paused itself.",
                     "Instagram \u0e02\u0e31\u0e14\u0e02\u0e49\u0e2d\u0e07\u0e2b\u0e23\u0e37\u0e2d\u0e04\u0e49\u0e32\u0e07\u0e20\u0e32\u0e22\u0e43\u0e19\u0e2b\u0e19\u0e36\u0e48\u0e07\u0e19\u0e32\u0e17\u0e35\u0e2b\u0e25\u0e31\u0e07\u0e08\u0e32\u0e01\u0e40\u0e23\u0e34\u0e48\u0e21\u0e41\u0e2d\u0e1b\u0e15\u0e34\u0e14\u0e15\u0e48\u0e2d\u0e01\u0e31\u0e19\u0e2a\u0e32\u0e21\u0e04\u0e23\u0e31\u0e49\u0e07 HushGram \u0e08\u0e36\u0e07\u0e2b\u0e22\u0e38\u0e14\u0e17\u0e33\u0e07\u0e32\u0e19\u0e0a\u0e31\u0e48\u0e27\u0e04\u0e23\u0e32\u0e27\u0e42\u0e14\u0e22\u0e2d\u0e31\u0e15\u0e42\u0e19\u0e21\u0e31\u0e15\u0e34");
+            table.put("Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try HushGram on a spare account first.",
+                    "Instagram \u0e44\u0e21\u0e48\u0e2d\u0e19\u0e38\u0e0d\u0e32\u0e15\u0e43\u0e2b\u0e49\u0e43\u0e0a\u0e49\u0e41\u0e2d\u0e1b\u0e40\u0e27\u0e2d\u0e23\u0e4c\u0e0a\u0e31\u0e19\u0e17\u0e35\u0e48\u0e14\u0e31\u0e14\u0e41\u0e1b\u0e25\u0e07\u0e41\u0e1a\u0e1a\u0e19\u0e35\u0e49 \u0e41\u0e25\u0e30\u0e2d\u0e32\u0e08\u0e23\u0e30\u0e07\u0e31\u0e1a\u0e2b\u0e23\u0e37\u0e2d\u0e41\u0e1a\u0e19\u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e17\u0e35\u0e48\u0e43\u0e0a\u0e49\u0e07\u0e32\u0e19 \u0e1a\u0e32\u0e07\u0e04\u0e23\u0e31\u0e49\u0e07\u0e01\u0e47\u0e41\u0e1a\u0e19\u0e16\u0e32\u0e27\u0e23 \u0e2a\u0e27\u0e34\u0e15\u0e0a\u0e4c\u0e17\u0e35\u0e48\u0e21\u0e35\u0e40\u0e04\u0e23\u0e37\u0e48\u0e2d\u0e07\u0e2b\u0e21\u0e32\u0e22 ! \u0e2a\u0e35\u0e41\u0e14\u0e07\u0e08\u0e30\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19\u0e2a\u0e34\u0e48\u0e07\u0e17\u0e35\u0e48\u0e41\u0e2d\u0e1b\u0e2a\u0e48\u0e07\u0e44\u0e1b\u0e22\u0e31\u0e07 Meta \u0e1a\u0e23\u0e34\u0e29\u0e31\u0e17\u0e40\u0e08\u0e49\u0e32\u0e02\u0e2d\u0e07 Instagram \u0e14\u0e31\u0e07\u0e19\u0e31\u0e49\u0e19 Meta \u0e08\u0e36\u0e07\u0e23\u0e39\u0e49\u0e44\u0e14\u0e49\u0e27\u0e48\u0e32\u0e2a\u0e27\u0e34\u0e15\u0e0a\u0e4c\u0e40\u0e2b\u0e25\u0e48\u0e32\u0e19\u0e31\u0e49\u0e19\u0e40\u0e1b\u0e34\u0e14\u0e2d\u0e22\u0e39\u0e48 \u0e1b\u0e34\u0e14\u0e44\u0e27\u0e49\u0e2b\u0e32\u0e01\u0e04\u0e38\u0e13\u0e01\u0e31\u0e07\u0e27\u0e25 \u0e16\u0e49\u0e32\u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e02\u0e2d\u0e07\u0e04\u0e38\u0e13\u0e2a\u0e33\u0e04\u0e31\u0e0d\u0e21\u0e32\u0e01 \u0e43\u0e2b\u0e49\u0e25\u0e2d\u0e07\u0e43\u0e0a\u0e49 HushGram \u0e01\u0e31\u0e1a\u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e2a\u0e33\u0e23\u0e2d\u0e07\u0e01\u0e48\u0e2d\u0e19");
             table.put("Instagram doesn't notice when you take a screenshot, so whoever sent you a disappearing photo or video isn't told. Your screenshots save as usual.",
                     "Instagram \u0e08\u0e30\u0e44\u0e21\u0e48\u0e15\u0e23\u0e27\u0e08\u0e1e\u0e1a\u0e40\u0e21\u0e37\u0e48\u0e2d\u0e04\u0e38\u0e13\u0e08\u0e31\u0e1a\u0e20\u0e32\u0e1e\u0e2b\u0e19\u0e49\u0e32\u0e08\u0e2d \u0e14\u0e31\u0e07\u0e19\u0e31\u0e49\u0e19\u0e1c\u0e39\u0e49\u0e17\u0e35\u0e48\u0e2a\u0e48\u0e07\u0e23\u0e39\u0e1b\u0e20\u0e32\u0e1e\u0e2b\u0e23\u0e37\u0e2d\u0e27\u0e34\u0e14\u0e35\u0e42\u0e2d\u0e41\u0e1a\u0e1a\u0e14\u0e39\u0e41\u0e25\u0e49\u0e27\u0e2b\u0e32\u0e22\u0e44\u0e1b\u0e08\u0e30\u0e44\u0e21\u0e48\u0e44\u0e14\u0e49\u0e23\u0e31\u0e1a\u0e01\u0e32\u0e23\u0e41\u0e08\u0e49\u0e07\u0e40\u0e15\u0e37\u0e2d\u0e19 \u0e20\u0e32\u0e1e\u0e2b\u0e19\u0e49\u0e32\u0e08\u0e2d\u0e02\u0e2d\u0e07\u0e04\u0e38\u0e13\u0e08\u0e30\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e15\u0e32\u0e21\u0e1b\u0e01\u0e15\u0e34");
             table.put("Instagram goes through %1$s.",
@@ -44366,11 +44368,11 @@ public final class L10nTranslations {
                     "Instagram \u0e08\u0e30\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e41\u0e16\u0e1a\u0e41\u0e17\u0e47\u0e1a\u0e2a\u0e33\u0e2b\u0e23\u0e31\u0e1a\u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e02\u0e2d\u0e07\u0e04\u0e38\u0e13 \u0e41\u0e25\u0e30\u0e2a\u0e32\u0e21\u0e32\u0e23\u0e16\u0e2a\u0e25\u0e31\u0e1a\u0e44\u0e1b\u0e21\u0e32\u0e23\u0e30\u0e2b\u0e27\u0e48\u0e32\u0e07\u0e2a\u0e2d\u0e07\u0e41\u0e1a\u0e1a\u0e19\u0e35\u0e49\u0e44\u0e14\u0e49\u0e40\u0e2d\u0e07\u0e42\u0e14\u0e22\u0e2d\u0e31\u0e15\u0e42\u0e19\u0e21\u0e31\u0e15\u0e34");
             table.put("Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.",
                     "Instagram \u0e15\u0e31\u0e49\u0e07\u0e01\u0e32\u0e23\u0e1b\u0e25\u0e38\u0e01\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e1b\u0e25\u0e38\u0e01\u0e42\u0e17\u0e23\u0e28\u0e31\u0e1e\u0e17\u0e4c\u0e02\u0e2d\u0e07\u0e04\u0e38\u0e13\u0e41\u0e25\u0e30\u0e2a\u0e48\u0e07\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e01\u0e32\u0e23\u0e43\u0e0a\u0e49\u0e07\u0e32\u0e19\u0e43\u0e19\u0e2d\u0e35\u0e01\u0e2b\u0e49\u0e32\u0e19\u0e32\u0e17\u0e35\u0e15\u0e48\u0e2d\u0e21\u0e32 \u0e01\u0e32\u0e23\u0e15\u0e31\u0e49\u0e07\u0e04\u0e48\u0e32\u0e19\u0e35\u0e49\u0e08\u0e30\u0e2b\u0e22\u0e38\u0e14\u0e01\u0e32\u0e23\u0e1b\u0e25\u0e38\u0e01\u0e14\u0e31\u0e07\u0e01\u0e25\u0e48\u0e32\u0e27 \u0e42\u0e14\u0e22\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e08\u0e30\u0e16\u0e39\u0e01\u0e2a\u0e48\u0e07\u0e43\u0e19\u0e04\u0e23\u0e31\u0e49\u0e07\u0e15\u0e48\u0e2d\u0e44\u0e1b\u0e17\u0e35\u0e48\u0e04\u0e38\u0e13\u0e43\u0e0a\u0e49\u0e41\u0e2d\u0e1b");
-            table.put("Instagram settings page",
-                    "\u0e2b\u0e19\u0e49\u0e32\u0e01\u0e32\u0e23\u0e15\u0e31\u0e49\u0e07\u0e04\u0e48\u0e32\u0e41\u0e1a\u0e1a Instagram");
         }
 
         private static void fill20(Map<String, String> table) {
+            table.put("Instagram settings page",
+                    "\u0e2b\u0e19\u0e49\u0e32\u0e01\u0e32\u0e23\u0e15\u0e31\u0e49\u0e07\u0e04\u0e48\u0e32\u0e41\u0e1a\u0e1a Instagram");
             table.put("Instagram stopped loading older messages.",
                     "Instagram \u0e2b\u0e22\u0e38\u0e14\u0e42\u0e2b\u0e25\u0e14\u0e02\u0e49\u0e2d\u0e04\u0e27\u0e32\u0e21\u0e17\u0e35\u0e48\u0e40\u0e01\u0e48\u0e32\u0e01\u0e27\u0e48\u0e32\u0e41\u0e25\u0e49\u0e27");
             table.put("Instagram stops showing the screen that says this version is too old. A patched build doesn't update on its own, so this keeps it usable.",
@@ -44489,11 +44491,11 @@ public final class L10nTranslations {
                     "\u0e40\u0e25\u0e48\u0e19\u0e15\u0e48\u0e2d\u0e44\u0e1b");
             table.put("Keep playing in the background",
                     "\u0e40\u0e25\u0e48\u0e19\u0e15\u0e48\u0e2d\u0e44\u0e1b\u0e43\u0e19\u0e1e\u0e37\u0e49\u0e19\u0e2b\u0e25\u0e31\u0e07");
-            table.put("Keep profile history",
-                    "\u0e40\u0e01\u0e47\u0e1a\u0e1b\u0e23\u0e30\u0e27\u0e31\u0e15\u0e34\u0e42\u0e1b\u0e23\u0e44\u0e1f\u0e25\u0e4c");
         }
 
         private static void fill21(Map<String, String> table) {
+            table.put("Keep profile history",
+                    "\u0e40\u0e01\u0e47\u0e1a\u0e1b\u0e23\u0e30\u0e27\u0e31\u0e15\u0e34\u0e42\u0e1b\u0e23\u0e44\u0e1f\u0e25\u0e4c");
             table.put("Keep reels muted on the volume keys",
                     "\u0e43\u0e2b\u0e49\u0e23\u0e35\u0e25\u0e2a\u0e4c\u0e1b\u0e34\u0e14\u0e40\u0e2a\u0e35\u0e22\u0e07\u0e44\u0e27\u0e49\u0e40\u0e21\u0e37\u0e48\u0e2d\u0e01\u0e14\u0e1b\u0e38\u0e48\u0e21\u0e1b\u0e23\u0e31\u0e1a\u0e23\u0e30\u0e14\u0e31\u0e1a\u0e40\u0e2a\u0e35\u0e22\u0e07");
             table.put("Keep stories playing while zooming",
@@ -44612,11 +44614,11 @@ public final class L10nTranslations {
                     "\u0e25\u0e30\u0e40\u0e27\u0e49\u0e19\u0e42\u0e1e\u0e2a\u0e15\u0e4c\u0e1a\u0e19\u0e2b\u0e19\u0e49\u0e32\u0e2b\u0e25\u0e31\u0e01\u0e17\u0e35\u0e48\u0e21\u0e35\u0e04\u0e33\u0e1a\u0e23\u0e23\u0e22\u0e32\u0e22\u0e40\u0e1b\u0e47\u0e19\u0e20\u0e32\u0e29\u0e32\u0e2d\u0e37\u0e48\u0e19\u0e14\u0e49\u0e27\u0e22\u0e40\u0e0a\u0e48\u0e19\u0e01\u0e31\u0e19 \u0e14\u0e36\u0e07\u0e2b\u0e19\u0e49\u0e32\u0e2b\u0e25\u0e31\u0e01\u0e25\u0e07\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e23\u0e35\u0e40\u0e1f\u0e23\u0e0a\u0e2b\u0e25\u0e31\u0e07\u0e08\u0e32\u0e01\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19\u0e01\u0e32\u0e23\u0e15\u0e31\u0e49\u0e07\u0e04\u0e48\u0e32");
             table.put("Leaves out reels in the Reels tab outside the numbers below. Reels from accounts you follow, reels sent to you and reels that don't show a number still play.",
                     "\u0e25\u0e30\u0e40\u0e27\u0e49\u0e19\u0e23\u0e35\u0e25\u0e2a\u0e4c\u0e43\u0e19\u0e41\u0e17\u0e47\u0e1a\u0e23\u0e35\u0e25\u0e2a\u0e4c\u0e17\u0e35\u0e48\u0e2d\u0e22\u0e39\u0e48\u0e19\u0e2d\u0e01\u0e08\u0e33\u0e19\u0e27\u0e19\u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07\u0e19\u0e35\u0e49 \u0e42\u0e14\u0e22\u0e23\u0e35\u0e25\u0e2a\u0e4c\u0e08\u0e32\u0e01\u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e17\u0e35\u0e48\u0e04\u0e38\u0e13\u0e15\u0e34\u0e14\u0e15\u0e32\u0e21 \u0e23\u0e35\u0e25\u0e2a\u0e4c\u0e17\u0e35\u0e48\u0e2a\u0e48\u0e07\u0e16\u0e36\u0e07\u0e04\u0e38\u0e13 \u0e41\u0e25\u0e30\u0e23\u0e35\u0e25\u0e2a\u0e4c\u0e17\u0e35\u0e48\u0e44\u0e21\u0e48\u0e41\u0e2a\u0e14\u0e07\u0e08\u0e33\u0e19\u0e27\u0e19\u0e08\u0e30\u0e22\u0e31\u0e07\u0e04\u0e07\u0e40\u0e25\u0e48\u0e19\u0e15\u0e32\u0e21\u0e1b\u0e01\u0e15\u0e34");
-            table.put("Leaves out reels in the Reels tab whose caption holds a word or phrase from the list below. A reel you open yourself still plays.",
-                    "\u0e25\u0e30\u0e40\u0e27\u0e49\u0e19\u0e23\u0e35\u0e25\u0e2a\u0e4c\u0e43\u0e19\u0e41\u0e17\u0e47\u0e1a\u0e23\u0e35\u0e25\u0e2a\u0e4c\u0e17\u0e35\u0e48\u0e21\u0e35\u0e04\u0e33\u0e2b\u0e23\u0e37\u0e2d\u0e27\u0e25\u0e35\u0e08\u0e32\u0e01\u0e23\u0e32\u0e22\u0e01\u0e32\u0e23\u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07\u0e43\u0e19\u0e04\u0e33\u0e1a\u0e23\u0e23\u0e22\u0e32\u0e22 \u0e42\u0e14\u0e22\u0e23\u0e35\u0e25\u0e2a\u0e4c\u0e17\u0e35\u0e48\u0e04\u0e38\u0e13\u0e40\u0e1b\u0e34\u0e14\u0e14\u0e39\u0e14\u0e49\u0e27\u0e22\u0e15\u0e19\u0e40\u0e2d\u0e07\u0e08\u0e30\u0e22\u0e31\u0e07\u0e04\u0e07\u0e40\u0e25\u0e48\u0e19\u0e44\u0e14\u0e49\u0e15\u0e32\u0e21\u0e1b\u0e01\u0e15\u0e34");
         }
 
         private static void fill22(Map<String, String> table) {
+            table.put("Leaves out reels in the Reels tab whose caption holds a word or phrase from the list below. A reel you open yourself still plays.",
+                    "\u0e25\u0e30\u0e40\u0e27\u0e49\u0e19\u0e23\u0e35\u0e25\u0e2a\u0e4c\u0e43\u0e19\u0e41\u0e17\u0e47\u0e1a\u0e23\u0e35\u0e25\u0e2a\u0e4c\u0e17\u0e35\u0e48\u0e21\u0e35\u0e04\u0e33\u0e2b\u0e23\u0e37\u0e2d\u0e27\u0e25\u0e35\u0e08\u0e32\u0e01\u0e23\u0e32\u0e22\u0e01\u0e32\u0e23\u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07\u0e43\u0e19\u0e04\u0e33\u0e1a\u0e23\u0e23\u0e22\u0e32\u0e22 \u0e42\u0e14\u0e22\u0e23\u0e35\u0e25\u0e2a\u0e4c\u0e17\u0e35\u0e48\u0e04\u0e38\u0e13\u0e40\u0e1b\u0e34\u0e14\u0e14\u0e39\u0e14\u0e49\u0e27\u0e22\u0e15\u0e19\u0e40\u0e2d\u0e07\u0e08\u0e30\u0e22\u0e31\u0e07\u0e04\u0e07\u0e40\u0e25\u0e48\u0e19\u0e44\u0e14\u0e49\u0e15\u0e32\u0e21\u0e1b\u0e01\u0e15\u0e34");
             table.put("Leaves out reels in the Reels tab whose caption is in a language you didn't list below. A caption too short to tell, or a reel you open yourself, still shows.",
                     "\u0e25\u0e30\u0e40\u0e27\u0e49\u0e19\u0e23\u0e35\u0e25\u0e2a\u0e4c\u0e43\u0e19\u0e41\u0e17\u0e47\u0e1a\u0e23\u0e35\u0e25\u0e2a\u0e4c\u0e17\u0e35\u0e48\u0e21\u0e35\u0e04\u0e33\u0e1a\u0e23\u0e23\u0e22\u0e32\u0e22\u0e40\u0e1b\u0e47\u0e19\u0e20\u0e32\u0e29\u0e32\u0e17\u0e35\u0e48\u0e04\u0e38\u0e13\u0e44\u0e21\u0e48\u0e44\u0e14\u0e49\u0e23\u0e30\u0e1a\u0e38\u0e44\u0e27\u0e49\u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07 \u0e42\u0e14\u0e22\u0e04\u0e33\u0e1a\u0e23\u0e23\u0e22\u0e32\u0e22\u0e17\u0e35\u0e48\u0e2a\u0e31\u0e49\u0e19\u0e40\u0e01\u0e34\u0e19\u0e01\u0e27\u0e48\u0e32\u0e08\u0e30\u0e23\u0e30\u0e1a\u0e38\u0e20\u0e32\u0e29\u0e32\u0e44\u0e14\u0e49 \u0e2b\u0e23\u0e37\u0e2d\u0e23\u0e35\u0e25\u0e2a\u0e4c\u0e17\u0e35\u0e48\u0e04\u0e38\u0e13\u0e40\u0e1b\u0e34\u0e14\u0e14\u0e39\u0e14\u0e49\u0e27\u0e22\u0e15\u0e19\u0e40\u0e2d\u0e07\u0e08\u0e30\u0e22\u0e31\u0e07\u0e04\u0e07\u0e41\u0e2a\u0e14\u0e07\u0e2d\u0e22\u0e39\u0e48");
             table.put("Leaves out reels that carry Instagram's own AI label. A reel without that label stays, even if AI made it.",
@@ -44735,11 +44737,11 @@ public final class L10nTranslations {
                     "\u0e25\u0e47\u0e2d\u0e01\u0e04\u0e27\u0e32\u0e21\u0e40\u0e23\u0e47\u0e27\u0e23\u0e35\u0e25\u0e2a\u0e4c\u0e44\u0e27\u0e49\u0e17\u0e35\u0e48 2x (\u0e41\u0e15\u0e30\u0e02\u0e2d\u0e1a\u0e04\u0e49\u0e32\u0e07\u0e44\u0e27\u0e49\u0e41\u0e25\u0e49\u0e27\u0e40\u0e25\u0e37\u0e48\u0e2d\u0e19\u0e25\u0e07) \u0e41\u0e25\u0e49\u0e27\u0e23\u0e35\u0e25\u0e2a\u0e4c\u0e16\u0e31\u0e14\u0e44\u0e1b\u0e08\u0e30\u0e40\u0e25\u0e48\u0e19\u0e17\u0e35\u0e48\u0e04\u0e27\u0e32\u0e21\u0e40\u0e23\u0e47\u0e27 2x \u0e40\u0e0a\u0e48\u0e19\u0e01\u0e31\u0e19 \u0e40\u0e25\u0e37\u0e48\u0e2d\u0e19\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e1b\u0e25\u0e14\u0e25\u0e47\u0e2d\u0e01 \u0e2b\u0e23\u0e37\u0e2d\u0e41\u0e15\u0e30\u0e02\u0e2d\u0e1a\u0e04\u0e49\u0e32\u0e07\u0e44\u0e27\u0e49\u0e41\u0e25\u0e49\u0e27\u0e1b\u0e25\u0e48\u0e2d\u0e22 \u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e01\u0e25\u0e31\u0e1a\u0e2a\u0e39\u0e48\u0e04\u0e27\u0e32\u0e21\u0e40\u0e23\u0e47\u0e27\u0e1b\u0e01\u0e15\u0e34");
             table.put("Lock again",
                     "\u0e25\u0e47\u0e2d\u0e01\u0e2d\u0e35\u0e01\u0e04\u0e23\u0e31\u0e49\u0e07");
-            table.put("Lock all of Instagram",
-                    "\u0e25\u0e47\u0e2d\u0e01 Instagram \u0e17\u0e31\u0e49\u0e07\u0e2b\u0e21\u0e14");
         }
 
         private static void fill23(Map<String, String> table) {
+            table.put("Lock all of Instagram",
+                    "\u0e25\u0e47\u0e2d\u0e01 Instagram \u0e17\u0e31\u0e49\u0e07\u0e2b\u0e21\u0e14");
             table.put("Lock collection",
                     "\u0e25\u0e47\u0e2d\u0e01\u0e04\u0e2d\u0e25\u0e40\u0e25\u0e01\u0e0a\u0e31\u0e19");
             table.put("Lock single chats. A locked chat opens only once you unlock it the way Unlock with says, and its notifications say only that a message came.",
@@ -44858,11 +44860,11 @@ public final class L10nTranslations {
                     "\u0e15\u0e23\u0e07\u0e01\u0e31\u0e19 %1$d \u0e08\u0e32\u0e01 %2$d \u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e17\u0e35\u0e48\u0e42\u0e2b\u0e25\u0e14\u0e41\u0e25\u0e49\u0e27 \u0e01\u0e33\u0e25\u0e31\u0e07\u0e42\u0e2b\u0e25\u0e14\u0e23\u0e32\u0e22\u0e0a\u0e37\u0e48\u0e2d\u0e17\u0e35\u0e48\u0e40\u0e2b\u0e25\u0e37\u0e2d");
             table.put("Matches: %1$d of %2$d blocked account",
                     "\u0e15\u0e23\u0e07\u0e01\u0e31\u0e19 %1$d \u0e08\u0e32\u0e01 %2$d \u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e17\u0e35\u0e48\u0e16\u0e39\u0e01\u0e1a\u0e25\u0e47\u0e2d\u0e01");
-            table.put("Matches: %1$d of %2$d blocked accounts",
-                    "\u0e15\u0e23\u0e07\u0e01\u0e31\u0e19 %1$d \u0e08\u0e32\u0e01 %2$d \u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e17\u0e35\u0e48\u0e16\u0e39\u0e01\u0e1a\u0e25\u0e47\u0e2d\u0e01");
         }
 
         private static void fill24(Map<String, String> table) {
+            table.put("Matches: %1$d of %2$d blocked accounts",
+                    "\u0e15\u0e23\u0e07\u0e01\u0e31\u0e19 %1$d \u0e08\u0e32\u0e01 %2$d \u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e17\u0e35\u0e48\u0e16\u0e39\u0e01\u0e1a\u0e25\u0e47\u0e2d\u0e01");
             table.put("Matches: %1$d of the %2$d account that loaded. Instagram didn't send the rest.",
                     "\u0e15\u0e23\u0e07\u0e01\u0e31\u0e19 %1$d \u0e08\u0e32\u0e01 %2$d \u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e17\u0e35\u0e48\u0e42\u0e2b\u0e25\u0e14\u0e21\u0e32 Instagram \u0e44\u0e21\u0e48\u0e44\u0e14\u0e49\u0e2a\u0e48\u0e07\u0e2a\u0e48\u0e27\u0e19\u0e17\u0e35\u0e48\u0e40\u0e2b\u0e25\u0e37\u0e2d\u0e21\u0e32");
             table.put("Matches: %1$d of the %2$d accounts that loaded. Instagram didn't send the rest.",
@@ -44917,8 +44919,6 @@ public final class L10nTranslations {
                     "Meta AI");
             table.put("Meta can see this. Using it can get your account suspended.",
                     "Meta \u0e21\u0e2d\u0e07\u0e40\u0e2b\u0e47\u0e19\u0e2a\u0e34\u0e48\u0e07\u0e19\u0e35\u0e49\u0e44\u0e14\u0e49 \u0e01\u0e32\u0e23\u0e43\u0e0a\u0e49\u0e07\u0e32\u0e19\u0e2d\u0e32\u0e08\u0e17\u0e33\u0e43\u0e2b\u0e49\u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e02\u0e2d\u0e07\u0e04\u0e38\u0e13\u0e16\u0e39\u0e01\u0e23\u0e30\u0e07\u0e31\u0e1a");
-            table.put("Meta doesn't allow modified versions of Instagram and can suspend accounts that use them. Switches marked with a red ! change what Instagram sends to Meta, so Meta can see them. What you turn on is up to you.",
-                    "Meta \u0e44\u0e21\u0e48\u0e2d\u0e19\u0e38\u0e0d\u0e32\u0e15\u0e43\u0e2b\u0e49\u0e43\u0e0a\u0e49 Instagram \u0e40\u0e27\u0e2d\u0e23\u0e4c\u0e0a\u0e31\u0e19\u0e17\u0e35\u0e48\u0e14\u0e31\u0e14\u0e41\u0e1b\u0e25\u0e07 \u0e41\u0e25\u0e30\u0e2d\u0e32\u0e08\u0e23\u0e30\u0e07\u0e31\u0e1a\u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e17\u0e35\u0e48\u0e43\u0e0a\u0e49\u0e07\u0e32\u0e19 \u0e2a\u0e27\u0e34\u0e15\u0e0a\u0e4c\u0e17\u0e35\u0e48\u0e21\u0e35\u0e40\u0e04\u0e23\u0e37\u0e48\u0e2d\u0e07\u0e2b\u0e21\u0e32\u0e22 ! \u0e2a\u0e35\u0e41\u0e14\u0e07\u0e08\u0e30\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19\u0e2a\u0e34\u0e48\u0e07\u0e17\u0e35\u0e48 Instagram \u0e2a\u0e48\u0e07\u0e44\u0e1b\u0e22\u0e31\u0e07 Meta \u0e14\u0e31\u0e07\u0e19\u0e31\u0e49\u0e19 Meta \u0e08\u0e36\u0e07\u0e21\u0e2d\u0e07\u0e40\u0e2b\u0e47\u0e19\u0e44\u0e14\u0e49 \u0e04\u0e38\u0e13\u0e40\u0e1b\u0e47\u0e19\u0e1c\u0e39\u0e49\u0e15\u0e31\u0e14\u0e2a\u0e34\u0e19\u0e43\u0e08\u0e40\u0e2d\u0e07\u0e27\u0e48\u0e32\u0e08\u0e30\u0e40\u0e1b\u0e34\u0e14\u0e2d\u0e30\u0e44\u0e23");
             table.put("Minimum comments",
                     "\u0e04\u0e27\u0e32\u0e21\u0e04\u0e34\u0e14\u0e40\u0e2b\u0e47\u0e19\u0e02\u0e31\u0e49\u0e19\u0e15\u0e48\u0e33");
             table.put("Minimum likes",
@@ -47472,8 +47472,6 @@ public final class L10nTranslations {
                     "\u0e43\u0e0a\u0e49 Movies \u0e41\u0e25\u0e30 Pictures");
             table.put("Use as reference",
                     "\u0e43\u0e0a\u0e49\u0e40\u0e1b\u0e47\u0e19\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e2d\u0e49\u0e32\u0e07\u0e2d\u0e34\u0e07");
-            table.put("Use at your own risk",
-                    "\u0e43\u0e0a\u0e49\u0e07\u0e32\u0e19\u0e42\u0e14\u0e22\u0e22\u0e2d\u0e21\u0e23\u0e31\u0e1a\u0e04\u0e27\u0e32\u0e21\u0e40\u0e2a\u0e35\u0e48\u0e22\u0e07\u0e40\u0e2d\u0e07");
             table.put("Use template",
                     "\u0e43\u0e0a\u0e49\u0e40\u0e17\u0e21\u0e40\u0e1e\u0e25\u0e15");
             table.put("Use the HushGram setting",
@@ -47566,11 +47564,11 @@ public final class L10nTranslations {
                     "\u0e1b\u0e23\u0e30\u0e27\u0e31\u0e15\u0e34\u0e01\u0e32\u0e23\u0e23\u0e31\u0e1a\u0e0a\u0e21");
             table.put("Viewing history cleared.",
                     "\u0e25\u0e49\u0e32\u0e07\u0e1b\u0e23\u0e30\u0e27\u0e31\u0e15\u0e34\u0e01\u0e32\u0e23\u0e23\u0e31\u0e1a\u0e0a\u0e21\u0e41\u0e25\u0e49\u0e27");
+            table.put("Viewing, sound and the stories tray.",
+                    "\u0e01\u0e32\u0e23\u0e23\u0e31\u0e1a\u0e0a\u0e21 \u0e40\u0e2a\u0e35\u0e22\u0e07 \u0e41\u0e25\u0e30\u0e41\u0e16\u0e1a\u0e2a\u0e15\u0e2d\u0e23\u0e35\u0e48");
         }
 
         private static void fill46(Map<String, String> table) {
-            table.put("Viewing, sound and the stories tray.",
-                    "\u0e01\u0e32\u0e23\u0e23\u0e31\u0e1a\u0e0a\u0e21 \u0e40\u0e2a\u0e35\u0e22\u0e07 \u0e41\u0e25\u0e30\u0e41\u0e16\u0e1a\u0e2a\u0e15\u0e2d\u0e23\u0e35\u0e48");
             table.put("Views aren't looked at",
                     "\u0e44\u0e21\u0e48\u0e1e\u0e34\u0e08\u0e32\u0e23\u0e13\u0e32\u0e22\u0e2d\u0e14\u0e14\u0e39");
             table.put("Voice message",
@@ -47689,11 +47687,11 @@ public final class L10nTranslations {
                     "\u0e40\u0e21\u0e37\u0e48\u0e2d\u0e40\u0e1b\u0e34\u0e14 \"\u0e15\u0e31\u0e49\u0e07\u0e0a\u0e37\u0e48\u0e2d\u0e44\u0e1f\u0e25\u0e4c\u0e17\u0e35\u0e48\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e15\u0e32\u0e21\u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e41\u0e25\u0e30\u0e40\u0e27\u0e25\u0e32\u0e17\u0e35\u0e48\u0e42\u0e1e\u0e2a\u0e15\u0e4c\" \u0e01\u0e32\u0e23\u0e15\u0e31\u0e49\u0e07\u0e0a\u0e37\u0e48\u0e2d\u0e41\u0e1a\u0e1a\u0e19\u0e35\u0e49\u0e08\u0e30\u0e43\u0e0a\u0e49\u0e40\u0e09\u0e1e\u0e32\u0e30\u0e01\u0e31\u0e1a\u0e01\u0e32\u0e23\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e17\u0e35\u0e48\u0e44\u0e21\u0e48\u0e17\u0e23\u0e32\u0e1a\u0e27\u0e48\u0e32\u0e43\u0e04\u0e23\u0e40\u0e1b\u0e47\u0e19\u0e1c\u0e39\u0e49\u0e42\u0e1e\u0e2a\u0e15\u0e4c\u0e2b\u0e23\u0e37\u0e2d\u0e42\u0e1e\u0e2a\u0e15\u0e4c\u0e40\u0e21\u0e37\u0e48\u0e2d\u0e43\u0e14\u0e40\u0e17\u0e48\u0e32\u0e19\u0e31\u0e49\u0e19");
             table.put("With Stop Reels scrolling on, reels you open from Search, Explore, a hashtag or a place still move on when you swipe.",
                     "\u0e40\u0e21\u0e37\u0e48\u0e2d\u0e40\u0e1b\u0e34\u0e14 \"\u0e2b\u0e22\u0e38\u0e14\u0e01\u0e32\u0e23\u0e40\u0e25\u0e37\u0e48\u0e2d\u0e19\u0e14\u0e39\u0e23\u0e35\u0e25\u0e2a\u0e4c\" \u0e23\u0e35\u0e25\u0e2a\u0e4c\u0e17\u0e35\u0e48\u0e04\u0e38\u0e13\u0e40\u0e1b\u0e34\u0e14\u0e08\u0e32\u0e01\u0e01\u0e32\u0e23\u0e04\u0e49\u0e19\u0e2b\u0e32, \u0e2a\u0e33\u0e23\u0e27\u0e08, \u0e41\u0e2e\u0e0a\u0e41\u0e17\u0e47\u0e01 \u0e2b\u0e23\u0e37\u0e2d\u0e15\u0e33\u0e41\u0e2b\u0e19\u0e48\u0e07\u0e17\u0e35\u0e48\u0e15\u0e31\u0e49\u0e07\u0e08\u0e30\u0e22\u0e31\u0e07\u0e04\u0e07\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19\u0e44\u0e1b\u0e40\u0e21\u0e37\u0e48\u0e2d\u0e04\u0e38\u0e13\u0e1b\u0e31\u0e14\u0e2b\u0e19\u0e49\u0e32\u0e08\u0e2d");
+            table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
+                    "\u0e40\u0e21\u0e37\u0e48\u0e2d\u0e40\u0e1b\u0e34\u0e14 \"\u0e2b\u0e22\u0e38\u0e14\u0e01\u0e32\u0e23\u0e40\u0e25\u0e37\u0e48\u0e2d\u0e19\u0e14\u0e39\u0e23\u0e35\u0e25\u0e2a\u0e4c\" \u0e23\u0e35\u0e25\u0e2a\u0e4c\u0e17\u0e35\u0e48\u0e04\u0e38\u0e13\u0e40\u0e1b\u0e34\u0e14\u0e08\u0e32\u0e01\u0e42\u0e1b\u0e23\u0e44\u0e1f\u0e25\u0e4c\u0e08\u0e30\u0e22\u0e31\u0e07\u0e04\u0e07\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19\u0e44\u0e1b\u0e40\u0e21\u0e37\u0e48\u0e2d\u0e04\u0e38\u0e13\u0e1b\u0e31\u0e14\u0e2b\u0e19\u0e49\u0e32\u0e08\u0e2d");
         }
 
         private static void fill47(Map<String, String> table) {
-            table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
-                    "\u0e40\u0e21\u0e37\u0e48\u0e2d\u0e40\u0e1b\u0e34\u0e14 \"\u0e2b\u0e22\u0e38\u0e14\u0e01\u0e32\u0e23\u0e40\u0e25\u0e37\u0e48\u0e2d\u0e19\u0e14\u0e39\u0e23\u0e35\u0e25\u0e2a\u0e4c\" \u0e23\u0e35\u0e25\u0e2a\u0e4c\u0e17\u0e35\u0e48\u0e04\u0e38\u0e13\u0e40\u0e1b\u0e34\u0e14\u0e08\u0e32\u0e01\u0e42\u0e1b\u0e23\u0e44\u0e1f\u0e25\u0e4c\u0e08\u0e30\u0e22\u0e31\u0e07\u0e04\u0e07\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19\u0e44\u0e1b\u0e40\u0e21\u0e37\u0e48\u0e2d\u0e04\u0e38\u0e13\u0e1b\u0e31\u0e14\u0e2b\u0e19\u0e49\u0e32\u0e08\u0e2d");
             table.put("With Stop Reels scrolling on, reels you open from a song or audio page still move on when you swipe.",
                     "\u0e40\u0e21\u0e37\u0e48\u0e2d\u0e40\u0e1b\u0e34\u0e14 \"\u0e2b\u0e22\u0e38\u0e14\u0e01\u0e32\u0e23\u0e40\u0e25\u0e37\u0e48\u0e2d\u0e19\u0e14\u0e39\u0e23\u0e35\u0e25\u0e2a\u0e4c\" \u0e23\u0e35\u0e25\u0e2a\u0e4c\u0e17\u0e35\u0e48\u0e04\u0e38\u0e13\u0e40\u0e1b\u0e34\u0e14\u0e08\u0e32\u0e01\u0e2b\u0e19\u0e49\u0e32\u0e40\u0e1e\u0e25\u0e07\u0e2b\u0e23\u0e37\u0e2d\u0e2b\u0e19\u0e49\u0e32\u0e40\u0e2a\u0e35\u0e22\u0e07\u0e08\u0e30\u0e22\u0e31\u0e07\u0e04\u0e07\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19\u0e44\u0e1b\u0e40\u0e21\u0e37\u0e48\u0e2d\u0e04\u0e38\u0e13\u0e1b\u0e31\u0e14\u0e2b\u0e19\u0e49\u0e32\u0e08\u0e2d");
             table.put("With a large font or display size, the reply box and buttons at the bottom of a story sit in the space under it instead of covering the story.",
@@ -47752,6 +47750,8 @@ public final class L10nTranslations {
                     "\u0e04\u0e38\u0e13\u0e08\u0e33\u0e01\u0e31\u0e14\u0e1e\u0e27\u0e01\u0e40\u0e02\u0e32\u0e44\u0e27\u0e49");
             table.put("You're subscribed to them",
                     "\u0e04\u0e38\u0e13\u0e2a\u0e21\u0e31\u0e04\u0e23\u0e2a\u0e21\u0e32\u0e0a\u0e34\u0e01\u0e1e\u0e27\u0e01\u0e40\u0e02\u0e32\u0e2d\u0e22\u0e39\u0e48");
+            table.put("Your account could get banned",
+                    "\u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e02\u0e2d\u0e07\u0e04\u0e38\u0e13\u0e2d\u0e32\u0e08\u0e16\u0e39\u0e01\u0e41\u0e1a\u0e19");
             table.put("Your call list",
                     "\u0e23\u0e32\u0e22\u0e0a\u0e37\u0e48\u0e2d\u0e01\u0e32\u0e23\u0e42\u0e17\u0e23\u0e02\u0e2d\u0e07\u0e04\u0e38\u0e13");
             table.put("Your fingerprint, face or screen lock unlocks your messages.",
@@ -50288,6 +50288,8 @@ public final class L10nTranslations {
                     "Instagram telefonunun reklam kimli\u011fini okuyamaz ve Android'in reklam hizmetlerine hangi reklamlar\u0131 g\u00f6rd\u00fc\u011f\u00fcn\u00fc veya dokundu\u011funu bildiremez. Bunlar i\u00e7in gereken izinler bu s\u00fcr\u00fcmden kald\u0131r\u0131ld\u0131.");
             table.put("Instagram crashed or froze within a minute of starting three times in a row, so HushGram paused itself.",
                     "Instagram a\u00e7\u0131ld\u0131ktan sonraki bir dakika i\u00e7inde \u00fcst \u00fcste \u00fc\u00e7 kez \u00e7\u00f6kt\u00fc veya dondu, bu y\u00fczden HushGram kendini duraklatt\u0131.");
+            table.put("Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try HushGram on a spare account first.",
+                    "Instagram, bunun gibi de\u011fi\u015ftirilmi\u015f uygulama s\u00fcr\u00fcmlerine izin vermez ve bunlar\u0131 kullanan hesaplar\u0131 ask\u0131ya alabilir ya da kapatabilir, bazen kal\u0131c\u0131 olarak. K\u0131rm\u0131z\u0131 ! i\u015faretli anahtarlar uygulaman\u0131n Instagram'\u0131n sahibi Meta'ya g\u00f6nderdiklerini de\u011fi\u015ftirir, bu y\u00fczden Meta onlar\u0131n a\u00e7\u0131k oldu\u011funu g\u00f6rebilir. Endi\u015feleniyorsan onlar\u0131 kapal\u0131 b\u0131rak. Hesab\u0131n senin i\u00e7in ger\u00e7ekten \u00f6nemliyse HushGram'\u0131 \u00f6nce yedek bir hesapta dene.");
             table.put("Instagram doesn't notice when you take a screenshot, so whoever sent you a disappearing photo or video isn't told. Your screenshots save as usual.",
                     "Ekran g\u00f6r\u00fcnt\u00fcs\u00fc ald\u0131\u011f\u0131nda Instagram bunu fark etmez, b\u00f6ylece sana kaybolan bir foto\u011fraf veya video g\u00f6nderen ki\u015fiye haber verilmez. Ekran g\u00f6r\u00fcnt\u00fclerin her zamanki gibi kaydedilir.");
             table.put("Instagram goes through %1$s.",
@@ -50336,11 +50338,11 @@ public final class L10nTranslations {
                     "Instagram hesab\u0131n i\u00e7in sekme \u00e7ubu\u011funu se\u00e7er ve ikisi aras\u0131nda kendili\u011finden ge\u00e7i\u015f yapabilir.");
             table.put("Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.",
                     "Instagram, kullan\u0131m verilerini be\u015f dakika sonra g\u00f6ndermek i\u00e7in telefonunu uyand\u0131ran bir alarm kurar. Bu, o alarm\u0131 durdurur. Veriler uygulamay\u0131 bir sonraki kullan\u0131\u015f\u0131nda gider.");
-            table.put("Instagram settings page",
-                    "Instagram ayarlar sayfas\u0131");
         }
 
         private static void fill20(Map<String, String> table) {
+            table.put("Instagram settings page",
+                    "Instagram ayarlar sayfas\u0131");
             table.put("Instagram stopped loading older messages.",
                     "Instagram eski mesajlar\u0131 y\u00fcklemeyi b\u0131rakt\u0131.");
             table.put("Instagram stops showing the screen that says this version is too old. A patched build doesn't update on its own, so this keeps it usable.",
@@ -50459,11 +50461,11 @@ public final class L10nTranslations {
                     "Oynamaya devam et");
             table.put("Keep playing in the background",
                     "Arka planda oynatmaya devam et");
-            table.put("Keep profile history",
-                    "Profil ge\u00e7mi\u015fi tut");
         }
 
         private static void fill21(Map<String, String> table) {
+            table.put("Keep profile history",
+                    "Profil ge\u00e7mi\u015fi tut");
             table.put("Keep reels muted on the volume keys",
                     "Ses tu\u015flar\u0131nda reel'leri sessiz tut");
             table.put("Keep stories playing while zooming",
@@ -50582,11 +50584,11 @@ public final class L10nTranslations {
                     "Ana sayfada a\u00e7\u0131klamas\u0131 ba\u015fka bir dilde olan g\u00f6nderileri de d\u0131\u015far\u0131da b\u0131rak\u0131r. De\u011fi\u015ftirdikten sonra yenilemek i\u00e7in ana sayfada a\u015fa\u011f\u0131 \u00e7ek.");
             table.put("Leaves out reels in the Reels tab outside the numbers below. Reels from accounts you follow, reels sent to you and reels that don't show a number still play.",
                     "Reels sekmesinde a\u015fa\u011f\u0131daki say\u0131lar\u0131n d\u0131\u015f\u0131nda kalan reelleri \u00e7\u0131kar\u0131r. Takip etti\u011fin hesaplar\u0131n reelleri, sana g\u00f6nderilen reeller ve say\u0131 g\u00f6stermeyen reeller oynamaya devam eder.");
-            table.put("Leaves out reels in the Reels tab whose caption holds a word or phrase from the list below. A reel you open yourself still plays.",
-                    "Reels sekmesinde a\u00e7\u0131klamas\u0131 a\u015fa\u011f\u0131daki listeden bir kelime ya da ifade i\u00e7eren reel'leri \u00e7\u0131kar\u0131r. Kendin a\u00e7t\u0131\u011f\u0131n bir reel yine oynat\u0131l\u0131r.");
         }
 
         private static void fill22(Map<String, String> table) {
+            table.put("Leaves out reels in the Reels tab whose caption holds a word or phrase from the list below. A reel you open yourself still plays.",
+                    "Reels sekmesinde a\u00e7\u0131klamas\u0131 a\u015fa\u011f\u0131daki listeden bir kelime ya da ifade i\u00e7eren reel'leri \u00e7\u0131kar\u0131r. Kendin a\u00e7t\u0131\u011f\u0131n bir reel yine oynat\u0131l\u0131r.");
             table.put("Leaves out reels in the Reels tab whose caption is in a language you didn't list below. A caption too short to tell, or a reel you open yourself, still shows.",
                     "Reels sekmesinde, a\u00e7\u0131klamas\u0131 a\u015fa\u011f\u0131da yazmad\u0131\u011f\u0131n bir dilde olan reels'leri d\u0131\u015far\u0131da b\u0131rak\u0131r. Anla\u015f\u0131lamayacak kadar k\u0131sa bir a\u00e7\u0131klama ya da kendi a\u00e7t\u0131\u011f\u0131n bir reels yine g\u00f6r\u00fcn\u00fcr.");
             table.put("Leaves out reels that carry Instagram's own AI label. A reel without that label stays, even if AI made it.",
@@ -50705,11 +50707,11 @@ public final class L10nTranslations {
                     "Bir reel'i 2x'te kilitle (kenar\u0131n\u0131 bas\u0131l\u0131 tut, sonra a\u015fa\u011f\u0131 kayd\u0131r), sonraki reels'ler de 2x oynar. Normal h\u0131za d\u00f6nmek i\u00e7in kilidi kayd\u0131r\u0131p kald\u0131r ya da kenar\u0131 bas\u0131l\u0131 tutup b\u0131rak.");
             table.put("Lock again",
                     "Yeniden kilitle");
-            table.put("Lock all of Instagram",
-                    "T\u00fcm Instagram'\u0131 kilitle");
         }
 
         private static void fill23(Map<String, String> table) {
+            table.put("Lock all of Instagram",
+                    "T\u00fcm Instagram'\u0131 kilitle");
             table.put("Lock collection",
                     "Koleksiyonu kilitle");
             table.put("Lock single chats. A locked chat opens only once you unlock it the way Unlock with says, and its notifications say only that a message came.",
@@ -50828,11 +50830,11 @@ public final class L10nTranslations {
                     "E\u015fle\u015fen: \u015fimdiye kadar y\u00fcklenen %2$d hesaptan %1$d. Listenin geri kalan\u0131 y\u00fckleniyor.");
             table.put("Matches: %1$d of %2$d blocked account",
                     "E\u015fle\u015fen: %2$d engellenen hesaptan %1$d");
-            table.put("Matches: %1$d of %2$d blocked accounts",
-                    "E\u015fle\u015fen: %2$d engellenen hesaptan %1$d");
         }
 
         private static void fill24(Map<String, String> table) {
+            table.put("Matches: %1$d of %2$d blocked accounts",
+                    "E\u015fle\u015fen: %2$d engellenen hesaptan %1$d");
             table.put("Matches: %1$d of the %2$d account that loaded. Instagram didn't send the rest.",
                     "E\u015fle\u015fen: y\u00fcklenen %2$d hesaptan %1$d. Instagram geri kalan\u0131n\u0131 g\u00f6ndermedi.");
             table.put("Matches: %1$d of the %2$d accounts that loaded. Instagram didn't send the rest.",
@@ -50887,8 +50889,6 @@ public final class L10nTranslations {
                     "Meta AI");
             table.put("Meta can see this. Using it can get your account suspended.",
                     "Meta bunu g\u00f6rebilir. Kullanmak hesab\u0131n\u0131n ask\u0131ya al\u0131nmas\u0131na yol a\u00e7abilir.");
-            table.put("Meta doesn't allow modified versions of Instagram and can suspend accounts that use them. Switches marked with a red ! change what Instagram sends to Meta, so Meta can see them. What you turn on is up to you.",
-                    "Meta, Instagram'\u0131n de\u011fi\u015ftirilmi\u015f s\u00fcr\u00fcmlerine izin vermez ve bunlar\u0131 kullanan hesaplar\u0131 ask\u0131ya alabilir. K\u0131rm\u0131z\u0131 ! ile i\u015faretli anahtarlar Instagram'\u0131n Meta'ya g\u00f6nderdiklerini de\u011fi\u015ftirir, bu y\u00fczden Meta onlar\u0131 g\u00f6rebilir. Neyi a\u00e7aca\u011f\u0131n sana kalm\u0131\u015f.");
             table.put("Minimum comments",
                     "En az yorum");
             table.put("Minimum likes",
@@ -53442,8 +53442,6 @@ public final class L10nTranslations {
                     "Movies ve Pictures kullan");
             table.put("Use as reference",
                     "Referans olarak kullan");
-            table.put("Use at your own risk",
-                    "Kullan\u0131m riski sana ait");
             table.put("Use template",
                     "\u015eablonu kullan");
             table.put("Use the HushGram setting",
@@ -53536,11 +53534,11 @@ public final class L10nTranslations {
                     "G\u00f6r\u00fcnt\u00fcleme ge\u00e7mi\u015fi");
             table.put("Viewing history cleared.",
                     "G\u00f6r\u00fcnt\u00fcleme ge\u00e7mi\u015fi temizlendi.");
+            table.put("Viewing, sound and the stories tray.",
+                    "\u0130zleme, ses ve hik\u00e2ye tepsisi.");
         }
 
         private static void fill46(Map<String, String> table) {
-            table.put("Viewing, sound and the stories tray.",
-                    "\u0130zleme, ses ve hik\u00e2ye tepsisi.");
             table.put("Views aren't looked at",
                     "\u0130zlenmelere bak\u0131lm\u0131yor");
             table.put("Voice message",
@@ -53659,11 +53657,11 @@ public final class L10nTranslations {
                     "Kaydedilenleri hesaba ve payla\u015f\u0131m zaman\u0131na g\u00f6re adland\u0131r a\u00e7\u0131kken bu ad yaln\u0131zca kimin ya da ne zaman payla\u015ft\u0131\u011f\u0131 bilinmeyen kay\u0131tlara verilir.");
             table.put("With Stop Reels scrolling on, reels you open from Search, Explore, a hashtag or a place still move on when you swipe.",
                     "Reels'te kayd\u0131rmay\u0131 durdur a\u00e7\u0131kken, Arama, Ke\u015ffet, bir hashtag veya bir yerden a\u00e7t\u0131\u011f\u0131n reel'ler kayd\u0131r\u0131nca yine ilerler.");
+            table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
+                    "Reels'te kayd\u0131rmay\u0131 durdur a\u00e7\u0131kken, bir profilden a\u00e7t\u0131\u011f\u0131n reel'ler kayd\u0131r\u0131nca yine ilerler.");
         }
 
         private static void fill47(Map<String, String> table) {
-            table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
-                    "Reels'te kayd\u0131rmay\u0131 durdur a\u00e7\u0131kken, bir profilden a\u00e7t\u0131\u011f\u0131n reel'ler kayd\u0131r\u0131nca yine ilerler.");
             table.put("With Stop Reels scrolling on, reels you open from a song or audio page still move on when you swipe.",
                     "Reels'te kayd\u0131rmay\u0131 durdur a\u00e7\u0131kken, bir \u015fark\u0131 veya ses sayfas\u0131ndan a\u00e7t\u0131\u011f\u0131n reel'ler kayd\u0131r\u0131nca yine ilerler.");
             table.put("With a large font or display size, the reply box and buttons at the bottom of a story sit in the space under it instead of covering the story.",
@@ -53722,6 +53720,8 @@ public final class L10nTranslations {
                     "K\u0131s\u0131tlad\u0131n");
             table.put("You're subscribed to them",
                     "Abonesisin");
+            table.put("Your account could get banned",
+                    "Hesab\u0131n kapat\u0131labilir");
             table.put("Your call list",
                     "Arama listen");
             table.put("Your fingerprint, face or screen lock unlocks your messages.",
@@ -56258,6 +56258,8 @@ public final class L10nTranslations {
                     "Instagram kh\u00f4ng \u0111\u1ecdc \u0111\u01b0\u1ee3c ID qu\u1ea3ng c\u00e1o tr\u00ean \u0111i\u1ec7n tho\u1ea1i hay b\u00e1o cho d\u1ecbch v\u1ee5 qu\u1ea3ng c\u00e1o c\u1ee7a Android bi\u1ebft b\u1ea1n \u0111\u00e3 th\u1ea5y ho\u1eb7c nh\u1ea5n qu\u1ea3ng c\u00e1o n\u00e0o. C\u00e1c quy\u1ec1n \u0111\u00f3 \u0111\u00e3 b\u1ecb g\u1ee1 kh\u1ecfi b\u1ea3n n\u00e0y.");
             table.put("Instagram crashed or froze within a minute of starting three times in a row, so HushGram paused itself.",
                     "Instagram s\u1eadp ho\u1eb7c \u0111\u1ee9ng trong v\u00f2ng m\u1ed9t ph\u00fat sau khi kh\u1edfi \u0111\u1ed9ng ba l\u1ea7n li\u00ean ti\u1ebfp n\u00ean HushGram \u0111\u00e3 t\u1ef1 t\u1ea1m d\u1eebng.");
+            table.put("Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try HushGram on a spare account first.",
+                    "Instagram kh\u00f4ng cho ph\u00e9p c\u00e1c phi\u00ean b\u1ea3n \u1ee9ng d\u1ee5ng \u0111\u00e3 s\u1eeda \u0111\u1ed5i nh\u01b0 th\u1ebf n\u00e0y v\u00e0 c\u00f3 th\u1ec3 \u0111\u00ecnh ch\u1ec9 ho\u1eb7c kh\u00f3a t\u00e0i kho\u1ea3n d\u00f9ng ch\u00fang, \u0111\u00f4i khi l\u00e0 v\u0129nh vi\u1ec5n. C\u00e1c c\u00f4ng t\u1eafc c\u00f3 d\u1ea5u ! m\u00e0u \u0111\u1ecf thay \u0111\u1ed5i nh\u1eefng g\u00ec \u1ee9ng d\u1ee5ng g\u1eedi cho Meta, c\u00f4ng ty \u0111\u1ee9ng sau Instagram, n\u00ean Meta c\u00f3 th\u1ec3 th\u1ea5y khi ch\u00fang \u0111\u01b0\u1ee3c b\u1eadt. H\u00e3y t\u1eaft ch\u00fang n\u1ebfu b\u1ea1n lo l\u1eafng. N\u1ebfu t\u00e0i kho\u1ea3n th\u1eadt s\u1ef1 quan tr\u1ecdng v\u1edbi b\u1ea1n, h\u00e3y th\u1eed HushGram tr\u00ean m\u1ed9t t\u00e0i kho\u1ea3n ph\u1ee5 tr\u01b0\u1edbc.");
             table.put("Instagram doesn't notice when you take a screenshot, so whoever sent you a disappearing photo or video isn't told. Your screenshots save as usual.",
                     "Instagram kh\u00f4ng bi\u1ebft khi b\u1ea1n ch\u1ee5p m\u00e0n h\u00ecnh n\u00ean ng\u01b0\u1eddi g\u1eedi \u1ea3nh ho\u1eb7c video t\u1ef1 h\u1ee7y cho b\u1ea1n s\u1ebd kh\u00f4ng \u0111\u01b0\u1ee3c b\u00e1o. \u1ea2nh ch\u1ee5p m\u00e0n h\u00ecnh v\u1eabn l\u01b0u nh\u01b0 b\u00ecnh th\u01b0\u1eddng.");
             table.put("Instagram goes through %1$s.",
@@ -56306,11 +56308,11 @@ public final class L10nTranslations {
                     "Instagram ch\u1ecdn thanh tab cho t\u00e0i kho\u1ea3n c\u1ee7a b\u1ea1n v\u00e0 c\u00f3 th\u1ec3 t\u1ef1 chuy\u1ec3n gi\u1eefa hai ki\u1ec3u.");
             table.put("Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.",
                     "Instagram \u0111\u1eb7t b\u00e1o th\u1ee9c \u0111\u1ec3 \u0111\u00e1nh th\u1ee9c \u0111i\u1ec7n tho\u1ea1i v\u00e0 g\u1eedi s\u1ef1 ki\u1ec7n s\u1eed d\u1ee5ng sau n\u0103m ph\u00fat. M\u1ee5c n\u00e0y ng\u0103n b\u00e1o th\u1ee9c \u0111\u00f3. C\u00e1c s\u1ef1 ki\u1ec7n s\u1ebd g\u1eedi v\u00e0o l\u1ea7n t\u1edbi b\u1ea1n d\u00f9ng \u1ee9ng d\u1ee5ng.");
-            table.put("Instagram settings page",
-                    "Trang c\u00e0i \u0111\u1eb7t ki\u1ec3u Instagram");
         }
 
         private static void fill20(Map<String, String> table) {
+            table.put("Instagram settings page",
+                    "Trang c\u00e0i \u0111\u1eb7t ki\u1ec3u Instagram");
             table.put("Instagram stopped loading older messages.",
                     "Instagram \u0111\u00e3 ng\u1eebng t\u1ea3i tin nh\u1eafn c\u0169 h\u01a1n.");
             table.put("Instagram stops showing the screen that says this version is too old. A patched build doesn't update on its own, so this keeps it usable.",
@@ -56429,11 +56431,11 @@ public final class L10nTranslations {
                     "Ti\u1ebfp t\u1ee5c ph\u00e1t");
             table.put("Keep playing in the background",
                     "Ti\u1ebfp t\u1ee5c ph\u00e1t trong n\u1ec1n");
-            table.put("Keep profile history",
-                    "Gi\u1eef l\u1ecbch s\u1eed trang c\u00e1 nh\u00e2n");
         }
 
         private static void fill21(Map<String, String> table) {
+            table.put("Keep profile history",
+                    "Gi\u1eef l\u1ecbch s\u1eed trang c\u00e1 nh\u00e2n");
             table.put("Keep reels muted on the volume keys",
                     "Gi\u1eef reel t\u1eaft ti\u1ebfng khi d\u00f9ng ph\u00edm \u00e2m l\u01b0\u1ee3ng");
             table.put("Keep stories playing while zooming",
@@ -56552,11 +56554,11 @@ public final class L10nTranslations {
                     "C\u0169ng lo\u1ea1i kh\u1ecfi Trang ch\u1ee7 nh\u1eefng b\u00e0i vi\u1ebft c\u00f3 ch\u00fa th\u00edch b\u1eb1ng ng\u00f4n ng\u1eef kh\u00e1c. Sau khi \u0111\u1ed5i, h\u00e3y k\u00e9o xu\u1ed1ng \u1edf Trang ch\u1ee7 \u0111\u1ec3 l\u00e0m m\u1edbi.");
             table.put("Leaves out reels in the Reels tab outside the numbers below. Reels from accounts you follow, reels sent to you and reels that don't show a number still play.",
                     "B\u1ecf qua c\u00e1c reel trong tab Reels n\u1eb1m ngo\u00e0i c\u00e1c con s\u1ed1 b\u00ean d\u01b0\u1edbi. Reel c\u1ee7a t\u00e0i kho\u1ea3n b\u1ea1n theo d\u00f5i, reel \u0111\u01b0\u1ee3c g\u1eedi cho b\u1ea1n v\u00e0 reel kh\u00f4ng hi\u1ec7n con s\u1ed1 v\u1eabn ph\u00e1t b\u00ecnh th\u01b0\u1eddng.");
-            table.put("Leaves out reels in the Reels tab whose caption holds a word or phrase from the list below. A reel you open yourself still plays.",
-                    "B\u1ecf c\u00e1c reel trong tab Reels c\u00f3 ch\u00fa th\u00edch ch\u1ee9a t\u1eeb ho\u1eb7c c\u1ee5m t\u1eeb trong danh s\u00e1ch b\u00ean d\u01b0\u1edbi. Reel b\u1ea1n t\u1ef1 m\u1edf v\u1eabn ph\u00e1t.");
         }
 
         private static void fill22(Map<String, String> table) {
+            table.put("Leaves out reels in the Reels tab whose caption holds a word or phrase from the list below. A reel you open yourself still plays.",
+                    "B\u1ecf c\u00e1c reel trong tab Reels c\u00f3 ch\u00fa th\u00edch ch\u1ee9a t\u1eeb ho\u1eb7c c\u1ee5m t\u1eeb trong danh s\u00e1ch b\u00ean d\u01b0\u1edbi. Reel b\u1ea1n t\u1ef1 m\u1edf v\u1eabn ph\u00e1t.");
             table.put("Leaves out reels in the Reels tab whose caption is in a language you didn't list below. A caption too short to tell, or a reel you open yourself, still shows.",
                     "Lo\u1ea1i kh\u1ecfi tab Reels nh\u1eefng reel c\u00f3 ch\u00fa th\u00edch b\u1eb1ng ng\u00f4n ng\u1eef b\u1ea1n kh\u00f4ng li\u1ec7t k\u00ea b\u00ean d\u01b0\u1edbi. Ch\u00fa th\u00edch qu\u00e1 ng\u1eafn \u0111\u1ec3 nh\u1eadn bi\u1ebft, ho\u1eb7c reel b\u1ea1n t\u1ef1 m\u1edf, v\u1eabn \u0111\u01b0\u1ee3c hi\u1ec3n th\u1ecb.");
             table.put("Leaves out reels that carry Instagram's own AI label. A reel without that label stays, even if AI made it.",
@@ -56675,11 +56677,11 @@ public final class L10nTranslations {
                     "Kh\u00f3a reel \u1edf t\u1ed1c \u0111\u1ed9 2x (gi\u1eef m\u00e9p m\u00e0n h\u00ecnh r\u1ed3i tr\u01b0\u1ee3t xu\u1ed1ng), c\u00e1c reel k\u1ebf ti\u1ebfp c\u0169ng ph\u00e1t \u1edf 2x. Tr\u01b0\u1ee3t kh\u00f3a ra, ho\u1eb7c gi\u1eef m\u00e9p m\u00e0n h\u00ecnh r\u1ed3i th\u1ea3, \u0111\u1ec3 v\u1ec1 t\u1ed1c \u0111\u1ed9 b\u00ecnh th\u01b0\u1eddng.");
             table.put("Lock again",
                     "Kh\u00f3a l\u1ea1i");
-            table.put("Lock all of Instagram",
-                    "Kh\u00f3a to\u00e0n b\u1ed9 Instagram");
         }
 
         private static void fill23(Map<String, String> table) {
+            table.put("Lock all of Instagram",
+                    "Kh\u00f3a to\u00e0n b\u1ed9 Instagram");
             table.put("Lock collection",
                     "Kh\u00f3a b\u1ed9 s\u01b0u t\u1eadp");
             table.put("Lock single chats. A locked chat opens only once you unlock it the way Unlock with says, and its notifications say only that a message came.",
@@ -56798,11 +56800,11 @@ public final class L10nTranslations {
                     "Kh\u1edbp: %1$d tr\u00ean %2$d t\u00e0i kho\u1ea3n \u0111\u00e3 t\u1ea3i \u0111\u1ebfn gi\u1edd. \u0110ang t\u1ea3i ph\u1ea7n c\u00f2n l\u1ea1i c\u1ee7a danh s\u00e1ch.");
             table.put("Matches: %1$d of %2$d blocked account",
                     "Kh\u1edbp: %1$d tr\u00ean %2$d t\u00e0i kho\u1ea3n \u0111\u00e3 ch\u1eb7n");
-            table.put("Matches: %1$d of %2$d blocked accounts",
-                    "Kh\u1edbp: %1$d tr\u00ean %2$d t\u00e0i kho\u1ea3n \u0111\u00e3 ch\u1eb7n");
         }
 
         private static void fill24(Map<String, String> table) {
+            table.put("Matches: %1$d of %2$d blocked accounts",
+                    "Kh\u1edbp: %1$d tr\u00ean %2$d t\u00e0i kho\u1ea3n \u0111\u00e3 ch\u1eb7n");
             table.put("Matches: %1$d of the %2$d account that loaded. Instagram didn't send the rest.",
                     "Kh\u1edbp: %1$d tr\u00ean %2$d t\u00e0i kho\u1ea3n \u0111\u00e3 t\u1ea3i. Instagram kh\u00f4ng g\u1eedi ph\u1ea7n c\u00f2n l\u1ea1i.");
             table.put("Matches: %1$d of the %2$d accounts that loaded. Instagram didn't send the rest.",
@@ -56857,8 +56859,6 @@ public final class L10nTranslations {
                     "Meta AI");
             table.put("Meta can see this. Using it can get your account suspended.",
                     "Meta c\u00f3 th\u1ec3 th\u1ea5y \u0111i\u1ec1u n\u00e0y. D\u00f9ng n\u00f3 c\u00f3 th\u1ec3 khi\u1ebfn t\u00e0i kho\u1ea3n c\u1ee7a b\u1ea1n b\u1ecb \u0111\u00ecnh ch\u1ec9.");
-            table.put("Meta doesn't allow modified versions of Instagram and can suspend accounts that use them. Switches marked with a red ! change what Instagram sends to Meta, so Meta can see them. What you turn on is up to you.",
-                    "Meta kh\u00f4ng cho ph\u00e9p c\u00e1c phi\u00ean b\u1ea3n Instagram \u0111\u00e3 s\u1eeda \u0111\u1ed5i v\u00e0 c\u00f3 th\u1ec3 \u0111\u00ecnh ch\u1ec9 t\u00e0i kho\u1ea3n d\u00f9ng ch\u00fang. C\u00e1c c\u00f4ng t\u1eafc c\u00f3 d\u1ea5u ! m\u00e0u \u0111\u1ecf thay \u0111\u1ed5i nh\u1eefng g\u00ec Instagram g\u1eedi cho Meta, n\u00ean Meta c\u00f3 th\u1ec3 th\u1ea5y. B\u1eadt g\u00ec l\u00e0 do b\u1ea1n quy\u1ebft \u0111\u1ecbnh.");
             table.put("Minimum comments",
                     "S\u1ed1 b\u00ecnh lu\u1eadn t\u1ed1i thi\u1ec3u");
             table.put("Minimum likes",
@@ -59412,8 +59412,6 @@ public final class L10nTranslations {
                     "D\u00f9ng Movies v\u00e0 Pictures");
             table.put("Use as reference",
                     "D\u00f9ng l\u00e0m tham chi\u1ebfu");
-            table.put("Use at your own risk",
-                    "T\u1ef1 ch\u1ecbu r\u1ee7i ro khi s\u1eed d\u1ee5ng");
             table.put("Use template",
                     "D\u00f9ng m\u1eabu");
             table.put("Use the HushGram setting",
@@ -59506,11 +59504,11 @@ public final class L10nTranslations {
                     "L\u1ecbch s\u1eed \u0111\u00e3 xem");
             table.put("Viewing history cleared.",
                     "\u0110\u00e3 x\u00f3a l\u1ecbch s\u1eed \u0111\u00e3 xem.");
+            table.put("Viewing, sound and the stories tray.",
+                    "Xem, \u00e2m thanh v\u00e0 khay tin.");
         }
 
         private static void fill46(Map<String, String> table) {
-            table.put("Viewing, sound and the stories tray.",
-                    "Xem, \u00e2m thanh v\u00e0 khay tin.");
             table.put("Views aren't looked at",
                     "Kh\u00f4ng x\u00e9t l\u01b0\u1ee3t xem");
             table.put("Voice message",
@@ -59629,11 +59627,11 @@ public final class L10nTranslations {
                     "Khi b\u1eadt \u0110\u1eb7t t\u00ean b\u1ea3n l\u01b0u theo t\u00e0i kho\u1ea3n v\u00e0 gi\u1edd \u0111\u0103ng, ch\u1ec9 b\u1ea3n l\u01b0u kh\u00f4ng r\u00f5 ai \u0111\u0103ng ho\u1eb7c \u0111\u0103ng l\u00fac n\u00e0o m\u1edbi \u0111\u01b0\u1ee3c \u0111\u1eb7t t\u00ean theo c\u00e1ch n\u00e0y.");
             table.put("With Stop Reels scrolling on, reels you open from Search, Explore, a hashtag or a place still move on when you swipe.",
                     "Khi b\u1eadt Ng\u1eebng cu\u1ed9n Reels, reel b\u1ea1n m\u1edf t\u1eeb T\u00ecm ki\u1ebfm, Kh\u00e1m ph\u00e1, hashtag ho\u1eb7c \u0111\u1ecba \u0111i\u1ec3m v\u1eabn chuy\u1ec3n ti\u1ebfp khi b\u1ea1n vu\u1ed1t.");
+            table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
+                    "Khi b\u1eadt Ng\u1eebng cu\u1ed9n Reels, reel b\u1ea1n m\u1edf t\u1eeb trang c\u00e1 nh\u00e2n v\u1eabn chuy\u1ec3n ti\u1ebfp khi b\u1ea1n vu\u1ed1t.");
         }
 
         private static void fill47(Map<String, String> table) {
-            table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
-                    "Khi b\u1eadt Ng\u1eebng cu\u1ed9n Reels, reel b\u1ea1n m\u1edf t\u1eeb trang c\u00e1 nh\u00e2n v\u1eabn chuy\u1ec3n ti\u1ebfp khi b\u1ea1n vu\u1ed1t.");
             table.put("With Stop Reels scrolling on, reels you open from a song or audio page still move on when you swipe.",
                     "Khi b\u1eadt Ng\u1eebng cu\u1ed9n Reels, reel b\u1ea1n m\u1edf t\u1eeb trang b\u00e0i h\u00e1t ho\u1eb7c \u00e2m thanh v\u1eabn chuy\u1ec3n ti\u1ebfp khi b\u1ea1n vu\u1ed1t.");
             table.put("With a large font or display size, the reply box and buttons at the bottom of a story sit in the space under it instead of covering the story.",
@@ -59692,6 +59690,8 @@ public final class L10nTranslations {
                     "B\u1ea1n \u0111\u00e3 h\u1ea1n ch\u1ebf h\u1ecd");
             table.put("You're subscribed to them",
                     "B\u1ea1n \u0111ang \u0111\u0103ng k\u00fd h\u1ecd");
+            table.put("Your account could get banned",
+                    "T\u00e0i kho\u1ea3n c\u1ee7a b\u1ea1n c\u00f3 th\u1ec3 b\u1ecb kh\u00f3a");
             table.put("Your call list",
                     "Danh s\u00e1ch cu\u1ed9c g\u1ecdi c\u1ee7a b\u1ea1n");
             table.put("Your fingerprint, face or screen lock unlocks your messages.",
@@ -62228,6 +62228,8 @@ public final class L10nTranslations {
                     "Instagram \u65e0\u6cd5\u8bfb\u53d6\u624b\u673a\u7684\u5e7f\u544a ID\uff0c\u4e5f\u65e0\u6cd5\u5411 Android \u5e7f\u544a\u670d\u52a1\u4e0a\u62a5\u4f60\u770b\u8fc7\u6216\u70b9\u51fb\u8fc7\u54ea\u4e9b\u5e7f\u544a\u3002\u6b64\u7248\u672c\u5df2\u79fb\u9664\u76f8\u5173\u6743\u9650\u3002");
             table.put("Instagram crashed or froze within a minute of starting three times in a row, so HushGram paused itself.",
                     "Instagram \u8fde\u7eed\u4e09\u6b21\u5728\u542f\u52a8\u540e\u4e00\u5206\u949f\u5185\u5f53\u673a\u6216\u65e0\u56de\u5e94\uff0c\u56e0\u6b64 HushGram \u5df2\u81ea\u52a8\u6682\u505c\u3002");
+            table.put("Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try HushGram on a spare account first.",
+                    "Instagram \u4e0d\u5141\u8bb8\u4f7f\u7528\u50cf\u8fd9\u6837\u4fee\u6539\u8fc7\u7684\u5e94\u7528\uff0c\u53ef\u80fd\u4f1a\u6682\u505c\u6216\u5c01\u7981\u4f7f\u7528\u5b83\u7684\u8d26\u6237\uff0c\u6709\u65f6\u662f\u6c38\u4e45\u5c01\u7981\u3002\u6807\u6709\u7ea2\u8272 ! \u7684\u5f00\u5173\u4f1a\u6539\u53d8\u5e94\u7528\u53d1\u9001\u7ed9 Meta\uff08Instagram \u80cc\u540e\u7684\u516c\u53f8\uff09\u7684\u5185\u5bb9\uff0c\u56e0\u6b64 Meta \u80fd\u770b\u5230\u5b83\u4eec\u662f\u5426\u5f00\u542f\u3002\u5982\u679c\u4f60\u62c5\u5fc3\uff0c\u5c31\u8ba9\u5b83\u4eec\u4fdd\u6301\u5173\u95ed\u3002\u5982\u679c\u4f60\u7684\u8d26\u6237\u771f\u7684\u5f88\u91cd\u8981\uff0c\u8bf7\u5148\u7528\u5907\u7528\u8d26\u6237\u8bd5\u7528 HushGram\u3002");
             table.put("Instagram doesn't notice when you take a screenshot, so whoever sent you a disappearing photo or video isn't told. Your screenshots save as usual.",
                     "Instagram \u4e0d\u4f1a\u68c0\u6d4b\u5230\u4f60\u622a\u5c4f\uff0c\u56e0\u6b64\u4e0d\u4f1a\u901a\u77e5\u53d1\u9001\u9650\u65f6\u7167\u7247\u6216\u89c6\u9891\u7684\u4eba\u3002\u622a\u5c4f\u4ecd\u4f1a\u7167\u5e38\u4fdd\u5b58\u3002");
             table.put("Instagram goes through %1$s.",
@@ -62276,11 +62278,11 @@ public final class L10nTranslations {
                     "Instagram \u4f1a\u4e3a\u4f60\u7684\u8d26\u6237\u6311\u9009\u6807\u7b7e\u680f\uff0c\u4e5f\u53ef\u80fd\u81ea\u884c\u5728\u4e24\u8005\u4e4b\u95f4\u5207\u6362\u3002");
             table.put("Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.",
                     "Instagram \u4f1a\u8bbe\u7f6e\u95f9\u949f\uff0c\u5728\u4e94\u5206\u949f\u540e\u5524\u9192\u624b\u673a\u5e76\u53d1\u9001\u4f7f\u7528\u4e8b\u4ef6\u3002\u6b64\u9009\u9879\u4f1a\u7981\u7528\u8be5\u95f9\u949f\uff0c\u4e8b\u4ef6\u6539\u5728\u4e0b\u6b21\u4f7f\u7528\u5e94\u7528\u7a0b\u5e8f\u65f6\u53d1\u9001\u3002");
-            table.put("Instagram settings page",
-                    "Instagram \u8bbe\u7f6e\u9875\u9762");
         }
 
         private static void fill20(Map<String, String> table) {
+            table.put("Instagram settings page",
+                    "Instagram \u8bbe\u7f6e\u9875\u9762");
             table.put("Instagram stopped loading older messages.",
                     "Instagram \u5df2\u505c\u6b62\u52a0\u8f7d\u8f83\u65e7\u7684\u6d88\u606f\u3002");
             table.put("Instagram stops showing the screen that says this version is too old. A patched build doesn't update on its own, so this keeps it usable.",
@@ -62399,11 +62401,11 @@ public final class L10nTranslations {
                     "\u7ee7\u7eed\u64ad\u653e");
             table.put("Keep playing in the background",
                     "\u5728\u80cc\u666f\u7ee7\u7eed\u64ad\u653e");
-            table.put("Keep profile history",
-                    "\u4fdd\u7559\u4e3b\u9875\u7eaa\u5f55");
         }
 
         private static void fill21(Map<String, String> table) {
+            table.put("Keep profile history",
+                    "\u4fdd\u7559\u4e3b\u9875\u7eaa\u5f55");
             table.put("Keep reels muted on the volume keys",
                     "\u6309\u97f3\u91cf\u952e\u65f6\u4fdd\u6301 Reels \u9759\u97f3");
             table.put("Keep stories playing while zooming",
@@ -62522,11 +62524,11 @@ public final class L10nTranslations {
                     "\u4e5f\u6392\u9664\u9996\u9875\u4e0a\u8bf4\u660e\u6587\u5b57\u4f7f\u7528\u5176\u4ed6\u8bed\u8a00\u7684\u5e16\u5b50\u3002\u53d8\u66f4\u540e\u8bf7\u5728\u9996\u9875\u4e0b\u62c9\u4ee5\u5237\u65b0.");
             table.put("Leaves out reels in the Reels tab outside the numbers below. Reels from accounts you follow, reels sent to you and reels that don't show a number still play.",
                     "\u5728 Reels \u6807\u7b7e\u9875\u4e2d\u7565\u8fc7\u8d85\u51fa\u4e0b\u65b9\u6570\u5b57\u8303\u56f4\u7684 Reels\u3002\u4f60\u5173\u6ce8\u7684\u8d26\u6237\u3001\u522b\u4eba\u4f20\u7ed9\u4f60\u7684 Reels\uff0c\u4ee5\u53ca\u6ca1\u6709\u663e\u793a\u6570\u5b57\u7684 Reels \u4ecd\u4f1a\u64ad\u653e\u3002");
-            table.put("Leaves out reels in the Reels tab whose caption holds a word or phrase from the list below. A reel you open yourself still plays.",
-                    "\u7565\u8fc7 Reels \u6807\u7b7e\u9875\u4e2d\u8bf4\u660e\u6587\u5b57\u5305\u542b\u4e0b\u65b9\u6e05\u5355\u5b57\u8bcd\u6216\u8bcd\u7ec4\u7684 Reels\u3002\u4f60\u81ea\u884c\u6253\u5f00\u7684 Reel \u4ecd\u4f1a\u64ad\u653e\u3002");
         }
 
         private static void fill22(Map<String, String> table) {
+            table.put("Leaves out reels in the Reels tab whose caption holds a word or phrase from the list below. A reel you open yourself still plays.",
+                    "\u7565\u8fc7 Reels \u6807\u7b7e\u9875\u4e2d\u8bf4\u660e\u6587\u5b57\u5305\u542b\u4e0b\u65b9\u6e05\u5355\u5b57\u8bcd\u6216\u8bcd\u7ec4\u7684 Reels\u3002\u4f60\u81ea\u884c\u6253\u5f00\u7684 Reel \u4ecd\u4f1a\u64ad\u653e\u3002");
             table.put("Leaves out reels in the Reels tab whose caption is in a language you didn't list below. A caption too short to tell, or a reel you open yourself, still shows.",
                     "\u5728 Reels \u6807\u7b7e\u9875\u4e2d\u6392\u9664\u8bf4\u660e\u6587\u5b57\u4f7f\u7528\u4f60\u6ca1\u6709\u5217\u5728\u4e0b\u65b9\u7684\u8bed\u8a00\u7684 Reels\u3002\u592a\u77ed\u800c\u65e0\u6cd5\u5224\u65ad\u7684\u8bf4\u660e\u6587\u5b57\uff0c\u6216\u4f60\u81ea\u5df1\u6253\u5f00\u7684 Reels\uff0c\u4ecd\u4f1a\u663e\u793a.");
             table.put("Leaves out reels that carry Instagram's own AI label. A reel without that label stays, even if AI made it.",
@@ -62645,11 +62647,11 @@ public final class L10nTranslations {
                     "\u5c06 Reel \u9501\u5b9a\u4e3a 2 \u500d\u901f\uff08\u6309\u4f4f\u8fb9\u7f18\u540e\u5411\u4e0b\u6ed1\u52a8\uff09\uff0c\u4e4b\u540e\u7684 Reels \u4e5f\u4f1a\u4ee5 2 \u500d\u901f\u64ad\u653e\u3002\u6ed1\u52a8\u89e3\u9664\u9501\u5b9a\uff0c\u6216\u6309\u4f4f\u8fb9\u7f18\u540e\u653e\u5f00\uff0c\u5373\u53ef\u6062\u590d\u6b63\u5e38\u901f\u5ea6\u3002");
             table.put("Lock again",
                     "\u91cd\u65b0\u9501\u5b9a");
-            table.put("Lock all of Instagram",
-                    "\u9501\u5b9a\u6574\u4e2a Instagram");
         }
 
         private static void fill23(Map<String, String> table) {
+            table.put("Lock all of Instagram",
+                    "\u9501\u5b9a\u6574\u4e2a Instagram");
             table.put("Lock collection",
                     "\u9501\u5b9a\u6536\u85cf\u5939");
             table.put("Lock single chats. A locked chat opens only once you unlock it the way Unlock with says, and its notifications say only that a message came.",
@@ -62768,11 +62770,11 @@ public final class L10nTranslations {
                     "\u5339\u914d %1$d \u4e2a\uff0c\u76ee\u524d\u5df2\u52a0\u8f7d %2$d \u4e2a\u8d26\u6237\u3002\u6b63\u5728\u52a0\u8f7d\u5217\u8868\u7684\u5176\u4f59\u90e8\u5206.");
             table.put("Matches: %1$d of %2$d blocked account",
                     "\u5339\u914d %1$d \u4e2a\uff0c\u5171 %2$d \u4e2a\u5df2\u5c4f\u853d\u7684\u8d26\u6237");
-            table.put("Matches: %1$d of %2$d blocked accounts",
-                    "\u5339\u914d %1$d \u4e2a\uff0c\u5171 %2$d \u4e2a\u5df2\u5c4f\u853d\u7684\u8d26\u6237");
         }
 
         private static void fill24(Map<String, String> table) {
+            table.put("Matches: %1$d of %2$d blocked accounts",
+                    "\u5339\u914d %1$d \u4e2a\uff0c\u5171 %2$d \u4e2a\u5df2\u5c4f\u853d\u7684\u8d26\u6237");
             table.put("Matches: %1$d of the %2$d account that loaded. Instagram didn't send the rest.",
                     "\u5339\u914d %1$d \u4e2a\uff0c\u5171\u52a0\u8f7d\u4e86 %2$d \u4e2a\u8d26\u6237\u3002Instagram \u672a\u53d1\u9001\u5176\u4f59\u90e8\u5206.");
             table.put("Matches: %1$d of the %2$d accounts that loaded. Instagram didn't send the rest.",
@@ -62827,8 +62829,6 @@ public final class L10nTranslations {
                     "Meta AI");
             table.put("Meta can see this. Using it can get your account suspended.",
                     "Meta \u80fd\u770b\u5230\u8fd9\u9879\u64cd\u4f5c\u3002\u4f7f\u7528\u5b83\u53ef\u80fd\u5bfc\u81f4\u4f60\u7684\u8d26\u6237\u88ab\u5c01\u7981\u3002");
-            table.put("Meta doesn't allow modified versions of Instagram and can suspend accounts that use them. Switches marked with a red ! change what Instagram sends to Meta, so Meta can see them. What you turn on is up to you.",
-                    "Meta \u4e0d\u5141\u8bb8\u4f7f\u7528\u4fee\u6539\u7248 Instagram\uff0c\u5e76\u53ef\u80fd\u5c01\u7981\u4f7f\u7528\u5b83\u7684\u8d26\u6237\u3002\u6807\u6709\u7ea2\u8272 ! \u7684\u5f00\u5173\u4f1a\u6539\u53d8 Instagram \u53d1\u9001\u7ed9 Meta \u7684\u5185\u5bb9\uff0c\u56e0\u6b64 Meta \u80fd\u770b\u5230\u3002\u5f00\u542f\u54ea\u4e9b\u529f\u80fd\u7531\u4f60\u51b3\u5b9a\u3002");
             table.put("Minimum comments",
                     "\u6700\u4f4e\u8bc4\u8bba\u6570");
             table.put("Minimum likes",
@@ -65382,8 +65382,6 @@ public final class L10nTranslations {
                     "\u4f7f\u7528 Movies \u548c Pictures");
             table.put("Use as reference",
                     "\u7528\u4f5c\u53c2\u8003");
-            table.put("Use at your own risk",
-                    "\u4f7f\u7528\u98ce\u9669\u81ea\u8d1f");
             table.put("Use template",
                     "\u4f7f\u7528\u6a21\u677f");
             table.put("Use the HushGram setting",
@@ -65476,11 +65474,11 @@ public final class L10nTranslations {
                     "\u6d4f\u89c8\u7eaa\u5f55");
             table.put("Viewing history cleared.",
                     "\u5df2\u6e05\u9664\u6d4f\u89c8\u7eaa\u5f55\u3002");
+            table.put("Viewing, sound and the stories tray.",
+                    "\u89c2\u770b\u3001\u97f3\u6548\u4e0e\u5feb\u62cd\u680f\u3002");
         }
 
         private static void fill46(Map<String, String> table) {
-            table.put("Viewing, sound and the stories tray.",
-                    "\u89c2\u770b\u3001\u97f3\u6548\u4e0e\u5feb\u62cd\u680f\u3002");
             table.put("Views aren't looked at",
                     "\u4e0d\u770b\u89c2\u770b\u6b21\u6570");
             table.put("Voice message",
@@ -65599,11 +65597,11 @@ public final class L10nTranslations {
                     "\u6253\u5f00\u201c\u6309\u8d26\u6237\u4e0e\u53d1\u5e03\u65f6\u95f4\u547d\u540d\u201d\u65f6\uff0c\u53ea\u6709\u4e0d\u77e5\u9053\u662f\u8c01\u6216\u4f55\u65f6\u53d1\u5e03\u7684\u4fdd\u5b58\u9879\u76ee\u624d\u4f1a\u7528\u8fd9\u4e2a\u540d\u79f0\u3002");
             table.put("With Stop Reels scrolling on, reels you open from Search, Explore, a hashtag or a place still move on when you swipe.",
                     "\u6253\u5f00\u201c\u7981\u7528 Reels \u5377\u52a8\u201d\u65f6\uff0c\u4ece\u641c\u7d22\u3001\u63a2\u7d22\u3001\u8bdd\u9898\u6807\u7b7e\u6216\u5730\u70b9\u6253\u5f00\u7684 Reels \u6ed1\u52a8\u65f6\u4ecd\u4f1a\u5207\u6362\u3002");
+            table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
+                    "\u6253\u5f00\u201c\u7981\u7528 Reels \u5377\u52a8\u201d\u65f6\uff0c\u4ece\u4e3b\u9875\u6253\u5f00\u7684 Reels \u6ed1\u52a8\u65f6\u4ecd\u4f1a\u5207\u6362\u3002");
         }
 
         private static void fill47(Map<String, String> table) {
-            table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
-                    "\u6253\u5f00\u201c\u7981\u7528 Reels \u5377\u52a8\u201d\u65f6\uff0c\u4ece\u4e3b\u9875\u6253\u5f00\u7684 Reels \u6ed1\u52a8\u65f6\u4ecd\u4f1a\u5207\u6362\u3002");
             table.put("With Stop Reels scrolling on, reels you open from a song or audio page still move on when you swipe.",
                     "\u6253\u5f00\u201c\u7981\u7528 Reels \u5377\u52a8\u201d\u65f6\uff0c\u4ece\u6b4c\u66f2\u6216\u97f3\u9891\u9875\u9762\u6253\u5f00\u7684 Reels \u6ed1\u52a8\u65f6\u4ecd\u4f1a\u5207\u6362\u3002");
             table.put("With a large font or display size, the reply box and buttons at the bottom of a story sit in the space under it instead of covering the story.",
@@ -65662,6 +65660,8 @@ public final class L10nTranslations {
                     "\u4f60\u5df2\u9650\u5236\u5bf9\u65b9");
             table.put("You're subscribed to them",
                     "\u4f60\u5df2\u8ba2\u9605\u5bf9\u65b9");
+            table.put("Your account could get banned",
+                    "\u4f60\u7684\u8d26\u6237\u53ef\u80fd\u4f1a\u88ab\u5c01\u7981");
             table.put("Your call list",
                     "\u4f60\u7684\u901a\u8bdd\u540d\u5355");
             table.put("Your fingerprint, face or screen lock unlocks your messages.",
@@ -68198,6 +68198,8 @@ public final class L10nTranslations {
                     "Instagram \u7121\u6cd5\u8b80\u53d6\u624b\u6a5f\u7684\u5ee3\u544a ID\uff0c\u4e5f\u7121\u6cd5\u5411 Android \u5ee3\u544a\u670d\u52d9\u56de\u5831\u4f60\u770b\u904e\u6216\u9ede\u64ca\u904e\u54ea\u4e9b\u5ee3\u544a\u3002\u6b64\u7248\u672c\u5df2\u79fb\u9664\u76f8\u95dc\u6b0a\u9650\u3002");
             table.put("Instagram crashed or froze within a minute of starting three times in a row, so HushGram paused itself.",
                     "Instagram \u9023\u7e8c\u4e09\u6b21\u5728\u555f\u52d5\u5f8c\u4e00\u5206\u9418\u5167\u7576\u6a5f\u6216\u7121\u56de\u61c9\uff0c\u56e0\u6b64 HushGram \u5df2\u81ea\u52d5\u66ab\u505c\u3002");
+            table.put("Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try HushGram on a spare account first.",
+                    "Instagram \u4e0d\u5141\u8a31\u4f7f\u7528\u50cf\u9019\u6a23\u4fee\u6539\u904e\u7684\u61c9\u7528\u7a0b\u5f0f\uff0c\u53ef\u80fd\u6703\u5c07\u4f7f\u7528\u7684\u5e33\u865f\u505c\u6b0a\u6216\u5c01\u9396\uff0c\u6709\u6642\u662f\u6c38\u4e45\u7684\u3002\u6a19\u6709\u7d05\u8272 ! \u7684\u958b\u95dc\u6703\u6539\u8b8a\u61c9\u7528\u7a0b\u5f0f\u50b3\u9001\u7d66 Meta\uff08Instagram \u80cc\u5f8c\u7684\u516c\u53f8\uff09\u7684\u5167\u5bb9\uff0c\u56e0\u6b64 Meta \u770b\u5f97\u5230\u5b83\u5011\u662f\u5426\u958b\u555f\u3002\u5982\u679c\u4f60\u64d4\u5fc3\uff0c\u5c31\u8b93\u5b83\u5011\u4fdd\u6301\u95dc\u9589\u3002\u5982\u679c\u4f60\u7684\u5e33\u865f\u771f\u7684\u5f88\u91cd\u8981\uff0c\u8acb\u5148\u7528\u5099\u7528\u5e33\u865f\u8a66\u7528 HushGram\u3002");
             table.put("Instagram doesn't notice when you take a screenshot, so whoever sent you a disappearing photo or video isn't told. Your screenshots save as usual.",
                     "Instagram \u4e0d\u6703\u5075\u6e2c\u5230\u4f60\u622a\u5716\uff0c\u56e0\u6b64\u4e0d\u6703\u901a\u77e5\u50b3\u9001\u9650\u6642\u7167\u7247\u6216\u5f71\u7247\u7684\u4eba\u3002\u622a\u5716\u4ecd\u6703\u7167\u5e38\u5132\u5b58\u3002");
             table.put("Instagram goes through %1$s.",
@@ -68246,11 +68248,11 @@ public final class L10nTranslations {
                     "Instagram \u6703\u70ba\u4f60\u7684\u5e33\u865f\u6311\u9078\u5206\u9801\u5217\uff0c\u4e5f\u53ef\u80fd\u81ea\u884c\u5728\u5169\u8005\u4e4b\u9593\u5207\u63db\u3002");
             table.put("Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.",
                     "Instagram \u6703\u8a2d\u5b9a\u9b27\u9418\uff0c\u5728\u4e94\u5206\u9418\u5f8c\u559a\u9192\u624b\u6a5f\u4e26\u50b3\u9001\u4f7f\u7528\u4e8b\u4ef6\u3002\u6b64\u9078\u9805\u6703\u505c\u7528\u8a72\u9b27\u9418\uff0c\u4e8b\u4ef6\u6539\u5728\u4e0b\u6b21\u4f7f\u7528\u61c9\u7528\u7a0b\u5f0f\u6642\u50b3\u9001\u3002");
-            table.put("Instagram settings page",
-                    "Instagram \u8a2d\u5b9a\u9801\u9762");
         }
 
         private static void fill20(Map<String, String> table) {
+            table.put("Instagram settings page",
+                    "Instagram \u8a2d\u5b9a\u9801\u9762");
             table.put("Instagram stopped loading older messages.",
                     "Instagram \u5df2\u505c\u6b62\u8f09\u5165\u8f03\u820a\u7684\u8a0a\u606f\u3002");
             table.put("Instagram stops showing the screen that says this version is too old. A patched build doesn't update on its own, so this keeps it usable.",
@@ -68369,11 +68371,11 @@ public final class L10nTranslations {
                     "\u7e7c\u7e8c\u64ad\u653e");
             table.put("Keep playing in the background",
                     "\u5728\u80cc\u666f\u7e7c\u7e8c\u64ad\u653e");
-            table.put("Keep profile history",
-                    "\u4fdd\u7559\u500b\u4eba\u6a94\u6848\u7d00\u9304");
         }
 
         private static void fill21(Map<String, String> table) {
+            table.put("Keep profile history",
+                    "\u4fdd\u7559\u500b\u4eba\u6a94\u6848\u7d00\u9304");
             table.put("Keep reels muted on the volume keys",
                     "\u6309\u97f3\u91cf\u9375\u6642\u4fdd\u6301 Reels \u975c\u97f3");
             table.put("Keep stories playing while zooming",
@@ -68492,11 +68494,11 @@ public final class L10nTranslations {
                     "\u4e5f\u6392\u9664\u9996\u9801\u4e0a\u8aaa\u660e\u6587\u5b57\u4f7f\u7528\u5176\u4ed6\u8a9e\u8a00\u7684\u8cbc\u6587\u3002\u8b8a\u66f4\u5f8c\u8acb\u5728\u9996\u9801\u4e0b\u62c9\u4ee5\u91cd\u65b0\u6574\u7406.");
             table.put("Leaves out reels in the Reels tab outside the numbers below. Reels from accounts you follow, reels sent to you and reels that don't show a number still play.",
                     "\u5728 Reels \u5206\u9801\u4e2d\u7565\u904e\u8d85\u51fa\u4e0b\u65b9\u6578\u5b57\u7bc4\u570d\u7684 Reels\u3002\u4f60\u8ffd\u8e64\u7684\u5e33\u865f\u3001\u5225\u4eba\u50b3\u7d66\u4f60\u7684 Reels\uff0c\u4ee5\u53ca\u6c92\u6709\u986f\u793a\u6578\u5b57\u7684 Reels \u4ecd\u6703\u64ad\u653e\u3002");
-            table.put("Leaves out reels in the Reels tab whose caption holds a word or phrase from the list below. A reel you open yourself still plays.",
-                    "\u7565\u904e Reels \u5206\u9801\u4e2d\u8aaa\u660e\u6587\u5b57\u5305\u542b\u4e0b\u65b9\u6e05\u55ae\u5b57\u8a5e\u6216\u7247\u8a9e\u7684 Reels\u3002\u4f60\u81ea\u884c\u958b\u555f\u7684 Reel \u4ecd\u6703\u64ad\u653e\u3002");
         }
 
         private static void fill22(Map<String, String> table) {
+            table.put("Leaves out reels in the Reels tab whose caption holds a word or phrase from the list below. A reel you open yourself still plays.",
+                    "\u7565\u904e Reels \u5206\u9801\u4e2d\u8aaa\u660e\u6587\u5b57\u5305\u542b\u4e0b\u65b9\u6e05\u55ae\u5b57\u8a5e\u6216\u7247\u8a9e\u7684 Reels\u3002\u4f60\u81ea\u884c\u958b\u555f\u7684 Reel \u4ecd\u6703\u64ad\u653e\u3002");
             table.put("Leaves out reels in the Reels tab whose caption is in a language you didn't list below. A caption too short to tell, or a reel you open yourself, still shows.",
                     "\u5728 Reels \u5206\u9801\u4e2d\u6392\u9664\u8aaa\u660e\u6587\u5b57\u4f7f\u7528\u4f60\u6c92\u6709\u5217\u5728\u4e0b\u65b9\u7684\u8a9e\u8a00\u7684 Reels\u3002\u592a\u77ed\u800c\u7121\u6cd5\u5224\u65b7\u7684\u8aaa\u660e\u6587\u5b57\uff0c\u6216\u4f60\u81ea\u5df1\u958b\u555f\u7684 Reels\uff0c\u4ecd\u6703\u986f\u793a.");
             table.put("Leaves out reels that carry Instagram's own AI label. A reel without that label stays, even if AI made it.",
@@ -68615,11 +68617,11 @@ public final class L10nTranslations {
                     "\u5c07 Reel \u9396\u5b9a\u70ba 2 \u500d\u901f\uff08\u6309\u4f4f\u908a\u7de3\u5f8c\u5411\u4e0b\u6ed1\u52d5\uff09\uff0c\u4e4b\u5f8c\u7684 Reels \u4e5f\u6703\u4ee5 2 \u500d\u901f\u64ad\u653e\u3002\u6ed1\u52d5\u89e3\u9664\u9396\u5b9a\uff0c\u6216\u6309\u4f4f\u908a\u7de3\u5f8c\u653e\u958b\uff0c\u5373\u53ef\u6062\u5fa9\u6b63\u5e38\u901f\u5ea6\u3002");
             table.put("Lock again",
                     "\u91cd\u65b0\u9396\u5b9a");
-            table.put("Lock all of Instagram",
-                    "\u9396\u5b9a\u6574\u500b Instagram");
         }
 
         private static void fill23(Map<String, String> table) {
+            table.put("Lock all of Instagram",
+                    "\u9396\u5b9a\u6574\u500b Instagram");
             table.put("Lock collection",
                     "\u9396\u5b9a\u73cd\u85cf\u5206\u985e");
             table.put("Lock single chats. A locked chat opens only once you unlock it the way Unlock with says, and its notifications say only that a message came.",
@@ -68738,11 +68740,11 @@ public final class L10nTranslations {
                     "\u76f8\u7b26 %1$d \u500b\uff0c\u76ee\u524d\u5df2\u8f09\u5165 %2$d \u500b\u5e33\u865f\u3002\u6b63\u5728\u8f09\u5165\u6e05\u55ae\u7684\u5176\u9918\u90e8\u5206.");
             table.put("Matches: %1$d of %2$d blocked account",
                     "\u76f8\u7b26 %1$d \u500b\uff0c\u5171 %2$d \u500b\u5df2\u5c01\u9396\u7684\u5e33\u865f");
-            table.put("Matches: %1$d of %2$d blocked accounts",
-                    "\u76f8\u7b26 %1$d \u500b\uff0c\u5171 %2$d \u500b\u5df2\u5c01\u9396\u7684\u5e33\u865f");
         }
 
         private static void fill24(Map<String, String> table) {
+            table.put("Matches: %1$d of %2$d blocked accounts",
+                    "\u76f8\u7b26 %1$d \u500b\uff0c\u5171 %2$d \u500b\u5df2\u5c01\u9396\u7684\u5e33\u865f");
             table.put("Matches: %1$d of the %2$d account that loaded. Instagram didn't send the rest.",
                     "\u76f8\u7b26 %1$d \u500b\uff0c\u5171\u8f09\u5165 %2$d \u500b\u5e33\u865f\u3002Instagram \u672a\u50b3\u9001\u5176\u9918\u90e8\u5206.");
             table.put("Matches: %1$d of the %2$d accounts that loaded. Instagram didn't send the rest.",
@@ -68797,8 +68799,6 @@ public final class L10nTranslations {
                     "Meta AI");
             table.put("Meta can see this. Using it can get your account suspended.",
                     "Meta \u770b\u5f97\u5230\u9019\u9805\u64cd\u4f5c\u3002\u4f7f\u7528\u5b83\u53ef\u80fd\u5c0e\u81f4\u4f60\u7684\u5e33\u865f\u906d\u5230\u505c\u6b0a\u3002");
-            table.put("Meta doesn't allow modified versions of Instagram and can suspend accounts that use them. Switches marked with a red ! change what Instagram sends to Meta, so Meta can see them. What you turn on is up to you.",
-                    "Meta \u4e0d\u5141\u8a31\u4f7f\u7528\u4fee\u6539\u7248 Instagram\uff0c\u4e26\u53ef\u80fd\u5c07\u4f7f\u7528\u7684\u5e33\u865f\u505c\u6b0a\u3002\u6a19\u6709\u7d05\u8272 ! \u7684\u958b\u95dc\u6703\u6539\u8b8a Instagram \u50b3\u9001\u7d66 Meta \u7684\u5167\u5bb9\uff0c\u56e0\u6b64 Meta \u770b\u5f97\u5230\u3002\u8981\u958b\u555f\u54ea\u4e9b\u529f\u80fd\u7531\u4f60\u6c7a\u5b9a\u3002");
             table.put("Minimum comments",
                     "\u6700\u4f4e\u7559\u8a00\u6578");
             table.put("Minimum likes",
@@ -71352,8 +71352,6 @@ public final class L10nTranslations {
                     "\u4f7f\u7528 Movies \u548c Pictures");
             table.put("Use as reference",
                     "\u7528\u4f5c\u53c3\u8003");
-            table.put("Use at your own risk",
-                    "\u4f7f\u7528\u98a8\u96aa\u81ea\u8ca0");
             table.put("Use template",
                     "\u4f7f\u7528\u7bc4\u672c");
             table.put("Use the HushGram setting",
@@ -71446,11 +71444,11 @@ public final class L10nTranslations {
                     "\u700f\u89bd\u7d00\u9304");
             table.put("Viewing history cleared.",
                     "\u5df2\u6e05\u9664\u700f\u89bd\u7d00\u9304\u3002");
+            table.put("Viewing, sound and the stories tray.",
+                    "\u89c0\u770b\u3001\u97f3\u6548\u8207\u9650\u6642\u52d5\u614b\u5217\u3002");
         }
 
         private static void fill46(Map<String, String> table) {
-            table.put("Viewing, sound and the stories tray.",
-                    "\u89c0\u770b\u3001\u97f3\u6548\u8207\u9650\u6642\u52d5\u614b\u5217\u3002");
             table.put("Views aren't looked at",
                     "\u4e0d\u770b\u89c0\u770b\u6b21\u6578");
             table.put("Voice message",
@@ -71569,11 +71567,11 @@ public final class L10nTranslations {
                     "\u958b\u555f\u300c\u6309\u5e33\u865f\u8207\u767c\u4f48\u6642\u9593\u547d\u540d\u300d\u6642\uff0c\u53ea\u6709\u4e0d\u77e5\u9053\u662f\u8ab0\u6216\u4f55\u6642\u767c\u4f48\u7684\u5132\u5b58\u9805\u76ee\u624d\u6703\u7528\u9019\u500b\u540d\u7a31\u3002");
             table.put("With Stop Reels scrolling on, reels you open from Search, Explore, a hashtag or a place still move on when you swipe.",
                     "\u958b\u555f\u300c\u505c\u7528 Reels \u6372\u52d5\u300d\u6642\uff0c\u5f9e\u641c\u5c0b\u3001\u63a2\u7d22\u3001\u4e3b\u984c\u6a19\u7c64\u6216\u5730\u9ede\u958b\u555f\u7684 Reels \u6ed1\u52d5\u6642\u4ecd\u6703\u5207\u63db\u3002");
+            table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
+                    "\u958b\u555f\u300c\u505c\u7528 Reels \u6372\u52d5\u300d\u6642\uff0c\u5f9e\u500b\u4eba\u6a94\u6848\u958b\u555f\u7684 Reels \u6ed1\u52d5\u6642\u4ecd\u6703\u5207\u63db\u3002");
         }
 
         private static void fill47(Map<String, String> table) {
-            table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
-                    "\u958b\u555f\u300c\u505c\u7528 Reels \u6372\u52d5\u300d\u6642\uff0c\u5f9e\u500b\u4eba\u6a94\u6848\u958b\u555f\u7684 Reels \u6ed1\u52d5\u6642\u4ecd\u6703\u5207\u63db\u3002");
             table.put("With Stop Reels scrolling on, reels you open from a song or audio page still move on when you swipe.",
                     "\u958b\u555f\u300c\u505c\u7528 Reels \u6372\u52d5\u300d\u6642\uff0c\u5f9e\u6b4c\u66f2\u6216\u97f3\u8a0a\u9801\u9762\u958b\u555f\u7684 Reels \u6ed1\u52d5\u6642\u4ecd\u6703\u5207\u63db\u3002");
             table.put("With a large font or display size, the reply box and buttons at the bottom of a story sit in the space under it instead of covering the story.",
@@ -71632,6 +71630,8 @@ public final class L10nTranslations {
                     "\u4f60\u5df2\u9650\u5236\u5c0d\u65b9");
             table.put("You're subscribed to them",
                     "\u4f60\u5df2\u8a02\u95b1\u5c0d\u65b9");
+            table.put("Your account could get banned",
+                    "\u4f60\u7684\u5e33\u865f\u53ef\u80fd\u6703\u88ab\u505c\u6b0a");
             table.put("Your call list",
                     "\u4f60\u7684\u901a\u8a71\u540d\u55ae");
             table.put("Your fingerprint, face or screen lock unlocks your messages.",

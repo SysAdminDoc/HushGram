@@ -252,7 +252,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     static final String LOCK_ROW_KEY = "hushgram_settings_lock_row";
     /** The English of the row listing what Pause can't reach, and its key in {@link L10n}. */
     static final String STAYS_WHILE_PAUSED = "Stays in while paused";
-    /** The Use at your own risk notice's key, which finds it on the screen. */
+    /** The risk notice's key (Your account could get banned), which finds it on the screen. */
     static final String RISK_NOTICE_KEY = "hushgram_risk_notice";
     /** If your account gets suspended, the section above Support HushGram, and its link's key. */
     static final String SUSPENDED_KEY = "hushgram_if_suspended";
@@ -437,7 +437,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     private int shownGroup = -1;
     /** HushGram's name over the page while the black or the light look is on (#455, #762). */
     @Nullable private Preference header;
-    /** Use at your own risk, under the header. The home page's, like the status card. */
+    /** The risk notice, under the header. The home page's, like the status card. */
     @Nullable private Preference riskNotice;
     /** If your account gets suspended, and its rows, kept apart from the categories above it. */
     @Nullable private Heading suspended;
@@ -4594,9 +4594,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     }
 
     /**
-     * Use at your own risk, at the top of the home page for good (Matt, 2026-12-03): Meta can
-     * suspend an account on a modified Instagram, and the switches with a red "!" are ones Meta can
-     * see. Plain text with no tap, so nothing hides it. The "!" is {@link MetaSees}' red one.
+     * Your account could get banned, at the top of the home page for good (Matt, 2026-12-03): Meta
+     * can suspend an account on a modified Instagram, and the switches with a red "!" are ones Meta
+     * can see. Plain text with no tap, so nothing hides it. The "!" is {@link MetaSees}' red one.
      */
     private static Preference riskNotice(Context context) {
         Row notice = new Row(context);
@@ -4605,10 +4605,12 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         notice.setSelectable(false);
         // A stand-in that sizes the icon's place. MetaSees paints the red "!" over it as it binds.
         notice.setIcon(SettingsIcons.icon(context, SettingsIcons.ABOUT, ScreenColors.current().heading));
-        notice.setTitle(L10n.t("Use at your own risk"));
-        notice.setSummary(L10n.t("Meta doesn't allow modified versions of Instagram and can suspend accounts that use "
-                + "them. Switches marked with a red ! change what Instagram sends to Meta, so Meta can see them. "
-                + "What you turn on is up to you."));
+        // In words anyone can follow, not only people who know what a modified app is (Matt, 2026-12-03).
+        notice.setTitle(L10n.t("Your account could get banned"));
+        notice.setSummary(L10n.t("Instagram doesn't allow changed versions of its app like this one, and it can "
+                + "suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the "
+                + "app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if "
+                + "you're worried. If your account really matters to you, try HushGram on a spare account first."));
         return notice;
     }
 

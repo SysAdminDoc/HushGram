@@ -1070,7 +1070,7 @@ public class SettingsVisualCaptureTest {
         Settings.CATEGORY_OWN_PAGE.save(true);
         Settings.DESCRIPTIONS_BEHIND_INFO.save(true);
         Settings.SETTINGS_LIGHT_LOOK.save(light);
-        // The main page as people see it, with Use at your own risk on top.
+        // The main page as people see it, with the risk notice (Your account could get banned) on top.
         HushgramPreferenceFragment.riskNoticeOffForTests = false;
         app.hushgram.extension.shared.settings.Setting<?> changed = null;
         try {

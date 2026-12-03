@@ -44,16 +44,17 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 
 /**
- * Use at your own risk at the top of the settings, which nothing hides, and If your account gets
- * suspended at the bottom, just above Support HushGram (Matt, 2026-12-03).
+ * Your account could get banned at the top of the settings, which nothing hides, and If your
+ * account gets suspended at the bottom, just above Support HushGram (Matt, 2026-12-03).
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30)
 @SuppressWarnings("deprecation")
 public class RiskNoticeTest {
-    private static final String SUMMARY = "Meta doesn't allow modified versions of Instagram and can suspend accounts "
-            + "that use them. Switches marked with a red ! change what Instagram sends to Meta, so Meta can see them. "
-            + "What you turn on is up to you.";
+    private static final String SUMMARY = "Instagram doesn't allow changed versions of its app like this one, and it "
+            + "can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app "
+            + "tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're "
+            + "worried. If your account really matters to you, try HushGram on a spare account first.";
 
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
@@ -79,7 +80,7 @@ public class RiskNoticeTest {
             assertEquals("hushgram_settings_search", screen.getPreference(2).getKey());
             assertTrue("its own card", ScreenColors.opensCard(notice));
             assertTrue("its own card", ScreenColors.closesCard(notice));
-            assertEquals("Use at your own risk", String.valueOf(notice.getTitle()));
+            assertEquals("Your account could get banned", String.valueOf(notice.getTitle()));
             assertEquals(SUMMARY, String.valueOf(notice.getSummary()));
             assertFalse("no button", notice.isSelectable());
             assertNull("nothing on it hides it", notice.getOnPreferenceClickListener());

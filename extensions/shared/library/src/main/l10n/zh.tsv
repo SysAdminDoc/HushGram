@@ -3616,8 +3616,8 @@ Pick a chat first. Long press it in your inbox and tap Shortcut.	请先选一个
 # context: Layout > Emoji pack row summary, added after the chosen pack's or file's sentence when no system app offers Instagram's EmojiCompat its emoji font (Google Play services on most phones). Instagram's own text views still draw the chosen emoji then; the rest of its text keeps the phone's.
 No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.	这部手机上没有系统应用为 Instagram 提供表情字体，所以部分文字仍显示手机自带的表情。在大多数手机上，这个应用是 Google Play 服务。
 # context: Settings > top risk notice, the If your account gets suspended section, and the red line under switches Meta can see
-Use at your own risk	使用风险自负
-Meta doesn't allow modified versions of Instagram and can suspend accounts that use them. Switches marked with a red ! change what Instagram sends to Meta, so Meta can see them. What you turn on is up to you.	Meta 不允许使用修改版 Instagram，并可能封禁使用它的账户。标有红色 ! 的开关会改变 Instagram 发送给 Meta 的内容，因此 Meta 能看到。开启哪些功能由你决定。
+Your account could get banned	你的账户可能会被封禁
+Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try HushGram on a spare account first.	Instagram 不允许使用像这样修改过的应用，可能会暂停或封禁使用它的账户，有时是永久封禁。标有红色 ! 的开关会改变应用发送给 Meta（Instagram 背后的公司）的内容，因此 Meta 能看到它们是否开启。如果你担心，就让它们保持关闭。如果你的账户真的很重要，请先用备用账户试用 HushGram。
 If your account gets suspended	如果你的账户被封禁
 What to do and how to appeal	该怎么做以及如何申诉
 Open Instagram or instagram.com in a browser, sign in and follow the steps on the suspension screen. The notice says how long you have to appeal, usually 180 days.	在浏览器中打开 Instagram 或 instagram.com，登录后按照封禁页面上的步骤操作。通知会说明你有多长时间可以申诉，通常是 180 天。
