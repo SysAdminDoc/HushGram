@@ -112,6 +112,8 @@ Every HushGram release, newest first.
 * The top of HushGram settings now says `Your account could get banned` and explains in plain words that Instagram doesn't allow changed versions of its app and can suspend or ban accounts that use them. It replaces the old sign-in notice. Tap `Got it` on it once you've read it and it's gone for good. It shows on the main settings page only, and a category's page starts with Search.
 * Switches that change what Instagram sends to Meta now have a red ! and a red line saying Meta can see them, on category pages, in the long list and in search. Their patch descriptions say so too.
 * A new `If your account gets suspended` section near the bottom of HushGram settings says what to do and how to appeal, and opens Instagram's help page. Searching banned, suspended, disabled or appeal finds it.
+* HushGram settings have a new look, designed by StarDust-rs in #970. Categories sit on cards in five groups, each with a colored icon, and Ads and Privacy come first under Search. A category opens on its own page with a big icon, a short line on what it's for and `What is this?`, and a row of chips at the top takes you to the other categories. The logo now sits beside HushGram's name in a smaller header.
+* When a switch needs Instagram to restart, a green `Tap to apply changes` button now shows under the settings, so it's hard to miss.
 
 ## 0.0.23 (2026-11-30)
 
