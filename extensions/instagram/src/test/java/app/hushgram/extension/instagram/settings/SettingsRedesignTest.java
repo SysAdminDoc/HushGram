@@ -531,8 +531,7 @@ public class SettingsRedesignTest {
         ShadowLooper.idleMainLooper();
         assertEquals(View.VISIBLE, bar.getVisibility());
         assertEquals(Color.WHITE, bar.getCurrentTextColor());
-        assertNotNull(bar.getTypeface());
-        assertTrue("bold", bar.getTypeface().isBold());
+        // Its bold text is read in SettingsDialogBoundaryTest, where the real fonts load.
         Drawable surface = ((android.graphics.drawable.RippleDrawable) bar.getBackground()).getDrawable(0);
         assertEquals(SettingsDialog.RESTART_GREEN, ((GradientDrawable) surface).getColor().getDefaultColor());
         assertTrue("raised above the page", bar.getElevation() > 0);

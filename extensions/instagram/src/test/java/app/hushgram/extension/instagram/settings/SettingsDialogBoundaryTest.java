@@ -130,6 +130,23 @@ public class SettingsDialogBoundaryTest {
     }
 
     /**
+     * Restart now's text is bold on its green (Matt, 2026-12-03). Read here, where the real fonts
+     * load: the legacy graphics mode reports every face as regular.
+     */
+    @Test @Config(sdk = 37)
+    public void restartNowIsBold() throws Exception {
+        controller = Robolectric.buildActivity(Activity.class).setup().visible();
+        dialog = new SettingsDialog();
+        dialog.show(controller.get().getFragmentManager(), "boundary_settings");
+        controller.get().getFragmentManager().executePendingTransactions();
+        ShadowLooper.idleMainLooper();
+        TextView restart = dialog.getView().findViewById(SettingsDialog.RESTART_ID);
+        assertNotNull(restart);
+        assertNotNull(restart.getTypeface());
+        assertTrue("bold", restart.getTypeface().isBold());
+    }
+
+    /**
      * A feed video kept playing its sound behind the open settings page (#725). The page takes
      * a short audio focus while it's open, which Instagram's player answers by going quiet, and
      * gives the same focus back when it closes.
