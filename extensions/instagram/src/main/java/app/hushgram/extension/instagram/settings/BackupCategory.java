@@ -35,7 +35,7 @@ final class BackupCategory {
         page.exportConfiguration.setPersistent(false);
         page.exportConfiguration.setTitle(L10n.t("Export HushGram settings"));
         // With the profile picture patch in, the file carries the saved profiles too.
-        page.exportConfiguration.setSummary(build.contains(PatchFamily.PROFILE_PICTURE)
+        DescriptionInfo.describe(page.exportConfiguration, build.contains(PatchFamily.PROFILE_PICTURE)
                 ? L10n.t("Choose a file for your installed patches' settings and saved profiles. Your login and history "
                         + "stay on this device.")
                 : L10n.t("Choose a file for your installed patches' settings. Accounts and history stay on this device."));
@@ -50,7 +50,7 @@ final class BackupCategory {
         page.importConfiguration.setOrder(HushgramPreferenceFragment.IMPORT_ORDER);
         page.importConfiguration.setPersistent(false);
         page.importConfiguration.setTitle(L10n.t("Import HushGram settings"));
-        page.importConfiguration.setSummary(L10n.t("Choose a settings file. All valid choices apply together, and ones "
+        DescriptionInfo.describe(page.importConfiguration, L10n.t("Choose a settings file. All valid choices apply together, and ones "
                 + "this version doesn't know are skipped. The Undo row shows how long you can undo."));
         page.importConfiguration.setOnPreferenceClickListener(p -> { page.pickConfiguration(true); return true; });
         // A settings file comes in, so the download arrow, where it used to wear Export's own mark.

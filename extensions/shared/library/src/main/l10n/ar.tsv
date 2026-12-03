@@ -373,8 +373,6 @@ Best	الأفضل
 Bigger seek bar on reels	شريط تمرير أكبر على Reels
 Bio	النبذة
 Bio copied	تم نسخ النبذة
-Black rows and dialogs, with HushGram's name at the top.	صفوف ونوافذ سوداء، مع اسم HushGram في الأعلى.
-Black settings page	صفحة إعدادات سوداء
 Blend post edges	مزج حواف المنشور
 Block	حظر
 Block button on reels	زر الحظر على Reels
@@ -413,7 +411,6 @@ Caption lines before more	أسطر التعليق قبل المزيد
 Captions longer than that end with "more", which opens the rest.	التعليقات الأطول من ذلك تنتهي بكلمة "more" التي تفتح البقية.
 Carousel arrows	أسهم المجموعة
 Carousel canceled. Saved %1$d. Failed %2$d. Skipped %3$d.	أُلغيت المجموعة. حُفظ %1$d. فشل %2$d. تم تخطي %3$d.
-Categories on their own page	الأقسام في صفحة مستقلة
 Center names in chats	توسيط الأسماء في المحادثات
 Center the header text	توسيط نص الترويسة
 Center the logo on Home's header	توسيط الشعار في ترويسة الرئيسية
@@ -588,7 +585,6 @@ Debug logging	تسجيل التصحيح
 Decline calls that don't ring	رفض المكالمات التي لا تصدر رنيناً
 Default playback quality	جودة التشغيل الافتراضية
 Deletes the saved photos Instagram keeps to show again, whatever their size, and the saved videos the next time it starts.	يحذف الصور المحفوظة التي يحتفظ بها Instagram لإعادة عرضها بأي حجم، والمرئيات المحفوظة، في المرة التالية التي يبدأ فيها.
-Descriptions behind an info button	الأوصاف خلف زر المعلومات
 Details	التفاصيل
 Details in a post's menu	التفاصيل في قائمة المنشور
 Diagnostic data cleared. Tap again to put it back.	تم مسح بيانات التشخيص. اضغط مرة أخرى لإعادتها.
@@ -692,7 +688,6 @@ Everywhere but Reels and Explore	في كل مكان عدا Reels وExplore
 Example file name	اسم ملف توضيحي
 Expand captions	توسيع التسميات التوضيحية
 Expand captions on reels	توسيع التسميات التوضيحية في Reels
-Expandable categories	فئات قابلة للتوسيع
 Expanded	موسّع
 Explore	استكشاف
 Explore asks for the grid that isn't personalized every time it opens, and stays on it past ten minutes. Instagram only promises that grid in the EU.	يطلب Explore الشبكة غير المخصصة في كل مرة يُفتح، ويبقى عليها بعد عشر دقائق. Instagram لا توفر تلك الشبكة إلا في الاتحاد الأوروبي.
@@ -1062,7 +1057,6 @@ Home, Reels and the other tabs run down behind the pill, so the glass has real c
 How far a photo or video you're saving has got, with a button to cancel it	مدى تقدم حفظ الصورة أو الفيديو، مع زر لإلغائه
 How long until the story expires, like 18h 14m left. Older stories show the date and time.	الوقت المتبقي حتى انتهاء القصة، مثل 18h 14m متبقية. القصص الأقدم تعرض التاريخ والوقت.
 How the time shows	طريقة عرض الوقت
-How you open HushGram and lay out settings.	كيفية فتح HushGram وترتيب الإعدادات.
 HushGram %1$s on Instagram %2$s	HushGram %1$s على Instagram %2$s
 HushGram PIN	رمز PIN لـHushGram
 HushGram can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.	لم يعد بإمكان HushGram الوصول إلى %1$s، لذا تُحفظ الملفات في Movies وPictures. اختر المجلد مجددًا.
@@ -1122,7 +1116,6 @@ Instagram opens the way it always has, which can be Reels if you left it there.	
 Instagram picks the quality as each video plays, from your connection.	تختار Instagram الجودة أثناء تشغيل كل فيديو بحسب اتصالك.
 Instagram picks the tab bar for your account, and it can switch between the two on its own.	تختار Instagram شريط التبويبات المناسب لحسابك، وقد يتبدل بين الاثنين من تلقاء نفسه.
 Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.	تضبط Instagram منبهًا لإيقاظ هاتفك وإرسال أحداث الاستخدام بعد خمس دقائق. هذا الخيار يوقف ذلك المنبه. ستُرسل الأحداث في المرة القادمة التي تستخدم فيها التطبيق.
-Instagram settings page	صفحة إعدادات Instagram
 Instagram stopped loading older messages.	توقفت Instagram عن تحميل الرسائل الأقدم.
 Instagram stops showing the screen that says this version is too old. A patched build doesn't update on its own, so this keeps it usable.	تمنع Instagram من إظهار الشاشة التي تقول إن هذا الإصدار قديم جدًا. النسخة المعدلة لا تُحدَّث تلقائيًا، لذا يحافظ هذا الخيار على صلاحيتها للاستخدام.
 Instagram wakes your phone every minute or two, screen off included, only to note that it is still running. This stops that. Messages, notifications and everything you see are unaffected.	تُوقظ Instagram هاتفك كل دقيقة أو دقيقتين، حتى مع إطفاء الشاشة، لمجرد تسجيل أنها ما زالت تعمل. هذا الخيار يوقف ذلك. الرسائل والإشعارات وكل ما تراه لا تتأثر.
@@ -1261,7 +1254,6 @@ Left out by your download switches	المستبعد بحسب مفاتيح الت
 Let a chat's notifications open as a bubble over other apps.	اجعل إشعارات المحادثة تُفتح كفقاعة فوق التطبيقات الأخرى.
 Let the screen sleep when a reel stops	دع الشاشة تنام عندما يتوقف مقطع
 Licenses	التراخيص
-Light settings page	صفحة إعدادات فاتحة
 Light when paused	فاتح عند الإيقاف المؤقت
 Like animation	حركة الإعجاب
 Like or unlike this comment?	إعجاب أو إلغاء إعجاب بهذا التعليق؟
@@ -1612,7 +1604,6 @@ Pine	صنوبري
 Pink	وردي
 Pinned chats	المحادثات المثبّتة
 Place	مكان
-Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	صفوف ومفاتيح وألوان بسيطة مثل إعدادات Instagram نفسها، بالوضع الداكن أو الفاتح كما في Instagram. يحل محل صفحة إعدادات Black وLight عندما يكون مفعّلًا.
 Play	تشغيل
 Play only the reel you opened	تشغيل الـReel الذي فتحته فقط
 Playback	التشغيل
@@ -1958,12 +1949,9 @@ Show a reel's exact time	إظهار الوقت الدقيق لمقطع Reel
 Show a story's exact time	إظهار الوقت الدقيق للقصة
 Show all	إظهار الكل
 Show all recent searches	إظهار كل عمليات البحث الأخيرة
-Show all settings as a list	إظهار كل الإعدادات كقائمة
 Show and reorder tabs	إظهار التبويبات وإعادة ترتيبها
 Show as grid	إظهار كشبكة
 Show as list	إظهار كقائمة
-Show categories as a grid	إظهار الفئات كشبكة
-Show categories as rows	إظهار الفئات كصفوف
 Show content behind the tab bar	إظهار المحتوى خلف شريط التبويبات
 Show how long ago a reel was posted	إظهار منذ متى نُشر مقطع Reel
 Show if a profile follows you	إظهار ما إذا كان الملف الشخصي يتابعك
@@ -1972,7 +1960,6 @@ Show it on the profile picture	إظهاره على صورة الملف الشخ�
 Show like counts the poster hid	إظهار أعداد الإعجابات التي أخفاها الناشر
 Show profile posts as a list	إظهار منشورات الملف الشخصي كقائمة
 Show seconds in a reel's time	إظهار الثواني في وقت مقطع Reel
-Show settings by category	إظهار الإعدادات حسب الفئة
 Show the Activity tab	إظهار تبويب النشاط
 Show the Friends tab on Reels	إظهار تبويب الأصدقاء في Reels
 Show the Messages tab	إظهار تبويب الرسائل
@@ -1987,7 +1974,6 @@ Shows HushGram's logo instead of Instagram's on the screen you see while Instagr
 Shows a bar along the bottom of the video playing in a feed. Drag it and let go to jump to that point in the video.	يعرض شريطًا على طول أسفل الفيديو الذي يُشغَّل في الخلاصة. اسحبه ثم أفلته للانتقال إلى تلك النقطة في الفيديو.
 Shows a bar near the bottom of a video story. Drag it to jump to any point in the video. Photos don't get one.	يعرض شريطًا بالقرب من أسفل قصة فيديو. اسحبه للانتقال إلى أي نقطة في الفيديو. لا تحصل الصور على ذلك.
 Shows a handle at the right edge of Saved and your collections while they scroll. Drag it to jump through them.	يعرض مقبضًا عند الحافة اليمنى من المحفوظات ومجموعاتك أثناء التمرير. اسحبه للتنقل بينها بسرعة.
-Shows each switch by its name alone. Tap the i next to a name to read what it does.	يعرض كل مفتاح بالاسم وحده. انقر على حرف i بجانب الاسم لقراءة وظيفته.
 Shows every emoji in Google's style instead of your phone's own. Restart Instagram to see the change.	يعرض كل رمز emoji بأسلوب Google بدلاً من أسلوب هاتفك. أعد تشغيل Instagram لرؤية التغيير.
 Shows how many likes a post or reel has when its owner hid the count, but only when Instagram still sends the number. If it doesn't, nothing changes. Posts you load after a change show it.	يعرض عدد الإعجابات في منشور أو مقطع Reel عندما يكون مالكه قد أخفى العدد، ولكن فقط عندما لا يزال Instagram يرسل الرقم. وإذا لم يرسله، فلن يتغير شيء. المنشورات التي تحمّلها بعد التغيير ستعرضه.
 Shows more of a post's caption in your feed before "more", the whole caption to start. Reels and stories stay as they are.	يعرض المزيد من تعليق المنشور في خلاصتك قبل كلمة "المزيد"، أي التعليق بالكامل في البداية. تبقى مقاطع Reels والقصص كما هي.
@@ -2017,7 +2003,6 @@ Snapchat	Snapchat
 Soft tick	نقرة خفيفة
 Solid	مصمت
 Solid story rings	حلقات القصص المصمتة
-Some changes apply when Instagram restarts. Tap to restart it now.	تُطبَّق بعض التغييرات عند إعادة تشغيل Instagram. اضغط لإعادة تشغيله الآن.
 Someone shows as Active now for one minute after they leave, like on the website, instead of six and a half. Restart Instagram to see the change.	يظهر الشخص على أنه نشط الآن لمدة دقيقة واحدة بعد مغادرته، مثل الموقع الإلكتروني، بدلاً من ست دقائق ونصف. أعد تشغيل Instagram لرؤية التغيير.
 Sort reels on profiles	رتّب Reels على الملفات الشخصية
 Sound	الصوت
@@ -2268,7 +2253,6 @@ Takes the unread count off the Messages button on the tab bar. Chats still show 
 Takes the voice and video call buttons off the top of a chat. The name keeps its room. Turn it off and they're back the next time a chat opens.	يزيل زري الاتصال الصوتي والمرئي من أعلى المحادثة. يحتفظ الاسم بمساحته. أوقفه وستعود في المرة التالية التي تُفتح فيها محادثة.
 Takes the whole row of stories off the top of Home, Your story included. Stories still open from a profile or a message.	يزيل صف القصص بالكامل من أعلى Home، بما في ذلك قصتك. تظل القصص تُفتح من ملف شخصي أو رسالة.
 Tall	طويل
-Tap a category to show or hide its settings on this page.	انقر على فئة لإظهار إعداداتها أو إخفائها في هذه الصفحة.
 Tap a feed video to pause it	انقر على فيديو في الخلاصة لإيقافه مؤقتًا
 Tap an account to open its profile, where its follow button cancels the request. Instagram asks before it does.	انقر على حساب لفتح ملفه الشخصي، حيث يلغي زر المتابعة الطلب. ويطلب Instagram التأكيد قبل ذلك.
 Tap sound on the tab bar	انقر على صوت النقر في شريط التبويبات
@@ -2589,11 +2573,8 @@ Where the mention pill goes	أين تذهب علامة الإشارة
 Where videos wait	أين تنتظر مقاطع الفيديو
 While you swipe through a chat's reels, a banner says when the other person sent a message after the reel on screen. Tap it to go back to the chat at that message. Works with Swipe through a chat's reels on.	أثناء التمرير عبر مقاطع الدردشة، تظهر لافتة توضح متى أرسل الشخص الآخر رسالة بعد المقطع على الشاشة. اضغط عليها للعودة إلى الدردشة عند تلك الرسالة. يعمل مع تفعيل Swipe through a chat's reels.
 While you view anonymously, a story you've watched turns gray and moves to the end of the row, on this phone only. Instagram still isn't told you watched it.	أثناء المشاهدة بشكل مجهول، تتحول قصة شاهدتها إلى اللون الرمادي وتنتقل إلى نهاية الصف، على هذا الهاتف فقط. لا تزال Instagram لا تُخبر أنك شاهدتها.
-White rows and dialogs, with HushGram's name at the top. Takes the place of Black settings page while it's on.	صفوف ومربعات حوار بيضاء، مع اسم HushGram في الأعلى. يحل محل صفحة إعدادات Black أثناء التشغيل.
 # context: Settings entry page, under Light settings page; HushGram's settings page turns white or dark as Instagram's own dark mode is (#930)
 Settings page follows dark mode	صفحة الإعدادات تتبع الوضع الداكن
-# context: summary of Settings page follows dark mode; Light settings page is the switch right above it, same words as that key (#930)
-White while Instagram is light and dark while it's dark. Takes the place of Light settings page while it's on.	بيضاء عندما يكون Instagram فاتحًا وداكنة عندما يكون داكنًا. تحل محل صفحة إعدادات فاتحة ما دامت مفعّلة.
 Who can call you	من يمكنه الاتصال بك
 Who stopped following you, after you open your Followers list	من أوقف متابعتك، بعد فتح قائمة Followers
 Who unfollowed you	من ألغى متابعتك
@@ -2601,7 +2582,6 @@ Whole caption	التعليق الكامل
 Why you're seeing this post	لماذا تشاهد هذا المنشور
 Wi-Fi stays as it is. Turn this off to save data on every network.	يظل Wi-Fi كما هو. أوقف هذا لتوفير البيانات على كل شبكة.
 Wide	عريض
-With Expandable categories on, a tap opens a category on a page of its own. Back takes you to the list.	مع تفعيل Expandable categories، تفتح لمسة فئة في صفحة خاصة بها. تأخذك العودة إلى القائمة.
 With Liquid glass look off, scrolling a list down makes the pill smaller, and scrolling up or changing tab brings it back to full size. Hide the tab bar as you scroll takes over when it's on. Restart Instagram after changing it.	عند إيقاف مظهر Liquid glass، يقلّص التمرير لأسفل في القائمة الحبة، ويعيدها التمرير لأعلى أو تغيير التبويب إلى الحجم الكامل. وعند تشغيله، تتولى ميزة إخفاء شريط التبويب أثناء التمرير الأمر. أعد تشغيل Instagram بعد تغييره.
 With Liquid glass look off, the pill looks like Android's own Material 3 bars. It's solid, with no blur, in your phone's colors on Android 12 and newer, and a round marker sits on the tab you're on. Restart Instagram after changing it.	عند إيقاف مظهر Liquid glass، تبدو الحبة كأشرطة Material 3 الخاصة بنظام Android، فهي صلبة بلا تمويه، بألوان هاتفك على Android 12 فأحدث، وتوجد علامة دائرية على التبويب الذي تستخدمه. أعد تشغيل Instagram بعد تغييره.
 With Name saves by account and post time on, only a save that doesn't know who posted or when is named this way.	مع تشغيل تسمية الحفظات حسب الحساب ووقت النشر، لا يُسمّى بهذه الطريقة إلا الحفظ الذي لا يعرف من نشره أو متى.
@@ -3161,3 +3141,31 @@ When you're back in, turn off the switches marked with a red ! if you'd rather n
 To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	لتقليل المخاطرة من البداية، جرّب حسابًا احتياطيًا أولًا. تثبيت التحديثات فوق النسخة الحالية بالمفتاح نفسه يحافظ على بيانات Instagram وتسجيل دخولك، وعلى هاتف الروت يحافظ تثبيت Root Mount على تسجيل الدخول الذي لديك.
 Open Instagram's help page	فتح صفحة مساعدة Instagram
 Meta can see this. Using it can get your account suspended.	يمكن لـ Meta رؤية هذا. قد يؤدي استخدامه إلى تعليق حسابك.
+# context: the label of the back bar on a category page; %1$s is the page it goes back to
+Back to %1$s	العودة إلى %1$s
+Every setting on %1$s goes back to its default.	ستعود كل الإعدادات في %1$s إلى قيمها الافتراضية.
+Every setting on every page goes back to its default. Pause, backup and lock settings stay as they are.	ستعود كل الإعدادات في كل الصفحات إلى قيمها الافتراضية. تبقى إعدادات الإيقاف المؤقت والنسخ الاحتياطي والقفل كما هي.
+# context: the button that closes the help sheet a ? button opens
+Got it	حسنًا
+# context: the name of the app, as the heading of the group that holds its own categories
+HushGram	HushGram
+Patch descriptions behind a question mark	أوصاف التصحيحات خلف علامة استفهام
+# context: the button on the home page's App card that puts every setting back
+Reset all settings	إعادة ضبط كل الإعدادات
+# context: the question that button asks first
+Reset all settings?	هل تريد إعادة ضبط كل الإعدادات؟
+# context: the button at the foot of a category page that puts that page's settings back
+Reset to defaults	إعادة الضبط إلى الافتراضي
+# context: the question that button asks first
+Reset to defaults?	هل تريد إعادة الضبط إلى الافتراضي؟
+# context: the button on the floating banner that restarts Instagram to apply changes
+Restart	إعادة التشغيل
+Restart Instagram	إعادة تشغيل Instagram
+# context: the title of the floating banner that asks for a restart
+Restart required	إعادة التشغيل مطلوبة
+Shows patch and setting descriptions only when you tap the ? icon next to a title.	تظهر أوصاف التصحيحات والإعدادات فقط عند النقر على أيقونة ? بجوار العنوان.
+Some changes apply when Instagram restarts.	تُطبَّق بعض التغييرات عند إعادة تشغيل Instagram.
+Ways to open HushGram, description controls and how this page looks.	طرق فتح HushGram وعناصر التحكم في الأوصاف ومظهر هذه الصفحة.
+# context: the link under a category's description that opens its help sheet
+What is this?	ما هذا؟
+White while Instagram is light and dark while it's dark. Off keeps the page dark.	تكون الصفحة بيضاء عندما يكون Instagram فاتحًا وداكنة عندما يكون داكنًا. الإيقاف يُبقي الصفحة داكنة.

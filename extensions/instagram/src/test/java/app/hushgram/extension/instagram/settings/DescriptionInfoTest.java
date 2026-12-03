@@ -8,18 +8,11 @@ import static org.junit.Assert.*;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
-import android.app.AlertDialog;
-import android.content.pm.ApplicationInfo;
-import android.graphics.Bitmap;
-import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.GradientDrawable;
-import android.os.SystemClock;
+import android.app.Dialog;
 import android.preference.SwitchPreference;
 import android.util.TypedValue;
-import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityManager;
 import android.widget.FrameLayout;
 import android.widget.TextView;
@@ -34,14 +27,14 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
-import org.robolectric.shadows.ShadowAlertDialog;
+import org.robolectric.shadows.ShadowDialog;
 
 import app.hushgram.extension.shared.SettingsContextRule;
 
-/** #130: a switch's description behind an "i" at the end of its title, and back again. */
+/** #130: a row's description behind a "?" button beside its switch or chevron, and back again. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {28, 37}, qualifiers = "w320dp-h480dp-mdpi")
-// Real text widths, so the title is as wide as its words and the start of it is clear of the i.
+// Real text widths, so a title is as wide as its words.
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @SuppressWarnings("deprecation")
 public class DescriptionInfoTest {
@@ -79,25 +72,58 @@ public class DescriptionInfoTest {
         return view;
     }
 
-    private static boolean press(TextView title, float x) {
-        long now = SystemClock.uptimeMillis();
-        float y = title.getHeight() / 2f;
-        MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, y, 0);
-        MotionEvent up = MotionEvent.obtain(now, now + 50, MotionEvent.ACTION_UP, x, y, 0);
-        boolean taken = title.dispatchTouchEvent(down);
-        title.dispatchTouchEvent(up);
-        down.recycle();
-        up.recycle();
-        return taken;
+    /** Every text the help sheet shows, in the order the sheet draws it. */
+    private static java.util.List<String> sheetTexts(Dialog sheet) {
+        java.util.List<String> texts = new java.util.ArrayList<>();
+        collectTexts(sheet.getWindow().getDecorView(), texts);
+        return texts;
+    }
+
+    private static void collectTexts(View view, java.util.List<String> into) {
+        if (view instanceof TextView && ((TextView) view).getText().length() > 0) {
+            into.add(((TextView) view).getText().toString());
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) collectTexts(group.getChildAt(i), into);
+        }
+    }
+
+    private static View helpButton(View row) {
+        return row.findViewWithTag(DescriptionInfo.BUTTON_TAG);
+    }
+
+    /** Where the button's left edge falls in [row], counted from the row's own. */
+    private static int buttonLeft(View row) {
+        View button = helpButton(row);
+        return button.getLeft() + ((View) button.getParent()).getLeft();
+    }
+
+    /** A choice row that says what its choice does, set to "High". */
+    private HushgramPreferenceFragment.DescribedChoice choice() {
+        HushgramPreferenceFragment.DescribedChoice row = new HushgramPreferenceFragment.DescribedChoice(controller.get()) { };
+        row.setPersistent(false);
+        row.setTitle("Video quality");
+        row.setEntries(new CharSequence[]{"Auto", "High"});
+        row.setEntryValues(new CharSequence[]{"auto", "high"});
+        row.setValue("high");
+        row.setSummary(DESCRIPTION);
+        return row;
+    }
+
+    private View bindChoice(HushgramPreferenceFragment.DescribedChoice row) {
+        View view = row.getView(null, parent);
+        view.measure(View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        view.layout(0, 0, view.getMeasuredWidth(), view.getMeasuredHeight());
+        return view;
     }
 
     private static void assertShownAsBefore(View view) {
-        TextView title = view.findViewById(android.R.id.title);
         TextView summary = view.findViewById(android.R.id.summary);
         assertEquals("the description is under the title", View.VISIBLE, summary.getVisibility());
         assertEquals(DESCRIPTION, summary.getText().toString());
-        assertNull("no i", title.getCompoundDrawablesRelative()[2]);
-        assertNotEquals(DescriptionInfo.TAG, title.getTag());
+        assertNull("no ?", helpButton(view));
     }
 
     @Test public void onToStart() {
@@ -109,66 +135,58 @@ public class DescriptionInfoTest {
         assertShownAsBefore(bind(row(), null));
     }
 
-    @Test public void onPutsItBehindTheMarkAndATapThereShowsIt() {
+    @Test public void onPutsItBehindTheButtonBesideTheSwitchAndATapThereShowsIt() {
         Settings.DESCRIPTIONS_BEHIND_INFO.save(true);
         View view = bind(row(), null);
-        TextView title = view.findViewById(android.R.id.title);
         assertEquals("hidden from the row", View.GONE, view.findViewById(android.R.id.summary).getVisibility());
-        assertTrue("an i at the end of the title", title.getCompoundDrawablesRelative()[2] instanceof DescriptionInfo.Mark);
-        assertTrue("the title is wider than its i, " + title.getWidth(), title.getWidth() > 80);
+        View button = helpButton(view);
+        assertNotNull("a ? button", button);
+        ViewGroup frame = (ViewGroup) button.getParent();
+        assertSame("in the frame the switch is in", view.findViewById(android.R.id.widget_frame), frame);
+        assertTrue("just before the switch",
+                frame.indexOfChild(button) + 1 == frame.indexOfChild(view.findViewById(android.R.id.switch_widget)));
+        assertTrue("beside it, not over it", button.getRight() <= view.findViewById(android.R.id.switch_widget).getLeft());
 
-        assertFalse("the start of the title is the row's to flip", DescriptionInfo.onMark(title, 1));
-        press(title, 1);
-        assertNull("no description for a tap off the i", ShadowAlertDialog.getLatestAlertDialog());
-
-        assertTrue(press(title, title.getWidth() - 2));
-        AlertDialog shown = ShadowAlertDialog.getLatestAlertDialog();
-        assertNotNull("a tap on the i shows the description", shown);
+        assertNull("nothing shown yet", ShadowDialog.getLatestDialog());
+        assertTrue(button.performClick());
+        Dialog shown = ShadowDialog.getLatestDialog();
+        assertNotNull("a tap on the ? shows the description", shown);
         assertTrue(shown.isShowing());
-        assertEquals(DESCRIPTION, shadowOf(shown).getMessage().toString());
-        assertEquals("Hide the HushGram row", shadowOf(shown).getTitle().toString());
+        java.util.List<String> said = sheetTexts(shown);
+        assertTrue("the sheet names the row: " + said, said.contains("Hide the HushGram row"));
+        assertTrue("it says what the row does: " + said, said.contains(DESCRIPTION));
+        assertTrue("and closes with Got it: " + said, said.contains("Got it"));
     }
 
-    @Test public void theMarkGrowsWithALargerFont() {
+    /** The button is not placed after the title's end, which moves with every title, but beside the switch. */
+    @Test public void theButtonIsInTheSamePlaceWhateverTheTitle() {
+        Settings.DESCRIPTIONS_BEHIND_INFO.save(true);
+        View longer = bind(row(), null);
+        SwitchPreference shorter = row();
+        shorter.setTitle("Hide chats");
+        View shortView = bind(shorter, null);
+        TextView longTitle = longer.findViewById(android.R.id.title);
+        TextView shortTitle = shortView.findViewById(android.R.id.title);
+        assertTrue("the titles differ in width",
+                longTitle.getPaint().measureText(longTitle.getText().toString())
+                        > shortTitle.getPaint().measureText(shortTitle.getText().toString()));
+        assertEquals(buttonLeft(longer), buttonLeft(shortView));
+    }
+
+    @Test public void theButtonGrowsWithALargerFont() {
         Settings.DESCRIPTIONS_BEHIND_INFO.save(true);
         SwitchPreference row = row();
         View view = bind(row, null);
-        TextView title = view.findViewById(android.R.id.title);
-        int usual = title.getCompoundDrawablesRelative()[2].getBounds().width();
+        int inset = Math.round(13 * controller.get().getResources().getDisplayMetrics().density);
+        int usual = helpButton(view).getLayoutParams().width - 2 * inset;
         // Android's bind puts the title back to its usual size, so the larger one goes straight
-        // to the "i", as a larger font size reaches it on a phone.
+        // to the button, as a larger font size reaches it on a phone.
+        TextView title = view.findViewById(android.R.id.title);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 32);
-        DescriptionInfo.bind(view, DESCRIPTION);
-        view.measure(View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-        view.layout(0, 0, view.getMeasuredWidth(), view.getMeasuredHeight());
-        int large = title.getCompoundDrawablesRelative()[2].getBounds().width();
+        DescriptionInfo.bind(view, row);
+        int large = helpButton(view).getLayoutParams().width - 2 * inset;
         assertEquals("as tall as the title's letters", Math.round(title.getTextSize()), large);
         assertTrue("grew from " + usual, large > usual);
-        assertTrue("a tap on the bigger i still shows the description", press(title, title.getWidth() - 2));
-        assertNotNull(ShadowAlertDialog.getLatestAlertDialog());
-    }
-
-    @Test public void rightToLeftPutsTheMarkOnTheLeft() {
-        controller.get().getApplicationInfo().flags |= ApplicationInfo.FLAG_SUPPORTS_RTL;
-        Settings.DESCRIPTIONS_BEHIND_INFO.save(true);
-        SwitchPreference row = row();
-        View view = bind(row, null);
-        view.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        bind(row, view);
-        TextView title = view.findViewById(android.R.id.title);
-        assertEquals(View.LAYOUT_DIRECTION_RTL, title.getLayoutDirection());
-        assertTrue("the title is wider than its i, " + title.getWidth(), title.getWidth() > 80);
-
-        assertFalse("the title's start, on the right, is the row's to flip",
-                DescriptionInfo.onMark(title, title.getWidth() - 1));
-        press(title, title.getWidth() - 1);
-        assertNull(ShadowAlertDialog.getLatestAlertDialog());
-
-        assertTrue(press(title, 2));
-        AlertDialog shown = ShadowAlertDialog.getLatestAlertDialog();
-        assertNotNull("a tap on the i at the left shows the description", shown);
-        assertEquals(DESCRIPTION, shadowOf(shown).getMessage().toString());
     }
 
     @Test public void aRecycledRowGetsItsDescriptionBack() {
@@ -179,15 +197,49 @@ public class DescriptionInfoTest {
         View view = bind(row, recycled);
         assertSame("Android handed the same row back", recycled, view);
         assertShownAsBefore(view);
-        press(view.findViewById(android.R.id.title), view.findViewById(android.R.id.title).getWidth() - 2);
-        assertNull("no i left to tap", ShadowAlertDialog.getLatestAlertDialog());
+        assertNotNull("the switch is still there", view.findViewById(android.R.id.switch_widget));
     }
 
-    @Test public void aGreyedOutRowKeepsTheLineSayingWhy() {
+    @Test public void aGreyedOutRowPutsItsDescriptionBehindTheButtonToo() {
         Settings.DESCRIPTIONS_BEHIND_INFO.save(true);
         SwitchPreference row = row();
         row.setEnabled(false);
-        assertShownAsBefore(bind(row, null));
+        View view = bind(row, null);
+        assertEquals(View.GONE, view.findViewById(android.R.id.summary).getVisibility());
+        View button = helpButton(view);
+        assertNotNull("a ? button", button);
+        assertTrue("a greyed-out row's ? still works", button.isEnabled());
+        assertTrue(button.performClick());
+        assertTrue(sheetTexts(ShadowDialog.getLatestDialog()).contains(DESCRIPTION));
+    }
+
+    @Test public void aGreyedOutChoiceKeepsTheLineSayingWhyAndItsButton() {
+        Settings.DESCRIPTIONS_BEHIND_INFO.save(true);
+        HushgramPreferenceFragment.DescribedChoice row = choice();
+        DescriptionInfo.describe(row, DESCRIPTION, "Turn on Video quality to use this choice.");
+        row.setEnabled(false);
+        View view = bindChoice(row);
+        TextView summary = view.findViewById(android.R.id.summary);
+        assertEquals("Turn on Video quality to use this choice.", summary.getText().toString());
+        assertEquals(View.VISIBLE, summary.getVisibility());
+        assertTrue(helpButton(view).performClick());
+        assertTrue(sheetTexts(ShadowDialog.getLatestDialog()).contains(DESCRIPTION));
+    }
+
+    @Test public void aRowWithAStateShowsItAndKeepsWhatItDoesBehindTheButton() {
+        Settings.DESCRIPTIONS_BEHIND_INFO.save(true);
+        HushgramPreferenceFragment.Row row = new HushgramPreferenceFragment.Row(controller.get());
+        row.setPersistent(false);
+        row.setTitle("Mute notification types");
+        DescriptionInfo.describe(row, DESCRIPTION, "2 notification types are muted.");
+        View view = row.getView(null, parent);
+        assertEquals("2 notification types are muted.", ((TextView) view.findViewById(android.R.id.summary)).getText().toString());
+        assertTrue(helpButton(view).performClick());
+        assertTrue(sheetTexts(ShadowDialog.getLatestDialog()).contains(DESCRIPTION));
+
+        DescriptionInfo.describe(row, DESCRIPTION);
+        assertEquals("with nothing to say, only the button is left", View.GONE,
+                row.getView(null, parent).findViewById(android.R.id.summary).getVisibility());
     }
 
     @Test public void aScreenReaderExploringByTouchKeepsTheFullText() {
@@ -202,57 +254,40 @@ public class DescriptionInfoTest {
         assertShownAsBefore(bind(row(), null));
     }
 
-    @Test public void aRowWithNoDescriptionGetsNoMark() {
+    @Test public void aRowWithNoDescriptionGetsNoButton() {
         Settings.DESCRIPTIONS_BEHIND_INFO.save(true);
         SwitchPreference row = row();
         row.setSummary(null);
-        View view = bind(row, null);
-        assertNull(((TextView) view.findViewById(android.R.id.title)).getCompoundDrawablesRelative()[2]);
+        assertNull(helpButton(bind(row, null)));
     }
 
-    /**
-     * #689: a reused row that carried the "i" and now carries only a new row's dot, with no
-     * description to show, must not keep the old row's tap and show the old row's description.
-     */
-    @Test public void aReusedRowLeftWithOnlyTheNewRowDotShowsNoOldDescription() {
+    /** A reused row that carried the button and now has no description must not keep the old row's. */
+    @Test public void aReusedRowWithNoDescriptionLosesTheButton() {
         Settings.DESCRIPTIONS_BEHIND_INFO.save(true);
         View view = bind(row(), null);
-        TextView title = view.findViewById(android.R.id.title);
-        // What the new-row dot leaves on the title just ahead of this bind.
-        GradientDrawable dot = new GradientDrawable();
-        dot.setBounds(0, 0, 8, 8);
-        title.setCompoundDrawablesRelative(null, null, dot, null);
-        title.setTag(NewRowDots.TAG);
-        DescriptionInfo.bind(view, null);
-        assertSame("the dot stays", dot, title.getCompoundDrawablesRelative()[2]);
-        assertEquals(NewRowDots.TAG, title.getTag());
-        press(title, title.getWidth() - 2);
-        assertNull("no description from the row this view showed before", ShadowAlertDialog.getLatestAlertDialog());
+        assertNotNull(helpButton(view));
+        SwitchPreference bare = row();
+        bare.setSummary(null);
+        assertNull("no button for no description", helpButton(bind(bare, view)));
     }
 
-    /** #689: the dot then the "i", left to right, and the other way round right to left. */
-    @Test public void theDotAndTheMarkSwapSidesRightToLeft() {
-        GradientDrawable dot = new GradientDrawable();
-        dot.setColor(Color.RED);
-        dot.setBounds(0, 0, 8, 8);
-        ColorDrawable mark = new ColorDrawable(Color.BLUE);
-        mark.setBounds(0, 0, 16, 16);
-        DescriptionInfo.Beside both = new DescriptionInfo.Beside(dot, mark, 6);
-        assertEquals(30, both.getBounds().width());
-        assertEquals(16, both.getBounds().height());
+    @Test public void aChoiceRowShowsItsChoiceAndKeepsWhatItDoesBehindTheButton() {
+        Settings.DESCRIPTIONS_BEHIND_INFO.save(true);
+        View view = bindChoice(choice());
+        TextView summary = view.findViewById(android.R.id.summary);
+        assertEquals("the line under the title is the choice", "High", summary.getText().toString());
+        assertEquals(View.VISIBLE, summary.getVisibility());
+        View button = helpButton(view);
+        assertNotNull(button);
+        assertSame("beside its chevron, in the same frame", view.findViewById(android.R.id.widget_frame), button.getParent());
+        assertTrue(button.performClick());
+        assertTrue("the sheet says what the choice does", sheetTexts(ShadowDialog.getLatestDialog()).contains(DESCRIPTION));
+    }
 
-        Bitmap drawn = Bitmap.createBitmap(30, 16, Bitmap.Config.ARGB_8888);
-        both.draw(new Canvas(drawn));
-        assertEquals("the dot first", Color.RED, drawn.getPixel(4, 8));
-        assertEquals("centred on the i", 0, Color.alpha(drawn.getPixel(4, 1)));
-        assertEquals("then the i", Color.BLUE, drawn.getPixel(25, 8));
-
-        both.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        drawn.eraseColor(Color.TRANSPARENT);
-        both.draw(new Canvas(drawn));
-        assertEquals("the i first", Color.BLUE, drawn.getPixel(4, 8));
-        assertEquals("then the dot", Color.RED, drawn.getPixel(26, 8));
-        assertEquals(0, Color.alpha(drawn.getPixel(19, 8)));
+    @Test public void aChoiceRowShowsWhatItDoesWhenDescriptionsAreOff() {
+        View view = bindChoice(choice());
+        assertEquals(DESCRIPTION, ((TextView) view.findViewById(android.R.id.summary)).getText().toString());
+        assertNull(helpButton(view));
     }
 
     @Test public void theChoiceTravelsInABackup() {

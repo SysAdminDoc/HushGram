@@ -5,7 +5,6 @@
 package app.hushgram.extension.instagram.settings;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -15,7 +14,6 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.Process;
-import android.preference.Preference;
 import android.preference.TwoStatePreference;
 import android.view.View;
 import android.widget.TextView;
@@ -92,7 +90,7 @@ public class RestartNowTest {
     }
 
     @Test
-    public void aChangeThatWaitsOnARestartShowsTheBarThatRestartsInstagram() throws Exception {
+    public void aChangeThatWaitsOnARestartShowsTheBannerThatRestartsInstagram() throws Exception {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             SettingsDialog dialog = open(controller);
             HushgramPreferenceFragment page = pageOf(dialog);
@@ -108,13 +106,14 @@ public class RestartNowTest {
             following.setChecked(!following.isChecked());
             ShadowLooper.idleMainLooper();
             assertEquals(View.VISIBLE, bar.getVisibility());
-            assertEquals("Some changes apply when Instagram restarts. Tap to restart it now.",
-                    ((TextView) bar).getText().toString());
+            assertEquals("Restart required", ((TextView) bar.findViewWithTag("restart_title")).getText().toString());
+            assertEquals("Some changes apply when Instagram restarts.",
+                    ((TextView) bar.findViewWithTag("restart_note")).getText().toString());
             assertEquals("the restart bar doesn't insert a row", rows, page.getPreferenceScreen().getPreferenceCount());
             assertNull("a pending restart doesn't bring the active banner back", page.getPreferenceScreen().findPreference("hushgram_status"));
             assertEquals("nothing restarts without the tap", 0, ended.get());
 
-            assertTrue(bar.performClick());
+            assertTrue(bar.findViewWithTag("restart_action").performClick());
             Intent started = Shadows.shadowOf(controller.get()).getNextStartedActivity();
             assertNotNull("Instagram wasn't opened again", started);
             assertEquals(launcher, started.getComponent());
@@ -139,7 +138,7 @@ public class RestartNowTest {
             TwoStatePreference following = (TwoStatePreference) page.findPreference(Settings.START_ON_FOLLOWING.key);
             following.setChecked(!following.isChecked());
             ShadowLooper.idleMainLooper();
-            assertTrue(dialog.getView().findViewById(SettingsDialog.RESTART_ID).performClick());
+            assertTrue(dialog.getView().findViewById(SettingsDialog.RESTART_ID).findViewWithTag("restart_action").performClick());
 
             assertNull("Instagram was opened again mid-export", Shadows.shadowOf(controller.get()).getNextStartedActivity());
             assertEquals(0, ended.get());

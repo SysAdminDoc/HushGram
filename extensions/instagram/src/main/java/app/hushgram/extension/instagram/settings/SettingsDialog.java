@@ -33,7 +33,7 @@ import android.view.WindowInsets;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.widget.FrameLayout;
-import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -46,8 +46,8 @@ import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Logger;
 
 /**
- * The HushGram screen: a full screen, black dialog with a title bar and the preference list. It is
- * a framework dialog fragment, so it needs no activity of its own and Back closes it.
+ * The HushGram screen: a full-screen, system-themed dialog with a title bar and the preference list.
+ * It is a framework dialog fragment, so it needs no activity of its own and Back closes it.
  */
 @SuppressWarnings("deprecation") // Framework fragments are what the shared preference code builds on.
 public final class SettingsDialog extends DialogFragment {
@@ -68,8 +68,9 @@ public final class SettingsDialog extends DialogFragment {
     private boolean closing;
     private Button retry;
     private TextView heading;
-    private TextView restart;
-    private ImageButton backArrow;
+    private LinearLayout restart;
+    private LinearLayout backArrow;
+    private ImageView backChevron;
     /** Whether this screen counts as up for the settings' own colours. */
     private boolean countedOpen;
     /** The lock's checks on this dialog's window while it's started. */
@@ -189,19 +190,25 @@ public final class SettingsDialog extends DialogFragment {
         // The picked Settings language's way, so English on an Arabic phone reads left to right (#947).
         root.setLayoutDirection(rightToLeft() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
 
-        LinearLayout bar = new LinearLayout(getContext());
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        // Start and end, not left and right: in a right-to-left language the bar is mirrored.
-        bar.setPaddingRelative(dp(4), dp(4), dp(18), dp(4));
-
-        ImageButton back = new ImageButton(getContext());
+        // The southstar21 top bar: 52 dp, with a chevron and the name of the page it goes back to.
+        FrameLayout bar = new FrameLayout(getContext());
+        LinearLayout back = new LinearLayout(getContext());
         backArrow = back;
-        back.setPadding(dp(12), dp(12), dp(12), dp(12));
-        paintBack(back, palette);
-        back.setMinimumWidth(dp(48));
-        back.setMinimumHeight(dp(48));
-        back.setContentDescription(L10n.t(getContext(), "Back"));
+        back.setGravity(Gravity.CENTER_VERTICAL);
+        back.setPaddingRelative(dp(8), 0, dp(12), 0);
+        ImageView chevron = new ImageView(getContext());
+        backChevron = chevron;
+        back.addView(chevron, new LinearLayout.LayoutParams(dp(24), dp(24)));
+        TextView title = new TextView(getContext());
+        heading = title;
+        // The page the arrow goes back to: HushGram, or the name typed for the page's header (#872).
+        title.setText(SettingsHeader.name());
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        title.setVisibility(View.GONE);
+        back.addView(title);
+        back.setFocusable(true);
+        back.setClickable(true);
+        paintBack(back, palette, false);
         // A screen reader calls it a button, as it would the back arrow of any other screen.
         back.setAccessibilityDelegate(new View.AccessibilityDelegate() {
             @Override
@@ -215,26 +222,18 @@ public final class SettingsDialog extends DialogFragment {
             SettingsEntry.onClosedByUser();
             dismissAllowingStateLoss();
         });
-        bar.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        bar.addView(back, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48),
+                Gravity.START | Gravity.CENTER_VERTICAL));
+        root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)));
 
-        TextView title = new TextView(getContext());
-        heading = title;
-        // HushGram, or the name typed for the page's header (#872).
-        title.setText(SettingsHeader.name());
-        ShimmerTitle.wear(title);
-        title.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
-        title.setPaddingRelative(dp(8), 0, 0, 0);
-        // Next to the back arrow in a right-to-left layout too, not at the bar's far end.
-        title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        title.setAccessibilityHeading(true);
-        bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        root.addView(bar);
-
+        // The page, and over its foot the restart banner, which floats above the rows.
+        FrameLayout body = new FrameLayout(getContext());
         FrameLayout container = new FrameLayout(getContext());
         container.setId(CONTAINER_ID);
-        root.addView(container, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        root.addView(restartBar(palette), restartBarSpace());
+        body.addView(container, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        body.addView(restartBar(palette), restartBarSpace());
+        root.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         keepOffTheBars(root);
         // A newly opened screen must not steal focus and raise the keyboard.
@@ -264,67 +263,108 @@ public final class SettingsDialog extends DialogFragment {
     }
 
     /**
-     * Restart now, under the page and off until a change waits on a restart. As the page's first
-     * row it was two screens above a switch far down a long page, and putting it in moved every
-     * row under the finger (S25, 2026-10-13). Down here it's in view on every page, and the page
-     * only gets shorter from the bottom.
+     * Restart now: the southstar21 banner, over the foot of the page and off until a change waits on
+     * a restart. It floats, so the page doesn't move when it comes in, and the list leaves room
+     * under its last row for it.
      */
-    private TextView restartBar(ScreenColors palette) {
-        TextView bar = new TextView(getContext());
+    private LinearLayout restartBar(ScreenColors palette) {
+        LinearLayout bar = new LinearLayout(getContext());
         restart = bar;
         bar.setId(RESTART_ID);
-        bar.setText(L10n.t(getContext(), "Some changes apply when Instagram restarts. Tap to restart it now."));
-        bar.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setMinHeight(dp(56));
-        bar.setPaddingRelative(dp(16), dp(12), dp(20), dp(12));
-        bar.setCompoundDrawablePadding(dp(14));
-        paintRestart(bar, palette);
-        bar.setFocusable(true);
+        bar.setPaddingRelative(dp(16), dp(12), dp(12), dp(12));
+        bar.setElevation(dp(8));
         bar.setClickable(true);
-        bar.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+
+        LinearLayout labels = new LinearLayout(getContext());
+        labels.setOrientation(LinearLayout.VERTICAL);
+        TextView title = new TextView(getContext());
+        title.setTag("restart_title");
+        title.setText(L10n.t(getContext(), "Restart required"));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        labels.addView(title);
+        TextView note = new TextView(getContext());
+        note.setTag("restart_note");
+        note.setText(L10n.t(getContext(), "Some changes apply when Instagram restarts."));
+        note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        labels.addView(note);
+        bar.addView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView action = new TextView(getContext());
+        action.setTag("restart_action");
+        action.setText(L10n.t(getContext(), "Restart"));
+        action.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        action.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        action.setTextColor(Color.WHITE);
+        action.setGravity(Gravity.CENTER);
+        action.setPadding(dp(18), dp(9), dp(18), dp(9));
+        action.setFocusable(true);
+        action.setClickable(true);
+        action.setAccessibilityDelegate(new View.AccessibilityDelegate() {
             @Override
             public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
                 super.onInitializeAccessibilityNodeInfo(host, info);
                 info.setClassName(Button.class.getName());
             }
         });
-        bar.setOnClickListener(v -> {
+        action.setOnClickListener(v -> {
             Fragment page = getChildFragmentManager().findFragmentById(CONTAINER_ID);
             if (page instanceof HushgramPreferenceFragment) ((HushgramPreferenceFragment) page).restartNow();
         });
+        LinearLayout.LayoutParams actionSpace = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        actionSpace.setMarginStart(dp(12));
+        bar.addView(action, actionSpace);
+        paintRestart(bar, palette);
         bar.setVisibility(View.GONE);
         return bar;
     }
 
-    /** The Back arrow in [palette]'s title colour, mirrored in a right-to-left language. */
-    private void paintBack(ImageButton back, ScreenColors palette) {
-        android.graphics.drawable.Drawable arrow = SettingsIcons.icon(getContext(), SettingsIcons.BACK, palette.title);
-        arrow.setBounds(0, 0, dp(24), dp(24));
-        arrow.setLayoutDirection(rightToLeft() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-        back.setImageDrawable(arrow);
+    /**
+     * The back control: a chevron in the title colour that closes the screen from the list, and in
+     * the accent colour with the page's name beside it when it goes back to the list.
+     */
+    private void paintBack(LinearLayout back, ScreenColors palette, boolean categoryPage) {
+        float density = getResources().getDisplayMetrics().density;
+        if (backChevron != null) {
+            backChevron.setImageDrawable(SettingsGlyphs.chevron(
+                    categoryPage ? ScreenColors.ACCENT : palette.title, density, true));
+        }
+        if (heading != null) {
+            heading.setTextColor(ScreenColors.ACCENT);
+            heading.setVisibility(categoryPage ? View.VISIBLE : View.GONE);
+        }
+        back.setContentDescription(categoryPage
+                ? L10n.f(getContext(), "Back to %1$s", L10n.isolate(String.valueOf(SettingsHeader.name()))) : L10n.t(getContext(), "Close"));
         back.setBackground(new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(ScreenColors.half(palette.heading)), null,
+                android.content.res.ColorStateList.valueOf(palette.light ? 0x1A000000 : 0x33FFFFFF), null,
                 new android.graphics.drawable.ColorDrawable(Color.WHITE)));
+        back.setLayoutDirection(rightToLeft() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
     }
 
     /** Restart now's colours from [palette]. */
-    private void paintRestart(TextView bar, ScreenColors palette) {
-        bar.setTextColor(palette.title);
-        // A restart arrow and the heading blue's edge mark it as something to tap, not a notice.
-        android.graphics.drawable.Drawable arrow = SettingsIcons.icon(getContext(), SettingsIcons.TOOLS, palette.heading);
-        arrow.setBounds(0, 0, dp(24), dp(24));
-        bar.setCompoundDrawablesRelative(arrow, null, null, null);
+    private void paintRestart(LinearLayout bar, ScreenColors palette) {
         android.graphics.drawable.GradientDrawable surface = new android.graphics.drawable.GradientDrawable();
-        surface.setColor(palette.card);
-        surface.setCornerRadius(dp(12));
-        surface.setStroke(dp(1), palette.heading);
-        bar.setBackground(new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(ScreenColors.half(palette.heading)), surface, surface));
+        surface.setColor(palette.light ? Color.WHITE : 0xFF2C2C2E);
+        surface.setCornerRadius(dp(18));
+        bar.setBackground(surface);
+        TextView title = bar.findViewWithTag("restart_title");
+        if (title != null) title.setTextColor(palette.title);
+        TextView note = bar.findViewWithTag("restart_note");
+        if (note != null) note.setTextColor(palette.summary);
+        TextView action = bar.findViewWithTag("restart_action");
+        if (action != null) {
+            android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
+            pill.setColor(ScreenColors.ACCENT);
+            pill.setCornerRadius(dp(20));
+            action.setBackground(new android.graphics.drawable.RippleDrawable(
+                    android.content.res.ColorStateList.valueOf(0x40FFFFFF), pill, null));
+        }
     }
 
     /**
-     * Paints this screen's own parts again after Black or Light settings page flipped (#762): the
+     * Paints this screen's own parts again after the page's follow-dark-mode choice flipped (#762): the
      * page, the window under it, the bar icons, Back and Restart now. The rows repaint themselves.
      */
     void repaint() {
@@ -338,23 +378,34 @@ public final class SettingsDialog extends DialogFragment {
             window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(palette.background));
             palette.paintBars(window);
         }
-        if (backArrow != null) paintBack(backArrow, palette);
+        if (backArrow != null) paintBack(backArrow, palette, heading != null && heading.getVisibility() == View.VISIBLE);
         if (restart != null) paintRestart(restart, palette);
         if (heading != null) heading.invalidate();
     }
 
-    private LinearLayout.LayoutParams restartBarSpace() {
-        LinearLayout.LayoutParams space = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        // The cards' and the search field's 18dp side inset, so the bar lines up with them.
-        space.setMargins(dp(18), dp(8), dp(18), dp(8));
+    private FrameLayout.LayoutParams restartBarSpace() {
+        FrameLayout.LayoutParams space = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+        // The same side margin as the cards, so the banner's edges line up with theirs.
+        space.setMargins(dp(ScreenColors.CARD_SIDE_DP), 0, dp(ScreenColors.CARD_SIDE_DP), dp(12));
         return space;
     }
 
-    /** Shows the bar that restarts Instagram while [owed], and takes it off once nothing waits. */
+    /** Shows the banner that restarts Instagram while [owed], and takes it off once nothing waits. */
     void showRestart(boolean owed) {
-        TextView bar = restart;
-        if (bar != null) bar.setVisibility(owed ? View.VISIBLE : View.GONE);
+        LinearLayout bar = restart;
+        if (bar == null) return;
+        if (!owed) {
+            bar.setVisibility(View.GONE);
+            return;
+        }
+        if (bar.getVisibility() == View.VISIBLE) return;
+        // In as the reference's: it rises 40 dp and fades in over 260 ms.
+        bar.setVisibility(View.VISIBLE);
+        bar.setAlpha(0f);
+        bar.setTranslationY(dp(40));
+        bar.animate().alpha(1f).translationY(0f).setDuration(260)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
     }
 
     /**
@@ -363,14 +414,15 @@ public final class SettingsDialog extends DialogFragment {
      * twice. Once the header scrolls away the bar names the screen again. Runs on every scroll.
      */
     void showTitle(@androidx.annotation.Nullable CharSequence title, boolean pageHeader) {
+        LinearLayout back = backArrow;
+        if (back == null) return;
+        // On the list the chevron closes the screen. On a page or a search it goes back to the list,
+        // under the name of the page it returns to.
+        ScreenColors palette = ScreenColors.current();
         TextView bar = heading;
-        if (bar == null) return;
-        CharSequence text = title == null ? SettingsHeader.name() : title;
-        // A new text asks for a layout, which a scroll in the middle of one shouldn't.
-        if (!TextUtils.equals(text, bar.getText())) bar.setText(text);
-        // Invisible rather than gone, so the bar keeps its height and a search doesn't move the rows.
-        int shown = title == null && pageHeader ? View.INVISIBLE : View.VISIBLE;
-        if (bar.getVisibility() != shown) bar.setVisibility(shown);
+        CharSequence name = SettingsHeader.name();
+        if (bar != null && !TextUtils.equals(name, bar.getText())) bar.setText(name);
+        paintBack(back, palette, title != null);
     }
 
     /** Clears a search before Back closes the dialog. Expanding a section adds no Back level. */
@@ -680,6 +732,7 @@ public final class SettingsDialog extends DialogFragment {
         heading = null;
         restart = null;
         backArrow = null;
+        backChevron = null;
         super.onDestroyView();
     }
 
@@ -765,7 +818,6 @@ public final class SettingsDialog extends DialogFragment {
         content.addView(icon, iconSize);
         TextView title = new TextView(getContext());
         title.setText(L10n.t(getContext(), "Settings couldn't open"));
-        ShimmerTitle.wear(title);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         title.setGravity(Gravity.CENTER);

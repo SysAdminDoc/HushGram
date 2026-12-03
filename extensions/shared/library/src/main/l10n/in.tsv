@@ -50,7 +50,6 @@ From the next start, every switch but Debug logging acts as if it were off. Chan
 Full-size Reels icon	Ikon Reels ukuran penuh
 Here it is.	Ini dia.
 Hides comments that hold a word or phrase from the list too, and comments by an account the list names with @. A hidden comment's replies go with it.	Juga menyembunyikan komentar yang berisi kata atau frasa dari daftar, dan komentar dari akun yang disebut daftar dengan @. Balasan dari komentar yang disembunyikan ikut hilang.
-Instagram settings page	Halaman pengaturan Instagram
 Jump to a date	Lompat ke tanggal
 Jump to the first message	Lompat ke pesan pertama
 Jump to the first message or a date	Lompat ke pesan pertama atau ke tanggal
@@ -60,7 +59,6 @@ Loading older messages. %1$d messages so far.	Memuat pesan lama. Sejauh ini %1$d
 Lock these settings	Kunci pengaturan ini
 Mark a chat seen when you reply	Tandai obrolan sudah dilihat saat kamu membalas
 Mark a chat seen when you react	Tandai obrolan sudah dilihat saat kamu bereaksi
-Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	Baris, sakelar, dan warna polos seperti pengaturan Instagram sendiri, gelap atau terang mengikuti Instagram. Menggantikan Halaman pengaturan hitam dan Halaman pengaturan terang selama aktif.
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	Saat kamu bereaksi pada pesan di obrolan, orang lain melihat bahwa kamu sudah membaca sampai pesan itu. Pesan yang mereka kirim setelahnya tetap belum terlihat oleh mereka.
 No messages found to save.	Tidak ada pesan untuk disimpan.
 Pick a wait from 1 to 72 hours. Locked, nothing here changes until you ask to unlock and the wait is over.	Pilih waktu tunggu 1 sampai 72 jam. Saat terkunci, tidak ada yang berubah di sini sampai kamu meminta buka kunci dan waktu tunggunya selesai.
@@ -809,13 +807,6 @@ Hide comments	Sembunyikan komentar
 Hide memories and recaps	Sembunyikan kenangan dan rangkuman
 Hide story rewinds	Sembunyikan rewind cerita
 Nothing in the row of stories at the top of Home loads, your own story included, and highlights on profiles stay empty too. Saves data. A story ring on a profile or in a chat still opens its stories.	Tidak ada yang dimuat di baris cerita di bagian atas Beranda, termasuk cerita Anda sendiri, dan sorotan di profil juga tetap kosong. Menghemat data. Cincin cerita di profil atau di chat tetap membuka ceritanya.
-Expandable categories	Kategori yang dapat diperluas
-Tap a category to show or hide its settings on this page.	Ketuk kategori untuk menampilkan atau menyembunyikan pengaturannya di halaman ini.
-# context: Settings entry switch; with it on, tapping a settings category opens that category alone on its own page
-Categories on their own page	Kategori di halamannya sendiri
-With Expandable categories on, a tap opens a category on a page of its own. Back takes you to the list.	Dengan Kategori yang dapat diperluas aktif, ketukan membuka kategori di halamannya sendiri. Kembali membawamu ke daftar.
-Descriptions behind an info button	Deskripsi di balik tombol info
-Shows each switch by its name alone. Tap the i next to a name to read what it does.	Menampilkan setiap sakelar dengan namanya saja. Ketuk i di samping nama untuk membaca fungsinya.
 Expanded	Diperluas
 Collapsed	Diciutkan
 Hide the HushGram row in Instagram's menu	Sembunyikan baris HushGram di menu Instagram
@@ -1294,10 +1285,6 @@ Takes the paper plane off the bottom of other people's stories. No empty space i
 Queued. It starts once the post before it is saved.	Dalam antrean. Dimulai setelah postingan sebelumnya tersimpan.
 # context: toast when Download all is tapped but the waiting line is already full; %1$d is the number waiting
 Not saved: %1$d posts are already waiting	Tidak disimpan: sudah ada %1$d postingan yang menunggu
-Show all settings as a list	Tampilkan semua pengaturan sebagai daftar
-Show categories as a grid	Tampilkan kategori sebagai kisi
-Show categories as rows	Tampilkan kategori sebagai baris
-Show settings by category	Tampilkan pengaturan menurut kategori
 Tab bar height	Tinggi bilah tab
 # context: Tab bar settings: a list that draws the tab bar's icons bigger, by a share of Instagram's size (#541)
 Tab icon size	Ukuran ikon tab
@@ -1363,8 +1350,6 @@ Full screen Messages	Pesan layar penuh
 Hides the status bar and the navigation bar while your messages or a chat shows. Swipe in from the edge to bring them back for a moment. Back and the keyboard work as usual.	Menyembunyikan bilah status dan bilah navigasi saat pesanmu atau sebuah chat ditampilkan. Geser dari tepi untuk menampilkannya kembali sebentar. Tombol Kembali dan keyboard tetap berfungsi seperti biasa.
 Hide Notes on profile pictures	Sembunyikan Catatan di foto profil
 Takes the Notes bubble off profile pictures, yours included. Notes in Messages stay as they are.	Menghapus gelembung Catatan dari foto profil, termasuk milik Anda. Catatan di Pesan tetap seperti semula.
-# context: the line that opens a category's page in HushGram settings, under the page title
-How you open HushGram and lay out settings.	Cara membuka HushGram dan menata pengaturan.
 Hide ads and share less with Instagram.	Sembunyikan iklan dan kurangi berbagi dengan Instagram.
 Choose what Home shows and how it behaves.	Pilih apa yang ditampilkan Beranda dan bagaimana perilakunya.
 Control where Meta AI appears.	Atur tempat Meta AI muncul.
@@ -1526,7 +1511,6 @@ Turn it back on in HushGram settings.	Aktifkan lagi di Pengaturan HushGram.
 Download failed. Check your connection and try again.	Unduhan gagal. Periksa koneksi lalu coba lagi.
 # context: a toast when a save arrived incomplete or couldn't be written to the phone
 Download didn't finish. Check your connection and free storage, then try again.	Unduhan tidak selesai. Periksa koneksi dan ruang penyimpanan yang tersisa, lalu coba lagi.
-Some changes apply when Instagram restarts. Tap to restart it now.	Beberapa perubahan berlaku saat Instagram dimulai ulang. Ketuk untuk memulai ulang sekarang.
 Still saving or exporting. Restart once it's done.	Masih menyimpan atau ekspor. Mulai ulang nanti.
 Couldn't restart Instagram. Close it and open it again.	Instagram gagal dimulai ulang. Tutup dan buka lagi.
 Already saved. Download again within 30 seconds for a copy.	Sudah disimpan. Unduh lagi dalam 30 detik untuk salinan.
@@ -2198,14 +2182,8 @@ Hold a message with link buttons, like the ones automated accounts send, and tap
 # context: toast after Copy link put a chat button's link on the clipboard (#852)
 Link copied	Tautan disalin
 Instagram stopped loading older messages.	Instagram berhenti memuat pesan lama.
-Black settings page	Halaman pengaturan hitam
-Black rows and dialogs, with HushGram's name at the top.	Baris dan dialog hitam, dengan nama HushGram di atas.
-Light settings page	Halaman pengaturan terang
-White rows and dialogs, with HushGram's name at the top. Takes the place of Black settings page while it's on.	Baris dan dialog putih, dengan nama HushGram di atas. Menggantikan Halaman pengaturan hitam selama aktif.
 # context: Settings entry page, under Light settings page; HushGram's settings page turns white or dark as Instagram's own dark mode is (#930)
 Settings page follows dark mode	Halaman pengaturan mengikuti mode gelap
-# context: summary of Settings page follows dark mode; Light settings page is the switch right above it, same words as that key (#930)
-White while Instagram is light and dark while it's dark. Takes the place of Light settings page while it's on.	Putih saat Instagram terang dan gelap saat Instagram gelap. Menggantikan Halaman pengaturan terang selama aktif.
 Mark as read	Tandai sudah dibaca
 Nothing to mark as read	Tidak ada yang perlu ditandai
 Mark as read button in chats	Tombol Tandai sudah dibaca di chat
@@ -2504,7 +2482,6 @@ A reel or story playing in its small window keeps going when you turn the screen
 # context: a switch on the Profiles page under Mark who doesn't follow you back; it means the mark goes on each profile picture of your own Following list
 Show it on the profile picture	Tampilkan di foto profil
 Puts a green check on the picture of each account that follows you back and a red cross on each one that doesn't, instead of the words.	Menaruh centang hijau di foto setiap akun yang mengikuti balik kamu dan silang merah di setiap akun yang tidak, sebagai ganti tulisan.
-
 # context: Messages rows of Call blocker: Who can call you, its four choices and their summaries, and the list row with its dialog message (#578)
 Who can call you	Siapa yang bisa meneleponmu
 Your call list	Daftar panggilanmu
@@ -3624,3 +3601,31 @@ When you're back in, turn off the switches marked with a red ! if you'd rather n
 To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	Untuk menurunkan risiko sejak awal, coba dulu dengan akun cadangan. Memasang pembaruan di atasnya dengan kunci penandatanganan yang sama menjaga data Instagram dan login Anda, dan di ponsel yang di-root, pemasangan Root Mount menjaga login yang sudah ada.
 Open Instagram's help page	Buka halaman bantuan Instagram
 Meta can see this. Using it can get your account suspended.	Meta dapat melihat ini. Menggunakannya dapat membuat akun Anda ditangguhkan.
+# context: the label of the back bar on a category page; %1$s is the page it goes back to
+Back to %1$s	Kembali ke %1$s
+Every setting on %1$s goes back to its default.	Semua pengaturan di %1$s kembali ke bawaan.
+Every setting on every page goes back to its default. Pause, backup and lock settings stay as they are.	Semua pengaturan di setiap halaman kembali ke bawaan. Jeda, cadangan, dan kunci tetap seperti semula.
+# context: the button that closes the help sheet a ? button opens
+Got it	Mengerti
+# context: the name of the app, as the heading of the group that holds its own categories
+HushGram	HushGram
+Patch descriptions behind a question mark	Deskripsi patch di balik tanda tanya
+# context: the button on the home page's App card that puts every setting back
+Reset all settings	Setel ulang semua pengaturan
+# context: the question that button asks first
+Reset all settings?	Setel ulang semua pengaturan?
+# context: the button at the foot of a category page that puts that page's settings back
+Reset to defaults	Setel ulang ke bawaan
+# context: the question that button asks first
+Reset to defaults?	Setel ulang ke bawaan?
+# context: the button on the floating banner that restarts Instagram to apply changes
+Restart	Mulai ulang
+Restart Instagram	Mulai ulang Instagram
+# context: the title of the floating banner that asks for a restart
+Restart required	Perlu mulai ulang
+Shows patch and setting descriptions only when you tap the ? icon next to a title.	Menampilkan deskripsi patch dan pengaturan hanya saat Anda mengetuk ikon ? di samping judul.
+Some changes apply when Instagram restarts.	Beberapa perubahan berlaku saat Instagram dimulai ulang.
+Ways to open HushGram, description controls and how this page looks.	Cara membuka HushGram, kontrol deskripsi, dan tampilan halaman ini.
+# context: the link under a category's description that opens its help sheet
+What is this?	Apa ini?
+White while Instagram is light and dark while it's dark. Off keeps the page dark.	Putih saat Instagram terang dan gelap saat Instagram gelap. Nonaktif membuat halaman tetap gelap.

@@ -50,7 +50,6 @@ From the next start, every switch but Debug logging acts as if it were off. Chan
 Full-size Reels icon	Icona dei Reel a grandezza piena
 Here it is.	Eccolo.
 Hides comments that hold a word or phrase from the list too, and comments by an account the list names with @. A hidden comment's replies go with it.	Nasconde anche i commenti che contengono una parola o una frase dell'elenco e i commenti degli account che l'elenco indica con @. Le risposte a un commento nascosto spariscono insieme a lui.
-Instagram settings page	Pagina delle impostazioni di Instagram
 Jump to a date	Vai a una data
 Jump to the first message	Vai al primo messaggio
 Jump to the first message or a date	Vai al primo messaggio o a una data
@@ -60,7 +59,6 @@ Loading older messages. %1$d messages so far.	Caricamento dei messaggi più vecc
 Lock these settings	Blocca queste impostazioni
 Mark a chat seen when you reply	Segna una chat come vista quando rispondi
 Mark a chat seen when you react	Segna una chat come vista quando reagisci
-Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	Righe, interruttori e colori semplici come nelle impostazioni di Instagram, scuri o chiari come Instagram. Prende il posto di Pagina delle impostazioni nera e Pagina delle impostazioni chiara finché è attiva.
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	Quando reagisci a un messaggio in una chat, l'altra persona vede che hai letto fino a quel messaggio. Quello che ti ha scritto dopo resta non visualizzato per lei.
 No messages found to save.	Nessun messaggio da salvare.
 Pick a wait from 1 to 72 hours. Locked, nothing here changes until you ask to unlock and the wait is over.	Scegli un'attesa da 1 a 72 ore. Con il blocco, qui non cambia niente finché non chiedi di sbloccare e l'attesa non è finita.
@@ -809,13 +807,6 @@ Hide comments	Nascondi i commenti
 Hide memories and recaps	Nascondi ricordi e riepiloghi
 Hide story rewinds	Nascondi i riavvolgimenti delle storie
 Nothing in the row of stories at the top of Home loads, your own story included, and highlights on profiles stay empty too. Saves data. A story ring on a profile or in a chat still opens its stories.	Nulla nella riga delle storie in alto nella Home si carica, compresa la tua storia, e anche le storie in evidenza sui profili restano vuote. Risparmia dati. Un cerchio di storia su un profilo o in una chat apre comunque le sue storie.
-Expandable categories	Categorie espandibili
-Tap a category to show or hide its settings on this page.	Tocca una categoria per mostrare o nascondere le sue impostazioni in questa pagina.
-# context: Settings entry switch; with it on, tapping a settings category opens that category alone on its own page
-Categories on their own page	Categorie su una pagina a sé
-With Expandable categories on, a tap opens a category on a page of its own. Back takes you to the list.	Con Categorie espandibili attivo, un tocco apre una categoria su una pagina tutta sua. Indietro ti riporta all'elenco.
-Descriptions behind an info button	Descrizioni dietro un pulsante informazioni
-Shows each switch by its name alone. Tap the i next to a name to read what it does.	Mostra ogni interruttore solo con il suo nome. Tocca la i accanto a un nome per leggere cosa fa.
 Expanded	Espansa
 Collapsed	Compressa
 Hide the HushGram row in Instagram's menu	Nascondi la riga HushGram nel menu di Instagram
@@ -1294,10 +1285,6 @@ Takes the paper plane off the bottom of other people's stories. No empty space i
 Queued. It starts once the post before it is saved.	In coda. Parte quando il post precedente è stato salvato.
 # context: toast when Download all is tapped but the waiting line is already full; %1$d is the number waiting
 Not saved: %1$d posts are already waiting	Non salvato: %1$d post sono già in attesa
-Show all settings as a list	Mostra tutte le impostazioni come elenco
-Show categories as a grid	Mostra le categorie come griglia
-Show categories as rows	Mostra le categorie come righe
-Show settings by category	Mostra le impostazioni per categoria
 Tab bar height	Altezza della barra delle schede
 # context: Tab bar settings: a list that draws the tab bar's icons bigger, by a share of Instagram's size (#541)
 Tab icon size	Dimensione delle icone delle schede
@@ -1363,8 +1350,6 @@ Full screen Messages	Messaggi a schermo intero
 Hides the status bar and the navigation bar while your messages or a chat shows. Swipe in from the edge to bring them back for a moment. Back and the keyboard work as usual.	Nasconde la barra di stato e la barra di navigazione mentre si vedono i tuoi messaggi o una chat. Scorri dal bordo verso l'interno per riportarle un attimo. Indietro e la tastiera funzionano come al solito.
 Hide Notes on profile pictures	Nascondi le Note sulle foto profilo
 Takes the Notes bubble off profile pictures, yours included. Notes in Messages stay as they are.	Toglie la bolla delle Note dalle foto profilo, compresa la tua. Le note nei Messaggi restano come sono.
-# context: the line that opens a category's page in HushGram settings, under the page title
-How you open HushGram and lay out settings.	Come apri HushGram e organizzi le impostazioni.
 Hide ads and share less with Instagram.	Nascondi gli annunci e condividi meno con Instagram.
 Choose what Home shows and how it behaves.	Scegli cosa mostra la Home e come si comporta.
 Control where Meta AI appears.	Scegli dove compare Meta AI.
@@ -1526,7 +1511,6 @@ Turn it back on in HushGram settings.	Riattivalo in Impostazioni di HushGram.
 Download failed. Check your connection and try again.	Download non riuscito. Controlla la connessione e riprova.
 # context: a toast when a save arrived incomplete or couldn't be written to the phone
 Download didn't finish. Check your connection and free storage, then try again.	Il download non è terminato. Controlla la connessione e lo spazio libero, poi riprova.
-Some changes apply when Instagram restarts. Tap to restart it now.	Alcune modifiche si applicano quando Instagram si riavvia. Tocca per riavviarlo ora.
 Still saving or exporting. Restart once it's done.	Salvataggio o esportazione in corso. Riavvia dopo.
 Couldn't restart Instagram. Close it and open it again.	Riavvio non riuscito. Chiudi e riapri Instagram.
 Already saved. Download again within 30 seconds for a copy.	Già salvato. Scarica di nuovo entro 30 secondi per una copia.
@@ -2198,14 +2182,8 @@ Hold a message with link buttons, like the ones automated accounts send, and tap
 # context: toast after Copy link put a chat button's link on the clipboard (#852)
 Link copied	Link copiato
 Instagram stopped loading older messages.	Instagram non carica più i messaggi vecchi.
-Black settings page	Pagina delle impostazioni nera
-Black rows and dialogs, with HushGram's name at the top.	Righe e finestre nere, con il nome di HushGram in alto.
-Light settings page	Pagina delle impostazioni chiara
-White rows and dialogs, with HushGram's name at the top. Takes the place of Black settings page while it's on.	Righe e finestre bianche, con il nome di HushGram in alto. Prende il posto di Pagina delle impostazioni nera finché è attiva.
 # context: Settings entry page, under Light settings page; HushGram's settings page turns white or dark as Instagram's own dark mode is (#930)
 Settings page follows dark mode	La pagina delle impostazioni segue la modalità scura
-# context: summary of Settings page follows dark mode; Light settings page is the switch right above it, same words as that key (#930)
-White while Instagram is light and dark while it's dark. Takes the place of Light settings page while it's on.	Bianca quando Instagram è chiaro e scura quando è scuro. Prende il posto di Pagina delle impostazioni chiara finché è attiva.
 Mark as read	Segna come letto
 Nothing to mark as read	Niente da segnare come letto
 Mark as read button in chats	Pulsante Segna come letto nelle chat
@@ -2504,7 +2482,6 @@ A reel or story playing in its small window keeps going when you turn the screen
 # context: a switch on the Profiles page under Mark who doesn't follow you back; it means the mark goes on each profile picture of your own Following list
 Show it on the profile picture	Mostralo sull'immagine del profilo
 Puts a green check on the picture of each account that follows you back and a red cross on each one that doesn't, instead of the words.	Mette una spunta verde sull'immagine di ogni account che ti segue a sua volta e una croce rossa su ognuno che non lo fa, al posto delle parole.
-
 # context: Messages rows of Call blocker: Who can call you, its four choices and their summaries, and the list row with its dialog message (#578)
 Who can call you	Chi può chiamarti
 Your call list	La tua lista chiamate
@@ -3624,3 +3601,31 @@ When you're back in, turn off the switches marked with a red ! if you'd rather n
 To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	Per ridurre il rischio fin dall'inizio, prova prima con un account di riserva. Installare gli aggiornamenti sopra con la stessa chiave di firma mantiene i dati di Instagram e il tuo accesso, e su un telefono con root un'installazione Root Mount mantiene l'accesso che hai già.
 Open Instagram's help page	Apri la pagina di assistenza di Instagram
 Meta can see this. Using it can get your account suspended.	Meta può vederlo. Usarlo può portare alla sospensione del tuo account.
+# context: the label of the back bar on a category page; %1$s is the page it goes back to
+Back to %1$s	Torna a %1$s
+Every setting on %1$s goes back to its default.	Ogni impostazione di %1$s torna al valore predefinito.
+Every setting on every page goes back to its default. Pause, backup and lock settings stay as they are.	Ogni impostazione di ogni pagina torna al valore predefinito. Pausa, backup e blocco restano come sono.
+# context: the button that closes the help sheet a ? button opens
+Got it	Capito
+# context: the name of the app, as the heading of the group that holds its own categories
+HushGram	HushGram
+Patch descriptions behind a question mark	Descrizioni delle patch dietro un punto interrogativo
+# context: the button on the home page's App card that puts every setting back
+Reset all settings	Ripristina tutte le impostazioni
+# context: the question that button asks first
+Reset all settings?	Ripristinare tutte le impostazioni?
+# context: the button at the foot of a category page that puts that page's settings back
+Reset to defaults	Ripristina i valori predefiniti
+# context: the question that button asks first
+Reset to defaults?	Ripristinare i valori predefiniti?
+# context: the button on the floating banner that restarts Instagram to apply changes
+Restart	Riavvia
+Restart Instagram	Riavvia Instagram
+# context: the title of the floating banner that asks for a restart
+Restart required	Riavvio necessario
+Shows patch and setting descriptions only when you tap the ? icon next to a title.	Mostra le descrizioni di patch e impostazioni solo quando tocchi l'icona ? accanto a un titolo.
+Some changes apply when Instagram restarts.	Alcune modifiche si applicano quando Instagram si riavvia.
+Ways to open HushGram, description controls and how this page looks.	Modi per aprire HushGram, controlli delle descrizioni e aspetto di questa pagina.
+# context: the link under a category's description that opens its help sheet
+What is this?	Che cos'è?
+White while Instagram is light and dark while it's dark. Off keeps the page dark.	Bianca quando Instagram è chiaro e scura quando è scuro. Disattivato mantiene la pagina scura.

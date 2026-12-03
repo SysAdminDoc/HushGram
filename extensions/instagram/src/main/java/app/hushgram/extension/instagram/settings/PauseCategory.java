@@ -55,14 +55,15 @@ final class PauseCategory {
                 L10n.t("Record patch activity and show errors for a bug report. Leave off during normal use.")), SettingsIcons.BUG));
         ExportDiagnosticReportPreference export = page.exportDiagnostics = page.new ExportRow(context);
         export.setTitle(L10n.t("Export diagnostic report"));
-        export.setSummary(L10n.f("Copy a quick report or save the full one to %1$s. Links, IDs, cookies and sign-in "
+        DescriptionInfo.describe(export, L10n.f("Copy a quick report or save the full one to %1$s. Links, IDs, cookies and sign-in "
                 + "details are left out. Check it for other private text before you share it.",
                 L10n.isolate(LogBufferManager.reportFolder(context))));
         hushgram.addPreference(mark(export, SettingsIcons.LICENSE));
         ClearLogBufferPreference clear = new ClearRow(context);
         clear.setTitle(L10n.t("Clear diagnostic data"));
-        clear.setClearAndUndoSummaries(L10n.t("Empties the activity log and any kept crash that a diagnostic report would include."),
-                L10n.t("Diagnostic data cleared. Tap again to put it back."));
+        String empties = L10n.t("Empties the activity log and any kept crash that a diagnostic report would include.");
+        clear.setClearAndUndoSummaries(empties, L10n.t("Diagnostic data cleared. Tap again to put it back."));
+        DescriptionInfo.describe(clear, empties, clear.getSummary());
         hushgram.addPreference(mark(clear, SettingsIcons.DELETE));
         String stays = PatchFamily.staysWhilePausedSummary(build);
         if (stays != null) hushgram.addPreference(info(context, L10n.t(STAYS_WHILE_PAUSED), stays));

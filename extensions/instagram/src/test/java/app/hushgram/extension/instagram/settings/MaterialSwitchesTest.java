@@ -48,9 +48,9 @@ import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.PauseForTests;
 
 /**
- * Material 3 switches (#923): off to start, right under Instagram settings page, and while it's on
- * every switch on the page is Material 3's: outlined with a small handle while off, filled with a
- * bigger handle while on, in the colours of whichever look the page has.
+ * Material 3 switches (#923): off to start, right under Settings page follows dark mode, and while
+ * it's on every switch on the page is Material 3's: outlined with a small handle while off, filled
+ * with a bigger handle while on, in the page's green.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {28, 37}, qualifiers = "w320dp-h640dp-xhdpi")
@@ -206,7 +206,7 @@ public class MaterialSwitchesTest {
         assertTrue(what + String.format(": expected %08X, drew %08X", expected, actual), off <= 3);
     }
 
-    @Test public void itStartsOffRightUnderInstagramSettingsPage() throws Exception {
+    @Test public void itStartsOffRightUnderTheDarkModeSwitch() throws Exception {
         openDialog();
         SwitchPreference material = materialSwitch();
         assertEquals(TITLE, material.getTitle().toString());
@@ -214,10 +214,10 @@ public class MaterialSwitchesTest {
                 + "and filled with a bigger handle when on.", material.getSummary().toString());
         assertFalse("off to start", material.isChecked());
         assertFalse(Settings.SETTINGS_MATERIAL_SWITCHES.savedValue());
-        Preference instagram = page.findPreference(Settings.SETTINGS_INSTAGRAM_LOOK.key);
-        assertNotNull(instagram);
-        assertSame("in Settings entry with the looks", instagram.getParent(), material.getParent());
-        assertEquals("right under Instagram settings page", instagram.getOrder() + 1, material.getOrder());
+        Preference follow = page.findPreference(Settings.SETTINGS_FOLLOW_DARK_MODE.key);
+        assertNotNull(follow);
+        assertSame("in Settings entry with the page's look", follow.getParent(), material.getParent());
+        assertEquals("right under Settings page follows dark mode", follow.getOrder() + 1, material.getOrder());
     }
 
     @Test public void offEachLookKeepsItsOwnSwitch() {
@@ -226,7 +226,7 @@ public class MaterialSwitchesTest {
         for (ScreenColors look : looks()) {
             Row row = new Row(activity);
             look.paintRow(row.view, preference);
-            assertFalse(name(look) + ": no Material handle", row.toggle.getThumbDrawable() instanceof StateListDrawable);
+            assertFalse(name(look) + ": no Material handle", ScreenColors.isMaterialSwitch(row.toggle));
             assertNotNull(name(look) + ": the look still tints its track", row.toggle.getTrackTintList());
         }
     }
@@ -246,14 +246,15 @@ public class MaterialSwitchesTest {
             assertNull(what + ": no tint over the track's own colours", row.toggle.getTrackTintList());
             GradientDrawable pill = (GradientDrawable) ((LayerDrawable) track).getDrawable(0);
             assertEquals(px(row.view, 16), pill.getCornerRadius(), 0.5f);
-            assertEquals(what + ": filled in the accent when on", look.accent, state(pill.getColor(), true));
+            assertEquals(what + ": filled in the page's green when on", ScreenColors.GREEN, state(pill.getColor(), true));
             assertEquals(what + ": the row's own surface inside the outline when off", Color.TRANSPARENT,
                     state(pill.getColor(), false));
 
             Drawable thumb = row.toggle.getThumbDrawable();
             assertTrue(what + ": a handle for each state: " + thumb, thumb instanceof StateListDrawable);
+            assertTrue(what + ": and it's Material's", ScreenColors.isMaterialSwitch(row.toggle));
             assertEquals(what + ": measured at the full handle's size", px(row.view, 24), thumb.getIntrinsicHeight());
-            assertEquals(what + ": the handle on the accent when on", look.onAccent, state(row.toggle.getThumbTintList(), true));
+            assertEquals(what + ": a white handle on the green when on", Color.WHITE, state(row.toggle.getThumbTintList(), true));
             assertEquals(what + ": in the outline's colour when off", look.switchOff, state(row.toggle.getThumbTintList(), false));
         }
     }
@@ -289,9 +290,9 @@ public class MaterialSwitchesTest {
                 assertEquals(state + ": and its whole 32", px(toggle, 32), pill.height());
                 int middle = pill.centerY();
                 int handleX = on ? pill.right - px(toggle, 16) : pill.left + px(toggle, 16);
-                int handle = on ? look.onAccent : look.switchOff;
-                int inside = on ? look.accent : surface;
-                int outline = on ? look.accent : look.switchOff;
+                int handle = on ? Color.WHITE : look.switchOff;
+                int inside = on ? ScreenColors.GREEN : surface;
+                int outline = on ? ScreenColors.GREEN : look.switchOff;
                 assertColor(state + ": the handle", handle, drawn.getPixel(handleX, middle));
                 // 10 out from its centre: past a 16 handle, still on a 24 one.
                 int beside = on ? handleX - px(toggle, 10) : handleX + px(toggle, 10);
@@ -309,16 +310,16 @@ public class MaterialSwitchesTest {
         openDialog();
         page.searchSettings("material 3 switches");
         layoutPage();
-        assertFalse("the look's own switch first", shownSwitch().getThumbDrawable() instanceof StateListDrawable);
+        assertFalse("the look's own switch first", ScreenColors.isMaterialSwitch(shownSwitch()));
         flip(true);
         layoutPage();
         assertTrue(Settings.SETTINGS_MATERIAL_SWITCHES.savedValue());
         Switch shown = shownSwitch();
-        assertTrue("Material's handle at once", shown.getThumbDrawable() instanceof StateListDrawable);
+        assertTrue("Material's handle at once", ScreenColors.isMaterialSwitch(shown));
         assertEquals(px(shown, 52), shown.getTrackDrawable().getIntrinsicWidth());
         flip(false);
         layoutPage();
-        assertFalse("and back", shownSwitch().getThumbDrawable() instanceof StateListDrawable);
+        assertFalse("and back", ScreenColors.isMaterialSwitch(shownSwitch()));
 
         assertTrue("a backup keeps it", ConfigurationBackup.eligible().containsKey(Settings.SETTINGS_MATERIAL_SWITCHES.key));
         page.searchSettings("material");

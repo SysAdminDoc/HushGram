@@ -51,7 +51,6 @@ From the next start, every switch but Debug logging acts as if it were off. Chan
 Full-size Reels icon	릴스 아이콘 원래 크기로
 Here it is.	여기예요.
 Hides comments that hold a word or phrase from the list too, and comments by an account the list names with @. A hidden comment's replies go with it.	목록의 단어나 문구가 들어간 댓글과, 목록에 @로 적은 계정이 쓴 댓글도 숨깁니다. 숨긴 댓글의 답글도 함께 사라집니다.
-Instagram settings page	Instagram 설정 페이지
 Jump to a date	날짜로 이동
 Jump to the first message	첫 메시지로 이동
 Jump to the first message or a date	첫 메시지 또는 날짜로 이동
@@ -61,7 +60,6 @@ Loading older messages. %1$d messages so far.	이전 메시지를 불러오는 �
 Lock these settings	이 설정 잠그기
 Mark a chat seen when you reply	답장하면 채팅을 읽음으로 표시
 Mark a chat seen when you react	반응하면 채팅을 읽음으로 표시
-Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	Instagram 자체 설정처럼 단순한 행, 스위치, 색상을 사용하며 Instagram에 맞춰 어둡거나 밝게 표시됩니다. 켜져 있는 동안 검은색 설정 페이지와 밝은 설정 페이지 대신 사용됩니다.
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	채팅에서 메시지에 반응하면 상대가 그 메시지까지 읽었다는 것을 볼 수 있습니다. 그 뒤에 보낸 메시지는 상대에게 읽지 않은 상태로 남습니다.
 No messages found to save.	저장할 메시지가 없어요.
 Pick a wait from 1 to 72 hours. Locked, nothing here changes until you ask to unlock and the wait is over.	1~72시간 중 대기 시간을 고르세요. 잠기면 잠금 해제를 요청하고 대기 시간이 끝날 때까지 여기서 아무것도 바뀌지 않습니다.
@@ -808,13 +806,6 @@ Hide comments	댓글 숨기기
 Hide memories and recaps	추억 및 요약 숨기기
 Hide story rewinds	스토리 리와인드 숨기기
 Nothing in the row of stories at the top of Home loads, your own story included, and highlights on profiles stay empty too. Saves data. A story ring on a profile or in a chat still opens its stories.	홈 상단의 스토리 줄에서는 내 스토리를 포함해 아무것도 불러오지 않으며, 프로필의 하이라이트도 비어 있습니다. 데이터를 아낍니다. 프로필이나 채팅의 스토리 링은 여전히 스토리를 엽니다.
-Expandable categories	펼칠 수 있는 카테고리
-Tap a category to show or hide its settings on this page.	카테고리를 탭하면 이 페이지에서 해당 설정을 펼치거나 접을 수 있습니다.
-# context: Settings entry switch; with it on, tapping a settings category opens that category alone on its own page
-Categories on their own page	카테고리를 별도 페이지로
-With Expandable categories on, a tap opens a category on a page of its own. Back takes you to the list.	펼칠 수 있는 카테고리가 켜져 있으면 카테고리를 탭할 때 별도 페이지로 열립니다. 뒤로를 누르면 목록으로 돌아갑니다.
-Descriptions behind an info button	정보 버튼 뒤에 설명 숨기기
-Shows each switch by its name alone. Tap the i next to a name to read what it does.	각 스위치를 이름만으로 표시합니다. 이름 옆의 i를 탭하면 기능 설명을 볼 수 있습니다.
 Expanded	펼쳐짐
 Collapsed	접힘
 Hide the HushGram row in Instagram's menu	Instagram 메뉴에서 HushGram 항목 숨기기
@@ -1293,10 +1284,6 @@ Takes the paper plane off the bottom of other people's stories. No empty space i
 Queued. It starts once the post before it is saved.	대기 중입니다. 앞의 게시물 저장이 끝나면 시작됩니다.
 # context: toast when Download all is tapped but the waiting line is already full; %1$d is the number waiting
 Not saved: %1$d posts are already waiting	저장 안 됨: 이미 게시물 %1$d개가 대기 중입니다
-Show all settings as a list	모든 설정을 목록으로 보기
-Show categories as a grid	카테고리를 격자로 보기
-Show categories as rows	카테고리를 목록으로 보기
-Show settings by category	카테고리별로 설정 보기
 Tab bar height	탭 바 높이
 # context: Tab bar settings: a list that draws the tab bar's icons bigger, by a share of Instagram's size (#541)
 Tab icon size	탭 아이콘 크기
@@ -1362,8 +1349,6 @@ Full screen Messages	메시지 전체 화면
 Hides the status bar and the navigation bar while your messages or a chat shows. Swipe in from the edge to bring them back for a moment. Back and the keyboard work as usual.	메시지 목록이나 채팅이 표시되는 동안 상태 표시줄과 탐색 막대를 숨깁니다. 가장자리에서 안쪽으로 밀면 잠깐 다시 나타납니다. 뒤로 가기와 키보드는 평소처럼 작동합니다.
 Hide Notes on profile pictures	프로필 사진의 노트 숨기기
 Takes the Notes bubble off profile pictures, yours included. Notes in Messages stay as they are.	프로필 사진에서 노트 말풍선을 없앱니다. 내 프로필도 포함됩니다. 메시지의 노트는 그대로 유지됩니다.
-# context: the line that opens a category's page in HushGram settings, under the page title
-How you open HushGram and lay out settings.	HushGram을 여는 방법과 설정 배치.
 Hide ads and share less with Instagram.	광고를 숨기고 Instagram에 공유하는 정보를 줄이세요.
 Choose what Home shows and how it behaves.	홈에 표시되는 내용과 동작 방식을 선택합니다.
 Control where Meta AI appears.	Meta AI가 표시되는 위치를 정하세요.
@@ -1525,7 +1510,6 @@ Turn it back on in HushGram settings.	HushGram 설정에서 다시 켜세요.
 Download failed. Check your connection and try again.	다운로드에 실패했습니다. 연결을 확인하고 다시 시도하세요.
 # context: a toast when a save arrived incomplete or couldn't be written to the phone
 Download didn't finish. Check your connection and free storage, then try again.	다운로드가 완료되지 않았습니다. 연결과 남은 저장 공간을 확인한 뒤 다시 시도하세요.
-Some changes apply when Instagram restarts. Tap to restart it now.	일부 변경 사항은 Instagram을 다시 시작하면 적용됩니다. 지금 다시 시작하려면 탭하세요.
 Still saving or exporting. Restart once it's done.	저장 또는 내보내기가 아직 진행 중입니다. 완료된 후 다시 시작하세요.
 Couldn't restart Instagram. Close it and open it again.	Instagram을 다시 시작할 수 없습니다. 닫았다가 다시 여세요.
 Already saved. Download again within 30 seconds for a copy.	이미 저장되었습니다. 사본은 30초 안에 다시 다운로드하세요.
@@ -2197,14 +2181,8 @@ Hold a message with link buttons, like the ones automated accounts send, and tap
 # context: toast after Copy link put a chat button's link on the clipboard (#852)
 Link copied	링크를 복사했습니다
 Instagram stopped loading older messages.	Instagram이 이전 메시지 불러오기를 멈췄습니다.
-Black settings page	검은색 설정 페이지
-Black rows and dialogs, with HushGram's name at the top.	검은색 행과 대화상자, 맨 위에 HushGram 이름.
-Light settings page	밝은 설정 페이지
-White rows and dialogs, with HushGram's name at the top. Takes the place of Black settings page while it's on.	흰색 행과 대화상자, 맨 위에 HushGram 이름. 켜져 있는 동안 검은색 설정 페이지 대신 사용됩니다.
 # context: Settings entry page, under Light settings page; HushGram's settings page turns white or dark as Instagram's own dark mode is (#930)
 Settings page follows dark mode	설정 페이지가 다크 모드를 따름
-# context: summary of Settings page follows dark mode; Light settings page is the switch right above it, same words as that key (#930)
-White while Instagram is light and dark while it's dark. Takes the place of Light settings page while it's on.	Instagram이 밝을 때는 흰색, 어두울 때는 어두운 색입니다. 켜져 있는 동안 밝은 설정 페이지를 대신합니다.
 Mark as read	읽음으로 표시
 Nothing to mark as read	읽음으로 표시할 항목이 없습니다
 Mark as read button in chats	채팅의 읽음으로 표시 버튼
@@ -2503,7 +2481,6 @@ A reel or story playing in its small window keeps going when you turn the screen
 # context: a switch on the Profiles page under Mark who doesn't follow you back; it means the mark goes on each profile picture of your own Following list
 Show it on the profile picture	프로필 사진에 표시
 Puts a green check on the picture of each account that follows you back and a red cross on each one that doesn't, instead of the words.	나를 맞팔로우하는 계정의 사진에는 초록색 체크를, 그렇지 않은 계정의 사진에는 빨간색 X를 문구 대신 표시합니다.
-
 # context: Messages rows of Call blocker: Who can call you, its four choices and their summaries, and the list row with its dialog message (#578)
 Who can call you	전화할 수 있는 사람
 Your call list	내 통화 목록
@@ -3623,3 +3600,31 @@ When you're back in, turn off the switches marked with a red ! if you'd rather n
 To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	처음부터 위험을 줄이려면 먼저 보조 계정으로 시도해 보세요. 같은 서명 키로 위에 업데이트를 설치하면 Instagram 데이터와 로그인이 유지되고, 루팅된 휴대폰에서는 Root Mount 설치가 지금 로그인된 상태를 그대로 유지합니다.
 Open Instagram's help page	Instagram 도움말 페이지 열기
 Meta can see this. Using it can get your account suspended.	Meta가 알 수 있습니다. 사용하면 계정이 정지될 수 있습니다.
+# context: the label of the back bar on a category page; %1$s is the page it goes back to
+Back to %1$s	%1$s(으)로 돌아가기
+Every setting on %1$s goes back to its default.	%1$s의 모든 설정이 기본값으로 돌아갑니다.
+Every setting on every page goes back to its default. Pause, backup and lock settings stay as they are.	모든 페이지의 모든 설정이 기본값으로 돌아갑니다. 일시중지, 백업, 잠금 설정은 그대로 유지됩니다.
+# context: the button that closes the help sheet a ? button opens
+Got it	확인
+# context: the name of the app, as the heading of the group that holds its own categories
+HushGram	HushGram
+Patch descriptions behind a question mark	패치 설명을 물음표 뒤에 표시
+# context: the button on the home page's App card that puts every setting back
+Reset all settings	모든 설정 초기화
+# context: the question that button asks first
+Reset all settings?	모든 설정을 초기화할까요?
+# context: the button at the foot of a category page that puts that page's settings back
+Reset to defaults	기본값으로 초기화
+# context: the question that button asks first
+Reset to defaults?	기본값으로 초기화할까요?
+# context: the button on the floating banner that restarts Instagram to apply changes
+Restart	다시 시작
+Restart Instagram	Instagram 다시 시작
+# context: the title of the floating banner that asks for a restart
+Restart required	다시 시작 필요
+Shows patch and setting descriptions only when you tap the ? icon next to a title.	제목 옆의 ? 아이콘을 누를 때만 패치와 설정 설명을 보여 줍니다.
+Some changes apply when Instagram restarts.	일부 변경 사항은 Instagram이 다시 시작될 때 적용됩니다.
+Ways to open HushGram, description controls and how this page looks.	HushGram을 여는 방법, 설명 제어, 이 페이지의 모양입니다.
+# context: the link under a category's description that opens its help sheet
+What is this?	이게 뭔가요?
+White while Instagram is light and dark while it's dark. Off keeps the page dark.	Instagram이 밝을 때는 흰색, 어두울 때는 어두운 색입니다. 끄면 페이지가 계속 어둡게 유지됩니다.

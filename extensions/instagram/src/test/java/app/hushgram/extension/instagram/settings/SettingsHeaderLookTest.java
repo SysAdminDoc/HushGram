@@ -11,16 +11,13 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Context;
-import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
-import android.preference.ListPreference;
 import android.preference.Preference;
 import android.preference.PreferenceGroup;
 import android.view.View;
@@ -34,10 +31,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.EnumSet;
-import java.util.List;
 
 import org.junit.After;
 import org.junit.Before;
@@ -47,13 +41,10 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
-import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
-import org.robolectric.shadows.ShadowActivity;
 import org.robolectric.shadows.ShadowLooper;
-import org.robolectric.shadows.ShadowToast;
 
 import app.hushgram.extension.instagram.misc.HeaderPicture;
 import app.hushgram.extension.shared.SettingsContextRule;
@@ -309,133 +300,4 @@ public class SettingsHeaderLookTest {
         assertFalse("the row never saves this", ConfigurationBackup.textAllowed(Settings.SETTINGS_HEADER_NAME, " Gram\nTwo"));
     }
 
-    @Test public void theRowsFollowTheLookSwitchesAndYourPictureOpensThePicker() throws Exception {
-        open();
-        Preference logo = page.findPreference(Settings.SETTINGS_HEADER_LOGO.key);
-        Preference name = page.findPreference(Settings.SETTINGS_HEADER_NAME.key);
-        Preference reset = page.findPreference(HushgramPreferenceFragment.RESET_SETTINGS_HEADER_KEY);
-        assertNotNull(logo);
-        PreferenceGroup entry = (PreferenceGroup) logo.getParent();
-        assertEquals("Settings entry", entry.getTitle().toString());
-        // Material 3 switches (#923) is the last of the look switches.
-        int look = indexIn(entry, page.findPreference(Settings.SETTINGS_MATERIAL_SWITCHES.key));
-        assertTrue(look >= 0);
-        assertEquals(indexIn(entry, page.findPreference(Settings.SETTINGS_INSTAGRAM_LOOK.key)) + 1, look);
-        assertEquals("right under the look switches", look + 1, indexIn(entry, logo));
-        assertEquals(look + 2, indexIn(entry, name));
-        assertEquals(look + 3, indexIn(entry, reset));
-
-        ListPreference logos = (ListPreference) logo;
-        assertEquals("Settings page logo", logos.getTitle().toString());
-        List<String> entries = new ArrayList<>();
-        for (CharSequence choice : logos.getEntries()) entries.add(choice.toString());
-        assertEquals(Arrays.asList("HushGram's logo", "Instagram's icon", "Your picture"), entries);
-        assertEquals("HUSHGRAM", logos.getValue());
-        assertEquals("HushGram's logo shows at the top of this page.", logos.getSummary().toString());
-        assertEquals("Settings page name", name.getTitle().toString());
-        assertEquals("The top of HushGram's main page says HushGram.", name.getSummary().toString());
-        assertEquals("Reset the settings page header", reset.getTitle().toString());
-
-        // Your picture opens the picker and changes nothing until a picture comes back.
-        assertFalse(logos.getOnPreferenceChangeListener().onPreferenceChange(logos, "PICTURE"));
-        ShadowActivity.IntentForResult picked = Shadows.shadowOf(controller.get()).getNextStartedActivityForResult();
-        assertNotNull(picked);
-        assertEquals(Intent.ACTION_OPEN_DOCUMENT, picked.intent.getAction());
-        assertEquals("image/*", picked.intent.getType());
-        assertEquals(SettingsHeader.Logo.HUSHGRAM, Settings.SETTINGS_HEADER_LOGO.savedValue());
-
-        Shadows.shadowOf(controller.get().getContentResolver()).registerInputStream(DOCUMENT,
-                new ByteArrayInputStream(picture(600, 600, Color.GREEN)));
-        Shadows.shadowOf(controller.get()).receiveResult(picked.intent, Activity.RESULT_OK, new Intent().setData(DOCUMENT));
-        finish();
-        assertEquals(SettingsHeader.Logo.PICTURE, Settings.SETTINGS_HEADER_LOGO.savedValue());
-        assertEquals("PICTURE", logos.getValue());
-        assertTrue(copy().isFile());
-        assertEquals("Settings page logo set.", ShadowToast.getTextOfLatestToast());
-        Drawable drawn = logoIn(pageHeader());
-        assertTrue(String.valueOf(drawn), drawn instanceof BitmapDrawable);
-        assertEquals(Color.GREEN, ((BitmapDrawable) drawn).getBitmap().getPixel(10, 10));
-
-        // Instagram's icon saves at once.
-        assertTrue(logos.getOnPreferenceChangeListener().onPreferenceChange(logos, "INSTAGRAM"));
-
-        reset.getOnPreferenceClickListener().onPreferenceClick(reset);
-        finish();
-        assertEquals(SettingsHeader.Logo.HUSHGRAM, Settings.SETTINGS_HEADER_LOGO.savedValue());
-        assertEquals("HUSHGRAM", logos.getValue());
-        assertFalse(copy().exists());
-        assertEquals("Settings page header reset.", ShadowToast.getTextOfLatestToast());
-    }
-
-    @Test public void aCanceledPickerLeavesTheLogoAsItWas() throws Exception {
-        open();
-        ListPreference logos = (ListPreference) page.findPreference(Settings.SETTINGS_HEADER_LOGO.key);
-        logos.getOnPreferenceChangeListener().onPreferenceChange(logos, "PICTURE");
-        ShadowActivity.IntentForResult picked = Shadows.shadowOf(controller.get()).getNextStartedActivityForResult();
-        Shadows.shadowOf(controller.get()).receiveResult(picked.intent, Activity.RESULT_CANCELED, null);
-        finish();
-        assertEquals(SettingsHeader.Logo.HUSHGRAM, Settings.SETTINGS_HEADER_LOGO.savedValue());
-        assertEquals("HUSHGRAM", logos.getValue());
-        assertFalse(copy().exists());
-    }
-
-    @Test public void aTypedNameShowsInTheHeaderAndResetTakesItAway() throws Exception {
-        open();
-        HushgramPreferenceFragment.SettingsNameRow row =
-                (HushgramPreferenceFragment.SettingsNameRow) page.findPreference(Settings.SETTINGS_HEADER_NAME.key);
-        // In category view the row sits on Settings entry's own page, so it names the page it changes (#951).
-        assertTrue(String.valueOf(row.getDialogMessage()),
-                row.getDialogMessage().toString().startsWith("A name of your own at the top of HushGram's main page,"));
-        row.showDialog(null);
-        AlertDialog dialog = (AlertDialog) row.getDialog();
-        row.getEditText().setText("  Quiet   Gram ");
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
-        finish();
-        assertFalse(dialog.isShowing());
-        assertEquals("Quiet Gram", Settings.SETTINGS_HEADER_NAME.savedValue());
-        assertEquals("The top of HushGram's main page says Quiet Gram.", bare(row.getSummary()));
-        assertEquals("Quiet Gram", nameIn(pageHeader()));
-
-        Preference reset = page.findPreference(HushgramPreferenceFragment.RESET_SETTINGS_HEADER_KEY);
-        reset.getOnPreferenceClickListener().onPreferenceClick(reset);
-        finish();
-        assertEquals("", Settings.SETTINGS_HEADER_NAME.savedValue());
-        assertEquals("The top of HushGram's main page says HushGram.", row.getSummary().toString());
-        assertEquals("HushGram", nameIn(pageHeader()));
-    }
-
-    /**
-     * A header already on screen changes with the rows: after a change the list draws the header
-     * again into the view it drew before, so the name and the logo can't be set only when it's made.
-     */
-    @Test public void aHeaderAlreadyDrawnShowsTheNewNameAndLogo() throws Exception {
-        open();
-        View shown = pageHeader();
-        assertEquals("HushGram", nameIn(shown));
-
-        HushgramPreferenceFragment.SettingsNameRow row =
-                (HushgramPreferenceFragment.SettingsNameRow) page.findPreference(Settings.SETTINGS_HEADER_NAME.key);
-        row.showDialog(null);
-        row.getEditText().setText("  Lane Gram ");
-        ((AlertDialog) row.getDialog()).getButton(AlertDialog.BUTTON_POSITIVE).performClick();
-        SettingsHeader.keepPicture(app(), new ByteArrayInputStream(picture(100, 100, Color.RED)));
-        page.headerChanged();
-        finish();
-
-        View again = pageHeaderAgain(shown);
-        assertTrue("the list's view is drawn again, not made anew", again == shown);
-        assertEquals("Lane Gram", nameIn(again));
-        Drawable drawn = logoIn(again);
-        assertTrue(String.valueOf(drawn), drawn instanceof BitmapDrawable);
-        assertEquals(Color.RED, ((BitmapDrawable) drawn).getBitmap().getPixel(10, 10));
-
-        Preference reset = page.findPreference(HushgramPreferenceFragment.RESET_SETTINGS_HEADER_KEY);
-        reset.getOnPreferenceClickListener().onPreferenceClick(reset);
-        finish();
-        again = pageHeaderAgain(shown);
-        assertEquals("HushGram", nameIn(again));
-        drawn = logoIn(again);
-        assertFalse("HushGram's logo again, not the picture",
-                drawn instanceof BitmapDrawable && ((BitmapDrawable) drawn).getBitmap().getPixel(10, 10) == Color.RED);
-    }
 }

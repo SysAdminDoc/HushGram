@@ -17,6 +17,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.DrawableContainer;
@@ -90,7 +91,7 @@ public final class ScreenColors {
     /** Calm validation feedback on the charcoal dialog surface. */
     public final int error;
 
-    /** The colours the screen on show was built with, or null for the black page. */
+    /** The colours the screen on show was built with, or null for the system-following palette. */
     @Nullable
     static volatile ScreenColors shown;
     public static final ScreenColors DEFAULT = new ScreenColors(SettingsStatus.pureBlack());
@@ -109,27 +110,25 @@ public final class ScreenColors {
     private static volatile Boolean instagramNight;
 
     /**
-     * The colours to paint with now: the screen's own, or the white ones while Light settings page
-     * is on and the settings show, or the black ones while Black settings page is on, or
-     * {@link #DEFAULT}. Read each time, so a flip of the switch shows on the next bind.
+     * The colours to paint with now. The settings screen follows the Instagram screen's light or
+     * dark mode and uses the same palette for every settings page.
      */
     public static ScreenColors current() {
         ScreenColors colors = shown;
         if (colors != null) return colors;
         if (!Utils.settingsReady()) return DEFAULT;
         if (SETTINGS_SCREENS.get() > 0) return settingsPage();
-        return Settings.SETTINGS_BLACK_LOOK.savedValue() ? BLACK : DEFAULT;
+        return DEFAULT;
     }
 
-    /** The colours the settings screen shows in, whether or not it's up yet: the shortcut's cover takes them. */
+    /**
+     * The light or dark palette of the redesigned settings screen and its cover: Instagram's own,
+     * or the dark one while Settings page follows dark mode is off.
+     */
     static ScreenColors settingsPage() {
-        if (!Utils.settingsReady()) return DEFAULT;
-        if (Settings.SETTINGS_INSTAGRAM_LOOK.savedValue()) return instagram();
-        // Settings page follows dark mode (#930): white or dark as Instagram is, whatever Light says.
-        boolean light = Settings.SETTINGS_FOLLOW_DARK_MODE.savedValue()
-                ? !instagramIsNight() : Settings.SETTINGS_LIGHT_LOOK.savedValue();
-        if (light) return LIGHT;
-        return Settings.SETTINGS_BLACK_LOOK.savedValue() ? BLACK : DEFAULT;
+        // Settings page follows dark mode (#930): white or dark as Instagram is. Off keeps it dark.
+        if (Utils.settingsReady() && !Settings.SETTINGS_FOLLOW_DARK_MODE.savedValue()) return BLACK;
+        return instagramIsNight() ? BLACK : LIGHT;
     }
 
     /** Instagram settings page's colours: dark or light as {@link #instagramIsNight} says. */
@@ -210,44 +209,44 @@ public final class ScreenColors {
     ScreenColors(boolean pureBlack, boolean light) {
         this.light = light;
         flat = false;
+        // The southstar21 settings palette: grouped iOS-style surfaces, Instagram blue for links and
+        // the back label, green for a switch that is on.
         if (light) {
-            background = Color.WHITE;
+            background = 0xFFF2F2F7;
             dialog = Color.WHITE;
-            // 19:1 on the page, 17:1 on the card.
-            title = 0xFF0C1014;
-            summary = 0xFF5C5C5C;
-            // Quieter than the summary, so lighter here, and still 4.8:1 on the card.
-            hint = 0xFF6B6B6B;
-            // Instagram's indigo, darkened to 7:1 on white for the section titles and icons.
-            heading = 0xFF3346D3;
-            accent = 0xFF4A5DF9;
-            // 3.6:1 on the card, with the near-black thumb at 4.7:1 on it.
-            switchOff = 0xFF7A7F85;
-            card = 0xFFF2F3F5;
-            outline = 0xFFDBDBDB;
-            iconSurface = 0xFFE6E8EB;
+            title = Color.BLACK;
+            summary = 0xFF6C6C70;
+            hint = 0xFF77777C;
+            heading = ACCENT;
+            accent = ACCENT;
+            switchOff = 0xFFE9E9EA;
+            card = Color.WHITE;
+            outline = 0xFFE5E5EA;
+            iconSurface = 0xFFE5E5EA;
             onAccent = Color.WHITE;
             // Material 3's error at tone 40, 5.8:1 on the card.
             error = 0xFFBA1A1A;
             return;
         }
         background = Color.BLACK;
-        dialog = pureBlack ? Color.BLACK : 0xFF18161D;
-        title = 0xFFF8F5F8;
-        summary = 0xFFAAA5AF;
+        dialog = 0xFF2C2C2E;
+        title = 0xFFF5F5F5;
+        summary = 0xFF98989F;
         hint = 0xFF8C8792;
-        // Instagram's own blues (AccentColor.role): its link on a dark screen, 7:1 on the charcoal,
-        // and its Prism indigo button fill, which white text reads on at 5:1.
-        heading = 0xFF85A1FF;
-        accent = 0xFF4A5DF9;
-        // At least 3:1 against either charcoal surface, with a white thumb above 5:1.
-        switchOff = 0xFF696370;
-        card = pureBlack ? Color.BLACK : 0xFF151419;
-        outline = 0xFF2D2832;
-        iconSurface = 0xFF211D27;
+        heading = ACCENT;
+        accent = ACCENT;
+        switchOff = 0xFF39393D;
+        card = 0xFF1C1C1E;
+        outline = 0xFF38383A;
+        iconSurface = 0xFF2C2C2E;
         onAccent = Color.WHITE;
         error = 0xFFFFB4AB;
     }
+
+    /** Instagram blue, the settings screen's link and accent colour. */
+    static final int ACCENT = 0xFF0095F6;
+    /** A switch that is on. */
+    static final int GREEN = 0xFF34C759;
 
     /** Every colour given, for Instagram's own look. */
     private ScreenColors(boolean light, int background, int dialog, int title, int summary, int hint, int heading,
@@ -399,10 +398,8 @@ public final class ScreenColors {
         TextView title = row.findViewById(android.R.id.title);
         if (title != null) {
             title.setTextColor(dimmedWhenDisabled(this.title));
-            title.setTextSize(TypedValue.COMPLEX_UNIT_SP,
-                    "hushgram_status".equals(preference.getKey()) ? 14 : overview ? 15 : 16);
-            // Instagram's rows name themselves in its regular weight.
-            title.setTypeface(Typeface.create(flat ? "sans-serif" : "sans-serif-medium", Typeface.NORMAL));
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, "hushgram_status".equals(preference.getKey()) ? 14 : 16);
+            title.setTypeface(Typeface.DEFAULT);
             if (title.getParent() instanceof View) {
                 View text = (View) title.getParent();
                 text.setPadding(0, 0, 0, 0);
@@ -412,46 +409,96 @@ public final class ScreenColors {
         TextView summary = row.findViewById(android.R.id.summary);
         if (summary != null) {
             summary.setTextColor(disabledSummary());
-            summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, overview ? 12 : 13);
+            summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             summary.setLineSpacing(0, 1);
+            summary.setPadding(0, dp(row, 2), dp(row, 8), 0);
         }
         View widget = row.findViewById(android.R.id.switch_widget);
         if (widget instanceof Switch) {
             int[][] states = {{-android.R.attr.state_enabled, android.R.attr.state_checked},
                     {-android.R.attr.state_enabled}, {android.R.attr.state_checked}, {}};
             Switch toggle = (Switch) widget;
-            // Material 3 switches (#923) go with any of the looks, in its colours.
+            // Material 3 switches (#923): Material's track and handles, in this page's switch colours.
             boolean material = Utils.settingsReady() && Settings.SETTINGS_MATERIAL_SWITCHES.savedValue();
-            toggle.setThumbDrawable(material ? materialThumb(row) : flat ? instagramThumb(row) : squareThumb(row));
-            toggle.setTrackDrawable(material ? materialTrack(row, states) : flat ? instagramTrack(row) : squareTrack(row));
-            toggle.setSwitchMinWidth(dp(row, material || flat ? INSTAGRAM_TRACK_WIDTH_DP : 40));
-            toggle.setSplitTrack(false);
-            int handleOff = material ? switchOff : offThumb();
-            toggle.setThumbTintList(new ColorStateList(states, new int[]{half(onAccent), half(handleOff), onAccent, handleOff}));
-            // Material's track carries its own fill and outline for each state, so no tint goes over them.
-            toggle.setTrackTintList(material ? null
-                    : new ColorStateList(states, new int[]{half(accent), half(switchOff), accent, switchOff}));
+            if (material) {
+                toggle.setThumbDrawable(materialThumb(row));
+                toggle.setTrackDrawable(materialTrack(row, states));
+                toggle.setSwitchMinWidth(dp(row, INSTAGRAM_TRACK_WIDTH_DP));
+                toggle.setSplitTrack(false);
+                toggle.setThumbTintList(new ColorStateList(states, new int[]{half(Color.WHITE), half(switchOff), Color.WHITE, switchOff}));
+                // Material's track carries its own fill and outline for each state, so no tint goes over them.
+                toggle.setTrackTintList(null);
+            } else {
+                if (isMaterialSwitch(toggle)) {
+                    // A recycled row that was Material's: back to the theme's own switch.
+                    Switch plain = new Switch(row.getContext());
+                    toggle.setThumbDrawable(plain.getThumbDrawable());
+                    toggle.setTrackDrawable(plain.getTrackDrawable());
+                    toggle.setSwitchMinWidth(plain.getSwitchMinWidth());
+                    toggle.setSplitTrack(plain.getSplitTrack());
+                }
+                if (flat) {
+                    toggle.setThumbDrawable(instagramThumb(row));
+                    toggle.setTrackDrawable(instagramTrack(row));
+                    toggle.setSwitchMinWidth(dp(row, INSTAGRAM_TRACK_WIDTH_DP));
+                    toggle.setSplitTrack(false);
+                }
+                // The southstar21 switch: the theme's own switch, a white thumb over a green track,
+                // and a pale grey one when off (a grey thumb and a charcoal track in the dark).
+                int thumbOff = light ? Color.WHITE : 0xFFCCCCCC;
+                toggle.setThumbTintList(new ColorStateList(states, new int[]{half(Color.WHITE), half(thumbOff), Color.WHITE, thumbOff}));
+                toggle.setTrackTintList(new ColorStateList(states, new int[]{half(GREEN), half(switchOff), GREEN, switchOff}));
+            }
         }
         paintChevron(row, preference);
+        DescriptionInfo.bind(row, preference);
         ImageView icon = row.findViewById(android.R.id.icon);
-        // Decoration: the row's title already says what it is, so a screen reader skips the icon.
-        if (icon != null) icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        if (icon != null && preference.getIcon() != null) {
-            ViewGroup.LayoutParams imageSize = icon.getLayoutParams();
-            imageSize.width = dp(row, 24);
-            imageSize.height = dp(row, 24);
-            icon.setLayoutParams(imageSize);
+        // Only a category's row on the list leads with a tile. A control inside a card is plain text.
+        HushgramPreferenceFragment.Row action = preference instanceof HushgramPreferenceFragment.Row
+                ? (HushgramPreferenceFragment.Row) preference : null;
+        boolean tile = icon != null && leadsWithTile(preference);
+        if (icon != null) {
+            icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            ViewGroup.LayoutParams size = icon.getLayoutParams();
+            size.width = tile ? dp(row, TILE_DP) : 0;
+            size.height = tile ? dp(row, TILE_DP) : 0;
+            icon.setLayoutParams(size);
+            icon.setVisibility(tile ? View.VISIBLE : View.GONE);
             icon.setPadding(0, 0, 0, 0);
-            icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-            // Instagram's settings draw their icons in the text's colour.
-            icon.setImageTintList(dimmedWhenDisabled(flat ? this.title : heading));
             icon.setBackground(null);
+            icon.setImageTintList(null);
+            icon.setScaleType(ImageView.ScaleType.FIT_XY);
             if (icon.getParent() instanceof ViewGroup) {
                 ViewGroup frame = (ViewGroup) icon.getParent();
-                frame.setPaddingRelative(0, 0, dp(row, 14), 0);
-                ViewGroup.LayoutParams size = frame.getLayoutParams();
-                size.width = dp(row, 38);
-                frame.setLayoutParams(size);
+                frame.setVisibility(tile ? View.VISIBLE : View.GONE);
+                frame.setPaddingRelative(0, 0, tile ? dp(row, TILE_GAP_DP) : 0, 0);
+                ViewGroup.LayoutParams frameSize = frame.getLayoutParams();
+                frameSize.width = tile ? dp(row, TILE_DP + TILE_GAP_DP) : 0;
+                frame.setLayoutParams(frameSize);
+            }
+            float density = row.getResources().getDisplayMetrics().density;
+            if (tile && action != null) {
+                icon.setImageDrawable(SettingsGlyphs.tile(action.tile, action.tileColor, density));
+            } else if (tile) {
+                icon.setImageDrawable(((HushgramPreferenceFragment.Heading) preference).tile(density));
+            }
+        }
+        if (title != null && (action == null || !action.button) && title.getGravity() == Gravity.CENTER) {
+            // A recycled row that was a button: back to a title that starts the line.
+            title.setGravity(Gravity.START);
+            ViewGroup.LayoutParams wrap = title.getLayoutParams();
+            wrap.width = ViewGroup.LayoutParams.WRAP_CONTENT;
+            title.setLayoutParams(wrap);
+        }
+        if (action != null && title != null) {
+            if (action.titleColor != 0) title.setTextColor(dimmedWhenDisabled(action.titleColor));
+            if (action.button) {
+                title.setTextColor(dimmedWhenDisabled(ACCENT));
+                title.setGravity(Gravity.CENTER);
+                title.setTextAlignment(View.TEXT_ALIGNMENT_GRAVITY);
+                ViewGroup.LayoutParams fill = title.getLayoutParams();
+                fill.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                title.setLayoutParams(fill);
             }
         }
         paintSurface(row, preference, opensCard(preference), closesCard(preference));
@@ -467,23 +514,6 @@ public final class ScreenColors {
      * counts as 20 wide: two of them and the track's padding fill the 52 pill, and it travels 20.
      */
     private static final int INSTAGRAM_HANDLE_SIDE_DP = 2;
-
-    private static Drawable squareThumb(View row) {
-        GradientDrawable thumb = new GradientDrawable();
-        thumb.setShape(GradientDrawable.RECTANGLE);
-        thumb.setCornerRadius(dp(row, 4));
-        thumb.setSize(dp(row, 20), dp(row, 20));
-        thumb.setColor(Color.WHITE);
-        return thumb;
-    }
-
-    private static Drawable squareTrack(View row) {
-        GradientDrawable track = new GradientDrawable();
-        track.setCornerRadius(dp(row, 6));
-        track.setSize(dp(row, 40), dp(row, 24));
-        track.setColor(Color.WHITE);
-        return track;
-    }
 
     /**
      * The round handle, kept at its own size in the middle of the pill's height so the pill shows
@@ -531,7 +561,7 @@ public final class ScreenColors {
      * gives the switch a width to measure before it has said whether it's on.
      */
     private static Drawable materialThumb(View row) {
-        StateListDrawable thumb = new StateListDrawable();
+        StateListDrawable thumb = new MaterialThumb();
         thumb.addState(new int[]{android.R.attr.state_checked}, materialHandle(row, MATERIAL_HANDLE_ON_DP));
         thumb.addState(new int[]{}, materialHandle(row, MATERIAL_HANDLE_OFF_DP));
         Drawable.ConstantState shared = thumb.getConstantState();
@@ -539,6 +569,14 @@ public final class ScreenColors {
             ((DrawableContainer.DrawableContainerState) shared).setConstantSize(true);
         }
         return thumb;
+    }
+
+    /** Marks the handle Material 3's switch was given, so a recycled row's can be told from the theme's own. */
+    private static final class MaterialThumb extends StateListDrawable { }
+
+    /** Whether [toggle] still wears Material 3's handle from an earlier bind. */
+    static boolean isMaterialSwitch(Switch toggle) {
+        return toggle.getThumbDrawable() instanceof MaterialThumb;
     }
 
     private static Drawable materialHandle(View row, int sizeDp) {
@@ -559,7 +597,7 @@ public final class ScreenColors {
     }
 
     /**
-     * Material 3's track: Instagram's 52 by 32 pill, filled in the accent with the same outline while
+     * Material 3's track: Instagram's 52 by 32 pill, filled in the page's green with the same outline while
      * on, and while off an outline in the off colour, which the handle shares, round the row's own
      * surface. That colour clears 3:1 on every surface the look has; the darker icon surface under
      * it came to 2.9:1 on the black look. A switch on a row that takes no taps shows them all at
@@ -570,9 +608,9 @@ public final class ScreenColors {
         pill.setCornerRadius(dp(row, INSTAGRAM_TRACK_HEIGHT_DP / 2));
         int width = dp(row, INSTAGRAM_TRACK_WIDTH_DP);
         pill.setSize(width, dp(row, INSTAGRAM_TRACK_HEIGHT_DP));
-        pill.setColor(new ColorStateList(states, new int[]{half(accent), Color.TRANSPARENT, accent, Color.TRANSPARENT}));
+        pill.setColor(new ColorStateList(states, new int[]{half(GREEN), Color.TRANSPARENT, GREEN, Color.TRANSPARENT}));
         pill.setStroke(dp(row, MATERIAL_OUTLINE_DP),
-                new ColorStateList(states, new int[]{half(accent), half(switchOff), accent, switchOff}));
+                new ColorStateList(states, new int[]{half(GREEN), half(switchOff), GREEN, switchOff}));
         LayerDrawable track = new LayerDrawable(new Drawable[]{pill});
         int slid = dp(row, INSTAGRAM_HANDLE_DP) - 2 * dp(row, INSTAGRAM_HANDLE_SIDE_DP);
         int side = (width - 2 * slid) / 2;
@@ -588,18 +626,20 @@ public final class ScreenColors {
      */
     static boolean opensCard(Preference preference) {
         PreferenceGroup parent = preference.getParent();
-        if (parent == null) return true;
+        if (parent == null || standsAlone(preference)) return true;
         int at = indexIn(parent, preference);
         if (at <= 0) return true;
+        if (standsAlone(parent.getPreference(at - 1))) return true;
         return !(parent instanceof PreferenceCategory) && !sharesCard(parent.getPreference(at - 1), preference);
     }
 
     /** Whether [preference] is the bottom row of its card. */
     static boolean closesCard(Preference preference) {
         PreferenceGroup parent = preference.getParent();
-        if (parent == null) return true;
+        if (parent == null || standsAlone(preference)) return true;
         int at = indexIn(parent, preference);
         if (at < 0 || at == parent.getPreferenceCount() - 1) return true;
+        if (standsAlone(parent.getPreference(at + 1))) return true;
         return !(parent instanceof PreferenceCategory) && !sharesCard(preference, parent.getPreference(at + 1));
     }
 
@@ -611,6 +651,7 @@ public final class ScreenColors {
     private static boolean sharesCard(Preference above, Preference below) {
         // A category open in place shows its rows under its own, so the next one starts a card.
         if (above instanceof HushgramPreferenceFragment.Heading && ((HushgramPreferenceFragment.Heading) above).expanded) return false;
+        if (isAppAction(above) && isAppAction(below)) return true;
         return (opensPage(above) && (opensPage(below) || closesPage(below))) || (closesPage(above) && closesPage(below))
                 || (backup(above) && backup(below));
     }
@@ -619,6 +660,17 @@ public final class ScreenColors {
     private static boolean backup(Preference preference) {
         String key = preference.getKey();
         return HushgramPreferenceFragment.EXPORT_ROW_KEY.equals(key) || HushgramPreferenceFragment.IMPORT_ROW_KEY.equals(key);
+    }
+
+    /** A button that is a card of its own: a page's Reset to defaults. */
+    private static boolean standsAlone(Preference preference) {
+        return preference instanceof HushgramPreferenceFragment.Row && ((HushgramPreferenceFragment.Row) preference).button;
+    }
+
+    /** Restart Instagram and Reset all settings, which share the App card. */
+    private static boolean isAppAction(Preference preference) {
+        String key = preference.getKey();
+        return HushgramPreferenceFragment.RESTART_ROW_KEY.equals(key) || HushgramPreferenceFragment.RESET_ALL_ROW_KEY.equals(key);
     }
 
     /** Report a problem, If your account gets suspended and Support HushGram, which end the page. */
@@ -640,8 +692,8 @@ public final class ScreenColors {
     }
 
     /** A card's outer corners, and the small ones where two of its rows meet (#650). */
-    static final int CARD_RADIUS_DP = 20;
-    static final int JOIN_RADIUS_DP = 4;
+    static final int CARD_RADIUS_DP = 14;
+    static final int JOIN_RADIUS_DP = 0;
 
     /**
      * Group boundaries follow the visible rows, including a filtered search result. A card's rows
@@ -655,28 +707,143 @@ public final class ScreenColors {
             paintFlat(row, preference, overview);
             return;
         }
-        float top = dp(row, first ? CARD_RADIUS_DP : JOIN_RADIUS_DP);
-        float bottom = dp(row, last ? CARD_RADIUS_DP : JOIN_RADIUS_DP);
-        GradientDrawable surface = new GradientDrawable();
-        surface.setColor(card);
-        surface.setStroke(dp(row, 1), preference.isSelectable() ? interactionOutline(outline)
-                : ColorStateList.valueOf(outline));
-        surface.setCornerRadii(new float[]{top, top, top, top, bottom, bottom, bottom, bottom});
-        // Cards keep clear of both screen edges, so no stroke runs along one.
-        int side = dp(row, 18);
-        int above = first ? 6 : 1;
-        int below = last ? 6 : 1;
-        Drawable inset = new InsetDrawable(surface, side, dp(row, above), side, dp(row, below));
+        boolean heading = preference instanceof HushgramPreferenceFragment.Heading;
+        // A card's rows meet with a hairline, and only its first and last rows have round corners.
+        float top = first ? dp(row, CARD_RADIUS_DP) : 0;
+        float bottom = last ? dp(row, CARD_RADIUS_DP) : 0;
+        // The divider starts at the text, past the tile when the row has one.
+        int past = leadsWithTile(preference) ? TILE_DP + TILE_GAP_DP : 0;
+        int dividerStart = dp(row, CARD_SIDE_DP + 16 + past);
+        // The space above a card is the row's padding, but it is not the card's: the card starts below it.
+        int gap = first && !isAfterLabel(preference) ? dp(row, SECTION_GAP_DP) : 0;
+        CardSurface surface = new CardSurface(card, top, bottom, dp(row, CARD_SIDE_DP), gap, last ? 0 : outline,
+                dividerStart, hairline(row));
+        CardSurface mask = new CardSurface(Color.BLACK, top, bottom, dp(row, CARD_SIDE_DP), gap, 0, 0, 0);
         row.setBackground(preference.isSelectable()
-                ? new RippleDrawable(interactionRipple(heading), inset, null).mutate() : inset);
-        // Explicit padding after the inset background prevents its padding from moving the text.
-        int horizontal = overview ? 32 : 30;
-        int vertical = overview ? 6 : 10;
-        row.setPaddingRelative(dp(row, horizontal), dp(row, vertical + above),
-                dp(row, horizontal), dp(row, vertical + below));
-        row.setMinimumHeight(dp(row, "hushgram_view_toggle".equals(preference.getKey())
-                || "hushgram_grid_toggle".equals(preference.getKey()) ? 48
-                : "hushgram_status".equals(preference.getKey()) ? 56 : overview ? 56 : 64));
+                ? new RippleDrawable(ColorStateList.valueOf(light ? 0x1A000000 : 0x33FFFFFF), surface, mask).mutate()
+                : surface);
+        // Explicit padding after the background, which would otherwise move the text.
+        row.setPaddingRelative(dp(row, CARD_SIDE_DP + 16), dp(row, 10) + gap,
+                dp(row, CARD_SIDE_DP + 14), dp(row, 10));
+        boolean button = preference instanceof HushgramPreferenceFragment.Row && ((HushgramPreferenceFragment.Row) preference).button;
+        row.setMinimumHeight(dp(row, button ? 50 : heading && overview ? 60 : 52));
+    }
+
+    /** A row's tile, and the space between it and the text. The same for a category and an App action. */
+    static final int TILE_DP = 32;
+    static final int TILE_GAP_DP = 12;
+
+    /** Whether [preference] leads with a tile: a category on the list, or an action of the App card. */
+    private static boolean leadsWithTile(Preference preference) {
+        if (preference instanceof HushgramPreferenceFragment.Heading) return preference.getIcon() != null;
+        return preference instanceof HushgramPreferenceFragment.Row && ((HushgramPreferenceFragment.Row) preference).tile != null;
+    }
+
+    /** The side margin of every card, as the page's padding is in the southstar21 menu. */
+    static final int CARD_SIDE_DP = 16;
+    /** The space above a card that no section label sits over. */
+    static final int SECTION_GAP_DP = 20;
+
+    /** A hairline: half a dp, one pixel at the least. */
+    static int hairline(View view) {
+        return Math.max(1, Math.round(0.5f * view.getResources().getDisplayMetrics().density));
+    }
+
+    /** Whether the row above [preference] is a label that gives the card its space. */
+    private static boolean isAfterLabel(Preference preference) {
+        PreferenceGroup parent = preference.getParent();
+        if (parent == null) return false;
+        int at = indexIn(parent, preference);
+        if (at <= 0) return parent instanceof PreferenceCategory;
+        Preference above = parent.getPreference(at - 1);
+        return above instanceof SectionLabel || above instanceof HushgramPreferenceFragment.Heading
+                && !((HushgramPreferenceFragment.Heading) above).collapsible;
+    }
+
+    /** Marks a row that is a section's label, not a card's row. */
+    interface SectionLabel { }
+
+    /**
+     * One row's slice of its card: the card colour with round corners at the card's top and bottom,
+     * and the divider along the row's foot, starting past the icon when the rows have one.
+     */
+    static final class CardSurface extends Drawable {
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint line = new Paint();
+        private final Path shape = new Path();
+        private final float top;
+        private final float bottom;
+        private final int side;
+        /** Room above the card inside the row, left unpainted: the space between it and what is above. */
+        private final int topInset;
+        private final int dividerStart;
+        private final int dividerHeight;
+        private final boolean divider;
+
+        CardSurface(int color, float top, float bottom, int side, int topInset, int dividerColor, int dividerStart,
+                    int dividerHeight) {
+            this.top = top;
+            this.bottom = bottom;
+            this.side = side;
+            this.topInset = topInset;
+            this.dividerStart = dividerStart;
+            this.dividerHeight = dividerHeight;
+            this.divider = dividerColor != 0;
+            fill.setColor(color);
+            line.setColor(dividerColor);
+        }
+
+        /** The corner radius at the card's top, 0 inside it. */
+        float topRadius() {
+            return top;
+        }
+
+        /** The corner radius at the card's bottom, 0 inside it. */
+        float bottomRadius() {
+            return bottom;
+        }
+
+        /** The space above the card inside its row, in pixels: the row's padding, not the card's. */
+        int topInset() {
+            return topInset;
+        }
+
+        /** The card's fill colour. */
+        int color() {
+            return fill.getColor();
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            Rect bounds = getBounds();
+            RectF card = new RectF(bounds.left + side, bounds.top + topInset, bounds.right - side, bounds.bottom);
+            shape.rewind();
+            shape.addRoundRect(card, new float[]{top, top, top, top, bottom, bottom, bottom, bottom}, Path.Direction.CW);
+            canvas.drawPath(shape, fill);
+            if (divider) {
+                boolean rtl = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+                float left = rtl ? card.left : bounds.left + dividerStart;
+                float right = rtl ? bounds.right - dividerStart : card.right;
+                canvas.drawRect(left, bounds.bottom - dividerHeight, right, bounds.bottom, line);
+            }
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            fill.setAlpha(alpha);
+            invalidateSelf();
+        }
+
+        @Override
+        public void setColorFilter(@Nullable ColorFilter filter) {
+            fill.setColorFilter(filter);
+            invalidateSelf();
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
     }
 
     /** Instagram's rows reach from edge to edge, with its 16 at each side. */
@@ -700,23 +867,15 @@ public final class ScreenColors {
                 || "hushgram_grid_toggle".equals(preference.getKey()) ? 48 : 56));
     }
 
-    /** A group's name over its first category: quiet, in sentence case, outside any card (#642). */
+    /**
+     * A group's name over its first category: the southstar21 section label, 13 sp in capitals with
+     * a little letter spacing, outside any card.
+     */
     void paintGroupLabel(View row) {
-        TextView title = row.findViewById(android.R.id.title);
-        if (title != null) {
-            title.setTextColor(summary);
-            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            title.setLetterSpacing(0.02f);
-            title.setAllCaps(false);
-        }
-        row.setBackground(null);
-        int side = flat ? FLAT_SIDE_DP : 30;
-        row.setPaddingRelative(dp(row, side), dp(row, 18), dp(row, side), dp(row, 4));
-        row.setMinimumHeight(0);
+        paintSectionLabel(row);
     }
 
-    /** A section title. Under Instagram's look, its plain grey name in sentence case, as Instagram's settings name theirs. */
+    /** A section title, painted as the southstar21 section label. */
     void paintHeading(View row) {
         TextView title = row.findViewById(android.R.id.title);
         if (flat) {
@@ -730,14 +889,21 @@ public final class ScreenColors {
             row.setPaddingRelative(dp(row, FLAT_SIDE_DP), dp(row, 20), dp(row, FLAT_SIDE_DP), dp(row, 8));
             return;
         }
+        paintSectionLabel(row);
+    }
+
+    private void paintSectionLabel(View row) {
+        TextView title = row.findViewById(android.R.id.title);
         if (title != null) {
-            title.setTextColor(heading);
-            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-            title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            title.setLetterSpacing(0.055f);
+            title.setTextColor(summary);
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            title.setTypeface(Typeface.DEFAULT);
+            title.setLetterSpacing(0.03f);
             title.setAllCaps(true);
         }
-        row.setPaddingRelative(dp(row, 22), dp(row, 20), dp(row, 22), dp(row, 8));
+        row.setBackground(null);
+        row.setPaddingRelative(dp(row, CARD_SIDE_DP + 16), dp(row, 24), dp(row, CARD_SIDE_DP + 16), dp(row, 7));
+        row.setMinimumHeight(0);
     }
 
     /** Marks the chevron a row was given, so a recycled row's can be found and taken off. */
@@ -773,6 +939,7 @@ public final class ScreenColors {
             }
             return;
         }
+        boolean category = preference instanceof HushgramPreferenceFragment.Heading;
         ImageView image;
         if (chevron instanceof ImageView) {
             image = (ImageView) chevron;
@@ -781,17 +948,22 @@ public final class ScreenColors {
             image.setTag(CHEVRON);
             // The row already tells a screen reader it's a button; the shape adds nothing to hear.
             image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            frame.addView(image, new LinearLayout.LayoutParams(dp(row, 16), dp(row, 24)));
+            frame.addView(image, new LinearLayout.LayoutParams(dp(row, 18), dp(row, 18)));
         }
-        Drawable drawn = image.getDrawable();
-        int direction = preference instanceof HushgramPreferenceFragment.Heading
-                ? ((HushgramPreferenceFragment.Heading) preference).expanded ? -1 : 1 : 0;
-        if (!(drawn instanceof Chevron) || ((Chevron) drawn).color != summary
-                || ((Chevron) drawn).direction != direction) {
-            image.setImageDrawable(new Chevron(summary, dp(row, 2), direction));
-        }
+        // The southstar21 chevron: 18 dp square on a category's row, 12 by 20 on a row that opens a dialog.
+        ViewGroup.LayoutParams size = image.getLayoutParams();
+        size.width = dp(row, category ? 18 : 12);
+        size.height = dp(row, category ? 18 : 20);
+        image.setLayoutParams(size);
+        image.setImageDrawable(SettingsGlyphs.chevron(tertiary(),
+                row.getResources().getDisplayMetrics().density, false));
         image.setEnabled(preference.isEnabled());
         frame.setVisibility(View.VISIBLE);
+    }
+
+    /** The quietest text colour: a chevron's. */
+    int tertiary() {
+        return light ? 0xFFAEAEB2 : 0xFF636366;
     }
 
     /**
@@ -935,7 +1107,6 @@ public final class ScreenColors {
             // Centred by gravity, which a start alignment from showAllText would override.
             title.setTextAlignment(View.TEXT_ALIGNMENT_GRAVITY);
             title.setTextSize(22);
-            ShimmerTitle.wear(title);
             title.setTypeface(Typeface.create("sans-serif-medium", 0));
             Drawable icon = SettingsIcons.icon(row.getContext(), SettingsIcons.ABOUT, palette.heading);
             icon.setBounds(0, 0, dp(row, 56), dp(row, 56));
@@ -979,7 +1150,6 @@ public final class ScreenColors {
         TextView title = titleId == 0 ? null : dialog.findViewById(titleId);
         if (title != null) {
             // In the gradient, as every HushGram title is.
-            ShimmerTitle.wear(title);
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
             title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             title.setSingleLine(false);

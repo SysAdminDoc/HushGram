@@ -116,13 +116,12 @@ public class MetaSeesTest {
         assertEquals(DESCRIPTION, String.valueOf(row.getSummary()));
     }
 
-    /** With descriptions behind the "i", the description goes there and the red line stays in sight. */
+    /** With descriptions behind the "?", the description goes there and the red line stays in sight. */
     @Test public void behindTheInfoMarkTheRedLineStays() {
         Settings.DESCRIPTIONS_BEHIND_INFO.save(true);
         View view = bind(marked(), null);
-        TextView title = view.findViewById(android.R.id.title);
         TextView summary = view.findViewById(android.R.id.summary);
-        assertTrue("the i is still at the title's end", title.getCompoundDrawablesRelative()[2] instanceof DescriptionInfo.Mark);
+        assertNotNull("the ? is still there", view.findViewWithTag(DescriptionInfo.BUTTON_TAG));
         assertEquals(View.VISIBLE, summary.getVisibility());
         assertEquals(LINE, summary.getText().toString());
         Spanned text = (Spanned) summary.getText();

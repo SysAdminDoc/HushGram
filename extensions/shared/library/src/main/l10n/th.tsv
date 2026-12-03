@@ -51,7 +51,6 @@ From the next start, every switch but Debug logging acts as if it were off. Chan
 Full-size Reels icon	ไอคอนรีลส์ขนาดเต็ม
 Here it is.	อยู่ที่นี่แล้ว
 Hides comments that hold a word or phrase from the list too, and comments by an account the list names with @. A hidden comment's replies go with it.	ซ่อนความคิดเห็นที่มีคำหรือวลีจากรายการด้วย และความคิดเห็นของบัญชีที่รายการระบุด้วย @ คำตอบของความคิดเห็นที่ซ่อนจะหายไปด้วย
-Instagram settings page	หน้าการตั้งค่าแบบ Instagram
 Jump to a date	ข้ามไปยังวันที่
 Jump to the first message	ข้ามไปยังข้อความแรก
 Jump to the first message or a date	ข้ามไปยังข้อความแรกหรือวันที่
@@ -61,7 +60,6 @@ Loading older messages. %1$d messages so far.	กำลังโหลดข้�
 Lock these settings	ล็อกการตั้งค่าเหล่านี้
 Mark a chat seen when you reply	ทำเครื่องหมายว่าอ่านแชทแล้วเมื่อคุณตอบกลับ
 Mark a chat seen when you react	ทำเครื่องหมายว่าอ่านแชทแล้วเมื่อคุณแสดงความรู้สึก
-Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	แถว สวิตช์ และสีเรียบๆ แบบการตั้งค่าของ Instagram เอง มืดหรือสว่างตาม Instagram ใช้แทนหน้าการตั้งค่าสีดำและหน้าการตั้งค่าสีสว่างขณะที่เปิดอยู่
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	การแสดงความรู้สึกต่อข้อความในแชทจะทำให้อีกฝ่ายเห็นว่าคุณได้อ่านถึงข้อความนั้นแล้ว ส่วนข้อความที่พวกเขาส่งมาหลังจากนั้นจะยังคงไม่ขึ้นว่าอ่านแล้วสำหรับพวกเขา
 No messages found to save.	ไม่พบข้อความที่จะบันทึก
 Pick a wait from 1 to 72 hours. Locked, nothing here changes until you ask to unlock and the wait is over.	เลือกระยะเวลารอตั้งแต่ 1 ถึง 72 ชั่วโมง เมื่อล็อกแล้ว จะไม่สามารถเปลี่ยนสิ่งใดที่นี่ได้จนกว่าคุณจะขอปลดล็อกและระยะเวลารอสิ้นสุดลง
@@ -802,13 +800,6 @@ Hide comments	ซ่อนความคิดเห็น
 Hide memories and recaps	ซ่อนความทรงจำและสรุปผลย้อนหลัง
 Hide story rewinds	ซ่อนสตอรี่ย้อนความหลัง
 Nothing in the row of stories at the top of Home loads, your own story included, and highlights on profiles stay empty too. Saves data. A story ring on a profile or in a chat still opens its stories.	แถวสตอรี่ที่ด้านบนของหน้าหลักจะไม่โหลดสิ่งใดเลย รวมถึงสตอรี่ของคุณเองด้วย และไฮไลท์บนโปรไฟล์จะยังคงว่างเปล่า ช่วยประหยัดข้อมูล ทั้งนี้วงแหวนสตอรี่บนโปรไฟล์หรือในแชทจะยังคงเปิดสตอรี่ได้ตามปกติ
-Expandable categories	หมวดหมู่ที่ขยายได้
-Tap a category to show or hide its settings on this page.	แตะหมวดหมู่เพื่อแสดงหรือซ่อนการตั้งค่าในหน้านี้
-# context: Settings entry switch; with it on, tapping a settings category opens that category alone on its own page
-Categories on their own page	แสดงหมวดหมู่ในหน้าของตัวเอง
-With Expandable categories on, a tap opens a category on a page of its own. Back takes you to the list.	เมื่อเปิดใช้งาน "หมวดหมู่ที่ขยายได้" การแตะจะเปิดหมวดหมู่ในหน้าของตัวเอง ปุ่มย้อนกลับจะนำคุณกลับไปยังรายการ
-Descriptions behind an info button	ซ่อนคำอธิบายไว้หลังปุ่มข้อมูล
-Shows each switch by its name alone. Tap the i next to a name to read what it does.	แสดงสวิตช์แต่ละตัวด้วยชื่อเพียงอย่างเดียว แตะไอคอน i ข้างชื่อเพื่ออ่านรายละเอียดการทำงาน
 Expanded	ขยายแล้ว
 Collapsed	ยุบแล้ว
 Hide the HushGram row in Instagram's menu	ซ่อนแถว HushGram ในเมนูของ Instagram
@@ -1281,10 +1272,6 @@ Takes the paper plane off the bottom of other people's stories. No empty space i
 Queued. It starts once the post before it is saved.	เข้าคิวแล้ว จะเริ่มดาวน์โหลดเมื่อบันทึกโพสต์ก่อนหน้าเสร็จสิ้น
 # context: toast when Download all is tapped but the waiting line is already full; %1$d is the number waiting
 Not saved: %1$d posts are already waiting	ไม่ได้บันทึก: มี %1$d โพสต์รออยู่ในคิวแล้ว
-Show all settings as a list	แสดงการตั้งค่าทั้งหมดเป็นรายการ
-Show categories as a grid	แสดงหมวดหมู่เป็นตาราง
-Show categories as rows	แสดงหมวดหมู่เป็นแถว
-Show settings by category	แสดงการตั้งค่าตามหมวดหมู่
 Tab bar height	ความสูงของแถบแท็บ
 # context: Tab bar settings: a list that draws the tab bar's icons bigger, by a share of Instagram's size (#541)
 Tab icon size	ขนาดไอคอนแท็บ
@@ -1350,8 +1337,6 @@ Full screen Messages	ข้อความแบบเต็มหน้าจ�
 Hides the status bar and the navigation bar while your messages or a chat shows. Swipe in from the edge to bring them back for a moment. Back and the keyboard work as usual.	ซ่อนแถบสถานะและแถบการนำทางขณะแสดงข้อความหรือแชท ปัดเข้าจากขอบเพื่อแสดงแถบชั่วขณะ ทั้งนี้ปุ่มย้อนกลับและแป้นพิมพ์จะยังคงทำงานได้ตามปกติ
 Hide Notes on profile pictures	ซ่อนโน้ตบนรูปโปรไฟล์
 Takes the Notes bubble off profile pictures, yours included. Notes in Messages stay as they are.	นำฟองข้อความโน้ตออกจากรูปโปรไฟล์ รวมถึงรูปโปรไฟล์ของคุณด้วย ส่วนโน้ตในข้อความจะยังคงเหมือนเดิม
-# context: the line that opens a category's page in HushGram settings, under the page title
-How you open HushGram and lay out settings.	วิธีเปิด HushGram และจัดวางการตั้งค่า
 Hide ads and share less with Instagram.	ซ่อนโฆษณาและแชร์ข้อมูลกับ Instagram ให้น้อยลง
 Choose what Home shows and how it behaves.	เลือกสิ่งที่หน้าหลักจะแสดงและลักษณะการทำงาน
 Control where Meta AI appears.	ควบคุมตำแหน่งที่ Meta AI จะปรากฏ
@@ -1513,7 +1498,6 @@ Turn it back on in HushGram settings.	เปิดกลับคืนได้
 Download failed. Check your connection and try again.	การดาวน์โหลดล้มเหลว ตรวจสอบการเชื่อมต่อของคุณแล้วลองอีกครั้ง
 # context: a toast when a save arrived incomplete or couldn't be written to the phone
 Download didn't finish. Check your connection and free storage, then try again.	การดาวน์โหลดไม่เสร็จสมบูรณ์ ตรวจสอบการเชื่อมต่อและพื้นที่จัดเก็บข้อมูลว่างของคุณ แล้วลองอีกครั้ง
-Some changes apply when Instagram restarts. Tap to restart it now.	การเปลี่ยนแปลงบางอย่างจะมีผลเมื่อ Instagram รีสตาร์ท แตะเพื่อรีสตาร์ททันที
 Still saving or exporting. Restart once it's done.	ยังคงกำลังบันทึกหรือส่งออกอยู่ โปรดรีสตาร์ทเมื่อดำเนินการเสร็จสิ้น
 Couldn't restart Instagram. Close it and open it again.	ไม่สามารถรีสตาร์ท Instagram ได้ โปรดปิดแล้วเปิดใหม่อีกครั้ง
 Already saved. Download again within 30 seconds for a copy.	บันทึกแล้ว ดาวน์โหลดอีกครั้งภายใน 30 วินาทีเพื่อสร้างสำเนา
@@ -2181,14 +2165,8 @@ Hold a message with link buttons, like the ones automated accounts send, and tap
 # context: toast after Copy link put a chat button's link on the clipboard (#852)
 Link copied	คัดลอกลิงก์แล้ว
 Instagram stopped loading older messages.	Instagram หยุดโหลดข้อความที่เก่ากว่าแล้ว
-Black settings page	หน้าการตั้งค่าสีดำ
-Black rows and dialogs, with HushGram's name at the top.	แถวและกล่องโต้ตอบสีดำ พร้อมชื่อ HushGram ที่ด้านบน
-Light settings page	หน้าการตั้งค่าสีสว่าง
-White rows and dialogs, with HushGram's name at the top. Takes the place of Black settings page while it's on.	แถวและกล่องโต้ตอบสีขาว พร้อมชื่อ HushGram ที่ด้านบน ใช้แทนหน้าการตั้งค่าสีดำขณะที่เปิดอยู่
 # context: Settings entry page, under Light settings page; HushGram's settings page turns white or dark as Instagram's own dark mode is (#930)
 Settings page follows dark mode	หน้าการตั้งค่าตามโหมดมืด
-# context: summary of Settings page follows dark mode; Light settings page is the switch right above it, same words as that key (#930)
-White while Instagram is light and dark while it's dark. Takes the place of Light settings page while it's on.	เป็นสีขาวเมื่อ Instagram เป็นโหมดสว่าง และเป็นสีเข้มเมื่อเป็นโหมดมืด ใช้แทนหน้าการตั้งค่าสีสว่างขณะที่เปิดอยู่
 Mark as read	ทำเครื่องหมายว่าอ่านแล้ว
 Nothing to mark as read	ไม่มีรายการที่จะทำเครื่องหมายว่าอ่านแล้ว
 Mark as read button in chats	ปุ่มทำเครื่องหมายว่าอ่านแล้วในแชท
@@ -3621,3 +3599,31 @@ When you're back in, turn off the switches marked with a red ! if you'd rather n
 To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	หากต้องการลดความเสี่ยงตั้งแต่แรก ให้ลองใช้บัญชีสำรองก่อน การติดตั้งการอัปเดตทับโดยใช้คีย์ลงชื่อเดียวกันจะรักษาข้อมูล Instagram และการเข้าสู่ระบบของคุณไว้ และบนโทรศัพท์ที่รูทแล้ว การติดตั้งแบบ Root Mount จะรักษาการเข้าสู่ระบบที่คุณมีอยู่แล้วไว้
 Open Instagram's help page	เปิดหน้าความช่วยเหลือของ Instagram
 Meta can see this. Using it can get your account suspended.	Meta มองเห็นสิ่งนี้ได้ การใช้งานอาจทำให้บัญชีของคุณถูกระงับ
+# context: the label of the back bar on a category page; %1$s is the page it goes back to
+Back to %1$s	กลับไปที่ %1$s
+Every setting on %1$s goes back to its default.	การตั้งค่าทั้งหมดใน %1$s จะกลับเป็นค่าเริ่มต้น
+Every setting on every page goes back to its default. Pause, backup and lock settings stay as they are.	การตั้งค่าทั้งหมดในทุกหน้าจะกลับเป็นค่าเริ่มต้น การหยุดชั่วคราว การสำรองข้อมูล และการล็อกจะคงเดิม
+# context: the button that closes the help sheet a ? button opens
+Got it	เข้าใจแล้ว
+# context: the name of the app, as the heading of the group that holds its own categories
+HushGram	HushGram
+Patch descriptions behind a question mark	คำอธิบายแพตช์หลังเครื่องหมายคำถาม
+# context: the button on the home page's App card that puts every setting back
+Reset all settings	รีเซ็ตการตั้งค่าทั้งหมด
+# context: the question that button asks first
+Reset all settings?	รีเซ็ตการตั้งค่าทั้งหมดไหม
+# context: the button at the foot of a category page that puts that page's settings back
+Reset to defaults	รีเซ็ตเป็นค่าเริ่มต้น
+# context: the question that button asks first
+Reset to defaults?	รีเซ็ตเป็นค่าเริ่มต้นไหม
+# context: the button on the floating banner that restarts Instagram to apply changes
+Restart	รีสตาร์ท
+Restart Instagram	รีสตาร์ท Instagram
+# context: the title of the floating banner that asks for a restart
+Restart required	ต้องรีสตาร์ท
+Shows patch and setting descriptions only when you tap the ? icon next to a title.	แสดงคำอธิบายแพตช์และการตั้งค่าเฉพาะเมื่อคุณแตะไอคอน ? ข้างชื่อเรื่อง
+Some changes apply when Instagram restarts.	การเปลี่ยนแปลงบางอย่างจะมีผลเมื่อ Instagram รีสตาร์ท
+Ways to open HushGram, description controls and how this page looks.	วิธีเปิด HushGram ตัวควบคุมคำอธิบาย และลักษณะของหน้านี้
+# context: the link under a category's description that opens its help sheet
+What is this?	นี่คืออะไร
+White while Instagram is light and dark while it's dark. Off keeps the page dark.	เป็นสีขาวเมื่อ Instagram เป็นโหมดสว่าง และเป็นสีเข้มเมื่อเป็นโหมดมืด เมื่อปิดหน้าจะเป็นสีเข้มตลอด

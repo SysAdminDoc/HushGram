@@ -31,10 +31,9 @@ import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.PauseForTests;
 
 /**
- * Settings page follows dark mode (#930): off to start, right under Light settings page. While
- * it's on, the page is white while Instagram is light and the dark look while Instagram is dark,
- * the black one when Black settings page is on, whatever Light settings page says. Instagram
- * settings page still takes the place of both.
+ * Settings page follows dark mode (#930): on to start. While it's on, the page is white while
+ * Instagram is light and dark while Instagram is dark. Off, the page stays dark. The redesigned
+ * page has no Black, Light or Instagram look switches, so nothing else decides.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {28, 37}, qualifiers = "w320dp-h640dp-xhdpi")
@@ -50,10 +49,6 @@ public class DarkModeSettingsPageTest {
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
         HushgramPreferenceFragment.riskNoticeOffForTests = true;
-        Settings.CATEGORY_PAGES.save(true);
-        Settings.SETTINGS_BLACK_LOOK.resetToDefault();
-        Settings.SETTINGS_LIGHT_LOOK.resetToDefault();
-        Settings.SETTINGS_INSTAGRAM_LOOK.resetToDefault();
         Settings.SETTINGS_FOLLOW_DARK_MODE.resetToDefault();
         ScreenColors.settingsClosedForTests();
         ScreenColors.forgetNightForTests();
@@ -62,7 +57,7 @@ public class DarkModeSettingsPageTest {
     }
 
     @After public void close() throws Exception {
-        // The looks, the night Instagram was last seen in and the open count are process-wide.
+        // The look, the night Instagram was last seen in and the open count are process-wide.
         try {
             if (controller != null) controller.close();
             Utils.awaitBackgroundTasksForTests();
@@ -72,10 +67,6 @@ public class DarkModeSettingsPageTest {
             ScreenColors.settingsClosedForTests();
             ScreenColors.forgetNightForTests();
             Settings.SETTINGS_FOLLOW_DARK_MODE.resetToDefault();
-            Settings.SETTINGS_INSTAGRAM_LOOK.resetToDefault();
-            Settings.SETTINGS_LIGHT_LOOK.resetToDefault();
-            Settings.SETTINGS_BLACK_LOOK.resetToDefault();
-            Settings.CATEGORY_PAGES.resetToDefault();
             HushgramPreferenceFragment.riskNoticeOffForTests = false;
             SettingsEntry.onClosedByUser();
         }
@@ -106,64 +97,62 @@ public class DarkModeSettingsPageTest {
         return (SwitchPreference) row;
     }
 
-    @Test public void itStartsOffRightUnderTheLightSwitch() throws Exception {
+    /** What a tap on the switch does: its change listener, then the new state. */
+    private void flip(boolean on) {
+        SwitchPreference row = followSwitch();
+        assertTrue(row.getOnPreferenceChangeListener().onPreferenceChange(row, on));
+        row.setChecked(on);
+        ShadowLooper.idleMainLooper();
+    }
+
+    @Test public void itStartsOnInSettingsEntry() throws Exception {
         open();
         SwitchPreference follow = followSwitch();
         assertEquals("Settings page follows dark mode", follow.getTitle().toString());
-        assertFalse("off to start", follow.isChecked());
-        Preference light = page.findPreference(Settings.SETTINGS_LIGHT_LOOK.key);
-        assertNotNull(light);
-        assertSame(light.getParent(), follow.getParent());
-        assertEquals(light.getOrder() + 1, follow.getOrder());
+        assertTrue("on to start", follow.isChecked());
+        assertTrue(Settings.SETTINGS_FOLLOW_DARK_MODE.savedValue());
+        assertNotNull("in Settings entry", follow.getParent());
+        assertEquals("Settings entry", String.valueOf(((Preference) follow.getParent()).getTitle()));
     }
 
-    @Test public void offTheLooksStayAsTheyWere() {
-        ScreenColors.followNight(instagramScreen(true));
-        Settings.SETTINGS_LIGHT_LOOK.save(true);
-        assertSame("Light settings page stays white over a dark Instagram", ScreenColors.LIGHT, ScreenColors.settingsPage());
-        Settings.SETTINGS_LIGHT_LOOK.save(false);
-        ScreenColors.followNight(instagramScreen(false));
-        assertSame("the black look stays black over a light Instagram", ScreenColors.BLACK, ScreenColors.settingsPage());
-    }
-
-    @Test public void onTheLookFollowsInstagramsDarkMode() {
-        Settings.SETTINGS_FOLLOW_DARK_MODE.save(true);
+    @Test public void onThePageFollowsInstagramsDarkMode() {
         ScreenColors.followNight(instagramScreen(false));
         assertSame("white over a light Instagram", ScreenColors.LIGHT, ScreenColors.settingsPage());
         ScreenColors.followNight(instagramScreen(true));
-        assertSame("black over a dark Instagram", ScreenColors.BLACK, ScreenColors.settingsPage());
-        Settings.SETTINGS_BLACK_LOOK.save(false);
-        assertSame("charcoal over a dark Instagram with Black settings page off",
-                ScreenColors.DEFAULT, ScreenColors.settingsPage());
-        Settings.SETTINGS_LIGHT_LOOK.save(true);
-        assertSame("Light settings page doesn't turn a dark Instagram's page white",
-                ScreenColors.DEFAULT, ScreenColors.settingsPage());
+        assertSame("dark over a dark Instagram", ScreenColors.BLACK, ScreenColors.settingsPage());
+    }
+
+    @Test public void offThePageStaysDarkOverALightInstagram() {
+        Settings.SETTINGS_FOLLOW_DARK_MODE.save(false);
+        ScreenColors.followNight(instagramScreen(false));
+        assertSame("dark over a light Instagram", ScreenColors.BLACK, ScreenColors.settingsPage());
+        ScreenColors.followNight(instagramScreen(true));
+        assertSame("and over a dark one", ScreenColors.BLACK, ScreenColors.settingsPage());
     }
 
     @Test public void beforeAnyScreenTheAppsOwnNightDecides() {
-        Settings.SETTINGS_FOLLOW_DARK_MODE.save(true);
         Configuration config = RuntimeEnvironment.getApplication().getResources().getConfiguration();
         boolean night = (config.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         assertSame(night ? ScreenColors.BLACK : ScreenColors.LIGHT, ScreenColors.settingsPage());
     }
 
-    @Test public void theInstagramLookStillTakesThePlaceOfIt() {
-        Settings.SETTINGS_FOLLOW_DARK_MODE.save(true);
-        Settings.SETTINGS_INSTAGRAM_LOOK.save(true);
-        ScreenColors.followNight(instagramScreen(false));
-        assertSame(ScreenColors.INSTAGRAM_LIGHT, ScreenColors.settingsPage());
-        ScreenColors.followNight(instagramScreen(true));
-        assertSame(ScreenColors.INSTAGRAM_DARK, ScreenColors.settingsPage());
-    }
-
     @Test public void theOpenPageTakesTheLookAndTheHeader() throws Exception {
-        Settings.SETTINGS_BLACK_LOOK.save(false);
-        Settings.SETTINGS_FOLLOW_DARK_MODE.save(true);
         ScreenColors.followNight(instagramScreen(false));
         open();
         assertSame(ScreenColors.LIGHT, ScreenColors.current());
         assertEquals("the header leads the page", SettingsHeader.KEY,
                 page.getPreferenceScreen().getPreference(0).getKey());
+    }
+
+    @Test public void aFlipOnTheOpenPageChangesTheLookAtOnce() throws Exception {
+        ScreenColors.followNight(instagramScreen(false));
+        open();
+        assertSame(ScreenColors.LIGHT, ScreenColors.current());
+        flip(false);
+        assertFalse(Settings.SETTINGS_FOLLOW_DARK_MODE.savedValue());
+        assertSame("off, the page goes dark", ScreenColors.BLACK, ScreenColors.current());
+        flip(true);
+        assertSame("on, it follows Instagram again", ScreenColors.LIGHT, ScreenColors.current());
     }
 
     @Test public void aBackupKeepsIt() {

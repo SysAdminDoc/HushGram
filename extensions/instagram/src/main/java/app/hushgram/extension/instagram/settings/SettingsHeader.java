@@ -33,13 +33,8 @@ import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 
 /**
- * The top of the page with Black settings page on (#455): HushGram's icon, its name in Instagram's
- * gradient and the version line, centred over the rows. Nothing on it can be tapped.
- *
- * <p>The icon and the name can be your own (#872): Instagram's icon or a picture you pick in place
- * of HushGram's, and a name you type in place of HushGram, which the bar over the page shows too.
- * The version line stays. A picture that's gone or won't decode shows HushGram's icon, and a blank
- * name shows HushGram.
+ * HushGram's fixed branded header, with its icon, name and version line centred above the category cards.
+ * The settings UI does not expose alternate logo or name controls.
  */
 final class SettingsHeader extends Preference {
     static final String KEY = "hushgram_settings_header";
@@ -101,8 +96,8 @@ final class SettingsHeader extends Preference {
         LinearLayout column = new LinearLayout(context);
         column.setOrientation(LinearLayout.VERTICAL);
         column.setGravity(Gravity.CENTER_HORIZONTAL);
-        column.setPadding(Math.round(24 * density), Math.round(28 * density), Math.round(24 * density),
-                Math.round(20 * density));
+        column.setPadding(Math.round(20 * density), Math.round(12 * density), Math.round(20 * density),
+                Math.round(12 * density));
 
         ImageView icon = new ImageView(context);
         icon.setTag(ICON);
@@ -110,32 +105,31 @@ final class SettingsHeader extends Preference {
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
         // The name under it says the same.
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        int size = Math.round(64 * density);
+        int size = Math.round(36 * density);
         column.addView(icon, new LinearLayout.LayoutParams(size, size));
 
         TextView name = new TextView(context);
         name.setTag(NAME);
         name.setText(name());
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 32);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
         name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         name.setGravity(Gravity.CENTER);
         name.setAccessibilityHeading(true);
-        ShimmerTitle.wear(name);
         LinearLayout.LayoutParams nameSpace = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        nameSpace.topMargin = Math.round(12 * density);
+        nameSpace.topMargin = Math.round(6 * density);
         column.addView(name, nameSpace);
 
         TextView version = new TextView(context);
         version.setTag(VERSION);
         version.setText(L10n.f("Version %1$s for Instagram %2$s",
                 L10n.isolate(Utils.getPatchesReleaseVersion()), L10n.isolate(Utils.getAppVersionName())));
-        version.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        version.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         version.setTextColor(colors.summary);
         version.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams versionSpace = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        versionSpace.topMargin = Math.round(4 * density);
+        versionSpace.topMargin = Math.round(2 * density);
         column.addView(version, versionSpace);
         return column;
     }
@@ -169,10 +163,9 @@ final class SettingsHeader extends Preference {
         return own != null ? own : SettingsIcons.icon(context, SettingsIcons.PATCHED, colors.heading);
     }
 
-    /** The name the header and the bar show: the one saved, cleaned, or HushGram when that's blank. */
+    /** The fixed name shown in the settings header and title bar. */
     static String name() {
-        String own = cleanName(Settings.SETTINGS_HEADER_NAME.savedValue());
-        return own.isEmpty() ? DEFAULT_NAME : own;
+        return DEFAULT_NAME;
     }
 
     /**
@@ -185,12 +178,9 @@ final class SettingsHeader extends Preference {
         return line.substring(0, line.offsetByCodePoints(0, MAX_NAME)).trim();
     }
 
-    /** The logo the header draws, after the fallbacks: a picture that won't load shows HushGram's. */
+    /** HushGram's logo; old saved header preferences are retained but no longer change the UI. */
     static Logo shownLogo(Context context) {
-        Logo chosen = Settings.SETTINGS_HEADER_LOGO.savedValue();
-        if (chosen == Logo.INSTAGRAM && instagramIcon(context) == null) return Logo.HUSHGRAM;
-        if (chosen == Logo.PICTURE && picture(context) == null) return Logo.HUSHGRAM;
-        return chosen;
+        return Logo.HUSHGRAM;
     }
 
     /** The drawable for {@link #shownLogo}. */

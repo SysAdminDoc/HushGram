@@ -74,13 +74,12 @@ public final class SettingsContextRule extends ExternalResource {
         } catch (ReflectiveOperationException exception) {
             throw new IllegalStateException("Could not clear the running values", exception);
         }
-        // HushGram's settings open as a list of categories (#80, #100), which keeps every
-        // category's rows off the screen until one is tapped. The settings tests find their rows
-        // on the one long list, so that's where they start. CategoryPagesSettingsTest resets it
-        // to test the default.
+        // The redesigned settings always open as a list of categories, each on a page of its own,
+        // and ignore these two saved choices (kept only so old backups import). Tests that still
+        // set them for the one long list are reading the page as it was before the redesign.
         app.hushgram.extension.instagram.settings.Settings.CATEGORY_PAGES.save(false);
-        // Both start on (#650). The tests read a category's rows in place and a row's line under
-        // its title, so they start off; CategoryPagesSettingsTest and DescriptionInfoTest test them.
+        // The tests read a row's line under its title, so the description choice starts off;
+        // DescriptionInfoTest tests it on.
         app.hushgram.extension.instagram.settings.Settings.CATEGORY_OWN_PAGE.save(false);
         app.hushgram.extension.instagram.settings.Settings.DESCRIPTIONS_BEHIND_INFO.save(false);
     }

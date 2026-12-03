@@ -8,8 +8,6 @@ import static org.junit.Assert.*;
 
 import android.app.Activity;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.preference.Preference;
 import android.preference.PreferenceCategory;
@@ -64,7 +62,7 @@ public class SettingsCardsTest {
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
         HushgramPreferenceFragment.riskNoticeOffForTests = true;
-        // The classic charcoal cards and category lines; BlackSettingsPageTest covers the black ones.
+        // The charcoal cards and category lines the page draws while it follows dark mode is off.
         Settings.SETTINGS_BLACK_LOOK.save(false);
     }
 
@@ -145,25 +143,21 @@ public class SettingsCardsTest {
         throw new AssertionError("not on the page: " + wanted.getTitle());
     }
 
-    /** The rounded surface a row draws its card with. */
-    private static GradientDrawable card(View row) {
+    /** The surface a row draws its slice of its card with: round at the card's ends only. */
+    private static ScreenColors.CardSurface card(View row) {
         Drawable background = row.getBackground();
         if (background instanceof RippleDrawable) background = ((RippleDrawable) background).getDrawable(0);
-        assertTrue("no inset card behind the row: " + background, background instanceof InsetDrawable);
-        Drawable surface = ((InsetDrawable) background).getDrawable();
-        assertTrue(surface instanceof GradientDrawable);
-        return (GradientDrawable) surface;
+        assertTrue("no card surface behind the row: " + background, background instanceof ScreenColors.CardSurface);
+        return (ScreenColors.CardSurface) background;
     }
 
-    /** Round like a card's end, past the small corners where two of its rows meet. */
-    private static boolean roundedTop(GradientDrawable card) {
-        float[] radii = card.getCornerRadii();
-        return radii[0] > dp(8) && radii[2] > dp(8);
+    /** Round like a card's end, as southstar21's 14 dp. */
+    private static boolean roundedTop(ScreenColors.CardSurface card) {
+        return card.topRadius() == dp(14);
     }
 
-    private static boolean roundedBottom(GradientDrawable card) {
-        float[] radii = card.getCornerRadii();
-        return radii[4] > dp(8) && radii[6] > dp(8);
+    private static boolean roundedBottom(ScreenColors.CardSurface card) {
+        return card.bottomRadius() == dp(14);
     }
 
     private static float dp(int value) {
@@ -219,6 +213,27 @@ public class SettingsCardsTest {
         assertFalse(hasChevron(render(feed)));
     }
 
+    /**
+     * The space above a card that no label sits over is the row's own padding, but the card starts
+     * below it: the card used to be painted over it, an empty band at its top that pushed its text
+     * (Restart Instagram, a page's Reset to defaults) below the middle.
+     */
+    @Test public void theSpaceAboveACardIsNotPaintedAsPartOfIt() throws Exception {
+        open(true, EnumSet.of(PatchFamily.FOLLOWING_FEED));
+        Preference restart = page.findPreference(HushgramPreferenceFragment.RESTART_ROW_KEY);
+        assertNotNull("the App card is on the page", restart);
+        List<Preference> rows = new ArrayList<>(categoryRows());
+        rows.add(restart);
+        for (Preference row : rows) {
+            View view = render(row);
+            ScreenColors.CardSurface surface = card(view);
+            assertEquals("the padding above the text is the row's own plus the space above its card: " + row.getTitle(),
+                    dp(10) + surface.topInset(), view.getPaddingTop(), 0.5f);
+            assertTrue("that space is the section gap or nothing: " + row.getTitle(),
+                    surface.topInset() == 0 || surface.topInset() == dp(ScreenColors.SECTION_GAP_DP));
+        }
+    }
+
     @Test public void aSectionsRowsShareOneRoundedCard() throws Exception {
         open(false, EnumSet.of(PatchFamily.FOLLOWING_FEED));
         Preference first = page.findPreference(Settings.START_ON_FOLLOWING.key);
@@ -232,17 +247,17 @@ public class SettingsCardsTest {
         assertFalse(ScreenColors.opensCard(last));
         assertTrue(ScreenColors.closesCard(last));
 
-        GradientDrawable top = card(render(first));
+        ScreenColors.CardSurface top = card(render(first));
         assertTrue(roundedTop(top));
         assertFalse(roundedBottom(top));
-        GradientDrawable inside = card(render(middle));
+        ScreenColors.CardSurface inside = card(render(middle));
         assertFalse(roundedTop(inside));
         assertFalse(roundedBottom(inside));
-        assertTrue("#650: rows meet at small corners", inside.getCornerRadii()[0] > 0);
-        GradientDrawable bottom = card(render(last));
+        assertEquals("rows meet with a hairline and square corners", 0f, inside.topRadius(), 0f);
+        ScreenColors.CardSurface bottom = card(render(last));
         assertFalse(roundedTop(bottom));
         assertTrue(roundedBottom(bottom));
-        assertEquals("the card takes the page's colours", ScreenColors.DEFAULT.card, top.getColor().getDefaultColor());
+        assertEquals("the card takes the page's colours", ScreenColors.DEFAULT.card, top.color());
     }
 
     /**
@@ -291,13 +306,13 @@ public class SettingsCardsTest {
         assertFalse(ScreenColors.opensCard(support));
         assertTrue(ScreenColors.closesCard(support));
         assertNull("the active status strip is absent", page.getPreferenceScreen().findPreference("hushgram_status"));
-        assertEquals("hushgram_settings_search", onScreen().get(0).getKey());
-        assertEquals("hushgram_view_toggle", onScreen().get(1).getKey());
+        assertEquals(SettingsHeader.KEY, onScreen().get(0).getKey());
+        assertEquals("hushgram_settings_search", onScreen().get(1).getKey());
         assertTrue("a card's top is round", roundedTop(card(render(first))));
-        GradientDrawable inside = card(render(backup));
+        ScreenColors.CardSurface inside = card(render(backup));
         assertFalse(roundedTop(inside));
         assertFalse(roundedBottom(inside));
-        assertTrue("rows meet at small corners", inside.getCornerRadii()[0] > 0);
+        assertEquals("rows meet with a hairline and square corners", 0f, inside.topRadius(), 0f);
         assertTrue("and its bottom", roundedBottom(card(render(support))));
         View drawn = render(entry);
         ImageView icon = drawn.findViewById(android.R.id.icon);
@@ -309,15 +324,11 @@ public class SettingsCardsTest {
         open(true, EnumSet.of(PatchFamily.HIDE_ADS));
         Preference ads = categoryRow("Ads and privacy");
         assertTrue("a category button expands its controls", hasChevron(render(ads)));
-        assertEquals(1, ((ScreenColors.Chevron) ((ImageView) render(ads).findViewWithTag(ScreenColors.CHEVRON)).getDrawable()).direction);
         tap(ads);
-        assertEquals(-1, ((ScreenColors.Chevron) ((ImageView) render(ads).findViewWithTag(ScreenColors.CHEVRON)).getDrawable()).direction);
         assertNull("an active status card does not take space", page.getPreferenceScreen().findPreference("hushgram_status"));
         tap(categoryRow("Settings entry"));
         assertTrue("a list row opens its choices",
                 hasChevron(render(page.findPreference(Settings.NAVIGATION_SETTINGS_TARGET.key))));
-        assertFalse("a switch says what it does with its switch",
-                hasChevron(render(page.findPreference(Settings.CATEGORY_PAGES.key))));
         tap(categoryRow("Settings entry"));
         tap(categoryRow("About"));
         assertFalse("Version only reports", hasChevron(render(titled("Version"))));

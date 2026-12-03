@@ -41,6 +41,7 @@ final class CategoryGroups {
             case MEDIA: return L10n.t("Media and storage");
             case LOOK: return L10n.t("Look");
             // Not HushGram, which the page's header already says.
+            case HUSHGRAM: return L10n.t("HushGram");
             default: return L10n.t("App");
         }
     }
@@ -92,7 +93,7 @@ final class CategoryGroups {
     }
 
     /** A group's name: not a button, read as a heading, and not part of any card. */
-    static final class Label extends Preference {
+    static final class Label extends Preference implements ScreenColors.SectionLabel {
         final int group;
 
         Label(Context context, int group) {

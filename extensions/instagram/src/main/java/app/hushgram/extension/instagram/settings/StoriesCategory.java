@@ -378,7 +378,7 @@ final class StoriesCategory {
             clear.setPersistent(false);
             clear.actsAtOnce = true;
             clear.setTitle(L10n.t("Clear story viewers"));
-            clear.setSummary(L10n.t("Forgets every story's viewers kept here. The switch stays as it is."));
+            DescriptionInfo.describe(clear, L10n.t("Forgets every story's viewers kept here. The switch stays as it is."));
             clear.setOnPreferenceClickListener(p -> {
                 clearStoryViewers(p, viewers);
                 return true;

@@ -156,8 +156,8 @@ public class SettingsEdgeInsetsTest {
         ShadowLooper.idleMainLooper();
         View bar = dialog.getView().findViewById(SettingsDialog.RESTART_ID);
         ViewGroup.MarginLayoutParams space = (ViewGroup.MarginLayoutParams) bar.getLayoutParams();
-        assertEquals("the cards' 18dp, not 12", dp(18), space.leftMargin);
-        assertEquals(dp(18), space.rightMargin);
+        assertEquals("the banner's 12dp, as the southstar21 menu's", dp(12), space.leftMargin);
+        assertEquals(dp(12), space.rightMargin);
     }
 
     @Test public void theViewingHistorySearchSitsWhereTheSettingsSearchDoes() throws Exception {

@@ -55,7 +55,6 @@ From the next start, every switch but Debug logging acts as if it were off. Chan
 Full-size Reels icon	完整大小的 Reels 图标
 Here it is.	就在这里。
 Hides comments that hold a word or phrase from the list too, and comments by an account the list names with @. A hidden comment's replies go with it.	也会隐藏包含列表中字词的评论，以及列表用 @ 点名的账号所写的评论。被隐藏评论的回复也会一起消失.
-Instagram settings page	Instagram 设置页面
 Jump to a date	跳到某个日期
 Jump to the first message	跳到第一则消息
 Jump to the first message or a date	跳到第一则消息或某个日期
@@ -65,7 +64,6 @@ Loading older messages. %1$d messages so far.	正在加载较旧的消息。目�
 Lock these settings	锁定这些设置
 Mark a chat seen when you reply	回复时将聊天标示为已读
 Mark a chat seen when you react	回应时将聊天标示为已读
-Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	与 Instagram 自身设置相同的简洁列、开关和颜色，随 Instagram 显示深色或浅色。开启时取代黑色设置页面和浅色设置页面。
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	在聊天中对消息发送心情回应后，对方会看到你已读到该条消息。之后传来的内容，对方仍看不到已读。
 No messages found to save.	没有可保存的消息。
 Pick a wait from 1 to 72 hours. Locked, nothing here changes until you ask to unlock and the wait is over.	选择 1 至 72 小时的等待时间。锁定后，必须提出解锁申请并等待时间结束，才能变更此处的设置。
@@ -812,13 +810,6 @@ Hide comments	隐藏评论
 Hide memories and recaps	隐藏回忆与回顾
 Hide story rewinds	隐藏快拍往事回顾
 Nothing in the row of stories at the top of Home loads, your own story included, and highlights on profiles stay empty too. Saves data. A story ring on a profile or in a chat still opens its stories.	首页顶端的快拍栏将不加载任何内容，包括你自己的快拍；主页的精选也会保持空白，以节省数据。仍可点击主页或聊天中的光圈打开快拍。
-Expandable categories	可展开的分类
-Tap a category to show or hide its settings on this page.	点击分类即可在此页面显示或隐藏该分类的设置。
-# context: Settings entry switch; with it on, tapping a settings category opens that category alone on its own page
-Categories on their own page	分类各自一页
-With Expandable categories on, a tap opens a category on a page of its own. Back takes you to the list.	打开“可展开的分类”时，点击分类会在独立页面打开。按返回即可回到清单。
-Descriptions behind an info button	说明收在信息按钮后
-Shows each switch by its name alone. Tap the i next to a name to read what it does.	每个开关只显示名称。点一下名称旁的 i 即可查看它的作用。
 Expanded	已展开
 Collapsed	已收合
 Hide the HushGram row in Instagram's menu	隐藏 Instagram 菜单中的 HushGram 项目
@@ -1274,10 +1265,6 @@ Takes the paper plane off the bottom of other people's stories. No empty space i
 Queued. It starts once the post before it is saved.	已加入队列，前一则帖子保存完成后会开始。
 # context: toast when Download all is tapped but the waiting line is already full; %1$d is the number waiting
 Not saved: %1$d posts are already waiting	未保存：已有 %1$d 则帖子正在等待
-Show all settings as a list	以清单显示所有设置
-Show categories as a grid	以格状显示分类
-Show categories as rows	以列显示分类
-Show settings by category	依分类显示设置
 Tab bar height	标签栏高度
 # context: Tab bar settings: a list that draws the tab bar's icons bigger, by a share of Instagram's size (#541)
 Tab icon size	标签页图标大小
@@ -1339,8 +1326,6 @@ Full screen Messages	全屏幕消息
 Hides the status bar and the navigation bar while your messages or a chat shows. Swipe in from the edge to bring them back for a moment. Back and the keyboard work as usual.	显示消息或聊天时隐藏状态栏与导航栏。从边缘向内滑动可短暂显示。返回与键盘仍可照常使用。
 Hide Notes on profile pictures	隐藏头像上的笔记
 Takes the Notes bubble off profile pictures, yours included. Notes in Messages stay as they are.	移除头像上的笔记泡泡，自己的也适用。消息中的笔记不受影响。
-# context: the line that opens a category's page in HushGram settings, under the page title
-How you open HushGram and lay out settings.	打开 HushGram 的方式与设置版面。
 Hide ads and share less with Instagram.	隐藏广告，减少与 Instagram 分享的信息。
 Choose what Home shows and how it behaves.	选择首页显示的内容与操作方式。
 Control where Meta AI appears.	选择 Meta AI 出现的位置。
@@ -1502,7 +1487,6 @@ Turn it back on in HushGram settings.	请到 HushGram 设置重新打开。
 Download failed. Check your connection and try again.	下载失败，请检查连接后再试一次。
 # context: a toast when a save arrived incomplete or couldn't be written to the phone
 Download didn't finish. Check your connection and free storage, then try again.	下载未完成，请检查连接与可用存储空间后再试一次。
-Some changes apply when Instagram restarts. Tap to restart it now.	部分变更会在重新启动 Instagram 后生效。点击即可立即重新启动。
 Still saving or exporting. Restart once it's done.	仍有保存或导出作业进行中，请待完成后再重新启动。
 Couldn't restart Instagram. Close it and open it again.	无法重新启动 Instagram，请关闭后再次打开。
 Already saved. Download again within 30 seconds for a copy.	已保存过。若要另存副本，请在 30 秒内再次下载。
@@ -2201,14 +2185,8 @@ Hold a message with link buttons, like the ones automated accounts send, and tap
 # context: toast after Copy link put a chat button's link on the clipboard (#852)
 Link copied	已复制链接
 Instagram stopped loading older messages.	Instagram 已停止加载较旧的消息。
-Black settings page	黑色设置页面
-Black rows and dialogs, with HushGram's name at the top.	黑色的列和对话框，顶端显示 HushGram 名称。
-Light settings page	浅色设置页面
-White rows and dialogs, with HushGram's name at the top. Takes the place of Black settings page while it's on.	白色的列和对话框，顶端显示 HushGram 名称。开启时取代黑色设置页面。
 # context: Settings entry page, under Light settings page; HushGram's settings page turns white or dark as Instagram's own dark mode is (#930)
 Settings page follows dark mode	设置页面跟随深色模式
-# context: summary of Settings page follows dark mode; Light settings page is the switch right above it, same words as that key (#930)
-White while Instagram is light and dark while it's dark. Takes the place of Light settings page while it's on.	Instagram 为浅色时显示白色，为深色时显示深色。开启时会取代浅色设置页面.
 Mark as read	标示为已读
 Nothing to mark as read	没有可标示为已读的内容
 Mark as read button in chats	聊天中的“标示为已读”按钮
@@ -2507,7 +2485,6 @@ A reel or story playing in its small window keeps going when you turn the screen
 # context: a switch on the Profiles page under Mark who doesn't follow you back; it means the mark goes on each profile picture of your own Following list
 Show it on the profile picture	显示在大头贴照上
 Puts a green check on the picture of each account that follows you back and a red cross on each one that doesn't, instead of the words.	在有回关你的账户大头贴照上加绿色勾勾，在未回关的账户上加红色叉叉，取代文字。
-
 # context: Messages rows of Call blocker: Who can call you, its four choices and their summaries, and the list row with its dialog message (#578)
 Who can call you	谁可以打给你
 Your call list	你的通话名单
@@ -3627,3 +3604,31 @@ When you're back in, turn off the switches marked with a red ! if you'd rather n
 To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	若想从一开始就降低风险，可以先使用备用账户。用同一签署密钥直接覆盖安装更新，可保留 Instagram 数据与登录状态。已取得 Root 权限的手机可通过 Root Mount 安装，保留既有登录状态。
 Open Instagram's help page	打开 Instagram 帮助页面
 Meta can see this. Using it can get your account suspended.	Meta 能看到这项操作。使用它可能导致你的账户被封禁。
+# context: the label of the back bar on a category page; %1$s is the page it goes back to
+Back to %1$s	返回%1$s
+Every setting on %1$s goes back to its default.	%1$s上的所有设置都会恢复为默认值。
+Every setting on every page goes back to its default. Pause, backup and lock settings stay as they are.	所有页面上的所有设置都会恢复为默认值。暂停、备份和锁定设置保持不变。
+# context: the button that closes the help sheet a ? button opens
+Got it	知道了
+# context: the name of the app, as the heading of the group that holds its own categories
+HushGram	HushGram
+Patch descriptions behind a question mark	把补丁说明收在问号后面
+# context: the button on the home page's App card that puts every setting back
+Reset all settings	重置所有设置
+# context: the question that button asks first
+Reset all settings?	要重置所有设置吗？
+# context: the button at the foot of a category page that puts that page's settings back
+Reset to defaults	恢复默认值
+# context: the question that button asks first
+Reset to defaults?	要恢复默认值吗？
+# context: the button on the floating banner that restarts Instagram to apply changes
+Restart	重新启动
+Restart Instagram	重新启动 Instagram
+# context: the title of the floating banner that asks for a restart
+Restart required	需要重新启动
+Shows patch and setting descriptions only when you tap the ? icon next to a title.	仅在你点按标题旁的 ? 图标时显示补丁和设置的说明。
+Some changes apply when Instagram restarts.	部分更改会在 Instagram 重新启动后生效。
+Ways to open HushGram, description controls and how this page looks.	打开 HushGram 的方式、说明控制以及此页面的外观。
+# context: the link under a category's description that opens its help sheet
+What is this?	这是什么？
+White while Instagram is light and dark while it's dark. Off keeps the page dark.	Instagram 为浅色时为白色，为深色时为深色。关闭则页面保持深色。
