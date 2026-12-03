@@ -136,7 +136,9 @@ import java.util.Set;
  * call each makes and neither counts the other's method as somewhere else the check went. Beside
  * them, in one build, a third method reading the field passes it through the check too. And the
  * read of Home's store of the last run, which filters each of its two helper reads, so its rule
- * says sites 2.
+ * says sites 2. And the factory a Reels viewer is made in, which makes one on each of two paths and
+ * hands each to the extension right before its return, returning the extension's answer cast back
+ * to the viewer's class, as Swipe through saved reels does, so its rule says sites returns.
  * The rules all these builds are held to are written beside them as contracts.txt, since
  * HushGram's own contract file names Instagram's code.
  *
@@ -425,12 +427,17 @@ public class BadDexFixture {
     private static final String FEED_STORE = "Lfixture/FeedStore;";
     private static final String HOME_FEED = "Lapp/hushgram/extension/fixture/feed/HomeFeed;";
     private static final ImmutableMethodReference HOME_FEED_FILTER = method(HOME_FEED, "filter", OBJECT, OBJECT);
+    private static final String REELS_FACTORY = "Lfixture/ReelsFactory;";
+    private static final String REELS_VIEWER = "Lfixture/ReelsViewer;";
+    private static final String SAVED_REELS = "Lapp/hushgram/extension/fixture/reels/SavedReels;";
+    private static final ImmutableMethodReference SAVED_REELS_OPENED = method(SAVED_REELS, "opened", OBJECT, OBJECT);
 
     /**
      * The rules the fixture's builds are held to, written beside the dex files as contracts.txt.
      * They're Hushfacebook's rules, which each kind was written for, under the fixture's extension
      * prefix, two shared-call rules for the link parsers, a class-holding start-call rule for
-     * the story seen store's send and a once-call rule picking the home tab by the call it makes.
+     * the story seen store's send, a once-call rule picking the home tab by the call it makes and
+     * one holding the Reels factory's hook to each of its returns.
      * HushGram's own rules, in injected-mutation-contracts.txt, name
      * Instagram's classes and strings, which the fixture doesn't have, so
      * test-injected-registers.ps1 checks that file separately.
@@ -520,7 +527,8 @@ public class BadDexFixture {
             "shared-call Lapp/hushgram/extension/fixture/feed/TabSwipe;->input(Landroid/view/View;I)Z in instance (Landroid/view/MotionEvent;)Z calling instance Lfixture/TabList;->onTouchEvent(Landroid/view/MotionEvent;)Z holding Lfixture/TabPager;->paging:Z",
             "once-call Lapp/hushgram/extension/fixture/feed/TabSwipe;->input(Landroid/view/View;I)Z in instance (Landroid/view/MotionEvent;)Z calling instance Lfixture/TabList;->onInterceptTouchEvent(Landroid/view/MotionEvent;)Z holding Lfixture/TabPager;->paging:Z",
             "once-call Lapp/hushgram/extension/fixture/feed/TabSwipe;->input(Landroid/view/View;I)Z in instance (Landroid/view/MotionEvent;)Z calling instance Lfixture/TabList;->onTouchEvent(Landroid/view/MotionEvent;)Z holding Lfixture/TabPager;->paging:Z",
-            "shared-call Lapp/hushgram/extension/fixture/feed/HomeFeed;->filter(Ljava/lang/Object;)Ljava/lang/Object; in instance ([B)Ljava/lang/Object; sites 2 holding feed_store_items");
+            "shared-call Lapp/hushgram/extension/fixture/feed/HomeFeed;->filter(Ljava/lang/Object;)Ljava/lang/Object; in instance ([B)Ljava/lang/Object; sites 2 holding feed_store_items",
+            "once-call Lapp/hushgram/extension/fixture/reels/SavedReels;->opened(Ljava/lang/Object;)Ljava/lang/Object; in static (Ljava/lang/Object;I)Lfixture/*; sites returns holding fixture_saved_reels");
 
     /**
      * One of the framework calls a patch sends to an extension stand-in (the settings patch's
@@ -1584,6 +1592,53 @@ public class BadDexFixture {
                 Collections.singletonList(define(HOME_FEED, "filter", OBJECT, true, body(1, op(Opcode.RETURN_OBJECT, 0)), OBJECT)));
     }
 
+    /**
+     * The factory a Reels viewer is made in, the way Swipe through saved reels hooks Instagram's:
+     * one viewer made on each of two paths and returned, and when [hooked], the extension handed
+     * each before its return, answering the viewer to return, cast back to the viewer's class.
+     * v0 the viewer, v1 what it's made from, v2 which path. The faults change only the first
+     * path's hook, or only the second's: "cast-other" casts v1 there rather than the answer,
+     * "answer-dropped" never reads the answer and casts the stock viewer, and "second-return"
+     * leaves the second path's return without the call.
+     */
+    private static ClassDef reelsFactory(boolean hooked, String fault) {
+        ImmutableMethodReference viewer = method(REELS_FACTORY, "viewer", REELS_VIEWER, OBJECT);
+        ImmutableMethodReference saved = method(REELS_FACTORY, "saved", REELS_VIEWER, OBJECT);
+        ImmutableTypeReference viewerType = new ImmutableTypeReference(REELS_VIEWER);
+        List<Instruction> first = new ArrayList<>(List.of(invoke(viewer, 1), op(Opcode.MOVE_RESULT_OBJECT, 0)));
+        List<Instruction> second = new ArrayList<>(List.of(invoke(saved, 1), op(Opcode.MOVE_RESULT_OBJECT, 0)));
+        if (hooked) {
+            first.add(invoke(SAVED_REELS_OPENED, 0));
+            if (!fault.equals("answer-dropped")) first.add(op(Opcode.MOVE_RESULT_OBJECT, 0));
+            first.add(new ImmutableInstruction21c(Opcode.CHECK_CAST, fault.equals("cast-other") ? 1 : 0, viewerType));
+            if (!fault.equals("second-return")) {
+                second.add(invoke(SAVED_REELS_OPENED, 0));
+                second.add(op(Opcode.MOVE_RESULT_OBJECT, 0));
+                second.add(new ImmutableInstruction21c(Opcode.CHECK_CAST, 0, viewerType));
+            }
+        }
+        first.add(op(Opcode.RETURN_OBJECT, 0));
+        second.add(op(Opcode.RETURN_OBJECT, 0));
+        int firstUnits = 0;
+        for (Instruction i : first) firstUnits += i.getCodeUnits();
+        List<Instruction> code = new ArrayList<>();
+        code.add(new ImmutableInstruction21c(Opcode.CONST_STRING, 0, new ImmutableStringReference("fixture_saved_reels")));
+        // From the branch's own two units, past the first path, to the second.
+        code.add(ifEqz(2, 2 + firstUnits));
+        code.addAll(first);
+        code.addAll(second);
+        ImmutableMethodImplementation made = body(2, new ImmutableInstruction11n(Opcode.CONST_4, 0, 0), op(Opcode.RETURN_OBJECT, 0));
+        return new ImmutableClassDef(REELS_FACTORY, AccessFlags.PUBLIC.getValue(), OBJECT, null, null, null, null, Arrays.asList(
+                define(REELS_FACTORY, "open", REELS_VIEWER, true, body(3, code.toArray(new Instruction[0])), OBJECT, "I"),
+                define(REELS_FACTORY, "viewer", REELS_VIEWER, true, made, OBJECT),
+                define(REELS_FACTORY, "saved", REELS_VIEWER, true, made, OBJECT)));
+    }
+
+    private static ClassDef savedReels() {
+        return new ImmutableClassDef(SAVED_REELS, AccessFlags.PUBLIC.getValue(), OBJECT, null, null, null, null,
+                Collections.singletonList(define(SAVED_REELS, "opened", OBJECT, true, body(1, op(Opcode.RETURN_OBJECT, 0)), OBJECT)));
+    }
+
     private static ClassDef inboxFilter() {
         return new ImmutableClassDef(META_AI, AccessFlags.PUBLIC.getValue(), OBJECT, null, null, null, null,
                 Collections.singletonList(define(META_AI, "inboxRow", OBJECT, true, body(1, op(Opcode.RETURN_OBJECT, 0)), OBJECT)));
@@ -2636,7 +2691,7 @@ public class BadDexFixture {
                 inboxSections(true), inboxFilter(), familyProviders(1, true, false), trustedProvider(), instagramSignature(),
                 setupPresenter(true), setupOpeners(true), setupData(), analyticsSetup(), swipeMovement(1), swipeConfig(), swipeGate(), storyLoopViewer("", true), storyAdvance(),
                 navigationBinding(NAV_PLAIN, 1, false), navigationBinding(NAV_LITHO, 1, false), navigationFactory(1), navigationSettings(),
-                tabPager(1, 1, false), tabList(), tabSwipe(), feedStore(2), homeFeed());
+                tabPager(1, 1, false), tabList(), tabSwipe(), feedStore(2), homeFeed(), reelsFactory(true, ""), savedReels());
     }
 
     /** The clean host, Facebook's classes as they ship, with the batcher's flush making [handOver]. */
@@ -2658,7 +2713,7 @@ public class BadDexFixture {
                 seenCache(Collections.<Instruction>emptyList(), false), tabBuilder(STATIC_CHECK, false, false), tokenHost(),
                 dmReceipts(0, false), inboxSections(false), familyProviders(0, false, false), trustedProvider(), setupPresenter(false), setupOpeners(false), setupData(), storyRetryQueue(0, false, false), swipeMovement(0), swipeConfig(), storyLoopViewer("", false),
                 navigationBinding(NAV_PLAIN, 0, false), navigationBinding(NAV_LITHO, 0, false), navigationFactory(0),
-                tabPager(0, 0, false), tabList(), feedStore(0));
+                tabPager(0, 0, false), tabList(), feedStore(0), reelsFactory(false, ""));
     }
 
     /**
@@ -3392,6 +3447,12 @@ public class BadDexFixture {
         // rule says sites 2.
         dexes.put("bad-feed-sites-once", replaced(good(), feedStore(1)));
         dexes.put("bad-feed-sites-thrice", replaced(good(), feedStore(3)));
+        // contract: the Reels factory's answer at its first return cast from another register, then
+        // dropped there, and then its second return left without the call, where its rule says
+        // sites returns.
+        for (String fault : List.of("cast-other", "answer-dropped", "second-return")) {
+            dexes.put("bad-saved-reels-" + fault, replaced(good(), reelsFactory(true, fault)));
+        }
         dexes.put("bad-dm-visual-guard-twice", replaced(good(), dmReceipts(2, false)));
         dexes.put("metai-inbox-row-missing", replaced(good(), inboxSections(false)));
         dexes.put("bad-swipe-gate-missing", replaced(good(), swipeMovement(0)));
