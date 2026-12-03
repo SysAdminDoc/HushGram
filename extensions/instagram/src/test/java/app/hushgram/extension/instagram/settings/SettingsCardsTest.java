@@ -295,7 +295,9 @@ public class SettingsCardsTest {
         assertNull("the active status strip is absent", page.getPreferenceScreen().findPreference("hushgram_status"));
         assertEquals("#970: the header leads every look", SettingsHeader.KEY, onScreen().get(0).getKey());
         assertEquals("hushgram_settings_search", onScreen().get(1).getKey());
-        assertEquals("hushgram_view_toggle", onScreen().get(2).getKey());
+        // #970: the categories start under Search; the view switches follow Report a problem.
+        assertSame("Ads and privacy's group name comes right under Search", screen.get(screen.indexOf(first) - 1), onScreen().get(2));
+        assertEquals("hushgram_view_toggle", screen.get(screen.indexOf(report) + 1).getKey());
         assertTrue("a card's top is round", roundedTop(card(render(first))));
         GradientDrawable inside = card(render(backup));
         assertFalse(roundedTop(inside));

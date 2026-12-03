@@ -238,12 +238,25 @@ public class SettingsRedesignTest {
         List<Preference> screen = onScreen();
         assertEquals("the header heads the page", SettingsHeader.KEY, screen.get(0).getKey());
         assertEquals("then Search", "hushgram_settings_search", screen.get(1).getKey());
-        assertEquals(HushgramPreferenceFragment.VIEW_TOGGLE_KEY, screen.get(2).getKey());
-        assertEquals("the two view switches share a card under Search",
-                HushgramPreferenceFragment.GRID_TOGGLE_KEY, screen.get(3).getKey());
-        assertFalse(ScreenColors.closesCard(screen.get(2)));
-        assertFalse(ScreenColors.opensCard(screen.get(3)));
-        assertEquals(CategoryTiles.GREY, tileColor(render(screen.get(2))));
+        // The categories come right under Search; the view switches share a card near the bottom,
+        // under Report a problem.
+        assertFalse("no view switch over the categories",
+                HushgramPreferenceFragment.VIEW_TOGGLE_KEY.equals(screen.get(2).getKey()));
+        int report = -1;
+        for (int i = 0; i < screen.size(); i++) {
+            if (HushgramPreferenceFragment.REPORT_ROW_KEY.equals(screen.get(i).getKey())) report = i;
+        }
+        assertTrue("Report a problem is on the page", report > 2);
+        Preference view = screen.get(report + 1);
+        Preference grid = screen.get(report + 2);
+        assertEquals(HushgramPreferenceFragment.VIEW_TOGGLE_KEY, view.getKey());
+        assertEquals("the two view switches share a card", HushgramPreferenceFragment.GRID_TOGGLE_KEY, grid.getKey());
+        assertTrue(ScreenColors.closesCard(screen.get(report)));
+        assertTrue(ScreenColors.opensCard(view));
+        assertFalse(ScreenColors.closesCard(view));
+        assertFalse(ScreenColors.opensCard(grid));
+        assertTrue(ScreenColors.closesCard(grid));
+        assertEquals(CategoryTiles.GREY, tileColor(render(view)));
         assertEquals("Ko-fi ends the page", HushgramPreferenceFragment.SUPPORT_ROW_KEY, screen.get(screen.size() - 1).getKey());
         assertTrue("by its title alone", screen.get(screen.size() - 1).getSummary() == null
                 || screen.get(screen.size() - 1).getSummary().length() == 0);

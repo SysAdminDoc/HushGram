@@ -188,10 +188,22 @@ public class CategoryPagesSettingsTest {
         assertTrue(shown(Preference.class).contains("Feed"));
         assertFalse(categoryRow("Feed").expanded);
         assertEquals(0, categoryRow("Feed").getPreferenceCount());
-        // #970: the header leads the page in every look, then Search and the view switch.
+        // #970: the header leads the page in every look, then Search; the view switches sit at the bottom.
         assertEquals(SettingsHeader.KEY, page.getPreferenceScreen().getPreference(0).getKey());
         assertEquals("hushgram_settings_search", page.getPreferenceScreen().getPreference(1).getKey());
-        assertEquals("hushgram_view_toggle", page.getPreferenceScreen().getPreference(2).getKey());
+        assertViewSwitchesUnderReport();
+    }
+
+    /** #970: with the categories as pages, the view switches' card follows Report a problem, near the bottom. */
+    private void assertViewSwitchesUnderReport() {
+        PreferenceScreen screen = page.getPreferenceScreen();
+        List<String> keys = new ArrayList<>();
+        for (int i = 0; i < screen.getPreferenceCount(); i++) keys.add(screen.getPreference(i).getKey());
+        int report = keys.indexOf(HushgramPreferenceFragment.REPORT_ROW_KEY);
+        assertTrue(keys.toString(), report > 2);
+        assertEquals(keys.toString(), "hushgram_view_toggle", keys.get(report + 1));
+        assertEquals(keys.toString(), HushgramPreferenceFragment.GRID_TOGGLE_KEY, keys.get(report + 2));
+        assertEquals("Support HushGram stays last", HushgramPreferenceFragment.SUPPORT_ROW_KEY, keys.get(keys.size() - 1));
     }
 
     @Test @Config(qualifiers = "zh-rTW-w320dp-h480dp-mdpi")
@@ -233,6 +245,8 @@ public class CategoryPagesSettingsTest {
         tap(button);
         assertFalse(Settings.CATEGORY_PAGES.savedValue());
         assertEquals("Show settings by category", button.getTitle().toString());
+        assertSame("the long list keeps the way back under the header and Search (#970)", button,
+                page.getPreferenceScreen().getPreference(2));
         assertTrue(shown(Preference.class).isEmpty());
         assertTrue(shown(PreferenceCategory.class).containsAll(
                 List.of("Settings entry", "Ads and privacy", "Feed", "Notifications", "Pause and diagnostics")));
@@ -251,7 +265,9 @@ public class CategoryPagesSettingsTest {
         assertSame(following, page.getPreferenceScreen().findPreference(Settings.START_ON_FOLLOWING.key));
         assertFalse(ads.expanded);
         assertEquals(0, ads.getPreferenceCount());
-        assertSame("under the header and Search (#970)", button, page.getPreferenceScreen().getPreference(2));
+        // #970: back on the categories, it sits at the bottom again, under Report a problem.
+        assertViewSwitchesUnderReport();
+        assertSame(button, page.getPreferenceScreen().findPreference("hushgram_view_toggle"));
     }
 
     @Test public void offTheCategoriesStayOneList() throws Exception {
@@ -277,10 +293,10 @@ public class CategoryPagesSettingsTest {
         }
         assertEquals(categories.toString(), List.of("Settings entry", "Set when you patched", "Settings backup",
                 "Pause and diagnostics", "About"), categories.subList(entry, categories.size()));
-        // #970: the header leads the page in every look, then Search and the view switch.
+        // #970: the header leads the page in every look, then Search; the view switches sit at the bottom.
         assertEquals(SettingsHeader.KEY, page.getPreferenceScreen().getPreference(0).getKey());
         assertEquals("hushgram_settings_search", page.getPreferenceScreen().getPreference(1).getKey());
-        assertEquals("hushgram_view_toggle", page.getPreferenceScreen().getPreference(2).getKey());
+        assertViewSwitchesUnderReport();
     }
 
     @Test public void onTheCategoriesAreListedWithPauseFoldedLikeTheRest() throws Exception {
@@ -373,13 +389,13 @@ public class CategoryPagesSettingsTest {
         tap(categoryRow("Feed"));
         assertSame("expansion keeps the notice attached", notice,
                 screen.findPreference(HushgramPreferenceFragment.RISK_NOTICE_KEY));
-        // #970: the header leads the page in every look, and the grid switch shares the list switch's card.
+        // #970: the header leads the page in every look, the notice follows it, then Search; the
+        // view switches share one card near the bottom.
         assertEquals("the header leads the page", SettingsHeader.KEY, screen.getPreference(0).getKey());
         assertEquals("the notice follows it", HushgramPreferenceFragment.RISK_NOTICE_KEY,
                 screen.getPreference(1).getKey());
         assertEquals("Search follows the notice", "hushgram_settings_search", screen.getPreference(2).getKey());
-        assertEquals("the list switch follows Search", "hushgram_view_toggle", screen.getPreference(3).getKey());
-        assertEquals(HushgramPreferenceFragment.GRID_TOGGLE_KEY, screen.getPreference(4).getKey());
+        assertViewSwitchesUnderReport();
 
         assertNull("nothing on it takes a tap", notice.getOnPreferenceClickListener());
         assertFalse(notice.isSelectable());

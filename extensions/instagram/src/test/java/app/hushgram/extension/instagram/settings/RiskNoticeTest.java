@@ -68,7 +68,7 @@ public class RiskNoticeTest {
         shadowOf(RuntimeEnvironment.getApplication()).checkActivities(false);
     }
 
-    /** Under the header, above Search and the list switch, in words that need no tap. */
+    /** Under the header, above Search, in words that need no tap, on a card of its own. */
     @Test
     public void aFreshScreenShowsTheNoticeUnderTheHeaderAboveSearch() throws Exception {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
@@ -77,7 +77,8 @@ public class RiskNoticeTest {
             Preference notice = screen.getPreference(1);
             assertEquals(HushgramPreferenceFragment.RISK_NOTICE_KEY, notice.getKey());
             assertEquals("hushgram_settings_search", screen.getPreference(2).getKey());
-            assertEquals("hushgram_view_toggle", screen.getPreference(3).getKey());
+            assertTrue("its own card", ScreenColors.opensCard(notice));
+            assertTrue("its own card", ScreenColors.closesCard(notice));
             assertEquals("Use at your own risk", String.valueOf(notice.getTitle()));
             assertEquals(SUMMARY, String.valueOf(notice.getSummary()));
             assertFalse("no button", notice.isSelectable());
@@ -153,37 +154,24 @@ public class RiskNoticeTest {
     }
 
     /**
-     * #984: Export and Import come right under the list switch, one card, ahead of the first
-     * category, with the categories as pages and as one long list. Moved there, so each is on the
-     * page once.
+     * #970, #984: the whole home page, with the categories as pages and as one long list. Export and
+     * Import sit at the bottom, one card, moved there so each is on the page once.
      */
     @Test
-    public void exportAndImportFollowTheListSwitchAheadOfTheCategories() throws Exception {
+    public void theHomePageRunsFromTheNoticeToSupport() throws Exception {
         for (boolean pages : new boolean[]{true, false}) {
             Settings.CATEGORY_PAGES.save(pages);
             try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
                 PreferenceScreen screen = opened(controller).getPreferenceScreen();
-                int toggle = indexOf(screen, "hushgram_view_toggle");
-                assertEquals(pages + ": the list switch under Search", 3, toggle);
-                assertEquals(pages + ": Export under it", HushgramPreferenceFragment.EXPORT_ROW_KEY,
-                        screen.getPreference(toggle + 1).getKey());
-                assertEquals(pages + ": Import under Export", HushgramPreferenceFragment.IMPORT_ROW_KEY,
-                        screen.getPreference(toggle + 2).getKey());
-                assertTrue(pages + ": both ahead of the first category", toggle + 2 < firstCategory(screen));
+                assertHomeOrder(screen, pages);
                 assertOnceEach(screen, pages + "");
-                Preference export = screen.getPreference(toggle + 1);
-                Preference imports = screen.getPreference(toggle + 2);
-                assertTrue(pages + ": Export opens their card", ScreenColors.opensCard(export));
-                assertFalse(pages + ": Import shares it", ScreenColors.closesCard(export));
-                assertFalse(pages + ": Import shares it", ScreenColors.opensCard(imports));
-                assertTrue(pages + ": Import closes their card", ScreenColors.closesCard(imports));
             }
         }
     }
 
     /**
      * A search finds them in Settings backup, where their words have always been, and ending it puts
-     * them back at the top. Neither is ever listed twice.
+     * them back at the bottom. Neither is ever listed twice.
      */
     @Test
     public void aSearchShowsThemInSettingsBackupAndEndingItPutsThemBack() throws Exception {
@@ -199,16 +187,32 @@ public class RiskNoticeTest {
             assertEquals(-1, indexOf(screen, HushgramPreferenceFragment.IMPORT_ROW_KEY));
             assertOnceEach(screen, "searching");
             page.searchSettings("");
-            int toggle = indexOf(screen, "hushgram_view_toggle");
-            assertEquals(HushgramPreferenceFragment.EXPORT_ROW_KEY, screen.getPreference(toggle + 1).getKey());
-            assertEquals(HushgramPreferenceFragment.IMPORT_ROW_KEY, screen.getPreference(toggle + 2).getKey());
+            assertHomeOrder(screen, Settings.CATEGORY_PAGES.savedValue());
+            assertOnceEach(screen, "after the search");
+        }
+    }
+
+    /** #970: after two searches, so a search's ranking has moved their orders, the end puts them back. */
+    @Test
+    public void endingASecondSearchPutsThemBackAtTheBottom() throws Exception {
+        Settings.CATEGORY_PAGES.save(true);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = opened(controller);
+            PreferenceScreen screen = page.getPreferenceScreen();
+            page.searchSettings("import");
+            Preference imports = screen.findPreference(HushgramPreferenceFragment.IMPORT_ROW_KEY);
+            assertNotNull("search finds Import", imports);
+            assertTrue("in a category while searching", imports.getParent() instanceof PreferenceCategory);
+            page.searchSettings("settings file");
+            page.searchSettings("");
+            assertHomeOrder(screen, true);
             assertOnceEach(screen, "after the search");
         }
     }
 
     /**
-     * Settings backup's own page lists them in its order (Export, Date, Import), and the home page's
-     * top keeps them off another category's page. Back puts them at the top again.
+     * Settings backup's own page lists them in its order (Export, Date, Import), and the home page
+     * keeps them off another category's page. Back puts them at the bottom again.
      */
     @Test
     public void settingsBackupsOwnPageKeepsItsOrder() throws Exception {
@@ -230,8 +234,7 @@ public class RiskNoticeTest {
             assertOnceEach(screen, "on its page");
             assertTrue("Back leaves the page", page.closeCategory());
             ShadowLooper.idleMainLooper();
-            int toggle = indexOf(screen, "hushgram_view_toggle");
-            assertEquals(HushgramPreferenceFragment.EXPORT_ROW_KEY, screen.getPreference(toggle + 1).getKey());
+            assertHomeOrder(screen, true);
             assertOnceEach(screen, "back home");
 
             Preference feed = categoryRow(screen, "Feed");
@@ -243,7 +246,7 @@ public class RiskNoticeTest {
         }
     }
 
-    /** Folded, just above Support HushGram and under Report a problem, saying what it holds. */
+    /** Folded, a card of its own just above Support HushGram and under Import, saying what it holds. */
     @Test
     public void theSuspendedSectionSitsFoldedRightAboveSupport() throws Exception {
         Settings.CATEGORY_PAGES.save(true);
@@ -253,7 +256,9 @@ public class RiskNoticeTest {
             assertEquals(HushgramPreferenceFragment.SUPPORT_ROW_KEY, screen.getPreference(count - 1).getKey());
             HushgramPreferenceFragment.Heading section = suspended(screen);
             assertSame(section, screen.getPreference(count - 2));
-            assertEquals(HushgramPreferenceFragment.REPORT_ROW_KEY, screen.getPreference(count - 3).getKey());
+            assertEquals(HushgramPreferenceFragment.IMPORT_ROW_KEY, screen.getPreference(count - 3).getKey());
+            assertTrue("its own card", ScreenColors.opensCard(section));
+            assertTrue("its own card", ScreenColors.closesCard(section));
             assertEquals("If your account gets suspended", String.valueOf(section.getTitle()));
             assertEquals("What to do and how to appeal", String.valueOf(section.getSummary()));
             assertTrue("a tap opens it", section.collapsible);
@@ -443,6 +448,51 @@ public class RiskNoticeTest {
     private static int indexOf(PreferenceGroup group, String key) {
         for (int i = 0; i < group.getPreferenceCount(); i++) if (key.equals(group.getPreference(i).getKey())) return i;
         return -1;
+    }
+
+    /**
+     * The home page top to bottom (#970): the header, the notice, Search, then the categories, with
+     * their first group's name over them as pages and the list switch over them as one long list.
+     * At the bottom, Report a problem closes the last category's card, then the view switches' card
+     * (as pages), Export and Import's, If your account gets suspended and Support HushGram.
+     */
+    private static void assertHomeOrder(PreferenceScreen screen, boolean pages) {
+        String label = pages ? "pages" : "list";
+        assertEquals(label, SettingsHeader.KEY, screen.getPreference(0).getKey());
+        assertEquals(label, HushgramPreferenceFragment.RISK_NOTICE_KEY, screen.getPreference(1).getKey());
+        assertEquals(label, "hushgram_settings_search", screen.getPreference(2).getKey());
+        if (pages) {
+            assertTrue(label + ": a group's name under Search", screen.getPreference(3) instanceof CategoryGroups.Label);
+        } else {
+            assertEquals(label + ": the list switch stays under Search", "hushgram_view_toggle", screen.getPreference(3).getKey());
+        }
+        assertEquals(label + ": the categories start right after", 4, firstCategory(screen));
+        List<String> bottom = new ArrayList<>();
+        for (int i = indexOf(screen, HushgramPreferenceFragment.REPORT_ROW_KEY); i >= 0 && i < screen.getPreferenceCount(); i++) {
+            bottom.add(screen.getPreference(i).getKey());
+        }
+        List<String> expected = new ArrayList<>(List.of(HushgramPreferenceFragment.REPORT_ROW_KEY));
+        if (pages) expected.addAll(List.of("hushgram_view_toggle", HushgramPreferenceFragment.GRID_TOGGLE_KEY));
+        expected.addAll(List.of(HushgramPreferenceFragment.EXPORT_ROW_KEY, HushgramPreferenceFragment.IMPORT_ROW_KEY,
+                HushgramPreferenceFragment.SUSPENDED_KEY, HushgramPreferenceFragment.SUPPORT_ROW_KEY));
+        assertEquals(label + ": the bottom of the page", expected, bottom);
+        Preference report = screen.findPreference(HushgramPreferenceFragment.REPORT_ROW_KEY);
+        if (pages) assertFalse(label + ": Report a problem shares the last category's card", ScreenColors.opensCard(report));
+        assertTrue(label + ": Report a problem closes its card", ScreenColors.closesCard(report));
+        Preference export = screen.findPreference(HushgramPreferenceFragment.EXPORT_ROW_KEY);
+        Preference imports = screen.findPreference(HushgramPreferenceFragment.IMPORT_ROW_KEY);
+        assertTrue(label + ": Export opens their card", ScreenColors.opensCard(export));
+        assertFalse(label + ": Import shares it", ScreenColors.closesCard(export));
+        assertFalse(label + ": Import shares it", ScreenColors.opensCard(imports));
+        assertTrue(label + ": Import closes their card", ScreenColors.closesCard(imports));
+        if (pages) {
+            Preference view = screen.findPreference("hushgram_view_toggle");
+            Preference grid = screen.findPreference(HushgramPreferenceFragment.GRID_TOGGLE_KEY);
+            assertTrue(label + ": the view switches open their own card", ScreenColors.opensCard(view));
+            assertFalse(ScreenColors.closesCard(view));
+            assertFalse(ScreenColors.opensCard(grid));
+            assertTrue(ScreenColors.closesCard(grid));
+        }
     }
 
     private static int firstCategory(PreferenceScreen screen) {

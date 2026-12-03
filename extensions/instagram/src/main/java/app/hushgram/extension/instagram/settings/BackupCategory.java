@@ -27,8 +27,8 @@ final class BackupCategory {
     static void add(HushgramPreferenceFragment page, PreferenceScreen screen, Context context, Set<PatchFamily> build) {
         PreferenceCategory backup = category(screen, L10n.t("Settings backup"), SettingsIcons.TOOLS,
                 L10n.t("Save your HushGram choices to a file, or bring them back."));
-        // Export and Import lead the home page, under the notice (#984), and the category's own page
-        // and a search show them here. The orders place them there and keep this page's order.
+        // Export and Import sit on the home page, at the bottom (#984, #970), and the category's own
+        // page and a search show them here. These orders keep this page's order.
         page.exportConfiguration = new Row(context);
         page.exportConfiguration.setKey(HushgramPreferenceFragment.EXPORT_ROW_KEY);
         page.exportConfiguration.setOrder(HushgramPreferenceFragment.EXPORT_ORDER);

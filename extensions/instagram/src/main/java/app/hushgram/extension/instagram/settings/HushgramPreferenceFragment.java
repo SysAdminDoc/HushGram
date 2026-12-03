@@ -237,9 +237,13 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     static final String SUPPORT_ADDRESS = SUPPORT_URL.substring(SUPPORT_URL.indexOf("://") + 3);
     /** The key of Support HushGram, the settings home's last row. */
     static final String SUPPORT_ROW_KEY = "action_support_hushgram";
-    /** The row right above Support HushGram that opens a filled-in bug report on GitHub. */
+    /** The row under the last category, closing its card, that opens a filled-in bug report on GitHub. */
     static final String REPORT_ROW_KEY = "action_report_problem";
-    /** The two view switches, which share one small card right under Search (#970). */
+    /**
+     * The two view switches, which share one small card. While the categories show it sits at the
+     * bottom of the home page, under Report a problem; the long list keeps it right under Search,
+     * so the way back to the categories never sits under every setting (#970).
+     */
     static final String VIEW_TOGGLE_KEY = "hushgram_view_toggle";
     static final String GRID_TOGGLE_KEY = "hushgram_grid_toggle";
     /** Reset to defaults, the last card on a category's own page (#970). */
@@ -263,21 +267,32 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     static boolean riskNoticeOffForTests;
     /**
      * Export and Import HushGram settings, which the Settings backup category builds. On the home
-     * page they sit right under the list switch (#984); a search or the category's own page shows
-     * them in the category, as before.
+     * page they sit at the bottom, over If your account gets suspended and Support HushGram (#984,
+     * #970). A search or the category's own page shows them in the category, as before.
      */
     static final String EXPORT_ROW_KEY = "hushgram_export_configuration";
     static final String IMPORT_ROW_KEY = "hushgram_import_configuration";
     /**
-     * Their orders, which put them after the view switches and ahead of the categories on the home
-     * page, and the Date and Undo rows' around them in the category, so its own page keeps its order.
+     * Their orders in the category, with the Date and Undo rows' around them, so its own page keeps
+     * its order. On the home page placeHomeRows gives the two the bottom orders below.
      */
     static final int EXPORT_ORDER = -28;
     static final int DATE_IN_NAME_ORDER = -27;
     static final int IMPORT_ORDER = -26;
     static final int UNDO_ORDER = -25;
-    /** Right after the list switch, so the two share a card under Search (#970). */
-    private static final int GRID_TOGGLE_ORDER = -44;
+    /** The list switch under Search, for the long list (#970). */
+    private static final int VIEW_TOGGLE_ORDER = -45;
+    /**
+     * The bottom of the home page (#970): the last category's card with Report a problem closing it,
+     * then the view switches' card, then Export and Import's, then If your account gets suspended
+     * (Integer.MAX_VALUE / 2 - 1) and Support HushGram, each on its own.
+     * Native Preference.compareTo subtracts orders, so they stay under Integer.MAX_VALUE / 2.
+     */
+    private static final int REPORT_ORDER = Integer.MAX_VALUE / 2 - 10;
+    private static final int BOTTOM_VIEW_TOGGLE_ORDER = Integer.MAX_VALUE / 2 - 8;
+    private static final int BOTTOM_GRID_TOGGLE_ORDER = Integer.MAX_VALUE / 2 - 7;
+    private static final int BOTTOM_EXPORT_ORDER = Integer.MAX_VALUE / 2 - 5;
+    private static final int BOTTOM_IMPORT_ORDER = Integer.MAX_VALUE / 2 - 4;
     static final String CLEAR_MEDIA_CACHE_NOW = "hushgram_clear_media_cache_now";
     static final String CLEAR_DOWNLOAD_HISTORY = "hushgram_clear_download_history";
     /** The row listing who left your Followers list, and the row that forgets them. */
@@ -773,17 +788,18 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         Preference status = statusCard(context);
         status.setOrder(-40);
         screen.addPreference(status);
-        // The risk notice comes first, under the header, then Search and the list switch; recovery
-        // follows them.
+        // The risk notice comes first, under the header, then Search and, in the long list, the list
+        // switch; recovery follows them.
         riskNotice = null;
         if (!riskNoticeOffForTests) {
             Preference notice = riskNotice = riskNotice(context);
             notice.setOrder(-55);
             screen.addPreference(notice);
         }
-        viewToggle.setOrder(-45);
+        // filterSettings moves both to the bottom while the categories show.
+        viewToggle.setOrder(VIEW_TOGGLE_ORDER);
         screen.addPreference(viewToggle);
-        gridToggle.setOrder(GRID_TOGGLE_ORDER);
+        gridToggle.setOrder(BOTTOM_GRID_TOGGLE_ORDER);
         search = new SearchRow(context);
         search.setOrder(-50);
         search.setKey("hushgram_settings_search");
@@ -855,8 +871,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         bug.setTitle(L10n.t("Report a problem"));
         bug.setSummary(L10n.t("Opens a GitHub report with your versions and settings filled in. Add what happened."));
         bug.setPersistent(false);
-        // Above If your account gets suspended, which sits right above Support HushGram.
-        bug.setOrder(Integer.MAX_VALUE / 2 - 2);
+        // Closing the last category's card, over the bottom rows and If your account gets suspended.
+        bug.setOrder(REPORT_ORDER);
         bug.setOnPreferenceClickListener(p -> {
             ReportProblemForm.open(p.getContext(), everyRow());
             return true;
@@ -1687,7 +1703,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         group.addPreference(row);
     }
 
-    /** Export and Import, which lead the home page (#984). */
+    /** Export and Import, which sit on the home page itself (#984, #970). */
     private static boolean leadsHome(Preference row) {
         String key = row.getKey();
         return EXPORT_ROW_KEY.equals(key) || IMPORT_ROW_KEY.equals(key);
@@ -2269,8 +2285,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         PreferenceCategory under = pages ? shownPage() : null;
         PreferenceCategory page = listing ? under : null;
         boolean own = listing && ownPages();
-        // The home page with no search: Export and Import sit on it under the list switch (#984).
+        // The home page with no search: Export and Import sit on it, at the bottom (#984, #970).
         boolean home = under == null && terms.length == 0;
+        placeHomeRows(home, pages);
         // A look's grid tiles show their titles alone (#455, #762, #797).
         boolean named = Settings.SETTINGS_BLACK_LOOK.savedValue() || Settings.SETTINGS_LIGHT_LOOK.savedValue()
                 || Settings.SETTINGS_FOLLOW_DARK_MODE.savedValue() || Settings.SETTINGS_INSTAGRAM_LOOK.savedValue();
@@ -2338,7 +2355,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     : !listing || held || !own && expandedCategories.contains(group.getKey());
             boolean filled = false;
             for (Preference row : section.getValue()) {
-                // Export and Import lead the home page, one row each: moved there, never copied.
+                // Export and Import sit on the home page, one row each: moved there, never copied.
                 // Anywhere else they're back in their category like its other rows.
                 if (leadsHome(row)) {
                     if (home) {
@@ -2421,7 +2438,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 if (row.getParent() != screen) screen.addPreference(row);
             } else if (row.getParent() == screen) screen.removePreference(row);
         }
-        // If your account gets suspended, between those two: open in place after a tap on its
+        // If your account gets suspended, right above Support HushGram: open in place after a tap on its
         // heading, and in a search, its rows that match. Never a tile, a chip or a page of its own.
         if (suspended != null) {
             boolean open = !listing || suspendedOpen;
@@ -2776,6 +2793,37 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             if (moved.getKey().getOrder() != moved.getValue()) moved.getKey().setOrder(moved.getValue());
         }
         builtOrders.clear();
+    }
+
+    /**
+     * Where the view switches and Export and Import go on the home page (#970). With the categories
+     * showing, the switches sit at the bottom under Report a problem; the long list keeps its switch
+     * under Search. Export and Import go to the bottom of the home page, over If your account gets
+     * suspended (#984); off the home page they keep their category's order.
+     */
+    private void placeHomeRows(boolean home, boolean pages) {
+        if (viewToggle != null) reorder(viewToggle, pages ? BOTTOM_VIEW_TOGGLE_ORDER : VIEW_TOGGLE_ORDER);
+        if (exportConfiguration != null) reorder(exportConfiguration, home ? BOTTOM_EXPORT_ORDER : EXPORT_ORDER);
+        if (importConfiguration != null) reorder(importConfiguration, home ? BOTTOM_IMPORT_ORDER : IMPORT_ORDER);
+    }
+
+    /**
+     * Gives [row] the order [order], keeping a search's ranking of it: a ranked row stays ranked. A
+     * row on the screen goes back in at its new place at once, since a group only sorts its rows
+     * when it adds one or the list redraws.
+     */
+    private void reorder(Preference row, int order) {
+        Integer built = builtOrders.get(row);
+        int now = order;
+        if (built != null) {
+            if (row.getOrder() != built) now = order + RANKED_LATER;
+            builtOrders.put(row, order);
+        }
+        if (row.getOrder() == now) return;
+        PreferenceGroup in = row.getParent();
+        if (in != null) in.removePreference(row);
+        row.setOrder(now);
+        if (in != null) in.addPreference(row);
     }
 
     private void rank(Preference item, boolean later) {

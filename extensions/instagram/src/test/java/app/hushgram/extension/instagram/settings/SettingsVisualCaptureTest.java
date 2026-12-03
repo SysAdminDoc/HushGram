@@ -127,18 +127,23 @@ public class SettingsVisualCaptureTest {
         PreferenceGroup screen = page.getPreferenceScreen();
         assertEquals(SettingsHeader.KEY, screen.getPreference(0).getKey());
         assertEquals("hushgram_settings_search", screen.getPreference(1).getKey());
-        assertEquals("hushgram_view_toggle", screen.getPreference(2).getKey());
-        // #970: the grid switch shares the view switch's card.
-        assertEquals(HushgramPreferenceFragment.GRID_TOGGLE_KEY, screen.getPreference(3).getKey());
-        // #984: with the notice hidden, Export and Import come right after the view switches.
-        assertEquals(HushgramPreferenceFragment.EXPORT_ROW_KEY, screen.getPreference(4).getKey());
-        assertEquals(HushgramPreferenceFragment.IMPORT_ROW_KEY, screen.getPreference(5).getKey());
+        // #970: with the notice off for this test, the categories start right under Search. The view
+        // switches' card, Export and Import's, then If your account gets suspended sit at the bottom
+        // over Support HushGram.
+        assertTrue("a group's name under Search", screen.getPreference(2) instanceof CategoryGroups.Label);
+        int count = screen.getPreferenceCount();
+        assertEquals(HushgramPreferenceFragment.SUPPORT_ROW_KEY, screen.getPreference(count - 1).getKey());
+        assertEquals(HushgramPreferenceFragment.SUSPENDED_KEY, screen.getPreference(count - 2).getKey());
+        assertEquals(HushgramPreferenceFragment.IMPORT_ROW_KEY, screen.getPreference(count - 3).getKey());
+        assertEquals(HushgramPreferenceFragment.EXPORT_ROW_KEY, screen.getPreference(count - 4).getKey());
+        assertEquals(HushgramPreferenceFragment.GRID_TOGGLE_KEY, screen.getPreference(count - 5).getKey());
+        assertEquals("hushgram_view_toggle", screen.getPreference(count - 6).getKey());
+        assertEquals(HushgramPreferenceFragment.REPORT_ROW_KEY, screen.getPreference(count - 7).getKey());
         assertNull("the active banner must not occupy a row", screen.findPreference("hushgram_status"));
         capturePage("00-overview", false);
         ListView list = page.getView().findViewById(android.R.id.list);
         // #642: the categories sit in groups under their names, so the first screen shows the whole first
-        // group. It showed the start of the next one too until Export and Import took that room at the
-        // top (#984).
+        // group.
         int[] inGroup = new int[CategoryGroups.COUNT];
         for (int i = 0; i < screen.getPreferenceCount(); i++) {
             Preference item = screen.getPreference(i);
@@ -1065,12 +1070,27 @@ public class SettingsVisualCaptureTest {
         Settings.CATEGORY_OWN_PAGE.save(true);
         Settings.DESCRIPTIONS_BEHIND_INFO.save(true);
         Settings.SETTINGS_LIGHT_LOOK.save(light);
+        // The main page as people see it, with Use at your own risk on top.
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         app.hushgram.extension.shared.settings.Setting<?> changed = null;
         try {
             open();
             if (rtl) dialog.getView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
             settle();
             assertEquals(light, ScreenColors.current().light);
+            // #970: the header, the notice, Search, then the categories from Ads and privacy's group
+            // down; Export and Import, If your account gets suspended and Support HushGram end it.
+            PreferenceGroup home = page.getPreferenceScreen();
+            assertEquals(SettingsHeader.KEY, home.getPreference(0).getKey());
+            assertEquals(HushgramPreferenceFragment.RISK_NOTICE_KEY, home.getPreference(1).getKey());
+            assertEquals("hushgram_settings_search", home.getPreference(2).getKey());
+            assertTrue("a group's name under Search", home.getPreference(3) instanceof CategoryGroups.Label);
+            assertTrue("then the first category", home.getPreference(4) instanceof HushgramPreferenceFragment.Heading);
+            int last = home.getPreferenceCount() - 1;
+            assertEquals(HushgramPreferenceFragment.SUPPORT_ROW_KEY, home.getPreference(last).getKey());
+            assertEquals(HushgramPreferenceFragment.SUSPENDED_KEY, home.getPreference(last - 1).getKey());
+            assertEquals(HushgramPreferenceFragment.IMPORT_ROW_KEY, home.getPreference(last - 2).getKey());
+            assertEquals(HushgramPreferenceFragment.EXPORT_ROW_KEY, home.getPreference(last - 3).getKey());
             capturePage("00-main", true);
 
             openCategory("Sharing");

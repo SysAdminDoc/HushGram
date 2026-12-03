@@ -78,8 +78,9 @@ public class PauseRecoveryTest {
                 page.searchSettings("");
                 Preference status = statusCard(page);
                 page.searchSettings("zzzz no settings");
-                // The black page's header, the risk notice, the search field and the view toggle sit above it.
-                assertSame(status, page.getPreferenceScreen().getPreference(4));
+                // The black page's header, the risk notice and the search field sit above it, and the
+                // view toggle too in the long list. With categories as pages it sits under Report (#970).
+                assertSame(status, page.getPreferenceScreen().getPreference(pages ? 3 : 4));
                 assertNull(page.findPreference(HushgramPreferenceFragment.SUPPORT_ROW_KEY));
                 page.searchSettings("coffee");
                 assertSame(status, statusCard(page));

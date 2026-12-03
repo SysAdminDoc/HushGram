@@ -689,9 +689,9 @@ public final class ScreenColors {
 
     /**
      * Two neighbours on the page itself that draw as one card: both open a page, or Report a
-     * problem follows a page's row, or Import follows Export at the top (#984), or the two view
-     * switches under Search sit together (#970). If your account gets suspended and Support
-     * HushGram, last, are cards of their own.
+     * problem follows a page's row, or Import follows Export (#984), or the two view switches sit
+     * together (#970). If your account gets suspended and Support HushGram, last, are cards of
+     * their own.
      */
     private static boolean sharesCard(Preference above, Preference below) {
         // A category open in place shows its rows under its own, so the next one starts a card.

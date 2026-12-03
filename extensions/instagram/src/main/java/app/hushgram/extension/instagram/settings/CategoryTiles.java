@@ -40,8 +40,8 @@ final class CategoryTiles {
 
     /**
      * The tile colour [preference] wears on the main page, or 0 for a row that keeps its line icon:
-     * a category's row while it opens the category, the two view switches under Search, and the
-     * rows that end the page. If your account gets suspended wears red, like the risk marks.
+     * a category's row while it opens the category, the two view switches, and the rows that end
+     * the page. If your account gets suspended wears red, like the risk marks.
      */
     static int color(Preference preference) {
         if (preference instanceof HushgramPreferenceFragment.Heading) {
