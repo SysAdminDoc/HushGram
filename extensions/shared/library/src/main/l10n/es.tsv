@@ -3506,9 +3506,8 @@ Turn on Move story controls off the story to use this choice.	Activa «Mover los
 Vibrate when you tap Download	Vibrar al tocar Descargar
 # context: Downloads > summary of Vibrate when you tap Download; touch feedback is the phone's own vibration setting for taps (#792)
 A short tick when you tap one of HushGram's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	Una vibración corta al tocar uno de los iconos de descarga de HushGram, junto a una publicación o un reel, en una historia o en la página de una canción. El ajuste de respuesta táctil de tu teléfono sigue decidiendo si la notas.
-# context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out), or no system app gives Instagram's EmojiCompat its emoji font (#946)
+# context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out) (#946)
 The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, so choose it again here.	El archivo de emojis no está en este teléfono, así que se ven los emojis de tu teléfono. Las copias de seguridad de los ajustes no lo incluyen, así que vuelve a elegirlo aquí.
-No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.	Ninguna app del sistema de este teléfono le da a Instagram su fuente de emojis, así que el texto mantiene los emojis de tu teléfono. En la mayoría de los teléfonos esa app es Servicios de Google Play.
 # context: Messages > Chat background toasts after picking a short video for every chat or one chat, or a file that's neither a picture nor a video (#949)
 That isn't a picture or video.	Eso no es una imagen ni un video.
 Android can't play that video.	Android no puede reproducir ese video.
@@ -3615,3 +3614,5 @@ Shortcut	Atajo
 ✓ Shortcut	✓ Atajo
 # context: Summary of the greyed Open the shortcut chat with a tab long press row (#988) while no chat is picked; Shortcut is the chat menu row, use its exact translation
 Pick a chat first. Long press it in your inbox and tap Shortcut.	Primero elige un chat. Mantenlo pulsado en la bandeja y toca Atajo.
+# context: Layout > Emoji pack row summary, added after the chosen pack's or file's sentence when no system app offers Instagram's EmojiCompat its emoji font (Google Play services on most phones). Instagram's own text views still draw the chosen emoji then; the rest of its text keeps the phone's.
+No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.	Ninguna app del sistema de este teléfono le da a Instagram su fuente de emojis, así que parte del texto mantiene los emojis de tu teléfono. En la mayoría de los teléfonos esa app es Servicios de Google Play.

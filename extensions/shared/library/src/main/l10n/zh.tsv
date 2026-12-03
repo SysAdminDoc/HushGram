@@ -3509,9 +3509,8 @@ Turn on Move story controls off the story to use this choice.	请启用“将控
 Vibrate when you tap Download	点按下载时振动
 # context: Downloads > summary of Vibrate when you tap Download; touch feedback is the phone's own vibration setting for taps (#792)
 A short tick when you tap one of HushGram's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	点按 HushGram 的下载图标时短暂振动一下，包括帖子或 Reel 旁、快拍上及歌曲页面上的图标。是否感觉得到仍由手机的触控反馈设置决定.
-# context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out), or no system app gives Instagram's EmojiCompat its emoji font (#946)
+# context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out) (#946)
 The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, so choose it again here.	这部手机上没有表情文件，所以显示的是手机自带的表情。设置备份不包含该文件，请在这里重新选择。
-No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.	这部手机上没有系统应用为 Instagram 提供表情字体，所以文字仍显示手机自带的表情。在大多数手机上，这个应用是 Google Play 服务。
 # context: Messages > Chat background toasts after picking a short video for every chat or one chat, or a file that's neither a picture nor a video (#949)
 That isn't a picture or video.	这不是图片或视频。
 Android can't play that video.	Android 无法播放这段视频。
@@ -3618,3 +3617,5 @@ Shortcut	快捷聊天
 ✓ Shortcut	✓ 快捷聊天
 # context: Summary of the greyed Open the shortcut chat with a tab long press row (#988) while no chat is picked; Shortcut is the chat menu row, use its exact translation
 Pick a chat first. Long press it in your inbox and tap Shortcut.	请先选一个聊天。在收件匣中长按该聊天，然后点按“快捷聊天”。
+# context: Layout > Emoji pack row summary, added after the chosen pack's or file's sentence when no system app offers Instagram's EmojiCompat its emoji font (Google Play services on most phones). Instagram's own text views still draw the chosen emoji then; the rest of its text keeps the phone's.
+No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.	这部手机上没有系统应用为 Instagram 提供表情字体，所以部分文字仍显示手机自带的表情。在大多数手机上，这个应用是 Google Play 服务。

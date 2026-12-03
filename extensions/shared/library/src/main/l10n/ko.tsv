@@ -3505,9 +3505,8 @@ Turn on Move story controls off the story to use this choice.	이 옵션을 사�
 Vibrate when you tap Download	다운로드를 탭하면 진동
 # context: Downloads > summary of Vibrate when you tap Download; touch feedback is the phone's own vibration setting for taps (#792)
 A short tick when you tap one of HushGram's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	HushGram의 다운로드 아이콘을 탭하면 짧게 진동합니다. 게시물이나 릴스 옆, 스토리, 노래 페이지의 아이콘 모두 해당됩니다. 진동을 느낄지는 여전히 휴대폰의 터치 피드백 설정에 따라 정해집니다.
-# context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out), or no system app gives Instagram's EmojiCompat its emoji font (#946)
+# context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out) (#946)
 The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, so choose it again here.	이 휴대폰에 이모지 파일이 없어 휴대폰의 이모지가 표시됩니다. 설정 백업에는 이 파일이 포함되지 않으니 여기서 다시 선택하세요.
-No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.	이 휴대폰에는 Instagram에 이모지 글꼴을 제공하는 시스템 앱이 없어 텍스트에 휴대폰의 이모지가 그대로 표시됩니다. 대부분의 휴대폰에서는 Google Play 서비스가 그 앱입니다.
 # context: Messages > Chat background toasts after picking a short video for every chat or one chat, or a file that's neither a picture nor a video (#949)
 That isn't a picture or video.	이미지나 동영상이 아닙니다.
 Android can't play that video.	Android에서 이 동영상을 재생할 수 없습니다.
@@ -3614,3 +3613,5 @@ Shortcut	바로가기
 ✓ Shortcut	✓ 바로가기
 # context: Summary of the greyed Open the shortcut chat with a tab long press row (#988) while no chat is picked; Shortcut is the chat menu row, use its exact translation
 Pick a chat first. Long press it in your inbox and tap Shortcut.	먼저 채팅을 고르세요. 받은 메시지함에서 채팅을 길게 누르고 바로가기를 탭하세요.
+# context: Layout > Emoji pack row summary, added after the chosen pack's or file's sentence when no system app offers Instagram's EmojiCompat its emoji font (Google Play services on most phones). Instagram's own text views still draw the chosen emoji then; the rest of its text keeps the phone's.
+No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.	이 휴대폰에는 Instagram에 이모지 글꼴을 제공하는 시스템 앱이 없어 일부 텍스트에는 휴대폰의 이모지가 그대로 표시됩니다. 대부분의 휴대폰에서는 Google Play 서비스가 그 앱입니다.

@@ -6956,7 +6956,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     /**
      * The sentence under the emoji row for [choice], told the truth when [hindrance] keeps it off
      * Instagram's text: no font kept (a settings backup leaves it out), or no system app to give
-     * Instagram's EmojiCompat its font (#946).
+     * Instagram's EmojiCompat its font (#946). Without one, Instagram's own text views still draw the
+     * choice ({@link EmojiFonts#viewText}), so that sentence says some text keeps the phone's emoji.
      */
     static String emojiSummary(EmojiChoice choice, EmojiFonts.Hindrance hindrance) {
         if (hindrance == EmojiFonts.Hindrance.NOT_KEPT) {
@@ -6977,8 +6978,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                         L10n.isolate(emojiLabel(choice)));
         }
         if (hindrance != EmojiFonts.Hindrance.NO_FONT_PROVIDER) return chosen;
-        return chosen + " " + L10n.t("No system app on this phone gives Instagram its emoji font, so text keeps your "
-                + "phone's emoji. On most phones that app is Google Play services.");
+        return chosen + " " + L10n.t("No system app on this phone gives Instagram its emoji font, so some text keeps "
+                + "your phone's emoji. On most phones that app is Google Play services.");
     }
 
     /**

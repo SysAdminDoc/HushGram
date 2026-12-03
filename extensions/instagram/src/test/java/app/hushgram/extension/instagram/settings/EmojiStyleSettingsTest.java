@@ -240,16 +240,17 @@ public class EmojiStyleSettingsTest {
     /**
      * #946: a pack or file chosen with no font kept, as after a settings restore (backups leave the
      * file out), says the phone's emoji show instead of naming the file. With the file kept, a phone
-     * whose only emoji font app isn't a system app, which Instagram's EmojiCompat won't take, says text
-     * keeps the phone's emoji, and one with a system app gets the usual sentence alone.
+     * whose only emoji font app isn't a system app, which Instagram's EmojiCompat won't take, says some
+     * text keeps the phone's emoji (Instagram's own text views still draw the pack), and one with a
+     * system app gets the usual sentence alone.
      */
     @Test public void theRowSaysWhenTheChosenEmojiCantShow() throws Exception {
         String picked = "Emoji draw from the emoji font file you picked. Pick it again to change the file. "
                 + "Restart Instagram to see a change.";
         String missing = "The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, "
                 + "so choose it again here.";
-        String noProvider = "No system app on this phone gives Instagram its emoji font, so text keeps your phone's "
-                + "emoji. On most phones that app is Google Play services.";
+        String noProvider = "No system app on this phone gives Instagram its emoji font, so some text keeps your "
+                + "phone's emoji. On most phones that app is Google Play services.";
         offerEmojiFont(ApplicationInfo.FLAG_SYSTEM);
         Settings.EMOJI_FONT.save(EmojiChoice.FILE);
         open(EnumSet.of(PatchFamily.EMOJI_STYLE));

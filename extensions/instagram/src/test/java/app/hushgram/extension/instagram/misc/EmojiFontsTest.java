@@ -15,6 +15,10 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.ProviderInfo;
+import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -33,8 +37,10 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowLog;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowToast;
 
@@ -84,6 +90,7 @@ public class EmojiFontsTest {
         Settings.NOTO_EMOJI.resetToDefault();
         Settings.FONT.resetToDefault();
         BaseSettings.PAUSED.save(false);
+        BaseSettings.DEBUG.resetToDefault();
         PauseForTests.resume();
         HookStatus.clear();
         EmojiFonts.resetForTests();
@@ -282,6 +289,39 @@ public class EmojiFontsTest {
         assertNotSame("and with all that past, it's laid", caption, EmojiFonts.viewText(caption));
     }
 
+    /**
+     * #946: the debug log names the route a loaded pack draws through. With no system app offering
+     * EmojiCompat its font, Instagram's own text views draw it and EmojiCompat's text doesn't; with
+     * one, EmojiCompat's spans draw it too.
+     */
+    @Test
+    public void theLogNamesTheRouteThePackDrawsThrough() {
+        BaseSettings.DEBUG.save(true);
+        Settings.EMOJI_FONT.save(EmojiChoice.TWEMOJI);
+        keep(COLOR);
+        Fonts.loader = file -> Typeface.SERIF;
+        ShadowLog.reset();
+        assertSame(Typeface.SERIF, EmojiFonts.active());
+        assertTrue("no provider", logged("Emoji: no system app offers EmojiCompat its emoji font, so EmojiCompat's text "
+                + "keeps the phone's emoji and the chosen emoji draw in Instagram's own text views (EmojiFonts.viewText)"));
+
+        EmojiFonts.resetForTests();
+        ResolveInfo found = new ResolveInfo();
+        found.providerInfo = new ProviderInfo();
+        found.providerInfo.packageName = "com.google.android.gms";
+        found.providerInfo.name = "com.google.android.gms.fonts.provider.FontsProvider";
+        found.providerInfo.authority = "com.google.android.gms.fonts";
+        found.providerInfo.applicationInfo = new ApplicationInfo();
+        found.providerInfo.applicationInfo.packageName = "com.google.android.gms";
+        found.providerInfo.applicationInfo.flags = ApplicationInfo.FLAG_SYSTEM;
+        Shadows.shadowOf(RuntimeEnvironment.getApplication().getPackageManager())
+                .addResolveInfoForIntent(new Intent(EmojiFonts.LOAD_EMOJI_FONT), found);
+        ShadowLog.reset();
+        assertSame(Typeface.SERIF, EmojiFonts.active());
+        assertTrue("a provider", logged("Emoji: the chosen emoji draw in EmojiCompat's spans and in Instagram's own "
+                + "text views (EmojiFonts.viewText)"));
+    }
+
     /** A kept file without color emoji, or one that won't load, leaves the phone's emoji, and one toast says so. */
     @Test
     public void aFileThatWontLoadLeavesThePhonesEmoji() {
@@ -470,6 +510,13 @@ public class EmojiFontsTest {
     }
 
     /** Where each of the chosen font's text view spans sits in [text], as start-end. */
+    private static boolean logged(String text) {
+        for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+            if (item.msg != null && item.msg.contains(text)) return true;
+        }
+        return false;
+    }
+
     private static List<String> ranges(CharSequence text) {
         List<String> found = new ArrayList<>();
         if (!(text instanceof Spanned)) return found;

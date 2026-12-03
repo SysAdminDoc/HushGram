@@ -263,7 +263,11 @@ public final class EmojiFonts {
             Typeface loaded = loadKept(context);
             if (loaded == null) Utils.showToastLong(L10n.t("Couldn't load your emoji, so the phone's show."));
             else if (!fontProvider(context)) {
-                Logger.printInfo(() -> "Emoji: no system app offers EmojiCompat its emoji font, so Instagram's text keeps the phone's emoji");
+                Logger.printInfo(() -> "Emoji: no system app offers EmojiCompat its emoji font, so EmojiCompat's text keeps "
+                        + "the phone's emoji and the chosen emoji draw in Instagram's own text views (EmojiFonts.viewText)");
+            } else {
+                Logger.printInfo(() -> "Emoji: the chosen emoji draw in EmojiCompat's spans and in Instagram's own text "
+                        + "views (EmojiFonts.viewText)");
             }
             read = loaded;
             return loaded;
