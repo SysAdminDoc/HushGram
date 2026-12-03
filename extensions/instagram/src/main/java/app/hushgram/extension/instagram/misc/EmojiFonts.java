@@ -158,12 +158,11 @@ public final class EmojiFonts {
     }
 
     /**
-     * Injected where a text layout view's text (a caption on a post or on Home) is handed to the
-     * builder that lays it out, before it's measured: answers the text with the chosen font laid over
-     * each emoji, so the emoji's width is measured with the layout and the line keeps its height. The
-     * spans always go on a copy: these layouts are built off the main thread while the text they came
-     * from may be drawing, and a builder that keeps layouts by their text keys them by the copy, which
-     * is equal for equal texts. Never throws.
+     * Injected right before the StaticLayout a text layout view draws (a caption on a post, a comment
+     * row under it in the feed) is built from its text: answers the text with the chosen font laid
+     * over each emoji, so the emoji's width is measured with the layout and the line keeps its height.
+     * The spans always go on a copy: these layouts are built off the main thread while the text they
+     * came from may be drawing. Never throws.
      */
     @Nullable
     public static CharSequence layoutText(@Nullable CharSequence text) {
