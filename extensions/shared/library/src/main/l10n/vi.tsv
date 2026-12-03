@@ -812,7 +812,7 @@ Tap a category to show or hide its settings on this page.	Nhấn vào một danh
 Categories on their own page	Danh mục trên trang riêng
 With Expandable categories on, a tap opens a category on a page of its own. Back takes you to the list.	Khi bật Danh mục mở rộng được, nhấn vào một danh mục sẽ mở nó trên một trang riêng. Quay lại sẽ đưa bạn về danh sách.
 Descriptions behind an info button	Mô tả sau nút thông tin
-Shows each switch by its name alone. Tap the i next to a name to read what it does.	Chỉ hiện tên của từng công tắc. Nhấn chữ i cạnh tên để đọc công dụng.
+Shows each switch by its name alone. Tap the ? next to a name to read what it does.	Chỉ hiện tên của từng công tắc. Nhấn dấu ? cạnh tên để đọc công dụng.
 Expanded	Đã mở rộng
 Collapsed	Đã thu gọn
 Hide the HushGram row in Instagram's menu	Ẩn hàng HushGram trong menu của Instagram
@@ -3539,3 +3539,21 @@ When you're back in, turn off the switches marked with a red ! if you'd rather n
 To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	Để giảm rủi ro ngay từ đầu, hãy thử bằng một tài khoản phụ trước. Cài bản cập nhật đè lên với cùng khóa ký sẽ giữ dữ liệu Instagram và đăng nhập của bạn, và trên điện thoại đã root, cài đặt bằng Root Mount sẽ giữ phiên đăng nhập hiện có.
 Open Instagram's help page	Mở trang trợ giúp của Instagram
 Meta can see this. Using it can get your account suspended.	Meta có thể thấy điều này. Dùng nó có thể khiến tài khoản của bạn bị đình chỉ.
+# context: Settings: a link under a category's name and its one-line description at the top of the category's own page (#970). A tap opens a sheet from the bottom of the screen with more on what the category is for.
+What is this?	Đây là gì?
+# context: Settings: the full-width button at the bottom of the sheet that explains a setting or a page (#970). A tap closes the sheet.
+Got it	Đã hiểu
+# context: Settings: the last button on a category's own page (#970). A tap puts that page's switches and choices back to how HushGram comes, at once, and a bar with Undo shows under the page.
+Reset to defaults	Đặt lại mặc định
+# context: Settings: the button on the bar under the page right after Reset to defaults (#970). A tap puts back every switch and choice the reset changed.
+Undo	Hoàn tác
+# context: Settings: the message on the bar under the page right after Reset to defaults, next to its Undo button (#970).
+This page is back to its defaults.	Trang này đã về mặc định.
+# context: Settings: a short message after a tap on Reset to defaults when every switch and choice on the page is already as HushGram comes, so there was nothing to put back (#970).
+This page is already at its defaults.	Trang này đã ở mặc định.
+# context: Settings: a line in the sheet that What is this? opens on a category's own page, while Descriptions behind an info button is on (#970). The ? is the small round badge after a switch's name.
+Tap the ? next to a setting to read what it does.	Nhấn dấu ? cạnh một cài đặt để đọc công dụng.
+# context: Settings: a line in the sheet that What is this? opens on a category's own page that ends with Reset to defaults (#970). Reset to defaults is that button's name and Undo the name of the button on the bar that shows after it.
+Reset to defaults, at the bottom of the page, puts its switches and choices back the way HushGram comes. Undo then brings yours back.	Đặt lại mặc định ở cuối trang đưa công tắc và lựa chọn của trang về như HushGram có sẵn. Hoàn tác sẽ trả lại lựa chọn của bạn.
+# context: Settings: toast after Undo on a category page's Reset to defaults (#970), when some of the page's settings were changed again after the reset. Those newer changes are kept; the rest go back to what they were before the reset. Two lines of 28 characters at most.
+Restored. Your newer changes stay.	Đã khôi phục. Các thay đổi mới hơn của bạn vẫn giữ.

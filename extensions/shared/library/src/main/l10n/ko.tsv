@@ -814,7 +814,7 @@ Tap a category to show or hide its settings on this page.	카테고리를 탭하
 Categories on their own page	카테고리를 별도 페이지로
 With Expandable categories on, a tap opens a category on a page of its own. Back takes you to the list.	펼칠 수 있는 카테고리가 켜져 있으면 카테고리를 탭할 때 별도 페이지로 열립니다. 뒤로를 누르면 목록으로 돌아갑니다.
 Descriptions behind an info button	정보 버튼 뒤에 설명 숨기기
-Shows each switch by its name alone. Tap the i next to a name to read what it does.	각 스위치를 이름만으로 표시합니다. 이름 옆의 i를 탭하면 기능 설명을 볼 수 있습니다.
+Shows each switch by its name alone. Tap the ? next to a name to read what it does.	각 스위치를 이름만으로 표시합니다. 이름 옆의 ?를 탭하면 기능 설명을 볼 수 있습니다.
 Expanded	펼쳐짐
 Collapsed	접힘
 Hide the HushGram row in Instagram's menu	Instagram 메뉴에서 HushGram 항목 숨기기
@@ -3623,3 +3623,21 @@ When you're back in, turn off the switches marked with a red ! if you'd rather n
 To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	처음부터 위험을 줄이려면 먼저 보조 계정으로 시도해 보세요. 같은 서명 키로 위에 업데이트를 설치하면 Instagram 데이터와 로그인이 유지되고, 루팅된 휴대폰에서는 Root Mount 설치가 지금 로그인된 상태를 그대로 유지합니다.
 Open Instagram's help page	Instagram 도움말 페이지 열기
 Meta can see this. Using it can get your account suspended.	Meta가 알 수 있습니다. 사용하면 계정이 정지될 수 있습니다.
+# context: Settings: a link under a category's name and its one-line description at the top of the category's own page (#970). A tap opens a sheet from the bottom of the screen with more on what the category is for.
+What is this?	이게 뭔가요?
+# context: Settings: the full-width button at the bottom of the sheet that explains a setting or a page (#970). A tap closes the sheet.
+Got it	확인
+# context: Settings: the last button on a category's own page (#970). A tap puts that page's switches and choices back to how HushGram comes, at once, and a bar with Undo shows under the page.
+Reset to defaults	기본값으로 재설정
+# context: Settings: the button on the bar under the page right after Reset to defaults (#970). A tap puts back every switch and choice the reset changed.
+Undo	실행 취소
+# context: Settings: the message on the bar under the page right after Reset to defaults, next to its Undo button (#970).
+This page is back to its defaults.	이 페이지를 기본값으로 되돌렸습니다.
+# context: Settings: a short message after a tap on Reset to defaults when every switch and choice on the page is already as HushGram comes, so there was nothing to put back (#970).
+This page is already at its defaults.	이 페이지는 이미 기본값입니다.
+# context: Settings: a line in the sheet that What is this? opens on a category's own page, while Descriptions behind an info button is on (#970). The ? is the small round badge after a switch's name.
+Tap the ? next to a setting to read what it does.	설정 옆의 ?를 탭하면 기능 설명을 볼 수 있습니다.
+# context: Settings: a line in the sheet that What is this? opens on a category's own page that ends with Reset to defaults (#970). Reset to defaults is that button's name and Undo the name of the button on the bar that shows after it.
+Reset to defaults, at the bottom of the page, puts its switches and choices back the way HushGram comes. Undo then brings yours back.	페이지 아래쪽의 기본값으로 재설정은 이 페이지의 스위치와 선택을 HushGram 기본값으로 되돌립니다. 그 뒤 실행 취소를 누르면 내 설정이 돌아옵니다.
+# context: Settings: toast after Undo on a category page's Reset to defaults (#970), when some of the page's settings were changed again after the reset. Those newer changes are kept; the rest go back to what they were before the reset. Two lines of 28 characters at most.
+Restored. Your newer changes stay.	복원했습니다. 최근 변경 사항은 그대로 둡니다.

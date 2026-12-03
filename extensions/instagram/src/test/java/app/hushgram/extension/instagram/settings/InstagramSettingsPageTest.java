@@ -297,7 +297,8 @@ public class InstagramSettingsPageTest {
         Rect edges = new Rect();
         ((RippleDrawable) card.view.getBackground()).getDrawable(0).getPadding(edges);
         assertNotEquals("the black look keeps its cards", 0, edges.left);
-        assertEquals(px(card.view, 40), card.toggle.getTrackDrawable().getIntrinsicWidth());
+        assertEquals("#970: its round knob rides the same 52 pill", px(card.view, 52),
+                card.toggle.getTrackDrawable().getIntrinsicWidth());
     }
 
     /**

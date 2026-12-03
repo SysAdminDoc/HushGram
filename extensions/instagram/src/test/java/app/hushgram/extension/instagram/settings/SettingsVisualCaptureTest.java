@@ -128,9 +128,11 @@ public class SettingsVisualCaptureTest {
         assertEquals(SettingsHeader.KEY, screen.getPreference(0).getKey());
         assertEquals("hushgram_settings_search", screen.getPreference(1).getKey());
         assertEquals("hushgram_view_toggle", screen.getPreference(2).getKey());
-        // #984: with the notice hidden, Export and Import come right after the view switch.
-        assertEquals(HushgramPreferenceFragment.EXPORT_ROW_KEY, screen.getPreference(3).getKey());
-        assertEquals(HushgramPreferenceFragment.IMPORT_ROW_KEY, screen.getPreference(4).getKey());
+        // #970: the grid switch shares the view switch's card.
+        assertEquals(HushgramPreferenceFragment.GRID_TOGGLE_KEY, screen.getPreference(3).getKey());
+        // #984: with the notice hidden, Export and Import come right after the view switches.
+        assertEquals(HushgramPreferenceFragment.EXPORT_ROW_KEY, screen.getPreference(4).getKey());
+        assertEquals(HushgramPreferenceFragment.IMPORT_ROW_KEY, screen.getPreference(5).getKey());
         assertNull("the active banner must not occupy a row", screen.findPreference("hushgram_status"));
         capturePage("00-overview", false);
         ListView list = page.getView().findViewById(android.R.id.list);
@@ -161,18 +163,12 @@ public class SettingsVisualCaptureTest {
         clickInList(feed);
         assertNotNull(page.findPreference(Settings.START_ON_FOLLOWING.key));
         capturePage("01-feed", false);
-        // #650: once the chips scroll away, their copy over the list names every chip, the picked one too.
+        // #970: the main list's group chips went with the redesign, so Feed open under its row has no
+        // chips and no copy of them over the list. A category's own page keeps both, and the copy
+        // down a long page (#650) is CategoryPagesSettingsTest.theChipsStayOverTheTopDownALongPage.
+        assertNull(page.getPreferenceScreen().findPreference(CategoryStrip.KEY));
         View pinned = ((View) list.getParent()).findViewWithTag(CategoryStrip.PINNED_TAG);
-        assertNotNull(pinned);
-        assertEquals("the copy shows", View.VISIBLE, pinned.getVisibility());
-        ViewGroup copied = (ViewGroup) ((ViewGroup) pinned).getChildAt(0);
-        assertTrue(copied.getChildCount() > 1);
-        for (int i = 0; i < copied.getChildCount(); i++) {
-            TextView name = copied.getChildAt(i).findViewById(CategoryStrip.NAME_ID);
-            assertEquals(name.getText() + " shows", View.VISIBLE, name.getVisibility());
-            assertTrue(name.getText() + " fits", name.length() > 0 && name.getLayout() != null
-                    && name.getWidth() >= Math.ceil(name.getLayout().getLineWidth(0)));
-        }
+        assertTrue("no copy of chips that aren't there", pinned == null || pinned.getVisibility() != View.VISIBLE);
         list.setSelectionFromTop(0, 0);
         settle();
         EditText input = page.getView().findViewWithTag("hushgram-settings-search");
@@ -1036,6 +1032,130 @@ public class SettingsVisualCaptureTest {
             }
         }
         fail("No live row for " + preference.getTitle());
+    }
+
+    /**
+     * The redesign (#970) in each size and direction and in the light look: the main page, Sharing
+     * and Meta AI on their own pages, a "?" sheet, What is this? and the Undo after Reset to defaults.
+     */
+    @Test public void redesignRendersAtNormalText() throws Exception {
+        captureRedesign("redesign-normal", 1f, false, false);
+    }
+
+    @Test public void redesignRendersAtLargerText() throws Exception {
+        captureRedesign("redesign-large", 1.3f, false, false);
+    }
+
+    @Test public void redesignRendersAtTwiceTheTextSize() throws Exception {
+        captureRedesign("redesign-extra-large", 2f, false, false);
+    }
+
+    @Test @Config(qualifiers = "ar-rEG-ldrtl-w411dp-h891dp-xhdpi")
+    public void redesignRendersRightToLeft() throws Exception {
+        captureRedesign("redesign-rtl", 1f, true, false);
+    }
+
+    @Test public void redesignRendersInTheLightLook() throws Exception {
+        captureRedesign("redesign-light", 1f, false, true);
+    }
+
+    private void captureRedesign(String output, float fontScale, boolean rtl, boolean light) throws Exception {
+        scale = output;
+        RuntimeEnvironment.setFontScale(fontScale);
+        Settings.CATEGORY_OWN_PAGE.save(true);
+        Settings.DESCRIPTIONS_BEHIND_INFO.save(true);
+        Settings.SETTINGS_LIGHT_LOOK.save(light);
+        app.hushgram.extension.shared.settings.Setting<?> changed = null;
+        try {
+            open();
+            if (rtl) dialog.getView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            settle();
+            assertEquals(light, ScreenColors.current().light);
+            capturePage("00-main", true);
+
+            openCategory("Sharing");
+            capturePage("01-sharing", true);
+            android.preference.TwoStatePreference marked = null;
+            TextView title = null;
+            for (int i = 0; i < page.getPreferenceScreen().getRootAdapter().getCount() && marked == null; i++) {
+                Object item = page.getPreferenceScreen().getRootAdapter().getItem(i);
+                if (!(item instanceof android.preference.TwoStatePreference)) continue;
+                View row = liveRow((Preference) item);
+                TextView named = row.findViewById(android.R.id.title);
+                if (named.getCompoundDrawablesRelative()[2] instanceof DescriptionInfo.Mark) {
+                    marked = (android.preference.TwoStatePreference) item;
+                    title = named;
+                }
+            }
+            assertNotNull("a switch with a ? on Sharing", marked);
+            float x = -1;
+            for (int at = 0; at < title.getWidth() && x < 0; at++) if (DescriptionInfo.onMark(title, at)) x = at;
+            assertTrue("the ? can be tapped", x >= 0);
+            pressAt(title, x);
+            settle();
+            AlertDialog sheet = ShadowAlertDialog.getLatestAlertDialog();
+            assertEquals(marked.getSummary().toString(), HelpSheet.text(sheet).getText().toString());
+            captureAlert("02-help-sheet");
+
+            changed = ConfigurationBackup.eligible().get(marked.getKey());
+            assertNotNull(changed);
+            marked.setChecked(!marked.isChecked());
+            settle();
+            Preference reset = page.getPreferenceScreen().findPreference(HushgramPreferenceFragment.RESET_ROW_KEY);
+            assertNotNull(reset);
+            tap(reset);
+            settle();
+            assertTrue(dialog.undoShown());
+            ListView list = page.getView().findViewById(android.R.id.list);
+            list.setSelection(list.getCount() - 1);
+            settle();
+            capture(dialog.getView(), "03-sharing-undo");
+            assertTrue(dialog.getView().findViewById(SettingsDialog.UNDO_ACTION_ID).performClick());
+            settle();
+
+            assertTrue(page.closeCategory());
+            settle();
+            openCategory("Meta AI");
+            capturePage("04-meta-ai", true);
+            list = page.getView().findViewById(android.R.id.list);
+            list.setSelectionFromTop(0, 0);
+            settle();
+            View more = list.findViewWithTag(PageHero.MORE);
+            assertNotNull("What is this? on the page", more);
+            assertTrue(more.performClick());
+            settle();
+            captureAlert("05-what-is-this");
+        } finally {
+            if (changed != null) changed.resetToDefault();
+            Settings.CATEGORY_OWN_PAGE.resetToDefault();
+            Settings.DESCRIPTIONS_BEHIND_INFO.resetToDefault();
+            Settings.SETTINGS_LIGHT_LOOK.resetToDefault();
+        }
+    }
+
+    /** [wanted]'s row as the list draws it, scrolled to the top of the list. */
+    private View liveRow(Preference wanted) throws Exception {
+        ListView list = page.getView().findViewById(android.R.id.list);
+        ListAdapter adapter = list.getAdapter();
+        for (int i = 0; i < adapter.getCount(); i++) {
+            if (adapter.getItem(i) != wanted) continue;
+            list.setSelectionFromTop(i, 0);
+            settle();
+            return list.getChildAt(i - list.getFirstVisiblePosition());
+        }
+        fail("No live row for " + wanted.getTitle());
+        return null;
+    }
+
+    private static void pressAt(TextView title, float x) {
+        long now = android.os.SystemClock.uptimeMillis();
+        float y = title.getHeight() / 2f;
+        android.view.MotionEvent down = android.view.MotionEvent.obtain(now, now, android.view.MotionEvent.ACTION_DOWN, x, y, 0);
+        android.view.MotionEvent up = android.view.MotionEvent.obtain(now, now + 50, android.view.MotionEvent.ACTION_UP, x, y, 0);
+        title.dispatchTouchEvent(down);
+        title.dispatchTouchEvent(up);
+        down.recycle();
+        up.recycle();
     }
 
     private void captureAlert(String name) throws Exception {

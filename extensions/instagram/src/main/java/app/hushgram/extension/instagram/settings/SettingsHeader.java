@@ -33,8 +33,8 @@ import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 
 /**
- * The top of the page with Black settings page on (#455): HushGram's icon, its name in Instagram's
- * gradient and the version line, centred over the rows. Nothing on it can be tapped.
+ * The top of the home page (#455, in every look since #970): HushGram's icon, its name in plain
+ * bold and the version line, centred over Search and the rows. Nothing on it can be tapped.
  *
  * <p>The icon and the name can be your own (#872): Instagram's icon or a picture you pick in place
  * of HushGram's, and a name you type in place of HushGram, which the bar over the page shows too.
@@ -116,11 +116,12 @@ final class SettingsHeader extends Preference {
         TextView name = new TextView(context);
         name.setTag(NAME);
         name.setText(name());
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 32);
-        name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        // Plain bold in the title colour, as the redesign has it (#970).
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28);
+        name.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        name.setTextColor(colors.title);
         name.setGravity(Gravity.CENTER);
         name.setAccessibilityHeading(true);
-        ShimmerTitle.wear(name);
         LinearLayout.LayoutParams nameSpace = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         nameSpace.topMargin = Math.round(12 * density);
@@ -151,8 +152,15 @@ final class SettingsHeader extends Preference {
         Context context = getContext();
         View icon = view.findViewWithTag(ICON);
         if (icon instanceof ImageView) ((ImageView) icon).setImageDrawable(logo(context, ScreenColors.current()));
+        ScreenColors colors = ScreenColors.current();
         View name = view.findViewWithTag(NAME);
-        if (name instanceof TextView) ((TextView) name).setText(name());
+        if (name instanceof TextView) {
+            ((TextView) name).setText(name());
+            ((TextView) name).setTextColor(colors.title);
+        }
+        // A look flipped since: the list draws this row into the view it drew before.
+        View version = view.findViewWithTag(VERSION);
+        if (version instanceof TextView) ((TextView) version).setTextColor(colors.summary);
     }
 
     /** Draws the header again with the name and logo saved now. */

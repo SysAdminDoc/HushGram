@@ -8,6 +8,7 @@ import android.annotation.SuppressLint;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
@@ -23,12 +24,12 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
-import app.hushgram.extension.shared.L10n;
-
 /**
- * A switch row's description behind a small "i" at the end of its title (#130), for a shorter
- * page. A tap on the "i" shows the description; the rest of the row still flips the switch. Off,
- * or with a screen reader exploring by touch, the description stays under the title as before.
+ * A switch row's description behind a small badge at the end of its title (#130), for a shorter
+ * page: a "?" in a round badge since the redesign (#970). A tap on it shows the description in the
+ * help sheet; the rest of the row still flips the switch. Off, or with a screen reader exploring by
+ * touch, the description stays under the title as before. The row keeps it as its summary
+ * throughout, for search and for a screen reader.
  */
 final class DescriptionInfo {
     /** The title's tag while it carries the "i", so a recycled row can be put back. */
@@ -60,7 +61,8 @@ final class DescriptionInfo {
         if (!MetaSees.keepOnlyLine(summary)) summary.setVisibility(View.GONE);
         // As tall as the title's letters, so a larger font size grows it along with them.
         int size = Math.max(dp(title, 16), Math.round(title.getTextSize()));
-        Mark mark = new Mark(title.getCurrentTextColor(), size);
+        ScreenColors colors = ScreenColors.current();
+        Mark mark = new Mark(Mark.fill(colors), colors.heading, size);
         mark.setBounds(0, 0, size, size);
         Drawable dot = title.getCompoundDrawablesRelative()[2];
         if (dot != null && NewRowDots.TAG.equals(title.getTag())) {
@@ -97,14 +99,9 @@ final class DescriptionInfo {
         return rtl ? x <= title.getPaddingLeft() + reach : x >= title.getWidth() - title.getPaddingRight() - reach;
     }
 
+    /** The description in the help sheet from the bottom of the screen (#970). */
     static AlertDialog show(Context context, CharSequence title, CharSequence description) {
-        AlertDialog dialog = new AlertDialog.Builder(HushgramPreferenceFragment.themed(context))
-                .setTitle(title)
-                .setMessage(description)
-                .setPositiveButton(L10n.t("OK"), null)
-                .show();
-        ScreenColors.dialog(dialog);
-        return dialog;
+        return HelpSheet.show(context, title, description);
     }
 
     private static int dp(View view, int value) {
@@ -178,19 +175,42 @@ final class DescriptionInfo {
         }
     }
 
-    /** A ring with an "i" in it, in the title's colour. */
+    /**
+     * A small round badge with a "?" in it (#970): the heading blue on a disc of that blue a quarter
+     * strength over the row's card, 5:1 or more in every look.
+     */
     static final class Mark extends Drawable {
-        private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+        /** The "?" it shows. */
+        static final String GLYPH = "?";
+        final int fill;
+        final int color;
+        private final Paint disc = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint letter = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        Mark(int color, int size) {
-            ring.setStyle(Paint.Style.STROKE);
-            ring.setStrokeWidth(size / 12f);
-            ring.setColor(color);
+        Mark(int fill, int color, int size) {
+            this.fill = fill;
+            this.color = color;
+            disc.setStyle(Paint.Style.FILL);
+            disc.setColor(fill);
             letter.setColor(color);
             letter.setTextAlign(Paint.Align.CENTER);
-            letter.setTextSize(size * 0.62f);
-            letter.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            letter.setTextSize(size * 0.66f);
+            letter.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        }
+
+        /**
+         * The disc's colour in [colors]: their heading blue at 20% over the card the rows sit on,
+         * faint enough that the ? on it reads at 4.5:1 or better in every look.
+         */
+        static int fill(ScreenColors colors) {
+            return blend(colors.heading, colors.rows, 0.2f);
+        }
+
+        static int blend(int over, int under, float amount) {
+            int r = Math.round(Color.red(over) * amount + Color.red(under) * (1 - amount));
+            int g = Math.round(Color.green(over) * amount + Color.green(under) * (1 - amount));
+            int b = Math.round(Color.blue(over) * amount + Color.blue(under) * (1 - amount));
+            return Color.rgb(r, g, b);
         }
 
         @Override
@@ -198,21 +218,21 @@ final class DescriptionInfo {
             Rect bounds = getBounds();
             float x = bounds.exactCenterX();
             float y = bounds.exactCenterY();
-            canvas.drawCircle(x, y, bounds.width() / 2f - ring.getStrokeWidth(), ring);
+            canvas.drawCircle(x, y, Math.min(bounds.width(), bounds.height()) / 2f, disc);
             Paint.FontMetrics metrics = letter.getFontMetrics();
-            canvas.drawText("i", x, y - (metrics.ascent + metrics.descent) / 2, letter);
+            canvas.drawText(GLYPH, x, y - (metrics.ascent + metrics.descent) / 2, letter);
         }
 
         @Override
         public void setAlpha(int alpha) {
-            ring.setAlpha(alpha);
+            disc.setAlpha(alpha);
             letter.setAlpha(alpha);
             invalidateSelf();
         }
 
         @Override
         public void setColorFilter(@Nullable ColorFilter filter) {
-            ring.setColorFilter(filter);
+            disc.setColorFilter(filter);
             letter.setColorFilter(filter);
             invalidateSelf();
         }

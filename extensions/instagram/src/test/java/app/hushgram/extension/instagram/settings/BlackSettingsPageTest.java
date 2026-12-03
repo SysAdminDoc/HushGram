@@ -49,6 +49,8 @@ import app.hushgram.extension.shared.settings.PauseForTests;
 @Config(sdk = {28, 37}, qualifiers = "w320dp-h640dp-xhdpi")
 @SuppressWarnings("deprecation")
 public class BlackSettingsPageTest {
+    /** The grouped cards' grey on both dark looks (#970); the switch blackens the dialogs and panels. */
+    private static final int ROW_CARD = 0xFF1C1C1E;
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
     private ActivityController<Activity> controller;
     private HushgramPreferenceFragment page;
@@ -146,7 +148,8 @@ public class BlackSettingsPageTest {
                 page.getPreferenceScreen().getPreference(0).getKey());
         HushgramPreferenceFragment.Heading feed = categoryRow("Feed");
         assertEquals("#642: a category's line says what it's for", feed.intro, feed.getSummary());
-        assertEquals(Color.BLACK, cardColor(render(categoryRow("Feed"), null)));
+        assertEquals("#970: the grouped cards are dark grey on the black page", ROW_CARD,
+                cardColor(render(categoryRow("Feed"), null)));
     }
 
     @Test public void turnedOffThePageKeepsItsClassicLook() throws Exception {
@@ -154,8 +157,9 @@ public class BlackSettingsPageTest {
         open();
         assertFalse(blackSwitch().isChecked());
         assertSame(ScreenColors.DEFAULT, ScreenColors.current());
-        assertNull("no header", page.getPreferenceScreen().findPreference(SettingsHeader.KEY));
-        assertEquals("hushgram_settings_search", page.getPreferenceScreen().getPreference(0).getKey());
+        assertEquals("#970: the header leads every look", SettingsHeader.KEY,
+                page.getPreferenceScreen().getPreference(0).getKey());
+        assertEquals("hushgram_settings_search", page.getPreferenceScreen().getPreference(1).getKey());
         assertNotNull("a category row keeps its line", categoryRow("Feed").getSummary());
     }
 
@@ -172,12 +176,13 @@ public class BlackSettingsPageTest {
         HushgramPreferenceFragment.Heading feed = categoryRow("Feed");
         assertEquals("its line stays", feed.intro, feed.getSummary());
         assertTrue("still a row that opens its category", feed.collapsible);
-        assertEquals(Color.BLACK, cardColor(render(feed, null)));
+        assertEquals("#970: the row cards stay dark grey", ROW_CARD, cardColor(render(feed, null)));
 
         flip(false);
         assertFalse(Settings.SETTINGS_BLACK_LOOK.savedValue());
         assertSame(ScreenColors.DEFAULT, ScreenColors.current());
-        assertNull(page.getPreferenceScreen().findPreference(SettingsHeader.KEY));
+        assertEquals("#970: the header stays", SettingsHeader.KEY,
+                page.getPreferenceScreen().getPreference(0).getKey());
         assertNotNull(categoryRow("Feed").getSummary());
         assertEquals(charcoal, cardColor(render(categoryRow("Feed"), null)));
     }
@@ -191,7 +196,8 @@ public class BlackSettingsPageTest {
         View view = render(header, null);
         TextView name = view.findViewWithTag(SettingsHeader.NAME);
         assertEquals("HushGram", name.getText().toString());
-        assertTrue("in Instagram's gradient", ShimmerTitle.wears(name));
+        assertFalse("#970: plain bold, no gradient", ShimmerTitle.wears(name));
+        assertEquals(ScreenColors.current().title, name.getCurrentTextColor());
         assertTrue(name.isAccessibilityHeading());
         TextView version = view.findViewWithTag(SettingsHeader.VERSION);
         assertTrue(version.getText().toString(), version.getText().toString().startsWith("Version "));
@@ -219,13 +225,13 @@ public class BlackSettingsPageTest {
         open();
         Preference search = page.findPreference("hushgram_settings_search");
         View field = render(search, null);
-        assertEquals(ScreenColors.DEFAULT.card, cardColor(field));
+        assertEquals("#970: a filled field in the row grey", ScreenColors.DEFAULT.rows, cardColor(field));
         int start = field.getPaddingStart(), end = field.getPaddingEnd();
         flip(true);
-        assertEquals(Color.BLACK, cardColor(render(search, field)));
+        assertEquals(ScreenColors.BLACK.rows, cardColor(render(search, field)));
         assertEquals("the field keeps its place in the card", start, field.getPaddingStart());
         assertEquals(end, field.getPaddingEnd());
         flip(false);
-        assertEquals(ScreenColors.DEFAULT.card, cardColor(render(search, field)));
+        assertEquals(ScreenColors.DEFAULT.rows, cardColor(render(search, field)));
     }
 }

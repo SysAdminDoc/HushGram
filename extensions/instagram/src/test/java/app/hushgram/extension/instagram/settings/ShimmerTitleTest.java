@@ -53,7 +53,7 @@ public class ShimmerTitleTest {
         }
     }
 
-    /** #762: the light look's stops read at 7:1 on white, and at 3:1 under the sheen's brightest point. */
+    /** #762: the light look's stops read at 7:1 on its page, and at 3:1 under the sheen's brightest point. */
     @Test
     public void everyLightStopReadsOnTheWhitePageEvenUnderTheSheen() {
         int page = ScreenColors.LIGHT.background;

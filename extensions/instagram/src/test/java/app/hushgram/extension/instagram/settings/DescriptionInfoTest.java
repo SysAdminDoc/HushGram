@@ -125,8 +125,9 @@ public class DescriptionInfoTest {
         AlertDialog shown = ShadowAlertDialog.getLatestAlertDialog();
         assertNotNull("a tap on the i shows the description", shown);
         assertTrue(shown.isShowing());
-        assertEquals(DESCRIPTION, shadowOf(shown).getMessage().toString());
-        assertEquals("Hide the HushGram row", shadowOf(shown).getTitle().toString());
+        // The help sheet (#970) carries its title and text in its own view.
+        assertEquals(DESCRIPTION, HelpSheet.text(shown).getText().toString());
+        assertEquals("Hide the HushGram row", HelpSheet.title(shown).getText().toString());
     }
 
     @Test public void theMarkGrowsWithALargerFont() {
@@ -168,7 +169,7 @@ public class DescriptionInfoTest {
         assertTrue(press(title, 2));
         AlertDialog shown = ShadowAlertDialog.getLatestAlertDialog();
         assertNotNull("a tap on the i at the left shows the description", shown);
-        assertEquals(DESCRIPTION, shadowOf(shown).getMessage().toString());
+        assertEquals(DESCRIPTION, HelpSheet.text(shown).getText().toString());
     }
 
     @Test public void aRecycledRowGetsItsDescriptionBack() {
