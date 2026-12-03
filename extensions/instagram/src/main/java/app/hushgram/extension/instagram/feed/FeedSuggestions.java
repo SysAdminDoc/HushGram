@@ -17,6 +17,7 @@ import java.util.function.Function;
 import java.util.function.LongSupplier;
 import java.util.function.ToIntFunction;
 
+import app.hushgram.extension.instagram.ads.Ads;
 import app.hushgram.extension.instagram.download.InstagramMedia;
 import app.hushgram.extension.instagram.reels.CaptionLanguage;
 import app.hushgram.extension.instagram.reels.CaptionWordReels;
@@ -41,7 +42,8 @@ import app.hushgram.extension.shared.settings.BooleanSetting;
  * of accounts to follow is one of the {@link #ACCOUNT_UNITS}, and a single post or reel from an
  * account you don't follow, labeled "Suggested for you" or "Suggested Reel", is an
  * {@link #SUGGESTED_POST}, which carries its post inside it. A post from an account you follow is a
- * MEDIA item and stays. Threads' units ({@link #THREADS_UNITS}) bring in posts, communities and
+ * MEDIA item and stays. Instagram also sends some suggestions as MEDIA items, marked only by their
+ * inventory source, and on Following those go too ({@link #markedSuggestion}, #989). Threads' units ({@link #THREADS_UNITS}) bring in posts, communities and
  * accounts from Threads, a survey ({@link #SURVEY_UNITS}) asks you to rate what you saw, a row of
  * stories ({@link #STORY_UNITS}) shows the ones about to run out, and the {@link #SHOPPING_UNITS}
  * offer products. Each comes back as null while its switch is on, and every caller of that
@@ -139,6 +141,30 @@ public final class FeedSuggestions {
 
     /** What {@link #itemFollowing} answers past {@link #UNSAID}: no author you follow, or one you do. */
     static final int NOT_FOLLOWING = 1, FOLLOWING = 2;
+
+    /**
+     * The inventory sources Instagram itself counts as unconnected: posts it put in the feed from
+     * accounts the viewer has no tie to. Instagram 457 keeps this set for the feed header, which then
+     * shows the post's follow status, the "Suggested for you" line with a Follow button.
+     */
+    static final Set<String> UNCONNECTED_SOURCES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            "mixed_unconnected", "recommended_in_feed_recs", "explore_story", "explore_unconnected",
+            "recommended_end_of_feed_recs")));
+
+    /** The kind counted for a post Instagram marks as a suggestion, and why one was taken out of Following. */
+    static final String MARKED_SUGGESTION = "post marked as a suggestion";
+
+    /** The report's count of posts marked as suggestions taken out of Following (#989). */
+    static final String MARKED_REMOVED = "posts marked as suggestions removed from Following";
+
+    /** The diagnostic counter route of what each filter took out of the pages of Home's Following feed (#989). */
+    static final String FOLLOWING_ROUTE = "Following pages";
+
+    /** What {@link #homeFeed} answers for For you and the plain Home feed. */
+    static final String FOR_YOU_FEED = "FOR_YOU";
+
+    /** The kind counted on {@link #FOLLOWING_ROUTE} for an ad Hide ads took out. */
+    static final String AD = "ad";
 
     /** The kind counted for a post Hide reels by caption words' Also on Home took out of Home. */
     static final String CAPTION_WORD = "caption word";
@@ -447,8 +473,9 @@ public final class FeedSuggestions {
      * replaces the verdict of the one before: whether it lost any to {@link #filter}. It also tells
      * {@link HomeNextPage} how many items the page kept, so a page the switches left short gets the
      * next one asked for, and {@link ForYouFallback} how many suggested posts, posts and end of
-     * feed cards it read. A page with no items, the parser giving up on a response for one, leaves
-     * the verdict, and only tells {@link HomeNextPage} a request of its own was answered. Never throws.
+     * feed cards it read. A page of Following counts its items on {@link #FOLLOWING_ROUTE}. A page
+     * with no items, the parser giving up on a response for one, leaves the verdict, and only tells
+     * {@link HomeNextPage} a request of its own was answered. Never throws.
      */
     public static void homePageParsed() {
         try {
@@ -459,6 +486,7 @@ public final class FeedSuggestions {
                 HomeNextPage.emptyPageParsed();
                 return;
             }
+            if (FollowingFeed.FOLLOWING.equals(homeFeed())) FeedFilterCounters.sawList(FOLLOWING_ROUTE, page[0]);
             HomeNextPage.pageParsed(page[0], page[1]);
             ForYouFallback.pageParsed(page[3], page[4], page[5]);
             homePageKeptMedia = page[2] != 0;
@@ -481,8 +509,9 @@ public final class FeedSuggestions {
      * Called by Hide ads' feed filter each time it takes a sponsored post or an ad pivot out. Inside
      * a page of Home's response being parsed on this thread, the item counts toward that page as read
      * and taken out, as one {@link #filter} took out does, so a page Hide ads left with no posts ends
-     * Home or the Older Posts page instead of keeping a loading row. Outside a page (Home's store,
-     * Explore and the other feeds the helper reads) it does nothing. Never throws.
+     * Home or the Older Posts page instead of keeping a loading row, and a page of Following counts
+     * it on {@link #FOLLOWING_ROUTE}. Outside a page (Home's store, Explore and the other feeds the
+     * helper reads) it does nothing. Never throws.
      */
     public static void adTakenOut() {
         try {
@@ -491,6 +520,7 @@ public final class FeedSuggestions {
             page[0]++;
             page[1]++;
             adsTookOut = true;
+            followingTook(AD);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FEED_SUGGESTIONS, "ad taken out", failure);
         }
@@ -604,16 +634,22 @@ public final class FeedSuggestions {
 
     /**
      * Injected at the return of Instagram's feed item parse helper. Answers null for a unit of
-     * suggested accounts, a suggested post or a Threads unit while its switch is on, and [item]
-     * itself otherwise, or when anything goes wrong. Never throws.
+     * suggested accounts, a suggested post or a Threads unit while its switch is on, for a post
+     * {@link #markedSuggestion} takes out of a page of Following, and [item] itself otherwise, or
+     * when anything goes wrong. Never throws.
      */
     public static Object filter(Object item) {
+        return filter(item, FeedSuggestions::suggestionMark, FeedSuggestions::itemFollowing, Ads::sponsored);
+    }
+
+    static Object filter(Object item, Function<Object, String> markOf, ToIntFunction<Object> followingOf,
+            ToIntFunction<Object> sponsoredOf) {
         JUST_TOOK_OUT.remove();
         if (item == null) return null;
         try {
             HookStatus.invoked(FamilyNames.FEED_SUGGESTIONS);
             String kind = FeedItemKinds.kindIn(item, KINDS, FamilyNames.FEED_SUGGESTIONS);
-            if (kind == null) return item;
+            if (kind == null) return markedSuggestion(item, markOf, followingOf, sponsoredOf);
             FeedFilterCounters.sawKind(ROUTE, kind);
             if (SUGGESTED_POST.equals(kind)) {
                 int[] page = PAGE.get();
@@ -622,6 +658,7 @@ public final class FeedSuggestions {
             BooleanSetting setting = switchFor(kind);
             if (!Utils.settingsReady() || !setting.get()) return item;
             FeedFilterCounters.removed(ROUTE, 1, kind);
+            followingTook(kind);
             tookOut = true;
             JUST_TOOK_OUT.set(Boolean.TRUE);
             Logger.printDebug(() -> "Feed suggestions: took out a " + kind + " item");
@@ -633,10 +670,100 @@ public final class FeedSuggestions {
     }
 
     /**
+     * [item], or null while Hide suggested posts is on, the item is read for a page of Home's
+     * Following feed, and its post is from an account you don't follow and carries Instagram's own
+     * mark of a suggestion ({@link #suggestionMark}) (#989). Instagram sends some suggestions as plain
+     * posts with that mark, not as suggested post units, and two came at the top of Following's
+     * first page that way. A marked post read there is counted on {@link #ROUTE} with the switch off
+     * too. Every other feed the helper reads, For you and Explore among them, keeps its posts, and so
+     * do an ad, a post whose authors don't say, and one from an account you follow.
+     */
+    private static Object markedSuggestion(Object item, Function<Object, String> markOf,
+            ToIntFunction<Object> followingOf, ToIntFunction<Object> sponsoredOf) {
+        if (PAGE.get() == null || !FollowingFeed.FOLLOWING.equals(homeFeed())) return item;
+        String mark = markOf.apply(item);
+        if (mark == null) return item;
+        FeedFilterCounters.sawKind(ROUTE, MARKED_SUGGESTION);
+        if (!Utils.settingsReady() || !Settings.HIDE_SUGGESTED_POSTS.get()) return item;
+        if (sponsoredOf.applyAsInt(item) != 0 || followingOf.applyAsInt(item) != NOT_FOLLOWING) return item;
+        FeedFilterCounters.removed(ROUTE, 1, MARKED_SUGGESTION);
+        followingTook(MARKED_SUGGESTION);
+        HookStatus.counted(FamilyNames.FEED_SUGGESTIONS, MARKED_REMOVED);
+        tookOut = true;
+        JUST_TOOK_OUT.set(Boolean.TRUE);
+        Logger.printDebug(() -> "Feed suggestions: took a post marked as a suggestion (" + mark
+                + ") from an account you don't follow out of Following");
+        return null;
+    }
+
+    /**
+     * Instagram's own mark of a suggestion on the post {@link #homePost} finds in [item], as
+     * {@link #markOf} names it, or null without a post or a mark.
+     */
+    @Nullable
+    static String suggestionMark(Object item) {
+        Object post = homePost(item);
+        return post == null ? null : markOf(inventorySource(post), suggestedFlag(post));
+    }
+
+    /**
+     * Names the mark of a suggestion a post carries: an inventory source Instagram counts as
+     * unconnected ({@link #UNCONNECTED_SOURCES}), any other it names as a recommendation or as
+     * unconnected, or else its is_ayf_media flag ([flag] 1), which also has the feed header show the
+     * post's follow status. Null for anything else, a post from an account you follow among them.
+     */
+    @Nullable
+    static String markOf(@Nullable String source, int flag) {
+        if (source != null && (UNCONNECTED_SOURCES.contains(source) || source.startsWith("recommended_")
+                || source.endsWith("_unconnected"))) {
+            return "inventory source " + source;
+        }
+        return flag == 1 ? "is_ayf_media" : null;
+    }
+
+    /**
+     * The feed of Home being read: {@link FollowingFeed#FOLLOWING}, {@link FollowingFeed#FAVORITES},
+     * {@link #FOR_YOU_FEED}, or null when it can't be told. For you on screen answers For you. Otherwise
+     * the paging source of the last request for a page of Home says, and without one, the feed on
+     * screen ({@link FollowingFeed#shownFeed}).
+     */
+    @Nullable
+    static String homeFeed() {
+        String shown = FollowingFeed.shownFeed();
+        if (shown != null && FollowingFeed.FOR_YOU.contains(shown)) return FOR_YOU_FEED;
+        String source = HiddenAccounts.homeSource();
+        if (source == null) return shown;
+        if (HiddenAccounts.FAVORITES.equals(source)) return FollowingFeed.FAVORITES;
+        return HiddenAccounts.FOLLOWING_SOURCE.equals(source) ? FollowingFeed.FOLLOWING : FOR_YOU_FEED;
+    }
+
+    /**
+     * Counts [why] on {@link #FOLLOWING_ROUTE} when the item a filter has just taken out was read
+     * for a page of Home's Following feed. Hide ads, Hide Reels in the feed and Hide the home feed
+     * call it too. Never throws.
+     */
+    public static void followingTook(String why) {
+        try {
+            if (PAGE.get() == null || !FollowingFeed.FOLLOWING.equals(homeFeed())) return;
+            FeedFilterCounters.removed(FOLLOWING_ROUTE, 1, why);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FEED_SUGGESTIONS, FOLLOWING_ROUTE, failure);
+        }
+    }
+
+    /** Counts [why] on {@link #TYPES_ROUTE}, and on {@link #FOLLOWING_ROUTE} for a page of Following. */
+    private static void typesRemoved(String why) {
+        FeedFilterCounters.removed(TYPES_ROUTE, 1, why);
+        followingTook(why);
+    }
+
+    /**
      * Injected right after Home keeps each item it reads, from its feed response and from its store
      * of the last run, beside Hide the home feed's filter when both are in. Answers null for a post
      * of one video, one photo or a carousel while that type's switch is on, a post you've liked
-     * while Hide posts you've liked is on, a post by an account on {@link HiddenAccounts}, a post by
+     * while Hide posts you've liked is on, a post by an account on {@link HiddenAccounts}, a post from
+     * an account you don't follow marked as a suggestion on Following while Start Home on Following
+     * is on ({@link #byMark}), a post by
      * a business or creator account while Hide posts from business and creator accounts is on, or a post
      * whose caption holds one of Hide reels by caption words' words while its Also on Home is on, and
      * [item] itself otherwise, or when anything goes wrong. An item with no post, a row of suggested
@@ -690,6 +817,14 @@ public final class FeedSuggestions {
             Function<Object, String> authorOf, Function<Object, String> captionOf,
             ToIntFunction<Object> professionalOf, Function<Object, String> numbersOf, Function<Object, String> soundOf,
             ToIntFunction<Object> followingOf) {
+        return homeItem(item, typeOf, likedOf, authorOf, captionOf, professionalOf, numbersOf, soundOf, followingOf,
+                FeedSuggestions::suggestionMark, Ads::sponsored);
+    }
+
+    static Object homeItem(Object item, ToIntFunction<Object> typeOf, ToIntFunction<Object> likedOf,
+            Function<Object, String> authorOf, Function<Object, String> captionOf,
+            ToIntFunction<Object> professionalOf, Function<Object, String> numbersOf, Function<Object, String> soundOf,
+            ToIntFunction<Object> followingOf, Function<Object, String> markOf, ToIntFunction<Object> sponsoredOf) {
         boolean lost = Boolean.TRUE.equals(JUST_TOOK_OUT.get());
         JUST_TOOK_OUT.remove();
         int[] page = PAGE.get();
@@ -712,6 +847,7 @@ public final class FeedSuggestions {
                 : byLiked(item, likedOf) == null ? null
                 : byAuthor(item, authorOf) == null ? null
                 : byFollowing(item, followingOf) == null ? null
+                : byMark(item, markOf, followingOf, sponsoredOf) == null ? null
                 : byProfessional(item, professionalOf) == null ? null
                 : byCaption(item, captionOf, authorOf) == null ? null
                 : byNumbers(item, numbersOf) == null ? null : bySound(item, soundOf);
@@ -741,14 +877,14 @@ public final class FeedSuggestions {
             if (CaptionWordReels.holdsAny(caption, words)
                     || CaptionWordReels.namesAccounts(words) && CaptionWordReels.postedByAny(authorOf.apply(item), words)) {
                 CaptionWordStats.hidden(CaptionWordReels.namesAccounts(words) ? authorOf.apply(item) : null, caption);
-                FeedFilterCounters.removed(TYPES_ROUTE, 1, CAPTION_WORD);
+                typesRemoved(CAPTION_WORD);
                 HookStatus.counted(FamilyNames.FEED_SUGGESTIONS, CAPTION_WORD_REMOVED);
                 typesTookOut = true;
                 Logger.printDebug(() -> "Feed suggestions: took a post with a blocked caption word out of Home");
                 return null;
             }
             if (language == null || !language.isOther(caption)) return item;
-            FeedFilterCounters.removed(TYPES_ROUTE, 1, OTHER_LANGUAGE);
+            typesRemoved(OTHER_LANGUAGE);
             HookStatus.counted(FamilyNames.FEED_SUGGESTIONS, OTHER_LANGUAGE_REMOVED);
             typesTookOut = true;
             Logger.printDebug(() -> "Feed suggestions: took a post in another language out of Home");
@@ -768,7 +904,7 @@ public final class FeedSuggestions {
         try {
             String why = numbersOf.apply(item);
             if (why == null) return item;
-            FeedFilterCounters.removed(TYPES_ROUTE, 1, why);
+            typesRemoved(why);
             HookStatus.counted(FamilyNames.FEED_SUGGESTIONS, NUMBERS_REMOVED);
             typesTookOut = true;
             Logger.printDebug(() -> "Feed suggestions: took a post out of Home, " + why);
@@ -790,7 +926,7 @@ public final class FeedSuggestions {
             if (hidden.isEmpty()) return item;
             String id = soundOf.apply(item);
             if (id == null || !hidden.contains(id)) return item;
-            FeedFilterCounters.removed(TYPES_ROUTE, 1, HIDDEN_SOUND);
+            typesRemoved(HIDDEN_SOUND);
             HookStatus.counted(FamilyNames.FEED_SUGGESTIONS, HIDDEN_SOUND_REMOVED);
             typesTookOut = true;
             Logger.printDebug(() -> "Feed suggestions: took a post with a hidden sound out of Home");
@@ -839,7 +975,7 @@ public final class FeedSuggestions {
             FeedFilterCounters.sawKind(TYPES_ROUTE, kind);
             boolean hide = type == VIDEO ? videos : type == PHOTO ? photos : type == CAROUSEL && carousels;
             if (!hide) return item;
-            FeedFilterCounters.removed(TYPES_ROUTE, 1, kind);
+            typesRemoved(kind);
             HookStatus.counted(FamilyNames.FEED_SUGGESTIONS, kind + " posts removed");
             typesTookOut = true;
             Logger.printDebug(() -> "Feed suggestions: took a " + kind + " out of Home");
@@ -858,7 +994,7 @@ public final class FeedSuggestions {
         try {
             if (!Utils.settingsReady() || !Settings.HIDE_FEED_LIKED.get()) return item;
             if (likedOf.applyAsInt(item) != 1) return item;
-            FeedFilterCounters.removed(TYPES_ROUTE, 1, LIKED);
+            typesRemoved(LIKED);
             HookStatus.counted(FamilyNames.FEED_SUGGESTIONS, LIKED_REMOVED);
             typesTookOut = true;
             Logger.printDebug(() -> "Feed suggestions: took a post you've liked out of Home");
@@ -883,7 +1019,7 @@ public final class FeedSuggestions {
                 Logger.printDebug(() -> "Feed suggestions: kept a post from a hidden account in Favorites");
                 return item;
             }
-            FeedFilterCounters.removed(TYPES_ROUTE, 1, HiddenAccounts.HIDDEN);
+            typesRemoved(HiddenAccounts.HIDDEN);
             HookStatus.counted(FamilyNames.FEED_SUGGESTIONS, HiddenAccounts.REMOVED);
             typesTookOut = true;
             Logger.printDebug(() -> "Feed suggestions: took a post from a hidden account out of Home");
@@ -913,7 +1049,7 @@ public final class FeedSuggestions {
                         + ") whose authors don't say whether they're business or creator accounts");
             }
             if (said != PROFESSIONAL_ACCOUNT) return item;
-            FeedFilterCounters.removed(TYPES_ROUTE, 1, PROFESSIONAL);
+            typesRemoved(PROFESSIONAL);
             HookStatus.counted(FamilyNames.FEED_SUGGESTIONS, PROFESSIONAL_REMOVED);
             typesTookOut = true;
             Logger.printDebug(() -> "Feed suggestions: took a post from a business or creator account out of Home");
@@ -935,13 +1071,42 @@ public final class FeedSuggestions {
             if (!Utils.settingsReady() || !Settings.ONLY_FOLLOWING.get()) return item;
             if (HiddenAccounts.onFavorites()) return item;
             if (followingOf.applyAsInt(item) != NOT_FOLLOWING) return item;
-            FeedFilterCounters.removed(TYPES_ROUTE, 1, NOT_FOLLOWED);
+            typesRemoved(NOT_FOLLOWED);
             HookStatus.counted(FamilyNames.FEED_SUGGESTIONS, NOT_FOLLOWED_REMOVED);
             typesTookOut = true;
             Logger.printDebug(() -> "Feed suggestions: took a post from an account you don't follow out of Home");
             return null;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FEED_SUGGESTIONS, NOT_FOLLOWED, failure);
+            return item;
+        }
+    }
+
+    /**
+     * [item], or null while Start Home on Following is on, Home is on its Following feed
+     * ({@link #homeFeed}), and the item's post is from an account you don't follow and carries
+     * Instagram's own mark of a suggestion ({@link #suggestionMark}), with Only accounts you follow
+     * off too (#989). After a restart Instagram put two such posts, "Suggested for you" with a Follow
+     * button, at the top of Following's first page. Home's store of the last run counts the same
+     * way. An ad stays for Hide ads, and so do a post whose authors don't say, one from an account you
+     * follow, an unmarked post, and every post on For you and Favorites.
+     */
+    private static Object byMark(Object item, Function<Object, String> markOf, ToIntFunction<Object> followingOf,
+            ToIntFunction<Object> sponsoredOf) {
+        try {
+            if (!Utils.settingsReady() || !Settings.START_ON_FOLLOWING.get()) return item;
+            if (!FollowingFeed.FOLLOWING.equals(homeFeed())) return item;
+            String mark = markOf.apply(item);
+            if (mark == null) return item;
+            if (sponsoredOf.applyAsInt(item) != 0 || followingOf.applyAsInt(item) != NOT_FOLLOWING) return item;
+            typesRemoved(MARKED_SUGGESTION);
+            HookStatus.counted(FamilyNames.FEED_SUGGESTIONS, MARKED_REMOVED);
+            typesTookOut = true;
+            Logger.printDebug(() -> "Feed suggestions: took a post marked as a suggestion (" + mark
+                    + ") from an account you don't follow out of Following");
+            return null;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FEED_SUGGESTIONS, MARKED_SUGGESTION, failure);
             return item;
         }
     }
@@ -1161,6 +1326,22 @@ public final class FeedSuggestions {
     /** A user's id. The patch writes the body, which reads it. Null as built. */
     public static String userId(Object user) {
         return null;
+    }
+
+    /**
+     * A post's inventory_source, the server's word for why the post is in the feed, or null when it
+     * doesn't say. The patch writes the body, which reads it. Null as built.
+     */
+    public static String inventorySource(Object post) {
+        return null;
+    }
+
+    /**
+     * Whether a post's is_ayf_media says it's one: 1 when it does, and 0 when it says not or doesn't
+     * say. The patch writes the body, which reads that flag. 0 as built.
+     */
+    public static int suggestedFlag(Object post) {
+        return 0;
     }
 
     /**

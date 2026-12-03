@@ -771,6 +771,8 @@
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/reels/ReelLongPressTest.java",
         "patches/src/main/kotlin/app/morphe/patches/instagram/reels/tapvolume/ReelLongPressHook.kt",
         "patches/src/test/kotlin/app/morphe/patches/instagram/reels/tapvolume/ReelLongPressHookTest.kt",
+        "extensions/instagram/src/test/java/app/hushgram/extension/instagram/feed/HomeMarkedSuggestionsTest.java",
+        "patches/src/test/kotlin/app/morphe/patches/instagram/feed/suggested/HomeSuggestionMarksHookTest.kt",
         "scripts/gen-readme-patches.py"
       ],
       "origin": "original",

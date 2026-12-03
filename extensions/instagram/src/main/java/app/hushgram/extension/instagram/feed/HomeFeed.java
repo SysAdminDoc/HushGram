@@ -30,6 +30,9 @@ public final class HomeFeed {
     /** The counted label for an item taken out, in the diagnostics report. */
     static final String TAKEN_OUT = "item taken out";
 
+    /** Why an item was taken out of a page of Following, on Hide suggested posts' Following pages route. */
+    static final String HOME_HIDDEN = "home feed hidden";
+
     /** The step a failed switch read in {@link #filter} is reported under. */
     static final String SWITCH = "feed item";
 
@@ -53,6 +56,7 @@ public final class HomeFeed {
             HookStatus.invoked(FamilyNames.HOME_FEED);
             if (!on.getAsBoolean()) return item;
             HookStatus.counted(FamilyNames.HOME_FEED, TAKEN_OUT);
+            FeedSuggestions.followingTook(HOME_HIDDEN);
             if (!tookOut) {
                 tookOut = true;
                 Logger.printDebug(() -> "Home feed: taking the posts out of Home");

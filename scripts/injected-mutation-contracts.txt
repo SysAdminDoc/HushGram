@@ -1449,6 +1449,10 @@ once-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->filter(Ljava/lang/Ob
 # post with a type switch on.
 shared-call Lapp/hushgram/extension/instagram/feed/FeedSuggestions;->homeItem(Ljava/lang/Object;)Ljava/lang/Object; in instance (L*;)Ljava/lang/Object; holding feed_items pull_to_refresh_window_ms
 shared-call Lapp/hushgram/extension/instagram/feed/FeedSuggestions;->homeItem(Ljava/lang/Object;)Ljava/lang/Object; in instance ([B)LX/*; sites 2 class-holding MIXED_UNCONNECTED EXPLORE_STORY
+# homeItem and the feed item filter above read a post's marks of a suggestion (#989) through
+# inventorySource and suggestedFlag, two stubs the patch fills with Media's inventory_source and
+# is_ayf_media getters. They're the extension's own methods and add no call to Instagram's code, so
+# they get no rule; HomeSuggestionMarksHookTest checks them on every fixture.
 # With them it marks each page of Home's feed response: homePageStarts first thing in the parser and
 # homePageParsed right before each of its two returns, so the items homeItem reads in between are that
 # page's. A page of Home's own that the suggestion switches emptied ends Home, while Home's store and

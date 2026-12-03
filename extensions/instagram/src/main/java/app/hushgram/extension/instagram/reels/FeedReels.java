@@ -10,6 +10,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 import app.hushgram.extension.instagram.feed.FeedItemKinds;
+import app.hushgram.extension.instagram.feed.FeedSuggestions;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
@@ -67,6 +68,7 @@ public final class FeedReels {
             FeedFilterCounters.sawKind(ROUTE, kind);
             if (!Utils.settingsReady() || !Settings.HIDE_FEED_REELS.get()) return item;
             FeedFilterCounters.removed(ROUTE, 1, kind);
+            FeedSuggestions.followingTook(kind);
             tookOut = true;
             Logger.printDebug(() -> "Feed reels: took out a " + kind + " unit");
             return null;

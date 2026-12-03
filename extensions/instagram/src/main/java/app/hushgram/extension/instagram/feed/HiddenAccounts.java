@@ -57,6 +57,9 @@ public final class HiddenAccounts {
     /** Favorites' paging source, its feed type's server value. */
     static final String FAVORITES = "favorites";
 
+    /** Following's paging source, its feed type's server value. */
+    static final String FOLLOWING_SOURCE = "following";
+
     /** The paging source of the last request for a page of Home, null for For you's. Tests clear it. */
     @Nullable
     private static volatile String lastSource;
@@ -98,6 +101,12 @@ public final class HiddenAccounts {
     /** Whether the page of Home being read is Favorites', as the last request for one said. */
     static boolean onFavorites() {
         return FAVORITES.equals(lastSource);
+    }
+
+    /** The paging source of the last request for a page of Home, or null for For you's first pages and before any. */
+    @Nullable
+    static String homeSource() {
+        return lastSource;
     }
 
     /**

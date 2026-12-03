@@ -139,9 +139,12 @@ val hideSuggestedPostsPatch = bytecodePatch(
             val professional = homeProfessionalOrWarn()
             // Only accounts you follow's post filter (#952) reads the author and coauthors the line above fills.
             val following = professional?.let { homeFollowingOrWarn() }
+            // The marks of a suggestion on a post, which Following loses with the author unfollowed (#989).
+            val marks = homeSuggestionMarksOrWarn()
             it.write()
             professional?.write()
             following?.write()
+            marks?.write()
             // Hidden accounts tells signed-in accounts apart when Home's cache source is found too.
             // Without it, one list counts for every account.
             homeAccountOrWarn()?.write()
@@ -415,6 +418,73 @@ internal fun BytecodePatchContext.homeFollowingOrWarn(): HomeFollowing? = try {
     HomeFollowing(stub, friendship, following, staticStub(FEED_SUGGESTIONS, "userId", STRING), id)
 } catch (moved: PatchException) {
     patchLog.warning("${moved.message}. Hide suggested posts goes in without Only accounts you follow's post filter.")
+    null
+}
+
+/**
+ * The marks Instagram puts on a post it suggests (#989), found: the post's inventory_source getter,
+ * its is_ayf_media getter when the build has one ([flag]), and the extension's stubs reading them.
+ * [write] fills FeedSuggestions.inventorySource and FeedSuggestions.suggestedFlag, which Start Home on
+ * Following and Hide suggested posts read to take such a post from an account you don't follow out
+ * of Following.
+ */
+internal class HomeSuggestionMarks(
+    private val sourceStub: MutableMethod,
+    private val flagStub: MutableMethod,
+    private val source: Method,
+    private val flag: Method?,
+) {
+    fun write() {
+        sourceStub.addInstructions(
+            0,
+            """
+                check-cast p0, $MEDIA
+                invoke-virtual { p0 }, $MEDIA->${source.name}()$STRING
+                move-result-object p0
+                return-object p0
+            """,
+        )
+        val flag = flag ?: return
+        // 1 when is_ayf_media says so, 0 when it says not or doesn't say. Each way out returns on its own.
+        flagStub.addInstructionsWithLabels(
+            0,
+            """
+                check-cast p0, $MEDIA
+                invoke-virtual { p0 }, $MEDIA->${flag.name}()Ljava/lang/Boolean;
+                move-result-object p0
+                if-nez p0, :boxed
+                const/4 p0, 0x0
+                return p0
+                :boxed
+                invoke-virtual { p0 }, Ljava/lang/Boolean;->booleanValue()Z
+                move-result p0
+                return p0
+            """,
+        )
+    }
+}
+
+/**
+ * Finds what the marks of a suggestion need, or answers null after the patch log says why, and
+ * Following keeps a marked post from an account you don't follow unless Only accounts you follow is
+ * on. A build without is_ayf_media's getter reads the inventory source alone.
+ */
+internal fun BytecodePatchContext.homeSuggestionMarksOrWarn(): HomeSuggestionMarks? = try {
+    val sourceStub = staticStub(FEED_SUGGESTIONS, "inventorySource", STRING)
+    val flagStub = staticStub(FEED_SUGGESTIONS, "suggestedFlag", "I")
+    classDefByOrNull(MEDIA) ?: throw PatchException("$PATCH: $MEDIA isn't in this build")
+    val source = publicGetter(MEDIA, "inventory_source", STRING)
+    val flag = try {
+        publicGetter(MEDIA, "is_ayf_media", "Ljava/lang/Boolean;")
+    } catch (moved: PatchException) {
+        patchLog.warning("${moved.message}. Following reads a post's inventory source alone for the mark of a suggestion.")
+        null
+    }
+    HomeSuggestionMarks(sourceStub, flagStub, source, flag)
+} catch (moved: PatchException) {
+    patchLog.warning(
+        "${moved.message}. Hide suggested posts and Start Home on Following leave posts Instagram marks as suggestions in Following.",
+    )
     null
 }
 

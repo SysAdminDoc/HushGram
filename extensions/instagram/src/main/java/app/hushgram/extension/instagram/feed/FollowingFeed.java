@@ -126,6 +126,10 @@ public final class FollowingFeed {
     @Nullable
     private static volatile String pickedSinceStart;
 
+    /** What {@link #saved} last answered, the feed Home starts on, or null before it's asked. */
+    @Nullable
+    private static volatile String savedAnswer;
+
     /** Home's Following page while Start Home on Favorites has it on Favorites. */
     private static volatile WeakReference<Object> favoritesPage = new WeakReference<>(null);
 
@@ -242,10 +246,16 @@ public final class FollowingFeed {
      * Favorites is on, in place of a For you picked before Instagram last started, and in place of
      * any For you while the second switch is on. With all three off, answers Following when there's no name and the
      * signed-in account was moved to Following ({@link ForYouFallback}), whose picks this notes so
-     * a picked feed keeps winning. Otherwise, or when anything goes wrong, answers the name. Never
-     * throws.
+     * a picked feed keeps winning. Otherwise, or when anything goes wrong, answers the name. Notes
+     * the answer for {@link #shownFeed}. Never throws.
      */
     public static String saved(String name) {
+        String answer = answerSaved(name);
+        savedAnswer = answer;
+        return answer;
+    }
+
+    private static String answerSaved(String name) {
         boolean picked = name != null && !name.isEmpty();
         if (picked) ForYouFallback.sawPick();
         if (picked && !FOR_YOU.contains(name)) return name;
@@ -322,6 +332,19 @@ public final class FollowingFeed {
             HookStatus.threw(FamilyNames.FOLLOWING_FEED, "feed link", failure);
             return feed;
         }
+    }
+
+    /**
+     * The name of the feed Home shows, as far as this run can tell: the one Home was last switched
+     * to since Instagram started, else Favorites while Start Home on Favorites has Home's Following
+     * page on it, else what {@link #saved} last answered. Null before any of them. Never throws.
+     */
+    @Nullable
+    static String shownFeed() {
+        String since = pickedSinceStart;
+        if (since != null) return since;
+        if (favoritesPage.get() != null) return FAVORITES;
+        return savedAnswer;
     }
 
     /** Whether a switch decides what Home starts on: either Following one, or Favorites'. Settings are ready. */
@@ -504,6 +527,7 @@ public final class FollowingFeed {
         alive = 0;
         relaunching = false;
         pickedSinceStart = null;
+        savedAnswer = null;
         favoritesPage = new WeakReference<>(null);
     }
 
