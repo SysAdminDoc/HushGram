@@ -620,8 +620,7 @@ public class CategoryPagesSettingsTest {
         layoutPage();
         assertEquals("the bar offers the restart", View.VISIBLE, bar.getVisibility());
         assertTrue(bar.isClickable());
-        assertEquals("Some changes apply when Instagram restarts. Tap to restart it now.",
-                ((android.widget.TextView) bar).getText().toString());
+        assertEquals("Tap to apply changes", ((android.widget.TextView) bar).getText().toString());
         assertTrue("under the page, not over its rows",
                 bar.getTop() >= dialog.getView().findViewById(SettingsDialog.CONTAINER_ID).getBottom());
         assertSame("the list option stays attached", page.getPreferenceScreen(), homeControl.getParent());

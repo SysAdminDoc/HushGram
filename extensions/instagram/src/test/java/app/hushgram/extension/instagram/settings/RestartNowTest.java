@@ -108,8 +108,7 @@ public class RestartNowTest {
             following.setChecked(!following.isChecked());
             ShadowLooper.idleMainLooper();
             assertEquals(View.VISIBLE, bar.getVisibility());
-            assertEquals("Some changes apply when Instagram restarts. Tap to restart it now.",
-                    ((TextView) bar).getText().toString());
+            assertEquals("Tap to apply changes", ((TextView) bar).getText().toString());
             assertEquals("the restart bar doesn't insert a row", rows, page.getPreferenceScreen().getPreferenceCount());
             assertNull("a pending restart doesn't bring the active banner back", page.getPreferenceScreen().findPreference("hushgram_status"));
             assertEquals("nothing restarts without the tap", 0, ended.get());

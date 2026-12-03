@@ -1526,7 +1526,7 @@ Turn it back on in HushGram settings.	HushGram ayarlarından yeniden aç.
 Download failed. Check your connection and try again.	İndirme başarısız oldu. Bağlantını kontrol edip tekrar dene.
 # context: a toast when a save arrived incomplete or couldn't be written to the phone
 Download didn't finish. Check your connection and free storage, then try again.	İndirme tamamlanmadı. Bağlantını ve boş depolama alanını kontrol edip tekrar dene.
-Some changes apply when Instagram restarts. Tap to restart it now.	Bazı değişiklikler Instagram yeniden başladığında uygulanır. Şimdi yeniden başlatmak için dokun.
+Tap to apply changes	Değişiklikleri uygulamak için dokun
 Still saving or exporting. Restart once it's done.	Kayıt ya da aktarım sürüyor. Bitince yeniden başlat.
 Couldn't restart Instagram. Close it and open it again.	Instagram yeniden başlamadı. Kapatıp yeniden aç.
 Already saved. Download again within 30 seconds for a copy.	Zaten kaydedildi. Kopya için 30 saniye içinde yeniden indir.

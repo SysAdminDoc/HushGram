@@ -282,7 +282,7 @@ public final class SettingsDialog extends DialogFragment {
         TextView bar = new TextView(getContext());
         restart = bar;
         bar.setId(RESTART_ID);
-        bar.setText(L10n.t(getContext(), "Some changes apply when Instagram restarts. Tap to restart it now."));
+        bar.setText(L10n.t(getContext(), "Tap to apply changes"));
         bar.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         bar.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         bar.setGravity(Gravity.CENTER_VERTICAL);

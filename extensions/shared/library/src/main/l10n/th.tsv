@@ -1513,7 +1513,7 @@ Turn it back on in HushGram settings.	เปิดกลับคืนได้
 Download failed. Check your connection and try again.	การดาวน์โหลดล้มเหลว ตรวจสอบการเชื่อมต่อของคุณแล้วลองอีกครั้ง
 # context: a toast when a save arrived incomplete or couldn't be written to the phone
 Download didn't finish. Check your connection and free storage, then try again.	การดาวน์โหลดไม่เสร็จสมบูรณ์ ตรวจสอบการเชื่อมต่อและพื้นที่จัดเก็บข้อมูลว่างของคุณ แล้วลองอีกครั้ง
-Some changes apply when Instagram restarts. Tap to restart it now.	การเปลี่ยนแปลงบางอย่างจะมีผลเมื่อ Instagram รีสตาร์ท แตะเพื่อรีสตาร์ททันที
+Tap to apply changes	แตะเพื่อใช้การเปลี่ยนแปลง
 Still saving or exporting. Restart once it's done.	ยังคงกำลังบันทึกหรือส่งออกอยู่ โปรดรีสตาร์ทเมื่อดำเนินการเสร็จสิ้น
 Couldn't restart Instagram. Close it and open it again.	ไม่สามารถรีสตาร์ท Instagram ได้ โปรดปิดแล้วเปิดใหม่อีกครั้ง
 Already saved. Download again within 30 seconds for a copy.	บันทึกแล้ว ดาวน์โหลดอีกครั้งภายใน 30 วินาทีเพื่อสร้างสำเนา
