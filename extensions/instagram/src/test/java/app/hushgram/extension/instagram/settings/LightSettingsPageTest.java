@@ -293,11 +293,11 @@ public class LightSettingsPageTest {
         assertEquals("#970: the light grey page", PAGE_GREY, windowColor(window));
         assertTrue(darkBarIcons(window));
         assertEquals(PAGE_GREY, ((ColorDrawable) dialog.getView().getBackground()).getColor());
-        TextViewCheck.restartColour(dialog, ScreenColors.LIGHT.title);
+        TextViewCheck.restartColour(dialog, Color.WHITE);
         flip(false);
         assertEquals(Color.BLACK, windowColor(window));
         assertFalse(darkBarIcons(window));
-        TextViewCheck.restartColour(dialog, ScreenColors.BLACK.title);
+        TextViewCheck.restartColour(dialog, Color.WHITE);
     }
 
     @Test public void aStoppedScreenLetsTheWhiteLookGo() throws Exception {
@@ -312,7 +312,7 @@ public class LightSettingsPageTest {
         assertSame("back in front", ScreenColors.LIGHT, ScreenColors.current());
     }
 
-    /** Restart now, under the page, in the palette's title colour. */
+    /** Restart now, under the page: white on its green in both looks, so a flip leaves it as it was. */
     private static final class TextViewCheck {
         static void restartColour(SettingsDialog dialog, int expected) {
             android.widget.TextView restart = dialog.getView().findViewById(SettingsDialog.RESTART_ID);

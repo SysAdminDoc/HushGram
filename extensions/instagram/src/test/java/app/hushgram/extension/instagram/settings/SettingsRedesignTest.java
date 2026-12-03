@@ -518,6 +518,37 @@ public class SettingsRedesignTest {
         assertEquals("the restart opens this page again", feed.getKey(), page.currentPage());
     }
 
+    /**
+     * Restart now is a solid green button with white bold text in every look, so a change that waits
+     * on a restart stands out from the rows (Matt, 2026-12-03: "make it green or more obvious").
+     */
+    @Test public void restartNowIsAGreenButtonInEveryLook() throws Exception {
+        openDialog();
+        openPage("Feed");
+        TextView bar = dialog.getView().findViewById(SettingsDialog.RESTART_ID);
+        TwoStatePreference following = (TwoStatePreference) page.findPreference(Settings.START_ON_FOLLOWING.key);
+        following.setChecked(!following.isChecked());
+        ShadowLooper.idleMainLooper();
+        assertEquals(View.VISIBLE, bar.getVisibility());
+        assertEquals(Color.WHITE, bar.getCurrentTextColor());
+        assertNotNull(bar.getTypeface());
+        assertTrue("bold", bar.getTypeface().isBold());
+        Drawable surface = ((android.graphics.drawable.RippleDrawable) bar.getBackground()).getDrawable(0);
+        assertEquals(SettingsDialog.RESTART_GREEN, ((GradientDrawable) surface).getColor().getDefaultColor());
+        assertTrue("raised above the page", bar.getElevation() > 0);
+        contrast("every look", "Restart now's text", Color.WHITE, SettingsDialog.RESTART_GREEN, 4.5);
+        Map<String, ScreenColors> looks = new LinkedHashMap<>();
+        looks.put("default", ScreenColors.DEFAULT);
+        looks.put("black", ScreenColors.BLACK);
+        looks.put("charcoal", new ScreenColors(false));
+        looks.put("light", ScreenColors.LIGHT);
+        looks.put("instagram-light", ScreenColors.INSTAGRAM_LIGHT);
+        looks.put("instagram-dark", ScreenColors.INSTAGRAM_DARK);
+        for (Map.Entry<String, ScreenColors> look : looks.entrySet()) {
+            contrast(look.getKey(), "Restart now on the page", SettingsDialog.RESTART_GREEN, look.getValue().background, 3.0);
+        }
+    }
+
     private static double luminance(int color) {
         return 0.2126 * linear(Color.red(color)) + 0.7152 * linear(Color.green(color)) + 0.0722 * linear(Color.blue(color));
     }

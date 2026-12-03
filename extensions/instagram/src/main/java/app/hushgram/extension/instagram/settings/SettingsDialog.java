@@ -243,7 +243,7 @@ public final class SettingsDialog extends DialogFragment {
         container.setId(CONTAINER_ID);
         root.addView(container, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         root.addView(undoBar(palette), restartBarSpace());
-        root.addView(restartBar(palette), restartBarSpace());
+        root.addView(restartBar(), restartBarSpace());
 
         keepOffTheBars(root);
         // A newly opened screen must not steal focus and raise the keyboard.
@@ -278,17 +278,18 @@ public final class SettingsDialog extends DialogFragment {
      * row under the finger (S25, 2026-10-13). Down here it's in view on every page, and the page
      * only gets shorter from the bottom.
      */
-    private TextView restartBar(ScreenColors palette) {
+    private TextView restartBar() {
         TextView bar = new TextView(getContext());
         restart = bar;
         bar.setId(RESTART_ID);
         bar.setText(L10n.t(getContext(), "Some changes apply when Instagram restarts. Tap to restart it now."));
         bar.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        bar.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setMinHeight(dp(56));
         bar.setPaddingRelative(dp(16), dp(12), dp(20), dp(12));
         bar.setCompoundDrawablePadding(dp(14));
-        paintRestart(bar, palette);
+        paintRestart(bar);
         bar.setFocusable(true);
         bar.setClickable(true);
         bar.setAccessibilityDelegate(new View.AccessibilityDelegate() {
@@ -317,29 +318,34 @@ public final class SettingsDialog extends DialogFragment {
                 new android.graphics.drawable.ColorDrawable(Color.WHITE)));
     }
 
+    /** Restart now's green (Material green 800): white text on it stays above 4.5:1. */
+    static final int RESTART_GREEN = 0xFF2E7D32;
+    /** The see-through white the glyph's tile and the press ripple use on that green. */
+    static final int RESTART_TINT = 0x40FFFFFF;
+
     /**
-     * Restart now's colours from [palette]: a raised card like the rows' (#970), led by a green tile
-     * with the restart glyph and ended by a chevron, so it reads as something to tap, not a notice.
-     * Instagram's flat look keeps an edge, since its card is the page's colour.
+     * Restart now's colours: a solid green button in every look, with white bold text, the restart
+     * glyph on a lighter tile and a white chevron, so a change that waits on a restart stands out
+     * from the rows above it (#970 had it as a row-coloured card; Matt, 2026-12-03, asked for it
+     * green and more obviously important). The page's look no longer changes it.
      */
-    private void paintRestart(TextView bar, ScreenColors palette) {
-        bar.setTextColor(palette.title);
+    private void paintRestart(TextView bar) {
+        bar.setTextColor(Color.WHITE);
         android.graphics.drawable.Drawable glyph = SettingsIcons.icon(getContext(), SettingsIcons.TOOLS, Color.WHITE);
         int inset = dp(CategoryTiles.GLYPH_INSET_DP);
         android.graphics.drawable.LayerDrawable tile = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
-                CategoryTiles.tile(getContext(), CategoryTiles.GREEN),
+                CategoryTiles.tile(getContext(), RESTART_TINT),
                 new android.graphics.drawable.InsetDrawable(glyph, inset)});
         tile.setBounds(0, 0, dp(CategoryTiles.TILE_DP), dp(CategoryTiles.TILE_DP));
-        ScreenColors.Chevron chevron = new ScreenColors.Chevron(palette.summary, dp(2), 0);
+        ScreenColors.Chevron chevron = new ScreenColors.Chevron(Color.WHITE, dp(2), 0);
         chevron.setBounds(0, 0, dp(16), dp(24));
         bar.setCompoundDrawablesRelative(tile, null, chevron, null);
         android.graphics.drawable.GradientDrawable surface = new android.graphics.drawable.GradientDrawable();
-        surface.setColor(palette.rows);
+        surface.setColor(RESTART_GREEN);
         surface.setCornerRadius(dp(ScreenColors.CARD_RADIUS_DP));
-        if (palette.flat) surface.setStroke(dp(1), palette.outline);
         bar.setBackground(new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(ScreenColors.half(palette.heading)), surface, surface));
-        bar.setElevation(dp(4));
+                android.content.res.ColorStateList.valueOf(RESTART_TINT), surface, surface));
+        bar.setElevation(dp(6));
     }
 
     /**
@@ -457,7 +463,7 @@ public final class SettingsDialog extends DialogFragment {
             palette.paintBars(window);
         }
         if (backArrow != null) paintBack(backArrow, palette);
-        if (restart != null) paintRestart(restart, palette);
+        if (restart != null) paintRestart(restart);
         if (undoBar != null) paintUndo(undoBar, palette);
         if (heading != null) heading.invalidate();
     }
