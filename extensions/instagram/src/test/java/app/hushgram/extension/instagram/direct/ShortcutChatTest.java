@@ -141,6 +141,37 @@ public class ShortcutChatTest {
         assertEquals(Arrays.asList(Menu.MUTE, Menu.DETAILS, Menu.EDIT_PIN), built());
     }
 
+    /** Instagram adds rows after its builder, and the row moves past them once the menu is handed its rows (#988). */
+    @Test
+    public void theRowSitsLastOnceInstagramsLaterRowsAreIn() {
+        Settings.DOUBLE_TAP_HIDDEN_CHATS.save(true);
+        List<Object> rows = built();
+        rows.add(Menu.DELETE);
+        ShortcutChat.moveLast(rows);
+        assertEquals(Arrays.asList(Menu.MUTE, Menu.DETAILS, Menu.DELETE, Menu.EDIT_PIN), rows);
+        ShortcutChat.moveLast(rows);
+        assertEquals("once", Arrays.asList(Menu.MUTE, Menu.DETAILS, Menu.DELETE, Menu.EDIT_PIN), rows);
+        assertTrue(String.join("\n", HookStatus.report()), HookStatus.report().stream().noneMatch(line -> line.contains("threw")));
+    }
+
+    @Test
+    public void moveLastLeavesOtherMenusAsTheyAre() {
+        List<Object> bare = new ArrayList<>(Arrays.asList(Menu.EDIT_PIN, Menu.MUTE));
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        ShortcutChat.moveLast(bare);
+        assertEquals("paused", Arrays.asList(Menu.EDIT_PIN, Menu.MUTE), bare);
+        PauseForTests.resume();
+
+        List<Object> twice = new ArrayList<>(Arrays.asList(Menu.EDIT_PIN, Menu.MUTE, Menu.EDIT_PIN, Menu.DELETE));
+        ShortcutChat.moveLast(twice);
+        assertEquals("Instagram's own Edit pin too", Arrays.asList(Menu.EDIT_PIN, Menu.MUTE, Menu.EDIT_PIN, Menu.DELETE), twice);
+
+        List<Object> without = new ArrayList<>(Arrays.asList(Menu.MUTE, Menu.DELETE));
+        ShortcutChat.moveLast(without);
+        assertEquals(Arrays.asList(Menu.MUTE, Menu.DELETE), without);
+        ShortcutChat.moveLast(null);
+    }
+
     @Test
     public void pausedOrWithoutTheTabBarPageOrAnAccountTheMenuIsInstagrams() {
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
@@ -168,10 +199,10 @@ public class ShortcutChatTest {
     @Test
     public void theRowReadsSetOrRemoveForTheChatWhoseMenuIsOpen() {
         List<Object> rows = built();
-        assertArrayEquals(new String[] {"Instagram's", "Set as the shortcut chat"}, labels(rows, ALICE));
+        assertArrayEquals(new String[] {"Instagram's", "Shortcut"}, labels(rows, ALICE));
         assertTrue(tap(ALICE));
-        assertArrayEquals(new String[] {"Instagram's", "Remove the shortcut chat"}, labels(rows, ALICE));
-        assertArrayEquals("another chat", new String[] {"Instagram's", "Set as the shortcut chat"}, labels(rows, BOB));
+        assertArrayEquals(new String[] {"Instagram's", "✓ Shortcut"}, labels(rows, ALICE));
+        assertArrayEquals("another chat", new String[] {"Instagram's", "Shortcut"}, labels(rows, BOB));
     }
 
     /** Set, then another chat in its place, then the same one again clears it. One chat at a time. */
@@ -218,7 +249,7 @@ public class ShortcutChatTest {
         ChatAccounts.signInForTests(OTHER);
         assertFalse(ShortcutChat.isSet());
         assertNull(ShortcutChat.chosen(OTHER));
-        assertArrayEquals(new String[] {"Instagram's", "Set as the shortcut chat"}, labels(built(), ALICE));
+        assertArrayEquals(new String[] {"Instagram's", "Shortcut"}, labels(built(), ALICE));
         ChatAccounts.signInForTests(ME);
         assertTrue(ShortcutChat.isSet());
         assertEquals(ALICE, ShortcutChat.chosen(ME));

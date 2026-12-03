@@ -32,8 +32,8 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * <p>The menu row is another of the rows Instagram builds into that menu and never offers, Edit pin, borrowed through
  * the hooks that bring Hide chat ({@link HiddenChatsMenu}). Nothing in the release app names it: the enum keeps it in
  * no field, and nothing calls the enum's values() or valueOf(). Should a later Instagram offer it all the same, the
- * row turns up twice in one menu, and from then on it's left to Instagram. It reads Set as the shortcut chat, or
- * Remove the shortcut chat on the chat that's set. One chat at a time: setting another replaces it.
+ * row turns up twice in one menu, and from then on it's left to Instagram. It reads Shortcut, or ✓ Shortcut on the
+ * chat that's set, where a tap clears it, and sits last in the menu. One chat at a time: setting another replaces it.
  *
  * <p>Only the chat's id and the id of the account it was picked on are kept, in a preferences file of their own that
  * never reaches the settings export or the diagnostic report, like {@link SeenChoices}. With another account in
@@ -55,6 +55,7 @@ public final class ShortcutChat {
     static final String ORIGINAL_URL = "original_url";
 
     static final String OFFER = "shortcut chat row";
+    static final String LAST = "shortcut chat row last";
     static final String LABEL = "shortcut chat label";
     static final String TAP = "shortcut chat tap";
     static final String OPEN = "shortcut chat open";
@@ -83,7 +84,10 @@ public final class ShortcutChat {
         return PatchFamily.TAB_BAR_LAYOUT.inBuild() || PatchFamily.REELS_TAB.inBuild() || PatchFamily.GLASS_TAB_BAR.inBuild();
     }
 
-    /** Adds the row after the others as Instagram builds a chat's long press menu, once. */
+    /**
+     * Adds the row after the others as Instagram builds a chat's long press menu, once. Instagram adds more rows
+     * after its builder (Add labels, Block, Delete, Mute), so {@link #moveLast} moves it to the end later.
+     */
     static void offer(List<Object> rows, Object menu) {
         try {
             if (rows == null || !(menu instanceof Class) || instagramOffers || !offered()) return;
@@ -92,6 +96,26 @@ public final class ShortcutChat {
             if (row != null && !rows.contains(row)) rows.add(row);
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.MESSAGES_LOCK, OFFER, t);
+        }
+    }
+
+    /**
+     * Called as Instagram hands a chat's menu its finished rows, after the last of its own is in: moves the row
+     * {@link #offer} added to the end, so it sits last (#988). A list without the row, or holding it twice, is left
+     * as it is. Never throws.
+     */
+    public static void moveLast(List<Object> rows) {
+        try {
+            if (rows == null || instagramOffers || !offered()) return;
+            int at = -1;
+            for (int index = 0; index < rows.size(); index++) {
+                if (!isRow(rows.get(index))) continue;
+                if (at >= 0) return;
+                at = index;
+            }
+            if (at >= 0 && at < rows.size() - 1) rows.add(rows.remove(at));
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.MESSAGES_LOCK, LAST, t);
         }
     }
 
@@ -113,8 +137,9 @@ public final class ShortcutChat {
                 HookStatus.counted(FamilyNames.MESSAGES_LOCK, LEFT);
                 return;
             }
+            // On a 720 px wide screen the menu cuts a row past about two letters wider than Add labels (#988).
             String label = menuId != null && menuId.equals(chosen(ChatAccounts.active()))
-                    ? L10n.t("Remove the shortcut chat") : L10n.t("Set as the shortcut chat");
+                    ? L10n.t("✓ Shortcut") : L10n.t("Shortcut");
             for (int at = 0; at < count; at++) {
                 if (isRow(rows.get(at))) labels[at] = label;
             }

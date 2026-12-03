@@ -3597,21 +3597,21 @@ Open Saved with a tab long press	„Gespeichert“ durch langes Drücken auf ein
 Tab long presses keep Instagram's own action. Choose one to open your Saved posts and reels instead.	Langes Drücken auf Tabs führt weiter die Instagram-Aktion aus. Wähle einen Tab, um stattdessen deine gespeicherten Beiträge und Reels zu öffnen.
 # context: Summary of the Open Saved with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles and Favorites are other HushGram long press choices on the same page and win when they name the same tab
 Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	Drücke lange auf %1$s, um statt der üblichen Tab-Aktion deine gespeicherten Beiträge und Reels zu öffnen. Normales Tippen und andere Tabs bleiben wie sie sind. Öffnet derselbe Tab HushGram, wählt er die Wiedergabequalität, schaltet er den Ghost-Modus oder öffnet er Gespeicherte Profile oder „Favoriten“, hat das Vorrang.
-# context: Row HushGram adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Keep it short, like Instagram's own menu rows such as Hide chat
-Set as the shortcut chat	Als Schnellchat festlegen
-# context: The same chat menu row (#988) on the chat that is already the shortcut chat: tapping it clears the shortcut chat
-Remove the shortcut chat	Schnellchat entfernen
-# context: Toast (two short lines at most) after Set as the shortcut chat is tapped (#988)
+# context: Toast (two short lines at most) after Shortcut is tapped in the chat menu (#988)
 Shortcut chat set	Schnellchat festgelegt
-# context: Toast (two short lines at most) after Remove the shortcut chat is tapped (#988)
+# context: Toast (two short lines at most) after ✓ Shortcut is tapped in the chat menu (#988)
 Shortcut chat removed	Schnellchat entfernt
 # context: Toast (two short lines at most) when a tab's long press can't open the shortcut chat (#988); matches Couldn't save the chat.
 Couldn't open the chat.	Chat ließ sich nicht öffnen.
-# context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens the shortcut chat (the one chat picked with Set as the shortcut chat); matches the Open Saved with a tab long press row
+# context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens the shortcut chat (the one chat picked with the chat menu's Shortcut row); matches the Open Saved with a tab long press row
 Open the shortcut chat with a tab long press	Schnellchat durch langes Drücken auf einen Tab öffnen
-# context: Summary of the greyed Open the shortcut chat with a tab long press row (#988) while no chat is picked; Set as the shortcut chat is the chat menu row above, use its exact translation
-Pick a chat first. Long press it in your inbox and tap Set as the shortcut chat.	Wähle zuerst einen Chat. Halte ihn im Posteingang gedrückt und tippe auf „Als Schnellchat festlegen“.
 # context: Summary of the Open the shortcut chat with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your shortcut chat instead
 Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.	Langes Drücken auf Tabs führt weiter die Instagram-Aktion aus. Wähle einen Tab, um stattdessen deinen Schnellchat zu öffnen.
 # context: Summary of the Open the shortcut chat with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles, Favorites and Saved are other HushGram long press choices on the same page and win when they name the same tab; use the same names as the Open Saved with a tab long press summary
 Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	Drücke lange auf %1$s, um statt der üblichen Tab-Aktion deinen Schnellchat zu öffnen. Normales Tippen und andere Tabs bleiben wie sie sind. Öffnet derselbe Tab HushGram, wählt er die Wiedergabequalität, schaltet er den Ghost-Modus oder öffnet er Gespeicherte Profile, „Favoriten“ oder „Gespeichert“, hat das Vorrang.
+# context: Row HushGram adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Instagram's menu cuts a row about two letters wider than its own Add labels row on a 720 px wide phone, so use one or two short words; ✓ Shortcut is the same row on the chat that's set
+Shortcut	Kurzwahl
+# context: The same chat menu row (#988) on the chat that is already the shortcut chat: the check mark says it's the one, and tapping it clears it. Same width limit as Shortcut, check mark included
+✓ Shortcut	✓ Kurzwahl
+# context: Summary of the greyed Open the shortcut chat with a tab long press row (#988) while no chat is picked; Shortcut is the chat menu row, use its exact translation
+Pick a chat first. Long press it in your inbox and tap Shortcut.	Wähle zuerst einen Chat. Halte ihn im Posteingang gedrückt und tippe auf „Kurzwahl“.

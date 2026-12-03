@@ -339,6 +339,10 @@ once-call Lapp/hushgram/extension/instagram/feed/HomeLeftSwipe;->touch(Landroid/
 # #661) have no rule: the patch leaves the row out with a warning when a build's menu has moved, so a
 # required call would fail a build the patch handles. HiddenChatMenuHookTest proves the four hooks,
 # and that the offer lands after ChatPreview's, so Preview's start-call rule above holds either way.
+# The shortcut chat's row moving last (ShortcutChat.moveLast, #988), just before each caller of the
+# menu builder turns its finished rows into the menu's copy, has no rule for the same reason: the
+# patch leaves the row where the builder puts it, with a warning, when no caller hands them over the
+# known way. HiddenChatMenuHookTest proves the move runs on every path into that copy.
 # Lock collection on a Saved collection's long press (CollectionLockMenu.tile, #678) has no rule: the
 # patch leaves the long press out with a warning when a build's tile makers have moved, so a required
 # call would fail a build the patch handles. CollectionTilesHookTest proves both makers (the See

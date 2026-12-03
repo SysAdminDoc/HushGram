@@ -34,7 +34,10 @@ import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -44,6 +47,10 @@ internal const val MENU_OFFER = "$HIDDEN_CHATS_MENU->offer(Ljava/util/List;Ljava
 internal const val MENU_SHOWN = "$HIDDEN_CHATS_MENU->shown(Ljava/lang/Object;Ljava/lang/String;)V"
 internal const val MENU_LABEL = "$HIDDEN_CHATS_MENU->label(Ljava/util/List;[Ljava/lang/String;)V"
 internal const val MENU_TAP = "$HIDDEN_CHATS_MENU->tap(Ljava/lang/Object;Ljava/lang/Object;)Z"
+
+/** The shortcut chat's row (#988), which Hide chat's offer brings and which moves last once the menu has its rows. */
+internal const val SHORTCUT_CHAT = "$EXTENSION_PACKAGE/direct/ShortcutChat;"
+internal const val ROWS_LAST = "$SHORTCUT_CHAT->moveLast(Ljava/util/List;)V"
 
 /**
  * Instagram's Details row of the chat menu. The release app builds it in the menu enum without
@@ -56,6 +63,7 @@ private const val LIST = "Ljava/util/List;"
 private const val OBJECT = "Ljava/lang/Object;"
 private const val STRING = "Ljava/lang/String;"
 private const val LABELS = "[Ljava/lang/String;"
+private const val ITERABLE = "Ljava/lang/Iterable;"
 
 private fun refuseMenu(why: String): Nothing = throw PatchException("$LOCK_PATCH: $why")
 private fun Method.isStatic() = AccessFlags.STATIC.isSet(accessFlags)
@@ -67,6 +75,8 @@ internal class HiddenChatMenuTargets(
     val builderRows: Int,
     val builderAt: Int,
     val builderLocals: List<Int>,
+    /** Where each caller of the builder hands the menu its finished rows; empty when none does it the known way. */
+    val handovers: List<RowsHandover>,
     /** The method that shows a chat's menu, with the chat's key, the name over it and the locals the hook borrows. */
     val show: MutableMethod,
     val showKey: Int,
@@ -86,6 +96,9 @@ internal class HiddenChatMenuTargets(
     val threadId: MutableMethod,
     val idField: FieldReference,
 )
+
+/** A caller of the menu builder, the instruction handing its finished rows to the menu, and the register holding them. */
+internal class RowsHandover(val method: MutableMethod, val at: Int, val rows: Int)
 
 /**
  * [findHiddenChatMenu], or null with a warning in the patch log when this build's menu has moved:
@@ -115,6 +128,13 @@ internal fun BytecodePatchContext.findHiddenChatMenu(): HiddenChatMenuTargets {
     val builderAt = builder.visualCode().indexOfFirst { it.visualReference()?.toString() == PREVIEW_OFFER } + 1
     if (builderAt in builder.jumpTargets()) refuseMenu("a jump reaches the start of the chat menu builder")
     val builderLocals = builder.freeLocalsAt(LOCK_PATCH, builderAt, 2)
+
+    // Where the shortcut chat's row moves last (#988): Instagram adds more rows after the builder
+    // (Add labels, Block, Delete, Mute) before its caller hands the finished list to the menu.
+    val handovers = rowsHandovers(builder, methods)
+    if (handovers.isEmpty()) {
+        patchLog.warning("$LOCK_PATCH: no caller of the chat menu builder hands the menu its rows the known way. The shortcut chat's row stays where the builder puts it.")
+    }
 
     // The labels: the static method handing back the menu's labels for its rows, the one that
     // labels the debug row.
@@ -172,10 +192,14 @@ internal fun BytecodePatchContext.findHiddenChatMenu(): HiddenChatMenuTargets {
     hook("label", listOf(LIST, LABELS), "V")
     hook("tap", listOf(OBJECT, OBJECT), "Z")
     val threadId = hook(MENU_THREAD_ID, listOf(OBJECT), STRING)
+    mutableClassDefBy(SHORTCUT_CHAT).methods.filter {
+        it.name == "moveLast" && it.parameters() == listOf(LIST) && it.returnType == "V" &&
+            AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)
+    }.one("extension's public static moveLast")
 
     return HiddenChatMenuTargets(
         menu,
-        builder, builderRows, builderAt, builderLocals,
+        builder, builderRows, builderAt, builderLocals, handovers,
         show, showParameters.indexOf(THREAD_KEY), showParameters.indexOf(STRING), showLocals,
         labels, labelRows, labelAt, labelArray,
         action, actionParameters.indexOf(menu), actionParameters.indexOf(THREAD_KEY), actionLocals,
@@ -212,6 +236,50 @@ private fun requireUnofferedRow(init: Method, menu: String) {
     }
 }
 
+/**
+ * Where each caller of [builder] hands the menu its finished rows: its one static call taking the rows as an
+ * Iterable and answering a list type of Instagram's own, whose answer goes straight into a new holder along
+ * with a String, the name over the menu. On 457 that's the inbox row's binder (01XL), which adds Add labels,
+ * Block, Delete and Mute after the builder and then makes the menu's read-only copy there. A caller with no
+ * such call, or more than one, is left out.
+ */
+private fun BytecodePatchContext.rowsHandovers(builder: Method, methods: List<Method>): List<RowsHandover> {
+    val built = builder.signature()
+    return methods.filter { method ->
+        method.visualCode().any { (it.visualReference() as? MethodReference)?.signature() == built }
+    }.distinctBy { it.signature() }.mapNotNull { caller ->
+        val code = caller.visualCode()
+        val at = code.indices.filter { handsOverRows(code, it) }.singleOrNull() ?: return@mapNotNull null
+        RowsHandover(mutable(caller), at, code[at].registerList().single())
+    }
+}
+
+/** Whether [code]'s instruction [at] turns a list of rows into the menu's own copy, which a new holder takes at once. */
+private fun handsOverRows(code: List<Instruction>, at: Int): Boolean {
+    val instruction = code[at]
+    if (instruction.opcode != Opcode.INVOKE_STATIC && instruction.opcode != Opcode.INVOKE_STATIC_RANGE) return false
+    val call = instruction.visualReference() as? MethodReference ?: return false
+    val copyType = call.returnType
+    if (call.parameterTypes.map(CharSequence::toString) != listOf(ITERABLE) || !copyType.startsWith("L") || copyType.startsWith("Ljava/")) {
+        return false
+    }
+    val result = code.getOrNull(at + 1)
+    if (result?.opcode != Opcode.MOVE_RESULT_OBJECT) return false
+    val copy = (result as OneRegisterInstruction).registerA
+    return (at + 2 until minOf(code.size, at + 5)).any { next ->
+        val holder = code[next].visualReference() as? MethodReference
+        (code[next].opcode == Opcode.INVOKE_DIRECT || code[next].opcode == Opcode.INVOKE_DIRECT_RANGE) && holder?.name == "<init>" &&
+            holder.parameterTypes.map(CharSequence::toString).let { STRING in it && copyType in it } && copy in code[next].registerList()
+    }
+}
+
+/** The registers an invoke hands over, in order. */
+private fun Instruction.registerList(): List<Int> = when (this) {
+    is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+    is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
+    else -> emptyList()
+}
+
 private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameters() == method.parameters() && it.returnType == method.returnType
@@ -219,8 +287,9 @@ private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
 
 /**
  * Offers the row first thing in the menu builder (straight after Preview's offer, when that's there),
- * hands the chat's key and its name to the extension first thing as a chat's menu opens, relabels the
- * row as the labels are handed back, and takes its tap first thing in the tap handler: a yes returns
+ * moves the shortcut chat's row last just before each caller hands the menu its rows, hands the
+ * chat's key and its name to the extension first thing as a chat's menu opens, relabels the row as
+ * the labels are handed back, and takes its tap first thing in the tap handler: a yes returns
  * before Instagram's own code for the row. Preview chats hooks the same builder, label return and tap
  * handler for its own row, in either order. Then writes the key reader's body.
  */
@@ -234,6 +303,13 @@ internal fun hookHiddenChatMenu(found: HiddenChatMenuTargets) {
             invoke-static { v$rows, v$menuClass }, $MENU_OFFER
         """,
     )
+    // Every path to the handover runs the move first: a jump that landed on the handover lands on it.
+    for (handover in found.handovers) {
+        handover.method.addInstructionsAtControlFlowLabel(
+            handover.at,
+            "invoke-static/range { v${handover.rows} .. v${handover.rows} }, $ROWS_LAST",
+        )
+    }
     val (key, title) = found.showLocals
     found.show.addInstructions(
         0,

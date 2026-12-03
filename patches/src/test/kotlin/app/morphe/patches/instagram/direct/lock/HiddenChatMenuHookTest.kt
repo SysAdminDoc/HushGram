@@ -24,9 +24,11 @@ import app.morphe.patches.instagram.direct.seen.visualReference
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -43,7 +45,8 @@ import java.io.File
  * list of rows to the extension first thing, the menu hands over the chat's key and the name over it
  * first thing, the label hook runs on every path
  * into the labels' return, the tap hook answers before Instagram's own code, and the key reader gets
- * a body that reads the key's own id field.
+ * a body that reads the key's own id field. The shortcut chat's row moves last right before each
+ * caller of the builder hands the menu its finished rows (#988).
  */
 class HiddenChatMenuHookTest {
     @Test fun declaredBuildsTakeHideChatInTheChatMenu() = fixtures { check(it) }
@@ -70,6 +73,13 @@ class HiddenChatMenuHookTest {
         assertTrue("$name: the hooks' invoke registers fit four bits",
             (found.builderLocals + found.showLocals + found.actionLocals).all { it in 0..15 })
 
+        assertTrue("$name: a caller of the builder hands the menu its rows the known way", found.handovers.isNotEmpty())
+        val handedBefore = found.handovers.map { handover -> handover.method.visualCode().filter { it.opcode != Opcode.NOP }.map(::text) }
+        val handedCall = found.handovers.map { text(it.method.visualCode()[it.at]) }
+        val landingBefore = found.handovers.map { handover ->
+            val code = handover.method.visualCode()
+            code.indices.count { branchTarget(code, it) == handover.at }
+        }
         val builderBefore = found.builder.visualCode().filter { it.opcode != Opcode.NOP }.map(::text)
         val showBefore = found.show.visualCode().filter { it.opcode != Opcode.NOP }.map(::text)
         val labelsBefore = found.labels.visualCode().count { it.opcode != Opcode.NOP }
@@ -82,6 +92,24 @@ class HiddenChatMenuHookTest {
         assertEquals(MENU_OFFER, built[2].visualReference().toString())
         assertEquals("$name: the builder's own code follows untouched", builderBefore,
             built.drop(3).filter { it.opcode != Opcode.NOP }.map(::text))
+
+        // The shortcut chat's row moves last (#988) right before each caller turns the finished rows into
+        // the menu's copy, on every path there: Instagram adds rows of its own after the builder.
+        found.handovers.forEachIndexed { index, handover ->
+            val code = handover.method.visualCode()
+            val move = code[handover.at]
+            val where = "$name, ${handover.method.definingClass}->${handover.method.name}"
+            assertEquals(where, Opcode.INVOKE_STATIC_RANGE, move.opcode)
+            assertEquals(where, ROWS_LAST, move.visualReference().toString())
+            assertEquals("$where: the move takes the rows the copy is made of", listOf(handover.rows), registers(move))
+            assertEquals("$where: the copy comes straight after", handedCall[index], text(code[handover.at + 1]))
+            assertEquals("$where: same rows", registers(move), registers(code[handover.at + 1]))
+            assertEquals("$where: the caller's own code follows untouched", handedBefore[index],
+                code.filterIndexed { at, _ -> at != handover.at }.filter { it.opcode != Opcode.NOP }.map(::text))
+            assertEquals("$where: every jump to the copy runs the move first", landingBefore[index],
+                code.indices.count { branchTarget(code, it) == handover.at })
+            assertTrue("$where: nothing jumps past the move", code.indices.none { branchTarget(code, it) == handover.at + 1 })
+        }
 
         val shown = found.show.visualCode()
         assertEquals(MENU_SHOWN, shown[2].visualReference().toString())
@@ -166,6 +194,14 @@ class HiddenChatMenuHookTest {
         return "$opcode ${instruction.visualReference() ?: ""}"
     }
 
+    /** The registers an invoke hands over, in order. */
+    private fun registers(instruction: Instruction): List<Int> = when (instruction) {
+        is FiveRegisterInstruction -> listOf(instruction.registerC, instruction.registerD, instruction.registerE,
+            instruction.registerF, instruction.registerG).take(instruction.registerCount)
+        is RegisterRangeInstruction -> (instruction.startRegister until instruction.startRegister + instruction.registerCount).toList()
+        else -> emptyList()
+    }
+
     /** Where the branch at [index] of [code] lands, or null when it isn't a branch. */
     private fun branchTarget(code: List<Instruction>, index: Int): Int? {
         val instruction = code[index] as? OffsetInstruction ?: return null
@@ -203,6 +239,18 @@ class HiddenChatMenuHookTest {
             val wanted = shows.map { it.definingClass }.toSet() + THREAD_KEY - classes.keys
             FixtureDex.withStringPools(bundle, FixtureDex.classes(bundle, wanted).values).forEach { classes.putIfAbsent(it.type, it) }
             classes[HIDDEN_CHATS_MENU] = ImmutableClassDef.of(ExtensionDex.classDef(HIDDEN_CHATS_MENU))
+            classes[SHORTCUT_CHAT] = ImmutableClassDef.of(ExtensionDex.classDef(SHORTCUT_CHAT))
+
+            // The builder's callers, which add rows after it and hand the menu the finished list (#988).
+            val builder = PatchContexts.of(classes.values).findHiddenChatMenu().builder
+            val built = "${builder.definingClass}->${builder.name}(${builder.parameterTypes.joinToString("")})${builder.returnType}"
+            val callers = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == builder.definingClass } }) { method ->
+                method.implementation?.instructions?.any { instruction ->
+                    ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == built
+                } == true
+            }
+            FixtureDex.withStringPools(bundle, FixtureDex.classes(bundle, callers.map { it.definingClass }.toSet() - classes.keys).values)
+                .forEach { classes.putIfAbsent(it.type, it) }
             classes
         }
     }

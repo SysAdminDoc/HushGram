@@ -10656,7 +10656,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             }
             if (use == Use.SHORTCUT_CHAT) {
                 summary = !ShortcutChat.isSet()
-                        ? L10n.t("Pick a chat first. Long press it in your inbox and tap Set as the shortcut chat.")
+                        ? L10n.t("Pick a chat first. Long press it in your inbox and tap Shortcut.")
                         : target == NavigationTarget.OFF
                         ? L10n.t("Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.")
                         : L10n.f("Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal "

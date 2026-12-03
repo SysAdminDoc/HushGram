@@ -776,6 +776,7 @@
         "patches/src/test/kotlin/app/morphe/patches/instagram/share/QuickSendTraceHookTest.kt",
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/settings/SavedTabLongPressTest.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/settings/ShortcutChatTabLongPressTest.java",
+        "extensions/instagram/src/test/java/app/hushgram/extension/shared/ChatMenuLabelWidthTest.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/shared/diagnostics/FeedFilterRoutesTest.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/settings/PatchFamilyForTests.java",
         "scripts/gen-readme-patches.py"
