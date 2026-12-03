@@ -37,6 +37,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLog;
 
 import kotlin.jvm.functions.Function1;
 
@@ -342,6 +343,65 @@ public class ReelDownloadButtonTest {
             ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "3456")), null, 120, 30);
             assertFalse("none without Skip what's already saved, which keeps the list", bridge.drawable instanceof SavedDot);
         } finally {
+            Settings.DOWNLOAD_SAVED_MARK.resetToDefault();
+            Settings.DOWNLOAD_SKIP_SAVED.resetToDefault();
+            DownloadHistory.clear(application);
+            DownloadHistory.forgetForTests();
+        }
+    }
+
+    /**
+     * #792: both switches turned on mid-session, with no restart. The first reel drawn after the flip
+     * asks for the list to be read off the main thread, and that read can wait its turn behind other
+     * background work. A save meanwhile reads the list itself and writes the reel down, so the reel
+     * gets its dot on its next draw, whether that read has run yet or not.
+     */
+    @Test
+    public void markTurnedOnMidSessionDotsTheReelSavedNext() throws Exception {
+        Context application = activity.getApplicationContext();
+        DownloadHistory.clear(application);
+        DownloadHistory.forgetForTests();
+        List<Runnable> waiting = new ArrayList<>();
+        DownloadHistory.background = waiting::add;
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.reset();
+        try {
+            ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "3456_12")), null, 120, 30);
+            assertFalse("both switches off", bridge.drawable instanceof SavedDot);
+            assertTrue("nothing read with them off", waiting.isEmpty());
+
+            Settings.DOWNLOAD_SKIP_SAVED.save(true);
+            Settings.DOWNLOAD_SAVED_MARK.save(true);
+            ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "3456_12")), null, 120, 30);
+            assertFalse("not saved yet", bridge.drawable instanceof SavedDot);
+            assertEquals("the list is asked for off the main thread", 1, waiting.size());
+
+            // The save, as MediaSave runs it on its own thread: its check reads the list, then it's written down.
+            String key = DownloadHistory.key(DownloadHistory.owner(), PostDetails.of("3456"), DownloadHistory.Kind.VIDEO);
+            assertFalse("never saved", DownloadHistory.saved(application, key));
+            DownloadHistory.remember(application, key, "file:///saved.mp4", null, null);
+            DownloadHistory.release(key);
+
+            ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "3456_12")), null, 120, 30);
+            assertTrue("the dot on the next draw while that read still waits", bridge.drawable instanceof SavedDot);
+            ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "7890")), null, 120, 30);
+            assertFalse("none beside it", bridge.drawable instanceof SavedDot);
+
+            for (Runnable read : new ArrayList<>(waiting)) read.run();
+            ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "3456_12")), null, 120, 30);
+            assertTrue("and once it has run", bridge.drawable instanceof SavedDot);
+
+            List<String> lines = new ArrayList<>();
+            for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+                if (item.msg != null && item.msg.contains("Saved dot: ")) lines.add(item.msg.substring(item.msg.indexOf("Saved dot: ")));
+            }
+            assertEquals("a line each time a reel's answer is new, no ids", List.of(
+                    "Saved dot: list not read yet",
+                    "Saved dot: saved before, the list holds 1 save",
+                    "Saved dot: not saved before, the list holds 1 save",
+                    "Saved dot: saved before, the list holds 1 save"), lines);
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
             Settings.DOWNLOAD_SAVED_MARK.resetToDefault();
             Settings.DOWNLOAD_SKIP_SAVED.resetToDefault();
             DownloadHistory.clear(application);

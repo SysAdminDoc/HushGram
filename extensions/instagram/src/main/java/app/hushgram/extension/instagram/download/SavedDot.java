@@ -17,6 +17,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 
 /**
@@ -60,11 +61,33 @@ final class SavedDot extends Drawable implements Drawable.Callback {
         try {
             if (icon == null || context == null || mediaId == null || !wanted()) return icon;
             Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
-            if (!DownloadHistory.remembersAny(application, mediaId, 0)) return icon;
+            DownloadHistory.Mark found = DownloadHistory.mark(application, mediaId, 0);
+            noted(application, mediaId, found);
+            if (found != DownloadHistory.Mark.SAVED) return icon;
             return new SavedDot(icon, context.getResources().getDisplayMetrics().density);
         } catch (Throwable failure) {
             return icon;
         }
+    }
+
+    /** The reel and answer the last debug line was for, so a reel drawn again logs nothing new. */
+    private static String lastMedia;
+    private static DownloadHistory.Mark lastFound;
+
+    /**
+     * A debug line when a reel's answer is new: what was found and how many saves the list holds, so
+     * a reel saved with no dot after says whether the list wasn't read yet or its key didn't match
+     * (#792). No ids.
+     */
+    private static synchronized void noted(Context application, String mediaId, DownloadHistory.Mark found) {
+        if (found == lastFound && mediaId.equals(lastMedia)) return;
+        lastMedia = mediaId;
+        lastFound = found;
+        Logger.printDebug(() -> {
+            int held = DownloadHistory.remembered(application);
+            return "Saved dot: " + found.words
+                    + (held < 0 ? "" : ", the list holds " + held + (held == 1 ? " save" : " saves"));
+        });
     }
 
     @Override
