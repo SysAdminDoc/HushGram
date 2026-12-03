@@ -20,6 +20,7 @@ import app.hushgram.extension.instagram.misc.BackgroundWork;
 import app.hushgram.extension.instagram.misc.EmojiChoice;
 import app.hushgram.extension.instagram.misc.EmojiFonts;
 import app.hushgram.extension.instagram.misc.GlassTabBar;
+import app.hushgram.extension.instagram.misc.HomeTopReport;
 import app.hushgram.extension.instagram.misc.MicroG;
 import app.hushgram.extension.instagram.misc.ScreenReport;
 import app.hushgram.extension.instagram.misc.VersionCode;
@@ -1214,12 +1215,13 @@ public enum PatchFamily {
     }
 
     /**
-     * Registers the [PATCHES], [SCREEN] and [TAB BAR] report sections, and tells Hook status which families no
-     * pause reaches, so a paused export marks only the ones a switch runs. Registering twice keeps one.
+     * Registers the [PATCHES], [SCREEN], [HOME TOP] and [TAB BAR] report sections, and tells Hook status which
+     * families no pause reaches, so a paused export marks only the ones a switch runs. Registering twice keeps one.
      */
     public static void registerDiagnostics() {
         LogBufferManager.registerReportSection(REPORT);
         LogBufferManager.registerReportSection(ScreenReport.SECTION);
+        LogBufferManager.registerReportSection(HomeTopReport.SECTION);
         LogBufferManager.registerReportSection(GlassTabBar.TAB_BAR_SECTION);
         LogBufferManager.registerReportSection(BackgroundWork.SECTION);
         for (PatchFamily family : values()) {

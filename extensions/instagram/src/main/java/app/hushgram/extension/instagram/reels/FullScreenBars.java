@@ -31,6 +31,7 @@ import java.util.WeakHashMap;
 
 import app.hushgram.extension.instagram.misc.BottomSpace;
 import app.hushgram.extension.instagram.misc.GlassTabBar;
+import app.hushgram.extension.instagram.misc.HomeTopReport;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.instagram.settings.SettingsStatus;
@@ -120,6 +121,11 @@ public final class FullScreenBars {
     private static boolean navTaken;
     /** The status bar's answer of the listener pass in progress, -1 before one. */
     private static int statusAnswer = -1;
+    /** The status bar's last answer and the height it answered for, as the [HOME TOP] report has them. */
+    private static int notedAnswer = -1;
+    private static int notedOffer = -1;
+    /** Who the [HOME TOP] report says answered Instagram's room for the status bar. */
+    static final String WHO_HEIGHT = "Full screen and See-through status bar";
     /** The pair of heights the listener last kept, -1 before the first. */
     private static int keptStatus = -1;
     private static int keptNav = -1;
@@ -420,10 +426,16 @@ public final class FullScreenBars {
      * screens, the status bar's and then the navigation bar's (#147). Instagram holds on to a bar's
      * height while the bar is hidden, so Reels and Home kept an empty strip where each bar was, black
      * in dark mode. While HushGram has the bars hidden the answer is 0 and the screen is Instagram's
-     * to the edges. Otherwise, or if anything throws, the height goes through as it came.
+     * to the edges. Otherwise, or if anything throws, the height goes through as it came. A new answer goes
+     * in the [HOME TOP] report.
      */
     public static int barHeight(int height) {
         int kept = hiddenBarHeight(height, true);
+        if (kept != notedAnswer || height != notedOffer) {
+            notedAnswer = kept;
+            notedOffer = height;
+            HomeTopReport.note(WHO_HEIGHT, null, "Instagram's room for the status bar answered " + kept + " of " + height);
+        }
         if (height > 0) statusOffered = height;
         statusTaken = taken(height, kept, statusTaken);
         statusAnswer = kept;
@@ -932,6 +944,8 @@ public final class FullScreenBars {
         statusTaken = false;
         navTaken = false;
         statusAnswer = -1;
+        notedAnswer = -1;
+        notedOffer = -1;
         keptStatus = -1;
         keptNav = -1;
         askers.clear();

@@ -181,7 +181,7 @@ public final class ScreenReport {
     }
 
     /** A class's own name, which for Instagram's renamed classes is the part after the package. */
-    private static String name(Class<?> type) {
+    static String name(Class<?> type) {
         String simple = type.getSimpleName();
         if (!simple.isEmpty()) return simple;
         String full = type.getName();
@@ -189,7 +189,7 @@ public final class ScreenReport {
     }
 
     @Nullable
-    private static String idName(View view) {
+    static String idName(View view) {
         int id = view.getId();
         if (id == View.NO_ID || (id >>> 24) == 0) return null;
         try {

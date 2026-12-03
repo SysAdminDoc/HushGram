@@ -19,6 +19,8 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.ToIntFunction;
 
+import app.hushgram.extension.instagram.misc.HomeTopReport;
+
 /**
  * Takes the See-through top bar behind the status bar (#462). Instagram lays Home out one of two ways.
  * Mostly a parent at the window's top moves the panel holding Home down by the status bar's height, so
@@ -38,6 +40,8 @@ import java.util.function.ToIntFunction;
 final class GlassReach {
     /** How many parents up from the header's the one at the window's top is looked for. */
     private static final int DEPTH = 16;
+    /** Who the [HOME TOP] report says moved Home's feed. */
+    static final String WHO = "See-through top bar";
     /** How deep into a feed view Home's list is looked for: through a tab pager, its page and the page's wrappers. */
     private static final int LIST_DEPTH = 8;
     /** Home's list, by the name it keeps in Instagram. */
@@ -135,6 +139,8 @@ final class GlassReach {
             pulled.put(feed, params.topMargin);
             params.topMargin -= status;
             feed.setLayoutParams(params);
+            HomeTopReport.note(WHO, feed, "pulled up by " + status + ", top margin " + (params.topMargin + status)
+                    + " to " + params.topMargin);
             pad(list, status);
             hold(top, source, status);
             home = list;
@@ -169,6 +175,7 @@ final class GlassReach {
             view.getLocationInWindow(at);
             if (at[1] <= 0) {
                 home = list;
+                HomeTopReport.note(WHO, list, "runs behind the clock already, header at " + headerTop + ", nothing moved");
                 return view;
             }
         }
@@ -295,6 +302,8 @@ final class GlassReach {
     private void pad(View list, int status) {
         boolean clips = !(list instanceof ViewGroup) || ((ViewGroup) list).getClipToPadding();
         padded.put(list, new Object[] {list.getPaddingTop(), clips});
+        HomeTopReport.note(WHO, list, "padded by " + status + ", top padding " + list.getPaddingTop() + " to "
+                + (list.getPaddingTop() + status));
         list.setPadding(list.getPaddingLeft(), list.getPaddingTop() + status, list.getPaddingRight(), list.getPaddingBottom());
         if (list instanceof ViewGroup) ((ViewGroup) list).setClipToPadding(false);
     }
@@ -336,12 +345,15 @@ final class GlassReach {
             ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) feed.getLayoutParams();
             params.topMargin = entry.getValue();
             feed.setLayoutParams(params);
+            HomeTopReport.note(WHO, feed, "put back, top margin " + params.topMargin);
         }
         for (Map.Entry<View, Object[]> entry : padded.entrySet()) {
             View list = entry.getKey();
             list.setPadding(list.getPaddingLeft(), (Integer) entry.getValue()[0], list.getPaddingRight(), list.getPaddingBottom());
             if (list instanceof ViewGroup) ((ViewGroup) list).setClipToPadding((Boolean) entry.getValue()[1]);
+            HomeTopReport.note(WHO, list, "put back, top padding " + list.getPaddingTop());
         }
+        if (home != null && !padded.containsKey(home)) HomeTopReport.note(WHO, home, "let go, nothing to put back");
         for (ViewGroup group : unclipped) clipAgain(group);
         pulled.clear();
         padded.clear();
