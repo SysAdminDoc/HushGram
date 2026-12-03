@@ -1041,7 +1041,7 @@ public class SettingsVisualCaptureTest {
 
     /**
      * The redesign (#970) in each size and direction and in the light look: the main page, Sharing
-     * and Meta AI on their own pages, a "?" sheet, What is this? and the Undo after Reset to defaults.
+     * and Meta AI on their own pages, a "?" sheet and the Undo after Reset to defaults.
      */
     @Test public void redesignRendersAtNormalText() throws Exception {
         captureRedesign("redesign-normal", 1f, false, false);
@@ -1140,11 +1140,7 @@ public class SettingsVisualCaptureTest {
             list = page.getView().findViewById(android.R.id.list);
             list.setSelectionFromTop(0, 0);
             settle();
-            View more = list.findViewWithTag(PageHero.MORE);
-            assertNotNull("What is this? on the page", more);
-            assertTrue(more.performClick());
-            settle();
-            captureAlert("05-what-is-this");
+            assertNotNull("Meta AI's page opens on its icon and name", list.findViewWithTag(PageHero.TAG));
         } finally {
             if (changed != null) changed.resetToDefault();
             Settings.CATEGORY_OWN_PAGE.resetToDefault();

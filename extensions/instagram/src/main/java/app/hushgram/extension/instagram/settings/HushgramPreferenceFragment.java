@@ -2395,8 +2395,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             if (group instanceof Heading) {
                 Heading heading = (Heading) group;
                 heading.display(listing && !held && page == null, expanded, named);
-                // Its own page opens with its tile, name and line: the hero (#970).
-                heading.showHero(group == page, group == page && resets);
+                // Its own page opens with its tile and name in one row: the hero (#970).
+                heading.showHero(group == page);
             }
             boolean tile = gridOn && filled && group instanceof Heading && !outside;
             if (tile) tiles.add((Heading) group);
@@ -9737,8 +9737,6 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         int group = -1;
         /** It heads its own page, where it draws as the page's {@link PageHero} (#970). */
         boolean hero;
-        /** Its page ends with Reset to defaults, which What is this? then mentions. */
-        boolean resettable;
 
         Heading(Context context) {
             super(context);
@@ -9748,10 +9746,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             setPersistent(false);
         }
 
-        void showHero(boolean hero, boolean resettable) {
-            if (this.hero == hero && this.resettable == resettable) return;
+        void showHero(boolean hero) {
+            if (this.hero == hero) return;
             this.hero = hero;
-            this.resettable = resettable;
             notifyChanged();
         }
 

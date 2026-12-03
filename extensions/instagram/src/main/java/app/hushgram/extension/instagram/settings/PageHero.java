@@ -20,68 +20,53 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import app.hushgram.extension.shared.L10n;
-
 /**
- * The top of a category's own page (#970): the category's tile, large, its name, the line on what
- * it's for, and What is this?, which opens the help sheet with a little more. It stands in for the
- * page's heading row and names the page, so the bar over it leaves HushGram's name to the main page.
+ * The top of a category's own page (#970): the category's tile at the start and its name beside it,
+ * one compact row like the home page's {@link SettingsHeader}. It stands in for the page's heading
+ * row and names the page, so the bar over it leaves HushGram's name to the main page. The column it
+ * replaced, a large tile over the name, the category's line and What is this?, took about 190 dp.
  */
 final class PageHero {
     /** Tags of its parts, for the tests. */
     static final String TAG = "hushgram_page_hero";
     static final String TILE = "hushgram_page_hero_tile";
     static final String TITLE = "hushgram_page_hero_title";
-    static final String INTRO = "hushgram_page_hero_intro";
-    static final String MORE = "hushgram_page_hero_more";
 
     private PageHero() {
     }
 
     /** A new hero for [heading], filled in. */
     static View create(Context context, HushgramPreferenceFragment.Heading heading) {
-        LinearLayout column = new LinearLayout(context);
-        column.setTag(TAG);
-        column.setOrientation(LinearLayout.VERTICAL);
-        column.setGravity(Gravity.CENTER_HORIZONTAL);
-        column.setPaddingRelative(dp(context, 24), dp(context, 12), dp(context, 24), dp(context, 8));
+        LinearLayout row = new LinearLayout(context);
+        row.setTag(TAG);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPaddingRelative(0, dp(context, 12), 0, dp(context, 8));
 
         ImageView tile = new ImageView(context);
         tile.setTag(TILE);
         tile.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        int inset = dp(context, 15);
+        int inset = dp(context, CategoryTiles.HERO_INSET_DP);
         tile.setPadding(inset, inset, inset, inset);
-        // The name under it says the same.
+        // The name beside it says the same.
         tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         int size = dp(context, CategoryTiles.HERO_TILE_DP);
-        column.addView(tile, new LinearLayout.LayoutParams(size, size));
+        LinearLayout.LayoutParams tileSpace = new LinearLayout.LayoutParams(size, size);
+        tileSpace.setMarginEnd(dp(context, SettingsHeader.LOGO_GAP_DP));
+        row.addView(tile, tileSpace);
 
         TextView title = new TextView(context);
         title.setTag(TITLE);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
+        // As the home page's name: plain bold on one line, a long name ending in an ellipsis.
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
         title.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        title.setGravity(Gravity.CENTER);
+        title.setMaxLines(1);
+        title.setEllipsize(TextUtils.TruncateAt.END);
+        title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         title.setAccessibilityHeading(true);
-        LinearLayout.LayoutParams titleSpace = wide();
-        titleSpace.topMargin = dp(context, 14);
-        column.addView(title, titleSpace);
-
-        TextView intro = new TextView(context);
-        intro.setTag(INTRO);
-        intro.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        intro.setGravity(Gravity.CENTER);
-        intro.setLineSpacing(dp(context, 2), 1);
-        LinearLayout.LayoutParams introSpace = wide();
-        introSpace.topMargin = dp(context, 6);
-        column.addView(intro, introSpace);
-
-        TextView more = link(context, L10n.t("What is this?"), MORE);
-        LinearLayout.LayoutParams moreSpace = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        moreSpace.topMargin = dp(context, 2);
-        column.addView(more, moreSpace);
-        bind(column, heading);
-        return column;
+        row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        bind(row, heading);
+        return row;
     }
 
     /** Fills [hero] in for [heading], in the colours on show. */
@@ -94,42 +79,15 @@ final class PageHero {
         TextView title = hero.findViewWithTag(TITLE);
         title.setText(heading.getTitle());
         title.setTextColor(colors.title);
-        TextView intro = hero.findViewWithTag(INTRO);
-        intro.setText(heading.intro);
-        intro.setTextColor(colors.summary);
-        intro.setVisibility(TextUtils.isEmpty(heading.intro) ? View.GONE : View.VISIBLE);
-        TextView more = hero.findViewWithTag(MORE);
-        paintLink(more, colors);
-        more.setOnClickListener(tapped -> HelpSheet.show(tapped.getContext(), heading.getTitle(), moreText(heading)));
+        // The home page's sides in the look on show, so the tile lines up with its logo.
+        int side = dp(context, SettingsHeader.sideDp(colors));
+        hero.setPaddingRelative(side, hero.getPaddingTop(), side, hero.getPaddingBottom());
         hero.setBackground(null);
     }
 
     /**
-     * What What is this? shows: the category's line, then how the page works. The "?" line only
-     * while descriptions sit behind it, and the reset line only on a page that has Reset to defaults.
-     */
-    static CharSequence moreText(HushgramPreferenceFragment.Heading heading) {
-        StringBuilder text = new StringBuilder();
-        if (!TextUtils.isEmpty(heading.intro)) text.append(heading.intro);
-        if (Settings.DESCRIPTIONS_BEHIND_INFO.savedValue()) {
-            if (text.length() > 0) text.append("\n\n");
-            text.append(L10n.t("Tap the ? next to a setting to read what it does."));
-        }
-        if (heading.resettable) {
-            if (text.length() > 0) text.append("\n\n");
-            text.append(L10n.t("Reset to defaults, at the bottom of the page, puts its switches and choices back "
-                    + "the way HushGram comes. Undo then brings yours back."));
-        }
-        return text.toString();
-    }
-
-    private static LinearLayout.LayoutParams wide() {
-        return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-    }
-
-    /**
-     * A text button in the look's accent, 48dp tall, that a screen reader calls a button: What is
-     * this? here, and Got it on the risk notice. {@link #paintLink} gives it the look's colours.
+     * A text button in the look's accent, 48dp tall, that a screen reader calls a button: Got it on
+     * the risk notice. {@link #paintLink} gives it the look's colours.
      */
     static TextView link(Context context, CharSequence text, String tag) {
         TextView link = new TextView(context);

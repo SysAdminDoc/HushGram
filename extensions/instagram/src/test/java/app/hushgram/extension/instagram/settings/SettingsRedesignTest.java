@@ -56,7 +56,7 @@ import app.hushgram.extension.shared.settings.Setting;
 
 /**
  * The redesign StarDust-rs drew (#970): the main page's sections and coloured tiles, a category
- * page's hero and its What is this?, the "?" sheet, Reset to defaults with Undo, and switches that
+ * page's compact hero, the "?" sheet, Reset to defaults with Undo, and switches that
  * stay readable while off.
  */
 @RunWith(RobolectricTestRunner.class)
@@ -296,7 +296,11 @@ public class SettingsRedesignTest {
         assertEquals(expected, found);
     }
 
-    @Test public void everyPageOpensWithItsHeroAndWhatIsThis() throws Exception {
+    /**
+     * A category's page opens on one compact row, its tile at the start and its name beside it, as
+     * the home page's header has it, with no line or What is this? under it (Matt, 2026-12-03).
+     */
+    @Test public void everyPageOpensWithItsIconBesideItsName() throws Exception {
         openDialog();
         for (Object[] category : CATEGORIES) {
             String title = (String) category[1];
@@ -305,30 +309,25 @@ public class SettingsRedesignTest {
             assertNotEquals(title + ": no HushGram name over its page", View.VISIBLE, toolbarTitle().getVisibility());
             assertTrue(title + " heads its page", heading.hero);
             View hero = render(heading);
+            float density = hero.getResources().getDisplayMetrics().density;
             assertEquals(PageHero.TAG, hero.getTag());
-            assertEquals(title, ((TextView) hero.findViewWithTag(PageHero.TITLE)).getText().toString());
-            TextView intro = hero.findViewWithTag(PageHero.INTRO);
-            assertFalse(title + " has its line", heading.intro == null || heading.intro.length() == 0);
-            assertEquals(heading.intro.toString(), intro.getText().toString());
-            assertEquals(View.VISIBLE, intro.getVisibility());
+            assertEquals(title + ": the tile and the name, nothing else", 2, ((android.view.ViewGroup) hero).getChildCount());
+            View tile = hero.findViewWithTag(PageHero.TILE);
+            TextView name = hero.findViewWithTag(PageHero.TITLE);
+            assertEquals(title, name.getText().toString());
             assertEquals((int) (Integer) category[2],
-                    ((GradientDrawable) hero.findViewWithTag(PageHero.TILE).getBackground()).getColor().getDefaultColor());
-            TextView more = hero.findViewWithTag(PageHero.MORE);
-            assertEquals("What is this?", more.getText().toString());
-            assertTrue(more.performClick());
-            ShadowLooper.idleMainLooper();
-            AlertDialog sheet = ShadowAlertDialog.getLatestAlertDialog();
-            assertNotNull(title + "'s What is this? opens the sheet", sheet);
-            assertEquals(title, HelpSheet.title(sheet).getText().toString());
-            String text = HelpSheet.text(sheet).getText().toString();
-            assertTrue(text, text.startsWith(heading.intro.toString()));
-            assertEquals("the reset line only where Reset to defaults is", !NO_RESET.contains(title),
-                    text.contains("Undo then brings yours back."));
-            assertEquals("Got it", HelpSheet.gotIt(sheet).getText().toString());
-            assertTrue(HelpSheet.gotIt(sheet).performClick());
-            ShadowLooper.idleMainLooper();
-            assertFalse(sheet.isShowing());
-            ShadowAlertDialog.reset();
+                    ((GradientDrawable) tile.getBackground()).getColor().getDefaultColor());
+            assertEquals(title + "'s tile is the home page logo's size",
+                    Math.round(SettingsHeader.LOGO_DP * density), tile.getWidth());
+            assertTrue(title + ": the tile sits at the start, the name after it", tile.getRight() <= name.getLeft());
+            assertTrue(title + ": the name sits beside the tile, not under it", name.getTop() < tile.getBottom());
+            int tileMiddle = (tile.getTop() + tile.getBottom()) / 2, nameMiddle = (name.getTop() + name.getBottom()) / 2;
+            assertTrue(title + ": the name is centred on the tile", Math.abs(tileMiddle - nameMiddle) <= Math.round(2 * density));
+            assertEquals(title + "'s name stays on one line", 1, name.getMaxLines());
+            assertEquals(title + " lines up with the home page's logo",
+                    Math.round(SettingsHeader.sideDp(ScreenColors.current()) * density), hero.getPaddingStart());
+            assertTrue(title + "'s header is " + hero.getHeight() / density + " dp tall",
+                    hero.getHeight() <= Math.round(68 * density));
             leavePage();
         }
     }
@@ -412,7 +411,6 @@ public class SettingsRedesignTest {
                 assertNotNull(title + " ends with Reset to defaults", reset);
                 List<Preference> rows = drawnRows();
                 assertSame("the last card on the page", reset, rows.get(rows.size() - 1));
-                assertTrue(heading.resettable);
 
                 Map<Setting<?>, Object> changed = new LinkedHashMap<>();
                 for (Setting<?> setting : resettable) {

@@ -20,9 +20,10 @@ final class CategoryTiles {
     static final int TILE_DP = 30;
     static final int GLYPH_INSET_DP = 6;
     static final int RADIUS_DP = 8;
-    /** The large tile over a category's page. */
-    static final int HERO_TILE_DP = 64;
-    static final int HERO_RADIUS_DP = 16;
+    /** The tile at the start of a category's page, the size of the home page's logo. */
+    static final int HERO_TILE_DP = SettingsHeader.LOGO_DP;
+    static final int HERO_INSET_DP = 10;
+    static final int HERO_RADIUS_DP = 12;
 
     // Sampled from the middle of each tile of the redesign's main page.
     static final int INDIGO = 0xFF6C6AE8;

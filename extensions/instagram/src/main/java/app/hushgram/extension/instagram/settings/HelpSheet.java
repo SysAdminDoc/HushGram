@@ -26,7 +26,7 @@ import androidx.annotation.Nullable;
 import app.hushgram.extension.shared.L10n;
 
 /**
- * What a "?" or What is this? opens (#970): a sheet from the bottom of the screen with a title, the
+ * What a "?" opens (#970): a sheet from the bottom of the screen with a title, the
  * text, and Got it across its width. A tap outside it or Back closes it too. An AlertDialog with a
  * view of its own, so it takes the picked font and goes with the page like every other dialog.
  */

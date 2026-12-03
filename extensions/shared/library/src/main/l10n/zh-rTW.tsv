@@ -3627,8 +3627,6 @@ When you're back in, turn off the switches marked with a red ! if you'd rather n
 To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	若想從一開始就降低風險，可以先使用備用帳號。用同一簽署金鑰直接覆蓋安裝更新，可保留 Instagram 資料與登入狀態。已取得 Root 權限的手機可透過 Root Mount 安裝，保留既有登入狀態。
 Open Instagram's help page	開啟 Instagram 說明頁面
 Meta can see this. Using it can get your account suspended.	Meta 看得到這項操作。使用它可能導致你的帳號遭到停權。
-# context: Settings: a link under a category's name and its one-line description at the top of the category's own page (#970). A tap opens a sheet from the bottom of the screen with more on what the category is for.
-What is this?	這是什麼？
 # context: Settings: the full-width button at the bottom of the sheet that explains a setting or a page (#970). A tap closes the sheet. Also the button at the end of the risk notice at the top of HushGram settings (Your account could get banned), where a tap hides the notice for good.
 Got it	知道了
 # context: Settings: the last button on a category's own page (#970). A tap puts that page's switches and choices back to how HushGram comes, at once, and a bar with Undo shows under the page.
@@ -3639,9 +3637,5 @@ Undo	復原
 This page is back to its defaults.	此頁面已恢復預設值。
 # context: Settings: a short message after a tap on Reset to defaults when every switch and choice on the page is already as HushGram comes, so there was nothing to put back (#970).
 This page is already at its defaults.	此頁面已是預設值。
-# context: Settings: a line in the sheet that What is this? opens on a category's own page, while Descriptions behind an info button is on (#970). The ? is the small round badge after a switch's name.
-Tap the ? next to a setting to read what it does.	點一下設定旁的 ? 即可查看它的作用。
-# context: Settings: a line in the sheet that What is this? opens on a category's own page that ends with Reset to defaults (#970). Reset to defaults is that button's name and Undo the name of the button on the bar that shows after it.
-Reset to defaults, at the bottom of the page, puts its switches and choices back the way HushGram comes. Undo then brings yours back.	頁面底部的「恢復預設值」會把此頁的開關和選項恢復為 HushGram 的預設狀態。之後點「復原」即可恢復你的設定。
 # context: Settings: toast after Undo on a category page's Reset to defaults (#970), when some of the page's settings were changed again after the reset. Those newer changes are kept; the rest go back to what they were before the reset. Two lines of 28 characters at most.
 Restored. Your newer changes stay.	已還原。你較新的變更會保留。
