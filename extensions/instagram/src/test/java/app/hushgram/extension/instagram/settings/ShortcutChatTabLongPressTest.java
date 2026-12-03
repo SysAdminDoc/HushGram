@@ -16,7 +16,6 @@ import static org.robolectric.Shadows.shadowOf;
 import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Intent;
-import android.os.Bundle;
 import android.os.Looper;
 import android.preference.ListPreference;
 import android.preference.Preference;
@@ -39,22 +38,26 @@ import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowToast;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import app.hushgram.extension.instagram.direct.ShortcutChat;
 import app.hushgram.extension.instagram.direct.ShortcutChatForTests;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.Utils;
+import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.HushgramPause;
 import app.hushgram.extension.shared.settings.PauseForTests;
 
 /**
- * The tab long press that opens the shortcut chat (discussion #988): the chosen tab starts Instagram's own screen for
- * its direct-thread links on the chat picked for the account in front. No chat picked, another account in front, the
- * choice off and Pause keep Instagram's own action; a chat that can't be opened gets a toast and nothing else. Saved,
- * earlier in the order, wins the tab both name. The row is the last on the Tab bar page, greyed until a chat is picked.
+ * The tab long press that opens the shortcut chat (discussion #988): the chosen tab hands the chat picked for the account
+ * in front to Instagram's own call that opens a chat, with the screen it was pressed on and that screen's session, and
+ * no link is sent. No chat picked, another account in front, the choice off and Pause keep Instagram's own action; a
+ * chat that can't be opened gets a toast, a couldn't open count and nothing else. Saved, earlier in the order, wins the
+ * tab both name. The row is the last on the Tab bar page, greyed until a chat is picked.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30)
@@ -80,6 +83,8 @@ public class ShortcutChatTabLongPressTest {
     private View profile;
     private final AtomicInteger stockSearch = new AtomicInteger();
     private final AtomicInteger stockProfile = new AtomicInteger();
+    /** What Instagram's call that opens a chat was handed, one entry per ask: the screen, the session and the chat. */
+    private final List<Object[]> asks = new ArrayList<>();
 
     @Before public void setUp() {
         PauseForTests.resume();
@@ -96,16 +101,17 @@ public class ShortcutChatTabLongPressTest {
         Settings.SHORTCUT_CHAT_TAB_TARGET.save(NavigationTarget.SEARCH);
         ShortcutChatForTests.signIn(ME);
         ShortcutChatForTests.pick(ME, ALICE);
-        shadowOf(RuntimeEnvironment.getApplication().getPackageManager()).addActivityIfNotPresent(threadScreen());
+        ShortcutChatForTests.openWith(asks, true);
+        HookStatus.clear();
         ShadowToast.reset();
         start(SignedIn.class);
     }
 
     @After public void tearDown() throws Exception {
         if (controller != null) controller.close();
-        shadowOf(RuntimeEnvironment.getApplication().getPackageManager()).removeActivity(threadScreen());
         shadowOf(RuntimeEnvironment.getApplication().getPackageManager()).removeActivity(savedScreen());
         ShortcutChatForTests.reset();
+        HookStatus.clear();
         PatchFamily.inBuildForTests = null;
         PauseForTests.resume();
         SettingsEntry.onClosedByUser();
@@ -119,10 +125,6 @@ public class ShortcutChatTabLongPressTest {
         Settings.SHORTCUT_CHAT_TAB_TARGET.resetToDefault();
         Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
         Utils.awaitBackgroundTasksForTests();
-    }
-
-    private static ComponentName threadScreen() {
-        return new ComponentName(RuntimeEnvironment.getApplication().getPackageName(), ShortcutChatForTests.THREAD_SCREEN);
     }
 
     private static ComponentName savedScreen() {
@@ -156,21 +158,27 @@ public class ShortcutChatTabLongPressTest {
         NavigationSettings.bind(button, tab);
     }
 
+    /**
+     * One press asked Instagram's call for the chat once, over the screen it was pressed on, with that screen's own
+     * session, and sent no link: a direct-thread link's screen fell to Instagram's login (#988).
+     */
     private void assertOpenedTheChat() {
-        Intent started = shadowOf(activity).getNextStartedActivity();
-        assertNotNull("the chat was asked for", started);
-        assertEquals(threadScreen(), started.getComponent());
-        assertEquals("instagram://direct-thread?id=" + ALICE, String.valueOf(started.getData()));
-        Bundle bundle = started.getBundleExtra("com.instagram.url.extra.BUNDLE");
-        assertNotNull("the screen finishes at once without the router's bundle", bundle);
-        assertEquals("token-988b", bundle.getString("IgSessionManager.SESSION_TOKEN_KEY"));
-        assertEquals("the screen reads the link from here", "instagram://direct-thread?id=" + ALICE,
-                bundle.getString("original_url"));
-        assertNull("one press, one screen", shadowOf(activity).getNextStartedActivity());
+        assertEquals("the chat was asked for once", 1, asks.size());
+        Object[] ask = asks.remove(0);
+        assertSame("over the screen pressed on", activity, ask[0]);
+        assertTrue("with a session", ask[1] instanceof UserSession);
+        assertEquals("the screen's own session", "token-988b", ((UserSession) ask[1]).getToken());
+        assertEquals(ALICE, ask[2]);
+        assertNull("no link, no screen of its own", shadowOf(activity).getNextStartedActivity());
     }
 
     private void assertNothingOpened() {
+        assertEquals("Instagram's call wasn't asked", 0, asks.size());
         assertNull(shadowOf(activity).getNextStartedActivity());
+    }
+
+    private static String report() {
+        return String.join("\n", HookStatus.report());
     }
 
     private static String toast() {
@@ -183,6 +191,8 @@ public class ShortcutChatTabLongPressTest {
         assertEquals("the tab's own hold waits", 0, stockSearch.get());
         assertOpenedTheChat();
         assertNull("no toast", toast());
+        assertTrue(report(), report().contains("shortcut chat opened 1"));
+        assertFalse(report(), report().contains("shortcut chat couldn't open"));
     }
 
     @Test public void anotherTabKeepsItsOwnAction() {
@@ -227,23 +237,52 @@ public class ShortcutChatTabLongPressTest {
         assertOpenedTheChat();
     }
 
-    /** When the chat's screen won't start, a short toast says so, and the tab's own action stays out of it. */
+    /**
+     * When Instagram's call won't take the chat, a short toast says so, the count says it couldn't open, never that it
+     * opened, and the tab's own action stays out of it.
+     */
     @Test public void aChatThatCantBeOpenedGetsAToastAndNothingElse() {
-        shadowOf(activity.getPackageManager()).removeActivity(threadScreen());
+        ShortcutChatForTests.openWith(asks, false);
         assertTrue(search.performLongClick());
         assertEquals("Couldn't open the chat.", toast());
         assertEquals(0, stockSearch.get());
+        assertEquals("asked once", 1, asks.size());
+        asks.clear();
         assertNothingOpened();
         assertTrue("the chat stays picked", ShortcutChat.isSet());
+        assertTrue(report(), report().contains("shortcut chat couldn't open 1"));
+        assertFalse(report(), report().contains("shortcut chat opened"));
     }
 
-    /** A screen holding no session can't name the account to Instagram's screen: the toast again. */
+    /** A build the patch couldn't fit leaves the call answering no: the toast, and no link sent instead. */
+    @Test public void anUnpatchedCallGetsTheToastAndSendsNoLink() {
+        ShortcutChatForTests.unpatched();
+        assertTrue(search.performLongClick());
+        assertEquals("Couldn't open the chat.", toast());
+        assertEquals(0, stockSearch.get());
+        assertNull("no link screen", shadowOf(activity).getNextStartedActivity());
+        assertTrue(report(), report().contains("shortcut chat couldn't open 1"));
+        assertFalse(report(), report().contains("shortcut chat opened"));
+    }
+
+    /** Instagram's call throwing is caught, counted, and gets the toast. */
+    @Test public void aCallThatThrowsGetsTheToast() {
+        ShortcutChatForTests.openThrowing(new IllegalStateException("no fragment manager"));
+        assertTrue(search.performLongClick());
+        assertEquals("Couldn't open the chat.", toast());
+        assertEquals(0, stockSearch.get());
+        assertTrue(report(), report().contains("shortcut chat couldn't open 1"));
+        assertFalse(report(), report().contains("shortcut chat opened"));
+    }
+
+    /** A screen holding no session can't name the account to Instagram's call: the toast again, and no ask. */
     @Test public void aScreenWithNoSessionGetsTheToast() {
         start(Activity.class);
         assertTrue(search.performLongClick());
         assertEquals("Couldn't open the chat.", toast());
         assertEquals(0, stockSearch.get());
         assertNothingOpened();
+        assertTrue(report(), report().contains("shortcut chat couldn't open 1"));
     }
 
     /**
@@ -324,7 +363,7 @@ public class ShortcutChatTabLongPressTest {
         assertEquals("Open the shortcut chat with a tab long press", row.getTitle().toString());
         assertEquals("OFF", row.getValue());
         assertFalse("greyed", row.isEnabled());
-        assertEquals("Pick a chat first. Long press it in your inbox and tap Set as the shortcut chat.",
+        assertEquals("Pick a chat first. Long press it in your inbox and tap Shortcut.",
                 row.getSummary().toString());
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SHORTCUT_CHAT_TAB_TARGET.key));
         close(page);

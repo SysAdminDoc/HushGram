@@ -343,6 +343,13 @@ once-call Lapp/hushgram/extension/instagram/feed/HomeLeftSwipe;->touch(Landroid/
 # menu builder turns its finished rows into the menu's copy, has no rule for the same reason: the
 # patch leaves the row where the builder puts it, with a warning, when no caller hands them over the
 # known way. HiddenChatMenuHookTest proves the move runs on every path into that copy.
+# The shortcut chat's open (ShortcutChat.openThread's body, #988) has no rule either: it's written
+# into the extension's own stub, not into Instagram's code, and a build whose direct link screen has
+# moved keeps the stub's false, so the tab shows its toast. ShortcutChatOpenerHookTest proves the
+# body makes the link screen's launcher, hands it the chat's id and starts it, on every build: by the
+# link screen's static call, or, where Redex inlined that call (457's x86_64 386314286 and
+# armeabi-v7a 386314340), as the target
+# made from the id and stored in the launcher's field.
 # Lock collection on a Saved collection's long press (CollectionLockMenu.tile, #678) has no rule: the
 # patch leaves the long press out with a warning when a build's tile makers have moved, so a required
 # call would fail a build the patch handles. CollectionTilesHookTest proves both makers (the See

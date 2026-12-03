@@ -97,6 +97,7 @@ val lockMessagesPatch = bytecodePatch(
         val recents = findRecentTargets()
         val touch = findHiddenChatsTouch()
         val menu = findHiddenChatMenuOrSkip()
+        val opener = findShortcutChatOpenerOrSkip()
         val tiles = findCollectionTilesOrSkip()
         val grid = findLockedGridOrSkip()
         hideNotificationText(targets.notify)
@@ -110,6 +111,7 @@ val lockMessagesPatch = bytecodePatch(
         hideChatsFromRecents(recents)
         hookHiddenChatsTouch(touch)
         menu?.let(::hookHiddenChatMenu)
+        opener?.let { writeShortcutChatOpener(it) }
         hookCollectionTiles(tiles)
         grid?.let(::hookLockedGrid)
         enableStatus("messagesLock")

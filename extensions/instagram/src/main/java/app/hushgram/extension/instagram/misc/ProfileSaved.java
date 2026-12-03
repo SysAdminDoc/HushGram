@@ -329,12 +329,9 @@ public final class ProfileSaved {
     static final String SAVED_HANDLER = "com.instagram.save.urlhandlers.saved.SavedUrlHandlerActivity";
     /** The same screen through 456.1, before Instagram moved it. */
     static final String OLD_SAVED_HANDLER = "com.instagram.urlhandlers.saved.SavedUrlHandlerActivity";
-    /**
-     * The bundle a link's screen reads, and the key in it naming the signed-in account. The shortcut chat opens its
-     * chat's screen with them too ({@link app.hushgram.extension.instagram.direct.ShortcutChat}).
-     */
-    public static final String LINK_BUNDLE = "com.instagram.url.extra.BUNDLE";
-    public static final String SESSION_TOKEN = "IgSessionManager.SESSION_TOKEN_KEY";
+    /** The bundle a link's screen reads, and the key in it naming the signed-in account. */
+    static final String LINK_BUNDLE = "com.instagram.url.extra.BUNDLE";
+    static final String SESSION_TOKEN = "IgSessionManager.SESSION_TOKEN_KEY";
     static final String USER_SESSION = "com.instagram.common.session.UserSession";
 
     /**
@@ -383,22 +380,41 @@ public final class ProfileSaved {
      * the session's getToken().
      */
     @Nullable
-    public static String sessionToken(Activity activity) {
+    static String sessionToken(Activity activity) {
+        Object session = userSession(activity);
+        try {
+            return session == null ? null : token(session);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SAVED_ON_PROFILE, "session", failure);
+            return null;
+        }
+    }
+
+    /**
+     * The UserSession of the account [activity] is signed in to, the one holding a token, or null. The shortcut chat
+     * hands it to Instagram's own call that opens a chat ({@link app.hushgram.extension.instagram.direct.ShortcutChat}).
+     */
+    @Nullable
+    public static Object userSession(Activity activity) {
         for (Class<?> type = activity.getClass(); type != null && type != Activity.class; type = type.getSuperclass()) {
             for (Field field : type.getDeclaredFields()) {
                 try {
                     if (Modifier.isStatic(field.getModifiers()) || !USER_SESSION.equals(field.getType().getName())) continue;
                     field.setAccessible(true);
                     Object session = field.get(activity);
-                    if (session == null) continue;
-                    Object token = session.getClass().getMethod("getToken").invoke(session);
-                    if (token instanceof String && !((String) token).isEmpty()) return (String) token;
+                    if (session != null && token(session) != null) return session;
                 } catch (Throwable failure) {
                     HookStatus.threw(FamilyNames.SAVED_ON_PROFILE, "session", failure);
                 }
             }
         }
         return null;
+    }
+
+    @Nullable
+    private static String token(Object session) throws ReflectiveOperationException {
+        Object token = session.getClass().getMethod("getToken").invoke(session);
+        return token instanceof String && !((String) token).isEmpty() ? (String) token : null;
     }
 
     /**
