@@ -1049,6 +1049,13 @@ once-call Lapp/hushgram/extension/instagram/stories/StoryHoldSpeed;->story(Ljava
 once-call Lapp/hushgram/extension/instagram/stories/StoryHoldSpeed;->speeds(Ljava/lang/Object;)Z in instance (FF)V pooled holding long_pressed reelScrubberController
 once-call Lapp/hushgram/extension/instagram/stories/StoryHoldSpeed;->scrubber(Ljava/lang/Object;)Ljava/lang/Object; in instance (FF)V pooled holding long_pressed reelScrubberController
 once-call Lapp/hushgram/extension/instagram/stories/StoryHoldSpeed;->released()V in instance (Landroid/view/View;FFZ)V pooled holding tap_up reelScrubberController
+# Hide suggested stories asks StoriesTray.nextReel() where the story viewer's next-page step gives
+# up on the next reel (#991): the one instance (boolean) method logging
+# next_reel_suggested_user_forward (ReelViewerFragment.F6Z on 457), at the close both of its checks
+# of that reel jump to, a missing reel or a suggested account's with no stories, so the call takes
+# the close's label. An index back goes on through the step's own code to that reel. Left out, the
+# viewer drops back to Home halfway through the tray with stories still left in it.
+once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->nextReel(Ljava/lang/Object;I)I in instance (Z)V pooled holding next_reel_suggested_user_forward
 # Show a post's exact time puts PostTime.time() in place of Instagram's relative formatter call,
 # on the same registers, wherever a post's or a comment's time is written. On 453.0.0.57.79's arm64
 # build: twice in the feed post footer's builder (08lL.A03), which took in the label below the

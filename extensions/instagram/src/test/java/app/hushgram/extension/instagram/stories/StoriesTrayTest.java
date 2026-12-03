@@ -13,14 +13,18 @@ import static org.junit.Assert.assertTrue;
 import java.util.ArrayList;
 import java.util.Arrays;
 
+import org.junit.After;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.shadows.ShadowLog;
 
+import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.FeedFilterCounters;
+import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.HushgramPause;
 import app.hushgram.extension.shared.settings.PauseForTests;
@@ -346,6 +350,163 @@ public class StoriesTrayTest {
             PauseForTests.resume();
             Settings.HIDE_TRAY_LIVE.save(false);
         }
+    }
+
+    /** A reel in a viewer's list that's a suggested account's with no stories, the kind Instagram's viewer closes on. */
+    private static final Object EMPTY = new Object();
+
+    /** A story viewer whose list holds [list]: null for a reel that's missing. */
+    private static StoriesTray.ViewerReels viewerOf(Object... list) {
+        return new StoriesTray.ViewerReels() {
+            @Override
+            public int count(Object viewer) {
+                return list.length;
+            }
+
+            @Override
+            public Object reelAt(Object viewer, int at) {
+                return list[at];
+            }
+
+            @Override
+            public boolean emptySuggested(Object reel) {
+                return reel == EMPTY;
+            }
+        };
+    }
+
+    private static boolean logged(String text) {
+        for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+            if (item.msg != null && item.msg.contains(text)) return true;
+        }
+        return false;
+    }
+
+    private static String trayStatus() {
+        for (String line : HookStatus.report()) {
+            if (line.startsWith(FamilyNames.STORIES_TRAY + ":")) return line;
+        }
+        return "";
+    }
+
+    @After
+    public void restoreTheViewer() {
+        StoriesTray.viewerReels = StoriesTray.VIEWER;
+        Settings.HIDE_SUGGESTED_STORIES.resetToDefault();
+        BaseSettings.DEBUG.resetToDefault();
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        HookStatus.clear();
+    }
+
+    /**
+     * With Hide suggested stories on, the viewer goes on past reels with no stories to the next one
+     * with some, where Instagram closes it halfway through the tray (#991). Each time is logged with
+     * what the next reel was, no ids, and counted.
+     */
+    @Test
+    public void theViewerGoesPastReelsWithNoStories() {
+        Settings.HIDE_SUGGESTED_STORIES.save(true);
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.reset();
+        HookStatus.clear();
+        Object viewer = new Object();
+        StoriesTray.viewerReels = viewerOf(new Object(), new Object(), EMPTY, EMPTY, new Object(), new Object());
+        assertEquals(4, StoriesTray.nextReel(viewer, 2));
+        StoriesTray.viewerReels = viewerOf(new Object(), null, new Object());
+        assertEquals(2, StoriesTray.nextReel(viewer, 1));
+
+        assertTrue(logged("Story viewer went past 2 reels with no stories: the next reel was a suggested account's with no stories"));
+        assertTrue(logged("Story viewer went past 1 reel with no stories: the next reel was missing"));
+        String line = trayStatus();
+        assertTrue(line, line.contains(StoriesTray.WENT_PAST + " 2"));
+        assertFalse(line, line.contains(StoriesTray.CLOSED_EARLY));
+    }
+
+    /** With the switch off the viewer closes as Instagram has it, and the close is logged and counted as one with stories left. */
+    @Test
+    public void withTheSwitchOffTheViewerClosesWithStoriesLeft() {
+        Settings.HIDE_SUGGESTED_STORIES.save(false);
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.reset();
+        HookStatus.clear();
+        StoriesTray.viewerReels = viewerOf(new Object(), EMPTY, EMPTY, new Object());
+        assertEquals(-1, StoriesTray.nextReel(new Object(), 1));
+
+        assertTrue(logged("Story viewer closed with stories left: the next reel is a suggested account's with no stories, 2 reels after it"));
+        String line = trayStatus();
+        assertTrue(line, line.contains(StoriesTray.CLOSED_EARLY + " 1"));
+        assertFalse(line, line.contains(StoriesTray.WENT_PAST));
+    }
+
+    /** With no later reel holding stories, the viewer closes either way: it was the end of the tray. */
+    @Test
+    public void withNoLaterStoriesTheViewerCloses() {
+        Settings.HIDE_SUGGESTED_STORIES.save(true);
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.reset();
+        HookStatus.clear();
+        StoriesTray.viewerReels = viewerOf(new Object(), EMPTY, null, EMPTY);
+        assertEquals(-1, StoriesTray.nextReel(new Object(), 1));
+
+        assertTrue(logged("Story viewer closed: the next reel is a suggested account's with no stories, and none of the 2 after it has stories"));
+        String line = trayStatus();
+        assertTrue(line, line.contains(StoriesTray.CLOSED_AT_END + " 1"));
+        assertFalse(line, line.contains(StoriesTray.WENT_PAST));
+    }
+
+    /** Paused, or with no viewer, the viewer closes as Instagram has it, and nothing is logged or counted. */
+    @Test
+    public void pausedTheViewerClosesAsInstagramHasIt() {
+        Settings.HIDE_SUGGESTED_STORIES.save(true);
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.reset();
+        HookStatus.clear();
+        StoriesTray.viewerReels = viewerOf(new Object(), EMPTY, new Object());
+        assertEquals(-1, StoriesTray.nextReel(null, 1));
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertEquals(-1, StoriesTray.nextReel(new Object(), 1));
+
+        assertFalse(logged("Story viewer"));
+        assertEquals("", trayStatus());
+    }
+
+    /** A viewer read that throws closes the viewer as Instagram has it and is reported, never thrown on. */
+    @Test
+    public void aViewerReadThatThrowsClosesAsInstagramHasIt() {
+        Settings.HIDE_SUGGESTED_STORIES.save(true);
+        HookStatus.clear();
+        StoriesTray.viewerReels = new StoriesTray.ViewerReels() {
+            @Override
+            public int count(Object viewer) {
+                return 3;
+            }
+
+            @Override
+            public Object reelAt(Object viewer, int at) {
+                throw new IllegalStateException("moved");
+            }
+
+            @Override
+            public boolean emptySuggested(Object reel) {
+                return false;
+            }
+        };
+        assertEquals(-1, StoriesTray.nextReel(new Object(), 1));
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains("a working 'story viewer next reel' hook (it threw java.lang.IllegalStateException)"));
+    }
+
+    /** As built, before the patch writes the viewer stubs, the viewer has no reels to go on to and closes. */
+    @Test
+    public void unpatchedViewerStubsLetTheViewerClose() {
+        Object viewer = new Object();
+        assertEquals(0, StoriesTray.viewerReelCount(viewer));
+        assertNull(StoriesTray.viewerReelAt(viewer, 0));
+        assertFalse(StoriesTray.emptySuggestedReel(new Object()));
+        Settings.HIDE_SUGGESTED_STORIES.save(true);
+        assertEquals(-1, StoriesTray.nextReel(viewer, 2));
     }
 
     /** As built, before the patch writes the stubs, nothing is known about an owner and every story stays. */
