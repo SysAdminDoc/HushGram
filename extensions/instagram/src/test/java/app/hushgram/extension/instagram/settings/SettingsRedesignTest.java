@@ -208,9 +208,9 @@ public class SettingsRedesignTest {
         return rows;
     }
 
-    private String toolbarTitle() {
+    private TextView toolbarTitle() {
         LinearLayout bar = (LinearLayout) ((LinearLayout) dialog.getView()).getChildAt(0);
-        return ((TextView) bar.getChildAt(1)).getText().toString();
+        return (TextView) bar.getChildAt(1);
     }
 
     private static boolean press(TextView title, float x) {
@@ -301,7 +301,8 @@ public class SettingsRedesignTest {
         for (Object[] category : CATEGORIES) {
             String title = (String) category[1];
             HushgramPreferenceFragment.Heading heading = openPage(title);
-            assertEquals("the bar over a page says HushGram", "HushGram", toolbarTitle());
+            // HushGram's name is the main page's alone; the page names itself in its hero (Matt, 2026-12-03).
+            assertNotEquals(title + ": no HushGram name over its page", View.VISIBLE, toolbarTitle().getVisibility());
             assertTrue(title + " heads its page", heading.hero);
             View hero = render(heading);
             assertEquals(PageHero.TAG, hero.getTag());

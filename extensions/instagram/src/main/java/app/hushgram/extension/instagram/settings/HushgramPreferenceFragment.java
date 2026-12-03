@@ -1449,6 +1449,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         // it there is no field, and the next one is built from the query.
         if (field != null) field.setText("");
         if (!searchQuery.isEmpty()) searchSettings("");
+        // The list's other views of the field take the cleared search as they bind again.
+        rebindRows();
         ListView list = listView();
         if (list != null) list.post(() -> list.setSelection(0));
         return true;
@@ -1495,8 +1497,12 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     private void showTitle() {
         if (!(getParentFragment() instanceof SettingsDialog)) return;
         boolean searching = !searchText(searchQuery).trim().isEmpty();
-        // A category's page names itself in its hero, so the bar over it says HushGram (#970).
-        ((SettingsDialog) getParentFragment()).showTitle(searching ? L10n.t("Search settings") : null, headerNameShown());
+        // HushGram's name, like its header and the risk notice, is the main page's alone: a category's
+        // own page starts with Search and names itself in its hero, so the bar over it stays empty
+        // (Matt, 2026-12-03).
+        boolean onPage = !searching && shownPage() != null;
+        ((SettingsDialog) getParentFragment()).showTitle(searching ? L10n.t("Search settings") : null,
+                onPage || headerNameShown());
     }
 
     /**
@@ -4431,7 +4437,10 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) { }
                 @Override public void onTextChanged(CharSequence text, int start, int before, int count) { }
                 @Override public void afterTextChanged(Editable text) {
-                    if (SearchFocus.canAct(SearchRow.this, row, field)) searchSettings(text.toString());
+                    // A bind that only puts the search back into this field starts no new search.
+                    if (!searchQuery.contentEquals(text) && SearchFocus.canAct(SearchRow.this, row, field)) {
+                        searchSettings(text.toString());
+                    }
                     clear.setEnabled(text.length() > 0);
                     clear.setVisibility(text.length() == 0 ? View.INVISIBLE : View.VISIBLE);
                 }
@@ -4504,6 +4513,15 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
          */
         @Override protected void onBindView(View view) {
             super.onBindView(view);
+            // The list keeps more than one view of this row, and a search ended by Back cleared only
+            // the field it found: the one on screen came back still showing the old words (S25,
+            // 2026-12-03). Each bind puts the search as it stands into the field it shows.
+            View found = view.findViewWithTag("hushgram-settings-search");
+            if (found instanceof EditText && !searchQuery.contentEquals(((EditText) found).getText())) {
+                EditText field = (EditText) found;
+                field.setText(searchQuery);
+                field.setSelection(searchQuery.length());
+            }
             if (Integer.valueOf(ScreenColors.current().rows).equals(view.getTag())) return;
             paint(view);
             paintSearch(view);

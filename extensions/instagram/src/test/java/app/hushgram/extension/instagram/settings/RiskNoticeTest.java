@@ -134,6 +134,9 @@ public class RiskNoticeTest {
             assertTrue(feed.getOnPreferenceClickListener().onPreferenceClick(feed));
             ShadowLooper.idleMainLooper();
             assertNull(screen.findPreference(HushgramPreferenceFragment.RISK_NOTICE_KEY));
+            // Matt, 2026-12-03: an opened page keeps Search and leaves the main page's top to it.
+            assertNull("no header on the page", screen.findPreference(SettingsHeader.KEY));
+            assertEquals("Search first", "hushgram_settings_search", screen.getPreference(0).getKey());
             assertTrue(page.closeCategory());
             ShadowLooper.idleMainLooper();
             assertEquals(1, indexOf(screen, HushgramPreferenceFragment.RISK_NOTICE_KEY));

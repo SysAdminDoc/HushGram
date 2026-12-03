@@ -130,17 +130,22 @@ public class CategoryPagesSettingsTest {
         throw new AssertionError("no visible row for " + preference.getTitle());
     }
 
-    private String toolbarTitle() {
+    private TextView toolbarTitleView() {
         LinearLayout bar = (LinearLayout) ((LinearLayout) dialog.getView()).getChildAt(0);
-        return ((TextView) bar.getChildAt(1)).getText().toString();
+        return (TextView) bar.getChildAt(1);
+    }
+
+    private String toolbarTitle() {
+        return toolbarTitleView().getText().toString();
     }
 
     /**
-     * The name a category's own page shows. Since the redesign (#970) the page's hero says it and the
-     * bar over the page says HushGram, so this checks the bar too.
+     * The name a category's own page shows. Since the redesign (#970) the page's hero says it, and
+     * HushGram's name, like its header and the risk notice, stays on the main page: the bar over a
+     * page shows no name (Matt, 2026-12-03), so this checks the bar too.
      */
     private String pageName() {
-        assertEquals("the bar over a page", "HushGram", toolbarTitle());
+        assertNotEquals("no HushGram name over a page", View.VISIBLE, toolbarTitleView().getVisibility());
         PreferenceScreen screen = page.getPreferenceScreen();
         List<String> heroes = new ArrayList<>();
         for (int i = 0; i < screen.getPreferenceCount(); i++) {
@@ -491,6 +496,38 @@ public class CategoryPagesSettingsTest {
         layoutPage();
         assertTrue(shown(Preference.class).contains("Feed"));
         assertFalse("and the Back after it closes settings", page.closeCategory());
+    }
+
+    /**
+     * The list keeps more than one view of Search. Back cleared the one it found, and the view the
+     * list brought back still showed the old words over the cleared list (S25, 2026-12-03).
+     */
+    @Test public void backClearsEveryViewOfTheSearchField() throws Exception {
+        openDialog();
+        EditText input = page.getView().findViewWithTag("hushgram-settings-search");
+        touchMode(input, true);
+        assertTrue(input.requestFocus());
+        layoutPage();
+        input.setText("Hide ads");
+        layoutPage();
+        assertTrue(DescriptionInfo.searching);
+        ListView list = page.getView().findViewById(android.R.id.list);
+        ListAdapter adapter = page.getPreferenceScreen().getRootAdapter();
+        int at = positionOf(page.getPreferenceScreen().findPreference("hushgram_settings_search"));
+        View other = adapter.getView(at, null, list);
+        EditText otherField = other.findViewWithTag("hushgram-settings-search");
+        assertEquals("a second view shows the search too", "Hide ads", otherField.getText().toString());
+
+        assertTrue("Back ends the search", page.closeCategory());
+        layoutPage();
+        adapter = page.getPreferenceScreen().getRootAdapter();
+        at = positionOf(page.getPreferenceScreen().findPreference("hushgram_settings_search"));
+        View back = adapter.getView(at, other, list);
+        EditText shownField = back.findViewWithTag("hushgram-settings-search");
+        assertEquals("the view the list brings back is cleared", "", shownField.getText().toString());
+        assertFalse("putting the cleared search back starts no search", DescriptionInfo.searching);
+        assertTrue(shown(Preference.class).contains("Feed"));
+        assertFalse("nothing left to clear, so Back closes settings", page.closeCategory());
     }
 
     @Test public void aLaterHeaderKeepsItsViewportWhenExpandedAndCollapsedOutsideTouchMode() throws Exception {
