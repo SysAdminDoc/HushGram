@@ -24,6 +24,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
+import org.robolectric.shadows.ShadowLog;
 import org.robolectric.shadows.ShadowSystemClock;
 
 import java.time.Duration;
@@ -34,6 +35,7 @@ import java.util.List;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
+import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.HushgramPause;
 import app.hushgram.extension.shared.settings.PauseForTests;
 
@@ -410,6 +412,27 @@ public class TabStartTest {
         TabStart.noteResumed();
         ShadowSystemClock.advanceBy(Duration.ofMillis(TabStart.STARTUP_MS + 1));
         assertSame("a tap on Reels once Instagram is up", Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
+    }
+
+    /**
+     * #991: paused, Instagram's own reopen on Reels stands, and the start leaves no "asked for" line
+     * that reads as HushGram choosing the tab.
+     */
+    @Test
+    public void pausedTheStartIsInstagramsAndLogsNothing() {
+        Settings.START_TAB.save(StartTab.ALWAYS_HOME);
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.reset();
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        try {
+            assertSame("Instagram's reopen on Reels", Tab.CLIPS, coldStart(launcher(), BAR, Tab.CLIPS));
+        } finally {
+            PauseForTests.resume();
+            BaseSettings.DEBUG.resetToDefault();
+        }
+        for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+            assertFalse(item.msg, item.msg != null && item.msg.contains("Tab start: asked for"));
+        }
     }
 
     @Test

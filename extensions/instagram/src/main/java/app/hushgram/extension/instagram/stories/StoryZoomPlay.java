@@ -59,9 +59,14 @@ public final class StoryZoomPlay {
     private StoryZoomPlay() {
     }
 
-    /** Injected at the top of the viewer's pause, with its reason. Never throws. */
+    /**
+     * Injected at the top of the viewer's pause, with its reason. Does nothing while the switch is
+     * off, HushGram is paused or the settings aren't ready: only a kept pinch reads what it notes
+     * (#991). Never throws.
+     */
     public static void paused(String reason) {
         try {
+            if (!on()) return;
             Logger.printDebug(() -> "Story paused: " + reason);
             if (HOLD.equals(reason)) held = true;
             else if (TAP.equals(reason)) tappedAt = SystemClock.uptimeMillis();
@@ -89,7 +94,7 @@ public final class StoryZoomPlay {
     public static boolean keepPlaying() {
         try {
             HookStatus.invoked(FamilyNames.STORY_ZOOM_PLAY);
-            if (!Utils.settingsReady() || !Settings.KEEP_STORIES_PLAYING_ON_ZOOM.get()) return false;
+            if (!on()) return false;
             long tapped = tappedAt;
             boolean heldStill = tapped >= 0
                     && SystemClock.uptimeMillis() - tapped >= ViewConfiguration.getLongPressTimeout();
@@ -102,6 +107,11 @@ public final class StoryZoomPlay {
             HookStatus.threw(FamilyNames.STORY_ZOOM_PLAY, "pinch pause", failure);
             return false;
         }
+    }
+
+    /** Whether the switch is on: false while HushGram is paused, whose settings answer off then. */
+    private static boolean on() {
+        return Utils.settingsReady() && Settings.KEEP_STORIES_PLAYING_ON_ZOOM.get();
     }
 
     /** Injected right after the resume a kept pinch asks for returns. */

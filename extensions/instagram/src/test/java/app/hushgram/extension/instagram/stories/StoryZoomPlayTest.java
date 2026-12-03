@@ -18,6 +18,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLog;
 
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
@@ -156,6 +157,37 @@ public class StoryZoomPlayTest {
         StoryZoomPlay.paused(StoryZoomPlay.HOLD);
         assertFalse(StoryZoomPlay.keepPlaying());
         assertEquals(1, StoryZoomPlay.dragging(1));
+    }
+
+    /**
+     * #991: with the switch off, or with HushGram paused, the viewer's pauses go by without a line in
+     * the log or a note of a hold that a later pinch would read.
+     */
+    @Test
+    public void offOrPausedTheViewersPausesAreNotNoted() {
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.reset();
+        try {
+            StoryZoomPlay.paused(StoryZoomPlay.HOLD);
+            Settings.KEEP_STORIES_PLAYING_ON_ZOOM.save(true);
+            assertTrue("a hold noted with the switch off", StoryZoomPlay.keepPlaying());
+
+            BaseSettings.PAUSED.save(true);
+            PauseForTests.pause(HushgramPause.Reason.SWITCH);
+            StoryZoomPlay.paused(StoryZoomPlay.TAP);
+            StoryZoomPlay.paused(StoryZoomPlay.HOLD);
+            BaseSettings.PAUSED.save(false);
+            PauseForTests.resume();
+            assertTrue("a hold noted while paused", StoryZoomPlay.keepPlaying());
+            for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+                assertFalse(item.msg, item.msg != null && item.msg.contains("Story paused"));
+            }
+
+            StoryZoomPlay.paused(StoryZoomPlay.HOLD);
+            assertFalse("on and not paused, a hold still counts", StoryZoomPlay.keepPlaying());
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
+        }
     }
 
     @Test

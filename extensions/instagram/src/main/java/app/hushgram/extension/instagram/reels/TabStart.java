@@ -26,6 +26,7 @@ import app.hushgram.extension.instagram.settings.SettingsStatus;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
+import app.hushgram.extension.shared.settings.HushgramPause;
 
 /**
  * Opens Instagram on the tab the Start tab choice names, when the person started it from its icon.
@@ -308,6 +309,11 @@ public final class TabStart {
     @Nullable
     static Object landing(Enum<?> asked) {
         if (decided) return null;
+        if (Utils.settingsReady() && HushgramPause.isPaused()) {
+            // Paused, Instagram starts as it ships, so there's nothing to decide or to log (#991).
+            decided = true;
+            return null;
+        }
         Logger.printDebug(() -> "Tab start: asked for " + asked.name() + ", list built " + listSinceStart
                 + ", resumed " + (resumedAt < 0 ? "not yet" : (SystemClock.elapsedRealtime() - resumedAt) + " ms ago"));
         if (startupOver()) {
