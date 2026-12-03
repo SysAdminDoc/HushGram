@@ -3512,3 +3512,21 @@ Open Saved with a tab long press	Mở Đã lưu bằng cách nhấn giữ tab
 Tab long presses keep Instagram's own action. Choose one to open your Saved posts and reels instead.	Nhấn giữ tab vẫn dùng thao tác riêng của Instagram. Hãy chọn một tab để mở bài viết và thước phim bạn đã lưu.
 # context: Summary of the Open Saved with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles and Favorites are other HushGram long press choices on the same page and win when they name the same tab
 Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	Nhấn giữ %1$s để mở bài viết và thước phim bạn đã lưu thay cho thao tác thường của tab đó. Nhấn bình thường và các tab khác không đổi. Nếu cùng tab mở HushGram, chọn chất lượng phát, bật tắt Chế độ ẩn hoặc mở Trang cá nhân đã lưu hay Yêu thích thì mục đó được ưu tiên.
+# context: Row HushGram adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Keep it short, like Instagram's own menu rows such as Hide chat
+Set as the shortcut chat	Đặt làm cuộc trò chuyện lối tắt
+# context: The same chat menu row (#988) on the chat that is already the shortcut chat: tapping it clears the shortcut chat
+Remove the shortcut chat	Bỏ cuộc trò chuyện lối tắt
+# context: Toast (two short lines at most) after Set as the shortcut chat is tapped (#988)
+Shortcut chat set	Đã đặt cuộc trò chuyện lối tắt
+# context: Toast (two short lines at most) after Remove the shortcut chat is tapped (#988)
+Shortcut chat removed	Đã bỏ cuộc trò chuyện lối tắt
+# context: Toast (two short lines at most) when a tab's long press can't open the shortcut chat (#988); matches Couldn't save the chat.
+Couldn't open the chat.	Không mở được cuộc trò chuyện.
+# context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens the shortcut chat (the one chat picked with Set as the shortcut chat); matches the Open Saved with a tab long press row
+Open the shortcut chat with a tab long press	Mở cuộc trò chuyện lối tắt bằng cách nhấn giữ tab
+# context: Summary of the greyed Open the shortcut chat with a tab long press row (#988) while no chat is picked; Set as the shortcut chat is the chat menu row above, use its exact translation
+Pick a chat first. Long press it in your inbox and tap Set as the shortcut chat.	Hãy chọn một cuộc trò chuyện trước. Nhấn giữ cuộc trò chuyện đó trong hộp thư rồi nhấn Đặt làm cuộc trò chuyện lối tắt.
+# context: Summary of the Open the shortcut chat with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your shortcut chat instead
+Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.	Nhấn giữ tab vẫn dùng thao tác riêng của Instagram. Hãy chọn một tab để mở cuộc trò chuyện lối tắt của bạn.
+# context: Summary of the Open the shortcut chat with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles, Favorites and Saved are other HushGram long press choices on the same page and win when they name the same tab; use the same names as the Open Saved with a tab long press summary
+Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	Nhấn giữ %1$s để mở cuộc trò chuyện lối tắt thay cho thao tác thường của tab đó. Nhấn bình thường và các tab khác không đổi. Nếu cùng tab mở HushGram, chọn chất lượng phát, bật tắt Chế độ ẩn hoặc mở Trang cá nhân đã lưu, Yêu thích hay Đã lưu thì mục đó được ưu tiên.

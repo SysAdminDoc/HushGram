@@ -329,9 +329,12 @@ public final class ProfileSaved {
     static final String SAVED_HANDLER = "com.instagram.save.urlhandlers.saved.SavedUrlHandlerActivity";
     /** The same screen through 456.1, before Instagram moved it. */
     static final String OLD_SAVED_HANDLER = "com.instagram.urlhandlers.saved.SavedUrlHandlerActivity";
-    /** The bundle a link's screen reads, and the key in it naming the signed-in account. */
-    static final String LINK_BUNDLE = "com.instagram.url.extra.BUNDLE";
-    static final String SESSION_TOKEN = "IgSessionManager.SESSION_TOKEN_KEY";
+    /**
+     * The bundle a link's screen reads, and the key in it naming the signed-in account. The shortcut chat opens its
+     * chat's screen with them too ({@link app.hushgram.extension.instagram.direct.ShortcutChat}).
+     */
+    public static final String LINK_BUNDLE = "com.instagram.url.extra.BUNDLE";
+    public static final String SESSION_TOKEN = "IgSessionManager.SESSION_TOKEN_KEY";
     static final String USER_SESSION = "com.instagram.common.session.UserSession";
 
     /**
@@ -380,7 +383,7 @@ public final class ProfileSaved {
      * the session's getToken().
      */
     @Nullable
-    static String sessionToken(Activity activity) {
+    public static String sessionToken(Activity activity) {
         for (Class<?> type = activity.getClass(); type != null && type != Activity.class; type = type.getSuperclass()) {
             for (Field field : type.getDeclaredFields()) {
                 try {

@@ -106,6 +106,15 @@ public class Settings extends BaseSettings {
             new EnumSetting<>("hushgram_saved_tab_target", NavigationTarget.OFF, false);
 
     /**
+     * The tab whose long press opens the shortcut chat (discussion #988), the one chat picked from its own long press
+     * menu in the inbox ({@link app.hushgram.extension.instagram.direct.ShortcutChat}). It rides the same tab hooks as
+     * {@link #NAVIGATION_SETTINGS_TARGET}; when another choice names the same tab, Saved included, those come first.
+     * Until a chat is picked for the account in front, the tab keeps its own action. Off to start.
+     */
+    public static final EnumSetting<NavigationTarget> SHORTCUT_CHAT_TAB_TARGET =
+            new EnumSetting<>("hushgram_shortcut_chat_tab_target", NavigationTarget.OFF, false);
+
+    /**
      * Leaves the HushGram row out of Instagram's own settings menu while another way in works
      * ({@link SettingsEntry#menuRowLeftOut}): the launcher shortcut or the logo's long press with its
      * switch on, the chosen tab on a button Instagram built ({@link NavigationSettings#opensFromATab}),

@@ -3600,3 +3600,21 @@ Open Saved with a tab long press	長按分頁開啟「已儲存」
 Tab long presses keep Instagram's own action. Choose one to open your Saved posts and reels instead.	長按分頁會保留 Instagram 原本的操作。選擇一個分頁，改為開啟你儲存的貼文和 Reels。
 # context: Summary of the Open Saved with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles and Favorites are other HushGram long press choices on the same page and win when they name the same tab
 Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	長按 %1$s 會開啟你儲存的貼文和 Reels，取代該分頁原本的操作。一般點擊與其他分頁不受影響。若同一分頁也用來開啟 HushGram、選擇播放畫質、切換幽靈模式或開啟已儲存的個人檔案或「最愛」，會優先執行那些操作。
+# context: Row HushGram adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Keep it short, like Instagram's own menu rows such as Hide chat
+Set as the shortcut chat	設為快捷聊天
+# context: The same chat menu row (#988) on the chat that is already the shortcut chat: tapping it clears the shortcut chat
+Remove the shortcut chat	移除快捷聊天
+# context: Toast (two short lines at most) after Set as the shortcut chat is tapped (#988)
+Shortcut chat set	已設定快捷聊天
+# context: Toast (two short lines at most) after Remove the shortcut chat is tapped (#988)
+Shortcut chat removed	已移除快捷聊天
+# context: Toast (two short lines at most) when a tab's long press can't open the shortcut chat (#988); matches Couldn't save the chat.
+Couldn't open the chat.	無法開啟聊天。
+# context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens the shortcut chat (the one chat picked with Set as the shortcut chat); matches the Open Saved with a tab long press row
+Open the shortcut chat with a tab long press	長按分頁開啟快捷聊天
+# context: Summary of the greyed Open the shortcut chat with a tab long press row (#988) while no chat is picked; Set as the shortcut chat is the chat menu row above, use its exact translation
+Pick a chat first. Long press it in your inbox and tap Set as the shortcut chat.	請先選一個聊天。在收件匣中長按該聊天，然後點按「設為快捷聊天」。
+# context: Summary of the Open the shortcut chat with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your shortcut chat instead
+Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.	長按分頁會保留 Instagram 原本的操作。選擇一個分頁，改為開啟你的快捷聊天。
+# context: Summary of the Open the shortcut chat with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles, Favorites and Saved are other HushGram long press choices on the same page and win when they name the same tab; use the same names as the Open Saved with a tab long press summary
+Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	長按 %1$s 會開啟你的快捷聊天，取代該分頁原本的操作。一般點擊與其他分頁不受影響。若同一分頁也用來開啟 HushGram、選擇播放畫質、切換幽靈模式或開啟已儲存的個人檔案、「最愛」或「已儲存」，會優先執行那些操作。

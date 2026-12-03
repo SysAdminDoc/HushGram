@@ -14,6 +14,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.info;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.mark;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.savedTabRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.shortcutChatTabRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.startTabRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.tabBarLayoutRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.tapSoundVolumeRow;
@@ -173,6 +174,8 @@ final class TabBarCategory {
             // Last, on any bar: what a tab's long press opens (discussion #988). Instagram's bar has no room
             // for a tab of HushGram's own, so a tab's long press is the way in.
             glass.addPreference(savedTabRow(context));
+            // The shortcut chat is picked from a chat's long press menu, which Lock your messages brings.
+            if (build.contains(PatchFamily.MESSAGES_LOCK)) glass.addPreference(shortcutChatTabRow(context));
         }
     }
 }

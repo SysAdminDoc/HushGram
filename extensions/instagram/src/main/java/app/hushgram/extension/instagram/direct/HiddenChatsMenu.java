@@ -70,10 +70,12 @@ public final class HiddenChatsMenu {
 
     /**
      * Called first as Instagram builds a chat's long press menu, with the builder's own list of rows
-     * and the class of Instagram's menu actions. Adds the row after any already there, once.
+     * and the class of Instagram's menu actions. Adds the row after any already there, once, and the
+     * shortcut chat's row after it ({@link ShortcutChat}).
      */
     public static void offer(List<Object> rows, Object menu) {
         offer(rows, menu, HiddenChatsMenu::switchedOn);
+        ShortcutChat.offer(rows, menu);
     }
 
     static void offer(List<Object> rows, Object menu, BooleanSupplier on) {
@@ -103,10 +105,11 @@ public final class HiddenChatsMenu {
 
     /**
      * Called as the menu's labels are handed back, with its rows and their labels in the same order.
-     * Gives the borrowed row Hide chat or Unhide chat.
+     * Gives the borrowed row Hide chat or Unhide chat, and the shortcut chat's row its own label.
      */
     public static void label(List<Object> rows, String[] labels) {
         label(rows, labels, HiddenChatsMenu::switchedOn);
+        ShortcutChat.label(rows, labels, menuId);
     }
 
     static void label(List<Object> rows, String[] labels, BooleanSupplier on) {
@@ -126,10 +129,11 @@ public final class HiddenChatsMenu {
 
     /**
      * Called first when a row of the menu is tapped, with the row and the chat's key. True when it was
-     * Hide chat or Unhide chat and it's done here, so Instagram's code for the row doesn't run.
+     * Hide chat or Unhide chat, or the shortcut chat's row, and it's done here, so Instagram's code
+     * for the row doesn't run.
      */
     public static boolean tap(Object chosen, Object key) {
-        return tap(chosen, key, HiddenChatsMenu::switchedOn);
+        return ShortcutChat.tap(chosen, key) || tap(chosen, key, HiddenChatsMenu::switchedOn);
     }
 
     static boolean tap(Object chosen, Object key, BooleanSupplier on) {

@@ -108,6 +108,7 @@ import app.hushgram.extension.instagram.direct.MessageBox;
 import app.hushgram.extension.instagram.direct.MessagesLock;
 import app.hushgram.extension.instagram.direct.OnlineHistory;
 import app.hushgram.extension.instagram.direct.PinLock;
+import app.hushgram.extension.instagram.direct.ShortcutChat;
 import app.hushgram.extension.instagram.direct.UnlockWith;
 import app.hushgram.extension.instagram.download.DownloadQuality;
 import app.hushgram.extension.instagram.explore.SearchDates;
@@ -903,6 +904,10 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 // Instagram's Saved page is the bookmark, and it holds the collections (discussion #988).
                 if (Settings.SAVED_TAB_TARGET.key.equals(key)) {
                     aliases.append(' ').append(L10n.t("Saved")).append(" saved collection collections bookmark bookmarks");
+                }
+                // The shortcut chat is one of your messages (discussion #988).
+                if (Settings.SHORTCUT_CHAT_TAB_TARGET.key.equals(key)) {
+                    aliases.append(' ').append(L10n.t("Messages")).append(" chat chats dm dms direct message");
                 }
                 // Instagram's menu calls clear mode Full screen (#480).
                 if (Settings.KEEP_REEL_CLEAR_MODE.key.equals(key) || Settings.START_REEL_CLEAR_MODE.key.equals(key)
@@ -5346,12 +5351,23 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         return tabRow(context, NavigationRow.Use.SAVED);
     }
 
+    /**
+     * The row choosing the tab whose long press opens the shortcut chat (discussion #988), on the Tab bar page. It's
+     * greyed until a chat is picked from its long press menu in the inbox.
+     */
+    static NavigationRow shortcutChatTabRow(Context context) {
+        NavigationRow row = tabRow(context, NavigationRow.Use.SHORTCUT_CHAT);
+        row.setEnabled(ShortcutChat.isSet());
+        return row;
+    }
+
     private static NavigationRow tabRow(Context context, NavigationRow.Use use) {
         EnumSetting<NavigationTarget> setting = use == NavigationRow.Use.QUALITY ? Settings.QUALITY_TAB_TARGET
                 : use == NavigationRow.Use.GHOST ? Settings.GHOST_TAB_TARGET
                 : use == NavigationRow.Use.SAVED_PROFILES ? Settings.SAVED_PROFILES_TAB_TARGET
                 : use == NavigationRow.Use.FAVORITES ? Settings.FAVORITES_TAB_TARGET
                 : use == NavigationRow.Use.SAVED ? Settings.SAVED_TAB_TARGET
+                : use == NavigationRow.Use.SHORTCUT_CHAT ? Settings.SHORTCUT_CHAT_TAB_TARGET
                 : Settings.NAVIGATION_SETTINGS_TARGET;
         NavigationRow row = new NavigationRow(context, use);
         row.setKey(setting.key);
@@ -5360,6 +5376,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 : use == NavigationRow.Use.SAVED_PROFILES ? L10n.t("Open Saved profiles with a tab long press")
                 : use == NavigationRow.Use.FAVORITES ? L10n.t("Open Favorites with a tab long press")
                 : use == NavigationRow.Use.SAVED ? L10n.t("Open Saved with a tab long press")
+                : use == NavigationRow.Use.SHORTCUT_CHAT ? L10n.t("Open the shortcut chat with a tab long press")
                 : L10n.t("Open settings with a tab long press"));
         row.setDialogTitle(L10n.t("Choose a tab"));
         row.setNegativeButtonText(L10n.t("Cancel"));
@@ -8698,6 +8715,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             preference.setEnabled(false);
         }
         if (resumingFromOverview && setting == BaseSettings.PAUSED) preference.setEnabled(false);
+        // The shortcut chat's tab waits, greyed, until a chat is picked on the account in front (discussion #988).
+        if (setting == Settings.SHORTCUT_CHAT_TAB_TARGET && !ShortcutChat.isSet()) preference.setEnabled(false);
         if (setting == Settings.SETTINGS_SHORTCUT || setting == Settings.SETTINGS_LOGO_PRESS
                 || setting == Settings.HIDE_MENU_ROW) {
             // The last way into HushGram still on stays on, greyed out under a line saying why.
@@ -10576,9 +10595,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     static final class NavigationRow extends ListPreference {
         /**
          * What the chosen tab's long press does: open HushGram, the quality picker (#93), Ghost mode
-         * (#255), Saved profiles (#629), Favorites (#643) or Saved (discussion #988).
+         * (#255), Saved profiles (#629), Favorites (#643), Saved or the shortcut chat (discussion #988).
          */
-        enum Use { SETTINGS, QUALITY, GHOST, SAVED_PROFILES, FAVORITES, SAVED }
+        enum Use { SETTINGS, QUALITY, GHOST, SAVED_PROFILES, FAVORITES, SAVED, SHORTCUT_CHAT }
         private String summary;
         private final Use use;
         NavigationRow(Context context) { this(context, Use.SETTINGS); }
@@ -10631,6 +10650,18 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                         : L10n.f("Long press %1$s to open your Saved posts and reels instead of that tab's usual action. "
                                 + "Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the "
                                 + "playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.",
+                                navigationLabel(target));
+                setSummary(summary);
+                return;
+            }
+            if (use == Use.SHORTCUT_CHAT) {
+                summary = !ShortcutChat.isSet()
+                        ? L10n.t("Pick a chat first. Long press it in your inbox and tap Set as the shortcut chat.")
+                        : target == NavigationTarget.OFF
+                        ? L10n.t("Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.")
+                        : L10n.f("Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal "
+                                + "taps and other tabs stay the same. If the same tab opens HushGram, picks the playback "
+                                + "quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.",
                                 navigationLabel(target));
                 setSummary(summary);
                 return;

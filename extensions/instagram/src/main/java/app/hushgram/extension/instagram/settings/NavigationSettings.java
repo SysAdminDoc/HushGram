@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.hushgram.extension.instagram.direct.ShortcutChat;
 import app.hushgram.extension.instagram.download.SavedProfiles;
 import app.hushgram.extension.instagram.download.TextGrab;
 import app.hushgram.extension.instagram.feed.FavoritesFeed;
@@ -185,13 +186,14 @@ public final class NavigationSettings {
 
     /**
      * Whether any long press choice, opening HushGram, the quality picker, Ghost mode, Saved
-     * profiles, Favorites or Saved, names [tab].
+     * profiles, Favorites, Saved or the shortcut chat, names [tab].
      */
     private static boolean selected(Object tab) {
         return Utils.settingsReady()
                 && (Settings.NAVIGATION_SETTINGS_TARGET.get().matches(tab) || Settings.QUALITY_TAB_TARGET.get().matches(tab)
                 || Settings.GHOST_TAB_TARGET.get().matches(tab) || Settings.SAVED_PROFILES_TAB_TARGET.get().matches(tab)
-                || Settings.FAVORITES_TAB_TARGET.get().matches(tab) || Settings.SAVED_TAB_TARGET.get().matches(tab));
+                || Settings.FAVORITES_TAB_TARGET.get().matches(tab) || Settings.SAVED_TAB_TARGET.get().matches(tab)
+                || Settings.SHORTCUT_CHAT_TAB_TARGET.get().matches(tab));
     }
 
     /** Whether a long press on [tab] opens Your saved profiles: chosen for it, with the list switched on. */
@@ -211,6 +213,15 @@ public final class NavigationSettings {
     private static boolean opensSaved(String tab) {
         NavigationTarget savedTab = Settings.SAVED_TAB_TARGET.get();
         return savedTab != NavigationTarget.OFF && savedTab.name().equals(tab);
+    }
+
+    /**
+     * Whether a long press on [tab] opens the shortcut chat: chosen for it, with a chat picked on the account in
+     * front. Until one is, the tab keeps its own action.
+     */
+    private static boolean opensShortcutChat(String tab) {
+        NavigationTarget chatTab = Settings.SHORTCUT_CHAT_TAB_TARGET.get();
+        return chatTab != NavigationTarget.OFF && chatTab.name().equals(tab) && ShortcutChat.isSet();
     }
 
     private static final class Press implements View.OnLongClickListener {
@@ -246,6 +257,11 @@ public final class NavigationSettings {
                 }
                 if (opensFavorites(binding.tab) && FavoritesFeed.open(owner)) return true;
                 if (opensSaved(binding.tab) && ProfileSaved.openFromTab(owner)) return true;
+                // Last in the order. A chat that can't be opened gets a toast, never the tab's own action.
+                if (opensShortcutChat(binding.tab)) {
+                    ShortcutChat.open(owner);
+                    return true;
+                }
             }
             return original != null && original.onLongClick(view);
         }
@@ -266,9 +282,9 @@ public final class NavigationSettings {
     /**
      * Whether a long press on [tab] is HushGram's right now, as onLongClick decides it: it opens
      * HushGram, shows the quality picker while the picker offers itself, turns Ghost mode while
-     * there's a ghost switch to turn, opens Saved profiles while that switch is on, opens Favorites, or
-     * opens Saved. Paused, with those switches off or without the patches, none does, and the press is
-     * Instagram's.
+     * there's a ghost switch to turn, opens Saved profiles while that switch is on, opens Favorites,
+     * opens Saved, or opens the shortcut chat while one is picked. Paused, with those switches off or
+     * without the patches, none does, and the press is Instagram's.
      */
     private static boolean takes(String tab) {
         try {
@@ -279,7 +295,7 @@ public final class NavigationSettings {
             if (qualityTab != NavigationTarget.OFF && qualityTab.name().equals(tab) && QualityPicker.offered()) return true;
             NavigationTarget ghostTab = Settings.GHOST_TAB_TARGET.get();
             if (ghostTab != NavigationTarget.OFF && ghostTab.name().equals(tab) && GhostModeEntry.offeredNow()) return true;
-            return opensSavedProfiles(tab) || opensFavorites(tab) || opensSaved(tab);
+            return opensSavedProfiles(tab) || opensFavorites(tab) || opensSaved(tab) || opensShortcutChat(tab);
         } catch (Throwable t) {
             Logger.printException(() -> "Navigation settings: could not check a tab's long press", t);
             return false;

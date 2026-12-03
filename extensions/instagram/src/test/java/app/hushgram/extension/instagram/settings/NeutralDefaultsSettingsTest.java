@@ -188,6 +188,8 @@ public class NeutralDefaultsSettingsTest {
         assertEquals("", Settings.STORY_RING_CUSTOM_END.defaultValue);
         assertEquals("the chat menu starts empty, every button on the bar", "", Settings.CHAT_HEADER_MENU.defaultValue);
         assertEquals("no tab's long press opens Saved to start", NavigationTarget.OFF, Settings.SAVED_TAB_TARGET.defaultValue);
+        assertEquals("no tab's long press opens a chat to start", NavigationTarget.OFF,
+                Settings.SHORTCUT_CHAT_TAB_TARGET.defaultValue);
         assertStockHooks();
     }
 

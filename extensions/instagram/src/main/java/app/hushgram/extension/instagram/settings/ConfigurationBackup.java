@@ -317,6 +317,10 @@ public final class ConfigurationBackup {
         // The Saved long press sits on the Tab bar page, which these patches bring (discussion #988).
         if (PatchFamily.TAB_BAR_LAYOUT.inBuild() || PatchFamily.REELS_TAB.inBuild() || PatchFamily.GLASS_TAB_BAR.inBuild()) {
             settings.put(Settings.SAVED_TAB_TARGET.key, Settings.SAVED_TAB_TARGET);
+            // The tab only: the chat it opens stays on this phone, out of every export.
+            if (PatchFamily.MESSAGES_LOCK.inBuild()) {
+                settings.put(Settings.SHORTCUT_CHAT_TAB_TARGET.key, Settings.SHORTCUT_CHAT_TAB_TARGET);
+            }
         }
         if (PatchFamily.SWIPE_TO_CREATE.inBuild()) settings.put(Settings.HOME_SWIPE_OPENS.key, Settings.HOME_SWIPE_OPENS);
         if (PatchFamily.REELS_TAB.inBuild()) {

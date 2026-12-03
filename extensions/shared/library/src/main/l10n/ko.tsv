@@ -3596,3 +3596,21 @@ Open Saved with a tab long press	탭을 길게 탭하여 저장됨 열기
 Tab long presses keep Instagram's own action. Choose one to open your Saved posts and reels instead.	탭을 길게 탭하면 Instagram의 기본 동작이 실행됩니다. 저장한 게시물과 릴스를 대신 열 탭을 하나 고르세요.
 # context: Summary of the Open Saved with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles and Favorites are other HushGram long press choices on the same page and win when they name the same tab
 Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	%1$s 탭을 길게 탭하면 해당 탭의 기본 동작 대신 저장한 게시물과 릴스가 열립니다. 일반 탭과 다른 탭은 그대로입니다. 같은 탭이 HushGram을 열거나 재생 화질을 선택하거나 고스트 모드를 전환하거나 저장한 프로필 또는 즐겨찾기를 여는 경우 그쪽이 우선합니다.
+# context: Row HushGram adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Keep it short, like Instagram's own menu rows such as Hide chat
+Set as the shortcut chat	바로가기 채팅으로 설정
+# context: The same chat menu row (#988) on the chat that is already the shortcut chat: tapping it clears the shortcut chat
+Remove the shortcut chat	바로가기 채팅 해제
+# context: Toast (two short lines at most) after Set as the shortcut chat is tapped (#988)
+Shortcut chat set	바로가기 채팅을 설정했습니다
+# context: Toast (two short lines at most) after Remove the shortcut chat is tapped (#988)
+Shortcut chat removed	바로가기 채팅을 해제했습니다
+# context: Toast (two short lines at most) when a tab's long press can't open the shortcut chat (#988); matches Couldn't save the chat.
+Couldn't open the chat.	채팅을 열 수 없습니다.
+# context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens the shortcut chat (the one chat picked with Set as the shortcut chat); matches the Open Saved with a tab long press row
+Open the shortcut chat with a tab long press	탭을 길게 탭하여 바로가기 채팅 열기
+# context: Summary of the greyed Open the shortcut chat with a tab long press row (#988) while no chat is picked; Set as the shortcut chat is the chat menu row above, use its exact translation
+Pick a chat first. Long press it in your inbox and tap Set as the shortcut chat.	먼저 채팅을 고르세요. 받은 메시지함에서 채팅을 길게 누르고 바로가기 채팅으로 설정을 탭하세요.
+# context: Summary of the Open the shortcut chat with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your shortcut chat instead
+Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.	탭을 길게 탭하면 Instagram의 기본 동작이 실행됩니다. 바로가기 채팅을 대신 열 탭을 하나 고르세요.
+# context: Summary of the Open the shortcut chat with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles, Favorites and Saved are other HushGram long press choices on the same page and win when they name the same tab; use the same names as the Open Saved with a tab long press summary
+Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	%1$s 탭을 길게 탭하면 해당 탭의 기본 동작 대신 바로가기 채팅이 열립니다. 일반 탭과 다른 탭은 그대로입니다. 같은 탭이 HushGram을 열거나 재생 화질을 선택하거나 고스트 모드를 전환하거나 저장한 프로필, 즐겨찾기 또는 저장됨을 여는 경우 그쪽이 우선합니다.
