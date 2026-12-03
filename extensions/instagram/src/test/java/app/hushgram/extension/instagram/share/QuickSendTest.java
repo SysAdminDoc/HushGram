@@ -26,6 +26,8 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import java.time.Duration;
+
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
@@ -34,6 +36,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.HushgramPause;
 import app.hushgram.extension.shared.settings.PauseForTests;
+import app.hushgram.extension.shared.settings.preference.LogBufferManager;
 
 /** How many people the row a long press on Share opens shows (discussion #811). */
 @RunWith(RobolectricTestRunner.class)
@@ -53,6 +56,7 @@ public class QuickSendTest {
     public void putBack() {
         Settings.QUICK_SEND.resetToDefault();
         BaseSettings.PAUSED.save(false);
+        BaseSettings.DEBUG.resetToDefault();
         PauseForTests.resume();
         HookStatus.clear();
         Settings.MORE_QUICK_SEND_PEOPLE.resetToDefault();
@@ -264,6 +268,115 @@ public class QuickSendTest {
         PauseForTests.resume();
         SettingsContextRule.withoutContext(() -> assertSame("unready", stale, QuickSend.keptRowAt(stale, 60_000)));
         assertNull("back on", QuickSend.keptRowAt(stale, 60_000));
+    }
+
+    /** #889: Diagnostics counts each answer of Instagram's row test and what the switch made of it, and the log names the test once for each. */
+    @Test
+    public void eachAnswerOfTheRowTestIsCounted() {
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        assertTrue(QuickSend.enabled(1));
+        assertFalse(QuickSend.enabled(0));
+        assertFalse(QuickSend.enabled(0));
+        Settings.QUICK_SEND.save(true);
+        assertTrue(QuickSend.enabled(0));
+        assertEquals(QuickSend.TEST_YES + " 1, " + QuickSend.TEST_NO + " 2, " + QuickSend.TEST_TURNED_ON + " 1", counted());
+        String log = LogBufferManager.buildExportText();
+        assertEquals(log, 1, occurrences(log, "row test " + QuickSend.ROW_TEST + " said no"));
+        assertEquals(log, 1, occurrences(log, "row test " + QuickSend.ROW_TEST + " said yes"));
+        assertEquals(log, 1, occurrences(log, "turned on the hold row"));
+    }
+
+    /**
+     * #889: the update prompt and the feed's flag that end a hold on a post before the row come back
+     * as Instagram read them, paused too, and only a yes is counted and logged.
+     */
+    @Test
+    public void theChecksBeforeTheRowPassThroughAndCountAYes() {
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        assertEquals(0, QuickSend.updateDialog(0));
+        assertEquals(0, QuickSend.pageAway(0));
+        assertEquals("", counted());
+        assertEquals(1, QuickSend.updateDialog(1));
+        assertEquals(1, QuickSend.pageAway(1));
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertEquals(1, QuickSend.updateDialog(1));
+        assertEquals(0, QuickSend.pageAway(0));
+        assertEquals(QuickSend.UPDATE_PROMPT + " 2, " + QuickSend.FEED_BUSY + " 1", counted());
+        String log = LogBufferManager.buildExportText();
+        assertEquals(log, 2, occurrences(log, "showed Instagram's update prompt instead of the row"));
+        assertEquals(log, 1, occurrences(log, "the feed turned a hold on a post's Share away"));
+    }
+
+    /** #889: where the row takes its people from comes back as Instagram read it, counted and logged with the test's id. */
+    @Test
+    public void whereTheRowsPeopleComeFromIsCounted() {
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        assertFalse(QuickSend.fetched(0));
+        assertTrue(QuickSend.fetched(1));
+        Settings.QUICK_SEND.save(true);
+        assertFalse("the switch leaves it", QuickSend.fetched(0));
+        assertEquals(QuickSend.FROM_SHEET + " 2, " + QuickSend.FETCHED + " 1", counted());
+        String log = LogBufferManager.buildExportText();
+        assertEquals(log, 2, occurrences(log, "test " + QuickSend.FETCH_TEST + " said no, so the row takes its people from the top of the share sheet's list"));
+        assertEquals(log, 1, occurrences(log, "test " + QuickSend.FETCH_TEST + " said yes"));
+    }
+
+    /** #889: each hold that reaches the row is counted, and so is what Instagram's kept row did to it. */
+    @Test
+    public void whatAKeptRowDidToAHoldIsCounted() {
+        Settings.QUICK_SEND.save(true);
+        assertNull(QuickSend.keptRowAt(null, 10_000));
+        PopupWindow stale = new PopupWindow(Utils.getActivity());
+        assertSame(stale, QuickSend.keptRowAt(stale, 10_000 + QuickSend.LOADING_MS - 1));
+        assertNull(QuickSend.keptRowAt(stale, 10_000 + QuickSend.LOADING_MS));
+        assertEquals(QuickSend.REACHED_ROW + " 3, " + QuickSend.KEPT_ROW + " 1, " + QuickSend.LET_GO + " 1", counted());
+    }
+
+    /**
+     * #889: a row Instagram built is counted as opened once its content goes into a window, and one
+     * that isn't open five seconds on as never opened, which is what a row with nobody in it does.
+     */
+    @Test
+    public void whetherTheRowOpenedIsCounted() {
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        Activity activity = Utils.getActivity();
+        PopupWindow shown = new PopupWindow(activity);
+        FrameLayout shownContent = new FrameLayout(activity);
+        shown.setContentView(shownContent);
+        PopupWindow empty = new PopupWindow(activity);
+        empty.setContentView(new FrameLayout(activity));
+        assertEquals(4, QuickSend.addSlots(shown, 4));
+        assertEquals(4, QuickSend.addSlots(empty, 4));
+        assertEquals(3, QuickSend.addSlots(new PopupWindow(activity), 3));
+        activity.setContentView(shownContent);
+        // Read well short of the check's time and well past it: the looper's clock can move on a little while the row draws.
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(QuickSend.OPEN_CHECK_MS / 2));
+        assertEquals(QuickSend.OPENED + " 1", counted());
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(QuickSend.OPEN_CHECK_MS));
+        assertEquals(QuickSend.OPENED + " 1, " + QuickSend.NEVER_OPENED + " 1", counted());
+        String log = LogBufferManager.buildExportText();
+        assertEquals(log, 1, occurrences(log, "Quick send: the row opened"));
+        assertEquals(log, 1, occurrences(log, "the row never opened"));
+    }
+
+    /** What Diagnostics counted for the share sheet's family, or nothing. */
+    private static String counted() {
+        for (String line : HookStatus.report()) {
+            if (!line.startsWith(FamilyNames.SHARE_SHEET + ":")) continue;
+            int at = line.indexOf(". Counted: ");
+            return at < 0 ? "" : line.substring(at + ". Counted: ".length());
+        }
+        return "";
+    }
+
+    private static int occurrences(String text, String part) {
+        int count = 0;
+        for (int at = text.indexOf(part); at >= 0; at = text.indexOf(part, at + part.length())) count++;
+        return count;
     }
 
     /** A row Instagram showed and hasn't closed: its content set before it reads as showing, since a showing popup takes none. */

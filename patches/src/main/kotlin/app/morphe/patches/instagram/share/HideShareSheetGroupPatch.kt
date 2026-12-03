@@ -36,7 +36,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -55,6 +57,16 @@ internal const val QUICK_SEND_AVATAR = "$EXTENSION_PACKAGE/share/QuickSend;->ava
 internal const val QUICK_SEND_LABEL = "$EXTENSION_PACKAGE/share/QuickSend;->labelId(I)I"
 internal const val QUICK_SEND_ON = "$EXTENSION_PACKAGE/share/QuickSend;->enabled(I)Z"
 internal const val QUICK_SEND_KEPT = "$EXTENSION_PACKAGE/share/QuickSend;->keptRow(Landroid/widget/PopupWindow;)Landroid/widget/PopupWindow;"
+internal const val QUICK_SEND_UPDATE = "$EXTENSION_PACKAGE/share/QuickSend;->updateDialog(I)I"
+internal const val QUICK_SEND_AWAY = "$EXTENSION_PACKAGE/share/QuickSend;->pageAway(I)I"
+internal const val QUICK_SEND_FETCHED = "$EXTENSION_PACKAGE/share/QuickSend;->fetched(I)Z"
+
+/**
+ * The server test the row's builder reads to pick where its people come from (#889): yes fetches
+ * people for the row after the hold, no takes them off the top of the share sheet's list. Only told
+ * to the extension, never answered.
+ */
+internal const val QUICK_SEND_FETCH_FLAG = 0x810f0c00005436L
 
 /**
  * The server test that gives an account the row of people a long press on Share opens (#889). On
@@ -106,6 +118,7 @@ internal const val GROUP_SEND_BUTTON = "Lcom/instagram/direct/fragment/shareshee
 internal const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
 
 private const val VIEW = "Landroid/view/View;"
+private const val CONTEXT = "Landroid/content/Context;"
 private const val VIEW_STUB = "Landroid/view/ViewStub;"
 private const val LAYOUT_PARAMS = "Landroid/view/ViewGroup\$LayoutParams;"
 
@@ -134,6 +147,8 @@ val hideShareSheetGroupPatch = bytecodePatch(
         val quickSend = findQuickSendOrWarn()
         val quickSendTest = findQuickSendTestOrWarn()
         val quickSendKept = findQuickSendKeptOrWarn()
+        val quickSendChecks = quickSendTest?.let { findQuickSendChecksOrWarn(it) }
+        val quickSendFetch = findQuickSendFetchOrWarn()
         guardGroupButton(sheet.build)
         guardGroupAction(sheet.reveals)
         guardGroupSend(send)
@@ -144,8 +159,10 @@ val hideShareSheetGroupPatch = bytecodePatch(
             hookSearchBox(it)
         }
         quickSend?.let { askQuickSendPeople(it) }
+        // Each of these goes in above the ones before it in the same method, so their indexes hold.
+        quickSendFetch?.let { answerFlagReads(listOf(it), QUICK_SEND_FETCHED) }
         quickSendTest?.let { answerFlagReads(it, QUICK_SEND_ON) }
-        // After the people's hooks, which go in further down the same method, so its index holds.
+        quickSendChecks?.let { tellQuickSendChecks(it) }
         quickSendKept?.let { askAboutKeptRow(it) }
         enableStatus("shareSheet")
     }
@@ -757,6 +774,144 @@ internal fun BytecodePatchContext.askAboutKeptRow(kept: QuickSendKept) {
 
 private fun Instruction.readsKeptRow(type: String) = opcode == Opcode.IGET_OBJECT &&
     ((this as ReferenceInstruction).reference as FieldReference).let { it.definingClass == type && it.type == POPUP_WINDOW }
+
+/**
+ * The two checks a long press on a post's Share button makes before it reads [QUICK_SEND_FLAG]
+ * (#889), told to the extension so a report says which one ended a hold: whether Instagram shows its
+ * prompt to update the app instead, a `()Z` call on an object made in the method from the session and
+ * a context, and the feed's own flag that turns a hold away, the one `iget-boolean`. Each answer's
+ * `move-result` or read is at [update] and [away], in registers [updateRegister] and [awayRegister],
+ * right before the branch on it.
+ */
+internal class QuickSendChecks(
+    val method: SheetMethod,
+    val update: Int,
+    val updateRegister: Int,
+    val away: Int,
+    val awayRegister: Int,
+)
+
+internal fun BytecodePatchContext.findQuickSendChecks(reads: List<FlagRead>): QuickSendChecks {
+    val press = reads.single { it.returnType == "V" && it.parameters == QUICK_SEND_PRESS }
+    val type = press.type
+    val method = classDefBy(type).methods.single {
+        it.name == press.name && it.returnType == "V" && it.parameters() == QUICK_SEND_PRESS
+    }
+    val where = "$type->${method.name}"
+    val code = method.implementation!!.instructions.toList()
+    // The flag's own load, a few instructions before its answer.
+    val load = code.indices.lastOrNull { it < press.moveResult && code[it].opcode == Opcode.CONST_WIDE }
+        ?: refuse("$where reads ${QUICK_SEND_FLAG.toString(16)} without loading it")
+    val before = code.subList(0, load)
+    val told = before.mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString() }
+    if (QUICK_SEND_UPDATE in told || QUICK_SEND_AWAY in told) refuse("$where already tells $QUICK_SEND_UPDATE")
+    val made = before.indices.filter { before[it].opcode == Opcode.INVOKE_DIRECT }.mapNotNull { at ->
+        val call = (before[at] as ReferenceInstruction).reference as MethodReference
+        if (call.name != "<init>" || call.parameterTypes.map(CharSequence::toString) != listOf(USER_SESSION, CONTEXT)) return@mapNotNull null
+        call.definingClass to (before[at] as FiveRegisterInstruction).registerC
+    }
+    val asks = before.indices.filter { at ->
+        val ask = before[at]
+        if (ask.opcode != Opcode.INVOKE_VIRTUAL) return@filter false
+        val call = (ask as ReferenceInstruction).reference as MethodReference
+        call.returnType == "Z" && call.parameterTypes.isEmpty() &&
+            made.any { (madeType, register) -> madeType == call.definingClass && register == (ask as FiveRegisterInstruction).registerC }
+    }
+    val ask = asks.singleOrNull() ?: refuse("$where asks ${asks.size} objects it made from the session and a context a yes or no, expected one")
+    val update = ask + 1
+    if (code[update].opcode != Opcode.MOVE_RESULT) refuse("$where drops the answer about the update prompt")
+    val updateRegister = (code[update] as OneRegisterInstruction).registerA
+    if (code[update + 1].opcode != Opcode.IF_EQZ || (code[update + 1] as OneRegisterInstruction).registerA != updateRegister) {
+        refuse("$where doesn't branch on the answer about the update prompt")
+    }
+    val reads = before.indices.filter { before[it].opcode == Opcode.IGET_BOOLEAN }
+    val away = reads.singleOrNull() ?: refuse("$where reads ${reads.size} flags before $QUICK_SEND_FLAG, expected one")
+    val awayRegister = (code[away] as TwoRegisterInstruction).registerA
+    if (code[away + 1].opcode != Opcode.IF_NEZ || (code[away + 1] as OneRegisterInstruction).registerA != awayRegister) {
+        refuse("$where doesn't branch on the feed's flag right after reading it")
+    }
+    if (away < update) refuse("$where reads the feed's flag before asking about the update prompt")
+    val targets = method.jumpTargets()
+    if (update + 1 in targets || away + 1 in targets) refuse("a branch enters $where between a check and its branch")
+    return QuickSendChecks(method.site(type), update, updateRegister, away, awayRegister)
+}
+
+internal fun BytecodePatchContext.findQuickSendChecksOrWarn(reads: List<FlagRead>): QuickSendChecks? = try {
+    findQuickSendChecks(reads)
+} catch (refusal: PatchException) {
+    patchLog.warning("${refusal.message}. $PATCH goes in without Diagnostics saying what stopped a hold on a post's Share.")
+    null
+}
+
+/** Hands each check's answer to the extension right before its branch, the later one first so the earlier's index holds. */
+internal fun BytecodePatchContext.tellQuickSendChecks(checks: QuickSendChecks) {
+    val method = mutableMethod(checks.method)
+    listOf(
+        Triple(checks.away, checks.awayRegister, QUICK_SEND_AWAY),
+        Triple(checks.update, checks.updateRegister, QUICK_SEND_UPDATE),
+    ).forEach { (at, register, hook) ->
+        method.addInstructions(
+            at + 1,
+            """
+                invoke-static/range { v$register .. v$register }, $hook
+                move-result v$register
+            """,
+        )
+    }
+}
+
+/**
+ * Where the row's builder, the method loading [QUICK_SEND_NOTE] that reads the row it kept, reads
+ * [QUICK_SEND_FETCH_FLAG] (#889). Its answer picks where the row's people come from, so it's told to
+ * the extension and passed on unchanged. The same server test is read in the row's constructor too;
+ * that read isn't touched.
+ */
+internal fun BytecodePatchContext.findQuickSendFetch(): FlagRead {
+    val builders = classesLoadingString(QUICK_SEND_NOTE).flatMap { classDef ->
+        classDef.methods.filter { method ->
+            loadsString(method, QUICK_SEND_NOTE) && method.implementation?.instructions?.any { it.readsKeptRow(classDef.type) } == true
+        }.map { classDef.type to it }
+    }
+    val (type, method) = builders.singleOrNull()
+        ?: refuse("expected one method loading $QUICK_SEND_NOTE that reads the row it kept, found ${builders.size}")
+    val where = "$type->${method.name}"
+    val code = method.implementation!!.instructions.toList()
+    val loads = code.indices.filter {
+        code[it].opcode == Opcode.CONST_WIDE && (code[it] as WideLiteralInstruction).wideLiteral == QUICK_SEND_FETCH_FLAG
+    }
+    val load = loads.singleOrNull() ?: refuse("$where loads ${QUICK_SEND_FETCH_FLAG.toString(16)} ${loads.size} times, expected once")
+    val id = (code[load] as OneRegisterInstruction).registerA
+    val callAt = (load + 1..minOf(load + 3, code.lastIndex)).firstOrNull {
+        (code[it] as? ReferenceInstruction)?.reference is MethodReference
+    } ?: refuse("$where loads ${QUICK_SEND_FETCH_FLAG.toString(16)} with no call after it")
+    val call = (code[callAt] as ReferenceInstruction).reference as MethodReference
+    val passed = when (val invoke = code[callAt]) {
+        is FiveRegisterInstruction -> listOf(invoke.registerC, invoke.registerD, invoke.registerE, invoke.registerF, invoke.registerG)
+            .take(invoke.registerCount)
+        is RegisterRangeInstruction -> (invoke.startRegister until invoke.startRegister + invoke.registerCount).toList()
+        else -> emptyList()
+    }
+    if (call.returnType != "Z" || call.parameterTypes.lastOrNull()?.toString() != "J" || passed.takeLast(2) != listOf(id, id + 1)) {
+        refuse("$where loads ${QUICK_SEND_FETCH_FLAG.toString(16)} and doesn't read it as a yes or no")
+    }
+    val result = code.getOrNull(callAt + 1)
+    if (result?.opcode != Opcode.MOVE_RESULT) refuse("$where drops the answer of ${QUICK_SEND_FETCH_FLAG.toString(16)}")
+    if (callAt + 2 in method.jumpTargets()) refuse("a branch enters $where right after the answer of ${QUICK_SEND_FETCH_FLAG.toString(16)}")
+    if (code.any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == QUICK_SEND_FETCHED }) {
+        refuse("$where already tells $QUICK_SEND_FETCHED")
+    }
+    return FlagRead(
+        QUICK_SEND_FETCH_FLAG, type, method.name, method.parameters(), method.returnType, callAt + 1,
+        (result as OneRegisterInstruction).registerA,
+    )
+}
+
+internal fun BytecodePatchContext.findQuickSendFetchOrWarn(): FlagRead? = try {
+    findQuickSendFetch()
+} catch (refusal: PatchException) {
+    patchLog.warning("${refusal.message}. $PATCH goes in without Diagnostics saying where the row's people come from.")
+    null
+}
 
 /**
  * Hands all three fours to [QUICK_SEND_PEOPLE] and goes on with its answer: right after the take's

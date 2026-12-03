@@ -2877,6 +2877,16 @@ once-call Lapp/hushgram/extension/instagram/share/QuickSend;->labelId(I)I in ins
 # again. Left out, a hold after a row that never opened shows nothing; twice or elsewhere, it isn't
 # the call the patch wrote. QuickSendKeptHookTest checks where it lands on the 457 fixture.
 once-call Lapp/hushgram/extension/instagram/share/QuickSend;->keptRow(Landroid/widget/PopupWindow;)Landroid/widget/PopupWindow; in instance (*)V pooled holding add_content_note
+# Diagnostics says how far a hold on Share got (#889): the long press on a post's Share button, the
+# (Rect, ViewParent, Media, int)V method loading the row test's id, hands its answer about Instagram's
+# update prompt to QuickSend.updateDialog and the feed's flag to QuickSend.pageAway, and the same
+# builder as above hands the server test that picks where the row's people come from to
+# QuickSend.fetched. Each passes its answer on unchanged; left out, a report can't say what stopped a
+# hold, and twice or elsewhere, it isn't the call the patch wrote. QuickSendTraceHookTest checks where
+# each lands on every declared build.
+once-call Lapp/hushgram/extension/instagram/share/QuickSend;->updateDialog(I)I in instance (Landroid/graphics/Rect;Landroid/view/ViewParent;Lcom/instagram/feed/media/Media;I)V holding const:0x2081039400000e7e
+once-call Lapp/hushgram/extension/instagram/share/QuickSend;->pageAway(I)I in instance (Landroid/graphics/Rect;Landroid/view/ViewParent;Lcom/instagram/feed/media/Media;I)V holding const:0x2081039400000e7e
+once-call Lapp/hushgram/extension/instagram/share/QuickSend;->fetched(I)Z in instance (*)V pooled holding add_content_note
 # Story ring size passes the stories row's item size through StoryRing.size right after each of the
 # three places a method settles it, in the row's dimensions and in two static helpers on 449. It gets
 # no rule: none of the three loads a string or reads a field of its own the others don't, and every
