@@ -6,7 +6,10 @@ package app.hushgram.extension.instagram.settings;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.preference.Preference;
@@ -149,6 +152,15 @@ final class CategoryStrip extends Preference {
         return scroll;
     }
 
+    /** The pinned copy's background: the page's colour with the cards' hairline along its bottom. */
+    static Drawable pinnedSurface(ScreenColors colors, float density) {
+        LayerDrawable surface = new LayerDrawable(new Drawable[]{
+                new ColorDrawable(colors.background), new ColorDrawable(colors.divider)});
+        surface.setLayerGravity(1, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL);
+        surface.setLayerHeight(1, Math.max(1, Math.round(density / 2)));
+        return surface;
+    }
+
     /** Puts the chips in [scroll]'s row and answers the selected one's view. */
     @Nullable
     private View fill(HorizontalScrollView scroll) {
@@ -158,8 +170,9 @@ final class CategoryStrip extends Preference {
         float density = context.getResources().getDisplayMetrics().density;
         int gap = Math.round(4 * density);
         row.setPaddingRelative(Math.round(14 * density), gap, Math.round(14 * density), Math.round(8 * density));
-        // The copy covers the rows scrolling under it.
-        if (scroll == pinned) scroll.setBackgroundColor(ScreenColors.current().background);
+        // The copy covers the rows scrolling under it, over a hairline so a row cut short under it
+        // reads as going under the chips rather than cut off.
+        if (scroll == pinned) scroll.setBackground(pinnedSurface(ScreenColors.current(), density));
         View current = null;
         if (groups.isEmpty()) {
             for (HushgramPreferenceFragment.Heading section : chips) {

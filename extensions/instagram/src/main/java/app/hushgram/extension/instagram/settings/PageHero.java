@@ -21,16 +21,20 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * The top of a category's own page (#970): the category's tile at the start and its name beside it,
- * one compact row like the home page's {@link SettingsHeader}. It stands in for the page's heading
- * row and names the page, so the bar over it leaves HushGram's name to the main page. The column it
- * replaced, a large tile over the name, the category's line and What is this?, took about 190 dp.
+ * The top of a category's own page (#970): the category's tile and its name beside it, one compact
+ * row like the home page's {@link SettingsHeader}, centred under the chips. It stands in for the
+ * page's heading row and names the page, so the bar over it leaves HushGram's name to the main page.
+ * The column it replaced, a large tile over the name, the category's line and What is this?, took
+ * about 190 dp.
  */
 final class PageHero {
     /** Tags of its parts, for the tests. */
     static final String TAG = "hushgram_page_hero";
     static final String TILE = "hushgram_page_hero_tile";
     static final String TITLE = "hushgram_page_hero_title";
+    /** The room over and under the row. */
+    static final int TOP_DP = 6;
+    static final int BOTTOM_DP = 8;
 
     private PageHero() {
     }
@@ -40,8 +44,10 @@ final class PageHero {
         LinearLayout row = new LinearLayout(context);
         row.setTag(TAG);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPaddingRelative(0, dp(context, 12), 0, dp(context, 8));
+        // The tile and the name together, in the middle of the page (Matt, 2026-12-03).
+        row.setGravity(Gravity.CENTER);
+        // The chips' own 8 dp over it and the card's 6 under it leave the same room on either side.
+        row.setPaddingRelative(0, dp(context, TOP_DP), 0, dp(context, BOTTOM_DP));
 
         ImageView tile = new ImageView(context);
         tile.setTag(TILE);
@@ -57,14 +63,15 @@ final class PageHero {
 
         TextView title = new TextView(context);
         title.setTag(TITLE);
-        // As the home page's name: plain bold on one line, a long name ending in an ellipsis.
+        // As the home page's name: plain bold on one line. Its own width, so the pair centres; a name
+        // too long for the room left ends in an ellipsis.
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
         title.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         title.setMaxLines(1);
         title.setEllipsize(TextUtils.TruncateAt.END);
         title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         title.setAccessibilityHeading(true);
-        row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         bind(row, heading);
         return row;
     }
@@ -79,7 +86,7 @@ final class PageHero {
         TextView title = hero.findViewWithTag(TITLE);
         title.setText(heading.getTitle());
         title.setTextColor(colors.title);
-        // The home page's sides in the look on show, so the tile lines up with its logo.
+        // The home page's sides in the look on show, so a long name stops where its name would.
         int side = dp(context, SettingsHeader.sideDp(colors));
         hero.setPaddingRelative(side, hero.getPaddingTop(), side, hero.getPaddingBottom());
         hero.setBackground(null);

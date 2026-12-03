@@ -302,6 +302,7 @@ public class SettingsRedesignTest {
      */
     @Test public void everyPageOpensWithItsIconBesideItsName() throws Exception {
         openDialog();
+        int fitting = 0;
         for (Object[] category : CATEGORIES) {
             String title = (String) category[1];
             HushgramPreferenceFragment.Heading heading = openPage(title);
@@ -319,17 +320,90 @@ public class SettingsRedesignTest {
                     ((GradientDrawable) tile.getBackground()).getColor().getDefaultColor());
             assertEquals(title + "'s tile is the home page logo's size",
                     Math.round(SettingsHeader.LOGO_DP * density), tile.getWidth());
-            assertTrue(title + ": the tile sits at the start, the name after it", tile.getRight() <= name.getLeft());
+            assertTrue(title + ": the tile comes first, the name after it", tile.getRight() <= name.getLeft());
             assertTrue(title + ": the name sits beside the tile, not under it", name.getTop() < tile.getBottom());
             int tileMiddle = (tile.getTop() + tile.getBottom()) / 2, nameMiddle = (name.getTop() + name.getBottom()) / 2;
             assertTrue(title + ": the name is centred on the tile", Math.abs(tileMiddle - nameMiddle) <= Math.round(2 * density));
             assertEquals(title + "'s name stays on one line", 1, name.getMaxLines());
-            assertEquals(title + " lines up with the home page's logo",
+            assertEquals(title + " keeps the home page's sides",
                     Math.round(SettingsHeader.sideDp(ScreenColors.current()) * density), hero.getPaddingStart());
+            // The tile and the name together sit in the middle of the page (Matt, 2026-12-03). A name
+            // that stretches to the row's end leaves nothing on either side, so it would pass the gap
+            // check below while drawn at the start: a name that fits is only as wide as its words.
+            android.text.Layout words = name.getLayout();
+            if (words.getEllipsisCount(0) == 0) {
+                int wide = (int) Math.ceil(words.getLineWidth(0)) + name.getCompoundPaddingLeft() + name.getCompoundPaddingRight();
+                assertTrue(title + "'s name is as wide as its words: " + name.getWidth() + " px for " + wide,
+                        name.getWidth() <= wide + 1);
+                fitting++;
+            }
+            int before = tile.getLeft() - hero.getPaddingLeft();
+            int after = hero.getWidth() - hero.getPaddingRight() - name.getRight();
+            assertTrue(title + " is centred: " + before + " px before it, " + after + " after",
+                    Math.abs(before - after) <= Math.round(2 * density));
             assertTrue(title + "'s header is " + hero.getHeight() / density + " dp tall",
                     hero.getHeight() <= Math.round(68 * density));
             leavePage();
         }
+        assertTrue("some names fit without an ellipsis", fitting > 0);
+    }
+
+    /** [view] drawn on its own, at the size it was laid out. */
+    private static android.graphics.Bitmap drawn(View view) {
+        android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(view.getWidth(), view.getHeight(),
+                android.graphics.Bitmap.Config.ARGB_8888);
+        view.draw(new android.graphics.Canvas(bitmap));
+        return bitmap;
+    }
+
+    /**
+     * A greyed-out row, like Place while Spoof location is off, meets the rows over and under it
+     * with no dark seam: its edge is drawn in the card's own colour, solid, all the way round.
+     */
+    @Test @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    public void greyedOutRowsMeetTheirNeighboursWithoutASeam() throws Exception {
+        openDialog();
+        openPage("Ads and privacy");
+        int rows = ScreenColors.current().rows;
+        int checked = 0;
+        for (Preference row : drawnRows()) {
+            if (row.isEnabled() || row instanceof HushgramPreferenceFragment.Heading || row.getTitle() == null) continue;
+            View view = render(row);
+            assertFalse(row.getTitle() + " is drawn greyed out", view.isEnabled());
+            android.graphics.Bitmap bitmap = drawn(view);
+            float density = view.getResources().getDisplayMetrics().density;
+            int inside = Math.round((ScreenColors.CARD_SIDE_DP + 4) * density);
+            int middle = bitmap.getHeight() / 2;
+            // The first pixel the card covers, from the top and from the side, past any room it keeps.
+            int top = 0;
+            while (top < middle && android.graphics.Color.alpha(bitmap.getPixel(inside, top)) == 0) top++;
+            int edge = 0;
+            while (edge < inside && android.graphics.Color.alpha(bitmap.getPixel(edge, middle)) == 0) edge++;
+            assertEquals(row.getTitle() + "'s top edge", Integer.toHexString(rows), Integer.toHexString(bitmap.getPixel(inside, top)));
+            assertEquals(row.getTitle() + "'s side edge", Integer.toHexString(rows), Integer.toHexString(bitmap.getPixel(edge, middle)));
+            checked++;
+        }
+        assertTrue("no greyed-out row on Ads and privacy to check", checked > 0);
+    }
+
+    /** The chips pinned over a scrolled page end in the cards' hairline, so rows go under them. */
+    @Test @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    public void thePinnedChipsEndInAHairline() throws Exception {
+        openDialog();
+        openPage("Ads and privacy");
+        View list = page.getView().findViewById(android.R.id.list);
+        View pinned = ((View) list.getParent()).findViewWithTag(CategoryStrip.PINNED_TAG);
+        assertNotNull("the pinned chips are over the page", pinned);
+        int width = list.getWidth();
+        pinned.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        pinned.layout(0, 0, width, pinned.getMeasuredHeight());
+        android.graphics.Bitmap bitmap = drawn(pinned);
+        ScreenColors colors = ScreenColors.current();
+        int bottom = bitmap.getHeight() - 1;
+        assertEquals("the hairline", Integer.toHexString(colors.divider), Integer.toHexString(bitmap.getPixel(1, bottom)));
+        assertEquals("the page's colour over it", Integer.toHexString(colors.background),
+                Integer.toHexString(bitmap.getPixel(1, bottom - 2)));
     }
 
     @Test public void theQuestionMarkShowsTheRowsOwnSummary() throws Exception {

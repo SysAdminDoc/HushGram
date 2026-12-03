@@ -353,12 +353,24 @@ public final class ScreenColors {
     }
 
     private ColorStateList interactionOutline(int normal, int focused) {
+        return interactionOutline(normal, focused, (normal & 0x00FFFFFF) | (Math.round(Color.alpha(normal) * 0.38f) << 24));
+    }
+
+    private static ColorStateList interactionOutline(int normal, int focused, int disabled) {
         return new ColorStateList(new int[][]{
                 {-android.R.attr.state_enabled}, {android.R.attr.state_focused},
                 {android.R.attr.state_hovered}, {android.R.attr.state_selected},
                 {android.R.attr.state_activated}, {android.R.attr.state_checked}, {}},
-                new int[]{(normal & 0x00FFFFFF) | (Math.round(Color.alpha(normal) * 0.38f) << 24),
-                        focused, focused, focused, focused, focused, normal});
+                new int[]{disabled, focused, focused, focused, focused, focused, normal});
+    }
+
+    /**
+     * A card row's edge: the row's own colour until focus outlines it. A greyed-out row keeps that
+     * colour too. Dimmed like other outlines, the half of the stroke outside the fill let the page
+     * through as a dark seam over and under every greyed-out row.
+     */
+    ColorStateList rowOutline() {
+        return interactionOutline(rows, heading, rows);
     }
 
     static ColorStateList interactionRipple(int color) {
@@ -753,8 +765,7 @@ public final class ScreenColors {
         float bottom = dp(row, last ? CARD_RADIUS_DP : JOIN_RADIUS_DP);
         GradientDrawable surface = new GradientDrawable();
         surface.setColor(rows);
-        surface.setStroke(dp(row, 1), preference.isSelectable() ? interactionOutline(rows)
-                : ColorStateList.valueOf(rows));
+        surface.setStroke(dp(row, 1), preference.isSelectable() ? rowOutline() : ColorStateList.valueOf(rows));
         surface.setCornerRadii(new float[]{top, top, top, top, bottom, bottom, bottom, bottom});
         // Cards keep clear of both screen edges, so no stroke runs along one.
         int side = dp(row, CARD_SIDE_DP);
