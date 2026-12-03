@@ -80,6 +80,7 @@ Every HushGram release, newest first.
 * With `Drop quality to keep playing` on, a reel Instagram loaded ahead no longer counts as stalled, so new videos stop starting below the quality you picked on a fast connection. Reported in #761.
 * With `Start feed videos with sound` on, feed videos start with sound again after a call or another app took the sound. Reported in #820.
 * The `Emoji pack` row now says when your phone has no system app giving Instagram its emoji font, or when a restored backup left the emoji file behind. Reported in #946.
+* Fix a chosen `Emoji pack` or emoji font file not showing in post captions, comments, profile bios and chat messages. Reported in #946.
 * With `Only received reels` on, a reel you sent in a chat opens on that reel, not a different one or a black screen. With `Swipe through a chat's reels` off, `Only received reels` leaves your sent reels alone. Reported in #979.
 * With `Swipe through a chat's reels` on, a reel tapped in a chat that has a Blend swipes through the chat's own reels before the Blend's. It was jumping straight to the Blend. Reported in #804.
 * In a chat with disappearing messages on, Instagram opens only the reel you tapped, whatever `Swipe through a chat's reels` says. Diagnostics now counts it when that happens. Reported in #979.
