@@ -35,10 +35,15 @@ final class GlassPreviewRow extends Preference {
         return made;
     }
 
+    /**
+     * Painted like the rows around it, so it sits in their card: the card's surface and edges under it, the
+     * hairline above it, and the rows' side padding, inside which the sample draws.
+     */
     @Override
     protected void onBindView(View view) {
         if (!(view instanceof GlassPreview)) return;
         ((GlassPreview) view).setBase(barBase(view.getContext()));
+        ScreenColors.row(view, this);
     }
 
     /**

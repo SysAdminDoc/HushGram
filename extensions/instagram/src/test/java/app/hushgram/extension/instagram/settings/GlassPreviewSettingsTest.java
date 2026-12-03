@@ -15,6 +15,7 @@ import android.preference.Preference;
 import android.preference.PreferenceGroup;
 import android.preference.SwitchPreference;
 import android.view.View;
+import android.widget.FrameLayout;
 
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -250,17 +251,70 @@ public class GlassPreviewSettingsTest {
         Bitmap bitmap = Bitmap.createBitmap(view.getWidth(), view.getHeight(), Bitmap.Config.ARGB_8888);
         int[] corners = new int[3];
         int[] tints = {100, 40, 0};
+        float density = view.getResources().getDisplayMetrics().density;
         for (int draw = 0; draw < tints.length; draw++) {
             // The black settings page under the row, as on the phone.
             bitmap.eraseColor(Color.BLACK);
             view.live(GlassPreview.TINT, tints[draw]);
             view.draw(new Canvas(bitmap));
-            corners[draw] = bitmap.getPixel(2, 2);
+            // Near the top left, inside the sample's round corner and above the bars.
+            corners[draw] = bitmap.getPixel(Math.round(14 * density), Math.round(6 * density));
         }
         assertTrue("the first draw shows the blue end of the scene: " + Integer.toHexString(corners[0]),
                 Color.blue(corners[0]) > 200);
         assertEquals("a redraw keeps the scene as bright", corners[0], corners[1]);
         assertEquals("a redraw keeps the scene as bright", corners[0], corners[2]);
+    }
+
+    /**
+     * The sample sits in the card with the rows round it, inside their side padding, with round corners. It
+     * used to run from one screen edge to the other and cut the card in two.
+     */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void theSampleSitsInsideItsCardLikeTheRowsAroundIt() throws Exception {
+        Settings.GLASS_TAB_BAR.save(true);
+        open();
+        View sample = drawn(row("hushgram_glass_preview"));
+        assertTrue(sample instanceof GlassPreview);
+        View neighbour = drawn(row(Settings.GLASS_TAB_BAR.key));
+        float density = sample.getResources().getDisplayMetrics().density;
+        int width = sample.getWidth();
+        int side = Math.round(ScreenColors.CARD_SIDE_DP * density);
+        int inCard = side + Math.round(4 * density);
+        Bitmap shown = picture(sample);
+        int middle = sample.getHeight() / 2;
+        assertEquals("the page beside the card, left", Color.BLACK, shown.getPixel(side / 2, middle));
+        assertEquals("the page beside the card, right", Color.BLACK, shown.getPixel(width - 1 - side / 2, middle));
+        int card = picture(neighbour).getPixel(inCard, neighbour.getHeight() / 2);
+        assertNotEquals("the rows' card shows on the page", Color.BLACK, card);
+        assertEquals("the card between its edge and the sample, left", card, shown.getPixel(inCard, middle));
+        assertEquals("the card between its edge and the sample, right", card, shown.getPixel(width - 1 - inCard, middle));
+        int start = sample.getPaddingLeft();
+        assertEquals("the sample starts where the rows' text does", neighbour.getPaddingLeft(), start);
+        assertTrue("clear of the card's edge", start > side);
+        assertEquals("a round corner", card, shown.getPixel(start, sample.getPaddingTop()));
+        int scene = shown.getPixel(start + Math.round(14 * density), sample.getPaddingTop() + Math.round(6 * density));
+        assertTrue("the scene inside it: " + Integer.toHexString(scene), Color.blue(scene) > 200);
+        assertEquals("its full height inside the padding", Math.round(GlassPreview.STAGE_DP * density),
+                sample.getHeight() - sample.getPaddingTop() - sample.getPaddingBottom());
+    }
+
+    /** [preference]'s row, made and painted the way the list shows it, at 320 dp wide. */
+    private View drawn(Preference preference) {
+        View made = preference.getView(null, new FrameLayout(controller.get()));
+        int width = Math.round(320 * made.getResources().getDisplayMetrics().density);
+        made.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        made.layout(0, 0, width, made.getMeasuredHeight());
+        return made;
+    }
+
+    /** [row] drawn over the black settings page. */
+    private static Bitmap picture(View row) {
+        Bitmap bitmap = Bitmap.createBitmap(row.getWidth(), row.getHeight(), Bitmap.Config.ARGB_8888);
+        bitmap.eraseColor(Color.BLACK);
+        row.draw(new Canvas(bitmap));
+        return bitmap;
     }
 
     /** #720: with the Material look on, the sample is the solid pill in the bar's colors, the phone's own on Android 14 and newer. */

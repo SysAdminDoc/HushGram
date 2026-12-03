@@ -9,6 +9,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.RenderEffect;
 import android.graphics.RenderNode;
@@ -36,8 +37,13 @@ public final class GlassPreview extends View {
     public static final int BEND = 2;
 
     private static final int[] SCENE = {0xff3b82f6, 0xffa855f7, 0xfff97316, 0xff22c55e};
+    /** The sample's height, inside the row's padding. */
+    public static final int STAGE_DP = 132;
+    /** The sample's corners, a little inside the card's 14. */
+    public static final int STAGE_RADIUS_DP = 12;
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path stage = new Path();
     private final RectF pill = new RectF();
     private final RectF capsule = new RectF();
     private final int[] live = {-1, -1, -1};
@@ -107,7 +113,7 @@ public final class GlassPreview extends View {
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
         int width = MeasureSpec.getSize(widthSpec);
-        setMeasuredDimension(width, Math.round(132 * density));
+        setMeasuredDimension(width, Math.round(STAGE_DP * density) + getPaddingTop() + getPaddingBottom());
     }
 
     @Override
@@ -121,11 +127,30 @@ public final class GlassPreview extends View {
         if (node != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) node.discardDisplayList();
     }
 
+    /**
+     * The sample keeps inside the row's padding, which the settings page sets to its card's text column, so
+     * the card shows round it with its edges (#391). Its corners are rounded like the card's.
+     */
     @Override
     protected void onDraw(Canvas canvas) {
-        int width = getWidth();
-        int height = getHeight();
+        int width = getWidth() - getPaddingLeft() - getPaddingRight();
+        int height = getHeight() - getPaddingTop() - getPaddingBottom();
         if (width <= 0 || height <= 0) return;
+        int saved = canvas.save();
+        try {
+            canvas.translate(getPaddingLeft(), getPaddingTop());
+            float corner = STAGE_RADIUS_DP * density;
+            stage.rewind();
+            stage.addRoundRect(0, 0, width, height, corner, corner, Path.Direction.CW);
+            canvas.clipPath(stage);
+            drawSample(canvas, width, height);
+        } finally {
+            canvas.restoreToCount(saved);
+        }
+    }
+
+    /** The scene and the pill over it, in a [width] by [height] stage at the canvas's origin. */
+    private void drawSample(Canvas canvas, int width, int height) {
         blurred = false;
         boolean material = GlassTabBar.material();
         try {
