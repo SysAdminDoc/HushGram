@@ -349,6 +349,54 @@ public class HomeMarkedSuggestionsTest {
         assertFalse("For you's pages aren't Following's", report().contains(FeedSuggestions.FOLLOWING_ROUTE));
     }
 
+    /**
+     * #989 on the emulator: after a restart the marked post went from Home's store of the last run,
+     * with no page being parsed, and the first page lost only an ad. Following pages counts both.
+     */
+    @Test
+    public void aMarkedPostFromHomesStoreCountsOnFollowingPages() {
+        Settings.START_ON_FOLLOWING.save(true);
+        startedOnFollowing();
+        request(HiddenAccounts.FOLLOWING_SOURCE);
+        assertNull("from Home's store", home(suggested()));
+        FeedSuggestions.homePageStarts();
+        FeedSuggestions.adTakenOut();
+        Item post = friend();
+        assertSame(post, home(post));
+        FeedSuggestions.homePageParsed();
+
+        assertTrue(report(), report().contains(FeedSuggestions.FOLLOWING_ROUTE + ": 1 lists, 2 items, 2 removed"));
+        assertTrue(report(), report().contains("Removed: " + FeedSuggestions.AD + " 1, "
+                + FeedSuggestions.MARKED_SUGGESTION + " 1"));
+        assertTrue(report(), report().contains(FeedSuggestions.TYPES_ROUTE + ": 0 lists, 0 items, 1 removed"));
+    }
+
+    /** Hide the home feed and Home's other own reads count on Following pages from Home's store too, never on For you. */
+    @Test
+    public void homesOwnRemovalsFromItsStoreCountOnFollowingOnly() {
+        FollowingFeed.picked(Feed.FOLLOWING);
+        request(HiddenAccounts.FOLLOWING_SOURCE);
+        assertNull(HomeFeed.filter(friend(), () -> true));
+        assertTrue(report(), report().contains(FeedSuggestions.FOLLOWING_ROUTE + ": 0 lists, 0 items, 1 removed. Last reason: "
+                + HomeFeed.HOME_HIDDEN));
+
+        FeedFilterCounters.clear();
+        FollowingFeed.picked(Feed.BLENDED_FOR_YOU);
+        request("homecoming_all");
+        assertNull(HomeFeed.filter(friend(), () -> true));
+        Settings.START_ON_FOLLOWING.save(true);
+        Item post = suggested();
+        assertSame(post, home(post));
+        assertFalse("For you's store isn't Following's", report().contains(FeedSuggestions.FOLLOWING_ROUTE));
+
+        FollowingFeed.picked(Feed.FOLLOWING);
+        request(HiddenAccounts.FOLLOWING_SOURCE);
+        assertSame("outside a page the feed item helper can't tell Home's store from Explore", post,
+                FeedSuggestions.filter(post, markOf, followingOf, sponsoredOf));
+        FeedSuggestions.adTakenOut();
+        assertFalse(report(), report().contains(FeedSuggestions.FOLLOWING_ROUTE));
+    }
+
     /** As built, with no patch to fill them, the mark stubs read nothing and the real reads keep every post. */
     @Test
     public void asBuiltTheRealReadsKeepEveryPost() {

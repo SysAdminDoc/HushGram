@@ -738,9 +738,10 @@ public final class FeedSuggestions {
     }
 
     /**
-     * Counts [why] on {@link #FOLLOWING_ROUTE} when the item a filter has just taken out was read
-     * for a page of Home's Following feed. Hide ads, Hide Reels in the feed and Hide the home feed
-     * call it too. Never throws.
+     * Counts [why] on {@link #FOLLOWING_ROUTE} when the item a filter at the feed item helper has
+     * just taken out was read for a page of Home's Following feed. The helper also reads Home's
+     * store, Explore and the other feeds, which no page tells apart, so only a page counts. Hide ads
+     * and Hide Reels in the feed call it too. Never throws.
      */
     public static void followingTook(String why) {
         try {
@@ -751,10 +752,26 @@ public final class FeedSuggestions {
         }
     }
 
-    /** Counts [why] on {@link #TYPES_ROUTE}, and on {@link #FOLLOWING_ROUTE} for a page of Following. */
+    /**
+     * Counts [why] on {@link #FOLLOWING_ROUTE} for an item Home's own read has just taken out while
+     * Home is on its Following feed, from a page of its response or from its store of the last run.
+     * Home's read is Home's alone, so its store counts too: after a restart the marked suggestion of
+     * #989 went from the store, and with only a page counting, Following pages never showed it.
+     * Hide the home feed calls it too. Never throws.
+     */
+    static void homeFollowingTook(String why) {
+        try {
+            if (!FollowingFeed.FOLLOWING.equals(homeFeed())) return;
+            FeedFilterCounters.removed(FOLLOWING_ROUTE, 1, why);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FEED_SUGGESTIONS, FOLLOWING_ROUTE, failure);
+        }
+    }
+
+    /** Counts [why] on {@link #TYPES_ROUTE}, and on {@link #FOLLOWING_ROUTE} while Home is on Following. */
     private static void typesRemoved(String why) {
         FeedFilterCounters.removed(TYPES_ROUTE, 1, why);
-        followingTook(why);
+        homeFollowingTook(why);
     }
 
     /**

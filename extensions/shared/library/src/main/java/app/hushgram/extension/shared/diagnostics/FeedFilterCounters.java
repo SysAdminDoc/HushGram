@@ -26,10 +26,12 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public final class FeedFilterCounters {
     /**
-     * Sources are a fixed set plus one per late-insertion name, so this is well clear of what
-     * the app produces. The cap is here because a source string arrives from the host.
+     * Sources are a fixed set of named routes, and this has to stay clear of all of them: a route
+     * past the cap is dropped without a word, and at 64 against 70 names the last few a run reached
+     * never showed. FeedFilterRoutesTest counts the names. The cap is here because a source string
+     * could arrive from the host.
      */
-    private static final int MAX_SOURCES = 64;
+    static final int MAX_SOURCES = 128;
 
     /**
      * Distinct element kinds kept per route before the rest are counted together. A kind names a
