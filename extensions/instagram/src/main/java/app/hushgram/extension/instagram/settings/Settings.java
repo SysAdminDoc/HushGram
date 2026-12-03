@@ -97,6 +97,15 @@ public class Settings extends BaseSettings {
             new EnumSetting<>("hushgram_favorites_tab_target", NavigationTarget.OFF, false);
 
     /**
+     * The tab whose long press opens Instagram's Saved page (discussion #988), the way Saved tab on your
+     * profile opens it ({@link app.hushgram.extension.instagram.misc.ProfileSaved#openFromTab}). It rides
+     * the same tab hooks as {@link #NAVIGATION_SETTINGS_TARGET}; when another choice names the same tab,
+     * those come first. Off to start.
+     */
+    public static final EnumSetting<NavigationTarget> SAVED_TAB_TARGET =
+            new EnumSetting<>("hushgram_saved_tab_target", NavigationTarget.OFF, false);
+
+    /**
      * Leaves the HushGram row out of Instagram's own settings menu while another way in works
      * ({@link SettingsEntry#menuRowLeftOut}): the launcher shortcut or the logo's long press with its
      * switch on, the chosen tab on a button Instagram built ({@link NavigationSettings#opensFromATab}),

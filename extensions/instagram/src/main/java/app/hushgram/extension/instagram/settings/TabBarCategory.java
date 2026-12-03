@@ -13,6 +13,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.homeButtonsSideRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.info;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.mark;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.savedTabRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.startTabRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.tabBarLayoutRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.tapSoundVolumeRow;
@@ -169,6 +170,9 @@ final class TabBarCategory {
                                 + "Instagram after changing it.")));
                 glass.addPreference(glassReelsHideRow(context));
             }
+            // Last, on any bar: what a tab's long press opens (discussion #988). Instagram's bar has no room
+            // for a tab of HushGram's own, so a tab's long press is the way in.
+            glass.addPreference(savedTabRow(context));
         }
     }
 }

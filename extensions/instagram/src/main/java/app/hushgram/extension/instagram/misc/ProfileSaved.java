@@ -399,6 +399,15 @@ public final class ProfileSaved {
     }
 
     /**
+     * Opens Instagram's Saved screen over [activity] for a tab's long press (discussion #988), as the
+     * bookmark on your profile does. False, with nothing opened, when this build has no Saved screen or
+     * [activity] holds no session, so the tab keeps its own action. Never throws.
+     */
+    public static boolean openFromTab(Activity activity) {
+        return activity != null && openSavedScreen(activity);
+    }
+
+    /**
      * Opens Saved. Instagram's Saved screen comes first. A build without it, or a screen holding no session,
      * falls back to the menu and its row labelled Saved, which is only found while the label is English or
      * HushGram's translation.

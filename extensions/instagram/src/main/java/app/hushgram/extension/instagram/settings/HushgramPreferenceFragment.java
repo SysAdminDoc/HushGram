@@ -900,6 +900,10 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 if (Settings.SWIPE_SAVED_REELS.key.equals(key)) {
                     aliases.append(' ').append(L10n.t("Saved")).append(" saved collection collections bookmark");
                 }
+                // Instagram's Saved page is the bookmark, and it holds the collections (discussion #988).
+                if (Settings.SAVED_TAB_TARGET.key.equals(key)) {
+                    aliases.append(' ').append(L10n.t("Saved")).append(" saved collection collections bookmark bookmarks");
+                }
                 // Instagram's menu calls clear mode Full screen (#480).
                 if (Settings.KEEP_REEL_CLEAR_MODE.key.equals(key) || Settings.START_REEL_CLEAR_MODE.key.equals(key)
                         || Settings.QUIET_REEL_CLEAR_MODE.key.equals(key) || Settings.CLEAR_MODE_SEEK_BAR.key.equals(key)
@@ -5337,11 +5341,17 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         return tabRow(context, NavigationRow.Use.FAVORITES);
     }
 
+    /** The row choosing the tab whose long press opens Saved (discussion #988), on the Tab bar page. */
+    static NavigationRow savedTabRow(Context context) {
+        return tabRow(context, NavigationRow.Use.SAVED);
+    }
+
     private static NavigationRow tabRow(Context context, NavigationRow.Use use) {
         EnumSetting<NavigationTarget> setting = use == NavigationRow.Use.QUALITY ? Settings.QUALITY_TAB_TARGET
                 : use == NavigationRow.Use.GHOST ? Settings.GHOST_TAB_TARGET
                 : use == NavigationRow.Use.SAVED_PROFILES ? Settings.SAVED_PROFILES_TAB_TARGET
                 : use == NavigationRow.Use.FAVORITES ? Settings.FAVORITES_TAB_TARGET
+                : use == NavigationRow.Use.SAVED ? Settings.SAVED_TAB_TARGET
                 : Settings.NAVIGATION_SETTINGS_TARGET;
         NavigationRow row = new NavigationRow(context, use);
         row.setKey(setting.key);
@@ -5349,6 +5359,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 : use == NavigationRow.Use.GHOST ? L10n.t("Turn Ghost mode on or off with a tab long press")
                 : use == NavigationRow.Use.SAVED_PROFILES ? L10n.t("Open Saved profiles with a tab long press")
                 : use == NavigationRow.Use.FAVORITES ? L10n.t("Open Favorites with a tab long press")
+                : use == NavigationRow.Use.SAVED ? L10n.t("Open Saved with a tab long press")
                 : L10n.t("Open settings with a tab long press"));
         row.setDialogTitle(L10n.t("Choose a tab"));
         row.setNegativeButtonText(L10n.t("Cancel"));
@@ -10565,9 +10576,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     static final class NavigationRow extends ListPreference {
         /**
          * What the chosen tab's long press does: open HushGram, the quality picker (#93), Ghost mode
-         * (#255), Saved profiles (#629) or Favorites (#643).
+         * (#255), Saved profiles (#629), Favorites (#643) or Saved (discussion #988).
          */
-        enum Use { SETTINGS, QUALITY, GHOST, SAVED_PROFILES, FAVORITES }
+        enum Use { SETTINGS, QUALITY, GHOST, SAVED_PROFILES, FAVORITES, SAVED }
         private String summary;
         private final Use use;
         NavigationRow(Context context) { this(context, Use.SETTINGS); }
@@ -10611,6 +10622,16 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                         : L10n.f("Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and "
                                 + "other tabs stay the same. If the same tab opens HushGram, picks the playback quality, "
                                 + "turns Ghost mode or opens Saved profiles, that comes first.", navigationLabel(target));
+                setSummary(summary);
+                return;
+            }
+            if (use == Use.SAVED) {
+                summary = target == NavigationTarget.OFF
+                        ? L10n.t("Tab long presses keep Instagram's own action. Choose one to open your Saved posts and reels instead.")
+                        : L10n.f("Long press %1$s to open your Saved posts and reels instead of that tab's usual action. "
+                                + "Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the "
+                                + "playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.",
+                                navigationLabel(target));
                 setSummary(summary);
                 return;
             }
