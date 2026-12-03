@@ -47,7 +47,7 @@ Every HushGram release, newest first.
 * `Only at the sides` is new under `Hold for 2x on video stories`. A hold in the middle of a video story pauses it the way Instagram does, and a hold at either side plays it at 2x. Starts off. Asked for in #967.
 * `Swipe through saved reels` is new under Reels. A reel opened from Saved or a collection swipes only through the reels saved there and stops at the last one. Starts off. `Hide captions` moved to Comments to make room. Asked for in #983.
 * `Open Saved with a tab long press` is new under Tab bar. A long press on the tab you pick opens Saved, glass tab bar or not. Starts off. Another long press choice on that tab goes first. Asked for in discussion #988.
-* A chat's long press menu in your inbox has `Set as the shortcut chat`, and `Open the shortcut chat with a tab long press` under Tab bar opens that chat from the tab you pick. Only the chat's id is kept, for each account, and an export leaves it out. Asked for in discussion #988.
+* A chat's long press menu ends with `Shortcut`, and `Open the shortcut chat with a tab long press` under Tab bar opens that chat in the app. Only its id is kept, per account, and exports leave it out. Asked for in discussion #988.
 
 ### Bug Fixes
 
@@ -74,6 +74,7 @@ Every HushGram release, newest first.
 * The buttons below a story now sit evenly spaced with Like and Share, and the story time starts past a corner picture. Reported in #891.
 * `App icon` now shows each choice's own icon even under a phone icon theme, and says when the theme draws its own. `Settings page name` says which page it renames. Reported in #951.
 * Posts from accounts you don't follow, "Suggested for you" ones included, no longer slip into the top of Following after a restart, and `Only accounts you follow` works without `Start Home on Following`. Reported in #952, #925 and #989.
+* Diagnostics shows every feed filter's counts again. On a long run the last few could go missing from the export. It also counts what each switch takes off Following, including what Home kept from before a restart. Reported in #989.
 * With `Hide the Like button` on, the comment button moves into the heart's place and lines up with the date under the post. Reported in discussion #877.
 * With `Drop quality to keep playing` on, a reel Instagram loaded ahead no longer counts as stalled, so new videos stop starting below the quality you picked on a fast connection. Reported in #761.
 * With `Start feed videos with sound` on, feed videos start with sound again after a call or another app took the sound. Reported in #820.
