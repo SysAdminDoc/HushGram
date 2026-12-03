@@ -285,9 +285,12 @@ public final class SettingsDialog extends DialogFragment {
         bar.setText(L10n.t(getContext(), "Tap to apply changes"));
         bar.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         bar.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        bar.setGravity(Gravity.CENTER_VERTICAL);
+        // In the middle of the bar (Matt, 2026-12-03). The text centres between the glyph's tile and
+        // the chevron, so both ends keep the same padding and paintRestart gives the chevron the
+        // tile's width: the gap on each side matches and the middle of the text is the bar's.
+        bar.setGravity(Gravity.CENTER);
         bar.setMinHeight(dp(56));
-        bar.setPaddingRelative(dp(16), dp(12), dp(20), dp(12));
+        bar.setPaddingRelative(dp(16), dp(12), dp(16), dp(12));
         bar.setCompoundDrawablePadding(dp(14));
         paintRestart(bar);
         bar.setFocusable(true);
@@ -338,7 +341,9 @@ public final class SettingsDialog extends DialogFragment {
                 new android.graphics.drawable.InsetDrawable(glyph, inset)});
         tile.setBounds(0, 0, dp(CategoryTiles.TILE_DP), dp(CategoryTiles.TILE_DP));
         ScreenColors.Chevron chevron = new ScreenColors.Chevron(Color.WHITE, dp(2), 0);
-        chevron.setBounds(0, 0, dp(16), dp(24));
+        // As wide as the tile, so the centred text sits in the middle of the bar. The chevron draws
+        // in the middle of its bounds, the same distance from its edge as the tile's middle.
+        chevron.setBounds(0, 0, dp(CategoryTiles.TILE_DP), dp(24));
         bar.setCompoundDrawablesRelative(tile, null, chevron, null);
         android.graphics.drawable.GradientDrawable surface = new android.graphics.drawable.GradientDrawable();
         surface.setColor(RESTART_GREEN);

@@ -549,6 +549,32 @@ public class SettingsRedesignTest {
         }
     }
 
+    /**
+     * "Tap to apply changes" sits in the middle of the green bar (Matt, 2026-12-03), with the
+     * restart glyph's tile and the chevron the same distance in from either end.
+     */
+    @Test public void restartNowTextSitsInTheMiddleOfTheBar() throws Exception {
+        openDialog();
+        openPage("Feed");
+        TextView bar = dialog.getView().findViewById(SettingsDialog.RESTART_ID);
+        TwoStatePreference following = (TwoStatePreference) page.findPreference(Settings.START_ON_FOLLOWING.key);
+        following.setChecked(!following.isChecked());
+        ShadowLooper.idleMainLooper();
+        assertEquals(View.VISIBLE, bar.getVisibility());
+        int width = 1000;
+        bar.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        bar.layout(0, 0, width, bar.getMeasuredHeight());
+        android.text.Layout text = bar.getLayout();
+        assertEquals("one line at this width", 1, text.getLineCount());
+        float middle = bar.getCompoundPaddingLeft() + text.getLineLeft(0) + text.getLineWidth(0) / 2f;
+        float dp = bar.getResources().getDisplayMetrics().density;
+        assertEquals("the text's middle is the bar's", width / 2f, middle, dp);
+        Drawable[] ends = bar.getCompoundDrawablesRelative();
+        assertEquals("the tile and the chevron take the same width", ends[0].getBounds().width(), ends[2].getBounds().width());
+        assertEquals("both ends keep the same padding", bar.getPaddingStart(), bar.getPaddingEnd());
+    }
+
     private static double luminance(int color) {
         return 0.2126 * linear(Color.red(color)) + 0.7152 * linear(Color.green(color)) + 0.0722 * linear(Color.blue(color));
     }
