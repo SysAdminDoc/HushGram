@@ -422,8 +422,13 @@ public final class SettingsEntry {
     /** Injected at the start of the main activity's {@code onNewIntent}. */
     public static void onNewIntent(Activity activity, Intent intent) {
         try {
-            if (noteIntent(intent)) ShortcutCover.show(activity);
-            else if (leavesSettings(intent)) closeForLink(activity);
+            if (noteIntent(intent)) {
+                ShortcutCover.show(activity);
+            } else {
+                // A link or notification that brings back a restore opens what it's for, not Home (#929).
+                TabStart.newIntent(intent);
+                if (leavesSettings(intent)) closeForLink(activity);
+            }
             if (openPending) OpenWhenResumed.openWhenSettled(activity);
         } catch (Exception ex) {
             Logger.printException(() -> "Settings entry: onNewIntent failure", ex);

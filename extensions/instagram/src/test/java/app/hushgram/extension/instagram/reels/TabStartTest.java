@@ -33,6 +33,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.instagram.settings.SettingsEntry;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.BaseSettings;
@@ -143,11 +144,11 @@ public class TabStartTest {
 
         TabStart.activityCreated(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.instagram.com/reel/abc/")), null);
         assertSame("a reel opened over the open app", Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
-        TabStart.activityDestroyed();
+        TabStart.activityDestroyed(false);
         TabStart.noteResumed();
         assertSame("back to the open app on Reels", Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
 
-        TabStart.activityDestroyed();
+        TabStart.activityDestroyed(false);
         TabStart.activityCreated(launcher(), null);
         assertSame("asked ahead of the new start's list", Tab.FEED, ReelsTab.tab(Tab.FEED));
         ReelsTab.tabs(BAR);
@@ -155,10 +156,60 @@ public class TabStartTest {
         String report = String.join(" | ", HookStatus.report());
         assertTrue(report, report.contains("Start tab applied 2"));
 
-        TabStart.activityDestroyed();
+        TabStart.activityDestroyed(false);
         TabStart.activityCreated(launcher(), new Bundle());
         ReelsTab.tabs(BAR);
         assertSame("a start that restores its state", Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
+    }
+
+    /**
+     * #929: on some phones Instagram 457 shows its splash screen in place of the activity it was
+     * opening until the app is ready, then recreates it as the real one. The real one, created with
+     * the splash screen's saved state in the same process, is the same start. Always Home still swaps
+     * the Reels it asks for, though the splash screen resumed long before, and a restore that came
+     * back behind the splash screen opens Home once the real activity has resumed.
+     */
+    @Test
+    public void aStartBehindTheSplashScreenIsTheSameStart() {
+        Settings.START_TAB.save(StartTab.ALWAYS_HOME);
+        Activity splash = Robolectric.buildActivity(Activity.class).setup().get();
+        Activity main = Robolectric.buildActivity(Activity.class).setup().get();
+        List<Object> switched = new ArrayList<>();
+        SearchHeaderButton.selectForTests = (on, tab) -> {
+            if (on != main) return 0;
+            switched.add(tab);
+            return 1;
+        };
+        Bundle marked = new Bundle();
+        marked.putBoolean("async_app_init_recreate", true);
+
+        TabStart.activityCreated(launcher(), null);
+        resumeAndSettle(splash);
+        ShadowSystemClock.advanceBy(Duration.ofMillis(TabStart.STARTUP_MS + 1));
+        TabStart.activityDestroyed(true);
+        TabStart.activityCreated(launcher().putExtra("splash_done", true), marked);
+        ReelsTab.tabs(BAR);
+        assertSame("the real activity's first ask", Tab.FEED, ReelsTab.tab(Tab.CLIPS));
+        resumeAndSettle(main);
+        assertTrue(switched.toString(), switched.isEmpty());
+
+        TabStart.forgetForTests();
+        Bundle state = saved("CLIPS", "FEED", "CLIPS");
+        TabStart.activityCreated(launcher(), state);
+        resumeAndSettle(splash);
+        assertTrue("the splash screen has no tabs", switched.isEmpty());
+        TabStart.activityDestroyed(true);
+        TabStart.activityCreated(launcher(), state);
+        ReelsTab.tabs(BAR);
+        assertSame(Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
+        resumeAndSettle(main);
+        assertEquals("Home on the real activity", Arrays.asList(Tab.FEED), switched);
+
+        String report = String.join(" | ", HookStatus.report());
+        assertTrue(report, report.contains("Recreated in the same process 2"));
+        assertTrue(report, report.contains("Start tab applied 1"));
+        assertTrue(report, report.contains("Start tab applied after a restore 1"));
+        assertFalse(report, report.contains("Started another way"));
     }
 
     /**
@@ -167,8 +218,8 @@ public class TabStartTest {
      * as the first activity of a new process, and Instagram puts its Reels back over any answer to
      * the first ask. Always Home counts that as a start and switches the tab host to Home once the
      * activity has resumed, also when the ask comes after the resume. A rotation recreates it with
-     * saved state in the same process and stays on Reels, a link's restore stays, and the other
-     * choices leave a restore alone.
+     * saved state in the same process and stays on Reels. A task a link first opened is rebuilt the
+     * same way and goes to Home too, and the other choices leave a restore alone.
      */
     @Test
     public void alwaysHomeSwitchesARestoreInANewProcessToHome() {
@@ -195,7 +246,7 @@ public class TabStartTest {
         ShadowSystemClock.advanceBy(Duration.ofMillis(TabStart.STARTUP_MS + 1));
         assertSame("a tap on Reels", Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
 
-        TabStart.activityDestroyed();
+        TabStart.activityDestroyed(true);
         TabStart.activityCreated(launcher(), new Bundle());
         ReelsTab.tabs(BAR);
         assertSame("a rotation on Reels", Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
@@ -216,8 +267,10 @@ public class TabStartTest {
         TabStart.activityCreated(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.instagram.com/reel/abc/")),
                 new Bundle());
         ReelsTab.tabs(BAR);
-        assertSame("a reel link's restore", Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
+        assertSame("a reel link's restore asks for Reels", Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
         TabStart.activityResumed(activity);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("a reel link's restore", Arrays.asList(Tab.FEED, Tab.FEED, Tab.FEED), switched);
 
         TabStart.forgetForTests();
         Settings.START_TAB.save(StartTab.SEARCH);
@@ -226,13 +279,180 @@ public class TabStartTest {
         assertSame("Search leaves a restore", Tab.FEED, ReelsTab.tab(Tab.FEED));
         TabStart.activityResumed(activity);
         Shadows.shadowOf(Looper.getMainLooper()).idle();
-        assertEquals("only Always Home switches", 2, switched.size());
+        assertEquals("only Always Home switches", 3, switched.size());
 
         String report = String.join(" | ", HookStatus.report());
-        assertTrue(report, report.contains("Start tab applied after a restore 2"));
-        assertTrue(report, report.contains("Restored in a new process 3"));
-        assertTrue(report, report.contains("Started another way 2"));
+        assertTrue(report, report.contains("Start tab applied after a restore 3"));
+        assertTrue(report, report.contains("Restored in a new process 4"));
+        assertTrue(report, report.contains("Recreated in the same process 1"));
+        assertTrue(report, report.contains("Restore asked for Reels 3"));
+        assertFalse(report, report.contains("Started another way"));
         assertFalse(report, report.contains("Start tab applied 1"));
+    }
+
+    /** The state Instagram 457's main activity saves: its tab host's tabs, the open one last, and the open tab when its tabs swipe. */
+    private static Bundle saved(String selected, String... backStack) {
+        Bundle state = new Bundle();
+        state.putStringArrayList("NavigationController.BUNDLE_KEY_BACK_STACK", new ArrayList<>(Arrays.asList(backStack)));
+        if (selected != null) state.putString("InstagramMainActivity.selected_tab", selected);
+        return state;
+    }
+
+    /** Records each switch the tab host is asked for, as the patched {@code select} would make it. */
+    private static List<Object> recordSwitches() {
+        List<Object> switched = new ArrayList<>();
+        SearchHeaderButton.selectForTests = (activity, tab) -> {
+            switched.add(tab);
+            return 1;
+        };
+        return switched;
+    }
+
+    /** The start's activity resumes, as the lifecycle callbacks report it, and the main thread catches up. */
+    private static void resumeAndSettle(Activity activity) {
+        TabStart.noteResumed();
+        TabStart.activityResumed(activity);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    /**
+     * #929: on 457, when the tabs swipe sideways, the main activity saves the open tab. Brought back
+     * in a new process it asks for Home as it starts, then pages straight to the tab it saved and
+     * asks for that one again from its restore, after the start's ask was spent. Some builds page
+     * there with no ask at all. Always Home opens Home once the activity has resumed either way.
+     */
+    @Test
+    public void alwaysHomeSwitchesARestoreThatWasOnReelsWhenTheTabsSwipe() {
+        Settings.START_TAB.save(StartTab.ALWAYS_HOME);
+        List<Object> switched = recordSwitches();
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+
+        TabStart.activityCreated(launcher(), saved("CLIPS", "FEED", "CLIPS"));
+        ReelsTab.tabs(BAR);
+        assertSame("the start's own ask", Tab.FEED, ReelsTab.tab(Tab.FEED));
+        assertSame("the restore asking for the tab it saved", Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertTrue("nothing switches before it resumes", switched.isEmpty());
+        resumeAndSettle(activity);
+        assertEquals("Home once it resumed", Arrays.asList(Tab.FEED), switched);
+        resumeAndSettle(activity);
+        assertEquals("a second resume", 1, switched.size());
+
+        TabStart.forgetForTests();
+        TabStart.activityCreated(launcher(), saved(null, "FEED", "CLIPS"));
+        ReelsTab.tabs(BAR);
+        assertSame(Tab.FEED, ReelsTab.tab(Tab.FEED));
+        resumeAndSettle(activity);
+        assertEquals("paged to Reels with no ask", Arrays.asList(Tab.FEED, Tab.FEED), switched);
+        ShadowSystemClock.advanceBy(Duration.ofMillis(TabStart.STARTUP_MS + 1));
+        assertSame("a tap on Reels", Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(2, switched.size());
+
+        String report = String.join(" | ", HookStatus.report());
+        assertTrue(report, report.contains("Restore was on Reels 2"));
+        assertTrue(report, report.contains("Start tab applied after a restore 2"));
+    }
+
+    /**
+     * #929: Android keeps the intent that first opened the task, so a task a notification, a link or
+     * a launcher that adds extras first opened comes back with that intent after its process died.
+     * It's still a restore, and Always Home opens Home once it's back on Reels.
+     */
+    @Test
+    public void alwaysHomeSwitchesARestoreWhateverFirstOpenedTheTask() {
+        Settings.START_TAB.save(StartTab.ALWAYS_HOME);
+        List<Object> switched = recordSwitches();
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        Intent notification = launcher().putExtra("notification_id", "1");
+        Intent link = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.instagram.com/reel/abc/"));
+        Intent withExtras = launcher().putExtra("profile", 0);
+        for (Intent first : new Intent[] {notification, link, withExtras, null}) {
+            TabStart.forgetForTests();
+            TabStart.activityCreated(first, saved(null, "FEED", "CLIPS"));
+            ReelsTab.tabs(BAR);
+            assertSame("the restore's own ask", Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
+            resumeAndSettle(activity);
+        }
+        assertEquals(Arrays.asList(Tab.FEED, Tab.FEED, Tab.FEED, Tab.FEED), switched);
+        String report = String.join(" | ", HookStatus.report());
+        assertTrue(report, report.contains("Restored in a new process 4"));
+        assertTrue(report, report.contains("Start tab applied after a restore 4"));
+        assertFalse(report, report.contains("Started another way"));
+    }
+
+    /**
+     * A link or a notification that brings a restore back is delivered to it as a new intent before
+     * it resumes, and opens what it's for. The icon's own intent, which can come the same way, still
+     * lands on Home.
+     */
+    @Test
+    public void aLinkOrNotificationThatBringsARestoreBackOpensWhatItsFor() {
+        Settings.START_TAB.save(StartTab.ALWAYS_HOME);
+        List<Object> switched = recordSwitches();
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        Intent link = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.instagram.com/reel/abc/"));
+        Intent notification = launcher().putExtra("notification_id", "1");
+        for (Intent opens : new Intent[] {link, notification}) {
+            TabStart.forgetForTests();
+            TabStart.activityCreated(launcher(), saved("CLIPS", "FEED", "CLIPS"));
+            ReelsTab.tabs(BAR);
+            assertSame(Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
+            SettingsEntry.onNewIntent(activity, opens);
+            resumeAndSettle(activity);
+        }
+        assertTrue("a link or a notification keeps its tab", switched.isEmpty());
+
+        TabStart.forgetForTests();
+        TabStart.activityCreated(launcher(), saved("CLIPS", "FEED", "CLIPS"));
+        ReelsTab.tabs(BAR);
+        SettingsEntry.onNewIntent(activity, launcher());
+        resumeAndSettle(activity);
+        assertEquals("the icon's intent", Arrays.asList(Tab.FEED), switched);
+
+        String report = String.join(" | ", HookStatus.report());
+        assertTrue(report, report.contains("Start tab left to a link or notification after a restore 2"));
+    }
+
+    /**
+     * A restore that wasn't on Reels stays where it was, and a tap on Reels just after it resumed is
+     * the person's. Paused, or with another choice, a restore on Reels stays too.
+     */
+    @Test
+    public void aRestoreThatWasNotOnReelsStaysWhereItWas() {
+        Settings.START_TAB.save(StartTab.ALWAYS_HOME);
+        List<Object> switched = recordSwitches();
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+
+        TabStart.activityCreated(launcher(), saved("PROFILE", "FEED", "PROFILE"));
+        ReelsTab.tabs(BAR);
+        assertSame(Tab.PROFILE, ReelsTab.tab(Tab.PROFILE));
+        resumeAndSettle(activity);
+        assertSame("a tap on Reels just after", Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+
+        TabStart.forgetForTests();
+        Settings.START_TAB.save(StartTab.PROFILE);
+        TabStart.activityCreated(launcher(), saved("CLIPS", "FEED", "CLIPS"));
+        ReelsTab.tabs(BAR);
+        assertSame("another choice", Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
+        resumeAndSettle(activity);
+
+        TabStart.forgetForTests();
+        Settings.START_TAB.save(StartTab.ALWAYS_HOME);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        try {
+            TabStart.activityCreated(launcher(), saved("CLIPS", "FEED", "CLIPS"));
+            ReelsTab.tabs(BAR);
+            assertSame("paused", Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
+            resumeAndSettle(activity);
+        } finally {
+            PauseForTests.resume();
+        }
+        assertTrue(switched.toString(), switched.isEmpty());
+
+        String report = String.join(" | ", HookStatus.report());
+        assertTrue(report, report.contains("Restore left alone, not on Reels 1"));
     }
 
     /**
