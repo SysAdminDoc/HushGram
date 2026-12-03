@@ -44,8 +44,8 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 
 /**
- * Your account could get banned at the top of the settings, which nothing hides, and If your
- * account gets suspended at the bottom, just above Support HushGram (Matt, 2026-12-03).
+ * Your account could get banned at the top of the settings until Got it takes it off for good, and
+ * If your account gets suspended at the bottom, just above Support HushGram (Matt, 2026-12-03).
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30)
@@ -66,6 +66,7 @@ public class RiskNoticeTest {
         Settings.CATEGORY_PAGES.resetToDefault();
         Settings.CATEGORY_OWN_PAGE.resetToDefault();
         Settings.CATEGORY_GRID.resetToDefault();
+        Settings.RISK_NOTICE_DISMISSED.resetToDefault();
         shadowOf(RuntimeEnvironment.getApplication()).checkActivities(false);
     }
 
@@ -82,13 +83,56 @@ public class RiskNoticeTest {
             assertTrue("its own card", ScreenColors.closesCard(notice));
             assertEquals("Your account could get banned", String.valueOf(notice.getTitle()));
             assertEquals(SUMMARY, String.valueOf(notice.getSummary()));
-            assertFalse("no button", notice.isSelectable());
-            assertNull("nothing on it hides it", notice.getOnPreferenceClickListener());
+            assertFalse("the card itself is no button", notice.isSelectable());
+            assertNull("a tap on its text does nothing", notice.getOnPreferenceClickListener());
+            assertTrue("Got it is on it", notice instanceof HushgramPreferenceFragment.RiskNotice);
             assertFalse(notice.isPersistent());
         }
     }
 
-    /** It's there on every open, paused or not: there's no tap or switch that takes it away. */
+    /**
+     * Got it, under the text at the card's end, takes the notice off at once and on every later
+     * open, as pages and as one long list. If your account gets suspended stays at the bottom.
+     */
+    @Test
+    public void gotItTakesItOffForGood() throws Exception {
+        Settings.CATEGORY_PAGES.save(true);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = opened(controller);
+            PreferenceScreen screen = page.getPreferenceScreen();
+            Preference notice = screen.findPreference(HushgramPreferenceFragment.RISK_NOTICE_KEY);
+            View row = render(controller, page, notice);
+            android.widget.TextView gotIt = row.findViewWithTag(HushgramPreferenceFragment.RiskNotice.GOT_IT);
+            assertNotNull("Got it on the card", gotIt);
+            assertEquals("Got it", gotIt.getText().toString());
+            assertTrue(gotIt.isClickable());
+            ListAdapter adapter = screen.getRootAdapter();
+            int at = -1;
+            for (int i = 0; i < adapter.getCount(); i++) if (adapter.getItem(i) == notice) at = i;
+            assertSame("the list hands the card its own view back", row, adapter.getView(at, row, new FrameLayout(controller.get())));
+            assertEquals("one Got it however often it binds", 1, tagged(row, HushgramPreferenceFragment.RiskNotice.GOT_IT));
+            assertFalse("not dismissed before the tap", Settings.RISK_NOTICE_DISMISSED.savedValue());
+
+            assertTrue(gotIt.performClick());
+            ShadowLooper.idleMainLooper();
+            assertTrue(Settings.RISK_NOTICE_DISMISSED.savedValue());
+            assertNull("off the page at once", screen.findPreference(HushgramPreferenceFragment.RISK_NOTICE_KEY));
+            assertEquals(SettingsHeader.KEY, screen.getPreference(0).getKey());
+            assertEquals("Search moves up under the header", "hushgram_settings_search", screen.getPreference(1).getKey());
+            assertNotNull("what to do if suspended stays", screen.findPreference(HushgramPreferenceFragment.SUSPENDED_KEY));
+        }
+        for (boolean pages : new boolean[]{true, false}) {
+            Settings.CATEGORY_PAGES.save(pages);
+            try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+                PreferenceScreen screen = opened(controller).getPreferenceScreen();
+                assertEquals(pages + ": gone on the next open", -1, indexOf(screen, HushgramPreferenceFragment.RISK_NOTICE_KEY));
+                assertEquals(pages + "", "hushgram_settings_search", screen.getPreference(1).getKey());
+                assertNotNull(pages + "", screen.findPreference(HushgramPreferenceFragment.SUSPENDED_KEY));
+            }
+        }
+    }
+
+    /** It's there on every open, paused or not, until Got it: no switch or Pause takes it away. */
     @Test
     public void everyOpenShowsItPausedOrNot() throws Exception {
         for (boolean paused : new boolean[]{false, true}) {
@@ -447,6 +491,16 @@ public class RiskNoticeTest {
         Utils.awaitBackgroundTasksForTests();
         ShadowLooper.idleMainLooper();
         return page;
+    }
+
+    /** How many views in [view], itself included, carry [tag]. */
+    private static int tagged(View view, Object tag) {
+        int count = tag.equals(view.getTag()) ? 1 : 0;
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) count += tagged(group.getChildAt(i), tag);
+        }
+        return count;
     }
 
     private static int indexOf(PreferenceGroup group, String key) {

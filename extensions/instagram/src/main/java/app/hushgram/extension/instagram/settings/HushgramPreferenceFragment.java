@@ -789,10 +789,10 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         status.setOrder(-40);
         screen.addPreference(status);
         // The risk notice comes first, under the header, then Search and, in the long list, the list
-        // switch; recovery follows them.
+        // switch; recovery follows them. Got it takes the notice off for good.
         riskNotice = null;
-        if (!riskNoticeOffForTests) {
-            Preference notice = riskNotice = riskNotice(context);
+        if (!riskNoticeOffForTests && !Settings.RISK_NOTICE_DISMISSED.savedValue()) {
+            Preference notice = riskNotice = riskNotice(context, this::dismissRiskNotice);
             notice.setOrder(-55);
             screen.addPreference(notice);
         }
@@ -4614,10 +4614,11 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     /**
      * Your account could get banned, at the top of the home page for good (Matt, 2026-12-03): Meta
      * can suspend an account on a modified Instagram, and the switches with a red "!" are ones Meta
-     * can see. Plain text with no tap, so nothing hides it. The "!" is {@link MetaSees}' red one.
+     * can see. Plain text, and Got it at its end takes it off for good (Matt, 2026-12-03). The "!"
+     * is {@link MetaSees}' red one.
      */
-    private static Preference riskNotice(Context context) {
-        Row notice = new Row(context);
+    private static Preference riskNotice(Context context, Runnable gotIt) {
+        RiskNotice notice = new RiskNotice(context, gotIt);
         notice.setPersistent(false);
         notice.setKey(RISK_NOTICE_KEY);
         notice.setSelectable(false);
@@ -4630,6 +4631,19 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 + "app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if "
                 + "you're worried. If your account really matters to you, try HushGram on a spare account first."));
         return notice;
+    }
+
+    /**
+     * Got it on the risk notice: it leaves the page now and stays off on every later open. If your
+     * account gets suspended, near the bottom, still says what to do.
+     */
+    private void dismissRiskNotice() {
+        Settings.RISK_NOTICE_DISMISSED.save(true);
+        Preference notice = riskNotice;
+        riskNotice = null;
+        PreferenceScreen screen = getPreferenceScreen();
+        if (notice != null && screen != null && notice.getParent() == screen) screen.removePreference(notice);
+        if (screen != null) filterSettings();
     }
 
     /**
@@ -9791,7 +9805,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     }
 
     /** A row of text, which a screen reader calls a button when a tap does something. */
-    static final class Row extends Preference implements ImmediateAction {
+    static class Row extends Preference implements ImmediateAction {
         /** Set on a row whose tap does what it says at once, which then goes without a chevron. */
         boolean actsAtOnce;
 
@@ -9813,6 +9827,50 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             view.setAccessibilityLiveRegion(("hushgram_export_configuration".equals(getKey())
                     || "hushgram_settings_search_empty".equals(getKey()))
                     ? View.ACCESSIBILITY_LIVE_REGION_POLITE : View.ACCESSIBILITY_LIVE_REGION_NONE);
+        }
+    }
+
+    /**
+     * The risk notice's card: the red "!", its title and text, and Got it at its end under the text,
+     * which takes the notice off for good (Matt, 2026-12-03). A class of its own, so the list never
+     * hands its view, Got it and all, to another row.
+     */
+    static final class RiskNotice extends Row {
+        static final String GOT_IT = "hushgram_risk_notice_got_it";
+        private final Runnable gotIt;
+
+        RiskNotice(Context context, Runnable gotIt) {
+            super(context);
+            this.gotIt = gotIt;
+        }
+
+        @Override
+        protected void onBindView(View view) {
+            super.onBindView(view);
+            TextView summary = view.findViewById(android.R.id.summary);
+            if (summary == null || !(summary.getParent() instanceof android.view.ViewGroup)) return;
+            android.view.ViewGroup texts = (android.view.ViewGroup) summary.getParent();
+            TextView button = texts.findViewWithTag(GOT_IT);
+            if (button == null) {
+                button = PageHero.link(view.getContext(), L10n.t("Got it"), GOT_IT);
+                android.view.ViewGroup.LayoutParams place;
+                if (texts instanceof RelativeLayout) {
+                    // Under the text, at its end, where a dialog keeps its button.
+                    RelativeLayout.LayoutParams under = new RelativeLayout.LayoutParams(
+                            android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                    under.addRule(RelativeLayout.BELOW, android.R.id.summary);
+                    under.addRule(RelativeLayout.ALIGN_PARENT_END);
+                    place = under;
+                } else {
+                    LinearLayout.LayoutParams under = new LinearLayout.LayoutParams(
+                            android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                    under.gravity = android.view.Gravity.END;
+                    place = under;
+                }
+                texts.addView(button, place);
+            }
+            PageHero.paintLink(button, ScreenColors.current());
+            button.setOnClickListener(tapped -> gotIt.run());
         }
     }
 

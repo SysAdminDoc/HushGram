@@ -143,6 +143,8 @@ public final class SettingsContextRule extends ExternalResource {
         app.hushgram.extension.instagram.settings.Settings.CATEGORY_PAGES.resetToDefault();
         app.hushgram.extension.instagram.settings.Settings.CATEGORY_OWN_PAGE.resetToDefault();
         app.hushgram.extension.instagram.settings.Settings.DESCRIPTIONS_BEHIND_INFO.resetToDefault();
+        // Every test that reads the top of the home page expects the risk notice there.
+        app.hushgram.extension.instagram.settings.Settings.RISK_NOTICE_DISMISSED.resetToDefault();
         // The ways into the settings are read by every test that opens them.
         app.hushgram.extension.instagram.settings.Settings.SETTINGS_SHORTCUT.resetToDefault();
         app.hushgram.extension.instagram.settings.Settings.SETTINGS_LOGO_PRESS.resetToDefault();

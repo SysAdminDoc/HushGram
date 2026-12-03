@@ -180,6 +180,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_settings_category_grid", FALSE);
 
     /**
+     * Got it on the risk notice at the top of the settings (Matt, 2026-12-03): the notice stays off
+     * the page from then on, and If your account gets suspended, near the bottom, still says what to
+     * do. Off to start. Nothing Pause changes.
+     */
+    public static final BooleanSetting RISK_NOTICE_DISMISSED =
+            new BooleanSetting("hushgram_risk_notice_dismissed", FALSE);
+
+    /**
      * Each switch's description behind an "i" at the end of its title, for a shorter page (#130).
      * On to start (#650). A settings-page choice, read saved even during Pause ({@link DescriptionInfo}).
      */

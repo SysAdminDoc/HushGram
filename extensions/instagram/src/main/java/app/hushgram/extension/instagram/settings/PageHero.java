@@ -25,7 +25,7 @@ import app.hushgram.extension.shared.L10n;
 /**
  * The top of a category's own page (#970): the category's tile, large, its name, the line on what
  * it's for, and What is this?, which opens the help sheet with a little more. It stands in for the
- * page's heading row, so the bar over the page can say HushGram.
+ * page's heading row and names the page, so the bar over it leaves HushGram's name to the main page.
  */
 final class PageHero {
     /** Tags of its parts, for the tests. */
@@ -75,25 +75,7 @@ final class PageHero {
         introSpace.topMargin = dp(context, 6);
         column.addView(intro, introSpace);
 
-        TextView more = new TextView(context);
-        more.setTag(MORE);
-        more.setText(L10n.t("What is this?"));
-        more.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        more.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        more.setGravity(Gravity.CENTER);
-        more.setMinHeight(dp(context, 48));
-        more.setMinimumHeight(dp(context, 48));
-        more.setPaddingRelative(dp(context, 16), 0, dp(context, 16), 0);
-        more.setFocusable(true);
-        more.setClickable(true);
-        // A screen reader calls it a button, which is what a tap on it does.
-        more.setAccessibilityDelegate(new View.AccessibilityDelegate() {
-            @Override
-            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
-                super.onInitializeAccessibilityNodeInfo(host, info);
-                info.setClassName(Button.class.getName());
-            }
-        });
+        TextView more = link(context, L10n.t("What is this?"), MORE);
         LinearLayout.LayoutParams moreSpace = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         moreSpace.topMargin = dp(context, 2);
@@ -117,12 +99,7 @@ final class PageHero {
         intro.setTextColor(colors.summary);
         intro.setVisibility(TextUtils.isEmpty(heading.intro) ? View.GONE : View.VISIBLE);
         TextView more = hero.findViewWithTag(MORE);
-        more.setTextColor(ScreenColors.dimmedWhenDisabled(colors.heading));
-        GradientDrawable focus = new GradientDrawable();
-        focus.setCornerRadius(dp(context, 12));
-        focus.setColor(Color.TRANSPARENT);
-        focus.setStroke(dp(context, 2), colors.interactionOutline(Color.TRANSPARENT));
-        more.setBackground(new RippleDrawable(ScreenColors.interactionRipple(colors.heading), focus, null).mutate());
+        paintLink(more, colors);
         more.setOnClickListener(tapped -> HelpSheet.show(tapped.getContext(), heading.getTitle(), moreText(heading)));
         hero.setBackground(null);
     }
@@ -148,6 +125,43 @@ final class PageHero {
 
     private static LinearLayout.LayoutParams wide() {
         return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
+    /**
+     * A text button in the look's accent, 48dp tall, that a screen reader calls a button: What is
+     * this? here, and Got it on the risk notice. {@link #paintLink} gives it the look's colours.
+     */
+    static TextView link(Context context, CharSequence text, String tag) {
+        TextView link = new TextView(context);
+        link.setTag(tag);
+        link.setText(text);
+        link.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        link.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        link.setGravity(Gravity.CENTER);
+        link.setMinHeight(dp(context, 48));
+        link.setMinimumHeight(dp(context, 48));
+        link.setPaddingRelative(dp(context, 16), 0, dp(context, 16), 0);
+        link.setFocusable(true);
+        link.setClickable(true);
+        // A screen reader calls it a button, which is what a tap on it does.
+        link.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(Button.class.getName());
+            }
+        });
+        return link;
+    }
+
+    /** [link] in [colors]: the accent, a ripple and a focus outline. */
+    static void paintLink(TextView link, ScreenColors colors) {
+        link.setTextColor(ScreenColors.dimmedWhenDisabled(colors.heading));
+        GradientDrawable focus = new GradientDrawable();
+        focus.setCornerRadius(dp(link.getContext(), 12));
+        focus.setColor(Color.TRANSPARENT);
+        focus.setStroke(dp(link.getContext(), 2), colors.interactionOutline(Color.TRANSPARENT));
+        link.setBackground(new RippleDrawable(ScreenColors.interactionRipple(colors.heading), focus, null).mutate());
     }
 
     private static int dp(Context context, int value) {

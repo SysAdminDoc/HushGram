@@ -108,7 +108,7 @@ Every HushGram release, newest first.
 * Tab bar now says that `Tab order` and `Show the Activity tab` come with the `Hide the Reels tab` patch when your build doesn't have it. Asked for in #971.
 * `Export HushGram settings` and `Import HushGram settings` now sit on the main page of HushGram settings, near the bottom, instead of inside a category. Asked for in #984.
 * The diagnostic report now lists the glass tab bar's measured size, which helps when the bar comes out too big on a phone. Reported in #987.
-* The top of HushGram settings now says `Your account could get banned` and explains in plain words that Instagram doesn't allow changed versions of its app and can suspend or ban accounts that use them. It replaces the old sign-in notice and can't be hidden. It shows on the main settings page only, and a category's page starts with Search.
+* The top of HushGram settings now says `Your account could get banned` and explains in plain words that Instagram doesn't allow changed versions of its app and can suspend or ban accounts that use them. It replaces the old sign-in notice. Tap `Got it` on it once you've read it and it's gone for good. It shows on the main settings page only, and a category's page starts with Search.
 * Switches that change what Instagram sends to Meta now have a red ! and a red line saying Meta can see them, on category pages, in the long list and in search. Their patch descriptions say so too.
 * A new `If your account gets suspended` section near the bottom of HushGram settings says what to do and how to appeal, and opens Instagram's help page. Searching banned, suspended, disabled or appeal finds it.
 

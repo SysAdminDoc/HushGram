@@ -3625,7 +3625,7 @@ Open Instagram's help page	Instagram 도움말 페이지 열기
 Meta can see this. Using it can get your account suspended.	Meta가 알 수 있습니다. 사용하면 계정이 정지될 수 있습니다.
 # context: Settings: a link under a category's name and its one-line description at the top of the category's own page (#970). A tap opens a sheet from the bottom of the screen with more on what the category is for.
 What is this?	이게 뭔가요?
-# context: Settings: the full-width button at the bottom of the sheet that explains a setting or a page (#970). A tap closes the sheet.
+# context: Settings: the full-width button at the bottom of the sheet that explains a setting or a page (#970). A tap closes the sheet. Also the button at the end of the risk notice at the top of HushGram settings (Your account could get banned), where a tap hides the notice for good.
 Got it	확인
 # context: Settings: the last button on a category's own page (#970). A tap puts that page's switches and choices back to how HushGram comes, at once, and a bar with Undo shows under the page.
 Reset to defaults	기본값으로 재설정
