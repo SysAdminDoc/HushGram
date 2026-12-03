@@ -70,6 +70,7 @@ import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.HushgramPause;
+import app.hushgram.extension.shared.settings.preference.LogBufferManager;
 
 /**
  * Helper for the "Glass tab bar" patch.
@@ -138,6 +139,11 @@ public final class GlassTabBar {
     static final String SEARCH_TAB = "search_tab";
     /** A tab's icon, which a tint that leaves the glass the other shade from the bar recolors (#875). */
     static final String TAB_ICON = "tab_icon";
+    /**
+     * The views that draw a tab's icon, which the liquid look puts in its slot's middle (#997): the icon, Profile's
+     * picture, and Profile's icon in Instagram's other layout.
+     */
+    static final String[] TAB_ICONS = {TAB_ICON, "tab_avatar", "profile_tab_icon_view"};
     /** The Reels tab, a child of the bar. With it selected a reel keeps the pill's slot while the bar hides (#347). */
     static final String REELS_TAB = "clips_tab";
     /**
@@ -1260,6 +1266,14 @@ public final class GlassTabBar {
 
     /** Liquid look (#65): the clear gap between the pill and Search's circle beside it. */
     static final int SEARCH_GAP_DP = 8;
+    /** The narrowest slot a tab gets in the pill (#997), a touch's width, so a wide Side margin never runs icons together. */
+    static final int MIN_SLOT_DP = 48;
+    /** How far from its slot's middle a tab's icon is found before it counts as put back in its slot (#997). */
+    static final float PUT_BACK_PX = 2f;
+    /** The least time between two "put back in its slot" log lines from one bar (#997), so a busy tab can't fill the log. */
+    static final long PUT_BACK_LOG_MS = 1_000L;
+    /** The most lines the [TAB BAR] report takes (#997), so a strange bar can't make a long report. */
+    static final int TAB_BAR_REPORT_LINES = 60;
     /** How long the liquid bar takes to shrink to its compact row, and to grow back. */
     static final long COMPACT_MS = 260;
     /** How small the standard pill gets as a list scrolls down (#638), against its full size. */
@@ -1585,6 +1599,7 @@ public final class GlassTabBar {
 
     /** Tests start with no activity in front and nothing taken from the navigation bar. */
     static void resetForTests() {
+        ID_NAMES.clear();
         front = new WeakReference<>(null);
         navTaken = 0;
         sheetRoom = 0;
@@ -1887,6 +1902,128 @@ public final class GlassTabBar {
     }
 
     /**
+     * Whether [view]'s id is one of the bar's tab buttons' (#997): its name ends in "_tab", as feed_tab, clips_tab,
+     * direct_tab, search_tab and profile_tab do. Anything else Instagram puts in the bar, a marker, a spacer or a
+     * container, isn't, and gets no slot in the pill.
+     */
+    static boolean namedAsTab(View view) {
+        String name = idName(view);
+        return name != null && name.endsWith(ScreenReport.TAB_SUFFIX);
+    }
+
+    /** [view]'s id's name, as Instagram named it, or null when it has none. Main thread. */
+    @Nullable
+    static String idName(View view) {
+        int id = view.getId();
+        if (id == View.NO_ID || id == 0) return null;
+        synchronized (IDS) {
+            for (Map.Entry<String, Integer> named : IDS.entrySet()) {
+                if (named.getValue() == id) return named.getKey();
+            }
+        }
+        if (ID_NAMES.containsKey(id)) return ID_NAMES.get(id);
+        String name = null;
+        if ((id >>> 24) != 0) {
+            try {
+                name = view.getResources().getResourceEntryName(id);
+            } catch (Exception unnamed) {
+                name = null;
+            }
+        }
+        ID_NAMES.put(id, name);
+        return name;
+    }
+
+    /** The ids {@link #idName} has looked up in the app's resources, each with its name or null. Main thread. */
+    private static final java.util.HashMap<Integer, String> ID_NAMES = new java.util.HashMap<>();
+
+    /**
+     * Puts in [into] the bar's tabs the liquid look spreads over the pill (#997): its children named as tabs
+     * ({@link #namedAsTab}) that show or that it tucked out of reach ([tucked]), leaving out [skip], Search in its
+     * circle. A bar with fewer than two children named that way has every child that shows counted, as it always
+     * had. Instagram's own bar holds only its tab buttons; one that holds something else beside them, as a layout
+     * Instagram's servers hand some accounts may, had that something given a slot, and every icon after it moved.
+     */
+    static void tabsOf(ViewGroup bar, @Nullable View skip, Map<View, Boolean> tucked, java.util.List<View> into) {
+        into.clear();
+        int named = 0;
+        for (int i = 0; i < bar.getChildCount(); i++) {
+            View child = bar.getChildAt(i);
+            if (namedAsTab(child)) named++;
+        }
+        for (int i = 0; i < bar.getChildCount(); i++) {
+            View child = bar.getChildAt(i);
+            if (child == skip) continue;
+            if (named >= 2 && !namedAsTab(child)) continue;
+            if (child.getVisibility() == View.VISIBLE || tucked.containsKey(child)) into.add(child);
+        }
+    }
+
+    /**
+     * Where [tab]'s icon's middle is across it, from its left edge, as Instagram laid it out (#997): the first
+     * view shown in it whose id is in [icons], with whatever Instagram moved between the two, or the tab's own
+     * middle when it shows none. An icon isn't always in its tab's middle: a label, a count or a badge laid out
+     * beside it puts it off to one side, and the look puts the icon in its slot's middle, not the tab.
+     */
+    static float iconMiddleIn(View tab, int[] icons) {
+        View icon = shownIcon(tab, icons, 0);
+        if (icon == null || icon == tab) return tab.getWidth() / 2f;
+        float x = icon.getWidth() / 2f;
+        View view = icon;
+        while (view != tab) {
+            x += view.getLeft() + view.getTranslationX();
+            if (!(view.getParent() instanceof View)) return tab.getWidth() / 2f;
+            View up = (View) view.getParent();
+            x -= up.getScrollX();
+            view = up;
+        }
+        return x;
+    }
+
+    /** The first view in [view], itself included, that shows, has a width and an id in [icons], or null. */
+    @Nullable
+    private static View shownIcon(View view, int[] icons, int depth) {
+        if (depth > 6 || view.getVisibility() != View.VISIBLE) return null;
+        int id = view.getId();
+        if (id != View.NO_ID && view.getWidth() > 0) {
+            for (int icon : icons) if (icon != 0 && icon == id) return view;
+        }
+        if (!(view instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View found = shownIcon(group.getChildAt(i), icons, depth + 1);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    /** The ids of the views that draw a tab's icon ({@link #TAB_ICONS}) in [context]'s app, 0 for any it lacks. */
+    static int[] iconIds(Context context) {
+        int[] ids = new int[TAB_ICONS.length];
+        for (int i = 0; i < ids.length; i++) ids[i] = id(context, TAB_ICONS[i]);
+        return ids;
+    }
+
+    /**
+     * [outer] held down so the pill keeps room for its [tabs] (#997): every slot at least [minSlot] wide, so a wide
+     * Side margin never runs the icons into each other, and with Search in a [circle] of its own beside the pill
+     * (0 without one, [gap] between them), no slot narrower than the tabs Instagram lays out across the bar, so
+     * no two overlap. Instagram spreads its tabs evenly inside its own [instagramPad] a side, plus [outer] and the
+     * pill's [inner] inset. Never below 0, and never above [outer].
+     */
+    static int roomyOuterPx(int width, int outer, int tabs, float circle, float gap, float inner, float instagramPad,
+                            float minSlot) {
+        if (tabs < 1 || width <= 0) return outer;
+        boolean apart = circle > 0f;
+        int held = apart ? tabs - 1 : tabs;
+        float most = (width - 2f * inner - (apart ? circle + gap : 0f) - held * minSlot) / 2f;
+        if (apart && tabs > 1) {
+            most = Math.min(most, (width - 2f * inner - tabs * (circle + gap) + 2f * (tabs - 1) * instagramPad) / 2f);
+        }
+        return Math.max(0, Math.min(outer, (int) Math.floor(most)));
+    }
+
+    /**
      * How far the pill is kept clear of each side: 5% of the width, at least 16dp, and enough on a
      * wide screen that the pill is no wider than {@link #MAX_PILL_DP}.
      */
@@ -1917,6 +2054,130 @@ public final class GlassTabBar {
         WeakReference<Glass> held = bar == null ? null : applied.get(bar);
         Glass glass = held == null ? null : held.get();
         return glass == null ? null : glass.sizeNow();
+    }
+
+    /**
+     * The [TAB BAR] section of the diagnostic report (#997): how the tab bar is laid out as the report is made, read
+     * from the live bar even while the settings hide it, so a report shows where Instagram put each tab and where
+     * the glass moved it. Left out when there's no tab bar.
+     */
+    public static final LogBufferManager.ReportSection TAB_BAR_SECTION = new LogBufferManager.ReportSection() {
+        @Override
+        public String title() {
+            return "TAB BAR";
+        }
+
+        @Override
+        public java.util.List<String> lines() {
+            return ScreenReport.onMainThread(() -> tabBarReport(Utils.getActivity()));
+        }
+    };
+
+    /**
+     * The [TAB BAR] lines for [activity]'s tab bar and any other bar wearing the glass on a window now (#997): for
+     * each bar its size, place, padding and direction, the glass's pill and Search's circle and what the tabs were
+     * last arranged from, then each child of the bar with its id, left, right, width, translation, alpha,
+     * visibility, its own children's widths and where its icon's middle is. No text or image is read.
+     */
+    static java.util.List<String> tabBarReport(@Nullable Activity activity) {
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        java.util.Set<View> bars = new java.util.LinkedHashSet<>();
+        Window window = activity == null ? null : activity.getWindow();
+        View decor = window == null ? null : window.peekDecorView();
+        if (decor != null) {
+            int id = id(decor.getContext(), TAB_BAR);
+            View found = id == 0 ? null : decor.findViewById(id);
+            if (found != null) bars.add(found);
+        }
+        for (View bar : new java.util.ArrayList<>(applied.keySet())) {
+            if (bar != null && bar.isAttachedToWindow()) bars.add(bar);
+        }
+        int shown = 0;
+        for (View bar : bars) {
+            if (shown++ >= 2) break;
+            describeBar(bar, lines);
+        }
+        if (lines.size() > TAB_BAR_REPORT_LINES) {
+            lines.subList(TAB_BAR_REPORT_LINES, lines.size()).clear();
+            lines.add("more lines left out");
+        }
+        return lines;
+    }
+
+    private static void describeBar(View bar, java.util.List<String> lines) {
+        StringBuilder line = new StringBuilder("bar: ").append(nameOf(bar)).append(' ')
+                .append(bar.getClass().getSimpleName().isEmpty() ? bar.getClass().getName() : bar.getClass().getSimpleName())
+                .append(' ').append(bar.getWidth()).append('x').append(bar.getHeight());
+        int[] at = new int[2];
+        bar.getLocationInWindow(at);
+        line.append(" at ").append(at[0]).append(',').append(at[1]).append(", ").append(shownAs(bar));
+        if (bar.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL) line.append(", right to left");
+        line.append(", padding ").append(bar.getPaddingLeft()).append(',').append(bar.getPaddingTop()).append(',')
+                .append(bar.getPaddingRight()).append(',').append(bar.getPaddingBottom());
+        if (bar instanceof LinearLayout) {
+            line.append(", gravity 0x").append(Integer.toHexString(((LinearLayout) bar).getGravity()));
+        }
+        if (bar.getTranslationX() != 0f || bar.getTranslationY() != 0f) {
+            line.append(", moved ").append(ScreenReport.number(bar.getTranslationX())).append(',')
+                    .append(ScreenReport.number(bar.getTranslationY()));
+        }
+        if (bar.getScaleX() != 1f) line.append(", scaled ").append(ScreenReport.number(bar.getScaleX()));
+        if (!bar.isAttachedToWindow()) line.append(", detached");
+        lines.add(line.toString());
+        WeakReference<Glass> held = applied.get(bar);
+        Glass glass = held == null ? null : held.get();
+        if (glass != null) glass.report(lines);
+        else lines.add("glass: not on this bar");
+        if (!(bar instanceof ViewGroup)) return;
+        ViewGroup group = (ViewGroup) bar;
+        int[] icons = iconIds(bar.getContext());
+        for (int i = 0; i < group.getChildCount() && i < 16; i++) lines.add(childLine(i, group.getChildAt(i), icons));
+        if (group.getChildCount() > 16) lines.add("and " + (group.getChildCount() - 16) + " more children");
+    }
+
+    /** One child of the bar for the [TAB BAR] report (#997). */
+    static String childLine(int index, View child, int[] icons) {
+        StringBuilder line = new StringBuilder(namedAsTab(child) ? "tab " : "other ");
+        line.append(index).append(' ').append(nameOf(child)).append(": left ").append(child.getLeft())
+                .append(", right ").append(child.getRight()).append(", width ").append(child.getWidth())
+                .append(", moved ").append(ScreenReport.number(child.getTranslationX()))
+                .append(", alpha ").append(ScreenReport.number(child.getAlpha()))
+                .append(", ").append(shownAs(child));
+        if (child.isSelected()) line.append(", selected");
+        if (child instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) child;
+            line.append(", children ").append(group.getChildCount());
+            if (group.getChildCount() > 0) {
+                line.append(" (");
+                for (int i = 0; i < group.getChildCount() && i < 6; i++) {
+                    View inner = group.getChildAt(i);
+                    if (i > 0) line.append(", ");
+                    line.append(nameOf(inner)).append(' ').append(inner.getWidth()).append(" at ").append(inner.getLeft());
+                    if (inner.getVisibility() != View.VISIBLE) line.append(' ').append(shownAs(inner));
+                }
+                if (group.getChildCount() > 6) line.append(", ...");
+                line.append(')');
+            }
+        }
+        View icon = shownIcon(child, icons, 0);
+        if (icon != null && icon != child) {
+            line.append(", icon ").append(nameOf(icon)).append(' ').append(icon.getWidth())
+                    .append(" wide, its middle at ").append(ScreenReport.number(iconMiddleIn(child, icons)));
+        }
+        return line.toString();
+    }
+
+    /** "shown", "invisible" or "gone". */
+    private static String shownAs(View view) {
+        return view.getVisibility() == View.GONE ? "gone" : view.getVisibility() == View.INVISIBLE ? "invisible" : "shown";
+    }
+
+    /** [view]'s id's name, or its class's when it has none. */
+    static String nameOf(View view) {
+        String name = idName(view);
+        if (name != null) return name;
+        String simple = view.getClass().getSimpleName();
+        return simple.isEmpty() ? view.getClass().getName() : simple;
     }
 
     /**
@@ -2069,7 +2330,7 @@ public final class GlassTabBar {
     }
 
     private static final class Glass implements ViewTreeObserver.OnPreDrawListener,
-            View.OnAttachStateChangeListener, GlassTabSlide.Host, GlassScrollHide.Shrinker {
+            View.OnAttachStateChangeListener, View.OnLayoutChangeListener, GlassTabSlide.Host, GlassScrollHide.Shrinker {
         private final ViewGroup bar;
         private final float density;
         private final boolean blurWanted;
@@ -2237,6 +2498,26 @@ public final class GlassTabBar {
         private final RectF whole = new RectF();
         private final java.util.ArrayList<View> order = new java.util.ArrayList<>();
         private boolean countedApart;
+        /** The views the pass under way placed, so it puts back what it moved before and didn't place now (#997). */
+        private final java.util.Set<View> placedNow = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        /** The slot's middle each tab was last placed at, to tell a tab Instagram moved off it since (#997). */
+        private final WeakHashMap<View, Float> slots = new WeakHashMap<>();
+        /** The tabs given the layout listener, each once, so it comes off them with the bar (#997). */
+        private final java.util.Set<View> watchedTabs = java.util.Collections.newSetFromMap(new WeakHashMap<>());
+        /** What the last pass of {@link #arrangeTabs} worked from, for the [TAB BAR] report (#997). */
+        private float arrangedFrom = Float.NaN, arrangedTo = Float.NaN;
+        private int arrangedCount = -1;
+        private boolean arrangedApart, arrangedRtl, arrangedAfterLayout;
+        private long arrangedAt = -1;
+        private int arrangedPadLeft = -1, arrangedPadRight = -1;
+        /** The bar's padding as of the last pass after a layout, to tell a tab Instagram moved from one this bar did (#997). */
+        private int laidOutPadLeft = -1, laidOutPadRight = -1;
+        /** How many times a tab was found off its slot and put back, the last one, and when that was last logged (#997). */
+        private int tabsPutBack;
+        @Nullable private String lastPutBack;
+        private long putBackLoggedAt = Long.MIN_VALUE / 2;
+        /** Side margin's own margin, before {@link #roomyOuterPx} held it down for the tabs, as of the last frame (#997). */
+        private int outerAsked;
 
         Glass(ViewGroup bar) {
             this.bar = bar;
@@ -2275,7 +2556,12 @@ public final class GlassTabBar {
             diagnose("glass on: blurWanted=" + blurWanted + " floating=" + floating + " base="
                     + Integer.toHexString(base) + " height=" + bar.getLayoutParams().height
                     + " density=" + density + " sdk=" + Build.VERSION.SDK_INT, null);
-            if (bar instanceof LinearLayout) ((LinearLayout) bar).setGravity(Gravity.CENTER_VERTICAL);
+            // Centered across the pill's height. Across the bar the tabs keep Instagram's own gravity: a row it
+            // centers stays centered, where a plain CENTER_VERTICAL packed it against the start (#997).
+            if (bar instanceof LinearLayout) {
+                LinearLayout row = (LinearLayout) bar;
+                row.setGravity((row.getGravity() & Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK) | Gravity.CENTER_VERTICAL);
+            }
             bar.setClipChildren(false);
             // Instagram's floating tab bar pads itself 20 dp each side, and the pill's ends sit in that
             // padding: a bar clipping to it cut off Search's icon in its circle (#843).
@@ -2283,6 +2569,7 @@ public final class GlassTabBar {
             keep();
             bar.setBackground(pill);
             bar.addOnAttachStateChangeListener(this);
+            bar.addOnLayoutChangeListener(this);
             if (bar.isAttachedToWindow()) bar.getViewTreeObserver().addOnPreDrawListener(this);
         }
 
@@ -2309,6 +2596,41 @@ public final class GlassTabBar {
             String kind = insets == null ? "unknown" : navKind(nav, tappable, known);
             return sizeText(bounds, originalBarHeight, bar.getHeight(), room, nav, kind, density,
                     bar.getResources().getConfiguration().fontScale);
+        }
+
+        /**
+         * This bar's lines in the [TAB BAR] report (#997): whether the liquid look shows and Search has its circle,
+         * the side margin, the pill and the shapes the tabs go in, what they were last arranged from, and how often
+         * a tab had to be put back in its slot.
+         */
+        void report(java.util.List<String> lines) {
+            boolean apart = liquidNow() && searchApart();
+            lines.add("glass: liquid " + (liquid ? (liquidNow() ? "on" : "on, paused") : "off") + ", Search apart "
+                    + (apart ? "yes" : "no") + (searchInPill ? " (kept in the pill)" : "") + ", compact "
+                    + ScreenReport.number(compact) + ", side margin " + outer + " px (asked " + outerAsked + "), room under "
+                    + room + ", density " + ScreenReport.number(density));
+            RectF bounds = new RectF();
+            if (pill.pillBounds(bounds)) {
+                lines.add("pill: " + rectText(bounds) + (liquid ? ", tabs' pill " + rectText(holder) + ", Search's circle "
+                        + (circle.isEmpty() ? "none" : rectText(circle)) : ""));
+            } else {
+                lines.add("pill: no size yet");
+            }
+            if (arrangedAt < 0) {
+                lines.add("last arranged: never");
+            } else {
+                lines.add("last arranged: " + (SystemClock.uptimeMillis() - arrangedAt) + " ms ago, after a "
+                        + (arrangedAfterLayout ? "layout" : "frame") + ", " + arrangedCount + " tabs from "
+                        + ScreenReport.number(arrangedFrom) + " to " + ScreenReport.number(arrangedTo)
+                        + (arrangedRtl ? ", right to left" : "") + (arrangedApart ? ", Search apart" : "")
+                        + ", bar padding " + arrangedPadLeft + "," + arrangedPadRight);
+            }
+            lines.add("put back in their slots: " + tabsPutBack + (lastPutBack == null ? "" : ", last " + lastPutBack));
+        }
+
+        private static String rectText(RectF rect) {
+            return ScreenReport.number(rect.left) + "," + ScreenReport.number(rect.top) + " to "
+                    + ScreenReport.number(rect.right) + "," + ScreenReport.number(rect.bottom);
         }
 
         void watchScrolling(Window window) {
@@ -2494,6 +2816,18 @@ public final class GlassTabBar {
          * moved goes back.
          */
         private void arrangeTabs() {
+            arrangeTabs(false);
+        }
+
+        /**
+         * {@link #arrangeTabs()}, [afterLayout] when the bar or a tab was just laid out again. Each tab's place is
+         * read from where Instagram laid it out now, every time, and every tab this moved before that isn't one
+         * to place now is put back, so no translation worked out from an older layout is kept (#997). Only the
+         * bar's tab buttons get a slot ({@link #tabsOf}), and each is moved so its icon, not the tab, sits in
+         * the slot's middle ({@link #iconMiddleIn}). A tab found off its slot by Instagram since it was placed is
+         * logged and counted for the [TAB BAR] report.
+         */
+        private void arrangeTabs(boolean afterLayout) {
             if (tabsThatLeft(bar, shifted, faded, tucked) > 0) {
                 HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_TABS_LEFT);
                 diagnose("tabs moved out of the bar, put back as Instagram had them", null);
@@ -2510,12 +2844,7 @@ public final class GlassTabBar {
             }
             boolean rtl = bar.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
             View selected = selectedTab();
-            order.clear();
-            for (int i = 0; i < bar.getChildCount(); i++) {
-                View tab = bar.getChildAt(i);
-                if (apart && tab == search) continue;
-                if (tab.getVisibility() == View.VISIBLE || tucked.containsKey(tab)) order.add(tab);
-            }
+            tabsOf(bar, apart ? search : null, tucked, order);
             java.util.Collections.sort(order, (one, other) -> Integer.compare(one.getLeft(), other.getLeft()));
             // Spread over the pill holding them, not the bar's padding: Instagram's own padding on its
             // floating bar would push them off the pill's middle (#843).
@@ -2524,10 +2853,18 @@ public final class GlassTabBar {
             float to = holder.right - inner;
             float size = Math.min(holder.height(), holder.width());
             float start = rtl ? holder.right - size / 2f : holder.left + size / 2f;
+            int[] icons = iconIds(bar.getContext());
+            // A tab off its slot is told only from one layout to the next with the bar's padding as it was: a
+            // frame's pass may come before the layout its padding asked for, and a move of the bar's own padding,
+            // as the pill's margin settles, moves the tabs with it. That's this bar's doing, not a tab knocked
+            // off its slot.
+            boolean samePadding = afterLayout && bar.getPaddingLeft() == laidOutPadLeft
+                    && bar.getPaddingRight() == laidOutPadRight;
+            placedNow.clear();
             for (int k = 0; k < order.size(); k++) {
                 View tab = order.get(k);
-                float middle = (tab.getLeft() + tab.getRight()) / 2f;
-                float wanted = apart ? slotMiddle(from, to, order.size(), k) : middle;
+                float icon = tab.getLeft() + iconMiddleIn(tab, icons);
+                float wanted = apart ? slotMiddle(from, to, order.size(), k) : (tab.getLeft() + tab.getRight()) / 2f;
                 float alpha = 1f;
                 boolean tuck = false;
                 if (compact > 0f) {
@@ -2538,10 +2875,101 @@ public final class GlassTabBar {
                         tuck = compact >= 1f;
                     }
                 }
-                place(tab, wanted - middle, alpha, tuck);
+                noteSlot(tab, icon, wanted, samePadding);
+                place(tab, wanted - icon, alpha, tuck);
+                placedNow.add(tab);
+                watchLayout(tab);
             }
-            if (apart) place(search, circle.centerX() - (search.getLeft() + search.getRight()) / 2f, 1f, false);
+            if (apart) {
+                float icon = search.getLeft() + iconMiddleIn(search, icons);
+                noteSlot(search, icon, circle.centerX(), samePadding);
+                place(search, circle.centerX() - icon, 1f, false);
+                placedNow.add(search);
+                watchLayout(search);
+            }
+            letGoOfTheRest();
+            arrangedFrom = from;
+            arrangedTo = to;
+            arrangedCount = order.size();
+            arrangedApart = apart;
+            arrangedRtl = rtl;
+            arrangedAfterLayout = afterLayout;
+            arrangedAt = SystemClock.uptimeMillis();
+            arrangedPadLeft = bar.getPaddingLeft();
+            arrangedPadRight = bar.getPaddingRight();
+            if (afterLayout) {
+                laidOutPadLeft = arrangedPadLeft;
+                laidOutPadRight = arrangedPadRight;
+            }
+            placedNow.clear();
             order.clear();
+        }
+
+        /**
+         * Notes [tab] going to its slot's middle [wanted] with its icon's middle at [icon], as laid out (#997). When
+         * the slot is where it was at the tab's last placing, the bar was just laid out with the padding it had at
+         * the layout before ([samePadding]), and the icon shows 2 px or more off it, Instagram moved the tab since,
+         * laying it out again or changing its translation, and its old translation no longer fit: it's counted
+         * for the [TAB BAR] report and logged, at most every {@link #PUT_BACK_LOG_MS}.
+         */
+        private void noteSlot(View tab, float icon, float wanted, boolean samePadding) {
+            Float before = slots.put(tab, wanted);
+            if (before == null || !samePadding || Math.abs(before - wanted) >= 1f) return;
+            float off = icon + tab.getTranslationX() - wanted;
+            if (Math.abs(off) < PUT_BACK_PX) return;
+            tabsPutBack++;
+            String name = nameOf(tab);
+            int px = Math.round(off);
+            lastPutBack = name + " " + px + " px off";
+            long now = SystemClock.uptimeMillis();
+            if (now - putBackLoggedAt < PUT_BACK_LOG_MS) return;
+            putBackLoggedAt = now;
+            Logger.printDebug(() -> "Glass tab bar: put " + name + " back in its slot, it was " + px + " px off");
+        }
+
+        /** Gives [tab] the layout listener, once, so a layout of that tab alone arranges the tabs again (#997). */
+        private void watchLayout(View tab) {
+            if (watchedTabs.add(tab)) tab.addOnLayoutChangeListener(this);
+        }
+
+        /**
+         * Puts back the translation, fade and tuck this gave any view still in the bar that this pass didn't place
+         * (#997): a tab gone from view, or a view that isn't a tab button, which an older pass may have moved.
+         */
+        private void letGoOfTheRest() {
+            for (View view : new java.util.ArrayList<>(shifted.keySet())) {
+                if (view == null || placedNow.contains(view)) continue;
+                Float shift = shifted.remove(view);
+                if (shift != null && view.getTranslationX() == shift) view.setTranslationX(0f);
+                slots.remove(view);
+            }
+            for (View view : new java.util.ArrayList<>(faded.keySet())) {
+                if (view == null || placedNow.contains(view)) continue;
+                Float alpha = faded.remove(view);
+                if (alpha != null && view.getAlpha() == alpha) view.setAlpha(1f);
+            }
+            for (View view : new java.util.ArrayList<>(tucked.keySet())) {
+                if (view == null || placedNow.contains(view)) continue;
+                tucked.remove(view);
+                if (view.getVisibility() == View.INVISIBLE) view.setVisibility(View.VISIBLE);
+            }
+        }
+
+        /**
+         * The bar or one of its tabs was laid out again (#997): the tabs are arranged at once, rather than at the
+         * next frame's pre-draw, so no frame shows a tab where its translation from the last layout put it. The
+         * look's own changes are translations, which lay nothing out, so they never come back here. A tab laid
+         * out with the rest of the window waits for the bar's own call, which comes once every tab has its place.
+         */
+        @Override public void onLayoutChange(View view, int left, int top, int right, int bottom,
+                                             int oldLeft, int oldTop, int oldRight, int oldBottom) {
+            if (!liquid || (view != bar && bar.isInLayout())) return;
+            try {
+                arrangeTabs(true);
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.GLASS_TAB_BAR, "arrange", failure);
+                diagnose("arranging after a layout failed", failure);
+            }
         }
 
         /** Gives [tab] the liquid look's [shift] and [alpha], and takes it out of a touch's reach when [tuck]. */
@@ -2579,6 +3007,7 @@ public final class GlassTabBar {
                 if (tab != null && tab.getVisibility() == View.INVISIBLE) tab.setVisibility(View.VISIBLE);
             }
             tucked.clear();
+            slots.clear();
         }
 
         @Override public void follow(float x) {
@@ -2809,6 +3238,25 @@ public final class GlassTabBar {
             recolored.clear();
         }
 
+        /**
+         * Side margin's [asked] margin on a [width] screen, held down so the pill keeps room for the tabs it shows
+         * ({@link #roomyOuterPx}, #997): with the liquid look and Search in its circle, the circle is as wide as
+         * the pill is tall, as of the bar's last layout.
+         */
+        private int roomyOuter(int width, int asked) {
+            tabsOf(bar, null, tucked, counted);
+            int tabs = counted.size();
+            counted.clear();
+            float tall = (bar.getHeight() - room - gap() - pillInset()) - (gap() + pillInset());
+            boolean apart = liquidNow() && !searchInPill && searchTab() != null && tall > 0f;
+            float instagrams = (originalLeft + originalRight) / 2f;
+            return roomyOuterPx(width, asked, tabs, apart ? tall : 0f, dp(SEARCH_GAP_DP), dp(INNER_DP),
+                    instagrams, dp(MIN_SLOT_DP));
+        }
+
+        /** Scratch space for {@link #roomyOuter}. */
+        private final java.util.ArrayList<View> counted = new java.util.ArrayList<>();
+
         /** Puts back what Instagram changed since the last frame. */
         private void keep() {
             Drawable background = bar.getBackground();
@@ -2835,8 +3283,9 @@ public final class GlassTabBar {
             View parent = bar.getParent() instanceof View ? (View) bar.getParent() : null;
             int width = parent != null && parent.getWidth() > 0 ? parent.getWidth()
                     : bar.getResources().getDisplayMetrics().widthPixels;
-            outer = outerPx(width, density, Settings.GLASS_TAB_BAR_SIDE_MARGIN.get());
             room = lift + navRoom(floating);
+            outerAsked = outerPx(width, density, Settings.GLASS_TAB_BAR_SIDE_MARGIN.get());
+            outer = roomyOuter(width, outerAsked);
 
             // Height: the bar's own, which is what Instagram keeps every screen's own controls above, and
             // the room asked for under a floating pill.
@@ -3354,6 +3803,11 @@ public final class GlassTabBar {
         void dispose() {
             bar.removeOnAttachStateChangeListener(this);
             bar.getViewTreeObserver().removeOnPreDrawListener(this);
+            bar.removeOnLayoutChangeListener(this);
+            for (View tab : new java.util.ArrayList<>(watchedTabs)) {
+                if (tab != null) tab.removeOnLayoutChangeListener(this);
+            }
+            watchedTabs.clear();
             ValueAnimator running = compacting;
             compacting = null;
             if (running != null) running.cancel();
@@ -3647,8 +4101,12 @@ public final class GlassTabBar {
                 if (selected == null) return;
                 float grow = dp(HIGHLIGHT_GROW_DP);
                 float inset = dp(HIGHLIGHT_INSET_DP);
-                float targetLeft = Math.max(within.left + inset, selected.getLeft() + selected.getTranslationX() - grow);
-                float targetRight = Math.min(within.right - inset, selected.getRight() + selected.getTranslationX() + grow);
+                // With the liquid look, round the tab's icon, which it puts in its slot's middle even where Instagram
+                // laid it out to one side of its tab (#997). Most tabs have it in their middle, and this is 0.
+                float toIcon = liquidNow() ? iconMiddleIn(selected, iconIds(bar.getContext())) - selected.getWidth() / 2f : 0f;
+                float shown = selected.getTranslationX() + toIcon;
+                float targetLeft = Math.max(within.left + inset, selected.getLeft() + shown - grow);
+                float targetRight = Math.min(within.right - inset, selected.getRight() + shown + grow);
                 long now = AnimationUtils.currentAnimationTimeMillis();
                 if (!Float.isNaN(dragX)) {
                     // A finger slides it (#136): it sits on the finger, as wide as the selected tab's, and
