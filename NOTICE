@@ -82,6 +82,19 @@ https://github.com/crimera/piko
 This NOTICE file must be preserved and retained in all distributions
 of the Source Code and any Derivative Works.
 
+Settings redesign
+-----------------
+
+StarDust-rs designed the grouped settings screen in PR #970: the cards, the
+category pages and the colored category tiles. HushGram's settings were
+rebuilt from that design, and the tile colors were sampled from it. The
+design's tiles (the rounded tile, its gradient and the chevron) are drawn
+after the settings menu in southstar21dev's southstar21-patches, under
+GPL-3.0.
+https://github.com/SysAdminDoc/HushGram/pull/970
+https://github.com/StarDust-rs
+https://github.com/southstar21dev/southstar21-patches
+
 Carried third-party libraries
 ----------------------------
 
