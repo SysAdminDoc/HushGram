@@ -8,6 +8,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.graphics.Insets;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.Drawable;
@@ -20,6 +21,7 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.widget.CompoundButton;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -428,7 +430,9 @@ public final class LongPressButtons {
             label.setEllipsize(TextUtils.TruncateAt.END);
             label.setShadowLayer(dp(context, 2), 0, dp(context, 1), 0xCC000000);
             label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            LinearLayout.LayoutParams under = new LinearLayout.LayoutParams(dp(context, 84), LinearLayout.LayoutParams.WRAP_CONTENT);
+            // As wide as its text up to two lines of 84dp, so a short label takes no room from its neighbors.
+            label.setMaxWidth(dp(context, 84));
+            LinearLayout.LayoutParams under = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             under.topMargin = dp(context, 4);
             column.addView(label, under);
 
@@ -498,35 +502,63 @@ public final class LongPressButtons {
             getLocationOnScreen(at);
             float cx = Float.isNaN(x) ? width / 2f : x - at[0];
             float cy = Float.isNaN(y) ? height / 2f : y - at[1];
-            int count = buttonViews.size();
-            float radius = dp(getContext(), 104);
-            // Above the finger, or below it when it's too near the top for a ring above.
-            boolean below = cy - radius - dp(getContext(), 90) < 0;
-            int margin = dp(getContext(), 8);
-            for (int i = 0; i < count; i++) {
+            Context context = getContext();
+            // The buttons stay off the status and navigation bars, a margin in from them.
+            int[] bars = bars();
+            int margin = dp(context, 8);
+            LongPressRing.Room room = new LongPressRing.Room(bars[0] + margin, bars[1] + margin,
+                    Math.max(bars[0] + margin, width - bars[2] - margin), Math.max(bars[1] + margin, height - bars[3] - margin),
+                    dp(context, 4), dp(context, 8), dp(context, 104), dp(context, 8), dp(context, 200), dp(context, 32));
+            List<LongPressRing.Part> parts = new ArrayList<>();
+            for (View view : buttonViews) parts.add(part(view));
+            LongPressRing.Layout ring = LongPressRing.place(room, cx, cy, parts);
+            for (int i = 0; i < buttonViews.size(); i++) {
                 View view = buttonViews.get(i);
-                double angle = Math.PI * (i + 1) / (count + 1);
-                float bx = cx - (float) (radius * Math.cos(angle));
-                float by = below ? cy + (float) (radius * Math.sin(angle)) : cy - (float) (radius * Math.sin(angle));
-                place(view, bx, by, width, height, margin);
+                view.layout(ring.left(i), ring.top(i), ring.left(i) + view.getMeasuredWidth(), ring.top(i) + view.getMeasuredHeight());
             }
             View row = choices;
             View anchor = choicesAnchor;
             if (row != null && anchor != null) {
-                // The choices go over the speed button, or under it when the buttons are under the finger.
-                float ax = anchor.getLeft() + anchor.getWidth() / 2f;
-                float rowY = below
-                        ? anchor.getBottom() + row.getMeasuredHeight() / 2f + dp(getContext(), 8)
-                        : anchor.getTop() - row.getMeasuredHeight() / 2f - dp(getContext(), 8);
-                place(row, ax, rowY, width, height, margin);
+                // The choices go over the speed button, or under it when it sits under the finger, and the other
+                // way when there's no room on that side.
+                int gap = dp(context, 8);
+                int rowHeight = row.getMeasuredHeight();
+                boolean under = anchor.getTop() + anchor.getHeight() / 2f > cy;
+                if (under && anchor.getBottom() + gap + rowHeight > room.bottom) under = false;
+                else if (!under && anchor.getTop() - gap - rowHeight < room.top) under = true;
+                float rowY = under ? anchor.getBottom() + gap + rowHeight / 2f : anchor.getTop() - gap - rowHeight / 2f;
+                place(row, anchor.getLeft() + anchor.getWidth() / 2f, rowY, room);
             }
         }
 
-        private static void place(View view, float centerX, float centerY, int width, int height, int margin) {
+        /** A button's column as LongPressRing takes it: its disc, its label and the gap between them, as measured. */
+        private static LongPressRing.Part part(View view) {
+            ViewGroup column = (ViewGroup) view;
+            View disc = column.getChildAt(0);
+            View label = column.getChildAt(1);
+            int between = ((LinearLayout.LayoutParams) label.getLayoutParams()).topMargin;
+            return new LongPressRing.Part(disc.getMeasuredWidth(), label.getMeasuredWidth(), label.getMeasuredHeight(), between);
+        }
+
+        /** How far the system bars and any cutout reach in from the left, top, right and bottom, in pixels. */
+        @SuppressWarnings("deprecation")
+        private int[] bars() {
+            WindowInsets insets = getRootWindowInsets();
+            if (insets == null) return new int[4];
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                return new int[]{bars.left, bars.top, bars.right, bars.bottom};
+            }
+            return new int[]{insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                    insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom()};
+        }
+
+        /** Lays [view] out centered on ([centerX], [centerY]), moved the least it takes to be inside [room]. */
+        private static void place(View view, float centerX, float centerY, LongPressRing.Room room) {
             int w = view.getMeasuredWidth();
             int h = view.getMeasuredHeight();
-            int left = Math.round(Utils.clamp(centerX - w / 2f, margin, Math.max(margin, width - w - margin)));
-            int top = Math.round(Utils.clamp(centerY - h / 2f, margin, Math.max(margin, height - h - margin)));
+            int left = Math.round(Utils.clamp(centerX - w / 2f, room.left, Math.max(room.left, room.right - w)));
+            int top = Math.round(Utils.clamp(centerY - h / 2f, room.top, Math.max(room.top, room.bottom - h)));
             view.layout(left, top, left + w, top + h);
         }
 

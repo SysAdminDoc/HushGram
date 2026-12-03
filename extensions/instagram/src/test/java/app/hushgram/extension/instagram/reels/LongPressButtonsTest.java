@@ -28,6 +28,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowWindowOnBackInvokedDispatcher;
 import org.robolectric.util.ReflectionHelpers;
@@ -122,6 +123,70 @@ public class LongPressButtonsTest {
             LongPressButtons.Overlay overlay = open(controller.get(), 160, 40);
             for (View button : overlay.buttonViews()) assertTrue(button + " is under the finger", topOnScreen(button) > 40);
         }
+    }
+
+    /**
+     * On a 720x1600 screen at density 320 a press at (200,280) put View fullscreen and Speed over each other, and in
+     * the arc above the finger the Translations disc covered the end of the Closed Captions label. There, at the four
+     * corners and in the middle, with the five buttons of 457's sheet and with a sixth whose label takes two lines, no
+     * disc or label of one button comes within a pixel of another's, and every one of them is on the screen.
+     */
+    @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test
+    public void nearTheTopAndInTheCornersNoButtonCoversAnother() {
+        int[][] presses = {{200, 280}, {0, 0}, {719, 0}, {0, 1599}, {719, 1599}, {360, 800}};
+        List<LongPressButtons.Button> five = Arrays.asList(
+                new LongPressButtons.Button("View fullscreen", 0, false, null, -1, (view, choice) -> ran.add("fullscreen")),
+                new LongPressButtons.Button("Speed", 0, false, Arrays.asList("0.5x", "1x", "1.5x", "2x"), 1,
+                        (view, choice) -> ran.add("speed " + choice)),
+                new LongPressButtons.Button("Auto scroll", 0, false, null, -1, (view, choice) -> ran.add("auto scroll")),
+                new LongPressButtons.Button("Closed Captions", 0, true, null, -1, (view, choice) -> ran.add("captions")),
+                new LongPressButtons.Button("Translations", 0, false, null, -1, (view, choice) -> ran.add("translations")));
+        List<LongPressButtons.Button> six = new ArrayList<>(five);
+        six.add(new LongPressButtons.Button("Automatische Untertitel und Uebersetzungen fuer jedes Reel", 0, false, null, -1,
+                (view, choice) -> ran.add("long")));
+        try (ActivityController<Activity> controller = screen()) {
+            Activity activity = controller.get();
+            for (List<LongPressButtons.Button> buttons : Arrays.asList(five, six)) {
+                for (int[] press : presses) {
+                    LongPressButtons.Overlay overlay = LongPressButtons.open(activity, buttons, press[0], press[1], () -> closed++);
+                    ShadowLooper.idleMainLooper();
+                    String where = buttons.size() + " buttons, a press at (" + press[0] + "," + press[1] + ")";
+                    int[] screenAt = new int[2];
+                    overlay.getLocationOnScreen(screenAt);
+                    List<int[]> parts = new ArrayList<>();
+                    List<Integer> owners = new ArrayList<>();
+                    for (int i = 0; i < overlay.buttonViews().size(); i++) {
+                        ViewGroup column = (ViewGroup) overlay.buttonViews().get(i);
+                        assertEquals(where, 2, column.getChildCount());
+                        for (int child = 0; child < 2; child++) {
+                            View part = column.getChildAt(child);
+                            int[] at = new int[2];
+                            part.getLocationOnScreen(at);
+                            int[] r = {at[0], at[1], at[0] + part.getWidth(), at[1] + part.getHeight()};
+                            assertTrue(where + ": " + part + " has a size", part.getWidth() > 0 && part.getHeight() > 0);
+                            assertTrue(where + ": " + rect(r) + " is on the screen", r[0] >= screenAt[0] && r[1] >= screenAt[1]
+                                    && r[2] <= screenAt[0] + overlay.getWidth() && r[3] <= screenAt[1] + overlay.getHeight());
+                            parts.add(r);
+                            owners.add(i);
+                        }
+                    }
+                    for (int a = 0; a < parts.size(); a++) {
+                        for (int b = a + 1; b < parts.size(); b++) {
+                            if (owners.get(a).equals(owners.get(b))) continue;
+                            assertFalse(where + ": " + rect(parts.get(a)) + " of button " + owners.get(a) + " and " + rect(parts.get(b))
+                                    + " of button " + owners.get(b) + " touch", LongPressRing.near(parts.get(a), parts.get(b), 1));
+                        }
+                    }
+                    overlay.dismiss();
+                }
+            }
+        }
+    }
+
+    private static String rect(int[] r) {
+        return "[" + r[0] + "," + r[1] + "][" + r[2] + "," + r[3] + "]";
     }
 
     /** A tap on a button does what its row does, then the buttons go and the sheet is closed, once. */
