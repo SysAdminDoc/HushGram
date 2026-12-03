@@ -478,6 +478,44 @@ public class GlassTabBarTest {
     }
 
     /**
+     * Instagram's newer tab bar pads itself for the navigation bar straight from the window's insets, sits its
+     * tabs at its bottom, and keeps the height it gets for the 0 a floating pill answers. The pill's own room
+     * for the navigation bar went in under that padding too, so the tabs got a sliver at the top of the bar
+     * and their icons sat above the pill, cut off (S25, three-button bar, 2026-12-03). The padding is that
+     * room, counted once.
+     */
+    @Test
+    @Config(sdk = 29, qualifiers = "en-rUS-w411dp-h891dp-xhdpi")
+    public void aBarPaddedForTheNavigationBarKeepsItsTabsInsideTheFloatingPill() {
+        GlassTabBar.resetForTests();
+        HookStatus.clear();
+        try (GlassHost host = new GlassHost(Color.BLACK, true, GlassHeight.STANDARD, false, false)) {
+            int nav = host.dp(48);
+            host.bar.setGravity(Gravity.BOTTOM | Gravity.START);
+            host.bar.setPadding(0, 0, 0, nav);
+            host.controller.pause().resume();
+            host.frame();
+            assertEquals("shown in front", 0, GlassTabBar.navBarHeight(nav));
+            host.frame();
+            host.frame();
+
+            assertEquals("the bar's padding is the room under the pill, counted once", host.dp(52) + nav,
+                    host.bar.getLayoutParams().height);
+            RectF pill = new RectF();
+            assertTrue("the pill has bounds", ReflectionHelpers.callInstanceMethod(host.bar.getBackground(), "pillBounds",
+                    ReflectionHelpers.ClassParameter.from(RectF.class, pill)));
+            assertTrue("the pill stays above the navigation bar: " + pill, pill.bottom <= host.bar.getHeight() - nav);
+            for (int i = 0; i < host.bar.getChildCount(); i++) {
+                View tab = host.bar.getChildAt(i);
+                String where = "tab " + i + " at " + tab.getTop() + " to " + tab.getBottom() + ", pill " + pill;
+                assertTrue(where + ": as tall as a tab", tab.getHeight() >= host.dp(48));
+                assertTrue(where + ": starts in the pill", tab.getTop() >= Math.floor(pill.top));
+                assertTrue(where + ": ends in the pill", tab.getBottom() <= Math.ceil(pill.bottom));
+            }
+        }
+    }
+
+    /**
      * #987: a Xiaomi at density 2.75 with a three-button navigation bar 48 dp tall, then gesture insets of 16
      * and 24 dp. The pill stays as tall as the bar Instagram laid out, less the 1 dp gap above and under it,
      * whatever the navigation bar: its height only goes into the room kept under the pill. Font scale 1.3
