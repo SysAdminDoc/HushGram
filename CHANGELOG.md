@@ -46,6 +46,8 @@ Every HushGram release, newest first.
 * `Hide wide videos in Explore` is new under Explore. It keeps the wide, sideways video sections out of the Explore grid. Starts off. Asked for in #985.
 * `Only at the sides` is new under `Hold for 2x on video stories`. A hold in the middle of a video story pauses it the way Instagram does, and a hold at either side plays it at 2x. Starts off. Asked for in #967.
 * `Swipe through saved reels` is new under Reels. A reel you open from Saved > All posts or one of your collections, with Watch more reels or a tap, swipes through the reels you saved there and stops at the last one instead of running into reels Instagram picks. Starts off. `Hide captions` moved to Comments to make room for it. Asked for in #983.
+* `Open Saved with a tab long press` is new under Tab bar. Pick a tab, and a long press on it opens your Saved posts and reels, with the glass tab bar or without it. Starts off. If another long press choice already uses that tab, that one goes first. Asked for in discussion #988.
+* A chat's long press menu in your inbox has `Set as the shortcut chat`, and `Open the shortcut chat with a tab long press` under Tab bar opens that chat from the tab you pick. Only the chat's id is kept, for each account, and an export leaves it out. Asked for in discussion #988.
 
 ### Bug Fixes
 
@@ -71,7 +73,7 @@ Every HushGram release, newest first.
 * `Speed button on stories` now shows with `Speed in the story menu` on too. Reported in #976.
 * The buttons below a story now sit evenly spaced with Like and Share, and the story time starts past a corner picture. Reported in #891.
 * `App icon` now shows each choice's own icon even under a phone icon theme, and says when the theme draws its own. `Settings page name` says which page it renames. Reported in #951.
-* Posts from accounts you don't follow no longer slip into Following after a restart, and `Only accounts you follow` works without `Start Home on Following`. Reported in #952 and #925.
+* Posts from accounts you don't follow, "Suggested for you" ones included, no longer slip into the top of Following after a restart, and `Only accounts you follow` works without `Start Home on Following`. Diagnostics counts what each switch takes off Following. Reported in #952, #925 and #989.
 * With `Hide the Like button` on, the comment button moves into the heart's place and lines up with the date under the post. Reported in discussion #877.
 * With `Drop quality to keep playing` on, a reel Instagram loaded ahead no longer counts as stalled, so new videos stop starting below the quality you picked on a fast connection. Reported in #761.
 * With `Start feed videos with sound` on, feed videos start with sound again after a call or another app took the sound. Reported in #820.
@@ -90,12 +92,14 @@ Every HushGram release, newest first.
 * With `Story buttons at the bottom` on, the story Download and Mark as seen buttons no longer jump back to the top on someone else's story when the reply box grows. Reported in #647.
 * `Start reels with sound` now works for a reel opened from a chat. It used to start muted there. Reported in #986.
 * `Download any video` lets 100 saves and 60 posts wait their turn. It used to stop at 20 and 10. Reported in #792.
+* A reel's long press sheet no longer pops up by itself right after you swipe to the next reel. Holding a reel with your finger down still opens it. Reported in #992.
 
 ### Improvements
 
 * HushGram now builds on Morphe patcher 2.7.0, so patching needs Morphe Manager 2.9.0 or newer. On a computer, use Morphe Desktop 2.5.0 or newer.
 * Every glass and blur switch now sits in one `Liquid glass` section. Your saved choices stay, and the tab bar's slide, sounds and hiding stay under Tab bar. Asked for in #912.
 * HushGram's own timers now stop while Instagram is in the background or the screen is off, and pick up again when you come back. The full screen video slider, blocked accounts search, `Select all` in Your activity, the call recording timer and the feed seek bar under Background play kept going before. A save, Background play and loading older messages still run to the end. The diagnostic report gets a Background work part that counts what ran with Instagram behind. Reported in #890.
+* The diagnostic report shows how far a hold on Share got with `Turn on Hold Share to send`, from Instagram's update prompt to whether the row of people opened. Reported in #889.
 * `Tab order` now sits right under `Tab bar layout` and says it picks which tabs show, Activity included. It was there all along, far down the page. Reported in #971.
 * Long scrolls with hide switches on are lighter. HushGram no longer makes an object for every view on screen each frame, which cuts lag and battery use in Search and the feed. Reported in #911 and discussion #972.
 * Tab bar now says that `Tab order` and `Show the Activity tab` come with the `Hide the Reels tab` patch when your build doesn't have it. Asked for in #971.
