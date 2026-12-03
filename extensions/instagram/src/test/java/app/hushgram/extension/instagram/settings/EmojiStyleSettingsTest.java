@@ -19,6 +19,7 @@ import java.io.ByteArrayInputStream;
 import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.List;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -39,6 +40,7 @@ import app.hushgram.extension.instagram.misc.EmojiFontsForTests;
 import app.hushgram.extension.instagram.misc.FontsForTests;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.Utils;
+import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.HushgramPause;
 import app.hushgram.extension.shared.settings.PauseForTests;
@@ -278,6 +280,30 @@ public class EmojiStyleSettingsTest {
 
         row.setValue(EmojiChoice.PHONE.name());
         assertTrue(row.getSummary().toString(), row.getSummary().toString().startsWith("Your phone's emoji, or Google's"));
+    }
+
+    /**
+     * A pack draws with Google's switch off, so the report reads on with one chosen, where it read
+     * disabled while the pack drew, and its next line names the pack and each route's count (#946).
+     */
+    @Test public void theReportReadsOnWithAPackAndNamesIt() {
+        HookStatus.clear();
+        try {
+            List<String> report = PatchFamily.reportLines(EnumSet.of(PatchFamily.EMOJI_STYLE), false);
+            assertEquals("Emoji style: disabled by its switch (hushgram_noto_emoji=off, hushgram_emoji_font=PHONE)", report.get(0));
+            assertEquals("  Emoji pack: the phone's emoji. Texts given it: EmojiCompat 0 (emoji drawn 0), text views 0, "
+                    + "text layout views 0, Litho text 0, rendercore 0, Compose 0", report.get(1));
+
+            Settings.EMOJI_FONT.save(EmojiChoice.OPENMOJI);
+            report = PatchFamily.reportLines(EnumSet.of(PatchFamily.EMOJI_STYLE), false);
+            assertEquals("Emoji style: on (hushgram_noto_emoji=off, hushgram_emoji_font=OPENMOJI)", report.get(0));
+            assertEquals("  Emoji pack: OPENMOJI, not read yet this run. Texts given it: EmojiCompat 0 (emoji drawn 0), "
+                    + "text views 0, text layout views 0, Litho text 0, rendercore 0, Compose 0", report.get(1));
+            assertEquals("Emoji style: disabled while paused (saved hushgram_noto_emoji=off, hushgram_emoji_font=OPENMOJI)",
+                    PatchFamily.reportLines(EnumSet.of(PatchFamily.EMOJI_STYLE), true).get(0));
+        } finally {
+            HookStatus.clear();
+        }
     }
 
     /** Has Play services answer EmojiCompat's font request, as a system app or, with [flags] 0, an ordinary one. */

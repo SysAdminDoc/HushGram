@@ -17,6 +17,8 @@ import java.util.List;
 import java.util.Set;
 
 import app.hushgram.extension.instagram.misc.BackgroundWork;
+import app.hushgram.extension.instagram.misc.EmojiChoice;
+import app.hushgram.extension.instagram.misc.EmojiFonts;
 import app.hushgram.extension.instagram.misc.GlassTabBar;
 import app.hushgram.extension.instagram.misc.MicroG;
 import app.hushgram.extension.instagram.misc.ScreenReport;
@@ -1020,6 +1022,7 @@ public enum PatchFamily {
                 }
                 if (family == VERSION_CODE) lines.add("  " + VersionCode.reportLine());
                 if (family == GMS_CORE_SUPPORT) lines.add("  " + MicroG.reportLine());
+                if (family == EMOJI_STYLE) lines.add("  " + EmojiFonts.reportLine());
                 if (family == SANITIZE_SHARING_LINKS || family == TRANSLATED_START) {
                     try {
                         String encoded = (String) SettingsStatus.class.getMethod(family.statusMethod + "Coverage").invoke(null);
@@ -1134,6 +1137,8 @@ public enum PatchFamily {
         anyOn |= this == NOTIFICATION_GROUPS && !Settings.MUTED_NOTIFICATION_CHANNELS.savedValue().trim().isEmpty();
         // Notification kinds picked to hide act with every switch of the family off (#756).
         anyOn |= this == PROFILE_SUGGESTIONS && !Settings.HIDDEN_NOTIFICATION_KINDS.savedValue().trim().isEmpty();
+        // A chosen emoji pack or file draws with Google's style switch off (#946).
+        anyOn |= this == EMOJI_STYLE && Settings.EMOJI_FONT.savedValue() != EmojiChoice.PHONE;
         line.append(paused ? "disabled while paused (saved " : !anyOn ? "disabled by its switch ("
                 : throughOthers ? "on through its other switches (" : "on (");
         for (int i = 0; i < switches.size(); i++) {

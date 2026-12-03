@@ -303,7 +303,9 @@ public class EmojiFontsTest {
         ShadowLog.reset();
         assertSame(Typeface.SERIF, EmojiFonts.active());
         assertTrue("no provider", logged("Emoji: no system app offers EmojiCompat its emoji font, so EmojiCompat's text "
-                + "keeps the phone's emoji and the chosen emoji draw in Instagram's own text views (EmojiFonts.viewText)"));
+                + "keeps the phone's emoji and the chosen emoji draw in Instagram's own text views, text layout views, "
+                + "Litho text, rendercore text and Compose text (EmojiFonts.viewText, layoutText, lithoText, "
+                + "rendercoreText, composeText)"));
 
         EmojiFonts.resetForTests();
         ResolveInfo found = new ResolveInfo();
@@ -319,7 +321,8 @@ public class EmojiFontsTest {
         ShadowLog.reset();
         assertSame(Typeface.SERIF, EmojiFonts.active());
         assertTrue("a provider", logged("Emoji: the chosen emoji draw in EmojiCompat's spans and in Instagram's own "
-                + "text views (EmojiFonts.viewText)"));
+                + "text views, text layout views, Litho text, rendercore text and Compose text (EmojiFonts.viewText, "
+                + "layoutText, lithoText, rendercoreText, composeText)"));
     }
 
     /** A kept file without color emoji, or one that won't load, leaves the phone's emoji, and one toast says so. */

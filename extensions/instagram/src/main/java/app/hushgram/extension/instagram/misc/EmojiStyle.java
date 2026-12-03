@@ -31,8 +31,11 @@ public final class EmojiStyle {
     /** What's counted when text is drawn with Google's emoji throughout. */
     static final String GOOGLE = "every emoji in Google's style";
 
-    /** What's counted when text is handed to EmojiCompat for the chosen emoji font. */
-    static final String CHOSEN = "every emoji for the chosen pack or file";
+    /**
+     * What's counted when text is handed to EmojiCompat for the chosen emoji font: the EmojiCompat
+     * route, named so it reads beside the other routes' counts in Diagnostics (#946).
+     */
+    static final String CHOSEN = "EmojiCompat text given the chosen pack or file";
 
     private EmojiStyle() {
     }

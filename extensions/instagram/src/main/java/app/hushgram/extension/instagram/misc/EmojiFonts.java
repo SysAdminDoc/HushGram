@@ -48,9 +48,14 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * the font EmojiCompat loaded. With a pack or file chosen, {@link EmojiStyle} has EmojiCompat swap
  * every emoji, and the patch hands each of those spans to {@link #drawn} where it would draw. That
  * draws the emoji's own characters in the chosen font, fitted to the room EmojiCompat measured, and
- * the span's own drawing is skipped. Instagram's own text views extend TextView itself, which
- * EmojiCompat never reaches, so the patch hands their text to {@link #viewText} as it's set, and a
- * span of this class draws each emoji in the chosen font (#946). Instagram's emoji pictures (the
+ * the span's own drawing is skipped. EmojiCompat never reaches most of Instagram's text, and on a
+ * phone with no system app offering its font it never loads at all, so the patch also hands each
+ * other kind of text to this class while it's still a CharSequence, before it's measured (#946):
+ * text views that extend TextView itself as their text is set ({@link #viewText}), the text layout
+ * views captions draw in ({@link #layoutText}), Litho text such as a comment's body
+ * ({@link #lithoText}), rendercore text such as a comment's Reply line ({@link #rendercoreText}) and
+ * Compose paragraphs such as a profile's bio ({@link #composeText}). A span of this class then draws
+ * each emoji in the chosen font with the width the layout measured. Instagram's emoji pictures (the
  * row above the comment box, reactions) take the chosen font through the Font patch's hooks in
  * {@link Fonts}.
  *
@@ -65,11 +70,23 @@ public final class EmojiFonts {
     static final String DIRECTORY = "hushgram-emoji";
     static final String FILE = "emoji";
 
-    /** What's counted for each emoji drawn in the chosen font. */
-    static final String DRAWN = "emoji drawn in the chosen pack or file";
+    /** What's counted for each emoji an EmojiCompat span drew in the chosen font. */
+    static final String DRAWN = "EmojiCompat emoji drawn in the chosen pack or file";
 
     /** What's counted for each text view text given the chosen font over its emoji. */
     static final String VIEW_TEXT = "text view text given the chosen pack or file";
+
+    /** What's counted for each text layout view text (captions) given the chosen font over its emoji. */
+    static final String LAYOUT_TEXT = "text layout view text given the chosen pack or file";
+
+    /** What's counted for each Litho text (a comment's body) given the chosen font over its emoji. */
+    static final String LITHO_TEXT = "Litho text given the chosen pack or file";
+
+    /** What's counted for each rendercore text (a comment's Reply line) given the chosen font over its emoji. */
+    static final String RENDERCORE_TEXT = "rendercore text given the chosen pack or file";
+
+    /** What's counted for each Compose paragraph given the chosen font over its emoji. */
+    static final String COMPOSE_TEXT = "Compose text given the chosen pack or file";
 
     /** What Instagram's EmojiCompat asks a system app's content provider for its emoji font with. */
     static final String LOAD_EMOJI_FONT = "androidx.content.action.LOAD_EMOJI_FONT";
@@ -137,6 +154,62 @@ public final class EmojiFonts {
      */
     @Nullable
     public static CharSequence viewText(@Nullable CharSequence text) {
+        return lay(text, VIEW_TEXT, "text view emoji", true);
+    }
+
+    /**
+     * Injected where a text layout view's text (a caption on a post or on Home) is handed to the
+     * builder that lays it out, before it's measured: answers the text with the chosen font laid over
+     * each emoji, so the emoji's width is measured with the layout and the line keeps its height. The
+     * spans always go on a copy: these layouts are built off the main thread while the text they came
+     * from may be drawing, and a builder that keeps layouts by their text keys them by the copy, which
+     * is equal for equal texts. Never throws.
+     */
+    @Nullable
+    public static CharSequence layoutText(@Nullable CharSequence text) {
+        return lay(text, LAYOUT_TEXT, "text layout view emoji", false);
+    }
+
+    /**
+     * Injected first in Litho's text layout (a comment's body in the comments sheet), which hands its
+     * text to Facebook's TextLayoutBuilder: answers the text as {@link #layoutText} does, so the
+     * builder measures each emoji's width with the line and keys any layout it keeps by the laid
+     * text. Never throws.
+     */
+    @Nullable
+    public static CharSequence lithoText(@Nullable CharSequence text) {
+        return lay(text, LITHO_TEXT, "Litho text emoji", false);
+    }
+
+    /**
+     * Injected first in rendercore's text layout (RCTextView, a comment's Reply line among it), which
+     * hands its text to the same TextLayoutBuilder: answers the text as {@link #layoutText} does.
+     * Never throws.
+     */
+    @Nullable
+    public static CharSequence rendercoreText(@Nullable CharSequence text) {
+        return lay(text, RENDERCORE_TEXT, "rendercore emoji", false);
+    }
+
+    /**
+     * Injected where Compose has built a paragraph's text, before it's measured or laid out: answers
+     * the text as {@link #layoutText} does. Compose hands its text to EmojiCompat only once
+     * EmojiCompat has loaded its font from a system app, so on phones with no such app, and for text
+     * Instagram keeps from EmojiCompat, this is the only way the pack reaches it. Emoji EmojiCompat's
+     * own spans cover are left to {@link #drawn}. Never throws.
+     */
+    @Nullable
+    public static CharSequence composeText(@Nullable CharSequence text) {
+        return lay(text, COMPOSE_TEXT, "Compose emoji", false);
+    }
+
+    /**
+     * Lays a {@link ViewEmoji} over each emoji in [text] no span covers yet and counts [counted] once
+     * for a text that took one. A Spannable takes the spans itself when [inPlace], and any other text
+     * is laid in a copy. [failing] names the hook in Diagnostics when it throws.
+     */
+    @Nullable
+    private static CharSequence lay(@Nullable CharSequence text, String counted, String failing, boolean inPlace) {
         try {
             HookStatus.invoked(FamilyNames.EMOJI_STYLE);
             if (text == null || text.length() == 0) return text;
@@ -161,14 +234,14 @@ public final class EmojiFonts {
                 }
             }
             if (count == 0) return text;
-            Spannable laid = text instanceof Spannable ? (Spannable) text : new SpannableString(text);
+            Spannable laid = inPlace && text instanceof Spannable ? (Spannable) text : new SpannableString(text);
             for (int i = 0; i < count; i += 2) {
                 laid.setSpan(new ViewEmoji(emoji), ranges[i], ranges[i + 1], Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
-            HookStatus.counted(FamilyNames.EMOJI_STYLE, VIEW_TEXT);
+            HookStatus.counted(FamilyNames.EMOJI_STYLE, counted);
             return laid;
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.EMOJI_STYLE, "text view emoji", failure);
+            HookStatus.threw(FamilyNames.EMOJI_STYLE, failing, failure);
             return text;
         }
     }
@@ -210,6 +283,20 @@ public final class EmojiFonts {
             }
             canvas.drawText(text, start, end, x, y, paint);
         }
+
+        /**
+         * Two spans drawing in the same font are equal, so the same text laid twice hashes the same:
+         * a layout cache keyed by its text's hash finds the spanned text's layout again.
+         */
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof ViewEmoji && ((ViewEmoji) other).font.equals(font);
+        }
+
+        @Override
+        public int hashCode() {
+            return font.hashCode();
+        }
     }
 
     /**
@@ -246,6 +333,34 @@ public final class EmojiFonts {
         return typeface();
     }
 
+    /**
+     * The diagnostic report's line under Emoji style (#946): the pack or file chosen and whether this
+     * run draws with it, then how many texts each route handed the chosen font, a route that never
+     * ran included, as 0. EmojiCompat's count is its text, and the emoji its spans drew follow it.
+     */
+    public static String reportLine() {
+        try {
+            EmojiChoice choice = Settings.EMOJI_FONT.savedValue();
+            Object known = read;
+            String state;
+            if (choice == EmojiChoice.PHONE) state = "the phone's emoji";
+            else if (installedNow) state = choice.name() + ", kept this run, shows after a restart";
+            else if (known == UNREAD) state = choice.name() + ", not read yet this run";
+            else if (known == null) state = choice.name() + ", didn't load, so the phone's emoji show";
+            else state = choice.name() + ", in use";
+            return "Emoji pack: " + state + ". Texts given it: EmojiCompat " + count(EmojiStyle.CHOSEN)
+                    + " (emoji drawn " + count(DRAWN) + "), text views " + count(VIEW_TEXT)
+                    + ", text layout views " + count(LAYOUT_TEXT) + ", Litho text " + count(LITHO_TEXT)
+                    + ", rendercore " + count(RENDERCORE_TEXT) + ", Compose " + count(COMPOSE_TEXT);
+        } catch (Throwable failure) {
+            return "Emoji pack: unknown (" + failure.getClass().getSimpleName() + ")";
+        }
+    }
+
+    private static long count(String what) {
+        return HookStatus.count(FamilyNames.EMOJI_STYLE, what);
+    }
+
     /** The mark the kept font was read with, for names Instagram keeps its emoji pictures by, or null. */
     @Nullable
     static String mark() {
@@ -264,10 +379,13 @@ public final class EmojiFonts {
             if (loaded == null) Utils.showToastLong(L10n.t("Couldn't load your emoji, so the phone's show."));
             else if (!fontProvider(context)) {
                 Logger.printInfo(() -> "Emoji: no system app offers EmojiCompat its emoji font, so EmojiCompat's text keeps "
-                        + "the phone's emoji and the chosen emoji draw in Instagram's own text views (EmojiFonts.viewText)");
+                        + "the phone's emoji and the chosen emoji draw in Instagram's own text views, text layout views, "
+                        + "Litho text, rendercore text and Compose text (EmojiFonts.viewText, layoutText, lithoText, "
+                        + "rendercoreText, composeText)");
             } else {
                 Logger.printInfo(() -> "Emoji: the chosen emoji draw in EmojiCompat's spans and in Instagram's own text "
-                        + "views (EmojiFonts.viewText)");
+                        + "views, text layout views, Litho text, rendercore text and Compose text (EmojiFonts.viewText, "
+                        + "layoutText, lithoText, rendercoreText, composeText)");
             }
             read = loaded;
             return loaded;

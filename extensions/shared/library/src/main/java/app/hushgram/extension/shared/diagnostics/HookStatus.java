@@ -246,6 +246,14 @@ public final class HookStatus {
         }
     }
 
+    /** How many times [what] was {@link #counted} for [family] since the last clear: 0 when never. */
+    public static long count(String family, String what) {
+        if (family == null || what == null) return 0;
+        Family entry = FAMILIES.get(family);
+        AtomicLong count = entry == null ? null : entry.counts.get(what);
+        return count == null ? 0 : count.get();
+    }
+
     /** The counter for [what], made if there is room, or null past the family's limit. */
     private static AtomicLong countLocked(Family entry, String what) {
         AtomicLong count = entry.counts.get(what);
