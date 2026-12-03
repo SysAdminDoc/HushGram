@@ -96,7 +96,7 @@ Every HushGram release, newest first.
 
 ### Improvements
 
-* HushGram now builds on Morphe patcher 2.7.0, so patching needs Morphe Manager 2.9.0 or newer. On a computer, use Morphe Desktop 2.5.0 or newer.
+* HushGram now builds on Morphe patcher 2.8.1, so patching needs Morphe Manager 2.10.1 or newer. Older Managers ask for an update instead of patching. On a computer, use Morphe Desktop 2.6.1 or newer.
 * Every glass and blur switch now sits in one `Liquid glass` section. Your saved choices stay, and the tab bar's slide, sounds and hiding stay under Tab bar. Asked for in #912.
 * HushGram's own timers now stop while Instagram is in the background or the screen is off, and pick up again when you come back. The full screen video slider, blocked accounts search, `Select all` in Your activity, the call recording timer and the feed seek bar under Background play kept going before. A save, Background play and loading older messages still run to the end. The diagnostic report gets a Background work part that counts what ran with Instagram behind. Reported in #890.
 * The diagnostic report shows how far a hold on Share got with `Turn on Hold Share to send`, from Instagram's update prompt to whether the row of people opened. Reported in #889.
