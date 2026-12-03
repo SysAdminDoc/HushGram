@@ -3299,8 +3299,8 @@ public final class L10nTranslations {
                     "\u0644\u0627 \u062a\u0648\u062c\u062f \u0623\u0635\u0648\u0627\u062a \u0645\u062e\u0641\u064a\u0629 \u0628\u0639\u062f. \u0641\u0639\u0651\u0644 \u0625\u062e\u0641\u0627\u0621 Reels \u062d\u0633\u0628 \u0627\u0644\u0635\u0648\u062a\u060c \u062b\u0645 \u0627\u0646\u0642\u0631 \u0623\u064a\u0642\u0648\u0646\u0629 \u0627\u0644\u0645\u0648\u0633\u064a\u0642\u0649 \u0628\u062c\u0627\u0646\u0628 \u0645\u0642\u0637\u0639 Reel.");
             table.put("No stories kept in this period.",
                     "\u0644\u0627 \u062a\u0648\u062c\u062f \u0642\u0635\u0635 \u0645\u062d\u0641\u0648\u0638\u0629 \u0641\u064a \u0647\u0630\u0647 \u0627\u0644\u0641\u062a\u0631\u0629.");
-            table.put("No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.",
-                    "\u0644\u0627 \u064a\u0648\u062c\u062f \u062a\u0637\u0628\u064a\u0642 \u0646\u0638\u0627\u0645 \u0639\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u0647\u0627\u062a\u0641 \u064a\u0645\u0646\u062d Instagram \u062e\u0637 \u0627\u0644\u0631\u0645\u0648\u0632 \u0627\u0644\u062a\u0639\u0628\u064a\u0631\u064a\u0629\u060c \u0644\u0630\u0627 \u064a\u0628\u0642\u0649 \u0627\u0644\u0646\u0635 \u0628\u0631\u0645\u0648\u0632 \u0647\u0627\u062a\u0641\u0643. \u0641\u064a \u0645\u0639\u0638\u0645 \u0627\u0644\u0647\u0648\u0627\u062a\u0641 \u0647\u0630\u0627 \u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0647\u0648 \u062e\u062f\u0645\u0627\u062a Google Play.");
+            table.put("No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.",
+                    "\u0644\u0627 \u064a\u0648\u062c\u062f \u062a\u0637\u0628\u064a\u0642 \u0646\u0638\u0627\u0645 \u0639\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u0647\u0627\u062a\u0641 \u064a\u0645\u0646\u062d Instagram \u062e\u0637 \u0627\u0644\u0631\u0645\u0648\u0632 \u0627\u0644\u062a\u0639\u0628\u064a\u0631\u064a\u0629\u060c \u0644\u0630\u0627 \u064a\u0628\u0642\u0649 \u0628\u0639\u0636 \u0627\u0644\u0646\u0635 \u0628\u0631\u0645\u0648\u0632 \u0647\u0627\u062a\u0641\u0643. \u0641\u064a \u0645\u0639\u0638\u0645 \u0627\u0644\u0647\u0648\u0627\u062a\u0641 \u0647\u0630\u0627 \u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0647\u0648 \u062e\u062f\u0645\u0627\u062a Google Play.");
             table.put("No view recorded",
                     "\u0644\u0627 \u062a\u0648\u062c\u062f \u0645\u0634\u0627\u0647\u062f\u0629 \u0645\u0633\u062c\u0644\u0629");
             table.put("No view recorded since %s",
@@ -9233,8 +9233,8 @@ public final class L10nTranslations {
                     "Noch keine Sounds ausgeblendet. Schalte \u201eReels nach Sound ausblenden\u201c ein und tippe dann auf das Musiksymbol neben einem Reel.");
             table.put("No stories kept in this period.",
                     "In diesem Zeitraum sind keine Stories gespeichert.");
-            table.put("No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.",
-                    "Keine System-App auf diesem Handy gibt Instagram seine Emoji-Schrift, daher beh\u00e4lt Text die Emojis deines Handys. Auf den meisten Handys sind das die Google Play-Dienste.");
+            table.put("No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.",
+                    "Keine System-App auf diesem Handy gibt Instagram seine Emoji-Schrift, daher beh\u00e4lt ein Teil des Textes die Emojis deines Handys. Auf den meisten Handys sind das die Google Play-Dienste.");
             table.put("No view recorded",
                     "Kein Aufruf erfasst");
             table.put("No view recorded since %s",
@@ -15167,8 +15167,8 @@ public final class L10nTranslations {
                     "A\u00fan no hay sonidos ocultos. Activa Ocultar reels por sonido y luego toca el icono de m\u00fasica junto a un reel.");
             table.put("No stories kept in this period.",
                     "No hay historias guardadas en este periodo.");
-            table.put("No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.",
-                    "Ninguna app del sistema de este tel\u00e9fono le da a Instagram su fuente de emojis, as\u00ed que el texto mantiene los emojis de tu tel\u00e9fono. En la mayor\u00eda de los tel\u00e9fonos esa app es Servicios de Google Play.");
+            table.put("No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.",
+                    "Ninguna app del sistema de este tel\u00e9fono le da a Instagram su fuente de emojis, as\u00ed que parte del texto mantiene los emojis de tu tel\u00e9fono. En la mayor\u00eda de los tel\u00e9fonos esa app es Servicios de Google Play.");
             table.put("No view recorded",
                     "Sin vistas registradas");
             table.put("No view recorded since %s",
@@ -21101,8 +21101,8 @@ public final class L10nTranslations {
                     "Belum ada suara yang disembunyikan. Aktifkan Sembunyikan reel menurut suara, lalu ketuk ikon musik di samping reel.");
             table.put("No stories kept in this period.",
                     "Tidak ada cerita yang disimpan di periode ini.");
-            table.put("No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.",
-                    "Tidak ada aplikasi sistem di ponsel ini yang memberi Instagram font emojinya, jadi teks tetap memakai emoji ponselmu. Di kebanyakan ponsel, aplikasi itu adalah Layanan Google Play.");
+            table.put("No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.",
+                    "Tidak ada aplikasi sistem di ponsel ini yang memberi Instagram font emojinya, jadi sebagian teks tetap memakai emoji ponselmu. Di kebanyakan ponsel, aplikasi itu adalah Layanan Google Play.");
             table.put("No view recorded",
                     "Belum tercatat melihat");
             table.put("No view recorded since %s",
@@ -27035,8 +27035,8 @@ public final class L10nTranslations {
                     "Nessun audio nascosto per ora. Attiva Nascondi reel per audio, poi tocca l'icona musicale accanto a un reel.");
             table.put("No stories kept in this period.",
                     "Nessuna storia tenuta in questo periodo.");
-            table.put("No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.",
-                    "Nessuna app di sistema su questo telefono fornisce a Instagram il suo font delle emoji, quindi il testo mantiene le emoji del telefono. Sulla maggior parte dei telefoni quell'app \u00e8 Google Play Services.");
+            table.put("No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.",
+                    "Nessuna app di sistema su questo telefono fornisce a Instagram il suo font delle emoji, quindi parte del testo mantiene le emoji del telefono. Sulla maggior parte dei telefoni quell'app \u00e8 Google Play Services.");
             table.put("No view recorded",
                     "Nessuna visualizzazione registrata");
             table.put("No view recorded since %s",
@@ -32969,8 +32969,8 @@ public final class L10nTranslations {
                     "\uc544\uc9c1 \uc228\uae34 \uc0ac\uc6b4\ub4dc\uac00 \uc5c6\uc2b5\ub2c8\ub2e4. \uc0ac\uc6b4\ub4dc\ubcc4\ub85c \ub9b4\uc2a4 \uc228\uae30\uae30\ub97c \ucf20 \ub2e4\uc74c \ub9b4\uc2a4 \uc606\uc758 \uc74c\uc545 \uc544\uc774\ucf58\uc744 \ud0ed\ud558\uc138\uc694.");
             table.put("No stories kept in this period.",
                     "\uc774 \uae30\uac04\uc5d0 \ubcf4\uad00\ub41c \uc2a4\ud1a0\ub9ac\uac00 \uc5c6\uc2b5\ub2c8\ub2e4.");
-            table.put("No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.",
-                    "\uc774 \ud734\ub300\ud3f0\uc5d0\ub294 Instagram\uc5d0 \uc774\ubaa8\uc9c0 \uae00\uaf34\uc744 \uc81c\uacf5\ud558\ub294 \uc2dc\uc2a4\ud15c \uc571\uc774 \uc5c6\uc5b4 \ud14d\uc2a4\ud2b8\uc5d0 \ud734\ub300\ud3f0\uc758 \uc774\ubaa8\uc9c0\uac00 \uadf8\ub300\ub85c \ud45c\uc2dc\ub429\ub2c8\ub2e4. \ub300\ubd80\ubd84\uc758 \ud734\ub300\ud3f0\uc5d0\uc11c\ub294 Google Play \uc11c\ube44\uc2a4\uac00 \uadf8 \uc571\uc785\ub2c8\ub2e4.");
+            table.put("No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.",
+                    "\uc774 \ud734\ub300\ud3f0\uc5d0\ub294 Instagram\uc5d0 \uc774\ubaa8\uc9c0 \uae00\uaf34\uc744 \uc81c\uacf5\ud558\ub294 \uc2dc\uc2a4\ud15c \uc571\uc774 \uc5c6\uc5b4 \uc77c\ubd80 \ud14d\uc2a4\ud2b8\uc5d0\ub294 \ud734\ub300\ud3f0\uc758 \uc774\ubaa8\uc9c0\uac00 \uadf8\ub300\ub85c \ud45c\uc2dc\ub429\ub2c8\ub2e4. \ub300\ubd80\ubd84\uc758 \ud734\ub300\ud3f0\uc5d0\uc11c\ub294 Google Play \uc11c\ube44\uc2a4\uac00 \uadf8 \uc571\uc785\ub2c8\ub2e4.");
             table.put("No view recorded",
                     "\uc870\ud68c \uae30\ub85d \uc5c6\uc74c");
             table.put("No view recorded since %s",
@@ -38903,8 +38903,8 @@ public final class L10nTranslations {
                     "Nenhum som oculto ainda. Ative Ocultar reels por som e toque no \u00edcone de m\u00fasica ao lado de um reel.");
             table.put("No stories kept in this period.",
                     "Nenhum story guardado neste per\u00edodo.");
-            table.put("No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.",
-                    "Nenhum app do sistema neste celular fornece ao Instagram a fonte de emojis, ent\u00e3o o texto mant\u00e9m os emojis do seu celular. Na maioria dos celulares, esse app \u00e9 o Google Play Services.");
+            table.put("No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.",
+                    "Nenhum app do sistema neste celular fornece ao Instagram a fonte de emojis, ent\u00e3o parte do texto mant\u00e9m os emojis do seu celular. Na maioria dos celulares, esse app \u00e9 o Google Play Services.");
             table.put("No view recorded",
                     "Sem visualiza\u00e7\u00e3o registrada");
             table.put("No view recorded since %s",
@@ -44837,8 +44837,8 @@ public final class L10nTranslations {
                     "\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e21\u0e35\u0e40\u0e2a\u0e35\u0e22\u0e07\u0e17\u0e35\u0e48\u0e0b\u0e48\u0e2d\u0e19\u0e44\u0e27\u0e49 \u0e40\u0e1b\u0e34\u0e14 \"\u0e0b\u0e48\u0e2d\u0e19\u0e23\u0e35\u0e25\u0e2a\u0e4c\u0e15\u0e32\u0e21\u0e40\u0e2a\u0e35\u0e22\u0e07\" \u0e08\u0e32\u0e01\u0e19\u0e31\u0e49\u0e19\u0e41\u0e15\u0e30\u0e44\u0e2d\u0e04\u0e2d\u0e19\u0e40\u0e1e\u0e25\u0e07\u0e02\u0e49\u0e32\u0e07\u0e23\u0e35\u0e25\u0e2a\u0e4c");
             table.put("No stories kept in this period.",
                     "\u0e44\u0e21\u0e48\u0e21\u0e35\u0e2a\u0e15\u0e2d\u0e23\u0e35\u0e48\u0e17\u0e35\u0e48\u0e40\u0e01\u0e47\u0e1a\u0e44\u0e27\u0e49\u0e43\u0e19\u0e0a\u0e48\u0e27\u0e07\u0e19\u0e35\u0e49");
-            table.put("No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.",
-                    "\u0e44\u0e21\u0e48\u0e21\u0e35\u0e41\u0e2d\u0e1b\u0e23\u0e30\u0e1a\u0e1a\u0e43\u0e19\u0e42\u0e17\u0e23\u0e28\u0e31\u0e1e\u0e17\u0e4c\u0e40\u0e04\u0e23\u0e37\u0e48\u0e2d\u0e07\u0e19\u0e35\u0e49\u0e17\u0e35\u0e48\u0e43\u0e2b\u0e49\u0e1f\u0e2d\u0e19\u0e15\u0e4c\u0e2d\u0e35\u0e42\u0e21\u0e08\u0e34\u0e41\u0e01\u0e48 Instagram \u0e02\u0e49\u0e2d\u0e04\u0e27\u0e32\u0e21\u0e08\u0e36\u0e07\u0e22\u0e31\u0e07\u0e43\u0e0a\u0e49\u0e2d\u0e35\u0e42\u0e21\u0e08\u0e34\u0e02\u0e2d\u0e07\u0e42\u0e17\u0e23\u0e28\u0e31\u0e1e\u0e17\u0e4c \u0e43\u0e19\u0e42\u0e17\u0e23\u0e28\u0e31\u0e1e\u0e17\u0e4c\u0e2a\u0e48\u0e27\u0e19\u0e43\u0e2b\u0e0d\u0e48\u0e41\u0e2d\u0e1b\u0e19\u0e31\u0e49\u0e19\u0e04\u0e37\u0e2d\u0e1a\u0e23\u0e34\u0e01\u0e32\u0e23 Google Play");
+            table.put("No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.",
+                    "\u0e44\u0e21\u0e48\u0e21\u0e35\u0e41\u0e2d\u0e1b\u0e23\u0e30\u0e1a\u0e1a\u0e43\u0e19\u0e42\u0e17\u0e23\u0e28\u0e31\u0e1e\u0e17\u0e4c\u0e40\u0e04\u0e23\u0e37\u0e48\u0e2d\u0e07\u0e19\u0e35\u0e49\u0e17\u0e35\u0e48\u0e43\u0e2b\u0e49\u0e1f\u0e2d\u0e19\u0e15\u0e4c\u0e2d\u0e35\u0e42\u0e21\u0e08\u0e34\u0e41\u0e01\u0e48 Instagram \u0e02\u0e49\u0e2d\u0e04\u0e27\u0e32\u0e21\u0e1a\u0e32\u0e07\u0e2a\u0e48\u0e27\u0e19\u0e08\u0e36\u0e07\u0e22\u0e31\u0e07\u0e43\u0e0a\u0e49\u0e2d\u0e35\u0e42\u0e21\u0e08\u0e34\u0e02\u0e2d\u0e07\u0e42\u0e17\u0e23\u0e28\u0e31\u0e1e\u0e17\u0e4c \u0e43\u0e19\u0e42\u0e17\u0e23\u0e28\u0e31\u0e1e\u0e17\u0e4c\u0e2a\u0e48\u0e27\u0e19\u0e43\u0e2b\u0e0d\u0e48\u0e41\u0e2d\u0e1b\u0e19\u0e31\u0e49\u0e19\u0e04\u0e37\u0e2d\u0e1a\u0e23\u0e34\u0e01\u0e32\u0e23 Google Play");
             table.put("No view recorded",
                     "\u0e44\u0e21\u0e48\u0e21\u0e35\u0e01\u0e32\u0e23\u0e14\u0e39\u0e17\u0e35\u0e48\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e44\u0e27\u0e49");
             table.put("No view recorded since %s",
@@ -50771,8 +50771,8 @@ public final class L10nTranslations {
                     "Hen\u00fcz gizli ses yok. Reels'i sese g\u00f6re gizle'yi a\u00e7, sonra bir reel'in yan\u0131ndaki m\u00fczik simgesine dokun.");
             table.put("No stories kept in this period.",
                     "Bu d\u00f6nemde tutulan hikaye yok.");
-            table.put("No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.",
-                    "Bu telefonda Instagram'a emoji yaz\u0131 tipini veren bir sistem uygulamas\u0131 yok, bu y\u00fczden metinler telefonunun emojilerini korur. \u00c7o\u011fu telefonda bu uygulama Google Play Hizmetleri'dir.");
+            table.put("No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.",
+                    "Bu telefonda Instagram'a emoji yaz\u0131 tipini veren bir sistem uygulamas\u0131 yok, bu y\u00fczden baz\u0131 metinler telefonunun emojilerini korur. \u00c7o\u011fu telefonda bu uygulama Google Play Hizmetleri'dir.");
             table.put("No view recorded",
                     "Kay\u0131tl\u0131 g\u00f6r\u00fcnt\u00fcleme yok");
             table.put("No view recorded since %s",
@@ -56705,8 +56705,8 @@ public final class L10nTranslations {
                     "Ch\u01b0a \u1ea9n \u00e2m thanh n\u00e0o. H\u00e3y b\u1eadt \u1ea8n reel theo \u00e2m thanh r\u1ed3i nh\u1ea5n bi\u1ec3u t\u01b0\u1ee3ng n\u1ed1t nh\u1ea1c c\u1ea1nh m\u1ed9t reel.");
             table.put("No stories kept in this period.",
                     "Kh\u00f4ng c\u00f3 tin n\u00e0o \u0111\u01b0\u1ee3c gi\u1eef trong kho\u1ea3ng n\u00e0y.");
-            table.put("No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.",
-                    "Kh\u00f4ng c\u00f3 \u1ee9ng d\u1ee5ng h\u1ec7 th\u1ed1ng n\u00e0o tr\u00ean \u0111i\u1ec7n tho\u1ea1i n\u00e0y cung c\u1ea5p ph\u00f4ng emoji cho Instagram, n\u00ean v\u0103n b\u1ea3n v\u1eabn d\u00f9ng emoji c\u1ee7a \u0111i\u1ec7n tho\u1ea1i. Tr\u00ean h\u1ea7u h\u1ebft \u0111i\u1ec7n tho\u1ea1i, \u1ee9ng d\u1ee5ng \u0111\u00f3 l\u00e0 D\u1ecbch v\u1ee5 Google Play.");
+            table.put("No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.",
+                    "Kh\u00f4ng c\u00f3 \u1ee9ng d\u1ee5ng h\u1ec7 th\u1ed1ng n\u00e0o tr\u00ean \u0111i\u1ec7n tho\u1ea1i n\u00e0y cung c\u1ea5p ph\u00f4ng emoji cho Instagram, n\u00ean m\u1ed9t s\u1ed1 v\u0103n b\u1ea3n v\u1eabn d\u00f9ng emoji c\u1ee7a \u0111i\u1ec7n tho\u1ea1i. Tr\u00ean h\u1ea7u h\u1ebft \u0111i\u1ec7n tho\u1ea1i, \u1ee9ng d\u1ee5ng \u0111\u00f3 l\u00e0 D\u1ecbch v\u1ee5 Google Play.");
             table.put("No view recorded",
                     "Ch\u01b0a c\u00f3 l\u01b0\u1ee3t xem \u0111\u01b0\u1ee3c ghi l\u1ea1i");
             table.put("No view recorded since %s",
@@ -62639,8 +62639,8 @@ public final class L10nTranslations {
                     "\u5c1a\u672a\u9690\u85cf\u4efb\u4f55\u97f3\u9891\u3002\u8bf7\u542f\u7528\u201c\u4f9d\u97f3\u9891\u9690\u85cf Reels\u201d\uff0c\u518d\u70b9\u51fb Reel \u65c1\u7684\u97f3\u4e50\u56fe\u6807\u3002");
             table.put("No stories kept in this period.",
                     "\u8fd9\u6bb5\u65f6\u95f4\u6ca1\u6709\u4fdd\u7559\u7684\u5feb\u62cd\u3002");
-            table.put("No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.",
-                    "\u8fd9\u90e8\u624b\u673a\u4e0a\u6ca1\u6709\u7cfb\u7edf\u5e94\u7528\u4e3a Instagram \u63d0\u4f9b\u8868\u60c5\u5b57\u4f53\uff0c\u6240\u4ee5\u6587\u5b57\u4ecd\u663e\u793a\u624b\u673a\u81ea\u5e26\u7684\u8868\u60c5\u3002\u5728\u5927\u591a\u6570\u624b\u673a\u4e0a\uff0c\u8fd9\u4e2a\u5e94\u7528\u662f Google Play \u670d\u52a1\u3002");
+            table.put("No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.",
+                    "\u8fd9\u90e8\u624b\u673a\u4e0a\u6ca1\u6709\u7cfb\u7edf\u5e94\u7528\u4e3a Instagram \u63d0\u4f9b\u8868\u60c5\u5b57\u4f53\uff0c\u6240\u4ee5\u90e8\u5206\u6587\u5b57\u4ecd\u663e\u793a\u624b\u673a\u81ea\u5e26\u7684\u8868\u60c5\u3002\u5728\u5927\u591a\u6570\u624b\u673a\u4e0a\uff0c\u8fd9\u4e2a\u5e94\u7528\u662f Google Play \u670d\u52a1\u3002");
             table.put("No view recorded",
                     "\u6ca1\u6709\u8bb0\u5f55\u5230\u89c2\u770b");
             table.put("No view recorded since %s",
@@ -68573,8 +68573,8 @@ public final class L10nTranslations {
                     "\u5c1a\u672a\u96b1\u85cf\u4efb\u4f55\u97f3\u8a0a\u3002\u8acb\u555f\u7528\u300c\u4f9d\u97f3\u8a0a\u96b1\u85cf Reels\u300d\uff0c\u518d\u9ede\u64ca Reel \u65c1\u7684\u97f3\u6a02\u5716\u793a\u3002");
             table.put("No stories kept in this period.",
                     "\u9019\u6bb5\u671f\u9593\u6c92\u6709\u4fdd\u7559\u7684\u9650\u6642\u52d5\u614b\u3002");
-            table.put("No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.",
-                    "\u9019\u652f\u624b\u6a5f\u4e0a\u6c92\u6709\u7cfb\u7d71\u61c9\u7528\u7a0b\u5f0f\u70ba Instagram \u63d0\u4f9b\u8868\u60c5\u7b26\u865f\u5b57\u578b\uff0c\u6240\u4ee5\u6587\u5b57\u4ecd\u986f\u793a\u624b\u6a5f\u5167\u5efa\u7684\u8868\u60c5\u7b26\u865f\u3002\u5728\u5927\u591a\u6578\u624b\u6a5f\u4e0a\uff0c\u9019\u500b\u61c9\u7528\u7a0b\u5f0f\u662f Google Play \u670d\u52d9\u3002");
+            table.put("No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.",
+                    "\u9019\u652f\u624b\u6a5f\u4e0a\u6c92\u6709\u7cfb\u7d71\u61c9\u7528\u7a0b\u5f0f\u70ba Instagram \u63d0\u4f9b\u8868\u60c5\u7b26\u865f\u5b57\u578b\uff0c\u6240\u4ee5\u90e8\u5206\u6587\u5b57\u4ecd\u986f\u793a\u624b\u6a5f\u5167\u5efa\u7684\u8868\u60c5\u7b26\u865f\u3002\u5728\u5927\u591a\u6578\u624b\u6a5f\u4e0a\uff0c\u9019\u500b\u61c9\u7528\u7a0b\u5f0f\u662f Google Play \u670d\u52d9\u3002");
             table.put("No view recorded",
                     "\u6c92\u6709\u8a18\u9304\u5230\u89c0\u770b");
             table.put("No view recorded since %s",
