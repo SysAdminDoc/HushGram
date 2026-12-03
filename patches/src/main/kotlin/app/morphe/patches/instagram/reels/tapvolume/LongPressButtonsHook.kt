@@ -10,6 +10,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.reel.rewriteStub
+import app.morphe.patches.instagram.media.taptoplay.reelsPlayerPause
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.classesTouching
@@ -17,6 +18,8 @@ import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.patchLog
+import app.morphe.patches.instagram.reels.abovecomments.TAP_PAUSE_REASON
+import app.morphe.patches.instagram.reels.abovecomments.TAP_RESUME_REASON
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -72,6 +75,20 @@ internal val LONG_PRESS_STUBS = linkedMapOf(
     "sheetClosing" to "($ANY)V",
     "sheetClosed" to "($ANY$ANY)V",
 )
+
+/** The stubs the patch fills so the buttons hold the reel still while they show (#943), by name, as their parameters and return. */
+internal val LONG_PRESS_PAUSE_STUBS = linkedMapOf(
+    "reelPlaying" to "($ANY)I",
+    "pauseReel" to "($ANY)V",
+    "resumeReel" to "($ANY)V",
+)
+
+/**
+ * The Reels controller and the calls the buttons pause and resume its reel with (#943): the pause and
+ * resume a tap on a reel makes, and the current player and playing check Instagram asks of it when a
+ * sheet opens over a reel.
+ */
+internal class LongPressPause(val controller: String, val pause: Method, val resume: Method, val current: Method, val isPlaying: Method)
 
 /** A plain row of the sheet: its class and the fields holding its listener, label and icon. */
 internal class ClickRow(val type: String, val listener: FieldReference, val label: FieldReference, val icon: FieldReference)
@@ -212,6 +229,51 @@ private fun BytecodePatchContext.longPressSite(): LongPressSite {
         presenter, presenterDef.type, config, configField, rows, stamps, wrapper, close, closing, closed,
         clickRow(code, where), speedRow(code, where), toggleRow(code, where),
     )
+}
+
+/**
+ * What holds the reel still under the buttons (#943): the Reels controller, the class of
+ * [reelsPlayerPause], which is its pauseCurrentPlayer taking a reason and two booleans; its one public
+ * (String, long, boolean, boolean, boolean) method, resumeCurrentPlayer; its one public boolean method
+ * taking a player of Instagram's that its one public no-argument method answers, the playing check and
+ * the current player. A tap on a reel pauses and resumes through those two, and a sheet opening over a
+ * reel asks those last two. Null with a warning when any of it differs: the buttons still come up, and
+ * the reel plays on under them.
+ */
+internal fun BytecodePatchContext.findLongPressPause(): LongPressPause? = try {
+    longPressPause()
+} catch (missing: LongPressMissing) {
+    patchLog.warning("$LONG_PRESS_PATCH: ${missing.message}. The long press buttons leave the reel playing in this build.")
+    null
+}
+
+private fun BytecodePatchContext.longPressPause(): LongPressPause {
+    val pause = reelsPlayerPause { missing(it) }
+    val controller = pause.definingClass
+    val controllerDef = publicClass(controller)
+    val calls = controllerDef.methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags) }
+    if (calls.none { it.name == pause.name && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(STRING_TYPE, "Z", "Z") }) {
+        missing("$controller->${pause.name}, its pauseCurrentPlayer, isn't a public instance (String, boolean, boolean) void method")
+    }
+    val resumes = calls.filter { it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(STRING_TYPE, "J", "Z", "Z", "Z") }
+    val resume = resumes.singleOrNull()
+        ?: missing("expected $controller to have one public (String, long, boolean, boolean, boolean) void method, its resumeCurrentPlayer, found ${resumes.size}")
+    fun instagrams(type: String) = type.startsWith("L") && !type.startsWith("Ljava/") && !type.startsWith("Landroid/") && !type.startsWith("Lkotlin/")
+    val checks = calls.filter { method ->
+        val parameters = method.parameterTypes.map(Any::toString)
+        method.returnType == "Z" && parameters.size == 1 && instagrams(parameters[0]) &&
+            calls.count { it.parameterTypes.isEmpty() && it.returnType == parameters[0] } == 1
+    }
+    val isPlaying = checks.singleOrNull()
+        ?: missing("expected $controller to have one public boolean method taking the player its one no-argument call answers, found ${checks.size}")
+    val player = isPlaying.parameterTypes.single().toString()
+    val current = calls.single { it.parameterTypes.isEmpty() && it.returnType == player }
+
+    val stubs = (classDefByOrNull(LONG_PRESS_BUTTONS)?.methods?.toList() ?: emptyList()).filter { AccessFlags.STATIC.isSet(it.accessFlags) }
+        .map { it.name + it.parameterTypes.joinToString("", "(", ")") + it.returnType }.toSet()
+    val absent = LONG_PRESS_PAUSE_STUBS.map { (name, signature) -> name + signature }.filter { it !in stubs }
+    if (absent.isNotEmpty()) missing("$LONG_PRESS_BUTTONS doesn't have its stubs ${absent.joinToString()}")
+    return LongPressPause(controller, pause, resume, current, isPlaying)
 }
 
 private val CLICK_ROW_INIT = listOf(CLICK_LISTENER, STRING_TYPE, "I", "I")
@@ -430,6 +492,62 @@ internal fun BytecodePatchContext.applyLongPressButtons(site: LongPressSite) {
             const/4 v0, 0x0
             invoke-interface { p0, v0, p1 }, ${site.closed.lpText()}
             :none
+            return-void
+        """,
+    )
+}
+
+/**
+ * Fills the stubs that hold the reel still under the buttons with the controller's own calls, the way a
+ * tap on a reel makes them: the pause with the tap's reason and both its flags, the resume with the
+ * tap's reason, no delay, then true, false, false. The playing check asks the current player and
+ * answers -1 when there's none.
+ */
+internal fun BytecodePatchContext.applyLongPressPause(site: LongPressPause) {
+    val bridges = mutableClassDefBy(LONG_PRESS_BUTTONS)
+    fun fill(name: String, locals: Int, body: String) {
+        val signature = LONG_PRESS_PAUSE_STUBS.getValue(name)
+        val stub = bridges.methods.single {
+            it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.joinToString("", "(", ")") + it.returnType == signature
+        }
+        rewriteStub(bridges, stub, locals, body)
+    }
+    fill(
+        "reelPlaying", 1,
+        """
+            check-cast p0, ${site.controller}
+            invoke-virtual { p0 }, ${site.current.lpText()}
+            move-result-object v0
+            if-eqz v0, :none
+            invoke-virtual { p0, v0 }, ${site.isPlaying.lpText()}
+            move-result v0
+            return v0
+            :none
+            const/4 v0, -0x1
+            return v0
+        """,
+    )
+    fill(
+        "pauseReel", 2,
+        """
+            check-cast p0, ${site.controller}
+            const-string v0, "$TAP_PAUSE_REASON"
+            const/4 v1, 0x1
+            invoke-virtual { p0, v0, v1, v1 }, ${site.pause.lpText()}
+            return-void
+        """,
+    )
+    fill(
+        "resumeReel", 7,
+        """
+            move-object v0, p0
+            check-cast v0, ${site.controller}
+            const-string v1, "$TAP_RESUME_REASON"
+            const-wide/16 v2, 0x0
+            const/4 v4, 0x1
+            const/4 v5, 0x0
+            const/4 v6, 0x0
+            invoke-virtual/range { v0 .. v6 }, ${site.resume.lpText()}
             return-void
         """,
     )

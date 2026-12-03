@@ -158,6 +158,8 @@ val reelTapAndVolumePatch = bytecodePatch(
         val touch = findPlayIconTouch()
         // The long press buttons (#943) are optional: a build whose sheet the patch can't read keeps Instagram's sheet.
         val longPress = findLongPressButtons()
+        // They hold the reel still while they show through the controller the speaker icon's hook hands over.
+        val longPressPause = if (longPress != null && speakerSite != null) findLongPressPause() else null
         // A reel's long press is checked against the finger (#992) only where the touch hook sees every gesture.
         val longPresses = if (touch != null) findReelLongPress() else null
         applyReelTap(tapSite)
@@ -165,6 +167,7 @@ val reelTapAndVolumePatch = bytecodePatch(
         speakerSite?.let { applySpeaker(it) }
         touch?.let { applyPlayIconTouch(it) }
         longPress?.let { applyLongPressButtons(it) }
+        longPressPause?.let { applyLongPressPause(it) }
         longPresses?.let { applyReelLongPress(it) }
         enableStatus("reelTapAndVolume")
     }

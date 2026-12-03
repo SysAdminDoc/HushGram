@@ -154,6 +154,8 @@ public final class ReelTapAndVolume {
             if (held == null || held.get() != controller) onScreen = new WeakReference<>(controller);
             // A new reel may start muted or with sound, so the icon reads it again.
             ReelMuteButton.refresh();
+            // A reel the long press buttons hold still stays still while they show (#943).
+            LongPressButtons.reelStarting(controller);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_TAP_AND_VOLUME, "reel start", failure);
         }
@@ -189,8 +191,9 @@ public final class ReelTapAndVolume {
         }
     }
 
+    /** The Reels controller that started a reel last, the one on screen; null before any did. */
     @Nullable
-    private static Object controller() {
+    static Object controller() {
         WeakReference<Object> held = onScreen;
         return held == null ? null : held.get();
     }

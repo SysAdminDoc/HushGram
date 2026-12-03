@@ -172,7 +172,7 @@ public class ReelTapAndVolumeSettingsTest {
         android.preference.Preference row = page.getPreferenceScreen().findPreference(Settings.REEL_LONG_PRESS_BUTTONS.key);
         assertNotNull(row);
         assertEquals("Floating buttons on a long press", row.getTitle().toString());
-        assertTrue(row.getSummary().toString(), row.getSummary().toString().startsWith("A long press on a reel shows round buttons"));
+        assertTrue(row.getSummary().toString(), row.getSummary().toString().startsWith("A long press on a reel pauses it and shows round buttons"));
         PreferenceGroup reels = row.getParent();
         assertEquals("Reels", reels.getTitle().toString());
         String[] keys = new String[reels.getPreferenceCount()];

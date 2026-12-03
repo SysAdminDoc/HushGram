@@ -36,6 +36,7 @@ import org.robolectric.util.ReflectionHelpers;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
@@ -60,11 +61,13 @@ public class LongPressButtonsTest {
         PauseForTests.resume();
         HookStatus.clear();
         LongPressButtons.forget();
+        ReelTapAndVolume.forget();
     }
 
     @After
     public void restore() {
         LongPressButtons.forget();
+        ReelTapAndVolume.forget();
         Settings.REEL_LONG_PRESS_BUTTONS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
@@ -271,7 +274,10 @@ public class LongPressButtonsTest {
         }
     }
 
-    /** Where Instagram takes Back through callbacks, one over Instagram's own closes them, and it's let go after. */
+    /**
+     * Where Instagram takes Back through callbacks, one over Instagram's own closes them and plays the reel
+     * again, and it's let go after.
+     */
     @Config(sdk = 37)
     @Test
     public void backThroughTheWindowsCallbackCloses() {
@@ -282,15 +288,19 @@ public class LongPressButtonsTest {
         app.targetSdkVersion = 37;
         ReflectionHelpers.callInstanceMethod(app, "setEnableOnBackInvokedCallback",
                 ReflectionHelpers.ClassParameter.from(boolean.class, true));
+        FakeReel reel = new FakeReel(new ArrayList<>());
+        LongPressButtons.reelForTests(reel);
         try (ActivityController<Activity> controller = screen()) {
             Activity activity = controller.get();
             Object before = topCallback(activity);
             LongPressButtons.Overlay overlay = open(activity, 160, 400);
+            assertEquals(Arrays.asList("pause"), reel.calls);
             Object top = topCallback(activity);
             assertNotSame("over Instagram's own", before, top);
             ((android.window.OnBackInvokedCallback) top).onBackInvoked();
             assertTrue(ran.isEmpty());
             assertEquals(1, closed);
+            assertEquals("played again", Arrays.asList("pause", "resume"), reel.calls);
             assertNull(overlay.getParent());
             assertNotSame("let go", top, topCallback(activity));
         } finally {
@@ -378,6 +388,291 @@ public class LongPressButtonsTest {
     @Test
     public void anUnreadSheetHasNoButtons() {
         assertNull(LongPressButtons.buttons(new Object(), RuntimeEnvironment.getApplication()));
+    }
+
+    // ------------------------------------------------------------------ the reel under them (#943)
+
+    /**
+     * The Reels controller's reel: whether it plays, and each pause and resume made of it, written into [calls]
+     * beside what the rows and the sheet do. Its resume starts the reel through maybeResumePlayer, as
+     * Instagram's does, so the hook there sees it.
+     */
+    private static final class FakeReel implements LongPressButtons.Reel {
+        final Object controller = new Object();
+        final List<String> calls;
+        boolean present = true;
+        int playing = 1;
+
+        FakeReel(List<String> calls) {
+            this.calls = calls;
+        }
+
+        @Override
+        public Object controller() {
+            return present ? controller : null;
+        }
+
+        @Override
+        public int playing(Object asked) {
+            assertSame(controller, asked);
+            return playing;
+        }
+
+        @Override
+        public void pause(Object asked) {
+            assertSame(controller, asked);
+            calls.add("pause");
+            playing = 0;
+        }
+
+        @Override
+        public void resume(Object asked) {
+            assertSame(controller, asked);
+            calls.add("resume");
+            ReelTapAndVolume.resuming(controller);
+            playing = 1;
+        }
+    }
+
+    private static void idle(long millis) {
+        ShadowLooper.idleMainLooper(millis, TimeUnit.MILLISECONDS);
+    }
+
+    /** A reel playing under the buttons, its calls written into [ran]. */
+    private FakeReel playingReel() {
+        FakeReel reel = new FakeReel(ran);
+        LongPressButtons.reelForTests(reel);
+        return reel;
+    }
+
+    /** The buttons over [activity], the sheet's close written into [ran]. */
+    private LongPressButtons.Overlay openOver(Activity activity) {
+        LongPressButtons.Overlay overlay = LongPressButtons.open(activity, sheet(), 160, 400, () -> ran.add("sheet closed"));
+        ShadowLooper.idleMainLooper();
+        return overlay;
+    }
+
+    /** The reel holds still while the buttons show, and a tap off them closes them and plays it again. */
+    @Test
+    public void theReelHoldsStillUnderTheButtonsAndATapOffPlaysItAgain() {
+        FakeReel reel = playingReel();
+        try (ActivityController<Activity> controller = screen()) {
+            LongPressButtons.Overlay overlay = openOver(controller.get());
+            assertEquals("paused as the buttons come up", Arrays.asList("pause"), ran);
+            assertEquals(0, reel.playing);
+            ShadowLooper.idleMainLooper();
+            assertEquals("paused once", Arrays.asList("pause"), ran);
+
+            overlay.performClick();
+            ShadowLooper.idleMainLooper();
+            assertEquals("closed, then played again", Arrays.asList("pause", "sheet closed", "resume"), ran);
+            assertEquals(1, reel.playing);
+            assertNull(LongPressButtons.showing());
+        }
+    }
+
+    /** Back closes the buttons and plays the reel again. */
+    @Test
+    public void backPlaysTheReelAgain() {
+        FakeReel reel = playingReel();
+        try (ActivityController<Activity> controller = screen()) {
+            LongPressButtons.Overlay overlay = openOver(controller.get());
+            assertTrue(overlay.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK)));
+            assertEquals("not on the press", Arrays.asList("pause"), ran);
+            assertTrue(overlay.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK)));
+            ShadowLooper.idleMainLooper();
+            assertEquals(Arrays.asList("pause", "sheet closed", "resume"), ran);
+            assertEquals(1, reel.playing);
+        }
+    }
+
+    /** A button runs its row while the reel is still, then the buttons close and the reel plays again. */
+    @Test
+    public void aButtonRunsItsRowThenTheReelPlaysAgain() {
+        playingReel();
+        try (ActivityController<Activity> controller = screen()) {
+            openOver(controller.get()).buttonViews().get(0).performClick();
+            ShadowLooper.idleMainLooper();
+            assertEquals(Arrays.asList("pause", "captions", "sheet closed", "resume"), ran);
+        }
+    }
+
+    /**
+     * A speed choice and Auto scroll are made while the reel is still and the reel plays again after, so it
+     * plays at the speed picked and with Auto scroll as set; showing Speed's choices keeps it still.
+     */
+    @Test
+    public void aSpeedChoiceOrAutoScrollIsMadeBeforeTheReelPlaysAgain() {
+        FakeReel reel = playingReel();
+        try (ActivityController<Activity> controller = screen()) {
+            LongPressButtons.Overlay overlay = openOver(controller.get());
+            overlay.buttonViews().get(1).performClick();
+            ShadowLooper.idleMainLooper();
+            assertEquals("still held while the choices show", Arrays.asList("pause"), ran);
+            ((ViewGroup) overlay.choices()).getChildAt(2).performClick();
+            ShadowLooper.idleMainLooper();
+            assertEquals(Arrays.asList("pause", "speed 2", "sheet closed", "resume"), ran);
+
+            ran.clear();
+            openOver(controller.get()).buttonViews().get(2).performClick();
+            ShadowLooper.idleMainLooper();
+            assertEquals(Arrays.asList("pause", "auto scroll", "sheet closed", "resume"), ran);
+            assertEquals(1, reel.playing);
+        }
+    }
+
+    /** Taken off the screen any other way, the reel plays again too, unless Instagram's screen is going with them. */
+    @Test
+    public void takenOffAnyOtherWayTheReelPlaysAgainUnlessTheScreenGoes() {
+        playingReel();
+        try (ActivityController<Activity> controller = screen()) {
+            LongPressButtons.Overlay overlay = openOver(controller.get());
+            ((ViewGroup) overlay.getParent()).removeView(overlay);
+            assertEquals(Arrays.asList("pause", "sheet closed", "resume"), ran);
+
+            ran.clear();
+            overlay = openOver(controller.get());
+            controller.get().finish();
+            ((ViewGroup) overlay.getParent()).removeView(overlay);
+            assertEquals("not played on a screen that's going", Arrays.asList("pause", "sheet closed"), ran);
+        }
+    }
+
+    /**
+     * Home and back with the buttons up: Instagram starts the reel again as its screen comes back, and the
+     * buttons pause it again once Instagram is done, and once more if its player starts a moment later. A tap
+     * off them then plays it, and that start isn't paused.
+     */
+    @Test
+    public void homeAndBackKeepsTheReelStillUntilTheButtonsClose() {
+        FakeReel reel = playingReel();
+        try (ActivityController<Activity> controller = screen()) {
+            LongPressButtons.Overlay overlay = openOver(controller.get());
+            controller.pause().stop();
+            controller.start().resume();
+            ShadowLooper.idleMainLooper();
+            assertSame("the buttons are still up", overlay, LongPressButtons.showing());
+
+            reel.playing = 1;
+            ReelTapAndVolume.resuming(reel.controller);
+            assertEquals("Instagram's start goes first", Arrays.asList("pause"), ran);
+            ShadowLooper.idleMainLooper();
+            assertEquals("then it's paused again", Arrays.asList("pause", "pause"), ran);
+            assertEquals(0, reel.playing);
+
+            reel.playing = 1;
+            idle(LongPressButtons.HOLD_AGAIN_LOOK_MS);
+            assertEquals("a late start is paused too", Arrays.asList("pause", "pause", "pause"), ran);
+            idle(LongPressButtons.HOLD_AGAIN_LOOK_MS);
+            assertEquals("a still reel is left as it is", Arrays.asList("pause", "pause", "pause"), ran);
+
+            overlay.performClick();
+            idle(LongPressButtons.HOLD_AGAIN_LOOK_MS * 2);
+            assertEquals(Arrays.asList("pause", "pause", "pause", "sheet closed", "resume"), ran);
+            assertEquals(1, reel.playing);
+        }
+    }
+
+    /** Another reel starting under the buttons isn't theirs to pause, and the one they hold plays again after. */
+    @Test
+    public void anotherReelStartingIsLeftAlone() {
+        playingReel();
+        try (ActivityController<Activity> controller = screen()) {
+            LongPressButtons.Overlay overlay = openOver(controller.get());
+            ReelTapAndVolume.resuming(new Object());
+            idle(LongPressButtons.HOLD_AGAIN_LOOK_MS * 2);
+            assertEquals(Arrays.asList("pause"), ran);
+            overlay.performClick();
+            assertEquals(Arrays.asList("pause", "sheet closed", "resume"), ran);
+        }
+    }
+
+    /** A reel paused before the long press isn't paused or played by the buttons; it stays paused after them. */
+    @Test
+    public void aReelPausedAlreadyStaysPaused() {
+        FakeReel reel = playingReel();
+        reel.playing = 0;
+        try (ActivityController<Activity> controller = screen()) {
+            openOver(controller.get()).performClick();
+            ShadowLooper.idleMainLooper();
+            assertEquals(Arrays.asList("sheet closed"), ran);
+            assertEquals(0, reel.playing);
+
+            ran.clear();
+            openOver(controller.get()).buttonViews().get(0).performClick();
+            assertEquals(Arrays.asList("captions", "sheet closed"), ran);
+            assertEquals(0, reel.playing);
+        }
+    }
+
+    /** With no reel started since Instagram did, or one with no player, the buttons still show and nothing is paused. */
+    @Test
+    public void withNoReelOrNoPlayerNothingIsPaused() {
+        FakeReel reel = playingReel();
+        reel.present = false;
+        try (ActivityController<Activity> controller = screen()) {
+            LongPressButtons.Overlay overlay = openOver(controller.get());
+            assertSame(overlay, LongPressButtons.showing());
+            overlay.performClick();
+            assertEquals(Arrays.asList("sheet closed"), ran);
+
+            ran.clear();
+            reel.present = true;
+            reel.playing = -1;
+            openOver(controller.get()).performClick();
+            assertEquals(Arrays.asList("sheet closed"), ran);
+        }
+    }
+
+    /** A second long press while the buttons show hands the still reel to the new set, which plays it again when it closes. */
+    @Test
+    public void aSecondSetKeepsTheReelStill() {
+        playingReel();
+        try (ActivityController<Activity> controller = screen()) {
+            openOver(controller.get());
+            LongPressButtons.Overlay second = openOver(controller.get());
+            ShadowLooper.idleMainLooper();
+            assertEquals("the first set closes without playing it", Arrays.asList("pause", "sheet closed"), ran);
+            second.performClick();
+            assertEquals(Arrays.asList("pause", "sheet closed", "sheet closed", "resume"), ran);
+        }
+    }
+
+    /**
+     * Where the patch couldn't fill the controller's calls, the buttons ask the stubs as they ship, which tell
+     * of no player, so the reel is left as Instagram has it and nothing is reported broken.
+     */
+    @Test
+    public void withTheStubsAsTheyShipTheReelIsLeftAlone() {
+        LongPressButtons.reelForTests(null);
+        Object instagrams = new Object();
+        ReelTapAndVolume.resuming(instagrams);
+        try (ActivityController<Activity> controller = screen()) {
+            assertSame(instagrams, ReelTapAndVolume.controller());
+            LongPressButtons.Overlay overlay = openOver(controller.get());
+            ReelTapAndVolume.resuming(instagrams);
+            ShadowLooper.idleMainLooper();
+            overlay.performClick();
+            assertEquals(Arrays.asList("sheet closed"), ran);
+            assertFalse(HookStatus.report().toString(), HookStatus.report().toString().contains("long press"));
+        }
+    }
+
+    /** Paused HushGram keeps Instagram's sheet: no buttons, and the reel is left to Instagram, starts included. */
+    @Test
+    public void pausedHushGramLeavesTheReelToInstagram() {
+        FakeReel reel = playingReel();
+        Settings.REEL_LONG_PRESS_BUTTONS.save(true);
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        try (ActivityController<Activity> controller = screen()) {
+            assertFalse("Instagram's sheet", LongPressButtons.show(new Object(), controller.get()));
+            assertNull(LongPressButtons.showing());
+            ReelTapAndVolume.resuming(reel.controller);
+            idle(LongPressButtons.HOLD_AGAIN_LOOK_MS * 2);
+            assertTrue(ran.toString(), ran.isEmpty());
+            assertEquals(1, reel.playing);
+        }
     }
 
     private static float centerY(View view) {

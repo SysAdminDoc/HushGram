@@ -47,10 +47,12 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * Floating buttons on a long press (#943). Instagram 457 answers a long press on a reel with a sheet
  * from the bottom of the screen. With the switch on, the patch asks {@link #show} first thing in the
  * sheet's show, and a yes skips the sheet: the sheet's own rows come up as round buttons where the
- * finger went down, over a dimmed reel. A tap on a button does what its row does, the way the row
- * does it, then closes them the way the sheet closes, so Instagram resumes the reel. A tap anywhere
- * else or Back only closes them. A sheet with a row of a kind the buttons can't draw, or with stamps
- * across its top, opens as before, so nothing it offers is lost.
+ * finger went down, over a dimmed reel, and the reel holds still under them, paused the way a tap on
+ * it pauses it. A tap on a button does what its row does, the way the row does it, then closes them
+ * the way the sheet closes and plays the reel again the way a second tap does. A tap anywhere else or
+ * Back only closes them. A reel that was paused before the long press stays paused. A sheet with a row
+ * of a kind the buttons can't draw, or with stamps across its top, opens as before, so nothing it
+ * offers is lost.
  */
 @SuppressWarnings("unused")
 public final class LongPressButtons {
@@ -69,6 +71,10 @@ public final class LongPressButtons {
     private static final int DISC = 0xE6262626;
     private static final int DISC_ON = 0xFF0095F6;
     private static final int WHITE = 0xFFFFFFFF;
+
+    /** How many times the buttons pause their reel again after Instagram starts it under them, and how long after a start they look again. */
+    static final int HOLD_AGAIN_TIMES = 4;
+    static final long HOLD_AGAIN_LOOK_MS = 300;
 
     /** Where the last finger went down, in screen pixels; NaN before the first. */
     private static float downX = Float.NaN;
@@ -170,8 +176,66 @@ public final class LongPressButtons {
     public static void sheetClosing(Object config) {
     }
 
-    /** Filled in by the patch: the sheet's closed call, which resumes the reel the long press paused. */
+    /** Filled in by the patch: the sheet's closed call, what its close listener calls next. */
     public static void sheetClosed(Object config, Object elapsed) {
+    }
+
+    /**
+     * Filled in by the patch: whether the Reels controller's reel plays, asked of its current player the
+     * way Instagram asks when a sheet opens over it: 1 yes, 0 no, -1 when it has no player.
+     */
+    public static int reelPlaying(Object controller) {
+        return -1;
+    }
+
+    /** Filled in by the patch: pauses the controller's reel the way a tap on a playing reel does. */
+    public static void pauseReel(Object controller) {
+    }
+
+    /** Filled in by the patch: plays the controller's reel again the way a tap on a paused reel does. */
+    public static void resumeReel(Object controller) {
+    }
+
+    /** The reel under the buttons: the controller of the one on screen and its own calls, or a stand-in in tests. */
+    interface Reel {
+        @Nullable
+        Object controller();
+
+        int playing(Object controller);
+
+        void pause(Object controller);
+
+        void resume(Object controller);
+    }
+
+    private static final Reel CONTROLLER = new Reel() {
+        @Nullable
+        @Override
+        public Object controller() {
+            return ReelTapAndVolume.controller();
+        }
+
+        @Override
+        public int playing(Object controller) {
+            return reelPlaying(controller);
+        }
+
+        @Override
+        public void pause(Object controller) {
+            pauseReel(controller);
+        }
+
+        @Override
+        public void resume(Object controller) {
+            resumeReel(controller);
+        }
+    };
+
+    private static Reel reel = CONTROLLER;
+
+    @VisibleForTesting
+    static void reelForTests(@Nullable Reel stand) {
+        reel = stand != null ? stand : CONTROLLER;
     }
 
     // ------------------------------------------------------------------ the hook
@@ -282,7 +346,22 @@ public final class LongPressButtons {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_TAP_AND_VOLUME, "long press closed", failure);
         }
-        Logger.printDebug(() -> "Long press buttons: closed, the reel resumes");
+    }
+
+    /**
+     * From the hook first thing in the Reels controller's maybeResumePlayer: something is starting
+     * [controller]'s reel. While the buttons show and hold that reel still (Instagram starts it again when
+     * you come back from Home, with the buttons still up), it's paused again once Instagram is done, a few
+     * times at most. Never throws.
+     */
+    static void reelStarting(@Nullable Object controller) {
+        try {
+            Overlay overlay = showing;
+            if (controller == null || overlay == null || !overlay.holds(controller)) return;
+            Utils.runOnMainThread(() -> overlay.holdAgain(controller));
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_TAP_AND_VOLUME, "long press hold", failure);
+        }
     }
 
     // ------------------------------------------------------------------ the buttons
@@ -314,11 +393,14 @@ public final class LongPressButtons {
 
     /**
      * Puts the buttons over [activity] around ([x], [y]) in screen pixels, the middle of the screen
-     * when that's unknown. [closed] runs once when they go, whatever takes them away.
+     * when that's unknown, and pauses the reel under them while they show. [closed] runs once when they
+     * go, whatever takes them away, and then the reel plays again unless it was paused before.
      */
     @VisibleForTesting
     static Overlay open(Activity activity, List<Button> buttons, float x, float y, Runnable closed) {
         Overlay old = showing;
+        // A second long press while the buttons show keeps the reel the first set paused still for the new set.
+        Object held = old != null ? old.handOver() : null;
         if (old != null) old.dismiss();
         ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
         Overlay overlay = new Overlay(activity, buttons, x, y, closed);
@@ -326,6 +408,7 @@ public final class LongPressButtons {
         showing = overlay;
         overlay.listenForBack(activity);
         overlay.requestFocus();
+        overlay.hold(held);
         return overlay;
     }
 
@@ -335,7 +418,7 @@ public final class LongPressButtons {
         return showing;
     }
 
-    /** Takes away any buttons showing and forgets the finger. For tests. */
+    /** Takes away any buttons showing, forgets the finger and goes back to the controller's own reel calls. For tests. */
     @VisibleForTesting
     static void forget() {
         Overlay left = showing;
@@ -343,6 +426,7 @@ public final class LongPressButtons {
         showing = null;
         downX = Float.NaN;
         downY = Float.NaN;
+        reel = CONTROLLER;
     }
 
     /** The dimmed screen holding the buttons. */
@@ -363,6 +447,13 @@ public final class LongPressButtons {
         private boolean done;
         /** Set once the window or the parent is taking the buttons off, which removing them again would break. */
         private boolean detached;
+        /** The controller whose reel these buttons paused, to play again when they go; null when they paused none. */
+        @Nullable
+        private Object held;
+        /** Whether the reel was paused already when the buttons came up, so it stays paused after. */
+        private boolean pausedBefore;
+        /** How many times the reel was paused again after Instagram started it under the buttons. */
+        private int heldAgain;
 
         Overlay(Activity activity, List<Button> buttons, float x, float y, Runnable closed) {
             super(activity);
@@ -595,16 +686,122 @@ public final class LongPressButtons {
             dismiss();
         }
 
-        /** Takes the buttons away and closes the sheet behind them, once. */
+        /** Takes the buttons away, closes the sheet behind them and plays the reel they paused again, once. */
         void dismiss() {
             if (done) return;
-            drop();
+            takeOff();
             closed.run();
+            letGo();
         }
 
-        /** Takes the buttons away without closing the sheet, for a show that failed before it was skipped. */
+        /**
+         * Takes the buttons away without closing the sheet, for a show that failed before it was skipped,
+         * and plays the reel they paused again.
+         */
         void drop() {
             if (done) return;
+            takeOff();
+            letGo();
+        }
+
+        /**
+         * Pauses the reel under the buttons the way a tap on it does, when it plays, and keeps its controller to
+         * play it again when they go. A reel that was paused already stays as it is. [held] is the controller
+         * the buttons this set replaced had paused, still paused.
+         */
+        void hold(@Nullable Object held) {
+            if (held != null) {
+                this.held = held;
+                Logger.printDebug(() -> "Long press buttons: the reel stays paused for the new buttons");
+                return;
+            }
+            try {
+                Object controller = reel.controller();
+                if (controller == null) {
+                    Logger.printDebug(() -> "Long press buttons: no reel has started since Instagram did, nothing to pause");
+                    return;
+                }
+                int playing = reel.playing(controller);
+                if (playing != 1) {
+                    pausedBefore = playing == 0;
+                    Logger.printDebug(() -> playing == 0
+                            ? "Long press buttons: the reel was paused already, it stays paused"
+                            : "Long press buttons: the reel has no player, nothing to pause");
+                    return;
+                }
+                reel.pause(controller);
+                this.held = controller;
+                Logger.printDebug(() -> "Long press buttons: paused the reel");
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.REEL_TAP_AND_VOLUME, "long press pause", failure);
+            }
+        }
+
+        /** Whether these buttons show and hold [controller]'s reel still. */
+        boolean holds(Object controller) {
+            return !done && held == controller;
+        }
+
+        /**
+         * Pauses the held reel again after Instagram started it under the buttons, and looks once more a
+         * moment later in case its player started late, a few times at most.
+         */
+        void holdAgain(Object controller) {
+            if (!stillHolds(controller)) return;
+            pauseAgain(controller);
+            Utils.runOnMainThreadDelayed(() -> {
+                try {
+                    if (stillHolds(controller) && reel.playing(controller) == 1) pauseAgain(controller);
+                } catch (Throwable failure) {
+                    HookStatus.threw(FamilyNames.REEL_TAP_AND_VOLUME, "long press pause", failure);
+                }
+            }, HOLD_AGAIN_LOOK_MS);
+        }
+
+        private boolean stillHolds(Object controller) {
+            return holds(controller) && showing == this && heldAgain < HOLD_AGAIN_TIMES;
+        }
+
+        private void pauseAgain(Object controller) {
+            heldAgain++;
+            try {
+                reel.pause(controller);
+                Logger.printDebug(() -> "Long press buttons: Instagram started the reel under the buttons, paused it again");
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.REEL_TAP_AND_VOLUME, "long press pause", failure);
+            }
+        }
+
+        /** Gives the reel these buttons paused to the set replacing them, still paused, and forgets it. */
+        @Nullable
+        Object handOver() {
+            Object controller = held;
+            held = null;
+            return controller;
+        }
+
+        /** Plays the reel these buttons paused again the way a tap on a paused reel does; one they didn't pause stays as it is. */
+        private void letGo() {
+            Object controller = held;
+            held = null;
+            if (controller == null) {
+                Logger.printDebug(() -> pausedBefore ? "Long press buttons: closed, the reel stays paused" : "Long press buttons: closed");
+                return;
+            }
+            Context context = getContext();
+            if (context instanceof Activity && (((Activity) context).isFinishing() || ((Activity) context).isDestroyed())) {
+                Logger.printDebug(() -> "Long press buttons: closed with Instagram's screen, the reel isn't played again");
+                return;
+            }
+            try {
+                reel.resume(controller);
+                Logger.printDebug(() -> "Long press buttons: closed, the reel resumes");
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.REEL_TAP_AND_VOLUME, "long press resume", failure);
+            }
+        }
+
+        private void takeOff() {
             done = true;
             if (showing == this) showing = null;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backCallback != null && backOwner != null) {

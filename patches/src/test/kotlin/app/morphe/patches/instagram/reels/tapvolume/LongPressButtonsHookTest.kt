@@ -10,6 +10,9 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
+import app.morphe.patches.instagram.media.taptoplay.REELS_PLAYER_PAUSE
+import app.morphe.patches.instagram.reels.abovecomments.TAP_PAUSE_REASON
+import app.morphe.patches.instagram.reels.abovecomments.TAP_RESUME_REASON
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -20,6 +23,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -34,6 +38,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /** #943: the Reels long press sheet the floating buttons stand in for, found on every declared build. */
 class LongPressButtonsHookTest {
@@ -53,7 +58,18 @@ class LongPressButtonsHookTest {
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { it.name + it.parameterTypes.joinToString("", "(", ")") + it.returnType }
         assertTrue("$LONG_PRESS_SHOW is not in the extension: $declared", LONG_PRESS_SHOW.substringAfter("->") in declared)
-        for ((name, signature) in LONG_PRESS_STUBS) assertTrue("$name$signature is not in the extension: $declared", name + signature in declared)
+        for ((name, signature) in LONG_PRESS_STUBS + LONG_PRESS_PAUSE_STUBS) {
+            assertTrue("$name$signature is not in the extension: $declared", name + signature in declared)
+        }
+    }
+
+    /** Every build the version declares, the 457 bundles and the other builds. */
+    private fun bundles(): List<File> {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } +
+            Fixtures.otherBuilds()
+        assertEquals("every 457 build", Fixtures.BUILDS, bundles.size)
+        return bundles
     }
 
     /**
@@ -63,11 +79,7 @@ class LongPressButtonsHookTest {
      */
     @Test
     fun eachDeclaredBuildHoldsItsLongPressSheet() {
-        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
-        val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } +
-            Fixtures.otherBuilds()
-        assertEquals("every 457 build", Fixtures.BUILDS, bundles.size)
-        for (bundle in bundles) {
+        for (bundle in bundles()) {
             val name = if (bundle.extension == "apk") bundle.parentFile.name else bundle.name
             val holders = FixtureDex.classesLoading(bundle, LONG_PRESS_REDESIGN)
             assertTrue("$name: a class loads \"$LONG_PRESS_REDESIGN\"", holders.isNotEmpty())
@@ -127,6 +139,83 @@ class LongPressButtonsHookTest {
                 assertStubsFilled(what, patch.mutableClassDefBy(LONG_PRESS_BUTTONS).methods, site)
             }
         }
+    }
+
+    /**
+     * In each of the version's builds the buttons hold the reel still through the Reels controller (#943):
+     * its pause, its one (String, long, boolean, boolean, boolean) resume, its current player and the
+     * playing check taking that player are found, and the stubs call them the way a tap on a reel does.
+     */
+    @Test
+    fun eachDeclaredBuildHoldsTheReelStillUnderTheButtons() {
+        for (bundle in bundles()) {
+            val name = if (bundle.extension == "apk") bundle.parentFile.name else bundle.name
+            val holders = FixtureDex.classesLoading(bundle, REELS_PLAYER_PAUSE).map { it.type }.toSet()
+            assertTrue("$name: a class loads \"$REELS_PLAYER_PAUSE\"", holders.isNotEmpty())
+            for ((read, classesOf) in listOf("copied" to FixtureDex::classes, "as read" to FixtureDex::classesAsRead)) {
+                val what = "$name ($read)"
+                val classes = FixtureDex.withStringPools(bundle, classesOf(bundle, holders).values)
+                val patch = PatchContexts.of(classes + ExtensionDex.classDef(LONG_PRESS_BUTTONS))
+                val site = patch.findLongPressPause()
+                assertNotNull("$what: the Reels controller's pause and resume", site)
+                site!!
+                assertTrue("$what: the controller is public", AccessFlags.PUBLIC.isSet(patch.classDefByOrNull(site.controller)!!.accessFlags))
+                for (call in listOf(site.pause, site.resume, site.current, site.isPlaying)) {
+                    assertEquals("$what: ${call.name} is the controller's", site.controller, call.definingClass)
+                    assertTrue("$what: ${call.name} is public", AccessFlags.PUBLIC.isSet(call.accessFlags))
+                    assertTrue("$what: ${call.name} isn't static", !AccessFlags.STATIC.isSet(call.accessFlags))
+                }
+                assertEquals("$what: the pause", listOf(string, "Z", "Z", "V"), site.pause.parameterTypes.map(Any::toString) + site.pause.returnType)
+                assertEquals("$what: the resume", listOf(string, "J", "Z", "Z", "Z", "V"), site.resume.parameterTypes.map(Any::toString) + site.resume.returnType)
+                assertEquals("$what: the current player takes nothing", 0, site.current.parameterTypes.size)
+                assertEquals("$what: the playing check takes the current player", listOf(site.current.returnType, "Z"), site.isPlaying.parameterTypes.map(Any::toString) + site.isPlaying.returnType)
+
+                patch.applyLongPressPause(site)
+                assertPauseFilled(what, patch.mutableClassDefBy(LONG_PRESS_BUTTONS).methods, site)
+            }
+        }
+    }
+
+    /** A controller shaped like 457's is found, and each way a build can differ leaves the reel playing with nothing filled. */
+    @Test
+    fun aControllerThePatchCantReadLeavesTheReelPlaying() {
+        val patch = PatchContexts.of(controller())
+        val found = patch.findLongPressPause()
+        assertNotNull("the stand-in controller", found)
+        assertEquals(controllerType, found!!.controller)
+        assertEquals("the four calls", listOf("pause", "resume1", "current1", "isPlaying1"), listOf(found.pause, found.resume, found.current, found.isPlaying).map { it.name })
+
+        val cases = mapOf(
+            "no pause" to controller(loadsPause = false),
+            "the controller isn't public" to controller(public = false),
+            "no resume" to controller(resumes = 0),
+            "two resumes" to controller(resumes = 2),
+            "two calls answer the player" to controller(currents = 2),
+            "two playing checks" to controller(checks = 2),
+            "no stubs" to controller(stubs = false),
+        )
+        for ((what, classes) in cases) assertNull("$what: left out", PatchContexts.of(classes).findLongPressPause())
+
+        patch.applyLongPressPause(found)
+        assertPauseFilled("the stand-in", patch.mutableClassDefBy(LONG_PRESS_BUTTONS).methods, found)
+    }
+
+    /**
+     * The pause stubs call the controller the way a tap on a reel does: the pause with the tap's reason
+     * and true, true; the resume with the tap's reason, no delay, then true, false, false; the playing
+     * check asks the current player first and answers -1 without one.
+     */
+    private fun assertPauseFilled(what: String, stubs: Collection<Method>, site: LongPressPause) {
+        fun stub(name: String) = stubs.single { it.name == name && it.parameterTypes.size == 1 }
+        fun refs(name: String) = stub(name).code().mapNotNull { it.reference()?.toString() }
+        fun literals(name: String) = stub(name).code().filterIsInstance<WideLiteralInstruction>().map { it.wideLiteral }
+        fun text(method: Method) = "${method.definingClass}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}"
+        assertEquals("$what: reelPlaying asks the current player and whether it plays", listOf(site.controller, text(site.current), text(site.isPlaying)), refs("reelPlaying"))
+        assertEquals("$what: reelPlaying answers -1 without a player", listOf(-1L), literals("reelPlaying"))
+        assertEquals("$what: pauseReel pauses as a tap does", listOf(site.controller, TAP_PAUSE_REASON, text(site.pause)), refs("pauseReel"))
+        assertEquals("$what: pauseReel's flags", listOf(1L), literals("pauseReel"))
+        assertEquals("$what: resumeReel resumes as a tap does", listOf(site.controller, TAP_RESUME_REASON, text(site.resume)), refs("resumeReel"))
+        assertEquals("$what: resumeReel's delay and flags", listOf(0L, 1L, 0L, 0L), literals("resumeReel"))
     }
 
     /** A sheet shaped like 457's is found, and each way a build can differ leaves the sheet alone with nothing changed. */
@@ -375,11 +464,48 @@ class LongPressButtonsHookTest {
         ) + if (stubs) listOf(bridges()) else emptyList()
     }
 
+    private val controllerType = "Lfixture/ReelsController;"
+    private val player = "Lfixture/Player;"
+
+    /**
+     * A Reels controller like 457's: the pause loading its trace, the resume, the current player and the
+     * playing check taking it, numbered when there are more than one. Beside them, what isn't the
+     * playing check: a boolean method taking a String, one taking a class no call answers, and a static
+     * call answering the player.
+     */
+    private fun controller(
+        loadsPause: Boolean = true,
+        public: Boolean = true,
+        resumes: Int = 1,
+        currents: Int = 1,
+        checks: Int = 1,
+        stubs: Boolean = true,
+    ): List<ClassDef> {
+        val pause = method(
+            controllerType, "pause", listOf(string, "Z", "Z"), "V", 1,
+            """
+                const-string v0, "${if (loadsPause) REELS_PLAYER_PAUSE else "ClipsVideoPlayerController.other"}"
+                return-void
+            """,
+        )
+        val methods = listOf(pause) +
+            (1..resumes).map { method(controllerType, "resume$it", listOf(string, "J", "Z", "Z", "Z"), "V", 2, "return-void") } +
+            (1..currents).map { method(controllerType, "current$it", emptyList(), player, 1, "const/4 v0, 0x0\nreturn-object v0") } +
+            (1..checks).map { method(controllerType, "isPlaying$it", listOf(player), "Z", 1, "const/4 v0, 0x0\nreturn v0") } +
+            listOf(
+                method(controllerType, "isNamed", listOf(string), "Z", 1, "const/4 v0, 0x0\nreturn v0"),
+                method(controllerType, "isOther", listOf("Lfixture/Other;"), "Z", 1, "const/4 v0, 0x0\nreturn v0"),
+                method(controllerType, "shared", listOf(controllerType), player, 1, "const/4 v0, 0x0\nreturn-object v0", static = true),
+            )
+        return listOf(classDef(controllerType, methods, public = public), classDef(player, emptyList())) +
+            listOf(bridges(pause = stubs))
+    }
+
     /** The extension's LongPressButtons as the bundle merges it: the hook and every stub, each answering nothing. */
-    private fun bridges(): ClassDef = classDef(
+    private fun bridges(pause: Boolean = true): ClassDef = classDef(
         LONG_PRESS_BUTTONS,
         listOf(method(LONG_PRESS_BUTTONS, "show", listOf(objectType, context), "Z", 1, "const/4 v0, 0x0\nreturn v0", static = true)) +
-            LONG_PRESS_STUBS.map { (name, signature) ->
+            (LONG_PRESS_STUBS + if (pause) LONG_PRESS_PAUSE_STUBS else emptyMap()).map { (name, signature) ->
                 val returns = signature.substringAfter(')')
                 val body = when {
                     returns == "V" -> "return-void"
