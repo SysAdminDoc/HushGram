@@ -1877,9 +1877,10 @@ once-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->picked(Ljava/la
 # name: the one (boolean, String) method of ActionBarTitleViewSwitcher, the class Instagram's layouts
 # name, that switches to its second child, holding "secondLabel" and "secondLabelChevron". A yes
 # shows the logo and returns before the name is set. Left out, the name shows; twice or elsewhere, it
-# isn't the hook the patch wrote. TitleLogoHookTest checks all seven 450 builds.
-start-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->keepLogo(Ljava/lang/Object;)I in instance (ZLjava/lang/String;)V holding secondLabel secondLabelChevron
-once-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->keepLogo(Ljava/lang/Object;)I in instance (ZLjava/lang/String;)V holding secondLabel secondLabelChevron
+# isn't the hook the patch wrote. TitleLogoHookTest checks all seven 450 builds. It's handed the
+# view, the arrow flag and the name, which the log reports (#643).
+start-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->keepLogo(Ljava/lang/Object;ILjava/lang/String;)I in instance (ZLjava/lang/String;)V holding secondLabel secondLabelChevron
+once-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->keepLogo(Ljava/lang/Object;ILjava/lang/String;)I in instance (ZLjava/lang/String;)V holding secondLabel secondLabelChevron
 # Its fifth switch, Mix in Following (#438), asks FollowingMix in Home's fetcher, the page method
 # holding "AsyncPrefetch-ConnectToPrefetch" (06wM.H3w on 455's 386113969), for the cursor where the
 # head load and load more paths meet. 455 builds the request in the fetcher's own builder, the

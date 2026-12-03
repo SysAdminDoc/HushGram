@@ -40,9 +40,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * {@link #flag}, which answers yes while the switch is on, and the remembered pick through
  * {@link #saved}, which answers Following while there's none yet, and in place of a For you
  * picked before Instagram last started (#925). A For you picked since then holds until the next
- * start: {@link #picked} sees every switch the picker makes. A start is the first activity
- * created while none of Instagram's is alive, other than one coming back from a rotation or a
- * theme change.
+ * start: {@link #picked} sees every switch the picker makes. A start is Instagram's process
+ * starting, or later the first activity created while none of Instagram's is alive, other than
+ * one coming back from a rotation or a theme change.
  *
  * <p>A second switch keeps Home to accounts you follow, with or without the first (#925):
  * {@link #saved} answers Following in place of a remembered For you, {@link #limitPicker} takes
@@ -71,9 +71,10 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * switches in place (457 on some accounts), there's no such page: {@link #savedFeedWins} marks each
  * request for the top of Home, and the saved feed that request reads next ({@link #saved}) answers
  * Favorites in place of Following, so Home asks for Favorites' posts, while {@link #keepLogo} has
- * the logo stand in for Following's name. A feed picked at the top of Home since the start holds
- * until the next one ({@link #picked}): Following picked switches back, and Favorites picked while
- * Home is on it keeps the start.
+ * the logo stand in for Following's name. Instagram makes its first such request while it starts,
+ * before its first screen, so that screen coming up doesn't start over (#643). A feed picked at the
+ * top of Home since the start holds until the next one ({@link #picked}): Following picked switches
+ * back, and Favorites picked while Home is on it keeps the start.
  *
  * <p>A fourth switch works without the first: an account whose For you holds only suggested posts
  * is moved to Following ({@link ForYouFallback}), and {@link #flag}, {@link #saved} and
@@ -124,11 +125,22 @@ public final class FollowingFeed {
     /** The activity in front, from its resume to its pause, whose Home tab Back to home taps. Main thread. */
     private static WeakReference<Activity> front = new WeakReference<>(null);
 
-    /** Instagram's activities created and not yet destroyed. Main thread. */
-    private static int alive;
+    /** Instagram's activities created and not yet destroyed. Written on the main thread. */
+    private static volatile int alive;
 
     /** Whether the last activity destroyed went only to come back with a new configuration. Main thread. */
     private static boolean relaunching;
+
+    /**
+     * Whether an activity of Instagram's was created in this process yet. Main thread. The process's
+     * first one doesn't start anything over: the start began with the process, and Instagram asks
+     * for the top of Home while it starts, before its first screen (#643).
+     */
+    private static boolean startedOnce;
+
+    /** What the log last said Home's header shows, so it's said again only when that changes. */
+    @Nullable
+    private static volatile String loggedHeader;
 
     /** The feed Home was last switched to since Instagram started, or null when it hasn't been. */
     @Nullable
@@ -156,7 +168,6 @@ public final class FollowingFeed {
     private static volatile boolean loggedDefault;
     private static volatile boolean loggedLimit;
     private static volatile boolean loggedPicker;
-    private static volatile boolean loggedLogo;
     private static volatile boolean loggedLink;
     private static volatile boolean loggedSource;
     private static volatile boolean loggedFavorites;
@@ -221,33 +232,44 @@ public final class FollowingFeed {
     }
 
     /**
-     * Injected first thing as Home's title view is about to show the picked feed's name. Answers 1
-     * to have it show Instagram's logo with its arrow instead, or 2 when the logo is already up, so
-     * nothing is shown again: Home asks for the name on every scroll step past the top, and showing
-     * the logo again starts its fade over each time. That happens while the logo switch is on, or
-     * while Start Home on Favorites has Home's request on Favorites under the picker's Following
-     * (#643), and [titleView] sits in Home's header, with or without Start Home on Following.
-     * Answers 0 for any
-     * other title view, the switch off, HushGram paused, the settings not read yet or anything
-     * thrown, and the name is shown as Instagram has it. Never throws, and never waits for the
-     * settings.
+     * Injected first thing as Home's title view is about to show the picked feed's name, with the
+     * view, whether the picker's arrow shows (non-zero is yes) and the name. Answers 1 to have it
+     * show Instagram's logo with its arrow instead, or 2 when the logo is already up, so nothing is
+     * shown again: Home asks for the name on every scroll step past the top, and showing the logo
+     * again starts its fade over each time. That happens while the logo switch is on, or while
+     * Start Home on Favorites has Home's request on Favorites under the picker's Following (#643),
+     * and [titleView] sits in Home's header, with or without Start Home on Following. Answers 0 for
+     * any other title view, the switch off, HushGram paused, the settings not read yet or anything
+     * thrown, and the name is shown as Instagram has it. The log says what Home's header shows each
+     * time that changes. Never throws, and never waits for the settings.
      */
-    public static int keepLogo(Object titleView) {
+    public static int keepLogo(Object titleView, int arrow, @Nullable String name) {
         try {
             HookStatus.invoked(FamilyNames.FOLLOWING_FEED);
             if (!(titleView instanceof View) || !Utils.settingsReady()) return 0;
-            if (!Settings.LOGO_ON_FOLLOWING.get() && !onFavoritesSinceStart()) return 0;
             if (!underBar((View) titleView, HOME_BAR)) return 0;
+            boolean logo = Settings.LOGO_ON_FOLLOWING.get() || onFavoritesSinceStart();
+            noteHeader(logo, arrow != 0, name);
+            if (!logo) return 0;
             HookStatus.counted(FamilyNames.FOLLOWING_FEED, LOGO_KEPT);
-            if (!loggedLogo) {
-                loggedLogo = true;
-                Logger.printDebug(() -> "Following feed: Home's title shows Instagram's logo in place of the feed name");
-            }
             return titleView instanceof ViewAnimator && ((ViewAnimator) titleView).getDisplayedChild() == 0 ? 2 : 1;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FOLLOWING_FEED, "feed title logo", failure);
             return 0;
         }
+    }
+
+    /** Logs what Home's header shows, the logo in place of [name] or [name] itself, each time that changes. */
+    private static void noteHeader(boolean logo, boolean arrow, @Nullable String name) {
+        String shown = (logo ? "Instagram's logo in place of " : "") + name + (arrow ? ", with the picker's arrow" : "");
+        if (shown.equals(loggedHeader)) return;
+        loggedHeader = shown;
+        Logger.printDebug(() -> "Following feed: Home's header shows " + shown);
+    }
+
+    /** Whether one of Instagram's activities is up in this process. Any thread. */
+    static boolean screenUp() {
+        return alive > 0;
     }
 
     /** Whether [view] has a parent, within a few levels, whose class is named [barName]. */
@@ -585,11 +607,18 @@ public final class FollowingFeed {
         return feed instanceof Enum ? ((Enum<?>) feed).name() : null;
     }
 
-    /** Counts an activity in, and when none was alive and none is coming back from a relaunch, starts over. */
+    /**
+     * Counts an activity in, and when none was alive and none is coming back from a relaunch, starts
+     * over, other than for the process's first activity: that start began with the process, and
+     * Instagram's request for the top of Home made while it started belongs to it (#643).
+     */
     static void activityCreated() {
         if (alive++ == 0 && !relaunching) {
-            pickedSinceStart = null;
-            homeOnFavorites = false;
+            if (startedOnce) {
+                pickedSinceStart = null;
+                homeOnFavorites = false;
+            }
+            startedOnce = true;
         }
         relaunching = false;
     }
@@ -604,6 +633,8 @@ public final class FollowingFeed {
     static void forgetStartForTests() {
         alive = 0;
         relaunching = false;
+        startedOnce = false;
+        loggedHeader = null;
         pickedSinceStart = null;
         savedAnswer = null;
         favoritesPage = new WeakReference<>(null);

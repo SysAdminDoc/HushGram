@@ -43,7 +43,7 @@ private const val PATCH = "Start Home on Following"
 internal const val FEED_FLAG = "$EXTENSION_PACKAGE/feed/FollowingFeed;->flag(I)Z"
 internal const val SAVED_FEED = "$EXTENSION_PACKAGE/feed/FollowingFeed;->saved(Ljava/lang/String;)Ljava/lang/String;"
 internal const val LIMIT_PICKER = "$EXTENSION_PACKAGE/feed/FollowingFeed;->limitPicker(Ljava/util/List;)V"
-internal const val KEEP_LOGO = "$EXTENSION_PACKAGE/feed/FollowingFeed;->keepLogo(Ljava/lang/Object;)I"
+internal const val KEEP_LOGO = "$EXTENSION_PACKAGE/feed/FollowingFeed;->keepLogo(Ljava/lang/Object;ILjava/lang/String;)I"
 internal const val PICKED_FEED = "$EXTENSION_PACKAGE/feed/FollowingFeed;->picked(Ljava/lang/Object;)Ljava/lang/Object;"
 internal const val SAVED_FEED_WINS = "$EXTENSION_PACKAGE/feed/FollowingFeed;->savedFeedWins(Ljava/util/Map;I)Z"
 
@@ -364,7 +364,8 @@ internal fun BytecodePatchContext.findTitleLabel(): TitleLabel {
 }
 
 /**
- * First thing in the name method, asks [KEEP_LOGO]. A 1 shows the logo, with the arrow the caller
+ * First thing in the name method, asks [KEEP_LOGO] with the view, the arrow's flag and the name, so
+ * the log can say what Home's header shows (#643). A 1 shows the logo, with the arrow the caller
  * asked for, and returns before the name is set. A 2 (the logo is already up) returns without
  * showing it again, since that restarts its fade on every scroll step. Only called once
  * [findTitleLabel] found it.
@@ -377,7 +378,7 @@ internal fun BytecodePatchContext.keepLogoInTitle(title: TitleLabel) {
     method.addInstructionsWithLabels(
         0,
         """
-            invoke-static/range { p0 .. p0 }, $KEEP_LOGO
+            invoke-static/range { p0 .. p2 }, $KEEP_LOGO
             move-result $free
             if-eqz $free, :name
             add-int/lit8 $free, $free, -0x1

@@ -28,6 +28,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.shadows.ShadowLog;
 import org.robolectric.shadows.ShadowLooper;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
@@ -73,6 +74,18 @@ public class FollowingFeedTest {
         return title;
     }
 
+    /** Home's header about to show Following's name with the picker's arrow, as Instagram's title view asks. */
+    private static int logo(Object titleView) {
+        return FollowingFeed.keepLogo(titleView, 1, "Following");
+    }
+
+    private static boolean logged(String text) {
+        for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+            if (item.msg != null && item.msg.contains(text)) return true;
+        }
+        return false;
+    }
+
     /** #413: the logo switch works on its own, since Home shows its name on scroll with For you too. */
     @Test
     public void theLogoSwitchStartsOffAndWorksWithoutStartOnFollowing() {
@@ -87,23 +100,23 @@ public class FollowingFeedTest {
     @Test
     public void theLogoStandsInForTheNameOnlyInHomesHeader() {
         View title = titleInHomeHeader();
-        assertEquals("off to start", 0, FollowingFeed.keepLogo(title));
+        assertEquals("off to start", 0, logo(title));
         Settings.LOGO_ON_FOLLOWING.save(true);
         HookStatus.clear();
-        assertEquals(1, FollowingFeed.keepLogo(title));
+        assertEquals(1, logo(title));
         assertEquals(
                 java.util.Arrays.asList(FamilyNames.FOLLOWING_FEED + ": invoked 1, 0 found, 0 missing. Counted: "
                         + FollowingFeed.LOGO_KEPT + " 1"),
                 HookStatus.report());
 
         assertEquals("a title view outside Home's header", 0,
-                FollowingFeed.keepLogo(new View(RuntimeEnvironment.getApplication())));
-        assertEquals(0, FollowingFeed.keepLogo(null));
-        assertEquals(0, FollowingFeed.keepLogo("not a view"));
+                logo(new View(RuntimeEnvironment.getApplication())));
+        assertEquals(0, logo(null));
+        assertEquals(0, logo("not a view"));
         Settings.START_ON_FOLLOWING.save(false);
-        assertEquals("#413: Start Home on Following off", 1, FollowingFeed.keepLogo(title));
+        assertEquals("#413: Start Home on Following off", 1, logo(title));
         Settings.LOGO_ON_FOLLOWING.save(false);
-        assertEquals("the logo switch off", 0, FollowingFeed.keepLogo(title));
+        assertEquals("the logo switch off", 0, logo(title));
     }
 
     /**
@@ -121,11 +134,11 @@ public class FollowingFeedTest {
         bar.addView(title);
 
         title.setDisplayedChild(1);
-        assertEquals("the name is up: show the logo", 1, FollowingFeed.keepLogo(title));
+        assertEquals("the name is up: show the logo", 1, logo(title));
         title.setDisplayedChild(0);
-        assertEquals("the logo is up: leave it", 2, FollowingFeed.keepLogo(title));
+        assertEquals("the logo is up: leave it", 2, logo(title));
         Settings.LOGO_ON_FOLLOWING.save(false);
-        assertEquals("the switch off", 0, FollowingFeed.keepLogo(title));
+        assertEquals("the switch off", 0, logo(title));
     }
 
     @Test
@@ -134,11 +147,11 @@ public class FollowingFeedTest {
         View title = titleInHomeHeader();
         BaseSettings.PAUSED.save(true);
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
-        assertEquals(0, FollowingFeed.keepLogo(title));
+        assertEquals(0, logo(title));
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        assertEquals(1, FollowingFeed.keepLogo(title));
-        SettingsContextRule.withoutContext(() -> assertEquals(0, FollowingFeed.keepLogo(title)));
+        assertEquals(1, logo(title));
+        SettingsContextRule.withoutContext(() -> assertEquals(0, logo(title)));
     }
 
     @Test
@@ -341,22 +354,23 @@ public class FollowingFeedTest {
     /**
      * A request for the top of Home as 457's builder makes it: the source check with [params]
      * so far, the remembered feed flag, the saved feed ([savedName], the last For you or
-     * Following picked), and the saved feed's paging source put in, which For you has none of.
-     * Answers the feed the request went out for, as the builder's saved read got it.
+     * Following picked), the saved feed's paging source put in, which For you has none of, and
+     * the request's extra parameters read. Answers the feed the request went out for, as the
+     * builder's saved read got it.
      */
     private static String homeRequest(String savedName, Map<String, Object> params) {
         Map<String, Object> sent = new HashMap<>(params);
+        String feed = null;
         if (FollowingFeed.savedFeedWins(params, params.isEmpty() ? 1 : 0)) {
             assertTrue(FollowingFeed.flag(0));
-            String feed = FollowingFeed.saved(savedName);
+            feed = FollowingFeed.saved(savedName);
             if (feed != null && !FollowingFeed.FOR_YOU.contains(feed)) {
                 sent.put(FollowingFeed.SOURCE_PARAM, feed.toLowerCase(java.util.Locale.ROOT));
             }
-            HiddenAccounts.homeRequest(sent);
-            return feed;
         }
         HiddenAccounts.homeRequest(sent);
-        return null;
+        HiddenAccounts.homeRequestExtras(new HashMap<>());
+        return feed;
     }
 
     private static Map<String, Object> homecoming() {
@@ -384,11 +398,58 @@ public class FollowingFeedTest {
         assertEquals("the request for the top of Home", "FAVORITES", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
         assertEquals(FollowingFeed.FAVORITES, FeedSuggestions.homeFeed());
         assertTrue(status(), status().contains(FollowingFeed.FAVORITES_ASKED + " 1"));
-        assertEquals("the logo in place of Following's name", 1, FollowingFeed.keepLogo(titleInHomeHeader()));
+        assertEquals("the logo in place of Following's name", 1, logo(titleInHomeHeader()));
         assertEquals("pulled to refresh", "FAVORITES", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
         assertEquals("over Instagram's own source", "FAVORITES", homeRequest("BLENDED_FOR_YOU", homecoming()));
         assertEquals("nothing ever picked", "FAVORITES", homeRequest(null, new HashMap<>()));
         assertEquals("Home's fragment made again keeps Following", "FOLLOWING", FollowingFeed.saved("BLENDED_FOR_YOU"));
+    }
+
+    /**
+     * #643 on the S25 (m28): Instagram asks for the top of Home while it starts, before its first
+     * screen, and that request asked for Favorites. Its first screen coming up then took the mark
+     * off, so the header said Following and Home's feed read as Following. That screen belongs to
+     * the start the request was made for, and a later start still starts over. The log says which
+     * feed each request leaves for and what the header shows.
+     */
+    @Test
+    public void favoritesAskedWhileInstagramStartsHoldsThroughItsFirstScreen() {
+        Settings.START_ON_FOLLOWING.save(false);
+        Settings.START_ON_FAVORITES.save(true);
+        BaseSettings.DEBUG.save(true);
+        try {
+            ShadowLog.reset();
+            assertEquals("the request made while Instagram starts", "FAVORITES", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
+            assertEquals("Home's own read", "FOLLOWING", start("BLENDED_FOR_YOU"));
+            assertEquals("Home's feed reads as Favorites", FollowingFeed.FAVORITES, FeedSuggestions.homeFeed());
+            assertEquals("the logo in place of Following's name", 1, logo(titleInHomeHeader()));
+            assertEquals("pulled to refresh", "FAVORITES", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
+            assertTrue("the request made before the screen", logged("Hidden accounts: Home's request leaves for favorites, while no Instagram screen is up"));
+            assertTrue("the header", logged("Following feed: Home's header shows Instagram's logo in place of Following, with the picker's arrow"));
+            assertTrue("the request made with Home up", saidLast("Hidden accounts: Home's request leaves for favorites"));
+
+            close();
+            assertEquals("FOLLOWING", start("BLENDED_FOR_YOU"));
+            assertEquals("a later start starts over", FollowingFeed.FOLLOWING, FollowingFeed.shownFeed());
+            assertEquals("and its request asks for Favorites again", "FAVORITES", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
+            assertEquals(1, logo(titleInHomeHeader()));
+
+            assertEquals(Feed.BLENDED_FOR_YOU, FollowingFeed.picked(Feed.BLENDED_FOR_YOU));
+            assertEquals("For you picked shows its name", 0, FollowingFeed.keepLogo(titleInHomeHeader(), 1, "For you"));
+            assertTrue(logged("Following feed: Home's header shows For you, with the picker's arrow"));
+            assertEquals("BLENDED_FOR_YOU", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
+            assertTrue(logged("Hidden accounts: Home's request leaves with no paging source (For you)"));
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
+        }
+    }
+
+    /** Whether a log line ends with [text]. */
+    private static boolean saidLast(String text) {
+        for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+            if (item.msg != null && item.msg.endsWith(text)) return true;
+        }
+        return false;
     }
 
     /**

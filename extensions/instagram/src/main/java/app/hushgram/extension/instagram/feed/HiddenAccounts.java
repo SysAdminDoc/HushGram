@@ -64,6 +64,10 @@ public final class HiddenAccounts {
     @Nullable
     private static volatile String lastSource;
 
+    /** What the log last said about a request for a page of Home, so it's said again only when that changes. Tests clear it. */
+    @Nullable
+    private static volatile String loggedRequest;
+
     /** The account Home's cache source was last made for in this run. Null before one is. Tests clear it. */
     @Nullable
     static volatile String account;
@@ -127,15 +131,30 @@ public final class HiddenAccounts {
     /**
      * Injected in the same builder after {@link #homeRequest}, where it reads the request's extra
      * parameters. On 454 that's where Favorites' paging source rides when Home is on Favorites, so
-     * a source found here wins over none in the parameters. Never throws.
+     * a source found here wins over none in the parameters. The request's source is settled then,
+     * and the log says which feed it leaves for each time that changes. Never throws.
      */
     public static void homeRequestExtras(@Nullable Map<?, ?> extras) {
         try {
             Object source = extras == null ? null : extras.get(PAGINATION_SOURCE);
             if (source instanceof String) lastSource = (String) source;
+            noteRequest(lastSource, FollowingFeed.screenUp());
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FEED_SUGGESTIONS, "home request extras", failure);
         }
+    }
+
+    /**
+     * Logs the feed a request for a page of Home leaves for, its paging [source], each time that or
+     * whether one of Instagram's screens is up ([screen]) changes: Instagram asks for the top of
+     * Home while it starts, before its first screen, and again once Home is up (#643).
+     */
+    private static void noteRequest(@Nullable String source, boolean screen) {
+        String said = (source == null ? "with no paging source (For you)" : "for " + source)
+                + (screen ? "" : ", while no Instagram screen is up");
+        if (said.equals(loggedRequest)) return;
+        loggedRequest = said;
+        Logger.printDebug(() -> "Hidden accounts: Home's request leaves " + said);
     }
 
     /**
@@ -348,5 +367,6 @@ public final class HiddenAccounts {
         account = null;
         snapshot = null;
         lastSource = null;
+        loggedRequest = null;
     }
 }

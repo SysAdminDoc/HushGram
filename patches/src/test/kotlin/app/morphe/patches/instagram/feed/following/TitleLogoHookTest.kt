@@ -101,9 +101,10 @@ class TitleLogoHookTest {
                 code.take(8).map { it.opcode },
             )
             assertEquals("$name: the hook", KEEP_LOGO, code[0].referenceText())
-            // p0 is the view, p1 the arrow flag: both sit past the locals, and the answer lives in a local.
+            // p0 is the view, p1 the arrow flag and p2 the name, for the log (#643): all sit past the
+            // locals, and the answer lives in a local.
             val range = code[0] as RegisterRangeInstruction
-            assertEquals("$name: the hook is handed this", listOf(locals, 1), listOf(range.startRegister, range.registerCount))
+            assertEquals("$name: the hook is handed the view, the arrow flag and the name", listOf(locals, 3), listOf(range.startRegister, range.registerCount))
             assertTrue("$name: the answer stays in a local, not on a parameter register", title.free < locals)
             assertEquals("$name: the answer's register", title.free, (code[1] as OneRegisterInstruction).registerA)
             assertEquals("$name: the test's register", title.free, (code[2] as OneRegisterInstruction).registerA)
