@@ -204,7 +204,9 @@ public class BlackSettingsPageTest {
         ImageView icon = view.findViewWithTag(SettingsHeader.ICON);
         assertNotNull(icon.getDrawable());
         assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO, icon.getImportantForAccessibility());
-        assertTrue("the icon sits above the name", view.getHeight() > name.getHeight() + version.getHeight());
+        View text = (View) name.getParent();
+        assertTrue("#970: the icon sits beside the name, at the start", icon.getRight() <= text.getLeft());
+        assertTrue("and beside the version line too", icon.getTop() < text.getBottom() && icon.getBottom() > text.getTop());
     }
 
     @Test public void aSearchKeepsTheHeaderAndFindsTheSwitchByAmoled() throws Exception {

@@ -11,6 +11,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.preference.Preference;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -33,8 +34,9 @@ import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 
 /**
- * The top of the home page (#455, in every look since #970): HushGram's icon, its name in plain
- * bold and the version line, centred over Search and the rows. Nothing on it can be tapped.
+ * The top of the home page (#455, in every look since #970): HushGram's icon at the start, and
+ * beside it its name in plain bold over the version line, over the risk notice and Search. Nothing
+ * on it can be tapped.
  *
  * <p>The icon and the name can be your own (#872): Instagram's icon or a picture you pick in place
  * of HushGram's, and a name you type in place of HushGram, which the bar over the page shows too.
@@ -51,14 +53,14 @@ final class SettingsHeader extends Preference {
     /** What the header shows when no name of your own is saved. */
     static final String DEFAULT_NAME = "HushGram";
 
-    /** The most characters a name of your own takes. More wraps the 32 sp name past two lines. */
+    /** The most characters a name of your own takes. The header ends a longer one in an ellipsis. */
     static final int MAX_NAME = 24;
 
     /** The picture's copy, in Instagram's files folder, and the most pixels it keeps each way. */
     static final String PICTURE_FILE = "hushgram-settings-logo.png";
     static final int PICTURE_SIZE = 256;
 
-    /** What sits over the name. */
+    /** What sits beside the name. */
     public enum Logo {
         /** HushGram's own icon, as it has always been. */
         HUSHGRAM,
@@ -93,52 +95,74 @@ final class SettingsHeader extends Preference {
         setSelectable(false);
     }
 
+    /** The logo's size, and the room between it and the name. */
+    static final int LOGO_DP = 44;
+    static final int LOGO_GAP_DP = 12;
+
+    /**
+     * How far the row keeps from either side: the cards' text edge below it, or Instagram's 16 in
+     * its look, where the rows reach the screen's edges.
+     */
+    static int sideDp(ScreenColors colors) {
+        return colors.flat ? ScreenColors.FLAT_SIDE_DP : ScreenColors.CARD_SIDE_DP + 14;
+    }
+
+    /**
+     * One compact row (#970): the logo at the start, centred on the name and the version line beside
+     * it. The column it replaced, the logo centred over the name, took about 183 dp over the notice.
+     */
     @Override
     protected View onCreateView(ViewGroup parent) {
         Context context = getContext();
         float density = context.getResources().getDisplayMetrics().density;
         ScreenColors colors = ScreenColors.current();
-        LinearLayout column = new LinearLayout(context);
-        column.setOrientation(LinearLayout.VERTICAL);
-        column.setGravity(Gravity.CENTER_HORIZONTAL);
-        column.setPadding(Math.round(24 * density), Math.round(28 * density), Math.round(24 * density),
-                Math.round(20 * density));
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        int side = Math.round(sideDp(colors) * density);
+        row.setPaddingRelative(side, Math.round(12 * density), side, Math.round(8 * density));
 
         ImageView icon = new ImageView(context);
         icon.setTag(ICON);
         icon.setImageDrawable(logo(context, colors));
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        // The name under it says the same.
+        // The name beside it says the same.
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        int size = Math.round(64 * density);
-        column.addView(icon, new LinearLayout.LayoutParams(size, size));
+        int size = Math.round(LOGO_DP * density);
+        LinearLayout.LayoutParams iconSpace = new LinearLayout.LayoutParams(size, size);
+        iconSpace.setMarginEnd(Math.round(LOGO_GAP_DP * density));
+        row.addView(icon, iconSpace);
+
+        LinearLayout text = new LinearLayout(context);
+        text.setOrientation(LinearLayout.VERTICAL);
+        row.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView name = new TextView(context);
         name.setTag(NAME);
         name.setText(name());
-        // Plain bold in the title colour, as the redesign has it (#970).
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28);
+        // Plain bold in the title colour, as the redesign has it (#970), on one line: a long name of
+        // your own ends in an ellipsis rather than pushing the page down.
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
         name.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         name.setTextColor(colors.title);
-        name.setGravity(Gravity.CENTER);
+        name.setMaxLines(1);
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        name.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         name.setAccessibilityHeading(true);
-        LinearLayout.LayoutParams nameSpace = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        nameSpace.topMargin = Math.round(12 * density);
-        column.addView(name, nameSpace);
+        text.addView(name, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView version = new TextView(context);
         version.setTag(VERSION);
         version.setText(L10n.f("Version %1$s for Instagram %2$s",
                 L10n.isolate(Utils.getPatchesReleaseVersion()), L10n.isolate(Utils.getAppVersionName())));
+        // Two lines at most at the usual sizes, and never cut short: larger text wraps it further.
         version.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         version.setTextColor(colors.summary);
-        version.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams versionSpace = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        versionSpace.topMargin = Math.round(4 * density);
-        column.addView(version, versionSpace);
-        return column;
+        version.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        text.addView(version, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return row;
     }
 
     /**
@@ -161,6 +185,8 @@ final class SettingsHeader extends Preference {
         // A look flipped since: the list draws this row into the view it drew before.
         View version = view.findViewWithTag(VERSION);
         if (version instanceof TextView) ((TextView) version).setTextColor(colors.summary);
+        int side = Math.round(sideDp(colors) * context.getResources().getDisplayMetrics().density);
+        view.setPaddingRelative(side, view.getPaddingTop(), side, view.getPaddingBottom());
     }
 
     /** Draws the header again with the name and logo saved now. */

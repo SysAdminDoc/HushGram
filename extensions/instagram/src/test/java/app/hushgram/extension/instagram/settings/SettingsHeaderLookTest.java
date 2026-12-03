@@ -14,9 +14,11 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
@@ -208,6 +210,88 @@ public class SettingsHeaderLookTest {
         assertNotNull(logoIn(header));
         TextView version = header.findViewWithTag(SettingsHeader.VERSION);
         assertTrue(version.getText().toString(), version.getText().toString().startsWith("Version "));
+    }
+
+    /** The header made and laid out on its own at [width] px, in the direction asked for. */
+    private static View laidOut(Context context, int width, boolean rtl) {
+        View view = new SettingsHeader(context).onCreateView(new FrameLayout(context));
+        view.setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        view.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        view.layout(0, 0, width, view.getMeasuredHeight());
+        return view;
+    }
+
+    /** [child]'s bounds in [root]'s own coordinates. */
+    private static Rect within(View root, View child) {
+        int left = 0, top = 0;
+        for (View at = child; at != root; at = (View) at.getParent()) {
+            left += at.getLeft();
+            top += at.getTop();
+        }
+        return new Rect(left, top, left + child.getWidth(), top + child.getHeight());
+    }
+
+    /**
+     * #970: one compact row on a phone 1080 px wide at density 2.625, left to right and right to
+     * left. The logo sits at the start, lined up with the cards' text below, centred on the name and
+     * the version line beside it, and the whole header stays under 80 dp tall. A long name of your
+     * own stays on its one line.
+     */
+    @Test @Config(qualifiers = "en-rUS-w411dp-h891dp-420dpi")
+    public void theLogoSitsAtTheStartOfACompactRow() {
+        Context context = app();
+        int flags = context.getApplicationInfo().flags;
+        context.getApplicationInfo().flags |= ApplicationInfo.FLAG_SUPPORTS_RTL;
+        try {
+            float density = context.getResources().getDisplayMetrics().density;
+            assertEquals(2.625f, density, 0.001f);
+            int width = 1080;
+            int side = Math.round(SettingsHeader.sideDp(ScreenColors.current()) * density);
+            for (boolean rtl : new boolean[]{false, true}) {
+                String label = rtl ? "right to left" : "left to right";
+                View header = laidOut(context, width, rtl);
+                ImageView icon = header.findViewWithTag(SettingsHeader.ICON);
+                TextView name = header.findViewWithTag(SettingsHeader.NAME);
+                TextView version = header.findViewWithTag(SettingsHeader.VERSION);
+                Rect logo = within(header, icon);
+                Rect named = within(header, name);
+                Rect text = within(header, (View) name.getParent());
+                Rect versioned = within(header, version);
+                assertEquals(label + ": a 44 dp logo", Math.round(SettingsHeader.LOGO_DP * density), logo.width());
+                int gap = Math.round(SettingsHeader.LOGO_GAP_DP * density);
+                if (rtl) {
+                    assertEquals(label + ": the logo at the start, on the right", width - side, logo.right);
+                    assertEquals(label + ": the name to its left", logo.left - gap, named.right);
+                    assertEquals(label + ": its text from the start", name.getWidth(), name.getLayout().getLineRight(0), 1f);
+                } else {
+                    assertEquals(label + ": the logo at the start, on the left", side, logo.left);
+                    assertEquals(label + ": the name to its right", logo.right + gap, named.left);
+                    assertEquals(label + ": its text from the start", 0f, name.getLayout().getLineLeft(0), 1f);
+                }
+                assertEquals(label + ": the logo centred on the text beside it",
+                        text.exactCenterY(), logo.exactCenterY(), 2 * density);
+                assertTrue(label + ": the version under the name", versioned.top >= named.bottom);
+                assertEquals(label + ": the name on one line", 1, name.getLineCount());
+                assertEquals(label + ": HushGram whole", 0, name.getLayout().getEllipsisCount(0));
+                assertTrue(label + ": the version on two lines at most", version.getLineCount() <= 2);
+                for (int line = 0; line < version.getLineCount(); line++) {
+                    assertEquals(label + ": the version never cut short", 0, version.getLayout().getEllipsisCount(line));
+                }
+                assertTrue(label + ": under 80 dp tall, not " + header.getHeight() / density + " dp",
+                        header.getHeight() < 80 * density);
+            }
+
+            int height = laidOut(context, width, false).getHeight();
+            Settings.SETTINGS_HEADER_NAME.save("WWWWWWWWWWWWWWWWWWWWWWWW");
+            View header = laidOut(context, width, false);
+            TextView name = header.findViewWithTag(SettingsHeader.NAME);
+            assertEquals("a long name stays on one line", 1, name.getLineCount());
+            assertTrue("and ends in an ellipsis", name.getLayout().getEllipsisCount(0) > 0);
+            assertEquals("the header no taller for it", height, header.getHeight());
+        } finally {
+            context.getApplicationInfo().flags = flags;
+        }
     }
 
     @Test public void aBlankNameShowsHushGram() {
