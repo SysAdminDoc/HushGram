@@ -3170,6 +3170,16 @@ once-call Lapp/hushgram/extension/instagram/misc/EmojiStyle;->replaceStrategy(I)
 # chosen pack (#166). Left out, a chosen pack never shows and every emoji stays Google's or the
 # phone's; twice or elsewhere, it isn't the hook the patch wrote. EmojiStyleHookTest checks it on 453.
 once-call Lapp/hushgram/extension/instagram/misc/EmojiFonts;->drawn(Ljava/lang/Object;Landroid/graphics/Canvas;Ljava/lang/CharSequence;IIFIIILandroid/graphics/Paint;)Z in instance (Landroid/graphics/Canvas;Ljava/lang/CharSequence;IIFIIILandroid/graphics/Paint;)V calling instance Landroid/graphics/Canvas;->drawText([CIIFFLandroid/graphics/Paint;)V holding Landroid/graphics/Paint;->getTypeface()Landroid/graphics/Typeface;
+# IgTextView and LinkTextView extend TextView itself, so EmojiCompat never reaches their text. Each
+# setText hands its text to EmojiFonts.viewText first thing and sets the answer, which lays the chosen
+# pack or file over each emoji (#946). IgTextView's is the one reading its transformText field; LinkTextView's
+# class holds the two trace markers of its onTouchEvent (the same on 454 and 457). Left out, a chosen
+# pack never shows in captions and comments; anywhere but first, setText may already have read the
+# text. EmojiStyleHookTest checks both on every fixture build.
+start-call Lapp/hushgram/extension/instagram/misc/EmojiFonts;->viewText(Ljava/lang/CharSequence;)Ljava/lang/CharSequence; in instance (Ljava/lang/CharSequence;Landroid/widget/TextView$BufferType;)V holding Lcom/instagram/common/ui/base/IgTextView;->transformText:Z accessibility
+once-call Lapp/hushgram/extension/instagram/misc/EmojiFonts;->viewText(Ljava/lang/CharSequence;)Ljava/lang/CharSequence; in instance (Ljava/lang/CharSequence;Landroid/widget/TextView$BufferType;)V holding Lcom/instagram/common/ui/base/IgTextView;->transformText:Z accessibility
+start-call Lapp/hushgram/extension/instagram/misc/EmojiFonts;->viewText(Ljava/lang/CharSequence;)Ljava/lang/CharSequence; in instance (Ljava/lang/CharSequence;Landroid/widget/TextView$BufferType;)V class-holding const:0x347671a7 const:0x63a89458
+once-call Lapp/hushgram/extension/instagram/misc/EmojiFonts;->viewText(Ljava/lang/CharSequence;)Ljava/lang/CharSequence; in instance (Ljava/lang/CharSequence;Landroid/widget/TextView$BufferType;)V class-holding const:0x347671a7 const:0x63a89458
 # Accent color hands each color state list AndroidX ResourcesCompat's loader returns to AccentColor.list
 # at all three of its returns (00Et.A01 on 450, the one static (Context, int) list holding the log line
 # below), and the color each of Instagram's two theme color reads returns to AccentColor.color (00ON.A0Y

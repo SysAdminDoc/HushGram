@@ -8,6 +8,7 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
@@ -19,7 +20,10 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Typeface;
+import android.text.SpannableString;
+import android.text.Spanned;
 import android.text.TextPaint;
+import android.text.style.ForegroundColorSpan;
 import android.text.style.ReplacementSpan;
 
 import org.junit.After;
@@ -41,6 +45,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.security.MessageDigest;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -156,6 +161,125 @@ public class EmojiFontsTest {
         SettingsContextRule.withoutContext(() -> assertFalse("settings not read yet", drawn(span, canvas)));
 
         assertTrue(drawn(span, canvas));
+    }
+
+    /**
+     * Text set in Instagram's own text views, which EmojiCompat never reaches, gets the chosen font
+     * over each emoji no span covers yet (#946): a String in a copy, a Spannable in place the way
+     * EmojiCompat lays its own spans. Its other spans stay, nothing doubles, and each text is counted.
+     */
+    @Test
+    public void textViewsGetTheChosenEmoji() {
+        Settings.EMOJI_FONT.save(EmojiChoice.TWEMOJI);
+        keep(COLOR);
+        Fonts.loader = file -> Typeface.SERIF;
+        String smile = new String(Character.toChars(0x1F600));
+        String heart = new String(Character.toChars(0x2764)) + (char) 0xFE0F;
+        String flag = new String(Character.toChars(0x1F1FA)) + new String(Character.toChars(0x1F1F8));
+        String caption = "hi " + smile + " and " + heart + " " + flag;
+        String smiled = "3-5";
+        String hearted = "10-12";
+        String flagged = "13-17";
+
+        CharSequence laid = EmojiFonts.viewText(caption);
+        assertNotSame("a String is laid in a copy", caption, laid);
+        assertEquals(caption, laid.toString());
+        assertEquals(List.of(smiled, hearted, flagged), ranges(laid));
+        for (EmojiFonts.ViewEmoji span : ((Spanned) laid).getSpans(0, laid.length(), EmojiFonts.ViewEmoji.class)) {
+            assertSame(Typeface.SERIF, span.font);
+        }
+
+        SpannableString styled = new SpannableString(caption);
+        ForegroundColorSpan color = new ForegroundColorSpan(Color.RED);
+        styled.setSpan(color, 0, 2, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        Span compat = new Span(40);
+        styled.setSpan(compat, 3, 5, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        assertSame("a Spannable takes the spans itself", styled, EmojiFonts.viewText(styled));
+        assertEquals("EmojiCompat's span keeps its emoji", List.of(hearted, flagged), ranges(styled));
+        assertEquals(3, styled.getSpanStart(compat));
+        assertEquals(0, styled.getSpanStart(color));
+        assertSame("set again, nothing doubles", styled, EmojiFonts.viewText(styled));
+        assertEquals(List.of(hearted, flagged), ranges(styled));
+
+        assertEquals(List.of(FamilyNames.EMOJI_STYLE + ": invoked 3, 0 found, 0 missing. Counted: " + EmojiFonts.VIEW_TEXT + " 2"),
+                HookStatus.report());
+    }
+
+    /** A text view's emoji measures in the chosen font, keeps the line's height and draws there without its selector. */
+    @Test
+    public void aViewEmojiDrawsInTheChosenFont() {
+        EmojiFonts.ViewEmoji span = new EmojiFonts.ViewEmoji(Typeface.SERIF);
+        Paint paint = paint();
+        Typeface own = paint.getTypeface();
+        String selected = "a X" + (char) 0xFE0F + " b";
+        Paint.FontMetricsInt metrics = new Paint.FontMetricsInt();
+        int width = span.getSize(paint, selected, 2, 4, metrics);
+        assertTrue("measured " + width, width > 0);
+        Paint.FontMetricsInt line = paint.getFontMetricsInt();
+        assertEquals("the line keeps its height", line.ascent, metrics.ascent);
+        assertEquals("the line keeps its height", line.descent, metrics.descent);
+
+        Bitmap page = page();
+        Recorder canvas = new Recorder(page);
+        span.draw(canvas, selected, 2, 4, 10f, 0, 45, 60, paint);
+        assertEquals(List.of("X"), canvas.texts);
+        assertSame(Typeface.SERIF, canvas.faces.get(0));
+        assertTrue("drawn in its room", inked(page, 10, 11 + width));
+        assertFalse("nothing left of it", inked(page, 0, 9));
+        assertFalse("nothing right of it", inked(page, 12 + width, page.getWidth()));
+        assertSame("the text's paint keeps its typeface", own, paint.getTypeface());
+
+        span.draw(canvas, selected, 3, 4, 10f, 0, 45, 60, paint);
+        assertEquals("only a selector draws as it would have", List.of("X", "as it was"), canvas.texts);
+    }
+
+    /** The phone's emoji, no emoji, a span already there, a pause, settings not read yet and a throw leave the text as it was. */
+    @Test
+    public void textViewsKeepTheirTextOtherwise() {
+        String caption = "hi " + new String(Character.toChars(0x1F600));
+        keep(COLOR);
+        Fonts.loader = file -> {
+            throw new AssertionError("read with the phone's emoji chosen");
+        };
+        assertSame("the phone's emoji", caption, EmojiFonts.viewText(caption));
+
+        Settings.EMOJI_FONT.save(EmojiChoice.OPENMOJI);
+        Fonts.loader = file -> Typeface.SERIF;
+        assertNull(EmojiFonts.viewText(null));
+        String empty = "";
+        assertSame(empty, EmojiFonts.viewText(empty));
+        String plain = "no emoji here";
+        assertSame(plain, EmojiFonts.viewText(plain));
+        SpannableString covered = new SpannableString(caption);
+        covered.setSpan(new Span(40), 3, 5, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        assertSame(covered, EmojiFonts.viewText(covered));
+        assertEquals("a span already there", List.of(), ranges(covered));
+
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertSame("paused", caption, EmojiFonts.viewText(caption));
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertSame("settings not read yet", caption, EmojiFonts.viewText(caption)));
+        CharSequence broken = new CharSequence() {
+            @Override
+            public int length() {
+                return 4;
+            }
+
+            @Override
+            public char charAt(int index) {
+                throw new IllegalStateException("recycled");
+            }
+
+            @Override
+            public CharSequence subSequence(int start, int end) {
+                throw new IllegalStateException("recycled");
+            }
+        };
+        assertSame("a text that throws", broken, EmojiFonts.viewText(broken));
+
+        assertNotSame("and with all that past, it's laid", caption, EmojiFonts.viewText(caption));
     }
 
     /** A kept file without color emoji, or one that won't load, leaves the phone's emoji, and one toast says so. */
@@ -343,6 +467,41 @@ public class EmojiFontsTest {
             for (int y = 0; y < page.getHeight(); y++) if (Color.alpha(page.getPixel(x, y)) != 0) return true;
         }
         return false;
+    }
+
+    /** Where each of the chosen font's text view spans sits in [text], as start-end. */
+    private static List<String> ranges(CharSequence text) {
+        List<String> found = new ArrayList<>();
+        if (!(text instanceof Spanned)) return found;
+        Spanned spanned = (Spanned) text;
+        for (EmojiFonts.ViewEmoji span : spanned.getSpans(0, text.length(), EmojiFonts.ViewEmoji.class)) {
+            found.add(spanned.getSpanStart(span) + "-" + spanned.getSpanEnd(span));
+        }
+        return found;
+    }
+
+    /** A canvas that notes the text drawn as a String, the chosen font's way, and as a range of the text, the phone's. */
+    private static final class Recorder extends Canvas {
+        final List<String> texts = new ArrayList<>();
+        final List<Typeface> faces = new ArrayList<>();
+
+        Recorder(Bitmap page) {
+            super(page);
+        }
+
+        @Override
+        public void drawText(String text, float x, float y, Paint paint) {
+            texts.add(text);
+            faces.add(paint.getTypeface());
+            super.drawText(text, x, y, paint);
+        }
+
+        @Override
+        public void drawText(CharSequence text, int start, int end, float x, float y, Paint paint) {
+            texts.add("as it was");
+            faces.add(paint.getTypeface());
+            super.drawText(text, start, end, x, y, paint);
+        }
     }
 
     private static EmojiFonts.Checked checked(byte[] bytes, String sha) throws Exception {

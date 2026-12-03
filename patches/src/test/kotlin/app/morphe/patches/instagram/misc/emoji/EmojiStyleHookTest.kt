@@ -42,12 +42,13 @@ import java.io.File
  * EmojiStyle.replaceStrategy and the answer replaces it, and a process the patch can't tell the
  * strategy of fails the patch before a change. In front of the typeface read in EmojiCompat's
  * span's draw, the span goes to EmojiFonts.drawn with the paint it draws with, and draw returns
- * when the extension drew the emoji (#166).
+ * when the extension drew the emoji (#166). First thing in the setText of Instagram's own text
+ * views, the text goes through EmojiFonts.viewText and the answer is set (#946).
  */
 class EmojiStyleHookTest {
     @Test
     fun theHooksAreInTheExtension() {
-        for ((type, hook) in listOf(EMOJI_STYLE to REPLACE_STRATEGY, EMOJI_FONTS to SPAN_DRAWN)) {
+        for ((type, hook) in listOf(EMOJI_STYLE to REPLACE_STRATEGY, EMOJI_FONTS to SPAN_DRAWN, EMOJI_FONTS to VIEW_TEXT)) {
             val declared = ExtensionDex.classDef(type).methods
                 .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
                 .map { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
@@ -136,6 +137,53 @@ class EmojiStyleHookTest {
         assertEquals(before, context.classDefBy(PROCESS).process().instructions().map { it.opcode })
     }
 
+    /**
+     * Instagram's own text views, which extend TextView and never reach EmojiCompat, hand their text
+     * to the extension first thing in setText and set its answer (#946).
+     */
+    @Test
+    fun textViewsHandTheirTextToTheExtensionFirst() {
+        val context = PatchContexts.of(listOf(process(), span(), extension(), fonts(), view(IG_TEXT_VIEW, locals = 3), view(LINK_TEXT_VIEW)))
+
+        context.styleEmoji()
+
+        assertLays("IgTextView", context.mutableClassDefBy(IG_TEXT_VIEW).setText(), 4)
+        assertLays("LinkTextView", context.mutableClassDefBy(LINK_TEXT_VIEW).setText(), 2)
+        assertAsks("stand-in", context.mutableClassDefBy(PROCESS).methods.single { it.name == "A04" }, 18)
+    }
+
+    /** A view this build lacks, or one that doesn't declare its own setText, is left out. */
+    @Test
+    fun aViewWithoutItsOwnSetTextIsLeftOut() {
+        val context = PatchContexts.of(listOf(process(), span(), extension(), fonts(), view(IG_TEXT_VIEW, declares = false)))
+        assertEquals(emptyList<String>(), context.findViewTexts().map { it.definingClass })
+        context.styleEmoji()
+        assertEquals(listOf(Opcode.INVOKE_SUPER, Opcode.RETURN_VOID), context.classDefBy(IG_TEXT_VIEW).methods.single().instructions().map { it.opcode })
+    }
+
+    @Test
+    fun aTextViewItCantHookFailsThePatch() {
+        for ((case, classes) in listOf(
+            "a jump onto the start of setText" to listOf(view(IG_TEXT_VIEW, jumpOnto = true), view(LINK_TEXT_VIEW), fonts()),
+            "a static setText" to listOf(view(LINK_TEXT_VIEW, static = true), fonts()),
+            "no hook in the extension" to listOf(view(IG_TEXT_VIEW), extension()),
+        )) {
+            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).findViewTexts() }
+            assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Emoji style:"))
+        }
+    }
+
+    /** The views are checked before anything changes, so one the patch can't hook leaves process and the other view as they were. */
+    @Test
+    fun aTextViewRefusalChangesNothing() {
+        val stub = process()
+        val context = PatchContexts.of(listOf(stub, span(), extension(), fonts(), view(IG_TEXT_VIEW, jumpOnto = true), view(LINK_TEXT_VIEW)))
+        val before = stub.process().instructions().map { it.opcode }
+        assertThrows(PatchException::class.java) { context.styleEmoji() }
+        assertEquals(before, context.classDefBy(PROCESS).process().instructions().map { it.opcode })
+        assertEquals(listOf(Opcode.INVOKE_SUPER, Opcode.RETURN_VOID), context.classDefBy(LINK_TEXT_VIEW).setText().instructions().map { it.opcode })
+    }
+
     /** In each declared build EmojiCompat's process is found, its strategy is its last number, and it asks first. */
     @Test
     fun eachDeclaredBuildAsksFirst() {
@@ -143,7 +191,7 @@ class EmojiStyleHookTest {
         var checked = 0
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
-                builds(bundle, bundle.name)
+                builds(bundle, bundle.name, declared = true)
                 checked++
             }
         }
@@ -152,17 +200,23 @@ class EmojiStyleHookTest {
 
     @Test
     fun eachOtherBuildAsksFirstToo() {
-        for (base in Fixtures.otherBuilds()) builds(base, base.parentFile.name)
+        for (base in Fixtures.otherBuilds()) builds(base, base.parentFile.name, declared = false)
     }
 
-    private fun builds(bundle: File, label: String) {
+    private fun builds(bundle: File, label: String, declared: Boolean) {
         val holders = FixtureDex.classesHolding(bundle, RANGE_CHECK)
         // The span classes: those with a draw shaped like ReplacementSpan's, in a dex that draws characters.
         val draws = FixtureDex.methodsWhere(bundle, { dex -> dex.methodSection.any { it.toString() == DRAW_CHARACTERS } }) {
             it.name == "draw" && it.parameterTypes.map(Any::toString) == SPAN_DRAW
         }
         val spans = FixtureDex.classes(bundle, draws.map { it.definingClass }.toSet()).values
-        val context = PatchContexts.of((holders + spans).distinctBy { it.type } + extension() + fonts())
+        val views = FixtureDex.classes(bundle, PLAIN_TEXT_VIEWS.toSet()).values
+        val context = PatchContexts.of((holders + spans + views).distinctBy { it.type } + extension() + fonts())
+        val setTexts = context.findViewTexts().associate { it.definingClass to it.implementation!!.registerCount - 2 }
+        val starts = setTexts.keys.associateWith { context.classDefBy(it).setText().instructions().first().opcode }
+        val declaring = views.filter { view -> view.methods.any { it.isSetText() } }.map { it.type }
+        assertEquals("${label}: the text views with their own setText", declaring.sorted(), setTexts.keys.sorted())
+        if (declared) assertEquals("${label}: the text views", PLAIN_TEXT_VIEWS.sorted(), setTexts.keys.sorted())
 
         val found = context.findEmojiProcess()
         assertEquals("${label}: the strategy", "p4", found.strategy)
@@ -183,7 +237,30 @@ class EmojiStyleHookTest {
         }
         assertDraws("${label} $span->draw", drawn, draw.at, draw.paint)
         assertEquals("${label}: the typeface read follows", read, drawn.instructions()[draw.at + 5].opcode)
+        for ((view, text) in setTexts) {
+            val setText = context.mutableClassDefBy(view).setText()
+            assertLays("${label} $view->setText", setText, text)
+            assertEquals("${label}: $view's own start follows", starts.getValue(view), setText.instructions()[2].opcode)
+        }
     }
+
+    /** The hook first, on the text in [register] alone, and its answer written back to [register], once. */
+    private fun assertLays(what: String, method: Method, register: Int) {
+        val code = method.instructions()
+        val hooks = code.withIndex().filter { (it.value as? ReferenceInstruction)?.reference?.toString() == VIEW_TEXT }
+        assertEquals("$what: hooks", listOf(0), hooks.map { it.index })
+        assertEquals("$what: the hook", Opcode.INVOKE_STATIC_RANGE, code[0].opcode)
+        val asked = code[0] as RegisterRangeInstruction
+        assertEquals("$what: the text handed over", register, asked.startRegister)
+        assertEquals("$what: the text alone", 1, asked.registerCount)
+        assertEquals("$what: the answer", Opcode.MOVE_RESULT_OBJECT, code[1].opcode)
+        assertEquals("$what: the answer replaces the text", register, (code[1] as OneRegisterInstruction).registerA)
+    }
+
+    private fun Method.isSetText() =
+        name == "setText" && returnType == "V" && parameterTypes.map(Any::toString) == SET_TEXT
+
+    private fun ClassDef.setText(): Method = methods.single { it.isSetText() }
 
     /** The hook first, on [register] alone, and its answer written back to [register]. */
     private fun assertAsks(what: String, method: Method, register: Int) {
@@ -236,8 +313,50 @@ class EmojiStyleHookTest {
         const val PROCESS = "Lfixture/EmojiCompat;"
         const val SPAN = "Lfixture/EmojiSpan;"
         const val TYPEFACE = "Landroid/graphics/Paint;->getTypeface()Landroid/graphics/Typeface;"
+        const val IG_TEXT_VIEW = "Lcom/instagram/common/ui/base/IgTextView;"
+        const val LINK_TEXT_VIEW = "Lcom/instagram/feed/ui/text/components/shared/LinkTextView;"
 
         fun extension(): ClassDef = ExtensionDex.classDef(EMOJI_STYLE)
+
+        /**
+         * A text view whose setText hands the text and its buffer type on to TextView's, as 457's
+         * IgTextView and LinkTextView end up doing. [locals] registers come before this, so the text,
+         * p1, is v(locals + 1). Each flag breaks one part of that; without [declares] its only
+         * method is a setText taking the text alone.
+         */
+        fun view(
+            type: String,
+            locals: Int = 1,
+            static: Boolean = false,
+            jumpOnto: Boolean = false,
+            declares: Boolean = true,
+        ): ClassDef {
+            val parameters = if (declares) SET_TEXT else SET_TEXT.take(1)
+            val passed = (0..parameters.size).joinToString(", ") { "p$it" }
+            val body = if (static) {
+                "return-void"
+            } else {
+                """
+                    :start
+                    ${if (jumpOnto) "const/4 v0, 0x1" else ""}
+                    ${if (jumpOnto) "if-eqz p1, :start" else ""}
+                    invoke-super { $passed }, Landroid/widget/TextView;->setText(${parameters.joinToString("")})V
+                    return-void
+                """
+            }
+            val flags = AccessFlags.PUBLIC.value or (if (static) AccessFlags.STATIC.value else 0)
+            val registers = locals + (if (static) 0 else 1) + parameters.size
+            val method = ImmutableMethod.of(
+                MutableMethod(
+                    ImmutableMethod(
+                        type, "setText", parameters.map { ImmutableMethodParameter(it, null, null) }, "V",
+                        flags, null, null, ImmutableMethodImplementation(registers, emptyList(), null, null),
+                    ),
+                ).apply { addInstructionsWithLabels(0, body.lines().joinToString("\n") { it.trim() }.trim()) },
+            )
+            return ImmutableClassDef(type, AccessFlags.PUBLIC.value, "Landroid/widget/TextView;",
+                null, null, null, null, listOf(method))
+        }
 
         fun fonts(): ClassDef = ExtensionDex.classDef(EMOJI_FONTS)
 

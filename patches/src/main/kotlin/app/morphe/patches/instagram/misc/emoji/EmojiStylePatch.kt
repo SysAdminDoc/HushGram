@@ -58,6 +58,21 @@ private val TYPEFACE_READS = setOf(
     "Landroid/text/TextPaint;->getTypeface()Landroid/graphics/Typeface;",
 )
 
+internal const val VIEW_TEXT = "$EMOJI_FONTS->viewText(Ljava/lang/CharSequence;)Ljava/lang/CharSequence;"
+
+/**
+ * Instagram's own text views that extend TextView itself, names its build keeps. EmojiCompat reaches
+ * AppCompat's text views, edit texts and Compose text, never these, so their emoji stayed the
+ * phone's under a chosen pack or file (#946).
+ */
+internal val PLAIN_TEXT_VIEWS = listOf(
+    "Lcom/instagram/common/ui/base/IgTextView;",
+    "Lcom/instagram/feed/ui/text/components/shared/LinkTextView;",
+)
+
+/** What a text view's setText takes: the text and its buffer type. */
+internal val SET_TEXT = listOf(CHAR_SEQUENCE, "Landroid/widget/TextView\$BufferType;")
+
 /**
  * Every emoji draws in Google's style while the switch is on, or from an emoji pack or font file
  * chosen in settings (#166). Included in the default selection with its switch off and the phone's
@@ -69,7 +84,9 @@ private val TYPEFACE_READS = setOf(
  * that config. The patch has process ask the extension for the strategy first, and with the switch
  * on or a pack chosen it answers replace-all, so EmojiCompat swaps every emoji it knows for its span.
  * Where the span is about to draw from Google's font, the patch hands it to the extension, which
- * draws the emoji from the chosen pack instead and skips the rest, or leaves it be.
+ * draws the emoji from the chosen pack instead and skips the rest, or leaves it be. Instagram's own
+ * text views extend TextView itself and never reach EmojiCompat, so first thing in their setText
+ * the patch hands the text to the extension, which lays the chosen pack over each emoji (#946).
  */
 @Suppress("unused")
 val emojiStylePatch = bytecodePatch(
@@ -90,11 +107,16 @@ val emojiStylePatch = bytecodePatch(
     }
 }
 
-/** Process asks for the strategy, and the span draws through the extension. Both are found and checked before either changes. */
+/**
+ * Process asks for the strategy, the span draws through the extension, and Instagram's own text
+ * views hand their text to it. All are found and checked before any changes.
+ */
 internal fun BytecodePatchContext.styleEmoji() {
     val draw = findEmojiSpanDraw(findEmojiProcess().method.definingClass)
+    val views = findViewTexts()
     askReplaceStrategy()
     drawEmojiSpans(draw)
+    layViewEmoji(views)
 }
 
 private fun refuse(why: String): Nothing = throw PatchException("$PATCH: $why")
@@ -244,6 +266,55 @@ internal fun drawEmojiSpans(found: EmojiSpanDraw) {
         """,
         ExternalLabel("keep", method.getInstruction(found.at)),
     )
+}
+
+/**
+ * Finds the setText each of [PLAIN_TEXT_VIEWS] declares and checks it before anything changes: an
+ * instance method taking the text and its buffer type, where nothing jumps to the start, the hook's
+ * place, and the text's register fits move-result-object. A view this build doesn't have, or one
+ * that doesn't declare its own setText, is left out, as every view is in a build without them.
+ */
+internal fun BytecodePatchContext.findViewTexts(): List<MutableMethod> {
+    val found = PLAIN_TEXT_VIEWS.mapNotNull { type ->
+        classDefByOrNull(type)?.methods?.singleOrNull {
+            it.name == "setText" && it.returnType == "V" && it.parameterTypes.map(Any::toString) == SET_TEXT
+        }
+    }
+    for (setText in found) {
+        val where = "${setText.definingClass}->setText"
+        if (AccessFlags.STATIC.isSet(setText.accessFlags) || setText.implementation == null) refuse("$where isn't a view's own setText")
+        if (0 in setText.jumpTargets()) refuse("a jump lands on the start of $where")
+        if (setText.parameterRegisterNumber(0) > 255) refuse("$where keeps its text in a register past what the hook can write")
+    }
+    if (found.isNotEmpty() && classDefByOrNull(EMOJI_FONTS)?.methods?.any {
+            "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == VIEW_TEXT &&
+                AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)
+        } != true
+    ) {
+        refuse("the extension has no public static $VIEW_TEXT")
+    }
+    return found.map { setText ->
+        mutableClassDefBy(setText.definingClass).methods.single {
+            it.name == "setText" && it.returnType == "V" && it.parameterTypes.map(Any::toString) == SET_TEXT
+        }
+    }
+}
+
+/**
+ * First thing in each view's setText, the text goes to the extension and the view goes on with its
+ * answer: the text itself, or a copy that draws each emoji in the chosen pack or file.
+ */
+internal fun layViewEmoji(found: List<MutableMethod>) {
+    for (method in found) {
+        val text = method.parameterRegister(0)
+        method.addInstructions(
+            0,
+            """
+                invoke-static/range { $text .. $text }, $VIEW_TEXT
+                move-result-object $text
+            """,
+        )
+    }
 }
 
 private fun Method.calls(reference: String): Boolean = implementation?.instructions?.any {
