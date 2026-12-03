@@ -9,9 +9,9 @@ import android.view.View;
 import androidx.annotation.Nullable;
 
 /**
- * What the Speed button on stories patch fills in for Hold for 2x on video stories (#967): whether a
- * story is a video, read the way the story viewer's hold handler reads it before it sets up its
- * video scrubber, and the story viewer's view, which Only at the sides measures a hold against.
+ * What the Speed button on stories patch fills in for Hold for 2x on video stories (#967): a story's
+ * media type, which tells a video from a photo or anything else, the viewer's resume, and the story
+ * viewer's view, which Only at the sides measures a hold against.
  *
  * <p>Apart from {@link StoryHoldSpeed} for the reason StorySpeedReader is: a stub the phone's verifier
  * refused would take the class the hold handler calls down with it. Only StoryHoldSpeed reaches this
@@ -20,8 +20,20 @@ import androidx.annotation.Nullable;
 final class StoryHoldSpeedReader {
     private StoryHoldSpeedReader() { }
 
-    /** Filled in by the patch: whether [item], a story, is a video. False for anything else. */
-    static boolean video(Object item) {
+    /**
+     * Filled in by the patch: the media type of [item], a story, as the story itself answers it (an
+     * enum named VIDEO, PHOTO, LIVE and so on). Null for anything else.
+     */
+    @Nullable
+    static Object mediaType(Object item) {
+        return null;
+    }
+
+    /**
+     * Filled in by the patch: plays [viewer]'s story again through the viewer's own resume, with the
+     * reason lifting a finger gives it. True once it's called the resume.
+     */
+    static boolean resume(Object viewer) {
         return false;
     }
 

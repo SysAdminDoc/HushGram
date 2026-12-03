@@ -23,12 +23,15 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -55,13 +58,16 @@ class StoryHoldSpeedHookTest {
             assertTrue("StoryHoldSpeed declares no $hook: $declared", hook in declared)
         }
         val reader = ExtensionDex.classDef(HOLD_SPEED_READER).methods.map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        assertTrue("$reader", "video(Ljava/lang/Object;)Z" in reader)
+        assertTrue("$reader", "mediaType(Ljava/lang/Object;)Ljava/lang/Object;" in reader)
+        assertTrue("$reader", "resume(Ljava/lang/Object;)Z" in reader)
         assertTrue("$reader", "view(Ljava/lang/Object;)Landroid/view/View;" in reader)
     }
 
     /**
-     * On 457.0.0.55.73 the hold handler is 067p.Fsx, pausing the viewer for long_pressed and reading the
-     * story's media type (ReelItem.A1I) against 0007.A0u, and its finger-up is 067p.Ge9.
+     * On 457.0.0.55.73 the hold handler is 067p.Fsx, pausing the viewer for long_pressed only when the
+     * viewer's A1Y finds its pager on the controller's page, and reading the story's kind (ReelItem.A1I)
+     * before its scrubber, and its finger-up is 067p.Ge9. The story's MediaType is ReelItem.A0J, a
+     * switch on A1I: a posted story (kind 1) answers its media's type, kinds 4 to 6 LIVE (#967).
      */
     @Test
     fun theDeclaredBuildFindsTheHoldAndTheFingerUp() {
@@ -72,9 +78,10 @@ class StoryHoldSpeedHookTest {
                 val sites = builds(bundle, bundle.name)
                 if (version == "457.0.0.55.73") {
                     assertEquals(
-                        "${bundle.name}: the delegate, the hold, the finger-up, the type and the video type",
-                        listOf("LX/067p;", "Fsx", "Ge9", "$STORY_ITEM->A1I", "LX/0007;->A0u"),
-                        listOf(sites.pressClass, sites.press, sites.release, sites.typeField.short(), sites.videoType.short()),
+                        "${bundle.name}: the delegate, the hold, the finger-up, the kind, the media type and the check",
+                        listOf("LX/067p;", "Fsx", "Ge9", "$STORY_ITEM->A1I", "$STORY_ITEM->A0J", "A1Y"),
+                        listOf(sites.pressClass, sites.press, sites.release, sites.typeField.short(),
+                            "${sites.mediaType.definingClass}->${sites.mediaType.name}", sites.guard),
                     )
                 }
                 checked += version
@@ -170,22 +177,60 @@ class StoryHoldSpeedHookTest {
         assertEquals("$label: p1, the first float", firstParameter, touched.startRegister)
         assertEquals("$label: alone", 1, touched.registerCount)
 
-        // Before the pause: the story, then the viewer's ask, its answer, and a yes past the pause.
+        // Before the viewer's check that can skip the pause (A1Y on 457), or before the pause on a build
+        // without one: the story, then the viewer's ask, its answer, and a yes past the pause (#967).
         val story = code.indexOfFirst { it.reference() == HOLD_SPEED_STORY }
         assertEquals("$label: the ask follows", HOLD_SPEED_SPEEDS, code[story + 1].reference())
         assertEquals("$label: its answer", Opcode.MOVE_RESULT, code[story + 2].opcode)
         val answer = (code[story + 2] as OneRegisterInstruction).registerA
         assertEquals("$label: a yes branches", Opcode.IF_NEZ, code[story + 3].opcode)
         assertEquals("$label: on the answer", answer, (code[story + 3] as OneRegisterInstruction).registerA)
-        val pause = code[story + 4]
-        assertEquals("$label: the pause comes next", Opcode.INVOKE_VIRTUAL, pause.opcode)
-        val paused = (pause as ReferenceInstruction).reference as MethodReference
-        assertEquals("$label: the viewer's", REEL_VIEWER_FRAGMENT, paused.definingClass)
-        assertEquals("$label: the ask gets the viewer the pause is called on",
-            (pause as FiveRegisterInstruction).registerC, (code[story + 1] as RegisterRangeInstruction).startRegister)
-        assertEquals("$label: a yes lands right after the pause",
-            story + 5, (code[story + 3] as BuilderOffsetInstruction).target.location.index)
-        assertTrue("$label: the answer's register isn't the viewer or the reason", answer != pause.registerC && answer != pause.registerD)
+        val at = (story + 4 until code.size).first { index ->
+            val call = (code[index] as? ReferenceInstruction)?.reference as? MethodReference
+            code[index].opcode == Opcode.INVOKE_VIRTUAL && call?.definingClass == REEL_VIEWER_FRAGMENT &&
+                call.returnType == "V" && call.parameterTypes.map(Any::toString) == listOf("Ljava/lang/String;")
+        }
+        val pause = code[at] as FiveRegisterInstruction
+        val asked = code[story + 4]
+        val askedViewer = (code[story + 1] as RegisterRangeInstruction).startRegister
+        if (sites.guard == null) {
+            assertEquals("$label: the pause comes next", story + 4, at)
+            assertEquals("$label: the ask gets the viewer the pause is called on", pause.registerC, askedViewer)
+        } else {
+            val check = (asked as ReferenceInstruction).reference as MethodReference
+            assertEquals("$label: the viewer's check comes next", sites.guard, check.name)
+            assertEquals("$label: of the viewer", REEL_VIEWER_FRAGMENT, check.definingClass)
+            assertEquals("$label: answering yes or no", "Z", check.returnType)
+            assertEquals("$label: the ask gets the viewer the check is called with", asked.firstRegister(), askedViewer)
+            assertEquals("$label: the check's answer is kept", Opcode.MOVE_RESULT, code[story + 5].opcode)
+            val skip = code[story + 6]
+            assertTrue("$label: and skips the pause", skip.opcode == Opcode.IF_EQZ || skip.opcode == Opcode.IF_NEZ)
+            assertEquals("$label: right past it", at + 1, (skip as BuilderOffsetInstruction).target.location.index)
+            assertTrue("$label: the pause is close behind", at - (story + 6) <= 4)
+        }
+        assertEquals("$label: a yes lands right after the pause", at + 1, (code[story + 3] as BuilderOffsetInstruction).target.location.index)
+        // A no goes on through the check to the pause, so the answer's register may only be one that
+        // way writes before it reads (457 puts the check's answer and the pause's reason in the
+        // registers it's free to take); a build with no check reaches the pause right away.
+        val firstUse = (story + 4..at).firstOrNull { answer in code[it].registers() }
+        assertTrue("$label: the answer's register is written before the check or the pause reads it",
+            firstUse == null || code[firstUse].writesOnly(answer))
+        assertTrue("$label: and isn't the viewer asked about", answer != askedViewer)
+
+        // Instagram's jumps onto where the hooks ask land on the hooks, none on what they're in front of.
+        val branches = code.withIndex().filter { (index, it) -> index != story + 3 && it is BuilderOffsetInstruction && it.opcode !in TABLES }
+            .map { (index, it) -> index to (it as BuilderOffsetInstruction).target.location.index }
+        assertEquals("$label: nothing jumps past the hooks onto the instruction they're in front of",
+            emptyList<Pair<Int, Int>>(), branches.filter { it.second == story + 4 })
+        val stockCode = stockPress.code()
+        val stockFlow = ControlFlow.of(stockPress)
+        val stockOnAsk = stockCode.indices.count { index ->
+            stockCode[index] is OffsetInstruction && stockCode[index].opcode !in TABLES && stockFlow.normal[index].first() == story - 1
+        }
+        assertEquals("$label: every jump onto that instruction lands on the hooks", stockOnAsk, branches.count { it.second == story })
+        if (label.contains("-457.0.0.55.73-")) {
+            assertTrue("$label: Instagram jumps onto the viewer's check, so onto the hooks", stockOnAsk > 0)
+        }
 
         // The media type: handed to the extension as soon as it's read, then compared as before.
         val scrub = code.indexOfFirst { it.reference() == HOLD_SPEED_SCRUBBER }
@@ -228,13 +273,34 @@ class StoryHoldSpeedHookTest {
             stockRelease.code().filter { it.opcode != Opcode.NOP }.map { it.kind() },
             release.drop(1).filter { it.opcode != Opcode.NOP }.map { it.kind() })
 
-        // The reader tells a video story by the same type and value.
-        val video = context.mutableClassDefBy(HOLD_SPEED_READER).methods.single { it.name == "video" }.code()
-        assertEquals("$label: video is filled", Opcode.INSTANCE_OF, video.first().opcode)
-        assertEquals("$label: it reads the type", listOf(sites.typeField.short()),
-            video.filter { it.opcode == Opcode.IGET_OBJECT }.map { ((it as ReferenceInstruction).reference as FieldReference).short() })
-        assertEquals("$label: against the video type", listOf(sites.videoType.short()),
-            video.filter { it.opcode == Opcode.SGET_OBJECT }.map { ((it as ReferenceInstruction).reference as FieldReference).short() })
+        // The reader asks the story its MediaType, the story's own switch on the kind the handler reads,
+        // never the kind against the scrubber's constant, which is a live story's (#967).
+        val media = context.mutableClassDefBy(HOLD_SPEED_READER).methods.single { it.name == "mediaType" }.code()
+        assertEquals("$label: mediaType is filled", Opcode.INSTANCE_OF, media.first().opcode)
+        assertEquals("$label: of a story", STORY_ITEM, ((media.first() as ReferenceInstruction).reference as TypeReference).type)
+        assertEquals("$label: it asks the story's media type once",
+            listOf("${sites.mediaType.definingClass}->${sites.mediaType.name}()Lcom/instagram/model/mediatype/MediaType;"),
+            media.filter { it.opcode == Opcode.INVOKE_VIRTUAL }.map { it.reference() })
+        assertTrue("$label: and reads no field or constant itself",
+            media.none { it.opcode == Opcode.IGET_OBJECT || it.opcode == Opcode.SGET_OBJECT })
+        assertEquals("$label: and answers it", Opcode.RETURN_OBJECT, media[media.indexOfFirst { it.opcode == Opcode.MOVE_RESULT_OBJECT } + 1].opcode)
+        val typeOf = context.classDefBy(STORY_ITEM).methods.single { it.name == sites.mediaType.name && it.parameterTypes.isEmpty() &&
+            it.returnType == "Lcom/instagram/model/mediatype/MediaType;" }.code()
+        assertTrue("$label: which switches on the kind",
+            typeOf.any { it.opcode == Opcode.IGET_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).short() == sites.typeField.short() } &&
+                typeOf.any { it.opcode == Opcode.PACKED_SWITCH || it.opcode == Opcode.SPARSE_SWITCH })
+
+        // Plays the story again through the viewer's own resume, the way lifting a finger does.
+        val resume = context.mutableClassDefBy(HOLD_SPEED_READER).methods.single { it.name == "resume" }.code()
+        assertEquals("$label: resume is filled", Opcode.CHECK_CAST, resume.first().opcode)
+        assertEquals("$label: as the viewer", REEL_VIEWER_FRAGMENT, ((resume.first() as ReferenceInstruction).reference as TypeReference).type)
+        val resumed = resume.filter { it.reference()?.startsWith("$REEL_VIEWER_FRAGMENT->${sites.resume.name}(") == true }
+        assertEquals("$label: it calls the viewer's resume once", 1, resumed.size)
+        assertEquals("$label: that one", "${sites.resume.definingClass}->${sites.resume.name}(${sites.resume.parameterTypes.joinToString("")})V",
+            resumed.single().reference())
+        assertEquals("$label: with the reason a finger lifting gives", listOf("resume"),
+            resume.filter { it.opcode == Opcode.CONST_STRING }.map { ((it as ReferenceInstruction).reference as StringReference).string })
+        assertEquals("$label: and says it did", Opcode.RETURN, resume.last().opcode)
 
         // And hands Only at the sides the viewer's own view to measure the hold against.
         val view = context.mutableClassDefBy(HOLD_SPEED_READER).methods.single { it.name == "view" }.code()
@@ -267,6 +333,34 @@ class StoryHoldSpeedHookTest {
     private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
 
     private fun FieldReference.short(): String = "$definingClass->$name"
+
+    /** A call's first register: `this` for an instance call, the first argument for a static one. */
+    private fun Instruction.firstRegister(): Int = when (this) {
+        is RegisterRangeInstruction -> startRegister
+        is FiveRegisterInstruction -> registerC
+        else -> error("not a call: $opcode")
+    }
+
+    /** Every register an instruction names, read or written, a wide write's second half included. */
+    private fun Instruction.registers(): List<Int> = buildList {
+        val instruction = this@registers
+        if (instruction is OneRegisterInstruction) {
+            add(instruction.registerA)
+            if (instruction.opcode.setsWideRegister()) add(instruction.registerA + 1)
+        }
+        if (instruction is TwoRegisterInstruction) add(instruction.registerB)
+        if (instruction is ThreeRegisterInstruction) add(instruction.registerC)
+        if (instruction is FiveRegisterInstruction) {
+            addAll(listOf(instruction.registerC, instruction.registerD, instruction.registerE,
+                instruction.registerF, instruction.registerG).take(instruction.registerCount))
+        }
+        if (instruction is RegisterRangeInstruction) addAll(instruction.startRegister until instruction.startRegister + instruction.registerCount)
+    }
+
+    /** Whether the instruction writes [register] alone, reading nothing (a move-result, a constant). */
+    private fun Instruction.writesOnly(register: Int): Boolean =
+        this is OneRegisterInstruction && this !is TwoRegisterInstruction && opcode.setsRegister() &&
+            !opcode.setsWideRegister() && registerA == register
 
     /** An instruction's opcode, with a goto dexlib2 widened past an insert read as the goto it was. */
     private fun Instruction.kind(): Opcode = when (opcode) {

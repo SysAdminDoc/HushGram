@@ -51,12 +51,26 @@ public class StoryHoldSpeedTest {
     private final Object video = new Object();
     private final Object photo = new Object();
     private final Object ad = new Object();
+    /** A reel shared to a story: on 457 a posted story whose media is a video, like any other video story. */
+    private final Object reshare = new Object();
+    /** A live story, whose media type is LIVE: the kind 457's hold handler sets up its scrubber for. */
+    private final Object live = new Object();
+    /** A story whose media type isn't known. */
+    private final Object untyped = new Object();
     private boolean refuse;
+    /** How many times the viewer's resume was asked for. */
+    private int resumed;
+
+    /** Stands in for Instagram's MediaType, an enum the extension reads by name. */
+    private enum Type { VIDEO, PHOTO, LIVE }
 
     private class Fake implements StoryHoldSpeed.Access {
         @Override
-        public boolean video(Object item) {
-            return item == video || item == ad;
+        public Object mediaType(Object item) {
+            if (item == video || item == reshare || item == ad) return Type.VIDEO;
+            if (item == photo) return Type.PHOTO;
+            if (item == live) return Type.LIVE;
+            return null;
         }
 
         @Override
@@ -69,6 +83,13 @@ public class StoryHoldSpeedTest {
             assertSame(viewer, to);
             if (refuse) return false;
             set.add(speed);
+            return true;
+        }
+
+        @Override
+        public boolean resume(Object of) {
+            assertSame(viewer, of);
+            resumed++;
             return true;
         }
 
@@ -229,7 +250,7 @@ public class StoryHoldSpeedTest {
         Settings.HOLD_STORY_FAST.save(true);
         StoryHoldSpeed.access = new Fake() {
             @Override
-            public boolean video(Object item) {
+            public Object mediaType(Object item) {
                 throw new IllegalStateException("moved");
             }
         };
@@ -243,9 +264,104 @@ public class StoryHoldSpeedTest {
     public void theUnpatchedReaderSeesNoVideo() {
         Settings.HOLD_STORY_FAST.save(true);
         StoryHoldSpeed.access = StoryHoldSpeed.PATCHED;
-        assertFalse(StoryHoldSpeedReader.video(video));
+        assertNull(StoryHoldSpeedReader.mediaType(video));
+        assertFalse(StoryHoldSpeedReader.resume(viewer));
         assertNull(StoryHoldSpeedReader.view(viewer));
         assertFalse(hold(video));
+    }
+
+    /**
+     * #967 on the S22: the finger going down pauses the story before the hold is known, so a hold
+     * that plays at 2x plays the story again through the viewer's resume, a plain video story and a
+     * reel shared to a story alike: both are posted stories whose media type is VIDEO.
+     */
+    @Test
+    public void aHeldVideoOrReelReshareIsPlayedAgainAt2x() {
+        Settings.HOLD_STORY_FAST.save(true);
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.reset();
+        assertTrue(hold(video));
+        assertEquals("played again", 1, resumed);
+        StoryHoldSpeed.released();
+        assertTrue(logged("Story held: playing at 2.0x until it's let go (video)"));
+
+        assertTrue("a reel shared to a story plays at 2x", hold(reshare));
+        assertEquals(2, resumed);
+        assertNull("and sets up no scrubber", StoryHoldSpeed.scrubber(7));
+        StoryHoldSpeed.released();
+        assertEquals(Arrays.asList(2f, 1f, 2f, 1f), set);
+        assertTrue(logged("Story held: playing at 2.0x until it's let go (video)"));
+        assertFalse(logged("reel reshare"));
+        assertTrue(statusLine(), statusLine().contains(StoryHoldSpeed.SPED + " 2"));
+    }
+
+    /** Only at the sides goes the same way on a reel shared to a story: the middle is Instagram's, the sides play at 2x. */
+    @Test
+    public void onlyAtTheSidesOnAReelReshare() {
+        Settings.HOLD_STORY_FAST.save(true);
+        Settings.HOLD_STORY_FAST_SIDES.save(true);
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.reset();
+        assertFalse(holdAt(reshare, WIDTH / 2f));
+        assertEquals("the middle stays paused", 0, resumed);
+        assertTrue(logged("Story held in the middle: left to Instagram (video)"));
+        assertTrue(holdAt(reshare, 0f));
+        StoryHoldSpeed.released();
+        assertTrue(holdAt(reshare, WIDTH - 1));
+        StoryHoldSpeed.released();
+        assertEquals(2, resumed);
+        assertEquals(Arrays.asList(2f, 1f, 2f, 1f), set);
+    }
+
+    /** Each hold left paused logs which check left it and what the story is, no ids, and is counted by reason. */
+    @Test
+    public void aHoldLeftPausedSaysWhichCheckAndWhatTheStoryIs() {
+        Settings.HOLD_STORY_FAST.save(true);
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.reset();
+        assertFalse(hold(photo));
+        assertFalse(hold(ad));
+        assertFalse(hold(untyped));
+        assertFalse("a live story isn't a video", hold(live));
+        assertFalse("nothing handed over", StoryHoldSpeed.speeds(viewer));
+        StoryHoldSpeed.story(video);
+        assertFalse(StoryHoldSpeed.speeds(null));
+        refuse = true;
+        assertFalse(hold(reshare));
+        assertEquals("none was played again", 0, resumed);
+        assertEquals(Collections.emptyList(), set);
+
+        assertTrue(logged("Story hold left paused: not a video (photo)"));
+        assertTrue(logged("Story hold left paused: an ad (ad)"));
+        assertTrue(logged("Story hold left paused: not a video (unknown)"));
+        assertTrue(logged("Story hold left paused: not a video (unknown, live)"));
+        assertTrue(logged("Story hold left paused: no story handed over (unknown)"));
+        assertTrue(logged("Story hold left paused: no viewer (video)"));
+        assertTrue(logged("Story hold left paused: the player didn't take the speed (video)"));
+        String line = statusLine();
+        assertTrue(line, line.contains(StoryHoldSpeed.GAVE_UP + StoryHoldSpeed.NOT_A_VIDEO + " 3"));
+        assertTrue(line, line.contains(StoryHoldSpeed.GAVE_UP + StoryHoldSpeed.AN_AD + " 1"));
+        assertTrue(line, line.contains(StoryHoldSpeed.GAVE_UP + StoryHoldSpeed.NO_STORY + " 1"));
+        assertTrue(line, line.contains(StoryHoldSpeed.GAVE_UP + StoryHoldSpeed.NO_VIEWER + " 1"));
+        assertTrue(line, line.contains(StoryHoldSpeed.GAVE_UP + StoryHoldSpeed.NO_PLAYER + " 1"));
+    }
+
+    /** With Hold for 2x off, or HushGram paused, a hold is Instagram's: nothing played, logged or counted. */
+    @Test
+    public void offOrPausedAHoldLogsAndCountsNothing() {
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.reset();
+        assertFalse(hold(video));
+        assertFalse(hold(photo));
+        Settings.HOLD_STORY_FAST.save(true);
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertFalse(hold(video));
+        assertFalse(hold(reshare));
+        assertEquals(0, resumed);
+        assertEquals(Collections.emptyList(), set);
+        assertFalse(logged("Story hold"));
+        assertFalse(statusLine(), statusLine().contains(StoryHoldSpeed.GAVE_UP));
     }
 
     /** Only at the sides starts off, sits under Hold for 2x on video stories and is read on every hold. */

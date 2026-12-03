@@ -1033,8 +1033,13 @@ shared-call Lapp/hushgram/extension/instagram/stories/StorySpeed;->bound(Ljava/l
 once-call Lapp/hushgram/extension/instagram/stories/StorySpeed;->playing(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V in instance (Lcom/instagram/model/reels/ReelItem;L*;ZZ)V pooled holding STORY_SOUND_ON audio\sstate\sdid\snot\smatch
 # Hold a video story for 2x (#967) goes in the story item delegate's hold handler, the one instance
 # (float, float) method pausing the viewer for long_pressed and checking its scrubber (067p.Fsx on
-# 457): StoryHoldSpeed.story() and speeds() right before the pause, which a yes skips, and
-# scrubber() on the story's media type the handler reads next. The handler hands its first float,
+# 457): StoryHoldSpeed.story() and speeds() right before the handler's viewer check that can skip
+# the pause (ReelViewerFragment.A1Y on 457, its pager page against its controller's, which two
+# branches land on, so the calls take its label), a yes skipping that check and the pause behind
+# it, and scrubber() on the story kind the handler reads next (its scrubber is a live story's). In
+# front of the pause alone they never ran: A1Y answered no on every S22 hold. A story is a video by
+# its own MediaType (ReelItem.A0J on 457), which the reader's filled stub asks; the kind compared
+# before the scrubber reads every posted video as not one. The handler hands its first float,
 # the finger's place across the screen, to touched() first thing, for Only at the sides. The
 # delegate's finger-up (067p.Ge9, its (View, float, float, boolean) method holding tap_up) calls
 # released() first. Left out, a hold pauses as it does in Instagram, a held story stays at 2x after
