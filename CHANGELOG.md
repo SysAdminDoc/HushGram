@@ -51,6 +51,7 @@ Every HushGram release, newest first.
 
 ### Bug Fixes
 
+* With `Start tab` set to `Always Home`, coming back from the icon or recent apps after Android closed Instagram in the background opens Home again instead of Reels. Reported in #929.
 * With the glass tint at 0, dark glass no longer looks lighter at the top, and a chat's glass top bar no longer shows a gray band. Reported in #875 and #841.
 * The Save icon under a post keeps its size with the download switch off. It came out stretched in 0.0.23. Reported in #840.
 * With `Reel buttons in a row` on, `Burn-in guard` now dims the row and the buttons keep their order when you come back to a reel. Holding Share there no longer leaves the row of friends stuck on screen. Reported in #954 and #955.
