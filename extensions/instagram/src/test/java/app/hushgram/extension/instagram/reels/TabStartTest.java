@@ -674,6 +674,149 @@ public class TabStartTest {
         assertSame("a restored activity", Tab.FEED, ReelsTab.tab(Tab.FEED));
     }
 
+    /**
+     * #929: many launchers put extras of their own on the icon's start (Xiaomi's HyperOS Home logs
+     * its icon starts "(has extras)", where Android's own launcher sends none). The icon is still the
+     * icon, so Always Home sends its Reels reopen to Home, and the start's debug line names the keys
+     * it saw, never their values. The plain icon start names none.
+     */
+    @Test
+    public void anIconStartWithTheLaunchersOwnExtrasIsStillTheIcon() {
+        Settings.START_TAB.save(StartTab.ALWAYS_HOME);
+        // "profile" is the user serial Launcher3 of the Android 7 era puts on every app icon's intent
+        // (AppInfo.makeLaunchIntent, ItemInfo.EXTRA_PROFILE), which launchers forked from it carry on;
+        // the other two are made up, as any launcher's own could be.
+        Intent profile = launcher().putExtra("profile", 0L);
+        Intent madeUp = launcher().putExtra("zz_launcher_secret_value", "do-not-log").putExtra("a_launcher_hint", true);
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.reset();
+        try {
+            for (Intent start : new Intent[] {profile, madeUp, launcher()}) {
+                TabStart.forgetForTests();
+                TabStart.activityCreated(start, null);
+                ReelsTab.tabs(BAR);
+                assertSame(String.valueOf(start.getExtras()), Tab.FEED, ReelsTab.tab(Tab.CLIPS));
+            }
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
+        }
+        assertEquals(Arrays.asList(
+                "Tab start: Started from the icon (extras: profile)",
+                "Tab start: Started from the icon (extras: a_launcher_hint, zz_launcher_secret_value)",
+                "Tab start: Started from the icon"), startLines());
+        for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+            assertFalse(item.msg, item.msg != null && item.msg.contains("do-not-log"));
+        }
+        String report = String.join(" | ", HookStatus.report());
+        assertTrue(report, report.contains("Started from the icon 3"));
+        assertTrue(report, report.contains("Start tab applied 3"));
+        assertFalse(report, report.contains("Started another way"));
+    }
+
+    /**
+     * #929: a start that opens something in Instagram 457 is never the icon, whatever a launcher adds
+     * to it: a tapped notification (each of 457's notification builders names a notification key),
+     * the keys the main activity reads off a push, a link, the app shortcuts (instagram:// data,
+     * whether it comes as a link or on the launcher's own MAIN intent), Direct's share shortcuts (a
+     * VIEW action), a start Android marks as a shortcut's, and a launcher-shaped start that carries
+     * the main activity's own routing: an account switch, which also puts "profile" on it, the cold
+     * start on Reels Instagram asks for itself, and the entrance module an app reset names. Always
+     * Home leaves each on Reels, and each start's line names the keys it saw.
+     */
+    @Test
+    public void aStartThatOpensSomethingIsNeverTheIconWhateverTheLauncherAdds() {
+        Settings.START_TAB.save(StartTab.ALWAYS_HOME);
+        Intent[] starts = {
+                launcher().putExtra("from_notification_id", "x").putExtra("push_category", "x").putExtra("profile", 0L),
+                launcher().putExtra("entry_point_push", "x").putExtra("recipient_id", "x"),
+                new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.instagram.com/reel/abc/")),
+                new Intent(Intent.ACTION_VIEW, Uri.parse("instagram://reels_home?shortcut_id=reels")),
+                launcher().setData(Uri.parse("instagram://mainfeed?pinned_dedicate_account=1")).putExtra("profile", 0L),
+                new Intent(Intent.ACTION_VIEW).addCategory(Intent.CATEGORY_LAUNCHER).putExtra("profile", 0L),
+                launcher().putExtra("android.intent.extra.shortcut.ID", "reels"),
+                launcher().putExtra("MainActivityAccountHelper.ACCOUNT_SWITCH_EVENT", true)
+                        .putExtra("MainActivityAccountHelper.STARTUP_TAB", "CLIPS").putExtra("profile", true),
+                launcher().putExtra("is_cold_start_reel_tab", true),
+                launcher().putExtra("INSTAGRAM_MAIN_ACTIVITY_INTENT_ENTRANCE_MODULE_EXTRA_FIELD", "CLIPS"),
+        };
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.reset();
+        try {
+            for (Intent start : starts) {
+                TabStart.forgetForTests();
+                TabStart.activityCreated(start, null);
+                ReelsTab.tabs(BAR);
+                assertSame(start + " " + start.getExtras(), Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
+            }
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
+        }
+        assertEquals(Arrays.asList(
+                "Tab start: Started another way (extras: from_notification_id, profile, push_category)",
+                "Tab start: Started another way (extras: entry_point_push, recipient_id)",
+                "Tab start: Started another way",
+                "Tab start: Started another way",
+                "Tab start: Started another way (extras: profile)",
+                "Tab start: Started another way (extras: profile)",
+                "Tab start: Started another way (extras: android.intent.extra.shortcut.ID)",
+                "Tab start: Started another way (extras: MainActivityAccountHelper.ACCOUNT_SWITCH_EVENT, "
+                        + "MainActivityAccountHelper.STARTUP_TAB, profile)",
+                "Tab start: Started another way (extras: is_cold_start_reel_tab)",
+                "Tab start: Started another way (extras: INSTAGRAM_MAIN_ACTIVITY_INTENT_ENTRANCE_MODULE_EXTRA_FIELD)"),
+                startLines());
+        String report = String.join(" | ", HookStatus.report());
+        assertTrue(report, report.contains("Started another way " + starts.length));
+        assertTrue(report, report.contains("Start tab skipped, not from the icon " + starts.length));
+        assertFalse(report, report.contains("Started from the icon"));
+        assertFalse(report, report.contains("Start tab applied"));
+    }
+
+    /**
+     * #929: the icon's intent that brings a restore back can carry the launcher's own extras too, and
+     * Home still opens on it. A Direct push carries keys Instagram's main activity reads as it gets
+     * the new intent, and opens what it's for.
+     */
+    @Test
+    public void theIconsIntentWithLauncherExtrasStillBringsARestoreHome() {
+        Settings.START_TAB.save(StartTab.ALWAYS_HOME);
+        List<Object> switched = recordSwitches();
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        Intent[] icons = {launcher().putExtra("profile", 0L), launcher().putExtra("zz_launcher_hint", "x")};
+        for (Intent icon : icons) {
+            TabStart.forgetForTests();
+            TabStart.activityCreated(launcher(), saved("CLIPS", "FEED", "CLIPS"));
+            ReelsTab.tabs(BAR);
+            assertSame(Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
+            SettingsEntry.onNewIntent(activity, icon);
+            resumeAndSettle(activity);
+        }
+        assertEquals(Arrays.asList(Tab.FEED, Tab.FEED), switched);
+
+        TabStart.forgetForTests();
+        TabStart.activityCreated(launcher(), saved("CLIPS", "FEED", "CLIPS"));
+        ReelsTab.tabs(BAR);
+        SettingsEntry.onNewIntent(activity, launcher()
+                .putExtra("DirectThreadFragment.DIRECT_THREAD_FRAGMENT_ARGUMENT_IS_FROM_DIRECT_PUSH", true)
+                .putExtra("thread_id", "1"));
+        resumeAndSettle(activity);
+        assertEquals("the push keeps its tab", Arrays.asList(Tab.FEED, Tab.FEED), switched);
+        String report = String.join(" | ", HookStatus.report());
+        assertTrue(report, report.contains("Start tab left to a link or notification after a restore 1"));
+    }
+
+    /** Each start's debug line, from its "Tab start: Started" or "Restored" on. */
+    private static List<String> startLines() {
+        List<String> lines = new ArrayList<>();
+        for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+            String msg = item.msg;
+            if (msg == null) continue;
+            int at = msg.indexOf("Tab start: Started");
+            if (at < 0) at = msg.indexOf("Tab start: Restored");
+            if (at >= 0) lines.add(msg.substring(at));
+        }
+        return lines;
+    }
+
     @Test
     public void aNotificationThatOpensATabIsNeverReplacedEvenFromTheIcon() {
         Settings.START_TAB.save(StartTab.SEARCH);

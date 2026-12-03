@@ -15,7 +15,9 @@ import android.view.Window;
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -40,13 +42,14 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * Instagram gets ready, which recreates itself as the activity it stood in for (#929).
  *
  * <p>Two things are needed, and both fail to Instagram's own start. The start's activity has to have
- * come from the launcher: the MAIN action, the LAUNCHER category, no link and no extras, and no saved
- * state to restore. A notification, a link or a shortcut start its activity with something else, so
- * they open what they were meant for. And the first tab Instagram is asked to open has to be a
- * landing tab (Home, or Reels for accounts that open on Reels). That answer is swapped for the
- * chosen tab, once per start, and only while it's still starting: until a moment after its first
- * activity has resumed. A tap on Home or Reels after that is the person's own and is never
- * redirected.
+ * come from the launcher: the MAIN action, the LAUNCHER category, no link, and no saved state to
+ * restore. Many launchers add extras of their own to the icon's start, and those still count as the
+ * icon (#929). A notification, a link or a shortcut start its activity with something else (a link,
+ * another action, or an extra Instagram routes by), so they open what they were meant for. And the
+ * first tab Instagram is asked to open has to be a landing tab (Home, or Reels for accounts that open
+ * on Reels). That answer is swapped for the chosen tab, once per start, and only while it's still
+ * starting: until a moment after its first activity has resumed. A tap on Home or Reels after that is
+ * the person's own and is never redirected.
  *
  * <p>Instagram asks for that first tab before the start has built its tab list, and on 454 the
  * pager opens straight on that answer with no switch after it (#534). So a choice that's sure to
@@ -73,6 +76,26 @@ public final class TabStart {
 
     /** The tabs every account's bar has unless a hide switch takes them off, so a choice of one needs no list. */
     private static final Set<String> ALWAYS_ON_THE_BAR = new HashSet<>(Arrays.asList("SEARCH", "CLIPS", "PROFILE"));
+
+    /**
+     * Extra keys Instagram 457 reads off a start to open something, matched whole: the tab a cold
+     * start asks for, the entrance module an app reset names, a Direct thread, a story's media, a
+     * push's routing, and a log-in. A launcher's own extras are none of these (#929).
+     */
+    private static final Set<String> OPENING_KEYS = new HashSet<>(Arrays.asList(
+            "is_cold_start_reel_tab", "is_cold_start_feed", "INSTAGRAM_MAIN_ACTIVITY_INTENT_ENTRANCE_MODULE_EXTRA_FIELD",
+            "thread_id", "media_id", "push", "push_id", "push_category", "entry_point_push", "landing_path", "fnc",
+            "recipient_id", "sender_id", "LOGIN_EVENT", "FORCE_LOGOUT_LOGIN_EVENT"));
+
+    /**
+     * How the other extra keys that open something start: Instagram 457's account switch, link,
+     * story, Direct and profile share routing, any key in Instagram's own namespace, Android's
+     * shortcut keys and HushGram's own.
+     */
+    private static final String[] OPENING_KEY_PREFIXES = {
+            "MainActivityAccountHelper.", "InstagramUrlLaunchConstants.", "StoryHandlerActivity.", "DirectInbox.",
+            "DirectThreadFragment.", "DirectFragment.", "EXTRA_PROFILE_SHARE_", "com.instagram.",
+            "android.intent.extra.shortcut.", "app.hushgram."};
 
     /** How long after the first activity resumes a landing can still be swapped, in milliseconds. */
     static final long STARTUP_MS = 1500;
@@ -252,7 +275,7 @@ public final class TabStart {
         HookStatus.counted(FamilyNames.REELS_TAB, how);
         String open = saved;
         Logger.printDebug(() -> "Tab start: " + how
-                + (path == RESTORED ? ", saved on " + (open == null ? "no tab" : open) : ""));
+                + (path == RESTORED ? ", saved on " + (open == null ? "no tab" : open) : "") + extrasNote(intent));
         decided = false;
         answeredEarly = false;
         askedSinceStart = false;
@@ -359,20 +382,53 @@ public final class TabStart {
     }
 
     /**
-     * Whether [intent] opens something in Instagram: a link, which carries data, a tapped
-     * notification, which names itself in an extra, or any action but the launcher's.
+     * Whether [intent] opens something in Instagram: a link, which carries data, any action but the
+     * launcher's, or an extra Instagram routes by, a tapped notification's included. A launcher's own
+     * extras open nothing (#929). Extras that can't be read count as opening something.
      */
     static boolean opensSomething(@Nullable Intent intent) {
         if (intent == null) return false;
         if (intent.getData() != null) return true;
         String action = intent.getAction();
         if (action != null && !Intent.ACTION_MAIN.equals(action)) return true;
-        Bundle extras = intent.getExtras();
-        if (extras == null) return false;
-        for (String key : extras.keySet()) {
-            if (key != null && key.toLowerCase(Locale.ROOT).contains("notification")) return true;
+        List<String> keys = extraKeys(intent);
+        if (keys == null) return true;
+        for (String key : keys) {
+            if (keyOpensSomething(key)) return true;
         }
         return false;
+    }
+
+    /** Whether an extra named [key] opens something: one naming a notification, or one Instagram routes by. */
+    static boolean keyOpensSomething(String key) {
+        if (key.toLowerCase(Locale.ROOT).contains("notification") || OPENING_KEYS.contains(key)) return true;
+        for (String prefix : OPENING_KEY_PREFIXES) {
+            if (key.startsWith(prefix)) return true;
+        }
+        return false;
+    }
+
+    /** The names of [intent]'s extras, sorted and never their values: empty for none, null when they can't be read. */
+    @Nullable
+    static List<String> extraKeys(@Nullable Intent intent) {
+        try {
+            Bundle extras = intent == null ? null : intent.getExtras();
+            if (extras == null) return Collections.emptyList();
+            List<String> keys = new ArrayList<>();
+            for (String key : extras.keySet()) keys.add(String.valueOf(key));
+            Collections.sort(keys);
+            return keys;
+        } catch (RuntimeException unreadable) {
+            // A Parcelable of a class this process can't load (BadParcelableException) on older Android.
+            return null;
+        }
+    }
+
+    /** The start's debug line's note of the extra keys it saw, never their values. */
+    private static String extrasNote(@Nullable Intent intent) {
+        List<String> keys = extraKeys(intent);
+        if (keys == null) return " (extras unreadable)";
+        return keys.isEmpty() ? "" : " (extras: " + String.join(", ", keys) + ")";
     }
 
     /** Records that the start's first activity has resumed, which starts the short window that ends the startup. */
@@ -386,14 +442,16 @@ public final class TabStart {
         return at >= 0 && SystemClock.elapsedRealtime() - at > STARTUP_MS;
     }
 
-    /** Whether [intent] is what the launcher sends, with no state being restored. */
+    /**
+     * Whether [intent] is what the launcher sends, with no state being restored: the MAIN action and
+     * the LAUNCHER category, opening nothing. The launcher's own extras don't change that (#929).
+     */
     static boolean fromLauncher(@Nullable Intent intent, @Nullable Bundle savedState) {
         if (intent == null || savedState != null) return false;
         if (!Intent.ACTION_MAIN.equals(intent.getAction()) || intent.getData() != null) return false;
         Set<String> categories = intent.getCategories();
         if (categories == null || !categories.contains(Intent.CATEGORY_LAUNCHER)) return false;
-        Bundle extras = intent.getExtras();
-        return extras == null || extras.isEmpty();
+        return !opensSomething(intent);
     }
 
     /** Remembers the tabs on the bar, as the tab list hook answers, for this process and the next start. */
