@@ -223,12 +223,15 @@ public final class ReelTapAndVolume {
      * The hook, in IgFragmentActivity.dispatchTouchEvent, first or right after Tap to play's: every
      * touch on the activity. With Keep playing picked, it notes a finger that goes down on the play
      * icon shown over a reel and comes up still on it. With Show the pause button first on, it notes
-     * where a finger went down and one that goes down on the pause button and comes up on it. Never
-     * takes a touch away from Instagram and never throws.
+     * where a finger went down and one that goes down on the pause button and comes up on it. Every
+     * gesture's start, moves and end also go to {@link ReelLongPress}, which keeps a reel's long press
+     * to a finger still down where it went down (#992). Never takes a touch away from Instagram and
+     * never throws.
      */
     public static void touch(@Nullable Activity activity, @Nullable MotionEvent event) {
         try {
             if (event == null) return;
+            ReelLongPress.finger(activity, event);
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     LongPressButtons.fingerDown(event.getRawX(), event.getRawY());

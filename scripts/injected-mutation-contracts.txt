@@ -4586,6 +4586,20 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelTapAndVolume;->touch(Landr
 # over (#943). Left out, Instagram's sheet opens every time; twice or elsewhere, it isn't the hook the patch wrote.
 start-call Lapp/hushgram/extension/instagram/reels/LongPressButtons;->show(Ljava/lang/Object;Landroid/content/Context;)Z in instance (Landroid/content/Context;)V calling instance LX/*;->*(Landroid/content/Context;Landroidx/fragment/app/Fragment;)LX/*; holding LX/*;->*:Ljava/lang/Float; LX/*;->*:Ljava/lang/Integer; LX/*;->*:Ljava/lang/Long;
 once-call Lapp/hushgram/extension/instagram/reels/LongPressButtons;->show(Ljava/lang/Object;Landroid/content/Context;)Z in instance (Landroid/content/Context;)V calling instance LX/*;->*(Landroid/content/Context;Landroidx/fragment/app/Fragment;)LX/*; holding LX/*;->*:Ljava/lang/Float; LX/*;->*:Ljava/lang/Integer; LX/*;->*:Ljava/lang/Long;
+# The reel touch listener's onLongPress (the GestureDetector listener whose touch loads end_scene_dismissal, 0Ijz on
+# 386314341) and each subclass's own (0Ikq's, which opens the sheet through its handlers before it calls the
+# listener's, and 01K8's and 01K9's, which call it and do more) ask ReelLongPress.stale first and return when the
+# gesture's finger already lifted or moved away (#992). Left out, a long press that lost its gesture's end opens the
+# sheet with no finger down; twice or elsewhere, it isn't the hook the patch wrote. ReelLongPressHookTest checks
+# where it lands on every 457 build.
+start-call Lapp/hushgram/extension/instagram/reels/ReelLongPress;->stale(Ljava/lang/Object;Landroid/view/MotionEvent;)Z in instance (Landroid/view/MotionEvent;)V calling instance LX/*;->*(Landroid/view/View;LX/*;LX/*;*)V class-holding end_scene_dismissal
+once-call Lapp/hushgram/extension/instagram/reels/ReelLongPress;->stale(Ljava/lang/Object;Landroid/view/MotionEvent;)Z in instance (Landroid/view/MotionEvent;)V calling instance LX/*;->*(Landroid/view/View;LX/*;LX/*;*)V class-holding end_scene_dismissal
+start-call Lapp/hushgram/extension/instagram/reels/ReelLongPress;->stale(Ljava/lang/Object;Landroid/view/MotionEvent;)Z in instance (Landroid/view/MotionEvent;)V holding Ljava/util/Iterator;->next()Ljava/lang/Object; LX/*;->onLongPress(Landroid/view/MotionEvent;)V
+once-call Lapp/hushgram/extension/instagram/reels/ReelLongPress;->stale(Ljava/lang/Object;Landroid/view/MotionEvent;)Z in instance (Landroid/view/MotionEvent;)V holding Ljava/util/Iterator;->next()Ljava/lang/Object; LX/*;->onLongPress(Landroid/view/MotionEvent;)V
+start-call Lapp/hushgram/extension/instagram/reels/ReelLongPress;->stale(Ljava/lang/Object;Landroid/view/MotionEvent;)Z in instance (Landroid/view/MotionEvent;)V holding Lcom/instagram/common/ui/widget/reboundviewpager/ReboundViewPager;->setScrollMode(LX/*;)V LX/*;->onLongPress(Landroid/view/MotionEvent;)V
+once-call Lapp/hushgram/extension/instagram/reels/ReelLongPress;->stale(Ljava/lang/Object;Landroid/view/MotionEvent;)Z in instance (Landroid/view/MotionEvent;)V holding Lcom/instagram/common/ui/widget/reboundviewpager/ReboundViewPager;->setScrollMode(LX/*;)V LX/*;->onLongPress(Landroid/view/MotionEvent;)V
+start-call Lapp/hushgram/extension/instagram/reels/ReelLongPress;->stale(Ljava/lang/Object;Landroid/view/MotionEvent;)Z in instance (Landroid/view/MotionEvent;)V lacking Lcom/instagram/common/ui/widget/reboundviewpager/ReboundViewPager;->setScrollMode(*)V holding LX/*;->onLongPress(Landroid/view/MotionEvent;)V LX/*;->*()V
+once-call Lapp/hushgram/extension/instagram/reels/ReelLongPress;->stale(Ljava/lang/Object;Landroid/view/MotionEvent;)Z in instance (Landroid/view/MotionEvent;)V lacking Lcom/instagram/common/ui/widget/reboundviewpager/ReboundViewPager;->setScrollMode(*)V holding LX/*;->onLongPress(Landroid/view/MotionEvent;)V LX/*;->*()V
 # The volume half asks ReelTapAndVolume.keepMuted in the Reels controller's volume runnable (the run()V that traces
 # ClipsVideoPlayerController_onVolumeAdjustedByUser), right after the marker call and past the stream adjustment, so
 # the key still does its work. Left out, the switch does nothing; twice or elsewhere, it isn't the hook the patch wrote.

@@ -767,6 +767,10 @@
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/settings/SavedReelsSettingsTest.java",
         "patches/src/main/kotlin/app/morphe/patches/instagram/reels/savedswipe/SwipeSavedReelsPatch.kt",
         "patches/src/test/kotlin/app/morphe/patches/instagram/reels/savedswipe/SwipeSavedReelsHookTest.kt",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/reels/ReelLongPress.java",
+        "extensions/instagram/src/test/java/app/hushgram/extension/instagram/reels/ReelLongPressTest.java",
+        "patches/src/main/kotlin/app/morphe/patches/instagram/reels/tapvolume/ReelLongPressHook.kt",
+        "patches/src/test/kotlin/app/morphe/patches/instagram/reels/tapvolume/ReelLongPressHookTest.kt",
         "scripts/gen-readme-patches.py"
       ],
       "origin": "original",
