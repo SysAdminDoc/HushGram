@@ -97,8 +97,10 @@ Every HushGram release, newest first.
 * `Download any video` lets 100 saves and 60 posts wait their turn. It used to stop at 20 and 10. Reported in #792.
 * A reel's long press sheet no longer pops up by itself right after you swipe to the next reel. Holding a reel with your finger down still opens it. Reported in #992.
 * The glass tab bar's icons stay in the middle of their places again, Search in its circle too, when Instagram puts something else in the bar or lays an icon out beside a label. A wide `Side margin` no longer pushes the tabs into each other, and a row Instagram centers stays centered. The diagnostic report also shows how the tab bar is laid out now. Reported in #997.
+* The glass tab bar's icons sit inside the pill again on the newer tab bar Instagram started showing this week. They were drawn above it, cut off, and left the pill empty. Reported in #987 and #997.
 
 ### Improvements
+* `Lock your messages` and `Lock all of Instagram` open as soon as your face is recognized, with no Confirm button to tap after it. Asked for in #1011.
 
 * HushGram now builds on Morphe patcher 2.8.1, so patching needs Morphe Manager 2.10.1 or newer. Older Managers ask for an update instead of patching. On a computer, use Morphe Desktop 2.6.1 or newer.
 * Every glass and blur switch now sits in one `Liquid glass` section. Your saved choices stay, and the tab bar's slide, sounds and hiding stay under Tab bar. Asked for in #912.
