@@ -7,6 +7,7 @@ package app.hushgram.extension.instagram.reels;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
+import java.lang.ref.WeakReference;
 import java.text.NumberFormat;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
@@ -87,8 +88,37 @@ public final class ReelViewCount {
     private static volatile boolean logged;
     private static volatile boolean loggedNone;
     private static volatile boolean loggedHidden;
+    /** The view count this thread's render of the column built last, for the play button (#990). */
+    private static final ThreadLocal<WeakReference<Object>> BUILT = new ThreadLocal<>();
 
     private ReelViewCount() {
+    }
+
+    /**
+     * Called by the patch right after the view count is built for the column beside a reel, with what
+     * was built or null, so the play button beside the reel can take it under itself (#990). Never
+     * throws.
+     */
+    public static void built(@Nullable Object count) {
+        try {
+            if (count == null) BUILT.remove();
+            else BUILT.set(new WeakReference<>(count));
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, "view count built", failure);
+        }
+    }
+
+    /** The view count this thread built last while Show view counts on reels is on, or null. */
+    @Nullable
+    public static Object lastBuilt() {
+        WeakReference<Object> held = BUILT.get();
+        Object count = held == null ? null : held.get();
+        return count != null && switchedOn() ? count : null;
+    }
+
+    /** Forgets the view count {@link #lastBuilt} answers, once it has found its place. */
+    public static void forgetBuilt() {
+        BUILT.remove();
     }
 
     /**

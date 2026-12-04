@@ -3659,3 +3659,9 @@ Speeds to step through	차례로 바꿀 속도
 A tap goes through %1$s, then starts over.	탭할 때마다 %1$s 순서로 바뀌고, 끝나면 처음부터 다시 시작합니다.
 # context: Toast when someone unticks one of the last two speeds in Speeds to step through
 Keep at least two speeds.	속도를 두 개 이상 남겨 두세요.
+# context: Reels settings: a switch that adds a pause icon to the icon column beside a reel; a tap pauses or plays the reel (#990)
+Play and pause button on reels	릴스 재생 및 일시정지 버튼
+# context: Summary of Play and pause button on reels; Show view counts on reels is the name of another HushGram switch, so it uses that row's translation
+Puts a pause icon beside a reel. Tap it to pause the reel or play it again. With Show view counts on reels on, the view count sits under it.	릴스 옆에 일시정지 아이콘을 둡니다. 탭하면 릴스가 일시정지되거나 다시 재생됩니다. 릴스의 조회수 표시를 켜 두면 조회수가 그 아래에 표시됩니다.
+# context: Toast when a tap on the reel's play and pause icon couldn't reach the reel's player
+Playback didn't change	재생 상태가 바뀌지 않았습니다

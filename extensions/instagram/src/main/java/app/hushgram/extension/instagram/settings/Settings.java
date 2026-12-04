@@ -5936,6 +5936,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_mute_button_in_clear_mode", FALSE, parent(MUTE_BUTTON_ON_REELS));
 
     /**
+     * A pause icon in the column beside a reel whose tap pauses the reel or plays it again, drawn as
+     * play while it's paused (#990). With Show view counts on reels on, the view count sits under it.
+     * Starts off, so the column stays Instagram's own.
+     */
+    public static final BooleanSetting PLAY_PAUSE_BUTTON_ON_REELS =
+            new BooleanSetting("hushgram_play_pause_button_on_reels", FALSE);
+
+    /**
      * The sounds Hide reels by sound hides, a line for each: the sound's id, a tab, its title, a tab
      * and who made it. Empty to start. It reads empty while HushGram is paused, and a backup leaves it
      * out, like Hidden accounts.

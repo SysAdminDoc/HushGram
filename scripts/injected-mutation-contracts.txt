@@ -660,6 +660,10 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideCommentCou
 once-call Lapp/hushgram/extension/instagram/reels/ReelViewCount;->state(Ljava/lang/Object;)Ljava/lang/Object; in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; calling static Lapp/hushgram/extension/instagram/reels/ReelViewCount;->label(Ljava/lang/String;)Ljava/lang/String; holding ufi_count
 once-call Lapp/hushgram/extension/instagram/reels/ReelViewCount;->label(Ljava/lang/String;)Ljava/lang/String; in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; calling static Lapp/hushgram/extension/instagram/reels/ReelViewCount;->state(Ljava/lang/Object;)Ljava/lang/Object; holding ufi_count
 once-call Lapp/hushgram/extension/instagram/reels/ReelViewCount;->description(Ljava/lang/Object;)Ljava/lang/String; in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; calling static Lapp/hushgram/extension/instagram/reels/ReelViewCount;->state(Ljava/lang/Object;)Ljava/lang/Object; holding ufi_count
+# Each place adding the view count hands it to built(Object) between building and adding it, so the
+# play and pause icon beside a reel (#990) can take it under itself. The comment count is added three
+# times, all in the column's render, the one (object) method loading the column's id.
+once-call Lapp/hushgram/extension/instagram/reels/ReelViewCount;->built(Ljava/lang/Object;)V in instance (L*;)L*; sites 3 holding const:0x7f0b3b57
 # The count-only switches (#719) ask the same hooks, and two more: hideRepostCount() first thing in the
 # repost count's builder, the one of the Save builders' shape loading the count's text name (the save
 # count's loads its own), and shareCount(Object) once in the column's render, right before it adds the
@@ -2083,6 +2087,14 @@ once-call Lapp/hushgram/extension/instagram/download/ReelSoundButton;->lithoAbov
 once-call Lapp/hushgram/extension/instagram/download/ReelTextButton;->on()Z in instance (L*;)L*; sites 2 holding const:0x7f0b3b57
 once-call Lapp/hushgram/extension/instagram/download/ReelTextButton;->litho(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b57
 once-call Lapp/hushgram/extension/instagram/download/ReelTextButton;->lithoAboveMore(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b57
+# The play and pause icon beside a reel (#990) goes in front of the first icon block at each place the
+# same way, so the same counts hold for its on(), litho() and lithoAboveMore(). The render also hands
+# each list it makes a column of to arrange() right after reading it, so the view count can move under
+# the icon. It reads four such lists on 457.
+once-call Lapp/hushgram/extension/instagram/download/ReelPlayPauseButton;->on()Z in instance (L*;)L*; sites 2 holding const:0x7f0b3b57
+once-call Lapp/hushgram/extension/instagram/download/ReelPlayPauseButton;->litho(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b57
+once-call Lapp/hushgram/extension/instagram/download/ReelPlayPauseButton;->lithoAboveMore(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b57
+once-call Lapp/hushgram/extension/instagram/download/ReelPlayPauseButton;->arrange(Ljava/util/List;)V in instance (L*;)L*; sites 4 holding const:0x7f0b3b57
 #
 # Download any story: the story menu's builders hand their labels to labels() where they return,
 # and its handlers of a tapped label ask save() first. Several builders and handlers call each, so

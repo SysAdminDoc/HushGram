@@ -3660,3 +3660,9 @@ Speeds to step through	Geçilecek hızlar
 A tap goes through %1$s, then starts over.	Dokunuş %1$s arasında geçer, sonra baştan başlar.
 # context: Toast when someone unticks one of the last two speeds in Speeds to step through
 Keep at least two speeds.	En az iki hız seçili kalmalı.
+# context: Reels settings: a switch that adds a pause icon to the icon column beside a reel; a tap pauses or plays the reel (#990)
+Play and pause button on reels	Reels'te oynat ve duraklat düğmesi
+# context: Summary of Play and pause button on reels; Show view counts on reels is the name of another HushGram switch, so it uses that row's translation
+Puts a pause icon beside a reel. Tap it to pause the reel or play it again. With Show view counts on reels on, the view count sits under it.	Bir reel'in yanına duraklatma simgesi koyar. Reel'i duraklatmak ya da yeniden oynatmak için dokun. Reels'te izlenme sayısını göster açıkken izlenme sayısı altında durur.
+# context: Toast when a tap on the reel's play and pause icon couldn't reach the reel's player
+Playback didn't change	Oynatma değişmedi

@@ -589,6 +589,9 @@ final class ReelsCategory {
                                 + "keeps playing.")));
                 reels.add(toggle(context, Settings.MUTE_BUTTON_IN_CLEAR_MODE, L10n.t("Mute button in clear mode"),
                         L10n.t("Keeps the speaker icon next to clear mode's exit button.")));
+                reels.add(toggle(context, Settings.PLAY_PAUSE_BUTTON_ON_REELS, L10n.t("Play and pause button on reels"),
+                        L10n.t("Puts a pause icon beside a reel. Tap it to pause the reel or play it again. With Show "
+                                + "view counts on reels on, the view count sits under it.")));
             }
             reels.add(toggle(context, Settings.WHOLE_REEL_IN_REEL_MENU, L10n.t("Whole reel in the reel menu"),
                     L10n.t("Adds Show the whole reel to the menu a reel's three dots open. A tap fits that reel inside "

@@ -133,7 +133,7 @@ public class NeutralDefaultsSettingsTest {
                 Settings.STOP_BACKGROUND_FETCH, Settings.STOP_GALLERY_SCAN, Settings.STOP_LEAVE_PREFETCH, Settings.ANSWER_ACCOUNT_CHECKS, Settings.STOP_BACKGROUND_HELPERS, Settings.HIDE_EDITS_LABEL, Settings.HIDE_FEED_HEADER_LINE, Settings.KEEP_FEED_HEADER_PLACE, Settings.HIDE_REEL_HEADER_LINE, Settings.HIDE_AI_HEADER_LABELS, Settings.HOME_REELS_BELOW_NAME, Settings.SAVE_IN_POST_MENU, Settings.HIDE_FEED_SAVE_BUTTON, Settings.HIDE_FEED_LIKE_BUTTON, Settings.HIDE_FEED_COUNTS, Settings.HIDE_LIKED_BY,
                 Settings.HIDE_REEL_LIKE_BUTTON, Settings.HIDE_REEL_COMMENT_BUTTON, Settings.HIDE_REEL_PAUSE_ICON, Settings.HIDE_LIVE_REELS, Settings.WATCH_AGAIN_IN_FEED, Settings.HIDE_WATCH_MORE_REELS, Settings.REEL_PROFILE_TAB_BAR, Settings.REEL_LINK_TAB_BAR,
                 Settings.HIDE_REEL_LIKE_COUNT, Settings.HIDE_REEL_COMMENT_COUNT, Settings.HIDE_REEL_REPOST_COUNT, Settings.HIDE_REEL_SHARE_COUNT, Settings.HIDE_REEL_SAVE_COUNT,
-                Settings.SPEED_ON_BUTTON, Settings.SPEED_BUTTON_STEPS};
+                Settings.SPEED_ON_BUTTON, Settings.SPEED_BUTTON_STEPS, Settings.PLAY_PAUSE_BUTTON_ON_REELS};
         restoreDefaults();
         BaseSettings.SAFE_MODE.save(false);
         HushgramPreferenceFragment.riskNoticeOffForTests = true;

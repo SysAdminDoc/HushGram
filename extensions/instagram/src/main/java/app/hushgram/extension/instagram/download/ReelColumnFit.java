@@ -123,7 +123,8 @@ public final class ReelColumnFit {
     /** Whether any icon HushGram adds to the column is on. Paused answers no. Never throws. */
     static boolean anyIconOn() {
         return ReelDownloadButton.iconOn() || ReelFullScreenButton.on() || ReelSpeedButton.on() || ReelTextButton.on()
-                || ReelSoundButton.on() || ReelNotInterestedButton.on() || ReelBlockButton.on() || ReelMuteButton.on();
+                || ReelSoundButton.on() || ReelNotInterestedButton.on() || ReelBlockButton.on() || ReelMuteButton.on()
+                || ReelPlayPauseButton.on();
     }
 
     /** Whether columns are fitted now: the settings read, HushGram not paused, an added icon on. */
@@ -146,7 +147,8 @@ public final class ReelColumnFit {
     /** How many of the icons HushGram adds to the column are switched on. Paused answers none. */
     static int iconsOn() {
         boolean[] on = {ReelDownloadButton.iconOn(), ReelFullScreenButton.on(), ReelSpeedButton.on(), ReelTextButton.on(),
-                ReelSoundButton.on(), ReelNotInterestedButton.on(), ReelBlockButton.on(), ReelMuteButton.on()};
+                ReelSoundButton.on(), ReelNotInterestedButton.on(), ReelBlockButton.on(), ReelMuteButton.on(),
+                ReelPlayPauseButton.on()};
         int count = 0;
         for (boolean each : on) if (each) count++;
         return count;

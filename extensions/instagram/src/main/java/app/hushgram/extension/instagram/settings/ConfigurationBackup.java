@@ -393,6 +393,7 @@ public final class ConfigurationBackup {
             if (PatchFamily.REEL_TAP_AND_VOLUME.inBuild()) {
                 settings.put(Settings.MUTE_BUTTON_ON_REELS.key, Settings.MUTE_BUTTON_ON_REELS);
                 settings.put(Settings.MUTE_BUTTON_IN_CLEAR_MODE.key, Settings.MUTE_BUTTON_IN_CLEAR_MODE);
+                settings.put(Settings.PLAY_PAUSE_BUTTON_ON_REELS.key, Settings.PLAY_PAUSE_BUTTON_ON_REELS);
             }
         }
         if (PatchFamily.REEL_POST_TIME.inBuild()) {

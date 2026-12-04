@@ -96,7 +96,7 @@ public final class ReelFullScreenButton {
             Object icon = null;
             if (drawable != null) {
                 // The last icon over More is the one that makes up the margin More takes back.
-                long under = aboveMore && !ReelMuteButton.shows(column) && !ReelSpeedButton.shows(column) && !ReelTextButton.shows(column)
+                long under = aboveMore && !ReelSpeedButton.shows(column) && !ReelTextButton.shows(column)
                         && !ReelSoundButton.shows(column) && !ReelBlockButton.shows(column)
                         && !ReelNotInterestedButton.shows(column) && !ReelDownloadButton.shows(column)
                         ? ReelDownloadButton.underAboveMore(column, context, margin) : margin;
@@ -120,6 +120,20 @@ public final class ReelFullScreenButton {
     /** Whether the icon shows: its switch. Paused answers no. */
     static boolean enabled() {
         return Utils.settingsReady() && Settings.FULL_SCREEN_BUTTON_ON_REELS.get();
+    }
+
+    /**
+     * Whether the icon shows in [column], so an icon in front of it (the speaker's, the play button's)
+     * leaves More's margin to it. Never throws.
+     */
+    static boolean shows(@Nullable Object column) {
+        try {
+            if (column == null || !enabled() || glyph < 0) return false;
+            Object item = ReelDownloadButton.bridge.item(column);
+            return item != null && ReelDownloadButton.ORGANIC.equals(ReelDownloadButton.bridge.kind(item));
+        } catch (Throwable failure) {
+            return false;
+        }
     }
 
     /**

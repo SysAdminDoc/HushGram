@@ -45,6 +45,7 @@ internal const val REEL_VIEW_COUNT = "$EXTENSION_PACKAGE/reels/ReelViewCount;"
 internal const val VIEW_COUNT_STATE = "$REEL_VIEW_COUNT->state(Ljava/lang/Object;)Ljava/lang/Object;"
 internal const val VIEW_COUNT_LABEL = "$REEL_VIEW_COUNT->label(Ljava/lang/String;)Ljava/lang/String;"
 internal const val VIEW_COUNT_DESCRIPTION = "$REEL_VIEW_COUNT->description(Ljava/lang/Object;)Ljava/lang/String;"
+internal const val VIEW_COUNT_BUILT = "$REEL_VIEW_COUNT->built(Ljava/lang/Object;)V"
 
 /** The name of the view count's builder, a copy of the comment count's added to the clips UFI. */
 internal const val VIEW_COUNT_BUILDER = "hushgramViewCount"
@@ -399,6 +400,7 @@ internal fun BytecodePatchContext.showReelViewCount(sites: ReelViewCountSites) {
                 """
                     ${site.call} ${site.arguments}, $reference
                     move-result-object v${site.result}
+                    invoke-static/range { v${site.result} .. v${site.result} }, $VIEW_COUNT_BUILT
                     ${site.add}
                 """,
             )

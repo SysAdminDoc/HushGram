@@ -11,6 +11,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.instagram.download.mediaTypeBridge
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.markers
@@ -23,6 +24,8 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
@@ -46,6 +49,14 @@ internal const val MUTE_ICON_ON = "$MUTE_ICON_TYPE->on()Z"
 internal const val MUTE_ICON_LITHO = "$MUTE_ICON_TYPE->litho(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object;"
 internal const val MUTE_ICON_LITHO_ABOVE_MORE =
     "$MUTE_ICON_TYPE->lithoAboveMore(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object;"
+
+internal const val PLAY_PAUSE_ICON_TYPE = "$EXTENSION_PACKAGE/download/ReelPlayPauseButton;"
+internal const val PLAY_PAUSE_ICON_ON = "$PLAY_PAUSE_ICON_TYPE->on()Z"
+internal const val PLAY_PAUSE_ICON_LITHO =
+    "$PLAY_PAUSE_ICON_TYPE->litho(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object;"
+internal const val PLAY_PAUSE_ICON_LITHO_ABOVE_MORE =
+    "$PLAY_PAUSE_ICON_TYPE->lithoAboveMore(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object;"
+internal const val PLAY_PAUSE_ARRANGE = "$PLAY_PAUSE_ICON_TYPE->arrange(Ljava/util/List;)V"
 
 /**
  * Adds the speed icon beside a reel (#480), in front of the column's other icons. A tap offers the
@@ -92,6 +103,68 @@ internal fun BytecodePatchContext.addMuteButtonWhereItFits(site: ReelButtonSite)
 internal const val MUTE_CLEAR_MODE = "$MUTE_ICON_TYPE->clearMode(Ljava/lang/Object;)V"
 private const val ARRAY_LIST = "Ljava/util/ArrayList;"
 private const val LIST = "Ljava/util/List;"
+
+/**
+ * Adds the play and pause icon beside a reel (#990), in front of the speaker, so it's the first of
+ * HushGram's icons under Save's count. A tap pauses the reel or plays it again through Control taps
+ * and volume on Reels. The extension reads the reel's media_type, so a photo reel or a carousel gets
+ * none. Each list the column's render makes a column of goes to arrange() right after the render
+ * reads it, which moves the view count of Show view counts on reels under the icon. A build where
+ * the column can't be told gets a warning and keeps everything else of the patch.
+ */
+internal fun BytecodePatchContext.addPlayPauseButtonWhereItFits(site: ReelButtonSite) {
+    try {
+        val starts = findPlayerIconStarts(site, PLAY_PAUSE_ICON_TYPE, "play and pause")
+        // Checked before anything changes, then found again once the icon's blocks moved them.
+        findColumnListReads(site)
+        val writeMediaType = mediaTypeBridge(PLAYER_ICONS_PATCH)
+        addPlayerIcons(site, starts, PLAY_PAUSE_ICON_ON, PLAY_PAUSE_ICON_LITHO, PLAY_PAUSE_ICON_LITHO_ABOVE_MORE)
+        arrangeColumnLists(site, findColumnListReads(site))
+        writeMediaType()
+    } catch (unknown: PatchException) {
+        patchLog.warning("${unknown.message}. $PLAYER_ICONS_PATCH goes in without the play and pause icon.")
+    }
+}
+
+/**
+ * Each read in the column's render of the list a column builder keeps, a List field of the class
+ * [site]'s add belongs to, which the render makes a column of right after: the read's index and the
+ * register it reads into, as the render is now. Refuses a read whose next instruction something jumps
+ * to, since a hook there would be skipped, and a render with none.
+ */
+internal fun BytecodePatchContext.findColumnListReads(site: ReelButtonSite): List<Pair<Int, Int>> {
+    fun refuse(detail: String): Nothing = throw PatchException("$PLAYER_ICONS_PATCH, play and pause icon: $detail")
+    val arranges = classDefByOrNull(PLAY_PAUSE_ICON_TYPE)?.methods?.any {
+        it.name == "arrange" && it.parameterNames() == listOf(LIST) && it.returnType == "V"
+    } == true
+    if (!arranges) refuse("the extension has no $PLAY_PAUSE_ARRANGE")
+    val render = columnRender(site)
+    val code = render.implementation?.instructions?.toList() ?: refuse("the column's render has no body")
+    val builder = site.add.definingClass
+    val reads = code.indices.filter { at ->
+        val field = (code[at] as? ReferenceInstruction)?.reference as? FieldReference
+        code[at].opcode == Opcode.IGET_OBJECT && field?.definingClass == builder && field.type == LIST
+    }
+    if (reads.isEmpty()) refuse("the column's render never reads the list $builder keeps")
+    val targets = render.jumpTargets()
+    reads.firstOrNull { it + 1 in targets }?.let { refuse("something jumps right past the read of the list at $it") }
+    return reads.map { it to (code[it] as TwoRegisterInstruction).registerA }
+}
+
+/** Right after each of [reads], hands the list read to arrange(), from the last to the first so each index holds. */
+internal fun BytecodePatchContext.arrangeColumnLists(site: ReelButtonSite, reads: List<Pair<Int, Int>>) {
+    val render = columnRender(site)
+    reads.sortedByDescending { it.first }.forEach { (at, list) ->
+        render.addInstructions(at + 1, "invoke-static/range { v$list .. v$list }, $PLAY_PAUSE_ARRANGE")
+    }
+}
+
+/** The column's render as it is now, the mutable one, since the icons' blocks are already in it. */
+private fun BytecodePatchContext.columnRender(site: ReelButtonSite): MutableMethod =
+    mutableClassDefBy(site.column).methods.single {
+        it.name == site.render.name && it.parameterNames() == site.render.parameterTypes.map(CharSequence::toString) &&
+            it.returnType == site.render.returnType
+    }
 
 /**
  * Puts the speaker icon next to clear mode's exit button (#608), for Mute button in clear mode. The
@@ -184,7 +257,11 @@ internal fun BytecodePatchContext.findPlayerIconStarts(site: ReelButtonSite, typ
         var start = download
         // Every block skips onto the next one's first instruction, so an icon put in front of anything
         // but the first block would be jumped over whenever the block before it is off (#608).
-        while (names(start - ICON_BLOCK, NOT_INTERESTED_ON, BLOCK_ON, SOUND_ON, TEXT_ON, SPEED_ICON_ON, FULL_SCREEN_ICON_ON, MUTE_ICON_ON)) {
+        while (names(
+                start - ICON_BLOCK, NOT_INTERESTED_ON, BLOCK_ON, SOUND_ON, TEXT_ON, SPEED_ICON_ON, FULL_SCREEN_ICON_ON, MUTE_ICON_ON,
+                PLAY_PAUSE_ICON_ON,
+            )
+        ) {
             start -= ICON_BLOCK
         }
         place to start

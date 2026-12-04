@@ -173,6 +173,7 @@ internal fun BytecodePatchContext.addReelDownloadButtonWhereItFits() {
     addSpeedButtonWhereItFits(site)
     addFullScreenButtonWhereItFits(site)
     addMuteButtonWhereItFits(site)
+    addPlayPauseButtonWhereItFits(site)
 }
 
 /**

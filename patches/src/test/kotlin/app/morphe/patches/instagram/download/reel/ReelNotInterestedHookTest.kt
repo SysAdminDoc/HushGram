@@ -22,6 +22,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -86,6 +87,7 @@ class ReelNotInterestedHookTest {
             SPEED_ICON_TYPE to listOf(SPEED_ICON_ON, SPEED_ICON_LITHO, SPEED_ICON_LITHO_ABOVE_MORE),
             FULL_SCREEN_ICON_TYPE to listOf(FULL_SCREEN_ICON_ON, FULL_SCREEN_ICON_LITHO, FULL_SCREEN_ICON_LITHO_ABOVE_MORE),
             MUTE_ICON_TYPE to listOf(MUTE_ICON_ON, MUTE_ICON_LITHO, MUTE_ICON_LITHO_ABOVE_MORE, MUTE_CLEAR_MODE),
+            PLAY_PAUSE_ICON_TYPE to listOf(PLAY_PAUSE_ICON_ON, PLAY_PAUSE_ICON_LITHO, PLAY_PAUSE_ICON_LITHO_ABOVE_MORE, PLAY_PAUSE_ARRANGE),
         )) {
             val declared = ExtensionDex.classDef(type).methods
                 .filter { AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags) }
@@ -138,6 +140,7 @@ class ReelNotInterestedHookTest {
         classes[SPEED_ICON_TYPE] = ExtensionDex.classDef(SPEED_ICON_TYPE)
         classes[FULL_SCREEN_ICON_TYPE] = ExtensionDex.classDef(FULL_SCREEN_ICON_TYPE)
         classes[MUTE_ICON_TYPE] = ExtensionDex.classDef(MUTE_ICON_TYPE)
+        classes[PLAY_PAUSE_ICON_TYPE] = ExtensionDex.classDef(PLAY_PAUSE_ICON_TYPE)
         val context = PatchContexts.of(classes.values.toList())
 
         val site = context.findReelButtonSite()
@@ -320,7 +323,54 @@ class ReelNotInterestedHookTest {
             assertTrue("$name: $litho eight after on()", muted[at + 8].names(litho))
             assertTrue("$name: the speaker is added by the column's own add", muted[at + 13].names(site.add.toString()))
         }
-        for (type in listOf(SPEED_ICON_TYPE, FULL_SCREEN_ICON_TYPE, MUTE_ICON_TYPE)) {
+        // The play and pause icon (#990) goes in front of the speaker, so it's the first of HushGram's
+        // icons under Save's count: play, speaker, Full screen, speed, text, sound, Block, Not
+        // interested, then Download over More or Share.
+        val playStarts = context.findPlayerIconStarts(site, PLAY_PAUSE_ICON_TYPE, "play and pause")
+        assertEquals("$name: the play icon starts where the speaker does", muteAsks, playStarts.map { it.second })
+        val readsBefore = context.findColumnListReads(site)
+        assertTrue("$name: the render reads a list it makes a column of", readsBefore.isNotEmpty())
+        context.addPlayerIcons(site, playStarts, PLAY_PAUSE_ICON_ON, PLAY_PAUSE_ICON_LITHO, PLAY_PAUSE_ICON_LITHO_ABOVE_MORE)
+        val played = renderOf().instructions()
+        assertEquals("$name: fourteen more for the play icon at each place", muted.size + 28, played.size)
+        val playAsks = played.indices.filter { played[it].names(PLAY_PAUSE_ICON_ON) }
+        assertEquals("$name: the play icon's on() at both places", 2, playAsks.size)
+        assertEquals("$name: its lithoAboveMore() over More alone", 1, played.count { it.names(PLAY_PAUSE_ICON_LITHO_ABOVE_MORE) })
+        val playJumps = renderOf().jumpTargets()
+        playAsks.zip(site.sites.sortedBy { it.at }).forEach { (at, place) ->
+            assertTrue("$name: nothing jumps onto the play icon's block, so it's never skipped", at !in playJumps)
+            assertTrue("$name: the speaker's block follows right after", played[at + 14].names(MUTE_ICON_ON))
+            assertTrue("$name: then Full screen's", played[at + 28].names(FULL_SCREEN_ICON_ON))
+            assertTrue("$name: then the speed icon's", played[at + 42].names(SPEED_ICON_ON))
+            assertTrue("$name: then Download's last, after text, sound, Block and Not interested", played[at + 112].names(REEL_BUTTON_ON))
+            val litho = if (place.aboveMore) PLAY_PAUSE_ICON_LITHO_ABOVE_MORE else PLAY_PAUSE_ICON_LITHO
+            assertTrue("$name: $litho eight after on()", played[at + 8].names(litho))
+            assertTrue("$name: the play icon is added by the column's own add", played[at + 13].names(site.add.toString()))
+        }
+        // Each list the render makes a column of goes to arrange() right after it's read, so the view
+        // count can move under the play icon in whichever list the icon joined.
+        val reads = context.findColumnListReads(site)
+        assertEquals("$name: the icons' blocks moved the reads, none came or went", readsBefore.map { it.second }, reads.map { it.second })
+        context.arrangeColumnLists(site, reads)
+        val arranged = renderOf().instructions()
+        assertEquals("$name: one call after each read", played.size + reads.size, arranged.size)
+        val readsNow = arranged.indices.filter { at ->
+            val field = (arranged[at] as? ReferenceInstruction)?.reference as? FieldReference
+            arranged[at].opcode == Opcode.IGET_OBJECT && field?.definingClass == site.add.definingClass && field.type == "Ljava/util/List;"
+        }
+        assertEquals("$name: every read is still there", reads.size, readsNow.size)
+        readsNow.forEach { at ->
+            assertTrue("$name: arrange() right after the read at $at", arranged[at + 1].names(PLAY_PAUSE_ARRANGE))
+            val call = arranged[at + 1] as RegisterRangeInstruction
+            assertEquals("$name: handed the list just read", (arranged[at] as TwoRegisterInstruction).registerA to 1, call.startRegister to call.registerCount)
+        }
+        assertEquals("$name: and nowhere else", reads.size, arranged.count { it.names(PLAY_PAUSE_ARRANGE) })
+        val builders = readsNow.map { (arranged[it] as TwoRegisterInstruction).registerB }.toSet()
+        site.sites.forEach { place ->
+            assertTrue("$name: the builder the icons join at ${place.at} is one whose list is read", place.list in builders)
+        }
+
+        for (type in listOf(SPEED_ICON_TYPE, FULL_SCREEN_ICON_TYPE, MUTE_ICON_TYPE, PLAY_PAUSE_ICON_TYPE)) {
             val without = PatchContexts.of(classes.values.filter { it.type != type })
             val refused = runCatching { without.findPlayerIconStarts(site, type, type) }.exceptionOrNull()
             assertTrue("$name: an extension without $type is refused before anything changes", refused is PatchException)

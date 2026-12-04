@@ -397,7 +397,7 @@ public class ReelMuteButtonTest {
     }
 
     @Test
-    public void theFullScreenIconInFrontLeavesMoresMarginToTheSpeaker() {
+    public void theSpeakerInFrontLeavesMoresMarginToFullScreen() {
         Column column = reel();
         ReelNotInterestedButton.remember(column.config, new Object());
         long eightDp = ReelDownloadButton.PX_BITS | 23;
@@ -405,8 +405,16 @@ public class ReelMuteButtonTest {
         Settings.FULL_SCREEN_BUTTON_ON_REELS.save(true);
         try {
             ReelFullScreenButton.glyph = android.R.drawable.ic_menu_zoom;
+            // The patch puts the speaker's block in front of Full screen's, so Full screen sits under it.
+            ReelMuteButton.lithoAboveMore(column, null, 124, eightDp);
+            assertEquals("Full screen comes after the speaker, so the speaker keeps Save's", eightDp, bridge.margin);
             ReelFullScreenButton.lithoAboveMore(column, null, 124, eightDp);
-            assertEquals("the speaker comes after Full screen, so Full screen keeps Save's", eightDp, bridge.margin);
+            assertEquals("and Full screen, the last over More, makes up More's margin",
+                    ReelDownloadButton.PX_BITS | 46, bridge.margin);
+            ReelFullScreenButton.glyph = -1;
+            ReelMuteButton.lithoAboveMore(column, null, 124, eightDp);
+            assertEquals("a Full screen icon the build can't draw leaves it to the speaker",
+                    ReelDownloadButton.PX_BITS | 46, bridge.margin);
         } finally {
             Settings.FULL_SCREEN_BUTTON_ON_REELS.resetToDefault();
         }

@@ -19,6 +19,7 @@ import androidx.annotation.VisibleForTesting;
 import java.lang.ref.WeakReference;
 
 import app.hushgram.extension.instagram.download.ReelMuteButton;
+import app.hushgram.extension.instagram.download.ReelPlayPauseButton;
 import app.hushgram.extension.instagram.media.PausedIcon;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
@@ -120,6 +121,9 @@ public final class ReelTapAndVolume {
     /** What {@link HookStatus} counts for the speaker icon (#608): a tap that turned the sound off or on. */
     static final String ICON_TOGGLED = "speaker icon taps";
 
+    /** What {@link HookStatus} counts for the play button (#990): a tap that paused or played the reel. */
+    static final String PLAY_TOGGLED = "play button taps";
+
     /** {@link android.media.AudioManager#ADJUST_RAISE}, the direction a press of volume up hands the Reels runnable. */
     private static final int ADJUST_RAISE = 1;
 
@@ -154,6 +158,8 @@ public final class ReelTapAndVolume {
             if (held == null || held.get() != controller) onScreen = new WeakReference<>(controller);
             // A new reel may start muted or with sound, so the icon reads it again.
             ReelMuteButton.refresh();
+            // And it plays, so the play button shows pause again (#990).
+            ReelPlayPauseButton.refresh();
             // A reel the long press buttons hold still stays still while they show (#943).
             LongPressButtons.reelStarting(controller);
         } catch (Throwable failure) {
@@ -177,6 +183,44 @@ public final class ReelTapAndVolume {
             return true;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_TAP_AND_VOLUME, "speaker icon", failure);
+            return false;
+        }
+    }
+
+    /**
+     * Whether the reel on screen plays, for the play button beside it (#990): 1 yes, 0 no, -1 when it
+     * can't be told. Asked of the controller's current player, the way a sheet opening over a reel
+     * asks. Never throws.
+     */
+    public static int playing() {
+        try {
+            Object controller = controller();
+            return controller == null ? -1 : LongPressButtons.reelPlaying(controller);
+        } catch (Throwable failure) {
+            return -1;
+        }
+    }
+
+    /**
+     * The play button's tap (#990): pauses the reel on screen when it plays and plays it again when
+     * it's paused, through the controller's own pause and resume, the calls a tap on the reel makes.
+     * False when HushGram is paused, no reel has started since Instagram did or the player can't say
+     * whether it plays. Never throws.
+     */
+    public static boolean playOrPause() {
+        try {
+            if (!Utils.settingsReady() || HushgramPause.isPaused()) return false;
+            Object controller = controller();
+            if (controller == null) return false;
+            int playing = LongPressButtons.reelPlaying(controller);
+            if (playing < 0) return false;
+            if (playing > 0) LongPressButtons.pauseReel(controller);
+            else LongPressButtons.resumeReel(controller);
+            HookStatus.counted(FamilyNames.REEL_TAP_AND_VOLUME, PLAY_TOGGLED);
+            Logger.printDebug(() -> "Reel play button: " + (playing > 0 ? "paused" : "played") + " the reel");
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_TAP_AND_VOLUME, "play button", failure);
             return false;
         }
     }
@@ -259,12 +303,15 @@ public final class ReelTapAndVolume {
                         buttonTapUp = event.getEventTime();
                     }
                     buttonPressed = false;
+                    // A tap on the reel or a hold may have paused or played it, so the play button looks again (#990).
+                    ReelPlayPauseButton.settleSoon();
                     break;
                 case MotionEvent.ACTION_POINTER_DOWN:
                 case MotionEvent.ACTION_CANCEL:
                     // A second finger or a gesture taken over is no tap on the icon or the button.
                     pressed.setEmpty();
                     buttonPressed = false;
+                    if (event.getActionMasked() == MotionEvent.ACTION_CANCEL) ReelPlayPauseButton.settleSoon();
                     break;
                 default:
                     break;

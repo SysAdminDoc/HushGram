@@ -3657,3 +3657,9 @@ Speeds to step through	ความเร็วที่จะสลับไป
 A tap goes through %1$s, then starts over.	การแตะจะสลับไปตาม %1$s แล้วเริ่มใหม่
 # context: Toast when someone unticks one of the last two speeds in Speeds to step through
 Keep at least two speeds.	เลือกความเร็วไว้อย่างน้อยสองค่า
+# context: Reels settings: a switch that adds a pause icon to the icon column beside a reel; a tap pauses or plays the reel (#990)
+Play and pause button on reels	ปุ่มเล่นและหยุดชั่วคราวในรีลส์
+# context: Summary of Play and pause button on reels; Show view counts on reels is the name of another HushGram switch, so it uses that row's translation
+Puts a pause icon beside a reel. Tap it to pause the reel or play it again. With Show view counts on reels on, the view count sits under it.	วางไอคอนหยุดชั่วคราวไว้ข้างรีลส์ แตะเพื่อหยุดรีลส์ชั่วคราวหรือเล่นต่อ เมื่อเปิดแสดงยอดดูในรีลส์ ยอดดูจะอยู่ใต้ไอคอนนี้
+# context: Toast when a tap on the reel's play and pause icon couldn't reach the reel's player
+Playback didn't change	ไม่ได้เปลี่ยนการเล่น

@@ -110,6 +110,7 @@ public class DownloadSettingsTest {
         Settings.FULL_SCREEN_BUTTON_ON_REELS.resetToDefault();
         Settings.MUTE_BUTTON_ON_REELS.resetToDefault();
         Settings.MUTE_BUTTON_IN_CLEAR_MODE.resetToDefault();
+        Settings.PLAY_PAUSE_BUTTON_ON_REELS.resetToDefault();
         Settings.HIDDEN_SOUNDS.resetToDefault();
         Settings.HOLD_TO_DOWNLOAD.resetToDefault();
         Settings.HOLD_FINGERS.resetToDefault();
@@ -427,6 +428,16 @@ public class DownloadSettingsTest {
             assertTrue(clear.isEnabled());
             assertTrue(ConfigurationBackup.eligible().containsKey(Settings.MUTE_BUTTON_ON_REELS.key));
             assertTrue(ConfigurationBackup.eligible().containsKey(Settings.MUTE_BUTTON_IN_CLEAR_MODE.key));
+            // The play and pause button (#990) comes right after them, through the same tap patch.
+            Preference play = reels.findPreference(Settings.PLAY_PAUSE_BUTTON_ON_REELS.key);
+            assertTrue("the play button isn't under Reels", play instanceof SwitchPreference);
+            assertEquals("Play and pause button on reels", String.valueOf(play.getTitle()));
+            assertTrue(String.valueOf(play.getSummary()).contains("pause icon"));
+            assertTrue(String.valueOf(play.getSummary()).contains("Show view counts on reels"));
+            assertFalse("it starts off", ((SwitchPreference) play).isChecked());
+            assertTrue("it has its own switch", play.isEnabled());
+            assertEquals(indexOfKey(rows, Settings.MUTE_BUTTON_IN_CLEAR_MODE.key) + 1, indexOfKey(rows, Settings.PLAY_PAUSE_BUTTON_ON_REELS.key));
+            assertTrue(ConfigurationBackup.eligible().containsKey(Settings.PLAY_PAUSE_BUTTON_ON_REELS.key));
         }
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_DOWNLOAD, PatchFamily.KEEP_REEL_SPEED);
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
@@ -435,6 +446,8 @@ public class DownloadSettingsTest {
             assertEquals(-1, indexOfKey(rows, Settings.MUTE_BUTTON_IN_CLEAR_MODE.key));
             assertFalse(ConfigurationBackup.eligible().containsKey(Settings.MUTE_BUTTON_ON_REELS.key));
             assertFalse(ConfigurationBackup.eligible().containsKey(Settings.MUTE_BUTTON_IN_CLEAR_MODE.key));
+            assertEquals("no play button without it either", -1, indexOfKey(rows, Settings.PLAY_PAUSE_BUTTON_ON_REELS.key));
+            assertFalse(ConfigurationBackup.eligible().containsKey(Settings.PLAY_PAUSE_BUTTON_ON_REELS.key));
         }
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_TAP_AND_VOLUME);
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
