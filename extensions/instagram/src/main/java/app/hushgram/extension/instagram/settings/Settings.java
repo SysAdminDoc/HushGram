@@ -4565,7 +4565,8 @@ public class Settings extends BaseSettings {
      * ({@link app.hushgram.extension.instagram.feed.MenuItems}, #697, #707), with commas between: any
      * of {@link app.hushgram.extension.instagram.feed.MenuItems#OFFERED}, HushGram's own rows among them. Nothing
      * named is the start, so every item shows. Read each time a menu is built, so a change shows the
-     * next time one opens. Stories only have Report and Mute to leave out.
+     * next time one opens. Of Instagram's story rows only Report and Mute can be told apart; every row
+     * HushGram adds to a story's menu, Copy username and Copy text among them (#1017), can go.
      */
     public static final StringSetting HIDDEN_MENU_ITEMS =
             new StringSetting("hushgram_hidden_menu_items", "");

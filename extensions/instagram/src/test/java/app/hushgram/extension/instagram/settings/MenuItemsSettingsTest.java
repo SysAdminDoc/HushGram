@@ -162,7 +162,7 @@ public class MenuItemsSettingsTest {
                 "Playback speed", "Playback", "Remix and sequence", "Use as reference", "Use template", "Get Edits",
                 "Loop this video", "Save", "Download", "Download as photo", "Download as video", "Download cover",
                 "Details", "About this account", "Block", "Hide posts from this account", "Loop this story",
-                "Add to Stories priority"};
+                "Add to Stories priority", "Copy username", "Copy text", "Show the whole story"};
         assertEquals(expected.length, list.getCount());
         for (int i = 0; i < expected.length; i++) {
             assertEquals(expected[i], list.getItemAtPosition(i).toString());

@@ -183,14 +183,14 @@ public final class StoryDownload {
     /** [labels] with Copy text at the end when the story [menu] is open on gets it. */
     private static CharSequence[] withCopyText(CharSequence[] labels, Object menu) {
         String copy = copyTextLabel(menu);
-        if (copy == null || hasCopyText(Arrays.asList(labels))) return labels;
+        if (copy == null || MenuItems.hidesOwn("COPY_TEXT") || hasCopyText(Arrays.asList(labels))) return labels;
         return plus(labels, copy);
     }
 
     /** [labels] with Copy username at the end when the story [menu] is open on gets it (#839). */
     private static CharSequence[] withUsername(CharSequence[] labels, Object menu) {
         String copy = usernameLabel(menu);
-        if (copy == null || hasUsername(Arrays.asList(labels))) return labels;
+        if (copy == null || MenuItems.hidesOwn("COPY_USERNAME") || hasUsername(Arrays.asList(labels))) return labels;
         return plus(labels, copy);
     }
 
@@ -207,7 +207,7 @@ public final class StoryDownload {
      */
     private static CharSequence[] withWhole(CharSequence[] labels) {
         String whole = StoryWhole.menuLabel(Utils.getActivity());
-        if (whole == null || hasWhole(Arrays.asList(labels))) return labels;
+        if (whole == null || MenuItems.hidesOwn("STORY_WHOLE") || hasWhole(Arrays.asList(labels))) return labels;
         return plus(labels, whole);
     }
 
@@ -260,13 +260,13 @@ public final class StoryDownload {
             Object menu = building.get();
             if (on()) addRows(labels, labels(new CharSequence[0], rows(menu)));
             String loop = loopLabel(menu);
-            if (loop != null && !hasLoop(labels)) labels.add(loop);
+            if (loop != null && !MenuItems.hidesOwn("STORY_LOOP") && !hasLoop(labels)) labels.add(loop);
             String speed = speedLabel(menu);
-            if (speed != null && !hasSpeed(labels)) labels.add(speed);
+            if (speed != null && !MenuItems.hidesOwn("PLAYBACK_SPEED") && !hasSpeed(labels)) labels.add(speed);
             String copy = copyTextLabel(menu);
-            if (copy != null && !hasCopyText(labels)) labels.add(copy);
+            if (copy != null && !MenuItems.hidesOwn("COPY_TEXT") && !hasCopyText(labels)) labels.add(copy);
             String whole = StoryWhole.menuLabel(Utils.getActivity());
-            if (whole != null && !hasWhole(labels)) labels.add(whole);
+            if (whole != null && !MenuItems.hidesOwn("STORY_WHOLE") && !hasWhole(labels)) labels.add(whole);
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.STORY_DOWNLOAD, "story menu", t);
         }

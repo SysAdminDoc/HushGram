@@ -610,6 +610,43 @@ public class StoryDownloadTest {
     }
 
     /**
+     * #1017: Copy username and Copy text, HushGram's own story rows, each go when unticked in Items in
+     * the three-dot menus, in a story's menu and your own highlight's, and come back when ticked.
+     */
+    @Test
+    @Config(shadows = {Story.class, Built.class})
+    public void untickedItemsLeaveCopyUsernameAndCopyTextOut() {
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        Built.videoDownload = true;
+        Built.menuItems = true;
+        Settings.DOWNLOAD_STORIES.save(false);
+        Settings.POST_DETAILS.save(true);
+        Settings.STORY_COPY_TEXT_IN_MENU.save(true);
+        StoryDownload.building(new Object());
+        Story.media = new Object();
+        Story.account = "nasa";
+        Story.altText = "Photo by Sam. May be an image of text that says 'Doors open at 7'.";
+
+        assertArrayEquals(new CharSequence[] {"Report", "Copy text", "Copy username"},
+                StoryDownload.labels(new CharSequence[] {"Report"}));
+        Settings.HIDDEN_MENU_ITEMS.save("COPY_USERNAME");
+        assertArrayEquals(new CharSequence[] {"Report", "Copy text"}, StoryDownload.labels(new CharSequence[] {"Report"}));
+        Settings.HIDDEN_MENU_ITEMS.save("COPY_TEXT");
+        assertArrayEquals(new CharSequence[] {"Report", "Copy username"}, StoryDownload.labels(new CharSequence[] {"Report"}));
+        List<Object> highlight = new ArrayList<>(Arrays.asList("Edit highlight"));
+        StoryDownload.labelList(highlight);
+        assertEquals("your own highlight's menu", Arrays.asList("Edit highlight"), highlight);
+        Settings.HIDDEN_MENU_ITEMS.save("COPY_USERNAME,COPY_TEXT");
+        CharSequence[] none = {"Report"};
+        assertSame(none, StoryDownload.labels(none));
+
+        Settings.HIDDEN_MENU_ITEMS.save("");
+        assertArrayEquals(new CharSequence[] {"Report", "Copy text", "Copy username"},
+                StoryDownload.labels(new CharSequence[] {"Report"}));
+    }
+
+    /**
      * #610: with Loop a story in the build and its switch off, a story's menu gets Loop this story
      * last, with Download on or off. A tap loops the story, says so and turns the label to Stop
      * looping this story, and a second tap takes the loop off. There's no row with the switch on,

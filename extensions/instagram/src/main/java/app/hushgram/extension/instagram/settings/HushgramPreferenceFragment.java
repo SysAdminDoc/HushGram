@@ -1195,6 +1195,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     if (Settings.HOLD_STORY_FAST_SIDES.key.equals(key)) aliases.append(" sides edges left right middle");
                     if (Settings.REEL_ABOVE_SHEETS.key.equals(key)) aliases.append(" options three dots send half");
                     if (Settings.HIDE_REEL_SOCIAL_FOOTER.key.equals(key)) aliases.append(" liked by followed by others commented faces");
+                    if (Settings.HIDDEN_MENU_ITEMS.key.equals(key)) aliases.append(" copy username copy text story menu");
                     if (Settings.KEEP_PLAYING_IN_BACKGROUND.key.equals(key)) {
                         aliases.append(" background audio minimized screen off notification music");
                     }
@@ -2149,6 +2150,12 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 return L10n.t("Loop this story");
             case "PRIORITY":
                 return L10n.t("Add to Stories priority");
+            case "COPY_USERNAME":
+                return L10n.t("Copy username");
+            case "COPY_TEXT":
+                return L10n.t("Copy text");
+            case "STORY_WHOLE":
+                return L10n.t("Show the whole story");
             default:
                 return L10n.t("Playback");
         }
