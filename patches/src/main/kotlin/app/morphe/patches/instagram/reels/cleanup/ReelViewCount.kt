@@ -53,7 +53,11 @@ private const val VIEW_COUNT_SWITCH = "Show view counts on reels"
 private const val OBJECT = "Ljava/lang/Object;"
 private const val INTEGER = "Ljava/lang/Integer;"
 private const val BOOLEAN = "Ljava/lang/Boolean;"
+private const val LONG = "Ljava/lang/Long;"
 private const val STRING = "Ljava/lang/String;"
+
+/** Media's count of views across Instagram and Facebook, which 457 sends with reels that carry none of the other three (#1006). */
+internal const val COMBINED_VIEW_COUNT_FIELD = "combined_view_count"
 
 /**
  * Show view counts on reels (#936) puts a reel's play count under its comment count, in the column
@@ -76,8 +80,9 @@ private const val STRING = "Ljava/lang/String;"
  * it, from the same arguments; [adds] is how many there were as found. The model's one getter of the
  * reel's item, [getter], answers [item], which holds the reel's Media in [mediaField], and the
  * extension reads the play counts off Media through the getters [plays], [igPlays] and [views], in
- * that order, as Hide reels with few views does, and the poster's choice to hide like and view
- * counts through [hidden].
+ * that order, as Hide reels with few views does, then the combined view count through [combined]
+ * when Media has that getter (#1006), and the poster's choice to hide like and view counts through
+ * [hidden].
  */
 internal class ReelViewCountSites(
     val builder: Method,
@@ -100,6 +105,7 @@ internal class ReelViewCountSites(
     val igPlays: String,
     val views: String,
     val hidden: String,
+    val combined: String?,
 )
 
 /**
@@ -132,7 +138,7 @@ internal fun BytecodePatchContext.findReelViewCount(commentCount: Method): ReelV
         Triple("description", listOf(OBJECT), STRING), Triple("media", listOf(OBJECT), OBJECT),
         Triple("playCount", listOf(OBJECT), INTEGER), Triple("igPlayCount", listOf(OBJECT), INTEGER),
         Triple("viewCount", listOf(OBJECT), INTEGER), Triple("countsHidden", listOf(OBJECT), BOOLEAN),
-        Triple("countState", listOf("I"), OBJECT),
+        Triple("combinedViewCount", listOf(OBJECT), LONG), Triple("countState", listOf("I"), OBJECT),
     ).forEach { (name, parameters, returns) ->
         if (extension.methods.none { it.isStaticStub(name, parameters, returns) }) {
             stopViewCount("the extension has no static $name(${parameters.joinToString("")})$returns")
@@ -258,6 +264,12 @@ internal fun BytecodePatchContext.findReelViewCount(commentCount: Method): ReelV
     val igPlays = publicGetter(IG_PLAY_COUNT_FIELD, INTEGER)
     val views = publicGetter(VIEW_COUNT_FIELD, INTEGER)
     val hidden = publicGetter(LIKES_HIDDEN_FIELD, BOOLEAN)
+    // The last fallback, and a build without it keeps the other three.
+    val combined = try {
+        pandoGetter(VIEW_COUNT_SWITCH, MEDIA, COMBINED_VIEW_COUNT_FIELD, LONG).takeIf { AccessFlags.PUBLIC.isSet(it.accessFlags) }?.name
+    } catch (_: PatchException) {
+        null
+    }
 
     val adds = viewCountAdds(classDefBy(ufi), builder).size
 
@@ -282,6 +294,7 @@ internal fun BytecodePatchContext.findReelViewCount(commentCount: Method): ReelV
         igPlays = igPlays,
         views = views,
         hidden = hidden,
+        combined = combined,
     )
 }
 
@@ -410,6 +423,7 @@ internal fun BytecodePatchContext.showReelViewCount(sites: ReelViewCountSites) {
     fillStub(REEL_VIEW_COUNT, "igPlayCount", INTEGER, 1, mediaGetterBody(sites.igPlays, INTEGER))
     fillStub(REEL_VIEW_COUNT, "viewCount", INTEGER, 1, mediaGetterBody(sites.views, INTEGER))
     fillStub(REEL_VIEW_COUNT, "countsHidden", BOOLEAN, 1, mediaGetterBody(sites.hidden, BOOLEAN))
+    sites.combined?.let { fillStub(REEL_VIEW_COUNT, "combinedViewCount", LONG, 1, mediaGetterBody(it, LONG)) }
     fillStub(
         REEL_VIEW_COUNT, "countState", OBJECT, 2,
         """

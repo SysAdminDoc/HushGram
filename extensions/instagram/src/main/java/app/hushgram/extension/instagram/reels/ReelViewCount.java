@@ -32,11 +32,13 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * {@link #description} is what a screen reader says.
  *
  * <p>The count is the reel's play count, else its Instagram play count, else its view count, read
- * off the reel's Media the way Hide reels with few views reads them. Instagram sends none of them
- * with many reels on the Reels tab, and a reel whose poster hid its like and view counts shows none
- * either. With no count, the switch off, HushGram paused, the settings not read yet or anything
- * thrown, {@link #state} answers null and the copy builds nothing, as Instagram's builder does for a
- * reel with comments off.
+ * off the reel's Media the way Hide reels with few views reads them, else its combined view count
+ * (#1006). Instagram 457 sends none of the first three with most reels on the Reels tab (the
+ * emulator showed a count on 2 of 51), so the combined count is the one most of them can have. A
+ * reel whose poster hid its like and view counts shows none. With no count, the switch off, HushGram
+ * paused, the settings not read yet or anything thrown, {@link #state} answers null and the copy
+ * builds nothing, as Instagram's builder does for a reel with comments off. The first reel without
+ * a count says why in the debug log, once for each reason.
  */
 public final class ReelViewCount {
     /** The steps a failure is reported under. */
@@ -64,6 +66,11 @@ public final class ReelViewCount {
         @Nullable Integer viewCount(Object media);
         @Nullable Boolean countsHidden(Object media);
         @Nullable Object countState(int count);
+
+        /** The combined view count, the last fallback (#1006). */
+        @Nullable default Long combinedViewCount(Object media) {
+            return null;
+        }
     }
 
     private static final Reader PATCHED = new Reader() {
@@ -73,10 +80,13 @@ public final class ReelViewCount {
         @Override public Integer viewCount(Object media) { return ReelViewCount.viewCount(media); }
         @Override public Boolean countsHidden(Object media) { return ReelViewCount.countsHidden(media); }
         @Override public Object countState(int count) { return ReelViewCount.countState(count); }
+        @Override public Long combinedViewCount(Object media) { return ReelViewCount.combinedViewCount(media); }
     };
 
     private static final Set<String> described = new LinkedHashSet<>();
     private static volatile boolean logged;
+    private static volatile boolean loggedNone;
+    private static volatile boolean loggedHidden;
 
     private ReelViewCount() {
     }
@@ -101,13 +111,26 @@ public final class ReelViewCount {
             }
             if (Boolean.TRUE.equals(reader.countsHidden(media))) {
                 HookStatus.counted(FamilyNames.REEL_DECLUTTER, NO_COUNT);
+                if (!loggedHidden) {
+                    loggedHidden = true;
+                    Logger.printDebug(() -> "Reels: no view count on a reel, its poster hid its counts");
+                }
                 return null;
             }
             Integer plays = reader.playCount(media);
             if (plays == null) plays = reader.igPlayCount(media);
             if (plays == null) plays = reader.viewCount(media);
+            if (plays == null) {
+                Long combined = reader.combinedViewCount(media);
+                if (combined != null) plays = (int) Math.min(combined, Integer.MAX_VALUE);
+            }
             if (plays == null || plays <= 0) {
                 HookStatus.counted(FamilyNames.REEL_DECLUTTER, NO_COUNT);
+                if (!loggedNone) {
+                    loggedNone = true;
+                    Logger.printDebug(() -> "Reels: no view count on a reel, Instagram sent no play, view or combined "
+                            + "view count with it");
+                }
                 return null;
             }
             HookStatus.counted(FamilyNames.REEL_DECLUTTER, SHOWN);
@@ -170,6 +193,8 @@ public final class ReelViewCount {
             described.clear();
         }
         logged = false;
+        loggedNone = false;
+        loggedHidden = false;
     }
 
     /** The reel's Media, read off the clips UFI's model. The patch writes the body. Null as built. */
@@ -189,6 +214,11 @@ public final class ReelViewCount {
 
     /** A post's view count, the last fallback. Null as built. */
     public static Integer viewCount(Object media) {
+        return null;
+    }
+
+    /** A post's views across Instagram and Facebook, after the other three (#1006). Null as built, and on a build without it. */
+    public static Long combinedViewCount(Object media) {
         return null;
     }
 
