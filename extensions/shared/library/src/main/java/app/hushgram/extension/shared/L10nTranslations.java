@@ -67,7 +67,7 @@ public final class L10nTranslations {
         }
 
         static Map<String, String> build() {
-            Map<String, String> table = new HashMap<>(5760);
+            Map<String, String> table = new HashMap<>(5764);
             fill0(table);
             fill1(table);
             fill2(table);
@@ -116,6 +116,7 @@ public final class L10nTranslations {
             fill45(table);
             fill46(table);
             fill47(table);
+            fill48(table);
             return table;
         }
 
@@ -4719,6 +4720,8 @@ public final class L10nTranslations {
                     "\u0625\u064a\u0642\u0627\u0641");
             table.put("Stop Instagram from saying this version is too old.",
                     "\u0627\u0645\u0646\u0639 Instagram \u0645\u0646 \u0642\u0648\u0644 \u0625\u0646 \u0647\u0630\u0627 \u0627\u0644\u0625\u0635\u062f\u0627\u0631 \u0642\u062f\u064a\u0645 \u062c\u062f\u064b\u0627.");
+            table.put("Stop Instagram's background helpers",
+                    "\u0625\u064a\u0642\u0627\u0641 \u0623\u062f\u0648\u0627\u062a Instagram \u0627\u0644\u0645\u0633\u0627\u0639\u062f\u0629 \u0641\u064a \u0627\u0644\u062e\u0644\u0641\u064a\u0629");
             table.put("Stop Reels scrolling",
                     "\u0625\u064a\u0642\u0627\u0641 \u062a\u0645\u0631\u064a\u0631 Reels");
             table.put("Stop Story auto-advance",
@@ -4789,11 +4792,11 @@ public final class L10nTranslations {
                     "\u0627\u0644\u0642\u0635\u0635 \u0627\u0644\u0645\u062d\u0641\u0648\u0638\u0629: %1$d. \u0627\u0644\u0645\u0634\u0627\u0647\u062f\u0648\u0646: %2$d.");
             table.put("Stories only",
                     "\u0627\u0644\u0642\u0635\u0635 \u0641\u0642\u0637");
-            table.put("Stories open with sound with the phone on silent or vibrate too. Only the media volume counts.",
-                    "\u062a\u0628\u062f\u0623 \u0627\u0644\u0642\u0635\u0635 \u0628\u0627\u0644\u0635\u0648\u062a \u062d\u062a\u0649 \u0648\u0627\u0644\u0647\u0627\u062a\u0641 \u0639\u0644\u0649 \u0627\u0644\u0648\u0636\u0639 \u0627\u0644\u0635\u0627\u0645\u062a \u0623\u0648 \u0627\u0644\u0627\u0647\u062a\u0632\u0627\u0632. \u064a\u064f\u062d\u062a\u0633\u0628 \u0645\u0633\u062a\u0648\u0649 \u0635\u0648\u062a \u0627\u0644\u0648\u0633\u0627\u0626\u0637 \u0641\u0642\u0637.");
         }
 
         private static void fill38(Map<String, String> table) {
+            table.put("Stories open with sound with the phone on silent or vibrate too. Only the media volume counts.",
+                    "\u062a\u0628\u062f\u0623 \u0627\u0644\u0642\u0635\u0635 \u0628\u0627\u0644\u0635\u0648\u062a \u062d\u062a\u0649 \u0648\u0627\u0644\u0647\u0627\u062a\u0641 \u0639\u0644\u0649 \u0627\u0644\u0648\u0636\u0639 \u0627\u0644\u0635\u0627\u0645\u062a \u0623\u0648 \u0627\u0644\u0627\u0647\u062a\u0632\u0627\u0632. \u064a\u064f\u062d\u062a\u0633\u0628 \u0645\u0633\u062a\u0648\u0649 \u0635\u0648\u062a \u0627\u0644\u0648\u0633\u0627\u0626\u0637 \u0641\u0642\u0637.");
             table.put("Stories open with their sound on, the same as tapping Instagram's speaker. Your phone's ringer and volume still count, so on silent or with the volume down, stories stay quiet.",
                     "\u062a\u0641\u062a\u062d \u0627\u0644\u0642\u0635\u0635 \u0628\u0635\u0648\u062a\u0647\u0627 \u0627\u0644\u0645\u0634\u063a\u0651\u0644 \u0643\u0645\u0627 \u0639\u0646\u062f \u0627\u0644\u0646\u0642\u0631 \u0639\u0644\u0649 \u0645\u0643\u0628\u0631 \u0635\u0648\u062a \u0625\u0646\u0633\u062a\u063a\u0631\u0627\u0645. \u0644\u0627 \u064a\u0632\u0627\u0644 \u0631\u0646\u064a\u0646 \u0627\u0644\u0647\u0627\u062a\u0641 \u0648\u0635\u0648\u062a\u0647 \u064a\u064f\u062d\u0633\u0628\u0627\u0646\u060c \u0644\u0630\u0627 \u0639\u0644\u0649 \u0627\u0644\u0635\u0627\u0645\u062a \u0623\u0648 \u0645\u0639 \u062e\u0641\u0636 \u0627\u0644\u0635\u0648\u062a \u062a\u0638\u0644 \u0627\u0644\u0642\u0635\u0635 \u0647\u0627\u062f\u0626\u0629.");
             table.put("Stories priority",
@@ -4912,11 +4915,11 @@ public final class L10nTranslations {
                     "\u064a\u0632\u064a\u0644 \u062a\u0635\u0646\u064a\u0641 \u00ab\u0645\u0644\u0641 \u0634\u062e\u0635\u064a \u0645\u0646\u0634\u0623 \u0628\u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064a\u00bb \u0648\u0645\u0627 \u064a\u0634\u0628\u0647\u0647 \u0645\u0646 \u0627\u0644\u0633\u0637\u0631 \u0627\u0644\u0630\u064a \u0641\u064a\u0647 \u0627\u0633\u0645 \u0635\u0627\u062d\u0628 \u0627\u0644\u062a\u0639\u0644\u064a\u0642. \u064a\u0628\u0642\u0649 \u0627\u0644\u0627\u0633\u0645 \u0648\u0627\u0644\u0648\u0642\u062a.");
             table.put("Takes Create off the tab bar and closes up the gap. Restart Instagram to see the change.",
                     "\u064a\u0632\u064a\u0644 \u0625\u0646\u0634\u0627\u0621 \u0645\u0646 \u0634\u0631\u064a\u0637 \u0627\u0644\u062a\u0628\u0648\u064a\u0628\u0627\u062a \u0648\u064a\u063a\u0644\u0642 \u0627\u0644\u0641\u0631\u0627\u063a. \u0623\u0639\u062f \u062a\u0634\u063a\u064a\u0644 Instagram \u0644\u0631\u0624\u064a\u0629 \u0627\u0644\u062a\u063a\u064a\u064a\u0631.");
-            table.put("Takes Draw off the menu the plus button opens in a chat's message bar.",
-                    "\u064a\u0632\u064a\u0644 \u0627\u0644\u0631\u0633\u0645 \u0645\u0646 \u0627\u0644\u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u062a\u064a \u064a\u0641\u062a\u062d\u0647\u0627 \u0632\u0631 \u0627\u0644\u0625\u0636\u0627\u0641\u0629 \u0641\u064a \u0634\u0631\u064a\u0637 \u0627\u0644\u0631\u0633\u0627\u0626\u0644 \u0628\u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0629.");
         }
 
         private static void fill39(Map<String, String> table) {
+            table.put("Takes Draw off the menu the plus button opens in a chat's message bar.",
+                    "\u064a\u0632\u064a\u0644 \u0627\u0644\u0631\u0633\u0645 \u0645\u0646 \u0627\u0644\u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u062a\u064a \u064a\u0641\u062a\u062d\u0647\u0627 \u0632\u0631 \u0627\u0644\u0625\u0636\u0627\u0641\u0629 \u0641\u064a \u0634\u0631\u064a\u0637 \u0627\u0644\u0631\u0633\u0627\u0626\u0644 \u0628\u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0629.");
             table.put("Takes GIFs and stickers out of comments, and the GIF button off the comment box. A comment with words keeps them. One that's only a GIF goes, along with its replies.",
                     "\u064a\u0632\u064a\u0644 \u0645\u0644\u0641\u0627\u062a GIF \u0648\u0627\u0644\u0645\u0644\u0635\u0642\u0627\u062a \u0645\u0646 \u0627\u0644\u062a\u0639\u0644\u064a\u0642\u0627\u062a\u060c \u0648\u0632\u0631 GIF \u0645\u0646 \u0645\u0631\u0628\u0639 \u0627\u0644\u062a\u0639\u0644\u064a\u0642. \u0627\u0644\u062a\u0639\u0644\u064a\u0642 \u0627\u0644\u0630\u064a \u064a\u062d\u062a\u0648\u064a \u0639\u0644\u0649 \u0643\u0644\u0645\u0627\u062a \u064a\u064f\u0628\u0642\u064a\u0647\u0627. \u0623\u0645\u0627 \u0627\u0644\u062a\u0639\u0644\u064a\u0642 \u0627\u0644\u0630\u064a \u0647\u0648 \u0645\u062c\u0631\u062f GIF \u0641\u064a\u064f\u0632\u0627\u0644 \u0645\u0639 \u0631\u062f\u0648\u062f\u0647.");
             table.put("Takes Home off the tab bar. Your Start tab opens wherever Home would, so pick one other than Home that's on the bar, or Home stays. Restart Instagram to see the change.",
@@ -5035,11 +5038,11 @@ public final class L10nTranslations {
                     "\u064a\u0632\u064a\u0644 \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0627\u0644\u0645\u0642\u062a\u0631\u062d\u064a\u0646 \u0645\u0646 \u0634\u0627\u0634\u0629 \u0627\u0644\u0631\u0633\u0627\u0644\u0629 \u0627\u0644\u062c\u062f\u064a\u062f\u0629 \u0648\u0634\u0627\u0634\u0629 \u0627\u0644\u0645\u062c\u0645\u0648\u0639\u0629 \u0627\u0644\u062c\u062f\u064a\u062f\u0629. \u0648\u0644\u0627 \u064a\u0632\u0627\u0644 \u0627\u0644\u0628\u062d\u062b \u064a\u0639\u062b\u0631 \u0639\u0644\u0649 \u0623\u064a \u0634\u062e\u0635.");
             table.put("Takes the Threads badge from under the bio on other people's profiles. Yours keeps it.",
                     "\u064a\u0632\u064a\u0644 \u0634\u0627\u0631\u0629 Threads \u0645\u0646 \u0623\u0633\u0641\u0644 \u0627\u0644\u0646\u0628\u0630\u0629 \u0641\u064a \u0645\u0644\u0641\u0627\u062a \u0627\u0644\u0622\u062e\u0631\u064a\u0646 \u0627\u0644\u0634\u062e\u0635\u064a\u0629. \u0648\u064a\u062d\u062a\u0641\u0638 \u0645\u0644\u0641\u0643 \u0628\u0647\u0627.");
-            table.put("Takes the Threads button off the top of profiles, yours included. The menu and the other buttons stay where they were.",
-                    "\u064a\u0632\u064a\u0644 \u0632\u0631 Threads \u0645\u0646 \u0623\u0639\u0644\u0649 \u0627\u0644\u0645\u0644\u0641\u0627\u062a \u0627\u0644\u0634\u062e\u0635\u064a\u0629\u060c \u0628\u0645\u0627 \u0641\u064a\u0647\u0627 \u0645\u0644\u0641\u0643. \u0648\u062a\u0628\u0642\u0649 \u0627\u0644\u0642\u0627\u0626\u0645\u0629 \u0648\u0627\u0644\u0623\u0632\u0631\u0627\u0631 \u0627\u0644\u0623\u062e\u0631\u0649 \u062d\u064a\u062b \u0643\u0627\u0646\u062a.");
         }
 
         private static void fill40(Map<String, String> table) {
+            table.put("Takes the Threads button off the top of profiles, yours included. The menu and the other buttons stay where they were.",
+                    "\u064a\u0632\u064a\u0644 \u0632\u0631 Threads \u0645\u0646 \u0623\u0639\u0644\u0649 \u0627\u0644\u0645\u0644\u0641\u0627\u062a \u0627\u0644\u0634\u062e\u0635\u064a\u0629\u060c \u0628\u0645\u0627 \u0641\u064a\u0647\u0627 \u0645\u0644\u0641\u0643. \u0648\u062a\u0628\u0642\u0649 \u0627\u0644\u0642\u0627\u0626\u0645\u0629 \u0648\u0627\u0644\u0623\u0632\u0631\u0627\u0631 \u0627\u0644\u0623\u062e\u0631\u0649 \u062d\u064a\u062b \u0643\u0627\u0646\u062a.");
             table.put("Takes the Watch more reels button off the card a reel in your feed shows when it ends. Watch again stays.",
                     "\u064a\u0632\u064a\u0644 \u0632\u0631 \u0645\u0634\u0627\u0647\u062f\u0629 \u0645\u0642\u0627\u0637\u0639 \u0623\u062e\u0631\u0649 \u0645\u0646 \u0627\u0644\u0628\u0637\u0627\u0642\u0629 \u0627\u0644\u062a\u064a \u064a\u0639\u0631\u0636\u0647\u0627 \u0627\u0644\u0645\u0642\u0637\u0639 \u0641\u064a \u062e\u0644\u0627\u0635\u062a\u0643 \u0639\u0646\u062f \u0627\u0646\u062a\u0647\u0627\u0626\u0647. \u0648\u064a\u0628\u0642\u0649 \u0632\u0631 \u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0645\u0634\u0627\u0647\u062f\u0629.");
             table.put("Takes the Your algorithm button off the top of the Reels tab and closes up the gap. The rest of the bar stays.",
@@ -5158,11 +5161,11 @@ public final class L10nTranslations {
                     "\u0627\u0646\u0642\u0631 \u0639\u0644\u0649 \u0641\u064a\u062f\u064a\u0648 \u0641\u064a \u0627\u0644\u062e\u0644\u0627\u0635\u0629 \u0644\u0625\u064a\u0642\u0627\u0641\u0647 \u0645\u0624\u0642\u062a\u064b\u0627");
             table.put("Tap an account to open its profile, where its follow button cancels the request. Instagram asks before it does.",
                     "\u0627\u0646\u0642\u0631 \u0639\u0644\u0649 \u062d\u0633\u0627\u0628 \u0644\u0641\u062a\u062d \u0645\u0644\u0641\u0647 \u0627\u0644\u0634\u062e\u0635\u064a\u060c \u062d\u064a\u062b \u064a\u0644\u063a\u064a \u0632\u0631 \u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629 \u0627\u0644\u0637\u0644\u0628. \u0648\u064a\u0637\u0644\u0628 Instagram \u0627\u0644\u062a\u0623\u0643\u064a\u062f \u0642\u0628\u0644 \u0630\u0644\u0643.");
-            table.put("Tap sound on the tab bar",
-                    "\u0627\u0646\u0642\u0631 \u0639\u0644\u0649 \u0635\u0648\u062a \u0627\u0644\u0646\u0642\u0631 \u0641\u064a \u0634\u0631\u064a\u0637 \u0627\u0644\u062a\u0628\u0648\u064a\u0628\u0627\u062a");
         }
 
         private static void fill41(Map<String, String> table) {
+            table.put("Tap sound on the tab bar",
+                    "\u0627\u0646\u0642\u0631 \u0639\u0644\u0649 \u0635\u0648\u062a \u0627\u0644\u0646\u0642\u0631 \u0641\u064a \u0634\u0631\u064a\u0637 \u0627\u0644\u062a\u0628\u0648\u064a\u0628\u0627\u062a");
             table.put("Tap sound volume",
                     "\u0645\u0633\u062a\u0648\u0649 \u0635\u0648\u062a \u0627\u0644\u0646\u0642\u0631");
             table.put("Tap the middle to pause",
@@ -5281,11 +5284,11 @@ public final class L10nTranslations {
                     "\u0645\u0644\u0641 \u0627\u0644\u0631\u0645\u0648\u0632 \u0627\u0644\u062a\u0639\u0628\u064a\u0631\u064a\u0629 \u063a\u064a\u0631 \u0645\u0648\u062c\u0648\u062f \u0639\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u0647\u0627\u062a\u0641\u060c \u0644\u0630\u0627 \u062a\u0638\u0647\u0631 \u0631\u0645\u0648\u0632 \u0647\u0627\u062a\u0641\u0643. \u0627\u0644\u0646\u0633\u062e \u0627\u0644\u0627\u062d\u062a\u064a\u0627\u0637\u064a\u0629 \u0644\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0644\u0627 \u062a\u062a\u0636\u0645\u0646\u0647\u060c \u0641\u0627\u062e\u062a\u0631\u0647 \u0647\u0646\u0627 \u0645\u0631\u0629 \u0623\u062e\u0631\u0649.");
             table.put("The file %1$s couldn't be removed. Delete it from %2$s to turn HushGram back on.",
                     "\u062a\u0639\u0630\u0631 \u062d\u0630\u0641 \u0627\u0644\u0645\u0644\u0641 %1$s. \u0627\u062d\u0630\u0641\u0647 \u0645\u0646 %2$s \u0644\u0625\u0639\u0627\u062f\u0629 \u062a\u0634\u063a\u064a\u0644 HushGram.");
-            table.put("The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.",
-                    "\u062a\u0623\u062e\u0630 \u0639\u0648\u0627\u0645\u0644 \u0627\u0644\u062a\u0635\u0641\u064a\u0629 \u0623\u0639\u0644\u0649 \u0627\u0644\u0645\u062d\u0641\u0648\u0638\u0627\u062a \u0648\u0623\u0633\u0641\u0644 \u0627\u0644\u0628\u062d\u062b \u0627\u0644\u0644\u0648\u0646 \u0627\u0644\u0630\u064a \u0627\u062e\u062a\u0631\u062a\u0647\u060c \u0648\u064a\u064f\u0645\u0644\u0623 \u0628\u0647 \u0627\u0644\u0639\u0627\u0645\u0644 \u0627\u0644\u0630\u064a \u062a\u0633\u062a\u062e\u062f\u0645\u0647. \u0623\u0639\u062f \u062a\u0634\u063a\u064a\u0644 Instagram \u0644\u0631\u0624\u064a\u0629 \u0627\u0644\u062a\u063a\u064a\u064a\u0631.");
         }
 
         private static void fill42(Map<String, String> table) {
+            table.put("The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.",
+                    "\u062a\u0623\u062e\u0630 \u0639\u0648\u0627\u0645\u0644 \u0627\u0644\u062a\u0635\u0641\u064a\u0629 \u0623\u0639\u0644\u0649 \u0627\u0644\u0645\u062d\u0641\u0648\u0638\u0627\u062a \u0648\u0623\u0633\u0641\u0644 \u0627\u0644\u0628\u062d\u062b \u0627\u0644\u0644\u0648\u0646 \u0627\u0644\u0630\u064a \u0627\u062e\u062a\u0631\u062a\u0647\u060c \u0648\u064a\u064f\u0645\u0644\u0623 \u0628\u0647 \u0627\u0644\u0639\u0627\u0645\u0644 \u0627\u0644\u0630\u064a \u062a\u0633\u062a\u062e\u062f\u0645\u0647. \u0623\u0639\u062f \u062a\u0634\u063a\u064a\u0644 Instagram \u0644\u0631\u0624\u064a\u0629 \u0627\u0644\u062a\u063a\u064a\u064a\u0631.");
             table.put("The font picked under Font, in bold. Bold while Instagram's own is picked there.",
                     "\u0627\u0644\u062e\u0637 \u0627\u0644\u0645\u062e\u062a\u0627\u0631 \u0636\u0645\u0646 \u0627\u0644\u062e\u0637\u060c \u0628\u0627\u0644\u0639\u0631\u064a\u0636. \u0639\u0631\u064a\u0636 \u0645\u0627 \u062f\u0627\u0645 \u062e\u0637 Instagram \u0646\u0641\u0633\u0647 \u0645\u062e\u062a\u0627\u0631\u0627\u064b \u0647\u0646\u0627\u0643.");
             table.put("The glass takes Instagram's own colors, dark or light with its theme.",
@@ -5404,11 +5407,11 @@ public final class L10nTranslations {
                     "\u062a\u063a\u064a\u0651\u0631 \u0646\u0628\u0630\u0647\u0645");
             table.put("There's no diagnostic data to clear.",
                     "\u0644\u0627 \u062a\u0648\u062c\u062f \u0628\u064a\u0627\u0646\u0627\u062a \u062a\u0634\u062e\u064a\u0635\u064a\u0629 \u0644\u0645\u0633\u062d\u0647\u0627.");
-            table.put("There's no diagnostic data to put back.",
-                    "\u0644\u0627 \u062a\u0648\u062c\u062f \u0628\u064a\u0627\u0646\u0627\u062a \u062a\u0634\u062e\u064a\u0635\u064a\u0629 \u0644\u0627\u0633\u062a\u0639\u0627\u062f\u062a\u0647\u0627.");
         }
 
         private static void fill43(Map<String, String> table) {
+            table.put("There's no diagnostic data to put back.",
+                    "\u0644\u0627 \u062a\u0648\u062c\u062f \u0628\u064a\u0627\u0646\u0627\u062a \u062a\u0634\u062e\u064a\u0635\u064a\u0629 \u0644\u0627\u0633\u062a\u0639\u0627\u062f\u062a\u0647\u0627.");
             table.put("There's no file picker. Your settings haven't changed.",
                     "\u0644\u0627 \u064a\u0648\u062c\u062f \u0645\u0646\u062a\u0642\u064a \u0645\u0644\u0641\u0627\u062a. \u0644\u0645 \u062a\u062a\u063a\u064a\u0651\u0631 \u0625\u0639\u062f\u0627\u062f\u0627\u062a\u0643.");
             table.put("These settings are locked. Ask to unlock first.",
@@ -5527,11 +5530,11 @@ public final class L10nTranslations {
                     "\u0623\u0648\u0642\u0641\u0647 \u0644\u0636\u0628\u0627\u0628\u064a\u0629 \u0639\u0627\u062f\u064a\u0629 \u0628\u062f\u0648\u0646 \u0632\u062c\u0627\u062c \u062f\u0627\u0626\u0631\u064a \u062e\u0644\u0641 \u0627\u0644\u0623\u0632\u0631\u0627\u0631 \u0641\u064a \u0623\u0639\u0644\u0649 \u0627\u0644\u062f\u0631\u062f\u0634\u0629.");
             table.put("Turn it off to leave a chat's top bar as Instagram draws it, with no frosted band behind it. The round glass buttons and the glass message bar stay.",
                     "\u0623\u0648\u0642\u0641\u0647 \u0644\u0625\u0628\u0642\u0627\u0621 \u0627\u0644\u0634\u0631\u064a\u0637 \u0627\u0644\u0639\u0644\u0648\u064a \u0644\u0644\u062f\u0631\u062f\u0634\u0629 \u0643\u0645\u0627 \u064a\u0631\u0633\u0645\u0647 Instagram\u060c \u0628\u062f\u0648\u0646 \u0634\u0631\u064a\u0637 \u0645\u0639\u062a\u0645 \u062e\u0644\u0641\u0647\u0627. \u062a\u0628\u0642\u0649 \u0627\u0644\u0623\u0632\u0631\u0627\u0631 \u0627\u0644\u0632\u062c\u0627\u062c\u064a\u0629 \u0627\u0644\u062f\u0627\u0626\u0631\u064a\u0629 \u0648\u0634\u0631\u064a\u0637 \u0627\u0644\u0631\u0633\u0627\u0644\u0629 \u0627\u0644\u0632\u062c\u0627\u062c\u064a.");
-            table.put("Turn off HDR brightness boosts",
-                    "\u0623\u0648\u0642\u0641 \u062a\u0639\u0632\u064a\u0632\u0627\u062a \u0633\u0637\u0648\u0639 HDR");
         }
 
         private static void fill44(Map<String, String> table) {
+            table.put("Turn off HDR brightness boosts",
+                    "\u0623\u0648\u0642\u0641 \u062a\u0639\u0632\u064a\u0632\u0627\u062a \u0633\u0637\u0648\u0639 HDR");
             table.put("Turn off Hide the Search tab and restart.",
                     "\u0623\u0648\u0642\u0641 \u0625\u062e\u0641\u0627\u0621 \u0639\u0644\u0627\u0645\u0629 \u062a\u0628\u0648\u064a\u0628 \u0627\u0644\u0628\u062d\u062b \u0648\u0623\u0639\u062f \u0627\u0644\u062a\u0634\u063a\u064a\u0644.");
             table.put("Turn off Material look to use this choice.",
@@ -5592,6 +5595,8 @@ public final class L10nTranslations {
                     "\u0623\u0648\u0642\u0641 \u0627\u0644\u0642\u0641\u0644");
             table.put("Turns Instagram's blue, on Follow buttons, links and the like, into the color you pick below. Restart Instagram to see the change.",
                     "\u064a\u062d\u0648\u0644 \u0623\u0632\u0631\u0642 \u0625\u0646\u0633\u062a\u063a\u0631\u0627\u0645\u060c \u0641\u064a \u0623\u0632\u0631\u0627\u0631 \u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629 \u0648\u0627\u0644\u0631\u0648\u0627\u0628\u0637 \u0648\u0645\u0627 \u0634\u0627\u0628\u0647\u0647\u0627\u060c \u0625\u0644\u0649 \u0627\u0644\u0644\u0648\u0646 \u0627\u0644\u0630\u064a \u062a\u062e\u062a\u0627\u0631\u0647 \u0623\u062f\u0646\u0627\u0647. \u0623\u0639\u062f \u062a\u0634\u063a\u064a\u0644 Instagram \u0644\u0631\u0624\u064a\u0629 \u0627\u0644\u062a\u063a\u064a\u064a\u0631.");
+            table.put("Turns off two helpers Instagram uses to keep running after you leave it. Android can then close it sooner. Instagram may open a little slower after a while away, and notifications still arrive.",
+                    "\u064a\u0648\u0642\u0641 \u0623\u062f\u0627\u062a\u064a\u0646 \u0645\u0633\u0627\u0639\u062f\u062a\u064a\u0646 \u064a\u0633\u062a\u062e\u062f\u0645\u0647\u0645\u0627 Instagram \u0644\u064a\u0628\u0642\u0649 \u0642\u064a\u062f \u0627\u0644\u062a\u0634\u063a\u064a\u0644 \u0628\u0639\u062f \u0645\u063a\u0627\u062f\u0631\u062a\u0643 \u0644\u0647. \u0641\u064a\u062a\u0645\u0643\u0646 Android \u0645\u0646 \u0625\u063a\u0644\u0627\u0642\u0647 \u0623\u0633\u0631\u0639. \u0642\u062f \u064a\u0641\u062a\u062d Instagram \u0623\u0628\u0637\u0623 \u0642\u0644\u064a\u0644\u064b\u0627 \u0628\u0639\u062f \u063a\u064a\u0627\u0628 \u0637\u0648\u064a\u0644\u060c \u0648\u062a\u0633\u062a\u0645\u0631 \u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0641\u064a \u0627\u0644\u0648\u0635\u0648\u0644.");
             table.put("Turns the switches that keep what you do to yourself on or off in one go, like View stories anonymously and Hide that you're typing. Each one keeps its own switch.",
                     "\u064a\u0634\u063a\u0644 \u0623\u0648 \u064a\u0648\u0642\u0641 \u0627\u0644\u0645\u0641\u0627\u062a\u064a\u062d \u0627\u0644\u062a\u064a \u062a\u062d\u0627\u0641\u0638 \u0639\u0644\u0649 \u062e\u0635\u0648\u0635\u064a\u062a\u0643 \u0628\u0636\u063a\u0637\u0629 \u0648\u0627\u062d\u062f\u0629\u060c \u0645\u062b\u0644 \u00ab\u0639\u0631\u0636 \u0627\u0644\u0642\u0635\u0635 \u0645\u062a\u062e\u0641\u064a\u0627\u064b\u00bb \u0648\u00ab\u0625\u062e\u0641\u0627\u0621 \u0623\u0646\u0643 \u062a\u0643\u062a\u0628\u00bb. \u0643\u0644 \u0645\u0641\u062a\u0627\u062d \u064a\u062d\u062a\u0641\u0638 \u0628\u062d\u0627\u0644\u062a\u0647 \u0627\u0644\u062e\u0627\u0635\u0629.");
             table.put("Twice as thick",
@@ -5648,13 +5653,13 @@ public final class L10nTranslations {
                     "\u062a\u0645 \u0637\u0644\u0628 \u0627\u0644\u0641\u062a\u062d");
             table.put("Unlock this chat",
                     "\u0641\u062a\u062d \u0642\u0641\u0644 \u0647\u0630\u0647 \u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0629");
+        }
+
+        private static void fill45(Map<String, String> table) {
             table.put("Unlock this collection",
                     "\u0641\u062a\u062d \u0642\u0641\u0644 \u0647\u0630\u0647 \u0627\u0644\u0645\u062c\u0645\u0648\u0639\u0629");
             table.put("Unlock with",
                     "\u0641\u062a\u062d \u0627\u0644\u0642\u0641\u0644 \u0628\u0640");
-        }
-
-        private static void fill45(Map<String, String> table) {
             table.put("Unlock your messages",
                     "\u0627\u0641\u062a\u062d \u0642\u0641\u0644 \u0631\u0633\u0627\u0626\u0644\u0643");
             table.put("Unmute all",
@@ -5771,13 +5776,13 @@ public final class L10nTranslations {
                     "\u0633\u062c\u0644 \u0627\u0644\u0645\u0634\u0627\u0647\u062f\u0629");
             table.put("Viewing history cleared.",
                     "\u062a\u0645 \u0645\u0633\u062d \u0633\u062c\u0644 \u0627\u0644\u0645\u0634\u0627\u0647\u062f\u0629.");
+        }
+
+        private static void fill46(Map<String, String> table) {
             table.put("Viewing, sound and the stories tray.",
                     "\u0627\u0644\u0639\u0631\u0636\u060c \u0648\u0627\u0644\u0635\u0648\u062a\u060c \u0648\u0634\u0631\u064a\u0637 \u0627\u0644\u0642\u0635\u0635");
             table.put("Views aren't looked at",
                     "\u0644\u0627 \u064a\u064f\u0646\u0638\u0631 \u0625\u0644\u0649 \u0627\u0644\u0645\u0634\u0627\u0647\u062f\u0627\u062a");
-        }
-
-        private static void fill46(Map<String, String> table) {
             table.put("Voice message",
                     "\u0631\u0633\u0627\u0644\u0629 \u0635\u0648\u062a\u064a\u0629");
             table.put("Volume up still raises the phone's volume, but a muted reel stays muted until you unmute it.",
@@ -5894,13 +5899,13 @@ public final class L10nTranslations {
                     "\u0645\u0639 \u062a\u0634\u063a\u064a\u0644 \u0625\u064a\u0642\u0627\u0641 \u062a\u0645\u0631\u064a\u0631 Reels\u060c \u062a\u0638\u0644 Reels \u0627\u0644\u062a\u064a \u062a\u0641\u062a\u062d\u0647\u0627 \u0645\u0646 Search \u0623\u0648 Explore \u0623\u0648 \u0647\u0627\u0634\u062a\u0627\u063a \u0623\u0648 \u0645\u0643\u0627\u0646 \u062a\u062a\u062d\u0631\u0643 \u0639\u0646\u062f \u0627\u0644\u062a\u0645\u0631\u064a\u0631.");
             table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
                     "\u0645\u0639 \u062a\u0634\u063a\u064a\u0644 \u0625\u064a\u0642\u0627\u0641 \u062a\u0645\u0631\u064a\u0631 Reels\u060c \u062a\u0638\u0644 Reels \u0627\u0644\u062a\u064a \u062a\u0641\u062a\u062d\u0647\u0627 \u0645\u0646 \u0645\u0644\u0641 \u0634\u062e\u0635\u064a \u062a\u062a\u062d\u0631\u0643 \u0639\u0646\u062f \u0627\u0644\u062a\u0645\u0631\u064a\u0631.");
+        }
+
+        private static void fill47(Map<String, String> table) {
             table.put("With Stop Reels scrolling on, reels you open from a song or audio page still move on when you swipe.",
                     "\u0645\u0639 \u062a\u0634\u063a\u064a\u0644 \u0625\u064a\u0642\u0627\u0641 \u062a\u0645\u0631\u064a\u0631 Reels\u060c \u062a\u0638\u0644 Reels \u0627\u0644\u062a\u064a \u062a\u0641\u062a\u062d\u0647\u0627 \u0645\u0646 \u0635\u0641\u062d\u0629 \u0623\u063a\u0646\u064a\u0629 \u0623\u0648 \u0635\u0648\u062a \u062a\u062a\u062d\u0631\u0643 \u0639\u0646\u062f \u0627\u0644\u062a\u0645\u0631\u064a\u0631.");
             table.put("With a large font or display size, the reply box and buttons at the bottom of a story sit in the space under it instead of covering the story.",
                     "\u0645\u0639 \u062e\u0637 \u0643\u0628\u064a\u0631 \u0623\u0648 \u062d\u062c\u0645 \u0639\u0631\u0636 \u0643\u0628\u064a\u0631\u060c \u064a\u0648\u0636\u0639 \u0645\u0631\u0628\u0639 \u0627\u0644\u0631\u062f \u0648\u0627\u0644\u0623\u0632\u0631\u0627\u0631 \u0641\u064a \u0623\u0633\u0641\u0644 \u0627\u0644\u0642\u0635\u0629 \u0641\u064a \u0627\u0644\u0645\u0633\u0627\u062d\u0629 \u062a\u062d\u062a\u0647\u0627 \u0628\u062f\u0644\u0627\u064b \u0645\u0646 \u062a\u063a\u0637\u064a\u0629 \u0627\u0644\u0642\u0635\u0629.");
-        }
-
-        private static void fill47(Map<String, String> table) {
             table.put("With a reel's comments open, tap the reel above them to pause or play it, or hold it to play at 2x. The comments stay open.",
                     "\u0645\u0639 \u0641\u062a\u062d \u062a\u0639\u0644\u064a\u0642\u0627\u062a Reel\u060c \u0627\u0646\u0642\u0631 \u0639\u0644\u0649 Reel \u0623\u0639\u0644\u0627\u0647 \u0644\u0625\u064a\u0642\u0627\u0641\u0647 \u0623\u0648 \u062a\u0634\u063a\u064a\u0644\u0647\u060c \u0623\u0648 \u0627\u0636\u063a\u0637 \u0645\u0637\u0648\u0644\u0627\u064b \u0644\u062a\u0634\u063a\u064a\u0644\u0647 \u0628\u0633\u0631\u0639\u0629 2x. \u062a\u0628\u0642\u0649 \u0627\u0644\u062a\u0639\u0644\u064a\u0642\u0627\u062a \u0645\u0641\u062a\u0648\u062d\u0629.");
             table.put("With a reel's comments open, the sound button sits in the reel's bottom right corner, like on feed videos, instead of on top of the comments.",
@@ -6017,6 +6022,9 @@ public final class L10nTranslations {
                     "\u0627\u0644\u0623\u0630\u0648\u0646\u0627\u062a \u0627\u0644\u0645\u062d\u0630\u0648\u0641\u0629 \u0644\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0625\u0639\u0644\u0627\u0646");
             table.put("the start-up fix for x86 devices",
                     "\u0625\u0635\u0644\u0627\u062d \u0628\u062f\u0621 \u0627\u0644\u062a\u0634\u063a\u064a\u0644 \u0644\u0623\u062c\u0647\u0632\u0629 x86");
+        }
+
+        private static void fill48(Map<String, String> table) {
             table.put("this sound",
                     "\u0647\u0630\u0627 \u0627\u0644\u0635\u0648\u062a");
             table.put("\u2713 Shortcut",
@@ -6029,7 +6037,7 @@ public final class L10nTranslations {
         }
 
         static Map<String, String> build() {
-            Map<String, String> table = new HashMap<>(5760);
+            Map<String, String> table = new HashMap<>(5764);
             fill0(table);
             fill1(table);
             fill2(table);
@@ -6078,6 +6086,7 @@ public final class L10nTranslations {
             fill45(table);
             fill46(table);
             fill47(table);
+            fill48(table);
             return table;
         }
 
@@ -10681,6 +10690,8 @@ public final class L10nTranslations {
                     "Stoppen");
             table.put("Stop Instagram from saying this version is too old.",
                     "Verhindere, dass Instagram diese Version f\u00fcr zu alt erkl\u00e4rt.");
+            table.put("Stop Instagram's background helpers",
+                    "Hintergrundhelfer von Instagram stoppen");
             table.put("Stop Reels scrolling",
                     "Scrollen in Reels stoppen");
             table.put("Stop Story auto-advance",
@@ -10751,11 +10762,11 @@ public final class L10nTranslations {
                     "Gespeicherte Stories: %1$d. Zuschauer: %2$d.");
             table.put("Stories only",
                     "Nur Stories");
-            table.put("Stories open with sound with the phone on silent or vibrate too. Only the media volume counts.",
-                    "Stories starten auch mit Ton, wenn das Handy lautlos oder auf Vibration steht. Nur die Medienlautst\u00e4rke z\u00e4hlt.");
         }
 
         private static void fill38(Map<String, String> table) {
+            table.put("Stories open with sound with the phone on silent or vibrate too. Only the media volume counts.",
+                    "Stories starten auch mit Ton, wenn das Handy lautlos oder auf Vibration steht. Nur die Medienlautst\u00e4rke z\u00e4hlt.");
             table.put("Stories open with their sound on, the same as tapping Instagram's speaker. Your phone's ringer and volume still count, so on silent or with the volume down, stories stay quiet.",
                     "Stories \u00f6ffnen sich mit eingeschaltetem Ton, so als h\u00e4ttest du auf den Lautsprecher von Instagram getippt. Klingelton und Lautst\u00e4rke deines Telefons z\u00e4hlen weiterhin, also bleiben Stories bei lautlos oder leiser Lautst\u00e4rke stumm.");
             table.put("Stories priority",
@@ -10874,11 +10885,11 @@ public final class L10nTranslations {
                     "Entfernt \u201eKI-generiertes Profil\u201c und \u00e4hnliche KI-Labels aus der Zeile mit dem Namen der kommentierenden Person. Name und Zeit bleiben.");
             table.put("Takes Create off the tab bar and closes up the gap. Restart Instagram to see the change.",
                     "Entfernt Erstellen aus der Tab-Leiste, und die L\u00fccke schlie\u00dft sich. Starte Instagram neu, um die \u00c4nderung zu sehen.");
-            table.put("Takes Draw off the menu the plus button opens in a chat's message bar.",
-                    "Entfernt Zeichnen aus dem Men\u00fc, das der Plus-Button in der Nachrichtenleiste eines Chats \u00f6ffnet.");
         }
 
         private static void fill39(Map<String, String> table) {
+            table.put("Takes Draw off the menu the plus button opens in a chat's message bar.",
+                    "Entfernt Zeichnen aus dem Men\u00fc, das der Plus-Button in der Nachrichtenleiste eines Chats \u00f6ffnet.");
             table.put("Takes GIFs and stickers out of comments, and the GIF button off the comment box. A comment with words keeps them. One that's only a GIF goes, along with its replies.",
                     "Entfernt GIFs und Sticker aus Kommentaren und die GIF-Schaltfl\u00e4che vom Kommentarfeld. Ein Kommentar mit Text beh\u00e4lt seinen Text. Ein Kommentar, der nur aus einem GIF besteht, verschwindet samt seinen Antworten.");
             table.put("Takes Home off the tab bar. Your Start tab opens wherever Home would, so pick one other than Home that's on the bar, or Home stays. Restart Instagram to see the change.",
@@ -10997,11 +11008,11 @@ public final class L10nTranslations {
                     "Entfernt die vorgeschlagenen Personen aus den Bildschirmen \u201eNeue Nachricht\u201c und \u201eNeue Gruppe\u201c. Die Suche findet weiterhin alle.");
             table.put("Takes the Threads badge from under the bio on other people's profiles. Yours keeps it.",
                     "Entfernt das Threads-Badge unter dem Steckbrief auf den Profilen anderer. Deins beh\u00e4lt es.");
-            table.put("Takes the Threads button off the top of profiles, yours included. The menu and the other buttons stay where they were.",
-                    "Entfernt die Threads-Schaltfl\u00e4che oben auf Profilen, auch auf deinem. Das Men\u00fc und die anderen Schaltfl\u00e4chen bleiben, wo sie waren.");
         }
 
         private static void fill40(Map<String, String> table) {
+            table.put("Takes the Threads button off the top of profiles, yours included. The menu and the other buttons stay where they were.",
+                    "Entfernt die Threads-Schaltfl\u00e4che oben auf Profilen, auch auf deinem. Das Men\u00fc und die anderen Schaltfl\u00e4chen bleiben, wo sie waren.");
             table.put("Takes the Watch more reels button off the card a reel in your feed shows when it ends. Watch again stays.",
                     "Entfernt die Schaltfl\u00e4che \u201eMehr Reels ansehen\u201c von der Karte, die erscheint, wenn ein Reel in deinem Feed endet. \u201eErneut ansehen\u201c bleibt.");
             table.put("Takes the Your algorithm button off the top of the Reels tab and closes up the gap. The rest of the bar stays.",
@@ -11120,11 +11131,11 @@ public final class L10nTranslations {
                     "Feed-Video antippen zum Pausieren");
             table.put("Tap an account to open its profile, where its follow button cancels the request. Instagram asks before it does.",
                     "Tippe auf ein Konto, um sein Profil zu \u00f6ffnen. Dort zieht sein Folgen-Button die Anfrage zur\u00fcck. Instagram fragt vorher nach.");
-            table.put("Tap sound on the tab bar",
-                    "Tippton auf der Tab-Leiste");
         }
 
         private static void fill41(Map<String, String> table) {
+            table.put("Tap sound on the tab bar",
+                    "Tippton auf der Tab-Leiste");
             table.put("Tap sound volume",
                     "Lautst\u00e4rke des Tipptons");
             table.put("Tap the middle to pause",
@@ -11243,11 +11254,11 @@ public final class L10nTranslations {
                     "Die Emoji-Datei ist nicht auf diesem Handy, daher siehst du die Emojis deines Handys. Sicherungen der Einstellungen enthalten sie nicht, also w\u00e4hle sie hier erneut.");
             table.put("The file %1$s couldn't be removed. Delete it from %2$s to turn HushGram back on.",
                     "Die Datei %1$s lie\u00df sich nicht entfernen. L\u00f6sche sie aus %2$s, um HushGram wieder einzuschalten.");
-            table.put("The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.",
-                    "Die Filter oben in Gespeichert und unter einer Suche nehmen die Farbe an, die du ausgew\u00e4hlt hast, und der gew\u00e4hlte Filter wird damit gef\u00fcllt. Starte Instagram neu, um die \u00c4nderung zu sehen.");
         }
 
         private static void fill42(Map<String, String> table) {
+            table.put("The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.",
+                    "Die Filter oben in Gespeichert und unter einer Suche nehmen die Farbe an, die du ausgew\u00e4hlt hast, und der gew\u00e4hlte Filter wird damit gef\u00fcllt. Starte Instagram neu, um die \u00c4nderung zu sehen.");
             table.put("The font picked under Font, in bold. Bold while Instagram's own is picked there.",
                     "Die unter Schriftart gew\u00e4hlte Schrift, fett. Fett, solange dort die von Instagram gew\u00e4hlt ist.");
             table.put("The glass takes Instagram's own colors, dark or light with its theme.",
@@ -11366,11 +11377,11 @@ public final class L10nTranslations {
                     "Steckbrief ge\u00e4ndert");
             table.put("There's no diagnostic data to clear.",
                     "Es gibt keine Diagnosedaten zum L\u00f6schen.");
-            table.put("There's no diagnostic data to put back.",
-                    "Es gibt keine Diagnosedaten zum Wiederherstellen.");
         }
 
         private static void fill43(Map<String, String> table) {
+            table.put("There's no diagnostic data to put back.",
+                    "Es gibt keine Diagnosedaten zum Wiederherstellen.");
             table.put("There's no file picker. Your settings haven't changed.",
                     "Keine Dateiauswahl. Einstellungen unver\u00e4ndert.");
             table.put("These settings are locked. Ask to unlock first.",
@@ -11489,11 +11500,11 @@ public final class L10nTranslations {
                     "Schalte es aus f\u00fcr einen schlichten Weichzeichner ohne runde Glasfl\u00e4chen hinter den Kn\u00f6pfen oben in einem Chat.");
             table.put("Turn it off to leave a chat's top bar as Instagram draws it, with no frosted band behind it. The round glass buttons and the glass message bar stay.",
                     "Schalte es aus, damit die obere Leiste eines Chats so bleibt, wie Instagram sie zeichnet, ohne Milchglasband dahinter. Die runden Glasbuttons und die Glas-Nachrichtenleiste bleiben.");
-            table.put("Turn off HDR brightness boosts",
-                    "HDR-Helligkeitsschub ausschalten");
         }
 
         private static void fill44(Map<String, String> table) {
+            table.put("Turn off HDR brightness boosts",
+                    "HDR-Helligkeitsschub ausschalten");
             table.put("Turn off Hide the Search tab and restart.",
                     "\u201eDen Suche-Tab ausblenden\u201c ausschalten, neu starten.");
             table.put("Turn off Material look to use this choice.",
@@ -11554,6 +11565,8 @@ public final class L10nTranslations {
                     "Sperre ausschalten");
             table.put("Turns Instagram's blue, on Follow buttons, links and the like, into the color you pick below. Restart Instagram to see the change.",
                     "F\u00e4rbt Instagrams Blau auf Folgen-Buttons, Links und \u00c4hnlichem in die Farbe um, die du unten ausw\u00e4hlst. Starte Instagram neu, um die \u00c4nderung zu sehen.");
+            table.put("Turns off two helpers Instagram uses to keep running after you leave it. Android can then close it sooner. Instagram may open a little slower after a while away, and notifications still arrive.",
+                    "Schaltet zwei Helfer ab, mit denen Instagram weiterl\u00e4uft, nachdem du es verlassen hast. Android kann es dann fr\u00fcher schlie\u00dfen. Instagram \u00f6ffnet nach einer Weile vielleicht etwas langsamer, und Benachrichtigungen kommen weiter an.");
             table.put("Turns the switches that keep what you do to yourself on or off in one go, like View stories anonymously and Hide that you're typing. Each one keeps its own switch.",
                     "Schaltet die Schalter, die dein Tun f\u00fcr dich behalten, auf einmal ein oder aus, etwa \u201eStories anonym ansehen\u201c und \u201eVerbergen, dass du schreibst\u201c. Jeder beh\u00e4lt seinen eigenen Schalter.");
             table.put("Twice as thick",
@@ -11610,13 +11623,13 @@ public final class L10nTranslations {
                     "Entsperren angefordert");
             table.put("Unlock this chat",
                     "Diesen Chat entsperren");
+        }
+
+        private static void fill45(Map<String, String> table) {
             table.put("Unlock this collection",
                     "Diese Sammlung entsperren");
             table.put("Unlock with",
                     "Entsperren mit");
-        }
-
-        private static void fill45(Map<String, String> table) {
             table.put("Unlock your messages",
                     "Nachrichten entsperren");
             table.put("Unmute all",
@@ -11733,13 +11746,13 @@ public final class L10nTranslations {
                     "Verlauf der angesehenen Inhalte");
             table.put("Viewing history cleared.",
                     "Verlauf der angesehenen Inhalte gel\u00f6scht.");
+        }
+
+        private static void fill46(Map<String, String> table) {
             table.put("Viewing, sound and the stories tray.",
                     "Ansicht, Ton und die Story-Leiste.");
             table.put("Views aren't looked at",
                     "Aufrufe z\u00e4hlen nicht");
-        }
-
-        private static void fill46(Map<String, String> table) {
             table.put("Voice message",
                     "Sprachnachricht");
             table.put("Volume up still raises the phone's volume, but a muted reel stays muted until you unmute it.",
@@ -11856,13 +11869,13 @@ public final class L10nTranslations {
                     "Wenn Scrollen in Reels stoppen an ist, wechseln Reels, die du \u00fcber Suche, Entdecken, einen Hashtag oder einen Ort \u00f6ffnest, beim Wischen trotzdem weiter.");
             table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
                     "Wenn Scrollen in Reels stoppen an ist, wechseln Reels, die du von einem Profil aus \u00f6ffnest, beim Wischen trotzdem weiter.");
+        }
+
+        private static void fill47(Map<String, String> table) {
             table.put("With Stop Reels scrolling on, reels you open from a song or audio page still move on when you swipe.",
                     "Wenn Scrollen in Reels stoppen an ist, wechseln Reels, die du von einer Song- oder Audioseite \u00f6ffnest, beim Wischen trotzdem weiter.");
             table.put("With a large font or display size, the reply box and buttons at the bottom of a story sit in the space under it instead of covering the story.",
                     "Bei gro\u00dfer Schrift oder Anzeigegr\u00f6\u00dfe sitzen das Antwortfeld und die Tasten unten an einer Story im freien Platz darunter, statt die Story zu verdecken.");
-        }
-
-        private static void fill47(Map<String, String> table) {
             table.put("With a reel's comments open, tap the reel above them to pause or play it, or hold it to play at 2x. The comments stay open.",
                     "Sind die Kommentare eines Reels offen, tippe auf das Reel dar\u00fcber, um es anzuhalten oder abzuspielen, oder halte es gedr\u00fcckt, um es mit 2x abzuspielen. Die Kommentare bleiben offen.");
             table.put("With a reel's comments open, the sound button sits in the reel's bottom right corner, like on feed videos, instead of on top of the comments.",
@@ -11979,6 +11992,9 @@ public final class L10nTranslations {
                     "die entfernten Berechtigungen f\u00fcr die Werbe-ID");
             table.put("the start-up fix for x86 devices",
                     "der Startfix f\u00fcr x86-Ger\u00e4te");
+        }
+
+        private static void fill48(Map<String, String> table) {
             table.put("this sound",
                     "diesem Sound");
             table.put("\u2713 Shortcut",
@@ -11991,7 +12007,7 @@ public final class L10nTranslations {
         }
 
         static Map<String, String> build() {
-            Map<String, String> table = new HashMap<>(5760);
+            Map<String, String> table = new HashMap<>(5764);
             fill0(table);
             fill1(table);
             fill2(table);
@@ -12040,6 +12056,7 @@ public final class L10nTranslations {
             fill45(table);
             fill46(table);
             fill47(table);
+            fill48(table);
             return table;
         }
 
@@ -16643,6 +16660,8 @@ public final class L10nTranslations {
                     "Detener");
             table.put("Stop Instagram from saying this version is too old.",
                     "Evita que Instagram diga que esta versi\u00f3n es demasiado antigua.");
+            table.put("Stop Instagram's background helpers",
+                    "Detener los ayudantes en segundo plano de Instagram");
             table.put("Stop Reels scrolling",
                     "Detener el desplazamiento en Reels");
             table.put("Stop Story auto-advance",
@@ -16713,11 +16732,11 @@ public final class L10nTranslations {
                     "Historias guardadas: %1$d. Espectadores: %2$d.");
             table.put("Stories only",
                     "Solo historias");
-            table.put("Stories open with sound with the phone on silent or vibrate too. Only the media volume counts.",
-                    "Las historias se abren con sonido aunque el tel\u00e9fono est\u00e9 en silencio o en vibraci\u00f3n. Solo cuenta el volumen multimedia.");
         }
 
         private static void fill38(Map<String, String> table) {
+            table.put("Stories open with sound with the phone on silent or vibrate too. Only the media volume counts.",
+                    "Las historias se abren con sonido aunque el tel\u00e9fono est\u00e9 en silencio o en vibraci\u00f3n. Solo cuenta el volumen multimedia.");
             table.put("Stories open with their sound on, the same as tapping Instagram's speaker. Your phone's ringer and volume still count, so on silent or with the volume down, stories stay quiet.",
                     "Las historias se abren con el sonido activado, igual que al tocar el altavoz de Instagram. El timbre y el volumen del tel\u00e9fono siguen contando, as\u00ed que en silencio o con el volumen bajado las historias se quedan mudas.");
             table.put("Stories priority",
@@ -16836,11 +16855,11 @@ public final class L10nTranslations {
                     "Quita \u00abPerfil generado por IA\u00bb y etiquetas de IA parecidas de la l\u00ednea con el nombre de quien comenta. El nombre y la hora se quedan.");
             table.put("Takes Create off the tab bar and closes up the gap. Restart Instagram to see the change.",
                     "Quita Crear de la barra de pesta\u00f1as y cierra el hueco. Reinicia Instagram para ver el cambio.");
-            table.put("Takes Draw off the menu the plus button opens in a chat's message bar.",
-                    "Quita Dibujar del men\u00fa que abre el bot\u00f3n m\u00e1s en la barra de mensajes de un chat.");
         }
 
         private static void fill39(Map<String, String> table) {
+            table.put("Takes Draw off the menu the plus button opens in a chat's message bar.",
+                    "Quita Dibujar del men\u00fa que abre el bot\u00f3n m\u00e1s en la barra de mensajes de un chat.");
             table.put("Takes GIFs and stickers out of comments, and the GIF button off the comment box. A comment with words keeps them. One that's only a GIF goes, along with its replies.",
                     "Quita los GIF y stickers de los comentarios y el bot\u00f3n de GIF del cuadro de comentarios. Un comentario con texto conserva su texto. Uno que solo tiene un GIF desaparece junto con sus respuestas.");
             table.put("Takes Home off the tab bar. Your Start tab opens wherever Home would, so pick one other than Home that's on the bar, or Home stays. Restart Instagram to see the change.",
@@ -16959,11 +16978,11 @@ public final class L10nTranslations {
                     "Quita las personas sugeridas de las pantallas Nuevo mensaje y nuevo grupo. La b\u00fasqueda sigue encontrando a cualquiera.");
             table.put("Takes the Threads badge from under the bio on other people's profiles. Yours keeps it.",
                     "Quita la insignia de Threads de debajo de la biograf\u00eda en los perfiles de otras personas. El tuyo la conserva.");
-            table.put("Takes the Threads button off the top of profiles, yours included. The menu and the other buttons stay where they were.",
-                    "Quita el bot\u00f3n de Threads de la parte de arriba de los perfiles, incluido el tuyo. El men\u00fa y los dem\u00e1s botones se quedan donde estaban.");
         }
 
         private static void fill40(Map<String, String> table) {
+            table.put("Takes the Threads button off the top of profiles, yours included. The menu and the other buttons stay where they were.",
+                    "Quita el bot\u00f3n de Threads de la parte de arriba de los perfiles, incluido el tuyo. El men\u00fa y los dem\u00e1s botones se quedan donde estaban.");
             table.put("Takes the Watch more reels button off the card a reel in your feed shows when it ends. Watch again stays.",
                     "Quita el bot\u00f3n Ver m\u00e1s reels de la tarjeta que aparece cuando termina un reel en tu feed. Volver a ver se queda.");
             table.put("Takes the Your algorithm button off the top of the Reels tab and closes up the gap. The rest of the bar stays.",
@@ -17082,11 +17101,11 @@ public final class L10nTranslations {
                     "Toca un video del feed para pausarlo");
             table.put("Tap an account to open its profile, where its follow button cancels the request. Instagram asks before it does.",
                     "Toca una cuenta para abrir su perfil, donde su bot\u00f3n de seguir cancela la solicitud. Instagram pregunta antes de hacerlo.");
-            table.put("Tap sound on the tab bar",
-                    "Sonido al tocar en la barra de pesta\u00f1as");
         }
 
         private static void fill41(Map<String, String> table) {
+            table.put("Tap sound on the tab bar",
+                    "Sonido al tocar en la barra de pesta\u00f1as");
             table.put("Tap sound volume",
                     "Volumen del sonido al tocar");
             table.put("Tap the middle to pause",
@@ -17205,11 +17224,11 @@ public final class L10nTranslations {
                     "El archivo de emojis no est\u00e1 en este tel\u00e9fono, as\u00ed que se ven los emojis de tu tel\u00e9fono. Las copias de seguridad de los ajustes no lo incluyen, as\u00ed que vuelve a elegirlo aqu\u00ed.");
             table.put("The file %1$s couldn't be removed. Delete it from %2$s to turn HushGram back on.",
                     "No se pudo eliminar el archivo %1$s. B\u00f3rralo de %2$s para volver a activar HushGram.");
-            table.put("The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.",
-                    "Los filtros de la parte superior de Guardado y bajo una b\u00fasqueda toman el color que elegiste, y el que est\u00e1s usando se rellena con \u00e9l. Reinicia Instagram para ver el cambio.");
         }
 
         private static void fill42(Map<String, String> table) {
+            table.put("The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.",
+                    "Los filtros de la parte superior de Guardado y bajo una b\u00fasqueda toman el color que elegiste, y el que est\u00e1s usando se rellena con \u00e9l. Reinicia Instagram para ver el cambio.");
             table.put("The font picked under Font, in bold. Bold while Instagram's own is picked there.",
                     "La fuente elegida en Fuente, en negrita. Negrita mientras all\u00ed est\u00e9 elegida la de Instagram.");
             table.put("The glass takes Instagram's own colors, dark or light with its theme.",
@@ -17328,11 +17347,11 @@ public final class L10nTranslations {
                     "Cambi\u00f3 su presentaci\u00f3n");
             table.put("There's no diagnostic data to clear.",
                     "No hay datos de diagn\u00f3stico que borrar.");
-            table.put("There's no diagnostic data to put back.",
-                    "No hay datos de diagn\u00f3stico que restaurar.");
         }
 
         private static void fill43(Map<String, String> table) {
+            table.put("There's no diagnostic data to put back.",
+                    "No hay datos de diagn\u00f3stico que restaurar.");
             table.put("There's no file picker. Your settings haven't changed.",
                     "No hay selector de archivos. Tus ajustes no cambiaron.");
             table.put("These settings are locked. Ask to unlock first.",
@@ -17451,11 +17470,11 @@ public final class L10nTranslations {
                     "Desact\u00edvalo para un desenfoque simple sin cristal redondo detr\u00e1s de los botones de la parte superior de un chat.");
             table.put("Turn it off to leave a chat's top bar as Instagram draws it, with no frosted band behind it. The round glass buttons and the glass message bar stay.",
                     "Desact\u00edvalo para dejar la barra superior de un chat como la dibuja Instagram, sin la franja de cristal esmerilado detr\u00e1s. Los botones redondos de cristal y la barra de mensajes de cristal se mantienen.");
-            table.put("Turn off HDR brightness boosts",
-                    "Desactivar el brillo extra de HDR");
         }
 
         private static void fill44(Map<String, String> table) {
+            table.put("Turn off HDR brightness boosts",
+                    "Desactivar el brillo extra de HDR");
             table.put("Turn off Hide the Search tab and restart.",
                     "Desactiva Ocultar la pesta\u00f1a de B\u00fasqueda y reinicia.");
             table.put("Turn off Material look to use this choice.",
@@ -17516,6 +17535,8 @@ public final class L10nTranslations {
                     "Desactivar el bloqueo");
             table.put("Turns Instagram's blue, on Follow buttons, links and the like, into the color you pick below. Restart Instagram to see the change.",
                     "Cambia el azul de Instagram en los botones Seguir, los enlaces y similares por el color que elijas abajo. Reinicia Instagram para ver el cambio.");
+            table.put("Turns off two helpers Instagram uses to keep running after you leave it. Android can then close it sooner. Instagram may open a little slower after a while away, and notifications still arrive.",
+                    "Desactiva dos ayudantes que Instagram usa para seguir en marcha despu\u00e9s de que sales. As\u00ed Android puede cerrarlo antes. Instagram puede abrir un poco m\u00e1s lento despu\u00e9s de un rato sin usarlo, y las notificaciones siguen llegando.");
             table.put("Turns the switches that keep what you do to yourself on or off in one go, like View stories anonymously and Hide that you're typing. Each one keeps its own switch.",
                     "Activa o desactiva de una vez los interruptores que mantienen en privado lo que haces, como Ver historias de forma an\u00f3nima y Ocultar que est\u00e1s escribiendo. Cada uno conserva su propio interruptor.");
             table.put("Twice as thick",
@@ -17572,13 +17593,13 @@ public final class L10nTranslations {
                     "Desbloqueo pedido");
             table.put("Unlock this chat",
                     "Desbloquear este chat");
+        }
+
+        private static void fill45(Map<String, String> table) {
             table.put("Unlock this collection",
                     "Desbloquear esta colecci\u00f3n");
             table.put("Unlock with",
                     "Desbloquear con");
-        }
-
-        private static void fill45(Map<String, String> table) {
             table.put("Unlock your messages",
                     "Desbloquear tus mensajes");
             table.put("Unmute all",
@@ -17695,13 +17716,13 @@ public final class L10nTranslations {
                     "Historial de lo visto");
             table.put("Viewing history cleared.",
                     "Historial de lo visto borrado.");
+        }
+
+        private static void fill46(Map<String, String> table) {
             table.put("Viewing, sound and the stories tray.",
                     "Visualizaci\u00f3n, sonido y la bandeja de historias.");
             table.put("Views aren't looked at",
                     "No se tienen en cuenta las reproducciones");
-        }
-
-        private static void fill46(Map<String, String> table) {
             table.put("Voice message",
                     "Mensaje de voz");
             table.put("Volume up still raises the phone's volume, but a muted reel stays muted until you unmute it.",
@@ -17818,13 +17839,13 @@ public final class L10nTranslations {
                     "Con Detener el desplazamiento en Reels activado, los reels que abres desde Buscar, Explorar, un hashtag o un lugar siguen avanzando al deslizar.");
             table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
                     "Con Detener el desplazamiento en Reels activado, los reels que abres desde un perfil siguen avanzando al deslizar.");
+        }
+
+        private static void fill47(Map<String, String> table) {
             table.put("With Stop Reels scrolling on, reels you open from a song or audio page still move on when you swipe.",
                     "Con Detener el desplazamiento en Reels activado, los reels que abres desde la p\u00e1gina de una canci\u00f3n o un audio siguen avanzando al deslizar.");
             table.put("With a large font or display size, the reply box and buttons at the bottom of a story sit in the space under it instead of covering the story.",
                     "Con una fuente o un tama\u00f1o de pantalla grandes, el cuadro de respuesta y los botones de abajo de una historia quedan en el espacio debajo, en vez de tapar la historia.");
-        }
-
-        private static void fill47(Map<String, String> table) {
             table.put("With a reel's comments open, tap the reel above them to pause or play it, or hold it to play at 2x. The comments stay open.",
                     "Con los comentarios de un reel abiertos, toca el reel de arriba para pausarlo o reproducirlo, o mantenlo presionado para reproducirlo a 2x. Los comentarios siguen abiertos.");
             table.put("With a reel's comments open, the sound button sits in the reel's bottom right corner, like on feed videos, instead of on top of the comments.",
@@ -17941,6 +17962,9 @@ public final class L10nTranslations {
                     "los permisos del ID de publicidad eliminados");
             table.put("the start-up fix for x86 devices",
                     "el arreglo de inicio para dispositivos x86");
+        }
+
+        private static void fill48(Map<String, String> table) {
             table.put("this sound",
                     "este sonido");
             table.put("\u2713 Shortcut",
@@ -17953,7 +17977,7 @@ public final class L10nTranslations {
         }
 
         static Map<String, String> build() {
-            Map<String, String> table = new HashMap<>(5760);
+            Map<String, String> table = new HashMap<>(5764);
             fill0(table);
             fill1(table);
             fill2(table);
@@ -18002,6 +18026,7 @@ public final class L10nTranslations {
             fill45(table);
             fill46(table);
             fill47(table);
+            fill48(table);
             return table;
         }
 
@@ -22605,6 +22630,8 @@ public final class L10nTranslations {
                     "Hentikan");
             table.put("Stop Instagram from saying this version is too old.",
                     "Cegah Instagram menyebut versi ini terlalu lama.");
+            table.put("Stop Instagram's background helpers",
+                    "Hentikan pembantu latar belakang Instagram");
             table.put("Stop Reels scrolling",
                     "Hentikan gulir Reels");
             table.put("Stop Story auto-advance",
@@ -22675,11 +22702,11 @@ public final class L10nTranslations {
                     "Cerita disimpan: %1$d. Penonton: %2$d.");
             table.put("Stories only",
                     "Hanya cerita");
-            table.put("Stories open with sound with the phone on silent or vibrate too. Only the media volume counts.",
-                    "Cerita tetap dibuka dengan suara saat ponsel dalam mode senyap atau getar. Hanya volume media yang dihitung.");
         }
 
         private static void fill38(Map<String, String> table) {
+            table.put("Stories open with sound with the phone on silent or vibrate too. Only the media volume counts.",
+                    "Cerita tetap dibuka dengan suara saat ponsel dalam mode senyap atau getar. Hanya volume media yang dihitung.");
             table.put("Stories open with their sound on, the same as tapping Instagram's speaker. Your phone's ringer and volume still count, so on silent or with the volume down, stories stay quiet.",
                     "Cerita terbuka dengan suara menyala, sama seperti mengetuk speaker Instagram. Mode dering dan volume ponsel tetap berlaku, jadi saat senyap atau volume dimatikan, cerita tetap tanpa suara.");
             table.put("Stories priority",
@@ -22798,11 +22825,11 @@ public final class L10nTranslations {
                     "Menghapus label AI seperti \u201cProfil buatan AI\u201d dari baris nama pengomentar. Nama dan waktunya tetap ada.");
             table.put("Takes Create off the tab bar and closes up the gap. Restart Instagram to see the change.",
                     "Menghapus Buat dari bilah tab dan menutup celahnya. Mulai ulang Instagram untuk melihat perubahannya.");
-            table.put("Takes Draw off the menu the plus button opens in a chat's message bar.",
-                    "Menghapus Gambar dari menu yang dibuka tombol plus di bilah pesan chat.");
         }
 
         private static void fill39(Map<String, String> table) {
+            table.put("Takes Draw off the menu the plus button opens in a chat's message bar.",
+                    "Menghapus Gambar dari menu yang dibuka tombol plus di bilah pesan chat.");
             table.put("Takes GIFs and stickers out of comments, and the GIF button off the comment box. A comment with words keeps them. One that's only a GIF goes, along with its replies.",
                     "Menghapus GIF dan stiker dari komentar, serta tombol GIF dari kotak komentar. Komentar yang berisi tulisan tetap menyimpan tulisannya. Komentar yang hanya berisi GIF hilang bersama balasannya.");
             table.put("Takes Home off the tab bar. Your Start tab opens wherever Home would, so pick one other than Home that's on the bar, or Home stays. Restart Instagram to see the change.",
@@ -22921,11 +22948,11 @@ public final class L10nTranslations {
                     "Menghapus orang yang disarankan dari layar Pesan baru dan grup baru. Pencarian tetap bisa menemukan siapa saja.");
             table.put("Takes the Threads badge from under the bio on other people's profiles. Yours keeps it.",
                     "Menghapus lencana Threads dari bawah bio di profil orang lain. Profilmu tetap memilikinya.");
-            table.put("Takes the Threads button off the top of profiles, yours included. The menu and the other buttons stay where they were.",
-                    "Menghapus tombol Threads dari bagian atas profil, termasuk profilmu. Menu dan tombol lainnya tetap di tempatnya.");
         }
 
         private static void fill40(Map<String, String> table) {
+            table.put("Takes the Threads button off the top of profiles, yours included. The menu and the other buttons stay where they were.",
+                    "Menghapus tombol Threads dari bagian atas profil, termasuk profilmu. Menu dan tombol lainnya tetap di tempatnya.");
             table.put("Takes the Watch more reels button off the card a reel in your feed shows when it ends. Watch again stays.",
                     "Menghapus tombol Tonton reels lainnya dari kartu yang muncul saat reel di feed kamu selesai. Tonton lagi tetap ada.");
             table.put("Takes the Your algorithm button off the top of the Reels tab and closes up the gap. The rest of the bar stays.",
@@ -23044,11 +23071,11 @@ public final class L10nTranslations {
                     "Ketuk video feed untuk menjedanya");
             table.put("Tap an account to open its profile, where its follow button cancels the request. Instagram asks before it does.",
                     "Ketuk akun untuk membuka profilnya, tempat tombol ikutinya membatalkan permintaan. Instagram bertanya dulu sebelum melakukannya.");
-            table.put("Tap sound on the tab bar",
-                    "Suara ketuk pada bilah tab");
         }
 
         private static void fill41(Map<String, String> table) {
+            table.put("Tap sound on the tab bar",
+                    "Suara ketuk pada bilah tab");
             table.put("Tap sound volume",
                     "Volume suara ketuk");
             table.put("Tap the middle to pause",
@@ -23167,11 +23194,11 @@ public final class L10nTranslations {
                     "File emoji tidak ada di ponsel ini, jadi emoji ponselmu yang tampil. Cadangan pengaturan tidak menyertakannya, jadi pilih lagi di sini.");
             table.put("The file %1$s couldn't be removed. Delete it from %2$s to turn HushGram back on.",
                     "File %1$s tidak dapat dihapus. Hapus file itu dari %2$s untuk mengaktifkan HushGram lagi.");
-            table.put("The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.",
-                    "Filter di bagian atas Tersimpan dan di bawah pencarian memakai warna yang kamu pilih, dan filter yang sedang dipakai diisi dengan warna itu. Mulai ulang Instagram untuk melihat perubahannya.");
         }
 
         private static void fill42(Map<String, String> table) {
+            table.put("The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.",
+                    "Filter di bagian atas Tersimpan dan di bawah pencarian memakai warna yang kamu pilih, dan filter yang sedang dipakai diisi dengan warna itu. Mulai ulang Instagram untuk melihat perubahannya.");
             table.put("The font picked under Font, in bold. Bold while Instagram's own is picked there.",
                     "Font yang dipilih di Font, dalam huruf tebal. Tebal selama font Instagram sendiri yang dipilih di sana.");
             table.put("The glass takes Instagram's own colors, dark or light with its theme.",
@@ -23290,11 +23317,11 @@ public final class L10nTranslations {
                     "Bionya berubah");
             table.put("There's no diagnostic data to clear.",
                     "Tidak ada data diagnostik yang dapat dihapus.");
-            table.put("There's no diagnostic data to put back.",
-                    "Tidak ada data diagnostik yang dapat dikembalikan.");
         }
 
         private static void fill43(Map<String, String> table) {
+            table.put("There's no diagnostic data to put back.",
+                    "Tidak ada data diagnostik yang dapat dikembalikan.");
             table.put("There's no file picker. Your settings haven't changed.",
                     "Tidak ada pemilih file. Pengaturan tidak berubah.");
             table.put("These settings are locked. Ask to unlock first.",
@@ -23413,11 +23440,11 @@ public final class L10nTranslations {
                     "Matikan untuk blur polos tanpa kaca bulat di balik tombol di bagian atas chat.");
             table.put("Turn it off to leave a chat's top bar as Instagram draws it, with no frosted band behind it. The round glass buttons and the glass message bar stay.",
                     "Matikan agar bilah atas chat tetap seperti yang digambar Instagram, tanpa pita kaca buram di belakangnya. Tombol kaca bulat dan bilah pesan kaca tetap ada.");
-            table.put("Turn off HDR brightness boosts",
-                    "Matikan peningkatan kecerahan HDR");
         }
 
         private static void fill44(Map<String, String> table) {
+            table.put("Turn off HDR brightness boosts",
+                    "Matikan peningkatan kecerahan HDR");
             table.put("Turn off Hide the Search tab and restart.",
                     "Nonaktifkan Sembunyikan tab Cari lalu mulai ulang.");
             table.put("Turn off Material look to use this choice.",
@@ -23478,6 +23505,8 @@ public final class L10nTranslations {
                     "Matikan kunci");
             table.put("Turns Instagram's blue, on Follow buttons, links and the like, into the color you pick below. Restart Instagram to see the change.",
                     "Mengubah biru Instagram pada tombol Ikuti, tautan, dan sejenisnya menjadi warna yang kamu pilih di bawah. Mulai ulang Instagram untuk melihat perubahannya.");
+            table.put("Turns off two helpers Instagram uses to keep running after you leave it. Android can then close it sooner. Instagram may open a little slower after a while away, and notifications still arrive.",
+                    "Mematikan dua pembantu yang dipakai Instagram agar tetap berjalan setelah kamu keluar. Android lalu bisa menutupnya lebih cepat. Instagram mungkin terbuka sedikit lebih lambat setelah lama tidak dipakai, dan notifikasi tetap masuk.");
             table.put("Turns the switches that keep what you do to yourself on or off in one go, like View stories anonymously and Hide that you're typing. Each one keeps its own switch.",
                     "Menyalakan atau mematikan sekaligus sakelar yang merahasiakan aktivitas Anda, seperti Lihat cerita secara anonim dan Sembunyikan bahwa Anda sedang mengetik. Masing-masing tetap punya sakelarnya sendiri.");
             table.put("Twice as thick",
@@ -23534,13 +23563,13 @@ public final class L10nTranslations {
                     "Buka kunci diminta");
             table.put("Unlock this chat",
                     "Buka kunci obrolan ini");
+        }
+
+        private static void fill45(Map<String, String> table) {
             table.put("Unlock this collection",
                     "Buka kunci koleksi ini");
             table.put("Unlock with",
                     "Buka kunci dengan");
-        }
-
-        private static void fill45(Map<String, String> table) {
             table.put("Unlock your messages",
                     "Buka kunci pesan Anda");
             table.put("Unmute all",
@@ -23657,13 +23686,13 @@ public final class L10nTranslations {
                     "Riwayat tontonan");
             table.put("Viewing history cleared.",
                     "Riwayat tontonan dihapus.");
+        }
+
+        private static void fill46(Map<String, String> table) {
             table.put("Viewing, sound and the stories tray.",
                     "Tampilan, suara, dan deretan cerita.");
             table.put("Views aren't looked at",
                     "Tayangan tidak dihitung");
-        }
-
-        private static void fill46(Map<String, String> table) {
             table.put("Voice message",
                     "Pesan suara");
             table.put("Volume up still raises the phone's volume, but a muted reel stays muted until you unmute it.",
@@ -23780,13 +23809,13 @@ public final class L10nTranslations {
                     "Saat Hentikan gulir Reels aktif, reel yang kamu buka dari Cari, Jelajahi, tagar, atau tempat tetap berpindah saat kamu menggeser.");
             table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
                     "Saat Hentikan gulir Reels aktif, reel yang kamu buka dari profil tetap berpindah saat kamu menggeser.");
+        }
+
+        private static void fill47(Map<String, String> table) {
             table.put("With Stop Reels scrolling on, reels you open from a song or audio page still move on when you swipe.",
                     "Saat Hentikan gulir Reels aktif, reel yang kamu buka dari halaman lagu atau audio tetap berpindah saat kamu menggeser.");
             table.put("With a large font or display size, the reply box and buttons at the bottom of a story sit in the space under it instead of covering the story.",
                     "Dengan font atau ukuran tampilan besar, kotak balasan dan tombol di bagian bawah cerita berada di ruang di bawahnya, bukan menutupi cerita.");
-        }
-
-        private static void fill47(Map<String, String> table) {
             table.put("With a reel's comments open, tap the reel above them to pause or play it, or hold it to play at 2x. The comments stay open.",
                     "Saat komentar reel terbuka, ketuk reel di atasnya untuk menjeda atau memutarnya, atau tahan untuk memutarnya pada 2x. Komentar tetap terbuka.");
             table.put("With a reel's comments open, the sound button sits in the reel's bottom right corner, like on feed videos, instead of on top of the comments.",
@@ -23903,6 +23932,9 @@ public final class L10nTranslations {
                     "izin ID iklan yang dihapus");
             table.put("the start-up fix for x86 devices",
                     "perbaikan saat mulai untuk perangkat x86");
+        }
+
+        private static void fill48(Map<String, String> table) {
             table.put("this sound",
                     "suara ini");
             table.put("\u2713 Shortcut",
@@ -23915,7 +23947,7 @@ public final class L10nTranslations {
         }
 
         static Map<String, String> build() {
-            Map<String, String> table = new HashMap<>(5760);
+            Map<String, String> table = new HashMap<>(5764);
             fill0(table);
             fill1(table);
             fill2(table);
@@ -23964,6 +23996,7 @@ public final class L10nTranslations {
             fill45(table);
             fill46(table);
             fill47(table);
+            fill48(table);
             return table;
         }
 
@@ -28567,6 +28600,8 @@ public final class L10nTranslations {
                     "Interrompi");
             table.put("Stop Instagram from saying this version is too old.",
                     "Impedisci a Instagram di dire che questa versione \u00e8 troppo vecchia.");
+            table.put("Stop Instagram's background helpers",
+                    "Ferma gli aiutanti in background di Instagram");
             table.put("Stop Reels scrolling",
                     "Blocca lo scorrimento dei reel");
             table.put("Stop Story auto-advance",
@@ -28637,11 +28672,11 @@ public final class L10nTranslations {
                     "Storie tenute: %1$d. Spettatori: %2$d.");
             table.put("Stories only",
                     "Solo storie");
-            table.put("Stories open with sound with the phone on silent or vibrate too. Only the media volume counts.",
-                    "Le storie si aprono con l'audio anche con il telefono in silenzioso o in vibrazione. Conta solo il volume multimediale.");
         }
 
         private static void fill38(Map<String, String> table) {
+            table.put("Stories open with sound with the phone on silent or vibrate too. Only the media volume counts.",
+                    "Le storie si aprono con l'audio anche con il telefono in silenzioso o in vibrazione. Conta solo il volume multimediale.");
             table.put("Stories open with their sound on, the same as tapping Instagram's speaker. Your phone's ringer and volume still count, so on silent or with the volume down, stories stay quiet.",
                     "Le storie si aprono con l'audio attivo, come toccando l'altoparlante di Instagram. La suoneria e il volume del telefono contano comunque, quindi in silenzioso o con il volume basso le storie restano mute.");
             table.put("Stories priority",
@@ -28760,11 +28795,11 @@ public final class L10nTranslations {
                     "Toglie \u00abProfilo generato dall'IA\u00bb e altre etichette IA simili dalla riga con il nome di chi commenta. Il nome e l'ora restano.");
             table.put("Takes Create off the tab bar and closes up the gap. Restart Instagram to see the change.",
                     "Toglie Crea dalla barra delle schede e chiude lo spazio. Riavvia Instagram per vedere la modifica.");
-            table.put("Takes Draw off the menu the plus button opens in a chat's message bar.",
-                    "Toglie Disegna dal menu che il pulsante pi\u00f9 apre nella barra dei messaggi di una chat.");
         }
 
         private static void fill39(Map<String, String> table) {
+            table.put("Takes Draw off the menu the plus button opens in a chat's message bar.",
+                    "Toglie Disegna dal menu che il pulsante pi\u00f9 apre nella barra dei messaggi di una chat.");
             table.put("Takes GIFs and stickers out of comments, and the GIF button off the comment box. A comment with words keeps them. One that's only a GIF goes, along with its replies.",
                     "Toglie GIF e sticker dai commenti e il pulsante GIF dalla casella dei commenti. Un commento con del testo mantiene il testo. Uno con solo una GIF sparisce insieme alle sue risposte.");
             table.put("Takes Home off the tab bar. Your Start tab opens wherever Home would, so pick one other than Home that's on the bar, or Home stays. Restart Instagram to see the change.",
@@ -28883,11 +28918,11 @@ public final class L10nTranslations {
                     "Toglie le persone suggerite dalle schermate Nuovo messaggio e nuovo gruppo. La ricerca trova ancora chiunque.");
             table.put("Takes the Threads badge from under the bio on other people's profiles. Yours keeps it.",
                     "Toglie il badge di Threads da sotto la bio nei profili degli altri. Il tuo lo mantiene.");
-            table.put("Takes the Threads button off the top of profiles, yours included. The menu and the other buttons stay where they were.",
-                    "Toglie il pulsante Threads dalla parte alta dei profili, compreso il tuo. Il menu e gli altri pulsanti restano dove erano.");
         }
 
         private static void fill40(Map<String, String> table) {
+            table.put("Takes the Threads button off the top of profiles, yours included. The menu and the other buttons stay where they were.",
+                    "Toglie il pulsante Threads dalla parte alta dei profili, compreso il tuo. Il menu e gli altri pulsanti restano dove erano.");
             table.put("Takes the Watch more reels button off the card a reel in your feed shows when it ends. Watch again stays.",
                     "Toglie il pulsante Guarda altri reel dalla scheda che appare quando un reel nel tuo feed finisce. Guarda di nuovo resta.");
             table.put("Takes the Your algorithm button off the top of the Reels tab and closes up the gap. The rest of the bar stays.",
@@ -29006,11 +29041,11 @@ public final class L10nTranslations {
                     "Tocca un video del feed per metterlo in pausa");
             table.put("Tap an account to open its profile, where its follow button cancels the request. Instagram asks before it does.",
                     "Tocca un account per aprirne il profilo, dove il suo pulsante Segui annulla la richiesta. Instagram chiede prima di farlo.");
-            table.put("Tap sound on the tab bar",
-                    "Suono al tocco sulla barra delle schede");
         }
 
         private static void fill41(Map<String, String> table) {
+            table.put("Tap sound on the tab bar",
+                    "Suono al tocco sulla barra delle schede");
             table.put("Tap sound volume",
                     "Volume del suono al tocco");
             table.put("Tap the middle to pause",
@@ -29129,11 +29164,11 @@ public final class L10nTranslations {
                     "Il file delle emoji non \u00e8 su questo telefono, quindi vedi le emoji del telefono. I backup delle impostazioni non lo includono, quindi sceglilo di nuovo qui.");
             table.put("The file %1$s couldn't be removed. Delete it from %2$s to turn HushGram back on.",
                     "Impossibile rimuovere il file %1$s. Eliminalo da %2$s per riattivare HushGram.");
-            table.put("The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.",
-                    "I filtri in alto in Elementi salvati e sotto una ricerca prendono il colore che hai scelto, e quello attivo viene riempito con esso. Riavvia Instagram per vedere la modifica.");
         }
 
         private static void fill42(Map<String, String> table) {
+            table.put("The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.",
+                    "I filtri in alto in Elementi salvati e sotto una ricerca prendono il colore che hai scelto, e quello attivo viene riempito con esso. Riavvia Instagram per vedere la modifica.");
             table.put("The font picked under Font, in bold. Bold while Instagram's own is picked there.",
                     "Il carattere scelto in Carattere, in grassetto. Grassetto finch\u00e9 l\u00ec \u00e8 scelto quello di Instagram.");
             table.put("The glass takes Instagram's own colors, dark or light with its theme.",
@@ -29252,11 +29287,11 @@ public final class L10nTranslations {
                     "La bio \u00e8 cambiata");
             table.put("There's no diagnostic data to clear.",
                     "Non ci sono dati diagnostici da cancellare.");
-            table.put("There's no diagnostic data to put back.",
-                    "Non ci sono dati diagnostici da ripristinare.");
         }
 
         private static void fill43(Map<String, String> table) {
+            table.put("There's no diagnostic data to put back.",
+                    "Non ci sono dati diagnostici da ripristinare.");
             table.put("There's no file picker. Your settings haven't changed.",
                     "Nessun selettore di file. Impostazioni invariate.");
             table.put("These settings are locked. Ask to unlock first.",
@@ -29375,11 +29410,11 @@ public final class L10nTranslations {
                     "Disattivalo per una sfocatura semplice, senza il vetro rotondo dietro i pulsanti in alto in una chat.");
             table.put("Turn it off to leave a chat's top bar as Instagram draws it, with no frosted band behind it. The round glass buttons and the glass message bar stay.",
                     "Disattivalo per lasciare la barra in alto di una chat come la disegna Instagram, senza la fascia di vetro smerigliato dietro. I pulsanti rotondi di vetro e la barra dei messaggi di vetro restano.");
-            table.put("Turn off HDR brightness boosts",
-                    "Disattiva l'aumento di luminosit\u00e0 HDR");
         }
 
         private static void fill44(Map<String, String> table) {
+            table.put("Turn off HDR brightness boosts",
+                    "Disattiva l'aumento di luminosit\u00e0 HDR");
             table.put("Turn off Hide the Search tab and restart.",
                     "Disattiva Nascondi la scheda Cerca e riavvia.");
             table.put("Turn off Material look to use this choice.",
@@ -29440,6 +29475,8 @@ public final class L10nTranslations {
                     "Disattiva il blocco");
             table.put("Turns Instagram's blue, on Follow buttons, links and the like, into the color you pick below. Restart Instagram to see the change.",
                     "Trasforma il blu di Instagram, sui pulsanti Segui, sui link e simili, nel colore che scegli sotto. Riavvia Instagram per vedere la modifica.");
+            table.put("Turns off two helpers Instagram uses to keep running after you leave it. Android can then close it sooner. Instagram may open a little slower after a while away, and notifications still arrive.",
+                    "Disattiva due aiutanti che Instagram usa per restare in esecuzione dopo che lo lasci. Cos\u00ec Android pu\u00f2 chiuderlo prima. Instagram potrebbe aprirsi un po' pi\u00f9 lentamente dopo un po' che non lo usi, e le notifiche continuano ad arrivare.");
             table.put("Turns the switches that keep what you do to yourself on or off in one go, like View stories anonymously and Hide that you're typing. Each one keeps its own switch.",
                     "Attiva o disattiva in un colpo solo gli interruttori che tengono per te ci\u00f2 che fai, come Guarda le storie in modo anonimo e Nascondi che stai scrivendo. Ognuno mantiene il proprio interruttore.");
             table.put("Twice as thick",
@@ -29496,13 +29533,13 @@ public final class L10nTranslations {
                     "Sblocco chiesto");
             table.put("Unlock this chat",
                     "Sblocca questa chat");
+        }
+
+        private static void fill45(Map<String, String> table) {
             table.put("Unlock this collection",
                     "Sblocca questa raccolta");
             table.put("Unlock with",
                     "Sblocca con");
-        }
-
-        private static void fill45(Map<String, String> table) {
             table.put("Unlock your messages",
                     "Sblocca i tuoi messaggi");
             table.put("Unmute all",
@@ -29619,13 +29656,13 @@ public final class L10nTranslations {
                     "Cronologia di ci\u00f2 che guardi");
             table.put("Viewing history cleared.",
                     "Cronologia cancellata.");
+        }
+
+        private static void fill46(Map<String, String> table) {
             table.put("Viewing, sound and the stories tray.",
                     "Visualizzazione, audio e vassoio delle storie.");
             table.put("Views aren't looked at",
                     "Le visualizzazioni non contano");
-        }
-
-        private static void fill46(Map<String, String> table) {
             table.put("Voice message",
                     "Messaggio vocale");
             table.put("Volume up still raises the phone's volume, but a muted reel stays muted until you unmute it.",
@@ -29742,13 +29779,13 @@ public final class L10nTranslations {
                     "Con Blocca lo scorrimento dei reel attivo, i reel aperti da Cerca, Esplora, un hashtag o un luogo vanno comunque avanti quando scorri.");
             table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
                     "Con Blocca lo scorrimento dei reel attivo, i reel aperti da un profilo vanno comunque avanti quando scorri.");
+        }
+
+        private static void fill47(Map<String, String> table) {
             table.put("With Stop Reels scrolling on, reels you open from a song or audio page still move on when you swipe.",
                     "Con Blocca lo scorrimento dei reel attivo, i reel aperti dalla pagina di un brano o di un audio vanno comunque avanti quando scorri.");
             table.put("With a large font or display size, the reply box and buttons at the bottom of a story sit in the space under it instead of covering the story.",
                     "Con un carattere o una dimensione dello schermo grandi, la casella di risposta e i pulsanti in fondo a una storia stanno nello spazio sotto, invece di coprire la storia.");
-        }
-
-        private static void fill47(Map<String, String> table) {
             table.put("With a reel's comments open, tap the reel above them to pause or play it, or hold it to play at 2x. The comments stay open.",
                     "Con i commenti di un reel aperti, tocca il reel sopra di essi per metterlo in pausa o riprodurlo, oppure tienilo premuto per riprodurlo a 2x. I commenti restano aperti.");
             table.put("With a reel's comments open, the sound button sits in the reel's bottom right corner, like on feed videos, instead of on top of the comments.",
@@ -29865,6 +29902,9 @@ public final class L10nTranslations {
                     "i permessi dell'ID pubblicitario rimossi");
             table.put("the start-up fix for x86 devices",
                     "la correzione di avvio per i dispositivi x86");
+        }
+
+        private static void fill48(Map<String, String> table) {
             table.put("this sound",
                     "questo audio");
             table.put("\u2713 Shortcut",
@@ -29877,7 +29917,7 @@ public final class L10nTranslations {
         }
 
         static Map<String, String> build() {
-            Map<String, String> table = new HashMap<>(5760);
+            Map<String, String> table = new HashMap<>(5764);
             fill0(table);
             fill1(table);
             fill2(table);
@@ -29926,6 +29966,7 @@ public final class L10nTranslations {
             fill45(table);
             fill46(table);
             fill47(table);
+            fill48(table);
             return table;
         }
 
@@ -34529,6 +34570,8 @@ public final class L10nTranslations {
                     "\uc911\uc9c0");
             table.put("Stop Instagram from saying this version is too old.",
                     "Instagram\uc774 \uc774 \ubc84\uc804\uc774 \ub108\ubb34 \uc624\ub798\ub418\uc5c8\ub2e4\uace0 \uc54c\ub9ac\uc9c0 \uc54a\uac8c \ud569\ub2c8\ub2e4.");
+            table.put("Stop Instagram's background helpers",
+                    "Instagram \ubc31\uadf8\ub77c\uc6b4\ub4dc \ub3c4\uc6b0\ubbf8 \uc911\uc9c0");
             table.put("Stop Reels scrolling",
                     "\ub9b4\uc2a4 \uc2a4\ud06c\ub864 \uc815\uc9c0");
             table.put("Stop Story auto-advance",
@@ -34599,11 +34642,11 @@ public final class L10nTranslations {
                     "\ubcf4\uad00\ub41c \uc2a4\ud1a0\ub9ac: %1$d. \uc870\ud68c\uc790: %2$d.");
             table.put("Stories only",
                     "\uc2a4\ud1a0\ub9ac\ub9cc");
-            table.put("Stories open with sound with the phone on silent or vibrate too. Only the media volume counts.",
-                    "\ud734\ub300\uc804\ud654\uac00 \ubb34\uc74c\uc774\ub098 \uc9c4\ub3d9 \ubaa8\ub4dc\uc5ec\ub3c4 \uc2a4\ud1a0\ub9ac\uac00 \uc18c\ub9ac\uc640 \ud568\uaed8 \uc5f4\ub9bd\ub2c8\ub2e4. \ubbf8\ub514\uc5b4 \ubcfc\ub968\ub9cc \uc801\uc6a9\ub429\ub2c8\ub2e4.");
         }
 
         private static void fill38(Map<String, String> table) {
+            table.put("Stories open with sound with the phone on silent or vibrate too. Only the media volume counts.",
+                    "\ud734\ub300\uc804\ud654\uac00 \ubb34\uc74c\uc774\ub098 \uc9c4\ub3d9 \ubaa8\ub4dc\uc5ec\ub3c4 \uc2a4\ud1a0\ub9ac\uac00 \uc18c\ub9ac\uc640 \ud568\uaed8 \uc5f4\ub9bd\ub2c8\ub2e4. \ubbf8\ub514\uc5b4 \ubcfc\ub968\ub9cc \uc801\uc6a9\ub429\ub2c8\ub2e4.");
             table.put("Stories open with their sound on, the same as tapping Instagram's speaker. Your phone's ringer and volume still count, so on silent or with the volume down, stories stay quiet.",
                     "\uc2a4\ud1a0\ub9ac\uac00 Instagram\uc758 \uc2a4\ud53c\ucee4\ub97c \ub204\ub978 \uac83\ucc98\ub7fc \uc18c\ub9ac\uac00 \ucf1c\uc9c4 \ucc44\ub85c \uc5f4\ub9bd\ub2c8\ub2e4. \ud734\ub300\uc804\ud654\uc758 \ubca8\uc18c\ub9ac \ubaa8\ub4dc\uc640 \ubcfc\ub968\uc740 \uadf8\ub300\ub85c \uc801\uc6a9\ub418\ubbc0\ub85c \ubb34\uc74c\uc774\uac70\ub098 \ubcfc\ub968\uc774 \uaebc\uc838 \uc788\uc73c\uba74 \uc2a4\ud1a0\ub9ac\ub294 \uc870\uc6a9\ud55c \uc0c1\ud0dc\ub85c \uc720\uc9c0\ub429\ub2c8\ub2e4.");
             table.put("Stories priority",
@@ -34722,11 +34765,11 @@ public final class L10nTranslations {
                     "\ub313\uae00 \uc791\uc131\uc790 \uc774\ub984 \uc904\uc5d0\uc11c 'AI \uc0dd\uc131 \ud504\ub85c\ud544' \uac19\uc740 AI \ub77c\ubca8\uc744 \uc5c6\uc571\ub2c8\ub2e4. \uc774\ub984\uacfc \uc2dc\uac04\uc740 \uadf8\ub300\ub85c \ub461\ub2c8\ub2e4.");
             table.put("Takes Create off the tab bar and closes up the gap. Restart Instagram to see the change.",
                     "\ud558\ub2e8\ubc14\uc5d0\uc11c \ub9cc\ub4e4\uae30 \ud0ed\uc744 \uc81c\uac70\ud558\uace0 \ube48 \uc790\ub9ac\ub97c \uba54\uc6c1\ub2c8\ub2e4. \ubcc0\uacbd \uc0ac\ud56d\uc744 \ubcf4\ub824\uba74 Instagram\uc744 \ub2e4\uc2dc \uc2dc\uc791\ud558\uc138\uc694.");
-            table.put("Takes Draw off the menu the plus button opens in a chat's message bar.",
-                    "\ucc44\ud305 \uba54\uc2dc\uc9c0 \ubc14\uc758 \ud50c\ub7ec\uc2a4 \ubc84\ud2bc\uc774 \uc5ec\ub294 \uba54\ub274\uc5d0\uc11c \uadf8\ub9ac\uae30\ub97c \ube8d\ub2c8\ub2e4.");
         }
 
         private static void fill39(Map<String, String> table) {
+            table.put("Takes Draw off the menu the plus button opens in a chat's message bar.",
+                    "\ucc44\ud305 \uba54\uc2dc\uc9c0 \ubc14\uc758 \ud50c\ub7ec\uc2a4 \ubc84\ud2bc\uc774 \uc5ec\ub294 \uba54\ub274\uc5d0\uc11c \uadf8\ub9ac\uae30\ub97c \ube8d\ub2c8\ub2e4.");
             table.put("Takes GIFs and stickers out of comments, and the GIF button off the comment box. A comment with words keeps them. One that's only a GIF goes, along with its replies.",
                     "\ub313\uae00\uc5d0\uc11c GIF\uc640 \uc2a4\ud2f0\ucee4\ub97c \uc5c6\uc560\uace0 \ub313\uae00 \uc785\ub825\ucc3d\uc758 GIF \ubc84\ud2bc\ub3c4 \uc5c6\uc571\ub2c8\ub2e4. \uae00\uc774 \uc788\ub294 \ub313\uae00\uc740 \uae00\uc774 \uadf8\ub300\ub85c \ub0a8\uc2b5\ub2c8\ub2e4. GIF\ub9cc \uc788\ub294 \ub313\uae00\uc740 \ub2f5\uae00\uacfc \ud568\uaed8 \uc0ac\ub77c\uc9d1\ub2c8\ub2e4.");
             table.put("Takes Home off the tab bar. Your Start tab opens wherever Home would, so pick one other than Home that's on the bar, or Home stays. Restart Instagram to see the change.",
@@ -34845,11 +34888,11 @@ public final class L10nTranslations {
                     "\uc0c8 \uba54\uc2dc\uc9c0\uc640 \uc0c8 \uadf8\ub8f9 \ud654\uba74\uc5d0\uc11c \ucd94\ucc9c \uc0ac\ub78c\uc744 \uc228\uae41\ub2c8\ub2e4. \uac80\uc0c9\uc73c\ub85c\ub294 \ub204\uad6c\ub4e0 \uacc4\uc18d \ucc3e\uc744 \uc218 \uc788\uc2b5\ub2c8\ub2e4.");
             table.put("Takes the Threads badge from under the bio on other people's profiles. Yours keeps it.",
                     "\ub2e4\ub978 \uc0ac\ub78c \ud504\ub85c\ud544\uc758 \uc18c\uac1c \uc544\ub798\uc5d0 \uc788\ub294 Threads \ubc30\uc9c0\ub97c \uc5c6\uc571\ub2c8\ub2e4. \ub0b4 \ud504\ub85c\ud544\uc5d0\ub294 \uadf8\ub300\ub85c \ub0a8\uc2b5\ub2c8\ub2e4.");
-            table.put("Takes the Threads button off the top of profiles, yours included. The menu and the other buttons stay where they were.",
-                    "\ubaa8\ub4e0 \ud504\ub85c\ud544 \uc0c1\ub2e8\uc5d0\uc11c Threads \ubc84\ud2bc\uc744 \uc228\uae41\ub2c8\ub2e4. \ub0b4 \ud504\ub85c\ud544\uc5d0\ub3c4 \uc801\uc6a9\ub429\ub2c8\ub2e4. \uba54\ub274\uc640 \ub2e4\ub978 \ubc84\ud2bc\uc740 \uc6d0\ub798 \uc790\ub9ac\uc5d0 \uadf8\ub300\ub85c \uc788\uc2b5\ub2c8\ub2e4.");
         }
 
         private static void fill40(Map<String, String> table) {
+            table.put("Takes the Threads button off the top of profiles, yours included. The menu and the other buttons stay where they were.",
+                    "\ubaa8\ub4e0 \ud504\ub85c\ud544 \uc0c1\ub2e8\uc5d0\uc11c Threads \ubc84\ud2bc\uc744 \uc228\uae41\ub2c8\ub2e4. \ub0b4 \ud504\ub85c\ud544\uc5d0\ub3c4 \uc801\uc6a9\ub429\ub2c8\ub2e4. \uba54\ub274\uc640 \ub2e4\ub978 \ubc84\ud2bc\uc740 \uc6d0\ub798 \uc790\ub9ac\uc5d0 \uadf8\ub300\ub85c \uc788\uc2b5\ub2c8\ub2e4.");
             table.put("Takes the Watch more reels button off the card a reel in your feed shows when it ends. Watch again stays.",
                     "\ud53c\ub4dc\uc758 \ub9b4\uc2a4\uac00 \ub05d\ub0a0 \ub54c \ub098\uc624\ub294 \uce74\ub4dc\uc5d0\uc11c \ub354 \ub9ce\uc740 \ub9b4\uc2a4 \ubcf4\uae30 \ubc84\ud2bc\uc744 \uc5c6\uc571\ub2c8\ub2e4. \ub2e4\uc2dc \ubcf4\uae30\ub294 \uadf8\ub300\ub85c \ub0a8\uc2b5\ub2c8\ub2e4.");
             table.put("Takes the Your algorithm button off the top of the Reels tab and closes up the gap. The rest of the bar stays.",
@@ -34968,11 +35011,11 @@ public final class L10nTranslations {
                     "\ud53c\ub4dc \ub3d9\uc601\uc0c1\uc744 \ud0ed\ud558\uc5ec \uc77c\uc2dc\uc815\uc9c0");
             table.put("Tap an account to open its profile, where its follow button cancels the request. Instagram asks before it does.",
                     "\uacc4\uc815\uc744 \ub204\ub974\uba74 \ud504\ub85c\ud544\uc774 \uc5f4\ub9ac\uace0, \uac70\uae30\uc11c \ud314\ub85c\uc6b0 \ubc84\ud2bc\uc73c\ub85c \uc694\uccad\uc744 \ucde8\uc18c\ud560 \uc218 \uc788\uc2b5\ub2c8\ub2e4. Instagram\uc774 \ucde8\uc18c \uc804\uc5d0 \ud655\uc778\ud569\ub2c8\ub2e4.");
-            table.put("Tap sound on the tab bar",
-                    "\ud0ed \ubc14 \ud130\uce58\uc74c");
         }
 
         private static void fill41(Map<String, String> table) {
+            table.put("Tap sound on the tab bar",
+                    "\ud0ed \ubc14 \ud130\uce58\uc74c");
             table.put("Tap sound volume",
                     "\ud130\uce58\uc74c \uc74c\ub7c9");
             table.put("Tap the middle to pause",
@@ -35091,11 +35134,11 @@ public final class L10nTranslations {
                     "\uc774 \ud734\ub300\ud3f0\uc5d0 \uc774\ubaa8\uc9c0 \ud30c\uc77c\uc774 \uc5c6\uc5b4 \ud734\ub300\ud3f0\uc758 \uc774\ubaa8\uc9c0\uac00 \ud45c\uc2dc\ub429\ub2c8\ub2e4. \uc124\uc815 \ubc31\uc5c5\uc5d0\ub294 \uc774 \ud30c\uc77c\uc774 \ud3ec\ud568\ub418\uc9c0 \uc54a\uc73c\ub2c8 \uc5ec\uae30\uc11c \ub2e4\uc2dc \uc120\ud0dd\ud558\uc138\uc694.");
             table.put("The file %1$s couldn't be removed. Delete it from %2$s to turn HushGram back on.",
                     "%1$s \ud30c\uc77c\uc744 \uc0ad\uc81c\ud560 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4. HushGram\uc744 \ub2e4\uc2dc \ud65c\uc131\ud654\ud558\ub824\uba74 %2$s\uc5d0\uc11c \ud574\ub2f9 \ud30c\uc77c\uc744 \uc0ad\uc81c\ud558\uc138\uc694");
-            table.put("The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.",
-                    "\uc800\uc7a5\ub428 \uc0c1\ub2e8\uacfc \uac80\uc0c9 \uc544\ub798\uc758 \ud544\ud130\uac00 \uc120\ud0dd\ud55c \uc0c9\uc0c1\uc73c\ub85c \ubc14\ub00c\uace0, \ud604\uc7ac \ubcf4\uace0 \uc788\ub294 \ud544\ud130\ub294 \uadf8 \uc0c9\uc0c1\uc73c\ub85c \ucc44\uc6cc\uc9d1\ub2c8\ub2e4. \ubcc0\uacbd \uc0ac\ud56d\uc744 \ubcf4\ub824\uba74 Instagram\uc744 \ub2e4\uc2dc \uc2dc\uc791\ud558\uc138\uc694.");
         }
 
         private static void fill42(Map<String, String> table) {
+            table.put("The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.",
+                    "\uc800\uc7a5\ub428 \uc0c1\ub2e8\uacfc \uac80\uc0c9 \uc544\ub798\uc758 \ud544\ud130\uac00 \uc120\ud0dd\ud55c \uc0c9\uc0c1\uc73c\ub85c \ubc14\ub00c\uace0, \ud604\uc7ac \ubcf4\uace0 \uc788\ub294 \ud544\ud130\ub294 \uadf8 \uc0c9\uc0c1\uc73c\ub85c \ucc44\uc6cc\uc9d1\ub2c8\ub2e4. \ubcc0\uacbd \uc0ac\ud56d\uc744 \ubcf4\ub824\uba74 Instagram\uc744 \ub2e4\uc2dc \uc2dc\uc791\ud558\uc138\uc694.");
             table.put("The font picked under Font, in bold. Bold while Instagram's own is picked there.",
                     "\uae00\uaf34\uc5d0\uc11c \uace0\ub978 \uae00\uaf34\uc744 \uad75\uac8c \uc501\ub2c8\ub2e4. \uadf8\uacf3\uc5d0\uc11c Instagram \uae30\ubcf8 \uae00\uaf34\uc744 \uace0\ub978 \ub3d9\uc548\uc5d0\ub294 \uad75\uc740 \uae00\uaf34\uc785\ub2c8\ub2e4.");
             table.put("The glass takes Instagram's own colors, dark or light with its theme.",
@@ -35214,11 +35257,11 @@ public final class L10nTranslations {
                     "\uc18c\uac1c\uac00 \ubc14\ub00c\uc5c8\uc2b5\ub2c8\ub2e4");
             table.put("There's no diagnostic data to clear.",
                     "\uc0ad\uc81c\ud560 \uc9c4\ub2e8 \ub370\uc774\ud130\uac00 \uc5c6\uc2b5\ub2c8\ub2e4");
-            table.put("There's no diagnostic data to put back.",
-                    "\ubcf5\uc6d0\ud560 \uc9c4\ub2e8 \ub370\uc774\ud130\uac00 \uc5c6\uc2b5\ub2c8\ub2e4");
         }
 
         private static void fill43(Map<String, String> table) {
+            table.put("There's no diagnostic data to put back.",
+                    "\ubcf5\uc6d0\ud560 \uc9c4\ub2e8 \ub370\uc774\ud130\uac00 \uc5c6\uc2b5\ub2c8\ub2e4");
             table.put("There's no file picker. Your settings haven't changed.",
                     "\uc774 \ud734\ub300\ud3f0\uc5d0\ub294 \ud30c\uc77c \uc120\ud0dd\uae30\uac00 \uc5c6\uc2b5\ub2c8\ub2e4. \uc124\uc815\uc740 \ubc14\ub00c\uc9c0 \uc54a\uc558\uc2b5\ub2c8\ub2e4.");
             table.put("These settings are locked. Ask to unlock first.",
@@ -35337,11 +35380,11 @@ public final class L10nTranslations {
                     "\ub044\uba74 \ucc44\ud305 \uc0c1\ub2e8 \ubc84\ud2bc \ub4a4\uc5d0 \ub465\uadfc \uc720\ub9ac \uc5c6\uc774 \ub2e8\uc21c\ud55c \ud750\ub9bc \ud6a8\uacfc\ub9cc \ub0a8\uc2b5\ub2c8\ub2e4.");
             table.put("Turn it off to leave a chat's top bar as Instagram draws it, with no frosted band behind it. The round glass buttons and the glass message bar stay.",
                     "\ub044\uba74 \ucc44\ud305 \uc0c1\ub2e8 \ubc14\uac00 Instagram \uae30\ubcf8 \ubaa8\uc2b5 \uadf8\ub300\ub85c \ub0a8\uace0 \ub4a4\uc5d0 \ubc18\ud22c\uba85 \uc720\ub9ac \ub760\uac00 \uc0dd\uae30\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4. \ub465\uadfc \uc720\ub9ac \ubc84\ud2bc\uacfc \uc720\ub9ac \uba54\uc2dc\uc9c0 \uc785\ub825 \ubc14\ub294 \uadf8\ub300\ub85c \uc720\uc9c0\ub429\ub2c8\ub2e4.");
-            table.put("Turn off HDR brightness boosts",
-                    "HDR \ubc1d\uae30 \uac15\uc870 \ub044\uae30");
         }
 
         private static void fill44(Map<String, String> table) {
+            table.put("Turn off HDR brightness boosts",
+                    "HDR \ubc1d\uae30 \uac15\uc870 \ub044\uae30");
             table.put("Turn off Hide the Search tab and restart.",
                     "\uc5ec\uae30\uc11c \uac80\uc0c9\uc744 \uc5f4\ub824\uba74 \uac80\uc0c9 \ud0ed \uc228\uae30\uae30\ub97c \ub044\uace0 \ub2e4\uc2dc \uc2dc\uc791\ud558\uc138\uc694.");
             table.put("Turn off Material look to use this choice.",
@@ -35402,6 +35445,8 @@ public final class L10nTranslations {
                     "\uc7a0\uae08 \ub044\uae30");
             table.put("Turns Instagram's blue, on Follow buttons, links and the like, into the color you pick below. Restart Instagram to see the change.",
                     "\ud314\ub85c\uc6b0 \ubc84\ud2bc, \ub9c1\ud06c \ub4f1\uc5d0 \uc4f0\uc774\ub294 Instagram\uc758 \ud30c\ub780\uc0c9\uc744 \uc544\ub798\uc5d0\uc11c \uace0\ub978 \uc0c9\uc73c\ub85c \ubc14\uafc9\ub2c8\ub2e4. \ubcc0\uacbd \uc0ac\ud56d\uc744 \ubcf4\ub824\uba74 Instagram\uc744 \ub2e4\uc2dc \uc2dc\uc791\ud558\uc138\uc694.");
+            table.put("Turns off two helpers Instagram uses to keep running after you leave it. Android can then close it sooner. Instagram may open a little slower after a while away, and notifications still arrive.",
+                    "Instagram\uc744 \ub098\uac04 \ub4a4\uc5d0\ub3c4 \uacc4\uc18d \uc2e4\ud589\ub418\ub3c4\ub85d Instagram\uc774 \uc4f0\ub294 \ub3c4\uc6b0\ubbf8 \ub450 \uac1c\ub97c \ub055\ub2c8\ub2e4. \uadf8\ub7ec\uba74 Android\uac00 \ub354 \ube68\ub9ac \uc885\ub8cc\ud560 \uc218 \uc788\uc2b5\ub2c8\ub2e4. \ud55c\ub3d9\uc548 \uc4f0\uc9c0 \uc54a\uc740 \ub4a4\uc5d0\ub294 Instagram\uc774 \uc870\uae08 \ub290\ub9ac\uac8c \uc5f4\ub9b4 \uc218 \uc788\uc73c\uba70, \uc54c\ub9bc\uc740 \uacc4\uc18d \ub3c4\ucc29\ud569\ub2c8\ub2e4.");
             table.put("Turns the switches that keep what you do to yourself on or off in one go, like View stories anonymously and Hide that you're typing. Each one keeps its own switch.",
                     "\uc2a4\ud1a0\ub9ac \ubab0\ub798\ubcf4\uae30\uc640 \uc785\ub825 \uc911 \ud45c\uc2dc \uc228\uae30\uae30\ucc98\ub7fc \ub0b4 \ud65c\ub3d9\uc744 \uc228\uae30\ub294 \uc2a4\uc704\uce58\ub97c \ud55c \ubc88\uc5d0 \ucf1c\uac70\ub098 \ub055\ub2c8\ub2e4. \uac01 \uc2a4\uc704\uce58\ub294 \uadf8\ub300\ub85c \ub0a8\uc2b5\ub2c8\ub2e4.");
             table.put("Twice as thick",
@@ -35458,13 +35503,13 @@ public final class L10nTranslations {
                     "\uc7a0\uae08 \ud574\uc81c \uc694\uccad\ub428");
             table.put("Unlock this chat",
                     "\uc774 \ucc44\ud305 \uc7a0\uae08 \ud574\uc81c");
+        }
+
+        private static void fill45(Map<String, String> table) {
             table.put("Unlock this collection",
                     "\uc774 \uceec\ub809\uc158 \uc7a0\uae08 \ud574\uc81c");
             table.put("Unlock with",
                     "\uc7a0\uae08 \ud574\uc81c \ubc29\ubc95");
-        }
-
-        private static void fill45(Map<String, String> table) {
             table.put("Unlock your messages",
                     "\uba54\uc2dc\uc9c0 \uc7a0\uae08 \ud574\uc81c");
             table.put("Unmute all",
@@ -35581,13 +35626,13 @@ public final class L10nTranslations {
                     "\ubcf8 \uae30\ub85d");
             table.put("Viewing history cleared.",
                     "\ubcf8 \uae30\ub85d\uc744 \uc9c0\uc6e0\uc2b5\ub2c8\ub2e4.");
+        }
+
+        private static void fill46(Map<String, String> table) {
             table.put("Viewing, sound and the stories tray.",
                     "\uc2dc\uccad, \uc0ac\uc6b4\ub4dc \ubc0f \uc2a4\ud1a0\ub9ac \ud2b8\ub808\uc774.");
             table.put("Views aren't looked at",
                     "\uc870\ud68c\uc218\ub97c \ubcf4\uc9c0 \uc54a\uc74c");
-        }
-
-        private static void fill46(Map<String, String> table) {
             table.put("Voice message",
                     "\uc74c\uc131 \uba54\uc2dc\uc9c0");
             table.put("Volume up still raises the phone's volume, but a muted reel stays muted until you unmute it.",
@@ -35704,13 +35749,13 @@ public final class L10nTranslations {
                     "\ub9b4\uc2a4 \uc2a4\ud06c\ub864 \uc815\uc9c0\uac00 \ucf1c\uc838 \uc788\uc5b4\ub3c4 \uac80\uc0c9, \ud0d0\uc0c9, \ud574\uc2dc\ud0dc\uadf8, \uc7a5\uc18c\uc5d0\uc11c \uc5f0 \ub9b4\uc2a4\ub294 \uc2a4\uc640\uc774\ud504\ud558\uba74 \ub2e4\uc74c\uc73c\ub85c \ub118\uc5b4\uac11\ub2c8\ub2e4.");
             table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
                     "\ub9b4\uc2a4 \uc2a4\ud06c\ub864 \uc815\uc9c0\uac00 \ucf1c\uc838 \uc788\uc5b4\ub3c4 \ud504\ub85c\ud544\uc5d0\uc11c \uc5f0 \ub9b4\uc2a4\ub294 \uc2a4\uc640\uc774\ud504\ud558\uba74 \ub2e4\uc74c\uc73c\ub85c \ub118\uc5b4\uac11\ub2c8\ub2e4.");
+        }
+
+        private static void fill47(Map<String, String> table) {
             table.put("With Stop Reels scrolling on, reels you open from a song or audio page still move on when you swipe.",
                     "\ub9b4\uc2a4 \uc2a4\ud06c\ub864 \uc815\uc9c0\uac00 \ucf1c\uc838 \uc788\uc5b4\ub3c4 \ub178\ub798\ub098 \uc624\ub514\uc624 \ud398\uc774\uc9c0\uc5d0\uc11c \uc5f0 \ub9b4\uc2a4\ub294 \uc2a4\uc640\uc774\ud504\ud558\uba74 \ub2e4\uc74c\uc73c\ub85c \ub118\uc5b4\uac11\ub2c8\ub2e4.");
             table.put("With a large font or display size, the reply box and buttons at the bottom of a story sit in the space under it instead of covering the story.",
                     "\uae00\uaf34\uc774\ub098 \ud654\uba74 \ud06c\uae30\uac00 \ud074 \ub54c \uc2a4\ud1a0\ub9ac \ud558\ub2e8\uc758 \ub2f5\uc7a5 \uc0c1\uc790\uc640 \ubc84\ud2bc\uc774 \uc2a4\ud1a0\ub9ac\ub97c \uac00\ub9ac\uc9c0 \uc54a\uace0 \uadf8 \uc544\ub798 \ube48 \uacf5\uac04\uc5d0 \ub193\uc785\ub2c8\ub2e4.");
-        }
-
-        private static void fill47(Map<String, String> table) {
             table.put("With a reel's comments open, tap the reel above them to pause or play it, or hold it to play at 2x. The comments stay open.",
                     "\ub9b4\uc2a4 \ub313\uae00\uc774 \uc5f4\ub824 \uc788\uc744 \ub54c \uc704\ucabd \ub9b4\uc2a4\ub97c \ud0ed\ud558\uba74 \uc77c\uc2dc \uc815\uc9c0\ud558\uac70\ub098 \uc7ac\uc0dd\ud558\uace0, \uae38\uac8c \ub204\ub974\uba74 2\ubc30\uc18d\uc73c\ub85c \uc7ac\uc0dd\ud569\ub2c8\ub2e4. \ub313\uae00\uc740 \uc5f4\ub9b0 \ucc44\ub85c \uc720\uc9c0\ub429\ub2c8\ub2e4.");
             table.put("With a reel's comments open, the sound button sits in the reel's bottom right corner, like on feed videos, instead of on top of the comments.",
@@ -35827,6 +35872,9 @@ public final class L10nTranslations {
                     "\uad11\uace0 ID \uad8c\ud55c \uc81c\uac70");
             table.put("the start-up fix for x86 devices",
                     "x86 \uae30\uae30\uc5d0 \ub300\ud55c \uc2dc\uc791 \ubb38\uc81c \uc218\uc815");
+        }
+
+        private static void fill48(Map<String, String> table) {
             table.put("this sound",
                     "\uc774 \uc0ac\uc6b4\ub4dc");
             table.put("\u2713 Shortcut",
@@ -35839,7 +35887,7 @@ public final class L10nTranslations {
         }
 
         static Map<String, String> build() {
-            Map<String, String> table = new HashMap<>(5760);
+            Map<String, String> table = new HashMap<>(5764);
             fill0(table);
             fill1(table);
             fill2(table);
@@ -35888,6 +35936,7 @@ public final class L10nTranslations {
             fill45(table);
             fill46(table);
             fill47(table);
+            fill48(table);
             return table;
         }
 
@@ -40491,6 +40540,8 @@ public final class L10nTranslations {
                     "Parar");
             table.put("Stop Instagram from saying this version is too old.",
                     "Impe\u00e7a o Instagram de dizer que esta vers\u00e3o \u00e9 antiga demais.");
+            table.put("Stop Instagram's background helpers",
+                    "Parar os ajudantes em segundo plano do Instagram");
             table.put("Stop Reels scrolling",
                     "Parar a rolagem no Reels");
             table.put("Stop Story auto-advance",
@@ -40561,11 +40612,11 @@ public final class L10nTranslations {
                     "Stories guardados: %1$d. Quem viu: %2$d.");
             table.put("Stories only",
                     "S\u00f3 stories");
-            table.put("Stories open with sound with the phone on silent or vibrate too. Only the media volume counts.",
-                    "Os stories abrem com som mesmo com o celular no silencioso ou no vibrar. S\u00f3 o volume de m\u00eddia conta.");
         }
 
         private static void fill38(Map<String, String> table) {
+            table.put("Stories open with sound with the phone on silent or vibrate too. Only the media volume counts.",
+                    "Os stories abrem com som mesmo com o celular no silencioso ou no vibrar. S\u00f3 o volume de m\u00eddia conta.");
             table.put("Stories open with their sound on, the same as tapping Instagram's speaker. Your phone's ringer and volume still count, so on silent or with the volume down, stories stay quiet.",
                     "Os stories abrem com o som ligado, igual a tocar no alto-falante do Instagram. O toque e o volume do celular continuam valendo, ent\u00e3o no silencioso ou com o volume zerado, os stories ficam mudos.");
             table.put("Stories priority",
@@ -40684,11 +40735,11 @@ public final class L10nTranslations {
                     "Tira \u201cPerfil gerado por IA\u201d e r\u00f3tulos de IA parecidos da linha com o nome de quem comentou. O nome e a hora ficam.");
             table.put("Takes Create off the tab bar and closes up the gap. Restart Instagram to see the change.",
                     "Tira o Criar da barra de abas e fecha o espa\u00e7o. Reinicie o Instagram para ver a mudan\u00e7a.");
-            table.put("Takes Draw off the menu the plus button opens in a chat's message bar.",
-                    "Tira Desenhar do menu que o bot\u00e3o de mais abre na barra de mensagens de uma conversa.");
         }
 
         private static void fill39(Map<String, String> table) {
+            table.put("Takes Draw off the menu the plus button opens in a chat's message bar.",
+                    "Tira Desenhar do menu que o bot\u00e3o de mais abre na barra de mensagens de uma conversa.");
             table.put("Takes GIFs and stickers out of comments, and the GIF button off the comment box. A comment with words keeps them. One that's only a GIF goes, along with its replies.",
                     "Tira GIFs e figurinhas dos coment\u00e1rios e o bot\u00e3o de GIF da caixa de coment\u00e1rios. Um coment\u00e1rio com texto mant\u00e9m o texto. Um que s\u00f3 tem um GIF some junto com as respostas.");
             table.put("Takes Home off the tab bar. Your Start tab opens wherever Home would, so pick one other than Home that's on the bar, or Home stays. Restart Instagram to see the change.",
@@ -40807,11 +40858,11 @@ public final class L10nTranslations {
                     "Tira as pessoas sugeridas das telas Nova mensagem e novo grupo. A busca continua encontrando qualquer pessoa.");
             table.put("Takes the Threads badge from under the bio on other people's profiles. Yours keeps it.",
                     "Tira o selo do Threads de baixo da bio nos perfis de outras pessoas. O seu continua com ele.");
-            table.put("Takes the Threads button off the top of profiles, yours included. The menu and the other buttons stay where they were.",
-                    "Tira o bot\u00e3o do Threads do topo dos perfis, incluindo o seu. O menu e os outros bot\u00f5es continuam onde estavam.");
         }
 
         private static void fill40(Map<String, String> table) {
+            table.put("Takes the Threads button off the top of profiles, yours included. The menu and the other buttons stay where they were.",
+                    "Tira o bot\u00e3o do Threads do topo dos perfis, incluindo o seu. O menu e os outros bot\u00f5es continuam onde estavam.");
             table.put("Takes the Watch more reels button off the card a reel in your feed shows when it ends. Watch again stays.",
                     "Tira o bot\u00e3o Assistir a mais reels do cart\u00e3o que aparece quando um reel no seu feed termina. Assistir de novo continua l\u00e1.");
             table.put("Takes the Your algorithm button off the top of the Reels tab and closes up the gap. The rest of the bar stays.",
@@ -40930,11 +40981,11 @@ public final class L10nTranslations {
                     "Tocar em um v\u00eddeo do feed para pausar");
             table.put("Tap an account to open its profile, where its follow button cancels the request. Instagram asks before it does.",
                     "Toque em uma conta para abrir o perfil dela, onde o bot\u00e3o de seguir cancela a solicita\u00e7\u00e3o. O Instagram pergunta antes.");
-            table.put("Tap sound on the tab bar",
-                    "Som de toque na barra de abas");
         }
 
         private static void fill41(Map<String, String> table) {
+            table.put("Tap sound on the tab bar",
+                    "Som de toque na barra de abas");
             table.put("Tap sound volume",
                     "Volume do som de toque");
             table.put("Tap the middle to pause",
@@ -41053,11 +41104,11 @@ public final class L10nTranslations {
                     "O arquivo de emojis n\u00e3o est\u00e1 neste celular, ent\u00e3o aparecem os emojis do seu celular. Os backups das configura\u00e7\u00f5es n\u00e3o o incluem, ent\u00e3o escolha-o de novo aqui.");
             table.put("The file %1$s couldn't be removed. Delete it from %2$s to turn HushGram back on.",
                     "N\u00e3o foi poss\u00edvel remover o arquivo %1$s. Exclua-o de %2$s para reativar o HushGram.");
-            table.put("The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.",
-                    "Os filtros no topo de Salvos e abaixo de uma pesquisa ficam na cor que voc\u00ea escolheu, e o que est\u00e1 em uso \u00e9 preenchido com ela. Reinicie o Instagram para ver a mudan\u00e7a.");
         }
 
         private static void fill42(Map<String, String> table) {
+            table.put("The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.",
+                    "Os filtros no topo de Salvos e abaixo de uma pesquisa ficam na cor que voc\u00ea escolheu, e o que est\u00e1 em uso \u00e9 preenchido com ela. Reinicie o Instagram para ver a mudan\u00e7a.");
             table.put("The font picked under Font, in bold. Bold while Instagram's own is picked there.",
                     "A fonte escolhida em Fonte, em negrito. Negrito enquanto a do Instagram estiver escolhida l\u00e1.");
             table.put("The glass takes Instagram's own colors, dark or light with its theme.",
@@ -41176,11 +41227,11 @@ public final class L10nTranslations {
                     "A bio mudou");
             table.put("There's no diagnostic data to clear.",
                     "N\u00e3o h\u00e1 dados de diagn\u00f3stico para limpar.");
-            table.put("There's no diagnostic data to put back.",
-                    "N\u00e3o h\u00e1 dados de diagn\u00f3stico para restaurar.");
         }
 
         private static void fill43(Map<String, String> table) {
+            table.put("There's no diagnostic data to put back.",
+                    "N\u00e3o h\u00e1 dados de diagn\u00f3stico para restaurar.");
             table.put("There's no file picker. Your settings haven't changed.",
                     "N\u00e3o h\u00e1 seletor de arquivos. Configura\u00e7\u00f5es sem mudan\u00e7a.");
             table.put("These settings are locked. Ask to unlock first.",
@@ -41299,11 +41350,11 @@ public final class L10nTranslations {
                     "Desative para um desfoque simples, sem o vidro redondo atr\u00e1s dos bot\u00f5es no topo de um chat.");
             table.put("Turn it off to leave a chat's top bar as Instagram draws it, with no frosted band behind it. The round glass buttons and the glass message bar stay.",
                     "Desative para deixar a barra superior de um chat como o Instagram a desenha, sem a faixa de vidro fosco atr\u00e1s. Os bot\u00f5es redondos de vidro e a barra de mensagem de vidro continuam.");
-            table.put("Turn off HDR brightness boosts",
-                    "Desativar o refor\u00e7o de brilho HDR");
         }
 
         private static void fill44(Map<String, String> table) {
+            table.put("Turn off HDR brightness boosts",
+                    "Desativar o refor\u00e7o de brilho HDR");
             table.put("Turn off Hide the Search tab and restart.",
                     "Desative Ocultar a aba Pesquisar e reinicie.");
             table.put("Turn off Material look to use this choice.",
@@ -41364,6 +41415,8 @@ public final class L10nTranslations {
                     "Desligar o bloqueio");
             table.put("Turns Instagram's blue, on Follow buttons, links and the like, into the color you pick below. Restart Instagram to see the change.",
                     "Troca o azul do Instagram nos bot\u00f5es Seguir, nos links e afins pela cor que voc\u00ea escolher abaixo. Reinicie o Instagram para ver a mudan\u00e7a.");
+            table.put("Turns off two helpers Instagram uses to keep running after you leave it. Android can then close it sooner. Instagram may open a little slower after a while away, and notifications still arrive.",
+                    "Desliga dois ajudantes que o Instagram usa para continuar rodando depois que voc\u00ea sai. Assim o Android pode fech\u00e1-lo mais cedo. O Instagram pode abrir um pouco mais devagar depois de um tempo sem uso, e as notifica\u00e7\u00f5es continuam chegando.");
             table.put("Turns the switches that keep what you do to yourself on or off in one go, like View stories anonymously and Hide that you're typing. Each one keeps its own switch.",
                     "Liga ou desliga de uma vez as chaves que mant\u00eam o que voc\u00ea faz s\u00f3 para voc\u00ea, como Ver Stories anonimamente e Ocultar que voc\u00ea est\u00e1 digitando. Cada uma mant\u00e9m a pr\u00f3pria chave.");
             table.put("Twice as thick",
@@ -41420,13 +41473,13 @@ public final class L10nTranslations {
                     "Desbloqueio pedido");
             table.put("Unlock this chat",
                     "Desbloquear esta conversa");
+        }
+
+        private static void fill45(Map<String, String> table) {
             table.put("Unlock this collection",
                     "Desbloquear esta cole\u00e7\u00e3o");
             table.put("Unlock with",
                     "Desbloquear com");
-        }
-
-        private static void fill45(Map<String, String> table) {
             table.put("Unlock your messages",
                     "Desbloquear suas mensagens");
             table.put("Unmute all",
@@ -41543,13 +41596,13 @@ public final class L10nTranslations {
                     "Hist\u00f3rico do que voc\u00ea viu");
             table.put("Viewing history cleared.",
                     "Hist\u00f3rico apagado.");
+        }
+
+        private static void fill46(Map<String, String> table) {
             table.put("Viewing, sound and the stories tray.",
                     "Visualiza\u00e7\u00e3o, som e a bandeja de stories.");
             table.put("Views aren't looked at",
                     "Visualiza\u00e7\u00f5es n\u00e3o s\u00e3o consideradas");
-        }
-
-        private static void fill46(Map<String, String> table) {
             table.put("Voice message",
                     "Mensagem de voz");
             table.put("Volume up still raises the phone's volume, but a muted reel stays muted until you unmute it.",
@@ -41666,13 +41719,13 @@ public final class L10nTranslations {
                     "Com Parar a rolagem no Reels ligado, os reels abertos de Busca, Explorar, uma hashtag ou um local continuam avan\u00e7ando quando voc\u00ea desliza.");
             table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
                     "Com Parar a rolagem no Reels ligado, os reels abertos de um perfil continuam avan\u00e7ando quando voc\u00ea desliza.");
+        }
+
+        private static void fill47(Map<String, String> table) {
             table.put("With Stop Reels scrolling on, reels you open from a song or audio page still move on when you swipe.",
                     "Com Parar a rolagem no Reels ligado, os reels abertos da p\u00e1gina de uma m\u00fasica ou \u00e1udio continuam avan\u00e7ando quando voc\u00ea desliza.");
             table.put("With a large font or display size, the reply box and buttons at the bottom of a story sit in the space under it instead of covering the story.",
                     "Com fonte ou tamanho de tela grandes, a caixa de resposta e os bot\u00f5es na parte de baixo de um story ficam no espa\u00e7o abaixo dele, em vez de cobrir o story.");
-        }
-
-        private static void fill47(Map<String, String> table) {
             table.put("With a reel's comments open, tap the reel above them to pause or play it, or hold it to play at 2x. The comments stay open.",
                     "Com os coment\u00e1rios de um reel abertos, toque no reel acima deles para pausar ou reproduzir, ou toque e segure para reproduzir em 2x. Os coment\u00e1rios continuam abertos.");
             table.put("With a reel's comments open, the sound button sits in the reel's bottom right corner, like on feed videos, instead of on top of the comments.",
@@ -41789,6 +41842,9 @@ public final class L10nTranslations {
                     "as permiss\u00f5es do ID de publicidade removidas");
             table.put("the start-up fix for x86 devices",
                     "a corre\u00e7\u00e3o de inicializa\u00e7\u00e3o para dispositivos x86");
+        }
+
+        private static void fill48(Map<String, String> table) {
             table.put("this sound",
                     "este som");
             table.put("\u2713 Shortcut",
@@ -41801,7 +41857,7 @@ public final class L10nTranslations {
         }
 
         static Map<String, String> build() {
-            Map<String, String> table = new HashMap<>(5760);
+            Map<String, String> table = new HashMap<>(5764);
             fill0(table);
             fill1(table);
             fill2(table);
@@ -41850,6 +41906,7 @@ public final class L10nTranslations {
             fill45(table);
             fill46(table);
             fill47(table);
+            fill48(table);
             return table;
         }
 
@@ -46453,6 +46510,8 @@ public final class L10nTranslations {
                     "\u0e2b\u0e22\u0e38\u0e14");
             table.put("Stop Instagram from saying this version is too old.",
                     "\u0e1b\u0e49\u0e2d\u0e07\u0e01\u0e31\u0e19\u0e44\u0e21\u0e48\u0e43\u0e2b\u0e49 Instagram \u0e41\u0e08\u0e49\u0e07\u0e40\u0e15\u0e37\u0e2d\u0e19\u0e27\u0e48\u0e32\u0e40\u0e27\u0e2d\u0e23\u0e4c\u0e0a\u0e31\u0e19\u0e19\u0e35\u0e49\u0e40\u0e01\u0e48\u0e32\u0e40\u0e01\u0e34\u0e19\u0e44\u0e1b");
+            table.put("Stop Instagram's background helpers",
+                    "\u0e2b\u0e22\u0e38\u0e14\u0e15\u0e31\u0e27\u0e0a\u0e48\u0e27\u0e22\u0e40\u0e1a\u0e37\u0e49\u0e2d\u0e07\u0e2b\u0e25\u0e31\u0e07\u0e02\u0e2d\u0e07 Instagram");
             table.put("Stop Reels scrolling",
                     "\u0e2b\u0e22\u0e38\u0e14\u0e01\u0e32\u0e23\u0e40\u0e25\u0e37\u0e48\u0e2d\u0e19\u0e14\u0e39\u0e23\u0e35\u0e25\u0e2a\u0e4c");
             table.put("Stop Story auto-advance",
@@ -46523,11 +46582,11 @@ public final class L10nTranslations {
                     "\u0e2a\u0e15\u0e2d\u0e23\u0e35\u0e48\u0e17\u0e35\u0e48\u0e40\u0e01\u0e47\u0e1a\u0e44\u0e27\u0e49: %1$d \u0e1c\u0e39\u0e49\u0e14\u0e39: %2$d");
             table.put("Stories only",
                     "\u0e2a\u0e15\u0e2d\u0e23\u0e35\u0e48\u0e40\u0e17\u0e48\u0e32\u0e19\u0e31\u0e49\u0e19");
-            table.put("Stories open with sound with the phone on silent or vibrate too. Only the media volume counts.",
-                    "\u0e2a\u0e15\u0e2d\u0e23\u0e35\u0e48\u0e08\u0e30\u0e40\u0e1b\u0e34\u0e14\u0e1e\u0e23\u0e49\u0e2d\u0e21\u0e40\u0e2a\u0e35\u0e22\u0e07\u0e41\u0e21\u0e49\u0e42\u0e17\u0e23\u0e28\u0e31\u0e1e\u0e17\u0e4c\u0e2d\u0e22\u0e39\u0e48\u0e43\u0e19\u0e42\u0e2b\u0e21\u0e14\u0e40\u0e07\u0e35\u0e22\u0e1a\u0e2b\u0e23\u0e37\u0e2d\u0e2a\u0e31\u0e48\u0e19 \u0e19\u0e31\u0e1a\u0e40\u0e09\u0e1e\u0e32\u0e30\u0e23\u0e30\u0e14\u0e31\u0e1a\u0e40\u0e2a\u0e35\u0e22\u0e07\u0e2a\u0e37\u0e48\u0e2d");
         }
 
         private static void fill38(Map<String, String> table) {
+            table.put("Stories open with sound with the phone on silent or vibrate too. Only the media volume counts.",
+                    "\u0e2a\u0e15\u0e2d\u0e23\u0e35\u0e48\u0e08\u0e30\u0e40\u0e1b\u0e34\u0e14\u0e1e\u0e23\u0e49\u0e2d\u0e21\u0e40\u0e2a\u0e35\u0e22\u0e07\u0e41\u0e21\u0e49\u0e42\u0e17\u0e23\u0e28\u0e31\u0e1e\u0e17\u0e4c\u0e2d\u0e22\u0e39\u0e48\u0e43\u0e19\u0e42\u0e2b\u0e21\u0e14\u0e40\u0e07\u0e35\u0e22\u0e1a\u0e2b\u0e23\u0e37\u0e2d\u0e2a\u0e31\u0e48\u0e19 \u0e19\u0e31\u0e1a\u0e40\u0e09\u0e1e\u0e32\u0e30\u0e23\u0e30\u0e14\u0e31\u0e1a\u0e40\u0e2a\u0e35\u0e22\u0e07\u0e2a\u0e37\u0e48\u0e2d");
             table.put("Stories open with their sound on, the same as tapping Instagram's speaker. Your phone's ringer and volume still count, so on silent or with the volume down, stories stay quiet.",
                     "\u0e2a\u0e15\u0e2d\u0e23\u0e35\u0e48\u0e08\u0e30\u0e40\u0e1b\u0e34\u0e14\u0e1e\u0e23\u0e49\u0e2d\u0e21\u0e01\u0e31\u0e1a\u0e40\u0e2a\u0e35\u0e22\u0e07 \u0e40\u0e0a\u0e48\u0e19\u0e40\u0e14\u0e35\u0e22\u0e27\u0e01\u0e31\u0e1a\u0e01\u0e32\u0e23\u0e41\u0e15\u0e30\u0e17\u0e35\u0e48\u0e25\u0e33\u0e42\u0e1e\u0e07\u0e02\u0e2d\u0e07 Instagram \u0e17\u0e31\u0e49\u0e07\u0e19\u0e35\u0e49\u0e40\u0e2a\u0e35\u0e22\u0e07\u0e40\u0e23\u0e35\u0e22\u0e01\u0e40\u0e02\u0e49\u0e32\u0e41\u0e25\u0e30\u0e23\u0e30\u0e14\u0e31\u0e1a\u0e40\u0e2a\u0e35\u0e22\u0e07\u0e02\u0e2d\u0e07\u0e42\u0e17\u0e23\u0e28\u0e31\u0e1e\u0e17\u0e4c\u0e08\u0e30\u0e22\u0e31\u0e07\u0e21\u0e35\u0e1c\u0e25 \u0e14\u0e31\u0e07\u0e19\u0e31\u0e49\u0e19\u0e43\u0e19\u0e42\u0e2b\u0e21\u0e14\u0e40\u0e07\u0e35\u0e22\u0e1a\u0e2b\u0e23\u0e37\u0e2d\u0e40\u0e21\u0e37\u0e48\u0e2d\u0e40\u0e1a\u0e32\u0e40\u0e2a\u0e35\u0e22\u0e07\u0e25\u0e07 \u0e2a\u0e15\u0e2d\u0e23\u0e35\u0e48\u0e08\u0e30\u0e44\u0e21\u0e48\u0e21\u0e35\u0e40\u0e2a\u0e35\u0e22\u0e07");
             table.put("Stories priority",
@@ -46646,11 +46705,11 @@ public final class L10nTranslations {
                     "\u0e40\u0e2d\u0e32\u0e1b\u0e49\u0e32\u0e22\u0e01\u0e33\u0e01\u0e31\u0e1a AI \u0e2d\u0e22\u0e48\u0e32\u0e07 \u201c\u0e42\u0e1b\u0e23\u0e44\u0e1f\u0e25\u0e4c\u0e17\u0e35\u0e48\u0e2a\u0e23\u0e49\u0e32\u0e07\u0e42\u0e14\u0e22 AI\u201d \u0e2d\u0e2d\u0e01\u0e08\u0e32\u0e01\u0e1a\u0e23\u0e23\u0e17\u0e31\u0e14\u0e17\u0e35\u0e48\u0e21\u0e35\u0e0a\u0e37\u0e48\u0e2d\u0e1c\u0e39\u0e49\u0e41\u0e2a\u0e14\u0e07\u0e04\u0e27\u0e32\u0e21\u0e04\u0e34\u0e14\u0e40\u0e2b\u0e47\u0e19 \u0e0a\u0e37\u0e48\u0e2d\u0e41\u0e25\u0e30\u0e40\u0e27\u0e25\u0e32\u0e22\u0e31\u0e07\u0e2d\u0e22\u0e39\u0e48");
             table.put("Takes Create off the tab bar and closes up the gap. Restart Instagram to see the change.",
                     "\u0e19\u0e33 \"\u0e2a\u0e23\u0e49\u0e32\u0e07\" \u0e2d\u0e2d\u0e01\u0e08\u0e32\u0e01\u0e41\u0e16\u0e1a\u0e41\u0e17\u0e47\u0e1a\u0e41\u0e25\u0e30\u0e1b\u0e34\u0e14\u0e0a\u0e48\u0e2d\u0e07\u0e27\u0e48\u0e32\u0e07 \u0e42\u0e1b\u0e23\u0e14\u0e23\u0e35\u0e2a\u0e15\u0e32\u0e23\u0e4c\u0e17 Instagram \u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e14\u0e39\u0e01\u0e32\u0e23\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19\u0e41\u0e1b\u0e25\u0e07");
-            table.put("Takes Draw off the menu the plus button opens in a chat's message bar.",
-                    "\u0e19\u0e33 \"\u0e27\u0e32\u0e14\" \u0e2d\u0e2d\u0e01\u0e08\u0e32\u0e01\u0e40\u0e21\u0e19\u0e39\u0e17\u0e35\u0e48\u0e40\u0e1b\u0e34\u0e14\u0e14\u0e49\u0e27\u0e22\u0e1b\u0e38\u0e48\u0e21\u0e40\u0e04\u0e23\u0e37\u0e48\u0e2d\u0e07\u0e2b\u0e21\u0e32\u0e22\u0e1a\u0e27\u0e01\u0e43\u0e19\u0e41\u0e16\u0e1a\u0e02\u0e49\u0e2d\u0e04\u0e27\u0e32\u0e21\u0e02\u0e2d\u0e07\u0e41\u0e0a\u0e17");
         }
 
         private static void fill39(Map<String, String> table) {
+            table.put("Takes Draw off the menu the plus button opens in a chat's message bar.",
+                    "\u0e19\u0e33 \"\u0e27\u0e32\u0e14\" \u0e2d\u0e2d\u0e01\u0e08\u0e32\u0e01\u0e40\u0e21\u0e19\u0e39\u0e17\u0e35\u0e48\u0e40\u0e1b\u0e34\u0e14\u0e14\u0e49\u0e27\u0e22\u0e1b\u0e38\u0e48\u0e21\u0e40\u0e04\u0e23\u0e37\u0e48\u0e2d\u0e07\u0e2b\u0e21\u0e32\u0e22\u0e1a\u0e27\u0e01\u0e43\u0e19\u0e41\u0e16\u0e1a\u0e02\u0e49\u0e2d\u0e04\u0e27\u0e32\u0e21\u0e02\u0e2d\u0e07\u0e41\u0e0a\u0e17");
             table.put("Takes GIFs and stickers out of comments, and the GIF button off the comment box. A comment with words keeps them. One that's only a GIF goes, along with its replies.",
                     "\u0e19\u0e33 GIF \u0e41\u0e25\u0e30\u0e2a\u0e15\u0e34\u0e01\u0e40\u0e01\u0e2d\u0e23\u0e4c\u0e2d\u0e2d\u0e01\u0e08\u0e32\u0e01\u0e04\u0e27\u0e32\u0e21\u0e04\u0e34\u0e14\u0e40\u0e2b\u0e47\u0e19 \u0e23\u0e27\u0e21\u0e16\u0e36\u0e07\u0e19\u0e33\u0e1b\u0e38\u0e48\u0e21 GIF \u0e2d\u0e2d\u0e01\u0e08\u0e32\u0e01\u0e0a\u0e48\u0e2d\u0e07\u0e41\u0e2a\u0e14\u0e07\u0e04\u0e27\u0e32\u0e21\u0e04\u0e34\u0e14\u0e40\u0e2b\u0e47\u0e19\u0e14\u0e49\u0e27\u0e22 \u0e04\u0e27\u0e32\u0e21\u0e04\u0e34\u0e14\u0e40\u0e2b\u0e47\u0e19\u0e17\u0e35\u0e48\u0e21\u0e35\u0e02\u0e49\u0e2d\u0e04\u0e27\u0e32\u0e21\u0e08\u0e30\u0e22\u0e31\u0e07\u0e04\u0e07\u0e21\u0e35\u0e02\u0e49\u0e2d\u0e04\u0e27\u0e32\u0e21\u0e2d\u0e22\u0e39\u0e48 \u0e2a\u0e48\u0e27\u0e19\u0e04\u0e27\u0e32\u0e21\u0e04\u0e34\u0e14\u0e40\u0e2b\u0e47\u0e19\u0e17\u0e35\u0e48\u0e21\u0e35\u0e40\u0e09\u0e1e\u0e32\u0e30 GIF \u0e08\u0e30\u0e2b\u0e32\u0e22\u0e44\u0e1b\u0e1e\u0e23\u0e49\u0e2d\u0e21\u0e01\u0e31\u0e1a\u0e02\u0e49\u0e2d\u0e04\u0e27\u0e32\u0e21\u0e15\u0e2d\u0e1a\u0e01\u0e25\u0e31\u0e1a");
             table.put("Takes Home off the tab bar. Your Start tab opens wherever Home would, so pick one other than Home that's on the bar, or Home stays. Restart Instagram to see the change.",
@@ -46769,11 +46828,11 @@ public final class L10nTranslations {
                     "\u0e19\u0e33\u0e04\u0e19\u0e17\u0e35\u0e48\u0e41\u0e19\u0e30\u0e19\u0e33\u0e2d\u0e2d\u0e01\u0e08\u0e32\u0e01\u0e2b\u0e19\u0e49\u0e32\u0e02\u0e49\u0e2d\u0e04\u0e27\u0e32\u0e21\u0e43\u0e2b\u0e21\u0e48\u0e41\u0e25\u0e30\u0e01\u0e25\u0e38\u0e48\u0e21\u0e43\u0e2b\u0e21\u0e48 \u0e01\u0e32\u0e23\u0e04\u0e49\u0e19\u0e2b\u0e32\u0e22\u0e31\u0e07\u0e04\u0e07\u0e2b\u0e32\u0e44\u0e14\u0e49\u0e17\u0e38\u0e01\u0e04\u0e19");
             table.put("Takes the Threads badge from under the bio on other people's profiles. Yours keeps it.",
                     "\u0e19\u0e33\u0e1b\u0e49\u0e32\u0e22 Threads \u0e43\u0e15\u0e49\u0e1b\u0e23\u0e30\u0e27\u0e31\u0e15\u0e34\u0e22\u0e48\u0e2d\u0e2d\u0e2d\u0e01\u0e08\u0e32\u0e01\u0e42\u0e1b\u0e23\u0e44\u0e1f\u0e25\u0e4c\u0e02\u0e2d\u0e07\u0e04\u0e19\u0e2d\u0e37\u0e48\u0e19 \u0e42\u0e1b\u0e23\u0e44\u0e1f\u0e25\u0e4c\u0e02\u0e2d\u0e07\u0e04\u0e38\u0e13\u0e22\u0e31\u0e07\u0e04\u0e07\u0e21\u0e35\u0e2d\u0e22\u0e39\u0e48");
-            table.put("Takes the Threads button off the top of profiles, yours included. The menu and the other buttons stay where they were.",
-                    "\u0e19\u0e33\u0e1b\u0e38\u0e48\u0e21 Threads \u0e2d\u0e2d\u0e01\u0e08\u0e32\u0e01\u0e14\u0e49\u0e32\u0e19\u0e1a\u0e19\u0e02\u0e2d\u0e07\u0e42\u0e1b\u0e23\u0e44\u0e1f\u0e25\u0e4c \u0e23\u0e27\u0e21\u0e16\u0e36\u0e07\u0e42\u0e1b\u0e23\u0e44\u0e1f\u0e25\u0e4c\u0e02\u0e2d\u0e07\u0e04\u0e38\u0e13\u0e14\u0e49\u0e27\u0e22 \u0e17\u0e31\u0e49\u0e07\u0e19\u0e35\u0e49\u0e40\u0e21\u0e19\u0e39\u0e41\u0e25\u0e30\u0e1b\u0e38\u0e48\u0e21\u0e2d\u0e37\u0e48\u0e19\u0e46 \u0e08\u0e30\u0e22\u0e31\u0e07\u0e04\u0e07\u0e2d\u0e22\u0e39\u0e48\u0e17\u0e35\u0e48\u0e40\u0e14\u0e34\u0e21");
         }
 
         private static void fill40(Map<String, String> table) {
+            table.put("Takes the Threads button off the top of profiles, yours included. The menu and the other buttons stay where they were.",
+                    "\u0e19\u0e33\u0e1b\u0e38\u0e48\u0e21 Threads \u0e2d\u0e2d\u0e01\u0e08\u0e32\u0e01\u0e14\u0e49\u0e32\u0e19\u0e1a\u0e19\u0e02\u0e2d\u0e07\u0e42\u0e1b\u0e23\u0e44\u0e1f\u0e25\u0e4c \u0e23\u0e27\u0e21\u0e16\u0e36\u0e07\u0e42\u0e1b\u0e23\u0e44\u0e1f\u0e25\u0e4c\u0e02\u0e2d\u0e07\u0e04\u0e38\u0e13\u0e14\u0e49\u0e27\u0e22 \u0e17\u0e31\u0e49\u0e07\u0e19\u0e35\u0e49\u0e40\u0e21\u0e19\u0e39\u0e41\u0e25\u0e30\u0e1b\u0e38\u0e48\u0e21\u0e2d\u0e37\u0e48\u0e19\u0e46 \u0e08\u0e30\u0e22\u0e31\u0e07\u0e04\u0e07\u0e2d\u0e22\u0e39\u0e48\u0e17\u0e35\u0e48\u0e40\u0e14\u0e34\u0e21");
             table.put("Takes the Watch more reels button off the card a reel in your feed shows when it ends. Watch again stays.",
                     "\u0e19\u0e33\u0e1b\u0e38\u0e48\u0e21 \"\u0e14\u0e39\u0e23\u0e35\u0e25\u0e2a\u0e4c\u0e40\u0e1e\u0e34\u0e48\u0e21\u0e40\u0e15\u0e34\u0e21\" \u0e2d\u0e2d\u0e01\u0e08\u0e32\u0e01\u0e01\u0e32\u0e23\u0e4c\u0e14\u0e17\u0e35\u0e48\u0e02\u0e36\u0e49\u0e19\u0e40\u0e21\u0e37\u0e48\u0e2d\u0e23\u0e35\u0e25\u0e2a\u0e4c\u0e43\u0e19\u0e1f\u0e35\u0e14\u0e02\u0e2d\u0e07\u0e04\u0e38\u0e13\u0e40\u0e25\u0e48\u0e19\u0e08\u0e1a \u0e1b\u0e38\u0e48\u0e21 \"\u0e14\u0e39\u0e2d\u0e35\u0e01\u0e04\u0e23\u0e31\u0e49\u0e07\" \u0e22\u0e31\u0e07\u0e2d\u0e22\u0e39\u0e48");
             table.put("Takes the Your algorithm button off the top of the Reels tab and closes up the gap. The rest of the bar stays.",
@@ -46892,11 +46951,11 @@ public final class L10nTranslations {
                     "\u0e41\u0e15\u0e30\u0e27\u0e34\u0e14\u0e35\u0e42\u0e2d\u0e1a\u0e19\u0e1f\u0e35\u0e14\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e2b\u0e22\u0e38\u0e14\u0e0a\u0e31\u0e48\u0e27\u0e04\u0e23\u0e32\u0e27");
             table.put("Tap an account to open its profile, where its follow button cancels the request. Instagram asks before it does.",
                     "\u0e41\u0e15\u0e30\u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e40\u0e1b\u0e34\u0e14\u0e42\u0e1b\u0e23\u0e44\u0e1f\u0e25\u0e4c \u0e0b\u0e36\u0e48\u0e07\u0e1b\u0e38\u0e48\u0e21\u0e15\u0e34\u0e14\u0e15\u0e32\u0e21\u0e02\u0e2d\u0e07\u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e19\u0e31\u0e49\u0e19\u0e08\u0e30\u0e22\u0e01\u0e40\u0e25\u0e34\u0e01\u0e04\u0e33\u0e02\u0e2d\u0e44\u0e14\u0e49 Instagram \u0e08\u0e30\u0e16\u0e32\u0e21\u0e01\u0e48\u0e2d\u0e19\u0e22\u0e01\u0e40\u0e25\u0e34\u0e01");
-            table.put("Tap sound on the tab bar",
-                    "\u0e40\u0e2a\u0e35\u0e22\u0e07\u0e41\u0e15\u0e30\u0e1a\u0e19\u0e41\u0e16\u0e1a\u0e41\u0e17\u0e47\u0e1a");
         }
 
         private static void fill41(Map<String, String> table) {
+            table.put("Tap sound on the tab bar",
+                    "\u0e40\u0e2a\u0e35\u0e22\u0e07\u0e41\u0e15\u0e30\u0e1a\u0e19\u0e41\u0e16\u0e1a\u0e41\u0e17\u0e47\u0e1a");
             table.put("Tap sound volume",
                     "\u0e23\u0e30\u0e14\u0e31\u0e1a\u0e40\u0e2a\u0e35\u0e22\u0e07\u0e41\u0e15\u0e30");
             table.put("Tap the middle to pause",
@@ -47015,11 +47074,11 @@ public final class L10nTranslations {
                     "\u0e44\u0e21\u0e48\u0e21\u0e35\u0e44\u0e1f\u0e25\u0e4c\u0e2d\u0e35\u0e42\u0e21\u0e08\u0e34\u0e43\u0e19\u0e42\u0e17\u0e23\u0e28\u0e31\u0e1e\u0e17\u0e4c\u0e40\u0e04\u0e23\u0e37\u0e48\u0e2d\u0e07\u0e19\u0e35\u0e49 \u0e08\u0e36\u0e07\u0e41\u0e2a\u0e14\u0e07\u0e2d\u0e35\u0e42\u0e21\u0e08\u0e34\u0e02\u0e2d\u0e07\u0e42\u0e17\u0e23\u0e28\u0e31\u0e1e\u0e17\u0e4c\u0e41\u0e17\u0e19 \u0e01\u0e32\u0e23\u0e2a\u0e33\u0e23\u0e2d\u0e07\u0e01\u0e32\u0e23\u0e15\u0e31\u0e49\u0e07\u0e04\u0e48\u0e32\u0e44\u0e21\u0e48\u0e44\u0e14\u0e49\u0e23\u0e27\u0e21\u0e44\u0e1f\u0e25\u0e4c\u0e19\u0e35\u0e49\u0e44\u0e27\u0e49 \u0e43\u0e2b\u0e49\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e2d\u0e35\u0e01\u0e04\u0e23\u0e31\u0e49\u0e07\u0e17\u0e35\u0e48\u0e19\u0e35\u0e48");
             table.put("The file %1$s couldn't be removed. Delete it from %2$s to turn HushGram back on.",
                     "\u0e44\u0e21\u0e48\u0e2a\u0e32\u0e21\u0e32\u0e23\u0e16\u0e25\u0e1a\u0e44\u0e1f\u0e25\u0e4c %1$s \u0e44\u0e14\u0e49 \u0e25\u0e1a\u0e44\u0e1f\u0e25\u0e4c\u0e19\u0e35\u0e49\u0e2d\u0e2d\u0e01\u0e08\u0e32\u0e01 %2$s \u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e40\u0e1b\u0e34\u0e14\u0e43\u0e0a\u0e49\u0e07\u0e32\u0e19 HushGram \u0e2d\u0e35\u0e01\u0e04\u0e23\u0e31\u0e49\u0e07");
-            table.put("The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.",
-                    "\u0e15\u0e31\u0e27\u0e01\u0e23\u0e2d\u0e07\u0e14\u0e49\u0e32\u0e19\u0e1a\u0e19\u0e02\u0e2d\u0e07\u0e17\u0e35\u0e48\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e44\u0e27\u0e49\u0e41\u0e25\u0e30\u0e43\u0e15\u0e49\u0e01\u0e32\u0e23\u0e04\u0e49\u0e19\u0e2b\u0e32\u0e08\u0e30\u0e40\u0e1b\u0e47\u0e19\u0e2a\u0e35\u0e17\u0e35\u0e48\u0e04\u0e38\u0e13\u0e40\u0e25\u0e37\u0e2d\u0e01 \u0e41\u0e25\u0e30\u0e15\u0e31\u0e27\u0e01\u0e23\u0e2d\u0e07\u0e17\u0e35\u0e48\u0e43\u0e0a\u0e49\u0e2d\u0e22\u0e39\u0e48\u0e08\u0e30\u0e40\u0e15\u0e34\u0e21\u0e14\u0e49\u0e27\u0e22\u0e2a\u0e35\u0e19\u0e31\u0e49\u0e19 \u0e42\u0e1b\u0e23\u0e14\u0e23\u0e35\u0e2a\u0e15\u0e32\u0e23\u0e4c\u0e17 Instagram \u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e14\u0e39\u0e01\u0e32\u0e23\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19\u0e41\u0e1b\u0e25\u0e07");
         }
 
         private static void fill42(Map<String, String> table) {
+            table.put("The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.",
+                    "\u0e15\u0e31\u0e27\u0e01\u0e23\u0e2d\u0e07\u0e14\u0e49\u0e32\u0e19\u0e1a\u0e19\u0e02\u0e2d\u0e07\u0e17\u0e35\u0e48\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e44\u0e27\u0e49\u0e41\u0e25\u0e30\u0e43\u0e15\u0e49\u0e01\u0e32\u0e23\u0e04\u0e49\u0e19\u0e2b\u0e32\u0e08\u0e30\u0e40\u0e1b\u0e47\u0e19\u0e2a\u0e35\u0e17\u0e35\u0e48\u0e04\u0e38\u0e13\u0e40\u0e25\u0e37\u0e2d\u0e01 \u0e41\u0e25\u0e30\u0e15\u0e31\u0e27\u0e01\u0e23\u0e2d\u0e07\u0e17\u0e35\u0e48\u0e43\u0e0a\u0e49\u0e2d\u0e22\u0e39\u0e48\u0e08\u0e30\u0e40\u0e15\u0e34\u0e21\u0e14\u0e49\u0e27\u0e22\u0e2a\u0e35\u0e19\u0e31\u0e49\u0e19 \u0e42\u0e1b\u0e23\u0e14\u0e23\u0e35\u0e2a\u0e15\u0e32\u0e23\u0e4c\u0e17 Instagram \u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e14\u0e39\u0e01\u0e32\u0e23\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19\u0e41\u0e1b\u0e25\u0e07");
             table.put("The font picked under Font, in bold. Bold while Instagram's own is picked there.",
                     "\u0e41\u0e1a\u0e1a\u0e2d\u0e31\u0e01\u0e29\u0e23\u0e17\u0e35\u0e48\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e44\u0e27\u0e49\u0e43\u0e19 \u0e41\u0e1a\u0e1a\u0e2d\u0e31\u0e01\u0e29\u0e23 \u0e40\u0e1b\u0e47\u0e19\u0e15\u0e31\u0e27\u0e2b\u0e19\u0e32 \u0e2b\u0e32\u0e01\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e41\u0e1a\u0e1a\u0e2d\u0e31\u0e01\u0e29\u0e23\u0e02\u0e2d\u0e07 Instagram \u0e44\u0e27\u0e49\u0e17\u0e35\u0e48\u0e19\u0e31\u0e48\u0e19\u0e08\u0e30\u0e40\u0e1b\u0e47\u0e19\u0e15\u0e31\u0e27\u0e2b\u0e19\u0e32");
             table.put("The glass takes Instagram's own colors, dark or light with its theme.",
@@ -47138,11 +47197,11 @@ public final class L10nTranslations {
                     "\u0e1b\u0e23\u0e30\u0e27\u0e31\u0e15\u0e34\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19\u0e44\u0e1b\u0e41\u0e25\u0e49\u0e27");
             table.put("There's no diagnostic data to clear.",
                     "\u0e44\u0e21\u0e48\u0e21\u0e35\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e01\u0e32\u0e23\u0e27\u0e34\u0e19\u0e34\u0e08\u0e09\u0e31\u0e22\u0e17\u0e35\u0e48\u0e08\u0e30\u0e25\u0e49\u0e32\u0e07");
-            table.put("There's no diagnostic data to put back.",
-                    "\u0e44\u0e21\u0e48\u0e21\u0e35\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e01\u0e32\u0e23\u0e27\u0e34\u0e19\u0e34\u0e08\u0e09\u0e31\u0e22\u0e17\u0e35\u0e48\u0e08\u0e30\u0e01\u0e39\u0e49\u0e04\u0e37\u0e19");
         }
 
         private static void fill43(Map<String, String> table) {
+            table.put("There's no diagnostic data to put back.",
+                    "\u0e44\u0e21\u0e48\u0e21\u0e35\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e01\u0e32\u0e23\u0e27\u0e34\u0e19\u0e34\u0e08\u0e09\u0e31\u0e22\u0e17\u0e35\u0e48\u0e08\u0e30\u0e01\u0e39\u0e49\u0e04\u0e37\u0e19");
             table.put("There's no file picker. Your settings haven't changed.",
                     "\u0e44\u0e21\u0e48\u0e21\u0e35\u0e15\u0e31\u0e27\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e44\u0e1f\u0e25\u0e4c \u0e01\u0e32\u0e23\u0e15\u0e31\u0e49\u0e07\u0e04\u0e48\u0e32\u0e02\u0e2d\u0e07\u0e04\u0e38\u0e13\u0e44\u0e21\u0e48\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19\u0e41\u0e1b\u0e25\u0e07");
             table.put("These settings are locked. Ask to unlock first.",
@@ -47261,11 +47320,11 @@ public final class L10nTranslations {
                     "\u0e1b\u0e34\u0e14\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e43\u0e0a\u0e49\u0e40\u0e2d\u0e1f\u0e40\u0e1f\u0e01\u0e15\u0e4c\u0e40\u0e1a\u0e25\u0e2d\u0e18\u0e23\u0e23\u0e21\u0e14\u0e32 \u0e42\u0e14\u0e22\u0e44\u0e21\u0e48\u0e21\u0e35\u0e01\u0e23\u0e30\u0e08\u0e01\u0e17\u0e23\u0e07\u0e01\u0e25\u0e21\u0e2b\u0e25\u0e31\u0e07\u0e1b\u0e38\u0e48\u0e21\u0e17\u0e35\u0e48\u0e14\u0e49\u0e32\u0e19\u0e1a\u0e19\u0e02\u0e2d\u0e07\u0e41\u0e0a\u0e17");
             table.put("Turn it off to leave a chat's top bar as Instagram draws it, with no frosted band behind it. The round glass buttons and the glass message bar stay.",
                     "\u0e1b\u0e34\u0e14\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e43\u0e2b\u0e49\u0e41\u0e16\u0e1a\u0e14\u0e49\u0e32\u0e19\u0e1a\u0e19\u0e02\u0e2d\u0e07\u0e41\u0e0a\u0e17\u0e40\u0e1b\u0e47\u0e19\u0e41\u0e1a\u0e1a\u0e17\u0e35\u0e48 Instagram \u0e41\u0e2a\u0e14\u0e07\u0e15\u0e32\u0e21\u0e1b\u0e01\u0e15\u0e34 \u0e42\u0e14\u0e22\u0e44\u0e21\u0e48\u0e21\u0e35\u0e41\u0e16\u0e1a\u0e01\u0e23\u0e30\u0e08\u0e01\u0e1d\u0e49\u0e32\u0e14\u0e49\u0e32\u0e19\u0e2b\u0e25\u0e31\u0e07 \u0e1b\u0e38\u0e48\u0e21\u0e01\u0e23\u0e30\u0e08\u0e01\u0e17\u0e23\u0e07\u0e01\u0e25\u0e21\u0e41\u0e25\u0e30\u0e41\u0e16\u0e1a\u0e02\u0e49\u0e2d\u0e04\u0e27\u0e32\u0e21\u0e01\u0e23\u0e30\u0e08\u0e01\u0e22\u0e31\u0e07\u0e04\u0e07\u0e2d\u0e22\u0e39\u0e48");
-            table.put("Turn off HDR brightness boosts",
-                    "\u0e1b\u0e34\u0e14\u0e01\u0e32\u0e23\u0e40\u0e23\u0e48\u0e07\u0e04\u0e27\u0e32\u0e21\u0e2a\u0e27\u0e48\u0e32\u0e07 HDR");
         }
 
         private static void fill44(Map<String, String> table) {
+            table.put("Turn off HDR brightness boosts",
+                    "\u0e1b\u0e34\u0e14\u0e01\u0e32\u0e23\u0e40\u0e23\u0e48\u0e07\u0e04\u0e27\u0e32\u0e21\u0e2a\u0e27\u0e48\u0e32\u0e07 HDR");
             table.put("Turn off Hide the Search tab and restart.",
                     "\u0e1b\u0e34\u0e14 \"\u0e0b\u0e48\u0e2d\u0e19\u0e41\u0e17\u0e47\u0e1a\u0e04\u0e49\u0e19\u0e2b\u0e32\" \u0e41\u0e25\u0e49\u0e27\u0e23\u0e35\u0e2a\u0e15\u0e32\u0e23\u0e4c\u0e17");
             table.put("Turn off Material look to use this choice.",
@@ -47326,6 +47385,8 @@ public final class L10nTranslations {
                     "\u0e1b\u0e34\u0e14\u0e01\u0e32\u0e23\u0e25\u0e47\u0e2d\u0e01");
             table.put("Turns Instagram's blue, on Follow buttons, links and the like, into the color you pick below. Restart Instagram to see the change.",
                     "\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19\u0e2a\u0e35\u0e19\u0e49\u0e33\u0e40\u0e07\u0e34\u0e19\u0e02\u0e2d\u0e07 Instagram \u0e1a\u0e19\u0e1b\u0e38\u0e48\u0e21\u0e15\u0e34\u0e14\u0e15\u0e32\u0e21 \u0e25\u0e34\u0e07\u0e01\u0e4c \u0e41\u0e25\u0e30\u0e2d\u0e37\u0e48\u0e19\u0e46 \u0e43\u0e2b\u0e49\u0e40\u0e1b\u0e47\u0e19\u0e2a\u0e35\u0e17\u0e35\u0e48\u0e04\u0e38\u0e13\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07 \u0e42\u0e1b\u0e23\u0e14\u0e23\u0e35\u0e2a\u0e15\u0e32\u0e23\u0e4c\u0e17 Instagram \u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e14\u0e39\u0e01\u0e32\u0e23\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19\u0e41\u0e1b\u0e25\u0e07");
+            table.put("Turns off two helpers Instagram uses to keep running after you leave it. Android can then close it sooner. Instagram may open a little slower after a while away, and notifications still arrive.",
+                    "\u0e1b\u0e34\u0e14\u0e15\u0e31\u0e27\u0e0a\u0e48\u0e27\u0e22\u0e2a\u0e2d\u0e07\u0e15\u0e31\u0e27\u0e17\u0e35\u0e48 Instagram \u0e43\u0e0a\u0e49\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e17\u0e33\u0e07\u0e32\u0e19\u0e15\u0e48\u0e2d\u0e2b\u0e25\u0e31\u0e07\u0e08\u0e32\u0e01\u0e04\u0e38\u0e13\u0e2d\u0e2d\u0e01\u0e08\u0e32\u0e01\u0e41\u0e2d\u0e1b Android \u0e08\u0e36\u0e07\u0e1b\u0e34\u0e14\u0e41\u0e2d\u0e1b\u0e44\u0e14\u0e49\u0e40\u0e23\u0e47\u0e27\u0e02\u0e36\u0e49\u0e19 Instagram \u0e2d\u0e32\u0e08\u0e40\u0e1b\u0e34\u0e14\u0e0a\u0e49\u0e32\u0e25\u0e07\u0e40\u0e25\u0e47\u0e01\u0e19\u0e49\u0e2d\u0e22\u0e2b\u0e25\u0e31\u0e07\u0e08\u0e32\u0e01\u0e44\u0e21\u0e48\u0e44\u0e14\u0e49\u0e43\u0e0a\u0e49\u0e2a\u0e31\u0e01\u0e1e\u0e31\u0e01 \u0e41\u0e25\u0e30\u0e01\u0e32\u0e23\u0e41\u0e08\u0e49\u0e07\u0e40\u0e15\u0e37\u0e2d\u0e19\u0e22\u0e31\u0e07\u0e21\u0e32\u0e16\u0e36\u0e07\u0e15\u0e32\u0e21\u0e1b\u0e01\u0e15\u0e34");
             table.put("Turns the switches that keep what you do to yourself on or off in one go, like View stories anonymously and Hide that you're typing. Each one keeps its own switch.",
                     "\u0e40\u0e1b\u0e34\u0e14\u0e2b\u0e23\u0e37\u0e2d\u0e1b\u0e34\u0e14\u0e2a\u0e27\u0e34\u0e15\u0e0a\u0e4c\u0e17\u0e35\u0e48\u0e23\u0e31\u0e01\u0e29\u0e32\u0e04\u0e27\u0e32\u0e21\u0e40\u0e1b\u0e47\u0e19\u0e2a\u0e48\u0e27\u0e19\u0e15\u0e31\u0e27\u0e43\u0e19\u0e01\u0e32\u0e23\u0e01\u0e23\u0e30\u0e17\u0e33\u0e02\u0e2d\u0e07\u0e04\u0e38\u0e13\u0e17\u0e31\u0e49\u0e07\u0e2b\u0e21\u0e14\u0e43\u0e19\u0e04\u0e23\u0e31\u0e49\u0e07\u0e40\u0e14\u0e35\u0e22\u0e27 \u0e40\u0e0a\u0e48\u0e19 \"\u0e14\u0e39\u0e2a\u0e15\u0e2d\u0e23\u0e35\u0e48\u0e41\u0e1a\u0e1a\u0e44\u0e21\u0e48\u0e23\u0e30\u0e1a\u0e38\u0e15\u0e31\u0e27\u0e15\u0e19\" \u0e41\u0e25\u0e30 \"\u0e0b\u0e48\u0e2d\u0e19\u0e2a\u0e16\u0e32\u0e19\u0e30\u0e01\u0e33\u0e25\u0e31\u0e07\u0e1e\u0e34\u0e21\u0e1e\u0e4c\" \u0e42\u0e14\u0e22\u0e41\u0e15\u0e48\u0e25\u0e30\u0e23\u0e32\u0e22\u0e01\u0e32\u0e23\u0e08\u0e30\u0e22\u0e31\u0e07\u0e04\u0e07\u0e21\u0e35\u0e2a\u0e27\u0e34\u0e15\u0e0a\u0e4c\u0e41\u0e22\u0e01\u0e15\u0e48\u0e32\u0e07\u0e2b\u0e32\u0e01\u0e02\u0e2d\u0e07\u0e15\u0e31\u0e27\u0e40\u0e2d\u0e07");
             table.put("Twice as thick",
@@ -47382,13 +47443,13 @@ public final class L10nTranslations {
                     "\u0e02\u0e2d\u0e1b\u0e25\u0e14\u0e25\u0e47\u0e2d\u0e01\u0e41\u0e25\u0e49\u0e27");
             table.put("Unlock this chat",
                     "\u0e1b\u0e25\u0e14\u0e25\u0e47\u0e2d\u0e04\u0e41\u0e0a\u0e17\u0e19\u0e35\u0e49");
+        }
+
+        private static void fill45(Map<String, String> table) {
             table.put("Unlock this collection",
                     "\u0e1b\u0e25\u0e14\u0e25\u0e47\u0e2d\u0e01\u0e04\u0e2d\u0e25\u0e40\u0e25\u0e01\u0e0a\u0e31\u0e19\u0e19\u0e35\u0e49");
             table.put("Unlock with",
                     "\u0e1b\u0e25\u0e14\u0e25\u0e47\u0e2d\u0e01\u0e14\u0e49\u0e27\u0e22");
-        }
-
-        private static void fill45(Map<String, String> table) {
             table.put("Unlock your messages",
                     "\u0e1b\u0e25\u0e14\u0e25\u0e47\u0e2d\u0e01\u0e02\u0e49\u0e2d\u0e04\u0e27\u0e32\u0e21\u0e02\u0e2d\u0e07\u0e04\u0e38\u0e13");
             table.put("Unmute all",
@@ -47505,13 +47566,13 @@ public final class L10nTranslations {
                     "\u0e1b\u0e23\u0e30\u0e27\u0e31\u0e15\u0e34\u0e01\u0e32\u0e23\u0e23\u0e31\u0e1a\u0e0a\u0e21");
             table.put("Viewing history cleared.",
                     "\u0e25\u0e49\u0e32\u0e07\u0e1b\u0e23\u0e30\u0e27\u0e31\u0e15\u0e34\u0e01\u0e32\u0e23\u0e23\u0e31\u0e1a\u0e0a\u0e21\u0e41\u0e25\u0e49\u0e27");
+        }
+
+        private static void fill46(Map<String, String> table) {
             table.put("Viewing, sound and the stories tray.",
                     "\u0e01\u0e32\u0e23\u0e23\u0e31\u0e1a\u0e0a\u0e21 \u0e40\u0e2a\u0e35\u0e22\u0e07 \u0e41\u0e25\u0e30\u0e41\u0e16\u0e1a\u0e2a\u0e15\u0e2d\u0e23\u0e35\u0e48");
             table.put("Views aren't looked at",
                     "\u0e44\u0e21\u0e48\u0e1e\u0e34\u0e08\u0e32\u0e23\u0e13\u0e32\u0e22\u0e2d\u0e14\u0e14\u0e39");
-        }
-
-        private static void fill46(Map<String, String> table) {
             table.put("Voice message",
                     "\u0e02\u0e49\u0e2d\u0e04\u0e27\u0e32\u0e21\u0e40\u0e2a\u0e35\u0e22\u0e07");
             table.put("Volume up still raises the phone's volume, but a muted reel stays muted until you unmute it.",
@@ -47628,13 +47689,13 @@ public final class L10nTranslations {
                     "\u0e40\u0e21\u0e37\u0e48\u0e2d\u0e40\u0e1b\u0e34\u0e14 \"\u0e2b\u0e22\u0e38\u0e14\u0e01\u0e32\u0e23\u0e40\u0e25\u0e37\u0e48\u0e2d\u0e19\u0e14\u0e39\u0e23\u0e35\u0e25\u0e2a\u0e4c\" \u0e23\u0e35\u0e25\u0e2a\u0e4c\u0e17\u0e35\u0e48\u0e04\u0e38\u0e13\u0e40\u0e1b\u0e34\u0e14\u0e08\u0e32\u0e01\u0e01\u0e32\u0e23\u0e04\u0e49\u0e19\u0e2b\u0e32, \u0e2a\u0e33\u0e23\u0e27\u0e08, \u0e41\u0e2e\u0e0a\u0e41\u0e17\u0e47\u0e01 \u0e2b\u0e23\u0e37\u0e2d\u0e15\u0e33\u0e41\u0e2b\u0e19\u0e48\u0e07\u0e17\u0e35\u0e48\u0e15\u0e31\u0e49\u0e07\u0e08\u0e30\u0e22\u0e31\u0e07\u0e04\u0e07\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19\u0e44\u0e1b\u0e40\u0e21\u0e37\u0e48\u0e2d\u0e04\u0e38\u0e13\u0e1b\u0e31\u0e14\u0e2b\u0e19\u0e49\u0e32\u0e08\u0e2d");
             table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
                     "\u0e40\u0e21\u0e37\u0e48\u0e2d\u0e40\u0e1b\u0e34\u0e14 \"\u0e2b\u0e22\u0e38\u0e14\u0e01\u0e32\u0e23\u0e40\u0e25\u0e37\u0e48\u0e2d\u0e19\u0e14\u0e39\u0e23\u0e35\u0e25\u0e2a\u0e4c\" \u0e23\u0e35\u0e25\u0e2a\u0e4c\u0e17\u0e35\u0e48\u0e04\u0e38\u0e13\u0e40\u0e1b\u0e34\u0e14\u0e08\u0e32\u0e01\u0e42\u0e1b\u0e23\u0e44\u0e1f\u0e25\u0e4c\u0e08\u0e30\u0e22\u0e31\u0e07\u0e04\u0e07\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19\u0e44\u0e1b\u0e40\u0e21\u0e37\u0e48\u0e2d\u0e04\u0e38\u0e13\u0e1b\u0e31\u0e14\u0e2b\u0e19\u0e49\u0e32\u0e08\u0e2d");
+        }
+
+        private static void fill47(Map<String, String> table) {
             table.put("With Stop Reels scrolling on, reels you open from a song or audio page still move on when you swipe.",
                     "\u0e40\u0e21\u0e37\u0e48\u0e2d\u0e40\u0e1b\u0e34\u0e14 \"\u0e2b\u0e22\u0e38\u0e14\u0e01\u0e32\u0e23\u0e40\u0e25\u0e37\u0e48\u0e2d\u0e19\u0e14\u0e39\u0e23\u0e35\u0e25\u0e2a\u0e4c\" \u0e23\u0e35\u0e25\u0e2a\u0e4c\u0e17\u0e35\u0e48\u0e04\u0e38\u0e13\u0e40\u0e1b\u0e34\u0e14\u0e08\u0e32\u0e01\u0e2b\u0e19\u0e49\u0e32\u0e40\u0e1e\u0e25\u0e07\u0e2b\u0e23\u0e37\u0e2d\u0e2b\u0e19\u0e49\u0e32\u0e40\u0e2a\u0e35\u0e22\u0e07\u0e08\u0e30\u0e22\u0e31\u0e07\u0e04\u0e07\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19\u0e44\u0e1b\u0e40\u0e21\u0e37\u0e48\u0e2d\u0e04\u0e38\u0e13\u0e1b\u0e31\u0e14\u0e2b\u0e19\u0e49\u0e32\u0e08\u0e2d");
             table.put("With a large font or display size, the reply box and buttons at the bottom of a story sit in the space under it instead of covering the story.",
                     "\u0e40\u0e21\u0e37\u0e48\u0e2d\u0e43\u0e0a\u0e49\u0e1f\u0e2d\u0e19\u0e15\u0e4c\u0e2b\u0e23\u0e37\u0e2d\u0e02\u0e19\u0e32\u0e14\u0e01\u0e32\u0e23\u0e41\u0e2a\u0e14\u0e07\u0e1c\u0e25\u0e43\u0e2b\u0e0d\u0e48 \u0e0a\u0e48\u0e2d\u0e07\u0e15\u0e2d\u0e1a\u0e01\u0e25\u0e31\u0e1a\u0e41\u0e25\u0e30\u0e1b\u0e38\u0e48\u0e21\u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07\u0e2a\u0e15\u0e2d\u0e23\u0e35\u0e48\u0e08\u0e30\u0e2d\u0e22\u0e39\u0e48\u0e43\u0e19\u0e1e\u0e37\u0e49\u0e19\u0e17\u0e35\u0e48\u0e27\u0e48\u0e32\u0e07\u0e43\u0e15\u0e49\u0e2a\u0e15\u0e2d\u0e23\u0e35\u0e48 \u0e41\u0e17\u0e19\u0e17\u0e35\u0e48\u0e08\u0e30\u0e1a\u0e31\u0e07\u0e2a\u0e15\u0e2d\u0e23\u0e35\u0e48");
-        }
-
-        private static void fill47(Map<String, String> table) {
             table.put("With a reel's comments open, tap the reel above them to pause or play it, or hold it to play at 2x. The comments stay open.",
                     "\u0e02\u0e13\u0e30\u0e40\u0e1b\u0e34\u0e14\u0e04\u0e27\u0e32\u0e21\u0e04\u0e34\u0e14\u0e40\u0e2b\u0e47\u0e19\u0e02\u0e2d\u0e07\u0e23\u0e35\u0e25\u0e2a\u0e4c \u0e41\u0e15\u0e30\u0e23\u0e35\u0e25\u0e2a\u0e4c\u0e14\u0e49\u0e32\u0e19\u0e1a\u0e19\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e2b\u0e22\u0e38\u0e14\u0e0a\u0e31\u0e48\u0e27\u0e04\u0e23\u0e32\u0e27\u0e2b\u0e23\u0e37\u0e2d\u0e40\u0e25\u0e48\u0e19 \u0e2b\u0e23\u0e37\u0e2d\u0e01\u0e14\u0e04\u0e49\u0e32\u0e07\u0e44\u0e27\u0e49\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e40\u0e25\u0e48\u0e19\u0e17\u0e35\u0e48 2x \u0e04\u0e27\u0e32\u0e21\u0e04\u0e34\u0e14\u0e40\u0e2b\u0e47\u0e19\u0e08\u0e30\u0e22\u0e31\u0e07\u0e40\u0e1b\u0e34\u0e14\u0e2d\u0e22\u0e39\u0e48");
             table.put("With a reel's comments open, the sound button sits in the reel's bottom right corner, like on feed videos, instead of on top of the comments.",
@@ -47751,6 +47812,9 @@ public final class L10nTranslations {
                     "\u0e2a\u0e34\u0e17\u0e18\u0e34\u0e4c\u0e01\u0e32\u0e23\u0e40\u0e02\u0e49\u0e32\u0e16\u0e36\u0e07\u0e23\u0e2b\u0e31\u0e2a\u0e42\u0e06\u0e29\u0e13\u0e32\u0e17\u0e35\u0e48\u0e16\u0e39\u0e01\u0e19\u0e33\u0e2d\u0e2d\u0e01");
             table.put("the start-up fix for x86 devices",
                     "\u0e01\u0e32\u0e23\u0e41\u0e01\u0e49\u0e44\u0e02\u0e1b\u0e31\u0e0d\u0e2b\u0e32\u0e01\u0e32\u0e23\u0e40\u0e23\u0e34\u0e48\u0e21\u0e15\u0e49\u0e19\u0e2a\u0e33\u0e2b\u0e23\u0e31\u0e1a\u0e2d\u0e38\u0e1b\u0e01\u0e23\u0e13\u0e4c x86");
+        }
+
+        private static void fill48(Map<String, String> table) {
             table.put("this sound",
                     "\u0e40\u0e2a\u0e35\u0e22\u0e07\u0e19\u0e35\u0e49");
             table.put("\u2713 Shortcut",
@@ -47763,7 +47827,7 @@ public final class L10nTranslations {
         }
 
         static Map<String, String> build() {
-            Map<String, String> table = new HashMap<>(5760);
+            Map<String, String> table = new HashMap<>(5764);
             fill0(table);
             fill1(table);
             fill2(table);
@@ -47812,6 +47876,7 @@ public final class L10nTranslations {
             fill45(table);
             fill46(table);
             fill47(table);
+            fill48(table);
             return table;
         }
 
@@ -52415,6 +52480,8 @@ public final class L10nTranslations {
                     "Durdur");
             table.put("Stop Instagram from saying this version is too old.",
                     "Instagram'\u0131n bu s\u00fcr\u00fcm\u00fcn \u00e7ok eski oldu\u011funu s\u00f6ylemesini engelle.");
+            table.put("Stop Instagram's background helpers",
+                    "Instagram'\u0131n arka plan yard\u0131mc\u0131lar\u0131n\u0131 durdur");
             table.put("Stop Reels scrolling",
                     "Reels'te kayd\u0131rmay\u0131 durdur");
             table.put("Stop Story auto-advance",
@@ -52485,11 +52552,11 @@ public final class L10nTranslations {
                     "Tutulan hikayeler: %1$d. G\u00f6r\u00fcnt\u00fcleyenler: %2$d.");
             table.put("Stories only",
                     "Yaln\u0131zca hikayeler");
-            table.put("Stories open with sound with the phone on silent or vibrate too. Only the media volume counts.",
-                    "Telefon sessizde ya da titre\u015fimdeyken de hikayeler sesli a\u00e7\u0131l\u0131r. Yaln\u0131zca medya sesi dikkate al\u0131n\u0131r.");
         }
 
         private static void fill38(Map<String, String> table) {
+            table.put("Stories open with sound with the phone on silent or vibrate too. Only the media volume counts.",
+                    "Telefon sessizde ya da titre\u015fimdeyken de hikayeler sesli a\u00e7\u0131l\u0131r. Yaln\u0131zca medya sesi dikkate al\u0131n\u0131r.");
             table.put("Stories open with their sound on, the same as tapping Instagram's speaker. Your phone's ringer and volume still count, so on silent or with the volume down, stories stay quiet.",
                     "Hikayeler, Instagram'\u0131n hoparl\u00f6r\u00fcne dokunmu\u015f gibi sesi a\u00e7\u0131k olarak a\u00e7\u0131l\u0131r. Telefonunuzun zil modu ve ses d\u00fczeyi yine ge\u00e7erlidir, bu y\u00fczden sessizde veya ses kapal\u0131yken hikayeler sessiz kal\u0131r.");
             table.put("Stories priority",
@@ -52608,11 +52675,11 @@ public final class L10nTranslations {
                     "\u201cYapay zeka ile olu\u015fturulmu\u015f profil\u201d ve benzeri yapay zeka etiketlerini yorum yapan\u0131n ad\u0131n\u0131n oldu\u011fu sat\u0131rdan kald\u0131r\u0131r. Ad ve zaman kal\u0131r.");
             table.put("Takes Create off the tab bar and closes up the gap. Restart Instagram to see the change.",
                     "Olu\u015ftur'u sekme \u00e7ubu\u011fundan kald\u0131r\u0131r ve bo\u015flu\u011fu kapat\u0131r. De\u011fi\u015fikli\u011fi g\u00f6rmek i\u00e7in Instagram'\u0131 yeniden ba\u015flat.");
-            table.put("Takes Draw off the menu the plus button opens in a chat's message bar.",
-                    "Bir sohbetin mesaj \u00e7ubu\u011fundaki art\u0131 d\u00fc\u011fmesinin a\u00e7t\u0131\u011f\u0131 men\u00fcden \u00c7iz'i kald\u0131r\u0131r.");
         }
 
         private static void fill39(Map<String, String> table) {
+            table.put("Takes Draw off the menu the plus button opens in a chat's message bar.",
+                    "Bir sohbetin mesaj \u00e7ubu\u011fundaki art\u0131 d\u00fc\u011fmesinin a\u00e7t\u0131\u011f\u0131 men\u00fcden \u00c7iz'i kald\u0131r\u0131r.");
             table.put("Takes GIFs and stickers out of comments, and the GIF button off the comment box. A comment with words keeps them. One that's only a GIF goes, along with its replies.",
                     "Yorumlardan GIF'leri ve \u00e7\u0131kartmalar\u0131, yorum kutusundan da GIF d\u00fc\u011fmesini kald\u0131r\u0131r. Yaz\u0131 i\u00e7eren bir yorumun yaz\u0131s\u0131 kal\u0131r. Yaln\u0131zca GIF i\u00e7eren bir yorum, yan\u0131tlar\u0131yla birlikte kaybolur.");
             table.put("Takes Home off the tab bar. Your Start tab opens wherever Home would, so pick one other than Home that's on the bar, or Home stays. Restart Instagram to see the change.",
@@ -52731,11 +52798,11 @@ public final class L10nTranslations {
                     "\u00d6nerilen ki\u015fileri Yeni mesaj ve yeni grup ekranlar\u0131ndan kald\u0131r\u0131r. Arama yine herkesi bulur.");
             table.put("Takes the Threads badge from under the bio on other people's profiles. Yours keeps it.",
                     "Ba\u015fkalar\u0131n\u0131n profillerinde biyografinin alt\u0131ndaki Threads rozetini kald\u0131r\u0131r. Seninki onu korur.");
-            table.put("Takes the Threads button off the top of profiles, yours included. The menu and the other buttons stay where they were.",
-                    "Threads d\u00fc\u011fmesini profillerin \u00fcst\u00fcnden, seninki dahil, kald\u0131r\u0131r. Men\u00fc ve di\u011fer d\u00fc\u011fmeler olduklar\u0131 yerde kal\u0131r.");
         }
 
         private static void fill40(Map<String, String> table) {
+            table.put("Takes the Threads button off the top of profiles, yours included. The menu and the other buttons stay where they were.",
+                    "Threads d\u00fc\u011fmesini profillerin \u00fcst\u00fcnden, seninki dahil, kald\u0131r\u0131r. Men\u00fc ve di\u011fer d\u00fc\u011fmeler olduklar\u0131 yerde kal\u0131r.");
             table.put("Takes the Watch more reels button off the card a reel in your feed shows when it ends. Watch again stays.",
                     "Ak\u0131\u015f\u0131ndaki bir reels bitti\u011finde \u00e7\u0131kan karttan Daha fazla reels izle d\u00fc\u011fmesini kald\u0131r\u0131r. Tekrar izle yerinde kal\u0131r.");
             table.put("Takes the Your algorithm button off the top of the Reels tab and closes up the gap. The rest of the bar stays.",
@@ -52854,11 +52921,11 @@ public final class L10nTranslations {
                     "Duraklatmak i\u00e7in ak\u0131\u015f videosuna dokun");
             table.put("Tap an account to open its profile, where its follow button cancels the request. Instagram asks before it does.",
                     "Profilini a\u00e7mak i\u00e7in bir hesaba dokun. Oradaki takip butonu iste\u011fi iptal eder. Instagram bunu yapmadan \u00f6nce sorar.");
-            table.put("Tap sound on the tab bar",
-                    "Sekme \u00e7ubu\u011funda dokunma sesi");
         }
 
         private static void fill41(Map<String, String> table) {
+            table.put("Tap sound on the tab bar",
+                    "Sekme \u00e7ubu\u011funda dokunma sesi");
             table.put("Tap sound volume",
                     "Dokunma sesi seviyesi");
             table.put("Tap the middle to pause",
@@ -52977,11 +53044,11 @@ public final class L10nTranslations {
                     "Emoji dosyas\u0131 bu telefonda yok, bu y\u00fczden telefonunun emojileri g\u00f6r\u00fcn\u00fcyor. Ayar yedekleri bu dosyay\u0131 i\u00e7ermez, burada yeniden se\u00e7.");
             table.put("The file %1$s couldn't be removed. Delete it from %2$s to turn HushGram back on.",
                     "%1$s dosyas\u0131 kald\u0131r\u0131lamad\u0131. HushGram'u yeniden a\u00e7mak i\u00e7in onu %2$s i\u00e7inden sil.");
-            table.put("The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.",
-                    "Kaydedilenler'in \u00fcst\u00fcndeki ve bir araman\u0131n alt\u0131ndaki filtreler se\u00e7ti\u011fin rengi al\u0131r, kulland\u0131\u011f\u0131n filtre de bu renkle dolar. De\u011fi\u015fikli\u011fi g\u00f6rmek i\u00e7in Instagram'\u0131 yeniden ba\u015flat.");
         }
 
         private static void fill42(Map<String, String> table) {
+            table.put("The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.",
+                    "Kaydedilenler'in \u00fcst\u00fcndeki ve bir araman\u0131n alt\u0131ndaki filtreler se\u00e7ti\u011fin rengi al\u0131r, kulland\u0131\u011f\u0131n filtre de bu renkle dolar. De\u011fi\u015fikli\u011fi g\u00f6rmek i\u00e7in Instagram'\u0131 yeniden ba\u015flat.");
             table.put("The font picked under Font, in bold. Bold while Instagram's own is picked there.",
                     "Yaz\u0131 tipi b\u00f6l\u00fcm\u00fcnde se\u00e7ilen yaz\u0131 tipi, kal\u0131n. Orada Instagram'\u0131n kendi yaz\u0131 tipi se\u00e7iliyken kal\u0131n.");
             table.put("The glass takes Instagram's own colors, dark or light with its theme.",
@@ -53100,11 +53167,11 @@ public final class L10nTranslations {
                     "Biyografisi de\u011fi\u015fti");
             table.put("There's no diagnostic data to clear.",
                     "Temizlenecek tan\u0131lama verisi yok.");
-            table.put("There's no diagnostic data to put back.",
-                    "Geri getirilecek tan\u0131lama verisi yok.");
         }
 
         private static void fill43(Map<String, String> table) {
+            table.put("There's no diagnostic data to put back.",
+                    "Geri getirilecek tan\u0131lama verisi yok.");
             table.put("There's no file picker. Your settings haven't changed.",
                     "Bu telefonda dosya se\u00e7ici yok. Ayarlar\u0131n de\u011fi\u015fmedi.");
             table.put("These settings are locked. Ask to unlock first.",
@@ -53223,11 +53290,11 @@ public final class L10nTranslations {
                     "Bir sohbetin \u00fcst\u00fcndeki d\u00fc\u011fmelerin arkas\u0131nda yuvarlak cam olmadan d\u00fcz bir bulan\u0131kl\u0131k i\u00e7in kapat.");
             table.put("Turn it off to leave a chat's top bar as Instagram draws it, with no frosted band behind it. The round glass buttons and the glass message bar stay.",
                     "Kapat\u0131nca sohbetin \u00fcst \u00e7ubu\u011fu Instagram'\u0131n \u00e7izdi\u011fi gibi kal\u0131r, arkas\u0131nda buzlu cam \u015ferit olmaz. Yuvarlak cam d\u00fc\u011fmeler ve cam mesaj \u00e7ubu\u011fu kal\u0131r.");
-            table.put("Turn off HDR brightness boosts",
-                    "HDR parlakl\u0131k art\u0131\u015f\u0131n\u0131 kapat");
         }
 
         private static void fill44(Map<String, String> table) {
+            table.put("Turn off HDR brightness boosts",
+                    "HDR parlakl\u0131k art\u0131\u015f\u0131n\u0131 kapat");
             table.put("Turn off Hide the Search tab and restart.",
                     "Ara sekmesini gizle'yi kapat ve yeniden ba\u015flat.");
             table.put("Turn off Material look to use this choice.",
@@ -53288,6 +53355,8 @@ public final class L10nTranslations {
                     "Kilidi kapat");
             table.put("Turns Instagram's blue, on Follow buttons, links and the like, into the color you pick below. Restart Instagram to see the change.",
                     "Instagram'\u0131n Takip Et d\u00fc\u011fmelerinde, ba\u011flant\u0131larda ve benzeri yerlerdeki mavisini a\u015fa\u011f\u0131da se\u00e7ti\u011fin renge \u00e7evirir. De\u011fi\u015fikli\u011fi g\u00f6rmek i\u00e7in Instagram'\u0131 yeniden ba\u015flat.");
+            table.put("Turns off two helpers Instagram uses to keep running after you leave it. Android can then close it sooner. Instagram may open a little slower after a while away, and notifications still arrive.",
+                    "Instagram'\u0131n, sen \u00e7\u0131kt\u0131ktan sonra da \u00e7al\u0131\u015fmaya devam etmek i\u00e7in kulland\u0131\u011f\u0131 iki yard\u0131mc\u0131y\u0131 kapat\u0131r. Android de onu daha erken kapatabilir. Bir s\u00fcre kullan\u0131lmad\u0131ktan sonra Instagram biraz daha yava\u015f a\u00e7\u0131labilir, bildirimler gelmeye devam eder.");
             table.put("Turns the switches that keep what you do to yourself on or off in one go, like View stories anonymously and Hide that you're typing. Each one keeps its own switch.",
                     "Yapt\u0131klar\u0131n\u0131 kendine saklayan anahtarlar\u0131, Hikayeleri anonim olarak izle ve Yazd\u0131\u011f\u0131n\u0131 gizle gibi, tek seferde a\u00e7ar veya kapat\u0131r. Her biri kendi anahtar\u0131n\u0131 korur.");
             table.put("Twice as thick",
@@ -53344,13 +53413,13 @@ public final class L10nTranslations {
                     "Kilit a\u00e7ma istendi");
             table.put("Unlock this chat",
                     "Bu sohbetin kilidini a\u00e7");
+        }
+
+        private static void fill45(Map<String, String> table) {
             table.put("Unlock this collection",
                     "Bu koleksiyonun kilidini a\u00e7");
             table.put("Unlock with",
                     "Kilidi \u015fununla a\u00e7");
-        }
-
-        private static void fill45(Map<String, String> table) {
             table.put("Unlock your messages",
                     "Mesajlar\u0131n\u0131n kilidini a\u00e7");
             table.put("Unmute all",
@@ -53467,13 +53536,13 @@ public final class L10nTranslations {
                     "G\u00f6r\u00fcnt\u00fcleme ge\u00e7mi\u015fi");
             table.put("Viewing history cleared.",
                     "G\u00f6r\u00fcnt\u00fcleme ge\u00e7mi\u015fi temizlendi.");
+        }
+
+        private static void fill46(Map<String, String> table) {
             table.put("Viewing, sound and the stories tray.",
                     "\u0130zleme, ses ve hik\u00e2ye tepsisi.");
             table.put("Views aren't looked at",
                     "\u0130zlenmelere bak\u0131lm\u0131yor");
-        }
-
-        private static void fill46(Map<String, String> table) {
             table.put("Voice message",
                     "Sesli mesaj");
             table.put("Volume up still raises the phone's volume, but a muted reel stays muted until you unmute it.",
@@ -53590,13 +53659,13 @@ public final class L10nTranslations {
                     "Reels'te kayd\u0131rmay\u0131 durdur a\u00e7\u0131kken, Arama, Ke\u015ffet, bir hashtag veya bir yerden a\u00e7t\u0131\u011f\u0131n reel'ler kayd\u0131r\u0131nca yine ilerler.");
             table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
                     "Reels'te kayd\u0131rmay\u0131 durdur a\u00e7\u0131kken, bir profilden a\u00e7t\u0131\u011f\u0131n reel'ler kayd\u0131r\u0131nca yine ilerler.");
+        }
+
+        private static void fill47(Map<String, String> table) {
             table.put("With Stop Reels scrolling on, reels you open from a song or audio page still move on when you swipe.",
                     "Reels'te kayd\u0131rmay\u0131 durdur a\u00e7\u0131kken, bir \u015fark\u0131 veya ses sayfas\u0131ndan a\u00e7t\u0131\u011f\u0131n reel'ler kayd\u0131r\u0131nca yine ilerler.");
             table.put("With a large font or display size, the reply box and buttons at the bottom of a story sit in the space under it instead of covering the story.",
                     "Yaz\u0131 tipi veya ekran boyutu b\u00fcy\u00fckken, bir hikayenin alt\u0131ndaki yan\u0131t kutusu ve d\u00fc\u011fmeler hikayeyi kapatmak yerine alt\u0131ndaki bo\u015flukta durur.");
-        }
-
-        private static void fill47(Map<String, String> table) {
             table.put("With a reel's comments open, tap the reel above them to pause or play it, or hold it to play at 2x. The comments stay open.",
                     "Bir reel'in yorumlar\u0131 a\u00e7\u0131kken \u00fcstteki reel'e dokunarak duraklat veya oynat, 2x h\u0131zda oynatmak i\u00e7in de bas\u0131l\u0131 tut. Yorumlar a\u00e7\u0131k kal\u0131r.");
             table.put("With a reel's comments open, the sound button sits in the reel's bottom right corner, like on feed videos, instead of on top of the comments.",
@@ -53713,6 +53782,9 @@ public final class L10nTranslations {
                     "kald\u0131r\u0131lan reklam kimli\u011fi izinleri");
             table.put("the start-up fix for x86 devices",
                     "x86 cihazlar i\u00e7in a\u00e7\u0131l\u0131\u015f d\u00fczeltmesi");
+        }
+
+        private static void fill48(Map<String, String> table) {
             table.put("this sound",
                     "bu ses");
             table.put("\u2713 Shortcut",
@@ -53725,7 +53797,7 @@ public final class L10nTranslations {
         }
 
         static Map<String, String> build() {
-            Map<String, String> table = new HashMap<>(5760);
+            Map<String, String> table = new HashMap<>(5764);
             fill0(table);
             fill1(table);
             fill2(table);
@@ -53774,6 +53846,7 @@ public final class L10nTranslations {
             fill45(table);
             fill46(table);
             fill47(table);
+            fill48(table);
             return table;
         }
 
@@ -58377,6 +58450,8 @@ public final class L10nTranslations {
                     "D\u1eebng");
             table.put("Stop Instagram from saying this version is too old.",
                     "Ng\u0103n Instagram b\u00e1o phi\u00ean b\u1ea3n n\u00e0y \u0111\u00e3 qu\u00e1 c\u0169.");
+            table.put("Stop Instagram's background helpers",
+                    "D\u1eebng c\u00e1c tr\u00ecnh tr\u1ee3 gi\u00fap ch\u1ea1y n\u1ec1n c\u1ee7a Instagram");
             table.put("Stop Reels scrolling",
                     "Ng\u1eebng cu\u1ed9n Reels");
             table.put("Stop Story auto-advance",
@@ -58447,11 +58522,11 @@ public final class L10nTranslations {
                     "Tin \u0111\u00e3 gi\u1eef: %1$d. Ng\u01b0\u1eddi xem: %2$d.");
             table.put("Stories only",
                     "Ch\u1ec9 tin");
-            table.put("Stories open with sound with the phone on silent or vibrate too. Only the media volume counts.",
-                    "Tin v\u1eabn m\u1edf c\u00f3 ti\u1ebfng khi \u0111i\u1ec7n tho\u1ea1i \u1edf ch\u1ebf \u0111\u1ed9 im l\u1eb7ng ho\u1eb7c rung. Ch\u1ec9 \u00e2m l\u01b0\u1ee3ng n\u1ed9i dung nghe nh\u00ecn \u0111\u01b0\u1ee3c t\u00ednh.");
         }
 
         private static void fill38(Map<String, String> table) {
+            table.put("Stories open with sound with the phone on silent or vibrate too. Only the media volume counts.",
+                    "Tin v\u1eabn m\u1edf c\u00f3 ti\u1ebfng khi \u0111i\u1ec7n tho\u1ea1i \u1edf ch\u1ebf \u0111\u1ed9 im l\u1eb7ng ho\u1eb7c rung. Ch\u1ec9 \u00e2m l\u01b0\u1ee3ng n\u1ed9i dung nghe nh\u00ecn \u0111\u01b0\u1ee3c t\u00ednh.");
             table.put("Stories open with their sound on, the same as tapping Instagram's speaker. Your phone's ringer and volume still count, so on silent or with the volume down, stories stay quiet.",
                     "Tin m\u1edf v\u1edbi \u00e2m thanh b\u1eadt, gi\u1ed1ng nh\u01b0 nh\u1ea5n loa c\u1ee7a Instagram. Chu\u00f4ng v\u00e0 \u00e2m l\u01b0\u1ee3ng \u0111i\u1ec7n tho\u1ea1i v\u1eabn c\u00f3 t\u00e1c d\u1ee5ng, n\u00ean \u1edf ch\u1ebf \u0111\u1ed9 im l\u1eb7ng ho\u1eb7c khi h\u1ea1 \u00e2m l\u01b0\u1ee3ng, tin v\u1eabn kh\u00f4ng c\u00f3 ti\u1ebfng.");
             table.put("Stories priority",
@@ -58570,11 +58645,11 @@ public final class L10nTranslations {
                     "B\u1ecf nh\u00e3n \u201cTrang c\u00e1 nh\u00e2n do AI t\u1ea1o\u201d v\u00e0 c\u00e1c nh\u00e3n AI t\u01b0\u01a1ng t\u1ef1 kh\u1ecfi d\u00f2ng c\u00f3 t\u00ean ng\u01b0\u1eddi b\u00ecnh lu\u1eadn. T\u00ean v\u00e0 th\u1eddi gian v\u1eabn gi\u1eef.");
             table.put("Takes Create off the tab bar and closes up the gap. Restart Instagram to see the change.",
                     "G\u1ee1 T\u1ea1o kh\u1ecfi thanh tab v\u00e0 thu h\u1eb9p kho\u1ea3ng tr\u1ed1ng. H\u00e3y kh\u1edfi \u0111\u1ed9ng l\u1ea1i Instagram \u0111\u1ec3 th\u1ea5y thay \u0111\u1ed5i.");
-            table.put("Takes Draw off the menu the plus button opens in a chat's message bar.",
-                    "G\u1ee1 V\u1ebd kh\u1ecfi menu m\u00e0 n\u00fat d\u1ea5u c\u1ed9ng m\u1edf ra trong thanh tin nh\u1eafn c\u1ee7a cu\u1ed9c tr\u00f2 chuy\u1ec7n.");
         }
 
         private static void fill39(Map<String, String> table) {
+            table.put("Takes Draw off the menu the plus button opens in a chat's message bar.",
+                    "G\u1ee1 V\u1ebd kh\u1ecfi menu m\u00e0 n\u00fat d\u1ea5u c\u1ed9ng m\u1edf ra trong thanh tin nh\u1eafn c\u1ee7a cu\u1ed9c tr\u00f2 chuy\u1ec7n.");
             table.put("Takes GIFs and stickers out of comments, and the GIF button off the comment box. A comment with words keeps them. One that's only a GIF goes, along with its replies.",
                     "G\u1ee1 GIF v\u00e0 nh\u00e3n d\u00e1n kh\u1ecfi b\u00ecnh lu\u1eadn, v\u00e0 g\u1ee1 n\u00fat GIF kh\u1ecfi \u00f4 b\u00ecnh lu\u1eadn. B\u00ecnh lu\u1eadn c\u00f3 ch\u1eef v\u1eabn gi\u1eef ph\u1ea7n ch\u1eef. B\u00ecnh lu\u1eadn ch\u1ec9 c\u00f3 GIF s\u1ebd bi\u1ebfn m\u1ea5t c\u00f9ng c\u00e1c c\u00e2u tr\u1ea3 l\u1eddi.");
             table.put("Takes Home off the tab bar. Your Start tab opens wherever Home would, so pick one other than Home that's on the bar, or Home stays. Restart Instagram to see the change.",
@@ -58693,11 +58768,11 @@ public final class L10nTranslations {
                     "G\u1ee1 nh\u1eefng ng\u01b0\u1eddi \u0111\u01b0\u1ee3c g\u1ee3i \u00fd kh\u1ecfi m\u00e0n h\u00ecnh Tin nh\u1eafn m\u1edbi v\u00e0 nh\u00f3m m\u1edbi. T\u00ecm ki\u1ebfm v\u1eabn t\u00ecm \u0111\u01b0\u1ee3c b\u1ea5t k\u1ef3 ai.");
             table.put("Takes the Threads badge from under the bio on other people's profiles. Yours keeps it.",
                     "G\u1ee1 huy hi\u1ec7u Threads b\u00ean d\u01b0\u1edbi ti\u1ec3u s\u1eed tr\u00ean trang c\u00e1 nh\u00e2n c\u1ee7a ng\u01b0\u1eddi kh\u00e1c. Trang c\u1ee7a b\u1ea1n v\u1eabn gi\u1eef.");
-            table.put("Takes the Threads button off the top of profiles, yours included. The menu and the other buttons stay where they were.",
-                    "G\u1ee1 n\u00fat Threads kh\u1ecfi \u0111\u1ea7u trang c\u00e1 nh\u00e2n, k\u1ec3 c\u1ea3 c\u1ee7a b\u1ea1n. Menu v\u00e0 c\u00e1c n\u00fat kh\u00e1c v\u1eabn \u1edf ch\u1ed7 c\u0169.");
         }
 
         private static void fill40(Map<String, String> table) {
+            table.put("Takes the Threads button off the top of profiles, yours included. The menu and the other buttons stay where they were.",
+                    "G\u1ee1 n\u00fat Threads kh\u1ecfi \u0111\u1ea7u trang c\u00e1 nh\u00e2n, k\u1ec3 c\u1ea3 c\u1ee7a b\u1ea1n. Menu v\u00e0 c\u00e1c n\u00fat kh\u00e1c v\u1eabn \u1edf ch\u1ed7 c\u0169.");
             table.put("Takes the Watch more reels button off the card a reel in your feed shows when it ends. Watch again stays.",
                     "B\u1ecf n\u00fat Xem th\u00eam th\u01b0\u1edbc phim kh\u1ecfi th\u1ebb hi\u1ec7n ra khi m\u1ed9t th\u01b0\u1edbc phim trong b\u1ea3ng feed k\u1ebft th\u00fac. N\u00fat Xem l\u1ea1i v\u1eabn gi\u1eef nguy\u00ean.");
             table.put("Takes the Your algorithm button off the top of the Reels tab and closes up the gap. The rest of the bar stays.",
@@ -58816,11 +58891,11 @@ public final class L10nTranslations {
                     "Nh\u1ea5n video b\u1ea3ng feed \u0111\u1ec3 t\u1ea1m d\u1eebng");
             table.put("Tap an account to open its profile, where its follow button cancels the request. Instagram asks before it does.",
                     "Ch\u1ea1m v\u00e0o m\u1ed9t t\u00e0i kho\u1ea3n \u0111\u1ec3 m\u1edf trang c\u00e1 nh\u00e2n, n\u01a1i n\u00fat theo d\u00f5i s\u1ebd h\u1ee7y y\u00eau c\u1ea7u. Instagram s\u1ebd h\u1ecfi tr\u01b0\u1edbc khi h\u1ee7y.");
-            table.put("Tap sound on the tab bar",
-                    "\u00c2m thanh ch\u1ea1m tr\u00ean thanh tab");
         }
 
         private static void fill41(Map<String, String> table) {
+            table.put("Tap sound on the tab bar",
+                    "\u00c2m thanh ch\u1ea1m tr\u00ean thanh tab");
             table.put("Tap sound volume",
                     "\u00c2m l\u01b0\u1ee3ng \u00e2m thanh ch\u1ea1m");
             table.put("Tap the middle to pause",
@@ -58939,11 +59014,11 @@ public final class L10nTranslations {
                     "T\u1ec7p emoji kh\u00f4ng c\u00f3 tr\u00ean \u0111i\u1ec7n tho\u1ea1i n\u00e0y n\u00ean emoji c\u1ee7a \u0111i\u1ec7n tho\u1ea1i \u0111\u01b0\u1ee3c hi\u1ec3n th\u1ecb. B\u1ea3n sao l\u01b0u c\u00e0i \u0111\u1eb7t kh\u00f4ng bao g\u1ed3m t\u1ec7p n\u00e0y, h\u00e3y ch\u1ecdn l\u1ea1i \u1edf \u0111\u00e2y.");
             table.put("The file %1$s couldn't be removed. Delete it from %2$s to turn HushGram back on.",
                     "Kh\u00f4ng x\u00f3a \u0111\u01b0\u1ee3c t\u1ec7p %1$s. H\u00e3y x\u00f3a t\u1ec7p \u0111\u00f3 kh\u1ecfi %2$s \u0111\u1ec3 b\u1eadt l\u1ea1i HushGram.");
-            table.put("The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.",
-                    "C\u00e1c b\u1ed9 l\u1ecdc \u1edf \u0111\u1ea7u m\u1ee5c \u0110\u00e3 l\u01b0u v\u00e0 b\u00ean d\u01b0\u1edbi t\u00ecm ki\u1ebfm l\u1ea5y m\u00e0u b\u1ea1n \u0111\u00e3 ch\u1ecdn, v\u00e0 b\u1ed9 l\u1ecdc \u0111ang d\u00f9ng \u0111\u01b0\u1ee3c t\u00f4 b\u1eb1ng m\u00e0u \u0111\u00f3. Kh\u1edfi \u0111\u1ed9ng l\u1ea1i Instagram \u0111\u1ec3 th\u1ea5y thay \u0111\u1ed5i.");
         }
 
         private static void fill42(Map<String, String> table) {
+            table.put("The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.",
+                    "C\u00e1c b\u1ed9 l\u1ecdc \u1edf \u0111\u1ea7u m\u1ee5c \u0110\u00e3 l\u01b0u v\u00e0 b\u00ean d\u01b0\u1edbi t\u00ecm ki\u1ebfm l\u1ea5y m\u00e0u b\u1ea1n \u0111\u00e3 ch\u1ecdn, v\u00e0 b\u1ed9 l\u1ecdc \u0111ang d\u00f9ng \u0111\u01b0\u1ee3c t\u00f4 b\u1eb1ng m\u00e0u \u0111\u00f3. Kh\u1edfi \u0111\u1ed9ng l\u1ea1i Instagram \u0111\u1ec3 th\u1ea5y thay \u0111\u1ed5i.");
             table.put("The font picked under Font, in bold. Bold while Instagram's own is picked there.",
                     "Ph\u00f4ng ch\u1eef \u0111\u00e3 ch\u1ecdn \u1edf m\u1ee5c Ph\u00f4ng ch\u1eef, in \u0111\u1eadm. L\u00e0 ch\u1eef \u0111\u1eadm khi \u1edf \u0111\u00f3 \u0111ang ch\u1ecdn ph\u00f4ng c\u1ee7a Instagram.");
             table.put("The glass takes Instagram's own colors, dark or light with its theme.",
@@ -59062,11 +59137,11 @@ public final class L10nTranslations {
                     "Ti\u1ec3u s\u1eed \u0111\u00e3 thay \u0111\u1ed5i");
             table.put("There's no diagnostic data to clear.",
                     "Kh\u00f4ng c\u00f3 d\u1eef li\u1ec7u ch\u1ea9n \u0111o\u00e1n \u0111\u1ec3 x\u00f3a.");
-            table.put("There's no diagnostic data to put back.",
-                    "Kh\u00f4ng c\u00f3 d\u1eef li\u1ec7u ch\u1ea9n \u0111o\u00e1n \u0111\u1ec3 kh\u00f4i ph\u1ee5c.");
         }
 
         private static void fill43(Map<String, String> table) {
+            table.put("There's no diagnostic data to put back.",
+                    "Kh\u00f4ng c\u00f3 d\u1eef li\u1ec7u ch\u1ea9n \u0111o\u00e1n \u0111\u1ec3 kh\u00f4i ph\u1ee5c.");
             table.put("There's no file picker. Your settings haven't changed.",
                     "\u0110i\u1ec7n tho\u1ea1i kh\u00f4ng c\u00f3 b\u1ed9 ch\u1ecdn t\u1ec7p. C\u00e0i \u0111\u1eb7t kh\u00f4ng \u0111\u1ed5i.");
             table.put("These settings are locked. Ask to unlock first.",
@@ -59185,11 +59260,11 @@ public final class L10nTranslations {
                     "T\u1eaft \u0111\u1ec3 ch\u1ec9 l\u00e0m m\u1edd \u0111\u01a1n gi\u1ea3n, kh\u00f4ng c\u00f3 k\u00ednh tr\u00f2n sau c\u00e1c n\u00fat \u1edf \u0111\u1ea7u cu\u1ed9c tr\u00f2 chuy\u1ec7n.");
             table.put("Turn it off to leave a chat's top bar as Instagram draws it, with no frosted band behind it. The round glass buttons and the glass message bar stay.",
                     "T\u1eaft \u0111\u1ec3 thanh tr\u00ean c\u00f9ng c\u1ee7a cu\u1ed9c tr\u00f2 chuy\u1ec7n gi\u1eef nguy\u00ean nh\u01b0 Instagram v\u1ebd, kh\u00f4ng c\u00f3 d\u1ea3i k\u00ednh m\u1edd ph\u00eda sau. C\u00e1c n\u00fat k\u00ednh tr\u00f2n v\u00e0 thanh tin nh\u1eafn k\u00ednh v\u1eabn gi\u1eef nguy\u00ean.");
-            table.put("Turn off HDR brightness boosts",
-                    "T\u1eaft t\u0103ng \u0111\u1ed9 s\u00e1ng HDR");
         }
 
         private static void fill44(Map<String, String> table) {
+            table.put("Turn off HDR brightness boosts",
+                    "T\u1eaft t\u0103ng \u0111\u1ed9 s\u00e1ng HDR");
             table.put("Turn off Hide the Search tab and restart.",
                     "\u0110\u1ec3 m\u1edf T\u00ecm ki\u1ebfm, t\u1eaft \u1ea8n tab T\u00ecm ki\u1ebfm r\u1ed3i kh\u1edfi \u0111\u1ed9ng l\u1ea1i.");
             table.put("Turn off Material look to use this choice.",
@@ -59250,6 +59325,8 @@ public final class L10nTranslations {
                     "T\u1eaft kh\u00f3a");
             table.put("Turns Instagram's blue, on Follow buttons, links and the like, into the color you pick below. Restart Instagram to see the change.",
                     "\u0110\u1ed5i m\u00e0u xanh c\u1ee7a Instagram, tr\u00ean n\u00fat Theo d\u00f5i, li\u00ean k\u1ebft v\u00e0 n\u00fat th\u00edch, th\u00e0nh m\u00e0u b\u1ea1n ch\u1ecdn b\u00ean d\u01b0\u1edbi. H\u00e3y kh\u1edfi \u0111\u1ed9ng l\u1ea1i Instagram \u0111\u1ec3 th\u1ea5y thay \u0111\u1ed5i.");
+            table.put("Turns off two helpers Instagram uses to keep running after you leave it. Android can then close it sooner. Instagram may open a little slower after a while away, and notifications still arrive.",
+                    "T\u1eaft hai tr\u00ecnh tr\u1ee3 gi\u00fap m\u00e0 Instagram d\u00f9ng \u0111\u1ec3 ti\u1ebfp t\u1ee5c ch\u1ea1y sau khi b\u1ea1n r\u1eddi \u1ee9ng d\u1ee5ng. Nh\u1edd v\u1eady Android c\u00f3 th\u1ec3 \u0111\u00f3ng n\u00f3 s\u1edbm h\u01a1n. Instagram c\u00f3 th\u1ec3 m\u1edf ch\u1eadm h\u01a1n m\u1ed9t ch\u00fat sau m\u1ed9t th\u1eddi gian kh\u00f4ng d\u00f9ng, v\u00e0 th\u00f4ng b\u00e1o v\u1eabn \u0111\u1ebfn b\u00ecnh th\u01b0\u1eddng.");
             table.put("Turns the switches that keep what you do to yourself on or off in one go, like View stories anonymously and Hide that you're typing. Each one keeps its own switch.",
                     "B\u1eadt ho\u1eb7c t\u1eaft c\u00f9ng l\u00fac c\u00e1c c\u00f4ng t\u1eafc gi\u1eef k\u00edn vi\u1ec7c b\u1ea1n l\u00e0m, nh\u01b0 Xem tin \u1ea9n danh v\u00e0 \u1ea8n vi\u1ec7c b\u1ea1n \u0111ang nh\u1eadp. M\u1ed7i c\u00f4ng t\u1eafc v\u1eabn c\u00f3 n\u00fat ri\u00eang.");
             table.put("Twice as thick",
@@ -59306,13 +59383,13 @@ public final class L10nTranslations {
                     "\u0110\u00e3 y\u00eau c\u1ea7u m\u1edf kh\u00f3a");
             table.put("Unlock this chat",
                     "M\u1edf kh\u00f3a cu\u1ed9c tr\u00f2 chuy\u1ec7n n\u00e0y");
+        }
+
+        private static void fill45(Map<String, String> table) {
             table.put("Unlock this collection",
                     "M\u1edf kh\u00f3a b\u1ed9 s\u01b0u t\u1eadp n\u00e0y");
             table.put("Unlock with",
                     "M\u1edf kh\u00f3a b\u1eb1ng");
-        }
-
-        private static void fill45(Map<String, String> table) {
             table.put("Unlock your messages",
                     "M\u1edf kh\u00f3a tin nh\u1eafn c\u1ee7a b\u1ea1n");
             table.put("Unmute all",
@@ -59429,13 +59506,13 @@ public final class L10nTranslations {
                     "L\u1ecbch s\u1eed \u0111\u00e3 xem");
             table.put("Viewing history cleared.",
                     "\u0110\u00e3 x\u00f3a l\u1ecbch s\u1eed \u0111\u00e3 xem.");
+        }
+
+        private static void fill46(Map<String, String> table) {
             table.put("Viewing, sound and the stories tray.",
                     "Xem, \u00e2m thanh v\u00e0 khay tin.");
             table.put("Views aren't looked at",
                     "Kh\u00f4ng x\u00e9t l\u01b0\u1ee3t xem");
-        }
-
-        private static void fill46(Map<String, String> table) {
             table.put("Voice message",
                     "Tin nh\u1eafn tho\u1ea1i");
             table.put("Volume up still raises the phone's volume, but a muted reel stays muted until you unmute it.",
@@ -59552,13 +59629,13 @@ public final class L10nTranslations {
                     "Khi b\u1eadt Ng\u1eebng cu\u1ed9n Reels, reel b\u1ea1n m\u1edf t\u1eeb T\u00ecm ki\u1ebfm, Kh\u00e1m ph\u00e1, hashtag ho\u1eb7c \u0111\u1ecba \u0111i\u1ec3m v\u1eabn chuy\u1ec3n ti\u1ebfp khi b\u1ea1n vu\u1ed1t.");
             table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
                     "Khi b\u1eadt Ng\u1eebng cu\u1ed9n Reels, reel b\u1ea1n m\u1edf t\u1eeb trang c\u00e1 nh\u00e2n v\u1eabn chuy\u1ec3n ti\u1ebfp khi b\u1ea1n vu\u1ed1t.");
+        }
+
+        private static void fill47(Map<String, String> table) {
             table.put("With Stop Reels scrolling on, reels you open from a song or audio page still move on when you swipe.",
                     "Khi b\u1eadt Ng\u1eebng cu\u1ed9n Reels, reel b\u1ea1n m\u1edf t\u1eeb trang b\u00e0i h\u00e1t ho\u1eb7c \u00e2m thanh v\u1eabn chuy\u1ec3n ti\u1ebfp khi b\u1ea1n vu\u1ed1t.");
             table.put("With a large font or display size, the reply box and buttons at the bottom of a story sit in the space under it instead of covering the story.",
                     "Khi ph\u00f4ng ch\u1eef ho\u1eb7c k\u00edch th\u01b0\u1edbc hi\u1ec3n th\u1ecb l\u1edbn, \u00f4 tr\u1ea3 l\u1eddi v\u00e0 c\u00e1c n\u00fat \u1edf cu\u1ed1i tin n\u1eb1m trong kho\u1ea3ng tr\u1ed1ng b\u00ean d\u01b0\u1edbi thay v\u00ec che tin.");
-        }
-
-        private static void fill47(Map<String, String> table) {
             table.put("With a reel's comments open, tap the reel above them to pause or play it, or hold it to play at 2x. The comments stay open.",
                     "Khi b\u00ecnh lu\u1eadn c\u1ee7a reel \u0111ang m\u1edf, ch\u1ea1m v\u00e0o reel ph\u00eda tr\u00ean \u0111\u1ec3 t\u1ea1m d\u1eebng ho\u1eb7c ph\u00e1t, ho\u1eb7c gi\u1eef \u0111\u1ec3 ph\u00e1t \u1edf t\u1ed1c \u0111\u1ed9 2x. B\u00ecnh lu\u1eadn v\u1eabn m\u1edf.");
             table.put("With a reel's comments open, the sound button sits in the reel's bottom right corner, like on feed videos, instead of on top of the comments.",
@@ -59675,6 +59752,9 @@ public final class L10nTranslations {
                     "c\u00e1c quy\u1ec1n ID qu\u1ea3ng c\u00e1o \u0111\u00e3 g\u1ee1");
             table.put("the start-up fix for x86 devices",
                     "b\u1ea3n s\u1eeda l\u1ed7i kh\u1edfi \u0111\u1ed9ng cho thi\u1ebft b\u1ecb x86");
+        }
+
+        private static void fill48(Map<String, String> table) {
             table.put("this sound",
                     "\u00e2m thanh n\u00e0y");
             table.put("\u2713 Shortcut",
@@ -59687,7 +59767,7 @@ public final class L10nTranslations {
         }
 
         static Map<String, String> build() {
-            Map<String, String> table = new HashMap<>(5760);
+            Map<String, String> table = new HashMap<>(5764);
             fill0(table);
             fill1(table);
             fill2(table);
@@ -59736,6 +59816,7 @@ public final class L10nTranslations {
             fill45(table);
             fill46(table);
             fill47(table);
+            fill48(table);
             return table;
         }
 
@@ -64339,6 +64420,8 @@ public final class L10nTranslations {
                     "\u505c\u6b62");
             table.put("Stop Instagram from saying this version is too old.",
                     "\u4e0d\u518d\u8ba9 Instagram \u663e\u793a\u7248\u672c\u8fc7\u65e7\u7684\u63d0\u793a\u3002");
+            table.put("Stop Instagram's background helpers",
+                    "\u505c\u6b62 Instagram \u7684\u540e\u53f0\u8f85\u52a9\u7a0b\u5e8f");
             table.put("Stop Reels scrolling",
                     "\u7981\u7528 Reels \u5377\u52a8");
             table.put("Stop Story auto-advance",
@@ -64409,11 +64492,11 @@ public final class L10nTranslations {
                     "\u5df2\u4fdd\u7559\u7684\u5feb\u62cd\uff1a%1$d\u3002\u89c2\u770b\u8005\uff1a%2$d\u3002");
             table.put("Stories only",
                     "\u4ec5\u5feb\u62cd");
-            table.put("Stories open with sound with the phone on silent or vibrate too. Only the media volume counts.",
-                    "\u624b\u673a\u5904\u4e8e\u9759\u97f3\u6216\u632f\u52a8\u6a21\u5f0f\u65f6\uff0c\u5feb\u62cd\u4e5f\u4f1a\u5e26\u58f0\u97f3\u6253\u5f00\u3002\u53ea\u770b\u5a92\u4f53\u97f3\u91cf.");
         }
 
         private static void fill38(Map<String, String> table) {
+            table.put("Stories open with sound with the phone on silent or vibrate too. Only the media volume counts.",
+                    "\u624b\u673a\u5904\u4e8e\u9759\u97f3\u6216\u632f\u52a8\u6a21\u5f0f\u65f6\uff0c\u5feb\u62cd\u4e5f\u4f1a\u5e26\u58f0\u97f3\u6253\u5f00\u3002\u53ea\u770b\u5a92\u4f53\u97f3\u91cf.");
             table.put("Stories open with their sound on, the same as tapping Instagram's speaker. Your phone's ringer and volume still count, so on silent or with the volume down, stories stay quiet.",
                     "\u6253\u5f00\u5feb\u62cd\u65f6\u4f1a\u542f\u7528\u58f0\u97f3\uff0c\u7b49\u540c\u70b9\u51fb Instagram \u7684\u5587\u53ed\u6309\u94ae\u3002\u4ecd\u53d7\u624b\u673a\u94c3\u58f0\u4e0e\u97f3\u91cf\u8bbe\u7f6e\u5f71\u54cd\uff0c\u56e0\u6b64\u9759\u97f3\u6216\u97f3\u91cf\u8c03\u4f4e\u65f6\u4ecd\u4e0d\u4f1a\u51fa\u58f0\u3002");
             table.put("Stories priority",
@@ -64532,11 +64615,11 @@ public final class L10nTranslations {
                     "\u4ece\u8bc4\u8bba\u8005\u540d\u5b57\u90a3\u4e00\u884c\u53bb\u6389\u201cAI \u751f\u6210\u7684\u4e3b\u9875\u201d\u7b49 AI \u6807\u7b7e\u3002\u540d\u5b57\u548c\u65f6\u95f4\u4f1a\u4fdd\u7559\u3002");
             table.put("Takes Create off the tab bar and closes up the gap. Restart Instagram to see the change.",
                     "\u4ece\u6807\u7b7e\u680f\u79fb\u9664\u521b\u5efa\u5e76\u6536\u8d77\u7a7a\u767d\u3002\u8bf7\u91cd\u65b0\u542f\u52a8 Instagram \u4ee5\u5e94\u7528\u53d8\u66f4\u3002");
-            table.put("Takes Draw off the menu the plus button opens in a chat's message bar.",
-                    "\u4ece\u804a\u5929\u6d88\u606f\u680f\u7684\u52a0\u53f7\u6309\u94ae\u6240\u6253\u5f00\u7684\u83dc\u5355\u4e2d\u79fb\u9664\u7ed8\u56fe\u3002");
         }
 
         private static void fill39(Map<String, String> table) {
+            table.put("Takes Draw off the menu the plus button opens in a chat's message bar.",
+                    "\u4ece\u804a\u5929\u6d88\u606f\u680f\u7684\u52a0\u53f7\u6309\u94ae\u6240\u6253\u5f00\u7684\u83dc\u5355\u4e2d\u79fb\u9664\u7ed8\u56fe\u3002");
             table.put("Takes GIFs and stickers out of comments, and the GIF button off the comment box. A comment with words keeps them. One that's only a GIF goes, along with its replies.",
                     "\u79fb\u9664\u8bc4\u8bba\u4e2d\u7684 GIF \u548c\u8d34\u56fe\uff0c\u4ee5\u53ca\u8bc4\u8bba\u8f93\u5165\u6846\u4e0a\u7684 GIF \u6309\u94ae\u3002\u6709\u6587\u5b57\u7684\u8bc4\u8bba\u4f1a\u4fdd\u7559\u6587\u5b57\uff0c\u53ea\u6709 GIF \u7684\u8bc4\u8bba\u5219\u4f1a\u8fde\u540c\u56de\u590d\u4e00\u8d77\u9690\u85cf\u3002");
             table.put("Takes Home off the tab bar. Your Start tab opens wherever Home would, so pick one other than Home that's on the bar, or Home stays. Restart Instagram to see the change.",
@@ -64655,11 +64738,11 @@ public final class L10nTranslations {
                     "\u4ece\u65b0\u6d88\u606f\u548c\u65b0\u7fa4\u7ec4\u9875\u9762\u79fb\u9664\u63a8\u8350\u7684\u4eba\u3002\u641c\u7d22\u4ecd\u7136\u80fd\u627e\u5230\u4efb\u4f55\u4eba\u3002");
             table.put("Takes the Threads badge from under the bio on other people's profiles. Yours keeps it.",
                     "\u79fb\u9664\u4ed6\u4eba\u4e3b\u9875\u4e2d\u4e2a\u4eba\u7b80\u4ecb\u4e0b\u65b9\u7684 Threads \u5fbd\u7ae0\u3002\u4f60\u81ea\u5df1\u7684\u4e3b\u9875\u4ecd\u4f1a\u4fdd\u7559\u3002");
-            table.put("Takes the Threads button off the top of profiles, yours included. The menu and the other buttons stay where they were.",
-                    "\u79fb\u9664\u4e3b\u9875\u9876\u7aef\u7684 Threads \u6309\u94ae\uff0c\u81ea\u5df1\u7684\u4e3b\u9875\u4e5f\u9002\u7528\u3002\u83dc\u5355\u4e0e\u5176\u4ed6\u6309\u94ae\u4ecd\u4f1a\u4fdd\u7559\u5728\u539f\u4f4d\u3002");
         }
 
         private static void fill40(Map<String, String> table) {
+            table.put("Takes the Threads button off the top of profiles, yours included. The menu and the other buttons stay where they were.",
+                    "\u79fb\u9664\u4e3b\u9875\u9876\u7aef\u7684 Threads \u6309\u94ae\uff0c\u81ea\u5df1\u7684\u4e3b\u9875\u4e5f\u9002\u7528\u3002\u83dc\u5355\u4e0e\u5176\u4ed6\u6309\u94ae\u4ecd\u4f1a\u4fdd\u7559\u5728\u539f\u4f4d\u3002");
             table.put("Takes the Watch more reels button off the card a reel in your feed shows when it ends. Watch again stays.",
                     "\u52a8\u6001\u4e2d\u7684 Reels \u64ad\u5b8c\u65f6\uff0c\u7ed3\u675f\u753b\u9762\u4e0d\u4f1a\u663e\u793a\u201c\u89c2\u770b\u66f4\u591a Reels\u201d\u6309\u94ae\uff0c\u201c\u518d\u770b\u4e00\u6b21\u201d\u4f1a\u4fdd\u7559.");
             table.put("Takes the Your algorithm button off the top of the Reels tab and closes up the gap. The rest of the bar stays.",
@@ -64778,11 +64861,11 @@ public final class L10nTranslations {
                     "\u70b9\u51fb\u52a8\u6001\u9996\u9875\u89c6\u9891\u4ee5\u6682\u505c");
             table.put("Tap an account to open its profile, where its follow button cancels the request. Instagram asks before it does.",
                     "\u70b9\u6309\u8d26\u6237\u5373\u53ef\u6253\u5f00\u5176\u4e3b\u9875\uff0c\u5728\u90a3\u91cc\u7528\u5173\u6ce8\u6309\u94ae\u53d6\u6d88\u8bf7\u6c42\u3002Instagram \u4f1a\u5148\u8be2\u95ee\u4f60\u3002");
-            table.put("Tap sound on the tab bar",
-                    "\u6807\u7b7e\u680f\u89e6\u6478\u97f3\u6548");
         }
 
         private static void fill41(Map<String, String> table) {
+            table.put("Tap sound on the tab bar",
+                    "\u6807\u7b7e\u680f\u89e6\u6478\u97f3\u6548");
             table.put("Tap sound volume",
                     "\u89e6\u6478\u97f3\u6548\u97f3\u91cf");
             table.put("Tap the middle to pause",
@@ -64901,11 +64984,11 @@ public final class L10nTranslations {
                     "\u8fd9\u90e8\u624b\u673a\u4e0a\u6ca1\u6709\u8868\u60c5\u6587\u4ef6\uff0c\u6240\u4ee5\u663e\u793a\u7684\u662f\u624b\u673a\u81ea\u5e26\u7684\u8868\u60c5\u3002\u8bbe\u7f6e\u5907\u4efd\u4e0d\u5305\u542b\u8be5\u6587\u4ef6\uff0c\u8bf7\u5728\u8fd9\u91cc\u91cd\u65b0\u9009\u62e9\u3002");
             table.put("The file %1$s couldn't be removed. Delete it from %2$s to turn HushGram back on.",
                     "\u65e0\u6cd5\u79fb\u9664\u6587\u4ef6 %1$s\u3002\u8bf7\u4ece %2$s \u5220\u9664\u5b83\uff0c\u4ee5\u91cd\u65b0\u542f\u7528 HushGram\u3002");
-            table.put("The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.",
-                    "\u6536\u85cf\u5939\u9876\u90e8\u548c\u641c\u7d22\u4e0b\u65b9\u7684\u7b5b\u9009\u5668\u4f1a\u6539\u7528\u4f60\u9009\u62e9\u7684\u989c\u8272\uff0c\u5f53\u524d\u6240\u5728\u7684\u7b5b\u9009\u5668\u4f1a\u4ee5\u8be5\u989c\u8272\u586b\u6ee1\u3002\u8bf7\u91cd\u65b0\u542f\u52a8 Instagram \u4ee5\u67e5\u770b\u53d8\u66f4.");
         }
 
         private static void fill42(Map<String, String> table) {
+            table.put("The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.",
+                    "\u6536\u85cf\u5939\u9876\u90e8\u548c\u641c\u7d22\u4e0b\u65b9\u7684\u7b5b\u9009\u5668\u4f1a\u6539\u7528\u4f60\u9009\u62e9\u7684\u989c\u8272\uff0c\u5f53\u524d\u6240\u5728\u7684\u7b5b\u9009\u5668\u4f1a\u4ee5\u8be5\u989c\u8272\u586b\u6ee1\u3002\u8bf7\u91cd\u65b0\u542f\u52a8 Instagram \u4ee5\u67e5\u770b\u53d8\u66f4.");
             table.put("The font picked under Font, in bold. Bold while Instagram's own is picked there.",
                     "\u5728\u201c\u5b57\u4f53\u201d\u4e2d\u9009\u7684\u5b57\u4f53\uff0c\u7c97\u4f53\u3002\u90a3\u91cc\u9009\u7684\u662f Instagram \u81ea\u5df1\u7684\u5b57\u4f53\u65f6\uff0c\u7528\u7c97\u4f53\u3002");
             table.put("The glass takes Instagram's own colors, dark or light with its theme.",
@@ -65024,11 +65107,11 @@ public final class L10nTranslations {
                     "\u4e2a\u4eba\u7b80\u4ecb\u5df2\u53d8\u66f4");
             table.put("There's no diagnostic data to clear.",
                     "\u6ca1\u6709\u53ef\u6e05\u9664\u7684\u8bca\u65ad\u6570\u636e\u3002");
-            table.put("There's no diagnostic data to put back.",
-                    "\u6ca1\u6709\u53ef\u8fd8\u539f\u7684\u8bca\u65ad\u6570\u636e\u3002");
         }
 
         private static void fill43(Map<String, String> table) {
+            table.put("There's no diagnostic data to put back.",
+                    "\u6ca1\u6709\u53ef\u8fd8\u539f\u7684\u8bca\u65ad\u6570\u636e\u3002");
             table.put("There's no file picker. Your settings haven't changed.",
                     "\u8fd9\u652f\u624b\u673a\u6ca1\u6709\u6587\u4ef6\u9009\u62e9\u5668\u3002\u4f60\u7684\u8bbe\u7f6e\u672a\u53d8\u66f4\u3002");
             table.put("These settings are locked. Ask to unlock first.",
@@ -65147,11 +65230,11 @@ public final class L10nTranslations {
                     "\u5173\u95ed\u540e\u6539\u4e3a\u666e\u901a\u6a21\u7cca\uff0c\u804a\u5929\u9876\u90e8\u6309\u94ae\u540e\u9762\u4e0d\u518d\u6709\u5706\u5f62\u73bb\u7483\u3002");
             table.put("Turn it off to leave a chat's top bar as Instagram draws it, with no frosted band behind it. The round glass buttons and the glass message bar stay.",
                     "\u5173\u95ed\u540e\u804a\u5929\u9876\u680f\u4fdd\u6301 Instagram \u539f\u672c\u7684\u6837\u5b50\uff0c\u80cc\u540e\u6ca1\u6709\u6bdb\u73bb\u7483\u8272\u5e26\u3002\u5706\u5f62\u73bb\u7483\u6309\u94ae\u548c\u73bb\u7483\u6d88\u606f\u680f\u4f1a\u4fdd\u7559\u3002");
-            table.put("Turn off HDR brightness boosts",
-                    "\u7981\u7528 HDR \u4eae\u5ea6\u63d0\u5347");
         }
 
         private static void fill44(Map<String, String> table) {
+            table.put("Turn off HDR brightness boosts",
+                    "\u7981\u7528 HDR \u4eae\u5ea6\u63d0\u5347");
             table.put("Turn off Hide the Search tab and restart.",
                     "\u82e5\u8981\u5728\u6b64\u6253\u5f00\u641c\u7d22\uff0c\u8bf7\u5173\u95ed\u201c\u9690\u85cf\u641c\u7d22\u6807\u7b7e\u9875\u201d\u5e76\u91cd\u65b0\u542f\u52a8\u3002");
             table.put("Turn off Material look to use this choice.",
@@ -65212,6 +65295,8 @@ public final class L10nTranslations {
                     "\u7981\u7528\u9501\u5b9a");
             table.put("Turns Instagram's blue, on Follow buttons, links and the like, into the color you pick below. Restart Instagram to see the change.",
                     "\u5c06 Instagram \u5173\u6ce8\u6309\u94ae\u3001\u94fe\u63a5\u7b49\u5904\u7684\u84dd\u8272\u6539\u4e3a\u4e0b\u65b9\u9009\u62e9\u7684\u989c\u8272\u3002\u8bf7\u91cd\u65b0\u542f\u52a8 Instagram \u4ee5\u5e94\u7528\u53d8\u66f4\u3002");
+            table.put("Turns off two helpers Instagram uses to keep running after you leave it. Android can then close it sooner. Instagram may open a little slower after a while away, and notifications still arrive.",
+                    "\u5173\u95ed Instagram \u7528\u6765\u5728\u4f60\u79bb\u5f00\u540e\u7ee7\u7eed\u8fd0\u884c\u7684\u4e24\u4e2a\u8f85\u52a9\u7a0b\u5e8f\u3002\u8fd9\u6837 Android \u5c31\u80fd\u66f4\u65e9\u5173\u95ed\u5b83\u3002\u4e00\u6bb5\u65f6\u95f4\u672a\u4f7f\u7528\u540e\uff0cInstagram \u6253\u5f00\u65f6\u53ef\u80fd\u4f1a\u7a0d\u6162\u4e00\u4e9b\uff0c\u901a\u77e5\u4ecd\u4f1a\u7167\u5e38\u9001\u8fbe\u3002");
             table.put("Turns the switches that keep what you do to yourself on or off in one go, like View stories anonymously and Hide that you're typing. Each one keeps its own switch.",
                     "\u4e00\u6b21\u6253\u5f00\u6216\u5173\u95ed\u9690\u85cf\u4f60\u6d3b\u52a8\u7684\u5f00\u5173\uff0c\u4f8b\u5982\u201c\u533f\u540d\u89c2\u770b\u5feb\u62cd\u201d\u4e0e\u201c\u9690\u85cf\u2018\u6b63\u5728\u8f93\u5165\u2026\u2019\u72b6\u6001\u201d\u3002\u6bcf\u9879\u529f\u80fd\u4ecd\u4fdd\u7559\u72ec\u7acb\u5f00\u5173\u3002");
             table.put("Twice as thick",
@@ -65268,13 +65353,13 @@ public final class L10nTranslations {
                     "\u5df2\u8bf7\u6c42\u89e3\u9501");
             table.put("Unlock this chat",
                     "\u89e3\u9501\u6b64\u804a\u5929");
+        }
+
+        private static void fill45(Map<String, String> table) {
             table.put("Unlock this collection",
                     "\u89e3\u9501\u6b64\u6536\u85cf\u5939");
             table.put("Unlock with",
                     "\u89e3\u9501\u65b9\u5f0f");
-        }
-
-        private static void fill45(Map<String, String> table) {
             table.put("Unlock your messages",
                     "\u89e3\u9501\u4f60\u7684\u6d88\u606f");
             table.put("Unmute all",
@@ -65391,13 +65476,13 @@ public final class L10nTranslations {
                     "\u6d4f\u89c8\u7eaa\u5f55");
             table.put("Viewing history cleared.",
                     "\u5df2\u6e05\u9664\u6d4f\u89c8\u7eaa\u5f55\u3002");
+        }
+
+        private static void fill46(Map<String, String> table) {
             table.put("Viewing, sound and the stories tray.",
                     "\u89c2\u770b\u3001\u97f3\u6548\u4e0e\u5feb\u62cd\u680f\u3002");
             table.put("Views aren't looked at",
                     "\u4e0d\u770b\u89c2\u770b\u6b21\u6570");
-        }
-
-        private static void fill46(Map<String, String> table) {
             table.put("Voice message",
                     "\u8bed\u97f3\u9891\u606f");
             table.put("Volume up still raises the phone's volume, but a muted reel stays muted until you unmute it.",
@@ -65514,13 +65599,13 @@ public final class L10nTranslations {
                     "\u6253\u5f00\u201c\u7981\u7528 Reels \u5377\u52a8\u201d\u65f6\uff0c\u4ece\u641c\u7d22\u3001\u63a2\u7d22\u3001\u8bdd\u9898\u6807\u7b7e\u6216\u5730\u70b9\u6253\u5f00\u7684 Reels \u6ed1\u52a8\u65f6\u4ecd\u4f1a\u5207\u6362\u3002");
             table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
                     "\u6253\u5f00\u201c\u7981\u7528 Reels \u5377\u52a8\u201d\u65f6\uff0c\u4ece\u4e3b\u9875\u6253\u5f00\u7684 Reels \u6ed1\u52a8\u65f6\u4ecd\u4f1a\u5207\u6362\u3002");
+        }
+
+        private static void fill47(Map<String, String> table) {
             table.put("With Stop Reels scrolling on, reels you open from a song or audio page still move on when you swipe.",
                     "\u6253\u5f00\u201c\u7981\u7528 Reels \u5377\u52a8\u201d\u65f6\uff0c\u4ece\u6b4c\u66f2\u6216\u97f3\u9891\u9875\u9762\u6253\u5f00\u7684 Reels \u6ed1\u52a8\u65f6\u4ecd\u4f1a\u5207\u6362\u3002");
             table.put("With a large font or display size, the reply box and buttons at the bottom of a story sit in the space under it instead of covering the story.",
                     "\u5b57\u4f53\u6216\u663e\u793a\u5927\u5c0f\u8f83\u5927\u65f6\uff0c\u5feb\u62cd\u5e95\u90e8\u7684\u56de\u590d\u6846\u548c\u6309\u94ae\u4f1a\u653e\u5728\u4e0b\u65b9\u7684\u7a7a\u767d\u5904\uff0c\u800c\u4e0d\u4f1a\u906e\u4f4f\u5feb\u62cd\u3002");
-        }
-
-        private static void fill47(Map<String, String> table) {
             table.put("With a reel's comments open, tap the reel above them to pause or play it, or hold it to play at 2x. The comments stay open.",
                     "Reel \u7684\u8bc4\u8bba\u6253\u5f00\u65f6\uff0c\u70b9\u4e00\u4e0b\u4e0a\u65b9\u7684 Reel \u5373\u53ef\u6682\u505c\u6216\u64ad\u653e\uff0c\u957f\u6309\u5219\u4ee5 2 \u500d\u901f\u64ad\u653e\u3002\u8bc4\u8bba\u4f1a\u4fdd\u6301\u6253\u5f00.");
             table.put("With a reel's comments open, the sound button sits in the reel's bottom right corner, like on feed videos, instead of on top of the comments.",
@@ -65637,6 +65722,9 @@ public final class L10nTranslations {
                     "\u5df2\u79fb\u9664\u7684\u5e7f\u544a ID \u6743\u9650");
             table.put("the start-up fix for x86 devices",
                     "x86 \u8bbe\u5907\u542f\u52a8\u4fee\u6b63");
+        }
+
+        private static void fill48(Map<String, String> table) {
             table.put("this sound",
                     "\u6b64\u97f3\u9891");
             table.put("\u2713 Shortcut",
@@ -65649,7 +65737,7 @@ public final class L10nTranslations {
         }
 
         static Map<String, String> build() {
-            Map<String, String> table = new HashMap<>(5760);
+            Map<String, String> table = new HashMap<>(5764);
             fill0(table);
             fill1(table);
             fill2(table);
@@ -65698,6 +65786,7 @@ public final class L10nTranslations {
             fill45(table);
             fill46(table);
             fill47(table);
+            fill48(table);
             return table;
         }
 
@@ -70301,6 +70390,8 @@ public final class L10nTranslations {
                     "\u505c\u6b62");
             table.put("Stop Instagram from saying this version is too old.",
                     "\u4e0d\u518d\u8b93 Instagram \u986f\u793a\u7248\u672c\u904e\u820a\u7684\u63d0\u793a\u3002");
+            table.put("Stop Instagram's background helpers",
+                    "\u505c\u6b62 Instagram \u7684\u80cc\u666f\u5354\u52a9\u7a0b\u5f0f");
             table.put("Stop Reels scrolling",
                     "\u505c\u7528 Reels \u6372\u52d5");
             table.put("Stop Story auto-advance",
@@ -70371,11 +70462,11 @@ public final class L10nTranslations {
                     "\u5df2\u4fdd\u7559\u7684\u9650\u6642\u52d5\u614b\uff1a%1$d\u3002\u89c0\u770b\u8005\uff1a%2$d\u3002");
             table.put("Stories only",
                     "\u50c5\u9650\u6642\u52d5\u614b");
-            table.put("Stories open with sound with the phone on silent or vibrate too. Only the media volume counts.",
-                    "\u624b\u6a5f\u8655\u65bc\u975c\u97f3\u6216\u9707\u52d5\u6a21\u5f0f\u6642\uff0c\u9650\u6642\u52d5\u614b\u4e5f\u6703\u4ee5\u6709\u8072\u65b9\u5f0f\u958b\u555f\u3002\u53ea\u770b\u5a92\u9ad4\u97f3\u91cf.");
         }
 
         private static void fill38(Map<String, String> table) {
+            table.put("Stories open with sound with the phone on silent or vibrate too. Only the media volume counts.",
+                    "\u624b\u6a5f\u8655\u65bc\u975c\u97f3\u6216\u9707\u52d5\u6a21\u5f0f\u6642\uff0c\u9650\u6642\u52d5\u614b\u4e5f\u6703\u4ee5\u6709\u8072\u65b9\u5f0f\u958b\u555f\u3002\u53ea\u770b\u5a92\u9ad4\u97f3\u91cf.");
             table.put("Stories open with their sound on, the same as tapping Instagram's speaker. Your phone's ringer and volume still count, so on silent or with the volume down, stories stay quiet.",
                     "\u958b\u555f\u9650\u6642\u52d5\u614b\u6642\u6703\u555f\u7528\u8072\u97f3\uff0c\u7b49\u540c\u9ede\u64ca Instagram \u7684\u5587\u53ed\u6309\u9215\u3002\u4ecd\u53d7\u624b\u6a5f\u9234\u8072\u8207\u97f3\u91cf\u8a2d\u5b9a\u5f71\u97ff\uff0c\u56e0\u6b64\u975c\u97f3\u6216\u97f3\u91cf\u8abf\u4f4e\u6642\u4ecd\u4e0d\u6703\u51fa\u8072\u3002");
             table.put("Stories priority",
@@ -70494,11 +70585,11 @@ public final class L10nTranslations {
                     "\u5f9e\u7559\u8a00\u8005\u540d\u7a31\u90a3\u4e00\u884c\u62ff\u6389\u300cAI \u751f\u6210\u7684\u500b\u4eba\u6a94\u6848\u300d\u7b49 AI \u6a19\u7c64\u3002\u540d\u7a31\u548c\u6642\u9593\u6703\u4fdd\u7559\u3002");
             table.put("Takes Create off the tab bar and closes up the gap. Restart Instagram to see the change.",
                     "\u5f9e\u5206\u9801\u5217\u79fb\u9664\u5efa\u7acb\u4e26\u6536\u8d77\u7a7a\u767d\u3002\u8acb\u91cd\u65b0\u555f\u52d5 Instagram \u4ee5\u5957\u7528\u8b8a\u66f4\u3002");
-            table.put("Takes Draw off the menu the plus button opens in a chat's message bar.",
-                    "\u5f9e\u804a\u5929\u8a0a\u606f\u5217\u7684\u52a0\u865f\u6309\u9215\u6240\u958b\u555f\u7684\u9078\u55ae\u4e2d\u79fb\u9664\u7e6a\u5716\u3002");
         }
 
         private static void fill39(Map<String, String> table) {
+            table.put("Takes Draw off the menu the plus button opens in a chat's message bar.",
+                    "\u5f9e\u804a\u5929\u8a0a\u606f\u5217\u7684\u52a0\u865f\u6309\u9215\u6240\u958b\u555f\u7684\u9078\u55ae\u4e2d\u79fb\u9664\u7e6a\u5716\u3002");
             table.put("Takes GIFs and stickers out of comments, and the GIF button off the comment box. A comment with words keeps them. One that's only a GIF goes, along with its replies.",
                     "\u79fb\u9664\u7559\u8a00\u4e2d\u7684 GIF \u548c\u8cbc\u5716\uff0c\u4ee5\u53ca\u7559\u8a00\u8f38\u5165\u6846\u4e0a\u7684 GIF \u6309\u9215\u3002\u6709\u6587\u5b57\u7684\u7559\u8a00\u6703\u4fdd\u7559\u6587\u5b57\uff0c\u53ea\u6709 GIF \u7684\u7559\u8a00\u5247\u6703\u9023\u540c\u56de\u8986\u4e00\u8d77\u96b1\u85cf\u3002");
             table.put("Takes Home off the tab bar. Your Start tab opens wherever Home would, so pick one other than Home that's on the bar, or Home stays. Restart Instagram to see the change.",
@@ -70617,11 +70708,11 @@ public final class L10nTranslations {
                     "\u5f9e\u65b0\u8a0a\u606f\u548c\u65b0\u7fa4\u7d44\u756b\u9762\u79fb\u9664\u5efa\u8b70\u7684\u4eba\u3002\u641c\u5c0b\u4ecd\u7136\u627e\u5f97\u5230\u4efb\u4f55\u4eba\u3002");
             table.put("Takes the Threads badge from under the bio on other people's profiles. Yours keeps it.",
                     "\u79fb\u9664\u4ed6\u4eba\u500b\u4eba\u6a94\u6848\u4e2d\u500b\u4eba\u7c21\u4ecb\u4e0b\u65b9\u7684 Threads \u5fbd\u7ae0\u3002\u4f60\u81ea\u5df1\u7684\u500b\u4eba\u6a94\u6848\u4ecd\u6703\u4fdd\u7559\u3002");
-            table.put("Takes the Threads button off the top of profiles, yours included. The menu and the other buttons stay where they were.",
-                    "\u79fb\u9664\u500b\u4eba\u6a94\u6848\u9802\u7aef\u7684 Threads \u6309\u9215\uff0c\u81ea\u5df1\u7684\u500b\u4eba\u6a94\u6848\u4e5f\u9069\u7528\u3002\u9078\u55ae\u8207\u5176\u4ed6\u6309\u9215\u4ecd\u6703\u4fdd\u7559\u5728\u539f\u4f4d\u3002");
         }
 
         private static void fill40(Map<String, String> table) {
+            table.put("Takes the Threads button off the top of profiles, yours included. The menu and the other buttons stay where they were.",
+                    "\u79fb\u9664\u500b\u4eba\u6a94\u6848\u9802\u7aef\u7684 Threads \u6309\u9215\uff0c\u81ea\u5df1\u7684\u500b\u4eba\u6a94\u6848\u4e5f\u9069\u7528\u3002\u9078\u55ae\u8207\u5176\u4ed6\u6309\u9215\u4ecd\u6703\u4fdd\u7559\u5728\u539f\u4f4d\u3002");
             table.put("Takes the Watch more reels button off the card a reel in your feed shows when it ends. Watch again stays.",
                     "\u52d5\u614b\u4e2d\u7684 Reels \u64ad\u5b8c\u6642\uff0c\u7d50\u675f\u756b\u9762\u4e0d\u6703\u986f\u793a\u300c\u89c0\u770b\u66f4\u591a Reels\u300d\u6309\u9215\uff0c\u300c\u518d\u770b\u4e00\u6b21\u300d\u6703\u4fdd\u7559.");
             table.put("Takes the Your algorithm button off the top of the Reels tab and closes up the gap. The rest of the bar stays.",
@@ -70740,11 +70831,11 @@ public final class L10nTranslations {
                     "\u9ede\u64ca\u52d5\u614b\u9996\u9801\u5f71\u7247\u4ee5\u66ab\u505c");
             table.put("Tap an account to open its profile, where its follow button cancels the request. Instagram asks before it does.",
                     "\u9ede\u6309\u5e33\u865f\u5373\u53ef\u958b\u555f\u5176\u500b\u4eba\u6a94\u6848\uff0c\u5728\u90a3\u88e1\u7528\u8ffd\u8e64\u6309\u9215\u53d6\u6d88\u8981\u6c42\u3002Instagram \u6703\u5148\u8a62\u554f\u4f60\u3002");
-            table.put("Tap sound on the tab bar",
-                    "\u5206\u9801\u5217\u89f8\u63a7\u97f3\u6548");
         }
 
         private static void fill41(Map<String, String> table) {
+            table.put("Tap sound on the tab bar",
+                    "\u5206\u9801\u5217\u89f8\u63a7\u97f3\u6548");
             table.put("Tap sound volume",
                     "\u89f8\u63a7\u97f3\u6548\u97f3\u91cf");
             table.put("Tap the middle to pause",
@@ -70863,11 +70954,11 @@ public final class L10nTranslations {
                     "\u9019\u652f\u624b\u6a5f\u4e0a\u6c92\u6709\u8868\u60c5\u7b26\u865f\u6a94\u6848\uff0c\u6240\u4ee5\u986f\u793a\u7684\u662f\u624b\u6a5f\u5167\u5efa\u7684\u8868\u60c5\u7b26\u865f\u3002\u8a2d\u5b9a\u5099\u4efd\u4e0d\u5305\u542b\u8a72\u6a94\u6848\uff0c\u8acb\u5728\u9019\u88e1\u91cd\u65b0\u9078\u64c7\u3002");
             table.put("The file %1$s couldn't be removed. Delete it from %2$s to turn HushGram back on.",
                     "\u7121\u6cd5\u79fb\u9664\u6a94\u6848 %1$s\u3002\u8acb\u5f9e %2$s \u522a\u9664\u5b83\uff0c\u4ee5\u91cd\u65b0\u555f\u7528 HushGram\u3002");
-            table.put("The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.",
-                    "\u6211\u7684\u73cd\u85cf\u9802\u7aef\u548c\u641c\u5c0b\u4e0b\u65b9\u7684\u7be9\u9078\u5668\u6703\u6539\u7528\u4f60\u9078\u64c7\u7684\u984f\u8272\uff0c\u76ee\u524d\u6240\u5728\u7684\u7be9\u9078\u5668\u6703\u4ee5\u8a72\u984f\u8272\u586b\u6eff\u3002\u8acb\u91cd\u65b0\u555f\u52d5 Instagram \u4ee5\u67e5\u770b\u8b8a\u66f4\u3002");
         }
 
         private static void fill42(Map<String, String> table) {
+            table.put("The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.",
+                    "\u6211\u7684\u73cd\u85cf\u9802\u7aef\u548c\u641c\u5c0b\u4e0b\u65b9\u7684\u7be9\u9078\u5668\u6703\u6539\u7528\u4f60\u9078\u64c7\u7684\u984f\u8272\uff0c\u76ee\u524d\u6240\u5728\u7684\u7be9\u9078\u5668\u6703\u4ee5\u8a72\u984f\u8272\u586b\u6eff\u3002\u8acb\u91cd\u65b0\u555f\u52d5 Instagram \u4ee5\u67e5\u770b\u8b8a\u66f4\u3002");
             table.put("The font picked under Font, in bold. Bold while Instagram's own is picked there.",
                     "\u5728\u300c\u5b57\u578b\u300d\u4e2d\u9078\u7684\u5b57\u578b\uff0c\u7c97\u9ad4\u3002\u90a3\u88e1\u9078\u7684\u662f Instagram \u81ea\u5df1\u7684\u5b57\u578b\u6642\uff0c\u7528\u7c97\u9ad4\u3002");
             table.put("The glass takes Instagram's own colors, dark or light with its theme.",
@@ -70986,11 +71077,11 @@ public final class L10nTranslations {
                     "\u500b\u4eba\u7c21\u4ecb\u5df2\u8b8a\u66f4");
             table.put("There's no diagnostic data to clear.",
                     "\u6c92\u6709\u53ef\u6e05\u9664\u7684\u8a3a\u65b7\u8cc7\u6599\u3002");
-            table.put("There's no diagnostic data to put back.",
-                    "\u6c92\u6709\u53ef\u9084\u539f\u7684\u8a3a\u65b7\u8cc7\u6599\u3002");
         }
 
         private static void fill43(Map<String, String> table) {
+            table.put("There's no diagnostic data to put back.",
+                    "\u6c92\u6709\u53ef\u9084\u539f\u7684\u8a3a\u65b7\u8cc7\u6599\u3002");
             table.put("There's no file picker. Your settings haven't changed.",
                     "\u9019\u652f\u624b\u6a5f\u6c92\u6709\u6a94\u6848\u9078\u64c7\u5668\u3002\u4f60\u7684\u8a2d\u5b9a\u672a\u8b8a\u66f4\u3002");
             table.put("These settings are locked. Ask to unlock first.",
@@ -71109,11 +71200,11 @@ public final class L10nTranslations {
                     "\u95dc\u9589\u5f8c\u6539\u70ba\u4e00\u822c\u6a21\u7cca\uff0c\u804a\u5929\u5ba4\u9802\u7aef\u6309\u9215\u5f8c\u9762\u4e0d\u518d\u6709\u5713\u5f62\u73bb\u7483\u3002");
             table.put("Turn it off to leave a chat's top bar as Instagram draws it, with no frosted band behind it. The round glass buttons and the glass message bar stay.",
                     "\u95dc\u9589\u5f8c\u804a\u5929\u5ba4\u9802\u7aef\u5217\u4fdd\u6301 Instagram \u539f\u672c\u7684\u6a23\u5b50\uff0c\u5f8c\u65b9\u6c92\u6709\u6bdb\u73bb\u7483\u8272\u5e36\u3002\u5713\u5f62\u73bb\u7483\u6309\u9215\u548c\u73bb\u7483\u8a0a\u606f\u5217\u6703\u4fdd\u7559\u3002");
-            table.put("Turn off HDR brightness boosts",
-                    "\u505c\u7528 HDR \u4eae\u5ea6\u63d0\u5347");
         }
 
         private static void fill44(Map<String, String> table) {
+            table.put("Turn off HDR brightness boosts",
+                    "\u505c\u7528 HDR \u4eae\u5ea6\u63d0\u5347");
             table.put("Turn off Hide the Search tab and restart.",
                     "\u82e5\u8981\u5728\u6b64\u958b\u555f\u641c\u5c0b\uff0c\u8acb\u95dc\u9589\u300c\u96b1\u85cf\u641c\u5c0b\u5206\u9801\u300d\u4e26\u91cd\u65b0\u555f\u52d5\u3002");
             table.put("Turn off Material look to use this choice.",
@@ -71174,6 +71265,8 @@ public final class L10nTranslations {
                     "\u505c\u7528\u9396\u5b9a");
             table.put("Turns Instagram's blue, on Follow buttons, links and the like, into the color you pick below. Restart Instagram to see the change.",
                     "\u5c07 Instagram \u8ffd\u8e64\u6309\u9215\u3001\u9023\u7d50\u7b49\u8655\u7684\u85cd\u8272\u6539\u70ba\u4e0b\u65b9\u9078\u64c7\u7684\u984f\u8272\u3002\u8acb\u91cd\u65b0\u555f\u52d5 Instagram \u4ee5\u5957\u7528\u8b8a\u66f4\u3002");
+            table.put("Turns off two helpers Instagram uses to keep running after you leave it. Android can then close it sooner. Instagram may open a little slower after a while away, and notifications still arrive.",
+                    "\u95dc\u9589 Instagram \u7528\u4f86\u5728\u4f60\u96e2\u958b\u5f8c\u7e7c\u7e8c\u57f7\u884c\u7684\u5169\u500b\u5354\u52a9\u7a0b\u5f0f\u3002\u9019\u6a23 Android \u5c31\u80fd\u66f4\u65e9\u95dc\u9589\u5b83\u3002\u4e00\u6bb5\u6642\u9593\u672a\u4f7f\u7528\u5f8c\uff0cInstagram \u958b\u555f\u6642\u53ef\u80fd\u6703\u7a0d\u6162\u4e00\u4e9b\uff0c\u901a\u77e5\u4ecd\u6703\u7167\u5e38\u9001\u9054\u3002");
             table.put("Turns the switches that keep what you do to yourself on or off in one go, like View stories anonymously and Hide that you're typing. Each one keeps its own switch.",
                     "\u4e00\u6b21\u958b\u555f\u6216\u95dc\u9589\u96b1\u85cf\u4f60\u6d3b\u52d5\u7684\u958b\u95dc\uff0c\u4f8b\u5982\u300c\u533f\u540d\u89c0\u770b\u9650\u6642\u52d5\u614b\u300d\u8207\u300c\u96b1\u85cf\u300e\u6b63\u5728\u8f38\u5165\u2026\u300f\u72c0\u614b\u300d\u3002\u6bcf\u9805\u529f\u80fd\u4ecd\u4fdd\u7559\u7368\u7acb\u958b\u95dc\u3002");
             table.put("Twice as thick",
@@ -71230,13 +71323,13 @@ public final class L10nTranslations {
                     "\u5df2\u8acb\u6c42\u89e3\u9396");
             table.put("Unlock this chat",
                     "\u89e3\u9396\u6b64\u804a\u5929");
+        }
+
+        private static void fill45(Map<String, String> table) {
             table.put("Unlock this collection",
                     "\u89e3\u9396\u6b64\u73cd\u85cf\u5206\u985e");
             table.put("Unlock with",
                     "\u89e3\u9396\u65b9\u5f0f");
-        }
-
-        private static void fill45(Map<String, String> table) {
             table.put("Unlock your messages",
                     "\u89e3\u9396\u4f60\u7684\u8a0a\u606f");
             table.put("Unmute all",
@@ -71353,13 +71446,13 @@ public final class L10nTranslations {
                     "\u700f\u89bd\u7d00\u9304");
             table.put("Viewing history cleared.",
                     "\u5df2\u6e05\u9664\u700f\u89bd\u7d00\u9304\u3002");
+        }
+
+        private static void fill46(Map<String, String> table) {
             table.put("Viewing, sound and the stories tray.",
                     "\u89c0\u770b\u3001\u97f3\u6548\u8207\u9650\u6642\u52d5\u614b\u5217\u3002");
             table.put("Views aren't looked at",
                     "\u4e0d\u770b\u89c0\u770b\u6b21\u6578");
-        }
-
-        private static void fill46(Map<String, String> table) {
             table.put("Voice message",
                     "\u8a9e\u97f3\u8a0a\u606f");
             table.put("Volume up still raises the phone's volume, but a muted reel stays muted until you unmute it.",
@@ -71476,13 +71569,13 @@ public final class L10nTranslations {
                     "\u958b\u555f\u300c\u505c\u7528 Reels \u6372\u52d5\u300d\u6642\uff0c\u5f9e\u641c\u5c0b\u3001\u63a2\u7d22\u3001\u4e3b\u984c\u6a19\u7c64\u6216\u5730\u9ede\u958b\u555f\u7684 Reels \u6ed1\u52d5\u6642\u4ecd\u6703\u5207\u63db\u3002");
             table.put("With Stop Reels scrolling on, reels you open from a profile still move on when you swipe.",
                     "\u958b\u555f\u300c\u505c\u7528 Reels \u6372\u52d5\u300d\u6642\uff0c\u5f9e\u500b\u4eba\u6a94\u6848\u958b\u555f\u7684 Reels \u6ed1\u52d5\u6642\u4ecd\u6703\u5207\u63db\u3002");
+        }
+
+        private static void fill47(Map<String, String> table) {
             table.put("With Stop Reels scrolling on, reels you open from a song or audio page still move on when you swipe.",
                     "\u958b\u555f\u300c\u505c\u7528 Reels \u6372\u52d5\u300d\u6642\uff0c\u5f9e\u6b4c\u66f2\u6216\u97f3\u8a0a\u9801\u9762\u958b\u555f\u7684 Reels \u6ed1\u52d5\u6642\u4ecd\u6703\u5207\u63db\u3002");
             table.put("With a large font or display size, the reply box and buttons at the bottom of a story sit in the space under it instead of covering the story.",
                     "\u5b57\u578b\u6216\u986f\u793a\u5927\u5c0f\u8f03\u5927\u6642\uff0c\u9650\u6642\u52d5\u614b\u5e95\u90e8\u7684\u56de\u8986\u6846\u548c\u6309\u9215\u6703\u653e\u5728\u4e0b\u65b9\u7684\u7a7a\u767d\u8655\uff0c\u800c\u4e0d\u6703\u906e\u4f4f\u9650\u6642\u52d5\u614b\u3002");
-        }
-
-        private static void fill47(Map<String, String> table) {
             table.put("With a reel's comments open, tap the reel above them to pause or play it, or hold it to play at 2x. The comments stay open.",
                     "Reel \u7684\u7559\u8a00\u958b\u555f\u6642\uff0c\u9ede\u4e00\u4e0b\u4e0a\u65b9\u7684 Reel \u5373\u53ef\u66ab\u505c\u6216\u64ad\u653e\uff0c\u9577\u6309\u5247\u4ee5 2 \u500d\u901f\u64ad\u653e\u3002\u7559\u8a00\u6703\u4fdd\u6301\u958b\u555f.");
             table.put("With a reel's comments open, the sound button sits in the reel's bottom right corner, like on feed videos, instead of on top of the comments.",
@@ -71599,6 +71692,9 @@ public final class L10nTranslations {
                     "\u5df2\u79fb\u9664\u7684\u5ee3\u544a ID \u6b0a\u9650");
             table.put("the start-up fix for x86 devices",
                     "x86 \u88dd\u7f6e\u555f\u52d5\u4fee\u6b63");
+        }
+
+        private static void fill48(Map<String, String> table) {
             table.put("this sound",
                     "\u6b64\u97f3\u8a0a");
             table.put("\u2713 Shortcut",
