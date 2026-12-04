@@ -3639,3 +3639,7 @@ Read the warning from the top of these settings again	อ่านคำเต�
 Stop Instagram's background helpers	หยุดตัวช่วยเบื้องหลังของ Instagram
 # context: Settings, Battery: the line under Stop Instagram's background helpers (#341). Android may close an app sooner when nothing keeps it running; the first open after a while away may take a little longer. Notifications are unaffected.
 Turns off two helpers Instagram uses to keep running after you leave it. Android can then close it sooner. Instagram may open a little slower after a while away, and notifications still arrive.	ปิดตัวช่วยสองตัวที่ Instagram ใช้เพื่อทำงานต่อหลังจากคุณออกจากแอป Android จึงปิดแอปได้เร็วขึ้น Instagram อาจเปิดช้าลงเล็กน้อยหลังจากไม่ได้ใช้สักพัก และการแจ้งเตือนยังมาถึงตามปกติ
+# context: Settings help sheet: the label under the second of two small phone pictures, the one with the setting turned on. Pairs with the existing Off.
+On	เปิด
+# context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
+Picture: %1$s, %2$s, then %3$s	ภาพ: %1$s, %2$s แล้ว %3$s

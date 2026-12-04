@@ -10,6 +10,7 @@ import android.content.Context;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -26,9 +27,9 @@ import androidx.annotation.Nullable;
 import app.hushgram.extension.shared.L10n;
 
 /**
- * What a "?" opens (#970): a sheet from the bottom of the screen with a title, the
- * text, and Got it across its width. A tap outside it or Back closes it too. An AlertDialog with a
- * view of its own, so it takes the picked font and goes with the page like every other dialog.
+ * What a "?" opens (#970): a sheet from the bottom of the screen with a title, a picture of
+ * what the setting changes for a row that has one, the text, and Got it across its width. A
+ * tap outside it or Back closes it too. An AlertDialog with a view of its own, so it takes the picked font and goes with the page like every other dialog.
  */
 final class HelpSheet {
     /** Tags of its parts, for the tests. */
@@ -40,6 +41,14 @@ final class HelpSheet {
     }
 
     static AlertDialog show(Context context, CharSequence title, CharSequence text) {
+        return show(context, title, text, null);
+    }
+
+    /**
+     * The sheet for the row whose setting is [key]: its picture of what the setting changes, when it has one,
+     * between the title and the text. A row of choices has no text of its own, so its sheet is the picture.
+     */
+    static AlertDialog show(Context context, CharSequence title, @Nullable CharSequence text, @Nullable String key) {
         Context themed = HushgramPreferenceFragment.themed(context);
         ScreenColors colors = ScreenColors.current();
         LinearLayout column = new LinearLayout(themed);
@@ -68,9 +77,19 @@ final class HelpSheet {
         heading.setAccessibilityHeading(true);
         column.addView(heading, wide());
 
+        View picture = SettingPictures.view(themed, key, title);
+        if (picture != null) {
+            LinearLayout.LayoutParams pictureSpace = wide();
+            pictureSpace.gravity = Gravity.CENTER_HORIZONTAL;
+            pictureSpace.topMargin = dp(themed, 16);
+            pictureSpace.bottomMargin = dp(themed, 6);
+            column.addView(picture, pictureSpace);
+        }
+
         TextView body = new TextView(themed);
         body.setTag(TEXT);
         body.setText(text);
+        if (TextUtils.isEmpty(text)) body.setVisibility(View.GONE);
         body.setTextColor(colors.summary);
         body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         body.setLineSpacing(dp(themed, 3), 1);
@@ -152,6 +171,13 @@ final class HelpSheet {
     @Nullable
     static TextView gotIt(Dialog dialog) {
         return part(dialog, GOT_IT);
+    }
+
+    /** The picture [dialog] shows, or null with none, for the tests. */
+    @Nullable
+    static View picture(Dialog dialog) {
+        Window window = dialog.getWindow();
+        return window == null ? null : window.getDecorView().findViewWithTag(SettingPictures.TAG);
     }
 
     @Nullable

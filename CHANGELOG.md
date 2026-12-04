@@ -122,6 +122,7 @@ Every HushGram release, newest first.
 * HushGram settings have a new look, designed by StarDust-rs in #970, with category tiles drawn after the settings menu in [southstar21](https://github.com/southstar21dev/southstar21-patches). Categories sit on cards in five groups, each with a colored icon, and Ads and Privacy come first under Search. A category opens on its own page under a slim header, its icon and name centered side by side, and a row of chips at the top takes you to the other categories. The logo now sits beside HushGram's name in a smaller header.
 * When a switch needs Instagram to restart, a green `Tap to apply changes` button now shows under the settings, so it's hard to miss.
 * The glass tab bar preview in `Liquid glass` is now just the pill, sitting in its card like the rows around it, with Instagram's own tab icons and the highlight centered on Home. It follows `Tint color`, `Tint intensity`, the outline and the Material look, and with `Liquid glass look` on it shows Search in a circle of its own.
+* The `?` beside about twenty look settings, like `Tab bar height` and `Full screen Home`, now shows a small picture of the screen with the setting off and on, so you can see what it changes.
 
 ## 0.0.23 (2026-11-30)
 

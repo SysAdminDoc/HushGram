@@ -41,12 +41,23 @@ final class DescriptionInfo {
     }
 
     /** Puts [description] behind the "i" on [row], or the row back as Android drew it. */
-    @SuppressLint("ClickableViewAccessibility") // A screen reader keeps the description shown instead.
     static void bind(View row, @Nullable CharSequence description) {
+        bind(row, description, null);
+    }
+
+    /**
+     * Puts [description] behind the "?" on [row] whose setting is [key], or the row back as Android drew it. A
+     * row with a picture of what it changes keeps its "?" with descriptions shown under the titles too, and on
+     * a row of choices, which has no description, so the picture stays a tap away; the row's own text stays in
+     * sight then.
+     */
+    @SuppressLint("ClickableViewAccessibility") // A screen reader keeps the description shown instead.
+    static void bind(View row, @Nullable CharSequence description, @Nullable String key) {
         TextView title = row.findViewById(android.R.id.title);
         TextView summary = row.findViewById(android.R.id.summary);
         if (title == null || summary == null) return;
-        if (!wanted(row.getContext(), description)) {
+        boolean behind = wanted(row.getContext(), description);
+        if (!behind && !pictured(row.getContext(), key)) {
             if (TAG.equals(title.getTag())) {
                 title.setCompoundDrawablesRelative(null, null, null, null);
                 title.setTag(null);
@@ -58,7 +69,7 @@ final class DescriptionInfo {
         }
         // Android's own bind shows the summary again on the next bind, so hiding it here is undone
         // for a row that no longer wants it. A switch Meta can see keeps its red line in sight.
-        if (!MetaSees.keepOnlyLine(summary)) summary.setVisibility(View.GONE);
+        if (behind && !MetaSees.keepOnlyLine(summary)) summary.setVisibility(View.GONE);
         // As tall as the title's letters, so a larger font size grows it along with them.
         int size = Math.max(dp(title, 16), Math.round(title.getTextSize()));
         ScreenColors colors = ScreenColors.current();
@@ -75,9 +86,21 @@ final class DescriptionInfo {
         }
         title.setOnTouchListener((view, event) -> {
             if (!onMark((TextView) view, event.getX())) return false;
-            if (event.getActionMasked() == MotionEvent.ACTION_UP) show(view.getContext(), title.getText(), description);
+            if (event.getActionMasked() == MotionEvent.ACTION_UP) {
+                show(view.getContext(), title.getText(), description, key);
+            }
             return true;
         });
+    }
+
+    /**
+     * Whether a row for [key] shows its "?" for the picture alone. A screen reader exploring by touch reads
+     * the row's text instead, as with the descriptions, and a search shows the rows as Android drew them.
+     */
+    static boolean pictured(Context context, @Nullable String key) {
+        if (searching || !SettingPictures.has(key)) return false;
+        AccessibilityManager accessibility = context.getSystemService(AccessibilityManager.class);
+        return accessibility == null || !accessibility.isTouchExplorationEnabled();
     }
 
     /** Whether a row with [description] shows it behind the "i" now. */
@@ -101,7 +124,13 @@ final class DescriptionInfo {
 
     /** The description in the help sheet from the bottom of the screen (#970). */
     static AlertDialog show(Context context, CharSequence title, CharSequence description) {
-        return HelpSheet.show(context, title, description);
+        return show(context, title, description, null);
+    }
+
+    /** The help sheet for [key]'s row: its picture, when it has one, over [description]. */
+    static AlertDialog show(Context context, CharSequence title, @Nullable CharSequence description,
+                            @Nullable String key) {
+        return HelpSheet.show(context, title, description, key);
     }
 
     private static int dp(View view, int value) {

@@ -9906,8 +9906,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
-            // A greyed-out row's line says why, so it stays in sight.
-            DescriptionInfo.bind(view, isEnabled() ? getSummary() : null);
+            // A greyed-out row's line says why, so it stays in sight, and its title takes no tap for a picture.
+            DescriptionInfo.bind(view, isEnabled() ? getSummary() : null, isEnabled() ? getKey() : null);
             view.setAccessibilityDelegate(new RowSemantics(this, Switch.class));
         }
     }
@@ -11822,6 +11822,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            // A slider with a picture of what it changes gets its "?" for it; a greyed-out one keeps its reason.
+            DescriptionInfo.bind(view, null, isEnabled() ? getKey() : null);
             SeekBar slider = slider(view);
             if (slider == null) return;
             TextView summary = view.findViewById(android.R.id.summary);
@@ -11930,6 +11932,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            DescriptionInfo.bind(view, null, isEnabled() ? getKey() : null);
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
@@ -12033,6 +12036,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            DescriptionInfo.bind(view, null, isEnabled() ? getKey() : null);
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
@@ -12065,6 +12069,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            DescriptionInfo.bind(view, null, isEnabled() ? getKey() : null);
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
@@ -12812,6 +12817,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            DescriptionInfo.bind(view, null, isEnabled() ? getKey() : null);
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
