@@ -11,47 +11,60 @@ import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
-import android.graphics.RenderEffect;
-import android.graphics.RenderNode;
 import android.graphics.Shader;
-import android.os.Build;
+import android.graphics.drawable.Drawable;
 import android.view.View;
 
 import androidx.annotation.Nullable;
 
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
+import app.hushgram.extension.shared.Utils;
 
 /**
- * A small sample of the glass tab bar for the settings page (#391): a pill over colorful shapes, drawn with
- * the blur radius, tint and edge bend the sliders hold. While a slider is dragged its row feeds the value in
- * here ({@link #live}), so the sample moves with the thumb and the saved value follows on release. The blur
- * needs Android 12 and a hardware canvas and the bend Android 13, as on the bar itself. Without them the
- * sample is the tint alone. The glass takes the color picked under Tint color (#875), as the bar does, and
- * the dots standing in for the tabs take the shade that reads on it. Nothing here throws.
+ * A sample of the glass tab bar for the settings page (#391): the pill on its own, with nothing drawn behind it,
+ * in the look, tint and outline the rows under it hold. Its tabs wear Instagram's own icons, found by name in the
+ * app it runs in, with Home picked under the highlight. While Tint intensity is dragged its row feeds the value in
+ * here ({@link #live}), so the sample moves with the thumb and the saved value follows on release. The glass takes
+ * the color picked under Tint color (#875), as the bar does, and the icons the shade that reads on it. With the
+ * liquid look on, Search sits in a glass circle of its own, as on the bar. Nothing here throws.
  */
 public final class GlassPreview extends View {
-    /** The sliders that feed the sample while they're dragged. */
-    public static final int BLUR = 0;
-    public static final int TINT = 1;
-    public static final int BEND = 2;
+    /** The slider that feeds the sample while it's dragged. */
+    public static final int TINT = 0;
 
-    private static final int[] SCENE = {0xff3b82f6, 0xffa855f7, 0xfff97316, 0xff22c55e};
     /** The sample's height, inside the row's padding. */
-    public static final int STAGE_DP = 132;
-    /** The sample's corners, a little inside the card's 14. */
-    public static final int STAGE_RADIUS_DP = 12;
+    public static final int STAGE_DP = 72;
+    /** The pill's height, centered in the sample. */
+    public static final int PILL_DP = 56;
+    /** How far the highlight keeps inside the pill, above and below. */
+    static final int HIGHLIGHT_INSET_DP = 6;
+    /** The widest the highlight is drawn, however much of the pill a tab has. */
+    static final int HIGHLIGHT_MAX_DP = 64;
+    static final int ICON_DP = 24;
+    /** A tab with none of its icons in the app is a dot this size. */
+    static final float DOT_DP = 4.5f;
+
+    /** Instagram's tabs in its order, each by the names its icon has had, the picked Home filled. */
+    private static final String[][] TABS = {
+            {"instagram_home_pano_filled_24", "instagram_home_filled_24"},
+            {"instagram_reels_pano_outline_24", "instagram_reels_outline_24"},
+            {"instagram_direct_pano_outline_24", "instagram_direct_outline_24"},
+            {"instagram_search_pano_outline_24", "instagram_search_outline_24"},
+            {"instagram_user_circle_pano_outline_24", "instagram_user_circle_outline_24"}};
+    private static final int SEARCH = 3;
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path stage = new Path();
+    private final Path glassShape = new Path();
     private final RectF pill = new RectF();
+    private final RectF circle = new RectF();
     private final RectF capsule = new RectF();
-    private final int[] live = {-1, -1, -1};
+    private final RectF edge = new RectF();
     private final float density;
+    private int live = -1;
     private int base = 0xff000000;
-    @Nullable private RenderNode scene;
-    @Nullable private GlassLens rim;
-    private boolean blurred;
+    private boolean apart;
+    @Nullable private Drawable[] icons;
 
     public GlassPreview(Context context) {
         super(context);
@@ -59,7 +72,7 @@ public final class GlassPreview extends View {
         setContentDescription(app.hushgram.extension.shared.L10n.t("Preview of the tab bar"));
     }
 
-    /** The color the settings page sits on, which says whether the sample's glass is dark or light. */
+    /** The color the bar sits on, which says whether the sample's glass is dark or light. */
     public void setBase(int color) {
         base = color | 0xff000000;
         invalidate();
@@ -70,27 +83,16 @@ public final class GlassPreview extends View {
         return base;
     }
 
-    /** Draws [slider] at [value] until released with -1, ahead of the saved value. */
+    /** Draws Tint intensity ([slider] {@link #TINT}) at [value] until released with -1, ahead of the saved value. */
     public void live(int slider, int value) {
-        if (slider < 0 || slider >= live.length) return;
-        live[slider] = value;
+        if (slider != TINT) return;
+        live = value;
         invalidate();
-    }
-
-    /** The blur radius in dp the sample draws with. */
-    public int blurDp() {
-        return live[BLUR] >= 0 ? live[BLUR] : Settings.GLASS_TAB_BAR_BLUR_RADIUS.get();
     }
 
     /** The tint strength in percent the sample draws with. */
     public int tintPercent() {
-        return live[TINT] >= 0 ? live[TINT] : Settings.GLASS_TAB_BAR_OPACITY.get();
-    }
-
-    /** The edge bend in percent the sample draws with, zero while the bend switch is off. */
-    public int bendPercent() {
-        if (live[BEND] >= 0) return live[BEND];
-        return Settings.GLASS_TAB_BAR_REFRACT.get() ? Settings.GLASS_TAB_BAR_REFRACT_STRENGTH.get() : 0;
+        return live >= 0 ? live : Settings.GLASS_TAB_BAR_OPACITY.get();
     }
 
     /** The color the sample's glass is made from, under the tint picked under Tint color (#875). */
@@ -100,14 +102,14 @@ public final class GlassPreview extends View {
                 tint == GlassTint.CUSTOM ? Settings.GLASS_TAB_BAR_TINT_CUSTOM.get() : null);
     }
 
-    /** The tint over the pill, as the bar itself would lay it. */
+    /** The tint over the pill: the bar's frosted one, since nothing is drawn behind the sample to blur. */
     public int pillTint() {
-        return GlassTabBar.glassFill(glass(), GlassTabBar.tintPicked() == GlassTint.AMOLED, blurred, tintPercent() / 100f);
+        return GlassTabBar.glassFill(glass(), GlassTabBar.tintPicked() == GlassTint.AMOLED, false, tintPercent() / 100f);
     }
 
-    /** Whether the last draw had the backdrop blurred. */
-    public boolean wasBlurred() {
-        return blurred;
+    /** Whether Search sits in a circle of its own beside the pill, as the liquid look puts it. */
+    static boolean searchApart() {
+        return Settings.GLASS_TAB_BAR_LIQUID.get() && !Settings.GLASS_TAB_BAR_SEARCH_IN_PILL.get();
     }
 
     @Override
@@ -116,20 +118,9 @@ public final class GlassPreview extends View {
         setMeasuredDimension(width, Math.round(STAGE_DP * density) + getPaddingTop() + getPaddingBottom());
     }
 
-    @Override
-    protected void onDetachedFromWindow() {
-        super.onDetachedFromWindow();
-        GlassLens made = rim;
-        rim = null;
-        if (made != null) made.discard();
-        RenderNode node = scene;
-        scene = null;
-        if (node != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) node.discardDisplayList();
-    }
-
     /**
-     * The sample keeps inside the row's padding, which the settings page sets to its card's text column, so
-     * the card shows round it with its edges (#391). Its corners are rounded like the card's.
+     * The sample keeps inside the row's padding, which the settings page sets to its card's text column, so the
+     * card shows all round it (#391). The pill runs across that column and sits in the middle of the row's height.
      */
     @Override
     protected void onDraw(Canvas canvas) {
@@ -139,149 +130,149 @@ public final class GlassPreview extends View {
         int saved = canvas.save();
         try {
             canvas.translate(getPaddingLeft(), getPaddingTop());
-            float corner = STAGE_RADIUS_DP * density;
-            stage.rewind();
-            stage.addRoundRect(0, 0, width, height, corner, corner, Path.Direction.CW);
-            canvas.clipPath(stage);
-            drawSample(canvas, width, height);
+            arrange(width, height);
+            drawSample(canvas);
+        } catch (Throwable failure) {
+            Logger.printDebug(() -> "Glass preview: could not draw: " + failure);
         } finally {
             canvas.restoreToCount(saved);
-        }
-    }
-
-    /** The scene and the pill over it, in a [width] by [height] stage at the canvas's origin. */
-    private void drawSample(Canvas canvas, int width, int height) {
-        blurred = false;
-        boolean material = GlassTabBar.material();
-        try {
-            drawScene(canvas, width, height);
-            float side = 18 * density;
-            float tall = 52 * density;
-            pill.set(side, height - tall - 14 * density, width - side, height - 14 * density);
-            float round = tall / 2f;
-            if (!material && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && canvas.isHardwareAccelerated()) {
-                blurred = drawBlurred(canvas, width, height, round);
-            }
-        } catch (Throwable failure) {
-            blurred = false;
-            Logger.printDebug(() -> "Glass preview: the blur could not draw: " + failure);
-        }
-        float round = pill.height() / 2f;
-        paint.setShader(null);
-        paint.setStyle(Paint.Style.FILL);
-        if (material) {
-            drawMaterial(canvas, width, round);
-            return;
-        }
-        int glass = glass();
-        paint.setColor(pillTint());
-        canvas.drawRoundRect(pill, round, round, paint);
-        boolean dark = GlassTabBar.isDark(glass);
-        // AMOLED black has no sheen, as on the bar (#875).
-        if (GlassTabBar.tintPicked() != GlassTint.AMOLED) {
-            // A shader is drawn at the paint color's alpha, so it starts from opaque rather than the tint's.
-            // It thins with Tint intensity as the bar's does, so the sample is even top to bottom at 0 (#875).
-            int top = dark ? 0x30ffffff : 0x66ffffff;
-            int scaled = GlassTabBar.scaledAlpha(Color.alpha(top), Math.min(1f, tintPercent() / 100f));
-            paint.setColor(0xffffffff);
-            paint.setShader(new LinearGradient(0, pill.top, 0, pill.bottom, (top & 0x00ffffff) | (scaled << 24), 0x00ffffff,
-                    Shader.TileMode.CLAMP));
-            canvas.drawRoundRect(pill, round, round, paint);
             paint.setShader(null);
         }
-        capsule.set(pill.left + width * 0.26f, pill.top + 5 * density, pill.left + width * 0.26f + 64 * density, pill.bottom - 5 * density);
-        paint.setColor(GlassTabBar.highlight(glass));
-        canvas.drawRoundRect(capsule, capsule.height() / 2f, capsule.height() / 2f, paint);
-        paint.setColor(dark ? 0xccffffff : 0xcc111111);
-        float step = (pill.width() - 2 * round) / 3f;
-        for (int tab = 0; tab < 4; tab++) {
-            canvas.drawCircle(pill.left + round + step * tab, pill.centerY(), 4.5f * density, paint);
+    }
+
+    /**
+     * Lays the pill, Search's circle when it has one, and the highlight out in a [width] by [height] sample. The
+     * tabs share the pill evenly and the highlight is centered on the first, so it lines up whatever the width.
+     */
+    private void arrange(int width, int height) {
+        float tall = PILL_DP * density;
+        float top = (height - tall) / 2f;
+        apart = searchApart();
+        float right = width;
+        if (apart) {
+            circle.set(width - tall, top, width, top + tall);
+            right = circle.left - GlassTabBar.SEARCH_GAP_DP * density;
         }
-        if (!GlassTabBar.outlined()) return;
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(Math.max(1f, density));
-        paint.setColor(GlassTabBar.edge(glass));
-        RectF edge = new RectF(pill);
+        pill.set(0, top, right, top + tall);
+        float slot = pill.width() / tabsInPill();
+        float inset = HIGHLIGHT_INSET_DP * density;
+        float wide = Math.max(0f, Math.min(slot - inset, HIGHLIGHT_MAX_DP * density));
+        float first = tabCenter(0, slot);
+        capsule.set(first - wide / 2f, top + inset, first + wide / 2f, top + tall - inset);
+    }
+
+    private int tabsInPill() {
+        return apart ? TABS.length - 1 : TABS.length;
+    }
+
+    /** The middle of the [shown]th tab in the pill, the tabs [slot] apart. */
+    private float tabCenter(int shown, float slot) {
+        return pill.left + slot * (shown + 0.5f);
+    }
+
+    private void drawSample(Canvas canvas) {
+        float round = pill.height() / 2f;
+        glassShape.rewind();
+        glassShape.addRoundRect(pill, round, round, Path.Direction.CW);
+        if (apart) glassShape.addOval(circle, Path.Direction.CW);
+        paint.setShader(null);
+        paint.setStyle(Paint.Style.FILL);
+        float marker = capsule.height() / 2f;
+        int icon;
+        if (GlassTabBar.material()) {
+            // The Material look (#720): the pill solid in the bar's surface color, its marker, no sheen or edge.
+            boolean dark = GlassTabBar.isDark(base);
+            int[] colors = GlassTabBar.materialColors(getContext(), dark);
+            int surface = colors[0];
+            paint.setColor((surface & 0x00ffffff) | (GlassTabBar.scaledAlpha(Color.alpha(surface), tintPercent() / 100f) << 24));
+            canvas.drawPath(glassShape, paint);
+            paint.setColor(colors[1]);
+            canvas.drawRoundRect(capsule, marker, marker, paint);
+            icon = dark ? Color.WHITE : GlassTabBar.ICON_ON_LIGHT;
+        } else {
+            int glass = glass();
+            paint.setColor(pillTint());
+            canvas.drawPath(glassShape, paint);
+            boolean dark = GlassTabBar.isDark(glass);
+            // AMOLED black has no sheen, as on the bar (#875).
+            if (GlassTabBar.tintPicked() != GlassTint.AMOLED) {
+                // A shader is drawn at the paint color's alpha, so it starts from opaque rather than the tint's.
+                // It thins with Tint intensity as the bar's does, so the sample is even top to bottom at 0 (#875).
+                int sheen = dark ? 0x30ffffff : 0x66ffffff;
+                int scaled = GlassTabBar.scaledAlpha(Color.alpha(sheen), Math.min(1f, tintPercent() / 100f));
+                paint.setColor(0xffffffff);
+                paint.setShader(new LinearGradient(0, pill.top, 0, pill.bottom, (sheen & 0x00ffffff) | (scaled << 24),
+                        0x00ffffff, Shader.TileMode.CLAMP));
+                canvas.drawPath(glassShape, paint);
+                paint.setShader(null);
+            }
+            paint.setColor(GlassTabBar.highlight(glass));
+            canvas.drawRoundRect(capsule, marker, marker, paint);
+            if (GlassTabBar.outlined()) {
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(Math.max(1f, density));
+                paint.setColor(GlassTabBar.edge(glass));
+                outline(canvas, pill);
+                if (apart) outline(canvas, circle);
+                outline(canvas, capsule);
+                paint.setStyle(Paint.Style.FILL);
+            }
+            icon = dark ? Color.WHITE : GlassTabBar.ICON_ON_LIGHT;
+        }
+        drawTabs(canvas, icon);
+    }
+
+    /** A thin line just inside [shape]'s rounded edge. */
+    private void outline(Canvas canvas, RectF shape) {
+        edge.set(shape);
         edge.inset(density / 2f, density / 2f);
         canvas.drawRoundRect(edge, edge.height() / 2f, edge.height() / 2f, paint);
-        paint.setStyle(Paint.Style.FILL);
     }
 
-    /** The Material look's sample (#720): the pill solid in the bar's surface color, a round marker, no sheen or edge. */
-    private void drawMaterial(Canvas canvas, int width, float round) {
-        boolean dark = GlassTabBar.isDark(base);
-        int[] colors = GlassTabBar.materialColors(getContext(), dark);
-        int surface = colors[0];
-        paint.setColor((surface & 0x00ffffff) | (GlassTabBar.scaledAlpha(Color.alpha(surface), tintPercent() / 100f) << 24));
-        canvas.drawRoundRect(pill, round, round, paint);
-        capsule.set(pill.left + width * 0.26f, pill.top + 5 * density, pill.left + width * 0.26f + 64 * density, pill.bottom - 5 * density);
-        paint.setColor(colors[1]);
-        canvas.drawRoundRect(capsule, capsule.height() / 2f, capsule.height() / 2f, paint);
-        paint.setColor(dark ? 0xccffffff : 0xcc111111);
-        float step = (pill.width() - 2 * round) / 3f;
-        for (int tab = 0; tab < 4; tab++) {
-            canvas.drawCircle(pill.left + round + step * tab, pill.centerY(), 4.5f * density, paint);
+    /** Each tab's icon in [color], spread evenly along the pill, and Search in its circle when it has one. */
+    private void drawTabs(Canvas canvas, int color) {
+        float slot = pill.width() / tabsInPill();
+        int shown = 0;
+        for (int tab = 0; tab < TABS.length; tab++) {
+            if (apart && tab == SEARCH) continue;
+            drawTab(canvas, tab, tabCenter(shown, slot), pill.centerY(), color);
+            shown++;
         }
+        if (apart) drawTab(canvas, SEARCH, circle.centerX(), circle.centerY(), color);
     }
 
-    /** Colorful circles and bars, so blur and bend have something to act on. */
-    private void drawScene(Canvas canvas, int width, int height) {
-        paint.setStyle(Paint.Style.FILL);
-        // The last draw leaves the translucent edge color on the paint, which would fade the backdrop on every redraw.
-        paint.setColor(0xffffffff);
-        paint.setShader(new LinearGradient(0, 0, width, height, SCENE[0], SCENE[2], Shader.TileMode.CLAMP));
-        canvas.drawRect(0, 0, width, height, paint);
-        paint.setShader(null);
-        for (int at = 0; at < 7; at++) {
-            paint.setColor(SCENE[at % SCENE.length]);
-            float x = width * (0.08f + 0.14f * at);
-            canvas.drawCircle(x, height * (at % 2 == 0 ? 0.62f : 0.82f), 15 * density, paint);
+    private void drawTab(Canvas canvas, int tab, float x, float y, int color) {
+        Drawable glyph = icon(tab);
+        if (glyph == null) {
+            paint.setColor(color);
+            canvas.drawCircle(x, y, DOT_DP * density, paint);
+            return;
         }
-        paint.setColor(0xffffffff);
-        for (int at = 0; at < 5; at++) {
-            float left = width * (0.06f + 0.19f * at);
-            canvas.drawRect(left, height * 0.12f, left + 8 * density, height * 0.5f, paint);
-        }
-        paint.setColor(0xff111111);
-        canvas.drawRect(0, height * 0.52f, width, height * 0.52f + 4 * density, paint);
+        float half = ICON_DP * density / 2f;
+        glyph.setBounds(Math.round(x - half), Math.round(y - half), Math.round(x + half), Math.round(y + half));
+        glyph.setTint(color);
+        glyph.draw(canvas);
     }
 
-    /** Draws the scene blurred inside the pill, with the edge bend over it where Android 13 allows. */
-    @androidx.annotation.RequiresApi(Build.VERSION_CODES.S)
-    private boolean drawBlurred(Canvas canvas, int width, int height, float round) {
-        RenderNode node = scene;
-        if (node == null) {
-            node = new RenderNode("hushgram-glass-preview");
-            scene = node;
-        }
-        node.setPosition(0, 0, width, height);
-        float radius = GlassBlur.effectRadius(blurDp(), density, 1f);
-        node.setRenderEffect(RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP));
-        Canvas recording = node.beginRecording(width, height);
-        try {
-            drawScene(recording, width, height);
-        } finally {
-            node.endRecording();
-        }
-        int saved = canvas.save();
-        try {
-            android.graphics.Path shape = new android.graphics.Path();
-            shape.addRoundRect(pill, round, round, android.graphics.Path.Direction.CW);
-            canvas.clipPath(shape);
-            canvas.drawRenderNode(node);
-        } finally {
-            canvas.restoreToCount(saved);
-        }
-        int bend = bendPercent();
-        if (bend > 0 && GlassLens.supported()) {
-            GlassLens made = rim;
-            if (made == null) {
-                made = new GlassLens(true);
-                rim = made;
+    /** [tab]'s icon from the app the sample runs in, looked up once, or null where it has none of the names. */
+    @Nullable
+    private Drawable icon(int tab) {
+        Drawable[] found = icons;
+        if (found == null) {
+            found = new Drawable[TABS.length];
+            Context context = getContext();
+            String owner = Utils.resourcePackage(context);
+            for (int at = 0; at < TABS.length; at++) {
+                for (String name : TABS[at]) {
+                    int id = context.getResources().getIdentifier(name, "drawable", owner);
+                    Drawable drawable = id == 0 ? null : context.getDrawable(id);
+                    if (drawable == null) continue;
+                    found[at] = drawable.mutate();
+                    break;
+                }
             }
-            made.strengthNow = bend;
-            made.paint(canvas, node, 0f, 0f, 1f, width, height, pill, round);
+            icons = found;
         }
-        return true;
+        return found[tab];
     }
 }

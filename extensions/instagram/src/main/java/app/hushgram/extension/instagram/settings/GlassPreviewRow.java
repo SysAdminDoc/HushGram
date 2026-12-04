@@ -16,8 +16,9 @@ import androidx.annotation.Nullable;
 import app.hushgram.extension.instagram.misc.GlassPreview;
 
 /**
- * The glass tab bar's sample on the settings page (#391). It sits above the blur, tint and bend sliders,
- * which feed it their value while dragged ({@link #follow}), so a change shows as the thumb moves.
+ * The glass tab bar's sample on the settings page (#391). It sits above Tint intensity, which feeds it its
+ * value while dragged ({@link #follow}), so a change shows as the thumb moves. The rows that change how the
+ * pill looks redraw it as they change ({@link #redrawOn}).
  */
 final class GlassPreviewRow extends Preference {
     @Nullable private GlassPreview preview;
@@ -76,7 +77,7 @@ final class GlassPreviewRow extends Preference {
         });
     }
 
-    /** Makes [slider]'s row feed this sample the value it holds while it's dragged, and -1 once let go. */
+    /** Makes [slider]'s row feed this sample the value it holds while it's dragged, and -1 once let go. [which] is {@link GlassPreview#TINT}. */
     void follow(HushgramPreferenceFragment.SliderRow slider, int which) {
         slider.live = value -> {
             GlassPreview shown = preview;

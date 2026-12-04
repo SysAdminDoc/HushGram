@@ -120,7 +120,7 @@ Every HushGram release, newest first.
 * A new `If your account gets suspended` section near the bottom of HushGram settings says what to do and how to appeal, and opens Instagram's help page. Searching banned, suspended, disabled or appeal finds it.
 * HushGram settings have a new look, designed by StarDust-rs in #970, with category tiles drawn after the settings menu in [southstar21](https://github.com/southstar21dev/southstar21-patches). Categories sit on cards in five groups, each with a colored icon, and Ads and Privacy come first under Search. A category opens on its own page under a slim header, its icon and name centered side by side, and a row of chips at the top takes you to the other categories. The logo now sits beside HushGram's name in a smaller header.
 * When a switch needs Instagram to restart, a green `Tap to apply changes` button now shows under the settings, so it's hard to miss.
-* The glass tab bar preview in `Liquid glass` now sits inside its card with rounded corners, lined up with the rows around it, instead of running off both edges of the screen.
+* The glass tab bar preview in `Liquid glass` is now just the pill, sitting in its card like the rows around it, with Instagram's own tab icons and the highlight centered on Home. It follows `Tint color`, `Tint intensity`, the outline and the Material look, and with `Liquid glass look` on it shows Search in a circle of its own.
 
 ## 0.0.23 (2026-11-30)
 

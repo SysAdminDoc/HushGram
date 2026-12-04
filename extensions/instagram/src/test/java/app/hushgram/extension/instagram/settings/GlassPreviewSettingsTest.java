@@ -75,6 +75,8 @@ public class GlassPreviewSettingsTest {
         Settings.GLASS_TAB_BAR_BLUR_RADIUS.resetToDefault();
         Settings.GLASS_TAB_BAR_TINT.resetToDefault();
         Settings.GLASS_TAB_BAR_TINT_CUSTOM.resetToDefault();
+        Settings.GLASS_TAB_BAR_SEARCH_IN_PILL.resetToDefault();
+        Settings.GLASS_TAB_BAR_HIDE_OUTLINE.resetToDefault();
     }
 
     private void open() throws Exception {
@@ -186,38 +188,21 @@ public class GlassPreviewSettingsTest {
         assertEquals(Color.WHITE, view.base());
     }
 
-    @Test public void theSampleSitsAboveTheBlurTintAndBendSlidersAndFollowsThem() throws Exception {
+    @Test public void theSampleSitsAboveTheTintSliderAndFollowsIt() throws Exception {
         open();
         Preference sample = row("hushgram_glass_preview");
         assertTrue(sample instanceof GlassPreviewRow);
-        int at = indexOf(sample);
-        assertTrue("above the blur slider", at < indexOf(row(Settings.GLASS_TAB_BAR_BLUR_RADIUS.key)));
-        assertTrue("above the tint slider", at < indexOf(row(Settings.GLASS_TAB_BAR_OPACITY.key)));
-        assertTrue("above the bend slider", at < indexOf(row(Settings.GLASS_TAB_BAR_REFRACT_STRENGTH.key)));
+        assertTrue("above the tint slider", indexOf(sample) < indexOf(row(Settings.GLASS_TAB_BAR_OPACITY.key)));
 
         View made = ((GlassPreviewRow) sample).onCreateView(null);
         assertTrue(made instanceof GlassPreview);
         GlassPreview view = (GlassPreview) made;
-        HushgramPreferenceFragment.SliderRow blur = (HushgramPreferenceFragment.SliderRow) row(Settings.GLASS_TAB_BAR_BLUR_RADIUS.key);
         HushgramPreferenceFragment.SliderRow tint = (HushgramPreferenceFragment.SliderRow) row(Settings.GLASS_TAB_BAR_OPACITY.key);
-        HushgramPreferenceFragment.SliderRow bend = (HushgramPreferenceFragment.SliderRow) row(Settings.GLASS_TAB_BAR_REFRACT_STRENGTH.key);
-
-        int savedBlur = Settings.GLASS_TAB_BAR_BLUR_RADIUS.get();
-        blur.live.accept(7);
         tint.live.accept(30);
-        bend.live.accept(160);
-        assertEquals(7, view.blurDp());
         assertEquals(30, view.tintPercent());
-        assertEquals(160, view.bendPercent());
-        assertEquals("the saved values wait for the thumb to lift", savedBlur, (int) Settings.GLASS_TAB_BAR_BLUR_RADIUS.get());
-        blur.live.accept(-1);
+        assertEquals("the saved value waits for the thumb to lift", 100, (int) Settings.GLASS_TAB_BAR_OPACITY.get());
         tint.live.accept(-1);
-        bend.live.accept(-1);
-        assertEquals(savedBlur, view.blurDp());
         assertEquals(100, view.tintPercent());
-        assertEquals("no bend while its switch is off", 0, view.bendPercent());
-        Settings.GLASS_TAB_BAR_REFRACT.save(true);
-        assertEquals(100, view.bendPercent());
     }
 
     @Test public void theSampleDrawsTheTintTheSliderHolds() throws Exception {
@@ -240,8 +225,9 @@ public class GlassPreviewSettingsTest {
         assertTrue(Color.alpha(view.pillTint()) > standard);
     }
 
+    /** The sample is the pill alone: round it shows whatever it's drawn on, at any tint and on every redraw. */
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    public void theBackdropStaysBrightWhenTheSampleRedraws() throws Exception {
+    public void theSampleDrawsNothingBehindThePill() throws Exception {
         open();
         GlassPreview view = (GlassPreview) ((GlassPreviewRow) row("hushgram_glass_preview")).onCreateView(null);
         view.setBase(Color.BLACK);
@@ -249,21 +235,17 @@ public class GlassPreviewSettingsTest {
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         view.layout(0, 0, view.getMeasuredWidth(), view.getMeasuredHeight());
         Bitmap bitmap = Bitmap.createBitmap(view.getWidth(), view.getHeight(), Bitmap.Config.ARGB_8888);
-        int[] corners = new int[3];
-        int[] tints = {100, 40, 0};
         float density = view.getResources().getDisplayMetrics().density;
-        for (int draw = 0; draw < tints.length; draw++) {
-            // The black settings page under the row, as on the phone.
-            bitmap.eraseColor(Color.BLACK);
-            view.live(GlassPreview.TINT, tints[draw]);
+        float top = (view.getHeight() - GlassPreview.PILL_DP * density) / 2f;
+        for (int tint : new int[] {100, 40, 0}) {
+            // A color the sample never uses stands in for the card under it.
+            bitmap.eraseColor(Color.BLUE);
+            view.live(GlassPreview.TINT, tint);
             view.draw(new Canvas(bitmap));
-            // Near the top left, inside the sample's round corner and above the bars.
-            corners[draw] = bitmap.getPixel(Math.round(14 * density), Math.round(6 * density));
+            assertEquals("above the pill", Color.BLUE, bitmap.getPixel(view.getWidth() / 2, Math.round(top / 2f)));
+            assertEquals("below the pill", Color.BLUE, bitmap.getPixel(view.getWidth() / 2, Math.round(view.getHeight() - top / 2f)));
+            assertEquals("past the pill's round end", Color.BLUE, bitmap.getPixel(1, Math.round(top + 2 * density)));
         }
-        assertTrue("the first draw shows the blue end of the scene: " + Integer.toHexString(corners[0]),
-                Color.blue(corners[0]) > 200);
-        assertEquals("a redraw keeps the scene as bright", corners[0], corners[1]);
-        assertEquals("a redraw keeps the scene as bright", corners[0], corners[2]);
     }
 
     /**
@@ -292,9 +274,7 @@ public class GlassPreviewSettingsTest {
         int start = sample.getPaddingLeft();
         assertEquals("the sample starts where the rows' text does", neighbour.getPaddingLeft(), start);
         assertTrue("clear of the card's edge", start > side);
-        assertEquals("a round corner", card, shown.getPixel(start, sample.getPaddingTop()));
-        int scene = shown.getPixel(start + Math.round(14 * density), sample.getPaddingTop() + Math.round(6 * density));
-        assertTrue("the scene inside it: " + Integer.toHexString(scene), Color.blue(scene) > 200);
+        assertEquals("the card above the pill, with nothing drawn behind it", card, shown.getPixel(width / 2, sample.getPaddingTop() + 1));
         assertEquals("its full height inside the padding", Math.round(GlassPreview.STAGE_DP * density),
                 sample.getHeight() - sample.getPaddingTop() - sample.getPaddingBottom());
     }
@@ -337,14 +317,14 @@ public class GlassPreviewSettingsTest {
             assertArrayEquals(new int[]{0xff211f26, 0xff4a4458}, colors);
         }
         float density = view.getResources().getDisplayMetrics().density;
-        float top = view.getHeight() - 66 * density;
-        float middle = view.getHeight() - 40 * density;
+        float top = (view.getHeight() - GlassPreview.PILL_DP * density) / 2f;
         Bitmap bitmap = Bitmap.createBitmap(view.getWidth(), view.getHeight(), Bitmap.Config.ARGB_8888);
         bitmap.eraseColor(Color.BLACK);
         view.draw(new Canvas(bitmap));
         assertEquals("the pill", colors[0], bitmap.getPixel(view.getWidth() * 3 / 4, Math.round(top + 8 * density)));
-        int marker = Math.round(18 * density + view.getWidth() * 0.26f + 32 * density);
-        assertEquals("the marker", colors[1], bitmap.getPixel(marker, Math.round(middle - 12 * density)));
+        // On the first of the five tabs, above its icon.
+        int marker = Math.round(view.getWidth() / 10f);
+        assertEquals("the marker", colors[1], bitmap.getPixel(marker, Math.round(top + 10 * density)));
 
         Settings.GLASS_TAB_BAR_LIQUID.save(true);
         bitmap.eraseColor(Color.BLACK);
@@ -367,9 +347,9 @@ public class GlassPreviewSettingsTest {
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         view.layout(0, 0, view.getMeasuredWidth(), view.getMeasuredHeight());
         float density = view.getResources().getDisplayMetrics().density;
-        // Low in the pill, under the dots that stand for the tabs and clear of the capsule.
+        // Low in the pill, between two tabs and clear of the highlight.
         int x = view.getWidth() * 3 / 4;
-        int y = Math.round(view.getHeight() - 19 * density);
+        int y = Math.round((view.getHeight() + GlassPreview.PILL_DP * density) / 2f - 5 * density);
         Bitmap bitmap = Bitmap.createBitmap(view.getWidth(), view.getHeight(), Bitmap.Config.ARGB_8888);
 
         assertEquals(GlassTabBar.tint(Color.BLACK, false, 1f), view.pillTint());
@@ -401,6 +381,106 @@ public class GlassPreviewSettingsTest {
         shadow.clearWasInvalidated();
         assertTrue(custom.getOnPreferenceChangeListener().onPreferenceChange(custom, "#FF8A00"));
         assertTrue("a saved color redraws it", shadow.wasInvalidated());
+    }
+
+    /**
+     * The highlight sits on the tab it marks, and the pill keeps to the middle of its row. The highlight used to
+     * sit a quarter of the way along the pill whatever its width, off every tab.
+     */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void theHighlightSitsOnTheFirstTabAndThePillIsCentered() throws Exception {
+        Settings.GLASS_TAB_BAR.save(true);
+        Settings.GLASS_TAB_BAR_MATERIAL.save(true);
+        open();
+        GlassPreview view = (GlassPreview) ((GlassPreviewRow) row("hushgram_glass_preview")).onCreateView(null);
+        view.setBase(Color.BLACK);
+        view.measure(View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        view.layout(0, 0, view.getMeasuredWidth(), view.getMeasuredHeight());
+        int[] colors = GlassTabBar.materialColors(view.getContext(), true);
+        Bitmap bitmap = Bitmap.createBitmap(view.getWidth(), view.getHeight(), Bitmap.Config.ARGB_8888);
+        bitmap.eraseColor(Color.BLACK);
+        view.draw(new Canvas(bitmap));
+        float density = view.getResources().getDisplayMetrics().density;
+        // Down the pill three quarters of the way along, clear of the highlight, for its top and bottom edges.
+        int column = view.getWidth() * 3 / 4;
+        int top = -1;
+        int bottom = -1;
+        for (int y = 0; y < view.getHeight(); y++) {
+            if (bitmap.getPixel(column, y) != colors[0]) continue;
+            if (top < 0) top = y;
+            bottom = y;
+        }
+        assertTrue("the pill is drawn", top >= 0);
+        // Its ends, across its middle, where the round ends reach furthest.
+        int middle = (top + bottom) / 2;
+        int left = -1;
+        int right = -1;
+        for (int x = 0; x < view.getWidth(); x++) {
+            int pixel = bitmap.getPixel(x, middle);
+            if (pixel != colors[0] && pixel != colors[1]) continue;
+            if (left < 0) left = x;
+            right = x;
+        }
+        // The highlight a little below the pill's top edge, above the marks for the tabs.
+        int y = top + Math.round(8 * density);
+        int markerLeft = -1;
+        int markerRight = -1;
+        for (int x = 0; x < view.getWidth(); x++) {
+            if (bitmap.getPixel(x, y) != colors[1]) continue;
+            if (markerLeft < 0) markerLeft = x;
+            markerRight = x;
+        }
+        assertTrue("the highlight is drawn", markerLeft >= 0);
+        assertEquals("the pill is as far from either side", left, view.getWidth() - 1 - right, 1);
+        float firstTab = left + (right - left) / 10f;
+        assertEquals("the highlight is centered on the first of five tabs", firstTab, (markerLeft + markerRight) / 2f, 1.5f);
+    }
+
+    /**
+     * With the liquid look on, the sample puts Search in a glass circle of its own beside the pill, as the bar does,
+     * and Keep Search in the pill takes it back. Flipping either redraws the sample at once.
+     */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void theLiquidLookShowsSearchInACircleOfItsOwn() throws Exception {
+        Settings.GLASS_TAB_BAR.save(true);
+        open();
+        GlassPreview view = (GlassPreview) ((GlassPreviewRow) row("hushgram_glass_preview")).onCreateView(null);
+        view.setBase(Color.BLACK);
+        view.measure(View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        view.layout(0, 0, view.getMeasuredWidth(), view.getMeasuredHeight());
+        Bitmap bitmap = Bitmap.createBitmap(view.getWidth(), view.getHeight(), Bitmap.Config.ARGB_8888);
+        float density = view.getResources().getDisplayMetrics().density;
+        int middle = view.getHeight() / 2;
+        // Where the gap before Search's circle falls, and inside the circle above its icon.
+        int gap = Math.round(view.getWidth() - (GlassPreview.PILL_DP + 4) * density);
+        int circleX = Math.round(view.getWidth() - GlassPreview.PILL_DP / 2f * density);
+        int circleY = Math.round(middle - 18 * density);
+
+        bitmap.eraseColor(Color.BLUE);
+        view.draw(new Canvas(bitmap));
+        assertNotEquals("one pill to the end", Color.BLUE, bitmap.getPixel(gap, middle));
+
+        Settings.GLASS_TAB_BAR_LIQUID.save(true);
+        bitmap.eraseColor(Color.BLUE);
+        view.draw(new Canvas(bitmap));
+        assertEquals("a gap before Search's circle", Color.BLUE, bitmap.getPixel(gap, middle));
+        assertNotEquals("Search's circle", Color.BLUE, bitmap.getPixel(circleX, circleY));
+
+        Settings.GLASS_TAB_BAR_SEARCH_IN_PILL.save(true);
+        bitmap.eraseColor(Color.BLUE);
+        view.draw(new Canvas(bitmap));
+        assertNotEquals("Search back in the pill", Color.BLUE, bitmap.getPixel(gap, middle));
+
+        org.robolectric.shadows.ShadowView shadow = org.robolectric.Shadows.shadowOf(view);
+        for (String key : new String[] {Settings.GLASS_TAB_BAR_LIQUID.key, Settings.GLASS_TAB_BAR_SEARCH_IN_PILL.key,
+                Settings.GLASS_TAB_BAR_MATERIAL.key}) {
+            Preference flipped = row(key);
+            shadow.clearWasInvalidated();
+            assertTrue(key, flipped.getOnPreferenceChangeListener().onPreferenceChange(flipped, Boolean.FALSE));
+            assertTrue("a flip of " + key + " redraws the sample", shadow.wasInvalidated());
+        }
     }
 
     private int indexOf(Preference preference) {
