@@ -137,6 +137,8 @@ public final class ReelFill {
 
     private static volatile boolean loggedFittedVideo;
 
+    private static volatile boolean loggedShortenedVideo;
+
     /**
      * Asked by the reel video binder right before it sets its cover's and video's gravity (#681).
      * True while Show the whole reel is on, or while a view still has a width to get back, so that
@@ -159,6 +161,12 @@ public final class ReelFill {
      * the bottom. With Show the whole reel on, a view wider than the post at its height is narrowed to
      * the post's shape and the binder's gravity centers it. A view that needs no narrowing, or every
      * view once the switch is off, gets back the width it had.
+     *
+     * <p>On a phone the binder can also leave a view taller than the post at the viewer's width, even
+     * with its crop decision answering fit (#969): the viewer's whole height when the account's fit
+     * test is off, or the post's height plus the few percent Instagram adds. The video fills it and
+     * the reel is cut at the sides, so with the switch on that view comes down to the post's height at
+     * the viewer's width. The binder sets both heights on every bind, so there's none to give back.
      */
     public static void fitBox(View[] views, Integer postWidth, Integer postHeight, int width) {
         try {
@@ -166,6 +174,7 @@ public final class ReelFill {
             boolean fit = Utils.settingsReady() && Settings.FIT_REEL_SCREEN.get();
             float shape = shapeOf(postWidth, postHeight);
             boolean narrowed = false;
+            int shortenedFrom = NO_FIT;
             for (View view : views) {
                 if (view == null) continue;
                 ViewGroup.LayoutParams params = view.getLayoutParams();
@@ -176,6 +185,13 @@ public final class ReelFill {
                     if (original != null && original != params.width) {
                         params.width = original;
                         view.setLayoutParams(params);
+                    }
+                    int height = fit ? fittedHeight(width, params.height, shape) : NO_FIT;
+                    if (height != NO_FIT) {
+                        shortenedFrom = params.height;
+                        params.height = height;
+                        view.setLayoutParams(params);
+                        narrowed = true;
                     }
                     continue;
                 }
@@ -188,7 +204,12 @@ public final class ReelFill {
             }
             if (!narrowed) return;
             HookStatus.counted(FamilyNames.FULL_SCREEN_BARS, COUNT_FITTED_VIDEO);
-            if (!loggedFittedVideo) {
+            if (shortenedFrom != NO_FIT && !loggedShortenedVideo) {
+                loggedShortenedVideo = true;
+                int from = shortenedFrom;
+                Logger.printDebug(() -> "Reel video kept to its shape: " + postWidth + "x" + postHeight + " in a viewer " + width
+                        + " wide, its box brought down from " + from + " tall");
+            } else if (shortenedFrom == NO_FIT && !loggedFittedVideo) {
                 loggedFittedVideo = true;
                 Logger.printDebug(() -> "Reel video kept to its shape: " + postWidth + "x" + postHeight + " in a viewer " + width + " wide");
             }
@@ -212,6 +233,18 @@ public final class ReelFill {
         if (width <= 0 || height <= 0 || !(shape > 0f) || Float.isInfinite(shape)) return NO_FIT;
         int fitted = Math.round(height * shape);
         return fitted > 0 && fitted < width ? fitted : NO_FIT;
+    }
+
+    /**
+     * How tall a view as wide as the viewer shows a post of the given shape whole: the viewer's width
+     * over the shape, when that's more than a pixel shorter than the height the view has (Instagram's
+     * own fit rounds its way). {@link #NO_FIT} when the post fills the view's height at that width, or
+     * there's no width, height or shape to go on.
+     */
+    static int fittedHeight(int width, int height, float shape) {
+        if (width <= 0 || height <= 0 || !(shape > 0f) || Float.isInfinite(shape)) return NO_FIT;
+        int fitted = Math.round(width / shape);
+        return fitted > 0 && height - fitted > 1 ? fitted : NO_FIT;
     }
 
     /**

@@ -527,4 +527,65 @@ public class ReelFillTest {
         ReelFill.fitBox(new View[] {null, new View(RuntimeEnvironment.getApplication())}, REEL_WIDE, REEL_TALL, TABLET_WIDTH);
         assertTrue("nothing to size is left alone", ReelFill.FITTED_WIDTHS.isEmpty());
     }
+
+    /** A phone's reel viewer, 1080x2201 under the status bar. */
+    private static final int PHONE_VIEWER_HEIGHT = 2201;
+
+    /** A 9:16 reel fit to the phone's width with the few percent Instagram can add on top: 1920 and 7%. */
+    private static final int REEL_WITH_EXTRA = 2054;
+
+    /** A reel's cover and video on that phone as the binder sized them: [height] tall, the video the viewer's width. */
+    private static View[] phoneReelViews(int height) {
+        FrameLayout viewer = new FrameLayout(RuntimeEnvironment.getApplication());
+        View cover = new View(viewer.getContext());
+        View video = new FrameLayout(viewer.getContext());
+        viewer.addView(cover, new FrameLayout.LayoutParams(MATCH_PARENT, height));
+        viewer.addView(video, new FrameLayout.LayoutParams(PHONE_WIDTH, height));
+        return new View[] {cover, video};
+    }
+
+    /**
+     * #969: on a phone, Show the whole reel only turned Instagram's crop decision to fit, and the
+     * binder could still leave a box taller than the reel at the viewer's width: the viewer's whole
+     * height, when its own fit test is off for the account, or the reel's height plus the few percent
+     * Instagram adds. The video fills that box, so the reel was cut at the sides. With the switch on, a
+     * view taller than its post at the viewer's width comes down to that height, and the binder's
+     * gravity centers it between bars. The binder sets both heights on every bind, so there's nothing
+     * to give back. Off, a height already the reel's (a pixel either way) or a post with no size stays
+     * as Instagram made it.
+     */
+    @Test
+    public void onAPhoneABoxTallerThanItsReelComesDownToTheReel() {
+        View[] views = phoneReelViews(PHONE_VIEWER_HEIGHT);
+        ReelFill.fitBox(views, REEL_WIDE, REEL_TALL, PHONE_WIDTH);
+        for (View view : views) assertEquals("off leaves the binder's height", PHONE_VIEWER_HEIGHT, view.getLayoutParams().height);
+
+        Settings.FIT_REEL_SCREEN.save(true);
+        ReelFill.fitBox(views, REEL_WIDE, REEL_TALL, PHONE_WIDTH);
+        for (View view : views) assertEquals("a 9:16 reel at the phone's width", REEL_AT_PHONE_WIDTH, view.getLayoutParams().height);
+        assertEquals("the cover keeps its width", MATCH_PARENT, views[0].getLayoutParams().width);
+        assertEquals("and the video the viewer's", PHONE_WIDTH, views[1].getLayoutParams().width);
+
+        sizeAs(views, REEL_WITH_EXTRA);
+        ReelFill.fitBox(views, REEL_WIDE, REEL_TALL, PHONE_WIDTH);
+        for (View view : views) assertEquals("Instagram's extra comes off", REEL_AT_PHONE_WIDTH, view.getLayoutParams().height);
+
+        sizeAs(views, PHONE_VIEWER_HEIGHT);
+        ReelFill.fitBox(views, 1080, 1350, PHONE_WIDTH);
+        assertEquals("a 4:5 post at the phone's width", 1350, views[1].getLayoutParams().height);
+
+        for (int height : new int[] {REEL_AT_PHONE_WIDTH - 1, REEL_AT_PHONE_WIDTH + 1}) {
+            sizeAs(views, height);
+            ReelFill.fitBox(views, REEL_WIDE, REEL_TALL, PHONE_WIDTH);
+            assertEquals("a pixel off the reel's height stays", height, views[1].getLayoutParams().height);
+        }
+
+        sizeAs(views, PHONE_VIEWER_HEIGHT);
+        ReelFill.fitBox(views, null, REEL_TALL, PHONE_WIDTH);
+        assertEquals("no size stays", PHONE_VIEWER_HEIGHT, views[1].getLayoutParams().height);
+        assertTrue("no width to give back", ReelFill.FITTED_WIDTHS.isEmpty());
+
+        Settings.FIT_REEL_SCREEN.save(false);
+        assertFalse("so off, the binder stops asking", ReelFill.fitVideo());
+    }
 }
