@@ -129,12 +129,13 @@ public final class ReelLongPress {
      * The hook, first thing in the reel touch listener's onLongPress (and its subclass's), handed the
      * listener and the event GestureDetector gives it, which holds the gesture's down time. True when
      * that gesture's finger already lifted, or went far from where it went down, so the long press
-     * returns before Instagram acts on it; false lets it go on. Never throws.
+     * returns before Instagram acts on it; false lets it go on. Paused, every long press is
+     * Instagram's, and nothing is counted or logged (#991). Never throws.
      */
     public static boolean stale(@Nullable Object listener, @Nullable MotionEvent down) {
         try {
             HookStatus.invoked(FamilyNames.REEL_TAP_AND_VOLUME);
-            if (down == null) return false;
+            if (down == null || (Utils.settingsReady() && HushgramPause.isPaused())) return false;
             long downTime = down.getDownTime();
             long ended;
             float went;
@@ -153,7 +154,7 @@ public final class ReelLongPress {
                 Logger.printDebug(() -> "Reel long press: from " + who(Thread.currentThread().getStackTrace()) + ", a finger was down");
                 answer = false;
             } else {
-                answer = Utils.settingsReady() && !HushgramPause.isPaused();
+                answer = Utils.settingsReady();
                 boolean dropped = answer;
                 String what;
                 if (ended == STILL_DOWN) {
@@ -164,7 +165,7 @@ public final class ReelLongPress {
                     what = "no finger was down (lifted " + (SystemClock.uptimeMillis() - ended) + " ms before)";
                 }
                 Logger.printDebug(() -> "Reel long press: from " + who(Thread.currentThread().getStackTrace()) + ", " + what + ", "
-                        + (dropped ? "dropped" : "left to Instagram while HushGram is paused"));
+                        + (dropped ? "dropped" : "left to Instagram before the settings are read"));
             }
             synchronized (LOCK) {
                 lastAsked = down;

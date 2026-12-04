@@ -22,6 +22,7 @@ import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.FeedFilterCounters;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
+import app.hushgram.extension.shared.settings.HushgramPause;
 
 /**
  * Helper for the "Hide suggested people on profiles" patch.
@@ -721,6 +722,8 @@ public final class ProfileSuggestions {
      * {@link #heartCounts} takes every count under the heart first (#908). Never throws.
      */
     public static void featuredCounts(Map<String, Integer> counts) {
+        // Paused, the heart's counts are Instagram's, and nothing is counted or logged (#991).
+        if (Utils.settingsReady() && HushgramPause.isPaused()) return;
         if (heartCounts(counts, ProfileSuggestions::heartBadgeOn)) return;
         featuredCounts(counts, ProfileSuggestions::featuredDotOn);
     }

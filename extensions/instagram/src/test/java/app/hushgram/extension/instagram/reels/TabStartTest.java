@@ -23,6 +23,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
 import org.robolectric.shadows.ShadowLog;
 import org.robolectric.shadows.ShadowSystemClock;
@@ -652,6 +653,37 @@ public class TabStartTest {
         }
         for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
             assertFalse(item.msg, item.msg != null && item.msg.contains("Tab start: asked for"));
+        }
+    }
+
+    /**
+     * #991: paused, the start watches no activity, so Instagram's first screen comes up without a
+     * "created" line, and the Messages tab is left as Instagram made it. Resumed, the same start
+     * watches it.
+     */
+    @Test
+    public void pausedTheStartWatchesNoActivity() {
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.reset();
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        try {
+            TabStart.installWith(RuntimeEnvironment.getApplication(), true);
+            Robolectric.buildActivity(Activity.class, launcher()).setup();
+            for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+                assertFalse(item.msg, item.msg != null && item.msg.contains("Tab start:"));
+            }
+
+            PauseForTests.resume();
+            TabStart.installWith(RuntimeEnvironment.getApplication(), true);
+            Robolectric.buildActivity(Activity.class, launcher()).setup();
+            boolean watched = false;
+            for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+                watched |= item.msg != null && item.msg.contains("Tab start: Activity created");
+            }
+            assertTrue("resumed, the start watches its activities", watched);
+        } finally {
+            PauseForTests.resume();
+            BaseSettings.DEBUG.resetToDefault();
         }
     }
 

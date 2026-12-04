@@ -34,6 +34,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.HushgramPause;
 import app.hushgram.extension.shared.settings.PauseForTests;
+import app.hushgram.extension.shared.settings.preference.LogBufferManager;
 
 /** Hide captions (#395): the caption host of a post and of a reel go, the rest of the post stays. */
 @RunWith(RobolectricTestRunner.class)
@@ -143,6 +144,26 @@ public class HideCaptionsTest {
         SettingsContextRule.withoutContext(() -> assertEquals("unready", 0, HideCaptions.captionAsComment(fromReels())));
 
         assertEquals("on again once resumed and ready", 1, HideCaptions.captionAsComment(fromReels()));
+    }
+
+    /** #991: paused, a comments sheet keeps Instagram's own answer, yes or no, without a debug line per sheet. */
+    @Test
+    public void pausedACommentsSheetIsInstagramsAndNotLogged() {
+        Settings.REEL_CAPTION_IN_COMMENTS.save(true);
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        try {
+            assertEquals("Instagram's no", 0, HideCaptions.captionAsComment(fromReels()));
+            Bundle stockYes = fromReels();
+            stockYes.putBoolean(HideCaptions.SHOW_CAPTION_AS_COMMENT, true);
+            assertEquals("Instagram's yes", 1, HideCaptions.captionAsComment(stockYes));
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
+        }
+        String log = LogBufferManager.buildExportText();
+        assertFalse(log, log.contains("Comments sheet"));
     }
 
     private boolean frame() {

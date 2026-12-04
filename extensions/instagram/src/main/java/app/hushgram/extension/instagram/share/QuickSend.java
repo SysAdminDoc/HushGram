@@ -116,6 +116,7 @@ public final class QuickSend {
         boolean instagram = answer != 0;
         try {
             HookStatus.invoked(FamilyNames.SHARE_SHEET);
+            if (paused()) return instagram;
             if (instagram) {
                 count(TEST_YES);
                 if (!saidYes) {
@@ -163,6 +164,7 @@ public final class QuickSend {
     static PopupWindow keptRowAt(PopupWindow kept, long now) {
         try {
             HookStatus.invoked(FamilyNames.SHARE_SHEET);
+            if (paused()) return kept;
             count(REACHED_ROW);
             if (!reached) {
                 reached = true;
@@ -199,6 +201,14 @@ public final class QuickSend {
     }
 
     /**
+     * Whether HushGram is paused for this start. Paused, every hook here hands back Instagram's own
+     * answer without counting or logging it, so a paused start reads as stock (#991).
+     */
+    private static boolean paused() {
+        return Utils.settingsReady() && HushgramPause.isPaused();
+    }
+
+    /**
      * Injected in the long press on a post's Share button (#889) after Instagram asks whether to show
      * its prompt to update the app instead of the row, with the answer, which it passes on unchanged:
      * yes ends that hold at the prompt. The same question is asked by the share sheet and other
@@ -207,7 +217,7 @@ public final class QuickSend {
     public static int updateDialog(int answer) {
         try {
             HookStatus.invoked(FamilyNames.SHARE_SHEET);
-            if (answer != 0) {
+            if (answer != 0 && !paused()) {
                 count(UPDATE_PROMPT);
                 Logger.printDebug(() -> "Quick send: a hold on a post's Share showed Instagram's update prompt instead of the row");
             }
@@ -225,7 +235,7 @@ public final class QuickSend {
     public static int pageAway(int answer) {
         try {
             HookStatus.invoked(FamilyNames.SHARE_SHEET);
-            if (answer != 0) {
+            if (answer != 0 && !paused()) {
                 count(FEED_BUSY);
                 Logger.printDebug(() -> "Quick send: the feed turned a hold on a post's Share away before the row test");
             }
@@ -245,6 +255,7 @@ public final class QuickSend {
         boolean fetch = answer != 0;
         try {
             HookStatus.invoked(FamilyNames.SHARE_SHEET);
+            if (paused()) return fetch;
             count(fetch ? FETCHED : FROM_SHEET);
             Logger.printDebug(() -> "Quick send: test " + FETCH_TEST + " said " + (fetch
                     ? "yes, so the row fetches its people after the hold"
@@ -323,7 +334,7 @@ public final class QuickSend {
      */
     public static int addSlots(PopupWindow popup, int faces) {
         try {
-            watch(popup);
+            if (!paused()) watch(popup);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.SHARE_SHEET, "quick send watch", failure);
         }

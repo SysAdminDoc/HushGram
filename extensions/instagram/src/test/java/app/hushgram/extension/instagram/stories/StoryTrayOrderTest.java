@@ -25,8 +25,10 @@ import java.util.function.BooleanSupplier;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
+import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.HushgramPause;
 import app.hushgram.extension.shared.settings.PauseForTests;
+import app.hushgram.extension.shared.settings.preference.LogBufferManager;
 
 /** Watched stories go to the back of Home's tray only with views held back and the gray ring on (#241). */
 @RunWith(RobolectricTestRunner.class)
@@ -276,6 +278,33 @@ public class StoryTrayOrderTest {
         StoryTrayOrder.responded("Request{mReason=pagination, mInstanceNumber=4}");
         List<Object> paged = Arrays.<Object>asList("a", "b", "c", "d", "e", "f");
         assertSame(paged, StoryTrayOrder.order(paged, ON, watched));
+    }
+
+    /**
+     * #991: paused, a tray response is neither read nor logged. The tray keeps Instagram's order,
+     * so the only thing done is forgetting the places kept.
+     */
+    @Test
+    public void pausedATrayResponseIsNotReadOrLogged() {
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        boolean[] read = new boolean[1];
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        try {
+            StoryTrayOrder.responded(new Object() {
+                @Override
+                public String toString() {
+                    read[0] = true;
+                    return "Request{mReason=cold_start, mInstanceNumber=3}";
+                }
+            });
+        } finally {
+            PauseForTests.resume();
+            BaseSettings.DEBUG.resetToDefault();
+        }
+        assertFalse("a paused start read the tray's request", read[0]);
+        String log = LogBufferManager.buildExportText();
+        assertFalse(log, log.contains("Story tray"));
     }
 
     @Test

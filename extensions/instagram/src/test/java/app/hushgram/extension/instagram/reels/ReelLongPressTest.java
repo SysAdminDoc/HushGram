@@ -268,9 +268,12 @@ public class ReelLongPressTest {
         assertEquals(ReelLongPress.NEVER_SEEN, ReelLongPress.endOf(down));
     }
 
-    /** Paused, HushGram leaves the late long press to Instagram, and still counts it, with a debug line that says so. */
+    /**
+     * Paused, HushGram leaves the late long press to Instagram without counting it or a debug line,
+     * so a paused start reads as stock (#991).
+     */
     @Test
-    public void pausedItCountsButLeavesItToInstagram() {
+    public void pausedItLeavesItToInstagramSilently() {
         BaseSettings.DEBUG.save(true);
         LogBufferManager.clearLogBuffer();
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
@@ -279,10 +282,9 @@ public class ReelLongPressTest {
 
         assertEquals(1, listener.handled);
         assertEquals(1, listener.sheets);
-        assertTrue(HookStatus.report().toString(), HookStatus.report().toString().contains(ReelLongPress.NO_FINGER + " 1"));
+        assertFalse(HookStatus.report().toString(), HookStatus.report().toString().contains(ReelLongPress.NO_FINGER));
         String log = LogBufferManager.buildExportText();
-        assertTrue(log, log.contains("no finger was down"));
-        assertTrue(log, log.contains("left to Instagram while HushGram is paused"));
+        assertFalse(log, log.contains("Reel long press"));
     }
 
     /** Debug logging names who fired the late long press and that no finger was down. */

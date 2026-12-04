@@ -1440,6 +1440,22 @@ public class ReelClearModeTest {
         assertTrue(ReelClearMode.wanted());
     }
 
+    /**
+     * #991: paused, the Reels viewer's setup leaves the handler's turn-on action as Instagram made
+     * it, with both clear mode switches on, and nothing is kept to start.
+     */
+    @Test
+    public void pausedTheHandlersActionStaysInstagrams() {
+        Settings.START_REEL_CLEAR_MODE.save(true);
+        Action456 stock = new Action456();
+        viewer.actions.put(viewer.handler, stock);
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        ReelClearMode.ready(viewer.handler);
+        assertSame("a paused start wrapped Instagram's action", stock, viewer.actions.get(viewer.handler));
+        assertFalse(ReelClearMode.starting());
+    }
+
     @Test
     public void offPausedOrUnreadyNothingIsStarted() {
         Reel first = reel("reel 0");

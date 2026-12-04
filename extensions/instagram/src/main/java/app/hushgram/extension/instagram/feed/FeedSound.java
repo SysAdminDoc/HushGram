@@ -14,6 +14,7 @@ import app.hushgram.extension.instagram.stories.StorySound;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
+import app.hushgram.extension.shared.settings.HushgramPause;
 
 /**
  * Helper for the "Start feed videos with sound" patch, and its Start feed videos muted switch.
@@ -166,10 +167,12 @@ public final class FeedSound {
      * controller had its turn, and each feed starts its next video with sound once more. A false stored
      * from inside an audio focus change is Instagram muting because another app took the sound, not
      * you, and forgets the turns the same way (#820). Any other true or false is a speaker tap, a volume
-     * key or a play, which the turns already follow. Never throws.
+     * key or a play, which the turns already follow. Paused, the sound is Instagram's and no turns
+     * are kept, so nothing is forgotten, counted or logged (#991). Never throws.
      */
     public static void audioStateChanging(Object value) {
         try {
+            if (Utils.settingsReady() && HushgramPause.isPaused()) return;
             if (value == null) {
                 forgetTurns();
                 HookStatus.counted(FamilyNames.FEED_SOUND, RESET);

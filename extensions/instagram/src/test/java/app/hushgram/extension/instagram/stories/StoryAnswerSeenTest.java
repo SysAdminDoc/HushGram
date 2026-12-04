@@ -36,6 +36,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.HushgramPause;
 import app.hushgram.extension.shared.settings.PauseForTests;
+import app.hushgram.extension.shared.settings.preference.LogBufferManager;
 
 /**
  * Mark a story seen when you like or reply (#876): a like or reply on a story whose view is held
@@ -279,6 +280,23 @@ public class StoryAnswerSeenTest {
      * away from the main thread, and from another one only once the main thread runs. One viewer's
      * failure never stops the next.
      */
+    /** #991: paused, a story viewer opening is Instagram's alone: nothing kept, nothing logged. */
+    @Test
+    public void pausedAViewerOpeningIsNotKeptOrLogged() {
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        try {
+            StoryAnswerSeen.viewerOpened(new Object());
+            assertEquals("a paused start kept the viewer", 0, StoryAnswerSeen.viewersForTests());
+            String log = LogBufferManager.buildExportText();
+            assertFalse(log, log.contains("Story views"));
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
+        }
+    }
+
     @Test
     public void theViewersAreFlushedOnTheMainThread() throws InterruptedException {
         Object first = new Object();

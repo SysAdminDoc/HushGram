@@ -289,7 +289,8 @@ public class QuickSendTest {
 
     /**
      * #889: the update prompt and the feed's flag that end a hold on a post before the row come back
-     * as Instagram read them, paused too, and only a yes is counted and logged.
+     * as Instagram read them, paused too, and only a yes is counted and logged. Paused, nothing is
+     * counted or logged (#991).
      */
     @Test
     public void theChecksBeforeTheRowPassThroughAndCountAYes() {
@@ -302,11 +303,37 @@ public class QuickSendTest {
         assertEquals(1, QuickSend.pageAway(1));
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
         assertEquals(1, QuickSend.updateDialog(1));
+        assertEquals(1, QuickSend.pageAway(1));
         assertEquals(0, QuickSend.pageAway(0));
-        assertEquals(QuickSend.UPDATE_PROMPT + " 2, " + QuickSend.FEED_BUSY + " 1", counted());
+        assertEquals(QuickSend.UPDATE_PROMPT + " 1, " + QuickSend.FEED_BUSY + " 1", counted());
         String log = LogBufferManager.buildExportText();
-        assertEquals(log, 2, occurrences(log, "showed Instagram's update prompt instead of the row"));
+        assertEquals(log, 1, occurrences(log, "showed Instagram's update prompt instead of the row"));
         assertEquals(log, 1, occurrences(log, "the feed turned a hold on a post's Share away"));
+    }
+
+    /**
+     * #991: paused, every Quick send hook hands back Instagram's own answer and the row it kept,
+     * and counts and logs nothing, so a paused start reads as stock.
+     */
+    @Test
+    public void pausedEveryHookIsInstagramsAndSilent() {
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        Settings.QUICK_SEND.save(true);
+        PopupWindow stale = new PopupWindow(Utils.getActivity());
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertFalse("Instagram's no", QuickSend.enabled(0));
+        assertTrue("Instagram's yes", QuickSend.enabled(1));
+        assertSame("the row Instagram kept", stale, QuickSend.keptRowAt(stale, 60_000));
+        assertNull(QuickSend.keptRowAt(null, 60_000));
+        assertEquals(1, QuickSend.updateDialog(1));
+        assertEquals(1, QuickSend.pageAway(1));
+        assertTrue(QuickSend.fetched(1));
+        assertFalse(QuickSend.fetched(0));
+        assertEquals("", counted());
+        String log = LogBufferManager.buildExportText();
+        assertEquals(log, 0, occurrences(log, "Quick send"));
     }
 
     /** #889: where the row takes its people from comes back as Instagram read it, counted and logged with the test's id. */

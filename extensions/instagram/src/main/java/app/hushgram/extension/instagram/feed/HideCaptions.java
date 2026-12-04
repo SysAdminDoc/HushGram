@@ -16,6 +16,7 @@ import app.hushgram.extension.instagram.settings.SettingsStatus;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
+import app.hushgram.extension.shared.settings.HushgramPause;
 
 /**
  * Helper for the Hide captions patch (#395): keeps the caption text out of feed posts and out of the
@@ -102,6 +103,8 @@ public final class HideCaptions {
             HookStatus.invoked(FamilyNames.HIDE_CAPTIONS);
             if (arguments == null) return 0;
             stock = arguments.getBoolean(SHOW_CAPTION_AS_COMMENT, false);
+            // Paused, the sheet is Instagram's, without a line per sheet (#991).
+            if (Utils.settingsReady() && HushgramPause.isPaused()) return stock ? 1 : 0;
             boolean reels = arguments.getBoolean(IS_REELS_VIEWER, false);
             boolean caption = stock;
             Logger.printDebug(() -> "Comments sheet: from the Reels viewer " + reels + ", caption at the top " + caption);

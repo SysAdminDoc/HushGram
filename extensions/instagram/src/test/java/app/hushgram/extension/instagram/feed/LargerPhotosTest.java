@@ -36,6 +36,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.HushgramPause;
 import app.hushgram.extension.shared.settings.PauseForTests;
+import app.hushgram.extension.shared.settings.preference.LogBufferManager;
 
 /** Ask for larger photos: a narrower screen reports and asks for 1440, and nothing else changes. */
 @RunWith(RobolectricTestRunner.class)
@@ -459,6 +460,43 @@ public class LargerPhotosTest {
             assertFalse(reply.exists());
             assertTrue(Integer.parseInt(note(cache)) > 1);
         } finally {
+            Files.deleteIfExists(reply.toPath());
+            Files.deleteIfExists(reply.getParentFile().toPath());
+            Files.deleteIfExists(note.toPath());
+        }
+    }
+
+    /**
+     * #991: a paused start still drops replies a HushGram run sized for a larger screen, since kept
+     * they'd show HushGram's sizes in a run meant to be Instagram's. It does that once: the next
+     * paused start finds replies sized for Instagram's own width and keeps them, with no line.
+     */
+    @Test
+    public void aPausedStartDropsRepliesSizedLargerOnceAndThenKeepsItsOwn() throws IOException {
+        Context application = RuntimeEnvironment.getApplication();
+        File cache = application.getCacheDir();
+        File reply = new File(cache, "http_responses/0a1b.0");
+        File note = new File(cache, LargerPhotos.SIZED_FOR);
+        BaseSettings.DEBUG.save(true);
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        try {
+            write(reply, "reply sized by a HushGram run");
+            write(note, "4320");
+            LargerPhotos.atStart(application);
+            assertFalse("a paused run kept replies sized for 4320", reply.exists());
+            String natural = note(cache);
+            assertTrue(natural, Integer.parseInt(natural) < 4320);
+
+            LogBufferManager.clearLogBuffer();
+            write(reply, "reply sized by the paused run");
+            LargerPhotos.atStart(application);
+            assertTrue("the next paused start dropped Instagram's own replies", reply.exists());
+            assertEquals(natural, note(cache));
+            String log = LogBufferManager.buildExportText();
+            assertFalse(log, log.contains("Larger photos"));
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
             Files.deleteIfExists(reply.toPath());
             Files.deleteIfExists(reply.getParentFile().toPath());
             Files.deleteIfExists(note.toPath());

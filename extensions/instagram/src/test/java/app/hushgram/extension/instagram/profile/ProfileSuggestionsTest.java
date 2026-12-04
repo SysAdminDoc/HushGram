@@ -42,6 +42,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.HushgramPause;
 import app.hushgram.extension.shared.settings.PauseForTests;
+import app.hushgram.extension.shared.settings.preference.LogBufferManager;
 
 /** What the profile suggestion hooks answer, and that each one leaves Instagram's answer when it can't decide. */
 @RunWith(RobolectricTestRunner.class)
@@ -1227,6 +1228,33 @@ public class ProfileSuggestionsTest {
         assertEquals("a switch that throws", 5, kept.get("likes").intValue());
         String missing = HookStatus.missing(FamilyNames.PROFILE_SUGGESTIONS).toString();
         assertTrue(missing, missing.contains("'" + ProfileSuggestions.HEART_BADGE + "'"));
+    }
+
+    /**
+     * #991: paused, the heart's counts reach Instagram as the server sent them, with both switches
+     * saved on, and the hook neither counts them nor logs them.
+     */
+    @Test
+    public void pausedTheHeartsCountsAreInstagramsAndNothingIsLogged() {
+        Settings.HIDE_FEATURED_DOT.save(true);
+        Settings.HIDE_HEART_BADGE.save(true);
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        try {
+            Map<String, Integer> counts = afterFeatured("activity_feed_dot_badge", 2, "new_posts", 1, "likes", 3);
+            assertEquals(2, counts.get("activity_feed_dot_badge").intValue());
+            assertEquals(1, counts.get("new_posts").intValue());
+            assertEquals(3, counts.get("likes").intValue());
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
+        }
+        String log = LogBufferManager.buildExportText();
+        assertFalse(log, log.contains("heart's dot"));
+        String report = FeedFilterCounters.report().toString();
+        assertFalse(report, report.contains(ProfileSuggestions.FEATURED_DOT));
+        assertFalse(report, report.contains(ProfileSuggestions.HEART_BADGE));
     }
 
     /** With both switches on, the whole badge goes, activity or not; with only Keep Featured on, activity keeps it. */

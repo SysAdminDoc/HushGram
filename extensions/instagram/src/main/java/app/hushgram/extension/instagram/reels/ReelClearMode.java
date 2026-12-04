@@ -715,11 +715,16 @@ public final class ReelClearMode {
      * The hook, in the Reels viewer's setup right after it handed the handler its turn-on action.
      * Where the patch reached that action (456), it's wrapped so {@link #entered} hears of each
      * turn-on. With Start every reel in clear mode on, the handler is kept, weakly, for the first
-     * reel with an exit button. Otherwise nothing is kept (#138).
+     * reel with an exit button. Otherwise nothing is kept (#138). Paused, the handler and its action
+     * stay as Instagram made them (#991).
      */
     public static void ready(@Nullable Object handler) {
         try {
             HookStatus.invoked(FAMILY);
+            if (Utils.settingsReady() && HushgramPause.isPaused()) {
+                starting = null;
+                return;
+            }
             if (handler != null) {
                 remember(handler);
                 wrap(handler);

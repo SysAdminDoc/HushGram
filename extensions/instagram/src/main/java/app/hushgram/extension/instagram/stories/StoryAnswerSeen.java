@@ -19,6 +19,7 @@ import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
+import app.hushgram.extension.shared.settings.HushgramPause;
 
 /**
  * Helper for the third switch of the "View stories anonymously" patch, Mark a story seen when you
@@ -153,11 +154,12 @@ public final class StoryAnswerSeen {
 
     /**
      * Injected at the end of the constructor of a story viewer's flusher, the one that hands the
-     * viewer's batch of views to Instagram's send. Remembers it, weakly. Never throws.
+     * viewer's batch of views to Instagram's send. Remembers it, weakly. Paused, views go as
+     * Instagram sends them, so nothing is kept or logged (#991). Never throws.
      */
     public static void viewerOpened(Object flusher) {
         try {
-            if (flusher == null) return;
+            if (flusher == null || (Utils.settingsReady() && HushgramPause.isPaused())) return;
             VIEWERS.put(flusher, Boolean.TRUE);
             Logger.printDebug(() -> "Story views: a story viewer opened");
         } catch (Throwable failure) {

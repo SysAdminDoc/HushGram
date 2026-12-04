@@ -17,6 +17,7 @@ import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
+import app.hushgram.extension.shared.settings.HushgramPause;
 
 /**
  * Sends the stories you've watched to the back of Home's story tray while "View stories
@@ -102,10 +103,16 @@ public final class StoryTrayOrder {
 
     /**
      * Put by the patch just before the store takes in a tray response, which hands Home the new tray
-     * on the way. The [request] it was fetched for says why in its text. Never throws.
+     * on the way. The [request] it was fetched for says why in its text. Paused, the tray keeps
+     * Instagram's order, so each response only forgets the places kept, without a word (#991).
+     * Never throws.
      */
     public static void responded(Object request) {
         try {
+            if (Utils.settingsReady() && HushgramPause.isPaused()) {
+                refreshed();
+                return;
+            }
             String reason = reason(String.valueOf(request));
             Logger.printDebug(() -> "Story tray: a tray came for " + reason);
             if (!KEEPS_PLACES.contains(reason)) refreshed();

@@ -185,12 +185,20 @@ public final class TabStart {
     }
 
     /**
-     * Called as the application starts. Does nothing in a build without the Reels tab patch, and
-     * watches activities come and go otherwise, because the choice is only read later.
+     * Called as the application starts. Does nothing in a build without the Reels tab patch or
+     * while HushGram is paused for this start, when Instagram picks its own tab and the Messages tab
+     * stays as Instagram made it (#991), and watches activities come and go otherwise, because the
+     * choice is only read later.
      */
     public static void install(Context context) {
+        installWith(context, SettingsStatus.reelsTab());
+    }
+
+    /** As {@link #install(Context)}, with [built] saying whether the Reels tab patch is in the build. */
+    static void installWith(Context context, boolean built) {
         try {
-            if (!(context instanceof Application) || !SettingsStatus.reelsTab() || !Utils.isMainProcess()) return;
+            if (!(context instanceof Application) || !built || !Utils.isMainProcess()) return;
+            if (Utils.settingsReady() && HushgramPause.isPaused()) return;
             Application application = (Application) context;
             application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
                 @Override public void onActivityCreated(Activity activity, Bundle state) {
