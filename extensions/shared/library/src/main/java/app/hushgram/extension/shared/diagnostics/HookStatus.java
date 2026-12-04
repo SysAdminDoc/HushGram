@@ -41,8 +41,13 @@ public final class HookStatus {
 
     /** How much of a failed cast's message a report keeps: two class names fit with room to spare. */
     static final int MAX_CAST_MESSAGE = 240;
-    /** Named counts a family keeps; a caller has a handful of fixed ones, never a growing set. */
-    private static final int MAX_COUNTS_PER_FAMILY = 16;
+    /**
+     * Named counts a family keeps. Callers name fixed things, never a growing set, and the family
+     * with the most names (the Reels tab, about sixty on 2026-12-03) fits twice over. Past this
+     * bound a name isn't kept, so text that varies by mistake can't grow the report, and the
+     * family's line says how many counts it left out instead of dropping them quietly.
+     */
+    static final int MAX_COUNTS_PER_FAMILY = 128;
     /** Serializes first observations with diagnostic snapshot, clear, and restore. */
     private static final Object STATE_LOCK = new Object();
 
@@ -71,6 +76,10 @@ public final class HookStatus {
         /** What a hook decided, counted under the caller's fixed names, in the order first counted. */
         final ConcurrentHashMap<String, AtomicLong> counts = new ConcurrentHashMap<>();
         final List<String> countOrder = new CopyOnWriteArrayList<>();
+        /** Counts under a name past the bound, which the report adds up without naming. */
+        final AtomicLong countsNotKept = new AtomicLong();
+        /** Set once the family holds its last name, so a count under a new one takes no lock after. */
+        volatile boolean countsFull;
         volatile boolean truncated;
         volatile boolean boundTruncated;
 
@@ -117,6 +126,7 @@ public final class HookStatus {
         final long invoked;
         final List<String> countNames;
         final List<Long> countValues = new ArrayList<>();
+        final long countsNotKept;
         final boolean truncated;
         final boolean boundTruncated;
 
@@ -127,6 +137,7 @@ public final class HookStatus {
             this.invoked = family.invoked.get();
             this.countNames = new ArrayList<>(family.countOrder);
             for (String count : countNames) countValues.add(family.counts.get(count).get());
+            this.countsNotKept = family.countsNotKept.get();
             this.truncated = family.truncated;
             this.boundTruncated = family.boundTruncated;
         }
@@ -226,8 +237,9 @@ public final class HookStatus {
      * nothing else is counted, such as a button that was never drawn and so never tapped (#18).
      *
      * <p>The name is written into the report as it is, so it is fixed text, never anything read
-     * from Instagram. A family keeps sixteen names at most. Like
-     * {@link #invoked}, a repeat costs a hash lookup and an increment, and it never throws.
+     * from Instagram. A family keeps {@link #MAX_COUNTS_PER_FAMILY} names at most, and a count under
+     * a name past that is added to the family's "not kept" total. Like {@link #invoked}, a repeat
+     * costs a hash lookup and an increment, a full family's new name included, and it never throws.
      */
     public static void counted(String family, String what) {
         if (family == null || what == null) return;
@@ -235,10 +247,19 @@ public final class HookStatus {
             Family entry = FAMILIES.get(family);
             AtomicLong count = entry == null ? null : entry.counts.get(what);
             if (count == null) {
-                synchronized (STATE_LOCK) {
-                    count = countLocked(family(family), what);
+                if (entry != null && entry.countsFull) {
+                    entry.countsNotKept.incrementAndGet();
+                    return;
                 }
-                if (count == null) return;
+                Family locked;
+                synchronized (STATE_LOCK) {
+                    locked = family(family);
+                    count = countLocked(locked, what);
+                }
+                if (count == null) {
+                    locked.countsNotKept.incrementAndGet();
+                    return;
+                }
             }
             count.incrementAndGet();
         } catch (Throwable ignored) {
@@ -257,7 +278,11 @@ public final class HookStatus {
     /** The counter for [what], made if there is room, or null past the family's limit. */
     private static AtomicLong countLocked(Family entry, String what) {
         AtomicLong count = entry.counts.get(what);
-        if (count != null || entry.countOrder.size() >= MAX_COUNTS_PER_FAMILY) return count;
+        if (count != null) return count;
+        if (entry.countOrder.size() >= MAX_COUNTS_PER_FAMILY) {
+            entry.countsFull = true;
+            return null;
+        }
         count = new AtomicLong();
         entry.counts.put(what, count);
         entry.countOrder.add(what);
@@ -457,6 +482,8 @@ public final class HookStatus {
                         if (i > 0) counted.append(", ");
                         counted.append(count).append(' ').append(entry.counts.get(count).get());
                     }
+                    long notKept = entry.countsNotKept.get();
+                    if (notKept > 0) counted.append(", and ").append(notKept).append(" more counts not kept");
                     line = counted.toString();
                 }
                 lines.add(pausedMark != null && !RUNS_WHILE_PAUSED.contains(name) ? line + pausedMark : line);
@@ -562,9 +589,15 @@ public final class HookStatus {
                 }
                 for (String count : laterCounts) {
                     if (current.countOrder.contains(count)) continue;
-                    if (current.countOrder.size() >= MAX_COUNTS_PER_FAMILY) current.counts.remove(count);
-                    else current.countOrder.add(count);
+                    if (current.countOrder.size() >= MAX_COUNTS_PER_FAMILY) {
+                        AtomicLong dropped = current.counts.remove(count);
+                        if (dropped != null) current.countsNotKept.addAndGet(dropped.get());
+                    } else {
+                        current.countOrder.add(count);
+                    }
                 }
+                current.countsNotKept.addAndGet(saved.countsNotKept);
+                if (current.countOrder.size() >= MAX_COUNTS_PER_FAMILY) current.countsFull = true;
             }
 
             // The restored families were observed first. Keep newer families after them.

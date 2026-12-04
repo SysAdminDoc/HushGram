@@ -135,13 +135,76 @@ public class HookStatusTest {
                 HookStatus.report(" (paused)"));
     }
 
-    /** A family keeps sixteen names at most, so a caller that passes varying text can't grow the report. */
+    /** The family's line as it reads with [names] names counted [each] times apiece and nothing left out. */
+    private static String countedLine(String family, int names, int each) {
+        StringBuilder line = new StringBuilder(family).append(": invoked 0, 0 found, 0 missing. Counted: ");
+        for (int i = 0; i < names; i++) {
+            if (i > 0) line.append(", ");
+            line.append("kind ").append(i).append(' ').append(each);
+        }
+        return line.toString();
+    }
+
+    /** Sixteen names read as they always did: every one in order, nothing added after them. */
     @Test
-    public void aFamilyCountsSixteenNamesAtMost() {
-        for (int i = 0; i < 40; i++) HookStatus.counted("Reels", "kind " + i);
+    public void sixteenNamesReadAsBefore() {
+        for (int i = 0; i < 16; i++) HookStatus.counted("Reels", "kind " + i);
+        assertEquals(Arrays.asList(countedLine("Reels", 16, 1)), HookStatus.report());
+    }
+
+    /** A seventeenth name is kept like the rest; "Hide the Reels tab" lost its later names here on 2026-12-03. */
+    @Test
+    public void aSeventeenthNameIsKept() {
+        for (int i = 0; i < 17; i++) HookStatus.counted("Reels", "kind " + i);
+        HookStatus.counted("Reels", "kind 16");
+        assertEquals(2L, HookStatus.count("Reels", "kind 16"));
         String line = HookStatus.report().get(0);
-        assertTrue(line, line.contains("kind 15 1"));
-        assertTrue(line, !line.contains("kind 16"));
+        assertTrue(line, line.endsWith(", kind 15 1, kind 16 2"));
+        assertTrue(line, !line.contains("not kept"));
+    }
+
+    /** Forty names, more than any family had before the bound went up, are all kept and named in order. */
+    @Test
+    public void fortyNamesAreAllKept() {
+        for (int i = 0; i < 40; i++) HookStatus.counted("Reels", "kind " + i);
+        assertEquals(Arrays.asList(countedLine("Reels", 40, 1)), HookStatus.report());
+        assertEquals(1L, HookStatus.count("Reels", "kind 39"));
+    }
+
+    /**
+     * Past the bound a name isn't kept, so text that varies by mistake can't grow the report, and the line
+     * says how many counts it left out. The names it does keep go on counting.
+     */
+    @Test
+    public void pastTheBoundTheLineSaysHowManyCountsWereNotKept() {
+        int bound = HookStatus.MAX_COUNTS_PER_FAMILY;
+        assertTrue("the largest family, about sixty names, fits", bound >= 64);
+        assertTrue("a bound, not a free-for-all", bound <= 256);
+        for (int i = 0; i < bound + 10; i++) {
+            HookStatus.counted("Reels", "kind " + i);
+            HookStatus.counted("Reels", "kind " + i);
+        }
+        HookStatus.counted("Reels", "kind 0");
+        assertEquals(0L, HookStatus.count("Reels", "kind " + bound));
+        assertEquals(3L, HookStatus.count("Reels", "kind 0"));
+        String line = HookStatus.report().get(0);
+        assertTrue(line, line.contains(", kind " + (bound - 1) + " 2"));
+        assertTrue(line, !line.contains("kind " + bound + " "));
+        assertTrue(line, line.endsWith(", and 20 more counts not kept"));
+    }
+
+    /** What a full family left out comes back with Undo after a clear, added to what it left out since. */
+    @Test
+    public void countsNotKeptComeBackAfterAClear() {
+        int bound = HookStatus.MAX_COUNTS_PER_FAMILY;
+        for (int i = 0; i < bound + 3; i++) HookStatus.counted("Reels", "kind " + i);
+        HookStatus.Snapshot before = HookStatus.snapshotAndClear();
+        HookStatus.counted("Reels", "later");
+
+        HookStatus.restore(before);
+        String line = HookStatus.report().get(0);
+        assertTrue(line, line.endsWith(", kind " + (bound - 1) + " 1, and 4 more counts not kept"));
+        assertEquals("the name counted since the clear had no room left", 0L, HookStatus.count("Reels", "later"));
     }
 
     @Test

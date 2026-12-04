@@ -105,7 +105,7 @@ public final class CommentPhoto {
     static final String GIF_STICKER = "GIF sticker";
     /**
      * Instagram's media types are single digits (1 photo, 2 video, 8 carousel). Anything else shares
-     * one name, so a strange value can't use up the sixteen names a family's counts keep.
+     * one name, so a strange value can't use up the names a family's counts keep.
      */
     private static final int KINDS_NAMED = 10;
 

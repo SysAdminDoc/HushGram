@@ -45,7 +45,7 @@ public final class ReelViewCount {
 
     /**
      * Counted for each view count built and each reel shown without one (no number sent, or its
-     * poster hid counts). Clean up Reels keeps its first sixteen names, so there are only two.
+     * poster hid counts). Clean up Reels shares its family's named counts with many hooks, so there are only two.
      */
     static final String SHOWN = "view counts shown";
     static final String NO_COUNT = "reels without a view count";

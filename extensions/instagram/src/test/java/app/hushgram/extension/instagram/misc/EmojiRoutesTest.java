@@ -189,8 +189,8 @@ public class EmojiRoutesTest {
     }
 
     /**
-     * Diagnostics names the pack and how many texts each route gave it. The family's counts stop at
-     * sixteen labels, first come first kept, and its eight all show.
+     * Diagnostics names the pack and how many texts each route gave it. The family keeps up to 128
+     * labels, first come first kept, and its eight all show.
      */
     @Test
     public void diagnosticsNamesThePackAndCountsEachRoute() {
