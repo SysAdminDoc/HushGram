@@ -201,12 +201,25 @@ public final class StorySeekBar {
         StoryTaps.viewerPaused(viewer);
         try {
             Overlay old = current;
-            if (old == null || old.viewer.get() != viewer) return;
-            current = null;
-            old.remove();
+            if (old != null && old.viewer.get() == viewer) {
+                current = null;
+                old.remove();
+            }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORY_SEEK_BAR, HOOK, failure);
         }
+        StoryStuckHold.left(viewer);
+    }
+
+    /** Whether [viewer] is the story viewer on screen: resumed, and not paused since. */
+    static boolean showing(Object viewer) {
+        Overlay overlay = current;
+        return overlay != null && !overlay.removed && overlay.viewer.get() == viewer;
+    }
+
+    /** The viewer's player, through the patch's stubs, or what a test stands in. */
+    static Player player() {
+        return player;
     }
 
     /**
@@ -297,6 +310,8 @@ public final class StorySeekBar {
         @SuppressWarnings("unchecked")
         final WeakReference<View>[] anchors = new WeakReference[ANCHORS.length];
         boolean dragging;
+        /** The length of the video the drag started on, or -1 when it wasn't known (#1012). */
+        int dragLength = -1;
         boolean removed;
         /** The player's position when it last moved, or -1 before it's known, the time of that, and how fast it moved then. */
         int known = -1;
@@ -840,6 +855,7 @@ public final class StorySeekBar {
             forget();
             try {
                 dragging = player.pause(owner, PAUSE_REASON);
+                dragLength = player.duration(owner);
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.STORY_SEEK_BAR, HOOK, failure);
             }
@@ -858,7 +874,10 @@ public final class StorySeekBar {
             dragging = false;
             forget();
             try {
-                if (player.seekTo(owner, seek.getProgress())) {
+                // The viewer moved on to another story under the finger: the place was dragged along the old one's bar (#1012).
+                int length = player.duration(owner);
+                boolean same = dragLength <= 0 || length == dragLength;
+                if (same && player.seekTo(owner, seek.getProgress())) {
                     HookStatus.counted(FamilyNames.STORY_SEEK_BAR, COUNT_SEEKS);
                 }
             } catch (IllegalStateException live) {
@@ -869,9 +888,12 @@ public final class StorySeekBar {
             resume(owner);
         }
 
+        /** Plays the story on, and has {@link StoryStuckHold} look that it did. */
         private void resume(Object owner) {
             try {
                 player.resume(owner);
+                StoryTaps.playedOn(owner);
+                StoryStuckHold.expect(owner, "a seek");
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.STORY_SEEK_BAR, HOOK, failure);
             }

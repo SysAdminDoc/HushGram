@@ -107,6 +107,7 @@ Every HushGram release, newest first.
 * A swipe that starts on the Instagram logo no longer opens HushGram's settings. A long press held still on the logo still does, with `Open settings from the logo` on. Reported in #991.
 * A color typed under `Custom tint color` or the accent's `Custom color` can be taken back now. Save the field empty and it goes back to none typed, where before it said the empty field wasn't a color.
 * Diagnostics says why a feed caption kept Instagram's cut, and counts labels under names of a kind HushGram doesn't know, so a post that still shows "more" or a song under the name can be traced. Reported in #771.
+* A video story no longer gets stuck after a seek, a pause or a pinch. If it sits still, it plays on unless you paused it last. A seek that ends on the next story leaves it alone. Reported in #1012.
 
 ### Improvements
 

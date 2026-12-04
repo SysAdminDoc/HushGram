@@ -52,6 +52,8 @@ public final class TapClock {
     private static boolean moved;
     private static float downX;
     private static float downY;
+    /** Whether the hook has handed this any touch yet. */
+    private static volatile boolean heard;
 
     private TapClock() { }
 
@@ -59,6 +61,7 @@ public final class TapClock {
     public static void touch(Activity activity, MotionEvent event) {
         try {
             if (event == null) return;
+            heard = true;
             int action = event.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) {
                 HookStatus.bound(FamilyNames.TAP_TO_PLAY, "tap clock");
@@ -137,6 +140,19 @@ public final class TapClock {
     /** Whether a finger is down right now and has moved further than the touch slop: a drag. */
     static synchronized boolean dragging() {
         return tracking && moved;
+    }
+
+    /**
+     * Whether the hook has handed this a touch since the process started. False in a build without
+     * Tap to play's hook, where {@link #fingerDown} knows nothing.
+     */
+    public static boolean heard() {
+        return heard;
+    }
+
+    /** Whether a finger is on the screen now: from the first going down until the last lifts or the touch is cancelled (#1012). */
+    public static synchronized boolean fingerDown() {
+        return tracking;
     }
 
     /** How long the finger stayed down for the last tap, or -1 when there's none. */

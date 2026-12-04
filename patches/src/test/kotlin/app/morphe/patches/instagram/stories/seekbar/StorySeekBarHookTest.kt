@@ -7,6 +7,7 @@ package app.morphe.patches.instagram.stories.seekbar
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.media.taptoplay.REEL_VIEWER_FRAGMENT
@@ -39,6 +40,10 @@ class StorySeekBarHookTest {
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
         listOf(SEEK_RESUMED, SEEK_PAUSED, SEEK_PLAYING).forEach { assertTrue("$it is not in the extension: $declared", it.substringAfter("->") in declared) }
+        val stuck = ExtensionDex.classDef(STORY_STUCK_HOLD).methods
+            .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
+            .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+        assertTrue("$STUCK_PAUSED is not in the extension: $stuck", STUCK_PAUSED.substringAfter("->") in stuck)
     }
 
     /**
@@ -83,6 +88,20 @@ class StorySeekBarHookTest {
         context.hookStorySeek(context.findStorySeek())
         val failure = assertThrows(PatchException::class.java) { context.findStorySeek() }
         assertTrue(failure.message, failure.message!!.contains("already calls $STORY_SEEK_BAR"))
+    }
+
+    /** #1012: a pause that already tells StoryStuckHold refuses too, before anything is written. */
+    @Test
+    fun aPauseThatAlreadyTellsTheExtensionRefuses() {
+        val bundle = Fixtures.files { it.extension == "apks" }.first()
+        val context = PatchContexts.of(classes(bundle))
+        val found = context.findStorySeek()
+        context.mutableClassDefBy(REEL_VIEWER_FRAGMENT).methods.single { it.reference() == found.pause }
+            .addInstructions(0, "invoke-static/range { p0 .. p1 }, $STUCK_PAUSED")
+        val failure = assertThrows(PatchException::class.java) { context.findStorySeek() }
+        assertTrue(failure.message, failure.message!!.contains("already calls $STORY_STUCK_HOLD"))
+        val viewer = context.mutableClassDefBy(REEL_VIEWER_FRAGMENT).methods
+        assertTrue("nothing else was written", viewer.none { m -> m.code().any { it.method()?.definingClass == STORY_SEEK_BAR } })
     }
 
     /**
@@ -183,6 +202,17 @@ class StorySeekBarHookTest {
                 all[instruction.target.location.index].opcode != Opcode.RETURN_VOID)
         }
 
+        // #1012: the viewer's pause tells StoryStuckHold first thing, with the viewer and the reason.
+        val stockPause = viewer.methods.single { it.reference() == sites.pause }.code().filter { it.opcode != Opcode.NOP }
+        val pauseMethod = context.mutableClassDefBy(REEL_VIEWER_FRAGMENT).methods.single { it.reference() == sites.pause }
+        val pause = pauseMethod.code().filter { it.opcode != Opcode.NOP }
+        assertEquals("$label: the pause grows by the one call", stockPause.size + 1, pause.size)
+        assertEquals("$label: the pause starts by telling StoryStuckHold", STUCK_PAUSED, pause.first().method()?.toString())
+        assertEquals("$label: once", 1, pause.count { it.method()?.toString() == STUCK_PAUSED })
+        val told = pause.first() as RegisterRangeInstruction
+        assertEquals("$label: from the viewer", pauseMethod.implementation!!.registerCount - 2, told.startRegister)
+        assertEquals("$label: and the reason", 2, told.registerCount)
+
         val reader = context.mutableClassDefBy(STORY_SEEK_READER)
         for (stub in listOf("view", "position", "duration", "seekTo", "pause", "resume")) {
             val code = reader.methods.single { it.name == stub }.code()
@@ -220,6 +250,8 @@ class StorySeekBarHookTest {
     private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
 
     private fun Method.parameters(): List<String> = parameterTypes.map(Any::toString)
+
+    private fun Method.reference(): String = "$definingClass->$name(${parameters().joinToString("")})$returnType"
 
     private fun Method.holds(string: String): Boolean = code().any {
         (it as? ReferenceInstruction)?.reference.let { reference -> reference is StringReference && reference.string == string }

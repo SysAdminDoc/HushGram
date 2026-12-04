@@ -7,6 +7,7 @@
 package app.hushgram.extension.instagram.media;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
@@ -129,6 +130,23 @@ public class TapClockTest {
         TapClock.record(MotionEvent.ACTION_CANCEL, 100, 100, 2_010, SLOP);
         up(100, 100, 2_050);
         assertEquals(-1, TapClock.msSinceTap(2_100));
+    }
+
+    /** #1012: a finger counts as down from the first one going down until the last lifts, a pinch's second included. */
+    @Test
+    public void aFingerIsDownUntilTheLastLifts() {
+        assertFalse(TapClock.fingerDown());
+        down(100, 100, 1_000);
+        assertTrue(TapClock.fingerDown());
+        TapClock.record(MotionEvent.ACTION_POINTER_DOWN, 300, 300, 1_010, SLOP);
+        TapClock.record(MotionEvent.ACTION_POINTER_UP, 300, 300, 1_050, SLOP);
+        assertTrue("one finger is still down", TapClock.fingerDown());
+        up(100, 100, 1_090);
+        assertFalse(TapClock.fingerDown());
+
+        down(100, 100, 2_000);
+        TapClock.record(MotionEvent.ACTION_CANCEL, 100, 100, 2_010, SLOP);
+        assertFalse("a cancel ends it", TapClock.fingerDown());
     }
 
     @Test

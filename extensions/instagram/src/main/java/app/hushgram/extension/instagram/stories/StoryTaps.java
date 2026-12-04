@@ -177,6 +177,7 @@ public final class StoryTaps {
         if (pausedHere(viewer)) {
             if (!story.resume(viewer)) return false;
             paused = new WeakReference<>(null);
+            StoryStuckHold.expect(viewer, "a middle tap");
             mark(view, false);
             Logger.printDebug(() -> "Story middle tap: played the story on");
             return true;
@@ -201,6 +202,11 @@ public final class StoryTaps {
     /** The story on [viewer] moves to another, so the pause this made is gone with it. */
     private static void left(Object viewer) {
         if (paused.get() == viewer) paused = new WeakReference<>(null);
+    }
+
+    /** [viewer]'s story was played on another way (a seek's end, a pinch's), so the pause this made is over (#1012). */
+    static void playedOn(Object viewer) {
+        left(viewer);
     }
 
     /** A side tap on a video story: the second of a double tap skips, a first waits to see if one follows. */
@@ -240,7 +246,10 @@ public final class StoryTaps {
                 HookStatus.counted(FamilyNames.STORY_SWIPE_REPLY, COUNT_SKIPS);
             }
         } finally {
-            if (resumes) story.resume(viewer);
+            if (resumes) {
+                story.resume(viewer);
+                StoryStuckHold.expect(viewer, "a double tap skip");
+            }
         }
         if (view != null && view.getParent() instanceof FrameLayout) {
             StoryMoveButtons.makeRoom(FeedDoubleTapSkip.flash((FrameLayout) view.getParent(), way, seconds));

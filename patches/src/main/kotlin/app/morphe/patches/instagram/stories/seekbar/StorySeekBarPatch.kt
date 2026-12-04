@@ -44,6 +44,8 @@ internal const val STORY_SEEK_READER = "$EXTENSION_PACKAGE/stories/StorySeekRead
 internal const val SEEK_RESUMED = "$STORY_SEEK_BAR->resumed(Ljava/lang/Object;)V"
 internal const val SEEK_PAUSED = "$STORY_SEEK_BAR->paused(Ljava/lang/Object;)V"
 internal const val SEEK_PLAYING = "$STORY_SEEK_BAR->playing(Ljava/lang/Object;)V"
+internal const val STORY_STUCK_HOLD = "$EXTENSION_PACKAGE/stories/StoryStuckHold;"
+internal const val STUCK_PAUSED = "$STORY_STUCK_HOLD->paused(Ljava/lang/Object;Ljava/lang/String;)V"
 
 /** The string the viewer's own resume passes, which picks it out beside the resume holding [RESUME_STORY]. */
 internal const val RESUME = "resume"
@@ -75,6 +77,11 @@ private const val VIEW = "Landroid/view/View;"
  * as it came up, such as a reel shared to a story, it hid and came back that long after the video had
  * started (#618). Before each return of the viewer's callback for a story's video starting, the patch
  * also tells the extension, which shows the bar then.
+ *
+ * The viewer's resume is one request that a held check (the pager paging, the story being dragged
+ * down) drops for good, so a seek's end or a pinch's could leave a story paused until it was opened
+ * again (#1012). First thing in the viewer's pause, the patch tells StoryStuckHold the viewer and
+ * the reason, which looks once the fingers lift whether the story it expected to play did.
  */
 @Suppress("unused")
 val storySeekBarPatch = bytecodePatch(
@@ -216,6 +223,9 @@ internal fun BytecodePatchContext.findStorySeek(): StorySeekSites {
 
     listOf("onResume", "onPause").forEach { viewer.lifecycleSite(it) }
     val started = viewer.videoStart(where, shaped(listOf("F"), "V"))
+    if (pause.code().any { it.method()?.definingClass == STORY_STUCK_HOLD }) {
+        refuse("$REEL_VIEWER_FRAGMENT->${pause.name} already calls $STORY_STUCK_HOLD")
+    }
     val reader = classDefByOrNull(STORY_SEEK_READER) ?: refuse("the extension has no $STORY_SEEK_READER")
     STUBS.forEach { (name, shape) ->
         reader.methods.singleOrNull { it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) && it.shape() == shape }
@@ -289,7 +299,11 @@ private fun ClassDef.lifecycleSite(name: String): Int {
     return at
 }
 
-/** Fills the stubs and puts the two calls in, finding each lifecycle site again on the class as it is now. */
+/**
+ * Fills the stubs and puts the calls in, finding each lifecycle site again on the class as it is now:
+ * after onResume's and onPause's super calls, before each return of the video start callback, and
+ * first thing in the pause (#1012).
+ */
 internal fun BytecodePatchContext.hookStorySeek(found: StorySeekSites) {
     val viewer = found.viewer
     val field = "$viewer->$VIDEO_PLAYER_FIELD:${found.playerInterface}"
@@ -371,6 +385,10 @@ internal fun BytecodePatchContext.hookStorySeek(found: StorySeekSites) {
     for (at in callback.returns().sortedDescending()) {
         callback.addInstructionsAtControlFlowLabel(at, "invoke-static/range { p0 .. p0 }, $SEEK_PLAYING")
     }
+
+    // #1012: first thing in the viewer's static pause, its viewer and reason, which it has read nothing into yet.
+    target.methods.single { it.reference() == found.pause }
+        .addInstructions(0, "invoke-static/range { p0 .. p1 }, $STUCK_PAUSED")
 }
 
 private fun Method.parameters(): List<String> = parameterTypes.map(Any::toString)
