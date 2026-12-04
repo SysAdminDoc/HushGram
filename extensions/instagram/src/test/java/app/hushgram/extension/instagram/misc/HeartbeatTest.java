@@ -74,6 +74,7 @@ public class HeartbeatTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
+        BackgroundWork.forgetForTests();
     }
 
     private int uploadAlarms() {
@@ -102,6 +103,39 @@ public class HeartbeatTest {
         assertFalse(Heartbeat.stop());
         alarms.cancel(upload);
         assertEquals(0, uploadAlarms());
+    }
+
+    /**
+     * Each time a switch stops something it's counted (#341): by name in the hook report, and over time in
+     * the background work part of Diagnostics. A switch that's off counts nothing.
+     */
+    @Test
+    public void whatEachSwitchStopsIsCounted() {
+        assertFalse(Heartbeat.stop());
+        uploadAlarms();
+        assertNull(Heartbeat.answerAccountFeatures());
+        assertEquals(0L, BackgroundWork.countForTests(BackgroundWork.HEARTBEAT_ALARM));
+        assertEquals(0L, HookStatus.count(FamilyNames.STOP_HEARTBEAT, "heartbeat alarm stopped"));
+
+        Settings.STOP_HEARTBEAT.save(true);
+        Settings.STOP_UPLOAD_ALARM.save(true);
+        Settings.ANSWER_ACCOUNT_CHECKS.save(true);
+        assertTrue(Heartbeat.stop());
+        assertTrue(Heartbeat.stop());
+        alarms.cancel(upload);
+        assertEquals(0, uploadAlarms());
+        assertTrue(Heartbeat.answerAccountFeatures() != null);
+        Settings.STOP_LEAVE_PREFETCH.save(true);
+        assertTrue(Heartbeat.skipLeavePrefetch());
+
+        assertEquals(2L, BackgroundWork.countForTests(BackgroundWork.HEARTBEAT_ALARM));
+        assertEquals(1L, BackgroundWork.countForTests(BackgroundWork.UPLOAD_ALARM));
+        assertEquals(1L, BackgroundWork.countForTests(BackgroundWork.ACCOUNT_CHECK));
+        assertEquals(1L, BackgroundWork.countForTests(BackgroundWork.FEED_DOWNLOAD));
+        assertEquals(2L, HookStatus.count(FamilyNames.STOP_HEARTBEAT, "heartbeat alarm stopped"));
+        assertEquals(1L, HookStatus.count(FamilyNames.STOP_HEARTBEAT, "upload alarm stopped"));
+        assertEquals(1L, HookStatus.count(FamilyNames.STOP_HEARTBEAT, "account check answered"));
+        assertEquals(1L, HookStatus.count(FamilyNames.STOP_HEARTBEAT, "feed download job ended"));
     }
 
     @Test

@@ -33,7 +33,8 @@ public final class Heartbeat {
     public static boolean stop() {
         HookStatus.invoked(FamilyNames.STOP_HEARTBEAT);
         try {
-            return Utils.settingsReady() && Settings.STOP_HEARTBEAT.get();
+            return acted(Utils.settingsReady() && Settings.STOP_HEARTBEAT.get(),
+                    BackgroundWork.HEARTBEAT_ALARM, "heartbeat alarm stopped");
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.STOP_HEARTBEAT, "switch read", t);
             return false;
@@ -56,7 +57,7 @@ public final class Heartbeat {
             HookStatus.threw(FamilyNames.STOP_HEARTBEAT, "upload alarm switch read", t);
             skip = false;
         }
-        if (!skip) alarms.set(type, at, operation);
+        if (!acted(skip, BackgroundWork.UPLOAD_ALARM, "upload alarm stopped")) alarms.set(type, at, operation);
     }
 
     /**
@@ -80,7 +81,7 @@ public final class Heartbeat {
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.STOP_HEARTBEAT, "prefetch job cancel", t);
         }
-        return true;
+        return acted(true, BackgroundWork.BACKGROUND_FETCH, "feed refresh queueing stopped");
     }
 
     /**
@@ -88,7 +89,7 @@ public final class Heartbeat {
      * nothing downloaded: a job Instagram queued before the switch went on. Never throws.
      */
     public static boolean skipBackgroundFetch() {
-        return backgroundFetchOff("prefetch job switch read");
+        return acted(backgroundFetchOff("prefetch job switch read"), BackgroundWork.BACKGROUND_FETCH, "feed refresh job ended");
     }
 
     /**
@@ -111,7 +112,7 @@ public final class Heartbeat {
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.STOP_HEARTBEAT, "photo scan job cancel", t);
         }
-        return true;
+        return acted(true, BackgroundWork.PHOTO_SCAN, "photo scan queueing stopped");
     }
 
     /**
@@ -119,7 +120,7 @@ public final class Heartbeat {
      * queued before the switch went on. Never throws.
      */
     public static boolean skipGalleryScan() {
-        return galleryScanOff("photo scan job switch read");
+        return acted(galleryScanOff("photo scan job switch read"), BackgroundWork.PHOTO_SCAN, "photo scan job ended");
     }
 
     /** Instagram's photo scan job, which keeps its own name under a clone's package too. */
@@ -155,7 +156,7 @@ public final class Heartbeat {
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.STOP_HEARTBEAT, "feed download job cancel", t);
         }
-        return true;
+        return acted(true, BackgroundWork.FEED_DOWNLOAD, "feed download queueing stopped");
     }
 
     /**
@@ -163,7 +164,7 @@ public final class Heartbeat {
      * Instagram queued before the switch went on. Never throws.
      */
     public static boolean skipLeavePrefetch() {
-        return leavePrefetchOff("feed download job switch read");
+        return acted(leavePrefetchOff("feed download job switch read"), BackgroundWork.FEED_DOWNLOAD, "feed download job ended");
     }
 
     /** Instagram's feed download job, which keeps its own name under a clone's package too. */
@@ -177,6 +178,17 @@ public final class Heartbeat {
             HookStatus.threw(FamilyNames.STOP_HEARTBEAT, where, t);
             return false;
         }
+    }
+
+    /**
+     * Counts a hook that stopped or answered something, by name in the hook report and over time in the
+     * background work part of Diagnostics (#341), and hands [acted] back. Never throws.
+     */
+    private static boolean acted(boolean acted, BackgroundWork.Source source, String what) {
+        if (!acted) return false;
+        BackgroundWork.acted(source);
+        HookStatus.counted(FamilyNames.STOP_HEARTBEAT, what);
+        return true;
     }
 
     private static boolean backgroundFetchOff(String where) {
@@ -204,6 +216,7 @@ public final class Heartbeat {
             if (!Utils.settingsReady() || !Settings.ANSWER_ACCOUNT_CHECKS.get()) return null;
             Bundle answer = new Bundle();
             answer.putBoolean(AccountManager.KEY_BOOLEAN_RESULT, false);
+            acted(true, BackgroundWork.ACCOUNT_CHECK, "account check answered");
             return answer;
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.STOP_HEARTBEAT, "account check switch read", t);

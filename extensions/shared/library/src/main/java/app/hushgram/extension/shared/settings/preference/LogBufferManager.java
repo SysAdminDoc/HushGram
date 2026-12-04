@@ -99,24 +99,31 @@ public final class LogBufferManager {
         final app.hushgram.extension.shared.diagnostics.FeedFilterCounters.Snapshot feedFilter;
         final String javaCrash;
         final String nativeCrash;
+        /** What each registered section cleared, by section, for those that cleared anything. */
+        final List<ReportSection> sections;
+        final List<Object> sectionsCleared;
 
         ClearSnapshot(
                 List<DiagnosticEvent> events,
                 app.hushgram.extension.shared.diagnostics.HookStatus.Snapshot hooks,
                 app.hushgram.extension.shared.diagnostics.FeedFilterCounters.Snapshot feedFilter,
                 String javaCrash,
-                String nativeCrash
+                String nativeCrash,
+                List<ReportSection> sections,
+                List<Object> sectionsCleared
         ) {
             this.events = events;
             this.hooks = hooks;
             this.feedFilter = feedFilter;
             this.javaCrash = javaCrash;
             this.nativeCrash = nativeCrash;
+            this.sections = sections;
+            this.sectionsCleared = sectionsCleared;
         }
 
         boolean isEmpty() {
             return events.isEmpty() && hooks.isEmpty() && feedFilter.isEmpty()
-                    && javaCrash.isEmpty() && nativeCrash.isEmpty();
+                    && javaCrash.isEmpty() && nativeCrash.isEmpty() && sections.isEmpty();
         }
     }
 
@@ -339,6 +346,18 @@ public final class LogBufferManager {
 
         /** One line per fact, or an empty list to say nothing. */
         List<String> lines();
+
+        /**
+         * Empties what the section keeps, for Clear diagnostic data, and hands back what Undo needs
+         * to put it back, or null when it kept nothing. Most sections only describe and keep nothing.
+         */
+        default Object clear() {
+            return null;
+        }
+
+        /** Puts back what {@link #clear} handed out, keeping what came in since. */
+        default void restore(Object cleared) {
+        }
     }
 
     private static final List<ReportSection> REPORT_SECTIONS = new CopyOnWriteArrayList<>();
@@ -789,12 +808,26 @@ public final class LogBufferManager {
         boolean restorable;
         synchronized (CLEAR_UNDO_LOCK) {
             Context context = Utils.getContext();
+            List<ReportSection> sections = new ArrayList<>();
+            List<Object> sectionsCleared = new ArrayList<>();
+            for (ReportSection section : REPORT_SECTIONS) {
+                try {
+                    Object cleared = section.clear();
+                    if (cleared == null) continue;
+                    sections.add(section);
+                    sectionsCleared.add(cleared);
+                } catch (Throwable failure) {
+                    Logger.printException(() -> "Failed to clear a diagnostic report section", failure);
+                }
+            }
             ClearSnapshot removed = new ClearSnapshot(
                     new ArrayList<>(logBuffer),
                     app.hushgram.extension.shared.diagnostics.HookStatus.snapshotAndClear(),
                     app.hushgram.extension.shared.diagnostics.FeedFilterCounters.snapshotAndClear(),
                     readCrashReport(context),
-                    readNpthCrashReport(context)
+                    readNpthCrashReport(context),
+                    sections,
+                    sectionsCleared
             );
             clearLogBufferData();
             clearCrashReports(context);
@@ -828,6 +861,9 @@ public final class LogBufferManager {
                     restoreLogBufferData(saved.events);
                     app.hushgram.extension.shared.diagnostics.HookStatus.restore(saved.hooks);
                     app.hushgram.extension.shared.diagnostics.FeedFilterCounters.restore(saved.feedFilter);
+                    for (int i = 0; i < saved.sections.size(); i++) {
+                        saved.sections.get(i).restore(saved.sectionsCleared.get(i));
+                    }
                     lastClear = null;
                     result = UndoResult.RESTORED;
                 } catch (Exception error) {

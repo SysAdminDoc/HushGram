@@ -127,6 +127,61 @@ public class ClearLogBufferPreferenceTest {
                 ShadowToast.getTextOfLatestToast());
     }
 
+    /**
+     * A report section that keeps counts of its own, as the background work part does (#341), is
+     * emptied with the rest, counts alone make a clear worth an Undo, and Undo adds them back to
+     * what was counted since.
+     */
+    @Test public void aSectionsOwnCountsClearAndComeBack() {
+        KeepingSection section = KeepingSection.INSTANCE;
+        LogBufferManager.registerReportSection(section);
+        section.count = 3;
+        try {
+            ClearLogBufferPreference first = row();
+            assertTrue(first.getOnPreferenceClickListener().onPreferenceClick(first));
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertTrue(LogBufferManager.canUndoClear());
+            assertEquals(0, section.count);
+            assertEquals("Diagnostic data cleared. Tap again to put it back.",
+                    ShadowToast.getTextOfLatestToast());
+
+            section.count = 1;
+            ClearLogBufferPreference again = row();
+            assertTrue(again.getOnPreferenceClickListener().onPreferenceClick(again));
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("the cleared 3 back beside the 1 counted since", 4, section.count);
+            assertEquals("Diagnostic data put back", ShadowToast.getTextOfLatestToast());
+        } finally {
+            section.count = 0;
+        }
+    }
+
+    /** A section that keeps a count. Registered once per sandbox, and says nothing at rest. */
+    private static final class KeepingSection implements LogBufferManager.ReportSection {
+        static final KeepingSection INSTANCE = new KeepingSection();
+        int count;
+
+        @Override public String title() {
+            return "KEEPING";
+        }
+
+        @Override public java.util.List<String> lines() {
+            return count == 0 ? java.util.Collections.emptyList()
+                    : java.util.Collections.singletonList("count " + count);
+        }
+
+        @Override public Object clear() {
+            if (count == 0) return null;
+            Integer cleared = count;
+            count = 0;
+            return cleared;
+        }
+
+        @Override public void restore(Object cleared) {
+            count += (Integer) cleared;
+        }
+    }
+
     @Test public void anEventArrivingDuringClearStartsTheNewGeneration() throws Exception {
         LogBufferManager.appendEvent(DiagnosticCategory.OTHER,
                 "BeforeClear", "INFO", "old event");

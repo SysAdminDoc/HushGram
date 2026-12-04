@@ -6,6 +6,8 @@ package app.hushgram.extension.instagram.misc;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
@@ -62,6 +64,7 @@ public class BackgroundWorkTest {
         BackgroundWork.forgetForTests();
         context = RuntimeEnvironment.getApplication();
         saved().edit().clear().commit();
+        batterySaved().edit().clear().commit();
         BackgroundWork.install(context);
         controller = Robolectric.buildActivity(Activity.class).setup();
     }
@@ -71,10 +74,15 @@ public class BackgroundWorkTest {
         BackgroundWork.forgetForTests();
         controller.close();
         saved().edit().clear().commit();
+        batterySaved().edit().clear().commit();
     }
 
     private SharedPreferences saved() {
         return context.getSharedPreferences(BackgroundWork.FILE, Context.MODE_PRIVATE);
+    }
+
+    private SharedPreferences batterySaved() {
+        return context.getSharedPreferences(BackgroundWork.BATTERY_FILE, Context.MODE_PRIVATE);
     }
 
     private static void idle() {
@@ -232,9 +240,76 @@ public class BackgroundWorkTest {
         behind();
         BackgroundWork.ran(BackgroundWork.MEDIA_CACHE);
         assertEquals("BACKGROUND WORK", BackgroundWork.SECTION.title());
+        BackgroundWork.acted(BackgroundWork.PHOTO_SCAN);
         List<String> lines = BackgroundWork.SECTION.lines();
-        assertEquals(2, lines.size());
+        assertTrue(lines.toString(), lines.size() > 4);
         for (String line : lines) assertEquals(line, DiagnosticRedactor.redact(line));
         assertTrue(lines.get(1), lines.get(1).startsWith("Media cache trim: ran 1 time with Instagram behind, last "));
+        assertTrue(lines.get(2), lines.get(2).startsWith("Battery switches, counted since "));
+        assertTrue(lines.get(3), lines.get(3).startsWith("  Background photo scan: stopped 1 time, last "));
+        assertTrue("then this run", lines.get(4).startsWith("This run of Instagram: started "));
+    }
+
+    /**
+     * What the Battery switches stopped is counted in front and behind alike (#341), in a file of its
+     * own, one count and one time per hook, and the report reads it back after a restart.
+     */
+    @Test
+    public void batteryCountsLastAcrossARestart() {
+        BackgroundWork.acted(BackgroundWork.HEARTBEAT_ALARM);
+        BackgroundWork.acted(BackgroundWork.HEARTBEAT_ALARM);
+        behind();
+        BackgroundWork.acted(BackgroundWork.ACCOUNT_CHECK);
+        BackgroundWork.acted(new BackgroundWork.Source("other", "Other", true));
+        assertEquals(Collections.singletonList("nothing has run with Instagram in the background"), BackgroundWork.report());
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(BackgroundWork.FLUSH_MS));
+        assertEquals(2L, batterySaved().getLong("heartbeat_alarm.count", 0L));
+        assertEquals("since, then a count and a time per hook", 1 + 2 * BackgroundWork.BATTERY.length,
+                batterySaved().getAll().size());
+
+        BackgroundWork.forgetForTests();
+        List<String> lines = BackgroundWork.batteryReport();
+        assertEquals(lines.toString(), 3, lines.size());
+        assertTrue(lines.get(0), lines.get(0).matches("Battery switches, counted since \\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:"));
+        assertTrue(lines.get(1), lines.get(1).matches(
+                "  Heartbeat alarm: stopped 2 times, last \\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}"));
+        assertTrue(lines.get(2), lines.get(2).matches(
+                "  Account check: answered 1 time, last \\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}"));
+    }
+
+    /**
+     * Clear diagnostic data empties both files' counts, and its Undo puts them back beside what was
+     * counted since. With nothing counted there's nothing to clear.
+     */
+    @Test
+    public void clearEmptiesTheCountsAndUndoPutsThemBack() {
+        assertNull("nothing counted", BackgroundWork.SECTION.clear());
+
+        BackgroundWork.acted(BackgroundWork.HEARTBEAT_ALARM);
+        BackgroundWork.acted(BackgroundWork.HEARTBEAT_ALARM);
+        behind();
+        BackgroundWork.ran(BackgroundWork.SAVES);
+        BackgroundWork.flush();
+        idle();
+
+        Object cleared = BackgroundWork.SECTION.clear();
+        assertNotNull(cleared);
+        idle();
+        assertEquals(Collections.singletonList("nothing has run with Instagram in the background"), BackgroundWork.report());
+        assertEquals(Collections.singletonList("Battery switches: nothing stopped yet"), BackgroundWork.batteryReport());
+        assertEquals(0L, batterySaved().getLong("heartbeat_alarm.count", -1L));
+        assertEquals(0L, saved().getLong("saves.count", -1L));
+        BackgroundWork.forgetForTests();
+        assertEquals("the files were emptied too", 0L, BackgroundWork.countForTests(BackgroundWork.HEARTBEAT_ALARM));
+        assertEquals(Collections.singletonList("Battery switches: nothing stopped yet"), BackgroundWork.batteryReport());
+
+        BackgroundWork.acted(BackgroundWork.UPLOAD_ALARM);
+        BackgroundWork.SECTION.restore(cleared);
+        idle();
+        assertEquals(2L, BackgroundWork.countForTests(BackgroundWork.HEARTBEAT_ALARM));
+        assertEquals("counted since the clear", 1L, BackgroundWork.countForTests(BackgroundWork.UPLOAD_ALARM));
+        assertEquals(1L, BackgroundWork.countForTests(BackgroundWork.SAVES));
+        assertEquals(2L, batterySaved().getLong("heartbeat_alarm.count", 0L));
+        assertEquals(1L, saved().getLong("saves.count", 0L));
     }
 }
