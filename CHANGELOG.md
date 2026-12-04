@@ -99,6 +99,7 @@ Every HushGram release, newest first.
 * A reel's long press sheet no longer pops up by itself right after you swipe to the next reel. Holding a reel with your finger down still opens it. Reported in #992.
 * The glass tab bar's icons stay in the middle of their places again, Search in its circle too, when Instagram puts something else in the bar or lays an icon out beside a label. A wide `Side margin` no longer pushes the tabs into each other, and a row Instagram centers stays centered. The diagnostic report also shows how the tab bar is laid out now. Reported in #997.
 * The glass tab bar's icons sit inside the pill again on the newer tab bar Instagram started showing this week. They were drawn above it, cut off, and left the pill empty. Reported in #987 and #997.
+* On that newer tab bar the glass pill is as tall as the tabs again, with their icons in its middle, and they run to its ends instead of bunching up in the middle of it. With `Show content behind the tab bar` off, the tabs stay whole above the navigation bar instead of being squeezed into the top of the bar. Reported in #997.
 * With `Pause HushGram` on, Instagram runs as it is from the first screen. The stories tray keeps Instagram's order and the heart's dot keeps Instagram's counts. Reported in #991.
 * A swipe that starts on the Instagram logo no longer opens HushGram's settings. A long press held still on the logo still does, with `Open settings from the logo` on. Reported in #991.
 

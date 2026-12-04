@@ -516,6 +516,71 @@ public class GlassTabBarTest {
     }
 
     /**
+     * Instagram's newer tab bar as it lays out on a phone (#997): 64 dp tall, padded 24 dp each side and 4 dp under
+     * its tabs, which are 48 dp tall and sit at its bottom with 12 dp of nothing above them. Left in the pill, that
+     * room made it taller than the tabs with their icons under its middle, and the side padding left them bunched in
+     * the middle of it. The pill wraps the tabs, with them in its middle, and they run to its ends again.
+     */
+    @Test
+    @Config(sdk = 29, qualifiers = "en-rUS-w411dp-h891dp-xhdpi")
+    public void theNewerBarsRoomAroundItsTabsStaysOutOfTheFloatingPill() {
+        GlassTabBar.resetForTests();
+        HookStatus.clear();
+        try (GlassHost host = new GlassHost(Color.BLACK, true, GlassHeight.STANDARD, false, false)) {
+            host.newerBar(0);
+            host.controller.pause().resume();
+            host.frame();
+            host.frame();
+            host.frame();
+
+            RectF pill = new RectF();
+            assertTrue("the pill has bounds", ReflectionHelpers.callInstanceMethod(host.bar.getBackground(), "pillBounds",
+                    ReflectionHelpers.ClassParameter.from(RectF.class, pill)));
+            assertEquals("the pill is as tall as the tabs: " + pill, host.dp(48), pill.height(), 1f);
+            assertEquals("the tabs start a pill's inset in from its end", host.dp(7), host.bar.getPaddingLeft() - pill.left, 1f);
+            assertEquals("and end as far in from its other end", host.dp(7), pill.right - (host.bar.getWidth() - host.bar.getPaddingRight()), 1f);
+            for (int i = 0; i < host.bar.getChildCount(); i++) {
+                View tab = host.bar.getChildAt(i);
+                String where = "tab " + i + " at " + tab.getTop() + " to " + tab.getBottom() + ", pill " + pill;
+                assertEquals(where + ": in the pill's middle", pill.centerY(), (tab.getTop() + tab.getBottom()) / 2f, 1f);
+            }
+        }
+    }
+
+    /**
+     * Without a floating pill, Instagram's newer bar is told the navigation bar's height and grows by it, after it
+     * was first seen without it (#997). The bar keeps that height, so its tabs stay whole above the navigation bar,
+     * where the first height seen squeezed them into the bar's top and ran the pill in under the navigation bar.
+     */
+    @Test
+    @Config(sdk = 29, qualifiers = "en-rUS-w411dp-h891dp-xhdpi")
+    public void theNewerBarKeepsTheHeightItGrowsByForTheNavigationBarWithoutAFloatingPill() {
+        GlassTabBar.resetForTests();
+        HookStatus.clear();
+        try (GlassHost host = new GlassHost(Color.BLACK, false, GlassHeight.STANDARD, false, false)) {
+            host.newerBar(0);
+            host.controller.pause().resume();
+            host.frame();
+            int nav = host.dp(24);
+            host.newerBar(nav);
+            host.frame();
+            host.frame();
+
+            assertEquals("Instagram's height kept", host.dp(64) + nav, host.bar.getLayoutParams().height);
+            RectF pill = new RectF();
+            assertTrue("the pill has bounds", ReflectionHelpers.callInstanceMethod(host.bar.getBackground(), "pillBounds",
+                    ReflectionHelpers.ClassParameter.from(RectF.class, pill)));
+            assertTrue("the pill stays above the navigation bar: " + pill, pill.bottom <= host.bar.getHeight() - nav);
+            for (int i = 0; i < host.bar.getChildCount(); i++) {
+                View tab = host.bar.getChildAt(i);
+                String where = "tab " + i + " at " + tab.getTop() + " to " + tab.getBottom() + ", pill " + pill;
+                assertEquals(where + ": whole", host.dp(48), tab.getHeight());
+                assertEquals(where + ": in the pill's middle", pill.centerY(), (tab.getTop() + tab.getBottom()) / 2f, 1f);
+            }
+        }
+    }
+
+    /**
      * #987: a Xiaomi at density 2.75 with a three-button navigation bar 48 dp tall, then gesture insets of 16
      * and 24 dp. The pill stays as tall as the bar Instagram laid out, less the 1 dp gap above and under it,
      * whatever the navigation bar: its height only goes into the room kept under the pill. Font scale 1.3
@@ -2415,6 +2480,22 @@ public class GlassTabBarTest {
                 made.addView(tab, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
             }
             return made;
+        }
+
+        /**
+         * Lays the bar out the way Instagram's newer bar is (#997): 64 dp tall plus [nav], padded 24 dp each side and
+         * 4 dp plus [nav] under its tabs, which are 48 dp tall and kept at its bottom.
+         */
+        void newerBar(int nav) {
+            bar.setGravity(Gravity.BOTTOM | Gravity.START);
+            bar.setPadding(dp(24), 0, dp(24), dp(4) + nav);
+            for (int i = 0; i < bar.getChildCount(); i++) {
+                bar.getChildAt(i).setLayoutParams(new LinearLayout.LayoutParams(0, dp(48), 1f));
+            }
+            ViewGroup.LayoutParams params = bar.getLayoutParams();
+            params.height = dp(64) + nav;
+            bar.setLayoutParams(params);
+            layout();
         }
 
         /** Swaps a new bar in where the bar was, the way Instagram can rebuild its tab bar in a living activity. */
