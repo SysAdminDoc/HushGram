@@ -932,6 +932,15 @@
               "Stop background wake-ups"
             ]
           }
+        },
+        {
+          "title": "Stop Instagram's background helpers",
+          "when": {
+            "op": "any",
+            "patches": [
+              "Stop background wake-ups"
+            ]
+          }
         }
       ]
     },

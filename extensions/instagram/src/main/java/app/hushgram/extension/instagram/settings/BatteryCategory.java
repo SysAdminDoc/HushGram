@@ -47,6 +47,10 @@ final class BatteryCategory {
                             + "Instagram never answers. Android then keeps it running for up to 15 minutes, even after "
                             + "you swipe it away. This answers right away so Instagram can close. Your login is "
                             + "unaffected.")));
+            battery.addPreference(toggle(context, Settings.STOP_BACKGROUND_HELPERS, L10n.t("Stop Instagram's background helpers"),
+                    L10n.t("Turns off two helpers Instagram uses to keep running after you leave it. Android can then "
+                            + "close it sooner. Instagram may open a little slower after a while away, and "
+                            + "notifications still arrive.")));
         }
     }
 }

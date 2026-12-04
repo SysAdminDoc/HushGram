@@ -3637,3 +3637,7 @@ This page is already at its defaults.	이 페이지는 이미 기본값입니다
 Restored. Your newer changes stay.	복원했습니다. 최근 변경 사항은 그대로 둡니다.
 # context: Settings, About: the summary of the row that shows the risk notice (Your account could get banned) again, in a dialog, after Got it took it off the top of HushGram settings (D#966).
 Read the warning from the top of these settings again	설정 맨 위에 있던 경고를 다시 읽습니다
+# context: Settings, Battery: title of the switch that turns off two of Instagram's own components that keep it running after you leave it, a receiver that keeps the app warm and a service that notes when its task is swiped away (#341). A change takes a restart.
+Stop Instagram's background helpers	Instagram 백그라운드 도우미 중지
+# context: Settings, Battery: the line under Stop Instagram's background helpers (#341). Android may close an app sooner when nothing keeps it running; the first open after a while away may take a little longer. Notifications are unaffected.
+Turns off two helpers Instagram uses to keep running after you leave it. Android can then close it sooner. Instagram may open a little slower after a while away, and notifications still arrive.	Instagram을 나간 뒤에도 계속 실행되도록 Instagram이 쓰는 도우미 두 개를 끕니다. 그러면 Android가 더 빨리 종료할 수 있습니다. 한동안 쓰지 않은 뒤에는 Instagram이 조금 느리게 열릴 수 있으며, 알림은 계속 도착합니다.

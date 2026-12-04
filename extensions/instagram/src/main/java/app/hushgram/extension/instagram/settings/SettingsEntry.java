@@ -63,6 +63,7 @@ import app.hushgram.extension.instagram.feed.ReelCorners;
 import app.hushgram.extension.instagram.feed.StoryCorners;
 import app.hushgram.extension.instagram.media.BackgroundPlay;
 import app.hushgram.extension.instagram.metaai.MuseCard;
+import app.hushgram.extension.instagram.misc.BackgroundHelpers;
 import app.hushgram.extension.instagram.misc.BackgroundWork;
 import app.hushgram.extension.instagram.misc.MediaCache;
 import app.hushgram.extension.instagram.misc.RefreshRate;
@@ -179,6 +180,7 @@ public final class SettingsEntry {
             Logger.printException(() -> "Settings entry: could not watch activities", ex);
         }
         BackgroundWork.install(context);
+        BackgroundHelpers.install(context);
         GlassTabBar.install(context);
         GlassChat.install(context);
         GlassScreens.install(context);

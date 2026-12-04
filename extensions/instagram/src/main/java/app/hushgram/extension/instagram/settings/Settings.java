@@ -3095,6 +3095,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_answer_account_checks", FALSE);
 
     /**
+     * Two of Instagram's own components that keep its process running after you leave it are turned off
+     * through Android's package manager, and turned back on with the switch off
+     * ({@link app.hushgram.extension.instagram.misc.BackgroundHelpers}, #341). Read as Instagram starts, so a
+     * change takes a restart. Off to start.
+     */
+    public static final BooleanSetting STOP_BACKGROUND_HELPERS =
+            new BooleanSetting("hushgram_stop_background_helpers", FALSE, true);
+
+    /**
      * Instagram's windows ask Android for the display's fastest mode at the resolution it runs at
      * ({@link app.hushgram.extension.instagram.misc.RefreshRate}), and on Android 15 and up a playing
      * video's view asks for that rate too (#868). Read as each activity resumes, so no restart. Off to

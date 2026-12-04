@@ -37,17 +37,20 @@ private const val SKIP_LEAVE_PREFETCH = "$EXTENSION_PACKAGE/misc/Heartbeat;->ski
 /**
  * Skips Instagram's heartbeat alarm, its analytics upload alarm, its background prefetch job, its photo scan
  * job and the feed download it queues as you leave, and answers Android's account feature checks for it, each
- * behind its own switch. See Heartbeat in the extension. In the default selection with every switch off.
+ * behind its own switch. See Heartbeat in the extension. Its seventh switch, Stop Instagram's background
+ * helpers, needs no hook: BackgroundHelpers in the extension turns two of Instagram's own components off
+ * through the package manager as Instagram starts (#341). In the default selection with every switch off.
  */
 @Suppress("unused")
 val stopHeartbeatPatch = bytecodePatch(
     name = "Stop background wake-ups",
-    description = "Stops six things that keep Instagram busy while it's in the background. One alarm goes off " +
+    description = "Stops seven things that keep Instagram busy while it's in the background. One alarm goes off " +
         "every minute or two only to note that Instagram is still running, another wakes it five minutes later to " +
         "upload usage events, and a job about every half hour downloads your feed ahead of time. About ten " +
         "minutes after you leave, another job scans the photos on your phone for suggestions, and each time you " +
-        "leave, one more downloads your feed before you come back. And when your " +
+        "leave, one more downloads your feed before you come back. When your " +
         "phone checks its accounts, Instagram never answers, which keeps it running for up to 15 minutes. " +
+        "And two helpers of its own keep it running after you leave. " +
         "Messages and notifications still arrive. Starts off. Turn it on in HushGram settings > Battery.",
 ) {
     category("Fixes")

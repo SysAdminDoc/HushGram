@@ -133,6 +133,7 @@ public final class BackgroundWork {
         public List<String> lines() {
             List<String> lines = report();
             lines.addAll(batteryReport());
+            lines.addAll(BackgroundHelpers.lines());
             lines.addAll(ProcessHistory.lines());
             return lines;
         }

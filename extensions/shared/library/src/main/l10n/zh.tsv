@@ -3641,3 +3641,7 @@ This page is already at its defaults.	此页面已是默认设置。
 Restored. Your newer changes stay.	已恢复。你较新的更改会保留。
 # context: Settings, About: the summary of the row that shows the risk notice (Your account could get banned) again, in a dialog, after Got it took it off the top of HushGram settings (D#966).
 Read the warning from the top of these settings again	再次阅读设置顶部的警告
+# context: Settings, Battery: title of the switch that turns off two of Instagram's own components that keep it running after you leave it, a receiver that keeps the app warm and a service that notes when its task is swiped away (#341). A change takes a restart.
+Stop Instagram's background helpers	停止 Instagram 的后台辅助程序
+# context: Settings, Battery: the line under Stop Instagram's background helpers (#341). Android may close an app sooner when nothing keeps it running; the first open after a while away may take a little longer. Notifications are unaffected.
+Turns off two helpers Instagram uses to keep running after you leave it. Android can then close it sooner. Instagram may open a little slower after a while away, and notifications still arrive.	关闭 Instagram 用来在你离开后继续运行的两个辅助程序。这样 Android 就能更早关闭它。一段时间未使用后，Instagram 打开时可能会稍慢一些，通知仍会照常送达。

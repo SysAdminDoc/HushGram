@@ -242,12 +242,13 @@ public class BackgroundWorkTest {
         assertEquals("BACKGROUND WORK", BackgroundWork.SECTION.title());
         BackgroundWork.acted(BackgroundWork.PHOTO_SCAN);
         List<String> lines = BackgroundWork.SECTION.lines();
-        assertTrue(lines.toString(), lines.size() > 4);
+        assertTrue(lines.toString(), lines.size() > 5);
         for (String line : lines) assertEquals(line, DiagnosticRedactor.redact(line));
         assertTrue(lines.get(1), lines.get(1).startsWith("Media cache trim: ran 1 time with Instagram behind, last "));
         assertTrue(lines.get(2), lines.get(2).startsWith("Battery switches, counted since "));
         assertTrue(lines.get(3), lines.get(3).startsWith("  Background photo scan: stopped 1 time, last "));
-        assertTrue("then this run", lines.get(4).startsWith("This run of Instagram: started "));
+        assertTrue(lines.get(4), lines.get(4).startsWith("Background helpers (Battery: Stop Instagram's background helpers, "));
+        assertTrue("then this run", lines.get(5).startsWith("This run of Instagram: started "));
     }
 
     /**
