@@ -1940,8 +1940,6 @@ Puts a Lens icon beside a reel. Tap it and Google Lens opens on what's showing, 
 # context: Stories settings: the same Lens button, in the story header beside the three dots (#303)
 Copy text button on stories	Hikayelerde Metni kopyala düğmesi
 Puts a Lens icon at the top of a story, beside the three dots. Tap it and Google Lens opens on what's showing, so you can select and copy its text.	Bir hikayenin üstüne, üç noktanın yanına Lens simgesi koyar. Dokunduğunda Google Lens ekranda görünenle açılır, böylece metni seçip kopyalayabilirsin.
-# context: Stories settings switch (#647). It moves the Mark as seen and Download buttons from the top of a story to the bottom row, beside Instagram's own Like and Share buttons (use the app's labels).
-Story buttons at the bottom	Hikaye düğmeleri altta
 Moves the Mark as seen and Download buttons to the bottom right of a story, next to Like and Share, where your thumb is. Stories without Like and Share keep them at the top.	Görüldü olarak işaretle ve İndir düğmelerini hikayenin sağ altına, Beğen ve Paylaş'ın yanına, başparmağının olduğu yere taşır. Beğen ve Paylaş olmayan hikayeler onları üstte tutar.
 # context: the spoken label of that Lens icon, for screen readers
 Copy text	Metni kopyala
@@ -3697,3 +3695,27 @@ Swipe past a carousel post's last page to go back to its first, or back from the
 Hide Recent stories in Search	Aramada son hikayeleri gizle
 # context: Summary of Hide Recent stories in Search under Explore; the Recent group's header goes with its row of story circles, and recent searches drawn as a plain list are kept
 Takes the Recent row of story circles off Search before you type, header and all. Recent searches shown as a list stay.	Yazmaya başlamadan önce Arama'daki Son hikaye daireleri satırını başlığıyla birlikte kaldırır. Liste olarak gösterilen son aramalar kalır.
+# context: Title of a choice under Stories: where HushGram's Mark as seen and Download buttons sit on someone else's story (the header, the bottom row by Like and Share, or the story's three-dot menu)
+Where story buttons sit	Hikaye düğmelerinin yeri
+# context: Choice of Where story buttons sit: the buttons stay in the story's header at the top, beside Instagram's three-dot menu
+In the header	Başlıkta
+# context: Choice of Where story buttons sit: the buttons move to the bottom right of the story, next to Like and Share, where a thumb reaches them
+By your thumb	Başparmağının yanında
+# context: Choice of Where story buttons sit: the buttons leave the story and become rows of the menu its three dots open
+In the story menu	Hikaye menüsünde
+# context: Summary of Where story buttons sit set to In the header; Mark as seen and Download are HushGram's buttons, the three dots are Instagram's story menu
+Mark as seen and Download sit at the top of a story, beside the three dots.	Görüldü olarak işaretle ve İndir, hikayenin üstünde üç noktanın yanında durur.
+# context: Summary of Where story buttons sit set to In the story menu; the buttons become rows of the menu the story's three dots open, Mark as seen first
+Mark as seen and Download leave the story and become rows of its three-dot menu, with Mark as seen at the top.	Görüldü olarak işaretle ve İndir hikayeden çıkar ve üç nokta menüsünün satırları olur, Görüldü olarak işaretle en üstte.
+# context: Summary of Where story buttons sit while both switches it needs are off; Mark as seen button and Download button on stories are the two switch titles under Stories
+Turn on Mark as seen button or Download button on stories to use this choice.	Bu seçimi kullanmak için Görüldü olarak işaretle düğmesini veya Hikayelerde indirme düğmesini aç.
+# context: Row of a story's three-dot menu once the story is marked as seen; a tap takes HushGram's Mark as seen back
+Undo Mark as seen	Görüldü işaretini geri al
+# context: Toast after the Mark as seen row of a story's three-dot menu marks the story; short, it shows as a toast
+Marked as seen	Görüldü olarak işaretlendi
+# context: Toast after Undo Mark as seen in a story's three-dot menu takes the mark back; short, it shows as a toast
+No longer marked as seen	Artık görüldü olarak işaretli değil
+# context: Choice of Where the mention pill goes: the count of mentioned accounts becomes a row of the story's three-dot menu; @1 mention is a sample of that row, as in Top bar, @1 mention
+Story menu, @1 mention	Hikaye menüsü, @1 bahsetme
+# context: Summary of Where the mention pill goes set to the story menu; the pill is HushGram's count of mentioned accounts, @1 mention a sample of the menu row it becomes
+The pill leaves the story. Its count is the first row of the story's three-dot menu, like @1 mention, and its list opens from the bottom of the screen. A story that mentions no one gets no row.	Etiket hikayeden çıkar. Sayısı hikayenin üç nokta menüsünün ilk satırı olur, @1 bahsetme gibi, ve listesi ekranın altından açılır. Kimseden bahsetmeyen bir hikayede bu satır olmaz.

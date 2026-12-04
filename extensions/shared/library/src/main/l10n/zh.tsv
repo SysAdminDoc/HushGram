@@ -1943,8 +1943,6 @@ Puts a Lens icon beside a reel. Tap it and Google Lens opens on what's showing, 
 # context: Stories settings: the same Lens button, in the story header beside the three dots (#303)
 Copy text button on stories	快拍的复制文字按钮
 Puts a Lens icon at the top of a story, beside the three dots. Tap it and Google Lens opens on what's showing, so you can select and copy its text.	在快拍顶端的三个点旁加入智能镜头图标。点击后，Google 智能镜头会打开目前的画面，让你选取并复制其中的文字。
-# context: Stories settings switch (#647). It moves the Mark as seen and Download buttons from the top of a story to the bottom row, beside Instagram's own Like and Share buttons (use the app's labels).
-Story buttons at the bottom	快拍按钮移到下方
 Moves the Mark as seen and Download buttons to the bottom right of a story, next to Like and Share, where your thumb is. Stories without Like and Share keep them at the top.	将标记为已读和下载按钮移到快拍右下角，放在赞和分享旁边，拇指就按得到。没有赞和分享的快拍仍会放在顶端。
 # context: the spoken label of that Lens icon, for screen readers
 Copy text	复制文字
@@ -3700,3 +3698,27 @@ Swipe past a carousel post's last page to go back to its first, or back from the
 Hide Recent stories in Search	在搜索中隐藏最近快拍
 # context: Summary of Hide Recent stories in Search under Explore; the Recent group's header goes with its row of story circles, and recent searches drawn as a plain list are kept
 Takes the Recent row of story circles off Search before you type, header and all. Recent searches shown as a list stay.	在你输入前，从搜索中移除“最近”的快拍圆圈行，连同标题。以列表显示的最近搜索会保留。
+# context: Title of a choice under Stories: where HushGram's Mark as seen and Download buttons sit on someone else's story (the header, the bottom row by Like and Share, or the story's three-dot menu)
+Where story buttons sit	快拍按钮的位置
+# context: Choice of Where story buttons sit: the buttons stay in the story's header at the top, beside Instagram's three-dot menu
+In the header	在标题栏
+# context: Choice of Where story buttons sit: the buttons move to the bottom right of the story, next to Like and Share, where a thumb reaches them
+By your thumb	在拇指旁
+# context: Choice of Where story buttons sit: the buttons leave the story and become rows of the menu its three dots open
+In the story menu	在快拍菜单中
+# context: Summary of Where story buttons sit set to In the header; Mark as seen and Download are HushGram's buttons, the three dots are Instagram's story menu
+Mark as seen and Download sit at the top of a story, beside the three dots.	标记为已读和下载位于快拍顶部，三个点旁边。
+# context: Summary of Where story buttons sit set to In the story menu; the buttons become rows of the menu the story's three dots open, Mark as seen first
+Mark as seen and Download leave the story and become rows of its three-dot menu, with Mark as seen at the top.	标记为已读和下载会离开快拍，变成三个点菜单中的项目，标记为已读在最上方。
+# context: Summary of Where story buttons sit while both switches it needs are off; Mark as seen button and Download button on stories are the two switch titles under Stories
+Turn on Mark as seen button or Download button on stories to use this choice.	开启“标记为已读按钮”或“快拍的下载按钮”即可使用这个选项。
+# context: Row of a story's three-dot menu once the story is marked as seen; a tap takes HushGram's Mark as seen back
+Undo Mark as seen	取消标记为已读
+# context: Toast after the Mark as seen row of a story's three-dot menu marks the story; short, it shows as a toast
+Marked as seen	已标记为已读
+# context: Toast after Undo Mark as seen in a story's three-dot menu takes the mark back; short, it shows as a toast
+No longer marked as seen	已取消标记为已读
+# context: Choice of Where the mention pill goes: the count of mentioned accounts becomes a row of the story's three-dot menu; @1 mention is a sample of that row, as in Top bar, @1 mention
+Story menu, @1 mention	快拍菜单，@1 个提及
+# context: Summary of Where the mention pill goes set to the story menu; the pill is HushGram's count of mentioned accounts, @1 mention a sample of the menu row it becomes
+The pill leaves the story. Its count is the first row of the story's three-dot menu, like @1 mention, and its list opens from the bottom of the screen. A story that mentions no one gets no row.	标签会离开快拍。数量会成为快拍三个点菜单的第一行，例如 @1 个提及，清单会从画面底部打开。没有提及任何人的快拍不会有这一行。

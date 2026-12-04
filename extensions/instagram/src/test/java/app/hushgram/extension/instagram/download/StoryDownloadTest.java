@@ -47,6 +47,7 @@ import org.robolectric.shadows.ShadowToast;
 
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.instagram.settings.SettingsStatus;
+import app.hushgram.extension.instagram.stories.StoryButtonsPlace;
 import app.hushgram.extension.instagram.stories.StoryListHold;
 import app.hushgram.extension.instagram.stories.StoryLoop;
 import app.hushgram.extension.shared.SettingsContextRule;
@@ -80,6 +81,8 @@ public class StoryDownloadTest {
         Built.videoDownload = false;
         Settings.POST_DETAILS.resetToDefault();
         Settings.HIDDEN_MENU_ITEMS.resetToDefault();
+        Settings.STORY_BUTTONS_PLACE.resetToDefault();
+        Settings.DOWNLOAD_BUTTON_ON_STORIES.resetToDefault();
         StoryLoop.forget();
         StoryDownload.building(null);
         HookStatus.clear();
@@ -520,6 +523,35 @@ public class StoryDownloadTest {
         Built.storyPriority = false;
         CharSequence[] unpatched = {"Report"};
         assertSame("without the patch", unpatched, StoryDownload.labels(unpatched));
+    }
+
+    /**
+     * #1012: with Where story buttons sit on In the story menu, the Download button leaves the story
+     * and the menu's Download row stands for it, Download on stories off or not. Anywhere else, or
+     * with the button off, Download on stories alone decides.
+     */
+    @Test
+    @Config(shadows = {Story.class, Built.class})
+    public void theDownloadButtonInTheMenuIsTheMenusDownloadRow() {
+        Built.storyDownload = true;
+        Settings.DOWNLOAD_STORIES.save(false);
+        Settings.DOWNLOAD_BUTTON_ON_STORIES.save(true);
+        StoryDownload.building(new Object());
+        Story.media = new Object();
+        CharSequence[] onTheStory = {"Report"};
+        assertSame("the button on the story", onTheStory, StoryDownload.labels(onTheStory));
+
+        Settings.STORY_BUTTONS_PLACE.save(StoryButtonsPlace.MENU);
+        assertArrayEquals(new CharSequence[] {"Report", "Download"}, StoryDownload.labels(new CharSequence[] {"Report"}));
+
+        Settings.DOWNLOAD_BUTTON_ON_STORIES.save(false);
+        CharSequence[] off = {"Report"};
+        assertSame("the button off", off, StoryDownload.labels(off));
+
+        Settings.DOWNLOAD_BUTTON_ON_STORIES.save(true);
+        Built.storyDownload = false;
+        CharSequence[] unpatched = {"Report"};
+        assertSame("a build without the menu's rows keeps the button on the story", unpatched, StoryDownload.labels(unpatched));
     }
 
     /**

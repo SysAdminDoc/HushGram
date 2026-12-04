@@ -1940,8 +1940,6 @@ Puts a Lens icon beside a reel. Tap it and Google Lens opens on what's showing, 
 # context: Stories settings: the same Lens button, in the story header beside the three dots (#303)
 Copy text button on stories	„Text kopieren“-Button bei Stories
 Puts a Lens icon at the top of a story, beside the three dots. Tap it and Google Lens opens on what's showing, so you can select and copy its text.	Setzt oben in einer Story neben die drei Punkte ein Lens-Symbol. Tippst du darauf, öffnet sich Google Lens mit dem, was gerade zu sehen ist, und du kannst den Text markieren und kopieren.
-# context: Stories settings switch (#647). It moves the Mark as seen and Download buttons from the top of a story to the bottom row, beside Instagram's own Like and Share buttons (use the app's labels).
-Story buttons at the bottom	Story-Tasten unten
 Moves the Mark as seen and Download buttons to the bottom right of a story, next to Like and Share, where your thumb is. Stories without Like and Share keep them at the top.	Verschiebt die Tasten „Als gesehen markieren“ und Download nach unten rechts in der Story, neben „Gefällt mir“ und „Teilen“, wo dein Daumen ist. Stories ohne „Gefällt mir“ und „Teilen“ behalten sie oben.
 # context: the spoken label of that Lens icon, for screen readers
 Copy text	Text kopieren
@@ -3697,3 +3695,27 @@ Swipe past a carousel post's last page to go back to its first, or back from the
 Hide Recent stories in Search	Letzte Stories in der Suche ausblenden
 # context: Summary of Hide Recent stories in Search under Explore; the Recent group's header goes with its row of story circles, and recent searches drawn as a plain list are kept
 Takes the Recent row of story circles off Search before you type, header and all. Recent searches shown as a list stay.	Entfernt vor dem Tippen die Reihe mit Story-Kreisen unter „Letzte“ aus der Suche, samt Überschrift. Letzte Suchen, die als Liste erscheinen, bleiben.
+# context: Title of a choice under Stories: where HushGram's Mark as seen and Download buttons sit on someone else's story (the header, the bottom row by Like and Share, or the story's three-dot menu)
+Where story buttons sit	Wo die Story-Tasten sitzen
+# context: Choice of Where story buttons sit: the buttons stay in the story's header at the top, beside Instagram's three-dot menu
+In the header	In der Kopfzeile
+# context: Choice of Where story buttons sit: the buttons move to the bottom right of the story, next to Like and Share, where a thumb reaches them
+By your thumb	Beim Daumen
+# context: Choice of Where story buttons sit: the buttons leave the story and become rows of the menu its three dots open
+In the story menu	Im Story-Menü
+# context: Summary of Where story buttons sit set to In the header; Mark as seen and Download are HushGram's buttons, the three dots are Instagram's story menu
+Mark as seen and Download sit at the top of a story, beside the three dots.	„Als gesehen markieren“ und Download stehen oben in der Story, neben den drei Punkten.
+# context: Summary of Where story buttons sit set to In the story menu; the buttons become rows of the menu the story's three dots open, Mark as seen first
+Mark as seen and Download leave the story and become rows of its three-dot menu, with Mark as seen at the top.	„Als gesehen markieren“ und Download verlassen die Story und werden Zeilen im Drei-Punkte-Menü, „Als gesehen markieren“ ganz oben.
+# context: Summary of Where story buttons sit while both switches it needs are off; Mark as seen button and Download button on stories are the two switch titles under Stories
+Turn on Mark as seen button or Download button on stories to use this choice.	Schalte „Schaltfläche Als gesehen markieren“ oder „Download-Taste bei Stories“ ein, um diese Auswahl zu nutzen.
+# context: Row of a story's three-dot menu once the story is marked as seen; a tap takes HushGram's Mark as seen back
+Undo Mark as seen	Als gesehen markieren rückgängig machen
+# context: Toast after the Mark as seen row of a story's three-dot menu marks the story; short, it shows as a toast
+Marked as seen	Als gesehen markiert
+# context: Toast after Undo Mark as seen in a story's three-dot menu takes the mark back; short, it shows as a toast
+No longer marked as seen	Nicht mehr als gesehen markiert
+# context: Choice of Where the mention pill goes: the count of mentioned accounts becomes a row of the story's three-dot menu; @1 mention is a sample of that row, as in Top bar, @1 mention
+Story menu, @1 mention	Story-Menü, @1 Erwähnung
+# context: Summary of Where the mention pill goes set to the story menu; the pill is HushGram's count of mentioned accounts, @1 mention a sample of the menu row it becomes
+The pill leaves the story. Its count is the first row of the story's three-dot menu, like @1 mention, and its list opens from the bottom of the screen. A story that mentions no one gets no row.	Die Markierung verlässt die Story. Ihre Zahl ist die erste Zeile im Drei-Punkte-Menü der Story, etwa @1 Erwähnung, und ihre Liste öffnet sich vom unteren Bildschirmrand. Eine Story, die niemanden erwähnt, bekommt keine Zeile.

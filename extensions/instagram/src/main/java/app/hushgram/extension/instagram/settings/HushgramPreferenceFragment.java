@@ -137,6 +137,7 @@ import app.hushgram.extension.instagram.misc.SpoofLocation;
 import app.hushgram.extension.instagram.share.ShareSheetActions;
 import app.hushgram.extension.instagram.share.SharingDomain;
 import app.hushgram.extension.instagram.stories.StoryBarThickness;
+import app.hushgram.extension.instagram.stories.StoryButtonsPlace;
 import app.hushgram.extension.instagram.stories.StorySeekBarPosition;
 import app.hushgram.extension.instagram.stories.StoryCommentLine;
 import app.hushgram.extension.instagram.stories.StoryControlsSpacing;
@@ -1025,6 +1026,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                             || Settings.TAP_TO_PLAY_AUTO_SCROLL_WAITS.key.equals(key));
                     belongs |= family == PatchFamily.STORY_TIME && Settings.STORY_TIME_MODE.key.equals(key);
                     belongs |= family == PatchFamily.STORY_MENTIONS && Settings.STORY_MENTIONS_LOOK.key.equals(key);
+                    belongs |= (family == PatchFamily.STORY_SEEN || family == PatchFamily.STORY_DOWNLOAD)
+                            && Settings.STORY_BUTTONS_PLACE.key.equals(key);
                     belongs |= family == PatchFamily.CAROUSEL_ARROWS && Settings.CAROUSEL_PILL_LOOK.key.equals(key);
                     belongs |= family == PatchFamily.FEED_SEEK_BAR && (Settings.FEED_SEEK_BAR_LOOK.key.equals(key)
                             || Settings.SEEK_BAR_SHAPE.key.equals(key)
@@ -1197,6 +1200,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     if (Settings.HIDE_REEL_SOCIAL_FOOTER.key.equals(key)) aliases.append(" liked by followed by others commented faces");
                     if (Settings.HIDDEN_MENU_ITEMS.key.equals(key)) aliases.append(" copy username copy text story menu");
                     if (Settings.HIDE_SEARCH_RECENT_STORIES.key.equals(key)) aliases.append(" recent stories search circles");
+                    if (Settings.STORY_BUTTONS_PLACE.key.equals(key)) aliases.append(" mark as seen download three dots story menu bottom thumb header");
+                    if (Settings.STORY_MENTIONS_LOOK.key.equals(key)) aliases.append(" mentions three dots story menu");
                     if (Settings.KEEP_PLAYING_IN_BACKGROUND.key.equals(key)) {
                         aliases.append(" background audio minimized screen off notification music");
                     }
@@ -9029,14 +9034,45 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         }
     }
 
-    /** Where the mention pill goes and what it says (#468). Its values are the setting's own names. */
+    /**
+     * Where the Mark as seen and Download buttons sit on a story (#647, #1012): the header, the
+     * bottom row by your thumb, or the story's three-dot menu, offered when Download any story's menu
+     * rows are in the build. Story buttons at the bottom, the switch before it, carries over first.
+     * Its values are the choices' own names.
+     */
+    static ChoiceRow<StoryButtonsPlace> storyButtonsPlaceRow(Context context) {
+        Settings.carryOverStoryButtonsPlace();
+        StoryButtonsPlace[] places = StoryButtonsPlace.menuInBuild() ? StoryButtonsPlace.values()
+                : new StoryButtonsPlace[] {StoryButtonsPlace.HEADER, StoryButtonsPlace.THUMB};
+        String[] labels = {
+                L10n.t("In the header"),
+                L10n.t("By your thumb"),
+                L10n.t("In the story menu"),
+        };
+        ChoiceRow<StoryButtonsPlace> row = new ChoiceRow<>(context, Settings.STORY_BUTTONS_PLACE, places, new String[] {
+                L10n.t("Mark as seen and Download sit at the top of a story, beside the three dots."),
+                L10n.t("Moves the Mark as seen and Download buttons to the bottom right of a story, next to Like "
+                        + "and Share, where your thumb is. Stories without Like and Share keep them at the top."),
+                L10n.t("Mark as seen and Download leave the story and become rows of its three-dot menu, with "
+                        + "Mark as seen at the top."),
+        }, L10n.t("Turn on Mark as seen button or Download button on stories to use this choice."));
+        fill(row, Settings.STORY_BUTTONS_PLACE, places, Arrays.copyOf(labels, places.length),
+                L10n.t("Where story buttons sit"));
+        return row;
+    }
+
+    /**
+     * Where the mention pill goes and what it says (#468), or the story's menu (#1012), offered when
+     * Download any story's menu rows are in the build. Its values are the setting's own names.
+     */
     static StoryMentionsLookRow storyMentionsLookRow(Context context) {
         StoryMentionsLookRow row = new StoryMentionsLookRow(context);
         row.setKey(Settings.STORY_MENTIONS_LOOK.key);
         row.setTitle(L10n.t("Where the mention pill goes"));
         row.setDialogTitle(L10n.t("Where the mention pill goes"));
         row.setNegativeButtonText(L10n.t("Cancel"));
-        StoryMentionsLook[] looks = StoryMentionsLook.values();
+        StoryMentionsLook[] looks = StoryButtonsPlace.menuInBuild() ? StoryMentionsLook.values()
+                : Arrays.copyOf(StoryMentionsLook.values(), StoryMentionsLook.MENU.ordinal());
         CharSequence[] entries = new CharSequence[looks.length];
         CharSequence[] values = new CharSequence[looks.length];
         for (int i = 0; i < looks.length; i++) {
@@ -9056,6 +9092,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 return L10n.t("Top bar, @1 mention");
             case TOP_BAR_SHORT:
                 return L10n.t("Top bar, @1");
+            case MENU:
+                return L10n.t("Story menu, @1 mention");
             default:
                 return L10n.t("Under the name, 1 mention");
         }
@@ -9068,6 +9106,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 return L10n.t("The pill sits in the top bar next to the menu and reads like @1 mention. Its list opens from the bottom of the screen.");
             case TOP_BAR_SHORT:
                 return L10n.t("The pill sits in the top bar next to the menu and shows only the count, like @1. Its list opens from the bottom of the screen.");
+            case MENU:
+                return L10n.t("The pill leaves the story. Its count is the first row of the story's three-dot menu, like @1 mention, and its list opens from the bottom of the screen. A story that mentions no one gets no row.");
             default:
                 return L10n.t("The pill sits under the story's name and reads like 1 mention. Its list opens over the story.");
         }

@@ -25,7 +25,10 @@ import app.hushgram.extension.instagram.misc.GlassMenu;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.instagram.settings.SettingsStatus;
+import app.hushgram.extension.instagram.stories.StoryButtonsPlace;
 import app.hushgram.extension.instagram.stories.StoryCopyText;
+import app.hushgram.extension.instagram.stories.StoryMentions;
+import app.hushgram.extension.instagram.stories.StorySeenButton;
 import app.hushgram.extension.instagram.stories.StoryListHold;
 import app.hushgram.extension.instagram.reels.StoryWhole;
 import app.hushgram.extension.instagram.stories.StoryLoop;
@@ -158,8 +161,8 @@ public final class StoryDownload {
             HookStatus.invoked(FamilyNames.STORY_DOWNLOAD);
             if (labels == null) return labels;
             Object menu = building.get();
-            return withWhole(withPriority(withUsername(withCopyText(withSpeed(withLoop(on() ? labels(labels, rows(menu)) : labels,
-                    menu), menu), menu), menu), menu));
+            return atTop(withWhole(withPriority(withUsername(withCopyText(withSpeed(withLoop(on() ? labels(labels, rows(menu)) : labels,
+                    menu), menu), menu), menu), menu)), menu);
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.STORY_DOWNLOAD, "story menu", t);
             return labels;
@@ -219,6 +222,43 @@ public final class StoryDownload {
         return false;
     }
 
+    /**
+     * [labels] with the rows of the story buttons that sit in the menu first (#1012): Mark as seen
+     * ({@link StorySeenButton#menuLabel}), then the accounts the story mentions
+     * ({@link StoryMentions#menuLabel}). A menu's rows are labels with no room for an icon at the end
+     * of a row, so each is a row of its own, at the top where the buttons were. A menu that has them
+     * already is left alone.
+     */
+    private static CharSequence[] atTop(CharSequence[] labels, Object menu) {
+        List<String> top = topRows(menu, Arrays.asList(labels));
+        if (top.isEmpty()) return labels;
+        CharSequence[] more = new CharSequence[top.size() + labels.length];
+        for (int i = 0; i < top.size(); i++) more[i] = top.get(i);
+        System.arraycopy(labels, 0, more, top.size(), labels.length);
+        return more;
+    }
+
+    /** The rows {@link #atTop} adds for the story [menu] is open on, leaving out those [labels] has. */
+    private static List<String> topRows(Object menu, List<?> labels) {
+        List<String> top = new ArrayList<>(2);
+        if (menu == null) return top;
+        Object media = InstagramMedia.storyMedia(menu);
+        if (media == null) return top;
+        String seen = StorySeenButton.menuLabel(media);
+        if (seen != null && !has(labels, seen)) top.add(seen);
+        String mentions = StoryMentions.menuLabel(media);
+        if (mentions != null && !has(labels, mentions)) top.add(mentions);
+        return top;
+    }
+
+    /** Whether [labels] has [row], however the menu styled it. */
+    private static boolean has(List<?> labels, String row) {
+        for (Object label : labels) {
+            if (label instanceof CharSequence && row.contentEquals((CharSequence) label)) return true;
+        }
+        return false;
+    }
+
     private static CharSequence[] plus(CharSequence[] labels, String row) {
         CharSequence[] more = Arrays.copyOf(labels, labels.length + 1);
         more[labels.length] = row;
@@ -267,6 +307,7 @@ public final class StoryDownload {
             if (copy != null && !MenuItems.hidesOwn("COPY_TEXT") && !hasCopyText(labels)) labels.add(copy);
             String whole = StoryWhole.menuLabel(Utils.getActivity());
             if (whole != null && !MenuItems.hidesOwn("STORY_WHOLE") && !hasWhole(labels)) labels.add(whole);
+            labels.addAll(0, topRows(menu, labels));
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.STORY_DOWNLOAD, "story menu", t);
         }
@@ -482,6 +523,15 @@ public final class StoryDownload {
     public static boolean save(CharSequence label, Object menu) {
         try {
             if (label == null) return false;
+            Object media = menu == null ? null : InstagramMedia.storyMedia(menu);
+            if (StorySeenButton.isMenuLabel(label, media)) {
+                StorySeenButton.fromMenu(media);
+                return true;
+            }
+            if (StoryMentions.isMenuLabel(label, media)) {
+                StoryMentions.fromMenu(media);
+                return true;
+            }
             if (StoryLoop.offersRow() && isLoop(label)) {
                 toggleLoop(menu);
                 return true;
@@ -531,13 +581,14 @@ public final class StoryDownload {
             if (!(listener instanceof DialogInterface.OnDismissListener)) return;
             DialogInterface.OnDismissListener dismiss = (DialogInterface.OnDismissListener) listener;
             if (StorySpeed.afterList(() -> dismissed(dismiss))) return;
+            if (StoryMentions.afterList(() -> dismissed(dismiss))) return;
             dismiss.onDismiss(null);
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.STORY_DOWNLOAD, "story menu closed", t);
         }
     }
 
-    /** Runs [dismiss] after the speed list closed. Never throws. */
+    /** Runs [dismiss] after the speed list, or the mentions list, closed. Never throws. */
     private static void dismissed(DialogInterface.OnDismissListener dismiss) {
         try {
             dismiss.onDismiss(null);
@@ -855,9 +906,15 @@ public final class StoryDownload {
         return null;
     }
 
+    /**
+     * Whether a story's menu gets Download: Download on stories is on, or the Download button sits in
+     * the menu (#1012), where this row stands for it.
+     */
     private static boolean on() {
         try {
-            return Utils.settingsReady() && Settings.DOWNLOAD_STORIES.get();
+            if (!Utils.settingsReady()) return false;
+            return Settings.DOWNLOAD_STORIES.get() || Settings.DOWNLOAD_BUTTON_ON_STORIES.get()
+                    && StoryButtonsPlace.now() == StoryButtonsPlace.MENU;
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.STORY_DOWNLOAD, "story menu switch", t);
             return false;

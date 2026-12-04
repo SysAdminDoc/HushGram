@@ -99,6 +99,7 @@ public class SettingPicturesTest {
         Settings.GLASS_TAB_BAR.resetToDefault();
         Settings.GLASS_TAB_BAR_LIQUID.resetToDefault();
         Settings.DESCRIPTIONS_BEHIND_INFO.resetToDefault();
+        Settings.DOWNLOAD_BUTTON_ON_STORIES.resetToDefault();
         SettingPictures.forgetFailuresForTests();
         SettingsEntry.onClosedByUser();
     }
@@ -200,6 +201,8 @@ public class SettingPicturesTest {
     @Test public void everyPictureIsARealRowOnItsPageWithAQuestionMarkThatOpensIt() throws Exception {
         assertFalse(Settings.DESCRIPTIONS_BEHIND_INFO.savedValue());
         Settings.GLASS_TAB_BAR.save(true);
+        // Where story buttons sit rests until a story button is on (#1012).
+        Settings.DOWNLOAD_BUTTON_ON_STORIES.save(true);
         Set<String> found = new TreeSet<>();
         Set<String> opened = new TreeSet<>();
         int plain = 0;

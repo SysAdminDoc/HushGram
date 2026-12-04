@@ -280,6 +280,9 @@ public final class ConfigurationBackup {
         }
         if (PatchFamily.STORY_TIME.inBuild()) settings.put(Settings.STORY_TIME_MODE.key, Settings.STORY_TIME_MODE);
         if (PatchFamily.STORY_MENTIONS.inBuild()) settings.put(Settings.STORY_MENTIONS_LOOK.key, Settings.STORY_MENTIONS_LOOK);
+        if (PatchFamily.STORY_SEEN.inBuild() || PatchFamily.STORY_DOWNLOAD.inBuild()) {
+            settings.put(Settings.STORY_BUTTONS_PLACE.key, Settings.STORY_BUTTONS_PLACE);
+        }
         if (PatchFamily.STORY_REPLY_BOX.inBuild()) settings.put(Settings.STORY_COMMENT_LINE.key, Settings.STORY_COMMENT_LINE);
         if (PatchFamily.STORY_BUTTONS_ROOM.inBuild()) settings.put(Settings.STORY_CONTROLS_SPACING.key, Settings.STORY_CONTROLS_SPACING);
         if (PatchFamily.CAROUSEL_ARROWS.inBuild()) settings.put(Settings.CAROUSEL_PILL_LOOK.key, Settings.CAROUSEL_PILL_LOOK);

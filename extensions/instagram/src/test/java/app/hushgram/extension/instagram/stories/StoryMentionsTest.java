@@ -180,6 +180,8 @@ public class StoryMentionsTest {
         StoryMentions.resetForTests();
         Settings.SHOW_STORY_MENTIONS.resetToDefault();
         Settings.STORY_MENTIONS_LOOK.resetToDefault();
+        StoryButtonsPlace.menuInBuildForTests = null;
+        Utils.setActivity(null);
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -1179,6 +1181,54 @@ public class StoryMentionsTest {
         assertSame(header, pill().getParent());
         assertEquals("2 mentions", pill().getText().toString());
         assertEquals("the top bar is back to Instagram's", 1, bar.getChildCount());
+    }
+
+    /**
+     * #1012: in the story menu the story gets no pill. The menu's first row counts the accounts, a
+     * tap on it opens the list along the bottom holding the story, and the menu's own close waits
+     * until the list goes. A story that mentions no one gets no row, and nor does another look, or
+     * a build without the story menu's rows, where the pill goes back under the name.
+     */
+    @Test
+    public void theStoryMenuLookCountsTheMentionsInTheMenusFirstRow() {
+        StoryButtonsPlace.menuInBuildForTests = true;
+        Settings.STORY_MENTIONS_LOOK.save(StoryMentionsLook.MENU);
+        Utils.setActivity(activity);
+        Object viewer = new Object();
+        StoryMentions.viewerShown(viewer);
+        bind(ANA, BO);
+        assertNull("no pill on the story", pill());
+        List<Account> story = Arrays.asList(ANA, BO);
+        assertEquals("@2 mentions", StoryMentions.menuLabel(story));
+        assertNull("no one mentioned, no row", StoryMentions.menuLabel(Collections.emptyList()));
+        assertTrue(StoryMentions.isMenuLabel("@2 mentions", story));
+        assertFalse(StoryMentions.isMenuLabel("Download", story));
+
+        assertTrue(StoryMentions.fromMenu(story));
+        AlertDialog list = (AlertDialog) ShadowDialog.getLatestDialog();
+        assertTrue(list.isShowing());
+        android.view.WindowManager.LayoutParams window = list.getWindow().getAttributes();
+        assertEquals("along the bottom", android.view.Gravity.BOTTOM, window.gravity & android.view.Gravity.VERTICAL_GRAVITY_MASK);
+        assertEquals(Collections.singletonList("hold"), playback.asked);
+        int[] closed = {0};
+        assertTrue("the menu's close waits for the list", StoryMentions.afterList(() -> closed[0]++));
+        assertEquals(0, closed[0]);
+        View close = find(list.getWindow().getDecorView(), view -> view instanceof android.widget.Button && "Close".equals(textOf(view)));
+        assertTrue(close.performClick());
+        idle();
+        assertEquals("the menu's close runs once the list goes", 1, closed[0]);
+        assertEquals(Arrays.asList("hold", "play"), playback.asked);
+        assertFalse("no list, nothing waits", StoryMentions.afterList(() -> closed[0]++));
+        assertEquals(1, closed[0]);
+
+        Settings.STORY_MENTIONS_LOOK.save(StoryMentionsLook.TOP_BAR);
+        assertNull("another look has no row", StoryMentions.menuLabel(story));
+        Settings.STORY_MENTIONS_LOOK.save(StoryMentionsLook.MENU);
+        StoryButtonsPlace.menuInBuildForTests = false;
+        assertNull("without the story menu's rows, no row", StoryMentions.menuLabel(story));
+        assertEquals(StoryMentionsLook.UNDER_NAME, StoryMentions.look());
+        bind(ANA);
+        assertSame("and the pill is back under the name", header, pill().getParent());
     }
 
     /** With no top bar to go in, the pill stays under the name and says what it does there. */

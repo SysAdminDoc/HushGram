@@ -12,6 +12,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
+import android.os.Looper;
 import android.view.View;
 import android.view.ViewStub;
 import android.widget.FrameLayout;
@@ -25,7 +26,11 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
+import org.robolectric.shadows.ShadowToast;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +38,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BooleanSupplier;
 
+import app.hushgram.extension.instagram.download.InstagramMedia;
+import app.hushgram.extension.instagram.download.StoryDownload;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
@@ -160,6 +167,13 @@ public class StorySeenButtonTest {
         StoryButtonRows.resetForTests();
         Settings.VIEW_STORIES_ANONYMOUSLY.resetToDefault();
         Settings.MARK_STORIES_SEEN.resetToDefault();
+        Settings.STORY_BUTTONS_PLACE.resetToDefault();
+        Settings.DOWNLOAD_STORIES.resetToDefault();
+        StoryButtonsPlace.menuInBuildForTests = null;
+        StoryDownload.building(null);
+        OpenOn.media = null;
+        OpenOn.id = null;
+        StorySeen.MARKS.clear();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -175,6 +189,102 @@ public class StorySeenButtonTest {
 
     private static StoryMarks.State drawn(ImageView button) {
         return ((StorySeenButton.Eye) button.getDrawable()).state();
+    }
+
+    /** The story a three-dot menu is open on, as the menu's hooks read it. */
+    @Implements(value = InstagramMedia.class, isInAndroidSdk = false)
+    public static class OpenOn {
+        static Object media;
+        static String id;
+
+        @Implementation protected static Object storyMedia(Object menu) { return media; }
+        @Implementation protected static String mediaId(Object media) { return media == null ? null : id; }
+    }
+
+    private static String toast() {
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        return String.valueOf(ShadowToast.getTextOfLatestToast());
+    }
+
+    /**
+     * #1012: with the buttons in the story menu no header gets the eye, and one from before goes. The
+     * menu's first row is Mark as seen: a tap marks the story as the eye would and says so, the row
+     * then offers Undo Mark as seen, and a second tap takes the mark back. Your own story, a story
+     * never bound, and Mark as seen button off get no row.
+     */
+    @Test
+    @Config(shadows = OpenOn.class)
+    public void inTheStoryMenuMarkAsSeenIsTheMenusFirstRow() {
+        StoryButtonsPlace.menuInBuildForTests = true;
+        Settings.MARK_STORIES_SEEN.save(true);
+        Settings.DOWNLOAD_STORIES.save(false);
+        Header before = new Header();
+        bind(before, STORY);
+        assertNotNull("in the header to start", before.button());
+
+        Settings.STORY_BUTTONS_PLACE.save(StoryButtonsPlace.MENU);
+        bind(before, STORY);
+        assertEquals("the eye from before goes", View.GONE, before.button().getVisibility());
+        Header header = new Header();
+        bind(header, STORY);
+        assertNull("no eye in the header", header.button());
+
+        Object menu = new Object();
+        OpenOn.media = new Object();
+        OpenOn.id = STORY;
+        StoryDownload.building(menu);
+        CharSequence[] labels = StoryDownload.labels(new CharSequence[] {"Report"});
+        assertEquals("Mark as seen", labels[0].toString());
+        assertEquals("Report", labels[labels.length - 1].toString());
+        String story = StoryMarks.storyOf(STORY);
+
+        ShadowToast.reset();
+        assertTrue(StoryDownload.save("Mark as seen", menu));
+        assertEquals(StoryMarks.State.MARKED, StorySeen.MARKS.state(StoryMarksTest.ME, story));
+        assertEquals("Marked as seen", toast());
+        assertEquals("Undo Mark as seen", StoryDownload.labels(new CharSequence[] {"Report"})[0].toString());
+        assertTrue(StoryDownload.save("Undo Mark as seen", menu));
+        assertEquals(StoryMarks.State.UNMARKED, StorySeen.MARKS.state(StoryMarksTest.ME, story));
+        assertEquals("No longer marked as seen", toast());
+        assertEquals("Mark as seen", StorySeenButton.menuLabel(OpenOn.media));
+
+        OpenOn.id = OTHER;
+        CharSequence[] neverBound = {"Report"};
+        assertEquals("a story never bound", "Report", StoryDownload.labels(neverBound)[0].toString());
+        assertFalse(StoryDownload.save("Mark as seen", menu));
+
+        bind(header, MINE);
+        OpenOn.id = MINE;
+        assertNull("your own story", StorySeenButton.menuLabel(OpenOn.media));
+
+        OpenOn.id = STORY;
+        Settings.MARK_STORIES_SEEN.save(false);
+        assertNull("Mark as seen button off", StorySeenButton.menuLabel(OpenOn.media));
+        Settings.MARK_STORIES_SEEN.save(true);
+        Settings.STORY_BUTTONS_PLACE.save(StoryButtonsPlace.HEADER);
+        assertNull("the buttons back on the story", StorySeenButton.menuLabel(OpenOn.media));
+    }
+
+    /**
+     * #1012: a story a batch already held back goes out the moment the menu's row marks it, as a tap
+     * on the eye sends it, and the row then says so.
+     */
+    @Test
+    public void theMenusRowSendsAStoryABatchHeldBack() {
+        StoryButtonsPlace.menuInBuildForTests = true;
+        Settings.STORY_BUTTONS_PLACE.save(StoryButtonsPlace.MENU);
+        bind(new Header(), STORY);
+        assertEquals("Mark as seen", StorySeenButton.menuLabel(STORY, switches, marks));
+        String story = StoryMarks.storyOf(STORY);
+        assertNull(StorySeen.toSend(StoryMarksTest.ME, new StoryMarksTest.Batch().with("111_905_905", "222_905_905"), batches,
+                () -> true, () -> true, marks, StorySeen.COUNTED));
+        assertTrue(StorySeenButton.fromMenu(STORY, switches, marks, sender));
+        assertEquals(1, sends.size());
+        assertEquals(StoryMarks.State.SENT, marks.state(StoryMarksTest.ME, story));
+        assertEquals("Marked as seen and sent", StorySeenButton.menuLabel(STORY, switches, marks));
+        on.set(false);
+        assertNull(StorySeenButton.menuLabel(STORY, switches, marks));
+        assertFalse(StorySeenButton.fromMenu(STORY, switches, marks, sender));
     }
 
     /** The button goes before the three-dot menu, or its stub, or last, and says what it does. */

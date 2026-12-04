@@ -63,7 +63,11 @@ public class StoryMentionsLookSettingsTest {
     }
 
     private void open(boolean installed) throws Exception {
-        PatchFamily.inBuildForTests = installed ? EnumSet.of(PatchFamily.STORY_MENTIONS) : EnumSet.noneOf(PatchFamily.class);
+        open(installed ? EnumSet.of(PatchFamily.STORY_MENTIONS) : EnumSet.noneOf(PatchFamily.class));
+    }
+
+    private void open(EnumSet<PatchFamily> build) throws Exception {
+        PatchFamily.inBuildForTests = build;
         controller = Robolectric.buildActivity(Activity.class).setup();
         page = new HushgramPreferenceFragment();
         controller.get().getFragmentManager().beginTransaction().add(android.R.id.content, page).commitNow();
@@ -97,9 +101,8 @@ public class StoryMentionsLookSettingsTest {
         assertEquals(Arrays.asList("Under the name, 1 mention", "Top bar, @1 mention", "Top bar, @1"), entries);
         List<String> values = new ArrayList<>();
         for (CharSequence value : row.getEntryValues()) values.add(String.valueOf(value));
-        List<String> names = new ArrayList<>();
-        for (StoryMentionsLook each : StoryMentionsLook.values()) names.add(each.name());
-        assertEquals(names, values);
+        assertEquals("no story menu without Download any story's menu rows",
+                Arrays.asList("UNDER_NAME", "TOP_BAR", "TOP_BAR_SHORT"), values);
 
         assertEquals("UNDER_NAME", row.getValue());
         assertEquals("The pill sits under the story's name and reads like 1 mention. Its list opens over the story.",
@@ -123,5 +126,28 @@ public class StoryMentionsLookSettingsTest {
         assertEquals(StoryMentionsLook.TOP_BAR_SHORT, Settings.STORY_MENTIONS_LOOK.savedValue());
 
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.STORY_MENTIONS_LOOK.key));
+    }
+
+    /** #1012: with Download any story's menu rows in the build, the count can be the story menu's first row. */
+    @Test public void theStoryMenuIsOfferedWithTheStoryMenusRows() throws Exception {
+        Settings.SHOW_STORY_MENTIONS.save(true);
+        open(EnumSet.of(PatchFamily.STORY_MENTIONS, PatchFamily.STORY_DOWNLOAD));
+        HushgramPreferenceFragment.StoryMentionsLookRow row = (HushgramPreferenceFragment.StoryMentionsLookRow)
+                page.getPreferenceScreen().findPreference(Settings.STORY_MENTIONS_LOOK.key);
+        List<String> entries = new ArrayList<>();
+        for (CharSequence entry : row.getEntries()) entries.add(String.valueOf(entry));
+        assertEquals(Arrays.asList("Under the name, 1 mention", "Top bar, @1 mention", "Top bar, @1", "Story menu, @1 mention"), entries);
+        List<String> values = new ArrayList<>();
+        for (CharSequence value : row.getEntryValues()) values.add(String.valueOf(value));
+        List<String> names = new ArrayList<>();
+        for (StoryMentionsLook each : StoryMentionsLook.values()) names.add(each.name());
+        assertEquals(names, values);
+
+        row.setValue("MENU");
+        ShadowLooper.idleMainLooper();
+        assertEquals(StoryMentionsLook.MENU, Settings.STORY_MENTIONS_LOOK.savedValue());
+        assertEquals("The pill leaves the story. Its count is the first row of the story's three-dot menu, like @1 "
+                + "mention, and its list opens from the bottom of the screen. A story that mentions no one gets no row.",
+                String.valueOf(row.getSummary()));
     }
 }

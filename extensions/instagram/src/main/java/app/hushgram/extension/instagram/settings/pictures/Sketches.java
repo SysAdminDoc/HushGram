@@ -124,6 +124,8 @@ public final class Sketches {
                 () -> L10n.t("Instagram's colors"), () -> L10n.t("Custom"));
         choice("hushgram_story_ring_thickness", Sketches::storyRingThickness, () -> percent(50), () -> percent(200));
         toggle("hushgram_hide_other_story_rings", Sketches::hideOtherStoryRings);
+        choice("hushgram_story_buttons_place", Sketches::storyButtonsPlace,
+                () -> L10n.t("In the header"), () -> L10n.t("In the story menu"));
         // Layout.
         toggle("hushgram_accent_color", Sketches::accentColor);
         toggle("hushgram_accent_badges", Sketches::accentBadges);
@@ -562,6 +564,40 @@ public final class Sketches {
             p.rect(0, post + 13, WIDTH, post + 56, 0, p.block);
             p.text(4, post + 61, 52, p.line);
         }
+    }
+
+    /**
+     * Someone's story with the eye and Download beside the three dots in its header, then the same story with
+     * its three-dot menu open and Mark as seen as the menu's first row.
+     */
+    private static void storyButtonsPlace(Phone p, boolean on) {
+        float bottom = HEIGHT - NAVIGATION;
+        p.rect(0, 0, WIDTH, bottom, 0, p.block);
+        p.statusBar(false);
+        p.rect(4, STATUS + 2, WIDTH - 4, STATUS + 3, 0.5f, p.line);
+        float header = STATUS + 10;
+        p.circle(9, header, 3.2f, p.line);
+        p.text(15, header, 18, p.line);
+        for (int dot = 0; dot < 3; dot++) p.circle(78, header - 3 + dot * 3, 0.9f, p.line);
+        if (!on) {
+            eye(p, 70, header, p.accent);
+            p.rect(60.4f, header - 3, 61.6f, header + 1, 0.5f, p.accent);
+            p.rect(58, header + 2.2f, 64, header + 3.2f, 0.5f, p.accent);
+        } else {
+            float top = bottom - 46;
+            p.rect(2, top, WIDTH - 2, bottom, 6, p.bar);
+            p.rect(36, top + 3, 48, top + 4.2f, 0.6f, p.line);
+            eye(p, 10, top + 12, p.accent);
+            p.text(16, top + 12, 30, p.accent);
+            for (int row = 1; row < 4; row++) p.text(10, top + 12 + row * 8, 40 - row * 6, p.line);
+        }
+        p.navigationBar(false);
+    }
+
+    /** An eye: a ring with its pupil. */
+    private static void eye(Phone p, float centerX, float centerY, int color) {
+        p.ring(centerX, centerY, 3, 1, color);
+        p.circle(centerX, centerY, 1.1f, color);
     }
 
     // Layout.

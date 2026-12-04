@@ -24,6 +24,7 @@ import app.hushgram.extension.instagram.media.PlaybackQuality;
 import app.hushgram.extension.instagram.media.TapToPlayScope;
 import app.hushgram.extension.instagram.profile.ProfileTabs;
 import app.hushgram.extension.instagram.stories.StoryBarThickness;
+import app.hushgram.extension.instagram.stories.StoryButtonsPlace;
 import app.hushgram.extension.instagram.stories.StoryMentionsLook;
 import app.hushgram.extension.instagram.stories.StorySeekBarPosition;
 import app.hushgram.extension.instagram.stories.StoryRingColor;
@@ -5833,13 +5834,41 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_story_copy_text_in_menu", FALSE);
 
     /**
-     * The Mark as seen and Download buttons sit at the bottom right of a story, in the row with Like
-     * and Share, where a thumb reaches them, instead of in the header (#647,
-     * {@link app.hushgram.extension.instagram.stories.StoryButtonRows}). A story whose bottom row
-     * isn't showing keeps them in the header. Read on each story's bind. Off to start.
+     * Story buttons at the bottom, the switch that put the Mark as seen and Download buttons in the
+     * row with Like and Share (#647) before {@link #STORY_BUTTONS_PLACE} was a choice. Nothing reads
+     * it but the carry-over below and a backup file from before the choice
+     * ({@link ConfigurationBackup}), so its key stays. Off to start.
      */
     public static final BooleanSetting STORY_BUTTONS_BY_THUMB =
             new BooleanSetting("hushgram_story_buttons_by_thumb", FALSE, parentsAny(MARK_STORIES_SEEN, DOWNLOAD_BUTTON_ON_STORIES));
+
+    /**
+     * Where the Mark as seen and Download buttons sit on someone else's story: the header, the
+     * bottom row by Like and Share (#647), or the story's three-dot menu (#1012,
+     * {@link StoryButtonsPlace}). Read on each story's bind and each story menu. The header to start.
+     */
+    public static final EnumSetting<StoryButtonsPlace> STORY_BUTTONS_PLACE =
+            new EnumSetting<>("hushgram_story_buttons_place", StoryButtonsPlace.HEADER,
+                    parentsAny(MARK_STORIES_SEEN, DOWNLOAD_BUTTON_ON_STORIES));
+
+    static {
+        carryOverStoryButtonsPlace();
+    }
+
+    /**
+     * Once, in the main process: Story buttons at the bottom left on carries over to By your thumb,
+     * unless a place was picked already, and the old switch goes off so it can't carry over again.
+     * A second process can't save, so it leaves this for the main one.
+     */
+    static void carryOverStoryButtonsPlace() {
+        if (!Utils.isMainProcess() || !STORY_BUTTONS_BY_THUMB.savedValue()) return;
+        try {
+            if (STORY_BUTTONS_PLACE.isSetToDefault() && !STORY_BUTTONS_PLACE.save(StoryButtonsPlace.THUMB)) return;
+            STORY_BUTTONS_BY_THUMB.save(false);
+        } catch (IllegalStateException failure) {
+            Logger.printInfo(() -> "Could not carry Story buttons at the bottom over to Where story buttons sit", failure);
+        }
+    }
 
     /**
      * Download in the menu of anyone else's feed post with a video, saving it through the save

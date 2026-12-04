@@ -618,7 +618,9 @@ public final class StoryMentions {
             Reads reads = reads();
             View view = reads.itemView(page);
             if (view == null) return;
-            List<Mention> people = on() ? people(reads, reads.media(item)) : Collections.<Mention>emptyList();
+            // In the story menu (#1012) the story keeps no pill, and a recycled header's goes.
+            List<Mention> people = on() && look() != StoryMentionsLook.MENU
+                    ? people(reads, reads.media(item)) : Collections.<Mention>emptyList();
             if (people.isEmpty() && !anyPill) {
                 LATEST.remove(view);
                 return;
@@ -733,10 +735,15 @@ public final class StoryMentions {
         return look == StoryMentionsLook.TOP_BAR_SHORT ? "@" + count : "@" + label;
     }
 
-    /** Where the pill goes and what it says, under the name when the settings can't be read. Never throws. */
+    /**
+     * Where the pill goes and what it says, under the name when the settings can't be read, and when
+     * the story menu is picked in a build without Download any story's menu rows. Never throws.
+     */
     static StoryMentionsLook look() {
         try {
-            return Utils.settingsReady() ? Settings.STORY_MENTIONS_LOOK.get() : StoryMentionsLook.UNDER_NAME;
+            if (!Utils.settingsReady()) return StoryMentionsLook.UNDER_NAME;
+            StoryMentionsLook look = Settings.STORY_MENTIONS_LOOK.get();
+            return look == StoryMentionsLook.MENU && !StoryButtonsPlace.menuInBuild() ? StoryMentionsLook.UNDER_NAME : look;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORY_MENTIONS, "mention pill look", failure);
             return StoryMentionsLook.UNDER_NAME;
@@ -1049,7 +1056,7 @@ public final class StoryMentions {
             return null;
         }
         if (people.isEmpty()) return null;
-        boolean sheet = look().inTopBar();
+        boolean sheet = look().listsAlongTheBottom();
         AlertDialog.Builder builder = new AlertDialog.Builder(activity);
         if (!sheet) {
             builder.setTitle(L10n.t(activity, "Mentioned in this story"))
@@ -1077,6 +1084,7 @@ public final class StoryMentions {
             if (!leaving[0] && backToList != null) Logger.printDebug(() -> "Story mentions: the list closed");
             if (!leaving[0]) backToList = null;
             release(shown, !leaving[0]);
+            listClosed();
         });
         if (sheet) {
             dialog.setView(sheet(themed, rows, dialog), 0, 0, 0, 0);
@@ -1537,6 +1545,79 @@ public final class StoryMentions {
         return Utils.settingsReady() && Settings.SHOW_STORY_MENTIONS.get();
     }
 
+    /** What the diagnostics report counts for each tap on the menu's row (#1012). */
+    static final String MENU_TAPPED = "menu row tapped";
+    /** The step a failed menu row is reported under. */
+    static final String MENU_ROW = "story menu mentions row";
+
+    /** A list opened from the story's menu, while it shows. */
+    private static WeakReference<Dialog> menuList = new WeakReference<>(null);
+    /** The story menu's own close, waiting for the list it opened to close. */
+    @Nullable private static Runnable afterMenu;
+
+    /**
+     * The story menu's row for the accounts [media] mentions, "@2 mentions", while Where the mention
+     * pill goes is In the story menu (#1012), or null: another place is picked, See who a story
+     * mentions is off, or the story mentions no one, which gets no row. Never throws.
+     */
+    @Nullable
+    public static String menuLabel(@Nullable Object media) {
+        try {
+            if (media == null || !on() || look() != StoryMentionsLook.MENU) return null;
+            List<Mention> people = people(reads(), media);
+            return people.isEmpty() ? null : "@" + label(Utils.getContext(), people.size());
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORY_MENTIONS, MENU_ROW, failure);
+            return null;
+        }
+    }
+
+    /** Whether [label], a tapped row of the menu open on [media], is the mentions row. Never throws. */
+    public static boolean isMenuLabel(@Nullable CharSequence label, @Nullable Object media) {
+        if (label == null) return false;
+        String row = menuLabel(media);
+        return row != null && row.contentEquals(label);
+    }
+
+    /**
+     * A tap on the menu's mentions row: the list a tap on the pill opens, along the bottom of the
+     * screen, holding the story under it. Answers whether it showed. Never throws.
+     */
+    public static boolean fromMenu(@Nullable Object media) {
+        try {
+            if (menuLabel(media) == null) return false;
+            HookStatus.counted(FamilyNames.STORY_MENTIONS, MENU_TAPPED);
+            Activity activity = Utils.getActivity();
+            AlertDialog shown = list(activity != null ? activity : Utils.getContext(), people(reads(), media));
+            menuList = new WeakReference<>(shown);
+            return shown != null;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORY_MENTIONS, MENU_ROW, failure);
+            return false;
+        }
+    }
+
+    /**
+     * Holds [then], the story menu's own close, which plays the story again, while a list opened from
+     * the menu shows, and answers true. It runs once the list closes, however it closes; the list's
+     * own hold keeps the story still while a profile opened from it shows. False when no such list
+     * shows, so the caller runs it now.
+     */
+    public static boolean afterList(Runnable then) {
+        Dialog list = menuList.get();
+        if (list == null || !list.isShowing()) return false;
+        afterMenu = then;
+        return true;
+    }
+
+    /** A list closed: the story menu's close waiting on it, if any, runs now. */
+    private static void listClosed() {
+        menuList = new WeakReference<>(null);
+        Runnable then = afterMenu;
+        afterMenu = null;
+        if (then != null) then.run();
+    }
+
     /** Forgets every page and picture, for a test that starts over. */
     static void resetForTests() {
         LATEST.clear();
@@ -1549,6 +1630,8 @@ public final class StoryMentions {
         viewer = new WeakReference<>(null);
         heldViewer = new WeakReference<>(null);
         heldList = new WeakReference<>(null);
+        menuList = new WeakReference<>(null);
+        afterMenu = null;
         blursForTests = null;
         Application app = watching.get();
         if (app != null) app.unregisterActivityLifecycleCallbacks(COMEBACK);

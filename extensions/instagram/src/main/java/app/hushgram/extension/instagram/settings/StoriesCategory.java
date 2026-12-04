@@ -14,6 +14,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.onFlip;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.priorityAccountsRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storyBarRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storyButtonsPlaceRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storyCommentLineRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storyControlsSpacingRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storyMentionsLookRow;
@@ -348,9 +349,7 @@ final class StoriesCategory {
                             + "can copy them there.")));
         }
         if (build.contains(PatchFamily.STORY_SEEN) || build.contains(PatchFamily.STORY_DOWNLOAD)) {
-            stories.add(toggle(context, Settings.STORY_BUTTONS_BY_THUMB, L10n.t("Story buttons at the bottom"),
-                    L10n.t("Moves the Mark as seen and Download buttons to the bottom right of a story, next to Like "
-                            + "and Share, where your thumb is. Stories without Like and Share keep them at the top.")));
+            stories.add(storyButtonsPlaceRow(context));
         }
         if (build.contains(PatchFamily.STORY_UPLOAD_QUALITY)) {
             stories.add(toggle(context, Settings.UPLOAD_STORIES_AT_FULL_QUALITY, L10n.t("Upload stories at full quality"),

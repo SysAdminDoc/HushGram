@@ -1939,8 +1939,6 @@ Puts a Lens icon beside a reel. Tap it and Google Lens opens on what's showing, 
 # context: Stories settings: the same Lens button, in the story header beside the three dots (#303)
 Copy text button on stories	스토리의 텍스트 복사 버튼
 Puts a Lens icon at the top of a story, beside the three dots. Tap it and Google Lens opens on what's showing, so you can select and copy its text.	스토리 상단의 점 세 개 옆에 렌즈 아이콘을 추가합니다. 탭하면 지금 보이는 화면으로 Google 렌즈가 열려 텍스트를 선택하고 복사할 수 있습니다.
-# context: Stories settings switch (#647). It moves the Mark as seen and Download buttons from the top of a story to the bottom row, beside Instagram's own Like and Share buttons (use the app's labels).
-Story buttons at the bottom	스토리 버튼을 아래로
 Moves the Mark as seen and Download buttons to the bottom right of a story, next to Like and Share, where your thumb is. Stories without Like and Share keep them at the top.	읽음으로 표시 버튼과 다운로드 버튼을 스토리 오른쪽 아래, 좋아요와 공유 옆으로 옮겨 엄지로 누르기 쉽게 합니다. 좋아요와 공유가 없는 스토리에서는 위쪽에 그대로 둡니다.
 # context: the spoken label of that Lens icon, for screen readers
 Copy text	텍스트 복사
@@ -3696,3 +3694,27 @@ Swipe past a carousel post's last page to go back to its first, or back from the
 Hide Recent stories in Search	검색에서 최근 스토리 숨기기
 # context: Summary of Hide Recent stories in Search under Explore; the Recent group's header goes with its row of story circles, and recent searches drawn as a plain list are kept
 Takes the Recent row of story circles off Search before you type, header and all. Recent searches shown as a list stay.	입력하기 전 검색 화면에서 최근 항목의 스토리 원 줄을 제목까지 없앱니다. 목록으로 표시되는 최근 검색은 그대로 둡니다.
+# context: Title of a choice under Stories: where HushGram's Mark as seen and Download buttons sit on someone else's story (the header, the bottom row by Like and Share, or the story's three-dot menu)
+Where story buttons sit	스토리 버튼 위치
+# context: Choice of Where story buttons sit: the buttons stay in the story's header at the top, beside Instagram's three-dot menu
+In the header	헤더에
+# context: Choice of Where story buttons sit: the buttons move to the bottom right of the story, next to Like and Share, where a thumb reaches them
+By your thumb	엄지 근처
+# context: Choice of Where story buttons sit: the buttons leave the story and become rows of the menu its three dots open
+In the story menu	스토리 메뉴에
+# context: Summary of Where story buttons sit set to In the header; Mark as seen and Download are HushGram's buttons, the three dots are Instagram's story menu
+Mark as seen and Download sit at the top of a story, beside the three dots.	읽음으로 표시와 다운로드가 스토리 위쪽, 점 세 개 옆에 있습니다.
+# context: Summary of Where story buttons sit set to In the story menu; the buttons become rows of the menu the story's three dots open, Mark as seen first
+Mark as seen and Download leave the story and become rows of its three-dot menu, with Mark as seen at the top.	읽음으로 표시와 다운로드가 스토리에서 빠져 점 세 개 메뉴의 항목이 되며, 읽음으로 표시가 맨 위에 옵니다.
+# context: Summary of Where story buttons sit while both switches it needs are off; Mark as seen button and Download button on stories are the two switch titles under Stories
+Turn on Mark as seen button or Download button on stories to use this choice.	이 선택을 사용하려면 읽음으로 표시 버튼 추가 또는 스토리의 다운로드 버튼을 켜세요.
+# context: Row of a story's three-dot menu once the story is marked as seen; a tap takes HushGram's Mark as seen back
+Undo Mark as seen	읽음으로 표시 취소
+# context: Toast after the Mark as seen row of a story's three-dot menu marks the story; short, it shows as a toast
+Marked as seen	읽음으로 표시함
+# context: Toast after Undo Mark as seen in a story's three-dot menu takes the mark back; short, it shows as a toast
+No longer marked as seen	읽음으로 표시를 취소함
+# context: Choice of Where the mention pill goes: the count of mentioned accounts becomes a row of the story's three-dot menu; @1 mention is a sample of that row, as in Top bar, @1 mention
+Story menu, @1 mention	스토리 메뉴, @언급 1개
+# context: Summary of Where the mention pill goes set to the story menu; the pill is HushGram's count of mentioned accounts, @1 mention a sample of the menu row it becomes
+The pill leaves the story. Its count is the first row of the story's three-dot menu, like @1 mention, and its list opens from the bottom of the screen. A story that mentions no one gets no row.	표시가 스토리에서 빠집니다. 개수가 스토리의 점 세 개 메뉴 첫 줄에 @언급 1개처럼 표시되고, 목록은 화면 아래쪽에서 열립니다. 아무도 언급하지 않은 스토리에는 줄이 없습니다.

@@ -196,7 +196,8 @@ public class StoryDownloadButtonTest {
         StoryButtonRows.resetForTests();
         Settings.DOWNLOAD_BUTTON_ON_STORIES.resetToDefault();
         Settings.MARK_STORIES_SEEN.resetToDefault();
-        Settings.STORY_BUTTONS_BY_THUMB.resetToDefault();
+        Settings.STORY_BUTTONS_PLACE.resetToDefault();
+        StoryButtonsPlace.menuInBuildForTests = null;
         Settings.DOWNLOAD_BUTTON_TICK.resetToDefault();
         Settings.ACCENT_COLOR.resetToDefault();
         Settings.ACCENT_HUE.resetToDefault();
@@ -740,22 +741,47 @@ public class StoryDownloadButtonTest {
                 app.hushgram.extension.instagram.settings.FamilyNames.STORY_DOWNLOAD).isEmpty());
     }
 
-    /** The bottom row switch starts off, waits on a button to move, and reads off while paused. */
+    /**
+     * Where story buttons sit starts in the header, waits on a button to move, and reads the header
+     * while paused (#647, #1012). The story menu isn't the bottom row.
+     */
     @Test
-    public void theBottomRowSwitchStartsOffAndWaitsOnAButton() {
-        assertEquals(Boolean.FALSE, Settings.STORY_BUTTONS_BY_THUMB.defaultValue);
+    public void whereTheButtonsSitStartsInTheHeaderAndWaitsOnAButton() {
+        assertEquals(StoryButtonsPlace.HEADER, Settings.STORY_BUTTONS_PLACE.defaultValue);
         assertEquals(false, StoryButtonRows.byThumb());
-        assertEquals(false, Settings.STORY_BUTTONS_BY_THUMB.isAvailable());
+        assertEquals(false, Settings.STORY_BUTTONS_PLACE.isAvailable());
         Settings.DOWNLOAD_BUTTON_ON_STORIES.save(true);
-        assertTrue(Settings.STORY_BUTTONS_BY_THUMB.isAvailable());
+        assertTrue(Settings.STORY_BUTTONS_PLACE.isAvailable());
         Settings.DOWNLOAD_BUTTON_ON_STORIES.save(false);
         Settings.MARK_STORIES_SEEN.save(true);
-        assertTrue(Settings.STORY_BUTTONS_BY_THUMB.isAvailable());
-        Settings.STORY_BUTTONS_BY_THUMB.save(true);
+        assertTrue(Settings.STORY_BUTTONS_PLACE.isAvailable());
+        Settings.STORY_BUTTONS_PLACE.save(StoryButtonsPlace.THUMB);
         assertTrue(StoryButtonRows.byThumb());
+        StoryButtonsPlace.menuInBuildForTests = true;
+        Settings.STORY_BUTTONS_PLACE.save(StoryButtonsPlace.MENU);
+        assertEquals(false, StoryButtonRows.byThumb());
+        Settings.STORY_BUTTONS_PLACE.save(StoryButtonsPlace.THUMB);
         BaseSettings.PAUSED.save(true);
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
         assertEquals(false, StoryButtonRows.byThumb());
+        assertEquals(StoryButtonsPlace.HEADER, StoryButtonsPlace.now());
+    }
+
+    /**
+     * #1012: in the story menu the Download button leaves the story, since the menu's Download row
+     * stands for it. A build without the menu's hooks keeps it on the story.
+     */
+    @Test
+    public void theButtonLeavesTheStoryWhenTheButtonsSitInTheMenu() {
+        Settings.DOWNLOAD_BUTTON_ON_STORIES.save(true);
+        assertTrue(StoryDownloadButton.onTheStory());
+        Settings.STORY_BUTTONS_PLACE.save(StoryButtonsPlace.MENU);
+        StoryButtonsPlace.menuInBuildForTests = true;
+        assertEquals(false, StoryDownloadButton.onTheStory());
+        assertTrue("its switch is still on", StoryDownloadButton.switchedOn());
+        StoryButtonsPlace.menuInBuildForTests = false;
+        assertEquals(StoryButtonsPlace.HEADER, StoryButtonsPlace.now());
+        assertTrue("no menu rows in the build, so it stays", StoryDownloadButton.onTheStory());
     }
 
     @Test

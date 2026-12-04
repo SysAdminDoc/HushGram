@@ -2100,7 +2100,6 @@ Stories to keep	قصص للاحتفاظ بها
 Stories viewed: %1$d of %2$d, the newest posted %3$s	القصص التي تمت مشاهدتها: %1$d من %2$d، الأحدث نُشر في %3$s
 Stories, posts and reels	القصص والمنشورات وReels
 Story	القصة
-Story buttons at the bottom	أزرار القصة في الأسفل
 Story from %s	قصة من %s
 Story mentions	إشارات القصة
 Story ring size	حجم حلقة القصة
@@ -3235,3 +3234,27 @@ Swipe past a carousel post's last page to go back to its first, or back from the
 Hide Recent stories in Search	إخفاء القصص الأخيرة في البحث
 # context: Summary of Hide Recent stories in Search under Explore; the Recent group's header goes with its row of story circles, and recent searches drawn as a plain list are kept
 Takes the Recent row of story circles off Search before you type, header and all. Recent searches shown as a list stay.	يزيل صف دوائر القصص في «الأخيرة» من البحث قبل أن تكتب، مع عنوانه. تبقى عمليات البحث الأخيرة المعروضة كقائمة.
+# context: Title of a choice under Stories: where HushGram's Mark as seen and Download buttons sit on someone else's story (the header, the bottom row by Like and Share, or the story's three-dot menu)
+Where story buttons sit	مكان أزرار القصة
+# context: Choice of Where story buttons sit: the buttons stay in the story's header at the top, beside Instagram's three-dot menu
+In the header	في الترويسة
+# context: Choice of Where story buttons sit: the buttons move to the bottom right of the story, next to Like and Share, where a thumb reaches them
+By your thumb	بجانب إبهامك
+# context: Choice of Where story buttons sit: the buttons leave the story and become rows of the menu its three dots open
+In the story menu	في قائمة القصة
+# context: Summary of Where story buttons sit set to In the header; Mark as seen and Download are HushGram's buttons, the three dots are Instagram's story menu
+Mark as seen and Download sit at the top of a story, beside the three dots.	يظهر «تعليم كمشاهَد» و«تنزيل» أعلى القصة، بجانب النقاط الثلاث.
+# context: Summary of Where story buttons sit set to In the story menu; the buttons become rows of the menu the story's three dots open, Mark as seen first
+Mark as seen and Download leave the story and become rows of its three-dot menu, with Mark as seen at the top.	يغادر «تعليم كمشاهَد» و«تنزيل» القصة ويصبحان صفين في قائمة النقاط الثلاث، و«تعليم كمشاهَد» في الأعلى.
+# context: Summary of Where story buttons sit while both switches it needs are off; Mark as seen button and Download button on stories are the two switch titles under Stories
+Turn on Mark as seen button or Download button on stories to use this choice.	فعّل «زر التعليم كمشاهَد» أو «زر التنزيل على القصص» لاستخدام هذا الخيار.
+# context: Row of a story's three-dot menu once the story is marked as seen; a tap takes HushGram's Mark as seen back
+Undo Mark as seen	تراجع عن التعليم كمشاهَد
+# context: Toast after the Mark as seen row of a story's three-dot menu marks the story; short, it shows as a toast
+Marked as seen	تم التعليم كمشاهَد
+# context: Toast after Undo Mark as seen in a story's three-dot menu takes the mark back; short, it shows as a toast
+No longer marked as seen	لم يعد معلَّمًا كمشاهَد
+# context: Choice of Where the mention pill goes: the count of mentioned accounts becomes a row of the story's three-dot menu; @1 mention is a sample of that row, as in Top bar, @1 mention
+Story menu, @1 mention	قائمة القصة، ذكر @1
+# context: Summary of Where the mention pill goes set to the story menu; the pill is HushGram's count of mentioned accounts, @1 mention a sample of the menu row it becomes
+The pill leaves the story. Its count is the first row of the story's three-dot menu, like @1 mention, and its list opens from the bottom of the screen. A story that mentions no one gets no row.	تغادر الحبة القصة. يصبح عددها أول صف في قائمة النقاط الثلاث للقصة، مثل ذكر @1، وتُفتح قائمتها من أسفل الشاشة. القصة التي لا تذكر أحدًا لا يظهر لها صف.

@@ -1877,8 +1877,6 @@ Copy text button on reels	Nút chép văn bản trên reel
 Puts a Lens icon beside a reel. Tap it and Google Lens opens on what's showing, so you can select and copy its text.	Đặt biểu tượng Lens cạnh reel. Nhấn vào đó và Google Lens mở trên nội dung đang hiện, để bạn chọn và sao chép văn bản.
 Copy text button on stories	Nút chép văn bản trên tin
 Puts a Lens icon at the top of a story, beside the three dots. Tap it and Google Lens opens on what's showing, so you can select and copy its text.	Đặt biểu tượng Lens ở đầu tin, cạnh ba chấm. Nhấn vào đó và Google Lens mở trên nội dung đang hiện, để bạn chọn và sao chép văn bản.
-# context: Stories settings switch (#647). It moves the Mark as seen and Download buttons from the top of a story to the bottom row, beside Instagram's own Like and Share buttons (use the app's labels).
-Story buttons at the bottom	Nút tin ở dưới cùng
 Moves the Mark as seen and Download buttons to the bottom right of a story, next to Like and Share, where your thumb is. Stories without Like and Share keep them at the top.	Chuyển nút Đánh dấu đã xem và Tải xuống xuống góc dưới bên phải của tin, cạnh Thích và Chia sẻ, nơi ngón cái của bạn chạm tới. Tin không có Thích và Chia sẻ vẫn giữ chúng ở trên.
 Copy text	Sao chép văn bản
 Copy text with	Sao chép văn bản bằng
@@ -3612,3 +3610,27 @@ Swipe past a carousel post's last page to go back to its first, or back from the
 Hide Recent stories in Search	Ẩn tin gần đây trong Tìm kiếm
 # context: Summary of Hide Recent stories in Search under Explore; the Recent group's header goes with its row of story circles, and recent searches drawn as a plain list are kept
 Takes the Recent row of story circles off Search before you type, header and all. Recent searches shown as a list stay.	Bỏ hàng vòng tròn tin Gần đây khỏi Tìm kiếm trước khi bạn gõ, cả tiêu đề. Các tìm kiếm gần đây hiện dạng danh sách vẫn giữ nguyên.
+# context: Title of a choice under Stories: where HushGram's Mark as seen and Download buttons sit on someone else's story (the header, the bottom row by Like and Share, or the story's three-dot menu)
+Where story buttons sit	Vị trí nút của tin
+# context: Choice of Where story buttons sit: the buttons stay in the story's header at the top, beside Instagram's three-dot menu
+In the header	Trên phần đầu
+# context: Choice of Where story buttons sit: the buttons move to the bottom right of the story, next to Like and Share, where a thumb reaches them
+By your thumb	Gần ngón cái
+# context: Choice of Where story buttons sit: the buttons leave the story and become rows of the menu its three dots open
+In the story menu	Trong menu của tin
+# context: Summary of Where story buttons sit set to In the header; Mark as seen and Download are HushGram's buttons, the three dots are Instagram's story menu
+Mark as seen and Download sit at the top of a story, beside the three dots.	Đánh dấu đã xem và Tải xuống nằm ở đầu tin, cạnh dấu ba chấm.
+# context: Summary of Where story buttons sit set to In the story menu; the buttons become rows of the menu the story's three dots open, Mark as seen first
+Mark as seen and Download leave the story and become rows of its three-dot menu, with Mark as seen at the top.	Đánh dấu đã xem và Tải xuống rời khỏi tin và thành các dòng trong menu ba chấm, Đánh dấu đã xem ở trên cùng.
+# context: Summary of Where story buttons sit while both switches it needs are off; Mark as seen button and Download button on stories are the two switch titles under Stories
+Turn on Mark as seen button or Download button on stories to use this choice.	Bật Nút đánh dấu đã xem hoặc Nút tải xuống trên tin để dùng lựa chọn này.
+# context: Row of a story's three-dot menu once the story is marked as seen; a tap takes HushGram's Mark as seen back
+Undo Mark as seen	Hoàn tác đánh dấu đã xem
+# context: Toast after the Mark as seen row of a story's three-dot menu marks the story; short, it shows as a toast
+Marked as seen	Đã đánh dấu đã xem
+# context: Toast after Undo Mark as seen in a story's three-dot menu takes the mark back; short, it shows as a toast
+No longer marked as seen	Đã bỏ đánh dấu đã xem
+# context: Choice of Where the mention pill goes: the count of mentioned accounts becomes a row of the story's three-dot menu; @1 mention is a sample of that row, as in Top bar, @1 mention
+Story menu, @1 mention	Menu tin, @1 lượt nhắc
+# context: Summary of Where the mention pill goes set to the story menu; the pill is HushGram's count of mentioned accounts, @1 mention a sample of the menu row it becomes
+The pill leaves the story. Its count is the first row of the story's three-dot menu, like @1 mention, and its list opens from the bottom of the screen. A story that mentions no one gets no row.	Nhãn rời khỏi tin. Số lượt nhắc là dòng đầu tiên trong menu ba chấm của tin, kiểu @1 lượt nhắc, và danh sách mở ra từ cuối màn hình. Tin không nhắc ai thì không có dòng này.

@@ -31,8 +31,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 
 /**
  * Where the Mark as seen and Download buttons sit on a story (#647): in the header's row at the top,
- * as they always have, or with Story buttons at the bottom on, in the row at the bottom right of
- * someone else's story that holds Like and Share, where a thumb reaches them.
+ * as they always have, or with Where story buttons sit on By your thumb, in the row at the bottom
+ * right of someone else's story that holds Like and Share, where a thumb reaches them. In the story
+ * menu they aren't on the story at all ({@link StoryButtonsPlace}).
  *
  * <p>Both buttons are bound first thing in the story item binder's toolbar bind, before Instagram
  * shows or hides that bottom row for the story, and the holder was last bound for another story. So
@@ -110,9 +111,12 @@ final class StoryButtonRows {
         ((Colored) icon).color(shade == null ? Color.WHITE : shade.getDefaultColor());
     }
 
-    /** Whether the buttons go in the bottom row. Reads off while paused or before the settings are read. */
+    /**
+     * Whether the buttons go in the bottom row: Where story buttons sit is By your thumb. Reads off
+     * while paused or before the settings are read.
+     */
     static boolean byThumb() {
-        return Utils.settingsReady() && Settings.STORY_BUTTONS_BY_THUMB.get();
+        return StoryButtonsPlace.now() == StoryButtonsPlace.THUMB;
     }
 
     /**
