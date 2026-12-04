@@ -95,6 +95,16 @@ https://github.com/SysAdminDoc/HushGram/pull/970
 https://github.com/StarDust-rs
 https://github.com/southstar21dev/southstar21-patches
 
+Glass pill on Instagram's newer tab bar
+---------------------------------------
+
+southstar21dev fixed the glass pill on Instagram's newer tab bar in PR #1020.
+The pill wraps the tabs again and leaves out the room Instagram keeps above
+and under them, and the tabs keep only the part of Instagram's side padding
+that clears the screen's edges.
+https://github.com/SysAdminDoc/HushGram/pull/1020
+https://github.com/southstar21dev
+
 Carried third-party libraries
 ----------------------------
 

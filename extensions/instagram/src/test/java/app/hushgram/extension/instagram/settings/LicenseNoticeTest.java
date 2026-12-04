@@ -52,6 +52,7 @@ public class LicenseNoticeTest {
                 "https://github.com/MorpheApp/morphe-patches-library",
                 "https://github.com/crimera/piko",
                 "https://github.com/southstar21dev/southstar21-patches",
+                "https://github.com/SysAdminDoc/HushGram/pull/1020",
                 "https://gitlab.com/ReVanced/revanced-patches"}) {
             assertTrue("NOTICE does not name " + upstream, LicenseNotice.TEXT.contains(upstream));
         }

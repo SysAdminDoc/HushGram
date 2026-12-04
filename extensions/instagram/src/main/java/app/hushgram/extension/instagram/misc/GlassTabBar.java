@@ -1,6 +1,10 @@
 /*
  * Copyright 2026 HushGram contributors
  * https://github.com/SysAdminDoc/HushGram
+ *
+ * The pill's fit on Instagram's newer tab bar (the room above and under the tabs kept out of the pill, and the
+ * side padding cut to what clears the screen's edges) is southstar21dev's, from PR #1020:
+ * https://github.com/SysAdminDoc/HushGram/pull/1020
  */
 package app.hushgram.extension.instagram.misc;
 
@@ -2399,12 +2403,20 @@ public final class GlassTabBar {
         /** The padding Instagram gave the bar, and what this last put on it, to tell their changes from ours. */
         private int originalLeft, originalRight, originalTop, originalBottom;
         private int lastLeft = -1, lastRight = -1, lastTop = -1, lastBottom = -1;
+        /** The part of Instagram's side padding the tabs keep ({@link #keptSidePadding}), as of the last frame. */
+        private int keptLeft, keptRight;
+        /** Instagram's room above and under its tabs, which the pill leaves out, as of the last frame. */
+        private int emptyAbove, emptyUnder;
+        /** Where {@link #keptSidePadding} reads the bar's place in its window. */
+        private final int[] barAt = new int[2];
         /** How far each side of the pill is kept clear, as of the last layout. */
         private int outer;
         /** The bottom margin Instagram gave the content, as first seen, to tell its changes from ours. */
         private int contentMargin = -1;
         /** The height Instagram gave the bar, before this changed it: what it sizes the screens above it by. */
         private int originalBarHeight = -1;
+        /** The height this last gave the bar, to tell Instagram's changes from ours, or -1 before the first. */
+        private int lastBarHeight = -1;
         /** The tab that was selected as of the last frame, to notice a change the bar's own drawing can't see. */
         @Nullable private WeakReference<View> lastSelected;
         /** The line above the bar and the screens' container, found once: looking them up costs a walk of the whole screen. */
@@ -3174,7 +3186,56 @@ public final class GlassTabBar {
 
         /** How far a compact pill is drawn in from the top and bottom, beyond the gap. */
         private int pillInset() {
-            return pillInsetPx(height, bar.getHeight() - room, gap(), density);
+            return pillInsetPx(height, bar.getHeight() - room - emptyAbove - emptyUnder, gap(), density);
+        }
+
+        /**
+         * How much of [space], the height Instagram lays its tabs out in, no tab takes: what's left over the tallest
+         * tab of a set height, margins included. 0 when a tab fills the bar, as they did before Instagram's newer bar,
+         * or none has a height yet.
+         */
+        private int roomAboveTabs(int space) {
+            int tallest = 0;
+            for (int i = 0; i < bar.getChildCount(); i++) {
+                View tab = bar.getChildAt(i);
+                if (tab.getVisibility() == View.GONE) continue;
+                ViewGroup.LayoutParams params = tab.getLayoutParams();
+                if (params == null || params.height == ViewGroup.LayoutParams.MATCH_PARENT) return 0;
+                int tall = params.height > 0 ? params.height : tab.getMeasuredHeight();
+                if (params instanceof ViewGroup.MarginLayoutParams) {
+                    ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) params;
+                    tall += margins.topMargin + margins.bottomMargin;
+                }
+                tallest = Math.max(tallest, tall);
+            }
+            return tallest > 0 && tallest < space ? space - tallest : 0;
+        }
+
+        /**
+         * How much of Instagram's side padding ([padding], on the left or the right) the tabs keep: only what clears
+         * the system bars and the display cutout, never more than Instagram's own. Its newer floating bar pads each
+         * side by 24 dp for its own pill, and added to the Side margin that left the tabs bunched in the middle of
+         * ours with empty glass at both ends. Instagram's padding is kept whole until the bar is on a window.
+         */
+        private int keptSidePadding(int padding, boolean left) {
+            if (padding <= 0) return padding;
+            WindowInsets insets = bar.getRootWindowInsets();
+            if (insets == null) return padding;
+            int inset;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                android.graphics.Insets edges = insets.getInsets(WindowInsets.Type.systemBars()
+                        | WindowInsets.Type.displayCutout());
+                inset = left ? edges.left : edges.right;
+            } else {
+                inset = left ? insets.getSystemWindowInsetLeft() : insets.getSystemWindowInsetRight();
+                android.view.DisplayCutout cutout = insets.getDisplayCutout();
+                if (cutout != null) {
+                    inset = Math.max(inset, left ? cutout.getSafeInsetLeft() : cutout.getSafeInsetRight());
+                }
+            }
+            bar.getLocationInWindow(barAt);
+            int fromEdge = left ? barAt[0] : bar.getRootView().getWidth() - (barAt[0] + bar.getWidth());
+            return Math.min(padding, Math.max(0, inset - fromEdge));
         }
 
         /** Makes the ring of each badge on [tab] clear, as {@link #clearRing} does. */
@@ -3249,9 +3310,9 @@ public final class GlassTabBar {
             tabsOf(bar, null, tucked, counted);
             int tabs = counted.size();
             counted.clear();
-            float tall = (bar.getHeight() - room - gap() - pillInset()) - (gap() + pillInset());
+            float tall = (bar.getHeight() - room - emptyUnder - gap() - pillInset()) - (emptyAbove + gap() + pillInset());
             boolean apart = liquidNow() && !searchInPill && searchTab() != null && tall > 0f;
-            float instagrams = (originalLeft + originalRight) / 2f;
+            float instagrams = (keptLeft + keptRight) / 2f;
             return roomyOuterPx(width, asked, tabs, apart ? tall : 0f, dp(SEARCH_GAP_DP), dp(INNER_DP),
                     instagrams, dp(MIN_SLOT_DP));
         }
@@ -3300,28 +3361,48 @@ public final class GlassTabBar {
             int nav = navRoom(floating);
             int ownNav = nav > 0 && originalBottom >= nav ? nav : 0;
             room = lift + nav;
+            // Height: a change nobody here made is Instagram's too. Its newer bar grows by the navigation bar once it
+            // knows its height, and the first height seen, from before, left the tabs no room over it without a
+            // floating pill.
+            ViewGroup.LayoutParams params = bar.getLayoutParams();
+            if (params != null && params.height > 0 && params.height != lastBarHeight) originalBarHeight = params.height;
+            // Instagram's newer bar is taller than its tabs and keeps them at its bottom, with a little padding under
+            // them, all room for its own pill. Left in ours, that room made the pill taller than the tabs and put their
+            // icons below its middle, so the pill wraps the tabs instead, as it did on the bar before. The gaps above
+            // and under the pill come out of that room, so the tabs still fill the pill.
+            emptyUnder = Math.max(0, originalBottom - ownNav);
+            emptyAbove = Math.max(0, originalTop) + roomAboveTabs(originalBarHeight - originalTop - emptyUnder - 2 * gap());
+            keptLeft = keptSidePadding(originalLeft, true);
+            keptRight = keptSidePadding(originalRight, false);
             outerAsked = outerPx(width, density, Settings.GLASS_TAB_BAR_SIDE_MARGIN.get());
             outer = roomyOuter(width, outerAsked);
 
             // Height: the bar's own, which is what Instagram keeps every screen's own controls above, and
             // the room asked for under a floating pill.
-            ViewGroup.LayoutParams params = bar.getLayoutParams();
             if (params != null && params.height > 0) {
-                if (originalBarHeight < 0) originalBarHeight = params.height;
                 int wanted = barHeightPx(height, originalBarHeight, density) + room;
                 if (params.height != wanted) {
                     params.height = wanted;
                     bar.setLayoutParams(params);
                 }
+                lastBarHeight = wanted;
             }
 
-            int left = originalLeft + outer + dp(INNER_DP);
-            int right = originalRight + outer + dp(INNER_DP);
-            int above = originalTop + gap();
-            int under = originalBottom - ownNav + gap() + room;
+            int left = keptLeft + outer + dp(INNER_DP);
+            int right = keptRight + outer + dp(INNER_DP);
+            int above = emptyAbove + gap();
+            int under = emptyUnder + gap() + room;
             if (left != bar.getPaddingLeft() || right != bar.getPaddingRight()
                     || above != bar.getPaddingTop() || under != bar.getPaddingBottom()) {
                 bar.setPadding(left, above, right, under);
+            }
+            // Instagram's newer bar puts its gravity back to the bottom; a Tall pill would leave its tabs low.
+            if (bar instanceof LinearLayout) {
+                LinearLayout row = (LinearLayout) bar;
+                int gravity = row.getGravity();
+                if ((gravity & Gravity.VERTICAL_GRAVITY_MASK) != Gravity.CENTER_VERTICAL) {
+                    row.setGravity((gravity & Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK) | Gravity.CENTER_VERTICAL);
+                }
             }
             lastLeft = left;
             lastRight = right;
@@ -3935,9 +4016,9 @@ public final class GlassTabBar {
             /** Puts the pill's bounds in [into], in the bar's coordinates, and says whether it has any. */
             private boolean pillBounds(RectF into) {
                 float left = outer;
-                float top = gap() + pillInset();
+                float top = emptyAbove + gap() + pillInset();
                 float right = bar.getWidth() - outer;
-                float bottomEdge = bar.getHeight() - room - gap() - pillInset();
+                float bottomEdge = bar.getHeight() - room - emptyUnder - gap() - pillInset();
                 if (right - left <= 0 || bottomEdge - top <= 0) return false;
                 into.set(left, top, right, bottomEdge);
                 return true;
