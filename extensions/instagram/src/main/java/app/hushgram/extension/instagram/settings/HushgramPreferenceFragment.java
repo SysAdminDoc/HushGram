@@ -1194,6 +1194,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     if (Settings.HIDE_EXPLORE_WIDE_VIDEOS.key.equals(key)) aliases.append(" horizontal landscape long videos");
                     if (Settings.HOLD_STORY_FAST_SIDES.key.equals(key)) aliases.append(" sides edges left right middle");
                     if (Settings.REEL_ABOVE_SHEETS.key.equals(key)) aliases.append(" options three dots send half");
+                    if (Settings.HIDE_REEL_SOCIAL_FOOTER.key.equals(key)) aliases.append(" liked by followed by others commented faces");
                     if (Settings.KEEP_PLAYING_IN_BACKGROUND.key.equals(key)) {
                         aliases.append(" background audio minimized screen off notification music");
                     }

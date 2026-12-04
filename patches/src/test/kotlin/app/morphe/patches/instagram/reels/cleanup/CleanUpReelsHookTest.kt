@@ -105,7 +105,7 @@ class CleanUpReelsHookTest {
         val legacy =context.mutableClassDefBy(owner("ClipsFollowButtonComponentLegacy_render")).methods.single()
         assertEquals("the Legacy Follow button was touched", 3, legacy.instructions().size)
         assertBubblesGuarded("stand-in", context.mutableClassDefBy(BUBBLES).methods.single(), "$NO_BUBBLES->A00:$NO_BUBBLES")
-        assertLineGuarded("stand-in", context.mutableClassDefBy(VIEW_UTIL).methods.single(), 3, 2)
+        assertLineGuarded("stand-in", context.mutableClassDefBy(VIEW_UTIL).methods.single(), 3, 2, 0)
         val bar = context.mutableClassDefBy(BAR)
         assertCommentBarGuarded("stand-in", bar.methods.single { it.name == "A0t" }, bar.methods.single { it.name == "onViewCreated" },
             "$BAR->source:$CLIPS_VIEWER_SOURCE", "$BAR->A0r()V", "$BAR->bar:$VIEW", 0)
@@ -253,6 +253,20 @@ class CleanUpReelsHookTest {
         val context = PatchContexts.of(classes(typeNames = listOf("FOLLOWER_COUNT")))
         val failure = assertThrows(PatchException::class.java) { context.hideReelParts() }
         assertTrue(failure.message!!, failure.message!!.contains("FOLLOWED_BY"))
+    }
+
+    /**
+     * From 457 the check is handed the line and answers whether to leave it out, so its callers skip
+     * the line on yes (#1013): the hook answers 1 there, where 456's check, which made the line and
+     * answered whether to show it, gets 0.
+     */
+    @Test
+    fun aCheckHandedTheLineAnswersYesToLeaveItOut() {
+        val context = PatchContexts.of(classes(handsLine = true))
+
+        context.hideReelParts()
+
+        assertLineGuarded("handed", context.mutableClassDefBy(VIEW_UTIL).methods.single(), 1, 2, 1)
     }
 
     /** The hook goes in after the type is read off the line just made, so the read has to come straight after the call. */
@@ -615,7 +629,8 @@ class CleanUpReelsHookTest {
             .mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
         assertTrue("$label: the line's type ${typeField.type} names $SOCIAL_CONTEXT_TYPES", named.containsAll(SOCIAL_CONTEXT_TYPES))
         assertEquals("$label: line check size", check.instructions().size + 5, after(check).instructions().size)
-        assertLineGuarded("$label: line check", after(check), read, (typeRead as TwoRegisterInstruction).registerA)
+        // 457 hands the check the line and skips it on yes, so leaving it out is a 1 there (#1013).
+        assertLineGuarded("$label: line check", after(check), read, (typeRead as TwoRegisterInstruction).registerA, 1)
         // The comment bar: guarded where it's shown and right after onViewCreated keeps it.
         val show = sites.bar.show
         val hide = sites.bar.hide
@@ -824,10 +839,10 @@ class CleanUpReelsHookTest {
 
     /**
      * Right after the method reads the line's type into v[type] at instruction [read], the type is
-     * handed to the hook and no, don't show, answered when the hook says so. The branch lands on the
-     * method's own next instruction.
+     * handed to the hook and [leaveOut], the method's answer for leaving the line out, answered when
+     * the hook says so. The branch lands on the method's own next instruction.
      */
-    private fun assertLineGuarded(what: String, method: Method, read: Int, type: Int) {
+    private fun assertLineGuarded(what: String, method: Method, read: Int, type: Int, leaveOut: Int) {
         val code = method.instructions()
         assertEquals("$what: the type read", Opcode.IGET_OBJECT, code[read].opcode)
         assertEquals("$what: the type's register", type, (code[read] as TwoRegisterInstruction).registerA)
@@ -842,8 +857,8 @@ class CleanUpReelsHookTest {
         val answer = (code[read + 2] as OneRegisterInstruction).registerA
         assertTrue("$what: the answer goes over the type", answer != type)
         assertEquals("$what: the answer checked", answer, (code[read + 3] as OneRegisterInstruction).registerA)
-        assertEquals("$what: no answered", answer to 0, (code[read + 4] as OneRegisterInstruction).registerA to (code[read + 4] as NarrowLiteralInstruction).narrowLiteral)
-        assertEquals("$what: no returned", answer, (code[read + 5] as OneRegisterInstruction).registerA)
+        assertEquals("$what: leave it out answered", answer to leaveOut, (code[read + 4] as OneRegisterInstruction).registerA to (code[read + 4] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals("$what: the answer returned", answer, (code[read + 5] as OneRegisterInstruction).registerA)
         val addresses = code.runningFold(0) { address, instruction -> address + instruction.codeUnits }
         assertEquals("$what: the branch lands on the method's own next instruction", addresses[read + 6],
             addresses[read + 3] + (code[read + 3] as OffsetInstruction).codeOffset)
@@ -1001,6 +1016,7 @@ class CleanUpReelsHookTest {
         noneOfItsOwn: Boolean = true,
         typeNames: List<String> = listOf("FOLLOWED_BY", "LIKED_BY", "FOLLOWER_COUNT"),
         overwritesLine: Boolean = false,
+        handsLine: Boolean = false,
         saveShape: String = "ok",
         barSource: Boolean = true,
         barStores: Int = 1,
@@ -1039,7 +1055,27 @@ class CleanUpReelsHookTest {
         // Shaped like 456's, where the check is merged into the method that makes the line and
         // answers whether to show it.
         val overwrite = if (overwritesLine) "const/4 v0, 0x0" else ""
-        val lineCheck = classOf(
+        // Shaped like 457's, handed the line and answering whether to leave it out.
+        val handed = method(
+            VIEW_UTIL, "A06", listOf(LINE, "Ljava/lang/String;"), "Z", 6,
+            """
+                const-string v0, "android_purge_26_q3_$SOCIAL_CONTEXT_CHECK"
+                iget-object v2, p1, $LINE->type:$LINE_TYPE
+                sget-object v0, $LINE_TYPE->A00:$LINE_TYPE
+                if-ne v2, v0, :skip
+                invoke-virtual { v2 }, Ljava/lang/Enum;->ordinal()I
+                move-result v0
+                if-eqz v0, :keep
+                :skip
+                const/4 v0, 0x1
+                return v0
+                :keep
+                const/4 v0, 0x0
+                return v0
+            """,
+            static = false,
+        )
+        val lineCheck = if (handsLine) classOf(VIEW_UTIL, "Ljava/lang/Object;", handed) else classOf(
             VIEW_UTIL, "Ljava/lang/Object;",
             method(
                 VIEW_UTIL, "A06", listOf("Lfixture/Item;", "Ljava/lang/String;"), "Z", 6,

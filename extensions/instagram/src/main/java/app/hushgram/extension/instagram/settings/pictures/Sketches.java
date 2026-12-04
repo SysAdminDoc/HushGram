@@ -153,6 +153,7 @@ public final class Sketches {
         toggle("hushgram_hide_reel_seek_bar", ReelSketches::hideSeekBar);
         toggle("hushgram_hide_reel_comment_bar", Sketches::hideReelCommentBar);
         toggle("hushgram_hide_reel_comment_bar_everywhere", Sketches::hideReelCommentBar);
+        toggle("hushgram_hide_reel_social_footer", Sketches::hideReelSocialFooter);
     }
 
     private Sketches() {
@@ -674,6 +675,22 @@ public final class Sketches {
             p.circle(9, video + 5.5f, 2.2f, p.accent);
             p.text(14, video + 5.5f, 26, p.accent);
         }
+        p.tabBar(tabs, false);
+        p.navigationBar(false);
+    }
+
+    /** A reel's Liked by line, friends' faces in front, just above the time in the accent, then gone. */
+    private static void hideReelSocialFooter(Phone p, boolean on) {
+        float tabs = HEIGHT - NAVIGATION - TAB_BAR;
+        float over = tabs - 12;
+        p.reel(0, tabs, over);
+        p.statusBar(false);
+        if (!on) {
+            for (int face = 0; face < 3; face++) p.circle(5 + face * 4, over + 1.5f, 1.6f, p.accent);
+            p.text(16.5f, over + 1.5f, 34, p.accent);
+        }
+        p.text(4, tabs - 5, 10, p.line);
+        thinSeekBar(p, tabs - 1.5f);
         p.tabBar(tabs, false);
         p.navigationBar(false);
     }

@@ -140,6 +140,7 @@ public final class ReelDeclutter {
     static final String COUNT_AUTHOR_PHOTO_HIDDEN = "reel author photos hidden";
     static final String COUNT_REPLY_BAR_HIDDEN = "chat reel reply bars kept hidden";
     static final String COUNT_COMMENT_BAR_SPACE_KEPT = "hidden comment bars that kept their space";
+    static final String COUNT_FRIENDS_LINE_HIDDEN = "reel friends' activity lines hidden";
 
     /** The line types the debug log has named, each once a run. */
     private static final Set<String> LOGGED = Collections.synchronizedSet(new HashSet<>());
@@ -398,6 +399,7 @@ public final class ReelDeclutter {
             if (LOGGED.add(name)) {
                 Logger.printDebug(() -> "Clean up Reels: " + (friends ? "leaves out" : "keeps") + " the " + name + " line");
             }
+            if (friends) HookStatus.counted(FamilyNames.REEL_DECLUTTER, COUNT_FRIENDS_LINE_HIDDEN);
             return friends;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_DECLUTTER, "friends' activity line", failure);

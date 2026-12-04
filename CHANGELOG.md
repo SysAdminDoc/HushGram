@@ -57,6 +57,7 @@ Every HushGram release, newest first.
 
 ### Bug Fixes
 
+* `Hide friends' activity and comment previews` under Reels hides the "Liked by", "Followed by" and "others commented" lines over a reel again. On 457 they showed even with it on. Reported in #1013.
 * With `Start tab` set to `Always Home`, coming back from the icon or recent apps after Android closed Instagram in the background opens Home again instead of Reels. Reported in #929.
 * With the glass tint at 0, dark glass no longer looks lighter at the top, and a chat's glass top bar no longer shows a gray band. Reported in #875 and #841.
 * The Save icon under a post keeps its size with the download switch off. It came out stretched in 0.0.23. Reported in #840.

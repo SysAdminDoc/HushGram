@@ -703,9 +703,12 @@ private fun BytecodePatchContext.hideFloatingBubbles(found: Method, none: String
 /**
  * Where [method], the one deciding on the social context line, reads the line's type: the hook goes
  * in at instruction [at], right after the read, with the type in v[type] and v[free] a local nothing
- * reads there.
+ * reads there. [leaveOut] is what the method answers to leave the line out: up to 456 it made the line
+ * and answered whether to show it (0 leaves it out); from 457 it's handed the line and answers whether
+ * to skip it (1 leaves it out), so its callers skip the render on yes (`LX/0TtZ;->A0p` and
+ * `LX/0Iqw;->A07` on 386314341, #1013).
  */
-internal class SocialContextRead(val method: Method, val at: Int, val type: Int, val free: Int)
+internal class SocialContextRead(val method: Method, val at: Int, val type: Int, val free: Int, val leaveOut: Int)
 
 /**
  * Finds where the method deciding on the social context line reads the line's type, before
@@ -739,7 +742,8 @@ private fun BytecodePatchContext.socialContextRead(method: Method): SocialContex
     }
     val type = (code[read] as TwoRegisterInstruction).registerA
     val free = method.freeLocalsAt(what, at, 1, except = listOf(type)).single()
-    return SocialContextRead(method, at, type, free)
+    val handed = ((code[read] as ReferenceInstruction).reference as FieldReference).definingClass in parameters
+    return SocialContextRead(method, at, type, free, if (handed) 1 else 0)
 }
 
 private fun Instruction.asksOrdinalOf(register: Int): Boolean {
@@ -756,9 +760,10 @@ private fun BytecodePatchContext.namesSocialContextTypes(type: String): Boolean 
 }
 
 /**
- * Has the method deciding on the social context line answer no, don't show it, for a line about
- * friends' activity, right after it reads the line's type. The type comes off the line the method
- * has just read it from, so the hook adds no failure of its own.
+ * Has the method deciding on the social context line answer its leave-it-out answer
+ * ([SocialContextRead.leaveOut]) for a line about friends' activity, right after it reads the line's
+ * type. The type comes off the line the method has just read it from, so the hook adds no failure of
+ * its own.
  */
 private fun BytecodePatchContext.hideFriendsSocialContext(line: SocialContextRead) {
     val method = mutable(line.method)
@@ -768,7 +773,7 @@ private fun BytecodePatchContext.hideFriendsSocialContext(line: SocialContextRea
             invoke-static/range { v${line.type} .. v${line.type} }, $HIDE_SOCIAL_CONTEXT
             move-result v${line.free}
             if-eqz v${line.free}, :check
-            const/4 v${line.free}, 0x0
+            const/4 v${line.free}, ${line.leaveOut}
             return v${line.free}
         """,
         ExternalLabel("check", method.getInstruction(line.at)),

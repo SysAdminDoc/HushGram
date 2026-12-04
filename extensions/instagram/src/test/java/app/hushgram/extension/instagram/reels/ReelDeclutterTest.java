@@ -20,6 +20,7 @@ import org.robolectric.RuntimeEnvironment;
 
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
+import app.hushgram.extension.shared.diagnostics.HookStatus;
 
 /** Which parts of the Reels viewer each of the three switches leaves out. */
 @RunWith(RobolectricTestRunner.class)
@@ -111,6 +112,29 @@ public class ReelDeclutterTest {
         assertFalse(ReelDeclutter.hideSocialContext(LineType.FOLLOWER_COUNT));
         assertFalse(ReelDeclutter.hideSocialContext(LineType.SELLER_RNR));
         assertFalse(ReelDeclutter.hideSocialContext(LineType.EFFECT_USED_BY_PEOPLE));
+    }
+
+    /**
+     * Diagnostics counts each Liked by, Followed by or commented line left out (#1013), and nothing
+     * for a line that stays or while the switch is off.
+     */
+    @Test
+    public void eachFriendsLineLeftOutIsCounted() {
+        HookStatus.clear();
+        try {
+            ReelDeclutter.hideSocialContext(LineType.FOLLOWED_BY);
+            ReelDeclutter.hideSocialContext(LineType.LIKED_BY);
+            ReelDeclutter.hideSocialContext(LineType.FOLLOWER_COUNT);
+            assertTrue(HookStatus.report().toString(),
+                    HookStatus.report().toString().contains(ReelDeclutter.COUNT_FRIENDS_LINE_HIDDEN + " 2"));
+            Settings.HIDE_REEL_SOCIAL_FOOTER.save(false);
+            ReelDeclutter.hideSocialContext(LineType.LIKED_BY);
+            assertTrue(HookStatus.report().toString(),
+                    HookStatus.report().toString().contains(ReelDeclutter.COUNT_FRIENDS_LINE_HIDDEN + " 2"));
+        } finally {
+            Settings.HIDE_REEL_SOCIAL_FOOTER.save(true);
+            HookStatus.clear();
+        }
     }
 
     @Test
