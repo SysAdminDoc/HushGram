@@ -13,6 +13,7 @@ import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
+import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -42,6 +43,11 @@ private const val MATH_MIN = "Ljava/lang/Math;->min(II)I"
  * when something was cut. The patch hands that count to the extension right after Instagram works it
  * out, and the extension answers with no limit while the switch is on. The list isn't fetched in
  * pages, so nothing is faked. See all and the x on each row are Instagram's and stay as they are.
+ *
+ * Its second switch, Hide Recent stories in Search (#1014), takes the Recent group off that screen
+ * when Instagram draws it as a row of story circles (RecentStoriesRow.kt): the group's header, the
+ * circles and Show more are never added, so no gap is left. A list of recent searches stays. When
+ * the group moved, the patch goes in without that switch.
  */
 @Suppress("unused")
 val showAllRecentSearchesPatch = bytecodePatch(
@@ -56,7 +62,14 @@ val showAllRecentSearchesPatch = bytecodePatch(
 
     execute {
         requireStatusMethod("allRecentSearches")
+        requireStatusMethod(RECENT_STORIES_STATUS)
         showAllRecents(findRecentLimits())
+        try {
+            hideRecentStoriesRows(findRecentStoriesRows())
+            enableStatus(RECENT_STORIES_STATUS)
+        } catch (moved: PatchException) {
+            patchLog.warning("${moved.message}. Show all recent searches goes in without Hide Recent stories in Search.")
+        }
         enableStatus("allRecentSearches")
     }
 }

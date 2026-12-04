@@ -936,6 +936,13 @@ start-call Lapp/hushgram/extension/instagram/explore/RecentSearches;->keep()Z in
 shared-call Lapp/hushgram/extension/instagram/explore/RecentSearches;->keep()Z in instance (Lcom/instagram/common/session/UserSession;Ljava/lang/String;Ljava/lang/String;I)V holding fbsearch/register_recent_search_click/
 start-call Lapp/hushgram/extension/instagram/explore/RecentSearches;->keep()Z in instance (Ljava/lang/Object;)V calling instance Ljava/util/List;->add(ILjava/lang/Object;)V class-holding RecentSearchCache Error\ssaving\srecent\ssearches.\sClearing\sresults.
 shared-call Lapp/hushgram/extension/instagram/explore/RecentSearches;->keep()Z in instance (Ljava/lang/Object;)V calling instance Ljava/util/List;->add(ILjava/lang/Object;)V class-holding RecentSearchCache Error\ssaving\srecent\ssearches.\sClearing\sresults.
+#
+# Show all recent searches' second switch, Hide Recent stories in Search (#1014), hands the empty
+# search screen's row-of-circles flag to RecentSearches.hidesStoryRow(int) in front of the Recent
+# group's isEmpty test, in the builder loading "null_state_recent" and "show_more_recents" (0GZI.A00
+# on 457's 386314341), and a yes skips the group. Left out, the circles stay with the switch on;
+# twice or elsewhere, it isn't the check the patch wrote. RecentStoriesRowHookTest checks each build.
+once-call Lapp/hushgram/extension/instagram/explore/RecentSearches;->hidesStoryRow(I)Z in static (L*;L*;Ljava/util/List;Z)L*; holding null_state_recent show_more_recents
 # Group Instagram's notifications sends every notification Instagram posts to NotificationGroups,
 # which posts it in HushGram's group while the switch is on and as Instagram built it while it's
 # off. One left in Instagram's code is a notification that never joins the group. Every cancel goes

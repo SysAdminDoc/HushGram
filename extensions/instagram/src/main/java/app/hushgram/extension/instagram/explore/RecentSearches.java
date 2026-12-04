@@ -8,6 +8,7 @@ import java.util.function.BooleanSupplier;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.HushgramPause;
@@ -41,6 +42,12 @@ public final class RecentSearches {
 
     /** What's counted for each time the screen listed every recent search. */
     static final String LISTED = "listed every recent search";
+
+    /** The step a failure is reported under when the Recent row of story circles is weighed. */
+    static final String STORY_ROW = "hide the Recent row of story circles";
+
+    /** What's counted for each time the screen left its Recent row of story circles out. */
+    static final String STORY_ROW_HIDDEN = "Recent story rows hidden";
 
     private RecentSearches() {
     }
@@ -82,6 +89,34 @@ public final class RecentSearches {
             HookStatus.threw(FamilyNames.ALL_RECENT_SEARCHES, LIST, failure);
             return cap;
         }
+    }
+
+    /**
+     * Injected in front of the empty search screen's test for an empty Recent group (#1014), with
+     * Instagram's flag for drawing the group as a row of story circles. Answers true while Hide Recent
+     * stories in Search is on and the group is drawn that way, and the screen then skips the whole
+     * group as if it were empty: its header, the circles and Show more, so no gap is left. A group
+     * drawn as a list of searches stays. Never throws.
+     */
+    public static boolean hidesStoryRow(int circles) {
+        return hidesStoryRow(circles, RecentSearches::storyRowOn);
+    }
+
+    static boolean hidesStoryRow(int circles, BooleanSupplier on) {
+        try {
+            HookStatus.invoked(FamilyNames.ALL_RECENT_SEARCHES);
+            if (circles == 0 || !on.getAsBoolean()) return false;
+            Logger.printDebug(() -> "Hide Recent stories in Search: leaves the Recent row of story circles out");
+            HookStatus.counted(FamilyNames.ALL_RECENT_SEARCHES, STORY_ROW_HIDDEN);
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.ALL_RECENT_SEARCHES, STORY_ROW, failure);
+            return false;
+        }
+    }
+
+    private static boolean storyRowOn() {
+        return Utils.settingsReady() && !HushgramPause.isPaused() && Settings.HIDE_SEARCH_RECENT_STORIES.get();
     }
 
     private static boolean showAllOn() {

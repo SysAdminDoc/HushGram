@@ -3693,3 +3693,7 @@ Turn on Expand captions on reels to use this choice.	Ative Expandir legendas nos
 Endless carousel	Carrossel infinito
 # context: Feed settings: the help line of the Endless carousel switch (#1009). A page is one photo or video of a carousel post.
 Swipe past a carousel post's last page to go back to its first, or back from the first to reach the last.	Deslize além da última página de uma publicação em carrossel para voltar à primeira, ou para trás a partir da primeira para chegar à última.
+# context: Hide Recent stories in Search switch under Explore, right under Show all recent searches; Recent is Instagram's group on Search's screen before you type, here drawn as a row of story circles
+Hide Recent stories in Search	Ocultar stories recentes na Pesquisa
+# context: Summary of Hide Recent stories in Search under Explore; the Recent group's header goes with its row of story circles, and recent searches drawn as a plain list are kept
+Takes the Recent row of story circles off Search before you type, header and all. Recent searches shown as a list stay.	Tira da Pesquisa a fileira de círculos de stories de Recentes antes de você digitar, com o título. Pesquisas recentes mostradas como lista continuam.

@@ -3692,3 +3692,7 @@ Turn on Expand captions on reels to use this choice.	이 옵션을 사용하려�
 Endless carousel	끝없는 캐러셀
 # context: Feed settings: the help line of the Endless carousel switch (#1009). A page is one photo or video of a carousel post.
 Swipe past a carousel post's last page to go back to its first, or back from the first to reach the last.	캐러셀 게시물의 마지막 페이지에서 더 넘기면 첫 페이지로 돌아가고, 첫 페이지에서 뒤로 넘기면 마지막 페이지로 갑니다.
+# context: Hide Recent stories in Search switch under Explore, right under Show all recent searches; Recent is Instagram's group on Search's screen before you type, here drawn as a row of story circles
+Hide Recent stories in Search	검색에서 최근 스토리 숨기기
+# context: Summary of Hide Recent stories in Search under Explore; the Recent group's header goes with its row of story circles, and recent searches drawn as a plain list are kept
+Takes the Recent row of story circles off Search before you type, header and all. Recent searches shown as a list stay.	입력하기 전 검색 화면에서 최근 항목의 스토리 원 줄을 제목까지 없앱니다. 목록으로 표시되는 최근 검색은 그대로 둡니다.

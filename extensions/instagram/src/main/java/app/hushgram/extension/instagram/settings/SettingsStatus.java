@@ -224,6 +224,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by Show all recent searches when Search's Recent row of story circles was found too. */
+    public static boolean searchRecentStories() {
+        return false;
+    }
+
     public static boolean exploreMenu() {
         return false;
     }

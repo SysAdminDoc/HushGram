@@ -66,6 +66,12 @@ final class ExploreCategory {
                         L10n.t("Show all recent searches"),
                         L10n.t("Lists every recent search under the search bar, not just the first few. See all and "
                                 + "the x on each row work as before.")));
+                if (PatchFamily.searchRecentStoriesInBuild()) {
+                    explore.addPreference(toggle(context, Settings.HIDE_SEARCH_RECENT_STORIES,
+                            L10n.t("Hide Recent stories in Search"),
+                            L10n.t("Takes the Recent row of story circles off Search before you type, header and all. "
+                                    + "Recent searches shown as a list stay.")));
+                }
             }
             if (build.contains(PatchFamily.EXPLORE_MENU)) {
                 explore.addPreference(toggle(context, Settings.EXPLORE_WITHOUT_PERSONALIZATION,

@@ -3608,3 +3608,7 @@ Turn on Expand captions on reels to use this choice.	Hãy bật Mở rộng chú
 Endless carousel	Ảnh nhiều trang vô tận
 # context: Feed settings: the help line of the Endless carousel switch (#1009). A page is one photo or video of a carousel post.
 Swipe past a carousel post's last page to go back to its first, or back from the first to reach the last.	Vuốt qua trang cuối của bài viết dạng băng chuyền để quay về trang đầu, hoặc vuốt lùi từ trang đầu để tới trang cuối.
+# context: Hide Recent stories in Search switch under Explore, right under Show all recent searches; Recent is Instagram's group on Search's screen before you type, here drawn as a row of story circles
+Hide Recent stories in Search	Ẩn tin gần đây trong Tìm kiếm
+# context: Summary of Hide Recent stories in Search under Explore; the Recent group's header goes with its row of story circles, and recent searches drawn as a plain list are kept
+Takes the Recent row of story circles off Search before you type, header and all. Recent searches shown as a list stay.	Bỏ hàng vòng tròn tin Gần đây khỏi Tìm kiếm trước khi bạn gõ, cả tiêu đề. Các tìm kiếm gần đây hiện dạng danh sách vẫn giữ nguyên.

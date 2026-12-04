@@ -2346,6 +2346,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_show_all_recent_searches", FALSE);
 
     /**
+     * Search's empty screen leaves out its Recent group when Instagram draws it as a row of story
+     * circles, header and all (#1014, {@link app.hushgram.extension.instagram.explore.RecentSearches#hidesStoryRow}).
+     * Recent searches drawn as a list stay. Read each time the screen is built. Off to start.
+     */
+    public static final BooleanSetting HIDE_SEARCH_RECENT_STORIES =
+            new BooleanSetting("hushgram_hide_search_recent_stories", FALSE);
+
+    /**
      * Explore asks for the grid that isn't personalized each time it opens, on any account (#311),
      * and the ten-minute switch back is skipped. Instagram only promises that grid in the EU
      * ({@link app.hushgram.extension.instagram.explore.ExploreMenu}). Read each time Explore

@@ -3696,3 +3696,7 @@ Turn on Expand captions on reels to use this choice.	請啟用「展開 Reels �
 Endless carousel	無限輪播
 # context: Feed settings: the help line of the Endless carousel switch (#1009). A page is one photo or video of a carousel post.
 Swipe past a carousel post's last page to go back to its first, or back from the first to reach the last.	在輪播貼文的最後一頁繼續滑動可回到第一頁，在第一頁往回滑動可到最後一頁。
+# context: Hide Recent stories in Search switch under Explore, right under Show all recent searches; Recent is Instagram's group on Search's screen before you type, here drawn as a row of story circles
+Hide Recent stories in Search	在搜尋中隱藏最近的限時動態
+# context: Summary of Hide Recent stories in Search under Explore; the Recent group's header goes with its row of story circles, and recent searches drawn as a plain list are kept
+Takes the Recent row of story circles off Search before you type, header and all. Recent searches shown as a list stay.	在你輸入前，從搜尋移除「最近」的限時動態圓圈列，連同標題。以清單顯示的最近搜尋會保留。

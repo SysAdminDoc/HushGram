@@ -3231,3 +3231,7 @@ Turn on Expand captions on reels to use this choice.	شغّل توسيع الت�
 Endless carousel	مجموعة بلا نهاية
 # context: Feed settings: the help line of the Endless carousel switch (#1009). A page is one photo or video of a carousel post.
 Swipe past a carousel post's last page to go back to its first, or back from the first to reach the last.	اسحب بعد الصفحة الأخيرة في منشور شرائح للعودة إلى الأولى، أو للخلف من الأولى للوصول إلى الأخيرة.
+# context: Hide Recent stories in Search switch under Explore, right under Show all recent searches; Recent is Instagram's group on Search's screen before you type, here drawn as a row of story circles
+Hide Recent stories in Search	إخفاء القصص الأخيرة في البحث
+# context: Summary of Hide Recent stories in Search under Explore; the Recent group's header goes with its row of story circles, and recent searches drawn as a plain list are kept
+Takes the Recent row of story circles off Search before you type, header and all. Recent searches shown as a list stay.	يزيل صف دوائر القصص في «الأخيرة» من البحث قبل أن تكتب، مع عنوانه. تبقى عمليات البحث الأخيرة المعروضة كقائمة.
