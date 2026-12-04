@@ -1391,12 +1391,17 @@ public final class MessagesLock {
                         () -> phoneCheck(activity, keyguard, confirmed, notConfirmed)));
     }
 
-    /** One ask's prompt: the phone's lock in it, or with [biometricsOnly] a Cancel button in its place. */
+    /**
+     * One ask's prompt: the phone's lock in it, or with [biometricsOnly] a Cancel button in its place.
+     * Opening Instagram or a chat is already the user's say-so, so a face match unlocks at once
+     * instead of waiting on a Confirm tap (#1011).
+     */
     @RequiresApi(30)
     static BiometricPrompt promptFor(Activity activity, boolean biometricsOnly, Runnable notConfirmed) {
         BiometricPrompt.Builder builder = new BiometricPrompt.Builder(activity)
                 .setTitle(askTitle())
-                .setAllowedAuthenticators(authenticators(biometricsOnly));
+                .setAllowedAuthenticators(authenticators(biometricsOnly))
+                .setConfirmationRequired(false);
         // A prompt without the phone's lock must have a button to say no with.
         if (biometricsOnly) builder.setNegativeButton(L10n.t("Cancel"), activity.getMainExecutor(), (dialog, which) -> notConfirmed.run());
         return builder.build();

@@ -1028,6 +1028,16 @@ public class MessagesLockTest {
         }
     }
 
+    /** A face match unlocks on its own, with no Confirm button to tap after it (#1011). */
+    @Test
+    @Config(sdk = 37)
+    public void aFaceMatchNeedsNoConfirmTap() {
+        try (ActivityController<Activity> host = Robolectric.buildActivity(Activity.class).setup()) {
+            assertFalse(MessagesLock.promptFor(host.get(), true, () -> { }).isConfirmationRequired());
+            assertFalse(MessagesLock.promptFor(host.get(), false, () -> { }).isConfirmationRequired());
+        }
+    }
+
     /**
      * The prompt's answer: a match unlocks, an error with Instagram gone leaves the cover and opens
      * nothing (audit A3), one in front goes on to the phone's check, and Fingerprint or face only
