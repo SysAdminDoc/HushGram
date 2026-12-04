@@ -8,6 +8,7 @@ import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
 
+import app.hushgram.extension.instagram.download.ReelSpeedButton;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
@@ -123,7 +124,7 @@ public final class ReelSpeed {
     public static void speedSet(float speed) {
         try {
             HookStatus.invoked(FAMILY);
-            playing = speed;
+            played(speed);
             if (!on()) {
                 drop();
                 return;
@@ -259,7 +260,7 @@ public final class ReelSpeed {
             if (player != null) {
                 WeakReference<Object> held = onScreen;
                 // Another player starts at normal speed until something sets it.
-                if (held == null || held.get() != player) playing = NORMAL;
+                if (held == null || held.get() != player) played(NORMAL);
                 onScreen = new WeakReference<>(player);
             }
             if (!on()) {
@@ -274,12 +275,12 @@ public final class ReelSpeed {
             HookStatus.bound(FAMILY, "reel start");
             if (item != null && access.ad(item)) {
                 access.setSpeed(player, NORMAL);
-                playing = NORMAL;
+                played(NORMAL);
                 Logger.printDebug(() -> "Reel speed: an ad started, set back to normal speed");
                 return;
             }
             access.setSpeed(player, speed);
-            playing = speed;
+            played(speed);
             HookStatus.counted(FAMILY, APPLIED);
             Logger.printDebug(() -> "Reel speed: a reel started, set to the kept " + speed + "x");
         } catch (Throwable failure) {
@@ -301,7 +302,7 @@ public final class ReelSpeed {
             Object player = held == null ? null : held.get();
             if (player == null) return false;
             access.setSpeed(player, speed);
-            playing = speed;
+            played(speed);
             boolean keep = on();
             if (keep) {
                 synchronized (LOCK) {
@@ -321,6 +322,13 @@ public final class ReelSpeed {
     /** The speed the reel on screen plays at, as far as this class saw it set. */
     public static float playing() {
         return playing;
+    }
+
+    /** The reel on screen plays at [speed] now: the speed icon's text redraws when it changed (#990). */
+    private static void played(float speed) {
+        boolean changed = !same(playing, speed);
+        playing = speed;
+        if (changed) ReelSpeedButton.refresh();
     }
 
     // ------------------------------------------------------------------ the rule

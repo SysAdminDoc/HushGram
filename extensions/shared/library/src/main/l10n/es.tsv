@@ -3646,3 +3646,17 @@ Turns off two helpers Instagram uses to keep running after you leave it. Android
 On	Activado
 # context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
 Picture: %1$s, %2$s, then %3$s	Imagen: %1$s, %2$s y luego %3$s
+# context: Reels settings: a switch under Speed button on reels; the speed icon then shows the speed as text, such as 1.5x (#990)
+Show the speed on the button	Mostrar la velocidad en el botón
+# context: Summary of Show the speed on the button; the dial is the speed icon's own picture
+The speed icon shows the speed the reel plays at, like 1x or 1.5x, in place of its dial.	El icono de velocidad muestra la velocidad a la que se reproduce el reel, como 1x o 1.5x, en lugar de su dial.
+# context: Reels settings: a switch under Speed button on reels; a tap on the speed icon then goes to the next picked speed (#990)
+Tap to step through speeds	Tocar para pasar de una velocidad a otra
+# context: Summary of Tap to step through speeds; below is the row Speeds to step through
+A tap on the speed icon goes to the next of the speeds you pick below. A long press opens every speed.	Un toque en el icono de velocidad pasa a la siguiente de las velocidades que elijas abajo. Mantenerlo pulsado abre todas las velocidades.
+# context: Reels settings: a row and its dialog title listing the speeds a tap on the speed icon goes through (#990)
+Speeds to step through	Velocidades para pasar
+# context: Summary of Speeds to step through; %1$s is the picked speeds with commas between, such as 1x, 1.5x, 2x
+A tap goes through %1$s, then starts over.	Un toque pasa por %1$s y luego vuelve a empezar.
+# context: Toast when someone unticks one of the last two speeds in Speeds to step through
+Keep at least two speeds.	Deja al menos dos velocidades.

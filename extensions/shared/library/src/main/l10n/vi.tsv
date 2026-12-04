@@ -3561,3 +3561,17 @@ Turns off two helpers Instagram uses to keep running after you leave it. Android
 On	Bật
 # context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
 Picture: %1$s, %2$s, then %3$s	Hình: %1$s, %2$s, rồi %3$s
+# context: Reels settings: a switch under Speed button on reels; the speed icon then shows the speed as text, such as 1.5x (#990)
+Show the speed on the button	Hiện tốc độ trên nút
+# context: Summary of Show the speed on the button; the dial is the speed icon's own picture
+The speed icon shows the speed the reel plays at, like 1x or 1.5x, in place of its dial.	Biểu tượng tốc độ hiện tốc độ reel đang phát, như 1x hoặc 1.5x, thay cho hình mặt đồng hồ.
+# context: Reels settings: a switch under Speed button on reels; a tap on the speed icon then goes to the next picked speed (#990)
+Tap to step through speeds	Chạm để chuyển lần lượt các tốc độ
+# context: Summary of Tap to step through speeds; below is the row Speeds to step through
+A tap on the speed icon goes to the next of the speeds you pick below. A long press opens every speed.	Chạm vào biểu tượng tốc độ để chuyển sang tốc độ kế tiếp trong các tốc độ bạn chọn bên dưới. Nhấn giữ để mở mọi tốc độ.
+# context: Reels settings: a row and its dialog title listing the speeds a tap on the speed icon goes through (#990)
+Speeds to step through	Các tốc độ để chuyển qua
+# context: Summary of Speeds to step through; %1$s is the picked speeds with commas between, such as 1x, 1.5x, 2x
+A tap goes through %1$s, then starts over.	Mỗi lần chạm sẽ chuyển qua %1$s, rồi bắt đầu lại.
+# context: Toast when someone unticks one of the last two speeds in Speeds to step through
+Keep at least two speeds.	Giữ ít nhất hai tốc độ.

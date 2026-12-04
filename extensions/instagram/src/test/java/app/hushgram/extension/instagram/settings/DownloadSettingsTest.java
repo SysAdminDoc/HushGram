@@ -351,7 +351,30 @@ public class DownloadSettingsTest {
             assertFalse("it starts off", ((SwitchPreference) full).isChecked());
             List<Preference> rows = rowsOf(page);
             assertEquals(indexOfKey(rows, Settings.TEXT_BUTTON_ON_REELS.key) + 1, indexOfKey(rows, Settings.SPEED_BUTTON_ON_REELS.key));
-            assertEquals(indexOfKey(rows, Settings.SPEED_BUTTON_ON_REELS.key) + 1, indexOfKey(rows, Settings.FULL_SCREEN_BUTTON_ON_REELS.key));
+            // #990: the speed icon's own rows sit under it, before Full screen.
+            int speedAt = indexOfKey(rows, Settings.SPEED_BUTTON_ON_REELS.key);
+            assertEquals(speedAt + 1, indexOfKey(rows, Settings.SPEED_ON_BUTTON.key));
+            assertEquals(speedAt + 2, indexOfKey(rows, Settings.SPEED_BUTTON_STEPS.key));
+            assertEquals(speedAt + 3, indexOfKey(rows, Settings.SPEED_STEP_LIST.key));
+            assertEquals(speedAt + 4, indexOfKey(rows, Settings.FULL_SCREEN_BUTTON_ON_REELS.key));
+            Preference shows = reels.findPreference(Settings.SPEED_ON_BUTTON.key);
+            Preference steps = reels.findPreference(Settings.SPEED_BUTTON_STEPS.key);
+            Preference list = reels.findPreference(Settings.SPEED_STEP_LIST.key);
+            assertEquals("Show the speed on the button", String.valueOf(shows.getTitle()));
+            assertEquals("Tap to step through speeds", String.valueOf(steps.getTitle()));
+            assertEquals("Speeds to step through", String.valueOf(list.getTitle()));
+            assertEquals("A tap goes through 1x, 1.5x, 2x, then starts over.", String.valueOf(list.getSummary())
+                    .replace(String.valueOf((char) 0x2068), "").replace(String.valueOf((char) 0x2069), ""));
+            assertFalse("both start off", ((SwitchPreference) shows).isChecked() || ((SwitchPreference) steps).isChecked());
+            assertFalse("they wait for the speed button", shows.isEnabled() || steps.isEnabled() || list.isEnabled());
+            ((SwitchPreference) speed).setChecked(true);
+            ShadowLooper.idleMainLooper();
+            assertTrue(shows.isEnabled() && steps.isEnabled());
+            assertFalse("the list waits for Tap to step through speeds", list.isEnabled());
+            ((SwitchPreference) steps).setChecked(true);
+            ShadowLooper.idleMainLooper();
+            assertTrue(list.isEnabled());
+            assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SPEED_STEP_LIST.key));
             ((SwitchPreference) page.findPreference(Settings.DOWNLOAD_REELS.key)).setChecked(false);
             ShadowLooper.idleMainLooper();
             assertTrue("neither waits for Download on reels", speed.isEnabled() && full.isEnabled());

@@ -565,6 +565,13 @@ final class ReelsCategory {
                 reels.add(toggle(context, Settings.SPEED_BUTTON_ON_REELS, L10n.t("Speed button on reels"),
                         L10n.t("Puts a speed icon beside a reel. Tap it to pick a speed from 0.5x to 3x. With Keep "
                                 + "the reel speed on, the next reels play at it too.")));
+                reels.add(toggle(context, Settings.SPEED_ON_BUTTON, L10n.t("Show the speed on the button"),
+                        L10n.t("The speed icon shows the speed the reel plays at, like 1x or 1.5x, in place of its "
+                                + "dial.")));
+                reels.add(toggle(context, Settings.SPEED_BUTTON_STEPS, L10n.t("Tap to step through speeds"),
+                        L10n.t("A tap on the speed icon goes to the next of the speeds you pick below. A long press "
+                                + "opens every speed.")));
+                reels.add(page.speedStepsRow(context));
             }
             if (build.contains(PatchFamily.REEL_DECLUTTER)) {
                 reels.add(toggle(context, Settings.FULL_SCREEN_BUTTON_ON_REELS, L10n.t("Full screen button on reels"),

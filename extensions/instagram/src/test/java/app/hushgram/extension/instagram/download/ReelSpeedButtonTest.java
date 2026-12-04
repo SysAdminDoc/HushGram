@@ -4,6 +4,7 @@
  */
 package app.hushgram.extension.instagram.download;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -13,6 +14,8 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.Drawable;
@@ -42,6 +45,7 @@ import org.robolectric.shadows.ShadowToast;
 import kotlin.jvm.functions.Function1;
 
 import app.hushgram.extension.instagram.reels.HiddenSounds;
+import app.hushgram.extension.instagram.reels.ReelSpeed;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -98,8 +102,15 @@ public class ReelSpeedButtonTest {
         Drawable drawable;
         CharSequence description;
         Function1<Object, Object> click;
+        Function1<Object, Object> hold;
         long margin;
         int moreTop;
+
+        @Override public Object heldIcon(Drawable drawable, CharSequence description, Function1<Object, Object> click,
+                                         Function1<Object, Object> hold, long size, long margin) {
+            this.hold = hold;
+            return icon(drawable, description, click, size, margin);
+        }
 
         @Override public Object item(Object column) {
             return ((Column) column).item;
@@ -213,6 +224,9 @@ public class ReelSpeedButtonTest {
         ReelTextButton.resetForTests();
         ReelSpeedButton.resetForTests();
         Settings.SPEED_BUTTON_ON_REELS.resetToDefault();
+        Settings.SPEED_ON_BUTTON.resetToDefault();
+        Settings.SPEED_BUTTON_STEPS.resetToDefault();
+        Settings.SPEED_STEP_LIST.resetToDefault();
         Settings.TEXT_BUTTON_ON_REELS.resetToDefault();
         Settings.HIDE_SOUND_REELS.resetToDefault();
         Settings.REEL_BLOCK_BUTTON.resetToDefault();
@@ -359,6 +373,152 @@ public class ReelSpeedButtonTest {
         Settings.TEXT_BUTTON_ON_REELS.save(true);
         ReelSpeedButton.lithoAboveMore(column, null, 124, eightDp);
         assertEquals("a Lens icon this build can't draw leaves it last", ReelDownloadButton.PX_BITS | 46, bridge.margin);
+    }
+
+    /** #990: the two switches under Speed button on reels start off and do nothing while it's off. */
+    @Test
+    public void theSpeedIconsOwnSwitchesStartOffAndWaitForIt() {
+        assertEquals(Boolean.FALSE, Settings.SPEED_ON_BUTTON.defaultValue);
+        assertEquals(Boolean.FALSE, Settings.SPEED_BUTTON_STEPS.defaultValue);
+        assertEquals("1,1.5,2", Settings.SPEED_STEP_LIST.defaultValue);
+        assertFalse(ReelSpeedButton.showsSpeed());
+        assertFalse(ReelSpeedButton.stepping());
+        Settings.SPEED_ON_BUTTON.save(true);
+        Settings.SPEED_BUTTON_STEPS.save(true);
+        assertTrue(ReelSpeedButton.showsSpeed());
+        assertTrue(ReelSpeedButton.stepping());
+        Settings.SPEED_BUTTON_ON_REELS.save(false);
+        assertFalse("the label waits for the speed button", ReelSpeedButton.showsSpeed());
+        assertFalse("so does a tap that steps", ReelSpeedButton.stepping());
+        assertNull(ReelSpeedButton.litho(reel(), null, 120, 30));
+        assertEquals(0, bridge.icons);
+    }
+
+    /** #990: with Show the speed on the button on, the icon draws the speed playing and TalkBack reads it. */
+    @Test
+    public void theButtonShowsTheSpeedPlaying() {
+        speed.playing = 1.5f;
+        ReelSpeedButton.litho(reel(), null, 120, 30);
+        assertFalse("off, the dial stays", bridge.drawable instanceof ReelSpeedButton.SpeedText);
+        assertEquals("Playback speed", String.valueOf(bridge.description));
+        Settings.SPEED_ON_BUTTON.save(true);
+        ReelSpeedButton.litho(reel(), null, 120, 30);
+        assertTrue(bridge.drawable instanceof ReelSpeedButton.SpeedText);
+        ReelSpeedButton.SpeedText text = (ReelSpeedButton.SpeedText) bridge.drawable;
+        assertEquals("1.5x", text.text());
+        assertEquals("Playback speed, 1.5x", String.valueOf(bridge.description));
+        assertEquals("it takes the glyph's box", text.glyph.getIntrinsicWidth(), text.getIntrinsicWidth());
+        speed.playing = 1f;
+        assertEquals("1x", text.text());
+        speed.playing = 2f;
+        assertEquals("2x", text.text());
+
+        View icon = new View(activity);
+        icon.setBackground(text);
+        text.setBounds(0, 0, 40, 40);
+        text.draw(new Canvas(Bitmap.createBitmap(40, 40, Bitmap.Config.ARGB_8888)));
+        assertEquals("the view reads the speed it draws", "Playback speed, 2x", String.valueOf(icon.getContentDescription()));
+    }
+
+    /** #990: a speed change redraws every label on screen once, ReelSpeed's own hook included (hold, lock, next reel). */
+    @Test
+    public void aSpeedChangeRedrawsTheLabels() {
+        Settings.SPEED_ON_BUTTON.save(true);
+        ReelSpeedButton.speed = ReelSpeedButton.PATCHED;
+        try {
+            ReelSpeed.speedSet(1f);
+            ShadowLooper.idleMainLooper();
+            ReelSpeedButton.litho(reel(), null, 120, 30);
+            ReelSpeedButton.SpeedText text = (ReelSpeedButton.SpeedText) bridge.drawable;
+            int[] redraws = {0};
+            text.setCallback(new Drawable.Callback() {
+                @Override public void invalidateDrawable(Drawable who) {
+                    redraws[0]++;
+                }
+
+                @Override public void scheduleDrawable(Drawable who, Runnable what, long when) {
+                }
+
+                @Override public void unscheduleDrawable(Drawable who, Runnable what) {
+                }
+            });
+            ReelSpeed.speedSet(2f);
+            ReelSpeed.speedSet(2f);
+            ShadowLooper.idleMainLooper();
+            assertEquals("one redraw for one change", 1, redraws[0]);
+            assertEquals("2x", text.text());
+            ReelSpeed.speedSet(1f);
+            ReelSpeedButton.refresh();
+            ShadowLooper.idleMainLooper();
+            assertEquals("a second ask while one waits adds none", 2, redraws[0]);
+            assertEquals("1x", text.text());
+        } finally {
+            ReelSpeed.speedSet(1f);
+        }
+        for (int i = 0; i < ReelSpeedButton.REMEMBERED + 3; i++) ReelSpeedButton.litho(reel(), null, 120, 30);
+        assertEquals("only the last few are kept", ReelSpeedButton.REMEMBERED, ReelSpeedButton.rememberedForTests());
+    }
+
+    /** #990: with Tap to step through speeds on, a tap goes to the next picked speed and starts over after the last. */
+    @Test
+    public void aTapStepsThroughThePickedSpeeds() {
+        List<Float> shown = new ArrayList<>();
+        ReelSpeedButton.menus = (anchor, playing, chosen) -> shown.add(playing);
+        Settings.SPEED_BUTTON_STEPS.save(true);
+        ReelSpeedButton.litho(reel(), null, 120, 30);
+        assertNotNull("a long press goes with it", bridge.hold);
+        View icon = iconOnPage();
+        bridge.click.invoke(icon);
+        bridge.click.invoke(icon);
+        bridge.click.invoke(icon);
+        assertEquals(List.of(1.5f, 2f, 1f), speed.chosen);
+        assertTrue("a tap opens no menu", shown.isEmpty());
+        assertEquals(Boolean.TRUE, bridge.hold.invoke(icon));
+        assertEquals("a long press opens every speed", List.of(1f), shown);
+        assertTrue(HookStatus.report(), HookStatus.report().contains(ReelSpeedButton.COUNT_STEPPED));
+
+        Settings.SPEED_STEP_LIST.save("0.5,2.5,3");
+        speed.chosen.clear();
+        bridge.click.invoke(icon);
+        bridge.click.invoke(icon);
+        bridge.click.invoke(icon);
+        assertEquals("the speeds picked in the list", List.of(2.5f, 3f, 0.5f), speed.chosen);
+
+        speed.takes = false;
+        bridge.click.invoke(icon);
+        assertEquals("Speed didn't change", ShadowToast.getTextOfLatestToast());
+    }
+
+    /** #990: with it off, a tap opens the menu as before and the icon has no long press of its own. */
+    @Test
+    public void offATapStillOpensTheMenu() {
+        List<Float> shown = new ArrayList<>();
+        ReelSpeedButton.menus = (anchor, playing, chosen) -> shown.add(playing);
+        ReelSpeedButton.litho(reel(), null, 120, 30);
+        assertNull(bridge.hold);
+        bridge.click.invoke(iconOnPage());
+        assertEquals(List.of(1f), shown);
+        assertTrue(speed.chosen.isEmpty());
+        Settings.SPEED_BUTTON_STEPS.save(true);
+        Settings.SPEED_BUTTON_ON_REELS.save(false);
+        bridge.click.invoke(iconOnPage());
+        assertEquals("with the icon's switch off, a tap does nothing", List.of(1f), shown);
+        assertTrue(speed.chosen.isEmpty());
+    }
+
+    /** #990: the saved list reads back in the menu's order, each speed once, and fewer than two falls back. */
+    @Test
+    public void theStepListReadsBackInTheMenusOrder() {
+        assertEquals(List.of(1f, 1.5f, 2f), ReelSpeedButton.parse("2, 1.5,1,1,9,x"));
+        assertEquals("1,1.5,2", ReelSpeedButton.join(ReelSpeedButton.parse("2,1,1.5")));
+        assertTrue(ReelSpeedButton.parse(null).isEmpty());
+        assertArrayEquals(new float[]{1f, 1.5f, 2f}, ReelSpeedButton.stepsOf("3"), 0f);
+        assertArrayEquals(new float[]{0.5f, 3f}, ReelSpeedButton.stepsOf("3,0.5"), 0f);
+        float[] steps = {1f, 1.5f, 2f};
+        assertEquals(1.5f, ReelSpeedButton.next(1f, steps), 0f);
+        assertEquals("a speed between steps goes to the next one up", 2f, ReelSpeedButton.next(1.75f, steps), 0f);
+        assertEquals("after the last, the first", 1f, ReelSpeedButton.next(3f, steps), 0f);
+        assertEquals("0.5x", ReelSpeedButton.labelOf(0.5f));
     }
 
     @Test

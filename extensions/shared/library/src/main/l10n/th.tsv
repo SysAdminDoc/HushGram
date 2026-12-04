@@ -3643,3 +3643,17 @@ Turns off two helpers Instagram uses to keep running after you leave it. Android
 On	เปิด
 # context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
 Picture: %1$s, %2$s, then %3$s	ภาพ: %1$s, %2$s แล้ว %3$s
+# context: Reels settings: a switch under Speed button on reels; the speed icon then shows the speed as text, such as 1.5x (#990)
+Show the speed on the button	แสดงความเร็วบนปุ่ม
+# context: Summary of Show the speed on the button; the dial is the speed icon's own picture
+The speed icon shows the speed the reel plays at, like 1x or 1.5x, in place of its dial.	ไอคอนความเร็วจะแสดงความเร็วที่รีลส์กำลังเล่น เช่น 1x หรือ 1.5x แทนรูปหน้าปัด
+# context: Reels settings: a switch under Speed button on reels; a tap on the speed icon then goes to the next picked speed (#990)
+Tap to step through speeds	แตะเพื่อเปลี่ยนความเร็วทีละขั้น
+# context: Summary of Tap to step through speeds; below is the row Speeds to step through
+A tap on the speed icon goes to the next of the speeds you pick below. A long press opens every speed.	แตะไอคอนความเร็วเพื่อไปยังความเร็วถัดไปจากที่คุณเลือกด้านล่าง กดค้างเพื่อเปิดความเร็วทั้งหมด
+# context: Reels settings: a row and its dialog title listing the speeds a tap on the speed icon goes through (#990)
+Speeds to step through	ความเร็วที่จะสลับไป
+# context: Summary of Speeds to step through; %1$s is the picked speeds with commas between, such as 1x, 1.5x, 2x
+A tap goes through %1$s, then starts over.	การแตะจะสลับไปตาม %1$s แล้วเริ่มใหม่
+# context: Toast when someone unticks one of the last two speeds in Speeds to step through
+Keep at least two speeds.	เลือกความเร็วไว้อย่างน้อยสองค่า

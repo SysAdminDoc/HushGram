@@ -252,6 +252,33 @@ public class ConfigurationBackupTest {
                 ConfigurationBackup.eligible().containsKey(Settings.COMMENT_SAVE_FOLDER.key));
     }
 
+    /** #990: the speeds a tap on the speed icon steps through go out and come back, and a list it never saves stays out. */
+    @Test public void theSpeedIconsStepListExportsAndImports() throws Exception {
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SPEED_ON_BUTTON.key));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SPEED_BUTTON_STEPS.key));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SPEED_STEP_LIST.key));
+        Settings.SPEED_BUTTON_STEPS.save(true);
+        Settings.SPEED_STEP_LIST.save("0.5,1,2.5");
+        byte[] exported = ConfigurationBackup.export();
+        Settings.SPEED_BUTTON_STEPS.resetToDefault();
+        Settings.SPEED_STEP_LIST.resetToDefault();
+        assertEquals(0, ConfigurationBackup.restore(exported).skipped);
+        assertTrue(Settings.SPEED_BUTTON_STEPS.savedValue());
+        assertEquals("0.5,1,2.5", Settings.SPEED_STEP_LIST.savedValue());
+
+        for (String unclean : new String[]{"2,1", "1,abc", "1", "", "1,1.5,9"}) {
+            ConfigurationBackup.Result refused = ConfigurationBackup.restore(file(entry(Settings.HIDE_ADS.key, "boolean", false)
+                    + "," + entry(Settings.SPEED_STEP_LIST.key, "string", unclean)));
+            assertEquals(unclean, 1, refused.applied);
+            assertEquals(unclean, 1, refused.skipped);
+            assertEquals(unclean, "0.5,1,2.5", Settings.SPEED_STEP_LIST.savedValue());
+        }
+
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_DOWNLOAD);
+        assertFalse("no speed icon without Keep the reel speed",
+                ConfigurationBackup.eligible().containsKey(Settings.SPEED_STEP_LIST.key));
+    }
+
     @Test public void unknownAndAbsentFamilyKeysSkipWithoutChangingThemOrPause() throws Exception {
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS);
         Settings.DOWNLOAD_PHOTOS.save(false);

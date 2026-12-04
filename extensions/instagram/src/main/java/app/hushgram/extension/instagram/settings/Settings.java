@@ -5873,6 +5873,27 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting SPEED_BUTTON_ON_REELS = new BooleanSetting("hushgram_speed_button_on_reels", FALSE);
 
     /**
+     * The speed icon shows the speed the reel plays at as text, 1x or 1.5x, in place of its glyph
+     * (#990). Starts off, so the icon stays Instagram's speed glyph.
+     */
+    public static final BooleanSetting SPEED_ON_BUTTON =
+            new BooleanSetting("hushgram_speed_on_button", FALSE, parent(SPEED_BUTTON_ON_REELS));
+
+    /**
+     * A tap on the speed icon steps to the next speed in {@link #SPEED_STEP_LIST}, and a long press
+     * opens the menu of speeds (#990). Starts off, so a tap opens the menu.
+     */
+    public static final BooleanSetting SPEED_BUTTON_STEPS =
+            new BooleanSetting("hushgram_speed_button_steps", FALSE, parent(SPEED_BUTTON_ON_REELS));
+
+    /**
+     * The speeds a tap on the speed icon steps through, from the menu's, as "1,1.5,2" (#990). At
+     * least two stay picked.
+     */
+    public static final StringSetting SPEED_STEP_LIST =
+            new StringSetting("hushgram_speed_step_list", "1,1.5,2", parent(SPEED_BUTTON_STEPS));
+
+    /**
      * A Playback speed row in the menu a reel's three dots open, whose tap picks the reel's speed
      * from the same list as the speed icon (#553), so the icon can stay off. Starts off, so the menu
      * stays Instagram's own.

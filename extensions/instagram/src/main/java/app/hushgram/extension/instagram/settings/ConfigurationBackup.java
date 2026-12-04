@@ -30,6 +30,7 @@ import org.json.JSONObject;
 import androidx.annotation.Nullable;
 
 import app.hushgram.extension.instagram.download.FileNameTemplate;
+import app.hushgram.extension.instagram.download.ReelSpeedButton;
 import app.hushgram.extension.instagram.download.SaveFolder;
 import app.hushgram.extension.instagram.download.SavedProfiles;
 import app.hushgram.extension.instagram.direct.HeaderMenu;
@@ -379,6 +380,9 @@ public final class ConfigurationBackup {
             if (PatchFamily.KEEP_REEL_SPEED.inBuild()) {
                 settings.put(Settings.SPEED_BUTTON_ON_REELS.key, Settings.SPEED_BUTTON_ON_REELS);
                 settings.put(Settings.SPEED_IN_REEL_MENU.key, Settings.SPEED_IN_REEL_MENU);
+                settings.put(Settings.SPEED_ON_BUTTON.key, Settings.SPEED_ON_BUTTON);
+                settings.put(Settings.SPEED_BUTTON_STEPS.key, Settings.SPEED_BUTTON_STEPS);
+                settings.put(Settings.SPEED_STEP_LIST.key, Settings.SPEED_STEP_LIST);
             }
             if (PatchFamily.REEL_AUTO_SCROLL.inBuild()) {
                 settings.put(Settings.AUTO_SCROLL_IN_REEL_MENU.key, Settings.AUTO_SCROLL_IN_REEL_MENU);
@@ -717,6 +721,11 @@ public final class ConfigurationBackup {
         }
         // The message box buttons left off, as the names of Instagram's enum with commas between, in the order the dialog lists them.
         if (setting == Settings.HIDDEN_MESSAGE_BOX_BUTTONS) return text.equals(MessageBox.join(MessageBox.parse(text)));
+        // The speeds a tap on the speed icon steps through, in the menu's order, at least two of them (#990).
+        if (setting == Settings.SPEED_STEP_LIST) {
+            List<Float> speeds = ReelSpeedButton.parse(text);
+            return speeds.size() >= 2 && text.equals(ReelSpeedButton.join(speeds));
+        }
         // The chat's top bar buttons in its three-dot menu, by the names the list keeps them by, in the menu's order (#966).
         if (setting == Settings.CHAT_HEADER_MENU) return text.equals(HeaderMenu.join(HeaderMenu.parse(text)));
         // The three-dot menu items left out, as the names the list keeps them by with commas between, in the order it lists them.

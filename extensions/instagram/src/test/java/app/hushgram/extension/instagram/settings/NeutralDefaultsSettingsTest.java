@@ -132,7 +132,8 @@ public class NeutralDefaultsSettingsTest {
                 Settings.HIDE_CAPTIONS, Settings.HIDE_REEL_CAPTIONS, Settings.REEL_CAPTION_IN_COMMENTS, Settings.EXPAND_CAPTIONS, Settings.EXPAND_REEL_CAPTIONS, Settings.KEEP_HOME_TOP_BAR, Settings.SEE_THROUGH_HOME_TOP_BAR, Settings.KEEP_REELS_TOP_BAR, Settings.GLASS_TAB_BAR, Settings.SAVED_ON_PROFILE, Settings.SAVED_FAST_SCROLL, Settings.FAST_SCROLL_HOME, Settings.FAST_SCROLL_CHATS, Settings.HIDE_SAVED_NEW_COLLECTION, Settings.HIDE_SAVED_REELS_TAB, Settings.HIDE_EXPLORE_SAVED, Settings.HIDE_COMMENT_EMOJI_ROW, Settings.COMMENT_KEYBOARD_DOWN, Settings.HIDE_COMMENT_GIFS,Settings.HIDE_FEED_FOLLOW, Settings.HIDE_FEED_SUBSCRIBE, Settings.HIDE_FEED_AUDIO_ICON, Settings.HIDE_FEED_TAG_ICON, Settings.FEED_AUTO_SCROLL, Settings.HIDE_BLOCKED_POSTS, Settings.STOP_HEARTBEAT, Settings.STOP_UPLOAD_ALARM,
                 Settings.STOP_BACKGROUND_FETCH, Settings.STOP_GALLERY_SCAN, Settings.STOP_LEAVE_PREFETCH, Settings.ANSWER_ACCOUNT_CHECKS, Settings.STOP_BACKGROUND_HELPERS, Settings.HIDE_EDITS_LABEL, Settings.HIDE_FEED_HEADER_LINE, Settings.KEEP_FEED_HEADER_PLACE, Settings.HIDE_REEL_HEADER_LINE, Settings.HIDE_AI_HEADER_LABELS, Settings.HOME_REELS_BELOW_NAME, Settings.SAVE_IN_POST_MENU, Settings.HIDE_FEED_SAVE_BUTTON, Settings.HIDE_FEED_LIKE_BUTTON, Settings.HIDE_FEED_COUNTS, Settings.HIDE_LIKED_BY,
                 Settings.HIDE_REEL_LIKE_BUTTON, Settings.HIDE_REEL_COMMENT_BUTTON, Settings.HIDE_REEL_PAUSE_ICON, Settings.HIDE_LIVE_REELS, Settings.WATCH_AGAIN_IN_FEED, Settings.HIDE_WATCH_MORE_REELS, Settings.REEL_PROFILE_TAB_BAR, Settings.REEL_LINK_TAB_BAR,
-                Settings.HIDE_REEL_LIKE_COUNT, Settings.HIDE_REEL_COMMENT_COUNT, Settings.HIDE_REEL_REPOST_COUNT, Settings.HIDE_REEL_SHARE_COUNT, Settings.HIDE_REEL_SAVE_COUNT};
+                Settings.HIDE_REEL_LIKE_COUNT, Settings.HIDE_REEL_COMMENT_COUNT, Settings.HIDE_REEL_REPOST_COUNT, Settings.HIDE_REEL_SHARE_COUNT, Settings.HIDE_REEL_SAVE_COUNT,
+                Settings.SPEED_ON_BUTTON, Settings.SPEED_BUTTON_STEPS};
         restoreDefaults();
         BaseSettings.SAFE_MODE.save(false);
         HushgramPreferenceFragment.riskNoticeOffForTests = true;
@@ -190,6 +191,8 @@ public class NeutralDefaultsSettingsTest {
         assertEquals("no tab's long press opens Saved to start", NavigationTarget.OFF, Settings.SAVED_TAB_TARGET.defaultValue);
         assertEquals("no tab's long press opens a chat to start", NavigationTarget.OFF,
                 Settings.SHORTCUT_CHAT_TAB_TARGET.defaultValue);
+        assertEquals("a tap on the speed icon steps through 1x, 1.5x and 2x to start", "1,1.5,2",
+                Settings.SPEED_STEP_LIST.defaultValue);
         assertStockHooks();
     }
 

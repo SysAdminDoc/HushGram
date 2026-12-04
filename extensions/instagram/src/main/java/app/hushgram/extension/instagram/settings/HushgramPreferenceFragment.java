@@ -194,6 +194,7 @@ import app.hushgram.extension.instagram.download.PostDetails;
 import app.hushgram.extension.instagram.download.HoldFingers;
 import app.hushgram.extension.instagram.download.HoldTime;
 import app.hushgram.extension.instagram.download.ReelSoundButton;
+import app.hushgram.extension.instagram.download.ReelSpeedButton;
 import app.hushgram.extension.instagram.download.SaveControl;
 import app.hushgram.extension.instagram.download.SaveLeftovers;
 import app.hushgram.extension.instagram.download.SaveFolder;
@@ -975,6 +976,11 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 if (Settings.SHORTCUT_CHAT_TAB_TARGET.key.equals(key)) {
                     aliases.append(' ').append(L10n.t("Messages")).append(" chat chats dm dms direct message");
                 }
+                // The speed icon's rows answer the words its request used (#990).
+                if (Settings.SPEED_ON_BUTTON.key.equals(key) || Settings.SPEED_BUTTON_STEPS.key.equals(key)
+                        || Settings.SPEED_STEP_LIST.key.equals(key)) {
+                    aliases.append(" speed playback");
+                }
                 // Instagram's menu calls clear mode Full screen (#480).
                 if (Settings.KEEP_REEL_CLEAR_MODE.key.equals(key) || Settings.START_REEL_CLEAR_MODE.key.equals(key)
                         || Settings.QUIET_REEL_CLEAR_MODE.key.equals(key) || Settings.CLEAR_MODE_SEEK_BAR.key.equals(key)
@@ -1062,7 +1068,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     belongs |= (family == PatchFamily.STORY_DOWNLOAD || family == PatchFamily.FULL_SCREEN_BARS)
                             && Settings.WHOLE_STORY_IN_STORY_MENU.key.equals(key);
                     belongs |= (family == PatchFamily.REEL_DOWNLOAD || family == PatchFamily.KEEP_REEL_SPEED)
-                            && (Settings.SPEED_BUTTON_ON_REELS.key.equals(key) || Settings.SPEED_IN_REEL_MENU.key.equals(key));
+                            && (Settings.SPEED_BUTTON_ON_REELS.key.equals(key) || Settings.SPEED_IN_REEL_MENU.key.equals(key)
+                            || Settings.SPEED_ON_BUTTON.key.equals(key) || Settings.SPEED_BUTTON_STEPS.key.equals(key)
+                            || Settings.SPEED_STEP_LIST.key.equals(key));
                     belongs |= (family == PatchFamily.REEL_DOWNLOAD || family == PatchFamily.REEL_AUTO_SCROLL)
                             && Settings.AUTO_SCROLL_IN_REEL_MENU.key.equals(key);
                     belongs |= (family == PatchFamily.REEL_DOWNLOAD || family == PatchFamily.REEL_DECLUTTER)
@@ -1759,6 +1767,65 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         if (name != null) return name;
         Preference own = findPreference(setting.key);
         return own == null || own.getTitle() == null ? setting.key : own.getTitle();
+    }
+
+    /** The row under Reels that opens the list of speeds a tap on the speed icon steps through (#990). */
+    Row speedStepsRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(Settings.SPEED_STEP_LIST.key);
+        row.setPersistent(false);
+        row.setTitle(L10n.t("Speeds to step through"));
+        row.setSummary(speedStepsSummary(Settings.SPEED_STEP_LIST.savedValue()));
+        row.setOnPreferenceClickListener(tapped -> {
+            pickSpeedSteps(row);
+            return true;
+        });
+        return row;
+    }
+
+    /** The speeds [saved] picks, for the row's summary: the ones a tap steps through. */
+    static String speedStepsSummary(String saved) {
+        List<String> labels = new ArrayList<>();
+        for (float speed : ReelSpeedButton.stepsOf(saved)) labels.add(L10n.isolate(ReelSpeedButton.labelOf(speed)));
+        String speeds = String.join(", ", labels);
+        return L10n.f("A tap goes through %1$s, then starts over.", speeds);
+    }
+
+    /**
+     * The menu's speeds, ticked while a tap on the speed icon steps through them. A change saves at
+     * once. At least two stay ticked, so a tap always has somewhere to go.
+     */
+    void pickSpeedSteps(Row row) {
+        Context context = getActivity();
+        if (context == null) return;
+        float[] speeds = ReelSpeedButton.offered();
+        List<Float> picked = new ArrayList<>();
+        for (float speed : ReelSpeedButton.stepsOf(Settings.SPEED_STEP_LIST.savedValue())) picked.add(speed);
+        CharSequence[] labels = new CharSequence[speeds.length];
+        boolean[] ticked = new boolean[speeds.length];
+        for (int i = 0; i < speeds.length; i++) {
+            labels[i] = ReelSpeedButton.labelOf(speeds[i]);
+            ticked[i] = picked.contains(speeds[i]);
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(context).setTitle(L10n.t("Speeds to step through"));
+        builder.setMultiChoiceItems(labels, ticked, (dialog, which, on) -> {
+            Float speed = speeds[which];
+            if (!allowMutation(row, true)) {
+                setChecked((AlertDialog) dialog, which, picked.contains(speed));
+                return;
+            }
+            if (!on && picked.size() <= 2 && picked.contains(speed)) {
+                ticked[which] = true;
+                setChecked((AlertDialog) dialog, which, true);
+                Utils.showToastShort(L10n.t("Keep at least two speeds."));
+                return;
+            }
+            picked.remove(speed);
+            if (on) picked.add(speed);
+            Settings.SPEED_STEP_LIST.save(ReelSpeedButton.join(ReelSpeedButton.parse(ReelSpeedButton.join(picked))));
+            row.setSummary(speedStepsSummary(Settings.SPEED_STEP_LIST.savedValue()));
+        });
+        show(builder.setPositiveButton(L10n.t("OK"), null));
     }
 
     /** The row under Messages that opens the list of message box buttons to show (#217). */
@@ -9166,6 +9233,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         } else if (setting == Settings.HIDDEN_MESSAGE_BOX_BUTTONS) {
             // Gallery and microphone in the plus menu changes what the bar shows, so its flip redoes this.
             preference.setSummary(messageBoxSummary(Settings.HIDDEN_MESSAGE_BOX_BUTTONS.savedValue()));
+        } else if (setting == Settings.SPEED_STEP_LIST) {
+            // A restored backup changes the speeds under the row, so it lists the ones now saved (#990).
+            preference.setSummary(speedStepsSummary(Settings.SPEED_STEP_LIST.savedValue()));
         } else if (preference instanceof FileNameRow) {
             // Name saves by account and post time leaves the template only the saves it can't name.
             preference.setSummary(fileNameSummary(FileNameTemplate.sanitize(((FileNameRow) preference).getText())));

@@ -8,13 +8,26 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.res.Resources;
+import android.graphics.Canvas;
 import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.util.TypedValue;
 import android.view.Menu;
 import android.view.View;
 import android.widget.PopupMenu;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+
+import java.lang.ref.WeakReference;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
 
 import kotlin.jvm.functions.Function1;
 
@@ -40,12 +53,24 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * through Keep the reel speed's player setter ({@link ReelSpeed#choose}). With that switch on the
  * next reels play at it too, as after Instagram's own 2x lock.
  *
+ * <p>With Show the speed on the button on (#990), the icon shows the speed the reel plays at as text,
+ * in the white of the column's counts, and redraws whenever {@link ReelSpeed} sees the speed change:
+ * a pick, a hold, a lock or the next reel starting at the kept speed. With Tap to step through speeds
+ * on, a tap steps to the next speed of {@link Settings#SPEED_STEP_LIST} and a long press opens the menu.
+ *
  * <p>Every part fails open. With the switch off, while paused, on an ad or a card, or without a glyph,
  * nothing joins the column and nothing throws into Instagram.
  */
 public final class ReelSpeedButton {
     private static final String SOURCE = "ReelSpeedButton";
     static final String COUNT_REFUSED = "reel speed button not placed";
+    static final String COUNT_STEPPED = "reel speed button stepped";
+    /** The speeds a tap steps through when none, or only one, is picked. */
+    static final float[] DEFAULT_STEPS = {1f, 1.5f, 2f};
+    /** The speed labels remembered for a redraw, the newest last. */
+    static final int REMEMBERED = 8;
+    /** The text's size, in sp: the size of the like and comment counts down the column. */
+    static final float TEXT_SP = 12f;
     /** Instagram's speed glyphs, by name since the numbers change from build to build, then its timer. */
     static final String[] ICON_NAMES = {"basel_icons_svg_speed", "exo_styled_controls_speed",
             "instagram_timer_outline_24", "instagram_timer_pano_outline_24"};
@@ -55,6 +80,8 @@ public final class ReelSpeedButton {
     /** Instagram's glyph, looked up once: 0 until then, -1 when this build has none. */
     static volatile int glyph;
     private static volatile boolean logged;
+    private static volatile boolean redrawPosted;
+    private static final ArrayDeque<WeakReference<SpeedText>> texts = new ArrayDeque<>();
 
     private ReelSpeedButton() {
     }
@@ -204,12 +231,19 @@ public final class ReelSpeedButton {
             Drawable drawable = context == null ? null : drawable(context, filter instanceof ColorFilter ? (ColorFilter) filter : null);
             Object icon = null;
             if (drawable != null) {
+                if (showsSpeed()) {
+                    drawable = remember(new SpeedText(drawable, context.getResources(),
+                            filter instanceof ColorFilter ? (ColorFilter) filter : null));
+                }
                 // The last icon over More is the one that makes up the margin More takes back.
                 long under = aboveMore && !ReelTextButton.shows(column) && !ReelSoundButton.shows(column)
                         && !ReelBlockButton.shows(column) && !ReelNotInterestedButton.shows(column)
                         && !ReelDownloadButton.shows(column)
                         ? ReelDownloadButton.underAboveMore(column, context, margin) : margin;
-                icon = ReelColumnFit.icon(drawable, L10n.t(context, "Playback speed"), new Click(), size, under);
+                CharSequence description = description(context, speed.playing());
+                icon = stepping()
+                        ? ReelColumnFit.heldIcon(drawable, description, new Click(), new Hold(), size, under)
+                        : ReelColumnFit.icon(drawable, description, new Click(), size, under);
             }
             if (icon == null) {
                 HookStatus.counted(FamilyNames.REEL_DOWNLOAD, COUNT_REFUSED);
@@ -231,6 +265,87 @@ public final class ReelSpeedButton {
         return Utils.settingsReady() && Settings.SPEED_BUTTON_ON_REELS.get();
     }
 
+    /** Whether the icon shows the speed as text: its switch, under the icon's own. */
+    static boolean showsSpeed() {
+        return enabled() && Settings.SPEED_ON_BUTTON.get();
+    }
+
+    /** Whether a tap steps through the picked speeds: its switch, under the icon's own. */
+    static boolean stepping() {
+        return enabled() && Settings.SPEED_BUTTON_STEPS.get();
+    }
+
+    /** What TalkBack reads for the icon: Playback speed, and with the speed shown, the speed too. */
+    static CharSequence description(Context context, float playing) {
+        if (!showsSpeed()) return L10n.t(context, "Playback speed");
+        return String.format(L10n.t(context, "Playback speed, %1$s"), label(playing));
+    }
+
+    /**
+     * The speeds [text] picks, from the menu's and in its order, each once: "1,1.5,2" picks 1x, 1.5x
+     * and 2x. Anything that isn't one of the menu's speeds is left out.
+     */
+    public static List<Float> parse(@Nullable String text) {
+        List<Float> picked = new ArrayList<>();
+        if (text == null) return picked;
+        boolean[] seen = new boolean[SPEEDS.length];
+        for (String part : text.split(",")) {
+            float value;
+            try {
+                value = Float.parseFloat(part.trim());
+            } catch (NumberFormatException notANumber) {
+                continue;
+            }
+            for (int i = 0; i < SPEEDS.length; i++) {
+                if (same(SPEEDS[i], value)) seen[i] = true;
+            }
+        }
+        for (int i = 0; i < SPEEDS.length; i++) if (seen[i]) picked.add(SPEEDS[i]);
+        return picked;
+    }
+
+    /** [speeds] as the setting keeps them: "1,1.5,2". */
+    public static String join(List<Float> speeds) {
+        StringBuilder text = new StringBuilder();
+        for (Float each : speeds) {
+            if (text.length() > 0) text.append(',');
+            text.append(number(each));
+        }
+        return text.toString();
+    }
+
+    /** The speeds a tap steps through: the picked ones, or 1x, 1.5x and 2x when fewer than two are. */
+    static float[] steps() {
+        return stepsOf(Settings.SPEED_STEP_LIST.get());
+    }
+
+    /** The speeds [saved] has a tap step through: the ones it picks, or 1x, 1.5x and 2x when fewer than two. */
+    public static float[] stepsOf(@Nullable String saved) {
+        List<Float> picked = parse(saved);
+        if (picked.size() < 2) return DEFAULT_STEPS.clone();
+        float[] steps = new float[picked.size()];
+        for (int i = 0; i < steps.length; i++) steps[i] = picked.get(i);
+        return steps;
+    }
+
+    /** The menu's speeds, in its order, for the settings list. */
+    public static float[] offered() {
+        return SPEEDS.clone();
+    }
+
+    /** A speed as the menu shows it, for the settings list. */
+    public static String labelOf(float speed) {
+        return label(speed);
+    }
+
+    /** The speed a tap steps to from [playing]: the next picked speed above it, or the first after the last. */
+    static float next(float playing, float[] steps) {
+        for (float step : steps) {
+            if (step > playing + 0.01f) return step;
+        }
+        return steps[0];
+    }
+
     /** Whether the icon shows in [column], so an icon in front of it leaves More's margin to it. Never throws. */
     static boolean shows(@Nullable Object column) {
         try {
@@ -244,7 +359,11 @@ public final class ReelSpeedButton {
 
     /** A speed as the menu shows it: 0.5x, 1x, 1.75x. */
     static String label(float speed) {
-        return (speed == (int) speed ? String.valueOf((int) speed) : String.valueOf(speed)) + "x";
+        return number(speed) + "x";
+    }
+
+    private static String number(float speed) {
+        return speed == (int) speed ? String.valueOf((int) speed) : String.valueOf(speed);
     }
 
     private static boolean same(float a, float b) {
@@ -280,11 +399,60 @@ public final class ReelSpeedButton {
     static void resetForTests() {
         glyph = 0;
         logged = false;
+        redrawPosted = false;
         speed = PATCHED;
         lists = LISTS;
+        synchronized (texts) {
+            texts.clear();
+        }
     }
 
-    /** A tap on the icon: the speeds, and a pick goes on the reel on screen. */
+    static int rememberedForTests() {
+        synchronized (texts) {
+            return texts.size();
+        }
+    }
+
+    private static SpeedText remember(SpeedText text) {
+        synchronized (texts) {
+            texts.addLast(new WeakReference<>(text));
+            while (texts.size() > REMEMBERED) texts.removeFirst();
+        }
+        return text;
+    }
+
+    /**
+     * The speed changed: every speed label still on screen redraws, once, on the main thread.
+     * {@link ReelSpeed} calls it whenever the speed it sees changes. Never throws.
+     */
+    public static void refresh() {
+        try {
+            if (redrawPosted) return;
+            synchronized (texts) {
+                if (texts.isEmpty()) return;
+            }
+            redrawPosted = true;
+            Utils.runOnMainThread(ReelSpeedButton::redraw);
+        } catch (Throwable failure) {
+            redrawPosted = false;
+            HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel speed button redraw", failure);
+        }
+    }
+
+    static void redraw() {
+        redrawPosted = false;
+        List<SpeedText> live = new ArrayList<>();
+        synchronized (texts) {
+            for (Iterator<WeakReference<SpeedText>> it = texts.iterator(); it.hasNext(); ) {
+                SpeedText text = it.next().get();
+                if (text == null) it.remove();
+                else live.add(text);
+            }
+        }
+        for (SpeedText text : live) text.invalidateSelf();
+    }
+
+    /** A tap on the icon: the speeds, and a pick goes on the reel on screen; or the next picked speed. */
     static final class Click implements Function1<Object, Object> {
         @Override public Object invoke(Object event) {
             try {
@@ -292,7 +460,11 @@ public final class ReelSpeedButton {
                 View anchor = FeedDownloadButton.viewOf(event);
                 if (anchor == null) return null;
                 HookStatus.counted(FamilyNames.REEL_DOWNLOAD, "reel speed button tapped");
-                menus.show(anchor, speed.playing(), picked -> pick(anchor, picked));
+                if (stepping()) {
+                    step(anchor);
+                } else {
+                    menus.show(anchor, speed.playing(), picked -> pick(anchor, picked));
+                }
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel speed button tap", failure);
             }
@@ -300,13 +472,135 @@ public final class ReelSpeedButton {
         }
     }
 
+    /** A long press on the icon while a tap steps: the whole menu of speeds, as a tap opens it otherwise. */
+    static final class Hold implements Function1<Object, Object> {
+        @Override public Object invoke(Object event) {
+            try {
+                if (!enabled()) return Boolean.TRUE;
+                View anchor = FeedDownloadButton.viewOf(event);
+                if (anchor == null) return Boolean.TRUE;
+                HookStatus.counted(FamilyNames.REEL_DOWNLOAD, "reel speed button held");
+                menus.show(anchor, speed.playing(), picked -> pick(anchor, picked));
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel speed button hold", failure);
+            }
+            return Boolean.TRUE;
+        }
+    }
+
+    /** A tap while Tap to step through speeds is on: the next picked speed goes on the reel on screen. */
+    private static void step(View anchor) {
+        float to = next(speed.playing(), steps());
+        if (!speed.choose(to)) {
+            Utils.showToastShort(L10n.t(anchor.getContext(), "Speed didn't change"));
+            return;
+        }
+        HookStatus.counted(FamilyNames.REEL_DOWNLOAD, COUNT_STEPPED);
+        Logger.printDebug(() -> "Reel speed button: a tap stepped to " + label(to));
+        refresh();
+    }
+
     /** A speed picked from the list: on the reel on screen, or a toast when it didn't take. */
     private static void pick(View anchor, float picked) {
         try {
             if (!enabled()) return;
             if (!speed.choose(picked)) Utils.showToastShort(L10n.t(anchor.getContext(), "Speed didn't change"));
+            else refresh();
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel speed pick", failure);
+        }
+    }
+
+    /**
+     * The speed playing as text, 1x or 1.5x, in the box Instagram's glyph would take: white and bold
+     * at the size of the column's counts, with a soft shadow like theirs, shrunk to fit a narrow box.
+     * TalkBack's description on the view it's drawn in follows the speed too.
+     */
+    static final class SpeedText extends Drawable {
+        final Drawable glyph;
+        final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final float textSize;
+        @Nullable String drawn;
+
+        SpeedText(Drawable glyph, Resources resources, @Nullable ColorFilter filter) {
+            this.glyph = glyph;
+            textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, TEXT_SP, resources.getDisplayMetrics());
+            float density = resources.getDisplayMetrics().density;
+            paint.setColor(0xFFFFFFFF);
+            paint.setTypeface(Typeface.DEFAULT_BOLD);
+            paint.setTextAlign(Paint.Align.CENTER);
+            paint.setShadowLayer(1.5f * density, 0f, 0.5f * density, 0x66000000);
+            if (filter != null) paint.setColorFilter(filter);
+        }
+
+        /** The text drawn now: the speed the reel on screen plays at. */
+        String text() {
+            float playing;
+            try {
+                playing = speed.playing();
+            } catch (Throwable unreadable) {
+                playing = 1f;
+            }
+            return label(playing);
+        }
+
+        @Override protected void onBoundsChange(@NonNull Rect bounds) {
+            glyph.setBounds(bounds);
+        }
+
+        @Override public void draw(@NonNull Canvas canvas) {
+            String text = text();
+            Rect bounds = getBounds();
+            float size = textSize;
+            paint.setTextSize(size);
+            float width = paint.measureText(text);
+            if (bounds.width() > 0 && width > bounds.width()) {
+                size = size * bounds.width() / width;
+                paint.setTextSize(size);
+            }
+            Paint.FontMetrics metrics = paint.getFontMetrics();
+            float baseline = bounds.exactCenterY() - (metrics.ascent + metrics.descent) / 2f;
+            canvas.drawText(text, bounds.exactCenterX(), baseline, paint);
+            if (!text.equals(drawn)) {
+                drawn = text;
+                describe(text);
+            }
+        }
+
+        /** The view this is drawn in reads the new speed to TalkBack. Best effort. */
+        private void describe(String text) {
+            try {
+                Callback callback = getCallback();
+                for (int hops = 0; callback instanceof Drawable && hops < 8; hops++) {
+                    callback = ((Drawable) callback).getCallback();
+                }
+                if (callback instanceof View) {
+                    View view = (View) callback;
+                    view.setContentDescription(String.format(L10n.t(view.getContext(), "Playback speed, %1$s"), text));
+                }
+            } catch (Throwable ignored) {
+                // Only the description stays as it was.
+            }
+        }
+
+        @Override public int getIntrinsicWidth() {
+            return glyph.getIntrinsicWidth();
+        }
+
+        @Override public int getIntrinsicHeight() {
+            return glyph.getIntrinsicHeight();
+        }
+
+        @Override public void setAlpha(int alpha) {
+            paint.setAlpha(alpha);
+        }
+
+        @Override public void setColorFilter(@Nullable ColorFilter filter) {
+            paint.setColorFilter(filter);
+        }
+
+        @Override public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
         }
     }
 }
