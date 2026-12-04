@@ -7209,7 +7209,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
 
     /**
      * The color typed for Custom under Tint color (#875), saved as #RRGGBB. What isn't a color is refused under
-     * the field. Saving one picks Custom in the Tint color list too, so it takes one step.
+     * the field. Saving one picks Custom in the Tint color list too, so it takes one step. Saving the field
+     * blank takes the color back to none typed and leaves Tint color's pick alone.
      */
     static GlassTintCustomRow glassTintCustomRow(Context context) {
         GlassTintCustomRow row = new GlassTintCustomRow(context);
@@ -7217,7 +7218,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         row.setDialogTitle(L10n.t("Custom tint color"));
         row.setDialogMessage(L10n.t("A color as six hex digits, like #4A6B82. Saving it picks Custom under Tint color."));
         row.setOnPreferenceChangeListener((preference, typed) -> {
-            if (CustomAccent.normalize(typed == null ? "" : typed.toString()) == null) return false;
+            String text = typed == null ? "" : typed.toString();
+            if (text.trim().isEmpty()) return true;
+            if (CustomAccent.normalize(text) == null) return false;
             Preference tint = preference.getPreferenceManager() == null ? null
                     : preference.getPreferenceManager().findPreference(Settings.GLASS_TAB_BAR_TINT.key);
             if (tint instanceof GlassTintRow) ((GlassTintRow) tint).setValue(GlassTint.CUSTOM.name());
@@ -7502,7 +7505,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
 
     /**
      * The color typed for Custom (#520), saved as #RRGGBB. What isn't a color is refused under the
-     * field. Saving one picks Custom in the Color list too, so it takes one step.
+     * field. Saving one picks Custom in the Color list too, so it takes one step. Saving the field
+     * blank takes the color back to none typed and leaves the Color list's pick alone.
      */
     static AccentCustomRow accentCustomRow(Context context) {
         AccentCustomRow row = new AccentCustomRow(context);
@@ -7521,7 +7525,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         field.setHint("#4A6B82");
         row.setText(Settings.ACCENT_CUSTOM.savedValue());
         row.setOnPreferenceChangeListener((preference, typed) -> {
-            String color = CustomAccent.normalize(typed == null ? "" : typed.toString());
+            String text = typed == null ? "" : typed.toString();
+            if (text.trim().isEmpty()) return true;
+            String color = CustomAccent.normalize(text);
             if (color == null) return false;
             Preference hue = preference.getPreferenceManager() == null ? null
                     : preference.getPreferenceManager().findPreference(Settings.ACCENT_HUE.key);
@@ -10926,7 +10932,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
+        /** A blank field takes the color back to none typed. */
         @Override String validatedValue(String typed) {
+            if (typed == null || typed.trim().isEmpty()) return "";
             return CustomAccent.normalize(typed);
         }
 
@@ -12978,7 +12986,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
+        /** A blank field takes the color back to none typed. */
         @Override String validatedValue(String typed) {
+            if (typed == null || typed.trim().isEmpty()) return "";
             return CustomAccent.normalize(typed);
         }
 

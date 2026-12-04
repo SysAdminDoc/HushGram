@@ -102,6 +102,7 @@ Every HushGram release, newest first.
 * On that newer tab bar the glass pill is as tall as the tabs again, with their icons in its middle, and they run to its ends instead of bunching up in the middle of it. With `Show content behind the tab bar` off, the tabs stay whole above the navigation bar instead of being squeezed into the top of the bar. Fixed by [southstar21dev](https://github.com/southstar21dev) in [#1020](https://github.com/SysAdminDoc/HushGram/pull/1020). Reported in #997, #1019, #1022, #1023 and #1024.
 * With `Pause HushGram` on, Instagram runs as it is from the first screen. The stories tray keeps Instagram's order and the heart's dot keeps Instagram's counts. Reported in #991.
 * A swipe that starts on the Instagram logo no longer opens HushGram's settings. A long press held still on the logo still does, with `Open settings from the logo` on. Reported in #991.
+* A color typed under `Custom tint color` or the accent's `Custom color` can be taken back now. Save the field empty and it goes back to none typed, where before it said the empty field wasn't a color.
 
 ### Improvements
 

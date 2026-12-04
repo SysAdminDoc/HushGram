@@ -246,4 +246,35 @@ public class AccentColorSettingsTest {
         assertFalse(ConfigurationBackup.textAllowed(Settings.ACCENT_CUSTOM, "#4a6b82"));
         assertFalse(ConfigurationBackup.textAllowed(Settings.ACCENT_CUSTOM, "teal"));
     }
+
+    /**
+     * A typed Custom color can be taken back: saving the field blank leaves none typed, as at the
+     * start, and Color keeps its pick.
+     */
+    @Test public void aBlankCustomColorClearsTheColorTyped() throws Exception {
+        Settings.ACCENT_COLOR.save(true);
+        open(EnumSet.of(PatchFamily.ACCENT_COLOR));
+        HushgramPreferenceFragment.AccentCustomRow row = (HushgramPreferenceFragment.AccentCustomRow)
+                page.getPreferenceScreen().findPreference(Settings.ACCENT_CUSTOM.key);
+        row.showDialog(null);
+        android.app.AlertDialog dialog = (android.app.AlertDialog) row.getDialog();
+        android.widget.EditText field = row.getEditText();
+        field.setText("#4A6B82");
+        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        assertEquals("#4A6B82", Settings.ACCENT_CUSTOM.savedValue());
+        assertEquals(AccentHue.CUSTOM, Settings.ACCENT_HUE.savedValue());
+
+        row.showDialog(null);
+        dialog = (android.app.AlertDialog) row.getDialog();
+        field = row.getEditText();
+        field.setText("");
+        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        assertNull("a blank field is no mistake", field.getError());
+        assertFalse("a blank field saves", dialog.isShowing());
+        assertEquals("", Settings.ACCENT_CUSTOM.savedValue());
+        assertEquals("None yet. Custom stays Instagram's blue until you type one.", String.valueOf(row.getSummary()));
+        assertEquals("Color keeps its pick", AccentHue.CUSTOM, Settings.ACCENT_HUE.savedValue());
+    }
 }

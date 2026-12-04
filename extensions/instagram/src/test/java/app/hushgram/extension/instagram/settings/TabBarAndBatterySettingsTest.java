@@ -86,6 +86,7 @@ public class TabBarAndBatterySettingsTest {
         Settings.GLASS_TAB_BAR_HIDE_ON_SCROLL.resetToDefault();
         Settings.GLASS_TAB_BAR_SLIDE.resetToDefault();
         Settings.GLASS_TAB_BAR_LIQUID.resetToDefault();
+        Settings.GLASS_TAB_BAR_MATERIAL.resetToDefault();
         Settings.GLASS_TAB_BAR_KEEP_SIZE.resetToDefault();
         Settings.GLASS_TAB_BAR_SEARCH_IN_PILL.resetToDefault();
         Settings.GLASS_TAB_BAR_HOLD_LENS.resetToDefault();
@@ -789,6 +790,52 @@ public class TabBarAndBatterySettingsTest {
         assertTrue(ConfigurationBackup.textAllowed(Settings.GLASS_TAB_BAR_TINT_CUSTOM, ""));
         assertFalse(ConfigurationBackup.textAllowed(Settings.GLASS_TAB_BAR_TINT_CUSTOM, "4a6b82"));
         assertFalse(ConfigurationBackup.textAllowed(Settings.GLASS_TAB_BAR_TINT_CUSTOM, "teal"));
+    }
+
+    /**
+     * A color typed under Custom tint color can be taken back: saving the field blank leaves none
+     * typed, as at the start, and Tint color keeps its pick. A word is still refused.
+     */
+    @Test public void aBlankCustomTintColorClearsTheColorTyped() throws Exception {
+        open(PatchFamily.GLASS_TAB_BAR);
+        HushgramPreferenceFragment.GlassTintCustomRow custom =
+                (HushgramPreferenceFragment.GlassTintCustomRow) row(Settings.GLASS_TAB_BAR_TINT_CUSTOM.key);
+        ListPreference tint = (ListPreference) row(Settings.GLASS_TAB_BAR_TINT.key);
+        ((SwitchPreference) row(Settings.GLASS_TAB_BAR.key)).setChecked(true);
+        ShadowLooper.idleMainLooper();
+        assertTrue(custom.isEnabled());
+        custom.showDialog(null);
+        android.app.AlertDialog dialog = (android.app.AlertDialog) custom.getDialog();
+        android.widget.EditText field = custom.getEditText();
+        field.setText("#4a6b82");
+        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        assertFalse(dialog.isShowing());
+        assertEquals("#4A6B82", Settings.GLASS_TAB_BAR_TINT_CUSTOM.savedValue());
+        assertEquals(GlassTint.CUSTOM, Settings.GLASS_TAB_BAR_TINT.savedValue());
+
+        custom.showDialog(null);
+        dialog = (android.app.AlertDialog) custom.getDialog();
+        field = custom.getEditText();
+        assertEquals("#4A6B82", field.getText().toString());
+        field.setText("  ");
+        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        assertNull("a blank field is no mistake", field.getError());
+        assertFalse("a blank field saves", dialog.isShowing());
+        assertEquals("", Settings.GLASS_TAB_BAR_TINT_CUSTOM.savedValue());
+        assertEquals("None yet. Custom keeps Instagram's colors until you type one.", String.valueOf(custom.getSummary()));
+        assertEquals("Tint color keeps its pick", GlassTint.CUSTOM, Settings.GLASS_TAB_BAR_TINT.savedValue());
+        assertEquals("CUSTOM", tint.getValue());
+
+        custom.showDialog(null);
+        dialog = (android.app.AlertDialog) custom.getDialog();
+        field = custom.getEditText();
+        field.setText("teal");
+        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+        assertTrue("a word isn't a color", dialog.isShowing());
+        assertEquals("That isn't a color. Try #4A6B82.", String.valueOf(field.getError()));
+        assertEquals("", Settings.GLASS_TAB_BAR_TINT_CUSTOM.savedValue());
     }
 
     /**
