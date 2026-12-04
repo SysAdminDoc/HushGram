@@ -180,11 +180,16 @@ final class ReelsCategory {
         if (build.contains(PatchFamily.EXPAND_CAPTIONS)) {
             reels.add(toggle(context, Settings.EXPAND_REEL_CAPTIONS, L10n.t("Expand captions on reels"),
                     L10n.t("Reels show their whole caption, with no \"more\" to tap. A long caption covers more of the video.")));
+            reels.add(HushgramPreferenceFragment.reelCaptionLinesRow(context));
+            reels.add(toggle(context, Settings.HIDE_REEL_HASHTAGS, L10n.t("Hide hashtags in captions"),
+                    L10n.t("Takes the #tags out of captions on reels. Mentions and links stay, and copying or sharing "
+                            + "a reel gives its whole caption.")));
         }
         if (build.contains(PatchFamily.FEED_HEADER_LINE)) {
             reels.add(toggle(context, Settings.HIDE_REEL_HEADER_LINE, L10n.t("Hide the line under names on reels"),
                     L10n.t("Takes the song, the place and the other labels off the line under the name on reels. "
                             + "Sponsored and Paid partnership stay. Reels already on screen change when they load again.")));
+            reels.add(page.headerLineRow(context, true));
         }
         if (build.contains(PatchFamily.FEED_SUGGESTIONS)) {
             reels.add(toggle(context, Settings.HIDE_REEL_INTEREST, L10n.t("Hide Not interested and Interested"),

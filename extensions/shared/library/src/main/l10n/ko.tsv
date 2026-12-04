@@ -2449,9 +2449,6 @@ Takes the "Made with Edits" label out of the line under a post's author. The son
 # context: "Sponsored" and "Paid partnership" are Instagram's own labels on feed posts; use the text Instagram shows in this language (#771)
 Hide the line under names	이름 아래 줄 숨기기
 Takes the song, the place and the other labels off the line under the name on posts in your feed. Sponsored and Paid partnership stay. Posts already on screen change when they load again.	피드 게시물에서 이름 아래 줄의 노래, 장소 및 기타 표시를 없앱니다. '광고'와 '유료 광고 포함'은 그대로 둡니다. 이미 화면에 있는 게시물은 다시 불러올 때 바뀝니다.
-# context: a switch under Hide the line under names in HushGram's Feed settings
-Keep the place	장소 유지
-Leaves the place on the line under names, on its own, so it stays put instead of taking turns with the song.	이름 아래 줄에 장소만 남겨서 노래와 번갈아 바뀌지 않고 그대로 있게 합니다.
 # context: "Sponsored" and "Paid partnership" are Instagram's own labels on reels; use the text Instagram shows in this language (#771)
 Hide the line under names on reels	릴스의 이름 아래 줄 숨기기
 Takes the song, the place and the other labels off the line under the name on reels. Sponsored and Paid partnership stay. Reels already on screen change when they load again.	릴스에서 이름 아래 줄의 노래, 장소 및 기타 표시를 없앱니다. '광고'와 '유료 광고 포함'은 그대로 둡니다. 이미 화면에 있는 릴스는 다시 불러올 때 바뀝니다.
@@ -3669,3 +3666,25 @@ Playback didn't change	재생 상태가 바뀌지 않았습니다
 Slide to change the hold speed	밀어서 길게 누르기 속도 바꾸기
 # context: Summary of Slide to change the hold speed; holding the edge and sliding down to lock are worded as in Keep the reel speed's summary, and speeds are written as that language writes 1.5x elsewhere
 While you hold a reel's edge at 2x, slide up to play faster, up to 3x, then back down to play slower, down to 1.25x. Slide down first to lock 2x as before. Let go for normal speed.	릴스 가장자리를 길게 눌러 2배속일 때 위로 밀면 최대 3배속까지 빨라지고, 다시 아래로 밀면 최소 1.25배속까지 느려집니다. 처음에 아래로 밀면 예전처럼 2배속으로 고정됩니다. 손을 떼면 일반 속도로 돌아갑니다.
+# context: #771: a row under Hide the line under names (Feed and Reels settings) and the title of its list; it opens a list of what that line under a post's author loses
+What to hide under names	이름 아래에서 숨길 항목
+# context: #771: an item in the What to hide under names list: the song or audio shown under a post's author
+Song	노래
+# context: #771: an item in the What to hide under names list: Instagram's suggestion lines under a post's author, like Suggested for you or Based on your activity
+Suggested for you and similar	회원님을 위한 추천 및 비슷한 항목
+# context: #771: an item in the What to hide under names list: every other label on the line under a post's author
+Other labels	기타 표시
+# context: #771: the What to hide under names row's summary with nothing ticked; "Sponsored" and "Paid partnership" are Instagram's own labels, written as Hide the line under names writes them
+Nothing picked. One label stays on the line by itself, and Sponsored and Paid partnership stay.	선택한 항목이 없습니다. 표시 하나만 줄에 남고, '광고'와 '유료 광고 포함'은 그대로 둡니다.
+# context: #771: the What to hide under names row's summary; %1$s is the ticked items (Song, Place, Suggested for you and similar, Other labels) with commas between; "Sponsored" and "Paid partnership" are Instagram's own labels
+Takes off: %1$s. A label you leave shows by itself, and Sponsored and Paid partnership stay.	없애는 항목: %1$s. 남겨 둔 표시는 혼자 보이고, '광고'와 '유료 광고 포함'은 그대로 둡니다.
+# context: #771: a switch in HushGram's Feed settings and another in its Reels settings; it takes the #hashtags out of the captions shown
+Hide hashtags in captions	캡션의 해시태그 숨기기
+# context: #771: the summary of Hide hashtags in captions in HushGram's Feed settings; mentions are @names
+Takes the #tags out of captions on posts in your feed. Mentions and links stay, and copying or sharing a post gives its whole caption.	피드 게시물 캡션에서 #해시태그를 없앱니다. 언급과 링크는 그대로 두며, 게시물을 복사하거나 공유하면 캡션 전체가 전달됩니다.
+# context: #771: the summary of Hide hashtags in captions in HushGram's Reels settings; mentions are @names
+Takes the #tags out of captions on reels. Mentions and links stay, and copying or sharing a reel gives its whole caption.	릴스 캡션에서 #해시태그를 없앱니다. 언급과 링크는 그대로 두며, 릴스를 복사하거나 공유하면 캡션 전체가 전달됩니다.
+# context: #771: a choice under Expand captions on reels in HushGram's Reels settings: how many lines of a reel's caption show before Instagram's "more"; use Instagram's word for "more" as Caption lines before more does
+Lines before "more"	‘더 보기’ 앞 줄 수
+# context: #771: shown on Lines before "more" while its switch is off; Expand captions on reels is that switch's name, as on its own row
+Turn on Expand captions on reels to use this choice.	이 옵션을 사용하려면 ‘릴스 캡션 펼치기’를 켜세요

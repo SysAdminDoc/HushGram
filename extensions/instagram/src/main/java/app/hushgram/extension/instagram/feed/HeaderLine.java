@@ -10,15 +10,20 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.HushgramPause;
@@ -29,16 +34,20 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * when there are two or more. Instagram decides that from a list of label kinds (an enum whose
  * constants keep their own names, LOCATION, CLIPS_AUDIO_ATTRIBUTION, MUSIC_ATTRIBUTION and the rest)
  * while it builds the post's header: two or more slide, one stays put, none gives the header with the
- * name alone, centered beside the picture. With Keep the place on, the place stays too: alone, it
- * stays put instead of taking turns.
+ * name alone, centered beside the picture.
  *
  * <p>The patch hands that list over right where Instagram counts it, and with the switch on this
- * keeps only the disclosure labels, Sponsored and Paid partnership. So most posts get Instagram's own
- * name-only header, with no empty line left behind.
+ * takes off the kinds in the groups picked under it ({@link #OFFERED}: the song, the place, the
+ * suggestion lines and the other labels, all picked to start). The disclosure labels, Sponsored and
+ * Paid partnership, always stay. Of the kinds left alone only the first stays, so it stays put instead
+ * of taking turns, and with nothing left the post gets Instagram's own name-only header, with no empty
+ * line left behind.
  *
- * <p>Reels have a switch of their own. There the line is already built when the props of the reel's
- * author row are made: one label, a sliding line of turns, or Instagram's empty line. The patch
- * hands it to {@link #reelLine} first thing in that constructor, past Sponsored and Paid partnership.
+ * <p>Reels have a switch and a pick of their own. There the line is already built when the props of
+ * the reel's author row are made: one label, a sliding line of turns, or Instagram's empty line. The
+ * patch hands it to {@link #reelLine} first thing in that constructor, past Sponsored and Paid
+ * partnership. A label alone stays when its group isn't picked; a sliding line keeps the turn of a
+ * disclosure, or else its first turn of a group that isn't picked, on its own.
  *
  * <p>Hide AI labels under names (#787) takes only the AI labels off both lines: AI info, the
  * AI-generated profile label, Translated with AI and Meta AI's credits. On a post that's its kinds
@@ -48,19 +57,48 @@ import app.hushgram.extension.shared.settings.HushgramPause;
 public final class HeaderLine {
     static final String HOOK = "header line";
     static final String COUNT_HIDDEN = "header labels hidden";
+    static final String COUNT_LEFT = "header labels left by the pick";
+    static final String COUNT_ONE_LEFT = "header labels cut so one stays put";
+    static final String COUNT_UNKNOWN = "header labels of an unknown type";
+
+    /** The groups the pick under each switch names, in the order its list shows them. */
+    public static final String SONG = "SONG";
+    public static final String PLACE = "PLACE";
+    public static final String SUGGESTED = "SUGGESTED";
+    public static final String OTHER = "OTHER";
+    public static final List<String> OFFERED = Collections.unmodifiableList(Arrays.asList(SONG, PLACE, SUGGESTED, OTHER));
+
+    /** Every group picked, the pick's start: the whole line goes, as before it had a pick. */
+    public static final String ALL = "SONG,PLACE,SUGGESTED,OTHER";
 
     /** The kinds that stay: an ad's Sponsored and a paid partnership's label. */
     static final Set<String> KEPT = new HashSet<>(Arrays.asList("SPONSORED", "ORGANIC_BRANDED_CONTENT"));
 
-    /** The place's kind, kept too with Keep the place on (#771). */
-    static final String PLACE = "LOCATION";
+    /** The feed's kinds in a group other than {@link #OTHER}, by their names on 457. */
+    static final Map<String, String> FEED_GROUPS = groups(
+            SONG, "CLIPS_AUDIO_ATTRIBUTION", "MUSIC_ATTRIBUTION", "DOLBY_ATMOS_ATTRIBUTION",
+            PLACE, "LOCATION",
+            SUGGESTED, "MEDIA_TOPIC", "CARRERA_TOPIC_ATTRIBUTION");
 
     static final String REEL_HOOK = "reel header line";
     static final String COUNT_REEL_HIDDEN = "reel header lines hidden";
     static final String COUNT_REEL_KEPT = "reel header lines cut to a disclosure";
+    static final String COUNT_REEL_LEFT = "reel header lines left by the pick";
 
     /** The same two on a reel, as the reel line's own kinds name them on 456. */
     static final Set<String> REEL_KEPT = new HashSet<>(Arrays.asList("SPONSORED_LABEL", "PAID_PARTNERSHIP"));
+
+    /** A sliding reel line's turn kinds in a group other than {@link #OTHER}, by their names on 457. */
+    static final Map<String, String> REEL_GROUPS = groups(
+            SONG, "MUSIC", "DOLBY_ATMOS",
+            PLACE, "LOCAL_BUSINESS",
+            SUGGESTED, "SUGGESTED_IN_TOPIC", "PUBLIC_ACCOUNT_FOLLOWERS");
+
+    /** A reel's single label in a group other than {@link #OTHER}, by how its toString opens on 457. */
+    static final Map<String, String> REEL_SHAPE_GROUPS = groups(
+            SONG, "Music", "GlimmerMusic",
+            PLACE, "LocalBusiness",
+            SUGGESTED, "SuggestedInTopic", "PublicAccountFollowers");
 
     static final String COUNT_AI_HIDDEN = "AI labels hidden";
 
@@ -73,8 +111,8 @@ public final class HeaderLine {
     static final Set<String> AI_SHAPES = new HashSet<>(Arrays.asList("AICharacterAttribution", "AIGMAccountLabel",
             "AIGMMediaLabel", "VowelAIAttribution", "TranslatedWithAI", "MetaAIAttribution", "MetaAIVideoAttribution"));
 
-    /** Whether each class of reel line read so far is one of {@link #AI_SHAPES}. */
-    private static final Map<Class<?>, Boolean> AI_SHAPE = new ConcurrentHashMap<>();
+    /** How each class of reel line read so far opens its toString, up to its parenthesis. */
+    private static final Map<Class<?>, String> SHAPE = new ConcurrentHashMap<>();
 
     /** The instance fields of each class a reel line's parts have been read from. */
     private static final Map<Class<?>, Field[]> FIELDS = new ConcurrentHashMap<>();
@@ -82,54 +120,118 @@ public final class HeaderLine {
     private HeaderLine() {
     }
 
-    /** The label kinds of a feed post's header: [kinds] with only the disclosure labels while the switch is on. */
+    /** [pairs]: a group, then the names in it, then the next group and its names. */
+    private static Map<String, String> groups(String... pairs) {
+        Map<String, String> groups = new HashMap<>();
+        String group = null;
+        for (String name : pairs) {
+            if (OFFERED.contains(name)) group = name;
+            else groups.put(name, group);
+        }
+        return Collections.unmodifiableMap(groups);
+    }
+
+    /** The offered groups in [saved], without blanks, repeats or anything this doesn't offer. */
+    public static Set<String> parse(@Nullable String saved) {
+        Set<String> picked = new LinkedHashSet<>();
+        if (saved == null) return picked;
+        for (String part : saved.split(",")) {
+            String name = part.trim();
+            if (OFFERED.contains(name)) picked.add(name);
+        }
+        return picked;
+    }
+
+    /** [picked] as the saved value, in the order the groups are offered. */
+    public static String join(Set<String> picked) {
+        List<String> names = new ArrayList<>();
+        for (String name : OFFERED) {
+            if (picked.contains(name)) names.add(name);
+        }
+        return String.join(",", names);
+    }
+
+    /** The label kinds of a feed post's header: [kinds] without the picked groups while the switch is on. */
     @Nullable
     public static List<?> kinds(@Nullable List<?> kinds) {
-        return kinds(kinds, HeaderLine::wanted, HeaderLine::placeWanted, HeaderLine::aiWanted);
+        return kinds(kinds, HeaderLine::wanted, HeaderLine::feedPicks, HeaderLine::aiWanted);
     }
 
     static List<?> kinds(@Nullable List<?> kinds, BooleanSupplier on) {
-        return kinds(kinds, on, () -> false);
-    }
-
-    static List<?> kinds(@Nullable List<?> kinds, BooleanSupplier on, BooleanSupplier place) {
-        return kinds(kinds, on, place, () -> false);
+        return kinds(kinds, on, () -> parse(ALL), () -> false);
     }
 
     /**
-     * [kinds] with only the disclosure labels while [on], and the place too while [place] (#771): alone, it stays
-     * put. With [on] off, [ai] takes only the AI labels out (#787).
+     * [kinds] while [on] without the kinds in the groups [picks] names, the disclosure labels always kept,
+     * and of the kinds left alone only the first, so the line stays put (#771). With [on] off, [ai] takes
+     * only the AI labels out (#787), and with it on, the AI labels go whatever the pick.
      */
-    static List<?> kinds(@Nullable List<?> kinds, BooleanSupplier on, BooleanSupplier place, BooleanSupplier ai) {
+    static List<?> kinds(@Nullable List<?> kinds, BooleanSupplier on, Supplier<Set<String>> picks, BooleanSupplier ai) {
         if (kinds == null || kinds.isEmpty()) return kinds;
         try {
             HookStatus.invoked(FamilyNames.FEED_HEADER_LINE);
             boolean all = on.getAsBoolean();
-            if (!all && !ai.getAsBoolean()) return kinds;
-            boolean keepPlace = all && place.getAsBoolean();
+            boolean aiOn = ai.getAsBoolean();
+            if (!all && !aiOn) return kinds;
+            Set<String> hidden = all ? picks.get() : Collections.emptySet();
+            boolean left = false;
             List<Object> kept = new ArrayList<>(kinds.size());
             for (Object kind : kinds) {
                 // Anything that isn't one of Instagram's kinds stays, so a changed list is left as it came.
-                String name = kind instanceof Enum ? ((Enum<?>) kind).name() : null;
-                if (name == null || KEPT.contains(name) || (keepPlace && PLACE.equals(name)) || (!all && !AI_KINDS.contains(name))) {
+                if (!(kind instanceof Enum)) {
+                    HookStatus.counted(FamilyNames.FEED_HEADER_LINE, COUNT_UNKNOWN);
                     kept.add(kind);
-                } else {
+                    continue;
+                }
+                String name = ((Enum<?>) kind).name();
+                if (aiOn && AI_KINDS.contains(name)) {
                     HookStatus.counted(FamilyNames.FEED_HEADER_LINE, all ? COUNT_HIDDEN : COUNT_AI_HIDDEN);
+                } else if (!all || KEPT.contains(name)) {
+                    kept.add(kind);
+                } else if (hidden.contains(group(FEED_GROUPS, name))) {
+                    HookStatus.counted(FamilyNames.FEED_HEADER_LINE, COUNT_HIDDEN);
+                } else if (left) {
+                    HookStatus.counted(FamilyNames.FEED_HEADER_LINE, COUNT_ONE_LEFT);
+                } else {
+                    left = true;
+                    HookStatus.counted(FamilyNames.FEED_HEADER_LINE, COUNT_LEFT);
+                    kept.add(kind);
                 }
             }
-            return kept.size() == kinds.size() ? kinds : kept;
+            List<?> answer = kept.size() == kinds.size() ? kinds : kept;
+            Logger.printDebug(() -> "Line under a name: " + names(kinds) + " shows " + names(answer));
+            return answer;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FEED_HEADER_LINE, HOOK, failure);
             return kinds;
         }
     }
 
+    /** The group [name] is in, by [groups], and {@link #OTHER} for any name it doesn't list. */
+    static String group(Map<String, String> groups, String name) {
+        String group = groups.get(name);
+        return group == null ? OTHER : group;
+    }
+
+    /** [kinds] by name, for the log. */
+    private static String names(List<?> kinds) {
+        List<String> names = new ArrayList<>(kinds.size());
+        for (Object kind : kinds) {
+            names.add(kind instanceof Enum ? ((Enum<?>) kind).name() : kind == null ? "null" : kind.getClass().getName());
+        }
+        return names.toString();
+    }
+
     static boolean wanted() {
         return Utils.settingsReady() && !HushgramPause.isPaused() && Settings.HIDE_FEED_HEADER_LINE.get();
     }
 
-    static boolean placeWanted() {
-        return Settings.KEEP_FEED_HEADER_PLACE.get();
+    static Set<String> feedPicks() {
+        return parse(Settings.FEED_HEADER_LINE_HIDDEN.get());
+    }
+
+    static Set<String> reelPicks() {
+        return parse(Settings.REEL_HEADER_LINE_HIDDEN.get());
     }
 
     static boolean aiWanted() {
@@ -138,31 +240,37 @@ public final class HeaderLine {
 
     /**
      * The line under a reel's author, as the props of the reel's author row are built: [line] with the
-     * switch on is [none], Instagram's own empty line, or for a sliding line the turn of a disclosure
-     * label in it. The patch leaves Sponsored and Paid partnership lines alone before asking. Any other
-     * answer, or anything that throws, is [line] as it came.
+     * switch on is [none], Instagram's own empty line, or a part of it. A single label stays when its
+     * group isn't picked, and a sliding line keeps the turn of a disclosure label in it, or else its first
+     * turn of a group that isn't picked. The patch leaves Sponsored and Paid partnership lines alone before
+     * asking. Any other answer, or anything that throws, is [line] as it came.
      */
     public static Object reelLine(@Nullable Object line, @Nullable Object none) {
-        return reelLine(line, none, HeaderLine::reelWanted, HeaderLine::aiWanted);
+        return reelLine(line, none, HeaderLine::reelWanted, HeaderLine::reelPicks, HeaderLine::aiWanted);
     }
 
     static Object reelLine(@Nullable Object line, @Nullable Object none, BooleanSupplier on) {
-        return reelLine(line, none, on, () -> false);
+        return reelLine(line, none, on, () -> parse(ALL), () -> false);
     }
 
     /** As {@link #reelLine(Object, Object)}, and with [on] off, [ai] takes only an AI label off (#787). */
-    static Object reelLine(@Nullable Object line, @Nullable Object none, BooleanSupplier on, BooleanSupplier ai) {
+    static Object reelLine(@Nullable Object line, @Nullable Object none, BooleanSupplier on, Supplier<Set<String>> picks,
+                           BooleanSupplier ai) {
         if (line == null || none == null || line == none) return line;
         try {
             HookStatus.invoked(FamilyNames.FEED_HEADER_LINE);
+            boolean aiOn = ai.getAsBoolean();
             if (!on.getAsBoolean()) {
-                if (!ai.getAsBoolean()) return line;
+                if (!aiOn) return line;
                 Object kept = withoutAi(line, none);
                 if (kept != line) HookStatus.counted(FamilyNames.FEED_HEADER_LINE, COUNT_AI_HIDDEN);
                 return kept;
             }
-            Object kept = disclosureTurn(line, none);
-            HookStatus.counted(FamilyNames.FEED_HEADER_LINE, kept == none ? COUNT_REEL_HIDDEN : COUNT_REEL_KEPT);
+            Object kept = picked(line, none, picks.get(), aiOn);
+            HookStatus.counted(FamilyNames.FEED_HEADER_LINE,
+                    kept == none ? COUNT_REEL_HIDDEN : kept == line ? COUNT_REEL_LEFT : COUNT_REEL_KEPT);
+            Logger.printDebug(() -> "Line under a reel's name: " + shape(line) + " shows "
+                    + (kept == none ? "nothing" : shape(kept)));
             return kept;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FEED_HEADER_LINE, REEL_HOOK, failure);
@@ -171,15 +279,50 @@ public final class HeaderLine {
     }
 
     /**
+     * [line] by the groups [hidden] names: a single label stays when its group isn't one of them, and an
+     * AI label goes too with [ai] on. A sliding line gives {@link #disclosureTurn}, or with none its first
+     * turn the same rules leave alone, on its own. Anything else is [none].
+     */
+    static Object picked(Object line, Object none, Set<String> hidden, boolean ai) throws IllegalAccessException {
+        List<?> turns = turns(line);
+        if (turns == null) {
+            boolean left = !hidden.contains(group(REEL_SHAPE_GROUPS, shape(line))) && !(ai && aiShape(line));
+            return left ? line : none;
+        }
+        Object disclosure = disclosureTurn(line, none);
+        if (disclosure != none) return disclosure;
+        for (Object turn : turns) {
+            if (turn == null) continue;
+            Enum<?> kind = null;
+            Object shown = null;
+            for (Object value : values(turn)) {
+                if (value instanceof Enum) kind = (Enum<?>) value;
+                else if (value != null) shown = value;
+            }
+            if (kind == null || hidden.contains(group(REEL_GROUPS, kind.name()))) continue;
+            if (ai && (AI_KINDS.contains(kind.name()) || aiShape(shown))) continue;
+            if (sameKind(shown, none)) return shown;
+        }
+        return none;
+    }
+
+    /** The turns of a sliding line, the list among its fields, or null for a line that isn't one. */
+    @Nullable
+    private static List<?> turns(Object line) throws IllegalAccessException {
+        List<?> turns = null;
+        for (Object value : values(line)) {
+            if (value instanceof List) turns = (List<?>) value;
+        }
+        return turns;
+    }
+
+    /**
      * A sliding line holds its turns in a list, each turn a label kind (an enum keeping Instagram's
      * names) beside the line it shows. The first turn of a {@link #REEL_KEPT} kind whose line is the
      * same kind of thing as [none] is what stays, and with none of those it's [none].
      */
     static Object disclosureTurn(Object line, Object none) throws IllegalAccessException {
-        List<?> turns = null;
-        for (Object value : values(line)) {
-            if (value instanceof List) turns = (List<?>) value;
-        }
+        List<?> turns = turns(line);
         if (turns == null) return none;
         for (Object turn : turns) {
             if (turn == null) continue;
@@ -201,10 +344,7 @@ public final class HeaderLine {
      */
     static Object withoutAi(Object line, Object none) throws IllegalAccessException {
         if (aiShape(line)) return none;
-        List<?> turns = null;
-        for (Object value : values(line)) {
-            if (value instanceof List) turns = (List<?>) value;
-        }
+        List<?> turns = turns(line);
         if (turns == null) return line;
         boolean labeled = false;
         Object first = null;
@@ -224,15 +364,20 @@ public final class HeaderLine {
         return first != null ? first : none;
     }
 
-    /** Whether [line] is one of {@link #AI_SHAPES}, read from its toString once for its class. */
+    /** Whether [line] is one of {@link #AI_SHAPES}. */
     static boolean aiShape(@Nullable Object line) {
-        if (line == null) return false;
-        Boolean known = AI_SHAPE.get(line.getClass());
+        return line != null && AI_SHAPES.contains(shape(line));
+    }
+
+    /** How [line]'s toString opens, up to its parenthesis or whole without one, read once for its class. */
+    static String shape(@Nullable Object line) {
+        if (line == null) return "";
+        String known = SHAPE.get(line.getClass());
         if (known == null) {
             String text = String.valueOf(line);
             int open = text.indexOf('(');
-            known = open > 0 && AI_SHAPES.contains(text.substring(0, open));
-            AI_SHAPE.put(line.getClass(), known);
+            known = open >= 0 ? text.substring(0, open) : text;
+            SHAPE.put(line.getClass(), known);
         }
         return known;
     }

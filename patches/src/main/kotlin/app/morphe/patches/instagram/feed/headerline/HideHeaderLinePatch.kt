@@ -254,17 +254,18 @@ private fun Method.code(): List<Instruction> = readOnly().implementation?.instru
 private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference
 
 /**
- * Takes the song, the place and the other labels off the line under the author of
- * feed posts and reels (#771), each with its own switch. See HeaderLine in the extension. Sponsored
- * and Paid partnership stay. In the default selection with both switches off.
+ * Takes the song, the place, suggestions and the other labels off the line under the author of
+ * feed posts and reels (#771), each with its own switch and its own pick of which of those go. See
+ * HeaderLine in the extension. Sponsored and Paid partnership stay, and a label left on the line
+ * shows by itself rather than taking turns. In the default selection with both switches off.
  */
 @Suppress("unused")
 val hideHeaderLinePatch = bytecodePatch(
     name = "Hide the line under names",
-    description = "Takes the song, the place and the other labels off the line under the " +
-        "name on posts in your feed and on reels. Sponsored and Paid partnership stay, and `Keep the place` can " +
-        "leave a post's place there on its own. `Hide AI labels under names` takes only the AI labels off, on " +
-        "posts and reels. Starts off. " +
+    description = "Takes the song, the place, suggestions and the other labels off the line under the " +
+        "name on posts in your feed and on reels, and `What to hide under names` picks which of them go. " +
+        "Sponsored and Paid partnership stay, and a label you leave shows by itself. `Hide AI labels under names` " +
+        "takes only the AI labels off, on posts and reels. Starts off. " +
         "Turn it on in HushGram settings > Feed and Reels.",
 ) {
     category("Interaction")

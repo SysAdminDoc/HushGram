@@ -684,6 +684,94 @@ public class ConfigurationBackupTest {
         assertFalse("standard saves nothing", original.contains(Settings.GLASS_TAB_BAR_OPACITY.key));
     }
 
+    // A file an older build exported carries Keep the place. On, the place is left out of the pick under
+    // Hide the line under names; off, every group is picked. A file with the pick too keeps the pick, and
+    // every export writes both picks and the reels' line count, never the old key (#771).
+    @Test public void keepThePlaceFromAnOlderFileBecomesThePick() throws Exception {
+        try {
+            JSONObject values = new JSONObject(new String(ConfigurationBackup.export(), StandardCharsets.UTF_8)).getJSONObject("settings");
+            assertTrue(values.has(Settings.FEED_HEADER_LINE_HIDDEN.key));
+            assertTrue(values.has(Settings.REEL_HEADER_LINE_HIDDEN.key));
+            assertTrue(values.has(Settings.REEL_CAPTION_LINES.key));
+            assertTrue(values.has(Settings.HIDE_FEED_HASHTAGS.key));
+            assertTrue(values.has(Settings.HIDE_REEL_HASHTAGS.key));
+            assertFalse(values.has(Settings.KEEP_FEED_HEADER_PLACE_KEY));
+            assertFalse(ConfigurationBackup.eligible().containsKey(Settings.KEEP_FEED_HEADER_PLACE_KEY));
+
+            ConfigurationBackup.Result kept = ConfigurationBackup.restore(file(entry(Settings.KEEP_FEED_HEADER_PLACE_KEY, "boolean", true)));
+            assertEquals(1, kept.applied);
+            assertEquals(0, kept.skipped);
+            assertEquals("SONG,SUGGESTED,OTHER", Settings.FEED_HEADER_LINE_HIDDEN.savedValue());
+            assertFalse("nothing is saved under the old key", original.contains(Settings.KEEP_FEED_HEADER_PLACE_KEY));
+            ConfigurationBackup.forgetUndo();
+
+            ConfigurationBackup.restore(file(entry(Settings.KEEP_FEED_HEADER_PLACE_KEY, "boolean", false)));
+            assertEquals(app.hushgram.extension.instagram.feed.HeaderLine.ALL, Settings.FEED_HEADER_LINE_HIDDEN.savedValue());
+            ConfigurationBackup.forgetUndo();
+
+            ConfigurationBackup.Result both = ConfigurationBackup.restore(file(entry(Settings.KEEP_FEED_HEADER_PLACE_KEY, "boolean", true)
+                    + "," + entry(Settings.FEED_HEADER_LINE_HIDDEN.key, "string", "PLACE")));
+            assertEquals(1, both.applied);
+            assertEquals(1, both.skipped);
+            assertEquals("PLACE", Settings.FEED_HEADER_LINE_HIDDEN.savedValue());
+            ConfigurationBackup.forgetUndo();
+
+            ConfigurationBackup.Result picks = ConfigurationBackup.restore(file(
+                    entry(Settings.REEL_HEADER_LINE_HIDDEN.key, "string", "SONG,OTHER")
+                            + "," + entry(Settings.REEL_CAPTION_LINES.key, "enum", "THREE")
+                            + "," + entry(Settings.HIDE_REEL_HASHTAGS.key, "boolean", true)
+                            + "," + entry(Settings.FEED_HEADER_LINE_HIDDEN.key, "string", "OTHER,SONG")));
+            assertEquals(3, picks.applied);
+            assertEquals("a pick in an order the list never saves is left out", 1, picks.skipped);
+            assertEquals("SONG,OTHER", Settings.REEL_HEADER_LINE_HIDDEN.savedValue());
+            assertEquals(app.hushgram.extension.instagram.feed.CaptionLines.THREE, Settings.REEL_CAPTION_LINES.savedValue());
+            assertTrue(Settings.HIDE_REEL_HASHTAGS.savedValue());
+            assertEquals("PLACE", Settings.FEED_HEADER_LINE_HIDDEN.savedValue());
+            ConfigurationBackup.forgetUndo();
+
+            PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS);
+            assertNull("no line under names in the build, no pick to carry the place to", ConfigurationBackup.oldKeptPlace(
+                    Settings.KEEP_FEED_HEADER_PLACE_KEY, "boolean", true, ConfigurationBackup.eligible()));
+        } finally {
+            Settings.FEED_HEADER_LINE_HIDDEN.resetToDefault();
+            Settings.REEL_HEADER_LINE_HIDDEN.resetToDefault();
+            Settings.REEL_CAPTION_LINES.resetToDefault();
+            Settings.HIDE_REEL_HASHTAGS.resetToDefault();
+        }
+    }
+
+    // Keep the place saved on the phone by an older build leaves the place out of the pick the first time
+    // this build's settings load, and its key goes. A pick already changed is left alone (#771).
+    @Test public void keepThePlaceSavedByAnOlderBuildCarriesOverOnceToThePick() {
+        try {
+            original.edit().putBoolean(Settings.KEEP_FEED_HEADER_PLACE_KEY, true).commit();
+            Settings.carryOverKeptPlace();
+            assertEquals("SONG,SUGGESTED,OTHER", Settings.FEED_HEADER_LINE_HIDDEN.savedValue());
+            assertFalse(original.contains(Settings.KEEP_FEED_HEADER_PLACE_KEY));
+            Settings.FEED_HEADER_LINE_HIDDEN.resetToDefault();
+            Settings.carryOverKeptPlace();
+            assertEquals("once: with the key gone, nothing carries again", app.hushgram.extension.instagram.feed.HeaderLine.ALL,
+                    Settings.FEED_HEADER_LINE_HIDDEN.savedValue());
+
+            Settings.FEED_HEADER_LINE_HIDDEN.save("SONG");
+            original.edit().putBoolean(Settings.KEEP_FEED_HEADER_PLACE_KEY, true).commit();
+            Settings.carryOverKeptPlace();
+            assertEquals("a pick already changed stays", "SONG", Settings.FEED_HEADER_LINE_HIDDEN.savedValue());
+            assertFalse(original.contains(Settings.KEEP_FEED_HEADER_PLACE_KEY));
+
+            Settings.FEED_HEADER_LINE_HIDDEN.resetToDefault();
+            original.edit().putBoolean(Settings.KEEP_FEED_HEADER_PLACE_KEY, false).commit();
+            Settings.carryOverKeptPlace();
+            assertEquals(app.hushgram.extension.instagram.feed.HeaderLine.ALL, Settings.FEED_HEADER_LINE_HIDDEN.savedValue());
+            assertFalse("off goes too", original.contains(Settings.KEEP_FEED_HEADER_PLACE_KEY));
+            assertEquals("the reels' pick is their own", app.hushgram.extension.instagram.feed.HeaderLine.ALL,
+                    Settings.REEL_HEADER_LINE_HIDDEN.savedValue());
+        } finally {
+            Settings.FEED_HEADER_LINE_HIDDEN.resetToDefault();
+            original.edit().remove(Settings.KEEP_FEED_HEADER_PLACE_KEY).commit();
+        }
+    }
+
     // Hide 'Are you interested?' covered reels too before the Reels page got its own switch, so the
     // first load of this build turns the Reels one on for anyone who had it on, once (#769).
     @Test public void interestSwitchSavedByAnOlderBuildCarriesOverOnceToReels() {

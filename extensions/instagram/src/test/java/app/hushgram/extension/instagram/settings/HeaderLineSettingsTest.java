@@ -6,8 +6,11 @@ package app.hushgram.extension.instagram.settings;
 
 import static org.junit.Assert.*;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.preference.Preference;
 import android.preference.PreferenceGroup;
 import android.preference.SwitchPreference;
+import android.widget.ListView;
 import java.util.Arrays;
 import java.util.EnumSet;
 import org.junit.After;
@@ -20,6 +23,9 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowAlertDialog;
+import org.robolectric.shadows.ShadowLooper;
+import app.hushgram.extension.instagram.feed.HeaderLine;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.settings.BaseSettings;
@@ -46,7 +52,8 @@ public class HeaderLineSettingsTest {
         if (controller != null) controller.close();
         Utils.awaitBackgroundTasksForTests();
         PatchFamily.inBuildForTests = null;
-        Settings.KEEP_FEED_HEADER_PLACE.resetToDefault();
+        Settings.FEED_HEADER_LINE_HIDDEN.resetToDefault();
+        Settings.REEL_HEADER_LINE_HIDDEN.resetToDefault();
         Settings.HIDE_FEED_HEADER_LINE.resetToDefault();
         Settings.HIDE_REEL_HEADER_LINE.resetToDefault();
         Settings.HIDE_AI_HEADER_LABELS.resetToDefault();
@@ -89,29 +96,100 @@ public class HeaderLineSettingsTest {
         assertFalse(row.isChecked());
         assertFalse(Settings.HIDE_FEED_HEADER_LINE.get());
         assertFalse("each header reads the switch as it's built, so no restart prompt", Settings.HIDE_FEED_HEADER_LINE.rebootApp);
-        assertEquals(Arrays.asList(Settings.HIDE_FEED_HEADER_LINE, Settings.KEEP_FEED_HEADER_PLACE, Settings.HIDE_REEL_HEADER_LINE,
+        assertEquals(Arrays.asList(Settings.HIDE_FEED_HEADER_LINE, Settings.HIDE_REEL_HEADER_LINE,
                 Settings.HIDE_AI_HEADER_LABELS), PatchFamily.FEED_HEADER_LINE.switches);
         assertEquals("Hide the line under names", PatchFamily.FEED_HEADER_LINE.patchName);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_FEED_HEADER_LINE.key));
     }
-    /** #771: Keep the place sits right under the switch it goes with, off to start, and rests until that one is on. */
-    @Test public void keepThePlaceSitsUnderTheLineSwitch() throws Exception {
+    private static void tap(ListView list, int at) {
+        assertTrue(list.performItemClick(list.getAdapter().getView(at, null, list), at, list.getItemIdAtPosition(at)));
+        ShadowLooper.idleMainLooper();
+    }
+
+    /** [text] without the direction marks that keep each picked label whole in a right-to-left language. */
+    private static String unmarked(CharSequence text) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c < 0x2066 || c > 0x2069) out.append(c);
+        }
+        return out.toString();
+    }
+
+    /**
+     * #771: what the line loses is a list right under its switch, which took Keep the place's spot: the song,
+     * the place, the suggestions and the other labels, all ticked to start, greyed while the switch is off.
+     * A tick saves at once, and the row says what goes.
+     */
+    @Test public void thePickSitsUnderTheLineSwitchWithEveryGroupTicked() throws Exception {
         open(EnumSet.of(PatchFamily.FULL_SCREEN_BARS, PatchFamily.EDITS_LABEL, PatchFamily.FEED_HEADER_LINE));
         SwitchPreference line = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.HIDE_FEED_HEADER_LINE.key);
-        SwitchPreference place = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.KEEP_FEED_HEADER_PLACE.key);
-        assertNotNull(place);
-        assertEquals("Keep the place", place.getTitle().toString());
-        assertEquals("Leaves the place on the line under names, on its own, so it stays put instead of taking turns "
-                + "with the song.", place.getSummary().toString());
-        assertSame(line.getParent(), place.getParent());
-        assertEquals(line.getOrder() + 1, place.getOrder());
-        assertFalse(place.isChecked());
-        assertFalse(Settings.KEEP_FEED_HEADER_PLACE.get());
-        assertFalse("each header reads it as it's built, so no restart prompt", Settings.KEEP_FEED_HEADER_PLACE.rebootApp);
-        assertFalse("it rests while the line shows", Settings.KEEP_FEED_HEADER_PLACE.isAvailable());
+        Preference pick = page.getPreferenceScreen().findPreference(Settings.FEED_HEADER_LINE_HIDDEN.key);
+        assertNotNull(pick);
+        assertNull("Keep the place is gone", page.getPreferenceScreen().findPreference(Settings.KEEP_FEED_HEADER_PLACE_KEY));
+        assertEquals("What to hide under names", pick.getTitle().toString());
+        assertEquals("Takes off: Song, Place, Suggested for you and similar, Other labels. A label you leave shows by "
+                + "itself, and Sponsored and Paid partnership stay.", unmarked(pick.getSummary()));
+        assertSame(line.getParent(), pick.getParent());
+        assertEquals(line.getOrder() + 1, pick.getOrder());
+        assertEquals(HeaderLine.ALL, Settings.FEED_HEADER_LINE_HIDDEN.savedValue());
+        assertFalse("it rests while the line shows", pick.isEnabled());
+        assertFalse(Settings.FEED_HEADER_LINE_HIDDEN.isAvailable());
+        assertFalse("each header reads it as it's built, so no restart prompt", Settings.FEED_HEADER_LINE_HIDDEN.rebootApp);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.FEED_HEADER_LINE_HIDDEN.key));
+        assertEquals("a report shows the pick", Arrays.asList(Settings.FEED_HEADER_LINE_HIDDEN, Settings.REEL_HEADER_LINE_HIDDEN),
+                PatchFamily.FEED_HEADER_LINE.choices());
         Settings.HIDE_FEED_HEADER_LINE.save(true);
-        assertTrue(Settings.KEEP_FEED_HEADER_PLACE.isAvailable());
-        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.KEEP_FEED_HEADER_PLACE.key));
+        assertTrue(Settings.FEED_HEADER_LINE_HIDDEN.isAvailable());
+
+        pick.getOnPreferenceClickListener().onPreferenceClick(pick);
+        ShadowLooper.idleMainLooper();
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        assertNotNull(dialog);
+        ListView list = dialog.getListView();
+        assertEquals(4, list.getCount());
+        assertEquals("Song", list.getItemAtPosition(0).toString());
+        assertEquals("Place", list.getItemAtPosition(1).toString());
+        assertEquals("Suggested for you and similar", list.getItemAtPosition(2).toString());
+        assertEquals("Other labels", list.getItemAtPosition(3).toString());
+        for (int i = 0; i < 4; i++) assertTrue("group " + i + " ticked", list.isItemChecked(i));
+
+        tap(list, 1);
+        assertEquals("SONG,SUGGESTED,OTHER", Settings.FEED_HEADER_LINE_HIDDEN.savedValue());
+        assertEquals("Takes off: Song, Suggested for you and similar, Other labels. A label you leave shows by itself, "
+                + "and Sponsored and Paid partnership stay.", unmarked(pick.getSummary()));
+        assertEquals("the reels keep their own pick", HeaderLine.ALL, Settings.REEL_HEADER_LINE_HIDDEN.savedValue());
+        tap(list, 0);
+        tap(list, 2);
+        tap(list, 3);
+        assertEquals("", Settings.FEED_HEADER_LINE_HIDDEN.savedValue());
+        assertEquals("Nothing picked. One label stays on the line by itself, and Sponsored and Paid partnership stay.",
+                pick.getSummary().toString());
+        tap(list, 1);
+        assertEquals("PLACE", Settings.FEED_HEADER_LINE_HIDDEN.savedValue());
+    }
+
+    /** #771: the reels' line has its own list right under its switch, all ticked to start. */
+    @Test public void theReelsPickSitsUnderTheirLineSwitch() throws Exception {
+        open(EnumSet.of(PatchFamily.FEED_HEADER_LINE, PatchFamily.LOW_VIEW_REELS, PatchFamily.REEL_DECLUTTER));
+        SwitchPreference line = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.HIDE_REEL_HEADER_LINE.key);
+        Preference pick = page.getPreferenceScreen().findPreference(Settings.REEL_HEADER_LINE_HIDDEN.key);
+        assertNotNull(pick);
+        assertEquals("What to hide under names", pick.getTitle().toString());
+        assertSame(line.getParent(), pick.getParent());
+        assertEquals(line.getOrder() + 1, pick.getOrder());
+        assertFalse(pick.isEnabled());
+        assertEquals(HeaderLine.ALL, Settings.REEL_HEADER_LINE_HIDDEN.savedValue());
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REEL_HEADER_LINE_HIDDEN.key));
+
+        Settings.HIDE_REEL_HEADER_LINE.save(true);
+        pick.getOnPreferenceClickListener().onPreferenceClick(pick);
+        ShadowLooper.idleMainLooper();
+        ListView list = ShadowAlertDialog.getLatestAlertDialog().getListView();
+        assertEquals(4, list.getCount());
+        tap(list, 0);
+        assertEquals("PLACE,SUGGESTED,OTHER", Settings.REEL_HEADER_LINE_HIDDEN.savedValue());
+        assertEquals("the feed keeps its own pick", HeaderLine.ALL, Settings.FEED_HEADER_LINE_HIDDEN.savedValue());
     }
 
     /** The reel switch sits in Reels with the same patch, before Clean up Reels' rows, off to start. */
@@ -125,7 +203,7 @@ public class HeaderLineSettingsTest {
                 + "Sponsored and Paid partnership stay. Reels already on screen change when they load again.", row.getSummary().toString());
         assertEquals("Reels", row.getParent().getTitle().toString());
         assertSame(row.getParent(), follow.getParent());
-        assertEquals(row.getOrder() + 1, follow.getOrder());
+        assertEquals("its pick sits between them (#771)", row.getOrder() + 2, follow.getOrder());
         assertFalse(row.isChecked());
         assertFalse(Settings.HIDE_REEL_HEADER_LINE.get());
         assertFalse("each reel's author row reads the switch as it's built, so no restart prompt", Settings.HIDE_REEL_HEADER_LINE.rebootApp);

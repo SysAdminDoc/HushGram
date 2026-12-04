@@ -200,6 +200,18 @@ public class ChildControlAvailabilityTest {
         }
     }
 
+    @Test public void reelCaptionLinesKeepTheirSavedChoiceAcrossParentChanges() {
+        // The reels' own count rests under Expand captions on reels and keeps its pick (#771).
+        Settings.REEL_CAPTION_LINES.save(app.hushgram.extension.instagram.feed.CaptionLines.FOUR);
+        try {
+            checkParent(Settings.EXPAND_REEL_CAPTIONS, Settings.REEL_CAPTION_LINES, PatchFamily.EXPAND_CAPTIONS,
+                    "Turn on Expand captions on reels to use this choice.", "FOUR");
+        } finally {
+            Settings.EXPAND_REEL_CAPTIONS.resetToDefault();
+            Settings.REEL_CAPTION_LINES.resetToDefault();
+        }
+    }
+
     @Test public void captionLinesSummaryNamesThePickedCount() {
         // Every count shares one explanation, so without the count the row never said which one was picked (#771).
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.EXPAND_CAPTIONS);

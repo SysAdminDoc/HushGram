@@ -2450,9 +2450,6 @@ Takes the "Made with Edits" label out of the line under a post's author. The son
 # context: "Sponsored" and "Paid partnership" are Instagram's own labels on feed posts; use the text Instagram shows in this language (#771)
 Hide the line under names	İsimlerin altındaki satırı gizle
 Takes the song, the place and the other labels off the line under the name on posts in your feed. Sponsored and Paid partnership stay. Posts already on screen change when they load again.	Akışındaki gönderilerde ismin altındaki satırdan şarkıyı, konumu ve diğer etiketleri kaldırır. "Sponsorlu" ve "Ücretli ortaklık" kalır. Ekranda olan gönderiler yeniden yüklendiğinde değişir.
-# context: a switch under Hide the line under names in HushGram's Feed settings
-Keep the place	Konumu koru
-Leaves the place on the line under names, on its own, so it stays put instead of taking turns with the song.	Konumu ismin altındaki satırda tek başına bırakır, böylece şarkıyla sırayla değişmek yerine sabit kalır.
 # context: "Sponsored" and "Paid partnership" are Instagram's own labels on reels; use the text Instagram shows in this language (#771)
 Hide the line under names on reels	Reels'te isimlerin altındaki satırı gizle
 Takes the song, the place and the other labels off the line under the name on reels. Sponsored and Paid partnership stay. Reels already on screen change when they load again.	Reels'te ismin altındaki satırdan şarkıyı, konumu ve diğer etiketleri kaldırır. "Sponsorlu" ve "Ücretli ortaklık" kalır. Ekranda olan reels videoları yeniden yüklendiğinde değişir.
@@ -3670,3 +3667,25 @@ Playback didn't change	Oynatma değişmedi
 Slide to change the hold speed	Basılı tutma hızını kaydırarak değiştir
 # context: Summary of Slide to change the hold speed; holding the edge and sliding down to lock are worded as in Keep the reel speed's summary, and speeds are written as that language writes 1.5x elsewhere
 While you hold a reel's edge at 2x, slide up to play faster, up to 3x, then back down to play slower, down to 1.25x. Slide down first to lock 2x as before. Let go for normal speed.	Bir reel'in kenarını 2x'te basılı tutarken yukarı kaydırırsan hızlanır, en fazla 3x. Sonra aşağı kaydırırsan yavaşlar, en az 1,25x. 2x'i eskisi gibi kilitlemek için önce aşağı kaydır. Normal hız için bırak.
+# context: #771: a row under Hide the line under names (Feed and Reels settings) and the title of its list; it opens a list of what that line under a post's author loses
+What to hide under names	İsimlerin altında gizlenecekler
+# context: #771: an item in the What to hide under names list: the song or audio shown under a post's author
+Song	Şarkı
+# context: #771: an item in the What to hide under names list: Instagram's suggestion lines under a post's author, like Suggested for you or Based on your activity
+Suggested for you and similar	Senin için önerilenler ve benzerleri
+# context: #771: an item in the What to hide under names list: every other label on the line under a post's author
+Other labels	Diğer etiketler
+# context: #771: the What to hide under names row's summary with nothing ticked; "Sponsored" and "Paid partnership" are Instagram's own labels, written as Hide the line under names writes them
+Nothing picked. One label stays on the line by itself, and Sponsored and Paid partnership stay.	Hiçbir şey seçilmedi. Satırda tek bir etiket tek başına kalır, "Sponsorlu" ve "Ücretli ortaklık" da kalır.
+# context: #771: the What to hide under names row's summary; %1$s is the ticked items (Song, Place, Suggested for you and similar, Other labels) with commas between; "Sponsored" and "Paid partnership" are Instagram's own labels
+Takes off: %1$s. A label you leave shows by itself, and Sponsored and Paid partnership stay.	Kaldırılanlar: %1$s. Bıraktığın etiket tek başına görünür, "Sponsorlu" ve "Ücretli ortaklık" da kalır.
+# context: #771: a switch in HushGram's Feed settings and another in its Reels settings; it takes the #hashtags out of the captions shown
+Hide hashtags in captions	Açıklamalardaki hashtag'leri gizle
+# context: #771: the summary of Hide hashtags in captions in HushGram's Feed settings; mentions are @names
+Takes the #tags out of captions on posts in your feed. Mentions and links stay, and copying or sharing a post gives its whole caption.	Akışındaki gönderilerin açıklamalarından #etiketleri kaldırır. Bahsetmeler ve bağlantılar kalır, bir gönderiyi kopyalamak veya paylaşmak açıklamanın tamamını verir.
+# context: #771: the summary of Hide hashtags in captions in HushGram's Reels settings; mentions are @names
+Takes the #tags out of captions on reels. Mentions and links stay, and copying or sharing a reel gives its whole caption.	Reels açıklamalarından #etiketleri kaldırır. Bahsetmeler ve bağlantılar kalır, bir reel'i kopyalamak veya paylaşmak açıklamanın tamamını verir.
+# context: #771: a choice under Expand captions on reels in HushGram's Reels settings: how many lines of a reel's caption show before Instagram's "more"; use Instagram's word for "more" as Caption lines before more does
+Lines before "more"	"Devamı" öncesi satırlar
+# context: #771: shown on Lines before "more" while its switch is off; Expand captions on reels is that switch's name, as on its own row
+Turn on Expand captions on reels to use this choice.	Bu seçimi kullanmak için Reel açıklamalarını genişlet seçeneğini açın.

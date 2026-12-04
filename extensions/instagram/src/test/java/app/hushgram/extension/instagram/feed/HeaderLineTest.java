@@ -37,7 +37,7 @@ public class HeaderLineTest {
     /** Label kinds named the way Instagram's enum names them on 456. */
     enum Kind {
         LOCATION, CLIPS_AUDIO_ATTRIBUTION, MUSIC_ATTRIBUTION, SPONSORED, ORGANIC_BRANDED_CONTENT, MEDIA_TOPIC, BASEL_ATTRIBUTION,
-        GEN_AI_ATTRIBUTION, AIGM_ACCOUNT_LABEL
+        GEN_AI_ATTRIBUTION, AIGM_ACCOUNT_LABEL, DOLBY_ATMOS_ATTRIBUTION, CARRERA_TOPIC_ATTRIBUTION
     }
 
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
@@ -52,7 +52,8 @@ public class HeaderLineTest {
 
     @After
     public void restore() {
-        Settings.KEEP_FEED_HEADER_PLACE.resetToDefault();
+        Settings.FEED_HEADER_LINE_HIDDEN.resetToDefault();
+        Settings.REEL_HEADER_LINE_HIDDEN.resetToDefault();
         Settings.HIDE_FEED_HEADER_LINE.resetToDefault();
         Settings.HIDE_REEL_HEADER_LINE.resetToDefault();
         Settings.HIDE_AI_HEADER_LABELS.resetToDefault();
@@ -84,12 +85,13 @@ public class HeaderLineTest {
     }
 
     /**
-     * #771: Keep the place leaves the place on the line on its own, so it stays put instead of taking
-     * turns with the song. An ad keeps its Sponsored beside it, and with the line shown, nothing changes.
+     * #771: with Place left out of the pick, the place stays on the line on its own, so it stays put
+     * instead of taking turns with the song. An ad keeps its Sponsored beside it, and with the line
+     * shown, the pick does nothing.
      */
     @Test
-    public void keepThePlaceLeavesItOnItsOwn() {
-        Settings.KEEP_FEED_HEADER_PLACE.save(true);
+    public void aPlaceLeftOutOfThePickStaysOnItsOwn() {
+        Settings.FEED_HEADER_LINE_HIDDEN.save("SONG,SUGGESTED,OTHER");
 
         assertEquals(Collections.singletonList(Kind.LOCATION),
                 HeaderLine.kinds(Arrays.asList(Kind.CLIPS_AUDIO_ATTRIBUTION, Kind.LOCATION, Kind.MEDIA_TOPIC)));
@@ -97,10 +99,63 @@ public class HeaderLineTest {
                 HeaderLine.kinds(Arrays.asList(Kind.SPONSORED, Kind.MUSIC_ATTRIBUTION, Kind.LOCATION)));
         assertEquals("a post with no place gets the name alone", Collections.emptyList(),
                 HeaderLine.kinds(Arrays.asList(Kind.MUSIC_ATTRIBUTION, Kind.BASEL_ATTRIBUTION)));
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(HeaderLine.COUNT_LEFT));
 
         Settings.HIDE_FEED_HEADER_LINE.save(false);
         List<Kind> kinds = Arrays.asList(Kind.MUSIC_ATTRIBUTION, Kind.LOCATION);
         assertSame("on its own it does nothing", kinds, HeaderLine.kinds(kinds));
+    }
+
+    /**
+     * #771: each group takes its own kinds, the song with Dolby Atmos, "Suggested for you" with the
+     * topic lines, and Other the rest. Of the kinds a pick leaves, only the first stays, so the line
+     * never slides, and the cut ones are counted.
+     */
+    @Test
+    public void eachGroupTakesItsOwnKindsAndOneLeftStaysPut() {
+        Settings.FEED_HEADER_LINE_HIDDEN.save(HeaderLine.SUGGESTED);
+        assertEquals(Collections.singletonList(Kind.LOCATION), HeaderLine.kinds(Arrays.asList(
+                Kind.MEDIA_TOPIC, Kind.CARRERA_TOPIC_ATTRIBUTION, Kind.LOCATION, Kind.BASEL_ATTRIBUTION)));
+
+        Settings.FEED_HEADER_LINE_HIDDEN.save(HeaderLine.SONG);
+        assertEquals(Collections.singletonList(Kind.BASEL_ATTRIBUTION), HeaderLine.kinds(Arrays.asList(
+                Kind.CLIPS_AUDIO_ATTRIBUTION, Kind.MUSIC_ATTRIBUTION, Kind.DOLBY_ATMOS_ATTRIBUTION, Kind.BASEL_ATTRIBUTION)));
+
+        Settings.FEED_HEADER_LINE_HIDDEN.save(HeaderLine.OTHER);
+        assertEquals(Collections.singletonList(Kind.MUSIC_ATTRIBUTION), HeaderLine.kinds(Arrays.asList(
+                Kind.BASEL_ATTRIBUTION, Kind.MUSIC_ATTRIBUTION, Kind.LOCATION)));
+
+        HookStatus.clear();
+        Settings.FEED_HEADER_LINE_HIDDEN.save("");
+        assertEquals("nothing picked, the first label stays alone", Arrays.asList(Kind.SPONSORED, Kind.MUSIC_ATTRIBUTION),
+                HeaderLine.kinds(Arrays.asList(Kind.SPONSORED, Kind.MUSIC_ATTRIBUTION, Kind.LOCATION, Kind.MEDIA_TOPIC)));
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(HeaderLine.COUNT_ONE_LEFT));
+        assertTrue(report, report.contains(HeaderLine.COUNT_LEFT));
+        List<Kind> single = Collections.singletonList(Kind.LOCATION);
+        assertSame("one label alone already stays put", single, HeaderLine.kinds(single));
+    }
+
+    /** #771: a kind that isn't Instagram's enum stays and is counted, so Diagnostics shows a changed list. */
+    @Test
+    public void aKindThatIsntAnEnumStaysAndIsCounted() {
+        List<?> kept = HeaderLine.kinds(Arrays.asList(Kind.MUSIC_ATTRIBUTION, "a new label"));
+        assertEquals(Collections.singletonList("a new label"), kept);
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(HeaderLine.COUNT_UNKNOWN));
+    }
+
+    /** #771: the saved pick reads back without blanks, repeats or names it doesn't offer, in the list's order. */
+    @Test
+    public void thePickReadsBackInTheListsOrder() {
+        assertEquals(Arrays.asList(HeaderLine.PLACE, HeaderLine.SONG),
+                Arrays.asList(HeaderLine.parse(" PLACE,SONG,,BOGUS,SONG").toArray()));
+        assertEquals("SONG,PLACE", HeaderLine.join(HeaderLine.parse("PLACE,SONG")));
+        assertTrue(HeaderLine.parse(null).isEmpty());
+        assertEquals(HeaderLine.ALL, HeaderLine.join(new java.util.HashSet<>(HeaderLine.OFFERED)));
+        assertEquals("every group picked to start", HeaderLine.ALL, Settings.FEED_HEADER_LINE_HIDDEN.defaultValue);
+        assertEquals(HeaderLine.ALL, Settings.REEL_HEADER_LINE_HIDDEN.defaultValue);
     }
 
     /** An ad keeps Sponsored and a paid partnership its label, in their order, and the rest goes. */
@@ -163,7 +218,10 @@ public class HeaderLineTest {
     }
 
     /** A reel line's kinds, named the way Instagram 456 names them. */
-    enum ReelKind { MUSIC, SUGGESTED_IN_TOPIC, AIGM_ACCOUNT_LABEL, SPONSORED_LABEL, PAID_PARTNERSHIP, TRANSLATED_WITH_AI }
+    enum ReelKind {
+        MUSIC, SUGGESTED_IN_TOPIC, AIGM_ACCOUNT_LABEL, SPONSORED_LABEL, PAID_PARTNERSHIP, TRANSLATED_WITH_AI, LOCAL_BUSINESS,
+        PUBLIC_ACCOUNT_FOLLOWERS, EDITS_ATTRIBUTION
+    }
 
     /** Stand-ins for the reel line's shapes on 456: an interface, an empty object, one label, a sliding line. */
     interface ReelLine { }
@@ -185,6 +243,30 @@ public class HeaderLineTest {
         @Override
         public String toString() {
             return "AIGMMediaLabel(media=" + media + ")";
+        }
+    }
+
+    /** A single song label, its toString opening the way 457's Music line's does. */
+    static final class MusicLine implements ReelLine {
+        @Override
+        public String toString() {
+            return "Music(song=a song)";
+        }
+    }
+
+    /** A single place label, its toString opening the way 457's LocalBusiness line's does. */
+    static final class PlaceLine implements ReelLine {
+        @Override
+        public String toString() {
+            return "LocalBusiness(name=a cafe)";
+        }
+    }
+
+    /** A single suggestion label, its toString opening the way 457's PublicAccountFollowers line's does. */
+    static final class FollowersLine implements ReelLine {
+        @Override
+        public String toString() {
+            return "PublicAccountFollowers(count=3)";
         }
     }
 
@@ -359,6 +441,66 @@ public class HeaderLineTest {
         PauseForTests.resume();
         SettingsContextRule.withoutContext(() -> assertSame(label, HeaderLine.reelLine(label, noLine)));
         assertSame(noLine, HeaderLine.reelLine(label, noLine));
+    }
+
+    /**
+     * #771: a reel's single label stays when its group is left out of the reel's own pick, counted as
+     * left, and goes when its group is in it. The feed's pick doesn't touch reels.
+     */
+    @Test
+    public void aReelsLabelFollowsTheReelPick() {
+        reelOn();
+        Settings.FEED_HEADER_LINE_HIDDEN.save("");
+        Settings.REEL_HEADER_LINE_HIDDEN.save("SUGGESTED,OTHER");
+        MusicLine song = new MusicLine();
+        PlaceLine place = new PlaceLine();
+
+        assertSame(song, HeaderLine.reelLine(song, noLine));
+        assertSame(place, HeaderLine.reelLine(place, noLine));
+        assertSame(noLine, HeaderLine.reelLine(new FollowersLine(), noLine));
+        assertSame("an unknown label is Other", noLine, HeaderLine.reelLine(new Song(), noLine));
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(HeaderLine.COUNT_REEL_LEFT));
+
+        Settings.REEL_HEADER_LINE_HIDDEN.save(HeaderLine.SONG);
+        assertSame(noLine, HeaderLine.reelLine(song, noLine));
+        assertSame(place, HeaderLine.reelLine(place, noLine));
+    }
+
+    /**
+     * #771: a sliding reel line stops sliding: its disclosure turn first, or else its first turn the
+     * pick leaves alone, on its own.
+     */
+    @Test
+    public void aSlidingReelLineKeepsItsFirstTurnOutsideThePick() {
+        reelOn();
+        Settings.REEL_HEADER_LINE_HIDDEN.save("SONG,SUGGESTED,OTHER");
+        PlaceLine place = new PlaceLine();
+        Sliding sliding = new Sliding(new Turn(ReelKind.MUSIC, new MusicLine()), new Turn(ReelKind.PUBLIC_ACCOUNT_FOLLOWERS, new FollowersLine()),
+                new Turn(ReelKind.EDITS_ATTRIBUTION, new Song()), new Turn(ReelKind.LOCAL_BUSINESS, place));
+        assertSame(place, HeaderLine.reelLine(sliding, noLine));
+
+        Settings.REEL_HEADER_LINE_HIDDEN.save("");
+        MusicLine song = new MusicLine();
+        Sliding withSong = new Sliding(new Turn(ReelKind.MUSIC, song), new Turn(ReelKind.LOCAL_BUSINESS, new PlaceLine()));
+        assertSame("nothing picked, the first turn stays alone", song, HeaderLine.reelLine(withSong, noLine));
+        Partnership partnership = new Partnership();
+        Sliding paid = new Sliding(new Turn(ReelKind.MUSIC, new MusicLine()), new Turn(ReelKind.PAID_PARTNERSHIP, partnership));
+        assertSame("a disclosure turn comes first", partnership, HeaderLine.reelLine(paid, noLine));
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(HeaderLine.COUNT_REEL_KEPT));
+    }
+
+    /** #771 and #787: with the reel line's switch on and nothing picked, an AI label still goes with the AI switch. */
+    @Test
+    public void anAiLabelGoesWhateverTheReelPick() {
+        reelOn();
+        Settings.REEL_HEADER_LINE_HIDDEN.save("");
+        Settings.HIDE_AI_HEADER_LABELS.save(true);
+        assertSame(noLine, HeaderLine.reelLine(new AiInfo(), noLine));
+        MusicLine song = new MusicLine();
+        Sliding labeled = new Sliding(new Turn(ReelKind.AIGM_ACCOUNT_LABEL, new AiInfo()), new Turn(ReelKind.MUSIC, song));
+        assertSame(song, HeaderLine.reelLine(labeled, noLine));
     }
 
     /** A switch that throws keeps the reel's line and says which hook threw. */

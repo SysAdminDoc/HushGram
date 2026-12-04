@@ -49,6 +49,9 @@ Every HushGram release, newest first.
 * `Swipe through saved reels` is new under Reels. A reel opened from Saved or a collection swipes only through the reels saved there and stops at the last one. Starts off. `Hide captions` moved to Comments to make room. Asked for in #983.
 * `Open Saved with a tab long press` is new under Tab bar. A long press on the tab you pick opens Saved, glass tab bar or not. Starts off. Another long press choice on that tab goes first. Asked for in discussion #988.
 * A chat's long press menu ends with `Shortcut`, and `Open the shortcut chat with a tab long press` under Tab bar opens that chat in the app. Only its id is kept, per account, and exports leave it out. Asked for in discussion #988.
+* `What to hide under names` is new under `Hide the line under names` on Feed and Reels. Pick the song, place, suggestions or other labels. What you leave stays put. It replaces `Keep the place`. Asked for in #771.
+* `Lines before "more"` is new under `Expand captions on reels`, with the same choices as the feed's. The whole caption shows to start. Asked for in #771.
+* `Hide hashtags in captions` is new under Feed and under Reels. It takes the #tags out of captions, leaving mentions and links. Copying or sharing still gives the whole caption. Starts off. Asked for in #771.
 
 ### Bug Fixes
 
@@ -103,6 +106,7 @@ Every HushGram release, newest first.
 * With `Pause HushGram` on, Instagram runs as it is from the first screen. The stories tray keeps Instagram's order and the heart's dot keeps Instagram's counts. Reported in #991.
 * A swipe that starts on the Instagram logo no longer opens HushGram's settings. A long press held still on the logo still does, with `Open settings from the logo` on. Reported in #991.
 * A color typed under `Custom tint color` or the accent's `Custom color` can be taken back now. Save the field empty and it goes back to none typed, where before it said the empty field wasn't a color.
+* Diagnostics says why a feed caption kept Instagram's cut, and counts labels under names of a kind HushGram doesn't know, so a post that still shows "more" or a song under the name can be traced. Reported in #771.
 
 ### Improvements
 

@@ -4417,12 +4417,48 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hide_feed_header_line", FALSE);
 
     /**
-     * With Hide the line under names on, the place stays on that line, alone, so it stays put instead
-     * of taking turns with the song and the labels (#771). Read as each post's header is built, so it
-     * needs no restart. Off to start.
+     * What {@link #HIDE_FEED_HEADER_LINE} takes off, as the groups
+     * {@link app.hushgram.extension.instagram.feed.HeaderLine#OFFERED} names with commas between: the
+     * song, the place, the suggestion lines and the other labels, all of them to start (#771). Of the
+     * labels left alone only the first shows, so it stays put. Read as each post's header is built.
      */
-    public static final BooleanSetting KEEP_FEED_HEADER_PLACE =
-            new BooleanSetting("hushgram_keep_feed_header_place", FALSE, parent(HIDE_FEED_HEADER_LINE));
+    public static final StringSetting FEED_HEADER_LINE_HIDDEN = new StringSetting("hushgram_feed_header_line_hidden",
+            app.hushgram.extension.instagram.feed.HeaderLine.ALL, parent(HIDE_FEED_HEADER_LINE));
+
+    /**
+     * Where Keep the place saved itself before the pick under Hide the line under names took its
+     * place (#771). Read once to carry it over ({@link #carryOverKeptPlace}) and from old backups.
+     */
+    static final String KEEP_FEED_HEADER_PLACE_KEY = "hushgram_keep_feed_header_place";
+
+    static {
+        carryOverKeptPlace();
+    }
+
+    /**
+     * Once, in the main process: a saved Keep the place that was on leaves the place out of
+     * {@link #FEED_HEADER_LINE_HIDDEN}, unless that pick was already changed, and the old key goes. A
+     * second process can't save, so it leaves this for the main one.
+     */
+    static void carryOverKeptPlace() {
+        if (!Utils.isMainProcess()) return;
+        try {
+            if (Setting.preferences.getBoolean(KEEP_FEED_HEADER_PLACE_KEY, false)
+                    && FEED_HEADER_LINE_HIDDEN.savedValue().equals(FEED_HEADER_LINE_HIDDEN.defaultValue)
+                    && !FEED_HEADER_LINE_HIDDEN.save(withoutPlace())) return;
+            Setting.preferences.removeKey(KEEP_FEED_HEADER_PLACE_KEY);
+        } catch (IllegalStateException failure) {
+            Logger.printInfo(() -> "Could not carry Keep the place over", failure);
+        }
+    }
+
+    /** Every group of the line under names but the place: what Keep the place left on the line. */
+    static String withoutPlace() {
+        java.util.Set<String> picked = app.hushgram.extension.instagram.feed.HeaderLine.parse(
+                app.hushgram.extension.instagram.feed.HeaderLine.ALL);
+        picked.remove(app.hushgram.extension.instagram.feed.HeaderLine.PLACE);
+        return app.hushgram.extension.instagram.feed.HeaderLine.join(picked);
+    }
 
     /**
      * The line under a reel's author: the song, the place and the other labels taking turns there
@@ -4431,6 +4467,14 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_REEL_HEADER_LINE =
             new BooleanSetting("hushgram_hide_reel_header_line", FALSE);
+
+    /**
+     * What {@link #HIDE_REEL_HEADER_LINE} takes off, the same groups as {@link #FEED_HEADER_LINE_HIDDEN},
+     * all of them to start (#771). A reel's label left alone stays on its own. Read as each reel's
+     * author row is built.
+     */
+    public static final StringSetting REEL_HEADER_LINE_HIDDEN = new StringSetting("hushgram_reel_header_line_hidden",
+            app.hushgram.extension.instagram.feed.HeaderLine.ALL, parent(HIDE_REEL_HEADER_LINE));
 
     /**
      * Only the AI labels off the line under names, on reels and posts: AI info, the AI-generated
@@ -4591,12 +4635,37 @@ public class Settings extends BaseSettings {
             new EnumSetting<>("hushgram_caption_lines", CaptionLines.WHOLE, true, parent(EXPAND_CAPTIONS));
 
     /**
+     * The hashtags out of the captions of posts in Home, Explore and the other feeds (#771,
+     * {@link app.hushgram.extension.instagram.feed.CaptionHashtags}). Mentions and links stay, and
+     * copying or sharing a post is the same. Instagram keeps captions it has laid out, so it takes a
+     * restart. Off to start.
+     */
+    public static final BooleanSetting HIDE_FEED_HASHTAGS =
+            new BooleanSetting("hushgram_hide_feed_hashtags", FALSE, true);
+
+    /**
      * The whole caption on reels, in the Reels tab and wherever else a reel plays (#752,
      * {@link app.hushgram.extension.instagram.feed.CaptionLength}), on a switch apart from the feeds'.
      * Instagram keeps captions it has laid out, so it takes a restart. Off to start.
      */
     public static final BooleanSetting EXPAND_REEL_CAPTIONS =
             new BooleanSetting("hushgram_expand_reel_captions", FALSE, true);
+
+    /**
+     * How much of a reel's caption {@link #EXPAND_REEL_CAPTIONS} shows (#771): the whole caption to
+     * start, or a number of lines with "..." after them. Read as each caption is built, so it takes a
+     * restart too.
+     */
+    public static final EnumSetting<CaptionLines> REEL_CAPTION_LINES =
+            new EnumSetting<>("hushgram_reel_caption_lines", CaptionLines.WHOLE, true, parent(EXPAND_REEL_CAPTIONS));
+
+    /**
+     * The hashtags out of reels' captions (#771,
+     * {@link app.hushgram.extension.instagram.feed.CaptionHashtags}), on a switch apart from the feeds'.
+     * Instagram keeps captions it has laid out, so it takes a restart. Off to start.
+     */
+    public static final BooleanSetting HIDE_REEL_HASHTAGS =
+            new BooleanSetting("hushgram_hide_reel_hashtags", FALSE, true);
 
     /**
      * The small speaker icon in the corner of a feed video

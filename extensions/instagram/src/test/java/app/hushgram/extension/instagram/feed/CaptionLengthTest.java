@@ -50,6 +50,7 @@ public class CaptionLengthTest {
         Settings.EXPAND_CAPTIONS.resetToDefault();
         Settings.CAPTION_LINES.resetToDefault();
         Settings.EXPAND_REEL_CAPTIONS.resetToDefault();
+        Settings.REEL_CAPTION_LINES.resetToDefault();
         HookStatus.clear();
     }
 
@@ -58,6 +59,7 @@ public class CaptionLengthTest {
         Settings.EXPAND_CAPTIONS.resetToDefault();
         Settings.CAPTION_LINES.resetToDefault();
         Settings.EXPAND_REEL_CAPTIONS.resetToDefault();
+        Settings.REEL_CAPTION_LINES.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -273,5 +275,61 @@ public class CaptionLengthTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         SettingsContextRule.withoutContext(() -> assertEquals("unready", 1, CaptionLength.maxLines(Surface.CLIPS_VIEWER, 1)));
+    }
+
+    /**
+     * #771: reels get a line count of their own under their switch. A count cuts a reel's caption there
+     * with its "..." on every surface a reel plays, the Reels tab's own render included, and the feed's
+     * pick never touches it.
+     */
+    @Test
+    public void theReelsPickDecidesThroughThePublicHooks() {
+        assertEquals(CaptionLines.WHOLE, Settings.REEL_CAPTION_LINES.defaultValue);
+        Settings.EXPAND_REEL_CAPTIONS.save(true);
+        Settings.REEL_CAPTION_LINES.save(CaptionLines.THREE);
+        assertEquals(3, CaptionLength.maxLines(Surface.CLIPS_VIEWER, 1));
+        assertEquals(3, CaptionLength.maxLines(Surface.CLIPS_REMIX_ATTRIBUTION_FEED, 2));
+        assertEquals("the Reels tab's own render", 3, CaptionLength.reelLines(1));
+        assertFalse("a count leaves the caption closed, so it's cut with its ...", CaptionLength.reelCaptionOpen(0));
+        assertTrue("one Instagram opened stays open", CaptionLength.reelCaptionOpen(1));
+        assertEquals("the feed switch is still off", 2, CaptionLength.maxLines(Surface.MAIN_FEED, 2));
+
+        Settings.EXPAND_CAPTIONS.save(true);
+        Settings.CAPTION_LINES.save(CaptionLines.SIX);
+        assertEquals(6, CaptionLength.maxLines(Surface.MAIN_FEED, 2));
+        assertEquals("each pick is its own", 3, CaptionLength.maxLines(Surface.CLIPS_VIEWER, 1));
+
+        Settings.REEL_CAPTION_LINES.save(CaptionLines.WHOLE);
+        assertEquals(Integer.MAX_VALUE, CaptionLength.maxLines(Surface.CLIPS_VIEWER, 1));
+        assertEquals(Integer.MAX_VALUE, CaptionLength.reelLines(1));
+        assertTrue(CaptionLength.reelCaptionOpen(0));
+        assertEquals(6, CaptionLength.maxLines(Surface.MAIN_FEED, 2));
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(CaptionLength.REEL_COUNT_CHANGED));
+        assertTrue(report, report.contains(CaptionLength.REEL_OPENED));
+    }
+
+    /** #771: a caption that keeps Instagram's count says why in Diagnostics, so a report shows where it was cut. */
+    @Test
+    public void aCaptionKeptAsInstagramCutItIsCountedWithItsReason() {
+        Settings.EXPAND_CAPTIONS.save(true);
+        Settings.EXPAND_REEL_CAPTIONS.save(true);
+        assertEquals(2, CaptionLength.maxLines("not an enum", 2));
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(CaptionLength.COUNT_NO_SURFACE));
+        assertFalse(report, report.contains(CaptionLength.COUNT_OTHER_SURFACE));
+
+        assertEquals(2, CaptionLength.maxLines(Surface.STORY_VIEWER, 2));
+        assertEquals(2, CaptionLength.maxLines(Surface.COMMENTS_VIEW, 2));
+        report = HookStatus.report().toString();
+        assertTrue(report, report.contains(CaptionLength.COUNT_OTHER_SURFACE));
+        assertFalse(report, report.contains(CaptionLength.COUNT_KEPT_COUNT));
+
+        assertEquals("an opened caption", 40, CaptionLength.maxLines(Surface.MAIN_FEED, 40));
+        assertEquals(0, CaptionLength.maxLines(Surface.MAIN_FEED, 0));
+        report = HookStatus.report().toString();
+        assertTrue(report, report.contains(CaptionLength.COUNT_KEPT_COUNT));
+        assertTrue(HookStatus.missing(FamilyNames.EXPAND_CAPTIONS).toString(),
+                HookStatus.missing(FamilyNames.EXPAND_CAPTIONS).isEmpty());
     }
 }

@@ -2450,9 +2450,6 @@ Takes the "Made with Edits" label out of the line under a post's author. The son
 # context: "Sponsored" and "Paid partnership" are Instagram's own labels on feed posts; use the text Instagram shows in this language (#771)
 Hide the line under names	Ocultar a linha abaixo dos nomes
 Takes the song, the place and the other labels off the line under the name on posts in your feed. Sponsored and Paid partnership stay. Posts already on screen change when they load again.	Tira a música, o local e os outros rótulos da linha abaixo do nome nos posts do seu feed. "Patrocinado" e "Parceria paga" ficam. Posts que já estão na tela mudam quando carregam de novo.
-# context: a switch under Hide the line under names in HushGram's Feed settings
-Keep the place	Manter o local
-Leaves the place on the line under names, on its own, so it stays put instead of taking turns with the song.	Deixa o local sozinho na linha abaixo do nome, então ele fica parado em vez de se revezar com a música.
 # context: "Sponsored" and "Paid partnership" are Instagram's own labels on reels; use the text Instagram shows in this language (#771)
 Hide the line under names on reels	Ocultar a linha abaixo dos nomes nos reels
 Takes the song, the place and the other labels off the line under the name on reels. Sponsored and Paid partnership stay. Reels already on screen change when they load again.	Tira a música, o local e os outros rótulos da linha abaixo do nome nos reels. "Patrocinado" e "Parceria paga" ficam. Reels que já estão na tela mudam quando carregam de novo.
@@ -3670,3 +3667,25 @@ Playback didn't change	A reprodução não mudou
 Slide to change the hold speed	Deslize para mudar a velocidade ao segurar
 # context: Summary of Slide to change the hold speed; holding the edge and sliding down to lock are worded as in Keep the reel speed's summary, and speeds are written as that language writes 1.5x elsewhere
 While you hold a reel's edge at 2x, slide up to play faster, up to 3x, then back down to play slower, down to 1.25x. Slide down first to lock 2x as before. Let go for normal speed.	Enquanto você segura a borda de um reel em 2x, deslize para cima para acelerar, até 3x, e depois para baixo para desacelerar, até 1,25x. Deslize para baixo primeiro para travar em 2x como antes. Solte para voltar à velocidade normal.
+# context: #771: a row under Hide the line under names (Feed and Reels settings) and the title of its list; it opens a list of what that line under a post's author loses
+What to hide under names	O que ocultar abaixo dos nomes
+# context: #771: an item in the What to hide under names list: the song or audio shown under a post's author
+Song	Música
+# context: #771: an item in the What to hide under names list: Instagram's suggestion lines under a post's author, like Suggested for you or Based on your activity
+Suggested for you and similar	Sugestões para você e parecidos
+# context: #771: an item in the What to hide under names list: every other label on the line under a post's author
+Other labels	Outros rótulos
+# context: #771: the What to hide under names row's summary with nothing ticked; "Sponsored" and "Paid partnership" are Instagram's own labels, written as Hide the line under names writes them
+Nothing picked. One label stays on the line by itself, and Sponsored and Paid partnership stay.	Nada escolhido. Um rótulo fica sozinho na linha, e "Patrocinado" e "Parceria paga" ficam.
+# context: #771: the What to hide under names row's summary; %1$s is the ticked items (Song, Place, Suggested for you and similar, Other labels) with commas between; "Sponsored" and "Paid partnership" are Instagram's own labels
+Takes off: %1$s. A label you leave shows by itself, and Sponsored and Paid partnership stay.	Tira: %1$s. Um rótulo que você deixar aparece sozinho, e "Patrocinado" e "Parceria paga" ficam.
+# context: #771: a switch in HushGram's Feed settings and another in its Reels settings; it takes the #hashtags out of the captions shown
+Hide hashtags in captions	Ocultar hashtags nas legendas
+# context: #771: the summary of Hide hashtags in captions in HushGram's Feed settings; mentions are @names
+Takes the #tags out of captions on posts in your feed. Mentions and links stay, and copying or sharing a post gives its whole caption.	Tira as #hashtags das legendas dos posts do seu feed. Menções e links ficam, e copiar ou compartilhar um post traz a legenda inteira.
+# context: #771: the summary of Hide hashtags in captions in HushGram's Reels settings; mentions are @names
+Takes the #tags out of captions on reels. Mentions and links stay, and copying or sharing a reel gives its whole caption.	Tira as #hashtags das legendas dos reels. Menções e links ficam, e copiar ou compartilhar um reel traz a legenda inteira.
+# context: #771: a choice under Expand captions on reels in HushGram's Reels settings: how many lines of a reel's caption show before Instagram's "more"; use Instagram's word for "more" as Caption lines before more does
+Lines before "more"	Linhas antes de "mais"
+# context: #771: shown on Lines before "more" while its switch is off; Expand captions on reels is that switch's name, as on its own row
+Turn on Expand captions on reels to use this choice.	Ative Expandir legendas nos reels para usar esta opção.

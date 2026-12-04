@@ -2450,9 +2450,6 @@ Takes the "Made with Edits" label out of the line under a post's author. The son
 # context: "Sponsored" and "Paid partnership" are Instagram's own labels on feed posts; use the text Instagram shows in this language (#771)
 Hide the line under names	Sembunyikan baris di bawah nama
 Takes the song, the place and the other labels off the line under the name on posts in your feed. Sponsored and Paid partnership stay. Posts already on screen change when they load again.	Menghapus lagu, tempat, dan label lain dari baris di bawah nama pada postingan di feed Anda. "Bersponsor" dan "Kemitraan berbayar" tetap ada. Postingan yang sudah tampil berubah saat dimuat ulang.
-# context: a switch under Hide the line under names in HushGram's Feed settings
-Keep the place	Pertahankan tempat
-Leaves the place on the line under names, on its own, so it stays put instead of taking turns with the song.	Membiarkan tempat sendirian di baris di bawah nama, jadi tetap diam alih-alih bergantian dengan lagu.
 # context: "Sponsored" and "Paid partnership" are Instagram's own labels on reels; use the text Instagram shows in this language (#771)
 Hide the line under names on reels	Sembunyikan baris di bawah nama di reel
 Takes the song, the place and the other labels off the line under the name on reels. Sponsored and Paid partnership stay. Reels already on screen change when they load again.	Menghapus lagu, tempat, dan label lain dari baris di bawah nama pada reel. "Bersponsor" dan "Kemitraan berbayar" tetap ada. Reel yang sudah tampil berubah saat dimuat ulang.
@@ -3670,3 +3667,25 @@ Playback didn't change	Pemutaran tidak berubah
 Slide to change the hold speed	Geser untuk mengubah kecepatan saat ditahan
 # context: Summary of Slide to change the hold speed; holding the edge and sliding down to lock are worded as in Keep the reel speed's summary, and speeds are written as that language writes 1.5x elsewhere
 While you hold a reel's edge at 2x, slide up to play faster, up to 3x, then back down to play slower, down to 1.25x. Slide down first to lock 2x as before. Let go for normal speed.	Saat kamu menahan tepi reel di 2x, geser ke atas untuk memutar lebih cepat, sampai 3x, lalu ke bawah lagi untuk memutar lebih lambat, sampai 1,25x. Geser ke bawah dulu untuk mengunci 2x seperti biasa. Lepaskan untuk kecepatan normal.
+# context: #771: a row under Hide the line under names (Feed and Reels settings) and the title of its list; it opens a list of what that line under a post's author loses
+What to hide under names	Yang disembunyikan di bawah nama
+# context: #771: an item in the What to hide under names list: the song or audio shown under a post's author
+Song	Lagu
+# context: #771: an item in the What to hide under names list: Instagram's suggestion lines under a post's author, like Suggested for you or Based on your activity
+Suggested for you and similar	Disarankan untuk Anda dan sejenisnya
+# context: #771: an item in the What to hide under names list: every other label on the line under a post's author
+Other labels	Label lain
+# context: #771: the What to hide under names row's summary with nothing ticked; "Sponsored" and "Paid partnership" are Instagram's own labels, written as Hide the line under names writes them
+Nothing picked. One label stays on the line by itself, and Sponsored and Paid partnership stay.	Tidak ada yang dipilih. Satu label tetap sendiri di baris itu, dan "Bersponsor" dan "Kemitraan berbayar" tetap ada.
+# context: #771: the What to hide under names row's summary; %1$s is the ticked items (Song, Place, Suggested for you and similar, Other labels) with commas between; "Sponsored" and "Paid partnership" are Instagram's own labels
+Takes off: %1$s. A label you leave shows by itself, and Sponsored and Paid partnership stay.	Menghapus: %1$s. Label yang Anda biarkan tampil sendiri, dan "Bersponsor" dan "Kemitraan berbayar" tetap ada.
+# context: #771: a switch in HushGram's Feed settings and another in its Reels settings; it takes the #hashtags out of the captions shown
+Hide hashtags in captions	Sembunyikan tagar di keterangan
+# context: #771: the summary of Hide hashtags in captions in HushGram's Feed settings; mentions are @names
+Takes the #tags out of captions on posts in your feed. Mentions and links stay, and copying or sharing a post gives its whole caption.	Menghapus #tagar dari keterangan postingan di feed Anda. Sebutan dan tautan tetap ada, dan menyalin atau membagikan postingan tetap memberi seluruh keterangannya.
+# context: #771: the summary of Hide hashtags in captions in HushGram's Reels settings; mentions are @names
+Takes the #tags out of captions on reels. Mentions and links stay, and copying or sharing a reel gives its whole caption.	Menghapus #tagar dari keterangan reel. Sebutan dan tautan tetap ada, dan menyalin atau membagikan reel tetap memberi seluruh keterangannya.
+# context: #771: a choice under Expand captions on reels in HushGram's Reels settings: how many lines of a reel's caption show before Instagram's "more"; use Instagram's word for "more" as Caption lines before more does
+Lines before "more"	Baris sebelum "selengkapnya"
+# context: #771: shown on Lines before "more" while its switch is off; Expand captions on reels is that switch's name, as on its own row
+Turn on Expand captions on reels to use this choice.	Aktifkan Bentangkan keterangan di reel untuk menggunakan pilihan ini.

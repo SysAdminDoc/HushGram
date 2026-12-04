@@ -24,15 +24,18 @@ internal const val EXPAND_CAPTIONS_STATUS = "expandCaptions"
  * without that builder, asks the same reels switch where it settles its line count, and whether its
  * caption is open wherever it reads that, so it draws the caption open on the reel rather than cut
  * short with a "..." that opens the caption sheet (#821, see [findReelCaptionLines] and
- * [findReelCaptionOpens]).
+ * [findReelCaptionOpens]); a line count picked for reels (#771) cuts there instead.
+ * Where that one place puts the caption after the author's name, the caption goes past the extension
+ * first, which takes its hashtags out on the feeds or reels when their switch is on (#771, see
+ * [findCaptionText] and CaptionHashtags). Instagram then makes what's left tappable as usual.
  * The patch switches the status method on, and the settings screen then offers the switch. In the
  * default selection with its switch off.
  */
 @Suppress("unused")
 val expandCaptionsPatch = bytecodePatch(
     name = "Expand captions",
-    description = "Shows the whole caption on posts in your feed, or as many lines as you pick, before \"more\", " +
-        "and on a switch of its own the whole caption on reels. Stories stay as they are. Starts off. " +
+    description = "Shows the whole caption on posts in your feed and on reels, or as many lines as you pick, " +
+        "before \"more\", and can take the hashtags out of captions. Stories stay as they are. Starts off. " +
         "Turn them on in HushGram settings > Feed and Reels.",
 ) {
     category("Interaction")
@@ -43,7 +46,10 @@ val expandCaptionsPatch = bytecodePatch(
         requireStatusMethod(EXPAND_CAPTIONS_STATUS)
         val reels = findReelCaptionLines()
         val opens = findReelCaptionOpens()
-        findCaptionTrim().write(this)
+        val trim = findCaptionTrim()
+        val text = findCaptionText(trim)
+        trim.write(this)
+        text.write(this)
         reels.forEach { it.write(this) }
         // After the line counts: their hook is found by the flag's read right before its branch.
         opens.forEach { it.write(this) }

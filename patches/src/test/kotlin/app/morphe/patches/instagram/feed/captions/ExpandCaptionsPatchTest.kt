@@ -13,6 +13,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.misc.extension.SETTINGS_STATUS
+import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -93,6 +94,84 @@ class ExpandCaptionsPatchTest {
         val measurer = context.mutableClassDefBy(MEASURER).methods.single().code()
         assertTrue("the measurer is left alone", measurer.none { it.method()?.toString() == CAPTION_MAX_LINES })
     }
+
+    /** #771: the hashtag hook is in the CaptionHashtags the bundle ships, public and static. */
+    @Test
+    fun theHashtagHookIsInTheExtension() {
+        val declared = ExtensionDex.classDef(CAPTION_HASHTAGS).methods
+            .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
+            .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+        assertTrue("$CAPTION_WITHOUT_HASHTAGS is not in the extension: $declared", CAPTION_WITHOUT_HASHTAGS.substringAfter("->") in declared)
+    }
+
+    /**
+     * #771: the builder's own call putting the caption after the name, and in it the props' one
+     * caption read, right before its length test. The read itself is where a branch lands.
+     */
+    @Test
+    fun theCaptionTextIsFound() {
+        val context = PatchContexts.of(classes())
+        val found = context.findCaptionText(context.findCaptionTrim())
+
+        assertEquals(BUILDER, found.type)
+        assertEquals("A01", found.name)
+        assertEquals(listOf(CONTEXT, SPANNABLE, PROPS, SEARCH_CONTEXT, STRING), found.parameters)
+        assertEquals(SPANNABLE, found.returnType)
+        assertEquals("the caption read", 4, found.read)
+        assertEquals("the caption's register", 2, found.text)
+        assertEquals("the props' register", 3, found.props)
+        assertEquals("$PROPS->surface:$SURFACE", found.surface)
+    }
+
+    /** #771: the caption goes past CaptionHashtags right after its read, with the props' surface. */
+    @Test
+    fun theHashtagHookFollowsTheCaptionRead() {
+        val context = PatchContexts.of(classes())
+        val found = context.findCaptionText(context.findCaptionTrim())
+        val stock = context.textBuilder(found).code()
+        assertTrue("the stand-in branches onto the read", found.read in branchTargets(stock))
+
+        found.write(context)
+
+        assertTextHooked("stand-in", context.textBuilder(found).code(), stock, found)
+    }
+
+    /** #771: the whole patch writes both of its feed hooks, each once. */
+    @Test
+    fun theWholePatchAsksForTheCaptionToo() {
+        val context = PatchContexts.of(listOf(ExtensionDex.classDef(SETTINGS_STATUS)) + classes())
+        val found = context.findCaptionText(context.findCaptionTrim())
+        val stock = context.textBuilder(found).code()
+
+        expandCaptionsPatch.execute(context)
+
+        assertTextHooked("whole patch", context.textBuilder(found).code(), stock, found)
+        val asking = context.mutableClassDefBy(BUILDER).methods.filter { method ->
+            method.code().any { it.method()?.toString() == CAPTION_WITHOUT_HASHTAGS }
+        }.map { it.name }
+        assertEquals("only the text builder asks", listOf("A01"), asking)
+    }
+
+    @Test
+    fun aBuilderNotPuttingTheCaptionInFailsThePatch() = refusedText("found 0", classes(text = "uncalled"))
+
+    @Test
+    fun noCaptionReadFailsThePatch() = refusedText("reads 0 text fields", classes(text = "none"))
+
+    @Test
+    fun twoTextReadsFailThePatch() = refusedText("reads 2 text fields", classes(text = "twice"))
+
+    @Test
+    fun aCaptionReadOverItsPropsFailsThePatch() = refusedText("over its props", classes(text = "over"))
+
+    @Test
+    fun aCaptionNotTestedRightAwayFailsThePatch() = refusedText("doesn't test the caption's length", classes(text = "untested"))
+
+    @Test
+    fun aJumpOntoTheLengthTestFailsThePatch() = refusedText("jumps onto the caption's length test", classes(text = "jump"))
+
+    @Test
+    fun aStaticTextBuilderFailsThePatch() = refusedText("is static", classes(text = "static"))
 
     /**
      * #821: the Reels tab's own caption renders settle their line count where the open caption's
@@ -306,6 +385,23 @@ class ExpandCaptionsPatchTest {
         val found = context.findCaptionTrim()
         val stock = context.builder(found).code()
         val propsRegister = context.builder(found).parameterRegisterNumber(1)
+        // #771: where the caption goes after the name, the method the contracts' rule picks by its
+        // shape and itas-android, and no other method of that shape in the slice holds the string.
+        val text = context.findCaptionText(found)
+        val textStock = context.textBuilder(text).code()
+        val textMethod = context.textBuilder(text)
+        assertTrue("$label: ${text.type}->${text.name} is an instance method", !AccessFlags.STATIC.isSet(textMethod.accessFlags))
+        assertTrue("$label: ${text.type}->${text.name} has the contracts' shape: ${text.parameters}",
+            text.parameters.size == 5 && text.parameters[0] == CONTEXT && text.parameters[1] == SPANNABLE &&
+                text.parameters[2].startsWith("LX/") && text.parameters[3] == SEARCH_CONTEXT && text.parameters[4] == STRING)
+        assertTrue("$label: ${text.type}->${text.name} holds itas-android", context.loadsString(textMethod, ITAS))
+        val sameShape = sliced.flatMap { holder -> context.mutableClassDefBy(holder.type).methods.toList() }.filter { method ->
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == SPANNABLE &&
+                method.parameterTypes.map(CharSequence::toString).let {
+                    it.size == 5 && it[0] == CONTEXT && it[1] == SPANNABLE && it[2].startsWith("LX/") && it[3] == SEARCH_CONTEXT && it[4] == STRING
+                } && context.loadsString(method, ITAS)
+        }
+        assertEquals("$label: one method of the contracts' shape holds itas-android", 1, sameShape.size)
         // #821: both looks of the Reels tab's own caption, on every build.
         val reels = context.findReelCaptionLines()
         assertEquals("$label: the reel caption's two looks", 2, reels.size)
@@ -341,6 +437,50 @@ class ExpandCaptionsPatchTest {
             }.map { "${it.definingClass}->${it.name}" }
         }
         assertEquals("$label: only the caption builder asks", listOf("${found.type}->${found.name}"), hooked)
+        // #771: and the caption goes past CaptionHashtags in its text builder alone.
+        assertTextHooked("$label ${text.type}->${text.name}", context.textBuilder(text).code(), textStock, text)
+        val asking = sliced.flatMap { holder ->
+            context.mutableClassDefBy(holder.type).methods.filter { method ->
+                method.code().any { it.method()?.toString() == CAPTION_WITHOUT_HASHTAGS }
+            }.map { "${it.definingClass}->${it.name}" }
+        }
+        assertEquals("$label: only the text builder asks for the caption", listOf("${text.type}->${text.name}"), asking)
+    }
+
+    /**
+     * #771: three instructions right after the caption's read: the surface out of the props into a
+     * borrowed low local, the call with the surface and the caption, and its answer over the caption.
+     * The length test follows, whatever branched onto the read still lands on it, and Instagram's
+     * own code is all still there.
+     */
+    private fun assertTextHooked(what: String, code: List<Instruction>, stock: List<Instruction>, found: CaptionText) {
+        val calls = code.indices.filter { code[it].method()?.toString() == CAPTION_WITHOUT_HASHTAGS }
+        assertEquals("$what: one hook", 1, calls.size)
+        val at = calls.single()
+        val read = code[at - 2]
+        assertEquals("$what: the caption's read first", Opcode.IGET_OBJECT, read.opcode)
+        assertEquals("$what: into the caption's register", found.text, (read as TwoRegisterInstruction).registerA)
+        assertEquals("$what: a text field", STRING, (read as ReferenceInstruction).reference.toString().substringAfterLast(':'))
+        val surface = code[at - 1]
+        assertEquals("$what: the surface", Opcode.IGET_OBJECT, surface.opcode)
+        assertEquals("$what: the surface field", found.surface, (surface as ReferenceInstruction).reference.toString())
+        val holder = (surface as TwoRegisterInstruction).registerA
+        assertEquals("$what: read from the props", found.props, surface.registerB)
+        val call = code[at] as FiveRegisterInstruction
+        assertEquals("$what: a static call", Opcode.INVOKE_STATIC, code[at].opcode)
+        assertEquals("$what: two arguments", 2, call.registerCount)
+        assertEquals("$what: the surface and the caption", listOf(holder, found.text), listOf(call.registerC, call.registerD))
+        assertEquals("$what: its answer", Opcode.MOVE_RESULT_OBJECT, code[at + 1].opcode)
+        assertEquals("$what: over the caption", found.text, (code[at + 1] as OneRegisterInstruction).registerA)
+        val test = code[at + 2]
+        assertEquals("$what: the length test follows", "Ljava/lang/String;->length()I", test.method()?.toString())
+        assertEquals("$what: of the caption", found.text, (test as FiveRegisterInstruction).registerC)
+        assertTrue("$what: a low local of its own", holder <= 15 && holder != found.text && holder != found.props)
+        val targets = branchTargets(code)
+        assertTrue("$what: nothing lands on the hook", (at - 1..at + 1).none { it in targets })
+        assertEquals("$what: what landed on the read still does",
+            found.read in branchTargets(stock), (at - 2) in targets)
+        assertStockKept(what, stock, code.filterIndexed { index, _ -> index !in at - 1..at + 1 })
     }
 
     /**
@@ -471,7 +611,20 @@ class ExpandCaptionsPatchTest {
         assertTrue(failure.message!!, failure.message!!.startsWith("Expand captions: ") && failure.message!!.contains(why))
     }
 
+    private fun refusedText(why: String, classes: List<ClassDef>) {
+        val failure = assertThrows(PatchException::class.java) {
+            val context = PatchContexts.of(classes)
+            context.findCaptionText(context.findCaptionTrim())
+        }
+        assertTrue(failure.message!!, failure.message!!.startsWith("Expand captions: the caption's text: ") && failure.message!!.contains(why))
+    }
+
     private fun BytecodePatchContext.builder(found: CaptionTrim): Method =
+        mutableClassDefBy(found.type).methods.single {
+            it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters
+        }
+
+    private fun BytecodePatchContext.textBuilder(found: CaptionText): Method =
         mutableClassDefBy(found.type).methods.single {
             it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters
         }
@@ -494,6 +647,8 @@ class ExpandCaptionsPatchTest {
         const val STRING = "Ljava/lang/String;"
         const val CHAR_SEQUENCE = "Ljava/lang/CharSequence;"
         const val SPANNABLE = "Landroid/text/SpannableStringBuilder;"
+        const val SEARCH_CONTEXT = "Lcom/instagram/search/common/analytics/SearchContext;"
+        const val ITAS = "itas-android"
         const val LAYOUT = "Lfixture/Layout;"
         const val PROPS = "Lfixture/CaptionProps;"
         const val SURFACE = "Lfixture/Surface;"
@@ -542,12 +697,15 @@ class ExpandCaptionsPatchTest {
          * Shaped like 456's LX/02pL->A03: static (Context, props, String), 30 locals, the props read
          * once at the start, and the cut a range call over v24..v29 with the count in v28. "twice"
          * cuts again after, "jump" branches straight onto the cut, "spoiled" reuses the props'
-         * register first.
+         * register first. Past the cut it hands the name to [captionText]'s A01, as 457's LX/02oM->A03
+         * does (#771), unless [text] is "uncalled".
          */
-        fun builder(owner: String, variant: String): Method {
+        fun builder(owner: String, variant: String, text: String = "ok"): Method {
             val jump = if (variant == "jump") "if-eqz v6, :cut" else ""
             val spoil = if (variant == "spoiled") "move-object/from16 v31, v0" else ""
             val again = if (variant == "twice") "invoke-static/range {v24 .. v29}, $HELPER\nmove-result-object v7" else ""
+            val named = if (text == "uncalled") "" else
+                "invoke-direct/range {v18 .. v23}, $owner->A01($CONTEXT$SPANNABLE$PROPS$SEARCH_CONTEXT$STRING)$SPANNABLE\nmove-result-object v7"
             return method(owner, "A03", listOf(CONTEXT, PROPS, STRING), SPANNABLE, PUBLIC_STATIC, 33, """
                 move-object/from16 v6, v31
                 const/4 v7, 0x2
@@ -564,9 +722,56 @@ class ExpandCaptionsPatchTest {
                 invoke-static/range {v24 .. v29}, $HELPER
                 move-result-object v7
                 $again
+                $named
                 new-instance v0, $SPANNABLE
                 invoke-direct {v0, v7}, $SPANNABLE-><init>($CHAR_SEQUENCE)V
                 return-object v0
+            """.trimIndent())
+        }
+
+        /**
+         * Shaped like 457's LX/02oM->A01 (#771): private instance (Context, name, props, SearchContext,
+         * String), the props in v3, and the caption read into v2 where a branch lands, its length
+         * tested right after, then put after the name with a space. "none" reads no caption,
+         * "twice" also reads the props' title, "over" reads the caption over the props' register,
+         * "untested" copies it before the length test, "jump" branches onto that test, "static"
+         * makes the method static.
+         */
+        fun captionText(owner: String, text: String): Method {
+            val branch = if (text == "jump") "if-eqz v5, :test" else "if-eqz v5, :named"
+            val read = when (text) {
+                "none" -> "const-string v2, \" \""
+                "over" -> "iget-object v3, v3, $PROPS->caption:$STRING"
+                else -> "iget-object v2, v3, $PROPS->caption:$STRING"
+            }
+            val tested = if (text == "over") "v3" else "v2"
+            val copy = if (text == "untested") "move-object v5, v2" else ""
+            val title = if (text == "twice") "iget-object v4, v3, $PROPS->title:$STRING" else ""
+            val flags = if (text == "static") AccessFlags.PRIVATE.value or AccessFlags.STATIC.value
+                else AccessFlags.PRIVATE.value or AccessFlags.FINAL.value
+            return method(owner, "A01", listOf(CONTEXT, SPANNABLE, PROPS, SEARCH_CONTEXT, STRING), SPANNABLE, flags, 12, """
+                move-object v3, v9
+                const-string v4, "$ITAS"
+                iget-object v5, v3, $PROPS->kind:$KIND
+                $branch
+                :named
+                $read
+                $copy
+                :test
+                invoke-virtual {$tested}, $STRING->length()I
+                move-result v1
+                if-lez v1, :done
+                new-instance v0, $SPANNABLE
+                invoke-direct {v0, v8}, $SPANNABLE-><init>($CHAR_SEQUENCE)V
+                const-string v1, " "
+                invoke-virtual {v0, v1}, $SPANNABLE->append($CHAR_SEQUENCE)$SPANNABLE
+                move-result-object v1
+                invoke-virtual {v1, v2}, $SPANNABLE->append($CHAR_SEQUENCE)$SPANNABLE
+                move-result-object v8
+                :done
+                $title
+                iget-object v0, v3, $PROPS->surface:$SURFACE
+                return-object v8
             """.trimIndent())
         }
 
@@ -674,6 +879,7 @@ class ExpandCaptionsPatchTest {
             variant: String = "ok",
             surfaces: Int = 1,
             reels: List<String> = listOf("goto", "fallthrough"),
+            text: String = "ok",
         ): List<ClassDef> {
             val reelClasses = reels.mapIndexed { index, shape ->
                 reelRender(if (shape == "fallthrough" || index > 0) REEL_FALLTHROUGH else REEL_GOTO, shape)
@@ -683,10 +889,13 @@ class ExpandCaptionsPatchTest {
                 ImmutableField(PROPS, "kind", KIND, PUBLIC_FINAL, null, null, null),
                 ImmutableField(PROPS, "fallback", SURFACE, PUBLIC_STATIC, null, null, null),
                 ImmutableField(PROPS, "lines", "Ljava/lang/Integer;", PUBLIC_FINAL, null, null, null),
+                ImmutableField(PROPS, "title", STRING, PUBLIC_FINAL, null, null, null),
+                ImmutableField(PROPS, "caption", STRING, PUBLIC_FINAL, null, null, null),
             )
             val props = ImmutableClassDef(PROPS, PUBLIC_FINAL, OBJECT, null, null, null, fields, emptyList())
             val builderClasses = listOf(BUILDER, "Lfixture/OtherBuilder;").take(builders).map { type ->
-                ImmutableClassDef(type, PUBLIC_FINAL, OBJECT, null, null, null, null, listOf(builder(type, variant)))
+                ImmutableClassDef(type, PUBLIC_FINAL, OBJECT, null, null, null, null,
+                    listOf(builder(type, variant, text), captionText(type, text)))
             }
             // Calls the helper too, static with a Context first, but hands back plain text, like 456's LX/0AIr->A00.
             val measurer = method(MEASURER, "A00", listOf(CONTEXT, PROPS), CHAR_SEQUENCE, PUBLIC_STATIC, 8, """

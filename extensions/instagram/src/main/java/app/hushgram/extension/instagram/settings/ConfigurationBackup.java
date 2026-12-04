@@ -36,6 +36,7 @@ import app.hushgram.extension.instagram.download.SavedProfiles;
 import app.hushgram.extension.instagram.direct.HeaderMenu;
 import app.hushgram.extension.instagram.direct.MessageBox;
 import app.hushgram.extension.instagram.explore.SearchDates;
+import app.hushgram.extension.instagram.feed.HeaderLine;
 import app.hushgram.extension.instagram.feed.MenuItems;
 import app.hushgram.extension.instagram.profile.NotificationKinds;
 import app.hushgram.extension.instagram.profile.ProfileTabs;
@@ -282,7 +283,14 @@ public final class ConfigurationBackup {
         if (PatchFamily.STORY_REPLY_BOX.inBuild()) settings.put(Settings.STORY_COMMENT_LINE.key, Settings.STORY_COMMENT_LINE);
         if (PatchFamily.STORY_BUTTONS_ROOM.inBuild()) settings.put(Settings.STORY_CONTROLS_SPACING.key, Settings.STORY_CONTROLS_SPACING);
         if (PatchFamily.CAROUSEL_ARROWS.inBuild()) settings.put(Settings.CAROUSEL_PILL_LOOK.key, Settings.CAROUSEL_PILL_LOOK);
-        if (PatchFamily.EXPAND_CAPTIONS.inBuild()) settings.put(Settings.CAPTION_LINES.key, Settings.CAPTION_LINES);
+        if (PatchFamily.EXPAND_CAPTIONS.inBuild()) {
+            settings.put(Settings.CAPTION_LINES.key, Settings.CAPTION_LINES);
+            settings.put(Settings.REEL_CAPTION_LINES.key, Settings.REEL_CAPTION_LINES);
+        }
+        if (PatchFamily.FEED_HEADER_LINE.inBuild()) {
+            settings.put(Settings.FEED_HEADER_LINE_HIDDEN.key, Settings.FEED_HEADER_LINE_HIDDEN);
+            settings.put(Settings.REEL_HEADER_LINE_HIDDEN.key, Settings.REEL_HEADER_LINE_HIDDEN);
+        }
         if (PatchFamily.FEED_SEEK_BAR.inBuild()) {
             settings.put(Settings.FEED_SEEK_BAR_LOOK.key, Settings.FEED_SEEK_BAR_LOOK);
             settings.put(Settings.SEEK_BAR_SHAPE.key, Settings.SEEK_BAR_SHAPE);
@@ -543,6 +551,8 @@ public final class ConfigurationBackup {
                 if (setting == null) {
                     // A file from before the glass sliders carries a step, which comes back as the value it drew (#391).
                     Map.Entry<Setting<?>, Object> step = oldGlassStep(key, entry.getString("type"), entry.get("value"), allowed);
+                    // A file from before the pick under Hide the line under names carries Keep the place (#771).
+                    if (step == null) step = oldKeptPlace(key, entry.getString("type"), entry.get("value"), allowed);
                     if (step != null) {
                         setting = step.getKey();
                         value = step.getValue();
@@ -678,6 +688,20 @@ public final class ConfigurationBackup {
         return new AbstractMap.SimpleImmutableEntry<>(slider, drawn);
     }
 
+    /**
+     * The pick under Hide the line under names and its value for an entry under the key Keep the place had,
+     * from a file an older build exported: every group, or every group but the place when it was on (#771).
+     * Null for any other entry, or with the line's patch left out of this build.
+     */
+    @Nullable
+    static Map.Entry<Setting<?>, Object> oldKeptPlace(String key, String declared, Object value,
+                                                       Map<String, Setting<?>> allowed) {
+        if (!Settings.KEEP_FEED_HEADER_PLACE_KEY.equals(key) || !"boolean".equals(declared) || !(value instanceof Boolean)
+                || allowed.get(Settings.FEED_HEADER_LINE_HIDDEN.key) != Settings.FEED_HEADER_LINE_HIDDEN) return null;
+        String picked = (Boolean) value ? Settings.withoutPlace() : HeaderLine.ALL;
+        return new AbstractMap.SimpleImmutableEntry<>(Settings.FEED_HEADER_LINE_HIDDEN, picked);
+    }
+
     /** Whether [text] is a list of blocked words its row could have saved: no control characters but line breaks. */
     static boolean blockedWordsAllowed(String text) {
         for (int at = 0; at < text.length(); at++) {
@@ -726,6 +750,10 @@ public final class ConfigurationBackup {
         if (setting == Settings.SPEED_STEP_LIST) {
             List<Float> speeds = ReelSpeedButton.parse(text);
             return speeds.size() >= 2 && text.equals(ReelSpeedButton.join(speeds));
+        }
+        // What the line under names hides, as the groups its list offers with commas between, in its order (#771).
+        if (setting == Settings.FEED_HEADER_LINE_HIDDEN || setting == Settings.REEL_HEADER_LINE_HIDDEN) {
+            return text.equals(HeaderLine.join(HeaderLine.parse(text)));
         }
         // The chat's top bar buttons in its three-dot menu, by the names the list keeps them by, in the menu's order (#966).
         if (setting == Settings.CHAT_HEADER_MENU) return text.equals(HeaderMenu.join(HeaderMenu.parse(text)));

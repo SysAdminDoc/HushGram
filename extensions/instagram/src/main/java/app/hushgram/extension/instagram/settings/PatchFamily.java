@@ -298,7 +298,7 @@ public enum PatchFamily {
     FEED_FOLLOW(FamilyNames.FEED_FOLLOW, "feedFollow", null, Settings.HIDE_FEED_FOLLOW, Settings.HIDE_FEED_SUBSCRIBE),
     EDITS_LABEL(FamilyNames.EDITS_LABEL, "editsLabel", null, Settings.HIDE_EDITS_LABEL),
     FEED_HEADER_LINE(FamilyNames.FEED_HEADER_LINE, "feedHeaderLine", null, Settings.HIDE_FEED_HEADER_LINE,
-            Settings.KEEP_FEED_HEADER_PLACE, Settings.HIDE_REEL_HEADER_LINE, Settings.HIDE_AI_HEADER_LABELS),
+            Settings.HIDE_REEL_HEADER_LINE, Settings.HIDE_AI_HEADER_LABELS),
     HOME_REELS_BELOW_NAME(FamilyNames.HOME_REELS_BELOW_NAME, "homeReelsBelowName", null, Settings.HOME_REELS_BELOW_NAME),
     FEED_SAVE(FamilyNames.FEED_SAVE, "feedSave", null, Settings.SAVE_IN_POST_MENU, Settings.HIDE_FEED_SAVE_BUTTON,
             Settings.HIDE_FEED_LIKE_BUTTON, Settings.HIDE_FEED_COUNTS, Settings.HIDE_LIKED_BY),
@@ -307,7 +307,8 @@ public enum PatchFamily {
     ACTIVITY_BUBBLES(FamilyNames.ACTIVITY_BUBBLES, "activityBubbles", null, Settings.HIDE_ACTIVITY_BUBBLES),
     HIDE_CAPTIONS(FamilyNames.HIDE_CAPTIONS, "hideCaptions", null, Settings.HIDE_CAPTIONS, Settings.HIDE_REEL_CAPTIONS,
             Settings.REEL_CAPTION_IN_COMMENTS),
-    EXPAND_CAPTIONS(FamilyNames.EXPAND_CAPTIONS, "expandCaptions", null, Settings.EXPAND_CAPTIONS, Settings.EXPAND_REEL_CAPTIONS),
+    EXPAND_CAPTIONS(FamilyNames.EXPAND_CAPTIONS, "expandCaptions", null, Settings.EXPAND_CAPTIONS, Settings.EXPAND_REEL_CAPTIONS,
+            Settings.HIDE_FEED_HASHTAGS, Settings.HIDE_REEL_HASHTAGS),
     FEED_AUDIO_ICON(FamilyNames.FEED_AUDIO_ICON, "feedAudioIcon", null, Settings.HIDE_FEED_AUDIO_ICON,
             Settings.HIDE_FEED_TAG_ICON),
     FEED_AUTO_SCROLL(FamilyNames.FEED_AUTO_SCROLL, "feedAutoScroll", null, Settings.FEED_AUTO_SCROLL),
@@ -1200,6 +1201,12 @@ public enum PatchFamily {
                 return Arrays.asList(Settings.FONT, Settings.TEXT_SIZE);
             case EMOJI_STYLE:
                 return Collections.singletonList(Settings.EMOJI_FONT);
+            case EXPAND_CAPTIONS:
+                // #771: the line counts picked, so a report shows why a caption cut where it did.
+                return Arrays.asList(Settings.CAPTION_LINES, Settings.REEL_CAPTION_LINES);
+            case FEED_HEADER_LINE:
+                // #771: what each line under names loses, so a report shows why a label stayed.
+                return Arrays.asList(Settings.FEED_HEADER_LINE_HIDDEN, Settings.REEL_HEADER_LINE_HIDDEN);
             case MESSAGE_BOX:
                 return Collections.singletonList(Settings.HIDDEN_MESSAGE_BOX_BUTTONS);
             case MENU_ITEMS:

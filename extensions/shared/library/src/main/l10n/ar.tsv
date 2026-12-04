@@ -1181,7 +1181,6 @@ Keep the Stories tray in the feed	أبقِ شريط القصص في الموجز
 Keep the comment bar's space	أبقِ مساحة شريط التعليقات
 Keep the name while you hold	أبقِ الاسم أثناء الضغط المطول
 Keep the pill full size	أبقِ الشكل الحبلي بحجمه الكامل
-Keep the place	أبقِ المكان
 Keep the reel speed	أبقِ سرعة Reels
 Keep the tab bar on Favorites	أبقِ شريط التبويبات في المفضلة
 Keep the tab bar on a reel's profile	أبقِ شريط التبويبات في ملف Reels الشخصي
@@ -1236,7 +1235,6 @@ Leaves out the live broadcasts Instagram puts between reels in the Reels tab and
 Leaves the Suggested for you accounts out of what shows when you tap the search bar. Recent searches stay.	يزيل حسابات مقترحة لك مما يظهر عند النقر على شريط البحث. تبقى عمليات البحث الأخيرة.
 Leaves the Suggested for you section off the followers, following and mutual lists and the screen where you approve follow requests, and the Suggested tab off other people's follow lists. Every account in the lists and every real request stays.	يزيل قسم مقترحة لك من قوائم المتابعين والمتابَعين والمتبادلين ومن شاشة الموافقة على طلبات المتابعة، ويزيل تبويب المقترحة من قوائم متابعة الآخرين. يبقى كل حساب في القوائم وكل طلب حقيقي.
 Leaves the back arrow off the top left of a chat, and the picture and the name move over. Swipe back or use the phone's back button to leave the chat. Shows the next time a chat opens.	يزيل سهم الرجوع من أعلى يسار المحادثة، وتنتقل الصورة والاسم إلى مكانه. اسحب للخلف أو استخدم زر الرجوع في الهاتف لمغادرة المحادثة. يظهر في المرة التالية التي تُفتح فيها محادثة.
-Leaves the place on the line under names, on its own, so it stays put instead of taking turns with the song.	يترك المكان المخصص في السطر أسفل الأسماء وحده، فيبقى ثابتًا بدلًا من التناوب مع الأغنية.
 Leaving Instagram while a reel plays shrinks it into a small window over your other apps. Works in Reels and on reels opened from the feed, on Android 15 or newer.	عند مغادرة Instagram أثناء تشغيل مقطع، يتقلص إلى نافذة صغيرة فوق تطبيقاتك الأخرى. يعمل في Reels وعلى المقاطع المفتوحة من الموجز، على Android 15 أو أحدث.
 # context: a switch on the Playback page under Picture in picture for reels; the reels window is Instagram's small picture in picture window for reels, and the button is Android's own button in that window
 Pause button in the reels window	زر الإيقاف المؤقت في نافذة المقاطع
@@ -3207,3 +3205,25 @@ Playback didn't change	لم يتغيّر التشغيل
 Slide to change the hold speed	اسحب لتغيير سرعة الضغط المطوّل
 # context: Summary of Slide to change the hold speed; holding the edge and sliding down to lock are worded as in Keep the reel speed's summary, and speeds are written as that language writes 1.5x elsewhere
 While you hold a reel's edge at 2x, slide up to play faster, up to 3x, then back down to play slower, down to 1.25x. Slide down first to lock 2x as before. Let go for normal speed.	أثناء الضغط على حافة المقطع بسرعة 2x، اسحب للأعلى لتشغيل أسرع حتى 3x، ثم للأسفل لتشغيل أبطأ حتى 1.25x. اسحب للأسفل أولًا لقفل 2x كما كان. أفلت للعودة إلى السرعة العادية.
+# context: #771: a row under Hide the line under names (Feed and Reels settings) and the title of its list; it opens a list of what that line under a post's author loses
+What to hide under names	ما يُخفى تحت الأسماء
+# context: #771: an item in the What to hide under names list: the song or audio shown under a post's author
+Song	الأغنية
+# context: #771: an item in the What to hide under names list: Instagram's suggestion lines under a post's author, like Suggested for you or Based on your activity
+Suggested for you and similar	مقترح لك وما شابه
+# context: #771: an item in the What to hide under names list: every other label on the line under a post's author
+Other labels	الملصقات الأخرى
+# context: #771: the What to hide under names row's summary with nothing ticked; "Sponsored" and "Paid partnership" are Instagram's own labels, written as Hide the line under names writes them
+Nothing picked. One label stays on the line by itself, and Sponsored and Paid partnership stay.	لم يُختر شيء. يبقى ملصق واحد وحده على السطر، وتبقى Sponsored وPaid partnership.
+# context: #771: the What to hide under names row's summary; %1$s is the ticked items (Song, Place, Suggested for you and similar, Other labels) with commas between; "Sponsored" and "Paid partnership" are Instagram's own labels
+Takes off: %1$s. A label you leave shows by itself, and Sponsored and Paid partnership stay.	يزيل: %1$s. يظهر الملصق الذي تتركه وحده، وتبقى Sponsored وPaid partnership.
+# context: #771: a switch in HushGram's Feed settings and another in its Reels settings; it takes the #hashtags out of the captions shown
+Hide hashtags in captions	إخفاء الوسوم في التعليقات
+# context: #771: the summary of Hide hashtags in captions in HushGram's Feed settings; mentions are @names
+Takes the #tags out of captions on posts in your feed. Mentions and links stay, and copying or sharing a post gives its whole caption.	يزيل الوسوم # من تعليقات المنشورات في خلاصتك. تبقى الإشارات والروابط، ونسخ المنشور أو مشاركته يعطي تعليقه كاملًا.
+# context: #771: the summary of Hide hashtags in captions in HushGram's Reels settings; mentions are @names
+Takes the #tags out of captions on reels. Mentions and links stay, and copying or sharing a reel gives its whole caption.	يزيل الوسوم # من تعليقات Reels. تبقى الإشارات والروابط، ونسخ الريل أو مشاركته يعطي تعليقه كاملًا.
+# context: #771: a choice under Expand captions on reels in HushGram's Reels settings: how many lines of a reel's caption show before Instagram's "more"; use Instagram's word for "more" as Caption lines before more does
+Lines before "more"	الأسطر قبل "المزيد"
+# context: #771: shown on Lines before "more" while its switch is off; Expand captions on reels is that switch's name, as on its own row
+Turn on Expand captions on reels to use this choice.	شغّل توسيع التسميات التوضيحية في Reels لاستخدام هذا الخيار.
