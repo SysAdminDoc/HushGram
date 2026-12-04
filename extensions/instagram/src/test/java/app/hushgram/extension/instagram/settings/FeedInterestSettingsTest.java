@@ -95,7 +95,7 @@ public class FeedInterestSettingsTest {
             if (Settings.HIDE_REEL_FOLLOW_BUTTON.key.equals(key)) followAt = i;
         }
         assertTrue("the line under names is on Reels", lineAt >= 0);
-        assertEquals("right after the line under names", lineAt + 1, at);
+        assertEquals("right after the line under names and its pick (#771)", lineAt + 2, at);
         assertEquals("right before the Follow button", at + 1, followAt);
         assertFalse(Settings.HIDE_REEL_INTEREST.get());
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_REEL_INTEREST.key));

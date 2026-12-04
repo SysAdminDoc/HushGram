@@ -251,6 +251,25 @@ public class SettingsSearchTest {
         }
     }
 
+    /** #771: the line under names and its picks are found by what's on that line, the hashtag switches by tags. */
+    @Test public void whatsUnderANameAndTagsFindTheirRows() throws Exception {
+        open(PatchFamily.FEED_HEADER_LINE, PatchFamily.EXPAND_CAPTIONS, PatchFamily.SPOOF_LOCATION);
+        for (String query : new String[]{"music", "suggested"}) {
+            page.searchSettings(query);
+            assertNotNull(query, visible(Settings.HIDE_FEED_HEADER_LINE.key));
+            assertNotNull(query, visible(Settings.FEED_HEADER_LINE_HIDDEN.key));
+            assertNotNull(query, visible(Settings.REEL_HEADER_LINE_HIDDEN.key));
+            assertNull(query, visible(Settings.SPOOF_LOCATION.key));
+            assertNull(query, visible(Settings.HIDE_FEED_HASHTAGS.key));
+        }
+        for (String query : new String[]{"hashtag", "tags"}) {
+            page.searchSettings(query);
+            assertNotNull(query, visible(Settings.HIDE_FEED_HASHTAGS.key));
+            assertNotNull(query, visible(Settings.HIDE_REEL_HASHTAGS.key));
+            assertNull(query, visible(Settings.SPOOF_LOCATION.key));
+        }
+    }
+
     /** #939: Keep the reel above other sheets is found by the sheets' other names. */
     @Test public void optionsFindsTheReelAboveOtherSheets() throws Exception {
         open(PatchFamily.REEL_ABOVE_COMMENTS, PatchFamily.SPOOF_LOCATION);
