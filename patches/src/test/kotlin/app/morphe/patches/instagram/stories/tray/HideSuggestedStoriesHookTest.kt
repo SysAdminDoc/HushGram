@@ -10,6 +10,7 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.NeutralNativePath
+import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -21,6 +22,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -52,7 +54,7 @@ class HideSuggestedStoriesHookTest {
     /** Both hooks the patch writes are in the StoriesTray the bundle ships, public and static. */
     @Test
     fun theHooksAreInTheExtension() {
-        for (hook in listOf(HIDE_TRAY, FLOAT_TRAY, TRAY_FILTER, TRAY_REMAINING_FILTER, TRAY_LIVE_FILTER, VIEWER_NEXT_REEL)) {
+        for (hook in listOf(HIDE_TRAY, FLOAT_TRAY, TRAY_FILTER, TRAY_REMAINING_FILTER, TRAY_LIVE_FILTER, VIEWER_NEXT_REEL, TRAY_CACHE_FILTER)) {
             val declared = ExtensionDex.classDef(hook.substringBefore("->")).methods
                 .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
                 .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
@@ -350,6 +352,133 @@ class HideSuggestedStoriesHookTest {
         assertFilteredBeforeTheTest("${label} ${parse.site.type}", parser)
         assertFilteredBeforeTheTest("${label} ${parse.site.type} lives", parser, TRAY_LIVE_FILTER)
         assertTrimmedAfterTheRead("${label} ${parse.site.type}", parser)
+    }
+
+    /**
+     * On 457.0.0.55.73 the tray Instagram stores on the phone is read back in ReelResponseCache.A00,
+     * which casts what the store answers to a List both when it answers at once and when the read
+     * resumes after waiting. On every declared build that list goes through StoriesTray.stored()
+     * right after the cast, so a cold start that shows the stored tray, the one a paused start kept,
+     * loses what the switches take out (#991).
+     */
+    @Test
+    fun eachDeclaredBuildFiltersTheTrayStoredOnThePhone() {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
+                val read = storedTrayFiltered(bundle, bundle.name)
+                if (version == "457.0.0.55.73") assertEquals("${bundle.name}: the read", "A00", read.site.name)
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    @Test
+    fun eachOtherBuildFiltersTheStoredTrayToo() {
+        for (base in Fixtures.otherBuilds()) storedTrayFiltered(base, base.parentFile.name)
+    }
+
+    /**
+     * A second run finds its own call and refuses, and a store whose entries the extension can't
+     * read an item from leaves the read as Instagram wrote it, with the patch going on without it.
+     */
+    @Test
+    fun aStoredTrayTheExtensionCantReadChangesNothing() {
+        val bundle = Fixtures.files { it.extension == "apks" && it.name.contains("-${Fixtures.VERSION}-") }.first()
+        val all = storedTrayClasses(bundle)
+        val twice = PatchContexts.of(all)
+        twice.filterStoredTray(twice.findTrayCacheRead())
+        val again = assertThrows(PatchException::class.java) { twice.findTrayCacheRead() }
+        assertTrue(again.message, again.message!!.contains("already calls $TRAY_CACHE_FILTER"))
+        assertNull(twice.findTrayCacheReadOrWarn())
+
+        val entries = storedEntryTypes(all.single { it.type == TRAY_CACHE })
+        assertEquals("the store's one kind of entry", 1, entries.size)
+        assertTrue("the entry is in the slice", all.any { it.type == entries.single() })
+        val cases = listOf(
+            all.filter { it.type !in entries } to "holds no $TRAY_ITEM fields",
+            all.filter { it.type != TRAY_CACHE } to "there's no $TRAY_CACHE",
+        )
+        for ((classes, expected) in cases) {
+            val context = PatchContexts.of(classes)
+            val before = classes.associate { c -> c.type to c.methods.sumOf { it.code().size } }
+            val failure = assertThrows(expected, PatchException::class.java) { context.findTrayCacheRead() }
+            assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
+            assertNull(expected, context.findTrayCacheReadOrWarn())
+            val after = classes.associate { c -> c.type to context.classDefBy(c.type).methods.sumOf { it.code().size } }
+            assertEquals("$expected: something was written", before, after)
+        }
+    }
+
+    /**
+     * What scripts/injected-mutation-contracts.txt picks the stored tray's read by, the instance
+     * (List, continuation, int) method loading ReelResponseCache.get, is that one method's alone.
+     */
+    @Test
+    fun theContractRulePicksTheStoredTraysReadAlone() {
+        val bundle = Fixtures.files { it.extension == "apks" && it.name.contains("-${Fixtures.VERSION}-") }.first()
+        val holders = FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, TRAY_CACHE_READ))
+        val context = PatchContexts.of(holders)
+        val loading = holders.flatMap { c ->
+            c.methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && context.loadsString(it, TRAY_CACHE_READ) }
+                .map { "${c.type}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+        }
+        assertEquals(1, loading.size)
+        val read = loading.single()
+        assertTrue(read, read.startsWith("$TRAY_CACHE->A00(Ljava/util/List;L") && read.endsWith(";I)Ljava/lang/Object;"))
+    }
+
+    /** The store, the class of its entries (built from a tray item and a time), any string pools they ask, and the extension. */
+    private fun storedTrayClasses(bundle: File): List<ClassDef> {
+        val cache = FixtureDex.classes(bundle, setOf(TRAY_CACHE)).values.single()
+        val entries = storedEntryTypes(cache)
+        assertTrue("${bundle.name}: $TRAY_CACHE makes no entry from a tray item and a time", entries.isNotEmpty())
+        val found = listOf(cache) + FixtureDex.classes(bundle, entries).values
+        return (FixtureDex.withStringPools(bundle, found) + ExtensionDex.classDef(STORIES_TRAY)).distinctBy { it.type }
+    }
+
+    /** The classes [cache] builds from a tray item and a time, the way the patch finds them. */
+    private fun storedEntryTypes(cache: ClassDef): Set<String> = cache.methods.flatMap { method ->
+        method.code().mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+            .filter { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf(TRAY_ITEM, "J") }
+            .map { it.definingClass }
+    }.toSet()
+
+    /**
+     * Finds the stored tray's read in [bundle] and writes its hook: right after the one cast of what
+     * the store answered to a List, both ways in reach the cast, the list goes to the extension and
+     * comes back in the same register, only the cast leads into the call, and the rest is Instagram's.
+     */
+    private fun storedTrayFiltered(bundle: File, label: String): TrayCacheRead {
+        val classes = storedTrayClasses(bundle)
+        val context = PatchContexts.of(classes)
+        val read = context.findTrayCacheRead()
+        val what = "$label ${read.site.type}->${read.site.name}"
+        fun Method.isRead() = name == read.site.name && parameterTypes.map(CharSequence::toString) == read.site.parameters
+        val stock = classes.single { it.type == TRAY_CACHE }.methods.single { it.isRead() }
+        assertEquals("$what: a suspend read answering an Object", "Ljava/lang/Object;", stock.returnType)
+        val stockFlow = ControlFlow.of(stock)
+        val into = stock.code().indices.filter { read.cast in stockFlow.normal[it] }
+        assertTrue("$what: the store answering at once and the read resuming both reach the cast, found $into", into.size >= 2)
+
+        val original = NeutralNativePath(context.mutableClassDefBy(TRAY_CACHE).methods.single { it.isRead() })
+        context.filterStoredTray(read)
+        val patched = context.mutableClassDefBy(TRAY_CACHE).methods.single { it.isRead() }
+        val code = patched.code()
+        assertEquals("$what: hooks", listOf(read.cast + 1), code.indices.filter { code[it].reference() == TRAY_CACHE_FILTER })
+        assertEquals("$what: the cast", Opcode.CHECK_CAST, code[read.cast].opcode)
+        assertEquals("$what: the cast's register", read.register, (code[read.cast] as OneRegisterInstruction).registerA)
+        assertEquals("$what: the call", Opcode.INVOKE_STATIC_RANGE, code[read.cast + 1].opcode)
+        assertEquals("$what: the list handed over", read.register, (code[read.cast + 1] as RegisterRangeInstruction).startRegister)
+        assertEquals("$what: one register handed over", 1, (code[read.cast + 1] as RegisterRangeInstruction).registerCount)
+        assertEquals("$what: the answer", Opcode.MOVE_RESULT_OBJECT, code[read.cast + 2].opcode)
+        assertEquals("$what: the answer's register", read.register, (code[read.cast + 2] as OneRegisterInstruction).registerA)
+        val flow = ControlFlow.of(patched)
+        assertEquals("$what: ways into the call", listOf(read.cast), code.indices.filter { read.cast + 1 in flow.normal[it] })
+        original.assertPreserved(what, patched, setOf(read.cast + 1, read.cast + 2))
+        return read
     }
 
     /**

@@ -1952,6 +1952,10 @@ once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->keepTrayOutOfO
 once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->filter(Ljava/lang/Object;)Ljava/lang/Object; in instance (*)Ljava/lang/Object; holding tray story_ranking_token remaining_reel_ids_to_fetch
 once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->remaining(Ljava/util/ArrayList;)Ljava/util/ArrayList; in instance (*)Ljava/lang/Object; holding tray story_ranking_token remaining_reel_ids_to_fetch
 once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->live(Ljava/lang/Object;)Ljava/lang/Object; in instance (*)Ljava/lang/Object; holding tray story_ranking_token remaining_reel_ids_to_fetch broadcasts
+# The tray Instagram stores on the phone goes through stored() once, right after ReelResponseCache's
+# one read holding "ReelResponseCache.get" casts what it read to a List, so the first start after a
+# pause shows the stored tray filtered too (#991).
+once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->stored(Ljava/util/List;)Ljava/util/List; in instance (Ljava/util/List;L*;I)Ljava/lang/Object; pooled holding ReelResponseCache.get
 # Hide stories you've watched (#940) hands each list the stories tray controller pushes to its adapter
 # through hide() first thing, in the controller's one static (controller, List) push, and each of the
 # story viewer's two reads of the tray in its reload right after the read.

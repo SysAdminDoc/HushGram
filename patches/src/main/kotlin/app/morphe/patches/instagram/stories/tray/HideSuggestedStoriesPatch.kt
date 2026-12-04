@@ -101,6 +101,19 @@ internal const val TRAY_REMAINING = "remaining_reel_ids_to_fetch"
 /** The kept interface every stories tray item implements. */
 internal const val TRAY_ITEM_INTF = "Lcom/instagram/model/reels/ReelResponseItemIntf;"
 
+/** The kept class of a stories tray item, which the stored tray keeps one of in each entry. */
+internal const val TRAY_ITEM = "Lcom/instagram/model/reels/ReelResponseItem;"
+
+/**
+ * Instagram's store of the last stories tray it showed, kept on the phone item by item, which a
+ * cold start reads back and shows before the network answers (#991). Its read is the one method of
+ * the class loading [TRAY_CACHE_READ], and [TRAY_CACHE_FILTER] takes the list it reads.
+ */
+internal const val TRAY_CACHE = "Lcom/instagram/reels/store/responsecache/ReelResponseCache;"
+internal const val TRAY_CACHE_READ = "ReelResponseCache.get"
+internal const val TRAY_CACHE_FILTER = "$EXTENSION_PACKAGE/stories/StoriesTray;->stored(Ljava/util/List;)Ljava/util/List;"
+private const val TRAY_CACHE_LIST = "Ljava/util/List;"
+
 /**
  * The tray response's key for the accounts live right now, a list the parser reads next to the
  * tray items, each a broadcast implementing [TRAY_BROADCAST_INTF].
@@ -160,7 +173,9 @@ val hideSuggestedStoriesPatch = bytecodePatch(
         val muted = watched?.let { findReelMutedOrWarn(it.tray) }
         val ownerType = watched?.let { findReelOwnerTypeOrWarn(it.tray) }
         val viewerNext = findViewerNextReelOrWarn()
+        val stored = findTrayCacheReadOrWarn()
         hookTrayParser(parse, findTrayRemaining(parse.site), live)
+        stored?.let { filterStoredTray(it) }
         viewerNext?.let { hookViewerNextReel(it) }
         owner?.let { fillTrayOwnerStubs(it) }
         hideMusicCard()
@@ -462,6 +477,65 @@ private fun BytecodePatchContext.passTrayRead(parse: TrayItemParse, hook: String
         """
             invoke-static/range { v$item .. v$item }, $hook
             move-result-object v$item
+        """,
+    )
+}
+
+/** Where the stored tray's read hands back what it read: the read, and the index and register of its one cast to a List. */
+internal class TrayCacheRead(val site: MethodSite, val cast: Int, val register: Int)
+
+/**
+ * Finds the read of the stories tray Instagram stores on the phone: the one method of [TRAY_CACHE]
+ * loading [TRAY_CACHE_READ], and in it the one cast of what it read to a List, which the read
+ * reaches both when the store answers at once and when it resumes after waiting. Checks nothing
+ * jumps in right after the cast, where the hook goes, and that the store keeps each item in an
+ * entry built from the item and a time, with one field of [TRAY_ITEM] the extension reads it from.
+ */
+internal fun BytecodePatchContext.findTrayCacheRead(): TrayCacheRead {
+    val cache = classDefByOrNull(TRAY_CACHE) ?: refuse("there's no $TRAY_CACHE")
+    val reads = cache.methods.filter { loadsString(it, TRAY_CACHE_READ) }
+    val method = reads.singleOrNull() ?: refuse("expected one method of $TRAY_CACHE loading $TRAY_CACHE_READ, found ${reads.size}")
+    val where = "$TRAY_CACHE->${method.name}"
+    val code = method.implementation!!.instructions.toList()
+    if (code.any { it.methodReference()?.signature() == TRAY_CACHE_FILTER }) refuse("$where already calls $TRAY_CACHE_FILTER")
+    val casts = code.indices.filter { at ->
+        code[at].opcode == Opcode.CHECK_CAST && ((code[at] as ReferenceInstruction).reference as TypeReference).type == TRAY_CACHE_LIST
+    }
+    val cast = casts.singleOrNull() ?: refuse("$where casts what it read to a List ${casts.size} times, expected once")
+    val flow = ControlFlow.of(method)
+    if (code.indices.any { (it != cast && cast + 1 in flow.normal[it]) || cast + 1 in flow.exceptional[it] }) {
+        refuse("$where jumps in right after its cast to a List")
+    }
+
+    val entries = cache.methods.flatMap { m ->
+        m.implementation?.instructions?.mapNotNull { instruction ->
+            instruction.methodReference()?.takeIf {
+                it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf(TRAY_ITEM, "J")
+            }?.definingClass
+        } ?: emptyList()
+    }.distinct()
+    val entry = entries.singleOrNull() ?: refuse("$TRAY_CACHE stores its items in ${entries.size} kinds of entry, expected one")
+    val items = classDefByOrNull(entry)?.fields?.count { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == TRAY_ITEM }
+    if (items != 1) refuse("$entry holds ${items ?: "no"} $TRAY_ITEM fields, expected one")
+    return TrayCacheRead(MethodSite(TRAY_CACHE, method.name, method.parameterTypes.map(CharSequence::toString)), cast, (code[cast] as OneRegisterInstruction).registerA)
+}
+
+/** [findTrayCacheRead], or null with a warning: the patch goes in, and a stored tray shows as Instagram kept it. */
+internal fun BytecodePatchContext.findTrayCacheReadOrWarn(): TrayCacheRead? = try {
+    findTrayCacheRead()
+} catch (moved: PatchException) {
+    patchLog.warning("${moved.message}. Hide suggested stories goes in without filtering the tray stored on the phone.")
+    null
+}
+
+/** Passes the list the stored tray's read hands back through [TRAY_CACHE_FILTER] right after its cast to a List (#991). */
+internal fun BytecodePatchContext.filterStoredTray(read: TrayCacheRead) {
+    val list = read.register
+    mutableMethod(read.site).addInstructions(
+        read.cast + 1,
+        """
+            invoke-static/range { v$list .. v$list }, $TRAY_CACHE_FILTER
+            move-result-object v$list
         """,
     )
 }

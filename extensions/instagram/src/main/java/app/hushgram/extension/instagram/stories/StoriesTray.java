@@ -4,10 +4,13 @@
  */
 package app.hushgram.extension.instagram.stories;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -44,6 +47,12 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * Stories tray by verified accounts on, an account's story goes when its owner's verified badge
  * isn't the one chosen (#340), read through {@link #trayOwner}, {@link #userVerified} and
  * {@link #userId}, which the patch fills. Your own story, by Home's signed-in account, stays.
+ *
+ * <p>Instagram also keeps the last tray it showed on the phone, item by item, and a cold start shows
+ * that stored tray before the network answers, sometimes instead of asking at all. Those items never
+ * pass the parser, so the patch hands the list the store reads back to {@link #stored}, which puts
+ * each item through {@link #filter} the same way. A tray stored while HushGram was paused, or while
+ * a switch was off, loses what the switches take out before it shows (#991).
  *
  * <p>Accounts live right now come in the same response, as a list of broadcasts the tray shows
  * ahead of the stories. The patch passes each broadcast the parser reads through {@link #live},
@@ -171,6 +180,22 @@ public final class StoriesTray {
     /** A constant only the reel type enum has among the tray item's enum fields. */
     private static final String REEL_TYPE_MARKER = "USER_REEL";
 
+    /** The class of a tray item, which the stored tray keeps one of in each entry. */
+    static final String STORED_ITEM = "com.instagram.model.reels.ReelResponseItem";
+
+    /** The stored tray's entry class, and its field holding the item (null when it has none). */
+    private static final class StoredEntry {
+        final Class<?> type;
+        final Field item;
+
+        StoredEntry(Class<?> type, Field item) {
+            this.type = type;
+            this.item = item;
+        }
+    }
+
+    private static volatile StoredEntry storedEntry;
+
     private static volatile boolean loggedTray;
 
     private StoriesTray() {
@@ -256,6 +281,69 @@ public final class StoriesTray {
             HookStatus.threw(FamilyNames.STORIES_TRAY, "tray item", failure);
             return item;
         }
+    }
+
+    /**
+     * Injected where Instagram reads back the tray it stored on the phone, as the read hands back
+     * its list: each entry's item goes through {@link #filter(Object)}, and an entry whose item it
+     * answers null for is left out (#991), with one line saying how many went. Answers [stored]
+     * itself when nothing goes, a new list without those entries otherwise, and [stored] when
+     * anything goes wrong. Paused, the stored tray is Instagram's and nothing is read. Never throws.
+     */
+    public static List<?> stored(List<?> stored) {
+        if (stored == null || stored.isEmpty()) return stored;
+        if (Utils.settingsReady() && HushgramPause.isPaused()) return stored;
+        try {
+            List<Object> kept = null;
+            for (int at = 0; at < stored.size(); at++) {
+                Object entry = stored.get(at);
+                Object item = storedItem(entry);
+                boolean goes = item != null && filter(item) == null;
+                if (goes && kept == null) {
+                    kept = new ArrayList<>(stored.subList(0, at));
+                } else if (!goes && kept != null) {
+                    kept.add(entry);
+                }
+            }
+            if (kept == null) return stored;
+            int gone = stored.size() - kept.size();
+            Logger.printDebug(() -> "Stories tray: the tray stored on the phone lost " + gone + (gone == 1 ? " item" : " items"));
+            return kept;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORIES_TRAY, "stored tray", failure);
+            return stored;
+        }
+    }
+
+    /**
+     * The tray item a stored [entry] keeps, read from its one instance field of the item's class,
+     * [entry] itself when it is an item, or null for anything else.
+     */
+    static Object storedItem(Object entry) throws IllegalAccessException {
+        if (entry == null) return null;
+        Class<?> type = entry.getClass();
+        if (type.getName().equals(STORED_ITEM)) return entry;
+        StoredEntry known = storedEntry;
+        if (known == null || known.type != type) {
+            known = new StoredEntry(type, itemField(type));
+            storedEntry = known;
+        }
+        return known.item == null ? null : known.item.get(entry);
+    }
+
+    /** [type]'s one instance field of the item's class, made readable, or null when it has none or more than one. */
+    private static Field itemField(Class<?> type) {
+        List<Field> found = new ArrayList<>();
+        for (Field field : type.getDeclaredFields()) {
+            if (!Modifier.isStatic(field.getModifiers()) && field.getType().getName().equals(STORED_ITEM)) found.add(field);
+        }
+        if (found.size() != 1) {
+            HookStatus.missingMember(FamilyNames.STORIES_TRAY, "field", type.getName(), "stored tray item");
+            return null;
+        }
+        Field item = found.get(0);
+        item.setAccessible(true);
+        return item;
     }
 
     /**

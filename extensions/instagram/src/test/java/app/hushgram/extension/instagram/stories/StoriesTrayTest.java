@@ -12,7 +12,10 @@ import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 
+import com.instagram.model.reels.ReelResponseItem;
 import org.junit.After;
 import org.junit.Rule;
 import org.junit.Test;
@@ -131,6 +134,69 @@ public class StoriesTrayTest {
             Settings.STOP_LOADING_STORIES.save(false);
         }
         assertSame(story, StoriesTray.filter(story));
+    }
+
+    /** One entry of the tray Instagram stores on the phone: the item, and when it came, as 457's store keeps it. */
+    static final class StoredEntry {
+        final long fetched = 1L;
+        final ReelResponseItem item;
+
+        StoredEntry(ReelType reelType) {
+            item = reelType == null ? null : new ReelResponseItem(reelType);
+        }
+    }
+
+    /**
+     * The tray a cold start reads back from the phone loses what the switches take out, the way the
+     * network's tray does, so a tray kept by a paused start shows no suggested rings (#991).
+     */
+    @Test
+    public void theStoredTrayLosesSuggestedStoriesAsItIsReadBack() {
+        StoredEntry followed = new StoredEntry(ReelType.USER_REEL);
+        StoredEntry suggested = new StoredEntry(ReelType.SUGGESTED_USER);
+        StoredEntry highlight = new StoredEntry(ReelType.HIGHLIGHT_REEL);
+        StoredEntry creator = new StoredEntry(ReelType.SUGGESTED_CREATOR_REEL);
+        List<Object> stored = Collections.unmodifiableList(Arrays.asList(followed, suggested, highlight, creator));
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.reset();
+
+        assertEquals(Arrays.asList(followed, highlight), StoriesTray.stored(stored));
+        assertEquals("the list Instagram read is left as it was", 4, stored.size());
+        assertTrue(logged("Stories tray: took out a SUGGESTED_USER item"));
+        assertTrue(logged("Stories tray: the tray stored on the phone lost 2 items"));
+        List<Object> kept = Arrays.asList(followed, highlight);
+        assertSame("nothing to take out", kept, StoriesTray.stored(kept));
+        assertEquals("an item stored bare", Collections.emptyList(),
+                StoriesTray.stored(Collections.singletonList(new ReelResponseItem(ReelType.SUGGESTED_USER_REEL))));
+        assertNull(StoriesTray.stored(null));
+    }
+
+    /** With the switch off, or paused, the stored tray is Instagram's, and a paused read logs nothing. */
+    @Test
+    public void theStoredTrayIsInstagramsWithTheSwitchOffOrPaused() {
+        List<Object> stored = Arrays.asList(new StoredEntry(ReelType.USER_REEL), new StoredEntry(ReelType.SUGGESTED_USER));
+        Settings.HIDE_SUGGESTED_STORIES.save(false);
+        assertSame(stored, StoriesTray.stored(stored));
+        Settings.HIDE_SUGGESTED_STORIES.save(true);
+
+        BaseSettings.DEBUG.save(true);
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        ShadowLog.reset();
+        assertSame(stored, StoriesTray.stored(stored));
+        assertFalse(logged("Stories tray"));
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        assertEquals("the switch outlives the pause", 1, StoriesTray.stored(stored).size());
+    }
+
+    /** An entry with no item, or one the store keeps some other way, stays. */
+    @Test
+    public void aStoredEntryWithoutAnItemStays() {
+        StoredEntry empty = new StoredEntry(null);
+        Object other = new Object();
+        StoredEntry suggested = new StoredEntry(ReelType.SUGGESTED_USER);
+        assertEquals(Arrays.asList(empty, other), StoriesTray.stored(Arrays.asList(empty, other, suggested)));
     }
 
     /** Some other enum a tray item also carries. */
