@@ -5481,6 +5481,105 @@ public class GlassTabBarTest {
         }
     }
 
+    /**
+     * D#838, D#966: Messages' selection bar (More, Reply and Delete) sat at the bottom of the screen, behind a
+     * floating pill that drew over it and took its taps, so it looked frozen. It stops above the pill now, a tap
+     * on Delete is Delete's, and it goes back down when the pill doesn't show. A margin Instagram gives it stays
+     * under the room, and a docked bar, which Instagram's screens stop above, leaves it alone.
+     */
+    @Test
+    @Config(sdk = 29, qualifiers = "en-rUS-w411dp-h891dp-xhdpi")
+    public void messagesSelectionBarStopsAboveTheFloatingPillAndTakesItsOwnTaps() {
+        GlassTabBar.resetForTests();
+        HookStatus.clear();
+        int footerId = 0x7f0b0131;
+        GlassTabBar.idForTests("direct_inbox_multi_select_footer", footerId);
+        try {
+            for (boolean floating : new boolean[] {true, false}) {
+                try (GlassHost host = new GlassHost(Color.BLACK, floating, GlassHeight.STANDARD, false, false)) {
+                    GlassTabBar.apply(host.activity);
+                    assertEquals(floating, GlassTabBar.wearsFloatingGlass(host.bar));
+                    int full = ViewGroup.LayoutParams.MATCH_PARENT;
+                    // Messages under the bar: the list of chats over the selection bar, which holds Delete.
+                    LinearLayout inbox = new LinearLayout(host.activity);
+                    inbox.setOrientation(LinearLayout.VERTICAL);
+                    inbox.addView(new View(host.activity), new LinearLayout.LayoutParams(full, 0, 1f));
+                    FrameLayout footer = new FrameLayout(host.activity);
+                    footer.setId(footerId);
+                    AtomicInteger deletes = new AtomicInteger();
+                    View delete = new View(host.activity);
+                    delete.setOnClickListener(view -> deletes.incrementAndGet());
+                    footer.addView(delete, new FrameLayout.LayoutParams(host.dp(60), full, Gravity.END));
+                    inbox.addView(footer, new LinearLayout.LayoutParams(full, host.dp(24)));
+                    host.root.addView(inbox, 0, new FrameLayout.LayoutParams(full, full));
+                    for (int i = 0; i < 4; i++) host.frame();
+
+                    if (!floating) {
+                        assertEquals("a docked bar leaves it where Instagram put it", 0, margin(footer));
+                        continue;
+                    }
+                    int pillTop = laidOutTopOnScreen(host.bar);
+                    assertTrue("the selection bar ends above the pill: " + bottomOnScreen(footer) + " > " + pillTop,
+                            bottomOnScreen(footer) <= pillTop);
+                    assertTrue("and right above it", bottomOnScreen(footer) >= pillTop - 1);
+                    int clicks = host.clicks.get();
+                    tap(host.root, delete);
+                    assertEquals("a tap on Delete is Delete's", 1, deletes.get());
+                    assertEquals("not a tab's", clicks, host.clicks.get());
+
+                    host.bar.setVisibility(View.GONE);
+                    host.frame();
+                    host.frame();
+                    assertEquals("no pill, no room kept", 0, margin(footer));
+
+                    host.bar.setVisibility(View.VISIBLE);
+                    ViewGroup.MarginLayoutParams own = (ViewGroup.MarginLayoutParams) footer.getLayoutParams();
+                    own.bottomMargin = host.dp(5);
+                    footer.setLayoutParams(own);
+                    for (int i = 0; i < 4; i++) host.frame();
+                    assertTrue("Instagram's own margin stays under the room", margin(footer) > host.dp(5));
+                    assertTrue(bottomOnScreen(footer) <= laidOutTopOnScreen(host.bar));
+                    host.bar.setVisibility(View.GONE);
+                    host.frame();
+                    host.frame();
+                    assertEquals("and is all that's left once the pill goes", host.dp(5), margin(footer));
+                    String report = String.join("\n", HookStatus.report());
+                    assertTrue(report, report.contains("Selection bar kept above the pill"));
+                }
+            }
+        } finally {
+            GlassTabBar.idForTests("direct_inbox_multi_select_footer", null);
+        }
+    }
+
+    /** Where [view]'s top is on the screen, as laid out, without its translation. */
+    private static int laidOutTopOnScreen(View view) {
+        int[] at = new int[2];
+        view.getLocationOnScreen(at);
+        return at[1] - Math.round(view.getTranslationY());
+    }
+
+    /** Taps the middle of [target] through [root], the way a finger's press reaches it. */
+    private static void tap(ViewGroup root, View target) {
+        int[] rootAt = new int[2];
+        int[] at = new int[2];
+        root.getLocationOnScreen(rootAt);
+        target.getLocationOnScreen(at);
+        float x = at[0] - rootAt[0] + target.getWidth() / 2f;
+        float y = at[1] - rootAt[1] + target.getHeight() / 2f;
+        long now = SystemClock.uptimeMillis();
+        MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, y, 0);
+        MotionEvent up = MotionEvent.obtain(now, now + 50, MotionEvent.ACTION_UP, x, y, 0);
+        try {
+            root.dispatchTouchEvent(down);
+            root.dispatchTouchEvent(up);
+        } finally {
+            down.recycle();
+            up.recycle();
+        }
+        ShadowLooper.idleMainLooper();
+    }
+
     /** Lays [root] out at the size of the window's content, where the screen shows all of it. */
     private static void layOut(View root) {
         ShadowLooper.idleMainLooper();

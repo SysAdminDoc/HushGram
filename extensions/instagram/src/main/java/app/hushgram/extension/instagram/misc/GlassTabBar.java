@@ -2455,6 +2455,8 @@ public final class GlassTabBar {
         private boolean reelsMoved;
         /** Whether the content's or a screen's bottom margin changed in this frame's look, the same way (#835). */
         private boolean screensMoved;
+        /** Room above a floating pill for what sits at a screen's foot, as Messages' selection bar (D#838). */
+        private final PillRoom pillRoom = new PillRoom();
         /** When a frame was last held back for a layout ({@link #HOLD_BACK_MS}). */
         private long heldBackAt = Long.MIN_VALUE / 2;
         /**
@@ -3380,6 +3382,8 @@ public final class GlassTabBar {
                     raiseReels(parent.getContext());
                     keepTheStripOnTheReel(parent);
                 }
+                // Messages' selection bar stops above a floating pill, which drew over it and took its taps (D#838).
+                if (pillRoom.keep(bar, floating, now)) screensMoved = true;
             }
             arrangeTabs();
         }
@@ -3799,6 +3803,7 @@ public final class GlassTabBar {
             if (scrollHide != null) scrollHide.restoreNow();
             showAgain();
             sheetFoot.hide();
+            pillRoom.release();
             bar.getViewTreeObserver().removeOnPreDrawListener(this);
             // A catch-up waiting in the queue would hold this bar after it's gone; the next frame
             // after it comes back arranges another.
@@ -3823,6 +3828,7 @@ public final class GlassTabBar {
             if (!liquid) scaleTo(1f);
             putIconsBack();
             sheetFoot.hide();
+            pillRoom.release();
             pill.discard();
         }
 
