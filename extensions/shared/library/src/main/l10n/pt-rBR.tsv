@@ -3666,3 +3666,7 @@ Play and pause button on reels	Botão de reproduzir e pausar nos reels
 Puts a pause icon beside a reel. Tap it to pause the reel or play it again. With Show view counts on reels on, the view count sits under it.	Coloca um ícone de pausa ao lado de um reel. Toque nele para pausar o reel ou tocá-lo de novo. Com Mostrar visualizações nos reels ativado, o número de visualizações fica embaixo dele.
 # context: Toast when a tap on the reel's play and pause icon couldn't reach the reel's player
 Playback didn't change	A reprodução não mudou
+# context: Reels settings: a switch; while you hold a reel's edge and Instagram plays it at 2x, sliding up speeds it up to 3x and sliding back down slows it to 1.25x (#990)
+Slide to change the hold speed	Deslize para mudar a velocidade ao segurar
+# context: Summary of Slide to change the hold speed; holding the edge and sliding down to lock are worded as in Keep the reel speed's summary, and speeds are written as that language writes 1.5x elsewhere
+While you hold a reel's edge at 2x, slide up to play faster, up to 3x, then back down to play slower, down to 1.25x. Slide down first to lock 2x as before. Let go for normal speed.	Enquanto você segura a borda de um reel em 2x, deslize para cima para acelerar, até 3x, e depois para baixo para desacelerar, até 1,25x. Deslize para baixo primeiro para travar em 2x como antes. Solte para voltar à velocidade normal.

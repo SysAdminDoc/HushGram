@@ -3666,3 +3666,7 @@ Play and pause button on reels	Tombol putar dan jeda di reel
 Puts a pause icon beside a reel. Tap it to pause the reel or play it again. With Show view counts on reels on, the view count sits under it.	Menaruh ikon jeda di samping reel. Ketuk untuk menjeda reel atau memutarnya lagi. Dengan Tampilkan jumlah tayangan di reel aktif, jumlah tayangan ada di bawahnya.
 # context: Toast when a tap on the reel's play and pause icon couldn't reach the reel's player
 Playback didn't change	Pemutaran tidak berubah
+# context: Reels settings: a switch; while you hold a reel's edge and Instagram plays it at 2x, sliding up speeds it up to 3x and sliding back down slows it to 1.25x (#990)
+Slide to change the hold speed	Geser untuk mengubah kecepatan saat ditahan
+# context: Summary of Slide to change the hold speed; holding the edge and sliding down to lock are worded as in Keep the reel speed's summary, and speeds are written as that language writes 1.5x elsewhere
+While you hold a reel's edge at 2x, slide up to play faster, up to 3x, then back down to play slower, down to 1.25x. Slide down first to lock 2x as before. Let go for normal speed.	Saat kamu menahan tepi reel di 2x, geser ke atas untuk memutar lebih cepat, sampai 3x, lalu ke bawah lagi untuk memutar lebih lambat, sampai 1,25x. Geser ke bawah dulu untuk mengunci 2x seperti biasa. Lepaskan untuk kecepatan normal.

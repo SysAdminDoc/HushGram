@@ -3665,3 +3665,7 @@ Play and pause button on reels	릴스 재생 및 일시정지 버튼
 Puts a pause icon beside a reel. Tap it to pause the reel or play it again. With Show view counts on reels on, the view count sits under it.	릴스 옆에 일시정지 아이콘을 둡니다. 탭하면 릴스가 일시정지되거나 다시 재생됩니다. 릴스의 조회수 표시를 켜 두면 조회수가 그 아래에 표시됩니다.
 # context: Toast when a tap on the reel's play and pause icon couldn't reach the reel's player
 Playback didn't change	재생 상태가 바뀌지 않았습니다
+# context: Reels settings: a switch; while you hold a reel's edge and Instagram plays it at 2x, sliding up speeds it up to 3x and sliding back down slows it to 1.25x (#990)
+Slide to change the hold speed	밀어서 길게 누르기 속도 바꾸기
+# context: Summary of Slide to change the hold speed; holding the edge and sliding down to lock are worded as in Keep the reel speed's summary, and speeds are written as that language writes 1.5x elsewhere
+While you hold a reel's edge at 2x, slide up to play faster, up to 3x, then back down to play slower, down to 1.25x. Slide down first to lock 2x as before. Let go for normal speed.	릴스 가장자리를 길게 눌러 2배속일 때 위로 밀면 최대 3배속까지 빨라지고, 다시 아래로 밀면 최소 1.25배속까지 느려집니다. 처음에 아래로 밀면 예전처럼 2배속으로 고정됩니다. 손을 떼면 일반 속도로 돌아갑니다.

@@ -299,6 +299,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Slide to change the hold speed, the Keep the reel speed patch's slide hooks, which a build can lack (#990). */
+    public static boolean reelHoldSlide() {
+        return false;
+    }
+
     public static boolean repostButton() {
         return false;
     }

@@ -2777,6 +2777,10 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelSpeed;->lockUpEnded(Ljava/
 once-call Lapp/hushgram/extension/instagram/reels/ReelSpeed;->resetSpeed(F)F in static (*)V pooled holding cancel_lock_up swipe_down switch_tab scroll_away
 once-call Lapp/hushgram/extension/instagram/reels/ReelSpeed;->item(Ljava/lang/Object;)V in static (*)V holding ClipsVideoPlayerController.maybeResumePlayer\splayVideoInZeroMode:\s
 once-call Lapp/hushgram/extension/instagram/reels/ReelSpeed;->resuming(Ljava/lang/Object;)V in static (*)V holding ClipsVideoPlayerController.maybeResumePlayer\splayVideoInZeroMode:\s
+except 386314286 once-call Lapp/hushgram/extension/instagram/reels/ReelHoldSlide;->slid(F)F in (*)Ljava/lang/Object; holding long_press locked ended
+except 386314286 once-call Lapp/hushgram/extension/instagram/reels/ReelHoldSlide;->began()V in (*)Ljava/lang/Object; holding long_press locked ended
+on 386314286 once-call Lapp/hushgram/extension/instagram/reels/ReelHoldSlide;->slid(F)F in static (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; holding const:0x461c4000 const:0x40800000
+on 386314286 once-call Lapp/hushgram/extension/instagram/reels/ReelHoldSlide;->began()V in static (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;LX/*;)Ljava/lang/Object; class-holding long_press_edge
 #
 # Open reel links on that reel (#606) asks the extension with the viewer's source and config right before the
 # config's check that skips the Reels viewer's kept-reels controller, in the one method building it,

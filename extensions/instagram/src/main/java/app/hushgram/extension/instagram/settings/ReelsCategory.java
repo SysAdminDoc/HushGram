@@ -382,6 +382,12 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.KEEP_REEL_SPEED, L10n.t("Keep the reel speed"),
                     L10n.t("Lock a reel at 2x (hold its edge, then slide down) and the next reels play at 2x too. "
                             + "Slide the lock off, or hold the edge and let go, to go back to normal speed.")));
+            // Its hooks can miss a build the rest of the patch fits (#990).
+            if (PatchFamily.reelHoldSlideInBuild()) {
+                reels.add(toggle(context, Settings.SLIDE_HOLD_SPEED, L10n.t("Slide to change the hold speed"),
+                        L10n.t("While you hold a reel's edge at 2x, slide up to play faster, up to 3x, then back down "
+                                + "to play slower, down to 1.25x. Slide down first to lock 2x as before. Let go for normal speed.")));
+            }
         }
         if (build.contains(PatchFamily.REEL_ABOVE_COMMENTS)) {
             reels.add(toggle(context, Settings.REEL_ABOVE_COMMENTS, L10n.t("Control the reel above comments"),

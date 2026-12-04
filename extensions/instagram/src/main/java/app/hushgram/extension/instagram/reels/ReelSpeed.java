@@ -101,6 +101,10 @@ public final class ReelSpeed {
     @Nullable
     private static volatile WeakReference<Object> onScreen;
 
+    /** The reel maybeResumePlayer played last, weakly, so a hold slide (#990) can tell an ad. */
+    @Nullable
+    private static volatile WeakReference<Object> itemOnScreen;
+
     /** The speed the reel on screen plays at, as far as this class saw it set, switch on or off. */
     private static volatile float playing = NORMAL;
 
@@ -262,6 +266,7 @@ public final class ReelSpeed {
                 // Another player starts at normal speed until something sets it.
                 if (held == null || held.get() != player) played(NORMAL);
                 onScreen = new WeakReference<>(player);
+                itemOnScreen = item == null ? null : new WeakReference<>(item);
             }
             if (!on()) {
                 drop();
@@ -319,6 +324,35 @@ public final class ReelSpeed {
         }
     }
 
+    // ------------------------------------------------------------------ the hold slide (#990)
+
+    /**
+     * A hold slide's step: [speed] goes on the reel on screen through the player's own setter for the
+     * rest of the hold, and the speed icon shows it. Nothing is kept: letting go ends the hold at
+     * Instagram's normal speed. False when HushGram is paused or no reel has played yet.
+     */
+    static boolean slide(float speed) {
+        if (!Utils.settingsReady() || HushgramPause.isPaused()) return false;
+        WeakReference<Object> held = onScreen;
+        Object player = held == null ? null : held.get();
+        if (player == null) return false;
+        access.setSpeed(player, speed);
+        played(speed);
+        return true;
+    }
+
+    /** Whether the reel on screen is an ad, for a hold slide (#990). An ad flag that can't be read counts as an ad. */
+    static boolean adOnScreen() {
+        WeakReference<Object> held = itemOnScreen;
+        Object item = held == null ? null : held.get();
+        if (item == null) return false;
+        try {
+            return access.ad(item);
+        } catch (Throwable failure) {
+            return true;
+        }
+    }
+
     /** The speed the reel on screen plays at, as far as this class saw it set. */
     public static float playing() {
         return playing;
@@ -361,6 +395,7 @@ public final class ReelSpeed {
         drop();
         RESUMING.remove();
         onScreen = null;
+        itemOnScreen = null;
         playing = NORMAL;
         access = PATCHED;
     }

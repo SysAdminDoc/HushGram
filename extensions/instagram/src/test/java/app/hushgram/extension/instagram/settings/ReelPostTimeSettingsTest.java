@@ -60,6 +60,7 @@ public class ReelPostTimeSettingsTest {
         if (controller != null) controller.close();
         Utils.awaitBackgroundTasksForTests();
         PatchFamily.inBuildForTests = null;
+        PatchFamily.reelHoldSlideForTests = null;
         Settings.SHOW_REEL_POST_TIME.resetToDefault();
         Settings.REEL_POST_TIME_SECONDS.resetToDefault();
         Settings.REEL_POST_TIME_AGO.resetToDefault();
@@ -85,6 +86,49 @@ public class ReelPostTimeSettingsTest {
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.SHOW_REEL_POST_TIME.key));
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.REEL_POST_TIME_SECONDS.key));
     }
+    /** Slide to change the hold speed (#990) sits on Reels right after Keep the reel speed, off to start, in the speed patch's family. */
+    @Test public void slideHoldSpeedSwitchStartsOffRightAfterKeepTheReelSpeed() throws Exception {
+        open(EnumSet.of(PatchFamily.KEEP_REEL_SPEED));
+        SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.SLIDE_HOLD_SPEED.key);
+        assertNotNull(row);
+        assertEquals("Slide to change the hold speed", row.getTitle().toString());
+        assertEquals("While you hold a reel's edge at 2x, slide up to play faster, up to 3x, then back down to play slower, "
+                + "down to 1.25x. Slide down first to lock 2x as before. Let go for normal speed.", row.getSummary().toString());
+        assertFalse(row.isChecked());
+        assertTrue("it has its own switch", row.isEnabled());
+        PreferenceGroup reels = row.getParent();
+        assertEquals("Reels", reels.getTitle().toString());
+        String[] keys = new String[reels.getPreferenceCount()];
+        for (int i = 0; i < keys.length; i++) keys[i] = reels.getPreference(i).getKey();
+        int speed = Arrays.asList(keys).indexOf(Settings.KEEP_REEL_SPEED.key);
+        assertTrue(Arrays.toString(keys), speed >= 0);
+        assertEquals("right after Keep the reel speed", Settings.SLIDE_HOLD_SPEED.key, keys[speed + 1]);
+        assertEquals(Arrays.asList(Settings.KEEP_REEL_SPEED, Settings.SLIDE_HOLD_SPEED), PatchFamily.KEEP_REEL_SPEED.switches);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SLIDE_HOLD_SPEED.key));
+        row.setChecked(true);
+        try {
+            assertTrue("the switch saves", Settings.SLIDE_HOLD_SPEED.get());
+        } finally {
+            Settings.SLIDE_HOLD_SPEED.resetToDefault();
+        }
+        for (String line : PatchFamily.reportLines(EnumSet.of(PatchFamily.KEEP_REEL_SPEED), false)) {
+            assertFalse(line, line.contains("not in this build ("));
+        }
+        controller.close();
+        open(EnumSet.of(PatchFamily.REEL_LINKS));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.SLIDE_HOLD_SPEED.key));
+        assertFalse(ConfigurationBackup.eligible().containsKey(Settings.SLIDE_HOLD_SPEED.key));
+    }
+    /** A build whose reel hold didn't match keeps Keep the reel speed, offers no slide switch that does nothing, and says so. */
+    @Test public void aBuildWithoutTheSlideHooksHasNoSlideSwitchAndSaysSo() throws Exception {
+        PatchFamily.reelHoldSlideForTests = false;
+        open(EnumSet.of(PatchFamily.KEEP_REEL_SPEED, PatchFamily.REEL_LINKS));
+        assertNotNull(page.getPreferenceScreen().findPreference(Settings.KEEP_REEL_SPEED.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.SLIDE_HOLD_SPEED.key));
+        java.util.List<String> report = PatchFamily.reportLines(EnumSet.of(PatchFamily.KEEP_REEL_SPEED), false);
+        assertTrue(report.toString(), report.contains(
+                "  Slide to change the hold speed: not in this build (the reel hold's handler didn't match)"));
+    }
     /** Open reel links on that reel (#606) sits on Reels right after the speed, on to start, and only in a build with it. */
     @Test public void reelLinksSwitchStartsOnUnderReelsAfterTheSpeed() throws Exception {
         open(EnumSet.of(PatchFamily.KEEP_REEL_SPEED, PatchFamily.REEL_LINKS));
@@ -96,9 +140,9 @@ public class ReelPostTimeSettingsTest {
         assertEquals("Reels", reels.getTitle().toString());
         String[] keys = new String[reels.getPreferenceCount()];
         for (int i = 0; i < keys.length; i++) keys[i] = reels.getPreference(i).getKey();
-        int speed = Arrays.asList(keys).indexOf(Settings.KEEP_REEL_SPEED.key);
+        int speed = Arrays.asList(keys).indexOf(Settings.SLIDE_HOLD_SPEED.key);
         assertTrue(Arrays.toString(keys), speed >= 0);
-        assertEquals("right after Keep the reel speed", Settings.OPEN_REEL_LINKS_FIRST.key, keys[speed + 1]);
+        assertEquals("right after the speed rows", Settings.OPEN_REEL_LINKS_FIRST.key, keys[speed + 1]);
         assertEquals(Arrays.asList(Settings.OPEN_REEL_LINKS_FIRST, Settings.HIDE_LINK_SHARER), PatchFamily.REEL_LINKS.switches);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.OPEN_REEL_LINKS_FIRST.key));
         controller.close();
@@ -143,9 +187,9 @@ public class ReelPostTimeSettingsTest {
         assertEquals("Reels", reels.getTitle().toString());
         String[] keys = new String[reels.getPreferenceCount()];
         for (int i = 0; i < keys.length; i++) keys[i] = reels.getPreference(i).getKey();
-        int speed = Arrays.asList(keys).indexOf(Settings.KEEP_REEL_SPEED.key);
+        int speed = Arrays.asList(keys).indexOf(Settings.SLIDE_HOLD_SPEED.key);
         assertTrue(Arrays.toString(keys), speed >= 0);
-        assertEquals("right after Keep the reel speed", Settings.REEL_ABOVE_COMMENTS.key, keys[speed + 1]);
+        assertEquals("right after the speed rows", Settings.REEL_ABOVE_COMMENTS.key, keys[speed + 1]);
         assertEquals("then the sound button", Settings.SOUND_BUTTON_ON_REEL.key, keys[speed + 2]);
         assertEquals("then the comments under the reel", Settings.COMMENTS_UNDER_REEL.key, keys[speed + 3]);
         assertEquals("then the reel above other sheets", Settings.REEL_ABOVE_SHEETS.key, keys[speed + 4]);
@@ -238,9 +282,9 @@ public class ReelPostTimeSettingsTest {
         assertEquals("Reels", reels.getTitle().toString());
         String[] keys = new String[reels.getPreferenceCount()];
         for (int i = 0; i < keys.length; i++) keys[i] = reels.getPreference(i).getKey();
-        int speed = Arrays.asList(keys).indexOf(Settings.KEEP_REEL_SPEED.key);
+        int speed = Arrays.asList(keys).indexOf(Settings.SLIDE_HOLD_SPEED.key);
         assertTrue(Arrays.toString(keys), speed >= 0);
-        assertEquals("right after Keep the reel speed", Settings.SHOW_REEL_POST_TIME.key, keys[speed + 1]);
+        assertEquals("right after the speed rows", Settings.SHOW_REEL_POST_TIME.key, keys[speed + 1]);
         assertEquals("then its seconds", Settings.REEL_POST_TIME_SECONDS.key, keys[speed + 2]);
         assertEquals("then how long ago", Settings.REEL_POST_TIME_AGO.key, keys[speed + 3]);
         assertEquals("then the seek bar", Settings.REEL_SEEK_BAR.key, keys[speed + 4]);

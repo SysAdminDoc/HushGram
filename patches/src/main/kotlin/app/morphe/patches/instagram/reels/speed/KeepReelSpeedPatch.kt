@@ -18,6 +18,8 @@ import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
+import app.morphe.patches.instagram.misc.extension.jumpTargets
+import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.parameterRegister
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
@@ -34,9 +36,11 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -55,6 +59,14 @@ internal const val ITEM = "$REEL_SPEED->item(Ljava/lang/Object;)V"
 internal const val RESUMING = "$REEL_SPEED->resuming(Ljava/lang/Object;)V"
 internal const val SET_PLAYER_SPEED_STUB = "setPlayerSpeed"
 internal const val AD_ITEM_STUB = "adItem"
+
+/** Slide to change the hold speed (#990): a hold beginning, and a held finger's distance toward the lock. */
+internal const val HOLD_SLIDE = "$EXTENSION_PACKAGE/reels/ReelHoldSlide;"
+internal const val HOLD_SLIDE_BEGAN = "$HOLD_SLIDE->began()V"
+internal const val HOLD_SLIDE_SLID = "$HOLD_SLIDE->slid(F)F"
+
+/** The settings status the hold slide turns on when its hooks go in, so its switch is offered. */
+internal const val HOLD_SLIDE_STATUS = "reelHoldSlide"
 
 /**
  * Strings only one method each loads, which name the methods the patch reads or changes. Instagram
@@ -122,17 +134,170 @@ val keepReelSpeedPatch = bytecodePatch(
 
     execute {
         requireStatusMethod("keepReelSpeed")
-        keepReelSpeed()
+        requireStatusMethod(HOLD_SLIDE_STATUS)
+        if (keepReelSpeed()) enableStatus(HOLD_SLIDE_STATUS)
         enableStatus("keepReelSpeed")
     }
 }
 
-/** Finds and checks every hook and both stubs, then writes them. A build that fails any check is left as it was. */
-internal fun BytecodePatchContext.keepReelSpeed() {
+/**
+ * Finds and checks every hook and both stubs, then writes them. A build that fails any check is left
+ * as it was. Whether Slide to change the hold speed went in too.
+ */
+internal fun BytecodePatchContext.keepReelSpeed(): Boolean {
     val found = findReelSpeedHooks()
     val stubs = reelSpeedStubs()
     applyReelSpeedHooks(found)
     stubs.fill(found)
+    return addHoldSlide()
+}
+
+/**
+ * Slide to change the hold speed (#990). Where a hold on a reel begins, the hold handler keeps the
+ * finger's start in a pair, and began() goes right after that write. Where the hold's move compares
+ * how far the finger went toward the lock with the lock's distance, slid() is handed that distance
+ * and answers the one the move goes on with: the same, or none while the hold slides the speed, so
+ * the lock never takes then. A build where either can't be told keeps everything else of the patch,
+ * with a warning, and its settings don't offer the switch. Whether the hooks went in.
+ */
+internal fun BytecodePatchContext.addHoldSlide(): Boolean = try {
+    applyHoldSlide(findHoldSlideSites())
+    true
+} catch (unknown: PatchException) {
+    patchLog.warning("${unknown.message}. $PATCH goes in without Slide to change the hold speed.")
+    false
+}
+
+/** Where the hold slide's two hooks go, in the hold handler's class as it stands now. */
+internal class HoldSlideSites(
+    /** The method comparing the distance toward the lock with the lock's, the compare's index and the distance's register. */
+    val move: Method,
+    val compare: Int,
+    val distance: Int,
+    /** The method keeping where a hold began, and the index of that write. */
+    val start: Method,
+    val began: Int,
+)
+
+/**
+ * Finds both places in the class of the hold handler, the lambda loading the long-press edge, or on
+ * 457's x86_64 386314286 the statics Redex moved its cases into. Read as the class stands now, since
+ * the lock's and the hold end's hooks may already be in it.
+ */
+internal fun BytecodePatchContext.findHoldSlideSites(): HoldSlideSites {
+    val declared = classDefByOrNull(HOLD_SLIDE)?.methods?.toList() ?: emptyList()
+    fun declares(name: String, parameters: List<String>, returns: String) = declared.any {
+        it.name == name && it.parameterTypes.map(Any::toString) == parameters && it.returnType == returns &&
+            AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)
+    }
+    if (!declares("began", emptyList(), "V") || !declares("slid", listOf("F"), "F")) {
+        refuse("the extension has no $HOLD_SLIDE_BEGAN and $HOLD_SLIDE_SLID")
+    }
+    val edges = methodsLoading(LONG_PRESS_EDGE)
+    val edge = edges.singleOrNull() ?: refuse("expected one method loading \"$LONG_PRESS_EDGE\", found ${edges.size}")
+    val methods = classDefBy(edge.definingClass).methods.map { it.readOnly() }
+
+    val compares = methods.flatMap { method ->
+        val code = method.code()
+        if (code.none { it.opcode == Opcode.CMPL_FLOAT }) return@flatMap emptyList()
+        val flow = ControlFlow.of(method)
+        code.indices.mapNotNull { at -> holdCompareAt(code, flow, at)?.let { (distance, start) -> HoldCompare(method, at, distance, start) } }
+    }
+    val compare = compares.singleOrNull()
+        ?: refuse("expected one compare of a held finger's distance toward the lock in ${edge.definingClass}, found ${compares.size}")
+
+    // The start's height comes out of the pair the hold keeps, as a float of the pair's second: through
+    // a cast and Number.floatValue() on arm64, through Redex's outlined static (Object)F on 457's x86_64.
+    val code = compare.method.code()
+    val written = (compare.at - 2 downTo 0).firstOrNull { code[it].writes(compare.start) }
+        ?: refuse("the hold's move never sets its start")
+    val unbox = code.getOrNull(written - 1)
+    val unboxed = unbox?.methodReference()
+    val viaNumber = unboxed != null && unboxed.definingClass == "Ljava/lang/Number;" && unboxed.name == "floatValue" &&
+        code.getOrNull(written - 2)?.opcode == Opcode.CHECK_CAST
+    val outlined = unboxed != null && (unbox?.opcode == Opcode.INVOKE_STATIC || unbox?.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+        unboxed.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;") && unboxed.returnType == "F"
+    val secondAt = if (viaNumber) written - 3 else written - 2
+    val second = code.getOrNull(secondAt)
+    val secondField = (second as? ReferenceInstruction)?.reference as? FieldReference
+    val fromPair = secondAt >= 0 && code[written].opcode == Opcode.MOVE_RESULT && (viaNumber || outlined) && second != null &&
+        second.opcode == Opcode.IGET_OBJECT && secondField != null && secondField.type == "Ljava/lang/Object;" &&
+        unbox?.registers()?.firstOrNull() == (second as TwoRegisterInstruction).registerA
+    if (!fromPair || second == null || secondField == null) refuse("the hold's move takes its start from something other than a pair's float")
+    val pairRegister = (second as TwoRegisterInstruction).registerB
+    val pairAt = (secondAt - 1 downTo 0).firstOrNull { code[it].writes(pairRegister) }
+        ?: refuse("the hold's move never reads its pair")
+    val pairField = (code[pairAt] as? ReferenceInstruction)?.reference as? FieldReference
+    if (code[pairAt].opcode != Opcode.IGET_OBJECT || pairField == null || pairField.type != secondField.definingClass) {
+        refuse("the hold's move reads its pair from something other than a field")
+    }
+
+    // A hold beginning writes a new pair there. A hold ending writes null.
+    val begins = methods.flatMap { method ->
+        val body = method.code()
+        body.indices.filter { at ->
+            val field = (body[at] as? ReferenceInstruction)?.reference as? FieldReference
+            body[at].opcode == Opcode.IPUT_OBJECT && field != null && field.definingClass == pairField.definingClass &&
+                field.name == pairField.name && field.type == pairField.type && !body.nullAt(at)
+        }.map { method to it }
+    }
+    val (start, began) = begins.singleOrNull()
+        ?: refuse("expected one write of a new ${pairField.definingClass}->${pairField.name} in ${edge.definingClass}, found ${begins.size}")
+    if (began + 1 in start.jumpTargets()) refuse("something jumps right past where a hold begins, so the hook there would be skipped")
+    return HoldSlideSites(compare.method, compare.at, compare.distance, start, began)
+}
+
+/** Writes both hooks, the later index first where both go in one method. */
+internal fun BytecodePatchContext.applyHoldSlide(sites: HoldSlideSites) {
+    val distance = sites.distance
+    val writes = listOf<Triple<Method, Int, (MutableMethod) -> Unit>>(
+        // The goto from the other direction lands on the compare, so the hook takes its label.
+        Triple(sites.move, sites.compare) { method ->
+            method.addInstructionsAtControlFlowLabel(
+                sites.compare,
+                """
+                    invoke-static/range { v$distance .. v$distance }, $HOLD_SLIDE_SLID
+                    move-result v$distance
+                """,
+            )
+        },
+        Triple(sites.start, sites.began + 1) { method -> method.addInstructions(sites.began + 1, "invoke-static { }, $HOLD_SLIDE_BEGAN") },
+    )
+    writes.sortedByDescending { it.second }.forEach { (method, _, write) -> write(mutable(method)) }
+}
+
+/** A compare [holdCompareAt] found: where, the distance's register and the start's. */
+private class HoldCompare(val method: Method, val at: Int, val distance: Int, val start: Int)
+
+private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
+
+/**
+ * The distance's and the start's registers when [at] compares how far a held finger went toward the
+ * lock with the lock's distance, else null. The lock's direction is a boolean: one way the
+ * instruction before makes the distance in place (`sub-float/2addr d, start`), the other way it's
+ * made the other way round (`sub-float d, start, d`) and a goto lands on the compare.
+ */
+private fun holdCompareAt(code: List<Instruction>, flow: ControlFlow, at: Int): Pair<Int, Int>? {
+    if (code[at].opcode != Opcode.CMPL_FLOAT) return null
+    val distance = (code[at] as ThreeRegisterInstruction).registerB
+    val down = code.getOrNull(at - 1) as? TwoRegisterInstruction ?: return null
+    if (down.opcode != Opcode.SUB_FLOAT_2ADDR || down.registerA != distance) return null
+    val start = down.registerB
+    val pick = code.getOrNull(at - 2) ?: return null
+    if (pick.opcode != Opcode.IF_EQZ && pick.opcode != Opcode.IF_NEZ) return null
+    val other = flow.normal[at - 2].firstOrNull() ?: return null
+    val up = code.getOrNull(other) as? ThreeRegisterInstruction ?: return null
+    if (up.opcode != Opcode.SUB_FLOAT || up.registerA != distance || up.registerB != start || up.registerC != distance) return null
+    if (code.getOrNull(other + 1)?.opcode !in GOTOS || flow.normal[other + 1].singleOrNull() != at) return null
+    return distance to start
+}
+
+/** Whether the field write at [at] writes null: the register it writes was set to zero right before. */
+private fun List<Instruction>.nullAt(at: Int): Boolean {
+    val value = (this[at] as TwoRegisterInstruction).registerA
+    val before = getOrNull(at - 1) ?: return false
+    return (before.opcode == Opcode.CONST_4 || before.opcode == Opcode.CONST_16 || before.opcode == Opcode.CONST) &&
+        (before as OneRegisterInstruction).registerA == value && (before as NarrowLiteralInstruction).narrowLiteral == 0
 }
 
 /** Every place the patch changes, by method and instruction index, and what the stubs reach. */

@@ -3666,3 +3666,7 @@ Play and pause button on reels	Reels'te oynat ve duraklat düğmesi
 Puts a pause icon beside a reel. Tap it to pause the reel or play it again. With Show view counts on reels on, the view count sits under it.	Bir reel'in yanına duraklatma simgesi koyar. Reel'i duraklatmak ya da yeniden oynatmak için dokun. Reels'te izlenme sayısını göster açıkken izlenme sayısı altında durur.
 # context: Toast when a tap on the reel's play and pause icon couldn't reach the reel's player
 Playback didn't change	Oynatma değişmedi
+# context: Reels settings: a switch; while you hold a reel's edge and Instagram plays it at 2x, sliding up speeds it up to 3x and sliding back down slows it to 1.25x (#990)
+Slide to change the hold speed	Basılı tutma hızını kaydırarak değiştir
+# context: Summary of Slide to change the hold speed; holding the edge and sliding down to lock are worded as in Keep the reel speed's summary, and speeds are written as that language writes 1.5x elsewhere
+While you hold a reel's edge at 2x, slide up to play faster, up to 3x, then back down to play slower, down to 1.25x. Slide down first to lock 2x as before. Let go for normal speed.	Bir reel'in kenarını 2x'te basılı tutarken yukarı kaydırırsan hızlanır, en fazla 3x. Sonra aşağı kaydırırsan yavaşlar, en az 1,25x. 2x'i eskisi gibi kilitlemek için önce aşağı kaydır. Normal hız için bırak.

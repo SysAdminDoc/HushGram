@@ -5327,6 +5327,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_keep_reel_speed", TRUE);
 
     /**
+     * While a reel's edge is held at 2x, sliding away from Instagram's lock steps the speed up to 3x
+     * and sliding back steps it down to 1.25x; a slide toward the lock still locks 2x, and letting go
+     * plays at normal speed (#990, {@link app.hushgram.extension.instagram.reels.ReelHoldSlide}).
+     * Read on each move. Off to start.
+     */
+    public static final BooleanSetting SLIDE_HOLD_SPEED =
+            new BooleanSetting("hushgram_slide_hold_speed", FALSE);
+
+    /**
      * With a reel's comments open, a tap on the reel above them pauses or plays it and a hold plays it
      * at 2x while held, and the comments stay open (#665, {@link app.hushgram.extension.instagram.reels.ReelAboveComments}).
      * Read each time. Off to start.

@@ -25,6 +25,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -35,6 +36,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -50,6 +52,8 @@ class KeepReelSpeedHookTest {
     private val hold = "Lfixture/LongPressEnd;"
     private val feature = "Lfixture/LongPressToFeature;"
     private val nux = "Lfixture/FastPlayNux;"
+    private val state = "Lfixture/HoldState;"
+    private val pair = "Lfixture/Pair;"
     private val log = "Lfixture/Log;->log(Ljava/lang/String;)V"
     private val setterRef = "$controller->A19(Lkotlin/jvm/functions/Function1;F)V"
     private val hooks = listOf(SPEED_SET, LOCKED_UP, LOCK_UP_ENDED, RESET_SPEED, HOLD_ENDED, ITEM, RESUMING)
@@ -206,6 +210,73 @@ class KeepReelSpeedHookTest {
         assertTrue("the edge got a hook", context.method(hold, "began").none { it.referenceText() in hooks })
     }
 
+    /**
+     * Slide to change the hold speed (#990): slid goes right in front of the hold move's compare of the
+     * finger's distance toward the lock, where both directions' paths land, and hands its answer back
+     * in the distance's register; began goes right after the one write of a new start pair, and not
+     * where the hold's end clears it.
+     */
+    @Test
+    fun theHoldSlideGoesWhereTheMoveComparesAndWhereAHoldBegins() {
+        theHoldSlideGoesIn(Shape(slide = true))
+    }
+
+    /** 457's x86_64 gets the pair's float through Redex's outlined static, and the slide goes in the same. */
+    @Test
+    fun theHoldSlideGoesInWhereRedexOutlinedTheStartsFloat() {
+        theHoldSlideGoesIn(Shape(slide = true, startOutlined = true))
+    }
+
+    private fun theHoldSlideGoesIn(shape: Shape) {
+        val context = PatchContexts.of(classes(shape))
+
+        assertTrue("the slide didn't go in", context.keepReelSpeed())
+
+        val move = context.method(hold, "move")
+        val slid = move.indexOfFirst { it.referenceText() == HOLD_SLIDE_SLID }
+        assertCall("the distance handed over", move[slid], HOLD_SLIDE_SLID, listOf(4))
+        assertEquals(Opcode.MOVE_RESULT, move[slid + 1].opcode)
+        assertEquals("the answer goes back in the distance's register", 4, (move[slid + 1] as OneRegisterInstruction).registerA)
+        assertEquals("the compare follows", Opcode.CMPL_FLOAT, move[slid + 2].opcode)
+        assertEquals("one direction makes the distance in place just before", Opcode.SUB_FLOAT_2ADDR, move[slid - 1].opcode)
+        val back = move.indexOfFirst { it.opcode == Opcode.GOTO }
+        assertEquals("the other direction's goto lands on the hook", slid, move.target(back))
+        assertEquals(Opcode.SUB_FLOAT, move[back - 1].opcode)
+        val pick = move.indexOfFirst { it.opcode == Opcode.IF_EQZ && (it as OneRegisterInstruction).registerA == 3 }
+        assertEquals("the direction's branch goes to the other subtraction", back - 1, move.target(pick))
+
+        val start = context.method(hold, "start")
+        val began = start.indexOfFirst { it.referenceText() == HOLD_SLIDE_BEGAN }
+        assertEquals("began isn't right after the new pair's write", "$state->start:$pair", start[began - 1].referenceText())
+        assertEquals(Opcode.IPUT_OBJECT, start[began - 1].opcode)
+        assertTrue("the hold's end got a hook", context.method(hold, "release").none { it.referenceText() == HOLD_SLIDE_BEGAN })
+        val holdCode = context.method(hold, "end")
+        assertEquals("the lock hook", LOCKED_UP, holdCode[holdCode.indexOfFirst { it.string() == LOCKED_EVENT } + 1].referenceText())
+    }
+
+    /** A hold the slide can't read keeps the rest of the patch, gets no slide hook, and says why. */
+    @Test
+    fun aHoldSlideThePatchCantReadLeavesTheRestIn() {
+        val cases = listOf(
+            Shape() to "expected one compare of a held finger's distance toward the lock in $hold, found 0",
+            Shape(slide = true, slideMoves = 2) to "expected one compare of a held finger's distance toward the lock in $hold, found 2",
+            Shape(slide = true, startFromPair = false) to "takes its start from something other than a pair's float",
+            Shape(slide = true, slideStarts = 2) to "expected one write of a new $state->start in $hold, found 2",
+            Shape(slide = true, slideExtension = false) to "the extension has no $HOLD_SLIDE_BEGAN",
+        )
+        for ((shape, expected) in cases) {
+            val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes(shape)).findHoldSlideSites() }
+            assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
+            val context = PatchContexts.of(classes(shape))
+            assertFalse("$expected: the slide went in", context.keepReelSpeed())
+            val holdCode = context.method(hold, "end")
+            assertEquals("$expected: the lock hook", LOCKED_UP, holdCode[holdCode.indexOfFirst { it.string() == LOCKED_EVENT } + 1].referenceText())
+            val written = context.mutableClassDefBy(hold).methods
+                .filter { method -> method.code().any { it.referenceText() == HOLD_SLIDE_SLID || it.referenceText() == HOLD_SLIDE_BEGAN } }
+            assertTrue("$expected: a slide hook went in ${written.map { it.name }}", written.isEmpty())
+        }
+    }
+
     /** A build the patch can't read fails at patch time, saying what it found, before anything is written. */
     @Test
     fun aBuildThePatchCantReadFailsBeforeAnythingChanges() {
@@ -313,9 +384,9 @@ class KeepReelSpeedHookTest {
             }
         }.filter { it.startsWith("L") }
         val extra = FixtureDex.classes(bundle, (touched + itemType).toSet()).values
-        val context = PatchContexts.of((holders + extra + ExtensionDex.classDef(REEL_SPEED)).distinctBy { it.type })
+        val context = PatchContexts.of((holders + extra + ExtensionDex.classDef(REEL_SPEED) + ExtensionDex.classDef(HOLD_SLIDE)).distinctBy { it.type })
 
-        context.keepReelSpeed()
+        assertTrue("$label: Slide to change the hold speed didn't go in", context.keepReelSpeed())
 
         val name = label
         val after = { method: Method -> context.method(method.definingClass, method.name, method.parameterTypes.map(Any::toString)) }
@@ -336,7 +407,10 @@ class KeepReelSpeedHookTest {
         val edge = loading(LONG_PRESS_EDGE)
         val holdBefore = byType.getValue(edge.definingClass).methods.single { method -> method.code().any { it.string() == LOCKED_EVENT } }
         val newHold = after(holdBefore)
-        assertEquals("$name: the hold handler grew", holdBefore.code().size + 2, newHold.size)
+        // On arm64 the hold's move and its start are cases of this same method, so the slide's hooks are in it too.
+        val slideHooks = newHold.count { it.referenceText() == HOLD_SLIDE_SLID } * 2 + newHold.count { it.referenceText() == HOLD_SLIDE_BEGAN }
+        assertEquals("$name: the hold handler grew", holdBefore.code().size + 2 + slideHooks, newHold.size)
+        assertHoldSlide(name, context, edge.definingClass)
         val begun = newHold.indexOfFirst { it.string() == LOCKED_EVENT }
         assertEquals("$name: the lock hook", LOCKED_UP, newHold[begun + 1].referenceText())
         val ended = newHold.indexOfFirst { it.string() == HOLD_ENDED_EVENT }
@@ -361,6 +435,44 @@ class KeepReelSpeedHookTest {
         assertEquals("$name: the ad flag is the reel's", itemType, (ad[1] as ReferenceInstruction).reference.let { (it as FieldReference).definingClass })
         val speed = context.method(REEL_SPEED, SET_PLAYER_SPEED_STUB)
         assertEquals("$name: the stub calls the setter's speed call", speedOwner, speed.mapNotNull { it.methodRef() }.single().definingClass)
+    }
+
+    /**
+     * In a real build: one slid, right in front of the compare that reads the distance it answers,
+     * with one direction making the distance just before it and the other's goto landing on it; and
+     * one began, right after a write of the pair the move reads the start from, which the hold's end
+     * writes null into elsewhere.
+     */
+    private fun assertHoldSlide(name: String, context: BytecodePatchContext, holdClass: String) {
+        val methods = context.mutableClassDefBy(holdClass).methods.map { it.code() }
+        val slids = methods.flatMap { code -> code.indices.filter { code[it].referenceText() == HOLD_SLIDE_SLID }.map { code to it } }
+        assertEquals("$name: slid hooks", 1, slids.size)
+        val (move, slid) = slids.single()
+        val distance = move[slid].registers().single()
+        assertEquals("$name: slid's answer", Opcode.MOVE_RESULT, move[slid + 1].opcode)
+        assertEquals("$name: slid's answer goes in the distance's register", distance, (move[slid + 1] as OneRegisterInstruction).registerA)
+        assertEquals("$name: the compare follows", Opcode.CMPL_FLOAT, move[slid + 2].opcode)
+        assertEquals("$name: the compare reads the distance", distance, (move[slid + 2] as ThreeRegisterInstruction).registerB)
+        assertEquals("$name: one direction makes the distance in place", Opcode.SUB_FLOAT_2ADDR, move[slid - 1].opcode)
+        val gotos = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
+        val landing = move.indices.filter { move[it].opcode in gotos && move.target(it) == slid }
+        assertEquals("$name: the other direction's goto lands on the hook", 1, landing.size)
+        val other = move[landing.single() - 1]
+        assertEquals("$name: the other direction", Opcode.SUB_FLOAT, other.opcode)
+        assertEquals("$name: the other direction makes the distance", distance, (other as ThreeRegisterInstruction).registerA)
+        assertTrue(
+            "$name: something still lands on the compare past the hook",
+            move.indices.none { move[it].opcode in gotos && move.target(it) == slid + 2 },
+        )
+
+        val begans = methods.flatMap { code -> code.indices.filter { code[it].referenceText() == HOLD_SLIDE_BEGAN }.map { code to it } }
+        assertEquals("$name: began hooks", 1, begans.size)
+        val (start, began) = begans.single()
+        val write = start[began - 1]
+        assertEquals("$name: began follows a field write", Opcode.IPUT_OBJECT, write.opcode)
+        assertTrue("$name: the move reads its start from that field", move.any { it.opcode == Opcode.IGET_OBJECT && it.referenceText() == write.referenceText() })
+        val clears = methods.sumOf { code -> code.indices.count { code[it].opcode == Opcode.IPUT_OBJECT && code[it].referenceText() == write.referenceText() } }
+        assertTrue("$name: the hold's end writes that field too", clears >= 2)
     }
 
     // ---- stand-ins shaped like Instagram 449's -------------------------------------------------
@@ -397,6 +509,14 @@ class KeepReelSpeedHookTest {
         val adFromAnotherClass: Boolean = false,
         val adFieldPublic: Boolean = true,
         val itemPublic: Boolean = true,
+        /** The hold's move comparing the distance toward the lock, where a hold begins, and where it ends (#990). */
+        val slide: Boolean = false,
+        val slideMoves: Int = 1,
+        val startFromPair: Boolean = true,
+        /** 457's x86_64: the pair's float through Redex's outlined static (Object)F, not a cast and floatValue(). */
+        val startOutlined: Boolean = false,
+        val slideStarts: Int = 1,
+        val slideExtension: Boolean = true,
     )
 
     /**
@@ -490,6 +610,47 @@ class KeepReelSpeedHookTest {
             return-object v0
         """, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)
 
+        // Shaped like 457's: the start's height out of the pair kept when the hold began, and the lock's
+        // direction picking which way round the distance is made, both landing on the compare.
+        val startFrom = if (shape.startFromPair) {
+            "iget-object v0, p0, $state->start:$pair\nif-eqz v0, :done\niget-object v1, v0, $pair->second:Ljava/lang/Object;\n" +
+                (if (shape.startOutlined) "invoke-static { v1 }, Lfixture/Floats;->of(Ljava/lang/Object;)F\n"
+                else "check-cast v1, Ljava/lang/Number;\ninvoke-virtual { v1 }, Ljava/lang/Number;->floatValue()F\n") + "move-result v1"
+        } else {
+            "iget v1, p0, $state->startY:F"
+        }
+        val slideMethods = if (!shape.slide) emptyList() else (0 until shape.slideMoves).map { copy ->
+            method(hold, if (copy == 0) "move" else "move$copy", listOf(state, "F"), "V", 8, """
+                $startFrom
+                iget v2, p0, $state->lockDistance:F
+                iget-boolean v3, p0, $state->down:Z
+                move v4, p1
+                if-eqz v3, :up
+                sub-float/2addr v4, v1
+                :compare
+                cmpl-float v5, v4, v2
+                if-ltz v5, :done
+                invoke-static { }, Lfixture/Log;->eligible()V
+                :done
+                return-void
+                :up
+                sub-float v4, v1, v4
+                goto :compare
+            """, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)
+        } + (0 until shape.slideStarts).map { copy ->
+            method(hold, if (copy == 0) "start" else "start$copy", listOf(state, "Ljava/lang/Float;"), "V", 3, """
+                new-instance v0, $pair
+                invoke-direct { v0, p1, p1 }, $pair-><init>(Ljava/lang/Object;Ljava/lang/Object;)V
+                iput-object v0, p0, $state->start:$pair
+                invoke-static { }, Lfixture/Log;->began()V
+                return-void
+            """, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)
+        } + method(hold, "release", listOf(state), "V", 2, """
+                const/4 v0, 0x0
+                iput-object v0, p0, $state->start:$pair
+                return-void
+            """, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)
+
         val reasonInto = { reason: String -> if (shape.reasonsInTwoRegisters && reason == "switch_tab") 1 else 2 }
         val resetCalls = "invoke-virtual { p1, v1, v0 }, $setterRef\n".repeat(shape.resetCalls)
         val resetMethod = method(feature, "reset", listOf(item, controller, "Ljava/lang/Integer;", "Z"), "V", 7, """
@@ -552,10 +713,11 @@ class KeepReelSpeedHookTest {
             if (shape.viaHolder) holderClass else null,
             if (shape.viaHolder) engineClass else null,
             itemClass,
-            classDef(hold, holdMethods + listOfNotNull(edgeMethod)),
+            classDef(hold, holdMethods + listOfNotNull(edgeMethod) + slideMethods),
             classDef(feature, listOf(resetMethod)),
             classDef(nux, listOf(nuxMethod)),
             ExtensionDex.classDef(REEL_SPEED),
+            if (shape.slideExtension) ExtensionDex.classDef(HOLD_SLIDE) else null,
         )
     }
 

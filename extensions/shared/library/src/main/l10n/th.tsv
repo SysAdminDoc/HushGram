@@ -3663,3 +3663,7 @@ Play and pause button on reels	ปุ่มเล่นและหยุดช�
 Puts a pause icon beside a reel. Tap it to pause the reel or play it again. With Show view counts on reels on, the view count sits under it.	วางไอคอนหยุดชั่วคราวไว้ข้างรีลส์ แตะเพื่อหยุดรีลส์ชั่วคราวหรือเล่นต่อ เมื่อเปิดแสดงยอดดูในรีลส์ ยอดดูจะอยู่ใต้ไอคอนนี้
 # context: Toast when a tap on the reel's play and pause icon couldn't reach the reel's player
 Playback didn't change	ไม่ได้เปลี่ยนการเล่น
+# context: Reels settings: a switch; while you hold a reel's edge and Instagram plays it at 2x, sliding up speeds it up to 3x and sliding back down slows it to 1.25x (#990)
+Slide to change the hold speed	เลื่อนเพื่อเปลี่ยนความเร็วขณะแตะค้าง
+# context: Summary of Slide to change the hold speed; holding the edge and sliding down to lock are worded as in Keep the reel speed's summary, and speeds are written as that language writes 1.5x elsewhere
+While you hold a reel's edge at 2x, slide up to play faster, up to 3x, then back down to play slower, down to 1.25x. Slide down first to lock 2x as before. Let go for normal speed.	ขณะแตะขอบรีลส์ค้างไว้ที่ 2x เลื่อนขึ้นเพื่อเล่นเร็วขึ้นได้ถึง 3x แล้วเลื่อนลงเพื่อเล่นช้าลงได้ถึง 1.25x เลื่อนลงก่อนเพื่อล็อก 2x เหมือนเดิม ปล่อยนิ้วเพื่อกลับสู่ความเร็วปกติ

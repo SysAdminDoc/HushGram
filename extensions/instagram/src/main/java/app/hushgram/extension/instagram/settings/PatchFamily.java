@@ -358,7 +358,8 @@ public enum PatchFamily {
     LOW_VIEW_REELS(FamilyNames.LOW_VIEW_REELS, "lowViewReels", null, Settings.HIDE_LOW_VIEW_REELS),
     SEEN_REELS(FamilyNames.SEEN_REELS, "seenReels", null, Settings.HIDE_SEEN_REELS),
     SAVED_STORY_RINGS(FamilyNames.SAVED_STORY_RINGS, "savedStoryRings", null, Settings.SAVED_STORY_RINGS),
-    KEEP_REEL_SPEED(FamilyNames.KEEP_REEL_SPEED, "keepReelSpeed", null, Settings.KEEP_REEL_SPEED),
+    KEEP_REEL_SPEED(FamilyNames.KEEP_REEL_SPEED, "keepReelSpeed", null, Settings.KEEP_REEL_SPEED,
+            Settings.SLIDE_HOLD_SPEED),
     REEL_ABOVE_COMMENTS(FamilyNames.REEL_ABOVE_COMMENTS, "reelAboveComments", null, Settings.REEL_ABOVE_COMMENTS,
             Settings.SOUND_BUTTON_ON_REEL, Settings.COMMENTS_UNDER_REEL, Settings.REEL_ABOVE_SHEETS),
     REEL_LINKS(FamilyNames.REEL_LINKS, "reelLinks", null, Settings.OPEN_REEL_LINKS_FIRST, Settings.HIDE_LINK_SHARER),
@@ -837,6 +838,22 @@ public enum PatchFamily {
         return SAVED_ON_PROFILE.inBuild() && SettingsStatus.exploreSaved();
     }
 
+    /** Whether a test says this build changes a reel's hold speed with a slide, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean reelHoldSlideForTests;
+
+    /**
+     * Whether this build changes a reel's hold speed with a slide (#990). Keep the reel speed goes in
+     * without it when the reel hold's handler has moved, so its switch isn't offered then.
+     */
+    public static boolean reelHoldSlideInBuild() {
+        Boolean forced = reelHoldSlideForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(KEEP_REEL_SPEED);
+        return KEEP_REEL_SPEED.inBuild() && SettingsStatus.reelHoldSlide();
+    }
+
     /** Whether a test says this build plays a held video story at 2x, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean storyHoldSpeedForTests;
@@ -1006,6 +1023,9 @@ public enum PatchFamily {
                 }
                 if (family == PROFILE_BANNERS && !profileLinksInBuild()) {
                     lines.add("  Hide links: not in this build (the profile header's links row didn't match)");
+                }
+                if (family == KEEP_REEL_SPEED && !reelHoldSlideInBuild()) {
+                    lines.add("  Slide to change the hold speed: not in this build (the reel hold's handler didn't match)");
                 }
                 if (family == STORY_SPEED && !storyHoldSpeedInBuild()) {
                     lines.add("  Hold for 2x on video stories: not in this build (the story viewer's hold didn't match)");

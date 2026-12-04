@@ -3581,3 +3581,7 @@ Play and pause button on reels	Nút phát và tạm dừng trên reel
 Puts a pause icon beside a reel. Tap it to pause the reel or play it again. With Show view counts on reels on, the view count sits under it.	Đặt biểu tượng tạm dừng bên cạnh reel. Chạm vào để tạm dừng reel hoặc phát lại. Khi bật Hiện lượt xem trên reel, lượt xem nằm ngay bên dưới.
 # context: Toast when a tap on the reel's play and pause icon couldn't reach the reel's player
 Playback didn't change	Không đổi được trạng thái phát
+# context: Reels settings: a switch; while you hold a reel's edge and Instagram plays it at 2x, sliding up speeds it up to 3x and sliding back down slows it to 1.25x (#990)
+Slide to change the hold speed	Trượt để đổi tốc độ khi giữ
+# context: Summary of Slide to change the hold speed; holding the edge and sliding down to lock are worded as in Keep the reel speed's summary, and speeds are written as that language writes 1.5x elsewhere
+While you hold a reel's edge at 2x, slide up to play faster, up to 3x, then back down to play slower, down to 1.25x. Slide down first to lock 2x as before. Let go for normal speed.	Khi bạn giữ mép reel ở 2x, trượt lên để phát nhanh hơn, tối đa 3x, rồi trượt xuống để phát chậm hơn, tối thiểu 1,25x. Trượt xuống trước để khóa 2x như trước. Thả tay để về tốc độ bình thường.
