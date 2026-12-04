@@ -20,6 +20,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -203,6 +204,67 @@ public class HdrBoostTest {
         PauseForTests.resume();
         SettingsContextRule.withoutContext(() -> assertEquals(14, HdrBoost.enhancementMode(14)));
         assertTrue(!String.join("\n", HookStatus.report()).contains(HdrBoost.SYNTHETIC_HDR_OFF));
+    }
+
+    /**
+     * #1029: the AV1 decoder's synthetic HDR draws its frames for a SurfaceView's headroom, and on the TextureView
+     * a glass or blur switch keeps video on, the screen gives them none. So while one of those switches is on, the
+     * synthetic HDR modes become none with the HDR switch off too, counted under the switch keeping the TextureView.
+     * With none of them on, or paused, Instagram's mode stays.
+     */
+    @Test
+    public void offTheSyntheticHdrStaysOffWhileVideoIsKeptOnATexture() {
+        Settings.TURN_OFF_HDR_BOOSTS.save(false);
+        try {
+            Settings.GLASS_TAB_BAR.save(true);
+            assertEquals(0, HdrBoost.enhancementMode(12));
+            assertEquals(0, HdrBoost.enhancementMode(13));
+            assertEquals(0, HdrBoost.enhancementMode(14));
+            assertEquals(1, HdrBoost.enhancementMode(1));
+            String report = String.join("\n", HookStatus.report());
+            assertTrue(report, report.contains(FamilyNames.GLASS_TAB_BAR));
+            assertTrue(report, report.contains(HdrBoost.SYNTHETIC_HDR_ON_TEXTURE + " 3"));
+            assertTrue(report, !report.contains(HdrBoost.SYNTHETIC_HDR_OFF));
+
+            HookStatus.clear();
+            Settings.GLASS_TAB_BAR.save(false);
+            Settings.BLUR_REEL_BARS.save(true);
+            assertEquals(0, HdrBoost.enhancementMode(13));
+            assertTrue(String.join("\n", HookStatus.report()).contains(FamilyNames.REEL_BLUR_BARS));
+
+            HookStatus.clear();
+            Settings.BLUR_REEL_BARS.save(false);
+            assertEquals(12, HdrBoost.enhancementMode(12));
+            Settings.GLASS_TAB_BAR.save(true);
+            BaseSettings.PAUSED.save(true);
+            PauseForTests.pause(HushgramPause.Reason.SWITCH);
+            assertEquals(13, HdrBoost.enhancementMode(13));
+            BaseSettings.PAUSED.save(false);
+            PauseForTests.resume();
+            SettingsContextRule.withoutContext(() -> assertEquals(14, HdrBoost.enhancementMode(14)));
+            assertTrue(!String.join("\n", HookStatus.report()).contains(HdrBoost.SYNTHETIC_HDR_ON_TEXTURE));
+        } finally {
+            Settings.GLASS_TAB_BAR.resetToDefault();
+            Settings.BLUR_REEL_BARS.resetToDefault();
+        }
+    }
+
+    /**
+     * #1029: a frame Instagram drew above the screen's white, for a ratio over 1.0, while the switch holds its
+     * layer to no headroom shows with its white at a fraction of the screen's, dim. The report counts each one,
+     * and the ratio goes on as Instagram's. At 1.0, or with the switch off, nothing is counted.
+     */
+    @Test
+    public void onAFrameDrawnAboveTheScreensWhiteIsCounted() {
+        assertEquals(2.5f, HdrBoost.frameRatio(2.5f), 0);
+        assertEquals(1.0f, HdrBoost.frameRatio(1.0f), 0);
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(HdrBoost.DRAWN_ABOVE_WHITE + " 1"));
+
+        HookStatus.clear();
+        Settings.TURN_OFF_HDR_BOOSTS.save(false);
+        assertEquals(2.5f, HdrBoost.frameRatio(2.5f), 0);
+        assertTrue(!String.join("\n", HookStatus.report()).contains(HdrBoost.DRAWN_ABOVE_WHITE));
     }
 
     /** Packs option indexes the way the patch hands them over, 16 bits each from the low end. */

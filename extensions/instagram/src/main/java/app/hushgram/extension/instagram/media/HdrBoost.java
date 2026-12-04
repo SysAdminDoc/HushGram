@@ -10,8 +10,11 @@ import android.view.SurfaceControl;
 import android.view.SurfaceView;
 import android.view.Window;
 
+import androidx.annotation.Nullable;
+
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 
@@ -60,6 +63,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * settings carry an enhancement mode. Three of those modes are inverse tone mapping, on the GPU, on
  * the CPU and a CPU placebo, which turn an ordinary SDR reel into synthetic HDR whatever the screen
  * reports. With the switch on, the settings take no enhancement in place of any of the three (#85).
+ * Those frames are drawn for a SurfaceView's headroom, and a TextureView gets none, so while another
+ * switch keeps video on a TextureView ({@link VideoSurface}) they take no enhancement either, with this
+ * switch off (#1029).
  */
 public final class HdrBoost {
     private HdrBoost() {
@@ -102,6 +108,24 @@ public final class HdrBoost {
     static final String SYNTHETIC_HDR_OFF = "AV1 synthetic HDR turned off";
 
     /**
+     * What the diagnostic report counts each time the AV1 decoder's synthetic HDR is held off, with the HDR
+     * switch off, because another switch keeps video on a TextureView (#1029).
+     */
+    static final String SYNTHETIC_HDR_ON_TEXTURE = "AV1 synthetic HDR held off for a TextureView";
+
+    /**
+     * What the diagnostic report counts each time a frame comes drawn for more than the screen's white while the
+     * switch holds its layer to none, which shows it dim (#1029).
+     */
+    static final String DRAWN_ABOVE_WHITE = "HDR frames drawn above the screen's white";
+
+    /** The last line the debug log was given, so a layer told the same thing each frame logs once. */
+    private static volatile String lastLine;
+
+    /** The last extended range dataspace the debug log described, so a layer's frames don't each build a line. */
+    private static volatile int lastLayer;
+
+    /**
      * The AV1 decoder's enhancement modes that make SDR video HDR: inverse tone mapping on the GPU,
      * on the CPU, and the CPU placebo (Instagram's INVERSE_TONE_MAP, CPU_INVERSE_TONE_MAP and
      * CPU_INVERSE_TONE_MAP_PLACEBO), and the mode that leaves frames as decoded.
@@ -126,7 +150,7 @@ public final class HdrBoost {
     public static SurfaceControl.Transaction extendedRangeBrightness(SurfaceControl.Transaction transaction,
             SurfaceControl control, float currentRatio, float desiredRatio) {
         if (Build.VERSION.SDK_INT >= 34) {
-            return transaction.setExtendedRangeBrightness(control, currentRatio, headroom(desiredRatio));
+            return transaction.setExtendedRangeBrightness(control, frameRatio(currentRatio), headroom(desiredRatio));
         }
         return transaction;
     }
@@ -193,9 +217,62 @@ public final class HdrBoost {
      * every other mode, sharpening and contrast among them, stays Instagram's.
      */
     public static int enhancementMode(int asked) {
-        if (asked < INVERSE_TONE_MAP || asked > CPU_INVERSE_TONE_MAP_PLACEBO || !on()) return asked;
-        HookStatus.counted(FamilyNames.HDR_BOOST, SYNTHETIC_HDR_OFF);
+        if (asked < INVERSE_TONE_MAP || asked > CPU_INVERSE_TONE_MAP_PLACEBO) return asked;
+        if (on()) {
+            HookStatus.counted(FamilyNames.HDR_BOOST, SYNTHETIC_HDR_OFF);
+            return NO_ENHANCEMENT;
+        }
+        String keeping = keepingTexture();
+        if (keeping == null) return asked;
+        HookStatus.invoked(keeping);
+        HookStatus.counted(keeping, SYNTHETIC_HDR_ON_TEXTURE);
+        log("AV1 synthetic HDR mode " + asked + " held off: " + keeping + " keeps video on a TextureView");
         return NO_ENHANCEMENT;
+    }
+
+    /**
+     * The switch keeping video on a TextureView ({@link VideoSurface}), or null when none is. The synthetic HDR
+     * draws its frames for a SurfaceView's headroom, and on a TextureView the screen gives them none, so the
+     * whole reel shows dim (#1029). Instagram names the case itself (DAV1D_CPU_ITM_SURFACE_UNSUPPORTED).
+     */
+    @Nullable
+    private static String keepingTexture() {
+        try {
+            return VideoSurface.keeping();
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.HDR_BOOST, "video surface", t);
+            return null;
+        }
+    }
+
+    /**
+     * The HDR/SDR ratio a frame was drawn for, [current], passed on as it is. A frame drawn for more than 1.0
+     * while the switch holds its layer to no headroom has its white below the screen's, so it shows dim: the
+     * report counts each one and the debug log says so (#1029).
+     */
+    static float frameRatio(float current) {
+        if (!(current > NO_HEADROOM) || !on()) return current;
+        HookStatus.counted(FamilyNames.HDR_BOOST, DRAWN_ABOVE_WHITE);
+        log("HDR layer: a frame drawn for an HDR/SDR ratio of " + current + " while its layer is held to none");
+        return current;
+    }
+
+    /** Logs [line] when it differs from the last line logged. */
+    private static void log(String line) {
+        if (line.equals(lastLine)) return;
+        lastLine = line;
+        Logger.printDebug(() -> line);
+    }
+
+    /** A dataspace as the debug log shows it: its value, its transfer and its range. */
+    static String describe(int dataSpace) {
+        int transfer = (dataSpace >>> 22) & 0x1f;
+        int range = (dataSpace >>> 27) & 7;
+        String curve = transfer == 7 ? "PQ" : transfer == 8 ? "HLG" : transfer == 2 ? "sRGB"
+                : transfer == 1 ? "linear" : "transfer " + transfer;
+        String reach = range == 3 ? "extended range" : range == 1 ? "full range" : range == 2 ? "limited range"
+                : "range " + range;
+        return "0x" + Integer.toHexString(dataSpace) + " (" + curve + ", " + reach + ")";
     }
 
     /** Whether [held], four 16-bit option indexes, lists [option]. */
@@ -225,7 +302,12 @@ public final class HdrBoost {
     static int layerDataSpace(int asked) {
         if ((asked & RANGE_MASK) != RANGE_EXTENDED || !on()) return asked;
         HookStatus.counted(FamilyNames.HDR_BOOST, SRGB_LAYERS);
-        return (asked & ~RANGE_MASK) | RANGE_FULL;
+        int told = (asked & ~RANGE_MASK) | RANGE_FULL;
+        if (asked != lastLayer) {
+            lastLayer = asked;
+            log("HDR layer: Instagram asked dataspace " + describe(asked) + ", sent " + describe(told));
+        }
+        return told;
     }
 
     /** The HDR/SDR ratio to report in place of [reported], the screen's. */
@@ -246,6 +328,7 @@ public final class HdrBoost {
     static int colorMode(int asked) {
         if ((asked != COLOR_MODE_HDR && asked != COLOR_MODE_HDR10) || !on()) return asked;
         HookStatus.counted(FamilyNames.HDR_BOOST, HELD_BACK);
+        log("Window color mode: Instagram asked " + asked + ", set " + COLOR_MODE_DEFAULT);
         return COLOR_MODE_DEFAULT;
     }
 
