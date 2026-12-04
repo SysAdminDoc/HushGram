@@ -248,10 +248,13 @@ final class ChatHeaderFit {
             dismiss();
             return true;
         }
-        if (row.getWidth() <= 0) return false;
-        boolean changed = false;
         // Buttons picked for the chat menu put More on the bar whatever the room (#966).
         boolean menu = theirs || !inMenu.isEmpty();
+        // With every button moved into the menu the row holds nothing that shows, so it has no width until More
+        // is in it. Waiting for a width there left the menu with no button at all (D#966).
+        boolean sized = row.getWidth() > 0;
+        if (!sized && !menu) return false;
+        boolean changed = false;
         if (menu && more == null) {
             more = makeMore(row);
             if (more == null) {
@@ -270,7 +273,8 @@ final class ChatHeaderFit {
             // More is there anyway, so ours fold as soon as they and More crowd the name.
             List<View> withMore = new ArrayList<>(wanted);
             withMore.add(more);
-            fold = !wanted.isEmpty() && crowded(row, withMore, more, NAME_ROOM_DP);
+            // Room is judged once the row is laid out with More in it.
+            fold = sized && !wanted.isEmpty() && crowded(row, withMore, more, NAME_ROOM_DP);
             kept = fold ? checkBesideMore(row, wanted, more) : null;
         } else {
             fold = wanted.size() >= 2 && crowded(row, wanted, more, NAME_ROOM_DP);

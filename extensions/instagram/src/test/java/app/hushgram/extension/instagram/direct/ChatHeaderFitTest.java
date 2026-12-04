@@ -539,6 +539,33 @@ public class ChatHeaderFitTest {
         assertFalse("which stays out of sight", shows(calls.get(0)));
     }
 
+    /**
+     * D#966: with all five buttons moved, nothing was left on the bar, so the row had no width and More was never
+     * made. The menu vanished with every button in it. More shows now and lists all five in the order picked.
+     */
+    @Test
+    public void allFiveMovedStillShowMoreWithEveryButtonInTheirOrder() {
+        Settings.CHAT_HEADER_MENU.save("BLEND,SEEN,VIDEO_CALL,HISTORY,AUDIO_CALL");
+        header(600);
+        int[] taps = bind("VIDEO_CALL", "AUDIO_CALL", "BLEND");
+        open();
+
+        assertTrue("More shows with every button moved", shows(more()));
+        assertEquals("one More", 1, countMore());
+        for (ImageView call : calls) assertFalse("Instagram's buttons are in the menu", shows(call));
+        assertFalse(shows(ours(SeenChoiceButton.TAG)));
+        assertFalse(shows(ours(ChatPager.BUTTON_TAG)));
+        assertTrue("the row has room for More", row.getWidth() > 0);
+
+        Menu menu = tapMore();
+        assertEquals("all five, in the order picked", java.util.Arrays.asList("Instagram BLEND",
+                "Use the HushGram setting", "Always hold Seen in this chat", "Always send Seen in this chat",
+                "Instagram VIDEO_CALL", "Jump to the first message", "Jump to a date", "Instagram AUDIO_CALL"), titles(menu));
+        assertTrue(menu.performIdentifierAction(menu.getItem(7).getItemId(), 0));
+        ShadowLooper.idleMainLooper();
+        assertEquals("the line taps Instagram's own audio call", 1, taps[1]);
+    }
+
     /** On a narrow phone ours still fold for room, listed after the menu's own buttons, and the check mark stays. */
     @Test
     public void ourButtonsFoldForRoomAfterTheMenusOwn() {
