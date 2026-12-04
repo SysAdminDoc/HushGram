@@ -9,8 +9,13 @@ import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
 import android.app.Application;
+import android.graphics.Rect;
 import android.os.Looper;
+import android.os.SystemClock;
+import android.view.MotionEvent;
+import android.view.TouchDelegate;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -26,6 +31,9 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.android.controller.ActivityController;
 
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import app.hushgram.extension.shared.SettingsContextRule;
@@ -186,6 +194,118 @@ public class LogoPressTest {
     @Test public void noLogoViewIsLeftAlone() {
         SettingsEntry.watchLogo(null);
         assertEquals(0, shown());
+    }
+
+    /** A touch on the title at [x], [y] (in its own pixels) [at] ms into the gesture. */
+    private boolean touch(int action, float x, float y, long at) {
+        MotionEvent event = MotionEvent.obtain(downTime, downTime + at, action, x, y, 0);
+        try {
+            return title.dispatchTouchEvent(event);
+        } finally {
+            event.recycle();
+        }
+    }
+
+    private long downTime;
+
+    /** Lets Android's own long press come due, with the finger still down. */
+    private static void holdPastTheLongPress() {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(
+                ViewConfiguration.getLongPressTimeout() + ViewConfiguration.getTapTimeout() + 200));
+    }
+
+    private int slop() {
+        return ViewConfiguration.get(activity).getScaledTouchSlop();
+    }
+
+    /**
+     * #991: with Home scrolled up under the top bar, a swipe across the story tray that started on
+     * the logo opened HushGram, since Android only drops a long press once the finger leaves the
+     * view, and the title is wide. A finger past the touch slop leaves the press to Instagram, as it
+     * would be without HushGram. Once the finger is up, a long press asked for without one, as by
+     * accessibility, opens HushGram again.
+     */
+    @Test public void aSwipeThatStartsOnTheLogoDoesntOpenHushGram() {
+        AtomicInteger asked = new AtomicInteger();
+        SettingsEntry.setLogoLongClickListener(title, instagrams(asked, false));
+        shadowOf(Looper.getMainLooper()).idle();
+        assertTrue("the title is laid out wide", title.getWidth() > 10 * slop());
+
+        downTime = SystemClock.uptimeMillis();
+        assertTrue(touch(MotionEvent.ACTION_DOWN, 20, 20, 0));
+        touch(MotionEvent.ACTION_MOVE, 20 + 3 * slop(), 22, 60);
+        touch(MotionEvent.ACTION_MOVE, 20 + 6 * slop(), 24, 120);
+        holdPastTheLongPress();
+
+        assertEquals("a swipe from the logo opened HushGram", 0, shown());
+        assertEquals("Instagram's long press is asked, as without HushGram", 1, asked.get());
+        touch(MotionEvent.ACTION_UP, 20 + 6 * slop(), 24, 900);
+
+        assertTrue(title.performLongClick());
+        assertEquals(1, shown());
+    }
+
+    /** A finger held on the logo still opens HushGram, a tremble within the touch slop included. */
+    @Test public void aLongPressHeldStillOnTheLogoOpensHushGram() {
+        AtomicInteger asked = new AtomicInteger();
+        SettingsEntry.setLogoLongClickListener(title, instagrams(asked, false));
+        TouchDelegate watch = title.getTouchDelegate();
+        // The header drawn again watches the touches once, not twice.
+        SettingsEntry.setLogoLongClickListener(title, shadowOf(title).getOnLongClickListener());
+        assertSame("HushGram's watch wrapped its own", watch, title.getTouchDelegate());
+        shadowOf(Looper.getMainLooper()).idle();
+
+        downTime = SystemClock.uptimeMillis();
+        assertTrue(touch(MotionEvent.ACTION_DOWN, 40, 40, 0));
+        touch(MotionEvent.ACTION_MOVE, 40 + slop() / 2f, 40, 60);
+        holdPastTheLongPress();
+
+        assertEquals(1, shown());
+        assertEquals(0, asked.get());
+        touch(MotionEvent.ACTION_UP, 40 + slop() / 2f, 40, 900);
+        assertEquals("letting go after the long press was a tap", 0, taps.get());
+    }
+
+    /**
+     * A view around the logo taking the gesture cancels it there: a long press already on its way
+     * doesn't open HushGram, and Instagram's listener answers it.
+     */
+    @Test public void aGestureTakenFromTheLogoDoesntOpenHushGram() {
+        AtomicInteger asked = new AtomicInteger();
+        SettingsEntry.setLogoLongClickListener(title, instagrams(asked, false));
+        View.OnLongClickListener listener = shadowOf(title).getOnLongClickListener();
+        shadowOf(Looper.getMainLooper()).idle();
+
+        downTime = SystemClock.uptimeMillis();
+        touch(MotionEvent.ACTION_DOWN, 40, 40, 0);
+        touch(MotionEvent.ACTION_CANCEL, 40, 40, 50);
+        assertFalse(listener.onLongClick(title));
+        holdPastTheLongPress();
+
+        assertEquals(0, shown());
+        assertEquals(1, asked.get());
+    }
+
+    /** A touch delegate Instagram gave the title still hears every touch, and the logo still opens HushGram. */
+    @Test public void instagramsTouchDelegateIsKept() {
+        List<Integer> heard = new ArrayList<>();
+        TouchDelegate instagrams = new TouchDelegate(new Rect(), title) {
+            @Override public boolean onTouchEvent(MotionEvent event) {
+                heard.add(event.getActionMasked());
+                return false;
+            }
+        };
+        title.setTouchDelegate(instagrams);
+        SettingsEntry.setLogoLongClickListener(title, null);
+        shadowOf(Looper.getMainLooper()).idle();
+
+        downTime = SystemClock.uptimeMillis();
+        touch(MotionEvent.ACTION_DOWN, 40, 40, 0);
+        holdPastTheLongPress();
+        touch(MotionEvent.ACTION_UP, 40, 40, 900);
+
+        assertEquals(1, shown());
+        assertEquals(java.util.Arrays.asList(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP), heard);
     }
 
     @Test public void aLogoNoLongerOnScreenLeavesThePressToInstagram() {
