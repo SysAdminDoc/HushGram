@@ -3692,3 +3692,7 @@ Takes the #tags out of captions on reels. Mentions and links stay, and copying o
 Lines before "more"	“更多”之前的行数
 # context: #771: shown on Lines before "more" while its switch is off; Expand captions on reels is that switch's name, as on its own row
 Turn on Expand captions on reels to use this choice.	请启用“展开 Reels 的说明文字”以使用此选项。
+# context: Feed settings: the Endless carousel switch, under Carousel arrows (#1009). On, a swipe past a carousel post's last page goes to its first page, and back from the first goes to the last.
+Endless carousel	无限轮播
+# context: Feed settings: the help line of the Endless carousel switch (#1009). A page is one photo or video of a carousel post.
+Swipe past a carousel post's last page to go back to its first, or back from the first to reach the last.	在轮播帖子的最后一页继续滑动可回到第一页，在第一页往回滑动可到最后一页。

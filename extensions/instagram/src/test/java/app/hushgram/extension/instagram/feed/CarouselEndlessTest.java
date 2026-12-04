@@ -1,0 +1,355 @@
+/*
+ * Copyright 2026 HushGram contributors
+ * https://github.com/SysAdminDoc/HushGram
+ */
+package app.hushgram.extension.instagram.feed;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.app.Activity;
+import android.content.Context;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.widget.FrameLayout;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.shared.SettingsContextRule;
+import app.hushgram.extension.shared.diagnostics.HookStatus;
+import app.hushgram.extension.shared.settings.BaseSettings;
+import app.hushgram.extension.shared.settings.HushgramPause;
+import app.hushgram.extension.shared.settings.PauseForTests;
+
+/**
+ * Endless carousel (#1009): a swipe past a carousel post's last page slides back to its first, and one
+ * back from the first slides on to the last, through the pager's own animated page change, the one
+ * Carousel arrows taps make, so the dots, the page number and a video's playback follow. The pager
+ * here hands each touch to the extension first in onInterceptTouchEvent and onTouchEvent, as the
+ * patch has Instagram's do, and Android's own dispatch decides which of them sees each event.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = {28, 37})
+public class CarouselEndlessTest {
+    @Rule public final SettingsContextRule settings = new SettingsContextRule();
+
+    private static final int WIDTH = 720, HEIGHT = 900;
+
+    /** Instagram's carousel pager as the patch leaves it: the page getters, and each touch handed over first. */
+    public static class TouchPager extends CarouselArrowsTest.FakePager {
+        boolean reversed;
+
+        public TouchPager(Context context) {
+            super(context);
+        }
+
+        public boolean getReverseLayout() {
+            return reversed;
+        }
+
+        @Override
+        public boolean onInterceptTouchEvent(MotionEvent event) {
+            CarouselEndless.intercepted(this, event);
+            return false;
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            CarouselEndless.touched(this, event);
+            return true;
+        }
+    }
+
+    /** The main tabs' pager over the feed: it takes a sideways drag past twice the touch slop, as ViewPager2 does, unless a child asked it not to. */
+    public static class TabPager extends FrameLayout {
+        final int slop;
+        float downX;
+        boolean took;
+
+        public TabPager(Context context) {
+            super(context);
+            slop = 2 * ViewConfiguration.get(context).getScaledTouchSlop();
+        }
+
+        @Override
+        public boolean onInterceptTouchEvent(MotionEvent event) {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                downX = event.getX();
+                took = false;
+            } else if (event.getActionMasked() == MotionEvent.ACTION_MOVE && Math.abs(event.getX() - downX) > slop) {
+                took = true;
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            return true;
+        }
+    }
+
+    private ActivityController<Activity> controller;
+    private Activity activity;
+    private TabPager tabs;
+    private TouchPager pager;
+    private int frameId;
+    private final List<Integer> turned = new ArrayList<>();
+
+    @Before
+    public void prepare() {
+        controller = Robolectric.buildActivity(Activity.class).setup().visible();
+        activity = controller.get();
+        CarouselArrows.resetForTests();
+        CarouselEndless.resetForTests();
+        frameId = View.generateViewId();
+        CarouselArrows.idForTests(activity, frameId);
+        CarouselArrows.turnForTests((carousel, page) -> {
+            assertTrue(carousel == pager);
+            turned.add(page);
+        });
+        pager = new TouchPager(activity);
+        page(pager, false);
+        page(pager, false);
+        tabs = new TabPager(activity);
+        tabs.addView(pager, new FrameLayout.LayoutParams(WIDTH, HEIGHT));
+        activity.setContentView(tabs);
+        idle();
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        Settings.CAROUSEL_ENDLESS.save(true);
+        HookStatus.clear();
+    }
+
+    @After
+    public void restore() {
+        CarouselArrows.resetForTests();
+        CarouselEndless.resetForTests();
+        Settings.CAROUSEL_ENDLESS.resetToDefault();
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        HookStatus.clear();
+        controller.pause().stop().destroy();
+    }
+
+    /** A carousel page as Instagram builds it, its photo frame two levels in; [takesTouches] makes it keep a finger, as a photo's double tap does. */
+    private void page(FrameLayout parent, boolean takesTouches) {
+        FrameLayout page = new FrameLayout(activity);
+        FrameLayout zoom = new FrameLayout(activity);
+        FrameLayout frame = new FrameLayout(activity);
+        frame.setId(frameId);
+        frame.setClickable(takesTouches);
+        zoom.addView(frame, new FrameLayout.LayoutParams(WIDTH, HEIGHT));
+        page.addView(zoom, new FrameLayout.LayoutParams(WIDTH, HEIGHT));
+        parent.addView(page, new FrameLayout.LayoutParams(WIDTH, HEIGHT));
+    }
+
+    private static void idle() {
+        shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    /** One finger from x [from] to x [to] across the middle of the pager, lifted there, and the frame after it. */
+    private void swipe(float from, float to) {
+        swipe(from, to, HEIGHT / 2f, HEIGHT / 2f);
+    }
+
+    private void swipe(float from, float to, float fromY, float toY) {
+        long down = SystemClock.uptimeMillis();
+        pager.dispatchTouchEvent(MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, from, fromY, 0));
+        pager.dispatchTouchEvent(MotionEvent.obtain(down, down + 30, MotionEvent.ACTION_MOVE, (from * 2 + to) / 3, (fromY * 2 + toY) / 3, 0));
+        pager.dispatchTouchEvent(MotionEvent.obtain(down, down + 60, MotionEvent.ACTION_MOVE, (from + to * 2) / 3, (fromY + toY * 2) / 3, 0));
+        pager.dispatchTouchEvent(MotionEvent.obtain(down, down + 90, MotionEvent.ACTION_UP, to, toY, 0));
+        idle();
+    }
+
+    /** One finger dragged from x [from] to x [to] two pixels at a time, as a phone reports a swipe, through the tabs' pager. */
+    private void slowSwipe(float from, float to) {
+        long down = SystemClock.uptimeMillis();
+        float y = HEIGHT / 2f;
+        tabs.dispatchTouchEvent(MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, from, y, 0));
+        float step = to < from ? -2 : 2;
+        int moves = (int) (Math.abs(to - from) / 2);
+        for (int i = 1; i <= moves; i++) {
+            tabs.dispatchTouchEvent(MotionEvent.obtain(down, down + i, MotionEvent.ACTION_MOVE, from + step * i, y, 0));
+        }
+        tabs.dispatchTouchEvent(MotionEvent.obtain(down, down + moves + 1, MotionEvent.ACTION_UP, to, y, 0));
+        idle();
+    }
+
+    private static String report() {
+        return String.join("\n", HookStatus.report());
+    }
+
+    @Test
+    public void aSwipePastTheLastPageSlidesToTheFirst() {
+        pager.at = 2;
+        swipe(600, 200);
+        assertEquals("page 0, the way the pager counts", List.of(0), turned);
+        assertTrue(report(), report().contains(CarouselEndless.COUNT + " 1"));
+    }
+
+    @Test
+    public void aSwipeBackFromTheFirstPageSlidesToTheLast() {
+        pager.at = 0;
+        swipe(150, 550);
+        assertEquals(List.of(2), turned);
+    }
+
+    /**
+     * In Home the main tabs' pager sits over the feed and takes a sideways drag Instagram's pager lets
+     * go at an end page. A drag past the end stays with the carousel and wraps it; one inside the
+     * carousel, which the fake pager here doesn't claim, still goes to the tabs.
+     */
+    @Test
+    public void aSwipePastTheEndStaysWithTheCarouselOverTheTabs() {
+        pager.at = 2;
+        slowSwipe(600, 200);
+        assertFalse("the tabs left the swipe alone", tabs.took);
+        assertEquals(List.of(0), turned);
+
+        turned.clear();
+        pager.at = 1;
+        slowSwipe(600, 200);
+        assertTrue("a swipe in the middle isn't claimed", tabs.took);
+        assertEquals(List.of(), turned);
+    }
+
+    /** A carousel that loops counts its pages from further on: the turn names the pager's own count. */
+    @Test
+    public void theTurnUsesThePagersOwnCount() {
+        pager.at = 2;
+        pager.loop = 30;
+        swipe(600, 200);
+        assertEquals(List.of(30), turned);
+    }
+
+    /** The page's photo keeping the finger, for its double tap: the pager still sees the swipe on its way. */
+    @Test
+    public void aSwipeOverAPhotoThatKeepsTheFingerStillWraps() {
+        pager.removeAllViews();
+        page(pager, true);
+        page(pager, true);
+        idle();
+        pager.at = 2;
+        swipe(600, 200);
+        assertEquals(List.of(0), turned);
+    }
+
+    /** A right-to-left carousel runs the other way: its last page is passed with a swipe to the right. */
+    @Test
+    public void aReversedCarouselWrapsTheOtherWay() {
+        pager.reversed = true;
+        pager.at = 2;
+        swipe(150, 550);
+        assertEquals(List.of(0), turned);
+        turned.clear();
+        swipe(600, 200);
+        assertEquals("a swipe the other way is Instagram's", List.of(), turned);
+    }
+
+    @Test
+    public void aSwipeInsideTheCarouselIsInstagrams() {
+        pager.at = 1;
+        swipe(600, 200);
+        swipe(150, 550);
+        pager.at = 2;
+        swipe(150, 550);
+        pager.at = 0;
+        swipe(600, 200);
+        assertEquals(List.of(), turned);
+    }
+
+    /** A tap, a double tap's taps, a short nudge or a scroll of the feed down the page move nothing. */
+    @Test
+    public void tapsNudgesAndFeedScrollsMoveNothing() {
+        pager.at = 2;
+        swipe(360, 360);
+        swipe(360, 362);
+        swipe(400, 360);
+        swipe(400, 300, 100, 800);
+        assertEquals(List.of(), turned);
+    }
+
+    /** A pager that moved to another page during the swipe already did what the swipe asked. */
+    @Test
+    public void aPagerThatMovedDuringTheSwipeIsLeftAlone() {
+        pager.at = 2;
+        long down = SystemClock.uptimeMillis();
+        pager.dispatchTouchEvent(MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, 600, 400, 0));
+        pager.dispatchTouchEvent(MotionEvent.obtain(down, down + 30, MotionEvent.ACTION_MOVE, 300, 400, 0));
+        pager.at = 1;
+        pager.dispatchTouchEvent(MotionEvent.obtain(down, down + 60, MotionEvent.ACTION_UP, 200, 400, 0));
+        idle();
+        assertEquals(List.of(), turned);
+    }
+
+    /** Two fingers zoom the photo; they never wrap the carousel. */
+    @Test
+    public void aPinchIsLeftAlone() {
+        pager.at = 2;
+        long down = SystemClock.uptimeMillis();
+        pager.dispatchTouchEvent(MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, 600, 400, 0));
+        MotionEvent.PointerProperties[] fingers = {new MotionEvent.PointerProperties(), new MotionEvent.PointerProperties()};
+        fingers[0].id = 0;
+        fingers[1].id = 1;
+        MotionEvent.PointerCoords[] at = {new MotionEvent.PointerCoords(), new MotionEvent.PointerCoords()};
+        at[0].x = 600;
+        at[0].y = 400;
+        at[1].x = 300;
+        at[1].y = 500;
+        pager.dispatchTouchEvent(MotionEvent.obtain(down, down + 20, MotionEvent.ACTION_POINTER_DOWN | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+                2, fingers, at, 0, 0, 1f, 1f, 0, 0, 0, 0));
+        pager.dispatchTouchEvent(MotionEvent.obtain(down, down + 60, MotionEvent.ACTION_UP, 200, 400, 0));
+        idle();
+        assertEquals(List.of(), turned);
+    }
+
+    /** A one-page post has nowhere to wrap to. */
+    @Test
+    public void aOnePagePostDoesNothing() {
+        pager.pages = CarouselArrowsTest.pages(1);
+        pager.at = 0;
+        swipe(600, 200);
+        swipe(150, 550);
+        assertEquals(List.of(), turned);
+    }
+
+    /** A pager holding no carousel page, the story viewer's say, is never wrapped. */
+    @Test
+    public void aPagerWithoutAPostsPageIsLeftAlone() {
+        pager.removeAllViews();
+        pager.addView(new FrameLayout(activity), new FrameLayout.LayoutParams(WIDTH, HEIGHT));
+        idle();
+        pager.at = 2;
+        swipe(600, 200);
+        assertEquals(List.of(), turned);
+    }
+
+    @Test
+    public void offOrPausedNothingWraps() {
+        pager.at = 2;
+        Settings.CAROUSEL_ENDLESS.save(false);
+        swipe(600, 200);
+        Settings.CAROUSEL_ENDLESS.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        swipe(600, 200);
+        assertEquals(List.of(), turned);
+    }
+}

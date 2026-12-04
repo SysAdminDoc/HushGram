@@ -397,6 +397,8 @@ final class FeedCategory {
             feed.addPreference(onFlip(toggle(context, Settings.CAROUSEL_HIDE_NUMBER, L10n.t("Hide page number"),
                     L10n.t("Takes the number like 3/5 off the corner of a carousel post's photo or video.")),
                     CarouselArrows::switchChanged));
+            feed.addPreference(toggle(context, Settings.CAROUSEL_ENDLESS, L10n.t("Endless carousel"),
+                    L10n.t("Swipe past a carousel post's last page to go back to its first, or back from the first to reach the last.")));
         }
         if (ambientLight) {
             feed.addPreference(onFlip(toggle(context, Settings.AMBIENT_LIGHT, L10n.t("Ambient light"),

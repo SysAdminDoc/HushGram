@@ -27,6 +27,13 @@ private const val PATCH = "Carousel arrows"
 internal const val REBOUND_VIEW_PAGER = "Lcom/instagram/common/ui/widget/reboundviewpager/ReboundViewPager;"
 internal const val CAROUSEL_TARGETS = "$EXTENSION_PACKAGE/feed/CarouselTargets;"
 internal const val CAROUSEL_TURN = "$CAROUSEL_TARGETS->turn(Ljava/lang/Object;IF)V"
+internal const val CAROUSEL_ENDLESS = "$EXTENSION_PACKAGE/feed/CarouselEndless;"
+internal const val MOTION_EVENT = "Landroid/view/MotionEvent;"
+internal const val ENDLESS_INTERCEPTED = "$CAROUSEL_ENDLESS->intercepted(Landroid/view/View;$MOTION_EVENT)V"
+internal const val ENDLESS_TOUCHED = "$CAROUSEL_ENDLESS->touched(Landroid/view/View;$MOTION_EVENT)V"
+
+/** The pager's two touch methods, each with the call Endless carousel puts first in it. */
+internal val CAROUSEL_TOUCHES = listOf("onInterceptTouchEvent" to ENDLESS_INTERCEPTED, "onTouchEvent" to ENDLESS_TOUCHED)
 
 /** The page change's code: the page to a float, the speed to a double, "animate", the pager's own spring call, done. */
 private val TURN_SHAPE = listOf(Opcode.INT_TO_FLOAT, Opcode.FLOAT_TO_DOUBLE, Opcode.CONST_4, Opcode.INVOKE_STATIC, Opcode.RETURN_VOID)
@@ -60,10 +67,46 @@ val carouselArrowsPatch = bytecodePatch(
 
     execute {
         requireStatusMethod("carouselArrows")
-        applyCarouselArrows(findCarouselTurn())
+        val turn = findCarouselTurn()
+        findCarouselTouches()
+        applyCarouselArrows(turn)
+        applyCarouselTouches()
         enableStatus("carouselArrows")
     }
 }
+
+/**
+ * Endless carousel (#1009): the pager's own onInterceptTouchEvent and onTouchEvent, each an instance
+ * (MotionEvent)Z with code, are where the extension sees a swipe past a carousel's last or first
+ * page. Refused when either is missing or already tells [CAROUSEL_ENDLESS].
+ */
+internal fun BytecodePatchContext.findCarouselTouches() {
+    val pager = classDefByOrNull(REBOUND_VIEW_PAGER) ?: refuse("no $REBOUND_VIEW_PAGER, Instagram's carousel pager")
+    CAROUSEL_TOUCHES.forEach { (name, _) ->
+        val method = pager.methods.singleOrNull { it.isTouch(name) && it.implementation != null }
+            ?: refuse("$REBOUND_VIEW_PAGER has no $name($MOTION_EVENT)Z of its own")
+        val code = method.implementation!!.instructions
+        if (code.any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == CAROUSEL_ENDLESS }) {
+            refuse("$REBOUND_VIEW_PAGER->$name already calls $CAROUSEL_ENDLESS")
+        }
+    }
+}
+
+/**
+ * Hands each touch to [CAROUSEL_ENDLESS] first thing in the pager's two touch methods, with the pager,
+ * before Instagram reads either. The extension only reads the event, and nothing else of the pager's
+ * changes: what each method does and answers stays Instagram's.
+ */
+internal fun BytecodePatchContext.applyCarouselTouches() {
+    val pager = mutableClassDefBy(REBOUND_VIEW_PAGER)
+    CAROUSEL_TOUCHES.forEach { (name, hook) ->
+        pager.methods.single { it.isTouch(name) }.addInstructions(0, "invoke-static/range { p0 .. p1 }, $hook")
+    }
+}
+
+private fun Method.isTouch(name: String) =
+    this.name == name && returnType == "Z" && parameterTypes.map(Any::toString) == listOf(MOTION_EVENT) &&
+        !AccessFlags.STATIC.isSet(accessFlags)
 
 /**
  * The pager's one instance method taking a page and a speed whose code is [TURN_SHAPE], handing the

@@ -1032,6 +1032,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_carousel_hide_number", FALSE);
 
     /**
+     * A swipe past a carousel post's last page slides back to its first, and one back from the first
+     * slides on to the last ({@link app.hushgram.extension.instagram.feed.CarouselEndless}, #1009).
+     * Read at the end of each swipe. Off to start.
+     */
+    public static final BooleanSetting CAROUSEL_ENDLESS =
+            new BooleanSetting("hushgram_carousel_endless", FALSE);
+
+    /**
      * How {@link #CAROUSEL_DOTS_PILL}'s pill looks (#471): solid, as it always was, see-through, or frosted
      * glass that blurs the page under it. Starts solid, so no one's pill changes until they pick. Read as
      * each frame is about to draw. It isn't a switch: the switch above it is.

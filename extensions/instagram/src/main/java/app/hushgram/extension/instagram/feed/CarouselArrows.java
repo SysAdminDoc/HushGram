@@ -254,13 +254,44 @@ public final class CarouselArrows {
         }
     }
 
+    /** [view]'s page getters when it's a pager, or null. Main thread only. */
     @Nullable
-    private static Pager kind(View view) {
+    static Pager kind(View view) {
         Class<?> kind = view.getClass();
         if (kinds.containsKey(kind)) return kinds.get(kind);
         Pager pager = Pager.of(kind);
         kinds.put(kind, pager);
         return pager;
+    }
+
+    /**
+     * Whether [pager] is a post's carousel: a photo or video page frame lies within its first
+     * {@link #PAGER_DEPTH} levels and it's the nearest pager above that frame (#1009).
+     */
+    static boolean holdsPage(View pager) {
+        if (!(pager instanceof ViewGroup)) return false;
+        Context context = pager.getContext();
+        String owner = Utils.resourcePackage(context);
+        int id = ids.resolve(context.getResources(), owner, PAGE, false);
+        int video = ids.resolve(context.getResources(), owner, VIDEO_PAGE, false);
+        if (id == 0 && video == 0) return false;
+        View frame = frameIn((ViewGroup) pager, id, video, PAGER_DEPTH);
+        return frame != null && pagerOf(frame) == pager;
+    }
+
+    /** The first view with [id] or [video] under [group], [depth] levels down at most. */
+    @Nullable
+    private static View frameIn(ViewGroup group, int id, int video, int depth) {
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            int own = child.getId();
+            if (own != View.NO_ID && ((id != 0 && own == id) || (video != 0 && own == video))) return child;
+            if (depth > 1 && child instanceof ViewGroup) {
+                View found = frameIn((ViewGroup) child, id, video, depth - 1);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     /** The pager holding the page frame [frame]: the nearest of its first {@link #PAGER_DEPTH} parents that is one. */

@@ -3689,3 +3689,7 @@ Takes the #tags out of captions on reels. Mentions and links stay, and copying o
 Lines before "more"	Linhas antes de "mais"
 # context: #771: shown on Lines before "more" while its switch is off; Expand captions on reels is that switch's name, as on its own row
 Turn on Expand captions on reels to use this choice.	Ative Expandir legendas nos reels para usar esta opção.
+# context: Feed settings: the Endless carousel switch, under Carousel arrows (#1009). On, a swipe past a carousel post's last page goes to its first page, and back from the first goes to the last.
+Endless carousel	Carrossel infinito
+# context: Feed settings: the help line of the Endless carousel switch (#1009). A page is one photo or video of a carousel post.
+Swipe past a carousel post's last page to go back to its first, or back from the first to reach the last.	Deslize além da última página de uma publicação em carrossel para voltar à primeira, ou para trás a partir da primeira para chegar à última.

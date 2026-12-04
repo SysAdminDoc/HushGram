@@ -21,6 +21,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -122,7 +123,65 @@ class CarouselArrowsHookTest {
         }
     }
 
-    private enum class Shape { PLAIN, NO_PAGER, PRIVATE_PAGER, NO_TURN, TWO_TURNS, OTHER_SPRING, PRIVATE_TURN }
+    /** Endless carousel's two calls are in the CarouselEndless the bundle ships, public and static. */
+    @Test
+    fun theTouchHooksAreInTheExtension() {
+        val declared = ExtensionDex.classDef(CAROUSEL_ENDLESS).methods
+            .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
+            .map { "$CAROUSEL_ENDLESS->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+        for ((_, hook) in CAROUSEL_TOUCHES) assertTrue("$hook is not in the extension: $declared", hook in declared)
+    }
+
+    /**
+     * #1009: in each build of the version, each of the pager's own touch methods starts by handing the
+     * pager and the event to Endless carousel, once, and the rest of it is Instagram's as it was. A
+     * second run finds the calls and refuses. Read as the patcher reads an APK.
+     */
+    @Test
+    fun eachDeclaredBuildHandsTheCarouselsTouchesOnFirst() {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } +
+            Fixtures.otherBuilds()
+        assertEquals("every build of the version", Fixtures.BUILDS, bundles.size)
+        for (apk in bundles) {
+            val name = if (apk.extension == "apk") apk.parentFile.name else apk.name
+            val found = FixtureDex.classesAsRead(apk, setOf(REBOUND_VIEW_PAGER))
+            val context = PatchContexts.of(found.values + ExtensionDex.classDef(CAROUSEL_TARGETS))
+            val stock = CAROUSEL_TOUCHES.associate { (method, _) -> method to context.touch(method).code().filter { it.opcode != Opcode.NOP } }
+            context.findCarouselTouches()
+            context.applyCarouselTouches()
+            for ((method, hook) in CAROUSEL_TOUCHES) {
+                val touch = context.touch(method)
+                val code = touch.code().filter { it.opcode != Opcode.NOP }
+                assertEquals("$name: $method grows by the one call", stock.getValue(method).size + 1, code.size)
+                assertEquals("$name: $method starts with $hook", hook, code.first().referenceText())
+                assertEquals("$name: $method calls it once", 1, code.count { it.referenceText() == hook })
+                val call = code.first() as RegisterRangeInstruction
+                assertEquals("$name: $method hands on the pager", touch.implementation!!.registerCount - 2, call.startRegister)
+                assertEquals("$name: and the event", 2, call.registerCount)
+                assertEquals("$name: the rest of $method is Instagram's", stock.getValue(method).map { it.kind() }, code.drop(1).map { it.kind() })
+            }
+            val failure = assertThrows(PatchException::class.java) { context.findCarouselTouches() }
+            assertTrue("$name: ${failure.message}", failure.message!!.contains("already calls $CAROUSEL_ENDLESS"))
+        }
+    }
+
+    /** A pager without its own touch methods stops the patch before anything changes, the bridge included. */
+    @Test
+    fun aPagerWithoutItsTouchMethodsFailsBeforeAnythingChanges() {
+        for ((shape, method) in listOf(Shape.NO_INTERCEPT to "onInterceptTouchEvent", Shape.NO_TOUCH to "onTouchEvent")) {
+            val context = PatchContexts.of(classes(shape))
+            val failure = assertThrows(shape.name, PatchException::class.java) { context.findCarouselTouches() }
+            assertTrue("$shape: ${failure.message}", failure.message!!.contains("has no $method($MOTION_EVENT)Z of its own"))
+            assertEquals("$shape: the bridge was written", listOf(Opcode.RETURN_VOID), context.bridge().map { it.opcode })
+        }
+        val context = PatchContexts.of(classes())
+        val before = context.pagerCode()
+        context.findCarouselTouches()
+        assertEquals("finding changes nothing", before, context.pagerCode())
+    }
+
+    private enum class Shape { PLAIN, NO_PAGER, PRIVATE_PAGER, NO_TURN, TWO_TURNS, OTHER_SPRING, PRIVATE_TURN, NO_INTERCEPT, NO_TOUCH }
 
     /**
      * A pager shaped like 453's: the animated page change, a slide to a page that doesn't animate, a jump
@@ -157,6 +216,18 @@ class CarouselArrowsHookTest {
             """),
         )
         if (shape == Shape.TWO_TURNS) methods += slide("slideToo", 1)
+        if (shape != Shape.NO_INTERCEPT) {
+            methods += method(REBOUND_VIEW_PAGER, "onInterceptTouchEvent", listOf(MOTION_EVENT), "Z", 1, body = """
+                const/4 v0, 0
+                return v0
+            """)
+        }
+        if (shape != Shape.NO_TOUCH) {
+            methods += method(REBOUND_VIEW_PAGER, "onTouchEvent", listOf(MOTION_EVENT), "Z", 1, body = """
+                const/4 v0, 1
+                return v0
+            """)
+        }
         val flags = if (shape == Shape.PRIVATE_PAGER) AccessFlags.FINAL.value else AccessFlags.PUBLIC.value
         val found = mutableListOf(ExtensionDex.classDef(CAROUSEL_TARGETS))
         if (shape != Shape.NO_PAGER) {
@@ -186,6 +257,11 @@ class CarouselArrowsHookTest {
         return ImmutableMethod.of(mutable)
     }
 
+    private fun BytecodePatchContext.touch(name: String): Method =
+        mutableClassDefBy(REBOUND_VIEW_PAGER).methods.single {
+            it.name == name && it.returnType == "Z" && it.parameterTypes.map(Any::toString) == listOf(MOTION_EVENT)
+        }
+
     private fun BytecodePatchContext.bridge(): List<Instruction> =
         mutableClassDefBy(CAROUSEL_TARGETS).methods.single { it.name == "turn" }.code()
 
@@ -202,6 +278,9 @@ class CarouselArrowsHookTest {
         is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
         else -> emptyList()
     }
+
+    /** [describe], with a goto dexlib2 widened to reach past an insert read as the goto it was. */
+    private fun Instruction.kind(): String = describe().replaceFirst(Regex("^GOTO_(16|32)"), "GOTO")
 
     /** An instruction as text: its opcode constant, its arguments and its reference, enough to see a change. */
     private fun Instruction.describe(): String = buildString {
