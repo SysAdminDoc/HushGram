@@ -146,9 +146,10 @@ once-call Lapp/hushgram/extension/instagram/direct/Instants;->hide()Z in static 
 # get its contents ready. Left out, that read keeps Instagram's answer and the row comes out half split.
 # 457 (386314341) reads it in the onCreate, the launch (0SvD.A01), a static (UserSession) test of its
 # own (08dr.A00) and the Instants fetcher (QuickSnapFetcher.A06); 456's constructor read is gone.
+# The launch's read keeps Instagram's answer (#998): a yes there opens the full-screen note pager,
+# where a note's song stops on the first swipe. It has no rule, so the once-call rules keep the hook out of it.
 once-call Lapp/hushgram/extension/instagram/direct/SplitNotesRow;->split(I)Z in instance (Landroid/os/Bundle;)V holding const:0x81158300007669
 once-call Lapp/hushgram/extension/instagram/direct/SplitNotesRow;->split(I)Z in static (Lcom/instagram/common/session/UserSession;)Z holding const:0x81158300007669
-once-call Lapp/hushgram/extension/instagram/direct/SplitNotesRow;->split(I)Z in (Landroidx/fragment/app/FragmentActivity;Lcom/instagram/common/session/UserSession;LX/*;LX/*;Ljava/lang/String;Lkotlin/jvm/functions/Function0;J)V holding const:0x81158300007669
 once-call Lapp/hushgram/extension/instagram/direct/SplitNotesRow;->split(I)Z in instance (LX/*;)V holding const:0x81158300007669
 # Its stories-off test (0x8115d3000e755d on 455, 0x8115f0000e7443 on 454) is read where the row's stacks
 # get registered and on the way into your messages (#717).

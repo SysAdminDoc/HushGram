@@ -69,13 +69,26 @@ val splitNotesRowPatch = bytecodePatch(
 }
 
 /**
- * Answers every read of [SPLIT_NOTES_ROW_FLAG] through [SPLIT_NOTES_ROW], and every read of
- * [SPLIT_NOTES_STORIES_OFF_FLAG] through [SPLIT_NOTES_STORIES]. A build without the second test
- * keeps the split row as it is.
+ * Answers every read of [SPLIT_NOTES_ROW_FLAG] through [SPLIT_NOTES_ROW] but the note tap
+ * launch's, and every read of [SPLIT_NOTES_STORIES_OFF_FLAG] through [SPLIT_NOTES_STORIES]. A build
+ * without the second test keeps the split row as it is.
  */
 internal fun BytecodePatchContext.splitNotesRow() {
-    answerFlagLoads(findSplitNotesRow().map { it to SPLIT_NOTES_ROW } + findSplitNotesStories().map { it to SPLIT_NOTES_STORIES })
+    val row = findSplitNotesRow().filterNot { it.isNoteTapLaunch() }
+    answerFlagLoads(row.map { it to SPLIT_NOTES_ROW } + findSplitNotesStories().map { it to SPLIT_NOTES_STORIES })
 }
+
+private const val ACTIVITY = "Landroidx/fragment/app/FragmentActivity;"
+private const val OPENER = "Lkotlin/jvm/functions/Function0;"
+
+/**
+ * The launch every note tap goes through (0SvD.A01 on 457): the activity first, the caller's own
+ * opener as a Function0, nothing returned. A yes from the split test there opens Instagram's
+ * full-screen note pager for an account outside its notes tests, where a note's song stops on the
+ * first swipe and doesn't come back (#998). Its read keeps Instagram's answer, so a tapped note
+ * opens the way it does with the switch off.
+ */
+private fun FlagLoad.isNoteTapLaunch() = returnType == "V" && parameters.firstOrNull() == ACTIVITY && OPENER in parameters
 
 /** Every read of [SPLIT_NOTES_STORIES_OFF_FLAG], none shared with another flag, or none at all. */
 internal fun BytecodePatchContext.findSplitNotesStories(): List<FlagLoad> {

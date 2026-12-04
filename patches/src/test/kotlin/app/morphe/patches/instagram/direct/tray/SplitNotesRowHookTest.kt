@@ -37,9 +37,10 @@ class SplitNotesRowHookTest {
     }
 
     /**
-     * On every build, the flag is read four times, once in the onCreate that opens your messages,
-     * the Stories stack's flag twice, and each read's answer goes through its hook right after its
-     * move-result.
+     * On every build, the flag is read four times, once in the onCreate that opens your messages
+     * and once in the launch every note tap goes through, the Stories stack's flag twice. Each
+     * read's answer goes through its hook right after its move-result, except the launch's, which
+     * keeps Instagram's answer so a tapped note opens the way it does with the switch off (#998).
      */
     @Test
     fun eachBuildAnswersEveryRead() {
@@ -56,13 +57,31 @@ class SplitNotesRowHookTest {
             val context = PatchContexts.of(holders)
             val reads = context.findSplitNotesRow()
             assertEquals("$label: reads of the flag", 4, reads.size)
+            val launches = reads.filter { it.isNoteTapLaunch() }
+            assertEquals("$label: reads in the note tap launch", 1, launches.size)
             val storiesReads = context.findSplitNotesStories()
             assertEquals("$label: reads of the Stories stack's flag", 2, storiesReads.size)
             context.splitNotesRow()
-            assertEquals("$label: reads answered", 4, context.answered(label, reads, SPLIT_NOTES_ROW_FLAG, SPLIT_NOTES_ROW))
+            assertEquals("$label: reads answered", 3, context.answered(label, reads - launches.toSet(), SPLIT_NOTES_ROW_FLAG, SPLIT_NOTES_ROW))
+            assertEquals("$label: hooks in the note tap launch", 0, context.hookCalls(launches.single(), SPLIT_NOTES_ROW))
             assertEquals("$label: Stories reads answered", 2, context.answered(label, storiesReads, SPLIT_NOTES_STORIES_OFF_FLAG, SPLIT_NOTES_STORIES))
         }
     }
+
+    /**
+     * The launch every note tap goes through (0SvD.A01 on 457): it takes the activity first and the
+     * caller's own opener as a Function0, and returns nothing. Written out here, apart from the
+     * patch, so the test doesn't take the patch's word for which read that is.
+     */
+    private fun FlagLoad.isNoteTapLaunch() =
+        returnType == "V" && parameters.firstOrNull() == "Landroidx/fragment/app/FragmentActivity;" &&
+            "Lkotlin/jvm/functions/Function0;" in parameters
+
+    /** How many calls to [hook] the method holding [read] makes after patching. */
+    private fun BytecodePatchContext.hookCalls(read: FlagLoad, hook: String): Int =
+        mutableClassDefBy(read.type).methods.single {
+            it.name == read.name && it.parameterTypes.map(CharSequence::toString) == read.parameters
+        }.implementation!!.instructions.count { (it as? ReferenceInstruction)?.reference?.toString() == hook }
 
     @Test
     fun noReadFailsThePatch() {
