@@ -100,6 +100,7 @@ public class ChatReachTest {
 
     private static void resetSwitches() {
         Settings.GLASS_TAB_BAR.resetToDefault();
+        Settings.GLASS_TAB_BAR_REFRACT.resetToDefault();
         Settings.GLASS_TAB_BAR_BLUR_RADIUS.resetToDefault();
         Settings.GLASS_CHAT_TOP_BAR_OPACITY.resetToDefault();
         BaseSettings.PAUSED.save(false);
@@ -571,6 +572,38 @@ public class ChatReachTest {
         int half = Color.alpha(bitmap.getPixel(50, fade / 2));
         assertTrue("half way out half way down: " + half, half > tint / 4 && half < tint * 3 / 4);
         assertEquals("gone below it", 0, Color.alpha(bitmap.getPixel(50, fade + 2)));
+    }
+
+    /**
+     * D#966: with Bend light at the edges on, the header bent the backdrop along its bottom edge at full strength,
+     * right where the soft edge carries the glass on over the messages, so a sharp line of bent light sat between
+     * the two. Home's bend fades out with its glass. A chat's header with the soft edge under it doesn't bend there.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = 33)
+    public void theHeaderDoesNotBendWhereItsGlassRunsOnOverTheMessages() {
+        Settings.GLASS_TAB_BAR.save(true);
+        Settings.GLASS_TAB_BAR_REFRACT.save(true);
+        assertTrue(GlassTabBar.bendsNow());
+        glaze();
+        assertTrue(GlassTopBar.recorded(header));
+        assertTrue("the soft edge carries the glass on", messages.getForeground() instanceof GlassTopBar.Edge);
+
+        RenderNode target = new RenderNode("target");
+        target.setPosition(0, 0, header.getWidth(), header.getHeight());
+        Canvas recording = target.beginRecording(header.getWidth(), header.getHeight());
+        try {
+            Drawable frost = header.getBackground();
+            frost.setBounds(0, 0, header.getWidth(), header.getHeight());
+            frost.draw(recording);
+        } finally {
+            target.endRecording();
+        }
+        assertTrue("the header still takes the tab bar's sheen", GlassTopBar.sheened(header));
+        assertEquals("no bend along the edge the glass runs on past", 0, GlassTopBar.bends(header));
+        String report = HookStatus.report().toString();
+        assertFalse(report, report.contains(GlassTopBar.HOOK));
     }
 
     /**

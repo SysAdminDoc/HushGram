@@ -1381,7 +1381,10 @@ public final class GlassTopBar {
             boolean blurred = glass.drawBackdrop(canvas, area);
             // Every header follows the glass tab bar's pill: its rim bend, measured on the header, and its sheen.
             boolean likeTabBar = GlassTabBar.onNow();
-            if (blurred && likeTabBar && GlassTabBar.bendsNow()) {
+            // Not where a chat's glass runs on over the messages: drawn whole along the header's bottom edge, right
+            // where the soft edge starts, the bend showed as a sharp line across the fade (D#966). Home's header
+            // bends inside the layer its fade thins, so it keeps it.
+            if (blurred && likeTabBar && GlassTabBar.bendsNow() && glass.banded == null) {
                 glass.bend(canvas, area, Math.min(area.height(), bounds.height()));
             }
             paint.setColor(GlassTabBar.tint(base, blurred, glass.tintScale()));
