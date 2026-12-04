@@ -7,8 +7,13 @@ package app.morphe.patches.instagram.explore
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
+import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
+import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -20,8 +25,11 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
+import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -41,6 +49,8 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringRefere
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -224,6 +234,143 @@ class HideExploreGridHookTest {
         assertTrue("no fixture of a declared build", checked > 0)
     }
 
+    /**
+     * #985: the item bridges are written from the two parsers: the section content's type, its grid
+     * items' list and its ad's place, the item's post, and Media's getters for what the extension
+     * judges a wide video by. Each goes in ahead of the stub's own null return.
+     */
+    @Test
+    fun theItemBridgesAreWrittenFromTheParsers() {
+        val context = PatchContexts.of(items())
+        val write = context.exploreItemBridges(PATCH_NAME)
+        assertNotNull("the item bridges weren't found", write)
+        write!!()
+
+        assertEquals(listOf("const-class $CONTENT", "return-object"), context.bridge(EXPLORE_MODEL, "contentType").take(2))
+        assertEquals(
+            listOf("check-cast $CONTENT", "iget-object $CONTENT->A0D:Ljava/util/List;", "return-object"),
+            context.bridge(EXPLORE_MODEL, "items").take(3),
+        )
+        assertEquals(
+            listOf("check-cast $CONTENT", "iget-object $CONTENT->A0B:Ljava/lang/Integer;", "return-object"),
+            context.bridge(EXPLORE_MODEL, "adSlot").take(3),
+        )
+        assertEquals(
+            listOf("check-cast $CONTENT", "iput-object $CONTENT->A0B:Ljava/lang/Integer;", "return-void"),
+            context.bridge(EXPLORE_MODEL, "setAdSlot").take(3),
+        )
+        assertEquals(
+            listOf("check-cast $ITEM", "iget-object $ITEM->A09:$MEDIA", "return-object"),
+            context.bridge(EXPLORE_MODEL, "media").take(3),
+        )
+        for ((bridge, getter) in MEDIA_GETTERS) {
+            assertEquals(
+                bridge,
+                listOf("check-cast $MEDIA", "invoke-virtual $MEDIA->${getter.first}()${getter.second}", "move-result-object", "return-object"),
+                context.bridge(INSTAGRAM_MEDIA, bridge).take(4),
+            )
+        }
+    }
+
+    /**
+     * #985: 386314341 has a second parser reading an ad's post and a post into a Media of a type it
+     * makes. The grid's item parser is the one the content parser asks for each of its items.
+     */
+    @Test
+    fun theGridsItemParserIsTheOneItsContentParserAsks() {
+        val context = PatchContexts.of(items(otherItemParsers = 2))
+        val found = context.findExploreItems()
+        assertEquals(ITEM, found.item)
+        assertEquals("A09", found.media.name)
+        val write = context.exploreItemBridges(PATCH_NAME)
+        assertNotNull("the item bridges weren't found", write)
+        write!!()
+        assertEquals(
+            listOf("check-cast $ITEM", "iget-object $ITEM->A09:$MEDIA", "return-object"),
+            context.bridge(EXPLORE_MODEL, "media").take(3),
+        )
+    }
+
+    /**
+     * #985: a build whose items can't be told exactly leaves every bridge as built, so the rest of
+     * the patch goes in and Hide wide videos in Explore takes out whole sections only.
+     */
+    @Test
+    fun aBuildWhoseItemsCantBeToldKeepsTheBridgesAsBuilt() {
+        val cases = mapOf(
+            "two Integers on the content" to items(adSlots = 2),
+            "no Integer on the content" to items(adSlots = 0),
+            "items not read by the item parser" to items(itemsReadByParser = false),
+            "content not public" to items(publicContent = false),
+            "no original_width getter" to items(widthGetter = false),
+            "two content parsers" to items(contentParsers = 2),
+            "the content parser asks two item parsers" to items(otherItemParsers = 1, othersAsked = true),
+        )
+        for ((case, classes) in cases) {
+            val context = PatchContexts.of(classes)
+            assertNull(case, context.exploreItemBridges(PATCH_NAME))
+            assertEquals(case, listOf("const/4", "return-object"), context.bridge(EXPLORE_MODEL, "items"))
+            assertEquals(case, listOf("const/4", "return-object"), context.bridge(INSTAGRAM_MEDIA, "originalHeight"))
+        }
+    }
+
+    /**
+     * #985: in each declared build the section content's parser and the item's parser are found and
+     * the item bridges written. On 457's 386314341 that's LX/087B making LX/087C (its List A0D and
+     * Integer A0B) and LX/087D making LX/087G (its Media A09).
+     */
+    @Test
+    fun eachDeclaredBuildReadsTheGridsItems() {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        var checked = 0
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
+                val parsers = FixtureDex.classesLoadingAny(bundle, setOf(TALL_REEL_ITEMS, ITEM_AD)) { it.type == MEDIA }
+                val have = parsers.mapTo(HashSet()) { it.type }
+                val made = parsers.filter { it.type != MEDIA }.flatMap { classDef ->
+                    classDef.methods.flatMap { method ->
+                        method.implementation?.instructions?.filter { it.opcode == Opcode.NEW_INSTANCE }
+                            ?.map { ((it as ReferenceInstruction).reference as TypeReference).type } ?: emptyList()
+                    }
+                }.filterTo(HashSet()) { it !in have }
+                val context = PatchContexts.of(
+                    parsers + FixtureDex.classes(bundle, made).values +
+                        ExtensionDex.classDef(EXPLORE_MODEL) + ExtensionDex.classDef(INSTAGRAM_MEDIA),
+                )
+
+                val found = context.findExploreItems()
+                assertEquals("${bundle.name}: the grid's items", "Ljava/util/List;", found.items.type)
+                assertEquals("${bundle.name}: the ad's place", "Ljava/lang/Integer;", found.adSlot.type)
+                assertEquals("${bundle.name}: the item's post", MEDIA, found.media.type)
+                val write = context.exploreItemBridges(PATCH_NAME)
+                assertNotNull("${bundle.name}: the item bridges weren't found", write)
+                write!!()
+                for (stub in listOf("items", "adSlot", "setAdSlot", "media")) {
+                    assertTrue("${bundle.name} $stub", context.bridge(EXPLORE_MODEL, stub).first().startsWith("check-cast "))
+                }
+                for (bridge in MEDIA_GETTERS.keys) {
+                    assertEquals("${bundle.name} $bridge", "check-cast $MEDIA", context.bridge(INSTAGRAM_MEDIA, bridge).first())
+                }
+                checked++
+            }
+        }
+        assertTrue("no fixture of a declared build", checked > 0)
+    }
+
+    /** A bridge's code as smali mnemonics with what each instruction names, as the assertions above spell it. */
+    private fun BytecodePatchContext.bridge(type: String, name: String): List<String> =
+        mutableClassDefBy(type).methods.single { it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) }
+            .implementation!!.instructions.map { instruction ->
+                listOfNotNull(instruction.opcode.name, referenceText(instruction)).joinToString(" ") // opcode-name-ok
+            }
+
+    private fun referenceText(instruction: Instruction): String? = when (val reference = (instruction as? ReferenceInstruction)?.reference) {
+        is MethodReference -> "${reference.definingClass}->${reference.name}(${reference.parameterTypes.joinToString("")})${reference.returnType}"
+        is TypeReference -> reference.type
+        is FieldReference -> "${reference.definingClass}->${reference.name}:${reference.type}"
+        else -> null
+    }
+
     /** The same in the other builds of each declared version; 451's 385713109 and 385713111 pool the sections key (#77). */
     @Test
     fun eachOtherBuildEmptiesTheExplorePage() {
@@ -290,6 +437,138 @@ class HideExploreGridHookTest {
         const val JSON = "Lfixture/JsonParser;"
         const val POOL = "Lfixture/Strings;"
         const val POOLED = 7
+        const val PATCH_NAME = "Hide the Explore grid"
+
+        /** A section's content and its parser, and an item and its parser, named as on no build. */
+        const val CONTENT = "Lfixture/SectionContent;"
+        const val CONTENT_PARSER = "Lfixture/SectionContentParser;"
+        const val ITEM = "Lfixture/SectionItem;"
+        const val ITEM_PARSER = "Lfixture/SectionItemParser;"
+
+        /** Each media bridge, with the field its getter reads and what that answers. */
+        val MEDIA_FIELDS = mapOf(
+            "mediaType" to ("media_type" to "Ljava/lang/Integer;"),
+            "originalWidth" to ("original_width" to "Ljava/lang/Integer;"),
+            "originalHeight" to ("original_height" to "Ljava/lang/Integer;"),
+            "productType" to ("product_type" to "Ljava/lang/String;"),
+            "longformTitle" to ("longform_title" to "Ljava/lang/String;"),
+            "videoDuration" to ("video_duration" to "Ljava/lang/Double;"),
+        )
+
+        /** Each media bridge, with the stand-in getter's name and what it answers. */
+        val MEDIA_GETTERS = MEDIA_FIELDS.mapValues { (bridge, field) -> "get${bridge.replaceFirstChar(Char::uppercaseChar)}" to field.second }
+
+        /**
+         * Stand-ins shaped like 457's: a content parser that makes the content and reads the grid's
+         * items into a List, each through the item parser, and a tall reel's items into another; an
+         * item parser that makes the item and reads an ad's post and then the post into two Media
+         * fields; the content with [adSlots] Integers; Media's getters; and the extension's bridges.
+         */
+        fun items(
+            adSlots: Int = 1,
+            itemsReadByParser: Boolean = true,
+            publicContent: Boolean = true,
+            widthGetter: Boolean = true,
+            contentParsers: Int = 1,
+            otherItemParsers: Int = 0,
+            othersAsked: Boolean = false,
+        ): List<ClassDef> {
+            val public = AccessFlags.PUBLIC.value
+            val final = AccessFlags.FINAL.value
+            fun field(type: String, name: String, fieldType: String) = ImmutableField(type, name, fieldType, public, null, null, null)
+            fun parser(type: String, body: String) = ImmutableClassDef(
+                type, public or final, "Ljava/lang/Object;", null, null, null, null,
+                listOf(code(type, "parse", listOf(JSON), "Ljava/lang/Object;", public or final, 6, body)),
+            )
+            // Other parsers reading an ad's post and a post into a Media of their own type, as 386314341 has.
+            val otherParsers = (1..otherItemParsers).map { "Lfixture/OtherItemParser$it;" }
+            val others = otherParsers.flatMap { otherParser ->
+                val otherItem = otherParser.replace("Parser", "")
+                listOf(
+                    parser(
+                        otherParser,
+                        """
+                            new-instance v2, $otherItem
+                            invoke-direct { v2 }, $otherItem-><init>()V
+                            const-string v0, "$ITEM_AD"
+                            const/4 v0, 0x0
+                            iput-object v0, v2, $otherItem->A00:$MEDIA
+                            const-string v0, "$ITEM_MEDIA"
+                            iput-object v0, v2, $otherItem->A01:$MEDIA
+                            return-object v2
+                        """.trimIndent(),
+                    ),
+                    ImmutableClassDef(
+                        otherItem, public or final, "Ljava/lang/Object;", null, null, null,
+                        listOf(field(otherItem, "A00", MEDIA), field(otherItem, "A01", MEDIA)), emptyList(),
+                    ),
+                )
+            }
+            val asks = (
+                listOf(if (itemsReadByParser) "sget-object v0, $ITEM_PARSER->A00:$ITEM_PARSER" else "const/4 v0, 0x0") +
+                    (if (othersAsked) otherParsers.map { "sget-object v0, $it->A00:$it" } else emptyList())
+                ).joinToString("\n                        ")
+            val contentParsersFound = (1..contentParsers).map { n ->
+                parser(
+                    if (n == 1) CONTENT_PARSER else CONTENT_PARSER.replace(";", "$n;"),
+                    """
+                        new-instance v2, $CONTENT
+                        invoke-direct { v2 }, $CONTENT-><init>()V
+                        const-string v0, "$GRID_ITEMS"
+                        new-instance v3, Ljava/util/ArrayList;
+                        invoke-direct { v3 }, Ljava/util/ArrayList;-><init>()V
+                        $asks
+                        iput-object v3, v2, $CONTENT->A0D:Ljava/util/List;
+                        const-string v0, "$TALL_REEL_ITEMS"
+                        iput-object v3, v2, $CONTENT->A0F:Ljava/util/List;
+                        return-object v2
+                    """.trimIndent(),
+                )
+            }
+            val itemParser = parser(
+                ITEM_PARSER,
+                """
+                    new-instance v2, $ITEM
+                    invoke-direct { v2 }, $ITEM-><init>()V
+                    const-string v0, "$ITEM_AD"
+                    const/4 v0, 0x0
+                    iput-object v0, v2, $ITEM->A0A:$MEDIA
+                    const-string v0, "$ITEM_MEDIA"
+                    iput-object v0, v2, $ITEM->A09:$MEDIA
+                    return-object v2
+                """.trimIndent(),
+            )
+            val content = ImmutableClassDef(
+                CONTENT, if (publicContent) public or final else final, "Ljava/lang/Object;", null, null, null,
+                listOf(field(CONTENT, "A0D", "Ljava/util/List;"), field(CONTENT, "A0F", "Ljava/util/List;")) +
+                    (0 until adSlots).map { field(CONTENT, if (it == 0) "A0B" else "A0C$it", "Ljava/lang/Integer;") },
+                emptyList(),
+            )
+            val item = ImmutableClassDef(
+                ITEM, public or final, "Ljava/lang/Object;", null, null, null,
+                listOf(field(ITEM, "A09", MEDIA), field(ITEM, "A0A", MEDIA)), emptyList(),
+            )
+            val getters = MEDIA_FIELDS.filter { widthGetter || it.key != "originalWidth" }.map { (bridge, field) ->
+                code(
+                    MEDIA, MEDIA_GETTERS.getValue(bridge).first, emptyList(), field.second, public or final, 2,
+                    "const v0, ${field.first.hashCode()}\nconst/4 v0, 0x0\nreturn-object v0",
+                )
+            }
+            val media = ImmutableClassDef(MEDIA, public, "Ljava/lang/Object;", null, null, null, null, getters)
+            return contentParsersFound + others + listOf(
+                itemParser, content, item, media, ExtensionDex.classDef(EXPLORE_MODEL), ExtensionDex.classDef(INSTAGRAM_MEDIA),
+            )
+        }
+
+        fun code(type: String, name: String, parameters: List<String>, returns: String, flags: Int, registers: Int, body: String): Method =
+            ImmutableMethod.of(
+                MutableMethod(
+                    ImmutableMethod(
+                        type, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returns, flags, null, null,
+                        ImmutableMethodImplementation(registers, emptyList(), null, null),
+                    ),
+                ).apply { addInstructionsWithLabels(0, body) },
+            )
 
         /**
          * Shaped like 449's: a new page, a branch to the return as the parser's loop has, then each

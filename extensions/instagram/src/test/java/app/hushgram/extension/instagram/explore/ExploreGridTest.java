@@ -37,6 +37,7 @@ public class ExploreGridTest {
     @After
     public void switchBack() {
         Settings.HIDE_EXPLORE_GRID.resetToDefault();
+        ExploreModel.reader = ExploreModel.PATCHED;
     }
 
     @Test
@@ -86,7 +87,8 @@ public class ExploreGridTest {
     /** Stands in for Instagram's Explore layouts, an enum keeping the server's names. */
     enum StockLayout {
         MEDIA_GRID, ONE_BY_TWO_LEFT, ONE_BY_TWO_RIGHT_WITH_AD, TWO_BY_TWO_RIGHT, MEMORY_GRID_ONE_BY_TWO_LEFT,
-        FULL_WIDTH, TWO_BY_ONE_LEFT, TWO_BY_ONE_RIGHT, FULL_WIDTH_WITH_NESTED, DYNAMIC_GRID
+        FULL_WIDTH, TWO_BY_ONE_LEFT, TWO_BY_ONE_RIGHT, FULL_WIDTH_WITH_NESTED, DYNAMIC_GRID, MEDIA_GRID_WITH_AD,
+        DYNAMIC_GRID_WITH_AD
     }
 
     /** Stands in for an Explore page's section, DiscoverySection: its item info, content and layout. */
@@ -287,5 +289,303 @@ public class ExploreGridTest {
         }
         assertFalse(ExploreGrid.isWide("section"));
         assertFalse(ExploreGrid.isWide(null));
+    }
+
+    /** ExploreGrid's ITEM_ROUTE, spelled out so these tests also run against the grid before #985. */
+    private static final String ITEMS = "Explore grid items";
+
+    /** Stands in for a grid section's content, 457's LX/087C: its grid's items and the item its ad takes the place of. */
+    static final class StockContent {
+        final List<Object> medias = new ArrayList<>();
+        Integer adSlot;
+    }
+
+    /** Stands in for an Explore item, 457's LX/087G, holding its post. */
+    static final class StockItem {
+        final String name;
+        final StockMedia media;
+
+        StockItem(String name, StockMedia media) {
+            this.name = name;
+            this.media = media;
+        }
+
+        @Override
+        public String toString() {
+            return name;
+        }
+    }
+
+    /** Stands in for a post, with what Media's getters answer. */
+    static final class StockMedia {
+        final Integer type;
+        final Integer width;
+        final Integer height;
+        final String product;
+        final String title;
+        final Double seconds;
+
+        StockMedia(Integer type, Integer width, Integer height, String product, String title, Double seconds) {
+            this.type = type;
+            this.width = width;
+            this.height = height;
+            this.product = product;
+            this.title = title;
+            this.seconds = seconds;
+        }
+    }
+
+    private static StockMedia video(int width, int height) {
+        return new StockMedia(2, width, height, "feed", null, 20.0);
+    }
+
+    private static StockMedia photo(int width, int height) {
+        return new StockMedia(1, width, height, "feed", null, null);
+    }
+
+    private static StockMedia reel(int width, int height) {
+        return new StockMedia(2, width, height, "clips", null, 30.0);
+    }
+
+    private static final StockMedia WIDE = video(1920, 1080);
+    private static final StockMedia SQUARE = video(1080, 1080);
+    private static final StockMedia TALL = video(1080, 1920);
+    private static final StockMedia PHOTO = photo(1080, 1350);
+
+    /** Stands in for a grid section, 457's LX/06CV: its item info, its content and its layout. */
+    static final class StockGridSection {
+        final Object info = new Object();
+        final StockContent content = new StockContent();
+        final StockLayout layout;
+
+        StockGridSection(StockLayout layout) {
+            this.layout = layout;
+        }
+
+        @Override
+        public String toString() {
+            return layout.name() + content.medias;
+        }
+    }
+
+    /** A grid section of [medias], each item named by its place, with its ad in place of item [ad] when it isn't null. */
+    private static StockGridSection grid(StockLayout layout, Integer ad, StockMedia... medias) {
+        StockGridSection section = new StockGridSection(layout);
+        for (int i = 0; i < medias.length; i++) section.content.medias.add(new StockItem(String.valueOf(i), medias[i]));
+        section.content.adSlot = ad;
+        return section;
+    }
+
+    /** Reads the stand-ins the way the patch's bridges read Instagram's classes. */
+    static final class StockReader implements ExploreModel.Reader {
+        @Override
+        public Class<?> contentType() {
+            return StockContent.class;
+        }
+
+        @Override
+        public List<?> items(Object content) {
+            return ((StockContent) content).medias;
+        }
+
+        @Override
+        public Integer adSlot(Object content) {
+            return ((StockContent) content).adSlot;
+        }
+
+        @Override
+        public void setAdSlot(Object content, Integer slot) {
+            ((StockContent) content).adSlot = slot;
+        }
+
+        @Override
+        public Object media(Object item) {
+            return ((StockItem) item).media;
+        }
+
+        @Override
+        public Integer mediaType(Object media) {
+            return ((StockMedia) media).type;
+        }
+
+        @Override
+        public Integer width(Object media) {
+            return ((StockMedia) media).width;
+        }
+
+        @Override
+        public Integer height(Object media) {
+            return ((StockMedia) media).height;
+        }
+
+        @Override
+        public String productType(Object media) {
+            return ((StockMedia) media).product;
+        }
+
+        @Override
+        public String longformTitle(Object media) {
+            return ((StockMedia) media).title;
+        }
+
+        @Override
+        public Double duration(Object media) {
+            return ((StockMedia) media).seconds;
+        }
+    }
+
+    /** The report's line for [route], or "" when it has none. */
+    private static String line(String route) {
+        for (String line : FeedFilterCounters.report()) {
+            if (line.startsWith(route + ": ")) return line;
+        }
+        return "";
+    }
+
+    /** Runs [check] on a kept grid with Hide wide videos in Explore set to [wide], the stand-in reader in, and the counters clear. */
+    private static void withWideSwitch(boolean wide, Runnable check) {
+        Settings.HIDE_EXPLORE_GRID.save(false);
+        Settings.HIDE_EXPLORE_WIDE_VIDEOS.save(wide);
+        ExploreModel.reader = new StockReader();
+        FeedFilterCounters.clear();
+        try {
+            check.run();
+        } finally {
+            Settings.HIDE_EXPLORE_WIDE_VIDEOS.resetToDefault();
+            Settings.HIDE_EXPLORE_GRID.save(true);
+            ExploreModel.reader = ExploreModel.PATCHED;
+            FeedFilterCounters.clear();
+        }
+    }
+
+    /**
+     * #985: a wide video among a grid section's square tiles leaves the section, and so do the posts
+     * at its end that make what left whole rows, so the grid closes up with its last row as full as
+     * it came. A reel shot wide stays.
+     */
+    @Test
+    public void wideVideosLeaveAGridSectionAndItClosesUp() {
+        withWideSwitch(true, () -> {
+            StockGridSection grid = grid(StockLayout.MEDIA_GRID, null,
+                    SQUARE, PHOTO, WIDE, photo(1080, 1080), TALL, WIDE, PHOTO, reel(1920, 1080), PHOTO);
+            List<Object> sections = new ArrayList<>(Arrays.asList(grid, new StockSection(StockLayout.ONE_BY_TWO_LEFT)));
+
+            assertFalse(ExploreGrid.hide(sections));
+            assertEquals("[MEDIA_GRID[0, 1, 3, 4, 6, 7], ONE_BY_TWO_LEFT]", sections.toString());
+            String items = line(ITEMS);
+            assertTrue(items, items.startsWith(ITEMS + ": 1 lists, 9 items, 3 removed"));
+            assertTrue(items, items.contains("wide video 2") && items.contains("row fill 1"));
+            String page = line(ExploreGrid.ROUTE);
+            assertTrue("no section left the page: " + page, page.startsWith(ExploreGrid.ROUTE + ": 1 lists, 2 items, 0 removed"));
+        });
+    }
+
+    /** #985: the item an ad takes the place of never leaves, and the ad's place moves down past the items that left before it. */
+    @Test
+    public void theAdKeepsItsTileAndMovesUp() {
+        withWideSwitch(true, () -> {
+            StockGridSection grid = grid(StockLayout.MEDIA_GRID_WITH_AD, 4, SQUARE, WIDE, TALL, PHOTO, WIDE, PHOTO);
+            List<Object> sections = new ArrayList<>(Arrays.asList(grid, new StockSection(StockLayout.TWO_BY_TWO_RIGHT)));
+
+            assertFalse(ExploreGrid.hide(sections));
+            assertEquals("[MEDIA_GRID_WITH_AD[0, 2, 4], TWO_BY_TWO_RIGHT]", sections.toString());
+            assertEquals("the ad's place follows its item", Integer.valueOf(2), grid.content.adSlot);
+            String items = line(ITEMS);
+            assertTrue(items, items.contains("3 removed") && items.contains("wide video 1") && items.contains("row fill 2"));
+        });
+    }
+
+    /** #985: a grid section left with nothing but its ad's place goes whole, and the page's line counts it with the wide sections. */
+    @Test
+    public void aGridSectionOfOnlyWideVideosGoesWhole() {
+        withWideSwitch(true, () -> {
+            List<Object> sections = new ArrayList<>(Arrays.asList(
+                    grid(StockLayout.MEDIA_GRID, null, WIDE, WIDE, WIDE),
+                    grid(StockLayout.MEDIA_GRID_WITH_AD, 2, WIDE, WIDE, PHOTO),
+                    grid(StockLayout.DYNAMIC_GRID, null, PHOTO, SQUARE, TALL)));
+
+            assertFalse(ExploreGrid.hide(sections));
+            assertEquals("[DYNAMIC_GRID[0, 1, 2]]", sections.toString());
+            String page = line(ExploreGrid.ROUTE);
+            assertTrue(page, page.contains("2 removed") && page.contains("Removed: wide video 2"));
+            String items = line(ITEMS);
+            assertTrue(items, items.startsWith(ITEMS + ": 3 lists, 9 items, 5 removed") && items.contains("wide video 5"));
+        });
+    }
+
+    /**
+     * #985: with the switch off nothing leaves, and the grid items' line counts each mark a post
+     * carries: wide (a video or not), a long video's title, over three minutes, and its product type,
+     * by Instagram's name when it's a plain word.
+     */
+    @Test
+    public void itemMarksAreCountedWithTheSwitchOff() {
+        withWideSwitch(false, () -> {
+            StockGridSection grid = grid(StockLayout.MEDIA_GRID, null,
+                    WIDE, photo(1080, 566), new StockMedia(2, null, null, "igtv", "A long one", 600.0),
+                    reel(1080, 1920), new StockMedia(2, 1080, 1080, "Not a Word!", null, 10.0));
+            List<Object> sections = new ArrayList<>(Arrays.asList(grid, new StockSection(StockLayout.ONE_BY_TWO_LEFT)));
+
+            assertFalse(ExploreGrid.hide(sections));
+            assertEquals("[MEDIA_GRID[0, 1, 2, 3, 4], ONE_BY_TWO_LEFT]", sections.toString());
+            String items = line(ITEMS);
+            assertTrue(items, items.startsWith(ITEMS + ": 1 lists, 5 items, 0 removed"));
+            for (String mark : new String[]{"landscape video 1", "landscape 1", "long form 1", "over 3 min 1",
+                    "product feed 2", "product igtv 1", "product clips 1", "product other 1"}) {
+                assertTrue(mark + " in " + items, items.contains(mark));
+            }
+            assertFalse("only fixed words and plain product names: " + items, items.contains("A long one") || items.contains("Not a Word"));
+            String page = line(ExploreGrid.ROUTE);
+            assertTrue("the layouts keep their own line: " + page, page.contains("Kinds: MEDIA_GRID 1, ONE_BY_TWO_LEFT 1"));
+        });
+    }
+
+    /** #985: a page whose grid would leave whole keeps it, items and all, as a page of only wide sections does. */
+    @Test
+    public void aPageOfOnlyAWideGridStaysWhole() {
+        withWideSwitch(true, () -> {
+            List<Object> alone = new ArrayList<>(Arrays.asList(grid(StockLayout.MEDIA_GRID, null, WIDE, WIDE, WIDE)));
+            assertFalse(ExploreGrid.hide(alone));
+            assertEquals("[MEDIA_GRID[0, 1, 2]]", alone.toString());
+
+            List<Object> withWide = new ArrayList<>(Arrays.asList(
+                    grid(StockLayout.DYNAMIC_GRID, null, WIDE, WIDE, WIDE), new StockSection(StockLayout.FULL_WIDTH)));
+            assertFalse(ExploreGrid.hide(withWide));
+            assertEquals("[DYNAMIC_GRID[0, 1, 2], FULL_WIDTH]", withWide.toString());
+        });
+    }
+
+    /** #985: reels shot wide, wide photos and carousels, square and tall videos, and a video of no known size stay. */
+    @Test
+    public void reelsPhotosAndSquareOrTallVideosStay() {
+        withWideSwitch(true, () -> {
+            StockGridSection grid = grid(StockLayout.DYNAMIC_GRID_WITH_AD, 1,
+                    reel(1920, 1080), photo(1920, 1080), new StockMedia(8, 1920, 1080, "carousel_container", null, null),
+                    SQUARE, TALL, new StockMedia(2, null, null, "feed", null, 15.0));
+            List<Object> sections = new ArrayList<>(Arrays.asList(grid, new StockSection(StockLayout.ONE_BY_TWO_LEFT)));
+
+            assertFalse(ExploreGrid.hide(sections));
+            assertEquals(6, grid.content.medias.size());
+            assertEquals(Integer.valueOf(1), grid.content.adSlot);
+            String items = line(ITEMS);
+            assertTrue(items, items.startsWith(ITEMS + ": 1 lists, 6 items, 0 removed"));
+        });
+    }
+
+    /**
+     * #985: on a build whose items the patch couldn't read, the bridges answer null, so a grid
+     * section stays whole with its wide videos, the wide sections still leave, and no item is counted.
+     */
+    @Test
+    public void anUnreadBuildKeepsEveryItem() {
+        withWideSwitch(true, () -> {
+            ExploreModel.reader = ExploreModel.PATCHED;
+            List<Object> sections = new ArrayList<>(Arrays.asList(
+                    grid(StockLayout.MEDIA_GRID, null, WIDE, PHOTO, PHOTO), new StockSection(StockLayout.FULL_WIDTH)));
+
+            assertFalse(ExploreGrid.hide(sections));
+            assertEquals("[MEDIA_GRID[0, 1, 2]]", sections.toString());
+            assertEquals("", line(ITEMS));
+        });
     }
 }

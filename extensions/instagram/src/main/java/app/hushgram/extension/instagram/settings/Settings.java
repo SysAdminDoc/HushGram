@@ -2286,7 +2286,8 @@ public class Settings extends BaseSettings {
     /**
      * The wide videos, the whole grid's width or two tiles wide and a row tall, that
      * {@link app.hushgram.extension.instagram.explore.ExploreGrid} leaves out of Explore's grid
-     * (#985). Pages read after the switch changes follow it. Off to start.
+     * (#985), and the single landscape videos (not reels) among a grid section's square tiles.
+     * Pages read after the switch changes follow it. Off to start.
      */
     public static final BooleanSetting HIDE_EXPLORE_WIDE_VIDEOS =
             new BooleanSetting("hushgram_hide_explore_wide_videos", FALSE);

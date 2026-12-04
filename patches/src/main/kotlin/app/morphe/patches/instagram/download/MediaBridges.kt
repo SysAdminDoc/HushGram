@@ -378,6 +378,28 @@ internal fun BytecodePatchContext.mediaTypeBridge(patch: String): () -> Unit {
 }
 
 /**
+ * The same for what Hide wide videos in Explore reads of a post in the Explore grid (#985): its
+ * `media_type`, the `original_width` and `original_height` it was posted at, its `product_type`
+ * (clips for a reel), the `longform_title` only long videos carry and its `video_duration`.
+ */
+internal fun BytecodePatchContext.exploreMediaBridges(patch: String): () -> Unit {
+    val type = pandoGetter(patch, MEDIA, "media_type", "Ljava/lang/Integer;")
+    val width = pandoGetter(patch, MEDIA, "original_width", "Ljava/lang/Integer;")
+    val height = pandoGetter(patch, MEDIA, "original_height", "Ljava/lang/Integer;")
+    val product = pandoGetter(patch, MEDIA, "product_type", "Ljava/lang/String;")
+    val title = pandoGetter(patch, MEDIA, "longform_title", "Ljava/lang/String;")
+    val duration = pandoGetter(patch, MEDIA, "video_duration", "Ljava/lang/Double;")
+    return bridgeWriter(patch, listOf(
+        Bridge("mediaType", MEDIA, virtual(type)),
+        Bridge("originalWidth", MEDIA, virtual(width)),
+        Bridge("originalHeight", MEDIA, virtual(height)),
+        Bridge("productType", MEDIA, virtual(product)),
+        Bridge("longformTitle", MEDIA, virtual(title)),
+        Bridge("videoDuration", MEDIA, virtual(duration)),
+    ))
+}
+
+/**
  * The same for a post's `is_active_trial`, which Find the reel you came from reads to skip a trial
  * reel, one kept off its poster's profile (#225).
  */

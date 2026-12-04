@@ -120,9 +120,44 @@ public final class InstagramMedia {
 
     /**
      * A Media's {@code media_type}: 1 for a photo, 2 for a video, 8 for a carousel. Written by the
-     * Find the reel you came from patch alone, which looks for a photo reel in a profile's posts grid.
+     * Find the reel you came from patch, which looks for a photo reel in a profile's posts grid, and
+     * by the patches that tell a video from a photo (the reel's icons, background play, the Explore grid).
      */
     public static Integer mediaType(Object media) {
+        return null;
+    }
+
+    /**
+     * A Media's {@code original_width} and {@code original_height}: the size it was posted at, in
+     * pixels, which tells a wide video from a square or tall one. Written by the Hide the Explore grid
+     * patch (#985).
+     */
+    public static Integer originalWidth(Object media) {
+        return null;
+    }
+
+    public static Integer originalHeight(Object media) {
+        return null;
+    }
+
+    /**
+     * A Media's {@code product_type}: "clips" for a reel, "feed" for a post's video, "igtv" for a long
+     * video, "carousel_container" for a carousel. Written by the Hide the Explore grid patch (#985).
+     */
+    public static String productType(Object media) {
+        return null;
+    }
+
+    /**
+     * A Media's {@code longform_title}: the title only Instagram's long videos carry, null for every
+     * other post. Written by the Hide the Explore grid patch (#985).
+     */
+    public static String longformTitle(Object media) {
+        return null;
+    }
+
+    /** A Media's {@code video_duration}, in seconds, null for a photo. Written by the Hide the Explore grid patch (#985). */
+    public static Double videoDuration(Object media) {
         return null;
     }
 

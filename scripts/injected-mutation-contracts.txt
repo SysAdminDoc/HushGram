@@ -1732,6 +1732,19 @@ once-call Lapp/hushgram/extension/instagram/explore/ExploreGrid;->hide(Ljava/uti
 once-call Lapp/hushgram/extension/instagram/explore/ExploreGrid;->track(Ljava/lang/Object;)V in instance (Landroid/os/Bundle;)V holding ExploreFragment.setupGrid loadMoreInterface
 once-call Lapp/hushgram/extension/instagram/explore/ExploreGrid;->loadMoreRow(Ljava/lang/Object;I)I in instance (L*;L*;)V holding INDEX_NO_ITEMS INDEX_LOAD_MORE
 #
+# With the grid kept, Hide wide videos in Explore (#985) also takes single wide videos out of a grid
+# section's items, at the same hide call. It judges each post through InstagramMedia's bridges, which
+# the patch fills with Media's getters for original_width, original_height, product_type,
+# longform_title and video_duration, found by each field's hash. Left unfilled, wide sections still
+# leave whole but every single post stays. ExploreModel's bridges to the section's content and items
+# read fields and call nothing, so no rule here sees them; HideExploreGridHookTest fills each of them
+# on every declared build.
+first-call Lapp/hushgram/extension/instagram/download/InstagramMedia;->originalWidth(Ljava/lang/Object;)Ljava/lang/Integer; outside Lapp/hushgram/extension/
+first-call Lapp/hushgram/extension/instagram/download/InstagramMedia;->originalHeight(Ljava/lang/Object;)Ljava/lang/Integer; outside Lapp/hushgram/extension/
+first-call Lapp/hushgram/extension/instagram/download/InstagramMedia;->productType(Ljava/lang/Object;)Ljava/lang/String; outside Lapp/hushgram/extension/
+first-call Lapp/hushgram/extension/instagram/download/InstagramMedia;->longformTitle(Ljava/lang/Object;)Ljava/lang/String; outside Lapp/hushgram/extension/
+first-call Lapp/hushgram/extension/instagram/download/InstagramMedia;->videoDuration(Ljava/lang/Object;)Ljava/lang/Double; outside Lapp/hushgram/extension/
+#
 # Its second switch, Hide suggested accounts in search, asks the extension in the builder of what
 # shows when you tap the search bar, the method loading "null_state_suggested_users",
 # "search_follow_chaining_unit" and "show_more_recents" (0TNm.A00 on 455's 386113969). It builds the
