@@ -74,6 +74,18 @@ final class AboutCategory {
             return true;
         });
         about.addPreference(mark(licenses, SettingsIcons.LICENSE));
+
+        // The risk notice again, whenever someone wants it, after Got it took it off the top for good (D#966).
+        Preference risk = new Row(context);
+        risk.setKey(HushgramPreferenceFragment.RISK_AGAIN_KEY);
+        risk.setTitle(L10n.t("Your account could get banned"));
+        risk.setSummary(L10n.t("Read the warning from the top of these settings again"));
+        risk.setPersistent(false);
+        risk.setOnPreferenceClickListener(p -> {
+            page.showRiskNotice(context);
+            return true;
+        });
+        about.addPreference(mark(risk, SettingsIcons.ABOUT));
     }
 
     /**

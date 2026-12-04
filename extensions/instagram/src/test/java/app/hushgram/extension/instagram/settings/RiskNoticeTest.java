@@ -132,6 +132,43 @@ public class RiskNoticeTest {
         }
     }
 
+    /**
+     * D#966: after Got it, About still has the notice. A tap shows the same words again, and the notice stays off
+     * the top. About has the row while the notice still shows too.
+     */
+    @Test
+    public void aboutReadsTheNoticeAgainAfterGotIt() throws Exception {
+        Settings.CATEGORY_PAGES.save(false);
+        Settings.RISK_NOTICE_DISMISSED.save(true);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = opened(controller);
+            PreferenceScreen screen = page.getPreferenceScreen();
+            assertNull("the notice stays off the top", screen.findPreference(HushgramPreferenceFragment.RISK_NOTICE_KEY));
+            Preference again = page.findPreference("hushgram_risk_notice_again");
+            assertNotNull("About has a row for the notice", again);
+            assertSame("in About", page.about, again.getParent());
+            assertEquals("Your account could get banned", String.valueOf(again.getTitle()));
+            assertEquals("Read the warning from the top of these settings again", String.valueOf(again.getSummary()));
+            assertFalse(again.isPersistent());
+
+            assertTrue(again.getOnPreferenceClickListener().onPreferenceClick(again));
+            ShadowLooper.idleMainLooper();
+            android.app.AlertDialog shown = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+            assertNotNull("a tap shows the notice", shown);
+            assertTrue(shown.isShowing());
+            assertEquals("Your account could get banned", String.valueOf(shadowOf(shown).getTitle()));
+            assertEquals("the same words", SUMMARY, String.valueOf(shadowOf(shown).getMessage()));
+            assertTrue("reading it again turns nothing back on", Settings.RISK_NOTICE_DISMISSED.savedValue());
+            assertNull(screen.findPreference(HushgramPreferenceFragment.RISK_NOTICE_KEY));
+        }
+        Settings.RISK_NOTICE_DISMISSED.save(false);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = opened(controller);
+            assertNotNull("the notice on top", page.getPreferenceScreen().findPreference(HushgramPreferenceFragment.RISK_NOTICE_KEY));
+            assertNotNull("and About has it too", page.findPreference("hushgram_risk_notice_again"));
+        }
+    }
+
     /** It's there on every open, paused or not, until Got it: no switch or Pause takes it away. */
     @Test
     public void everyOpenShowsItPausedOrNot() throws Exception {

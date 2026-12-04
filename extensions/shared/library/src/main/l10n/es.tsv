@@ -3636,3 +3636,5 @@ This page is back to its defaults.	Esta página volvió a sus valores predetermi
 This page is already at its defaults.	Esta página ya tiene sus valores predeterminados.
 # context: Settings: toast after Undo on a category page's Reset to defaults (#970), when some of the page's settings were changed again after the reset. Those newer changes are kept; the rest go back to what they were before the reset. Two lines of 28 characters at most.
 Restored. Your newer changes stay.	Restaurado. Tus cambios más recientes se mantienen.
+# context: Settings, About: the summary of the row that shows the risk notice (Your account could get banned) again, in a dialog, after Got it took it off the top of HushGram settings (D#966).
+Read the warning from the top of these settings again	Vuelve a leer la advertencia del principio de esta configuración

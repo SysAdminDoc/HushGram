@@ -254,6 +254,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     static final String STAYS_WHILE_PAUSED = "Stays in while paused";
     /** The risk notice's key (Your account could get banned), which finds it on the screen. */
     static final String RISK_NOTICE_KEY = "hushgram_risk_notice";
+    /** The row in About that shows the risk notice again, after Got it took it off the top (D#966). */
+    static final String RISK_AGAIN_KEY = "hushgram_risk_notice_again";
     /** If your account gets suspended, the section above Support HushGram, and its link's key. */
     static final String SUSPENDED_KEY = "hushgram_if_suspended";
     static final String SUSPENDED_HELP_KEY = "hushgram_if_suspended_help";
@@ -4626,11 +4628,27 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         notice.setIcon(SettingsIcons.icon(context, SettingsIcons.ABOUT, ScreenColors.current().heading));
         // In words anyone can follow, not only people who know what a modified app is (Matt, 2026-12-03).
         notice.setTitle(L10n.t("Your account could get banned"));
-        notice.setSummary(L10n.t("Instagram doesn't allow changed versions of its app like this one, and it can "
+        notice.setSummary(riskText());
+        return notice;
+    }
+
+    /** The risk notice's words, on the notice and in the dialog About opens with them. */
+    static String riskText() {
+        return L10n.t("Instagram doesn't allow changed versions of its app like this one, and it can "
                 + "suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the "
                 + "app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if "
-                + "you're worried. If your account really matters to you, try HushGram on a spare account first."));
-        return notice;
+                + "you're worried. If your account really matters to you, try HushGram on a spare account first.");
+    }
+
+    /**
+     * The risk notice again, from its row in About (D#966): the same title and words in a dialog. Reading it
+     * changes nothing, so a notice Got it took off stays off the top.
+     */
+    void showRiskNotice(Context context) {
+        show(new AlertDialog.Builder(context)
+                .setTitle(L10n.t("Your account could get banned"))
+                .setMessage(riskText())
+                .setPositiveButton(L10n.t("OK"), null), false);
     }
 
     /**
