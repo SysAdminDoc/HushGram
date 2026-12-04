@@ -1537,6 +1537,18 @@ public final class GlassTabBar {
         return glass != null && glass.floating;
     }
 
+    /** Whether any tab bar wears the glass now, whose icons {@link TabIcons} keeps inside its capsule (#987). Main thread only. */
+    static boolean anyGlass() {
+        return !applied.isEmpty();
+    }
+
+    /** {@link Glass#iconRoom()} for [bar], or 0 when it doesn't wear the glass. Main thread only. */
+    static int iconRoom(@Nullable View bar) {
+        WeakReference<Glass> held = bar == null ? null : applied.get(bar);
+        Glass glass = held == null ? null : held.get();
+        return glass == null ? 0 : glass.iconRoom();
+    }
+
     /** Paints a strip of the bar, or says false so the bar's own colour goes there. */
     interface StripPainter {
         boolean paint(Canvas canvas, float left, float top, float right, float bottom);
@@ -2589,6 +2601,18 @@ public final class GlassTabBar {
 
         private int dp(int value) {
             return Math.round(value * density);
+        }
+
+        /** Scratch space for {@link #iconRoom()}. */
+        private final RectF iconBounds = new RectF();
+
+        /**
+         * How tall an icon can be drawn and still sit inside the capsule round the open tab: the pill's height less
+         * {@link #HIGHLIGHT_INSET_DP} above and under it, or 0 before the pill has a size (#987).
+         */
+        int iconRoom() {
+            if (!pill.pillBounds(iconBounds)) return 0;
+            return Math.max(0, (int) (iconBounds.height() - 2 * dp(HIGHLIGHT_INSET_DP)));
         }
 
         /** {@link GlassTabBar#sizeLine(View)} for this bar, or null before its pill has a size. */
