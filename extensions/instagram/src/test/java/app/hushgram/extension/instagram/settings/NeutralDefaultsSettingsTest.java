@@ -152,7 +152,8 @@ public class NeutralDefaultsSettingsTest {
                 PatchFamily.REELS_TAB, PatchFamily.REEL_SEEK_BAR, PatchFamily.REEL_BLUR_BARS, PatchFamily.REEL_TAP_AND_VOLUME, PatchFamily.REEL_AUTO_SCROLL,
                 PatchFamily.VIDEO_DOWNLOAD, PatchFamily.TAP_TO_PLAY, PatchFamily.REEL_ABOVE_COMMENTS, PatchFamily.REEL_SCREEN_SLEEP,
                 PatchFamily.HIDE_CAPTIONS, PatchFamily.EXPAND_CAPTIONS, PatchFamily.HOME_TOP_BAR, PatchFamily.KEEP_REELS_TOP_BAR, PatchFamily.GLASS_TAB_BAR, PatchFamily.SAVED_ON_PROFILE, PatchFamily.COMMENT_EMOJI_ROW, PatchFamily.COMMENT_KEYBOARD, PatchFamily.COMMENT_GIFS,PatchFamily.FEED_FOLLOW, PatchFamily.ACTIVITY_BUBBLES, PatchFamily.FEED_AUDIO_ICON, PatchFamily.FEED_AUTO_SCROLL, PatchFamily.BLOCKED_POSTS, PatchFamily.STOP_HEARTBEAT,
-                PatchFamily.EDITS_LABEL, PatchFamily.FEED_HEADER_LINE, PatchFamily.HOME_REELS_BELOW_NAME, PatchFamily.FEED_SAVE, PatchFamily.LIVE_REELS, PatchFamily.WATCH_AGAIN, PatchFamily.REEL_PROFILE_TAB_BAR, PatchFamily.REEL_LINK_TAB_BAR);
+                PatchFamily.EDITS_LABEL, PatchFamily.FEED_HEADER_LINE, PatchFamily.HOME_REELS_BELOW_NAME, PatchFamily.FEED_SAVE, PatchFamily.LIVE_REELS, PatchFamily.WATCH_AGAIN, PatchFamily.REEL_PROFILE_TAB_BAR, PatchFamily.REEL_LINK_TAB_BAR,
+                PatchFamily.REEL_DOWNLOAD, PatchFamily.KEEP_REEL_SPEED);
     }
 
     @After public void restore() throws Exception {

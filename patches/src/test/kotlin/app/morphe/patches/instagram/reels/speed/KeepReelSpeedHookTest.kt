@@ -392,10 +392,10 @@ class KeepReelSpeedHookTest {
         val after = { method: Method -> context.method(method.definingClass, method.name, method.parameterTypes.map(Any::toString)) }
         val newSetter = after(setter)
         assertEquals("$name: the setter's first instruction", SPEED_SET, newSetter[0].referenceText())
-        assertEquals("$name: the setter grew", setter.code().size + 1, newSetter.size)
+        assertEquals("$name: the setter grew", setter.code().counted() + 1, newSetter.counted())
 
         val newResume = after(resume)
-        assertEquals("$name: maybeResumePlayer grew", resume.code().size + 2, newResume.size)
+        assertEquals("$name: maybeResumePlayer grew", resume.code().counted() + 2, newResume.counted())
         assertEquals("$name: the reel goes over first thing", ITEM, newResume[0].referenceText())
         val playerHook = newResume.indexOfFirst { it.referenceText() == RESUMING }
         val playCall = newResume[playerHook + 1]
@@ -409,7 +409,8 @@ class KeepReelSpeedHookTest {
         val newHold = after(holdBefore)
         // On arm64 the hold's move and its start are cases of this same method, so the slide's hooks are in it too.
         val slideHooks = newHold.count { it.referenceText() == HOLD_SLIDE_SLID } * 2 + newHold.count { it.referenceText() == HOLD_SLIDE_BEGAN }
-        assertEquals("$name: the hold handler grew", holdBefore.code().size + 2 + slideHooks, newHold.size)
+        // Counted without nops: the hooks' odd number of code units moves the switch table's alignment nop on arm64.
+        assertEquals("$name: the hold handler grew", holdBefore.code().counted() + 2 + slideHooks, newHold.counted())
         assertHoldSlide(name, context, edge.definingClass)
         val begun = newHold.indexOfFirst { it.string() == LOCKED_EVENT }
         assertEquals("$name: the lock hook", LOCKED_UP, newHold[begun + 1].referenceText())
@@ -418,7 +419,7 @@ class KeepReelSpeedHookTest {
 
         val resetBefore = loading(LOCK_UP_CANCELLED)
         val newReset = after(resetBefore)
-        assertEquals("$name: the reset grew", resetBefore.code().size + 3, newReset.size)
+        assertEquals("$name: the reset grew", resetBefore.code().counted() + 3, newReset.counted())
         val endEvent = newReset.indexOfFirst { it.string() == HOLD_ENDED_EVENT }
         assertEquals("$name: the reason hook", LOCK_UP_ENDED, newReset[endEvent + 1].referenceText())
         val reasonRegister = newReset[endEvent + 1].registers().single()
@@ -772,6 +773,9 @@ class KeepReelSpeedHookTest {
     }
 
     private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+
+    /** How many instructions, leaving out nops: a payload's alignment nop comes and goes as code is added before it. */
+    private fun List<Instruction>.counted(): Int = count { it.opcode != Opcode.NOP }
 
     private fun Instruction.referenceText(): String? = (this as? ReferenceInstruction)?.reference?.let {
         if (it is FieldReference) "${it.definingClass}->${it.name}:${it.type}" else it.toString()

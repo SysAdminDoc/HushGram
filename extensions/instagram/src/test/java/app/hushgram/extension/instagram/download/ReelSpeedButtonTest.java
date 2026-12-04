@@ -475,7 +475,8 @@ public class ReelSpeedButtonTest {
         assertTrue("a tap opens no menu", shown.isEmpty());
         assertEquals(Boolean.TRUE, bridge.hold.invoke(icon));
         assertEquals("a long press opens every speed", List.of(1f), shown);
-        assertTrue(HookStatus.report(), HookStatus.report().contains(ReelSpeedButton.COUNT_STEPPED));
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(ReelSpeedButton.COUNT_STEPPED));
 
         Settings.SPEED_STEP_LIST.save("0.5,2.5,3");
         speed.chosen.clear();
