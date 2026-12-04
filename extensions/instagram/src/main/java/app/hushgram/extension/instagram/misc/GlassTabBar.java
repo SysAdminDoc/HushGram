@@ -3510,7 +3510,9 @@ public final class GlassTabBar {
         private void keepReelsAboveTheSlot(View holder, long now) {
             if (originalBarHeight <= 0) return;
             boolean keep = reelsKeepTheSlot(bar, id(holder.getContext(), REELS_TAB));
-            int slot = reelsMargin(barHeightPx(height, originalBarHeight, density) + lift);
+            // The room Instagram's newer bar keeps above its tabs stays out of the pill, so the reel stops at the
+            // pill's top there too, not at the bar's: that room was a band of black over the pill (#1019).
+            int slot = reelsMargin(barHeightPx(height, originalBarHeight, density) + lift - emptyAbove);
             boolean behind = reelsRunBehind(Settings.GLASS_TAB_BAR_REELS_BEHIND.get(),
                     Settings.GLASS_TAB_BAR_REELS_HIDE.get());
             int wanted = reelsViewerMargin(keep, behind, slot);

@@ -204,6 +204,30 @@ public class GlassPaddedTabBarTest {
     }
 
     /**
+     * #1019: under a floating pill a Reels viewer stops at the pill's top on Instagram's newer bar as on its older one,
+     * over both kinds of navigation. On the newer bar it stopped at the top of the room Instagram keeps above its
+     * tabs, a band of black over the pill.
+     */
+    @Test
+    public void aReelStopsAtThePillsTopOnEitherBar() {
+        for (boolean padded : new boolean[]{true, false}) {
+            for (int[] nav : new int[][]{{THREE_BUTTON, 0}, {GESTURE, GESTURE_EXTRA}}) {
+                glass(true, false);
+                String where = (padded ? "newer" : "older") + " bar, navigation bar " + nav[0] + " + " + nav[1];
+                try (Bar host = new Bar(1080, padded ? NEW_BAR : OLD_BAR, padded, nav[0], padded ? nav[1] : 0, 24, TABS)) {
+                    View viewer = host.reelsViewer();
+                    host.apply();
+                    RectF pill = host.pill();
+                    int margin = ((ViewGroup.MarginLayoutParams) viewer.getLayoutParams()).bottomMargin;
+                    assertEquals(where + ": the reel stops a gap above the pill " + pill.toShortString() + " in a bar "
+                            + host.bar.getHeight() + " tall", host.bar.getHeight() - (pill.top - GAP), margin, 1f);
+                }
+                GlassTabBar.resetForTests();
+            }
+        }
+    }
+
+    /**
      * #997: every Tab bar height, Slim to Extra tall, on Instagram's newer bar over both kinds of navigation,
      * with five tabs and with Tab order and Hide the Reels tab's four: the bar is that height plus the room under
      * the pill, and every icon sits in the pill's middle and inside the capsule.
@@ -498,6 +522,17 @@ public class GlassPaddedTabBarTest {
         View icon(View tab) {
             return icons.get(tab);
         }
+
+        /** A Reels viewer filling the screen behind the bar, the way Instagram's Reels tab holds its reels. */
+        View reelsViewer() {
+            FrameLayout viewer = new FrameLayout(activity);
+            viewer.setId(id(GlassTabBar.REELS_ROOT));
+            root.addView(viewer, 0, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
+            layout();
+            return viewer;
+        }
+
         /**
          * The glass goes on as the activity comes to the front, Instagram is answered for the navigation bar and
          * lays its bar out for that answer, and the frames settle. Tab icon size watches the frames.
