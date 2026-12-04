@@ -1651,7 +1651,7 @@
     },
     {
       "name": "Expand captions",
-      "description": "Shows the whole caption on posts in your feed, or as many lines as you pick, before \"more\", and on a switch of its own the whole caption on reels. Stories stay as they are. Starts off. Turn them on in HushGram settings > Feed and Reels.",
+      "description": "Shows the whole caption on posts in your feed and on reels, or as many lines as you pick, before \"more\", and can take the hashtags out of captions. Stories stay as they are. Starts off. Turn them on in HushGram settings > Feed and Reels.",
       "category": "Interaction",
       "use": true,
       "dependencies": [
@@ -3719,7 +3719,7 @@
     },
     {
       "name": "Hide the line under names",
-      "description": "Takes the song, the place and the other labels off the line under the name on posts in your feed and on reels. Sponsored and Paid partnership stay, and `Keep the place` can leave a post's place there on its own. `Hide AI labels under names` takes only the AI labels off, on posts and reels. Starts off. Turn it on in HushGram settings > Feed and Reels.",
+      "description": "Takes the song, the place, suggestions and the other labels off the line under the name on posts in your feed and on reels, and `What to hide under names` picks which of them go. Sponsored and Paid partnership stay, and a label you leave shows by itself. `Hide AI labels under names` takes only the AI labels off, on posts and reels. Starts off. Turn it on in HushGram settings > Feed and Reels.",
       "category": "Interaction",
       "use": true,
       "dependencies": [
