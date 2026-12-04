@@ -24,7 +24,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
 internal const val VIDEO_SURFACE = "$EXTENSION_PACKAGE/media/VideoSurface;"
-internal const val TEXTURE_ONLY = "$VIDEO_SURFACE->textureOnly()Z"
+internal const val TEXTURE_ONLY = "$VIDEO_SURFACE->textureOnly(Ljava/lang/String;)Z"
 
 /**
  * Loaded by the method choosing a SurfaceView for a screen's video: the phone model it treats on its
@@ -63,8 +63,10 @@ private fun Method.reads(field: String): Boolean = implementation?.instructions?
 /**
  * Puts VideoSurface first in Instagram's choice of a SurfaceView, so it answers no while a switch
  * here needs a video it can read. The player, its warmup and the reel's super white all ask this one
- * method, so they stay in agreement. Answers the method it changed, or null when it can't be found or
- * can't take the hook: every video then stays Instagram's choice, and the log says so.
+ * method, so they stay in agreement. The hook hands over the method's String parameter, the module name
+ * of the screen asking, so a chat's reel viewer can keep Instagram's choice for the switches that draw
+ * nothing there (#1029). Answers the method it changed, or null when it can't be found or can't take the
+ * hook: every video then stays Instagram's choice, and the log says so.
  */
 internal fun BytecodePatchContext.keepVideoOnTexture(): MutableMethod? {
     val choice = findSurfaceChoice() ?: run {
@@ -82,7 +84,7 @@ internal fun BytecodePatchContext.keepVideoOnTexture(): MutableMethod? {
     method.addInstructionsWithLabels(
         0,
         """
-            invoke-static { }, $TEXTURE_ONLY
+            invoke-static/range { p1 .. p1 }, $TEXTURE_ONLY
             move-result v0
             if-eqz v0, :instagram
             const/4 v0, 0x0

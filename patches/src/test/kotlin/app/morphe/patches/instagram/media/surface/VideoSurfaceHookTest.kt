@@ -18,6 +18,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -49,6 +50,20 @@ class VideoSurfaceHookTest {
         assertEquals("Lfixture/Choice;", context.findSurfaceChoice()?.definingClass)
         val hooked = context.keepVideoOnTexture()
         assertEquals(TEXTURE_ONLY, (hooked!!.code()[0] as ReferenceInstruction).reference.toString())
+        asksWithTheModule(hooked, "stand-in")
+    }
+
+    /**
+     * The hook hands the extension the choice's String parameter, the module name of the screen asking, so a
+     * chat's reel viewer can be told from the rest (#1029): one register, the method's last, which is p1 of a
+     * static (UserSession, String).
+     */
+    private fun asksWithTheModule(hooked: Method, label: String) {
+        val call = hooked.code()[0]
+        assertEquals("$label: the call takes a range", Opcode.INVOKE_STATIC_RANGE, call.opcode)
+        val range = call as RegisterRangeInstruction
+        assertEquals("$label: one argument", 1, range.registerCount)
+        assertEquals("$label: the module name", hooked.implementation!!.registerCount - 1, range.startRegister)
     }
 
     @Test
@@ -99,7 +114,7 @@ class VideoSurfaceHookTest {
 
         val code = hooked!!.code()
         assertEquals("$label: asks first", TEXTURE_ONLY, (code[0] as? ReferenceInstruction)?.reference?.toString())
-        assertEquals("$label: the call", Opcode.INVOKE_STATIC, code[0].opcode)
+        asksWithTheModule(hooked, label)
         assertEquals("$label: the answer", Opcode.MOVE_RESULT, code[1].opcode)
         assertEquals("$label: the answer is tested", Opcode.IF_EQZ, code[2].opcode)
         assertEquals("$label: a TextureView is no", 0, (code[3] as NarrowLiteralInstruction).narrowLiteral)

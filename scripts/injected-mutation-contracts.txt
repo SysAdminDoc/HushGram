@@ -987,9 +987,10 @@ once-call Lapp/hushgram/extension/instagram/media/HdrBoost;->enhancementMode(I)I
 # and the SDK level. 454's 386014758 dropped the "Pixel 10" marker from it (LX/04h7;->A00), so the
 # rule holds the two fields every build of it still reads. Left out, a video on a SurfaceView shows
 # sharp through the glass (#430) and can still render HDR (#85); twice or elsewhere, it isn't the
-# hook the patch wrote.
-start-call Lapp/hushgram/extension/instagram/media/VideoSurface;->textureOnly()Z in static (Lcom/instagram/common/session/UserSession;Ljava/lang/String;)Z holding Landroid/os/Build;->MODEL:Ljava/lang/String; Landroid/os/Build$VERSION;->SDK_INT:I
-once-call Lapp/hushgram/extension/instagram/media/VideoSurface;->textureOnly()Z in static (Lcom/instagram/common/session/UserSession;Ljava/lang/String;)Z holding Landroid/os/Build;->MODEL:Ljava/lang/String; Landroid/os/Build$VERSION;->SDK_INT:I
+# hook the patch wrote. It hands over the String parameter, the module name of the screen asking,
+# so a chat's reel viewer keeps Instagram's choice for the switches that draw nothing there (#1029).
+start-call Lapp/hushgram/extension/instagram/media/VideoSurface;->textureOnly(Ljava/lang/String;)Z in static (Lcom/instagram/common/session/UserSession;Ljava/lang/String;)Z holding Landroid/os/Build;->MODEL:Ljava/lang/String; Landroid/os/Build$VERSION;->SDK_INT:I
+once-call Lapp/hushgram/extension/instagram/media/VideoSurface;->textureOnly(Ljava/lang/String;)Z in static (Lcom/instagram/common/session/UserSession;Ljava/lang/String;)Z holding Landroid/os/Build;->MODEL:Ljava/lang/String; Landroid/os/Build$VERSION;->SDK_INT:I
 # The patches that copy a video's frame have Groot's surfaceCreated hand PlayerSurfaces the Surface its
 # player draws a SurfaceView's video into, right after storing it. Left out, a reel the player draws
 # there copies as black to the glass and Lens (#462, #583, #801); twice or elsewhere, it isn't the hook
