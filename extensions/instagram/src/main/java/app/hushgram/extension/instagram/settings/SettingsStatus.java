@@ -548,6 +548,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by the Save chat photos and videos patch. */
+    public static boolean dmMediaSave() {
+        return false;
+    }
+
     public static boolean hideComments() {
         return false;
     }

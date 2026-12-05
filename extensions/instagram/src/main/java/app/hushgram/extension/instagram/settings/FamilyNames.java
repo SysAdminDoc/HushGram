@@ -136,6 +136,7 @@ public final class FamilyNames {
     public static final String COMMENT_PHOTO = "Save comment photo";
     public static final String PROFILE_PICTURE = "Save profile picture";
     public static final String VOICE_MESSAGE = "Download voice messages";
+    public static final String DM_MEDIA = "Save chat photos and videos";
     public static final String HIDE_COMMENTS = "Hide comments";
     public static final String COMMENT_EMOJI_ROW = "Hide the comment emoji row";
     public static final String COMMENT_KEYBOARD = "Open comments without the keyboard";

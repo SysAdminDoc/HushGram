@@ -3748,3 +3748,7 @@ No reels on this profile	這個個人檔案沒有 Reels
 That's their oldest reel	這是對方最早的 Reel
 # context: Toast when the date jump on a profile's Reels tab gives up after five minutes of scrolling and stays where it got to.
 Stopped there, that took too long	花太久了，停在這裡
+Save chat photos and videos	儲存聊天室相片和影片
+Adds Save to the menu you get by holding a photo or video in a chat.	在聊天室長按相片或影片時顯示的選單中加入儲存選項。
+Only save non-ephemeral chat media	僅儲存非限時聊天室媒體
+Keeps Save off view-once and replayable photos and videos in chats. Turn off to show Save on all received chat photos and videos.	在聊天室的單次檢視和可重播相片與影片中隱藏儲存選項。關閉後將在所有收到的聊天室相片與影片中顯示儲存選項。

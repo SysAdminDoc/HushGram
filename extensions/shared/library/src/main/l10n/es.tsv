@@ -3745,3 +3745,7 @@ No reels on this profile	Este perfil no tiene reels
 That's their oldest reel	Es su reel más antiguo
 # context: Toast when the date jump on a profile's Reels tab gives up after five minutes of scrolling and stays where it got to.
 Stopped there, that took too long	Se detuvo aquí, tardaba demasiado
+Save chat photos and videos	Guardar fotos y videos del chat
+Adds Save to the menu you get by holding a photo or video in a chat.	Agrega Guardar al menú que aparece al mantener presionada una foto o un video en un chat.
+Only save non-ephemeral chat media	Guardar solo contenido no efímero del chat
+Keeps Save off view-once and replayable photos and videos in chats. Turn off to show Save on all received chat photos and videos.	Oculta Guardar en fotos y videos de una sola visualización o reproducibles en los chats. Desactívalo para mostrar Guardar en todas las fotos y videos recibidos en el chat.

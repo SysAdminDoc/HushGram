@@ -3284,3 +3284,7 @@ No reels on this profile	لا توجد مقاطع Reels في هذا الملف �
 That's their oldest reel	هذا أقدم Reel لديهم
 # context: Toast when the date jump on a profile's Reels tab gives up after five minutes of scrolling and stays where it got to.
 Stopped there, that took too long	توقف هنا، استغرق الأمر وقتًا طويلًا
+Save chat photos and videos	حفظ صور وفيديوهات الدردشة
+Adds Save to the menu you get by holding a photo or video in a chat.	يضيف خيار حفظ إلى القائمة التي تظهر عند الضغط مطولا على صورة أو فيديو في الدردشة.
+Only save non-ephemeral chat media	حفظ وسائط الدردشة غير المؤقتة فقط
+Keeps Save off view-once and replayable photos and videos in chats. Turn off to show Save on all received chat photos and videos.	يبقي خيار حفظ مخفيا عن الصور والفيديوهات التي تعرض مرة واحدة أو القابلة لإعادة العرض في الدردشات. قم بإيقافه لإظهار حفظ على جميع الصور والفيديوهات المستلمة في الدردشة.

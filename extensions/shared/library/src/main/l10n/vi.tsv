@@ -3660,3 +3660,7 @@ No reels on this profile	Trang cá nhân này không có reel
 That's their oldest reel	Đó là reel cũ nhất của họ
 # context: Toast when the date jump on a profile's Reels tab gives up after five minutes of scrolling and stays where it got to.
 Stopped there, that took too long	Đã dừng ở đây vì mất quá lâu
+Save chat photos and videos	Lưu ảnh và video trong đoạn chat
+Adds Save to the menu you get by holding a photo or video in a chat.	Thêm tùy chọn Lưu vào menu hiện ra khi nhấn giữ ảnh hoặc video trong đoạn chat.
+Only save non-ephemeral chat media	Chỉ lưu phương tiện không tự hủy trong đoạn chat
+Keeps Save off view-once and replayable photos and videos in chats. Turn off to show Save on all received chat photos and videos.	Ẩn Lưu đối với ảnh và video xem một lần hoặc phát lại được trong đoạn chat. Tắt để hiển thị Lưu cho mọi ảnh và video nhận được trong đoạn chat.

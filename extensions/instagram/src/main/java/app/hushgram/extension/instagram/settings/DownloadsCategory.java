@@ -37,7 +37,7 @@ final class DownloadsCategory {
         // Any download patch brings this section, so each one that saves joins this condition.
         if (build.contains(PatchFamily.REEL_DOWNLOAD) || build.contains(PatchFamily.STORY_DOWNLOAD)
                 || build.contains(PatchFamily.VIDEO_DOWNLOAD) || build.contains(PatchFamily.PROFILE_PICTURE)
-                || build.contains(PatchFamily.VOICE_MESSAGE)) {
+                || build.contains(PatchFamily.VOICE_MESSAGE) || build.contains(PatchFamily.DM_MEDIA)) {
             PreferenceCategory downloads = category(screen, L10n.t("Downloads"), SettingsIcons.DOWNLOADS,
                     L10n.t("Save photos, videos and more, and choose where they go."));
             page.downloads = downloads;
@@ -117,6 +117,14 @@ final class DownloadsCategory {
                 downloads.addPreference(toggle(context, Settings.DOWNLOAD_VOICE_MESSAGES, L10n.t("Download voice messages"),
                         L10n.t("Adds Save to the menu you get by holding a voice message in a chat. Saves the recording "
                                 + "as an audio file. One sent to be played once never gets it.")));
+            }
+            if (build.contains(PatchFamily.DM_MEDIA)) {
+                downloads.addPreference(toggle(context, Settings.SAVE_DM_MEDIA, L10n.t("Save chat photos and videos"),
+                        L10n.t("Adds Save to the menu you get by holding a photo or video in a chat.")));
+                downloads.addPreference(toggle(context, Settings.SAVE_DM_MEDIA_NON_EPHEMERAL_ONLY,
+                        L10n.t("Only save non-ephemeral chat media"),
+                        L10n.t("Keeps Save off view-once and replayable photos and videos in chats. Turn off to "
+                                + "show Save on all received chat photos and videos.")));
             }
             if (build.contains(PatchFamily.REEL_DOWNLOAD) || build.contains(PatchFamily.VIDEO_DOWNLOAD)) {
                 downloads.addPreference(toggle(context, Settings.OPEN_IN_PLAYER, L10n.t("Open in another player"),
