@@ -12870,6 +12870,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            // A choice with a picture of what it changes, like Where story buttons sit (#1012), gets its "?".
             DescriptionInfo.bind(view, null, getKey());
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
