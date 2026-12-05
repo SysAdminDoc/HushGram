@@ -1005,9 +1005,9 @@ Turn on Show if a profile follows you to use this choice.	이 옵션을 사용�
 Show it as an icon at the top	상단에 아이콘으로 표시
 # context: Profiles: summary of Show it as an icon at the top. The chip is the Show it as a chip label
 Puts a green check by the menu at the top of the profile when they follow you and a red cross when they don't, instead of the words or the chip. Tap it to see the rest of what Instagram has said about you two.	상대가 나를 팔로우하면 프로필 상단 메뉴 옆에 초록색 체크를, 팔로우하지 않으면 빨간색 X를 문구나 칩 대신 표시합니다. 탭하면 Instagram이 두 사람에 대해 알려준 나머지 정보를 볼 수 있습니다.
-The Add comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	프로필의 다시 게시한 항목에서 연 릴스 아래의 댓글 달기 창입니다. 댓글 버튼은 계속 댓글을 엽니다.
+Hides the Add comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	프로필의 다시 게시한 항목에서 연 릴스 아래의 댓글 달기 창을 숨깁니다. 댓글 버튼은 계속 댓글을 엽니다.
 Hide the comment bar on all reels	모든 릴스의 댓글 창 숨기기
-The Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	릴스 탭을 포함한 모든 릴스 아래의 댓글 달기 창입니다. 댓글 버튼은 계속 댓글을 엽니다.
+Hides the Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	릴스 탭을 포함한 모든 릴스 아래의 댓글 달기 창을 숨깁니다. 댓글 버튼은 계속 댓글을 엽니다.
 Keep the comment bar's space	댓글 창 공간 유지
 Leaves an empty black band where a hidden comment bar was on reels outside the Reels tab, like the ones you open from Explore or a profile, so the reel, its buttons and the seek bar don't move down.	릴스 탭 밖의 릴스, 예를 들어 탐색이나 프로필에서 연 릴스에서 숨긴 댓글 창 자리에 빈 검은 띠를 남겨 릴스와 버튼, 탐색 바가 아래로 내려가지 않게 합니다.
 Adds Copy username, Copy full name and Copy bio to the menu on someone's profile. Each copies the text exactly as the account has it.	다른 사람 프로필의 메뉴에 사용자 이름 복사, 전체 이름 복사, 소개 복사를 추가합니다. 각각 계정에 있는 텍스트를 그대로 복사합니다.

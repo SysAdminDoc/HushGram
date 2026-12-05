@@ -13,6 +13,8 @@ import androidx.annotation.Nullable;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+import app.hushgram.extension.instagram.misc.AccentColor;
+import app.hushgram.extension.instagram.misc.AccentHue;
 import app.hushgram.extension.instagram.settings.pictures.PicturePair;
 import app.hushgram.extension.instagram.settings.pictures.Sketches;
 import app.hushgram.extension.shared.L10n;
@@ -62,14 +64,26 @@ final class SettingPictures {
 
     /**
      * The page's colors as a picture's: the phone's screen is the page, its bezel the hairline between rows,
-     * the quiet shapes the title's color faintly over the page, and the changed part the accent.
+     * the quiet shapes the title's color faintly over the page, the changed part the accent, and the color the
+     * accent setting would give Instagram's blue for that setting's own picture.
      */
     static PicturePair.Palette palette(ScreenColors colors) {
         return new PicturePair.Palette(colors.background, colors.divider,
                 PicturePair.Palette.blend(colors.title, colors.background, 0.16f),
                 PicturePair.Palette.blend(colors.title, colors.background, 0.09f),
                 PicturePair.Palette.blend(colors.title, colors.background, 0.42f),
-                colors.accent, colors.summary);
+                colors.accent, colors.summary, pickedAccent());
+    }
+
+    /**
+     * The color Instagram's blue turns into with the accent setting on: the one in use, else the one picked,
+     * else the first choice's purple (a wallpaper or typed color can't be read with the switch off).
+     */
+    static int pickedAccent() {
+        int shown = AccentColor.shade(PicturePair.Phone.INSTAGRAM_BLUE);
+        if ((shown & 0xffffff) != (PicturePair.Phone.INSTAGRAM_BLUE & 0xffffff)) return shown;
+        AccentHue hue = Utils.settingsReady() ? Settings.ACCENT_HUE.get() : null;
+        return hue != null && hue.fill != 0 ? hue.fill : AccentHue.PURPLE.fill;
     }
 
     /** Instagram's own icons by name, from the app the settings run in, as the glass tab bar's sample finds them. */

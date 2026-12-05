@@ -51,13 +51,24 @@ final class DescriptionInfo {
      * a row of choices, which has no description, so the picture stays a tap away; the row's own text stays in
      * sight then.
      */
-    @SuppressLint("ClickableViewAccessibility") // A screen reader keeps the description shown instead.
     static void bind(View row, @Nullable CharSequence description, @Nullable String key) {
+        bind(row, description, description, key);
+    }
+
+    /**
+     * The same, with [sheet] as the text the help sheet shows under the picture. A greyed-out row passes no
+     * [description], so its line stays in sight to say why it rests, and still has its picture and that line
+     * a tap away: the picture is how a user learns what turning its parent off would give.
+     */
+    @SuppressLint("ClickableViewAccessibility") // A screen reader keeps the description shown instead.
+    static void bind(View row, @Nullable CharSequence description, @Nullable CharSequence sheet,
+                     @Nullable String key) {
         TextView title = row.findViewById(android.R.id.title);
         TextView summary = row.findViewById(android.R.id.summary);
         if (title == null || summary == null) return;
         boolean behind = wanted(row.getContext(), description);
-        if (!behind && !pictured(row.getContext(), key)) {
+        boolean pictured = pictured(row.getContext(), key);
+        if (!behind && !pictured) {
             if (TAG.equals(title.getTag())) {
                 title.setCompoundDrawablesRelative(null, null, null, null);
                 title.setTag(null);
@@ -84,13 +95,24 @@ final class DescriptionInfo {
             title.setCompoundDrawablePadding(dp(title, 6));
             title.setTag(TAG);
         }
+        if (pictured && !title.isEnabled()) keepTappable(title);
         title.setOnTouchListener((view, event) -> {
             if (!onMark((TextView) view, event.getX())) return false;
             if (event.getActionMasked() == MotionEvent.ACTION_UP) {
-                show(view.getContext(), title.getText(), description, key);
+                show(view.getContext(), title.getText(), sheet, key);
             }
             return true;
         });
+    }
+
+    /**
+     * A disabled view never hears its touch listener, and a greyed-out row's bind disables its title with it,
+     * so its "?" would open nothing. The title alone takes touches again, keeping the greyed color it has;
+     * a touch off the "?" still does nothing, as on the rest of the row. The row's next bind sets it back.
+     */
+    private static void keepTappable(TextView title) {
+        title.setTextColor(title.getTextColors().getColorForState(new int[0], title.getCurrentTextColor()));
+        title.setEnabled(true);
     }
 
     /**

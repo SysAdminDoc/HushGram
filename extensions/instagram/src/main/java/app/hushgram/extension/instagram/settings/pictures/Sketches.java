@@ -307,8 +307,13 @@ public final class Sketches {
         for (int at = 0; at < lines; at++) {
             p.text(4, caption + at * 5, at == lines - 1 ? 40 : 74, on ? p.accent : p.line);
         }
-        if (!on) p.text(47, caption + 5, 10, p.block);
+        if (!on) more(p, 47, caption + 5);
         p.feed(caption + lines * 5 + 4, HEIGHT);
+    }
+
+    /** Instagram's "more" at the end of a cut caption, from [left] on [middle], bold in the accent. */
+    static void more(Phone p, float left, float middle) {
+        p.rect(left, middle - 1.6f, left + 13, middle + 1.6f, 1.6f, p.accent);
     }
 
     // Stories.
@@ -316,19 +321,19 @@ public final class Sketches {
     /** Instagram's small rings in the stories row, then bigger ones. */
     private static void storyRingSize(Phone p, boolean on) {
         float radius = on ? 10 : 6.5f;
-        storiesOnHome(p, radius, on ? 4 : 6, on ? p.accent : p.line);
+        storiesOnHome(p, radius, on ? 4 : 6, new int[]{on ? p.accent : p.line}, 1);
     }
 
-    /** The rings in Instagram's colors, then in the one picked. */
+    /** The rings in Instagram's colors, its orange, pink and purple, then in the one picked. */
     private static void storyRingColor(Phone p, boolean on) {
-        storiesOnHome(p, 8, 5, on ? p.accent : p.line);
+        storiesOnHome(p, 8, 5, on ? new int[]{p.accent} : Phone.RING_GRADIENT, 1.4f);
     }
 
-    private static void storiesOnHome(Phone p, float radius, int count, int ring) {
+    private static void storiesOnHome(Phone p, float radius, int count, int[] ring, float thick) {
         p.statusBar(false);
         p.topBar(STATUS);
         float middle = STATUS + 13 + radius;
-        p.stories(middle, radius, count, ring);
+        p.stories(middle, radius, count, ring, thick);
         float tabs = HEIGHT - NAVIGATION - TAB_BAR;
         p.feed(middle + radius + 5, tabs);
         p.tabBar(tabs, false);
@@ -337,9 +342,9 @@ public final class Sketches {
 
     // Layout.
 
-    /** A profile's Follow button and link in Instagram's blue, then in the accent. */
+    /** A profile's Follow button and link in Instagram's own blue, then in the color picked. */
     private static void accentColor(Phone p, boolean on) {
-        int blue = on ? p.accent : p.line;
+        int blue = on ? p.picked : Phone.INSTAGRAM_BLUE;
         p.statusBar(false);
         p.circle(14, 22, 9, p.block);
         for (int stat = 0; stat < 3; stat++) {
@@ -408,13 +413,17 @@ public final class Sketches {
         p.circle(32, seek, 3.8f, p.accent);
     }
 
-    /** A reel to the bottom of the screen, its seek bar a little above the gesture line, then right on it. */
+    /**
+     * A reel to the bottom of the screen, its seek bar well above the gesture line, then just above it with a
+     * small gap left. Drawn thicker than the real bar so the move reads on a phone.
+     */
     private static void seekBarOnGestureLine(Phone p, boolean on) {
-        p.reel(0, HEIGHT, HEIGHT - 20);
+        p.reel(0, HEIGHT, HEIGHT - 26);
         p.statusBar(false);
-        float seek = on ? GESTURE - 3.5f : GESTURE - 12;
-        p.rect(4, seek - 0.7f, WIDTH - 4, seek + 0.7f, 0.7f, p.soft);
-        p.rect(4, seek - 0.7f, 30, seek + 0.7f, 0.7f, p.accent);
+        float seek = on ? GESTURE - 5.5f : GESTURE - 17;
+        p.rect(4, seek - 1.3f, WIDTH - 4, seek + 1.3f, 1.3f, p.soft);
+        p.rect(4, seek - 1.3f, 30, seek + 1.3f, 1.3f, p.accent);
+        p.circle(30, seek, 2.8f, p.accent);
         p.gestureLine(GESTURE, p.line);
     }
 

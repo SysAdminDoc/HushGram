@@ -7,9 +7,11 @@ package app.hushgram.extension.instagram.settings.pictures;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
+import android.graphics.SweepGradient;
 import android.graphics.drawable.Drawable;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -67,8 +69,14 @@ public final class PicturePair extends LinearLayout {
         public final int accent;
         /** The labels under the frames. */
         public final int label;
+        /** The color picked for the app's own accent, for the pictures of that choice. */
+        public final int picked;
 
         public Palette(int screen, int edge, int block, int bar, int line, int accent, int label) {
+            this(screen, edge, block, bar, line, accent, label, accent);
+        }
+
+        public Palette(int screen, int edge, int block, int bar, int line, int accent, int label, int picked) {
             this.screen = screen | 0xff000000;
             this.edge = edge | 0xff000000;
             this.block = block | 0xff000000;
@@ -76,6 +84,7 @@ public final class PicturePair extends LinearLayout {
             this.line = line | 0xff000000;
             this.accent = accent | 0xff000000;
             this.label = label | 0xff000000;
+            this.picked = picked | 0xff000000;
         }
 
         /** [over] laid on [under] at [amount], 0 to 1. */
@@ -303,6 +312,11 @@ public final class PicturePair extends LinearLayout {
         public static final int[] ALL_TABS = {0, 1, 2, 3, 4};
         public static final int[] TABS_BUT_SEARCH = {0, 1, 2, 4};
 
+        /** Instagram's own blue, on its Follow buttons and links, which an accent color replaces. */
+        public static final int INSTAGRAM_BLUE = 0xFF0095F6;
+        /** Instagram's story ring, a sweep through its orange, pink and purple and back. */
+        public static final int[] RING_GRADIENT = {0xFFFA7E1E, 0xFFD62976, 0xFF962FBF, 0xFFFA7E1E};
+
         public final int screen;
         public final int block;
         public final int bar;
@@ -310,6 +324,8 @@ public final class PicturePair extends LinearLayout {
         public final int accent;
         /** The accent laid faintly on the screen: a changed surface that's still a surface. */
         public final int soft;
+        /** The color picked for the app's own accent. */
+        public final int picked;
         private final Canvas canvas;
         private final RectF outer;
         private final RectF inner = new RectF();
@@ -332,6 +348,7 @@ public final class PicturePair extends LinearLayout {
             line = palette.line;
             accent = palette.accent;
             soft = Palette.blend(palette.accent, palette.screen, 0.35f);
+            picked = palette.picked;
         }
 
         /** The bezel and the screen, which everything after is cut to. */
@@ -391,6 +408,20 @@ public final class PicturePair extends LinearLayout {
             paint.setColor(color);
             canvas.drawCircle(x(centerX), y(centerY), (radius - thick / 2f) * scale, paint);
             paint.setStyle(Paint.Style.FILL);
+        }
+
+        /** A ring like {@link #ring} that sweeps through [colors] the way round, starting at its bottom left. */
+        public void gradientRing(float centerX, float centerY, float radius, float thick, int[] colors) {
+            SweepGradient sweep = new SweepGradient(x(centerX), y(centerY), colors, null);
+            Matrix turn = new Matrix();
+            turn.setRotate(135, x(centerX), y(centerY));
+            sweep.setLocalMatrix(turn);
+            paint.setShader(sweep);
+            try {
+                ring(centerX, centerY, radius, thick, Color.BLACK);
+            } finally {
+                paint.setShader(null);
+            }
         }
 
         /** A rounded outline [thick] wide just inside the block it would be. */
@@ -525,11 +556,21 @@ public final class PicturePair extends LinearLayout {
 
         /** The stories row centered on [middle]: [count] photos of [radius] in rings of [ring]. */
         public void stories(float middle, float radius, int count, int ring) {
+            stories(middle, radius, count, new int[]{ring}, 1);
+        }
+
+        /**
+         * The stories row centered on [middle]: [count] photos of [radius] in rings [thick] times Instagram's
+         * width, of one color or sweeping through [ring]'s colors when it has more.
+         */
+        public void stories(float middle, float radius, int count, int[] ring, float thick) {
             float step = radius * 2 + 4;
+            float width = Math.max(1.1f, radius * 0.18f) * thick;
             for (int story = 0; story < count; story++) {
                 float center = 4 + radius + story * step;
-                ring(center, middle, radius, Math.max(1.1f, radius * 0.18f), ring);
-                circle(center, middle, radius * 0.72f, block);
+                if (ring.length == 1) ring(center, middle, radius, width, ring[0]);
+                else gradientRing(center, middle, radius, width, ring);
+                circle(center, middle, Math.min(radius * 0.72f, radius - width - 0.6f), block);
             }
         }
 

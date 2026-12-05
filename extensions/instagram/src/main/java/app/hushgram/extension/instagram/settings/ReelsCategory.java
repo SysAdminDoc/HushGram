@@ -216,11 +216,11 @@ final class ReelsCategory {
                             + "their faces, the comment shown under a reel and the row of friends who saw it. Comments "
                             + "are still a tap away.")));
             reels.add(toggle(context, Settings.HIDE_REEL_COMMENT_BAR, L10n.t("Hide the comment bar on reposted reels"),
-                    L10n.t("The Add comment bar under a reel you open from a profile's reposts. The comment button "
-                            + "still opens the comments.")));
-            reels.add(toggle(context, Settings.HIDE_REEL_COMMENT_BAR_EVERYWHERE, L10n.t("Hide the comment bar on all reels"),
-                    L10n.t("The Add a comment bar under every reel, including the ones in the Reels tab. The comment "
+                    L10n.t("Hides the Add comment bar under a reel you open from a profile's reposts. The comment "
                             + "button still opens the comments.")));
+            reels.add(toggle(context, Settings.HIDE_REEL_COMMENT_BAR_EVERYWHERE, L10n.t("Hide the comment bar on all reels"),
+                    L10n.t("Hides the Add a comment bar under every reel, including the ones in the Reels tab. The "
+                            + "comment button still opens the comments.")));
             reels.add(toggle(context, Settings.KEEP_REEL_COMMENT_BAR_SPACE, L10n.t("Keep the comment bar's space"),
                     L10n.t("Leaves an empty black band where a hidden comment bar was on reels outside the Reels tab, "
                             + "like the ones you open from Explore or a profile, so the reel, its buttons and the seek "

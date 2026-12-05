@@ -999,9 +999,9 @@ Turn on Show if a profile follows you to use this choice.	เปิด "แส�
 Show it as an icon at the top	แสดงเป็นไอคอนด้านบน
 # context: Profiles: summary of Show it as an icon at the top. The chip is the Show it as a chip label
 Puts a green check by the menu at the top of the profile when they follow you and a red cross when they don't, instead of the words or the chip. Tap it to see the rest of what Instagram has said about you two.	แสดงเครื่องหมายถูกสีเขียวข้างเมนูด้านบนของโปรไฟล์เมื่อบัญชีนั้นติดตามคุณ และเครื่องหมายกากบาทสีแดงเมื่อไม่ได้ติดตาม แทนข้อความหรือชิป แตะเพื่อดูข้อมูลอื่นที่ Instagram บอกเกี่ยวกับคุณทั้งสอง
-The Add comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	แถบ "เพิ่มความคิดเห็น" ใต้รีลส์ที่คุณเปิดจากการโพสต์ซ้ำของโปรไฟล์ ปุ่มความคิดเห็นจะยังคงเปิดความคิดเห็นได้ตามเดิม
+Hides the Add comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	ซ่อนแถบ "เพิ่มความคิดเห็น" ใต้รีลส์ที่คุณเปิดจากการโพสต์ซ้ำของโปรไฟล์ ปุ่มความคิดเห็นจะยังคงเปิดความคิดเห็นได้ตามเดิม
 Hide the comment bar on all reels	ซ่อนแถบความคิดเห็นในรีลส์ทั้งหมด
-The Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	แถบ "เพิ่มความคิดเห็น" ใต้ทุกรีลส์ รวมถึงรีลส์ในแท็บรีลส์ด้วย ปุ่มความคิดเห็นจะยังคงเปิดความคิดเห็นได้ตามเดิม
+Hides the Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	ซ่อนแถบ "เพิ่มความคิดเห็น" ใต้ทุกรีลส์ รวมถึงรีลส์ในแท็บรีลส์ด้วย ปุ่มความคิดเห็นจะยังคงเปิดความคิดเห็นได้ตามเดิม
 Keep the comment bar's space	เว้นพื้นที่ของแถบความคิดเห็นไว้
 Leaves an empty black band where a hidden comment bar was on reels outside the Reels tab, like the ones you open from Explore or a profile, so the reel, its buttons and the seek bar don't move down.	เว้นแถบสีดำว่างไว้ตรงจุดที่เคยมีแถบความคิดเห็นที่ถูกซ่อนในรีลส์นอกแท็บรีลส์ เช่นรีลส์ที่คุณเปิดจากสำรวจหรือโปรไฟล์ เพื่อไม่ให้รีลส์ ปุ่มต่างๆ และแถบเลื่อนเวลาเลื่อนลงไปด้านล่าง
 Adds Copy username, Copy full name and Copy bio to the menu on someone's profile. Each copies the text exactly as the account has it.	เพิ่ม "คัดลอกชื่อผู้ใช้" "คัดลอกชื่อเต็ม" และ "คัดลอกประวัติ" ในเมนูบนโปรไฟล์ของผู้อื่น โดยแต่ละรายการจะคัดลอกข้อความตามที่บัญชีนั้นระบุไว้ทุกประการ

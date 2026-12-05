@@ -213,8 +213,7 @@ public class SettingPicturesTest {
                     String key = row.getKey();
                     if (key == null || row.getTitle() == null) continue;
                     if (!SettingPictures.has(key)) {
-                        if (!(row instanceof TwoStatePreference) || !row.isEnabled()
-                                || TextUtils.isEmpty(row.getSummary())) continue;
+                        if (!(row instanceof TwoStatePreference) || TextUtils.isEmpty(row.getSummary())) continue;
                         TextView name = render(row).findViewById(android.R.id.title);
                         assertFalse(title + ": " + row.getTitle() + " has no picture, so no ? with the lines shown",
                                 badged(name));
@@ -223,7 +222,7 @@ public class SettingPicturesTest {
                     }
                     assertNotNull(key + " is a setting", Setting.getSettingFromPath(key));
                     found.add(key);
-                    if (!row.isEnabled()) continue;
+                    // A greyed-out row keeps its "?" too: the picture shows what turning its parent off gives.
                     View view = render(row);
                     TextView name = view.findViewById(android.R.id.title);
                     TextView summary = view.findViewById(android.R.id.summary);
@@ -249,6 +248,47 @@ public class SettingPicturesTest {
         assertEquals("every picture's row is on a page", new TreeSet<>(Sketches.keys()), found);
         assertEquals("every picture opens from its row's ?", new TreeSet<>(Sketches.keys()), opened);
         assertTrue("only " + plain + " plain switches checked", plain > 20);
+    }
+
+    /**
+     * Tab bar corners and Material look rest, greyed, while Liquid glass look is on. Each keeps its "?" with the
+     * descriptions shown and behind the badges, its line stays in sight, and the "?" opens its picture: the
+     * picture is how a user learns what turning Liquid glass look off would give them.
+     */
+    @Test public void aSketchedRowGreyedByItsParentKeepsItsQuestionMark() throws Exception {
+        Settings.GLASS_TAB_BAR.save(true);
+        Settings.GLASS_TAB_BAR_LIQUID.save(true);
+        for (boolean behind : new boolean[]{false, true}) {
+            Settings.DESCRIPTIONS_BEHIND_INFO.save(behind);
+            openDialog();
+            openPage("Liquid glass");
+            Set<String> greyed = new TreeSet<>();
+            for (Preference row : drawnRows()) {
+                String key = row.getKey();
+                if (!Settings.GLASS_TAB_BAR_MATERIAL.key.equals(key) && !Settings.GLASS_TAB_BAR_CORNERS.key.equals(key)) {
+                    continue;
+                }
+                String name = row.getTitle() + (behind ? " (behind)" : " (shown)");
+                assertFalse(name + " rests while Liquid glass look is on", row.isEnabled());
+                View view = render(row);
+                TextView title = view.findViewById(android.R.id.title);
+                assertTrue(name + " keeps its ? while greyed", badged(title));
+                assertEquals(name + ": its line says why, in sight", View.VISIBLE,
+                        view.findViewById(android.R.id.summary).getVisibility());
+                assertFalse("the start of the title is the row's", DescriptionInfo.onMark(title, 1));
+                assertTrue(name + "'s ? takes the tap while greyed", press(title, title.getWidth() - 2));
+                ShadowLooper.idleMainLooper();
+                AlertDialog sheet = ShadowAlertDialog.getLatestAlertDialog();
+                assertNotNull(name + "'s ? opens the sheet", sheet);
+                assertSheet(sheet, row.getTitle().toString(),
+                        row instanceof TwoStatePreference ? row.getSummary().toString() : null);
+                sheet.dismiss();
+                ShadowAlertDialog.reset();
+                greyed.add(key);
+            }
+            assertEquals("both greyed rows checked", 2, greyed.size());
+            closeDialog();
+        }
     }
 
     /** The sheet [sheet] for a row titled [title]: its picture between the title and [text], or no text. */
@@ -450,6 +490,51 @@ public class SettingPicturesTest {
                     Math.abs(luminance(palette.line) - luminance(palette.screen))
                             > Math.abs(luminance(palette.block) - luminance(palette.screen)));
         }
+    }
+
+    /** The pixel of a 168 px wide [frame] at ([x], [y]) in the sketch's screen units. */
+    private static int pixelAt(Bitmap frame, float x, float y) {
+        float scale = frame.getWidth() / (PicturePair.Phone.WIDTH + 6);
+        return frame.getPixel(Math.round((3 + x) * scale), Math.round((3 + y) * scale));
+    }
+
+    /**
+     * Accent color replaces Instagram's blue, so Off draws the parts it colors (the Follow button, a link) in
+     * that blue, #0095F6, and On in the color picked instead, in every look.
+     */
+    @Test public void accentColorOffShowsInstagramsBlue() {
+        Sketches.Sketch sketch = Sketches.of(Settings.ACCENT_COLOR.key);
+        for (ScreenColors look : new ScreenColors[]{ScreenColors.DEFAULT, ScreenColors.LIGHT, ScreenColors.BLACK}) {
+            PicturePair.Palette palette = SettingPictures.palette(look);
+            int off = pixelAt(frame(sketch, false, palette, null), 42, 56.5f);
+            int on = pixelAt(frame(sketch, true, palette, null), 42, 56.5f);
+            assertEquals("Off's Follow button is Instagram's blue", 0xFF0095F6, off);
+            assertTrue("On's is another color: " + Integer.toHexString(on), distance(on, 0xFF0095F6) > 120);
+            assertTrue("and not a grey: " + Integer.toHexString(on), saturation(on) > 0.4f);
+        }
+    }
+
+    /** Ring color's first frame draws Instagram's ring gradient through its orange, pink and purple. */
+    @Test public void ringColorOffShowsInstagramsGradient() {
+        Sketches.Sketch sketch = Sketches.of(Settings.STORY_RING_COLOR.key);
+        for (ScreenColors look : new ScreenColors[]{ScreenColors.DEFAULT, ScreenColors.LIGHT}) {
+            Bitmap off = frame(sketch, false, SettingPictures.palette(look), null);
+            for (int stop : new int[]{0xFFFA7E1E, 0xFFD62976, 0xFF962FBF}) {
+                int near = 0;
+                for (int y = 0; y < off.getHeight(); y++) {
+                    for (int x = 0; x < off.getWidth(); x++) {
+                        if (distance(off.getPixel(x, y), stop) < 60) near++;
+                    }
+                }
+                assertTrue("Off's rings hold " + Integer.toHexString(stop) + ": " + near + " px", near >= 10);
+            }
+        }
+    }
+
+    private static float saturation(int color) {
+        float[] hsv = new float[3];
+        Color.colorToHSV(color, hsv);
+        return hsv[1];
     }
 
     private static double luminance(int color) {
