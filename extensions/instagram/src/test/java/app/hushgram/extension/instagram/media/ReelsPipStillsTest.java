@@ -5,6 +5,7 @@
 package app.hushgram.extension.instagram.media;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
@@ -32,6 +33,7 @@ import org.robolectric.annotation.Config;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -73,6 +75,8 @@ public class ReelsPipStillsTest {
     private final List<Rational> shapes = new ArrayList<>();
     private Activity shapedOn;
     private boolean refuseShapes;
+    /** Whether the screen shows as the small window. A test activity never does, so tests say so. */
+    private boolean inWindow;
     private Activity screen;
     private final Object bindLambda = new Object();
     private final Object bindScope = new Object();
@@ -145,6 +149,11 @@ public class ReelsPipStillsTest {
                 if (refuseShapes) throw new IllegalArgumentException("Aspect ratio is too extreme");
                 shapes.add(ratio);
                 shapedOn = on;
+            }
+
+            @Override
+            public boolean inWindow(Activity on) {
+                return inWindow;
             }
         };
         ReelsPipStills.workForTests = Runnable::run;
@@ -492,6 +501,80 @@ public class ReelsPipStillsTest {
         assertNull("the photo still shows", instagramBindsReel(photoReel));
         String report = String.join("\n", HookStatus.report());
         assertTrue(report, !report.contains(ReelsPipStills.HOOK));
+    }
+
+    // ---- Sound under a photo (#1006) ----
+
+    /**
+     * Going from a video to a photo, Instagram starts the player it had again: it's paused once its
+     * start is done, and Play in the window plays nothing over the photo.
+     */
+    @Test
+    public void aVideoStartingUnderAPhotoIsPaused() {
+        SettingsPauseForTests.Players players = SettingsPauseForTests.install();
+        try {
+            inWindow = true;
+            Object video = new Object();
+            assertNull(instagramBindsReel(reel(1, "https://scontent.cdninstagram.com/photo.jpg")));
+            players.start(video);
+            assertTrue("its start goes through first", players.isPlaying(video));
+            idle();
+            assertFalse(players.isPlaying(video));
+            assertEquals(Collections.singletonList(video), players.paused);
+            String report = String.join("\n", HookStatus.report());
+            assertTrue(report, report.contains(ReelsPipStills.COUNT_QUIET + " 1"));
+
+            ReelsPipButtons.playTapped();
+            assertTrue("the reel before stays quiet", players.played.isEmpty());
+        } finally {
+            SettingsPauseForTests.forget();
+            ReelsPipButtons.resetForTests();
+        }
+    }
+
+    /** What still plays once a photo's bind is done is paused then too. */
+    @Test
+    public void whatStillPlaysAfterAPhotosBindIsPaused() {
+        inWindow = true;
+        instagramBindsReel(reel(1, "https://scontent.cdninstagram.com/photo.jpg"));
+        assertEquals(Arrays.asList("fetch https://scontent.cdninstagram.com/photo.jpg", "pause"), events);
+        idle();
+        assertEquals(Arrays.asList("fetch https://scontent.cdninstagram.com/photo.jpg", "pause", "pause"), events);
+    }
+
+    /** A video reel, a carousel's video page, a screen that isn't the window or the switch off keep a video playing. */
+    @Test
+    public void aVideoStartingOverAVideoOrOutsideTheWindowPlays() {
+        SettingsPauseForTests.Players players = SettingsPauseForTests.install();
+        try {
+            Object video = new Object();
+            instagramBindsReel(reel(1, "https://scontent.cdninstagram.com/photo.jpg"));
+            players.start(video);
+            idle();
+            assertTrue("not the small window", players.isPlaying(video));
+
+            inWindow = true;
+            Object reel = reel(2, null);
+            assertSame(reel, instagramBindsReel(reel));
+            players.start(video);
+            idle();
+            assertTrue("a video reel", players.isPlaying(video));
+
+            Object pages = carousel(page(2, "https://scontent.cdninstagram.com/1.jpg"), page(1, "https://scontent.cdninstagram.com/2.jpg"));
+            assertSame(pages, instagramBindsReel(pages));
+            players.start(video);
+            idle();
+            assertTrue("a carousel's video page", players.isPlaying(video));
+
+            instagramBindsReel(reel(1, "https://scontent.cdninstagram.com/photo.jpg"));
+            Settings.REELS_PIP_STILLS.save(false);
+            players.start(video);
+            idle();
+            assertTrue("the switch off", players.isPlaying(video));
+            assertTrue(players.paused.isEmpty());
+        } finally {
+            SettingsPauseForTests.forget();
+        }
     }
 
     // ---- Helpers ----

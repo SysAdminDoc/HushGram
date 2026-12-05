@@ -56,6 +56,11 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * carousel gets dots for its pages over whatever shows. A carousel's video page plays: the bind asks
  * {@link #page} which page's video to play, Instagram's own read of a carousel's page.
  *
+ * <p>Going from a video reel to a photo, the window kept playing the video's sound under the photo
+ * (#1006): Instagram starts the player it had again after the bind. While a picture shows, a video
+ * starting is paused once its start is done ({@link #started}), and so is one still playing once the
+ * photo's bind is done, and the window's Play plays nothing ({@link ReelsPipButtons}).
+ *
  * <p>Instagram's Previous and Next in the window go a reel back or on. The patch has their receiver
  * ask {@link #skip} first, and on a carousel with a page that way, the window turns to it, binding
  * again for a video page, and the reel stays. Past the last page, or before the first, Instagram
@@ -70,6 +75,8 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  */
 public final class ReelsPipStills {
     static final String HOOK = "photos in the reels window";
+    /** What a video kept quiet under a photo in the window is counted under (#1006). */
+    static final String COUNT_QUIET = "videos paused under a photo in the window";
 
     /** Instagram's {@code media_type} for a photo, a video and a carousel. */
     static final int PHOTO = 1;
@@ -126,6 +133,11 @@ public final class ReelsPipStills {
 
         /** Sets the window's shape. */
         void shape(Activity screen, Rational ratio);
+
+        /** Whether [screen] shows as the small window. */
+        default boolean inWindow(Activity screen) {
+            return screen.isInPictureInPictureMode();
+        }
     }
 
     /** Tests read a model's type through this instead of the patch-written {@link #mediaType}. */
@@ -162,6 +174,8 @@ public final class ReelsPipStills {
         final boolean carousel;
         int count;
         int at;
+        /** Whether a page's picture shows, not a video page. Read by player starts off the main thread. */
+        volatile boolean picture;
 
         Shown(View layout, Object media, boolean carousel, int count) {
             this.layout = new WeakReference<>(layout);
@@ -266,6 +280,8 @@ public final class ReelsPipStills {
             }
             draw(layout, now, page, reels);
             pause();
+            // Once Instagram's bind is done too: a player that was still getting going missed the pause (#1006).
+            Utils.runOnMainThread(ReelsPipStills::quietUnderPicture);
             int at = now.at;
             Logger.printDebug(() -> "ReelsPipStills: the window shows page " + at + " of " + count);
             return null;
@@ -319,6 +335,59 @@ public final class ReelsPipStills {
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.BACKGROUND_PLAY, HOOK, t);
             return 0;
+        }
+    }
+
+    /**
+     * From {@link BackgroundPlay#started}: a video starting while the window shows a photo's picture
+     * is the reel before's player, which Instagram's window starts again after its bind, so its sound
+     * went on under the photo (#1006). It's paused once its start is done.
+     */
+    static void started(Object player) {
+        try {
+            if (player == null || !stillsOn() || !showsPicture()) return;
+            Utils.runOnMainThread(() -> quiet(player));
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.BACKGROUND_PLAY, HOOK, t);
+        }
+    }
+
+    /**
+     * Whether the small window shows a photo's picture, or a carousel's photo page, right now: the
+     * view it lays the picture over is still in the window, and the screen shows as the window.
+     */
+    static boolean showsPicture() {
+        Shown now;
+        synchronized (LOCK) {
+            now = shown;
+        }
+        if (now == null || !now.picture) return false;
+        View layout = now.layout.get();
+        Activity screen = layout != null && layout.isAttachedToWindow() ? screenOf(layout.getContext()) : null;
+        if (screen == null) return false;
+        Window window = windowForTests;
+        return window != null ? window.inWindow(screen) : screen.isInPictureInPictureMode();
+    }
+
+    /** Pauses [player], when a picture still shows. */
+    private static void quiet(Object player) {
+        try {
+            if (!stillsOn() || !showsPicture() || !BackgroundPlay.playingNow(player)) return;
+            // Instagram's own pause, the one the window's Pause uses.
+            BackgroundPlay.pauseUnderSettings(player);
+            HookStatus.counted(FamilyNames.BACKGROUND_PLAY, COUNT_QUIET);
+            Logger.printDebug(() -> "ReelsPipStills: paused a video that started under the window's picture");
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.BACKGROUND_PLAY, HOOK, t);
+        }
+    }
+
+    /** Pauses what still plays once a photo's bind is done, when its picture still shows. */
+    private static void quietUnderPicture() {
+        try {
+            if (stillsOn() && showsPicture()) pause();
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.BACKGROUND_PLAY, HOOK, t);
         }
     }
 
@@ -471,6 +540,7 @@ public final class ReelsPipStills {
 
     /** Lays [page]'s picture over [layout], or nothing for a video page, and the dots of a carousel. */
     private static void draw(View layout, Shown now, @Nullable Object page, Reels reels) {
+        now.picture = page != null;
         if (!(layout instanceof ViewGroup)) return;
         Slides slides = slides((ViewGroup) layout, true);
         if (slides == null) return;

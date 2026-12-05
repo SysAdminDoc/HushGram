@@ -329,6 +329,7 @@ public final class BackgroundPlay {
             if (ours) Utils.runOnMainThread(() -> afterStart(player, place, true));
             SettingsPause.started(player);
             ReelsPipButtons.started(player);
+            ReelsPipStills.started(player);
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.BACKGROUND_PLAY, "player start", t);
         }

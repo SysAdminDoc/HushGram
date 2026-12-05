@@ -199,7 +199,10 @@ public final class ReelsPipButtons {
         redraw();
     }
 
-    /** Play in the window: plays what its Pause paused, or the newest video, and the button turns into Pause. */
+    /**
+     * Play in the window: plays what its Pause paused, or the newest video, and the button turns into
+     * Pause. While the window shows a photo it plays nothing, as every player is another reel's (#1006).
+     */
     static void playTapped() {
         List<Object> again = new ArrayList<>();
         synchronized (LOCK) {
@@ -209,7 +212,10 @@ public final class ReelsPipButtons {
             }
             forgetPausedLocked();
         }
-        if (again.isEmpty()) {
+        if (ReelsPipStills.showsPicture()) {
+            // A photo shows: any player is the reel before's, and its sound doesn't go with the photo (#1006).
+            again.clear();
+        } else if (again.isEmpty()) {
             List<Object> recent = BackgroundPlay.recentPlayers();
             if (!recent.isEmpty()) again.add(recent.get(0));
         }
