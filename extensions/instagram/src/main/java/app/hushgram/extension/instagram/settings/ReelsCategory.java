@@ -621,6 +621,9 @@ final class ReelsCategory {
                             + "Instagram's menu. Tap one to use it. Tap anywhere else or press Back to close them. "
                             + "When they close, the reel plays again, unless you'd paused it before. A menu with "
                             + "more than the buttons can show opens as before.")));
+            reels.add(toggle(context, Settings.REEL_NO_LONG_PRESS_MENU, L10n.t("No menu on a long press"),
+                    L10n.t("Holding a reel no longer opens Instagram's menu. Holding its edge still plays it at 2x, "
+                            + "and Floating buttons on a long press still shows its buttons when it's on.")));
         }
         if (!reels.isEmpty()) {
             PreferenceCategory section = category(screen, L10n.t("Reels"), SettingsIcons.REELS,

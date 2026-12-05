@@ -69,6 +69,10 @@ public final class ReelLongPress {
     private static MotionEvent lastAsked;
     private static long lastDown;
     private static boolean lastAnswer;
+    /** When the last long press went on to Instagram, by uptime; {@link #NEVER_SEEN} when the last one was dropped. */
+    private static long wentOnAt = NEVER_SEEN;
+    /** How long after a long press went on the sheet it opens may come up and still be that long press's. */
+    static final long SHEET_FOLLOWS_MS = 1000;
 
     private ReelLongPress() {
     }
@@ -171,11 +175,28 @@ public final class ReelLongPress {
                 lastAsked = down;
                 lastDown = downTime;
                 lastAnswer = answer;
+                wentOnAt = answer ? NEVER_SEEN : SystemClock.uptimeMillis();
             }
             return answer;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_TAP_AND_VOLUME, HOOK, failure);
             return false;
+        }
+    }
+
+    /**
+     * True when a reel's long press went on to Instagram less than {@link #SHEET_FOLLOWS_MS} ago and no
+     * finger went down since, so a sheet showing now is the one that long press opens (#187). A long press
+     * {@link #stale} dropped, a newer touch, or a sheet that comes later (from the three dots, say) isn't.
+     */
+    static boolean pressing() {
+        synchronized (LOCK) {
+            if (lastAsked == null || lastAnswer || wentOnAt == NEVER_SEEN) return false;
+            if (SystemClock.uptimeMillis() - wentOnAt > SHEET_FOLLOWS_MS) return false;
+            for (int at = 0; at < KEPT; at++) {
+                if (used[at] && downs[at] > lastDown) return false;
+            }
+            return true;
         }
     }
 
@@ -233,6 +254,7 @@ public final class ReelLongPress {
             lastAsked = null;
             lastDown = 0;
             lastAnswer = false;
+            wentOnAt = NEVER_SEEN;
         }
     }
 }

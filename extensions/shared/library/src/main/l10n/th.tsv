@@ -3750,3 +3750,7 @@ Adds Save to the menu you get by holding a photo or video in a chat. One sent to
 Keep the tab bar on Search reels	คงแถบแท็บไว้ในรีลส์จากการค้นหา
 # context: Reels settings: switch description
 A reel you open from Search or Explore plays with the tab bar under it, and its seek bar sits above the bar.	รีลส์ที่คุณเปิดจากการค้นหาหรือสำรวจจะเล่นโดยมีแถบแท็บอยู่ด้านล่าง และแถบเลื่อนเวลาอยู่เหนือแถบนั้น
+# context: Reels settings: a switch, a long press on a reel no longer opens Instagram's long press menu (#187)
+No menu on a long press	ไม่เปิดเมนูเมื่อกดค้าง
+# context: Summary of No menu on a long press; Instagram's menu is the one a long press on a reel opens, Floating buttons on a long press is the switch of that name, keep its translation (#187)
+Holding a reel no longer opens Instagram's menu. Holding its edge still plays it at 2x, and Floating buttons on a long press still shows its buttons when it's on.	การกดค้างที่รีลส์จะไม่เปิดเมนูของ Instagram อีกต่อไป การแตะขอบค้างไว้ยังเล่นที่ 2x ได้ และปุ่มลอยเมื่อกดค้างยังแสดงปุ่มเมื่อเปิดอยู่

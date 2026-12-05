@@ -60,6 +60,7 @@ public final class LongPressButtons {
     static final String HOOK = "reel long press";
     static final String SHOWN = "long press buttons shown";
     static final String KEPT = "long press sheet kept";
+    static final String SHUT = "long press menus kept shut";
 
     /** What {@link #rowKind} answers. */
     static final int UNKNOWN = 0;
@@ -248,24 +249,14 @@ public final class LongPressButtons {
 
     /**
      * The hook, first thing in the Reels long press sheet's show. True when the buttons came up in its
-     * place, so the sheet doesn't; false leaves the sheet to Instagram. Never throws.
+     * place, or No menu on a long press kept it shut, so the sheet doesn't; false leaves the sheet to
+     * Instagram. Never throws.
      */
     public static boolean show(@Nullable Object presenter, @Nullable Context context) {
         try {
-            if (presenter == null || context == null || !picked()) return false;
-            Activity activity = activityOf(context);
-            if (activity == null || activity.isFinishing()) return false;
-            Object config = sheetConfig(presenter);
-            List<Button> buttons = config == null ? null : buttons(config, activity);
-            if (buttons == null) {
-                HookStatus.counted(FamilyNames.REEL_TAP_AND_VOLUME, KEPT);
-                return false;
-            }
-            long shown = SystemClock.uptimeMillis();
-            open(activity, buttons, downX, downY, () -> closeSheet(config, shown));
-            HookStatus.counted(FamilyNames.REEL_TAP_AND_VOLUME, SHOWN);
-            Logger.printDebug(() -> "Long press buttons: showing " + buttons.size() + " buttons in place of Instagram's sheet");
-            return true;
+            if (presenter == null || context == null || !Utils.settingsReady() || HushgramPause.isPaused()) return false;
+            if (Settings.REEL_LONG_PRESS_BUTTONS.get() && buttonsShown(presenter, context)) return true;
+            return keptShut(presenter);
         } catch (Throwable failure) {
             Overlay left = showing;
             if (left != null) left.drop();
@@ -274,8 +265,38 @@ public final class LongPressButtons {
         }
     }
 
-    private static boolean picked() {
-        return Utils.settingsReady() && !HushgramPause.isPaused() && Settings.REEL_LONG_PRESS_BUTTONS.get();
+    /** Brings the buttons up in the sheet's place; false when they can't, so the sheet shows. */
+    private static boolean buttonsShown(Object presenter, Context context) {
+        Activity activity = activityOf(context);
+        if (activity == null || activity.isFinishing()) return false;
+        Object config = sheetConfig(presenter);
+        List<Button> buttons = config == null ? null : buttons(config, activity);
+        if (buttons == null) {
+            HookStatus.counted(FamilyNames.REEL_TAP_AND_VOLUME, KEPT);
+            return false;
+        }
+        long shown = SystemClock.uptimeMillis();
+        open(activity, buttons, downX, downY, () -> closeSheet(config, shown));
+        HookStatus.counted(FamilyNames.REEL_TAP_AND_VOLUME, SHOWN);
+        Logger.printDebug(() -> "Long press buttons: showing " + buttons.size() + " buttons in place of Instagram's sheet");
+        return true;
+    }
+
+    /**
+     * No menu on a long press (#187): the sheet a reel's long press opens stays shut, and Instagram hears
+     * it closed, the way the buttons tell it, so the reel plays on. A sheet that doesn't follow a long
+     * press on a reel ({@link ReelLongPress#pressing}) opens as before.
+     */
+    private static boolean keptShut(Object presenter) {
+        if (!Settings.REEL_NO_LONG_PRESS_MENU.get() || !ReelLongPress.pressing()) return false;
+        Object config = sheetConfig(presenter);
+        if (config != null) {
+            long shown = SystemClock.uptimeMillis();
+            Utils.runOnMainThread(() -> closeSheet(config, shown));
+        }
+        HookStatus.counted(FamilyNames.REEL_TAP_AND_VOLUME, SHUT);
+        Logger.printDebug(() -> "Long press buttons: kept Instagram's long press menu shut");
+        return true;
     }
 
     @Nullable

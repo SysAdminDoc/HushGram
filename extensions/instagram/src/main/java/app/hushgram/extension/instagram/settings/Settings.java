@@ -6183,6 +6183,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_reel_long_press_buttons", FALSE);
 
     /**
+     * A long press on a reel no longer opens Instagram's long press sheet (#187,
+     * {@link app.hushgram.extension.instagram.reels.LongPressButtons}). Holding a reel's edge still plays it at 2x,
+     * and with {@link #REEL_LONG_PRESS_BUTTONS} on its buttons still come up. A sheet opened any other way opens as
+     * before. Off to start.
+     */
+    public static final BooleanSetting REEL_NO_LONG_PRESS_MENU =
+            new BooleanSetting("hushgram_reel_no_long_press_menu", FALSE);
+
+    /**
      * A reel opened from a post on Home starts with its sound on, through Instagram's own audio
      * state, when the phone's ringer is on and its volume is up, and Home is muted again on the way
      * back ({@link app.hushgram.extension.instagram.reels.ReelSound}). Off to start.

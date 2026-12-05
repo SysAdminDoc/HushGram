@@ -13,7 +13,9 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.os.SystemClock;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -57,18 +59,22 @@ public class LongPressButtonsTest {
     @Before
     public void clean() {
         Settings.REEL_LONG_PRESS_BUTTONS.resetToDefault();
+        Settings.REEL_NO_LONG_PRESS_MENU.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
         LongPressButtons.forget();
         ReelTapAndVolume.forget();
+        ReelLongPress.forget();
     }
 
     @After
     public void restore() {
         LongPressButtons.forget();
         ReelTapAndVolume.forget();
+        ReelLongPress.forget();
         Settings.REEL_LONG_PRESS_BUTTONS.resetToDefault();
+        Settings.REEL_NO_LONG_PRESS_MENU.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -381,6 +387,51 @@ public class LongPressButtonsTest {
 
             SettingsContextRule.withoutContext(() -> assertFalse("not ready", LongPressButtons.show(presenter, activity)));
             assertNull(LongPressButtons.showing());
+        }
+    }
+
+    /**
+     * #187: with No menu on a long press on, the sheet a reel's long press opens stays shut, with Floating
+     * buttons off or with buttons it can't draw, and the count says so. Off, paused, before the settings
+     * are ready, or a sheet that comes long after the long press (the three dots) opens as before.
+     */
+    @Test
+    public void noMenuKeepsTheLongPressSheetShut() {
+        try (ActivityController<Activity> controller = screen()) {
+            Activity activity = controller.get();
+            Object presenter = new Object();
+            long down = SystemClock.uptimeMillis();
+            MotionEvent press = MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, 160, 400, 0);
+            try {
+                ReelLongPress.finger(activity, press);
+                assertFalse("the finger is down, so the long press goes on", ReelLongPress.stale(new Object(), press));
+
+                assertFalse("Settings.REEL_NO_LONG_PRESS_MENU starts off", Settings.REEL_NO_LONG_PRESS_MENU.get());
+                assertFalse("off", LongPressButtons.show(presenter, activity));
+                assertFalse(HookStatus.report().toString(), HookStatus.report().toString().contains(LongPressButtons.SHUT));
+
+                Settings.REEL_NO_LONG_PRESS_MENU.save(true);
+                assertTrue("on, the sheet stays shut", LongPressButtons.show(presenter, activity));
+                assertNull("and no buttons come up", LongPressButtons.showing());
+                assertTrue(HookStatus.report().toString(), HookStatus.report().toString().contains(LongPressButtons.SHUT + " 1"));
+
+                Settings.REEL_LONG_PRESS_BUTTONS.save(true);
+                assertTrue("buttons it can't draw leave it shut too", LongPressButtons.show(presenter, activity));
+                assertTrue(HookStatus.report().toString(), HookStatus.report().toString().contains(LongPressButtons.KEPT));
+
+                BaseSettings.PAUSED.save(true);
+                PauseForTests.pause(HushgramPause.Reason.SWITCH);
+                assertFalse("paused", LongPressButtons.show(presenter, activity));
+                BaseSettings.PAUSED.save(false);
+                PauseForTests.resume();
+
+                SettingsContextRule.withoutContext(() -> assertFalse("not ready", LongPressButtons.show(presenter, activity)));
+
+                idle(ReelLongPress.SHEET_FOLLOWS_MS + 1);
+                assertFalse("a sheet long after the long press opens", LongPressButtons.show(presenter, activity));
+            } finally {
+                press.recycle();
+            }
         }
     }
 
