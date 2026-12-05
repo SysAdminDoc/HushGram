@@ -7,6 +7,7 @@ package app.hushgram.extension.instagram.misc;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
+import android.graphics.Rect;
 import android.graphics.SurfaceTexture;
 import android.os.Build;
 import android.os.Bundle;
@@ -76,6 +77,14 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * is dropped, at 120 Hz they rarely do. When the display's modes can't be read it asks for Android's
  * high category instead.
  *
+ * <p>One window has one refresh rate, so it follows one video: the one playing with the most of it on
+ * the screen ({@link #onScreen}). Instagram keeps the next and previous reels' players going above and
+ * below the one playing, and every video it found used to decide the window's rate: with both switches
+ * on, an S22's window went back and forth between 96 and 120 Hz under a 48 fps reel as a 50 fps reel
+ * readied off the screen (#868). With Match the video's frame rate alone, only that video's view asks
+ * for its rate too, so two rates never pull one window apart. A video's rate also keeps through a loop
+ * and through frames shown a refresh late ({@link #HOLD}).
+ *
  * <p>Once a video's frames stop (paused, scrolled away), the view goes, the activity pauses or
  * closes, both switches are off or HushGram is paused, the view's request goes back to the
  * default and the window gets back what it held before, the fastest mode while Use the highest
@@ -107,6 +116,12 @@ public final class VideoFrameRate {
     static final float[] RATES = {24f, 25f, 30f, 48f, 50f, 60f};
     /** How far, as a share of it, a measured rate may be from the nearest usual one. */
     static final float TOLERANCE = 0.08f;
+    /**
+     * How far, as a share of it, a rate read over a whole {@link #WINDOW} may be from the rate a video
+     * settled on and leave it there. 48 and 50 fps, and 24 and 25, are about 4% apart, and a window
+     * whose first frame came two refreshes late at 120 Hz reads a 48 fps video about 2.6% fast (#868).
+     */
+    static final float HOLD = 0.03f;
     /** The most views one search looks at, and the most videos one window follows. */
     static final int SCAN_LIMIT = 5000;
     static final int VIDEO_LIMIT = 8;
@@ -134,12 +149,20 @@ public final class VideoFrameRate {
         @Nullable RefreshRate.Mode[] of(View decor, int[] currentId);
     }
 
+    /** How many pixels of a video's view show on the screen, 0 when none do. Tests stand in. */
+    interface Shown {
+        long area(TextureView view);
+    }
+
     static volatile Voter voter = VideoFrameRate::request;
     static volatile Stamps stamps = VideoFrameRate::stampOf;
     static volatile Modes modes = VideoFrameRate::modesOf;
+    static volatile Shown shown = VideoFrameRate::onScreen;
 
     /** The watched windows. Main thread only. */
     private static final Map<View, Watched> WATCHED = new WeakHashMap<>();
+    /** Where a view shows, reused. Main thread only. */
+    private static final Rect VISIBLE = new Rect();
     private static volatile boolean registered;
 
     private VideoFrameRate() {
@@ -182,10 +205,18 @@ public final class VideoFrameRate {
      * Android showed late or early still add up to the video's own rate.
      */
     static float rateOf(long[] stamps, int count) {
+        return nearest(measured(stamps, count));
+    }
+
+    /** How many frames a second [count] timestamps (nanoseconds, oldest first) come at, over their whole span, or 0 when there are too few. */
+    static double measured(long[] stamps, int count) {
         if (count < MIN_FRAMES) return 0;
         long span = stamps[count - 1] - stamps[0];
-        if (span <= 0) return 0;
-        double measured = (count - 1) * 1e9 / span;
+        return span <= 0 ? 0 : (count - 1) * 1e9 / span;
+    }
+
+    /** The usual video rate nearest [measured] frames a second, or 0 when none is within {@link #TOLERANCE}. */
+    static float nearest(double measured) {
         float best = 0;
         double off = Double.MAX_VALUE;
         for (float rate : RATES) {
@@ -292,11 +323,25 @@ public final class VideoFrameRate {
         return WATCHED.get(decor);
     }
 
+    /**
+     * Called by Use the highest refresh rate before it asks [window] for a mode: whether a playing video
+     * holds the window at a mode the video fits right now. If so, the video's ask stays in force, and
+     * once the video stops the window gets [mode] back in place of [replaced] (in place of whatever it
+     * held before the video asked when [replaced] is -1). Without it, Use the highest refresh rate put its
+     * fastest mode over a 48 fps video's 96 Hz (#868). Main thread only.
+     */
+    static boolean videoHolds(@Nullable Window window, int replaced, int mode) {
+        View decor = window == null ? null : window.peekDecorView();
+        Watched watched = decor == null ? null : WATCHED.get(decor);
+        return watched != null && watched.window.holdsFor(replaced, mode);
+    }
+
     static void resetForTests() {
         WATCHED.clear();
         voter = VideoFrameRate::request;
         stamps = VideoFrameRate::stampOf;
         modes = VideoFrameRate::modesOf;
+        shown = VideoFrameRate::onScreen;
     }
 
     private static void request(View view, float rate) {
@@ -312,6 +357,17 @@ public final class VideoFrameRate {
     private static RefreshRate.Mode[] modesOf(View decor, int[] currentId) {
         Display display = decor.getDisplay();
         return display == null ? null : RefreshRate.displayModes(display, currentId);
+    }
+
+    /**
+     * How many pixels of [view] show on its window's screen: 0 while the window isn't showing, for a
+     * see-through view, and for one laid out off the screen, like the next and previous reels Instagram
+     * keeps ready above and below the one playing. Main thread only.
+     */
+    static long onScreen(TextureView view) {
+        if (view.getWindowVisibility() != View.VISIBLE || view.getAlpha() <= 0f) return 0;
+        if (!view.getGlobalVisibleRect(VISIBLE)) return 0;
+        return (long) VISIBLE.width() * VISIBLE.height();
     }
 
     /**
@@ -433,6 +489,22 @@ public final class VideoFrameRate {
         }
 
         /**
+         * Whether the window holds this class's request now. If so, [mode] is what it gets back once the
+         * video stops, in place of [replaced] (of anything when [replaced] is -1). See {@link #videoHolds}.
+         */
+        boolean holdsFor(int replaced, int mode) {
+            try {
+                Window target = window.get();
+                if (broken || !holding || target == null || !holds(target.getAttributes())) return false;
+                if (replaced < 0 || earlierMode == replaced) earlierMode = mode;
+                return true;
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.REFRESH_RATE, "video refresh rate hand back", failure);
+                return false;
+            }
+        }
+
+        /**
          * Puts back what the window held before this class asked, while it still holds this class's
          * request: a window something else asked since (Use the highest refresh rate) keeps that.
          */
@@ -464,6 +536,8 @@ public final class VideoFrameRate {
         private long scanned = Long.MIN_VALUE;
         /** The rate a playing video holds while Use the highest refresh rate is on, read once per search; 0 until read. */
         private float hold;
+        /** The video the window follows, the one playing with the most of it on the screen, or null. */
+        @Nullable private Video deciding;
 
         Watched(View decor, @Nullable Window window) {
             this.decor = new WeakReference<>(decor);
@@ -502,20 +576,44 @@ public final class VideoFrameRate {
             } else {
                 hold = 0;
             }
+            for (int i = videos.size() - 1; i >= 0; i--) {
+                if (!videos.get(i).measure(now)) videos.remove(i);
+            }
+            // One window has one refresh rate, so it follows the video on the screen alone: the reels
+            // Instagram readies off the screen used to decide it as often as the one playing (#868).
+            Video decider = decide();
+            window.ask(root, matchAsks() && decider != null ? decider.own : 0);
             // With Match the video's frame rate on too, the window may hold a slower mode the video fits, and
             // the video asks for that one: a view asking for the fastest would pull the other way.
             float vote = hold != 0 && window.held > 0 ? window.held : hold;
-            // The window follows the first video found that has a rate: one window has one refresh rate.
-            float playing = 0;
-            for (int i = videos.size() - 1; i >= 0; i--) {
-                Video video = videos.get(i);
-                if (!video.frame(now, vote)) {
-                    videos.remove(i);
-                } else if (video.own > 0) {
-                    playing = video.own;
+            for (Video video : videos) {
+                if (hold != 0) {
+                    if (video.playing()) video.ask(vote);
+                } else if (video == decider) {
+                    video.ask(video.own);
+                } else {
+                    // Off the screen or smaller: a view asking for its own rate would pull the window from the one shown.
+                    video.takeBack();
                 }
             }
-            window.ask(root, matchAsks() ? playing : 0);
+        }
+
+        /** The video playing with the most of it on the screen, the one followed so far on a tie, or null when none is. */
+        @Nullable
+        private Video decide() {
+            Video best = null;
+            for (Video video : videos) {
+                if (video.own <= 0 || video.area <= 0) continue;
+                if (best == null || video.area > best.area || (video.area == best.area && video == deciding)) best = video;
+            }
+            if (best != null && best != deciding) {
+                float rate = best.own;
+                int others = videos.size() - 1;
+                Logger.printDebug(() -> "Video frame rate: the window follows the video on the screen, at " + Math.round(rate)
+                        + " fps" + (others > 0 ? ", over " + others + " other video" + (others == 1 ? "" : "s") + " in the window" : ""));
+            }
+            deciding = best;
+            return best;
         }
 
         void stopAll() {
@@ -523,6 +621,7 @@ public final class VideoFrameRate {
             videos.clear();
             scanned = Long.MIN_VALUE;
             hold = 0;
+            deciding = null;
             window.giveBack();
         }
 
@@ -567,18 +666,25 @@ public final class VideoFrameRate {
         private long changedAt;
         /** The rate asked for on the view ({@link #HIGH} included), or 0 when it asks for nothing. */
         float asked;
-        /** The video's own rate as last worked out, or 0 when it isn't known, held fast rate or not. */
+        /**
+         * The video's own rate, worked out while it holds a fast rate too, since the window asks by it. It
+         * keeps through a seek or a loop until the frames say otherwise, and is 0 when it isn't known.
+         */
         float own;
+        /** Whether [own] was read over a whole {@link #WINDOW} of frames. */
+        private boolean settled;
+        /** How many pixels of the view showed on the screen at the last look. */
+        long area;
 
         Video(TextureView view) {
             this.view = new WeakReference<>(view);
         }
 
         /**
-         * Looks at the video before a frame drawn at [now]. Once it plays it asks for [hold] when that
-         * isn't 0, whatever its own rate, and otherwise for its own rate. False once the view is gone for good.
+         * Reads the video's newest frame before a frame drawn at [now], works out its rate and where it
+         * shows. False once the view is gone for good.
          */
-        boolean frame(long now, float hold) {
+        boolean measure(long now) {
             TextureView video = view.get();
             if (video == null) return false;
             if (!video.isAttachedToWindow() || !video.isShown()) {
@@ -599,16 +705,48 @@ public final class VideoFrameRate {
             }
             long[] ordered = new long[count];
             for (int i = 0; i < count; i++) ordered[i] = ring[(start + i) % WINDOW];
-            // The video's own rate is worked out while it holds a fast rate too: the window asks by it.
-            own = rateOf(ordered, count);
-            float rate = hold != 0 && count >= MIN_FRAMES ? hold : own;
-            if (rate != 0 && rate != asked) {
-                HookStatus.invoked(FamilyNames.REFRESH_RATE);
-                voter.vote(video, rate);
-                asked = rate;
-                HookStatus.counted(FamilyNames.REFRESH_RATE, ASKED);
-            }
+            read(ordered);
+            area = shown.area(video);
             return true;
+        }
+
+        /**
+         * Works out the video's rate from its newest frames' timestamps ([ordered], oldest first). A rate
+         * it has keeps while the frames still come near it: within {@link #TOLERANCE} over fewer than a
+         * whole {@link #WINDOW}, and once read over a whole one, within {@link #HOLD} over a whole one. So
+         * a count started again after the reel loops, or frames shown a refresh late, never move a 48 fps
+         * video to 50 and back (#868).
+         */
+        private void read(long[] ordered) {
+            double measured = measured(ordered, count);
+            if (measured <= 0) return;
+            boolean whole = count >= WINDOW;
+            if (own > 0 && (!whole || settled) && Math.abs(measured - own) / own <= (whole ? HOLD : TOLERANCE)) return;
+            own = nearest(measured);
+            settled = whole && own > 0;
+        }
+
+        /** Whether the video plays: it has a rate, or enough frames to have one. */
+        boolean playing() {
+            return own > 0 || count >= MIN_FRAMES;
+        }
+
+        /** Asks the view for [rate], once; 0 asks for nothing new. */
+        void ask(float rate) {
+            TextureView video = view.get();
+            if (video == null || rate == 0 || rate == asked) return;
+            HookStatus.invoked(FamilyNames.REFRESH_RATE);
+            voter.vote(video, rate);
+            asked = rate;
+            HookStatus.counted(FamilyNames.REFRESH_RATE, ASKED);
+        }
+
+        /** Takes back the rate asked for on the view, if any. */
+        void takeBack() {
+            if (asked == 0) return;
+            asked = 0;
+            TextureView video = view.get();
+            if (video != null) voter.vote(video, DEFAULT);
         }
 
         /** Takes back the rate asked for, and forgets the frames counted so far. */
@@ -616,10 +754,9 @@ public final class VideoFrameRate {
             count = 0;
             start = 0;
             own = 0;
-            if (asked == 0) return;
-            asked = 0;
-            TextureView video = view.get();
-            if (video != null) voter.vote(video, DEFAULT);
+            settled = false;
+            area = 0;
+            takeBack();
         }
     }
 

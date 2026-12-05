@@ -25,6 +25,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
+import org.robolectric.shadows.ShadowLooper;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -47,8 +48,13 @@ public class VideoFrameRateTest {
     /** The screen's frames, 120 a second, in milliseconds. */
     private static final long FRAME_MS = 8;
 
-    /** Each video's next frame timestamp and how far apart its frames are, both in nanoseconds. */
+    /**
+     * Each video's next frame timestamp and how far apart its frames are, both in nanoseconds; then,
+     * optionally, every how many frames one comes late, by how many nanoseconds, and which frame first.
+     */
     private final Map<TextureView, long[]> clips = new HashMap<>();
+    /** How many pixels of a video show on the screen, all of it unless a test says. */
+    private final Map<TextureView, Long> areas = new HashMap<>();
     private final List<Object[]> votes = new ArrayList<>();
     private ActivityController<Activity> controller;
     private FrameLayout screen;
@@ -73,6 +79,10 @@ public class VideoFrameRateTest {
             current[0] = currentMode;
             return modes;
         };
+        VideoFrameRate.shown = view -> {
+            Long area = areas.get(view);
+            return area == null ? 1080L * 1920L : area;
+        };
         controller = Robolectric.buildActivity(Activity.class).setup();
         screen = new FrameLayout(controller.get());
         controller.get().setContentView(screen);
@@ -83,6 +93,7 @@ public class VideoFrameRateTest {
     public void restore() {
         if (controller != null) controller.close();
         VideoFrameRate.resetForTests();
+        RefreshRate.source = RefreshRate::modesOf;
         Settings.MATCH_VIDEO_FRAME_RATE.resetToDefault();
         Settings.HIGHEST_REFRESH_RATE.resetToDefault();
         BaseSettings.PAUSED.save(false);
@@ -159,6 +170,11 @@ public class VideoFrameRateTest {
      * draws.
      */
     private void run(long ms) {
+        run(ms, null);
+    }
+
+    /** {@link #run(long)}, with [eachFrame], or nothing when it's null, checked after every frame. */
+    private void run(long ms, Runnable eachFrame) {
         long end = now + ms;
         long start = now;
         Map<TextureView, Long> began = new HashMap<>();
@@ -170,10 +186,18 @@ public class VideoFrameRateTest {
                 if (state[1] == 0) continue;
                 long first = began.get(clip.getKey());
                 long shown = (now - start) * 1_000_000L / state[1];
-                state[0] = first + shown * state[1];
+                boolean late = state.length > 4 && shown % state[2] == state[4];
+                state[0] = first + shown * state[1] + (late ? state[3] : 0);
             }
             watched.frame(now);
+            if (eachFrame != null) eachFrame.run();
         }
+    }
+
+    /** [view] laid out off the screen, the way Instagram readies the next and previous reels. */
+    private TextureView offScreen(TextureView view) {
+        areas.put(view, 0L);
+        return view;
     }
 
     private void pause(TextureView view) {
@@ -584,5 +608,170 @@ public class VideoFrameRateTest {
         clips.put(reel, new long[]{2 * NS_PER_SECOND, Math.round(NS_PER_SECOND / 24.0)});
         run(1500);
         assertWindow("still untouched", 0, 90f);
+    }
+
+    /**
+     * #868 on a Galaxy S22 with both switches on: the window follows the reel on the screen alone. The next
+     * reel readies at 50 fps off the screen, ahead of the playing one in the view tree (a recycled view), and
+     * the reel before plays on at 30 fps above it, then goes quiet. The 48 fps reel's 96 Hz holds through it
+     * all, every playing video's view asks for that 96 Hz, and the window gets 120 Hz back once the reel stops.
+     */
+    @Test
+    public void bothOnOnlyTheReelOnTheScreenDecidesTheWindow() {
+        Settings.HIGHEST_REFRESH_RATE.save(true);
+        modes = s22();
+        currentMode = 8;
+        windowAsks(8, 0f);
+        TextureView next = offScreen(video());
+        TextureView reel = video();
+        TextureView before = offScreen(video());
+        play(reel, 48);
+        play(before, 30);
+        run(1000);
+        assertWindow("48 fps on the screen, the reel before still playing off it", 9, 0f);
+        play(next, 50);
+        run(1500, () -> assertWindow("the next reel readies at 50 fps", 9, 0f));
+        pause(before);
+        run(1000, () -> assertWindow("the reel before goes quiet", 9, 0f));
+        assertEquals(96.00001f, lastVote(reel), 0f);
+        assertEquals("a reel off the screen holds the window's rate too", 96.00001f, lastVote(next), 0f);
+        assertTrue(HookStatus.report().toString(), HookStatus.report().toString().contains(VideoFrameRate.WINDOW_ASKED + " 1"));
+
+        pause(reel);
+        run(VideoFrameRate.STOPPED_AFTER_MS + 50);
+        assertWindow("the reel stops: back to the fastest mode, the next one still readying", 8, 0f);
+    }
+
+    /**
+     * #868 with Match the video's frame rate alone on an S22: a 24 fps reel holds 96 Hz while the next reel
+     * readies at 50 fps and the one before plays on at 30 fps, then goes quiet. Neither of those asks for its
+     * own rate on its view. Swiped on, the next reel (30 fps now) holds 60 Hz while the 24 fps one plays on
+     * off the screen, and that one takes its view's ask back.
+     */
+    @Test
+    public void matchAloneOnlyTheReelOnTheScreenDecidesTheWindow() {
+        modes = s22();
+        currentMode = 8;
+        TextureView next = offScreen(video());
+        TextureView reel = video();
+        TextureView before = offScreen(video());
+        play(reel, 24);
+        play(before, 30);
+        run(1500);
+        assertWindow("24 fps on the screen", 9, 0f);
+        play(next, 50);
+        run(1500, () -> assertWindow("24 fps while the next reel readies at 50 fps", 9, 0f));
+        pause(before);
+        run(1000, () -> assertWindow("24 fps once the reel before goes quiet", 9, 0f));
+        assertEquals(24f, lastVote(reel), 0f);
+        assertEquals("the next reel asks for nothing on its view", 0f, lastVote(next), 0f);
+        assertEquals("nor does the reel before", 0f, lastVote(before), 0f);
+
+        clips.put(next, new long[]{8 * NS_PER_SECOND, Math.round(NS_PER_SECOND / 30.0)});
+        areas.remove(next);
+        areas.put(reel, 0L);
+        run(1500);
+        assertWindow("30 fps on the screen", 10, 0f);
+        run(1000, () -> assertWindow("30 fps while the 24 fps reel plays on off the screen", 10, 0f));
+        assertEquals(30f, lastVote(next), 0f);
+        assertTrue("the reel off the screen takes its ask back", Float.isNaN(lastVote(reel)));
+    }
+
+    /**
+     * #868: a 48 fps reel whose frames now and then come two refreshes late at 120 Hz (16 ms) still reads
+     * 48 fps, so with both switches on its window holds 96 Hz throughout. Read plainly, a whole window of
+     * frames starting with a late one comes to 49.3 fps, nearer 50 than 48.
+     */
+    @Test
+    public void framesShownLateKeepTheVideosRate() {
+        Settings.HIGHEST_REFRESH_RATE.save(true);
+        modes = s22();
+        currentMode = 8;
+        windowAsks(8, 0f);
+        TextureView reel = video();
+        // Every seventh frame, from the fourth, comes 16 ms late.
+        clips.put(reel, new long[]{5 * NS_PER_SECOND, Math.round(NS_PER_SECOND / 48.0), 7, 16_000_000L, 3});
+        run(400);
+        assertWindow("48 fps", 9, 0f);
+        run(3000, () -> assertWindow("48 fps, frames late or not", 9, 0f));
+        assertEquals(96.00001f, lastVote(reel), 0f);
+    }
+
+    /** #868: a reel that loops starts its count of frames again, and its window keeps the reel's rate through it. */
+    @Test
+    public void aLoopKeepsTheWindow() {
+        Settings.HIGHEST_REFRESH_RATE.save(true);
+        modes = s22();
+        currentMode = 8;
+        windowAsks(8, 0f);
+        TextureView reel = video();
+        play(reel, 48);
+        run(1500);
+        assertWindow("48 fps", 9, 0f);
+        // Back to its first frame without a pause.
+        clips.put(reel, new long[]{5 * NS_PER_SECOND, Math.round(NS_PER_SECOND / 48.0)});
+        run(1000, () -> assertWindow("the reel loops", 9, 0f));
+        assertTrue(HookStatus.report().toString(), HookStatus.report().toString().contains(VideoFrameRate.WINDOW_ASKED + " 1"));
+    }
+
+    /**
+     * #868: Use the highest refresh rate asking again while a 48 fps reel holds its window at 96 Hz (flipped
+     * in HushGram settings over the reel) leaves the 96 Hz, and the window gets the fastest mode back once
+     * the reel stops. Turned off over a playing reel, the window gets no preference back instead of 120 Hz.
+     */
+    @Test
+    public void theHighestRefreshRateLeavesAWindowAVideoHolds() {
+        Settings.HIGHEST_REFRESH_RATE.save(true);
+        modes = s22();
+        currentMode = 8;
+        RefreshRate.source = (activity, current) -> {
+            current[0] = currentMode;
+            return modes;
+        };
+        Activity activity = controller.get();
+        Window window = activity.getWindow();
+        VideoFrameRate.track(window);
+        watched = VideoFrameRate.watchedForTests(window.getDecorView());
+        assertNotNull(watched);
+        RefreshRate.apply(activity);
+        assertWindow("the fastest mode", 8, 0f);
+        TextureView reel = video();
+        play(reel, 48);
+        run(1000);
+        assertWindow("48 fps", 9, 0f);
+        RefreshRate.apply(activity);
+        assertWindow("asked again over the reel", 9, 0f);
+        pause(reel);
+        run(VideoFrameRate.STOPPED_AFTER_MS + 50);
+        assertWindow("the reel stops", 8, 0f);
+
+        play(reel, 48);
+        run(1000);
+        assertWindow("playing again", 9, 0f);
+        Settings.HIGHEST_REFRESH_RATE.save(false);
+        RefreshRate.apply(activity);
+        run(1000);
+        assertWindow("turned off over the reel: Match alone has 96 Hz too", 9, 0f);
+        pause(reel);
+        run(VideoFrameRate.STOPPED_AFTER_MS + 50);
+        assertWindow("the reel stops: no preference, not 120 Hz", 0, 0f);
+    }
+
+    /** What shows on the screen: a reel laid out on it counts, one moved off it or see-through doesn't. */
+    @Test
+    public void aVideoOffTheScreenOrSeeThroughHasNoArea() {
+        TextureView reel = video();
+        TextureView next = video();
+        next.setTranslationY(5000f);
+        TextureView clear = video();
+        clear.setAlpha(0f);
+        ShadowLooper.idleMainLooper();
+        View decor = controller.get().getWindow().getDecorView();
+        decor.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 1080, 1920);
+        assertTrue("on the screen", VideoFrameRate.onScreen(reel) > 0);
+        assertEquals("below the screen", 0L, VideoFrameRate.onScreen(next));
+        assertEquals("see-through", 0L, VideoFrameRate.onScreen(clear));
     }
 }
