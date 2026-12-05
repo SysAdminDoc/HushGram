@@ -7,6 +7,7 @@ package app.morphe.patches.instagram.profile.gridjump
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.NeutralNativePath
@@ -19,6 +20,8 @@ import app.morphe.patches.instagram.profile.postslist.PROFILE_MEDIA_TAB
 import app.morphe.patches.instagram.profile.postslist.PROFILE_TAB_CONTROLLER
 import app.morphe.patches.instagram.profile.threads.PROFILE_ACTION_BAR
 import app.morphe.patches.instagram.profile.threads.USER_DETAIL
+import app.morphe.patches.instagram.reels.origin.RECYCLER_VIEW
+import app.morphe.patches.instagram.reels.origin.USER_KEY
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -29,6 +32,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -46,7 +51,68 @@ class ProfileGridJumpHookTest {
         val declared = ExtensionDex.classDef(GRID_JUMP).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "$GRID_JUMP->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        for (hook in listOf(JUMP_RESUMED, JUMP_BOUND, JUMP_REST_MAX_ID, JUMP_REST_PATH)) assertTrue("$hook is not in the extension: $declared", hook in declared)
+        for (hook in listOf(JUMP_RESUMED, JUMP_BOUND, JUMP_REST_MAX_ID, JUMP_REST_PATH, JUMP_REELS_RESUMED)) {
+            assertTrue("$hook is not in the extension: $declared", hook in declared)
+        }
+    }
+
+    /** A Reels tab without the one grid the extension drags is refused, before the posts' hooks go in either (#1007). */
+    @Test
+    fun aReelsTabWithoutItsGridIsRefused() {
+        val bundle = declaredBundles().first()
+        val classes = load(bundle) + ExtensionDex.classDef(GRID_JUMP) + ExtensionDex.classDef(POSTS_LIST)
+        val tab = PatchContexts.of(classes).findGridJump().reelsResume.definingClass
+        val gridless = classes.map { classDef ->
+            if (classDef.type != tab) classDef else ImmutableClassDef(
+                classDef.type, classDef.accessFlags, classDef.superclass, classDef.interfaces, classDef.sourceFile,
+                classDef.annotations, classDef.fields.filter { it.type != RECYCLER_VIEW }, classDef.methods,
+            )
+        }
+        val refused = assertThrows(PatchException::class.java) { PatchContexts.of(gridless).findGridJump() }
+        assertTrue(refused.message, refused.message!!.contains("0 RecyclerView fields"))
+    }
+
+    /**
+     * Find the reel you came from puts its call first in the same onResume. Gone in first, it stays
+     * first, and the jump's call still goes right after the super call, read again on the code as it
+     * stands.
+     */
+    @Test
+    fun findTheReelsCallStaysFirst() {
+        val bundle = declaredBundles().first()
+        val context = PatchContexts.of(load(bundle) + ExtensionDex.classDef(GRID_JUMP) + ExtensionDex.classDef(POSTS_LIST))
+        val site = context.findGridJump()
+        val resume = { context.mutableClassDefBy(site.reelsResume.definingClass).methods.single { it.id() == site.reelsResume.id() } }
+        resume().addInstructions(0, "invoke-static/range { p0 .. p0 }, $FIND_THE_REEL")
+        val superCall = resume().code().indexOfFirst { it.opcode == Opcode.INVOKE_SUPER && it.referenceText()?.endsWith(";->onResume()V") == true }
+
+        context.applyGridJump(site)
+
+        val code = resume().code()
+        assertEquals("${bundle.name}: Find the reel stays first", FIND_THE_REEL, code[0].referenceText())
+        assertEquals("${bundle.name}: the jump's call right after the super call", listOf(superCall + 1),
+            code.indices.filter { code[it].referenceText() == JUMP_REELS_RESUMED })
+    }
+
+    /**
+     * What scripts/injected-mutation-contracts.txt picks for the Reels tab's hook is, on each declared
+     * build, the onResume the patch hooks and nothing else: the one instance ()V method of the APK
+     * loading ClipsProfileTabFragment.onResume, directly or from a pool, and calling an onResume.
+     */
+    @Test
+    fun theContractRulePicksTheReelsTabsResumeAlone() {
+        for (bundle in declaredBundles()) {
+            val classes = load(bundle) + ExtensionDex.classDef(GRID_JUMP) + ExtensionDex.classDef(POSTS_LIST)
+            val hooked = PatchContexts.of(classes).findGridJump().reelsResume.id()
+            val loading = FixtureDex.classesLoading(bundle, REELS_RESUME_STRING)
+            val byType = loading.associateBy { it.type }
+            val picked = loading.flatMap { it.methods }.filter { method ->
+                !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.isEmpty() && method.returnType == "V" &&
+                    method.code().any { it.opcode != Opcode.INVOKE_STATIC && it.opcode != Opcode.INVOKE_STATIC_RANGE && it.callsResume() } &&
+                    FixtureDex.loads(method, REELS_RESUME_STRING, byType)
+            }.map { it.id() }
+            assertEquals("${bundle.name}: the rule picks the hooked onResume alone", listOf(hooked), picked)
+        }
     }
 
     @Test
@@ -56,7 +122,7 @@ class ProfileGridJumpHookTest {
     }
 
     @Test
-    fun eachDeclaredBuildHooksTheRequestTheTabAndTheBar() {
+    fun eachDeclaredBuildHooksTheRequestTheTabsAndTheBar() {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val checked = mutableSetOf<String>()
         for (version in versions) {
@@ -91,11 +157,16 @@ class ProfileGridJumpHookTest {
         val request = { context.mutableClassDefBy(rest.request.definingClass).methods.single { it.name == rest.request.name && it.parameterTypes == rest.request.parameterTypes } }
         val resume = { context.mutableClassDefBy(PROFILE_MEDIA_TAB).methods.single { it.name == "onResume" && it.parameterTypes.isEmpty() } }
         val binder = { context.mutableClassDefBy(PROFILE_ACTION_BAR).methods.single { it.name == site.bar.name && it.parameterTypes == site.bar.parameterTypes } }
+        val reelsResume = { context.mutableClassDefBy(site.reelsResume.definingClass).methods.single { it.id() == site.reelsResume.id() } }
         val entryBefore = NeutralNativePath(entry())
         val requestBefore = NeutralNativePath(request())
         val resumeBefore = NeutralNativePath(resume())
         val binderBefore = NeutralNativePath(binder())
+        val reelsBefore = NeutralNativePath(reelsResume())
         val superCall = resume().code().indexOfFirst { it.opcode == Opcode.INVOKE_SUPER && it.referenceText()?.endsWith(";->onResume()V") == true }
+        val reelsSuperCall = reelsResume().code().indexOfFirst { it.opcode == Opcode.INVOKE_SUPER && it.referenceText()?.endsWith(";->onResume()V") == true }
+        assertTrue("$label: the Reels tab isn't the posts tab", site.reelsResume.definingClass != PROFILE_MEDIA_TAB)
+        assertTrue("$label: the Reels tab's onResume calls super.onResume()", reelsSuperCall >= 0)
         val fill = binder().profileBarFills().single()
 
         context.applyGridJump(site)
@@ -144,6 +215,13 @@ class ProfileGridJumpHookTest {
         assertEquals("$label: not first, where Profile posts as a list goes", true, tabHooks.single() > 0)
         resumeBefore.assertPreserved(label, resume(), setOf(superCall + 1))
 
+        val reels = reelsResume().code()
+        val reelsHooks = reels.indices.filter { reels[it].referenceText() == JUMP_REELS_RESUMED }
+        assertEquals("$label: the Reels tab goes to the extension right after its super call", listOf(reelsSuperCall + 1), reelsHooks)
+        assertEquals("$label: not first, where Find the reel you came from goes", true, reelsHooks.single() > 0)
+        assertEquals("$label: handing it the tab", listOf(reelsResume().implementation!!.registerCount - 1), reels[reelsHooks.single()].arguments())
+        reelsBefore.assertPreserved(label, reelsResume(), setOf(reelsSuperCall + 1))
+
         val bar = binder().code()
         val barHooks = bar.indices.filter { bar[it].referenceText() == JUMP_BOUND }
         assertEquals("$label: the row goes to the extension right after the fill", listOf(fill.at + 1), barHooks)
@@ -166,21 +244,44 @@ class ProfileGridJumpHookTest {
         assertTrue("$label: the stub's registers fit four bits", (stub.implementation?.registerCount ?: 99) <= 16)
     }
 
-    /** The tab with its superclasses up to Fragment and what it holds, the screen, the bar, and the route with what it reads and its string pools. */
+    /**
+     * The tab with its superclasses up to Fragment and what it holds, the screen, the bar, the route
+     * with what it reads, the Reels tab with its superclasses (#1007), and their string pools.
+     */
     private fun load(bundle: File): List<ClassDef> {
         val supers = HashMap<String, String?>()
         FixtureDex.forEach(bundle) { dex -> for (classDef in dex.classes) supers.putIfAbsent(classDef.type, classDef.superclass) }
-        val chain = mutableSetOf<String>()
-        var next = supers[PROFILE_MEDIA_TAB]
-        while (next != null && next in supers && chain.add(next)) next = supers[next]
+        fun chainOf(type: String): Set<String> {
+            val chain = mutableSetOf<String>()
+            var next = supers[type]
+            while (next != null && next in supers && chain.add(next)) next = supers[next]
+            return chain
+        }
+        val chain = chainOf(PROFILE_MEDIA_TAB)
         assertTrue("${bundle.name}: the posts tab is a Fragment", FRAGMENT in chain)
         val named = FixtureDex.classes(bundle, setOf(PROFILE_MEDIA_TAB, PROFILE_TAB_CONTROLLER, GRID_CELL, PROFILE_ACTION_BAR, USER_DETAIL) + chain)
         val held = FixtureDex.classes(bundle, named.getValue(PROFILE_MEDIA_TAB).fields.map { it.type }.filter { it.startsWith("L") }.toSet())
         val hosts = FixtureDex.classesLoading(bundle, REST_SOURCE)
         val read = hosts.flatMap { host -> host.methods.flatMap { it.code() } }
             .mapNotNull { (it.referenceOf() as? FieldReference)?.definingClass }.toSet()
-        val route = hosts + FixtureDex.classesLoading(bundle, TAGGED_POSTS_PATH) + FixtureDex.classes(bundle, read).values
-        return (named.values + held.values + FixtureDex.withStringPools(bundle, route)).distinctBy { it.type }
+        val reelsTab = FixtureDex.classesLoading(bundle, USER_KEY)
+        val reelsChains = FixtureDex.classes(bundle, reelsTab.flatMap { chainOf(it.type) }.toSet() - reelsTab.map { it.type }.toSet())
+        val route = hosts + FixtureDex.classesLoading(bundle, TAGGED_POSTS_PATH) + FixtureDex.classes(bundle, read).values + reelsTab
+        return (named.values + held.values + reelsChains.values + FixtureDex.withStringPools(bundle, route)).distinctBy { it.type }
+    }
+
+    private fun declaredBundles(): List<File> {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } }
+        assertTrue("no fixture of a declared build", bundles.isNotEmpty())
+        return bundles
+    }
+
+    private fun Method.id() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
+
+    private fun Instruction.callsResume(): Boolean {
+        val called = referenceOf() as? MethodReference ?: return false
+        return called.name == "onResume" && called.parameterTypes.isEmpty() && called.returnType == "V" && called.definingClass.startsWith("LX/")
     }
 
     private fun Instruction.referenceOf() = (this as? ReferenceInstruction)?.reference
@@ -193,5 +294,13 @@ class ProfileGridJumpHookTest {
         is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
         is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
         else -> emptyList()
+    }
+
+    private companion object {
+        /** What the contract rule for the Reels tab's hook holds by, the trace name the tab's onResume loads. */
+        const val REELS_RESUME_STRING = "ClipsProfileTabFragment.onResume"
+
+        /** Find the reel you came from's call, first thing in the Reels tab's onResume. */
+        const val FIND_THE_REEL = "Lapp/hushgram/extension/instagram/reels/ReelOrigin;->reelsTabResumed(Ljava/lang/Object;)V"
     }
 }

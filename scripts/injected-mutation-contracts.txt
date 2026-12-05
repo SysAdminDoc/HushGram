@@ -4559,6 +4559,11 @@ once-call Lapp/hushgram/extension/instagram/profile/GridJump;->resumed(Ljava/lan
 once-call Lapp/hushgram/extension/instagram/profile/GridJump;->bound(Landroid/view/View;)V in instance (Lcom/instagram/common/session/UserSession;Landroid/app/Activity;LX/*;LX/*;Landroid/content/Context;Lkotlin/jvm/functions/Function1;)V holding userSession activity Lcom/instagram/profile/actionbar/ProfileActionBar;->A06:Lcom/instagram/common/ui/base/IgLinearLayout;
 once-call Lapp/hushgram/extension/instagram/profile/GridJump;->restMaxId(Ljava/lang/Object;Ljava/lang/String;ILjava/lang/String;I)Ljava/lang/String; in instance (LX/*;LX/*;IZZ)V holding LX/*;->*(Lcom/instagram/common/session/UserSession;Ljava/lang/String;Ljava/lang/String;)LX/*;
 once-call Lapp/hushgram/extension/instagram/profile/GridJump;->restPath(Ljava/lang/String;)Ljava/lang/String; in static (Lcom/instagram/common/session/UserSession;Ljava/lang/String;Ljava/lang/String;)LX/*; pooled holding usertags/%s/feed/
+# On a profile's Reels tab (#1007) it tells GridJump which Reels tab is up, right after that tab's super
+# onResume (ClipsProfileTabFragment, 0B0f on 457, the one onResume loading the string below), behind Find
+# the reel you came from's call first thing. Left out, the calendar on the Reels tab says to open the
+# posts or reels first; twice or elsewhere, it isn't the hook the patch wrote.
+once-call Lapp/hushgram/extension/instagram/profile/GridJump;->reelsResumed(Ljava/lang/Object;)V in instance ()V calling instance LX/*;->onResume()V pooled holding ClipsProfileTabFragment.onResume
 # Sort reels on profiles (#679) passes each unboxed read of the Reels tab provider's sort gate through
 # ReelSort.sortable, right after its move-result: twice where the tab comes up (the arrow and its
 # impression log) and four times in a tap on its title (whether the menu opens, its label, the Most

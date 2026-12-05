@@ -9,9 +9,14 @@ import static org.junit.Assert.*;
 import android.app.Activity;
 import android.app.DatePickerDialog;
 import android.app.Dialog;
+import android.content.DialogInterface;
 import android.os.Bundle;
+import android.os.Looper;
+import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+
+import androidx.recyclerview.widget.RecyclerView;
 
 import org.junit.After;
 import org.junit.Before;
@@ -20,18 +25,22 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
 import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowToast;
 
 import java.lang.ref.WeakReference;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
+import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
+import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.HushgramPause;
 import app.hushgram.extension.shared.settings.PauseForTests;
@@ -82,6 +91,20 @@ public class GridJumpTest {
         }
     }
 
+    /** A profile's Reels tab as the jump reads 457's: its one grid and whether it's resumed (#1007). */
+    public static final class ReelsTab {
+        public RecyclerView grid;
+        public boolean resumed = true;
+
+        ReelsTab(RecyclerView grid) {
+            this.grid = grid;
+        }
+
+        public boolean isResumed() {
+            return resumed;
+        }
+    }
+
     private static Tab postsTab() {
         Tab tab = new Tab();
         tab.arguments.putString(PostsList.TAB_KEY, PostsList.POSTS_TAB);
@@ -95,7 +118,9 @@ public class GridJumpTest {
         Settings.PROFILE_GRID_JUMP.save(true);
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
+        HookStatus.clear();
         GridJump.postsTab = new WeakReference<>(null);
+        GridJump.reelsTab = new WeakReference<>(null);
         // What Instagram's reload does: one first page's load on this thread, free to go.
         GridJump.reloader = tab -> asked.add(GridJump.restMaxId(loader, "42", 1, null, 1));
     }
@@ -104,9 +129,11 @@ public class GridJumpTest {
         GridJump.restPath(TAGGED_PATH);
         GridJump.reloader = stock;
         GridJump.postsTab = new WeakReference<>(null);
+        GridJump.reelsTab = new WeakReference<>(null);
         Settings.PROFILE_GRID_JUMP.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
+        HookStatus.clear();
     }
 
     private static String toast() {
@@ -381,12 +408,113 @@ public class GridJumpTest {
         GridJump.bound(row);
         ShadowLooper.idleMainLooper();
         GridJump.find(row).performClick();
-        assertEquals("Open the profile's posts first", toast());
+        assertEquals("Open the profile's posts or reels first", toast());
     }
 
     @Test public void theCalendarIsTheSizeOfTheBarsIcons() {
         GridJump.CalendarIcon icon = new GridJump.CalendarIcon(2f, 0xffffffff);
         assertEquals(48, icon.getIntrinsicWidth());
         assertEquals(48, icon.getIntrinsicHeight());
+    }
+
+    @Test public void madeAtReadsTheTimeBackOffAnId() {
+        assertEquals((REAL_ID >>> 23) + GridJump.MEDIA_EPOCH_MS, GridJump.madeAt(REAL_ID));
+        long day = GridJump.endOfDay(2015, Calendar.MARCH, 9, Long.MAX_VALUE);
+        assertEquals(day, GridJump.madeAt(GridJump.mediaId(day)));
+    }
+
+    @Test public void theReelsTabIsRememberedWithTheSwitchOn() {
+        ReelsTab tab = new ReelsTab(new RecyclerView(activity));
+        Settings.PROFILE_GRID_JUMP.save(false);
+        GridJump.reelsResumed(tab);
+        assertNull(GridJump.reelsTab.get());
+
+        Settings.PROFILE_GRID_JUMP.save(true);
+        GridJump.reelsResumed(tab);
+        assertSame(tab, GridJump.reelsTab.get());
+        GridJump.reelsResumed(null);
+        assertSame("no tab leaves the last one", tab, GridJump.reelsTab.get());
+    }
+
+    /**
+     * With the Reels tab up, the day picked goes to the Reels grid, which is taken down to the first
+     * reel made on or before it. The posts tab Instagram keeps resumed beside it isn't reloaded (#1007).
+     */
+    @Test public void aTapWithTheReelsUpTakesTheReelsToTheDay() {
+        Tab posts = postsTab();
+        GridJump.postsTab = new WeakReference<>(posts);
+        RecyclerView grid = new RecyclerView(activity);
+        grid.tiles = id -> new View(activity);
+        long[] made = {noon(2015, Calendar.MARCH, 20), noon(2015, Calendar.MARCH, 12), noon(2015, Calendar.MARCH, 8),
+                noon(2015, Calendar.MARCH, 1), noon(2015, Calendar.FEBRUARY, 20), noon(2015, Calendar.FEBRUARY, 10)};
+        for (long time : made) grid.reels.add(GridJump.mediaId(time) + "_42");
+        ReelsTab reels = new ReelsTab(grid);
+        GridJump.reelsResumed(reels);
+        LinearLayout row = barAbove(grid);
+
+        pickInDialog(row, 2015, Calendar.MARCH, 9);
+        assertEquals("Going to that date", toast());
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3));
+        assertEquals(1, HookStatus.count(FamilyNames.PROFILE_GRID_JUMP, "reels jump started"));
+        assertEquals(1, HookStatus.count(FamilyNames.PROFILE_GRID_JUMP, "reels jump landed"));
+        assertTrue("the posts weren't reloaded", asked.isEmpty());
+        assertTrue(((Grid) posts.recyclerView).manager.scrolled.isEmpty());
+        assertEquals("nothing sent to the feed", TAGGED_PATH, GridJump.restPath(TAGGED_PATH));
+        // Both tabs held to the end: GridJump holds them only weakly, as Instagram's fragments are held for it.
+        assertSame(reels, GridJump.reelsTab.get());
+    }
+
+    /** A Reels tab Instagram keeps resumed beside the posts, its grid off the screen, leaves the posts' jump as it was. */
+    @Test public void aTapWithTheReelsOffTheScreenJumpsThePosts() {
+        Tab posts = postsTab();
+        GridJump.postsTab = new WeakReference<>(posts);
+        ReelsTab reels = new ReelsTab(new RecyclerView(activity));
+        GridJump.reelsResumed(reels);
+        LinearLayout row = new LinearLayout(activity);
+        activity.setContentView(row);
+        GridJump.bound(row);
+        ShadowLooper.idleMainLooper();
+
+        pickInDialog(row, 2015, Calendar.MARCH, 9);
+        assertEquals(GridJump.mediaId(GridJump.endOfDay(2015, Calendar.MARCH, 9, System.currentTimeMillis())) + "_42", asked.get(0));
+        assertEquals("Going to that date", toast());
+        assertEquals("the posts grid went to its top", List.of(0), ((Grid) posts.recyclerView).manager.scrolled);
+        assertEquals(0, HookStatus.count(FamilyNames.PROFILE_GRID_JUMP, "reels jump started"));
+        assertSame(reels, GridJump.reelsTab.get());
+    }
+
+    /** The profile's bar row with the calendar in it, above [grid], both laid out on the screen. */
+    private LinearLayout barAbove(RecyclerView grid) {
+        LinearLayout screen = new LinearLayout(activity);
+        screen.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout row = new LinearLayout(activity);
+        screen.addView(row, new LinearLayout.LayoutParams(1080, 150));
+        screen.addView(grid, new LinearLayout.LayoutParams(1080, RecyclerView.ROW * RecyclerView.SHOWN_ROWS));
+        activity.setContentView(screen);
+        grid.bind();
+        GridJump.bound(row);
+        ShadowLooper.idleMainLooper();
+        View decor = activity.getWindow().getDecorView();
+        decor.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 1080, 1920);
+        return row;
+    }
+
+    /** Taps the calendar in [row] and picks the day in the dialog it opens. */
+    private static void pickInDialog(LinearLayout row, int year, int month, int day) {
+        GridJump.find(row).performClick();
+        Dialog dialog = ShadowDialog.getLatestDialog();
+        assertTrue(String.valueOf(dialog), dialog instanceof DatePickerDialog);
+        ((DatePickerDialog) dialog).getDatePicker().updateDate(year, month, day);
+        ((DatePickerDialog) dialog).onClick(dialog, DialogInterface.BUTTON_POSITIVE);
+        dialog.dismiss();
+    }
+
+    private static long noon(int year, int month, int day) {
+        Calendar at = Calendar.getInstance();
+        at.clear();
+        at.set(year, month, day, 12, 0, 0);
+        return at.getTimeInMillis();
     }
 }

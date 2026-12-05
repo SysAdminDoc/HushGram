@@ -23,10 +23,17 @@ import app.morphe.patches.instagram.profile.postslist.PROFILE_MEDIA_TAB
 import app.morphe.patches.instagram.profile.postslist.findPostsTabResume
 import app.morphe.patches.instagram.profile.threads.PROFILE_ACTION_BAR
 import app.morphe.patches.instagram.profile.threads.USER_DETAIL
+import app.morphe.patches.instagram.misc.extension.requireThisIntact
+import app.morphe.patches.instagram.reels.origin.BUNDLE
+import app.morphe.patches.instagram.reels.origin.FRAGMENT
+import app.morphe.patches.instagram.reels.origin.RECYCLER_VIEW
+import app.morphe.patches.instagram.reels.origin.TRANSITION_NAME
+import app.morphe.patches.instagram.reels.origin.USER_KEY
 import app.morphe.patches.instagram.reels.origin.afterSuperResume
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Field
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -41,6 +48,7 @@ internal const val JUMP_RESUMED = "$GRID_JUMP->resumed(Ljava/lang/Object;)V"
 internal const val JUMP_BOUND = "$GRID_JUMP->bound(Landroid/view/View;)V"
 internal const val JUMP_REST_MAX_ID = "$GRID_JUMP->restMaxId(Ljava/lang/Object;Ljava/lang/String;ILjava/lang/String;I)Ljava/lang/String;"
 internal const val JUMP_REST_PATH = "$GRID_JUMP->restPath(Ljava/lang/String;)Ljava/lang/String;"
+internal const val JUMP_REELS_RESUMED = "$GRID_JUMP->reelsResumed(Ljava/lang/Object;)V"
 internal const val JUMP_RELOAD = "reload"
 
 /** What marks the profile's fetch of a page, and the path of the request the jump borrows. */
@@ -71,6 +79,7 @@ internal class GridJumpSite(
     val screen: Field,
     val feed: Field,
     val bar: Method,
+    val reelsResume: Method,
 )
 
 /**
@@ -101,14 +110,16 @@ private fun refuse(why: String): Nothing = throw PatchException("$GRID_JUMP_PATC
  * after it take the route the same screen keeps for tagged posts, pointed at the user's own feed, with
  * a max_id made up for the end of that day. That's one plain request for each jump or page, at
  * scrolling's pace. The server decides what it answers: it's Instagram's own paging, with no list of
- * posts built here. In the default selection with its switch off.
+ * posts built here. On the Reels tab the extension drags the grid on instead, reading each reel's day
+ * off its tile, so that tab's pages come through Instagram's own scrolling (#1007). In the default
+ * selection with its switch off.
  */
 @Suppress("unused")
 val profileGridJumpPatch = bytecodePatch(
     name = "Jump a profile's posts to a date",
     description = "Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day, " +
-        "with older posts as you scroll. Pull down for the newest again. Starts off. Turn it on in HushGram " +
-        "settings > Profiles. Meta can see this one.",
+        "with older posts as you scroll. On the Reels tab it scrolls down to that day's reels. Pull down for " +
+        "the newest again. Starts off. Turn it on in HushGram settings > Profiles. Meta can see this one.",
 ) {
     category("Profiles")
     dependsOn(settingsPatch, instagramExtensionPatch)
@@ -123,7 +134,7 @@ val profileGridJumpPatch = bytecodePatch(
 /** Finds everything the jump needs and proves the extension has its methods, before any edit. */
 internal fun BytecodePatchContext.findGridJump(): GridJumpSite {
     val extension = classDefByOrNull(GRID_JUMP) ?: refuse("the extension has no $GRID_JUMP")
-    for (hook in listOf(JUMP_RESUMED, JUMP_BOUND, JUMP_REST_MAX_ID, JUMP_REST_PATH)) {
+    for (hook in listOf(JUMP_RESUMED, JUMP_BOUND, JUMP_REST_MAX_ID, JUMP_REST_PATH, JUMP_REELS_RESUMED)) {
         if (extension.methods.none {
                 "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == hook &&
                     AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags)
@@ -155,7 +166,66 @@ internal fun BytecodePatchContext.findGridJump(): GridJumpSite {
     // Both refuse on what the tab hook needs, the extension's PostsList among it.
     findPostsTabResume().afterSuperResume()
 
-    return GridJumpSite(rest, load, holder, screenField, feed, binder)
+    return GridJumpSite(rest, load, holder, screenField, feed, binder, findReelsTabResume())
+}
+
+/**
+ * The Reels tab's onResume (#1007): the one onCreate(Bundle) reading [USER_KEY] names the tab, whose
+ * instance onResume()V calls super.onResume() once, with nothing jumping to just past it and `this`
+ * still held there. The extension reads the tab's one public RecyclerView field, its tiles' transition
+ * names, and Fragment's public isResumed.
+ */
+private fun BytecodePatchContext.findReelsTabResume(): Method {
+    val creates = classesLoadingString(USER_KEY).flatMap { it.methods }.filter {
+        it.name == "onCreate" && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(BUNDLE) &&
+            !AccessFlags.STATIC.isSet(it.accessFlags) && loadsString(it, USER_KEY)
+    }
+    val create = creates.singleOrNull() ?: refuse("expected one onCreate(Bundle) reading $USER_KEY, found ${creates.size}")
+    val tab = classDefByOrNull(create.definingClass) ?: refuse("no Reels tab class")
+    val resume = tab.methods.singleOrNull {
+        it.name == "onResume" && it.returnType == "V" && it.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(it.accessFlags)
+    } ?: refuse("the Reels tab ${tab.type} has no instance onResume()V")
+    resume.requireThisIntact(GRID_JUMP_PATCH, listOf(resume.afterReelsSuperResume()))
+    val grids = tab.fields.filter { it.type == RECYCLER_VIEW && !AccessFlags.STATIC.isSet(it.accessFlags) }
+    if (grids.size != 1) refuse("the Reels tab has ${grids.size} RecyclerView fields, not one")
+    if (!AccessFlags.PUBLIC.isSet(grids.single().accessFlags)) refuse("the Reels tab's grid ${grids.single().name} isn't public")
+    if (tab.methods.none { method -> method.implementation?.instructions?.any { it.methodCalled()?.toString() == TRANSITION_NAME } == true }) {
+        refuse("the Reels tab doesn't look its tiles up by transition name")
+    }
+    var next = tab.superclass
+    var fragment: ClassDef? = null
+    var depth = 0
+    while (next != null && depth++ < 16) {
+        val superclass = classDefByOrNull(next) ?: break
+        if (superclass.type == FRAGMENT) {
+            fragment = superclass
+            break
+        }
+        next = superclass.superclass
+    }
+    fragment?.methods?.singleOrNull {
+        it.name == "isResumed" && it.returnType == "Z" && it.parameterTypes.isEmpty() &&
+            AccessFlags.PUBLIC.isSet(it.accessFlags) && !AccessFlags.STATIC.isSet(it.accessFlags)
+    } ?: refuse("the Reels tab isn't a $FRAGMENT with a public isResumed()Z")
+    return resume
+}
+
+/**
+ * Where the Reels tab's hook goes: just past its onResume's one super.onResume(), which nothing jumps
+ * to. Read again on the method being written, where Find the reel you came from's call may already
+ * sit first.
+ */
+private fun Method.afterReelsSuperResume(): Int {
+    val code = implementation?.instructions?.toList() ?: refuse("the Reels tab's onResume has no body")
+    val supers = code.indices.filter { at ->
+        val called = code[at].methodCalled()
+        code[at].opcode == Opcode.INVOKE_SUPER && called?.name == "onResume" && called.returnType == "V" &&
+            called.parameterTypes.isEmpty()
+    }
+    val index = (supers.singleOrNull() ?: refuse("the Reels tab's onResume doesn't call super.onResume once, found ${supers.size}")) + 1
+    if (index !in code.indices) refuse("the Reels tab's onResume ends on its super call")
+    if (index in jumpTargets()) refuse("something in the Reels tab's onResume jumps to just past its super call")
+    return index
 }
 
 /**
@@ -236,7 +306,8 @@ private fun BytecodePatchContext.findGridJumpRest(): GridJumpRest {
  * turns its path into the user's feed where it loads it. No answer, or a kind of user the branch can't
  * read, and the load goes on as Instagram wrote it. The tab and the bar's right row go to the extension
  * behind the hooks of Profile posts as a list and Profile extras, which keep the first spot in those
- * methods. The reload's stub is written from the arguments the extension passes as spare.
+ * methods. The Reels tab goes to it right after its super call, leaving the first spot to Find the reel
+ * you came from. The reload's stub is written from the arguments the extension passes as spare.
  */
 internal fun BytecodePatchContext.applyGridJump(site: GridJumpSite) {
     val rest = site.rest
@@ -282,6 +353,9 @@ internal fun BytecodePatchContext.applyGridJump(site: GridJumpSite) {
 
     val resume = findPostsTabResume()
     resume.addInstructions(resume.afterSuperResume(), "invoke-static/range { p0 .. p0 }, $JUMP_RESUMED")
+
+    val reels = mutableClassDefBy(site.reelsResume.definingClass).methods.single { it.isSameAs(site.reelsResume) }
+    reels.addInstructions(reels.afterReelsSuperResume(), "invoke-static/range { p0 .. p0 }, $JUMP_REELS_RESUMED")
 
     val binder = mutableClassDefBy(PROFILE_ACTION_BAR).methods.single { it.isSameAs(site.bar) }
     // Read off the code as it stands, since Profile extras' entry hook may have gone in first.

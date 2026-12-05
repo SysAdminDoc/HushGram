@@ -639,6 +639,18 @@ public final class ReelOrigin {
         }
     }
 
+    /**
+     * A date jump starting on the Reels tab: a search dragging the same grid ends, counted as stopped,
+     * and its id is dropped, so the two don't drag at once (#1007).
+     */
+    static void giveWay() {
+        synchronized (LOCK) {
+            if (looking == null) return;
+            HookStatus.counted(FamilyNames.REEL_ORIGIN, STOPPED);
+            forget();
+        }
+    }
+
     /** Ends the search running, if any, and takes its button down. Called holding LOCK. */
     private static void stopLooking() {
         Look was = looking;
@@ -1110,8 +1122,13 @@ public final class ReelOrigin {
      * pale thumbnail too (#781).
      */
     static void show(View tile) {
+        show(tile, L10n.t(tile.getContext(), "You just watched"));
+    }
+
+    /** The same, with the mark labelled [label], as a date jump labels its reel with its day (#1007). */
+    static void show(View tile, String label) {
         tile.requestRectangleOnScreen(new Rect(0, 0, tile.getWidth(), tile.getHeight()), false);
-        Mark mark = new Mark(tile, L10n.t(tile.getContext(), "You just watched"), ScreenColors.current().accent);
+        Mark mark = new Mark(tile, label, ScreenColors.current().accent);
         mark.setBounds(0, 0, tile.getWidth(), tile.getHeight());
         tile.getOverlay().add(mark);
         tile.addOnAttachStateChangeListener(mark);

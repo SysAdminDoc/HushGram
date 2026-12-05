@@ -328,7 +328,7 @@ final class ProfilesCategory {
             if (build.contains(PatchFamily.PROFILE_GRID_JUMP)) {
                 profiles.addPreference(toggle(context, Settings.PROFILE_GRID_JUMP, L10n.t("Jump a profile's posts to a date"),
                         L10n.t("Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to "
-                                + "that day. Pull down for the newest again.")));
+                                + "that day, or the Reels tab scrolls down to it. Pull down on the posts for the newest again.")));
             }
             if (build.contains(PatchFamily.PROFILE_REEL_SORT)) {
                 profiles.addPreference(toggle(context, Settings.PROFILE_REEL_SORT, L10n.t("Sort reels on profiles"),
