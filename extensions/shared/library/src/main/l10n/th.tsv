@@ -3716,3 +3716,21 @@ No longer marked as seen	ยกเลิกเครื่องหมายว�
 Story menu, @1 mention	เมนูสตอรี่, @พูดถึง 1 คน
 # context: Summary of Where the mention pill goes set to the story menu; the pill is HushGram's count of mentioned accounts, @1 mention a sample of the menu row it becomes
 The pill leaves the story. Its count is the first row of the story's three-dot menu, like @1 mention, and its list opens from the bottom of the screen. A story that mentions no one gets no row.	แถบแคปซูลจะออกจากสตอรี่ จำนวนจะเป็นแถวแรกของเมนูจุดสามจุดของสตอรี่ เช่น "@พูดถึง 1 คน" และรายการจะเปิดขึ้นจากด้านล่างของหน้าจอ สตอรี่ที่ไม่ได้พูดถึงใครจะไม่มีแถวนี้
+# context: Title of a row under Feed, right below Items in the three-dot menus; it opens a list where you put the items of the three-dot menus on posts, reels and stories in your own order
+Menu order	ลำดับเมนู
+# context: Summary of the Menu order row while nothing is put in order yet
+Put the items of the three-dot menus in your own order. Right now every menu keeps Instagram's order.	จัดเรียงรายการในเมนูสามจุดตามลำดับของคุณเอง ตอนนี้ทุกเมนูยังใช้ลำดับของ Instagram
+# context: Part of the Menu order row's summary; %1$s is the menu items put first in the menus of posts and reels, joined by commas, like Save, Download
+Posts and reels start with %1$s.	โพสต์และรีลส์เริ่มด้วย %1$s
+# context: Part of the Menu order row's summary; %1$s is the menu items put first in a story's menu, joined by commas, like Copy username, Download
+Stories start with %1$s.	สตอรี่เริ่มด้วย %1$s
+# context: Heading of the first part of the Menu order list: the items of the three-dot menus on posts, reels and feed videos
+Posts and reels	โพสต์และรีลส์
+# context: Short note in the Menu order list between the items you put first and the rest, which follow them in the order Instagram gives them
+Then in Instagram's order	จากนั้นตามลำดับของ Instagram
+# context: What a screen reader says for the up arrow beside an item in the Menu order list; %1$s is the item, like Save
+Move %1$s up	ย้าย %1$s ขึ้น
+# context: What a screen reader says for the down arrow beside an item in the Menu order list; %1$s is the item, like Save
+Move %1$s down	ย้าย %1$s ลง
+# context: Line at the top of the Menu order list explaining it: the up arrow puts an item first, and items never moved follow them in Instagram's order
+Move an item up to put it first. The items you haven't moved keep Instagram's order after them.	ย้ายรายการขึ้นเพื่อให้อยู่ก่อน รายการที่คุณไม่ได้ย้ายจะตามมาตามลำดับของ Instagram

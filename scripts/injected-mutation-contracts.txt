@@ -2253,6 +2253,12 @@ once-call Lapp/hushgram/extension/instagram/feed/FeedSaveRow;->settle(Ljava/lang
 # Leave out menu items takes the rows named in its setting out of the same list after they're
 # settled, its call between settle's and each return. Left out, a left-out row stays in the menu.
 once-call Lapp/hushgram/extension/instagram/feed/MenuItems;->feedRows(Ljava/lang/Object;)V in (*)Ljava/lang/Object; sites returns pooled holding cns_client_event
+# Menu order (#1016) is told each reel menu row's option and the menu's sheet first in the reel row
+# adder, the instance loading not_interested that Download any reel's rows() hook shares, and that
+# the row is done before each of its returns, so the rows it added move among themselves. Left out,
+# reel menus keep Instagram's order.
+once-call Lapp/hushgram/extension/instagram/feed/MenuItems;->reelRowAdding(Ljava/lang/Object;Ljava/lang/Object;)V in instance (Landroid/content/Context;Lcom/instagram/feed/media/mediaoption/MediaOption$Option;LX/*;LX/*;Ljava/lang/Integer;Ljava/lang/String;)V holding not_interested
+once-call Lapp/hushgram/extension/instagram/feed/MenuItems;->reelRowAdded()V in instance (Landroid/content/Context;Lcom/instagram/feed/media/mediaoption/MediaOption$Option;LX/*;LX/*;Ljava/lang/Integer;Ljava/lang/String;)V sites returns holding not_interested
 # It also hands a reel menu's Made with Edits rows, then that part's title, through the extension
 # first in the adder their builder calls, the one method of its shape in the class holding
 # audio_page and MUSIC (#707). Left out, an unticked Edits row stays in the menu.

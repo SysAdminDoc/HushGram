@@ -823,6 +823,35 @@ public class ConfigurationBackupTest {
         }
     }
 
+    // Menu order travels with Three-dot menu items as its names, the stories' marked story:, and a value its
+    // row would never save (an unknown name, a repeat, stories first, a space) is skipped (#1016).
+    @Test public void menuOrderRoundTripsAsItsNames() throws Exception {
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.MENU_ORDER.key));
+        Settings.MENU_ORDER.save("SAVE,DOWNLOAD,story:COPY_USERNAME");
+        byte[] exported = ConfigurationBackup.export();
+        Settings.MENU_ORDER.resetToDefault();
+        assertEquals(0, ConfigurationBackup.restore(exported).skipped);
+        assertEquals("SAVE,DOWNLOAD,story:COPY_USERNAME", Settings.MENU_ORDER.savedValue());
+        ConfigurationBackup.forgetUndo();
+
+        for (String odd : new String[]{"SAVE,NOPE", "story:COPY_USERNAME,SAVE", "SAVE,SAVE", " SAVE", "story:REMIX"}) {
+            ConfigurationBackup.Result refused = ConfigurationBackup.restore(file(entry(Settings.HIDE_ADS.key, "boolean", false)
+                    + "," + entry(Settings.MENU_ORDER.key, "string", odd)));
+            assertEquals(odd, 1, refused.applied);
+            assertEquals(odd, 1, refused.skipped);
+            assertEquals(odd, "SAVE,DOWNLOAD,story:COPY_USERNAME", Settings.MENU_ORDER.savedValue());
+            ConfigurationBackup.forgetUndo();
+        }
+
+        ConfigurationBackup.Result blank = ConfigurationBackup.restore(file(entry(Settings.MENU_ORDER.key, "string", "")));
+        assertEquals(1, blank.applied);
+        assertEquals("", Settings.MENU_ORDER.savedValue());
+
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.FEED_SAVE);
+        assertFalse("its row isn't in a build without Three-dot menu items",
+                ConfigurationBackup.eligible().containsKey(Settings.MENU_ORDER.key));
+    }
+
     // Where story buttons sit travels by name with either button's patch, and stays out without both (#1012).
     @Test public void whereStoryButtonsSitIsCarriedWithEitherButton() throws Exception {
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.STORY_BUTTONS_PLACE.key));

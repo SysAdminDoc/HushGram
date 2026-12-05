@@ -50,6 +50,8 @@ internal const val MENU_ITEMS_STATUS = "menuItems"
 internal const val MENU_ITEMS = "$EXTENSION_PACKAGE/feed/MenuItems;"
 internal const val FEED_ROWS = "$MENU_ITEMS->feedRows(Ljava/lang/Object;)V"
 internal const val REEL_ROW = "$MENU_ITEMS->reelRow(Ljava/lang/Object;)Z"
+internal const val REEL_ROW_ADDING = "$MENU_ITEMS->reelRowAdding(Ljava/lang/Object;Ljava/lang/Object;)V"
+internal const val REEL_ROW_ADDED = "$MENU_ITEMS->reelRowAdded()V"
 internal const val STORY_MENU = "$MENU_ITEMS->storyMenu(Ljava/lang/Object;)V"
 internal const val STORY_LABELS = "$MENU_ITEMS->storyLabels([Ljava/lang/CharSequence;)[Ljava/lang/CharSequence;"
 internal const val EDITS_ROWS = "$MENU_ITEMS->editsRows(Ljava/util/List;)Ljava/util/List;"
@@ -71,6 +73,7 @@ private const val LABEL = "Ljava/lang/CharSequence;"
 private const val LABEL_ARRAY = "[Ljava/lang/CharSequence;"
 private const val RESOURCES = "Landroid/content/res/Resources;"
 private const val LIST = "Ljava/util/List;"
+private const val LINKED_LIST = "Ljava/util/LinkedList;"
 private const val STRING = "Ljava/lang/String;"
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
@@ -116,9 +119,29 @@ internal fun BytecodePatchContext.findFeedMenuItems(): MenuPart {
 }
 
 /**
+ * The parameter of [adder] that is the reel menu's sheet, by its index, with the sheet's list of
+ * rows: a public class with one LinkedList of its own, public, which the adder reads to add its row.
+ * Null when no parameter is.
+ */
+private fun BytecodePatchContext.reelSheet(adder: Method, parameters: List<String>): Pair<Int, FieldReference>? {
+    val read = adder.code().filter { it.opcode == Opcode.IGET_OBJECT }
+        .mapNotNull { (it as ReferenceInstruction).reference as? FieldReference }
+    return parameters.indices.mapNotNull { index ->
+        val type = parameters[index]
+        val sheet = classDefByOrNull(type)?.takeIf { AccessFlags.PUBLIC.isSet(it.accessFlags) } ?: return@mapNotNull null
+        val rows = sheet.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == LINKED_LIST }.singleOrNull()
+            ?.takeIf { AccessFlags.PUBLIC.isSet(it.accessFlags) } ?: return@mapNotNull null
+        read.firstOrNull { it.definingClass == type && it.name == rows.name && it.type == LINKED_LIST }?.let { index to it }
+    }.singleOrNull()
+}
+
+/**
  * The one method that adds a row to the menu of a reel or a feed video, found as Download any reel
- * finds it, with a check at its start that leaves the row out when the extension says so. Throws
- * naming the patch when there isn't exactly one, or it doesn't take one option.
+ * finds it, with a check at its start that leaves the row out when the extension says so. Menu order
+ * (#1016) is told the row's option and the menu's sheet before the check, and that the row is done
+ * before each return, and the extension's sheetRows stub reads the sheet's rows. Throws naming the
+ * patch when there isn't exactly one adder, or it doesn't take one option. With no sheet to read, the
+ * check still goes in and reel menus keep Instagram's order.
  */
 internal fun BytecodePatchContext.findReelMenuItems(): MenuPart {
     val adder = reelRowAdder(PATCH)
@@ -131,16 +154,50 @@ internal fun BytecodePatchContext.findReelMenuItems(): MenuPart {
     if (0 in adder.jumpTargets()) refuse("a branch in ${adder.where()} lands on its first instruction, where the check goes")
     // p0 is the helper itself, so the option is one past the words of the parameters before it.
     val register = 1 + parameters.take(option).sumOf { it.width() }
+    val sheet = reelSheet(adder, parameters)
+    if (sheet == null) {
+        patchLog.warning(
+            "$PATCH: none of ${adder.where()}'s parameters is a reel menu's sheet with one list of rows the extension " +
+                "can read. Menu order goes in leaving the rows of reel menus in Instagram's order.",
+        )
+    }
+    val rowsOf = sheet?.let { stub("sheetRows", LIST, OBJECT) }
     val method = mutable(adder)
-    method.requireLocals(PATCH, 1)
+    method.requireLocals(PATCH, if (sheet == null) 1 else 2)
     return MenuPart("reels") {
+        var told = ""
+        var done = ""
+        if (sheet != null && rowsOf != null) {
+            val code = method.code()
+            // The highest index first, so the ones below it stay where they were.
+            for (index in code.indices.filter { code[it].opcode == Opcode.RETURN_VOID }.reversed()) {
+                method.addInstructionsAtControlFlowLabel(index, "invoke-static { }, $REEL_ROW_ADDED")
+            }
+            rowsOf.addInstructions(
+                0,
+                """
+                    check-cast p0, ${sheet.second.definingClass}
+                    iget-object p0, p0, ${sheet.second}
+                    return-object p0
+                """,
+            )
+            val sheetRegister = 1 + parameters.take(sheet.first).sumOf { it.width() }
+            told = """
+                move-object/from16 v0, p$register
+                move-object/from16 v1, p$sheetRegister
+                invoke-static { v0, v1 }, $REEL_ROW_ADDING
+            """
+            done = "invoke-static { }, $REEL_ROW_ADDED"
+        }
         method.addInstructionsWithLabels(
             0,
             """
+                $told
                 move-object/from16 v0, p$register
                 invoke-static { v0 }, $REEL_ROW
                 move-result v0
                 if-eqz v0, :keep
+                $done
                 return-void
             """,
             ExternalLabel("keep", method.getInstruction(0)),
@@ -411,6 +468,9 @@ internal fun BytecodePatchContext.findMenuItems(): List<MenuPart> {
  * reel's menu, with the part's title once none is left. HushGram's own Loop this video row reads
  * the same choice through Stop looping. In the default selection with nothing left out, so every
  * menu shows as Instagram builds it until the user picks.
+ *
+ * Menu order (#1016) reads the same hooks: the feed menu's rows and a story's labels move where
+ * they're handed through, and a reel's rows move among themselves as its adder adds them.
  *
  * Its Interested switch (#815, InterestedEverywhere.kt) hands the reel menus' follow tests and the
  * post menu's Interested flag to the extension, so with it on these menus offer Interested where

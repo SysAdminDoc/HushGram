@@ -4581,6 +4581,17 @@ public class Settings extends BaseSettings {
             new StringSetting("hushgram_hidden_menu_items", "");
 
     /**
+     * Menu order (#1016): the items of the menus behind the three dots that come first, in the user's
+     * order, with commas between. The posts' and reels' items come first, any of {@link
+     * app.hushgram.extension.instagram.feed.MenuItems#POST_ORDER}, then the story menu's, any of
+     * {@link app.hushgram.extension.instagram.feed.MenuItems#STORY_ORDER}, each marked "story:", since
+     * that menu is built apart. Every row not named follows in Instagram's order. Nothing named is the
+     * start, so every menu keeps Instagram's order. Read each time a menu is built.
+     */
+    public static final StringSetting MENU_ORDER =
+            new StringSetting("hushgram_menu_order", "");
+
+    /**
      * Interested shows in the three-dot menu of reels from accounts you follow and of posts Instagram
      * leaves it off (#815, {@link app.hushgram.extension.instagram.feed.InterestedEverywhere}). Read as
      * each menu opens, so it needs no restart. Off to start.

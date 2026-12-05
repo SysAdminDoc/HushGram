@@ -154,15 +154,16 @@ public final class StoryDownload {
      * Download, Download as video and Download as photo for a photo story with music, or Download
      * and Download as photo for a filmed video. Loop this story goes after them when the story gets
      * it ({@link #loopLabel}), then Playback speed ({@link #speedLabel}), then Copy text
-     * ({@link #copyTextLabel}), and Add to Stories priority last ({@link #priorityLabel}). A menu that has the rows already is left alone. Never throws.
+     * ({@link #copyTextLabel}), and Add to Stories priority last ({@link #priorityLabel}). A menu that has the rows already is left alone.
+     * Then the whole menu goes in Menu order's order for stories ({@link MenuItems#orderStory}, #1016). Never throws.
      */
     public static CharSequence[] labels(CharSequence[] labels) {
         try {
             HookStatus.invoked(FamilyNames.STORY_DOWNLOAD);
             if (labels == null) return labels;
             Object menu = building.get();
-            return atTop(withWhole(withPriority(withUsername(withCopyText(withSpeed(withLoop(on() ? labels(labels, rows(menu)) : labels,
-                    menu), menu), menu), menu), menu)), menu);
+            return MenuItems.orderStory(atTop(withWhole(withPriority(withUsername(withCopyText(withSpeed(withLoop(
+                    on() ? labels(labels, rows(menu)) : labels, menu), menu), menu), menu), menu)), menu), menu);
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.STORY_DOWNLOAD, "story menu", t);
             return labels;
@@ -308,9 +309,45 @@ public final class StoryDownload {
             String whole = StoryWhole.menuLabel(Utils.getActivity());
             if (whole != null && !MenuItems.hidesOwn("STORY_WHOLE") && !hasWhole(labels)) labels.add(whole);
             labels.addAll(0, topRows(menu, labels));
+            inMenuOrder(labels, menu);
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.STORY_DOWNLOAD, "story menu", t);
         }
+    }
+
+    /** Puts [labels], a highlight's list, in Menu order's order for stories where it stands (#1016). */
+    private static void inMenuOrder(List<Object> labels, Object menu) {
+        for (Object label : labels) {
+            if (!(label instanceof CharSequence)) return;
+        }
+        CharSequence[] sorted = MenuItems.orderStory(labels.toArray(new CharSequence[0]), menu);
+        for (int i = 0; i < sorted.length; i++) labels.set(i, sorted[i]);
+    }
+
+    /**
+     * The item of Menu order (#1016) [label] is when it's one of HushGram's own rows in a story's
+     * menu: a Download row, Loop this story, Playback speed, Copy text, Copy username, Add to Stories
+     * priority or Show the whole story. {@link MenuItems#STAYS} for the rows of the story buttons at
+     * the top (#1012), which keep their place, and null for a label that's none of HushGram's.
+     */
+    @Nullable
+    public static String menuItemOf(@Nullable CharSequence label, @Nullable Object menu) {
+        if (label == null) return null;
+        for (Choice choice : Choice.values()) {
+            if (label(choice).contentEquals(label)) return menuItem(choice);
+        }
+        List<CharSequence> one = Collections.singletonList(label);
+        if (hasLoop(one)) return "STORY_LOOP";
+        if (hasSpeed(one)) return "PLAYBACK_SPEED";
+        if (hasCopyText(one)) return "COPY_TEXT";
+        if (hasUsername(one)) return "COPY_USERNAME";
+        if (hasPriority(one)) return "PRIORITY";
+        if (hasWhole(one)) return "STORY_WHOLE";
+        Object media = menu == null ? null : InstagramMedia.storyMedia(menu);
+        if (media != null && (StorySeenButton.isMenuLabel(label, media) || StoryMentions.isMenuLabel(label, media))) {
+            return MenuItems.STAYS;
+        }
+        return null;
     }
 
     /** Adds [more], HushGram's Download rows, to [labels] unless its first row is there already. */

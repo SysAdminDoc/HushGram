@@ -25,6 +25,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -72,6 +73,7 @@ public class MenuItemsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         Settings.HIDDEN_MENU_ITEMS.resetToDefault();
+        Settings.MENU_ORDER.resetToDefault();
         HookStatus.clear();
         MenuItems.resetForTests();
     }
@@ -79,6 +81,7 @@ public class MenuItemsTest {
     @After
     public void restore() {
         Settings.HIDDEN_MENU_ITEMS.resetToDefault();
+        Settings.MENU_ORDER.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -327,6 +330,180 @@ public class MenuItemsTest {
     public void loopNeedsThePatchInTheBuild() {
         Settings.HIDDEN_MENU_ITEMS.save("LOOP");
         assertFalse("SettingsStatus.menuItems() answers no until the patch writes it", MenuItems.hidesLoop());
+    }
+
+    /** A row of a menu Instagram pins in its place, like the icon row at the top of a post's menu: it holds no option. */
+    private static final class Pinned {
+        private final String label;
+
+        Pinned(String label) {
+            this.label = label;
+        }
+
+        @Override public String toString() {
+            return label;
+        }
+    }
+
+    /**
+     * #1016: the reporter's post menu reads Download, Details, Playback speed, Not interested and Save.
+     * With Save and Not interested named, they come first in that order, the rest follow as Instagram
+     * built them, a left-out row stays out, unknown names and story items are ignored, and the pinned
+     * rows at the top and bottom keep their places.
+     */
+    @Test
+    public void aFeedMenuPutsTheNamedItemsFirstAndTheRestInTheirOrder() {
+        List<Object> rows = new ArrayList<>(Arrays.asList(new Pinned("Icons"), new Row("Download", Option.DOWNLOAD),
+                new Row("Details", Option.HUSHGRAM_POST_DETAILS), new Row("Speed", Option.PLAYBACK_SPEED),
+                new Row("Mute", Option.MUTE_USER), new Row("Not interested", Option.SEE_FEWER), new Row("QR code", Option.QR_CODE),
+                new Row("Save", Option.SAVE), new Pinned("Delete")));
+        List<String> order = MenuItems.postOrder("SAVE, NOPE,NOT_INTERESTED,SAVE,story:REPORT");
+        assertEquals(Arrays.asList("SAVE", "NOT_INTERESTED"), order);
+        MenuItems.feedRows(rows, () -> hiding("MUTE"), () -> order, () -> Option.REPORT, FeedSaveRow::optionOf);
+        assertEquals("[Icons, Save/SAVE, Not interested/SEE_FEWER, Download/DOWNLOAD, Details/HUSHGRAM_POST_DETAILS, "
+                + "Speed/PLAYBACK_SPEED, QR code/QR_CODE, Delete]", rows.toString());
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(MenuItems.ORDERED + " 1"));
+        assertTrue(report, report.contains(MenuItems.LEFT_OFF + " 1"));
+
+        HookStatus.clear();
+        MenuItems.feedRows(rows, Collections::emptySet, () -> order, () -> Option.REPORT, FeedSaveRow::optionOf);
+        assertEquals("in order already, nothing moves", "[Icons, Save/SAVE, Not interested/SEE_FEWER, Download/DOWNLOAD, "
+                + "Details/HUSHGRAM_POST_DETAILS, Speed/PLAYBACK_SPEED, QR code/QR_CODE, Delete]", rows.toString());
+        assertFalse(HookStatus.report().toString().contains(MenuItems.ORDERED));
+    }
+
+    @Test
+    public void anEmptyOrderLeavesTheFeedMenuAsBuilt() {
+        List<Row> rows = feedMenu();
+        String before = rows.toString();
+        MenuItems.feedRows(rows, Collections::emptySet, Collections::emptyList, () -> Option.REPORT, FeedSaveRow::optionOf);
+        assertEquals(before, rows.toString());
+        MenuItems.feedRows(rows, Collections::emptySet, () -> Arrays.asList("WHY"), () -> Option.REPORT, (row, sample) -> {
+            throw new IllegalAccessException("moved");
+        });
+        assertEquals("a row that can't be read keeps its place", before, rows.toString());
+    }
+
+    /** What the reel row adder does with the hooks the patch puts around it: tell, ask, add, tell. */
+    private static void add(List<Object> sheet, Option option, String label, List<String> order, Set<String> hidden, Runnable inside) {
+        MenuItems.reelRowAdding(option, sheet, rows -> (List<?>) rows, () -> order);
+        if (MenuItems.reelRow(option, () -> hidden)) {
+            MenuItems.reelRowAdded(() -> order);
+            return;
+        }
+        inside.run();
+        sheet.add(new Row(label, option));
+        MenuItems.reelRowAdded(() -> order);
+    }
+
+    /**
+     * #1016: a reel's rows come one call of the adder at a time, Download's nesting a call for Loop this
+     * video inside its own. The rows it adds move among themselves as they come, the named first; a
+     * header and a divider Instagram adds outside it keep their places, and a left-out row stays out.
+     */
+    @Test
+    public void aReelMenuIsPutInOrderRowByRow() {
+        List<Object> sheet = new LinkedList<>();
+        List<String> order = Arrays.asList("DOWNLOAD", "REPORT");
+        Set<String> hidden = hiding("MUTE");
+        Runnable nothing = () -> { };
+        sheet.add(new Pinned("Header"));
+        add(sheet, Option.REPORT, "Report", order, hidden, nothing);
+        sheet.add(new Pinned("Divider"));
+        add(sheet, Option.SAVE, "Save", order, hidden, nothing);
+        add(sheet, Option.DOWNLOAD, "Download", order, hidden,
+                () -> add(sheet, Option.PLAYBACK_CONTROLS, "Playback", order, hidden, nothing));
+        add(sheet, Option.MUTE_USER, "Mute", order, hidden, nothing);
+        add(sheet, Option.QR_CODE, "QR code", order, hidden, nothing);
+        assertEquals("[Header, Download/DOWNLOAD, Divider, Report/REPORT, Save/SAVE, Playback/PLAYBACK_CONTROLS, QR code/QR_CODE]",
+                sheet.toString());
+        String report = HookStatus.report().toString();
+        assertTrue("counted once for the menu: " + report, report.contains(MenuItems.ORDERED + " 1"));
+
+        // A call with no hook before it leaves nothing to undo.
+        MenuItems.reelRowAdded(() -> order);
+        assertEquals(7, sheet.size());
+    }
+
+    @Test
+    public void aReelMenuKeepsInstagramsOrderWithNothingNamedOrNoRowsToRead() {
+        List<Object> sheet = new LinkedList<>();
+        Runnable nothing = () -> { };
+        add(sheet, Option.REPORT, "Report", Collections.emptyList(), Collections.emptySet(), nothing);
+        add(sheet, Option.DOWNLOAD, "Download", Collections.emptyList(), Collections.emptySet(), nothing);
+        assertEquals("[Report/REPORT, Download/DOWNLOAD]", sheet.toString());
+
+        List<String> order = Collections.singletonList("DOWNLOAD");
+        MenuItems.reelRowAdding(Option.SAVE, sheet, rows -> {
+            throw new IllegalStateException("moved");
+        }, () -> order);
+        sheet.add(new Row("Save", Option.SAVE));
+        MenuItems.reelRowAdded(() -> order);
+        assertEquals("[Report/REPORT, Download/DOWNLOAD, Save/SAVE]", sheet.toString());
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains("IllegalStateException"));
+        MenuItems.reelRowAdding(Option.SAVE, null, rows -> (List<?>) rows, () -> order);
+        MenuItems.reelRowAdded(() -> order);
+        assertEquals(3, sheet.size());
+    }
+
+    /**
+     * #1016: a story's menu with the story order set puts Copy username, then Mute, first. Report is
+     * left out, the Mark as seen row at the top keeps its place, story items named for posts and
+     * unknown names are ignored, and the rest follow in their order.
+     */
+    @Test
+    public void aStoryMenuPutsItsNamedItemsFirst() {
+        CharSequence[] labels = {"Mark as seen", "Download", "Report", "Mute", "About this account", "Copy username", "Odd"};
+        List<String> order = MenuItems.storyOrder("REPORT,story:COPY_USERNAME, story:NOPE ,story:MUTE,story:COPY_USERNAME");
+        assertEquals(Arrays.asList("COPY_USERNAME", "MUTE"), order);
+        CharSequence[] shown = MenuItems.storyLabels(labels, new Object(), () -> hiding("REPORT"), () -> order,
+                MenuItemsTest::iconOf, MenuItemsTest::nameOf, label -> {
+                    switch (label.toString()) {
+                        case "Mark as seen":
+                            return MenuItems.STAYS;
+                        case "Download":
+                            return "DOWNLOAD";
+                        case "Copy username":
+                            return "COPY_USERNAME";
+                        default:
+                            return null;
+                    }
+                });
+        assertArrayEquals(new CharSequence[] {"Mark as seen", "Copy username", "Mute", "Download", "About this account", "Odd"}, shown);
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(MenuItems.ORDERED + " 1"));
+    }
+
+    /** Menu order's saved value: the posts' and reels' names, then the stories' marked story:, each once. */
+    @Test
+    public void theSavedOrderKeepsOnlyPlacedNamesOnce() {
+        String saved = " SAVE ,NOPE,,REPORT,SAVE,story:MUTE, REMIX,story:REMIX";
+        assertEquals(Arrays.asList("SAVE", "REPORT"), MenuItems.postOrder(saved));
+        assertEquals(Collections.singletonList("MUTE"), MenuItems.storyOrder(saved));
+        assertEquals("DOWNLOAD,REPORT,story:COPY_USERNAME,story:MUTE", MenuItems.joinOrder(
+                Arrays.asList("DOWNLOAD", "NOPE", "DOWNLOAD", "REPORT"), Arrays.asList("COPY_USERNAME", "NOPE", "MUTE", "COPY_USERNAME")));
+        assertEquals("", MenuItems.joinOrder(Collections.emptyList(), Collections.emptyList()));
+        assertEquals(Collections.emptyList(), MenuItems.postOrder(null));
+        assertTrue(MenuItems.OFFERED.containsAll(MenuItems.POST_ORDER));
+        assertTrue(MenuItems.OFFERED.containsAll(MenuItems.STORY_ORDER));
+        for (String name : MenuItems.POST_ORDER) {
+            assertEquals(name, name, MenuItems.orderItem(name.equals("LOOP") ? "HUSHGRAM_VIDEO_LOOP" : optionFor(name)));
+        }
+        Settings.MENU_ORDER.save("SAVE,story:MUTE");
+        assertEquals("SettingsStatus.menuItems() answers no until the patch writes it", Collections.emptyList(), MenuItems.postOrderNow());
+        assertEquals(Collections.emptyList(), MenuItems.storyOrderNow());
+    }
+
+    /** Two rows of one item keep their order, and a list nothing moves in comes back as itself. */
+    @Test
+    public void orderedKeepsTiesAndAnswersTheSameListWhenNothingMoves() {
+        List<String> rows = Arrays.asList("a1", "x", "b", "a2");
+        assertEquals(Arrays.asList("a1", "a2", "b", "x"), MenuItems.ordered(rows, row -> row.substring(0, 1), Arrays.asList("a", "b")));
+        List<String> still = Arrays.asList("b", "x");
+        assertSame(still, MenuItems.ordered(still, row -> row, Collections.singletonList("b")));
+        assertSame(still, MenuItems.ordered(still, row -> row, Collections.emptyList()));
     }
 
     private static String keyFor(String item) {

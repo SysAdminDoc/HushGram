@@ -11,8 +11,11 @@ import android.app.AlertDialog;
 import android.preference.Preference;
 import android.preference.PreferenceGroup;
 import android.preference.SwitchPreference;
+import android.view.View;
 import android.widget.ListView;
+import android.widget.TextView;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
@@ -54,6 +57,7 @@ public class MenuItemsSettingsTest {
     @Before public void prepare() {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
         Settings.HIDDEN_MENU_ITEMS.resetToDefault();
+        Settings.MENU_ORDER.resetToDefault();
         Settings.INTERESTED_EVERYWHERE.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
@@ -67,6 +71,7 @@ public class MenuItemsSettingsTest {
         PatchFamily.inBuildForTests = null;
         PatchFamily.interestedEverywhereForTests = null;
         Settings.HIDDEN_MENU_ITEMS.resetToDefault();
+        Settings.MENU_ORDER.resetToDefault();
         Settings.INTERESTED_EVERYWHERE.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
@@ -118,7 +123,8 @@ public class MenuItemsSettingsTest {
         PreferenceGroup feed = row.getParent();
         int at = -1;
         for (int i = 0; i < feed.getPreferenceCount(); i++) if (feed.getPreference(i) == row) at = i;
-        assertEquals(Settings.HIDDEN_MENU_ITEMS.key, feed.getPreference(at - 1).getKey());
+        assertEquals("Menu order sits between them (#1016)", Settings.MENU_ORDER.key, feed.getPreference(at - 1).getKey());
+        assertEquals(Settings.HIDDEN_MENU_ITEMS.key, feed.getPreference(at - 2).getKey());
         assertFalse(row.isChecked());
         assertEquals(Collections.singletonList(Settings.INTERESTED_EVERYWHERE), PatchFamily.MENU_ITEMS.switches);
         assertFalse("each menu reads it as it opens", Settings.INTERESTED_EVERYWHERE.rebootApp);
@@ -152,7 +158,7 @@ public class MenuItemsSettingsTest {
         for (int i = 0; i < keys.length; i++) keys[i] = feed.getPreference(i).getKey();
         int at = Arrays.asList(keys).indexOf(Settings.HIDDEN_MENU_ITEMS.key);
         assertEquals(Arrays.toString(keys), Settings.HIDE_LIKED_BY.key, keys[at - 1]);
-        assertEquals(Collections.singletonList(Settings.HIDDEN_MENU_ITEMS), PatchFamily.MENU_ITEMS.choices());
+        assertEquals(Arrays.asList(Settings.HIDDEN_MENU_ITEMS, Settings.MENU_ORDER), PatchFamily.MENU_ITEMS.choices());
         assertEquals("Three-dot menu items", PatchFamily.MENU_ITEMS.patchName);
         assertEquals("", Settings.HIDDEN_MENU_ITEMS.get());
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDDEN_MENU_ITEMS.key));
@@ -215,5 +221,119 @@ public class MenuItemsSettingsTest {
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
         assertEquals("", Settings.HIDDEN_MENU_ITEMS.get());
         assertEquals("REPORT", Settings.HIDDEN_MENU_ITEMS.savedValue());
+    }
+
+    private Preference orderRow() {
+        return page.getPreferenceScreen().findPreference(Settings.MENU_ORDER.key);
+    }
+
+    private AlertDialog openOrder() {
+        Preference row = orderRow();
+        row.getOnPreferenceClickListener().onPreferenceClick(row);
+        ShadowLooper.idleMainLooper();
+        return ShadowAlertDialog.getLatestAlertDialog();
+    }
+
+    /** The buttons in [dialog] read out as [description] exactly, the posts' part first. */
+    private static List<View> buttons(AlertDialog dialog, String description) {
+        ArrayList<View> found = new ArrayList<>();
+        dialog.getWindow().getDecorView().findViewsWithText(found, description, View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+        found.removeIf(view -> !description.contentEquals(view.getContentDescription()));
+        return found;
+    }
+
+    private static void press(AlertDialog dialog, String description) {
+        View button = buttons(dialog, description).get(0);
+        assertTrue(description + " can be pressed", button.isEnabled());
+        assertTrue(button.performClick());
+        ShadowLooper.idleMainLooper();
+    }
+
+    /** Whether [dialog] shows [text] as a line of its own, like a part's heading. */
+    private static boolean shows(AlertDialog dialog, String text) {
+        ArrayList<View> found = new ArrayList<>();
+        dialog.getWindow().getDecorView().findViewsWithText(found, text, View.FIND_VIEWS_WITH_TEXT);
+        found.removeIf(view -> !(view instanceof TextView) || !text.contentEquals(((TextView) view).getText()));
+        return !found.isEmpty();
+    }
+
+    private static final String EMPTY_ORDER = "Put the items of the three-dot menus in your own order. Right now every menu keeps "
+            + "Instagram's order.";
+
+    /** Menu order (#1016) sits right under the items, starts empty so every menu keeps Instagram's order, and a backup keeps it. */
+    @Test public void menuOrderSitsUnderTheItemsAndStartsEmpty() throws Exception {
+        open(EnumSet.of(PatchFamily.MENU_ITEMS));
+        Preference row = orderRow();
+        assertNotNull(row);
+        assertEquals("Menu order", row.getTitle().toString());
+        assertEquals(EMPTY_ORDER, row.getSummary().toString());
+        PreferenceGroup feed = row.getParent();
+        int at = -1;
+        for (int i = 0; i < feed.getPreferenceCount(); i++) if (feed.getPreference(i) == row) at = i;
+        assertEquals(Settings.HIDDEN_MENU_ITEMS.key, feed.getPreference(at - 1).getKey());
+        assertEquals("", Settings.MENU_ORDER.get());
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.MENU_ORDER.key));
+    }
+
+    @Test public void noMenuOrderWithoutThePatch() throws Exception {
+        open(EnumSet.of(PatchFamily.FEED_SAVE));
+        assertNull(orderRow());
+    }
+
+    /**
+     * Up on an item not yet placed puts it last among the placed ones, up and down trade places with a
+     * neighbour, down on the last placed one sends it back to Instagram's order, and each move saves at
+     * once. The stories' part keeps its own order.
+     */
+    @Test public void upAndDownSaveAtOnce() throws Exception {
+        open(EnumSet.of(PatchFamily.MENU_ITEMS));
+        AlertDialog dialog = openOrder();
+        assertTrue(shows(dialog, "Posts and reels"));
+        assertTrue(shows(dialog, "Stories"));
+        assertTrue(shows(dialog, "Move an item up to put it first. The items you haven't moved keep Instagram's order after them."));
+        assertFalse("nothing put first, so nothing to say the rest follow", shows(dialog, "Then in Instagram's order"));
+        assertFalse("nothing placed has nowhere lower to go", buttons(dialog, "Move Save down").get(0).isEnabled());
+        assertEquals("one Save button per part", 1, buttons(dialog, "Move Save up").size());
+        assertEquals("Download is in both parts", 2, buttons(dialog, "Move Download up").size());
+
+        press(dialog, "Move Save up");
+        assertEquals("SAVE", Settings.MENU_ORDER.get());
+        assertTrue(shows(dialog, "Then in Instagram's order"));
+        assertEquals("Posts and reels start with " + L10n.isolate("Save") + ".", orderRow().getSummary().toString());
+        assertFalse("the first can't go higher", buttons(dialog, "Move Save up").get(0).isEnabled());
+        press(dialog, "Move Download up");
+        assertEquals("SAVE,DOWNLOAD", Settings.MENU_ORDER.get());
+        press(dialog, "Move Download up");
+        assertEquals("DOWNLOAD,SAVE", Settings.MENU_ORDER.get());
+        press(dialog, "Move Download down");
+        assertEquals("SAVE,DOWNLOAD", Settings.MENU_ORDER.get());
+        press(dialog, "Move Download down");
+        assertEquals("back to Instagram's order", "SAVE", Settings.MENU_ORDER.get());
+
+        press(dialog, "Move Copy username up");
+        List<View> download = buttons(dialog, "Move Download up");
+        assertTrue(download.get(1).performClick());
+        ShadowLooper.idleMainLooper();
+        assertEquals("SAVE,story:COPY_USERNAME,story:DOWNLOAD", Settings.MENU_ORDER.get());
+        assertEquals("Posts and reels start with " + L10n.isolate("Save") + ". Stories start with " + L10n.isolate("Copy username")
+                + ", " + L10n.isolate("Download") + ".", orderRow().getSummary().toString());
+        assertTrue(dialog.isShowing());
+    }
+
+    /** Reset puts every menu back to Instagram's order without closing the list. */
+    @Test public void resetClearsTheOrder() throws Exception {
+        Settings.MENU_ORDER.save("WHY,story:MUTE");
+        open(EnumSet.of(PatchFamily.MENU_ITEMS));
+        assertEquals("Posts and reels start with " + L10n.isolate("Why you're seeing this post") + ". Stories start with "
+                + L10n.isolate("Mute") + ".", orderRow().getSummary().toString());
+        AlertDialog dialog = openOrder();
+        assertFalse(buttons(dialog, "Move Why you're seeing this post up").get(0).isEnabled());
+        assertEquals("Reset", dialog.getButton(AlertDialog.BUTTON_NEUTRAL).getText().toString());
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).performClick();
+        ShadowLooper.idleMainLooper();
+        assertEquals("", Settings.MENU_ORDER.get());
+        assertEquals(EMPTY_ORDER, orderRow().getSummary().toString());
+        assertTrue(buttons(dialog, "Move Why you're seeing this post up").get(0).isEnabled());
+        assertTrue(dialog.isShowing());
     }
 }

@@ -456,7 +456,10 @@ final class FeedCategory {
             feed.addPreference(toggle(context, Settings.HIDE_LIKED_BY, L10n.t("Hide Liked by"),
                     L10n.t("Takes the \"Liked by\" line off posts in your feed.")));
         }
-        if (menuItems) feed.addPreference(page.menuItemsRow(context));
+        if (menuItems) {
+            feed.addPreference(page.menuItemsRow(context));
+            feed.addPreference(page.menuOrderRow(context));
+        }
         if (menuItems && PatchFamily.interestedEverywhereInBuild()) {
             feed.addPreference(toggle(context, Settings.INTERESTED_EVERYWHERE, L10n.t("Interested on every post and reel"),
                     L10n.t("Adds Interested to the three-dot menu of posts and reels that leave it out, like reels from accounts you follow.")));

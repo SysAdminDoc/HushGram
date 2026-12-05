@@ -81,6 +81,7 @@ public class StoryDownloadTest {
         Built.videoDownload = false;
         Settings.POST_DETAILS.resetToDefault();
         Settings.HIDDEN_MENU_ITEMS.resetToDefault();
+        Settings.MENU_ORDER.resetToDefault();
         Settings.STORY_BUTTONS_PLACE.resetToDefault();
         Settings.DOWNLOAD_BUTTON_ON_STORIES.resetToDefault();
         StoryLoop.forget();
@@ -677,6 +678,52 @@ public class StoryDownloadTest {
 
         Settings.HIDDEN_MENU_ITEMS.save("");
         assertArrayEquals(new CharSequence[] {"Report", "Copy text", "Copy username"},
+                StoryDownload.labels(new CharSequence[] {"Report"}));
+    }
+
+    /**
+     * #1016: Menu order's story items put HushGram's own rows first in a story's menu once they're in,
+     * the rest after in the order they came. A post item, an unknown name or a left-out row changes
+     * nothing, and a build without the patch keeps the menu as built.
+     */
+    @Test
+    @Config(shadows = {Story.class, Built.class})
+    public void menuOrderPutsAStorysOwnRowsFirst() {
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        Built.videoDownload = true;
+        Built.menuItems = true;
+        Built.storyDownload = true;
+        Settings.DOWNLOAD_STORIES.save(false);
+        Settings.POST_DETAILS.save(true);
+        Settings.STORY_COPY_TEXT_IN_MENU.save(true);
+        StoryDownload.building(new Object());
+        Story.media = new Object();
+        Story.account = "nasa";
+        Story.altText = "Photo by Sam. May be an image of text that says 'Doors open at 7'.";
+
+        Settings.MENU_ORDER.save("REPORT,story:COPY_USERNAME,story:NOPE");
+        assertArrayEquals(new CharSequence[] {"Copy username", "Report", "Copy text"},
+                StoryDownload.labels(new CharSequence[] {"Report"}));
+        Settings.MENU_ORDER.save("story:COPY_TEXT,story:COPY_USERNAME");
+        assertArrayEquals(new CharSequence[] {"Copy text", "Copy username", "Report"},
+                StoryDownload.labels(new CharSequence[] {"Report"}));
+        Settings.HIDDEN_MENU_ITEMS.save("COPY_TEXT");
+        assertArrayEquals("a left-out row stays out", new CharSequence[] {"Copy username", "Report"},
+                StoryDownload.labels(new CharSequence[] {"Report"}));
+        Settings.HIDDEN_MENU_ITEMS.save("");
+
+        List<Object> list = new ArrayList<>(Arrays.asList("Report"));
+        StoryDownload.labelList(list);
+        assertEquals("a highlight's menu, built as a list", Arrays.asList("Copy text", "Report"), list);
+
+        Settings.MENU_ORDER.save("SAVE,story:NOPE");
+        assertArrayEquals(new CharSequence[] {"Report", "Copy text", "Copy username"},
+                StoryDownload.labels(new CharSequence[] {"Report"}));
+
+        Settings.MENU_ORDER.save("story:COPY_USERNAME");
+        Built.menuItems = false;
+        assertArrayEquals("no patch, no order", new CharSequence[] {"Report", "Copy text", "Copy username"},
                 StoryDownload.labels(new CharSequence[] {"Report"}));
     }
 

@@ -3258,3 +3258,21 @@ No longer marked as seen	لم يعد معلَّمًا كمشاهَد
 Story menu, @1 mention	قائمة القصة، ذكر @1
 # context: Summary of Where the mention pill goes set to the story menu; the pill is HushGram's count of mentioned accounts, @1 mention a sample of the menu row it becomes
 The pill leaves the story. Its count is the first row of the story's three-dot menu, like @1 mention, and its list opens from the bottom of the screen. A story that mentions no one gets no row.	تغادر الحبة القصة. يصبح عددها أول صف في قائمة النقاط الثلاث للقصة، مثل ذكر @1، وتُفتح قائمتها من أسفل الشاشة. القصة التي لا تذكر أحدًا لا يظهر لها صف.
+# context: Title of a row under Feed, right below Items in the three-dot menus; it opens a list where you put the items of the three-dot menus on posts, reels and stories in your own order
+Menu order	ترتيب القائمة
+# context: Summary of the Menu order row while nothing is put in order yet
+Put the items of the three-dot menus in your own order. Right now every menu keeps Instagram's order.	رتّب عناصر قوائم النقاط الثلاث كما تريد. حاليًا تحتفظ كل قائمة بترتيب Instagram.
+# context: Part of the Menu order row's summary; %1$s is the menu items put first in the menus of posts and reels, joined by commas, like Save, Download
+Posts and reels start with %1$s.	تبدأ المنشورات وReels بـ %1$s.
+# context: Part of the Menu order row's summary; %1$s is the menu items put first in a story's menu, joined by commas, like Copy username, Download
+Stories start with %1$s.	تبدأ القصص بـ %1$s.
+# context: Heading of the first part of the Menu order list: the items of the three-dot menus on posts, reels and feed videos
+Posts and reels	المنشورات وReels
+# context: Short note in the Menu order list between the items you put first and the rest, which follow them in the order Instagram gives them
+Then in Instagram's order	ثم بترتيب Instagram
+# context: What a screen reader says for the up arrow beside an item in the Menu order list; %1$s is the item, like Save
+Move %1$s up	نقل %1$s لأعلى
+# context: What a screen reader says for the down arrow beside an item in the Menu order list; %1$s is the item, like Save
+Move %1$s down	نقل %1$s لأسفل
+# context: Line at the top of the Menu order list explaining it: the up arrow puts an item first, and items never moved follow them in Instagram's order
+Move an item up to put it first. The items you haven't moved keep Instagram's order after them.	انقل عنصرًا لأعلى لتضعه أولًا. تأتي العناصر التي لم تنقلها بعدها بترتيب Instagram.
