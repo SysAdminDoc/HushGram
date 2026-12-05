@@ -2576,7 +2576,8 @@ public class Settings extends BaseSettings {
 
     /**
      * A video reel stays black until its video starts instead of showing its cover picture first (#740,
-     * {@link app.hushgram.extension.instagram.reels.ReelCover}). A cover Instagram puts on top stays. Read as
+     * {@link app.hushgram.extension.instagram.reels.ReelCover}). A cover Instagram puts on top stays, and so
+     * does a photo's or a carousel's playing a song, since that picture is the whole reel (#1028). Read as
      * each reel binds, so no restart. Off to start.
      */
     public static final BooleanSetting HIDE_REEL_COVER =

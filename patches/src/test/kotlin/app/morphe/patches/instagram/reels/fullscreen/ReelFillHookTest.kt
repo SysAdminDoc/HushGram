@@ -9,6 +9,7 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.NeutralNativePath
+import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -196,7 +197,8 @@ class ReelFillHookTest {
     /**
      * #740: right after the reel video binder tells its holder whether the cover goes on top of the
      * video (setCoverPrioritized), the holder's own getImagePlaceHolder fetches the cover into a free
-     * local and ReelCover.bound gets it with that answer. Instagram's next instruction follows as it was.
+     * local and ReelCover.bound gets it with that answer and the binder's own post, so the extension can
+     * leave a photo's picture up (#1028). Instagram's next instruction follows as it was.
      */
     @Test
     fun eachDeclaredBuildHandsTheReelCoverOver() = eachDeclaredBundle(::handsTheCoverOver)
@@ -214,7 +216,9 @@ class ReelFillHookTest {
         val holders = FixtureDex.classes(bundle, setOf(holderType)).values
         val getter = holders.single().methods.single { it.name == "getImagePlaceHolder" && it.parameterTypes.isEmpty() }
         assertEquals("$label: the holder's getter answers its cover", "Lcom/instagram/common/ui/widget/imageview/IgImageView;", getter.returnType)
-        val context = PatchContexts.of(FixtureDex.withStringPools(bundle, (loading + holders).distinctBy { it.type }))
+        val posts = FixtureDex.classes(bundle, setOf(POST_TYPE)).values
+        val context = PatchContexts.of(FixtureDex.withStringPools(bundle, (loading + holders + posts).distinctBy { it.type }) +
+            ExtensionDex.classDef(INSTAGRAM_MEDIA))
         val bind = binderIn(context)
         val before = bind.code()
         val call = before.indices.single { before[it].ordersTheCover() }
@@ -228,7 +232,7 @@ class ReelFillHookTest {
         context.hideReelCover()
 
         val code = bind.code()
-        assertEquals("$label: three instructions added", before.count { it.opcode != Opcode.NOP } + 3, code.count { it.opcode != Opcode.NOP })
+        assertEquals("$label: five instructions added", before.count { it.opcode != Opcode.NOP } + 5, code.count { it.opcode != Opcode.NOP })
         assertEquals("$label: one hand-over", 1, code.count { it.referenceText() == COVER_BOUND_HOOK })
         assertTrue("$label: the order call where it was", code[call].ordersTheCover())
         val at = call + 1
@@ -240,13 +244,28 @@ class ReelFillHookTest {
         assertEquals("$label: kept", Opcode.MOVE_RESULT_OBJECT, code[at + 1].opcode)
         val cover = (code[at + 1] as OneRegisterInstruction).registerA
         assertTrue("$label: in a local an invoke names", cover <= 15 && cover < locals && cover != holder && cover != onTop)
-        assertEquals("$label: handed over", COVER_BOUND_HOOK, code[at + 2].referenceText())
-        assertEquals("$label: an invoke-static", Opcode.INVOKE_STATIC, code[at + 2].opcode)
-        assertEquals("$label: with the cover and the answer", listOf(cover, onTop), (code[at + 2] as FiveRegisterInstruction).let {
-            listOf(it.registerC, it.registerD).take(it.registerCount)
-        })
-        assertEquals("$label: then Instagram's next instruction", before[at].opcode, code[at + 3].opcode)
-        native.assertPreserved(label, bind, (at..at + 2).toSet())
+        // #1028: the binder's own post goes along, so a photo with a song keeps its picture.
+        val self = bind.implementation!!.registerCount - 1 - bind.parameterTypes.size
+        assertEquals("$label: the binder", Opcode.MOVE_OBJECT_FROM16, code[at + 2].opcode)
+        val media = (code[at + 2] as TwoRegisterInstruction).registerA
+        assertEquals("$label: out of this", self, (code[at + 2] as TwoRegisterInstruction).registerB)
+        assertTrue("$label: into another local an invoke names", media <= 15 && media < locals && media != cover &&
+            media != holder && media != onTop)
+        assertEquals("$label: its post", Opcode.IGET_OBJECT, code[at + 3].opcode)
+        val post = (code[at + 3] as ReferenceInstruction).reference as com.android.tools.smali.dexlib2.iface.reference.FieldReference
+        assertEquals("$label: a post", POST_TYPE, post.type)
+        assertEquals("$label: of the binder's own", bind.definingClass, post.definingClass)
+        assertTrue("$label: the one the binder reads", before.any { it.referenceText() == post.toString() })
+        assertEquals("$label: off the binder", media to media, (code[at + 3] as TwoRegisterInstruction).let { it.registerA to it.registerB })
+        assertEquals("$label: handed over", COVER_BOUND_HOOK, code[at + 4].referenceText())
+        assertEquals("$label: an invoke-static", Opcode.INVOKE_STATIC, code[at + 4].opcode)
+        assertEquals("$label: with the cover, the answer and the post", listOf(cover, onTop, media),
+            (code[at + 4] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD, it.registerE).take(it.registerCount) })
+        assertEquals("$label: then Instagram's next instruction", before[at].opcode, code[at + 5].opcode)
+        native.assertPreserved(label, bind, (at..at + 4).toSet())
+        val bridge = context.mutableClassDefBy(INSTAGRAM_MEDIA).methods.single { it.name == "mediaType" }.code()
+        assertEquals("$label: the media type bridge is written", Opcode.CHECK_CAST, bridge.first().opcode)
+        assertEquals("$label: to Media's media_type getter", POST_TYPE, ((bridge[1] as ReferenceInstruction).reference as MethodReference).definingClass)
     }
 
     private fun fillsWideScreens(bundle: File, label: String) {

@@ -121,7 +121,8 @@ public final class InstagramMedia {
     /**
      * A Media's {@code media_type}: 1 for a photo, 2 for a video, 8 for a carousel. Written by the
      * Find the reel you came from patch, which looks for a photo reel in a profile's posts grid, and
-     * by the patches that tell a video from a photo (the reel's icons, background play, the Explore grid).
+     * by the patches that tell a video from a photo (the reel's icons, background play, the Explore grid,
+     * the reel cover Full screen Reels hides).
      */
     public static Integer mediaType(Object media) {
         return null;

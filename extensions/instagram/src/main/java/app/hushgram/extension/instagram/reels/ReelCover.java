@@ -6,10 +6,13 @@ package app.hushgram.extension.instagram.reels;
 
 import android.view.View;
 
+import androidx.annotation.Nullable;
+
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.hushgram.extension.instagram.download.InstagramMedia;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Utils;
@@ -27,38 +30,67 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * reel stays black until the video starts. A cover Instagram puts on top stays: on 457 the binder does that for
  * ad reels and for reels the server flags, not for a reel's kind.
  *
- * <p>A cover HushGram hid shows again on its next bind once the switch is off or Instagram puts the cover on
- * top, unless something else changed its visibility since, which is left the way that left it.
+ * <p>A photo or a carousel with a song binds here too, its picture as the cover under a video view that plays
+ * the song and never draws a frame, so hiding that cover left the reel black while the song played (#1028).
+ * The binder hands its post along, and a cover whose post's {@code media_type} says photo or carousel stays.
+ *
+ * <p>A cover HushGram hid shows again on its next bind once the switch is off, Instagram puts the cover on
+ * top or the view holds a photo, unless something else changed its visibility since, which is left the way
+ * that left it.
  */
 public final class ReelCover {
     /** What a cover kept out of sight until its video starts is counted under. */
     static final String COUNT_HIDDEN = "reel covers hidden until the video starts";
+    /** What a photo's or a carousel's cover left showing is counted under (#1028). */
+    static final String COUNT_PHOTO = "reel covers kept on photos with a song";
+
+    /** Instagram's {@code media_type} for a photo and a carousel. */
+    static final int PHOTO = 1;
+    static final int CAROUSEL = 8;
 
     /** The covers HushGram made invisible. Weak, so a cover Instagram lets go of isn't kept. */
     static final Map<View, Boolean> HIDDEN = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** A post's media_type. {@link InstagramMedia#mediaType} unless a test stands in. */
+    interface MediaTypes {
+        @Nullable
+        Integer of(Object post);
+    }
+
+    static volatile MediaTypes mediaTypes = InstagramMedia::mediaType;
 
     private ReelCover() {
     }
 
     /**
      * Handed a reel's cover by the reel video binder right after it decides whether the cover goes on top of
-     * the video, non-zero for on top. With Hide the cover before a reel plays on and the cover under its video,
-     * a visible cover is made invisible. Otherwise a cover HushGram made invisible, and still is, is shown
-     * again. Never throws.
+     * the video, non-zero for on top, with the binder's post. With Hide the cover before a reel plays on, the
+     * cover under its video and a post that isn't a photo or a carousel, a visible cover is made invisible.
+     * Otherwise a cover HushGram made invisible, and still is, is shown again. Never throws.
      */
-    public static void bound(View cover, int onTop) {
+    public static void bound(View cover, int onTop, @Nullable Object post) {
         try {
             if (cover == null) return;
             if (onTop == 0 && Utils.settingsReady() && Settings.HIDE_REEL_COVER.get()) {
-                if (cover.getVisibility() != View.VISIBLE) return;
-                cover.setVisibility(View.INVISIBLE);
-                HIDDEN.put(cover, Boolean.TRUE);
-                HookStatus.counted(FamilyNames.FULL_SCREEN_BARS, COUNT_HIDDEN);
-                return;
+                if (still(post)) {
+                    HookStatus.counted(FamilyNames.FULL_SCREEN_BARS, COUNT_PHOTO);
+                } else {
+                    if (cover.getVisibility() != View.VISIBLE) return;
+                    cover.setVisibility(View.INVISIBLE);
+                    HIDDEN.put(cover, Boolean.TRUE);
+                    HookStatus.counted(FamilyNames.FULL_SCREEN_BARS, COUNT_HIDDEN);
+                    return;
+                }
             }
             if (HIDDEN.remove(cover) != null && cover.getVisibility() == View.INVISIBLE) cover.setVisibility(View.VISIBLE);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FULL_SCREEN_BARS, "reel cover", failure);
         }
+    }
+
+    /** Whether [post] is a photo or a carousel, whose cover is the picture. Unknown counts as no, as before. */
+    private static boolean still(@Nullable Object post) {
+        Integer type = post == null ? null : mediaTypes.of(post);
+        return type != null && (type == PHOTO || type == CAROUSEL);
     }
 }

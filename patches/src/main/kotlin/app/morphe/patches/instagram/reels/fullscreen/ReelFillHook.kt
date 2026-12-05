@@ -12,6 +12,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.literal
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.instagram.download.mediaTypeBridge
 import app.morphe.patches.instagram.feed.ambient.ROUNDED_LAYOUT
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoading
@@ -269,7 +270,7 @@ internal fun BytecodePatchContext.reelVideoBinder(): MutableMethod {
 }
 
 internal const val REEL_COVER = "$EXTENSION_PACKAGE/reels/ReelCover;"
-internal const val COVER_BOUND_HOOK = "$REEL_COVER->bound(Landroid/view/View;I)V"
+internal const val COVER_BOUND_HOOK = "$REEL_COVER->bound(Landroid/view/View;ILjava/lang/Object;)V"
 
 /** The reel video holder's own method the binder sets with whether the cover goes on top of the video. */
 internal const val COVER_ORDER = "setCoverPrioritized"
@@ -311,11 +312,17 @@ internal fun BytecodePatchContext.findCoverOrder(bind: Method): CoverOrder {
  * video reel, and the video's TextureView draws nothing until its first frame, so the cover shows until
  * then. Right after the binder's one [COVER_ORDER] call ([findCoverOrder]), while that call's registers
  * still hold the holder and whether the cover went on top, the holder's [COVER_GETTER] fetches the cover
- * into a free local and [COVER_BOUND_HOOK] gets it with that answer. Nothing jumps to the instruction
- * after the call, and the call names both registers in four bits.
+ * into a free local, the binder's post ([findReelVideoBox]) goes into another, and [COVER_BOUND_HOOK] gets
+ * both with that answer. A photo or a carousel with a song binds here too, its picture the cover over a
+ * video view that never draws, so the extension reads the post's `media_type` ([mediaTypeBridge]) and
+ * leaves those covers be (#1028). Nothing jumps to the instruction after the call, the call names both
+ * registers in four bits, and `this` still holds the binder there.
  */
 internal fun BytecodePatchContext.hideReelCover() {
     val bind = reelVideoBinder()
+    if (AccessFlags.STATIC.isSet(bind.accessFlags)) {
+        throw PatchException("$FULL_SCREEN_BARS_PATCH: the reel video binder is static, so it holds no post")
+    }
     val order = findCoverOrder(bind)
     if (order.invoke.registerCount != 2) {
         throw PatchException("$FULL_SCREEN_BARS_PATCH: the reel video binder's $COVER_ORDER call names ${order.invoke.registerCount} registers, not two")
@@ -326,15 +333,24 @@ internal fun BytecodePatchContext.hideReelCover() {
     if (at in bind.jumpTargets()) {
         throw PatchException("$FULL_SCREEN_BARS_PATCH: something jumps to right after the reel video binder's $COVER_ORDER call")
     }
-    val cover = bind.freeLocalsAt(FULL_SCREEN_BARS_PATCH, at, 1, except = listOf(holder, onTop)).first()
+    val post = findReelVideoBox(bind).post
+    bind.requireThisIntact(FULL_SCREEN_BARS_PATCH, listOf(at))
+    val self = bind.localRegisterCount()
+    val writeMediaType = mediaTypeBridge(FULL_SCREEN_BARS_PATCH)
+    val free = bind.freeLocalsAt(FULL_SCREEN_BARS_PATCH, at, 2, except = listOf(holder, onTop))
+    val cover = free[0]
+    val media = free[1]
     bind.addInstructions(
         at,
         """
             invoke-virtual { v$holder }, ${order.getter}
             move-result-object v$cover
-            invoke-static { v$cover, v$onTop }, $COVER_BOUND_HOOK
+            move-object/from16 v$media, v$self
+            iget-object v$media, v$media, ${post.definingClass}->${post.name}:${post.type}
+            invoke-static { v$cover, v$onTop, v$media }, $COVER_BOUND_HOOK
         """,
     )
+    writeMediaType()
 }
 
 /**
