@@ -30,7 +30,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * can swipe home. The floating glass pill raises a reel's controls past that strip for the viewers it knows of,
  * but nothing did for the rest. So each time the bar's position changes, at most every {@link #LOOK_MS}, the
  * view holding the bar goes up by however far the bar still reaches into the strip. A bar that's clear of it,
- * as anything already raised is, gets nothing, and one that stops needing it goes back.
+ * as anything already raised is, gets nothing, and one that stops needing it goes back. A tab bar showing over
+ * the reel counts as part of that strip ({@link #tabBarCover(View)}, #1024).
  *
  * <p>The holder is moved rather than the bar, so the bar's time label, which follows what the views around the
  * bar do, comes along. Where the holder sits in a short row, the row goes instead: Instagram draws the times it
@@ -91,22 +92,47 @@ public final class ReelSeekRoom {
             View holder = lifted((View) bar.getParent(), bar.getRootView().getHeight());
             if (!due(holder, SystemClock.uptimeMillis())) return;
             boolean ready = Utils.settingsReady() && bar.isShown();
-            int bottom = 0, window = 0, strip = 0;
+            int bottom = 0, window = 0, strip = 0, room = 0;
             if (ready) {
                 bar.getLocationInWindow(AT);
                 bottom = AT[1] + bar.getHeight();
                 window = bar.getRootView().getHeight();
                 strip = strip(bar);
+                room = Math.max(strip, tabBarCover(bar));
             }
-            keep(holder, ready, bottom, window, strip);
+            keep(holder, ready, bottom, window, room);
             along(holder, FullScreenBars.id(bar.getContext(), INFO));
             if (ready) {
                 touches(bar, holder, FullScreenBars.id(bar.getContext(), GlassTabBar.TOUCH_STRIP),
-                        dp(bar, GlassTabBar.STRIP_BELOW_DP), FullScreenBars.systemStripTop(bar));
+                        dp(bar, GlassTabBar.STRIP_BELOW_DP), FullScreenBars.systemStripTop(bar) - (room - strip));
             }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_SEEK_BAR, STEP, failure);
         }
+    }
+
+    /**
+     * How much of the window's foot the tab bar in [seekBar]'s window covers, so the seek bar goes over it as
+     * it goes over the system's strip (#1024). Instagram's floating bar style, which an account can have under
+     * the Classic layout too, leaves every screen running to the window's foot behind the bar, the Reels viewer
+     * included, and the seek bar ended up under the tabs. 0 with no tab bar in that window.
+     */
+    static int tabBarCover(View seekBar) {
+        int id = FullScreenBars.id(seekBar.getContext(), ReelProfileTabBar.TAB_BAR);
+        View root = seekBar.getRootView();
+        View tabBar = id == 0 ? null : root.findViewById(id);
+        return tabBar == null ? 0 : tabBarCover(tabBar, root.getHeight(), GlassTabBar.wearsFloatingGlass(tabBar));
+    }
+
+    /**
+     * {@link #tabBarCover(View)} for [tabBar] in a window [window] tall: from the bar's top as it is now to the
+     * window's foot. Nothing for a bar that isn't showing, or one slid out of the window. Floating glass
+     * ([floatingGlass]) places a reel's controls over its pill itself ({@link GlassTabBar}), so it's left to that.
+     */
+    static int tabBarCover(View tabBar, int window, boolean floatingGlass) {
+        if (floatingGlass || window <= 0 || !tabBar.isShown() || tabBar.getHeight() <= 0 || tabBar.getAlpha() <= 0f) return 0;
+        tabBar.getLocationInWindow(AT);
+        return Math.max(0, Math.min(window, window - AT[1]));
     }
 
     /** The view to move for a bar in [holder] on a window [window] tall: the short row it sits in, or else itself. */
