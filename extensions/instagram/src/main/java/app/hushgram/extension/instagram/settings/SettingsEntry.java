@@ -72,6 +72,7 @@ import app.hushgram.extension.instagram.misc.GlassScreens;
 import app.hushgram.extension.instagram.misc.GlassTabBar;
 import app.hushgram.extension.instagram.misc.PureBlackNav;
 import app.hushgram.extension.instagram.misc.StoryBands;
+import app.hushgram.extension.instagram.misc.AccentTabIcons;
 import app.hushgram.extension.instagram.misc.TabIcons;
 import app.hushgram.extension.instagram.direct.CenterChatName;
 import app.hushgram.extension.instagram.direct.GlassChat;
@@ -194,6 +195,7 @@ public final class SettingsEntry {
         ReelColumnFit.install(context);
         ReelButtonRow.install(context);
         TabIcons.install(context);
+        AccentTabIcons.install(context);
         ScrollBreak.install(context);
         TabStart.install(context);
         ProfileSaved.install(context);

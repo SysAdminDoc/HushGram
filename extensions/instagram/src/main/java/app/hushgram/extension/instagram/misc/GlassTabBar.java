@@ -3290,7 +3290,7 @@ public final class GlassTabBar {
             if (material && !liquidNow()) return 0;
             boolean dark = isDark(pill.glassNow());
             if (dark == isDark(base)) return 0;
-            return dark ? Color.WHITE : ICON_ON_LIGHT;
+            return AccentTheme.glassTabIcons(dark ? Color.WHITE : ICON_ON_LIGHT);
         }
 
         /**

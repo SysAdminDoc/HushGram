@@ -1548,6 +1548,55 @@ public final class AccentTheme {
         }
     }
 
+    /** Counted each time a tab's icon on Instagram's newer tab bar takes the picked color (#187). */
+    static final String NEWER_TAB_ICONS = "Newer tab bar icons given the accent color";
+
+    /**
+     * The tint for a tab's icon on Instagram's newer tab bar, for the one its layout gave it, [tint] (#187).
+     * That bar's icons aren't the image view {@link #tabIcons(int)}'s colors reach: they take their tint from
+     * the theme, so with Icons in the accent color on they stayed white or black, selected or not. Each
+     * neutral color in [tint] takes the picked color's shade as {@link #barIcons(int)} answers it, so the tab
+     * you're on and the others keep their difference ({@link AccentTabIcons}). Answers null, leaving the icon
+     * as it is, for no tint, a list of its own kind, no neutral color, the switch off, HushGram paused or
+     * anything thrown.
+     */
+    @Nullable
+    static ColorStateList newerTabIcon(@Nullable ColorStateList tint) {
+        try {
+            if (tint == null || tint.getClass() != ColorStateList.class) return null;
+            if (AccentColor.picked() == null || !Settings.ACCENT_ICONS.get()) return null;
+            AccentColor.Read read = AccentColor.read(tint);
+            if (read == null) return null;
+            boolean changed = false;
+            for (int i = 0; i < read.colors.length; i++) {
+                int color = read.colors[i];
+                read.colors[i] = iconShade(color);
+                changed |= read.colors[i] != color;
+            }
+            if (!changed) return null;
+            HookStatus.counted(FamilyNames.ACCENT_COLOR, NEWER_TAB_ICONS);
+            return new ColorStateList(read.states, read.colors);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.ACCENT_COLOR, "newer tab icons", failure);
+            return null;
+        }
+    }
+
+    /**
+     * The one color the glass draws the tab icons in, for the white or near black it picked for its shade,
+     * [color] (#875): the picked color's shade for that with Icons in the accent color on, so the glass
+     * doesn't put the icons back to white or black (#187). Answers [color] with the switch off, HushGram
+     * paused or anything thrown.
+     */
+    static int glassTabIcons(int color) {
+        try {
+            return iconShade(color);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.ACCENT_COLOR, "glass tab icons", failure);
+            return color;
+        }
+    }
+
     /** {@link #barIcons(int)}'s answer to [color], uncounted. Throws what the settings do. */
     private static int iconShade(int color) {
         AccentHue hue = AccentColor.picked();
