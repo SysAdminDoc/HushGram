@@ -117,6 +117,10 @@ internal fun applyDirectSaveOffer(offer: SaveOffer) {
  * The menu method holds [MESSAGE_MENU] and hands it to the call that looks the message up, whose
  * return type is the message's. Each time the menu adds the Save action (the one singleton whose
  * toString is [SAVE_ACTION]) it first tests that boolean, read off one of the menu's parameters.
+ *
+ * 438 called the lookup right after loading the name. The x86_64 build 385611440, no longer a
+ * declared build, called a static copy of it taking one more argument, and copied that argument
+ * into place in between, so copies of other registers before the call are passed over.
  */
 internal fun BytecodePatchContext.findSaveFlag(): Pair<String, FieldReference> {
     val menus = classesHolding(MESSAGE_MENU).flatMap { host -> host.methods.filter { MESSAGE_MENU in it.strings() } }
@@ -133,6 +137,9 @@ internal fun BytecodePatchContext.findSaveFlag(): Pair<String, FieldReference> {
         message == null || !message.startsWith("L") || code.getOrNull(at + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT
     ) refuse("\"$MESSAGE_MENU\" isn't handed to the call that looks the message up")
 
+    // Other menus have a Save action of their own; this menu reads one of them. Its toString may
+    // ask a string pool for the name: 451's 385713073 menu, no longer declared, read the one Save
+    // action that does.
     val named = classesLoadingString(SAVE_ACTION).filter { action ->
         action.fields.any { AccessFlags.STATIC.isSet(it.accessFlags) && it.type == action.type } &&
             action.methods.any { it.name == "toString" && it.returnType == STRING && loadsString(it, SAVE_ACTION) }
@@ -173,7 +180,9 @@ internal fun BytecodePatchContext.findSaveFlag(): Pair<String, FieldReference> {
 /**
  * Where the model's [flag] is worked out: the model's constructor stores one of its boolean
  * parameters in it, and the one method building the model hands that parameter a register it sets
- * to 1 or 0.
+ * to 1 or 0. Right before it's set to 1, the builder asks an interface whether the message's kind
+ * can be saved, with the account and the message, and a no goes straight to setting it to 0. That
+ * `if-eqz` is where the hook goes.
  */
 internal fun BytecodePatchContext.findSaveOffer(message: String, flag: FieldReference): SaveOffer {
     val model = classDefByOrNull(flag.definingClass) ?: refuse("the menu's model ${flag.definingClass} isn't in the app")
@@ -211,6 +220,11 @@ internal fun BytecodePatchContext.findSaveOffer(message: String, flag: FieldRefe
     return SaveOffer(message, mutable, at, test.registerA, held)
 }
 
+/**
+ * The index of the `if-eqz` in [method] testing the answer to whether [message]'s kind can be saved,
+ * when [flag] (the register handed to the model's boolean) is set to 1 right after that check and
+ * the `if-eqz` goes to where it's set to 0. Null when this call of the constructor isn't that.
+ */
 private fun offerAt(builder: ClassDef, method: Method, code: List<Instruction>, flag: Int, message: String): Triple<ClassDef, Method, Int>? {
     val sets = code.indices.filter { code[it].setsLiteral(flag, 1) }
     val set = sets.singleOrNull() ?: return null
@@ -229,6 +243,11 @@ private fun offerAt(builder: ClassDef, method: Method, code: List<Instruction>, 
     return Triple(builder, method, ask + 2)
 }
 
+/**
+ * The declared parameter the constructor's store at [store] takes its value from, through any moves
+ * in between. Everything up to the store runs straight through, so the last write before it is the
+ * one it sees.
+ */
 private fun Method.storedParameter(store: Int): Int {
     val code = code()
     if (jumpTargets().any { it <= store }) refuse("$definingClass's constructor branches before it stores the flag")
