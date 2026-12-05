@@ -5,6 +5,7 @@
 package app.hushgram.extension.instagram.reels;
 
 import android.view.View;
+import android.widget.ImageView;
 
 import androidx.annotation.Nullable;
 
@@ -33,6 +34,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * <p>A photo or a carousel with a song binds here too, its picture as the cover under a video view that plays
  * the song and never draws a frame, so hiding that cover left the reel black while the song played (#1028).
  * The binder hands its post along, and a cover whose post's {@code media_type} says photo or carousel stays.
+ * With Ambient light on, those covers are kept track of too ({@link #stillCoverIn}): the light took the
+ * video view that never draws, so it found nothing to glow with (#1006).
  *
  * <p>A cover HushGram hid shows again on its next bind once the switch is off, Instagram puts the cover on
  * top or the view holds a photo, unless something else changed its visibility since, which is left the way
@@ -50,6 +53,8 @@ public final class ReelCover {
 
     /** The covers HushGram made invisible. Weak, so a cover Instagram lets go of isn't kept. */
     static final Map<View, Boolean> HIDDEN = Collections.synchronizedMap(new WeakHashMap<>());
+    /** The covers whose last bind was a photo's or a carousel's, while either switch reads them (#1006). Weak too. */
+    static final Map<View, Boolean> STILLS = Collections.synchronizedMap(new WeakHashMap<>());
 
     /** A post's media_type. {@link InstagramMedia#mediaType} unless a test stands in. */
     interface MediaTypes {
@@ -71,8 +76,16 @@ public final class ReelCover {
     public static void bound(View cover, int onTop, @Nullable Object post) {
         try {
             if (cover == null) return;
-            if (onTop == 0 && Utils.settingsReady() && Settings.HIDE_REEL_COVER.get()) {
-                if (still(post)) {
+            boolean ready = Utils.settingsReady();
+            boolean hide = ready && Settings.HIDE_REEL_COVER.get();
+            boolean still = (hide || ready && Settings.AMBIENT_LIGHT.get()) && still(post);
+            if (still) {
+                STILLS.put(cover, Boolean.TRUE);
+            } else {
+                STILLS.remove(cover);
+            }
+            if (onTop == 0 && hide) {
+                if (still) {
                     HookStatus.counted(FamilyNames.FULL_SCREEN_BARS, COUNT_PHOTO);
                 } else {
                     if (cover.getVisibility() != View.VISIBLE) return;
@@ -86,6 +99,40 @@ public final class ReelCover {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FULL_SCREEN_BARS, "reel cover", failure);
         }
+    }
+
+    /**
+     * The cover of a photo or a carousel with a song that shows under [frame], or null. Its video view
+     * never draws, so Ambient light lights this picture in its place (#1006). Main thread only.
+     */
+    @Nullable
+    public static ImageView stillCoverIn(@Nullable View frame) {
+        if (frame == null) return null;
+        synchronized (STILLS) {
+            for (View cover : STILLS.keySet()) {
+                if (cover instanceof ImageView && ((ImageView) cover).getDrawable() != null && cover.isShown() && within(cover, frame)) {
+                    return (ImageView) cover;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Marks [cover] as a photo's, as its bind would, for Ambient light's tests. Null forgets every one. */
+    public static void stillForTests(@Nullable View cover) {
+        if (cover == null) {
+            STILLS.clear();
+        } else {
+            STILLS.put(cover, Boolean.TRUE);
+        }
+    }
+
+    /** Whether [view] is [frame] or sits under it. */
+    private static boolean within(View view, View frame) {
+        for (Object at = view; at instanceof View; at = ((View) at).getParent()) {
+            if (at == frame) return true;
+        }
+        return false;
     }
 
     /** Whether [post] is a photo or a carousel, whose cover is the picture. Unknown counts as no, as before. */

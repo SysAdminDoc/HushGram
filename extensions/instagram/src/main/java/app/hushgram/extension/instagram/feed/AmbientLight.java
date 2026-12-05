@@ -56,6 +56,7 @@ import app.hushgram.extension.instagram.media.PlayerSurfaces;
 import app.hushgram.extension.instagram.misc.GlassTabBar;
 import app.hushgram.extension.instagram.misc.StoryBands;
 import app.hushgram.extension.instagram.reels.ReelBlurBars;
+import app.hushgram.extension.instagram.reels.ReelCover;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.instagram.settings.SettingsStatus;
@@ -99,7 +100,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *
  * <p>A photo reel has frames of its own ({@link ReelCorners#PHOTO_FRAMES}), lit like a video's, and a
  * carousel's video gets the page round it as its stage, since its frame is the video's own size
- * ({@link #reelVideoStageOf}). A reel Instagram still plays on a SurfaceView is lit and copied through
+ * ({@link #reelVideoStageOf}). A photo or a carousel with a song sits in a video's frame as its cover,
+ * under a video view that plays the song and never draws, so that cover is lit in the video's place
+ * ({@link ReelCover#stillCoverIn}, #1006). A reel Instagram still plays on a SurfaceView is lit and copied through
  * {@link PlayerSurfaces}. The bar a hidden comment box leaves under a reel, with its room kept, wears
  * the glow like the tab bar ({@link #dressFooter}). Each of those stayed black (#796).
  *
@@ -2418,6 +2421,12 @@ public final class AmbientLight {
          */
         private void lightReel(Activity owner, View frame, int[] budget) {
             View media = videoIn(frame, budget);
+            if (media != null) {
+                // A photo or a carousel with a song plays the song through a video view that never draws,
+                // over the picture, so the picture is what glows (#1006).
+                ImageView still = ReelCover.stillCoverIn(frame);
+                if (still != null) media = still;
+            }
             if (media == null) media = reelPhotoIn(frame, frame, photoFrame(frame.getId()), budget);
             View stale = null;
             for (Map.Entry<View, Light> entry : lights.entrySet()) {

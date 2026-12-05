@@ -6,15 +6,23 @@ package app.hushgram.extension.instagram.reels;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 
@@ -57,8 +65,10 @@ public class ReelCoverTest {
     @Before
     public void prepare() {
         Settings.HIDE_REEL_COVER.resetToDefault();
+        Settings.AMBIENT_LIGHT.resetToDefault();
         BaseSettings.PAUSED.save(false);
         ReelCover.HIDDEN.clear();
+        ReelCover.STILLS.clear();
         ReelCover.mediaTypes = post -> ((Post) post).type;
         HookStatus.clear();
         cover = new View(RuntimeEnvironment.getApplication());
@@ -67,9 +77,11 @@ public class ReelCoverTest {
     @After
     public void restore() {
         Settings.HIDE_REEL_COVER.resetToDefault();
+        Settings.AMBIENT_LIGHT.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         ReelCover.HIDDEN.clear();
+        ReelCover.STILLS.clear();
         ReelCover.mediaTypes = InstagramMedia::mediaType;
         HookStatus.clear();
     }
@@ -123,6 +135,38 @@ public class ReelCoverTest {
         View other = new View(RuntimeEnvironment.getApplication());
         ReelCover.bound(other, UNDER, null);
         assertEquals(View.INVISIBLE, other.getVisibility());
+    }
+
+    /**
+     * #1006: with Ambient light on, a photo's cover is what its frame shows, as the video view over it
+     * never draws. A video's bind forgets it, and a cover outside the frame asked about isn't its.
+     */
+    @Test
+    public void aPhotosCoverIsWhatAmbientLightFinds() {
+        Settings.AMBIENT_LIGHT.save(true);
+        Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        FrameLayout frame = new FrameLayout(screen);
+        ImageView picture = new ImageView(screen);
+        picture.setImageDrawable(new ColorDrawable(Color.RED));
+        frame.addView(picture);
+        screen.setContentView(frame);
+
+        ReelCover.bound(picture, UNDER, PHOTO);
+        assertSame(picture, ReelCover.stillCoverIn(frame));
+        assertEquals("only Hide the cover hides it", View.VISIBLE, picture.getVisibility());
+        assertNull("another frame's", ReelCover.stillCoverIn(new FrameLayout(screen)));
+
+        ReelCover.bound(picture, UNDER, VIDEO);
+        assertNull("the holder's next reel is a video", ReelCover.stillCoverIn(frame));
+
+        ReelCover.bound(picture, UNDER, CAROUSEL);
+        picture.setVisibility(View.GONE);
+        assertNull("a cover that doesn't show", ReelCover.stillCoverIn(frame));
+        picture.setVisibility(View.VISIBLE);
+
+        Settings.AMBIENT_LIGHT.save(false);
+        ReelCover.bound(picture, UNDER, PHOTO);
+        assertNull("neither switch reads it", ReelCover.stillCoverIn(frame));
     }
 
     @Test

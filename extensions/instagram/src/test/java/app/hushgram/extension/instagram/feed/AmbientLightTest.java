@@ -49,6 +49,7 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.util.ReflectionHelpers;
 
+import app.hushgram.extension.instagram.reels.ReelCover;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -1130,6 +1131,36 @@ public class AmbientLightTest {
         shadowOf(Looper.getMainLooper()).idle();
         relayout();
         assertEquals("nothing shows, nothing glows", 0, AmbientLight.litForTests());
+    }
+
+    /**
+     * A photo or a carousel with a song sits in a video's frame as its cover, under a video view that
+     * plays the song and never draws: the cover glows, not the empty video (#1006). A video reel's
+     * cover still gives way to its video.
+     */
+    @Test
+    public void aPhotoWithASongGlowsFromItsCoverNotItsEmptyVideo() {
+        ImageView cover = photoReel();
+        ViewGroup container = (ViewGroup) cover.getParent();
+        TextureView video = new TextureView(activity);
+        container.addView(video, match());
+        shadowOf(Looper.getMainLooper()).idle();
+        ReelCover.stillForTests(cover);
+        try {
+            on();
+
+            assertEquals(1, AmbientLight.litForTests());
+            assertEquals(new Rect(0, REEL / 4, WIDTH, REEL * 3 / 4), AmbientLight.litRectForTests(cover));
+            assertNull("the empty video isn't lit", AmbientLight.litRectForTests(video));
+
+            ReelCover.stillForTests(null);
+            relayout();
+            assertEquals(1, AmbientLight.litForTests());
+            assertNotNull("a video's cover gives way", AmbientLight.litRectForTests(video));
+            assertNull(AmbientLight.litRectForTests(cover));
+        } finally {
+            ReelCover.stillForTests(null);
+        }
     }
 
     private static FrameLayout.LayoutParams match() {
