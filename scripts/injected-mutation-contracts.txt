@@ -3530,6 +3530,15 @@ once-call Lapp/hushgram/extension/instagram/misc/Fonts;->prismTypeface(Landroid/
 once-call Lapp/hushgram/extension/instagram/misc/Fonts;->prismTypeface(Landroid/graphics/Typeface;)Landroid/graphics/Typeface; in instance (Landroid/content/Context;Landroid/graphics/Typeface;Ljava/lang/Integer;)Landroid/graphics/Typeface; sites 3 class-holding IgdsPrismFontHelper_setTextAppearance_UnsupportedOperationException
 once-call Lapp/hushgram/extension/instagram/misc/Fonts;->prismTypeface(Landroid/graphics/Typeface;)Landroid/graphics/Typeface; in instance (Landroid/content/Context;Landroid/widget/TextView;Ljava/lang/String;Z)V sites 2 class-holding IgdsPrismFontHelper_setTextAppearance_UnsupportedOperationException
 next-call Lapp/hushgram/extension/instagram/misc/Fonts;->textView(Landroid/widget/TextView;)V after Lcom/instagram/common/ui/base/IgTextViewUtils;->initialize(Landroid/widget/TextView;Landroid/content/Context;Landroid/util/AttributeSet;)V in instance (Landroid/content/Context;Landroid/util/AttributeSet;II)V holding Lcom/instagram/common/ui/base/IgTextViewUtils;->initialize(Landroid/widget/TextView;Landroid/content/Context;Landroid/util/AttributeSet;)V
+# With Prism Sans off for the session, the helper's styling of a Paint (00xE.A0C on 386314341, its one
+# instance (Context, Paint, Typeface, Integer) void) sets nothing on a paint it's handed no Typeface
+# for, the feed's caption paint among them, so the patch hands the paint to Fonts.prismPaint right
+# before each of its returns (#1042). Each Typeface Compose resolves for a paragraph (04n2.invoke on
+# 386314341, the resolveTypeface lambda calling FontFamilyResolverImpl and holding the cast message)
+# goes through Fonts.composeTypeface right before it's answered. Left out, feed captions or the
+# Messages chat's bubbles keep the phone's sans under a picked file. FontHookTest checks the build.
+once-call Lapp/hushgram/extension/instagram/misc/Fonts;->prismPaint(Landroid/graphics/Paint;)V in instance (Landroid/content/Context;Landroid/graphics/Paint;Landroid/graphics/Typeface;Ljava/lang/Integer;)V sites returns class-holding IgdsPrismFontHelper_setTextAppearance_UnsupportedOperationException
+once-call Lapp/hushgram/extension/instagram/misc/Fonts;->composeTypeface(Ljava/lang/Object;)Ljava/lang/Object; in instance (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; calling static Landroidx/compose/ui/text/font/FontFamilyResolverImpl;->*(Landroidx/compose/ui/text/font/FontFamilyResolverImpl;LX/*;)LX/*; sites returns pooled holding null\scannot\sbe\scast\sto\snon-null\stype\sandroid.graphics.Typeface
 # It also hands each configuration Instagram's own resources take to TextSize.sized first, in the
 # updateConfiguration of the class they extend Resources through (07B0 on 386214534 and 386214574,
 # 07p3 on 386214562, 07Cc on 386214575, the one such method emptying an LruCache), so the phone's

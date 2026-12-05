@@ -13,6 +13,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeTrue;
 
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.widget.TextView;
 
@@ -250,6 +251,80 @@ public class FontsTest {
         assertSame(prism, Fonts.prismAnswer(prism, Typeface.DEFAULT));
         assertSame(Typeface.DEFAULT, Fonts.prismAnswer(Typeface.DEFAULT, Typeface.DEFAULT));
         assertEquals(List.of(FamilyNames.FONT + ": invoked 2, 0 found, 0 missing"), HookStatus.report());
+    }
+
+    /**
+     * A paint the font helper styles with no Typeface, as it does with Prism Sans off for the
+     * session, takes the picked file at the weight and slant it was asked for: the feed's captions
+     * (#1042). Android's sans by a name counts as the phone's. A face of another kind and one
+     * already ours stay as they are.
+     */
+    @Test
+    public void aPaintTheHelperLeftInThePhonesSansTakesThePickedFile() {
+        Settings.FONT.save(FontChoice.FILE);
+        keepAFont();
+        Paint caption = new Paint();
+        Fonts.prismPaint(caption);
+        Typeface regular = caption.getTypeface();
+        assertSame(Typeface.create(Typeface.SERIF, 400, false), regular);
+        Fonts.prismPaint(caption);
+        assertSame("ours already", regular, caption.getTypeface());
+        Paint boldItalic = paint(Typeface.create(Typeface.DEFAULT, 700, true));
+        Fonts.prismPaint(boldItalic);
+        assertSame(Typeface.create(Typeface.SERIF, 700, true), boldItalic.getTypeface());
+        Typeface medium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+        Paint named = paint(medium);
+        Fonts.prismPaint(named);
+        assertSame(Typeface.create(Typeface.SERIF, Math.min(medium.getWeight(), 700), false), named.getTypeface());
+        Paint mono = paint(Typeface.MONOSPACE);
+        Fonts.prismPaint(mono);
+        assertSame(Typeface.MONOSPACE, mono.getTypeface());
+        Fonts.prismPaint(null);
+        assertEquals(List.of(FamilyNames.FONT + ": invoked 6, 0 found, 0 missing. Counted: " + Fonts.PICKED + " 3"),
+                HookStatus.report());
+    }
+
+    /**
+     * Each Typeface Compose resolves in the phone's sans takes the picked file at its weight and
+     * slant: the Messages chat's bubbles (#1042). Another face, one already ours and anything but a
+     * Typeface go back as they came.
+     */
+    @Test
+    public void composeTextInThePhonesSansTakesThePickedFile() {
+        Settings.FONT.save(FontChoice.FILE);
+        keepAFont();
+        Object regular = Fonts.composeTypeface(Typeface.DEFAULT);
+        assertSame(Typeface.create(Typeface.SERIF, 400, false), regular);
+        assertSame("ours already", regular, Fonts.composeTypeface(regular));
+        assertSame(Typeface.create(Typeface.SERIF, 600, true), Fonts.composeTypeface(Typeface.create(Typeface.DEFAULT, 600, true)));
+        assertSame(Typeface.create(Typeface.SERIF, 700, false), Fonts.composeTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)));
+        assertSame(Typeface.MONOSPACE, Fonts.composeTypeface(Typeface.MONOSPACE));
+        Object other = "not a Typeface";
+        assertSame(other, Fonts.composeTypeface(other));
+        assertNull(Fonts.composeTypeface(null));
+        assertEquals(List.of(FamilyNames.FONT + ": invoked 7, 0 found, 0 missing. Counted: " + Fonts.PICKED + " 3"),
+                HookStatus.report());
+    }
+
+    /**
+     * The phone's font chosen leaves a paint and Compose text in the phone's sans, which draw in it
+     * already, and Instagram's font chosen leaves them too. The choice is read once for the process,
+     * so a layout Instagram keeps draws in the font chosen when it started.
+     */
+    @Test
+    public void thePhonesSansStaysUnderThePhonesFontOrInstagrams() {
+        Paint caption = new Paint();
+        Fonts.prismPaint(caption);
+        assertNull(caption.getTypeface());
+        assertSame(Typeface.DEFAULT, Fonts.composeTypeface(Typeface.DEFAULT));
+        Settings.FONT.save(FontChoice.SYSTEM);
+        Fonts.prismPaint(caption);
+        assertNull("the choice waits for a restart", caption.getTypeface());
+        Fonts.resetForTests();
+        Fonts.prismPaint(caption);
+        assertNull(caption.getTypeface());
+        assertSame(Typeface.DEFAULT, Fonts.composeTypeface(Typeface.DEFAULT));
+        assertEquals(List.of(FamilyNames.FONT + ": invoked 5, 0 found, 0 missing"), HookStatus.report());
     }
 
     /** A file that's gone or won't load leaves Instagram's font, with one toast however often it's asked. */
@@ -661,6 +736,12 @@ public class FontsTest {
         File[] files = live.getParentFile().listFiles();
         assertNotNull(files);
         for (File file : files) assertEquals("an abandoned import file survived recovery", live, file);
+    }
+
+    private static Paint paint(Typeface typeface) {
+        Paint paint = new Paint();
+        paint.setTypeface(typeface);
+        return paint;
     }
 
     private static TextView view(Typeface typeface) {

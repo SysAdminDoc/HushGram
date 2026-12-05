@@ -54,6 +54,8 @@ class FontHookTest {
         assertTrue("$RESOURCE_FONT is not in the extension: $declared", RESOURCE_FONT in declared)
         assertTrue("$EMOJI_TYPEFACE is not in the extension: $declared", EMOJI_TYPEFACE in declared)
         assertTrue("$EMOJI_NAME is not in the extension: $declared", EMOJI_NAME in declared)
+        assertTrue("$PRISM_PAINT is not in the extension: $declared", PRISM_PAINT in declared)
+        assertTrue("$COMPOSE_TYPEFACE is not in the extension: $declared", COMPOSE_TYPEFACE in declared)
     }
 
     @Test
@@ -131,6 +133,128 @@ class FontHookTest {
         val before = stub.methods.associate { it.name to it.code().map { instruction -> instruction.opcode } }
         assertThrows(PatchException::class.java) { context.swapFonts() }
         assertEquals(before, context.classDefBy(HELPER).methods.associate { it.name to it.code().map { instruction -> instruction.opcode } })
+    }
+
+    /**
+     * The helper's styling of a Paint hands the paint on before each return, and each Typeface
+     * Compose resolves for a paragraph goes through the extension before it's answered, each where
+     * the branches to that return land (#1042).
+     */
+    @Test
+    fun styledPaintsAndComposeTypefacesGoThroughTheExtension() {
+        val context = PatchContexts.of(listOf(paintStyler(), resolver(), extension()))
+        val found = context.findTextFontSites()
+        assertEquals(listOf(2, 3), found.stylerReturns)
+        assertEquals("the paint's register", 4, found.stylerPaint)
+        assertEquals(listOf(4 to 1, 8 to 1), found.resolved.map { it.at to it.register })
+        context.hookTextFonts(found)
+
+        val styler = context.mutableClassDefBy(STYLES).methods.single { it.name == "A0C" }
+        assertHandedOnBeforeReturns("stand-in", styler, PRISM_PAINT, 4, 2)
+        assertEquals("no Typeface handed lands on the hook", 4, (styler.code()[0] as BuilderOffsetInstruction).target.location.index)
+        val resolver = context.mutableClassDefBy(RESOLVE).methods.single { it.name == "invoke" }
+        assertAnsweredThrough("stand-in", resolver, COMPOSE_TYPEFACE, 2)
+        val code = resolver.code()
+        assertEquals("a resolved Typeface lands on the hook", 4, (code[8] as BuilderOffsetInstruction).target.location.index)
+        assertEquals("the other branch is left alone", Opcode.CONST_STRING, code[(code[2] as BuilderOffsetInstruction).target.location.index].opcode)
+    }
+
+    @Test
+    fun anythingTheTextHooksCantFindExactlyFailsThePatch() {
+        for ((case, classes) in listOf(
+            "no helper" to listOf(resolver(), extension()),
+            "two helpers" to listOf(paintStyler(), paintStyler(type = "Lfixture/OtherStyles;"), resolver(), extension()),
+            "no paint styling" to listOf(paintStyler(stylers = 0), resolver(), extension()),
+            "two paint stylings" to listOf(paintStyler(stylers = 2), resolver(), extension()),
+            "a styling that never sets a Typeface" to listOf(paintStyler(setsTypeface = false), resolver(), extension()),
+            "a styling writing over its paint" to listOf(paintStyler(spoilPaint = true), resolver(), extension()),
+            "no Compose lambda" to listOf(paintStyler(), extension()),
+            "two Compose lambdas" to listOf(paintStyler(), resolver(), resolver(type = "Lfixture/OtherResolve;"), extension()),
+            "a lambda without the cast message" to listOf(paintStyler(), resolver(holdsCast = false), extension()),
+            "no hook in the extension" to listOf(paintStyler(), resolver()),
+        )) {
+            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).findTextFontSites() }
+            assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Font:"))
+        }
+    }
+
+    /**
+     * Every build of the declared version: the helper's paint styling hands its paint on before each
+     * return, and Compose's resolveTypeface lambda answers through the extension (#1042).
+     */
+    @Test
+    fun everyBuildHandsOnStyledPaintsAndComposeTypefaces() {
+        val bundles = declaredBundles() + Fixtures.otherBuilds()
+        for (bundle in bundles) {
+            val label = if (bundle.name == "base.apk") bundle.parentFile.name else bundle.name
+            val helpers = FixtureDex.classesHolding(bundle, PRISM_MARKER)
+            assertEquals("$label: classes holding the marker", 1, helpers.size)
+            val lambdas = FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, TYPEFACE_CAST))
+            val context = PatchContexts.of((helpers + lambdas).distinctBy { it.type } + extension())
+            val styler = helpers.single().methods.single {
+                !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" &&
+                    it.parameterTypes.map(Any::toString) == listOf(CONTEXT, PAINT, TYPEFACE, INTEGER)
+            }
+            val stockReturns = styler.code().count { it.opcode == Opcode.RETURN_VOID }
+            val paint = styler.implementation!!.registerCount - 5 + 2
+            val found = context.findTextFontSites()
+            assertEquals("$label: the styling's returns", stockReturns, found.stylerReturns.size)
+            assertEquals("$label: the paint's register", paint, found.stylerPaint)
+            val resolver = found.resolver
+            assertTrue("$label: Compose's lambda asks the resolver", resolver.code().any {
+                it.opcode == Opcode.INVOKE_STATIC && it.methodCalled()?.startsWith("$FONT_FAMILY_RESOLVER->") == true
+            })
+            val stockAnswers = resolver.code().count { it.opcode == Opcode.RETURN_OBJECT }
+            context.hookTextFonts(found)
+
+            assertHandedOnBeforeReturns(label, context.mutableClassDefBy(styler.definingClass).methods.single {
+                it.name == styler.name && it.parameterTypes.map(Any::toString) == listOf(CONTEXT, PAINT, TYPEFACE, INTEGER)
+            }, PRISM_PAINT, paint, stockReturns)
+            assertAnsweredThrough(label, context.mutableClassDefBy(resolver.definingClass).methods.single {
+                it.name == resolver.name && it.parameterTypes.size == 4
+            }, COMPOSE_TYPEFACE, stockAnswers)
+        }
+        assertEquals("every build", Fixtures.BUILDS, bundles.size)
+    }
+
+    private fun declaredBundles(): List<java.io.File> {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        return versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } }
+    }
+
+    /** [count] returns in [method], each right after [hook] handed [register] alone, none jumped past. */
+    private fun assertHandedOnBeforeReturns(what: String, method: MutableMethod, hook: String, register: Int, count: Int) {
+        val code = method.code()
+        val targets = method.jumpTargets()
+        val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_VOID }
+        assertEquals("$what: returns", count, returns.size)
+        for (at in returns) {
+            val call = code[at - 1]
+            assertTrue("$what ${method.name}@$at: the hook", call.isHook(hook))
+            assertEquals("$what ${method.name}@$at: handed the paint", register, (call as RegisterRangeInstruction).startRegister)
+            assertEquals("$what ${method.name}@$at: alone", 1, call.registerCount)
+            assertFalse("$what ${method.name}@$at: a jump lands past the hook", at in targets)
+        }
+        assertEquals("$what: hooks", count, code.count { it.isHook(hook) })
+    }
+
+    /** [count] answers of [method], each right after [hook] handed the answer and its answer moved back, none jumped past. */
+    private fun assertAnsweredThrough(what: String, method: MutableMethod, hook: String, count: Int) {
+        val code = method.code()
+        val targets = method.jumpTargets()
+        val answers = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
+        assertEquals("$what: answers", count, answers.size)
+        for (at in answers) {
+            val answer = (code[at] as OneRegisterInstruction).registerA
+            val call = code[at - 2]
+            assertTrue("$what ${method.name}@$at: the hook", call.isHook(hook))
+            assertEquals("$what ${method.name}@$at: handed the answer", answer, (call as RegisterRangeInstruction).startRegister)
+            assertEquals("$what ${method.name}@$at: alone", 1, call.registerCount)
+            assertEquals("$what ${method.name}@$at: its answer", Opcode.MOVE_RESULT_OBJECT, code[at - 1].opcode)
+            assertEquals("$what ${method.name}@$at: answered", answer, (code[at - 1] as OneRegisterInstruction).registerA)
+            assertFalse("$what ${method.name}@$at: a jump lands past the hook", at in targets || at - 1 in targets)
+        }
+        assertEquals("$what: hooks", count, code.count { it.isHook(hook) })
     }
 
     /** The declared build: every write of Prism Sans and IgTextView's set-up go through the extension. */
@@ -415,6 +539,78 @@ class FontHookTest {
         const val STRING = "Ljava/lang/String;"
 
         fun extension(): ClassDef = ExtensionDex.classDef(FONTS)
+
+        const val STYLES = "Lfixture/PrismStyles;"
+        const val RESOLVE = "Lfixture/ResolveTypeface;"
+        const val PAINT = "Landroid/graphics/Paint;"
+        const val OBJECT = "Ljava/lang/Object;"
+
+        /**
+         * A stand-in shaped like 457's font helper as its paint styling has it (`LX/00xE;->A0C`): the
+         * marker, and [stylers] instance (Context, Paint, Typeface, Integer) voids that set the
+         * paint's Typeface when they're handed one, or only read it when [setsTypeface] is false,
+         * and return with nothing set when they aren't, that path jumping to the last return.
+         */
+        fun paintStyler(type: String = STYLES, stylers: Int = 1, setsTypeface: Boolean = true, spoilPaint: Boolean = false): ClassDef {
+            val methods = mutableListOf(
+                method(
+                    type, "A04", listOf("Landroid/widget/TextView;"), "V", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, 2,
+                    """
+                        const-string v0, "$PRISM_MARKER"
+                        return-void
+                    """,
+                ),
+            )
+            repeat(stylers) { i ->
+                methods += method(
+                    type, "A0" + ('C' + i), listOf(CONTEXT, PAINT, TYPEFACE, INTEGER), "V",
+                    AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, 7,
+                    buildString {
+                        if (spoilPaint) appendLine("const/4 p2, 0x0")
+                        appendLine("if-eqz p3, :done")
+                        if (setsTypeface) {
+                            appendLine("invoke-virtual { p2, p3 }, $PAINT->setTypeface($TYPEFACE)$TYPEFACE")
+                        } else {
+                            appendLine("invoke-virtual { p2 }, $PAINT->getTypeface()$TYPEFACE")
+                        }
+                        appendLine("return-void")
+                        appendLine(":done")
+                        appendLine("return-void")
+                    },
+                )
+            }
+            return ImmutableClassDef(type, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, OBJECT, null, null, null, null, methods)
+        }
+
+        /**
+         * A stand-in shaped like 457's Compose resolveTypeface lambda (`LX/04n2;->invoke`): it asks
+         * FontFamilyResolverImpl for the Typeface and answers it from v1, once where a branch lands
+         * and once at the end, holding the cast message, or another string when [holdsCast] is false.
+         */
+        fun resolver(type: String = RESOLVE, holdsCast: Boolean = true): ClassDef {
+            val cast = if (holdsCast) TYPEFACE_CAST else "something else"
+            return ImmutableClassDef(
+                type, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, OBJECT, null, null, null, null,
+                listOf(
+                    method(
+                        type, "invoke", List(4) { OBJECT }, OBJECT, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, 15,
+                        """
+                            invoke-static { p1, p2 }, $FONT_FAMILY_RESOLVER->A00(${FONT_FAMILY_RESOLVER}Lfixture/Request;)Lfixture/Resolved;
+                            move-result-object v1
+                            if-eqz p3, :ready
+                            const-string v0, "$cast"
+                            :answer
+                            return-object v1
+                            :ready
+                            const-string v0, "$cast"
+                            if-nez v1, :answer
+                            const/4 v1, 0x0
+                            return-object v1
+                        """,
+                    ),
+                ),
+            )
+        }
 
         /**
          * A stand-in shaped like 451's emoji renderer: the marker in the span it builds, and [lookups]

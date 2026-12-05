@@ -5,6 +5,7 @@
 package app.hushgram.extension.instagram.misc;
 
 import android.content.Context;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.view.View;
 import android.view.ViewGroup;
@@ -161,6 +162,98 @@ public final class Fonts {
     private static boolean phoneSans(@Nullable Typeface typeface) {
         return typeface == null || typeface == Typeface.DEFAULT || typeface == Typeface.DEFAULT_BOLD
                 || typeface == Typeface.SANS_SERIF;
+    }
+
+    /** Android's names for its sans, each the phone's sans at a weight of its own. */
+    private static final String[] SANS_NAMES = {
+            "sans-serif", "sans-serif-thin", "sans-serif-light", "sans-serif-medium", "sans-serif-black"};
+
+    /** Each Typeface looked at by {@link #systemSans}: whether it's the phone's sans. */
+    private static final Map<Typeface, Boolean> SANS = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /**
+     * Whether [typeface] is the phone's sans: none, one of Android's sans Typefaces or names, or one
+     * Android made from them at a weight or a style, as Compose and Instagram's link spans ask for it.
+     */
+    static boolean systemSans(@Nullable Typeface typeface) {
+        if (phoneSans(typeface)) return true;
+        Boolean known = SANS.get(typeface);
+        if (known != null) return known;
+        boolean sans = madeFromSans(typeface);
+        SANS.put(typeface, sans);
+        return sans;
+    }
+
+    private static boolean madeFromSans(Typeface typeface) {
+        int style = typeface.getStyle();
+        int weight = typeface.getWeight();
+        boolean italic = typeface.isItalic();
+        List<Typeface> families = new ArrayList<>();
+        families.add(Typeface.DEFAULT);
+        families.add(Typeface.SANS_SERIF);
+        for (String name : SANS_NAMES) families.add(Typeface.create(name, Typeface.NORMAL));
+        for (Typeface family : families) {
+            if (typeface.equals(family) || typeface.equals(Typeface.create(family, style))
+                    || typeface.equals(Typeface.create(family, weight, italic))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Injected right before each return of the font helper's styling of a Paint (#1042). With Prism
+     * Sans off for the session it sets nothing on a paint it's handed no Typeface for, and the feed
+     * lays its captions out with such a paint, so they drew in the phone's font under a picked file.
+     * Gives [paint] the chosen font at the weight and slant it has when it's in the phone's sans or
+     * none. Another face, one already the chosen font and the phone's font chosen leave it as it is.
+     * Never throws.
+     */
+    public static void prismPaint(@Nullable Paint paint) {
+        try {
+            HookStatus.invoked(FamilyNames.FONT);
+            if (paint != null && Utils.settingsReady() && swap(paint)) HookStatus.counted(FamilyNames.FONT, counted());
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FONT, "Prism paint", failure);
+        }
+    }
+
+    /**
+     * Injected where Compose answers the Typeface for a run of text, right before it's handed back
+     * (#1042), the Messages chat's bubbles among it. With Prism Sans off for the session Instagram
+     * gives that text no font of its own, so it drew in the phone's sans under a picked file.
+     * Answers the chosen font at the weight and slant of [resolved] when that's the phone's sans,
+     * and [resolved] as it is otherwise. Never throws.
+     */
+    public static Object composeTypeface(@Nullable Object resolved) {
+        try {
+            HookStatus.invoked(FamilyNames.FONT);
+            if (!(resolved instanceof Typeface) || !Utils.settingsReady()) return resolved;
+            Typeface current = (Typeface) resolved;
+            if (OURS.contains(current) || !systemSans(current)) return resolved;
+            Typeface base = chosen();
+            if (base == null || base == Typeface.DEFAULT) return resolved;
+            Typeface swapped = styled(base, current);
+            HookStatus.counted(FamilyNames.FONT, counted());
+            return swapped;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FONT, "Compose text", failure);
+            return resolved;
+        }
+    }
+
+    /**
+     * Gives [paint] the chosen font at its weight and slant when it's in the phone's sans or none,
+     * and answers whether it did. The phone's font chosen leaves it, since it draws in that already.
+     */
+    private static boolean swap(Paint paint) {
+        Typeface current = paint.getTypeface();
+        if (current != null && OURS.contains(current)) return false;
+        if (!systemSans(current)) return false;
+        Typeface base = chosen();
+        if (base == null || base == Typeface.DEFAULT) return false;
+        paint.setTypeface(styled(base, current));
+        return true;
     }
 
     /**

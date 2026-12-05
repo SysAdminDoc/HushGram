@@ -14,11 +14,13 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
+import app.morphe.patches.instagram.misc.extension.classesCallingInto
 import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
+import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.misc.extension.requireParameterIntact
@@ -47,6 +49,14 @@ internal const val TEXT_VIEW = "$FONTS->textView(Landroid/widget/TextView;)V"
 internal const val RESOURCE_FONT = "$FONTS->resourceFont(Landroid/content/Context;I)Landroid/graphics/Typeface;"
 internal const val EMOJI_TYPEFACE = "$FONTS->emojiTypeface(Landroid/graphics/Typeface;)Landroid/graphics/Typeface;"
 internal const val EMOJI_NAME = "$FONTS->emojiName(Ljava/lang/String;)Ljava/lang/String;"
+internal const val PRISM_PAINT = "$FONTS->prismPaint(Landroid/graphics/Paint;)V"
+internal const val COMPOSE_TYPEFACE = "$FONTS->composeTypeface(Ljava/lang/Object;)Ljava/lang/Object;"
+
+/** Compose's font resolver, which AndroidX keeps by name. */
+internal const val FONT_FAMILY_RESOLVER = "Landroidx/compose/ui/text/font/FontFamilyResolverImpl;"
+
+/** What Compose's paragraph says when the Typeface it resolved is null, held only where it resolves one. */
+internal const val TYPEFACE_CAST = "null cannot be cast to non-null type android.graphics.Typeface"
 
 /** Instagram's emoji, a name its build keeps, and the image name it gives each emoji picture. */
 internal const val IG_EMOJI = "Lcom/instagram/ui/emoji/Emoji;"
@@ -90,6 +100,9 @@ private const val INTEGER = "Ljava/lang/Integer;"
 private const val RESOURCES = "Landroid/content/res/Resources;"
 private const val CONFIGURATION = "Landroid/content/res/Configuration;"
 private const val DISPLAY_METRICS = "Landroid/util/DisplayMetrics;"
+private const val PAINT = "Landroid/graphics/Paint;"
+private const val OBJECT = "Ljava/lang/Object;"
+private const val SET_TYPEFACE = "$PAINT->setTypeface($TYPEFACE)$TYPEFACE"
 
 /**
  * Instagram's text draws in the phone's font or a font file picked in HushGram settings. Included
@@ -124,6 +137,13 @@ private const val DISPLAY_METRICS = "Landroid/util/DisplayMetrics;"
  * change of the phone's settings (turning the phone among them) has Instagram copy the phone's
  * configuration into them, so captions came back at the phone's size (#782). Each configuration they
  * take goes through the extension first, which answers it at the saved size.
+ *
+ * With Prism Sans off for the session, the helper's styling of a Paint sets nothing when it's
+ * handed no Typeface, and the feed lays its captions out with such a paint, so they drew in the
+ * phone's font under a picked file (#1042). The paint goes to the extension as the styling
+ * returns. Compose text gets no font family of Instagram's then either, so Compose answers the
+ * phone's sans for the Messages chat's bubbles; each Typeface Compose resolves for a paragraph
+ * goes through the extension before it's used.
  */
 @Suppress("unused")
 val fontPatch = bytecodePatch(
@@ -139,8 +159,10 @@ val fontPatch = bytecodePatch(
     execute {
         requireStatusMethod("font")
         val textScale = findTextScaleSite()
+        val text = findTextFontSites()
         swapFonts()
         keepTextScale(textScale)
+        hookTextFonts(text)
         enableStatus("font")
     }
 }
@@ -322,15 +344,7 @@ internal fun BytecodePatchContext.findFontSites(): FontSites {
         EmojiNaming(namer, at, call.registerD)
     }
 
-    for (hook in listOf(PRISM_TYPEFACE, PRISM_ANSWER, TEXT_VIEW, RESOURCE_FONT, EMOJI_TYPEFACE, EMOJI_NAME)) {
-        if (classDefByOrNull(FONTS)?.methods?.any {
-                "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == hook &&
-                    AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)
-            } != true
-        ) {
-            refuse("the extension has no public static $hook")
-        }
-    }
+    requireHooks(PRISM_TYPEFACE, PRISM_ANSWER, TEXT_VIEW, RESOURCE_FONT, EMOJI_TYPEFACE, EMOJI_NAME)
     return FontSites(writes, weightLookup, answers, fallback, init, at, call.registerC, getFont, emojiCalls, emojiNames)
 }
 
@@ -458,6 +472,101 @@ internal fun BytecodePatchContext.keepTextScale(update: Method) {
     )
 }
 
+/** A return a hook goes in front of, at its own label, and the register it answers. */
+internal class TextReturn(val at: Int, val register: Int)
+
+/**
+ * Text the Prism Sans hooks never reach: the helper's styling of a Paint [styler], with the paint in
+ * [stylerPaint] at each of [stylerReturns], and Compose's resolving of a paragraph's Typeface
+ * [resolver], answered at each of [resolved].
+ */
+internal class TextFontSites(
+    val styler: Method,
+    val stylerReturns: List<Int>,
+    val stylerPaint: Int,
+    val resolver: Method,
+    val resolved: List<TextReturn>,
+)
+
+/**
+ * Finds the text the Prism Sans hooks don't reach and checks the extension, reading only (#1042).
+ *
+ * The helper's styling of a Paint is its one instance (Context, Paint, Typeface, Integer) void
+ * method (`LX/00xE;->A0C` on 386314341), which sets the paint's Typeface. With Prism Sans off for
+ * the session and no Typeface handed to it, as for the feed's caption paint, it returns with nothing
+ * set. The paint has to still be in its parameter's register at each return.
+ *
+ * Compose's resolving of a paragraph's Typeface is the one instance invoke of four Objects
+ * answering an Object (`LX/04n2;->invoke` on 386314341, AndroidParagraphIntrinsics' resolveTypeface
+ * lambda) that calls a static method of [FONT_FAMILY_RESOLVER] and loads [TYPEFACE_CAST]. Each of its
+ * answers takes the hook's answer back, which needs a register below 256.
+ */
+internal fun BytecodePatchContext.findTextFontSites(): TextFontSites {
+    val helpers = classesHolding(PRISM_MARKER)
+    val helper = helpers.singleOrNull() ?: refuse("expected one class holding \"$PRISM_MARKER\", found ${helpers.size}")
+    val stylers = helper.methods.filter {
+        !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" &&
+            it.parameterTypes.map(Any::toString) == listOf(CONTEXT, PAINT, TYPEFACE, INTEGER)
+    }
+    val styler = stylers.singleOrNull()
+        ?: refuse("expected one instance (Context, Paint, Typeface, Integer) void in ${helper.type}, found ${stylers.size}")
+    val stylerAt = "${helper.type}->${styler.name}"
+    val styling = styler.code()
+    if (styling.none { it.calls(SET_TYPEFACE) }) refuse("$stylerAt never sets a Paint's Typeface")
+    val stylerReturns = styling.indices.filter { styling[it].opcode == Opcode.RETURN_VOID }
+    if (stylerReturns.isEmpty()) refuse("$stylerAt never returns")
+    styler.requireParameterIntact(PATCH, 1, stylerReturns)
+
+    val resolvers = classesCallingInto(FONT_FAMILY_RESOLVER).flatMap { it.methods }.filter { method ->
+        method.name == "invoke" && !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == OBJECT &&
+            method.parameterTypes.map(Any::toString) == List(4) { OBJECT } &&
+            method.code().any { it.opcode == Opcode.INVOKE_STATIC && it.callee()?.definingClass == FONT_FAMILY_RESOLVER } &&
+            loadsString(method, TYPEFACE_CAST)
+    }
+    val resolver = resolvers.singleOrNull()
+        ?: refuse("expected one Compose lambda resolving a paragraph's Typeface, found ${resolvers.size}")
+    val resolverAt = "${resolver.definingClass}->${resolver.name}"
+    val resolved = resolver.code().withIndex().filter { (_, instruction) -> instruction.opcode == Opcode.RETURN_OBJECT }
+        .map { (at, instruction) -> TextReturn(at, (instruction as OneRegisterInstruction).registerA) }
+    if (resolved.isEmpty()) refuse("$resolverAt answers nothing")
+    if (resolved.any { it.register > 255 }) refuse("$resolverAt answers from a register past v255")
+
+    requireHooks(PRISM_PAINT, COMPOSE_TYPEFACE)
+    return TextFontSites(styler, stylerReturns, styler.parameterRegisterNumber(1), resolver, resolved)
+}
+
+/**
+ * The helper's paint goes to Fonts.prismPaint at each return of its styling, and each Typeface
+ * Compose resolves for a paragraph goes through Fonts.composeTypeface before it's answered. Each
+ * goes in at the return's own label, since a branch lands on it, the latest first, so the earlier
+ * ones keep their places. The range form takes any register.
+ */
+internal fun BytecodePatchContext.hookTextFonts(sites: TextFontSites) {
+    val styler = mutable(sites.styler)
+    val paint = sites.stylerPaint
+    for (at in sites.stylerReturns.sortedDescending()) {
+        styler.addInstructionsAtControlFlowLabel(at, "invoke-static/range { v$paint .. v$paint }, $PRISM_PAINT")
+    }
+    val resolver = mutable(sites.resolver)
+    for (answer in sites.resolved.sortedByDescending { it.at }) {
+        resolver.addInstructionsAtControlFlowLabel(
+            answer.at,
+            """
+                invoke-static/range { v${answer.register} .. v${answer.register} }, $COMPOSE_TYPEFACE
+                move-result-object v${answer.register}
+            """,
+        )
+    }
+}
+
+/** Throws unless each of [hooks] is a public static method of the extension's Fonts. */
+private fun BytecodePatchContext.requireHooks(vararg hooks: String) {
+    val declared = classDefByOrNull(FONTS)?.methods
+        ?.filter { AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags) }
+        ?.map { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }.orEmpty()
+    for (hook in hooks) if (hook !in declared) refuse("the extension has no public static $hook")
+}
+
 /** The class at or above [type] that extends Resources itself, when [type] is one of the app's below it. */
 private fun BytecodePatchContext.resourcesAbove(type: String): ClassDef? {
     var at = type
@@ -510,5 +619,7 @@ private fun ReferenceInstruction.field(): FieldReference = reference as FieldRef
 
 private fun Instruction.calls(reference: String): Boolean =
     ((this as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == reference
+
+private fun Instruction.callee(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 
 private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
