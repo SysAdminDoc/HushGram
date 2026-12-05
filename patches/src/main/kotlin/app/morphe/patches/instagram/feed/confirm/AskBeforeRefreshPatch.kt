@@ -6,21 +6,24 @@ package app.morphe.patches.instagram.feed.confirm
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.feed.back.SCROLL_TITLE
 import app.morphe.patches.instagram.feed.back.enumConstantName
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
+import app.morphe.patches.instagram.misc.extension.freeLocalsAt
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
+import app.morphe.patches.instagram.misc.extension.requireParameterIntact
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.extension.requireThisIntact
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
@@ -40,6 +43,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 private const val REFRESH_PATCH = "Ask before a refresh"
 
@@ -61,14 +65,20 @@ internal const val SPINNER_OFF = "spinnerOff"
 /** The extension's stub the patch fills with a direct call of the nested layout's refresh listener. */
 internal const val REFRESH_NOW = "refresh"
 
-/** Takes the tab bar's call telling the tab showing that its button was tapped again (#655). */
-internal const val RETAP = "$REFRESH_CONFIRM->retap(Ljava/lang/Object;Ljava/lang/Object;)V"
+/**
+ * Asked right before the tab bar's call telling the tab showing that its button was tapped again
+ * (#655), with the button and the fragment it was tapped for. Zero stops the button there (#1037).
+ */
+internal const val RETAP = "$REFRESH_CONFIRM->retap(Ljava/lang/Object;Ljava/lang/Object;)I"
 
 /** The extension's stub the patch fills with a read of a tab button's tab. */
 internal const val TAB_OF = "tab"
 
-/** The extension's stub the patch fills with the call the tab bar makes on a tab tapped while it shows. */
-internal const val SCROLL_TOP = "scrollTop"
+/** The extension's stub the patch fills with a call of [TAP_AGAIN] on a tab button. */
+internal const val AGAIN = "again"
+
+/** The public bridge the patch adds to the tab button, running its handler for a tap on the tab showing. */
+internal const val TAP_AGAIN = "hushgramTapAgain"
 
 /**
  * The names the tab bar's enum gives Home's, Reels' and Explore's tabs (the constants' own names, not their
@@ -262,17 +272,19 @@ private fun List<Instruction>.calledAt(read: Int): MethodReference? {
 }
 
 /**
- * Where the tab bar tells the tab showing that its button was tapped again: [method], the index of
- * that call, the call, the registers holding the tab button and the tab's screen, and the field the
- * button keeps its tab in.
+ * Where the tab bar tells the tab showing that its button was tapped again: [method], the button's
+ * handler for that tap, the index of that call, the call, the register holding the tab button (the
+ * fragment follows it), a local free for the extension's answer, the field the button keeps its tab
+ * in, and the invoke that runs [method] from a bridge in its own class.
  */
 internal class TabRetapTarget(
     val method: MutableMethod,
     val call: Int,
     val retap: MethodReference,
     val button: Int,
-    val screen: Int,
+    val answer: Int,
     val tab: FieldReference,
+    val invokeTapped: String,
 )
 
 /**
@@ -281,13 +293,12 @@ internal class TabRetapTarget(
  * - One class loads [SCROLL_TITLE], Home's feed fragment, with one instance `scroll(reason)V` taking
  *   an enum and loading it.
  * - Home has one instance `()V` scrolling once, with the reason built as [HOME_PRESS] read right
- *   before: its handler for a tap on its own tab. One of Home's interfaces declares it, public, as
- *   the extension makes the call.
+ *   before: its handler for a tap on its own tab. One of Home's interfaces declares it.
  * - One click listener has an instance `(Fragment)V` making that call, once: the tab button's, for
- *   a tab that shows already. Its two registers are within an invoke's reach, and `this` is intact
- *   there.
+ *   a tab that shows already. Nothing jumps onto the call, `this` and the fragment are intact there
+ *   and within an invoke's reach, and a local is free for the answer.
  * - The button keeps its tab in one instance field, public in a public class, as the extension
- *   reads it, of an enum building constants named each of [RELOADING_TABS].
+ *   reads it, of an enum building constants named each of [RELOADING_TABS], and has no [TAP_AGAIN].
  */
 internal fun BytecodePatchContext.findTabRetap(): TabRetapTarget {
     val homes = classesLoadingString(SCROLL_TITLE)
@@ -308,7 +319,6 @@ internal fun BytecodePatchContext.findTabRetap(): TabRetapTarget {
     }
     val retapType = declared.singleOrNull()
         ?: refuse("expected one of ${home.type}'s interfaces to declare ${handler.name}()V, found ${declared.size}")
-    if (!AccessFlags.PUBLIC.isSet(retapType.accessFlags)) refuse("${retapType.type} isn't public, so the extension couldn't call it")
 
     val sites = mutableListOf<Pair<Method, Int>>()
     classDefForEach { classDef ->
@@ -327,8 +337,11 @@ internal fun BytecodePatchContext.findTabRetap(): TabRetapTarget {
         ?: refuse("expected one tab button telling the tab showing it was tapped again, found ${sites.size}")
     val invoke = tapped.code()[call] as FiveRegisterInstruction
     val button = tapped.localRegisterCount()
-    if (button > 15 || invoke.registerC > 15) refuse("the tab button keeps what the hook needs in a register it can't reach")
+    if (button + 1 > 15) refuse("the tab button keeps what the hook needs in a register it can't reach")
+    if (call in tapped.jumpTargets()) refuse("${tapped.definingClass}->${tapped.name} jumps onto its call, past where the hook asks")
     tapped.requireThisIntact(REFRESH_PATCH, listOf(call))
+    tapped.requireParameterIntact(REFRESH_PATCH, 0, listOf(call))
+    val answer = tapped.freeLocalsAt(REFRESH_PATCH, call, 1, highest = 255).single()
 
     val buttonClass = classDefBy(tapped.definingClass)
     val tabs = buttonClass.fields.filter { field ->
@@ -338,16 +351,18 @@ internal fun BytecodePatchContext.findTabRetap(): TabRetapTarget {
     if (!AccessFlags.PUBLIC.isSet(buttonClass.accessFlags) || !AccessFlags.PUBLIC.isSet(tab.accessFlags)) {
         refuse("${buttonClass.type}->${tab.name} isn't public, so the extension couldn't read the tab")
     }
+    if (buttonClass.methods.any { it.name == TAP_AGAIN }) refuse("${buttonClass.type} has a $TAP_AGAIN already")
 
     val extension = classDefByOrNull(REFRESH_CONFIRM) ?: refuse("the extension has no $REFRESH_CONFIRM")
     extension.publicStatic(RETAP) ?: refuse("the extension has no public static $RETAP")
     extension.objectStub(TAB_OF, ANY) ?: refuse("the extension has no static $TAB_OF(Object) to fill")
-    extension.objectStub(SCROLL_TOP, "V") ?: refuse("the extension has no static $SCROLL_TOP(Object) to fill")
+    extension.againStub() ?: refuse("the extension has no static void $AGAIN(Object, Object) to fill")
     val method = mutableClassDefBy(tapped.definingClass).methods.single {
         it.name == tapped.name && it.parameterTypes.map(Any::toString) == listOf(FRAGMENT) && it.returnType == "V"
     }
     val retap = (invoke as ReferenceInstruction).reference as MethodReference
-    return TabRetapTarget(method, call, retap, button, invoke.registerC, tab)
+    val invokeTapped = if (AccessFlags.PRIVATE.isSet(tapped.accessFlags)) "invoke-direct" else "invoke-virtual"
+    return TabRetapTarget(method, call, retap, button, answer, tab, invokeTapped)
 }
 
 /**
@@ -392,6 +407,12 @@ private fun Method.code(): List<Instruction> = readOnly().implementation?.instru
 /** The extension's static [name](Object) answering [returns], or null. */
 private fun ClassDef.objectStub(name: String, returns: String): Method? = methods.singleOrNull {
     it.name == name && it.returnType == returns && it.parameterTypes.map(Any::toString) == listOf(ANY) &&
+        AccessFlags.STATIC.isSet(it.accessFlags)
+}
+
+/** The extension's static void again(Object, Object), or null. */
+private fun ClassDef.againStub(): Method? = methods.singleOrNull {
+    it.name == AGAIN && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(ANY, ANY) &&
         AccessFlags.STATIC.isSet(it.accessFlags)
 }
 
@@ -480,8 +501,37 @@ internal fun BytecodePatchContext.askBeforeRefresh() {
         ),
     )
 
-    // The tab bar's call goes to the extension, which makes it itself unless it asks first.
-    retap.method.replaceInstruction(retap.call, "invoke-static { v${retap.button}, v${retap.screen} }, $RETAP")
+    // The button asks the extension right before it tells the screen. While the question is up it stops
+    // there, so neither that call nor what the button does after it (on Reels, a second reload, #1037)
+    // runs behind the question. Refresh runs the button's handler again through a bridge in its class.
+    val answer = "v${retap.answer}"
+    retap.method.addInstructionsWithLabels(
+        retap.call,
+        """
+            invoke-static { v${retap.button}, v${retap.button + 1} }, $RETAP
+            move-result $answer
+            if-nez $answer, :tell
+            return-void
+        """,
+        ExternalLabel("tell", retap.method.getInstruction(retap.call)),
+    )
+    val button = mutableClassDefBy(retap.method.definingClass)
+    val bridge = "${button.type}->$TAP_AGAIN($FRAGMENT)V"
+    button.methods.add(
+        ImmutableMethod(
+            button.type, TAP_AGAIN, listOf(ImmutableMethodParameter(FRAGMENT, null, null)), "V",
+            AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, emptySet(),
+            ImmutableMethodImplementation(2, emptyList(), null, null),
+        ).toMutable().apply {
+            addInstructions(
+                0,
+                """
+                    ${retap.invokeTapped} { p0, p1 }, ${retap.method.definingClass}->${retap.method.name}($FRAGMENT)V
+                    return-void
+                """,
+            )
+        },
+    )
     val tab = confirm.methods.single { it.name == TAB_OF && it.parameterTypes.map(Any::toString) == listOf(ANY) }
     confirm.methods.remove(tab)
     confirm.methods.add(
@@ -494,14 +544,15 @@ internal fun BytecodePatchContext.askBeforeRefresh() {
             """,
         ),
     )
-    val top = confirm.methods.single { it.name == SCROLL_TOP && it.parameterTypes.map(Any::toString) == listOf(ANY) }
-    confirm.methods.remove(top)
+    val again = confirm.methods.single { it.name == AGAIN && it.parameterTypes.map(Any::toString) == listOf(ANY, ANY) }
+    confirm.methods.remove(again)
     confirm.methods.add(
         replaced(
-            top, 1,
+            again, 2,
             """
-                check-cast p0, ${retap.retap.definingClass}
-                invoke-interface { p0 }, ${retap.retap}
+                check-cast p0, ${button.type}
+                check-cast p1, $FRAGMENT
+                invoke-virtual { p0, p1 }, $bridge
                 return-void
             """,
         ),

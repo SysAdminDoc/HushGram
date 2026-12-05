@@ -4475,6 +4475,14 @@ once-call Lapp/hushgram/extension/instagram/feed/RefreshConfirm;->listener(Landr
 # On 456 the layout's fields are renumbered, so the update is picked by the spring's value and the
 # redraw only it asks for (GX4 on 386214574).
 once-call Lapp/hushgram/extension/instagram/feed/RefreshConfirm;->pull(Landroid/view/View;Ljava/lang/Object;)Ljava/lang/Object; in instance (LX/*;)V calling instance Landroid/view/View;->invalidate(IIII)V holding LX/*;->A00:D
+# Ask before a refresh also asks RefreshConfirm.retap right before the tab bar's button tells the tab
+# showing it was tapped again (01lT.A00 on 457, the button's handler for a tap on its own tab, the one
+# instance (Fragment)V in the class tracing ON_CLICK_HANLDER_INVOKED that reads the child fragment
+# manager; the bridge the patch adds to that class doesn't), once. While the question is up the
+# handler returns there, so nothing it does after the call reloads Reels behind the question (#1037).
+# Left out, a tap on the tab showing reloads unasked. AskBeforeRefreshHookTest checks the rule picks
+# the hooked handler alone on each declared build.
+once-call Lapp/hushgram/extension/instagram/feed/RefreshConfirm;->retap(Ljava/lang/Object;Ljava/lang/Object;)I in instance (Landroidx/fragment/app/Fragment;)V calling instance Landroidx/fragment/app/Fragment;->getChildFragmentManager()L*; class-holding ON_CLICK_HANLDER_INVOKED
 # Ask before a follow (#631) hands FollowConfirm.hold the Follow button's tap action's own arguments
 # first thing in it (04gP.A08 on 454, the helper FollowButtonBase.getHelper() answers), the one
 # instance (object, session, post, object, search context, object, user, Double, String) method,

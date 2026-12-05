@@ -17,6 +17,7 @@ import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -24,6 +25,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -100,27 +102,37 @@ class AskBeforeRefreshHookTest {
     }
 
     /**
-     * A tap on the tab showing goes to RefreshConfirm.retap with the button and the screen, in place of
-     * the call telling the screen, and the stubs read the button's tab and make that call directly.
+     * A tap on the tab showing asks RefreshConfirm.retap with the button and the fragment right before
+     * the call telling the screen, and returns on a 0, so neither the call nor anything after it runs
+     * behind the question (#1037). A jump that went to the end goes there still. The button gets a
+     * bridge running its handler, which the again stub calls, and the tab stub reads its tab.
      */
     @Test
-    fun aTapOnTheTabShowingGoesToTheExtension() {
+    fun aTapOnTheTabShowingAsksTheExtensionFirst() {
         val context = PatchContexts.of(listOf(listener(), layout(), pullEnd(), nested(), extension()) + tabBar())
         context.askBeforeRefresh()
 
         val code = context.retapCode()!!
         assertEquals(
-            listOf(Opcode.INSTANCE_OF, Opcode.IF_EQZ, Opcode.MOVE_OBJECT, Opcode.CHECK_CAST, Opcode.INVOKE_STATIC, Opcode.RETURN_VOID),
+            listOf(Opcode.INSTANCE_OF, Opcode.IF_EQZ, Opcode.MOVE_OBJECT, Opcode.CHECK_CAST, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT,
+                Opcode.IF_NEZ, Opcode.RETURN_VOID, Opcode.INVOKE_INTERFACE, Opcode.RETURN_VOID),
             code.map { it.opcode },
         )
         assertEquals(RETAP, (code[4] as ReferenceInstruction).reference.toString())
-        val call = code[4] as FiveRegisterInstruction
-        assertEquals("the button and the screen", listOf(2, 0), listOf(call.registerC, call.registerD))
-        assertTabStubs(context, "$BUTTON->tab:$TAB", "$RETAPPED->retapped()V")
+        val ask = code[4] as FiveRegisterInstruction
+        assertEquals("the button and the fragment", listOf(2, 3), listOf(ask.registerC, ask.registerD))
+        assertEquals("the answer in the local the call doesn't read", 1, (code[5] as OneRegisterInstruction).registerA)
+        assertEquals(1, (code[6] as OneRegisterInstruction).registerA)
+        assertEquals("a yes goes on to the call", 8, (code[6] as BuilderOffsetInstruction).target.location.index)
+        assertEquals("$RETAPPED->retapped()V", (code[8] as ReferenceInstruction).reference.toString())
+        assertEquals("the screen's own register for the call", 0, (code[8] as FiveRegisterInstruction).registerC)
+        assertEquals("the jump past the call still lands on the end", 9, (code[1] as BuilderOffsetInstruction).target.location.index)
+        assertTabStub(context, "$BUTTON->tab:$TAB")
+        assertAgain(context, BUTTON, "tapped", Opcode.INVOKE_DIRECT)
     }
 
-    /** The tab stub reads [field] off the button, and scrollTop makes [call] on the screen, directly. */
-    private fun assertTabStubs(context: BytecodePatchContext, field: String, call: String, case: String = "") {
+    /** The tab stub reads [field] off the button directly. */
+    private fun assertTabStub(context: BytecodePatchContext, field: String, case: String = "") {
         val tab = context.stub(TAB_OF)
         assertEquals("$case: two registers", 2, tab.implementation!!.registerCount)
         val read = tab.implementation!!.instructions.toList()
@@ -129,14 +141,33 @@ class AskBeforeRefreshHookTest {
         assertEquals(case, field, (read[1] as ReferenceInstruction).reference.toString())
         val get = read[1] as TwoRegisterInstruction
         assertEquals("$case: the tab into v0, off the button in p0", listOf(0, 1), listOf(get.registerA, get.registerB))
+    }
 
-        val top = context.stub(SCROLL_TOP)
-        assertEquals("$case: one register", 1, top.implementation!!.registerCount)
-        val made = top.implementation!!.instructions.toList()
-        assertEquals(case, listOf(Opcode.CHECK_CAST, Opcode.INVOKE_INTERFACE, Opcode.RETURN_VOID), made.map { it.opcode })
-        assertEquals(case, call.substringBefore("->"), (made[0] as ReferenceInstruction).reference.toString())
-        assertEquals(case, call, (made[1] as ReferenceInstruction).reference.toString())
-        assertEquals(case, 0, (made[1] as FiveRegisterInstruction).registerC)
+    /**
+     * [button] gets a public bridge running its handler [tapped] with [invoke] on itself with the
+     * fragment, and the again stub calls the bridge on the button it's handed, with the fragment.
+     */
+    private fun assertAgain(context: BytecodePatchContext, button: String, tapped: String, invoke: Opcode, case: String = "") {
+        val bridge = context.mutableClassDefBy(button).methods.single { it.name == TAP_AGAIN }
+        assertEquals(case, listOf(FRAGMENT), bridge.parameterTypes.map(Any::toString))
+        assertEquals(case, "V", bridge.returnType)
+        assertTrue("$case: public, as the extension calls it", AccessFlags.PUBLIC.isSet(bridge.accessFlags))
+        assertEquals("$case: two registers", 2, bridge.implementation!!.registerCount)
+        val runs = bridge.implementation!!.instructions.toList()
+        assertEquals(case, listOf(invoke, Opcode.RETURN_VOID), runs.map { it.opcode })
+        assertEquals(case, "$button->$tapped($FRAGMENT)V", (runs[0] as ReferenceInstruction).reference.toString())
+        val run = runs[0] as FiveRegisterInstruction
+        assertEquals("$case: on the button, with the fragment", listOf(2, 0, 1), listOf(run.registerCount, run.registerC, run.registerD))
+
+        val again = context.mutableClassDefBy(REFRESH_CONFIRM).methods.single { it.name == AGAIN }
+        assertEquals("$case: two registers", 2, again.implementation!!.registerCount)
+        val made = again.implementation!!.instructions.toList()
+        assertEquals(case, listOf(Opcode.CHECK_CAST, Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID), made.map { it.opcode })
+        assertEquals(case, button, (made[0] as ReferenceInstruction).reference.toString())
+        assertEquals(case, FRAGMENT, (made[1] as ReferenceInstruction).reference.toString())
+        assertEquals(case, "$button->$TAP_AGAIN($FRAGMENT)V", (made[2] as ReferenceInstruction).reference.toString())
+        val call = made[2] as FiveRegisterInstruction
+        assertEquals(case, listOf(2, 0, 1), listOf(call.registerCount, call.registerC, call.registerD))
     }
 
     /** Refresh on the nested layout calls [call], the method the layout calls on its listener, directly. */
@@ -195,10 +226,15 @@ class AskBeforeRefreshHookTest {
         refuses("no Home", pulls, tabBar().filter { it.type != HOME })
         refuses("Home's tab handler scrolling for another reason", pulls, tabBar(reason = "TAB_SWITCH"))
         refuses("no interface declaring the handler", pulls, tabBar(homeInterfaces = emptyList()))
-        refuses("an interface that isn't public", pulls, tabBar(retappedFlags = AccessFlags.INTERFACE.value or AccessFlags.ABSTRACT.value))
         refuses("no button telling the screen", pulls, tabBar(tapButton = button(call = "invoke-interface { v0 }, $RETAPPED->other()V")))
         refuses("two buttons telling the screen", pulls, tabBar() + button(type = OTHER_BUTTON))
         refuses("the button written over before the call", pulls, tabBar(tapButton = button(entry = "move-object p0, p1")))
+        refuses("the fragment written over before the call", pulls, tabBar(tapButton = button(entry = "move-object p1, p0")))
+        refuses("a jump onto the call", pulls, tabBar(tapButton = button(body = listOf("instance-of v1, p1, $RETAPPED", "if-eqz v1, :done",
+            "move-object v0, p1", "check-cast v0, $RETAPPED", "goto :call", ":call", "invoke-interface { v0 }, $RETAPPED->retapped()V",
+            ":done", "return-void").joinToString("\n"))))
+        refuses("no local free for the answer", pulls, tabBar(tapButton = button(registers = 3,
+            body = "move-object v0, p1\ncheck-cast v0, $RETAPPED\ninvoke-interface { v0 }, $RETAPPED->retapped()V\nreturn-void")))
         refuses("the button out of an invoke's reach", pulls, tabBar(tapButton = button(registers = 20,
             body = "move-object/from16 v0, p1\ncheck-cast v0, $RETAPPED\ninvoke-interface { v0 }, $RETAPPED->retapped()V\nreturn-void")))
         refuses("a tab field that isn't public", pulls, tabBar(tapButton = button(tabFlags = AccessFlags.FINAL.value)))
@@ -207,7 +243,12 @@ class AskBeforeRefreshHookTest {
         val noExtension = pulls.filter { it.type != REFRESH_CONFIRM }
         refuses("an extension without retap", noExtension + extension(without = "retap"))
         refuses("an extension without the tab stub", noExtension + extension(without = TAB_OF))
-        refuses("an extension without the scrollTop stub", noExtension + extension(without = SCROLL_TOP))
+        refuses("an extension without the again stub", noExtension + extension(without = AGAIN))
+        val bridged = button().let { built ->
+            ImmutableClassDef(built.type, built.accessFlags, built.superclass, built.interfaces, built.sourceFile, built.annotations,
+                built.fields, built.methods + method(BUTTON, TAP_AGAIN, listOf(FRAGMENT), 2, PUBLIC_FINAL, "return-void"))
+        }
+        refuses("a button with the bridge already", pulls, tabBar(tapButton = bridged))
     }
 
     /**
@@ -262,12 +303,32 @@ class AskBeforeRefreshHookTest {
         val tapped = retaps.single()
         val code = tapped.implementation!!.instructions.toList()
         assertEquals(label, 1, code.count { it.calls(RETAP) })
-        assertEquals("$label: with the button", tapped.localRegisterCount(), (code.single { it.calls(RETAP) } as FiveRegisterInstruction).registerC)
+        val at = code.indexOfFirst { it.calls(RETAP) }
+        val ask = code[at] as FiveRegisterInstruction
+        val button = tapped.localRegisterCount()
+        assertEquals("$label: with the button and the fragment", listOf(button, button + 1), listOf(ask.registerC, ask.registerD))
+        assertEquals(label, listOf(Opcode.MOVE_RESULT, Opcode.IF_NEZ, Opcode.RETURN_VOID, Opcode.INVOKE_INTERFACE),
+            code.subList(at + 1, at + 5).map { it.opcode })
+        val answer = (code[at + 1] as OneRegisterInstruction).registerA
+        assertEquals("$label: the answer is what's checked", answer, (code[at + 2] as OneRegisterInstruction).registerA)
+        assertTrue("$label: in a local", answer < button)
+        assertEquals("$label: a yes goes on to the call", at + 4, (code[at + 2] as BuilderOffsetInstruction).target.location.index)
+        val top = (code[at + 4] as ReferenceInstruction).reference.toString()
+        assertTrue("$label: the call is one Home answers", top.substringBefore("->") in homes.flatMap { it.interfaces })
+        assertTrue("$label: the call doesn't read the answer", answer != (code[at + 4] as FiveRegisterInstruction).registerC)
         val tab = (context.stub(TAB_OF).implementation!!.instructions.toList()[1] as ReferenceInstruction).reference.toString()
         assertEquals("$label: the tab comes off that button", tapped.definingClass, tab.substringBefore("->"))
-        val top = (context.stub(SCROLL_TOP).implementation!!.instructions.toList()[1] as ReferenceInstruction).reference.toString()
-        assertTrue("$label: the call is one Home answers", top.substringBefore("->") in homes.flatMap { it.interfaces })
-        assertTabStubs(context, tab, top, label)
+        assertTabStub(context, tab, label)
+        val invoke = if (AccessFlags.PRIVATE.isSet(tapped.accessFlags)) Opcode.INVOKE_DIRECT else Opcode.INVOKE_VIRTUAL
+        assertAgain(context, tapped.definingClass, tapped.name, invoke, label)
+        // What scripts/injected-mutation-contracts.txt picks for the hook: the instance (Fragment)V reading
+        // the child fragment manager in the classes holding the click handler's marker.
+        val picked = FixtureDex.classesHolding(bundle, CLICK_MARKER).flatMap { it.methods }.filter { method ->
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+                method.parameterTypes.map(Any::toString) == listOf(FRAGMENT) &&
+                method.implementation?.instructions?.any { it.opcode != Opcode.INVOKE_STATIC && it.readsChildFragments() } == true
+        }.map { "${it.definingClass}->${it.name}" }
+        assertEquals("$label: the contract rule picks the hooked handler alone", listOf("${tapped.definingClass}->${tapped.name}"), picked)
 
         val asked = classes.filter { ANIMATION_LISTENER in it.interfaces }.flatMap { end ->
             context.mutableClassDefBy(end.type).methods.filter { it.name == "onAnimationEnd" }
@@ -309,18 +370,24 @@ class AskBeforeRefreshHookTest {
         val before = context.pullEndCode()?.map(::shape)
         val trigger = context.triggerCode()?.map(::shape)
         val retap = context.retapCode()?.map(::shape)
+        val bridges = context.bridges()
         val stubs = context.stubs()
         assertNotNull(case, assertThrows(case, PatchException::class.java) { context.askBeforeRefresh() })
         assertEquals(case, before, context.pullEndCode()?.map(::shape))
         assertEquals("$case: the nested layout untouched", trigger, context.triggerCode()?.map(::shape))
         assertEquals("$case: the tab button untouched", retap, context.retapCode()?.map(::shape))
+        assertEquals("$case: no bridge added", bridges, context.bridges())
         assertEquals("$case: the stubs untouched", stubs, context.stubs())
     }
 
     private fun BytecodePatchContext.stubs(): List<List<Opcode>>? = classDefByOrNull(REFRESH_CONFIRM)?.let {
-        mutableClassDefBy(REFRESH_CONFIRM).methods.filter { it.name in listOf(SPINNER_OFF, REFRESH_NOW, TAB_OF, SCROLL_TOP) }
+        mutableClassDefBy(REFRESH_CONFIRM).methods.filter { it.name in listOf(SPINNER_OFF, REFRESH_NOW, TAB_OF, AGAIN) }
             .sortedBy { it.name }.map { method -> method.implementation!!.instructions.map { it.opcode } }
     }
+
+    /** How many methods named [TAP_AGAIN] the tab button has. */
+    private fun BytecodePatchContext.bridges(): Int? =
+        classDefByOrNull(BUTTON)?.let { mutableClassDefBy(BUTTON).methods.count { it.name == TAP_AGAIN } }
 
     private fun BytecodePatchContext.stub(name: String): Method =
         mutableClassDefBy(REFRESH_CONFIRM).methods.single { it.name == name && it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;") }
@@ -348,6 +415,12 @@ class AskBeforeRefreshHookTest {
 
     private fun Instruction.calls(reference: String) = (this as? ReferenceInstruction)?.reference?.toString() == reference
 
+    /** Whether this calls Fragment.getChildFragmentManager(), whatever Redex named its return type. */
+    private fun Instruction.readsChildFragments(): Boolean {
+        val called = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+        return called.definingClass == FRAGMENT && called.name == "getChildFragmentManager" && called.parameterTypes.isEmpty()
+    }
+
     /** Whether this is a click listener with an instance `(Fragment)V`, which a tab button tells its screen with. */
     private fun ClassDef.tellsAScreen(): Boolean = CLICK in interfaces && methods.any {
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(FRAGMENT)
@@ -371,6 +444,9 @@ class AskBeforeRefreshHookTest {
         const val OTHER_BUTTON = "Lfixture/OtherTabButton;"
         const val TAB = "Lfixture/Tab;"
         const val CLICK = "Landroid/view/View\$OnClickListener;"
+
+        /** The marker the tab button's click handler traces, which the hook's contract rule picks its class by. */
+        const val CLICK_MARKER = "ON_CLICK_HANLDER_INVOKED"
         val PUBLIC = AccessFlags.PUBLIC.value
         val PUBLIC_FINAL = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
 
@@ -378,13 +454,12 @@ class AskBeforeRefreshHookTest {
         fun tabBar(
             reason: String = HOME_PRESS,
             homeInterfaces: List<String> = listOf(RETAPPED),
-            retappedFlags: Int = PUBLIC or AccessFlags.INTERFACE.value or AccessFlags.ABSTRACT.value,
             tapButton: ClassDef = button(),
             tabs: List<String> = listOf("FEED", "CLIPS", "SEARCH", "PROFILE"),
         ): List<ClassDef> = listOf(
             home(homeInterfaces),
             enum(REASON, listOf("PULL_TO_REFRESH", reason)),
-            ImmutableClassDef(RETAPPED, retappedFlags, "Ljava/lang/Object;", null, null, null, null,
+            ImmutableClassDef(RETAPPED, PUBLIC or AccessFlags.INTERFACE.value or AccessFlags.ABSTRACT.value, "Ljava/lang/Object;", null, null, null, null,
                 listOf(ImmutableMethod(RETAPPED, "retapped", null, "V", PUBLIC or AccessFlags.ABSTRACT.value, null, null, null))),
             tapButton,
             enum(TAB, tabs),

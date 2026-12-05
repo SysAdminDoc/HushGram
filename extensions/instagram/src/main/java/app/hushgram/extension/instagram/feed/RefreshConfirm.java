@@ -14,6 +14,7 @@ import androidx.annotation.Nullable;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -45,9 +46,11 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * the question is up doesn't put up a second one.
  *
  * <p>A tap on the Home, Reels or Explore button while that tab shows scrolls it back to the top and
- * reloads it (#655). The tab bar tells the tab's screen through one call, which the patch hands to
- * {@link #retap} in its place. On those three tabs it asks the same question first, Refresh makes
- * the call, and Cancel leaves the tab where it was.
+ * reloads it (#655). The button's handler for that tap tells the tab's screen through one call, and
+ * the patch asks {@link #retap} right before it. On those three tabs it asks the same question
+ * first, and the handler stops there, so neither the call nor what the handler does after it (on
+ * Reels, a second reload, #1037) runs behind the question. Refresh runs the handler again, which
+ * this time goes on as Instagram's, and Cancel leaves the tab where it was.
  *
  * <p>The hooks fail open: with the switch off, HushGram paused, the settings not read yet, no screen
  * to ask on or anything thrown, the refresh goes ahead as it always did.
@@ -62,6 +65,9 @@ public final class RefreshConfirm {
 
     /** Set while a pull the person said yes to ends again, so the hook lets it through. Main thread only. */
     private static boolean replaying;
+
+    /** Set while a tap on the tab showing that the person said yes to runs again, so the hook lets it through. Main thread only. */
+    private static boolean tappingAgain;
 
     /**
      * The question each refresh layout has up, until it's gone. The question holds its activity,
@@ -118,28 +124,29 @@ public final class RefreshConfirm {
     }
 
     /**
-     * Injected in place of the tab bar's call telling the tab showing that its button was tapped
-     * again, which on Home, Reels and Explore scrolls back to the top and reloads. [button] is the
-     * tab button's click listener and [screen] the tab's screen, cast to the type the call is made
-     * on. On those three tabs it puts the question up and leaves the call to Refresh. Otherwise it
-     * makes the call, and what that throws goes on as Instagram's would.
+     * Injected in the tab button's handler for a tap on the tab showing, right before its call
+     * telling the tab's screen, which on Home, Reels and Explore scrolls back to the top and reloads.
+     * [button] is the tab button's click listener and [fragment] the screen the handler was handed.
+     * On those three tabs it puts the question up and answers 0, and the handler returns there.
+     * Otherwise, and while Refresh runs the handler again, it answers 1 and the handler goes on.
+     * Never throws.
      */
-    public static void retap(Object button, Object screen) {
-        if (!askedFirst(button, screen)) scrollTop(screen);
+    public static int retap(Object button, Object fragment) {
+        return tappingAgain || !askedFirst(button, fragment) ? 1 : 0;
     }
 
     /**
      * Puts the question up for a tap on [button]'s tab while it shows, unless its tab doesn't reload
-     * or one is up already. Answers whether the call waits for it.
+     * or one is up already. Answers whether the handler waits for it.
      */
-    private static boolean askedFirst(Object button, Object screen) {
+    private static boolean askedFirst(Object button, Object fragment) {
         try {
             HookStatus.invoked(FamilyNames.ASK_BEFORE_REFRESH);
             if (!Utils.settingsReady() || !Settings.ASK_BEFORE_REFRESH.get() || !reloads(tab(button))) return false;
             Activity showing = Utils.getActivity();
             if (ConfirmDialog.up(retapOpen(), showing)) return true;
             Dialog question = ConfirmDialog.ask(showing, L10n.t("Refresh this list?"), L10n.t("Refresh"),
-                    () -> topAgain(screen), null, RefreshConfirm::forgetRetap);
+                    () -> tapAgain(button, fragment), null, RefreshConfirm::forgetRetap);
             if (question == null) return false;
             retapQuestion = new WeakReference<>(question);
             HookStatus.counted(FamilyNames.ASK_BEFORE_REFRESH, ASKED);
@@ -168,12 +175,15 @@ public final class RefreshConfirm {
         }
     }
 
-    /** Refresh on a tab tapped while it shows: makes the call the tap would have. */
-    private static void topAgain(Object screen) {
+    /** Refresh on a tab tapped while it shows: runs the button's handler again, and this time the hook lets it through. */
+    private static void tapAgain(Object button, Object fragment) {
+        tappingAgain = true;
         try {
-            scrollTop(screen);
+            again(button, fragment);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.ASK_BEFORE_REFRESH, ASK, failure);
+        } finally {
+            tappingAgain = false;
         }
     }
 
@@ -283,15 +293,20 @@ public final class RefreshConfirm {
     }
 
     /**
-     * Filled in by the patch with the call the tab bar makes on [screen] when its button is tapped
-     * while it shows. Unpatched, it calls the one method of the screen's interfaces that takes
-     * nothing, as {@link #refresh} does.
+     * Filled in by the patch with a call of the public bridge it adds to the tab button's class,
+     * which runs [button]'s handler for a tap on the tab showing with [fragment]. Unpatched, it
+     * calls the button's one instance void method taking the fragment.
      */
-    static void scrollTop(Object screen) {
-        try {
-            refresh(screen);
-        } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException(failure);
+    static void again(Object button, Object fragment) throws ReflectiveOperationException {
+        for (Method method : button.getClass().getDeclaredMethods()) {
+            Class<?>[] takes = method.getParameterTypes();
+            if (!Modifier.isStatic(method.getModifiers()) && method.getReturnType() == void.class && takes.length == 1 &&
+                    takes[0].isInstance(fragment)) {
+                method.setAccessible(true);
+                method.invoke(button, fragment);
+                return;
+            }
         }
+        throw new NoSuchMethodException(button.getClass().getName() + " has no handler to run again");
     }
 }
