@@ -3744,7 +3744,7 @@ No reels on this profile	이 프로필에 릴스가 없습니다
 That's their oldest reel	가장 오래된 릴스입니다
 # context: Toast when the date jump on a profile's Reels tab gives up after five minutes of scrolling and stays where it got to.
 Stopped there, that took too long	너무 오래 걸려서 여기서 멈췄습니다
+# context: Downloads settings: the Save chat photos and videos switch (PR #1040). On, holding a photo or video in a chat shows Save in Instagram's own menu, which saves it to the phone's gallery.
 Save chat photos and videos	채팅 사진 및 동영상 저장
-Adds Save to the menu you get by holding a photo or video in a chat.	채팅에서 사진이나 동영상을 길게 눌렀을 때 나타나는 메뉴에 저장을 추가합니다.
-Only save non-ephemeral chat media	보관 가능한 채팅 미디어만 저장
-Keeps Save off view-once and replayable photos and videos in chats. Turn off to show Save on all received chat photos and videos.	채팅에서 1회 보기 및 다시 보기 사진과 동영상에는 저장을 표시하지 않습니다. 받은 모든 채팅 사진과 동영상에 저장을 표시하려면 끄세요.
+# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a HushGram switch's name, as on its own row.
+Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	채팅에서 사진이나 동영상을 길게 누르면 나오는 메뉴에 저장을 추가합니다. 한 번 보기나 다시 보기로 보낸 사진과 동영상에는 ‘채팅에 보관’을 켜도 나오지 않습니다.

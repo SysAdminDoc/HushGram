@@ -3748,7 +3748,7 @@ No reels on this profile	这个主页没有 Reels
 That's their oldest reel	这是对方最早的 Reel
 # context: Toast when the date jump on a profile's Reels tab gives up after five minutes of scrolling and stays where it got to.
 Stopped there, that took too long	花太久了，停在这里
+# context: Downloads settings: the Save chat photos and videos switch (PR #1040). On, holding a photo or video in a chat shows Save in Instagram's own menu, which saves it to the phone's gallery.
 Save chat photos and videos	保存聊天照片和视频
-Adds Save to the menu you get by holding a photo or video in a chat.	在聊天中长按照片或视频时显示的菜单中添加保存选项。
-Only save non-ephemeral chat media	仅保存非阅后即焚聊天媒体
-Keeps Save off view-once and replayable photos and videos in chats. Turn off to show Save on all received chat photos and videos.	在聊天的单次查看和可重播照片与视频中隐藏保存选项。关闭后将在所有收到的聊天照片和视频中显示保存选项。
+# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a HushGram switch's name, as on its own row.
+Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	在聊天中长按照片或视频的菜单内添加“保存”。以只能看一次或可重播方式发送的照片与视频不会提供此选项，即使开启了“保留在聊天”也一样。
