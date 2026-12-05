@@ -569,12 +569,12 @@ public final class Sketches {
     private static void accentBadges(Phone p, boolean on) {
         int badge = on ? p.picked : Phone.INSTAGRAM_RED;
         p.home(TABS);
-        p.circle(68.5f, STATUS + 2.5f, 2, badge);
+        p.circle(68.8f, STATUS + 2.2f, 2.7f, badge);
         p.tabBar(TABS, false);
         float messages = WIDTH / 5f * 2.5f;
-        p.rect(messages + 1.5f, TABS + 0.8f, messages + 9, TABS + 5.6f, 2.4f, badge);
-        p.text(messages + 3.4f, TABS + 3.2f, 3.8f, p.screen);
-        p.circle(WIDTH / 5f * 4.5f + 3.5f, TABS + 2.6f, 1.6f, badge);
+        p.rect(messages + 1.2f, TABS - 0.2f, messages + 11.2f, TABS + 6.2f, 3.2f, badge);
+        p.text(messages + 3.6f, TABS + 3, 5.2f, p.screen);
+        p.circle(WIDTH / 5f * 4.5f + 3.6f, TABS + 2.4f, 2.3f, badge);
         p.navigationBar(false);
     }
 

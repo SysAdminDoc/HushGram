@@ -26,6 +26,9 @@ final class ReelSketches {
     private static final int SAVE = 4;
     private static final int MORE = 5;
     private static final int BUTTONS = 6;
+    /** How far apart the buttons sit, and how big each round one is. */
+    private static final float STEP = 10.5f;
+    private static final float ROUND = 3;
 
     private ReelSketches() {
     }
@@ -59,18 +62,18 @@ final class ReelSketches {
         for (int button = BUTTONS - 1; button >= 0; button--) {
             if (button == marked && gone) continue;
             button(p, button, 77, middle, button == marked ? p.accent : p.line);
-            middle -= 9;
+            middle -= STEP;
         }
     }
 
     /** One of the buttons on ([x], [middle]): a round icon with its count under it, or More's three dots. */
     private static void button(Phone p, int button, float x, float middle, int color) {
         if (button == MORE) {
-            for (int dot = -1; dot <= 1; dot++) p.circle(x + dot * 2.2f, middle, 0.9f, color);
+            for (int dot = -1; dot <= 1; dot++) p.circle(x + dot * 2.6f, middle, 1.1f, color);
             return;
         }
-        p.circle(x, middle - 1, 2.4f, color);
-        if (button != SHARE) p.text(x - 1.8f, middle + 3, 3.6f, color);
+        p.circle(x, middle - 1.2f, ROUND, color);
+        if (button != SHARE) p.text(x - 2.2f, middle + 3.6f, 4.4f, color);
     }
 
     /** The reel's author on [base] less six, a line of caption on [base], and the column of buttons above. */
@@ -188,7 +191,7 @@ final class ReelSketches {
             }
         } else {
             for (int button = BUTTONS - 1; button >= 0; button--) {
-                button(p, button, 77, name - 7 - (BUTTONS - 1 - button) * 9, p.accent);
+                button(p, button, 77, name - 7 - (BUTTONS - 1 - button) * STEP, p.accent);
             }
         }
         bars(p);
@@ -247,8 +250,8 @@ final class ReelSketches {
             Sketches.thinSeekBar(p, seek);
             return;
         }
-        p.rect(4, seek - 1, 62, seek + 1, 1, p.soft);
-        p.rect(4, seek - 1, 26, seek + 1, 1, p.accent);
+        p.rect(4, seek - 1.1f, 62, seek + 1.1f, 1.1f, p.bar);
+        p.rect(4, seek - 1.1f, 26, seek + 1.1f, 1.1f, p.accent);
         p.text(65, seek, 9, p.accent);
     }
 

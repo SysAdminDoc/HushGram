@@ -278,12 +278,13 @@ final class GlassSketches {
         float top = 46;
         float bottom = 104;
         if (on) {
-            p.glow(16, 24, 30, p.accent);
-            p.glow(66, 18, 26, p.accent);
-            p.glow(42, 40, 20, p.line);
-            p.glow(18, 126, 28, p.accent);
-            p.glow(68, 134, 30, p.accent);
-            p.glow(42, 112, 20, p.line);
+            // The bars tinted in the accent, with the reel's own shapes spread soft over them.
+            p.rect(0, 0, WIDTH, top, 0, p.soft);
+            p.rect(0, bottom, WIDTH, HEIGHT, 0, p.soft);
+            p.glow(18, top - 2, 22, p.line);
+            p.glow(62, 20, 24, p.line);
+            p.glow(60, bottom + 4, 26, p.line);
+            p.glow(20, 134, 20, p.line);
         }
         p.rect(0, top, WIDTH, bottom, 0, p.block);
         p.circle(18, top + 14, 9, p.line);
