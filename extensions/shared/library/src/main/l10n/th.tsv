@@ -3746,3 +3746,7 @@ Stopped there, that took too long	หยุดตรงนี้ เพราะ
 Save chat photos and videos	บันทึกรูปภาพและวิดีโอในแชท
 # context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a HushGram switch's name, as on its own row.
 Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	เพิ่ม "บันทึก" ลงในเมนูที่แสดงขึ้นเมื่อกดรูปภาพหรือวิดีโอค้างไว้ในแชท รูปภาพและวิดีโอที่ส่งแบบดูได้ครั้งเดียวหรือเล่นซ้ำได้จะไม่มีเมนูนี้ แม้จะเปิด "เก็บไว้ในแชท" อยู่ก็ตาม
+# context: Reels settings: switch title
+Keep the tab bar on Search reels	คงแถบแท็บไว้ในรีลส์จากการค้นหา
+# context: Reels settings: switch description
+A reel you open from Search or Explore plays with the tab bar under it, and its seek bar sits above the bar.	รีลส์ที่คุณเปิดจากการค้นหาหรือสำรวจจะเล่นโดยมีแถบแท็บอยู่ด้านล่าง และแถบเลื่อนเวลาอยู่เหนือแถบนั้น

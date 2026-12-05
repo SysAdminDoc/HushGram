@@ -3288,3 +3288,7 @@ Stopped there, that took too long	توقف هنا، استغرق الأمر وق
 Save chat photos and videos	حفظ صور وفيديوهات الدردشة
 # context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a HushGram switch's name, as on its own row.
 Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	يضيف حفظ إلى القائمة التي تظهر عند الضغط المطوّل على صورة أو فيديو في محادثة. أما المرسل للمعاينة مرة واحدة أو لإعادة المشاهدة فلا يظهر له أبداً، حتى مع تشغيل أبقِ في الدردشة.
+# context: Reels settings: switch title
+Keep the tab bar on Search reels	أبقِ شريط التبويبات في Reels من البحث
+# context: Reels settings: switch description
+A reel you open from Search or Explore plays with the tab bar under it, and its seek bar sits above the bar.	الـ Reel الذي تفتحه من البحث أو الاستكشاف يُعرض وتحته شريط التبويبات، وشريط التقديم فوق الشريط.

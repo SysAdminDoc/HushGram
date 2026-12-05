@@ -5737,6 +5737,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_reel_link_tab_bar", FALSE);
 
     /**
+     * A reel opened from Search or Explore keeps the tab bar under it on accounts whose tab host hides
+     * the bar for anything pushed on a tab (#385, {@link app.hushgram.extension.instagram.reels.ReelLinkTabBar}).
+     * Read each time the host decides on the bar, so it needs no restart. Off to start.
+     */
+    public static final BooleanSetting REEL_SEARCH_TAB_BAR =
+            new BooleanSetting("hushgram_reel_search_tab_bar", FALSE);
+
+    /**
      * After {@link #REEL_CAP_COUNT} reels in a session, swiping in Reels stops until Instagram has been
      * in the background for {@link #REEL_CAP_BREAK} minutes
      * ({@link app.hushgram.extension.instagram.reels.ReelScrolling}). Read at each new reel. Off to start.

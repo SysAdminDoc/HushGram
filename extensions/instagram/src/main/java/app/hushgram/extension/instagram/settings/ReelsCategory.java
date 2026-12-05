@@ -543,6 +543,9 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.REEL_LINK_TAB_BAR, L10n.t("Keep the tab bar on reel links"),
                     L10n.t("A reel link you open from another app plays on the tab you were on, with the tab bar "
                             + "under it. Back goes back to that tab.")));
+            reels.add(toggle(context, Settings.REEL_SEARCH_TAB_BAR, L10n.t("Keep the tab bar on Search reels"),
+                    L10n.t("A reel you open from Search or Explore plays with the tab bar under it, and its seek "
+                            + "bar sits above the bar.")));
         }
         if (build.contains(PatchFamily.REEL_ORIGIN)) {
             reels.add(toggle(context, Settings.FIND_REEL_ORIGIN, L10n.t("Find the reel you came from"),

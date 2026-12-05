@@ -3752,3 +3752,7 @@ Stopped there, that took too long	花太久了，停在這裡
 Save chat photos and videos	儲存聊天室相片和影片
 # context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a HushGram switch's name, as on its own row.
 Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	在聊天室長按相片或影片的選單內新增「儲存」。以只能看一次或可重播方式傳送的相片與影片不會提供此選項，即使開啟了「保留在聊天室」也一樣。
+# context: Reels settings: switch title
+Keep the tab bar on Search reels	在搜尋中的 Reel 保留分頁列
+# context: Reels settings: switch description
+A reel you open from Search or Explore plays with the tab bar under it, and its seek bar sits above the bar.	從搜尋或探索開啟的 Reel 播放時下方保留分頁列，進度列位於分頁列上方.

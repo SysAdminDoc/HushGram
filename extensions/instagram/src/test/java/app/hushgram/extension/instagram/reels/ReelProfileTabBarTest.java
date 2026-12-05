@@ -160,6 +160,39 @@ public class ReelProfileTabBarTest {
         assertEquals(0, root(0));
     }
 
+    /** Stands in for a Fragment: its container's id, 0 for a helper in none, and whether it's hidden. */
+    public static final class Added {
+        private final int id;
+        private final boolean hidden;
+
+        Added(int id, boolean hidden) {
+            this.id = id;
+            this.hidden = hidden;
+        }
+
+        public int getId() {
+            return id;
+        }
+
+        public boolean isHidden() {
+            return hidden;
+        }
+    }
+
+    /** A helper in no container, or a hidden screen, added after the profile isn't what's on top (#385). */
+    @Test
+    public void screensAsideAfterTheProfileArePassedOver() {
+        assertEquals("a helper in no container", 1, root(0, new ReelViewer(), new Profile(), new Added(0, false)));
+        assertEquals("a hidden screen", 1, root(0, new Profile(), new Added(0x7f0b22b8, true), new Added(0, false)));
+    }
+
+    /** A reel pushed over the profile has its container's id before its view, and stays full screen. */
+    @Test
+    public void aScreenPushedOverTheProfileStaysPushed() {
+        assertEquals(0, root(0, new Profile(), new Added(0x7f0b22b8, false)));
+        assertEquals(0, root(0, new Profile(), new Added(0x7f0b22b8, false), new Added(0, false)));
+    }
+
     @Test
     public void aTabAlreadyAtItsRootStaysThere() {
         assertEquals(1, root(1, new ReelViewer()));

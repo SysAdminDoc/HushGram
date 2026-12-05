@@ -46,7 +46,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *
  * <p>On some accounts the tab host hides the bar for anything pushed on a tab, Explore's reels
  * included. The reel's arguments carry a mark, and {@link #keepTabRoot} answers that host's check:
- * the link's reel on top counts as the tab's root, the way a reel's profile does.
+ * the link's reel on top counts as the tab's root, the way a reel's profile does. With Keep the tab bar
+ * on Search reels on, so does a reel opened from Search or Explore, told by the source its viewer config
+ * names ({@link #isSearchReel}), which carries no mark (#385).
  */
 public final class ReelLinkTabBar {
     private ReelLinkTabBar() {
@@ -118,6 +120,13 @@ public final class ReelLinkTabBar {
     @Nullable static String tabScreenForTests;
     /** Another class tests count as the viewer config. */
     @Nullable static String viewerConfigForTests;
+    @Nullable static String viewerSourceForTests;
+
+    /** The enum a viewer config names the place a reel was opened from by. */
+    static final String VIEWER_SOURCE = "com.instagram.clips.intf.ClipsViewerSource";
+    static final String WHAT_SEARCH = "keep the tab bar on a Search reel";
+    /** Counted each time a Search reel on top keeps the tab bar. */
+    static final String SEARCH_KEPT = "Search reels kept the tab bar";
 
     /**
      * Called first thing where Instagram puts a reel link's viewer in [activity], with the viewer's
@@ -191,18 +200,77 @@ public final class ReelLinkTabBar {
     static int keepTabRoot(int atRoot, Object host, Added screens) {
         if (atRoot != 0) return atRoot;
         try {
-            if (!Utils.settingsReady() || !Settings.REEL_LINK_TAB_BAR.get()) return atRoot;
+            if (!Utils.settingsReady()) return atRoot;
+            boolean links = Settings.REEL_LINK_TAB_BAR.get();
+            boolean search = Settings.REEL_SEARCH_TAB_BAR.get();
+            if (!links && !search) return atRoot;
             List<?> added = screens.of(host);
-            if (added == null || added.isEmpty() || !isLinkReel(added.get(added.size() - 1))) return atRoot;
-            if (!loggedRoot) {
-                loggedRoot = true;
-                Logger.printDebug(() -> "ReelLinkTabBar: the tab bar stays on the link's reel");
+            if (added == null || added.isEmpty()) return atRoot;
+            Object top = added.get(added.size() - 1);
+            if (links && isLinkReel(top)) {
+                if (!loggedRoot) {
+                    loggedRoot = true;
+                    Logger.printDebug(() -> "ReelLinkTabBar: the tab bar stays on the link's reel");
+                }
+                return 1;
             }
-            return 1;
+            if (search && isSearchReel(top)) {
+                HookStatus.counted(FamilyNames.REEL_LINK_TAB_BAR, SEARCH_KEPT);
+                return 1;
+            }
+            return atRoot;
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.REEL_LINK_TAB_BAR, WHAT_ROOT, t);
             return atRoot;
         }
+    }
+
+    /**
+     * Whether [screen] is a reel opened from Search or Explore: its arguments hold a viewer config whose
+     * source is one of {@link #isSearchSource}. Instagram's tab hosts hide the bar for these on accounts
+     * that hide it for anything pushed on a tab (#385).
+     */
+    static boolean isSearchReel(@Nullable Object screen) throws ReflectiveOperationException {
+        if (screen == null) return false;
+        Method arguments;
+        try {
+            arguments = screen.getClass().getMethod("getArguments");
+        } catch (NoSuchMethodException notAScreen) {
+            return false;
+        }
+        Object bundle = arguments.invoke(screen);
+        if (!(bundle instanceof Bundle)) return false;
+        Bundle values = (Bundle) bundle;
+        for (String key : values.keySet()) {
+            @SuppressWarnings("deprecation") Object value = values.get(key);
+            if (value == null || !isViewerConfig(value.getClass().getName())) continue;
+            String source = sourceOf(value);
+            if (source != null && isSearchSource(source)) return true;
+        }
+        return false;
+    }
+
+    /** The name of the source [config] names, or null when it has none. The field is renamed, so it's found by type. */
+    @Nullable
+    static String sourceOf(Object config) throws IllegalAccessException {
+        for (Class<?> type = config.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
+            for (Field field : type.getDeclaredFields()) {
+                if (!isViewerSource(field.getType().getName())) continue;
+                field.setAccessible(true);
+                Object source = field.get(config);
+                if (source instanceof Enum) return ((Enum<?>) source).name();
+            }
+        }
+        return null;
+    }
+
+    /** Explore's grid and units (EXPLORE_...), Search's results (SERP_...) and a keyword's results page. */
+    static boolean isSearchSource(String name) {
+        return name.startsWith("EXPLORE_") || name.startsWith("SERP_") || "KEYWORD".equals(name);
+    }
+
+    static boolean isViewerSource(String name) {
+        return VIEWER_SOURCE.equals(name) || (viewerSourceForTests != null && viewerSourceForTests.equals(name));
     }
 
     /** Whether [screen] is a reel a link put on the tab, by the mark on its arguments. */
@@ -287,6 +355,7 @@ public final class ReelLinkTabBar {
         clock = SystemClock::uptimeMillis;
         tabScreenForTests = null;
         viewerConfigForTests = null;
+        viewerSourceForTests = null;
     }
 
     static boolean isWaitingForTests() {

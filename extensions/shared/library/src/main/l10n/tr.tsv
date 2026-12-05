@@ -3749,3 +3749,7 @@ Stopped there, that took too long	Burada durdu, çok uzun sürdü
 Save chat photos and videos	Sohbet fotoğraf ve videolarını kaydet
 # context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a HushGram switch's name, as on its own row.
 Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	Bir sohbette fotoğrafa veya videoya basılı tuttuğunda açılan menüye Kaydet ekler. Tek seferlik veya tekrar oynatılabilir gönderilenlerde, Sohbette tut açık olsa bile hiç görünmez.
+# context: Reels settings: switch title
+Keep the tab bar on Search reels	Arama reel'lerinde sekme çubuğunu koru
+# context: Reels settings: switch description
+A reel you open from Search or Explore plays with the tab bar under it, and its seek bar sits above the bar.	Arama veya Keşfet'ten açtığın bir reel, altında sekme çubuğuyla oynar ve ilerleme çubuğu bu çubuğun üstünde durur.
