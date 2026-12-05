@@ -988,13 +988,13 @@ Couldn't copy the username	无法复制用户名
 Media link is the %1$d × %2$d file	媒体链接指向 %1$d × %2$d 的文件
 Username	用户名
 Username copied	已复制用户名
-Adds Save to the menu you get by holding a voice message in a chat. Saves the recording as an audio file. One sent to be played once never gets it.	在聊天中长按语音频息的菜单内添加“保存”，将录音保存为音频文件。只能播放一次的语音不会提供此选项。
-Cancel saving this voice message	取消保存此语音频息
-Download voice messages	下载语音频息
+Adds Save to the menu you get by holding a voice message in a chat. Saves the recording as an audio file. One sent to be played once never gets it.	在聊天中长按语音消息的菜单内添加“保存”，将录音保存为音频文件。只能播放一次的语音不会提供此选项。
+Cancel saving this voice message	取消保存此语音消息
+Download voice messages	下载语音消息
 Following each other	互相已关注
 Hide the comment bar on reposted reels	隐藏转发 Reels 的评论栏
 Puts the answer in a chip under the profile's posts, followers and following counts instead, and says Following each other when you follow them too. Tap the chip to see everything else Instagram has said about you two, like Close Friends, mutes and restrictions.	改在主页的帖子、粉丝与已关注数量下方，以标签显示关注状态。若你也关注对方，会显示“互相已关注”。点一下标签，即可查看 Instagram 提供的你们之间其他所有状态，例如密友、静音和限制。
-Saving a voice message	正在保存语音频息
+Saving a voice message	正在保存语音消息
 Show it as a chip	以标签显示
 Follow label	关注状态标签
 Under the counts	各项数量下方
@@ -1714,11 +1714,11 @@ Takes the banner reminding you to be respectful off the bottom of a chat.	移除
 Buttons in the message box	消息输入框按钮
 Every button in the message box shows. Untick the ones you don't use. The text box and Send always stay.	消息输入框中的所有按钮皆会显示。取消勾选用不到的按钮，文字输入框与发送按钮一律保留。
 Left off the message box: %1$s. The text box and Send stay.	消息输入框中已隐藏：%1$s。文字输入框与发送按钮仍会保留。
-Gallery and Voice message are in the plus menu while Gallery and microphone in the plus menu is on. The text box and Send always stay.	启用“相册与麦克风放进加号菜单”时，相册与语音频息会在加号菜单中。文字输入框与发送按钮一律保留。
-Left off the message box: %1$s. Gallery and Voice message are in the plus menu while Gallery and microphone in the plus menu is on. The text box and Send stay.	消息输入框中已隐藏：%1$s。启用“相册与麦克风放进加号菜单”时，相册与语音频息会在加号菜单中。文字输入框与发送按钮仍会保留。
+Gallery and Voice message are in the plus menu while Gallery and microphone in the plus menu is on. The text box and Send always stay.	启用“相册与麦克风放进加号菜单”时，相册与语音消息会在加号菜单中。文字输入框与发送按钮一律保留。
+Left off the message box: %1$s. Gallery and Voice message are in the plus menu while Gallery and microphone in the plus menu is on. The text box and Send stay.	消息输入框中已隐藏：%1$s。启用“相册与麦克风放进加号菜单”时，相册与语音消息会在加号菜单中。文字输入框与发送按钮仍会保留。
 Gallery	相册
 Stickers	贴图
-Voice message	语音频息
+Voice message	语音消息
 Not interested button on reels	Reels 的不感兴趣按钮
 Puts a Not interested icon beside a reel, so one tap does what Not interested in its menu does.	在 Reel 旁加入不感兴趣图标，点击即可运行与菜单中“不感兴趣”相同的操作。
 Not interested	不感兴趣
