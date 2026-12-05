@@ -53,6 +53,7 @@ Every HushGram release, newest first.
 * `Lines before "more"` is new under `Expand captions on reels`, with the same choices as the feed's. The whole caption shows to start. Asked for in #771.
 * `Hide hashtags in captions` is new under Feed and under Reels. It takes the #tags out of captions, leaving mentions and links. Copying or sharing still gives the whole caption. Starts off. Asked for in #771.
 * `Endless carousel` is new under Feed, below the other carousel switches. A swipe past a carousel post's last photo or video goes back to the first, and back from the first goes to the last. Starts off. Asked for in #1009.
+* The `?` beside settings that change how Instagram looks, like `Tab bar height` and `Full screen Home`, now shows a small picture of the screen with the setting off and on, so you can see what it changes.
 
 ### Bug Fixes
 
@@ -129,7 +130,6 @@ Every HushGram release, newest first.
 * HushGram settings have a new look, with the logo beside the name. Categories sit on cards in five groups with colored icons, Ads and Privacy first. Each opens its own page, with chips to jump between them. Thanks to StarDust-rs for the design in #970, and to [southstar21](https://github.com/southstar21dev/southstar21-patches), whose settings menu the category tiles follow.
 * When a switch needs Instagram to restart, a green `Tap to apply changes` button now shows under the settings, so it's hard to miss.
 * The `Liquid glass` preview now shows the glass pill alone in its card, with Instagram's tab icons and the highlight on Home. It follows the tint and outline, and the liquid look puts Search in its own circle.
-* The `?` beside about twenty look settings, like `Tab bar height` and `Full screen Home`, now shows a small picture of the screen with the setting off and on, so you can see what it changes.
 
 ## 0.0.23 (2026-11-30)
 
