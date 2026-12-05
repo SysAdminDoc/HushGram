@@ -1555,7 +1555,6 @@ Open settings from the logo	فتح الإعدادات من الشعار
 Open settings with a long press on your profile's menu	فتح الإعدادات بضغطة مطولة على قائمة ملفك الشخصي
 Open settings with a tab long press	فتح الإعدادات بضغطة مطولة على التبويب
 Open the Friends tab first.	افتح تبويب الأصدقاء أولًا.
-Open the profile's posts first	افتح منشورات الملف الشخصي أولًا
 Open with	فتح باستخدام
 Opening a Blend doesn't tell the chat it belongs to that you visited it. The Blend and its reels open as usual.	فتح Blend لا يُعلم المحادثة التي يخصها أنك زرته. يفتح Blend وReels الخاصة به كالمعتاد.
 Opening a chat doesn't tell people you've seen their messages, and you still see when they've seen yours. To let one chat know, long press it in your messages and tap Mark as read.	فتح محادثة لا يُخبر الآخرين بأنك قرأت رسائلهم، ولا تزال ترى متى قرأوا رسائلك. لإعلام محادثة واحدة، اضغط مطولًا عليها في رسائلك وانقر وضع علامة كمقروء.
@@ -1672,7 +1671,6 @@ Puts a Not interested icon beside a reel, so one tap does what Not interested in
 Puts a back and a next arrow on a carousel post's photos and videos. Tap one to move a page without swiping.	يضيف سهمي السابق والتالي على صور ومقاطع فيديو المنشور الدائري. اضغط أحدهما للانتقال صفحة دون السحب.
 Puts a border and Instagram's view once icon on a one-time photo or video in a chat, so you can tell it from the rest before you open it. Only how the chat looks changes.	يضيف إطاراً وأيقونة المشاهدة مرة واحدة من Instagram على صورة أو فيديو لمرة واحدة في المحادثة، لتمييزه عن البقية قبل فتحه. يتغير شكل المحادثة فقط.
 Puts a button next to the three dots on profiles that opens HushGram's profile actions. Needs Save profile picture, View profile picture or Copy username and bio on. The rows in the three-dot menu stay too.	يضيف زراً بجانب النقاط الثلاث في الملفات الشخصية يفتح إجراءات HushGram للملف الشخصي. يتطلب تفعيل حفظ صورة الملف الشخصي أو عرضها أو نسخ اسم المستخدم والسيرة. تبقى عناصر قائمة النقاط الثلاث أيضاً.
-Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day. Pull down for the newest again.	يضيف تقويماً في الشريط العلوي للملف الشخصي. اختر يوماً ويعود شبك المنشورات إلى ذلك اليوم. اسحب للأسفل للعودة إلى الأحدث.
 Puts a download icon in the row under a post, left of Save, so one tap saves it without opening the menu. On a carousel it asks for this page or all of them. Needs Download feed videos or photos.	يضيف أيقونة تنزيل في الصف أسفل المنشور، يسار زر الحفظ، لتنفيذ نقرة واحدة تحفظه دون فتح القائمة. في المنشور الدائري يسأل عن هذه الصفحة أو كلها. يتطلب تفعيل تنزيل فيديوهات أو صور الخلاصة.
 Puts a download icon under Save beside a reel, so one tap saves it the way Download in its menu does. Press and hold it to pick the reel, its cover or its sound. Needs Download on reels.	يضيف أيقونة تنزيل أسفل الحفظ بجانب الريل، لتنفيذ نقرة واحدة تحفظه كما يفعل التنزيل في قائمته. اضغط عليها مطولًا لاختيار الريل أو غلافه أو صوته. يتطلب تفعيل التنزيل على الريلز.
 Puts a green check on the picture of each account that follows you back and a red cross on each one that doesn't, instead of the words.	يضع علامة تحقق خضراء على صورة كل حساب يتابعك بالمقابل، وصليباً أحمر على كل حساب لا يتابعك، بدلاً من الكلمات.
@@ -3276,3 +3274,13 @@ Move %1$s up	نقل %1$s لأعلى
 Move %1$s down	نقل %1$s لأسفل
 # context: Line at the top of the Menu order list explaining it: the up arrow puts an item first, and items never moved follow them in Instagram's order
 Move an item up to put it first. The items you haven't moved keep Instagram's order after them.	انقل عنصرًا لأعلى لتضعه أولًا. تأتي العناصر التي لم تنقلها بعدها بترتيب Instagram.
+# context: Toast when the calendar button on a profile is tapped while neither the profile's posts grid nor its Reels tab is on screen.
+Open the profile's posts or reels first	افتح منشورات الملف الشخصي أو مقاطع Reels أولًا
+# context: Summary of the Jump a profile's posts to a date switch in Settings > Profiles. The calendar now also scrolls a profile's Reels tab down to the picked day.
+Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day, or the Reels tab scrolls down to it. Pull down on the posts for the newest again.	يضيف تقويماً في الشريط العلوي للملف الشخصي. اختر يوماً ويعود شبك المنشورات إلى ذلك اليوم، أو ينزل تبويب Reels إليه. اسحب المنشورات للأسفل للعودة إلى الأحدث.
+# context: Toast when the date jump on a profile's Reels tab finds the tab empty.
+No reels on this profile	لا توجد مقاطع Reels في هذا الملف الشخصي
+# context: Toast when the date jump on a profile's Reels tab reaches the end of the tab before the picked day and stops on the oldest reel.
+That's their oldest reel	هذا أقدم Reel لديهم
+# context: Toast when the date jump on a profile's Reels tab gives up after five minutes of scrolling and stays where it got to.
+Stopped there, that took too long	توقف هنا، استغرق الأمر وقتًا طويلًا

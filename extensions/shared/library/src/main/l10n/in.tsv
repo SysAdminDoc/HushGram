@@ -522,8 +522,6 @@ Takes the Threads button off the top of profiles, yours included. The menu and t
 Show profile posts as a list	Tampilkan postingan profil sebagai daftar
 Opening someone's profile takes you on to their posts as a scrolling list of full posts. Go Back for the grid. Your own profile keeps its grid.	Membuka profil seseorang langsung membawamu ke postingannya sebagai daftar postingan utuh yang bisa digulir. Kembali untuk melihat kisi. Profilmu sendiri tetap memakai kisi.
 Jump a profile's posts to a date	Lompat ke tanggal di postingan profil
-Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day. Pull down for the newest again.	Menambahkan kalender di bilah atas profil. Pilih hari dan kisi postingan kembali ke hari itu. Tarik ke bawah untuk yang terbaru lagi.
-Open the profile's posts first	Buka postingan profil dulu
 Still loading, try again	Masih memuat, coba lagi
 Going to that date	Menuju tanggal itu
 # context: Profiles settings; Reels is the reels tab on a profile, Latest and Most viewed are the two sorts Instagram's arrow next to it offers (#679)
@@ -3737,3 +3735,13 @@ Move %1$s up	Naikkan %1$s
 Move %1$s down	Turunkan %1$s
 # context: Line at the top of the Menu order list explaining it: the up arrow puts an item first, and items never moved follow them in Instagram's order
 Move an item up to put it first. The items you haven't moved keep Instagram's order after them.	Naikkan item untuk menaruhnya di awal. Item yang tidak kamu pindahkan menyusul setelahnya sesuai urutan Instagram.
+# context: Toast when the calendar button on a profile is tapped while neither the profile's posts grid nor its Reels tab is on screen.
+Open the profile's posts or reels first	Buka postingan atau reel profil dulu
+# context: Summary of the Jump a profile's posts to a date switch in Settings > Profiles. The calendar now also scrolls a profile's Reels tab down to the picked day.
+Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day, or the Reels tab scrolls down to it. Pull down on the posts for the newest again.	Menambahkan kalender di bilah atas profil. Pilih hari dan kisi postingan kembali ke hari itu, atau tab Reels bergulir turun ke hari itu. Tarik ke bawah di postingan untuk yang terbaru lagi.
+# context: Toast when the date jump on a profile's Reels tab finds the tab empty.
+No reels on this profile	Tidak ada reel di profil ini
+# context: Toast when the date jump on a profile's Reels tab reaches the end of the tab before the picked day and stops on the oldest reel.
+That's their oldest reel	Itu reel terlama mereka
+# context: Toast when the date jump on a profile's Reels tab gives up after five minutes of scrolling and stays where it got to.
+Stopped there, that took too long	Berhenti di sini, terlalu lama

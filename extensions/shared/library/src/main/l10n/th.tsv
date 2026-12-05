@@ -519,8 +519,6 @@ Takes the Threads button off the top of profiles, yours included. The menu and t
 Show profile posts as a list	แสดงโพสต์บนโปรไฟล์เป็นรายการ
 Opening someone's profile takes you on to their posts as a scrolling list of full posts. Go Back for the grid. Your own profile keeps its grid.	เมื่อเปิดโปรไฟล์ของผู้อื่น จะนำคุณไปยังโพสต์ของพวกเขาเป็นรายการแบบเลื่อนดูโพสต์แบบเต็ม กดปุ่มย้อนกลับเพื่อดูแบบตาราง ทั้งนี้โปรไฟล์ของคุณเองจะยังคงแสดงเป็นแบบตาราง
 Jump a profile's posts to a date	ข้ามโพสต์บนโปรไฟล์ไปยังวันที่ที่กำหนด
-Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day. Pull down for the newest again.	แสดงปฏิทินบนแถบด้านบนของโปรไฟล์ เลือกวัน แล้วตารางโพสต์จะย้อนกลับไปยังวันนั้น เลื่อนลงเพื่อดูโพสต์ล่าสุดอีกครั้ง
-Open the profile's posts first	เปิดโพสต์ของโปรไฟล์ก่อน
 Still loading, try again	กำลังโหลด โปรดลองอีกครั้ง
 Going to that date	กำลังไปยังวันที่ดังกล่าว
 # context: Profiles settings; Reels is the reels tab on a profile, Latest and Most viewed are the two sorts Instagram's arrow next to it offers (#679)
@@ -3734,3 +3732,13 @@ Move %1$s up	ย้าย %1$s ขึ้น
 Move %1$s down	ย้าย %1$s ลง
 # context: Line at the top of the Menu order list explaining it: the up arrow puts an item first, and items never moved follow them in Instagram's order
 Move an item up to put it first. The items you haven't moved keep Instagram's order after them.	ย้ายรายการขึ้นเพื่อให้อยู่ก่อน รายการที่คุณไม่ได้ย้ายจะตามมาตามลำดับของ Instagram
+# context: Toast when the calendar button on a profile is tapped while neither the profile's posts grid nor its Reels tab is on screen.
+Open the profile's posts or reels first	เปิดโพสต์หรือรีลส์ของโปรไฟล์ก่อน
+# context: Summary of the Jump a profile's posts to a date switch in Settings > Profiles. The calendar now also scrolls a profile's Reels tab down to the picked day.
+Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day, or the Reels tab scrolls down to it. Pull down on the posts for the newest again.	แสดงปฏิทินบนแถบด้านบนของโปรไฟล์ เลือกวัน แล้วตารางโพสต์จะย้อนกลับไปยังวันนั้น หรือแท็บรีลส์จะเลื่อนลงไปถึงวันนั้น เลื่อนโพสต์ลงเพื่อดูโพสต์ล่าสุดอีกครั้ง
+# context: Toast when the date jump on a profile's Reels tab finds the tab empty.
+No reels on this profile	โปรไฟล์นี้ไม่มีรีลส์
+# context: Toast when the date jump on a profile's Reels tab reaches the end of the tab before the picked day and stops on the oldest reel.
+That's their oldest reel	นี่คือรีลส์ที่เก่าที่สุดของพวกเขา
+# context: Toast when the date jump on a profile's Reels tab gives up after five minutes of scrolling and stays where it got to.
+Stopped there, that took too long	หยุดตรงนี้ เพราะใช้เวลานานเกินไป

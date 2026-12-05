@@ -523,8 +523,6 @@ Takes the Threads button off the top of profiles, yours included. The menu and t
 Show profile posts as a list	프로필 게시물을 목록으로 보기
 Opening someone's profile takes you on to their posts as a scrolling list of full posts. Go Back for the grid. Your own profile keeps its grid.	다른 사람의 프로필을 열면 바로 전체 게시물이 이어지는 스크롤 목록으로 이동합니다. 뒤로 가면 그리드가 나옵니다. 내 프로필은 그리드 그대로입니다.
 Jump a profile's posts to a date	프로필 게시물에서 날짜로 이동
-Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day. Pull down for the newest again.	프로필 상단 바에 달력을 추가합니다. 날짜를 고르면 게시물 그리드가 그날로 돌아갑니다. 아래로 당기면 다시 최신 게시물이 나옵니다.
-Open the profile's posts first	먼저 프로필 게시물을 여세요
 Still loading, try again	아직 로드 중입니다. 다시 시도하세요
 Going to that date	해당 날짜로 이동 중
 # context: Profiles settings; Reels is the reels tab on a profile, Latest and Most viewed are the two sorts Instagram's arrow next to it offers (#679)
@@ -3736,3 +3734,13 @@ Move %1$s up	%1$s 위로 이동
 Move %1$s down	%1$s 아래로 이동
 # context: Line at the top of the Menu order list explaining it: the up arrow puts an item first, and items never moved follow them in Instagram's order
 Move an item up to put it first. The items you haven't moved keep Instagram's order after them.	항목을 위로 옮기면 맨 앞에 놓입니다. 옮기지 않은 항목은 그 뒤에 Instagram 순서대로 표시됩니다.
+# context: Toast when the calendar button on a profile is tapped while neither the profile's posts grid nor its Reels tab is on screen.
+Open the profile's posts or reels first	먼저 프로필 게시물이나 릴스를 여세요
+# context: Summary of the Jump a profile's posts to a date switch in Settings > Profiles. The calendar now also scrolls a profile's Reels tab down to the picked day.
+Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day, or the Reels tab scrolls down to it. Pull down on the posts for the newest again.	프로필 상단 바에 달력을 추가합니다. 날짜를 고르면 게시물 그리드가 그날로 돌아가거나 릴스 탭이 그날까지 내려갑니다. 게시물에서 아래로 당기면 다시 최신 게시물이 나옵니다.
+# context: Toast when the date jump on a profile's Reels tab finds the tab empty.
+No reels on this profile	이 프로필에 릴스가 없습니다
+# context: Toast when the date jump on a profile's Reels tab reaches the end of the tab before the picked day and stops on the oldest reel.
+That's their oldest reel	가장 오래된 릴스입니다
+# context: Toast when the date jump on a profile's Reels tab gives up after five minutes of scrolling and stays where it got to.
+Stopped there, that took too long	너무 오래 걸려서 여기서 멈췄습니다

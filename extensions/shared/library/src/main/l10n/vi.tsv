@@ -522,8 +522,6 @@ Takes the Threads button off the top of profiles, yours included. The menu and t
 Show profile posts as a list	Hiện bài viết trên trang cá nhân dạng danh sách
 Opening someone's profile takes you on to their posts as a scrolling list of full posts. Go Back for the grid. Your own profile keeps its grid.	Mở trang cá nhân của ai đó sẽ đưa bạn đến bài viết của họ dạng danh sách cuộn các bài viết đầy đủ. Quay lại để về lưới. Trang cá nhân của bạn vẫn dạng lưới.
 Jump a profile's posts to a date	Nhảy đến một ngày trong bài viết của trang cá nhân
-Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day. Pull down for the newest again.	Thêm lịch vào thanh trên cùng của trang cá nhân. Chọn một ngày và lưới bài viết quay về ngày đó. Kéo xuống để xem mới nhất.
-Open the profile's posts first	Hãy mở bài viết trước
 Still loading, try again	Vẫn đang tải, hãy thử lại
 Going to that date	Đang đến ngày đó
 # context: Profiles settings; Reels is the reels tab on a profile, Latest and Most viewed are the two sorts Instagram's arrow next to it offers (#679)
@@ -3652,3 +3650,13 @@ Move %1$s up	Chuyển %1$s lên
 Move %1$s down	Chuyển %1$s xuống
 # context: Line at the top of the Menu order list explaining it: the up arrow puts an item first, and items never moved follow them in Instagram's order
 Move an item up to put it first. The items you haven't moved keep Instagram's order after them.	Chuyển một mục lên để đặt nó lên đầu. Các mục bạn chưa chuyển sẽ theo sau theo thứ tự của Instagram.
+# context: Toast when the calendar button on a profile is tapped while neither the profile's posts grid nor its Reels tab is on screen.
+Open the profile's posts or reels first	Hãy mở bài viết hoặc reel trước
+# context: Summary of the Jump a profile's posts to a date switch in Settings > Profiles. The calendar now also scrolls a profile's Reels tab down to the picked day.
+Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day, or the Reels tab scrolls down to it. Pull down on the posts for the newest again.	Thêm lịch vào thanh trên cùng của trang cá nhân. Chọn một ngày và lưới bài viết quay về ngày đó, hoặc tab Reels cuộn xuống đến ngày đó. Kéo bài viết xuống để xem mới nhất.
+# context: Toast when the date jump on a profile's Reels tab finds the tab empty.
+No reels on this profile	Trang cá nhân này không có reel
+# context: Toast when the date jump on a profile's Reels tab reaches the end of the tab before the picked day and stops on the oldest reel.
+That's their oldest reel	Đó là reel cũ nhất của họ
+# context: Toast when the date jump on a profile's Reels tab gives up after five minutes of scrolling and stays where it got to.
+Stopped there, that took too long	Đã dừng ở đây vì mất quá lâu

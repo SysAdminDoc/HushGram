@@ -527,8 +527,6 @@ Takes the Threads button off the top of profiles, yours included. The menu and t
 Show profile posts as a list	以清单显示主页帖子
 Opening someone's profile takes you on to their posts as a scrolling list of full posts. Go Back for the grid. Your own profile keeps its grid.	打开他人主页时，直接以可卷动的完整帖子清单显示。返回即可查看网格。自己的主页仍使用网格。
 Jump a profile's posts to a date	跳到主页帖子的某个日期
-Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day. Pull down for the newest again.	在主页顶栏加上日历。选一天，帖子格状画面就会回到那天。往下拉可再看最新的。
-Open the profile's posts first	请先打开主页的帖子
 Still loading, try again	仍在加载，请再试一次
 Going to that date	正在前往该日期
 # context: Profiles settings; Reels is the reels tab on a profile, Latest and Most viewed are the two sorts Instagram's arrow next to it offers (#679)
@@ -3740,3 +3738,13 @@ Move %1$s up	上移 %1$s
 Move %1$s down	下移 %1$s
 # context: Line at the top of the Menu order list explaining it: the up arrow puts an item first, and items never moved follow them in Instagram's order
 Move an item up to put it first. The items you haven't moved keep Instagram's order after them.	将项目上移即可排在最前面。你没有移动的项目会按 Instagram 的顺序排在后面.
+# context: Toast when the calendar button on a profile is tapped while neither the profile's posts grid nor its Reels tab is on screen.
+Open the profile's posts or reels first	请先打开主页的帖子或 Reels
+# context: Summary of the Jump a profile's posts to a date switch in Settings > Profiles. The calendar now also scrolls a profile's Reels tab down to the picked day.
+Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day, or the Reels tab scrolls down to it. Pull down on the posts for the newest again.	在主页顶栏加上日历。选一天，帖子格状画面就会回到那天，或 Reels 标签页会往下滚到那天。在帖子上往下拉可再看最新的。
+# context: Toast when the date jump on a profile's Reels tab finds the tab empty.
+No reels on this profile	这个主页没有 Reels
+# context: Toast when the date jump on a profile's Reels tab reaches the end of the tab before the picked day and stops on the oldest reel.
+That's their oldest reel	这是对方最早的 Reel
+# context: Toast when the date jump on a profile's Reels tab gives up after five minutes of scrolling and stays where it got to.
+Stopped there, that took too long	花太久了，停在这里

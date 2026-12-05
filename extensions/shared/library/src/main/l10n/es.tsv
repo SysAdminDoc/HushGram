@@ -522,8 +522,6 @@ Takes the Threads button off the top of profiles, yours included. The menu and t
 Show profile posts as a list	Mostrar las publicaciones del perfil como lista
 Opening someone's profile takes you on to their posts as a scrolling list of full posts. Go Back for the grid. Your own profile keeps its grid.	Al abrir el perfil de alguien, pasas directamente a sus publicaciones en una lista desplazable de publicaciones completas. Vuelve atrás para ver la cuadrícula. Tu propio perfil conserva su cuadrícula.
 Jump a profile's posts to a date	Saltar a una fecha en las publicaciones de un perfil
-Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day. Pull down for the newest again.	Pone un calendario en la barra superior de un perfil. Elige un día y la cuadrícula de publicaciones vuelve a ese día. Desliza hacia abajo para ver lo más nuevo.
-Open the profile's posts first	Abre primero las publicaciones
 Still loading, try again	Aún cargando, inténtalo otra vez
 Going to that date	Yendo a esa fecha
 # context: Profiles settings; Reels is the reels tab on a profile, Latest and Most viewed are the two sorts Instagram's arrow next to it offers (#679)
@@ -3737,3 +3735,13 @@ Move %1$s up	Subir %1$s
 Move %1$s down	Bajar %1$s
 # context: Line at the top of the Menu order list explaining it: the up arrow puts an item first, and items never moved follow them in Instagram's order
 Move an item up to put it first. The items you haven't moved keep Instagram's order after them.	Sube una opción para ponerla primero. Las opciones que no hayas movido van después en el orden de Instagram.
+# context: Toast when the calendar button on a profile is tapped while neither the profile's posts grid nor its Reels tab is on screen.
+Open the profile's posts or reels first	Abre primero las publicaciones o los reels
+# context: Summary of the Jump a profile's posts to a date switch in Settings > Profiles. The calendar now also scrolls a profile's Reels tab down to the picked day.
+Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day, or the Reels tab scrolls down to it. Pull down on the posts for the newest again.	Pone un calendario en la barra superior de un perfil. Elige un día y la cuadrícula de publicaciones vuelve a ese día, o la pestaña de Reels baja hasta él. Desliza hacia abajo en las publicaciones para ver lo más nuevo.
+# context: Toast when the date jump on a profile's Reels tab finds the tab empty.
+No reels on this profile	Este perfil no tiene reels
+# context: Toast when the date jump on a profile's Reels tab reaches the end of the tab before the picked day and stops on the oldest reel.
+That's their oldest reel	Es su reel más antiguo
+# context: Toast when the date jump on a profile's Reels tab gives up after five minutes of scrolling and stays where it got to.
+Stopped there, that took too long	Se detuvo aquí, tardaba demasiado
