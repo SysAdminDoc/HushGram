@@ -652,6 +652,8 @@ public class StoryDownloadTest {
         PauseForTests.resume();
         Built.videoDownload = true;
         Built.menuItems = true;
+        // Copy text is offered only with Download any story in the build.
+        Built.storyDownload = true;
         Settings.DOWNLOAD_STORIES.save(false);
         Settings.POST_DETAILS.save(true);
         Settings.STORY_COPY_TEXT_IN_MENU.save(true);
