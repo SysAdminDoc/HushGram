@@ -1,6 +1,10 @@
 /*
  * Copyright 2026 HushGram contributors
  * https://github.com/SysAdminDoc/HushGram
+ *
+ * Moving the chat menu's Save hook here, so two patches share it without hooking it twice, is
+ * jizzy002's, from PR #1040:
+ * https://github.com/SysAdminDoc/HushGram/pull/1040
  */
 package app.morphe.patches.instagram.download.direct
 

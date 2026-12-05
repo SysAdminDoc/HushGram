@@ -1,6 +1,9 @@
 /*
  * Copyright 2026 HushGram contributors
  * https://github.com/SysAdminDoc/HushGram
+ *
+ * These tests started as jizzy002's, from PR #1040:
+ * https://github.com/SysAdminDoc/HushGram/pull/1040
  */
 package app.hushgram.extension.instagram.download;
 

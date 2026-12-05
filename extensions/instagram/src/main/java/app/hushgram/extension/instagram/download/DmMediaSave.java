@@ -1,6 +1,10 @@
 /*
  * Copyright 2026 HushGram contributors
  * https://github.com/SysAdminDoc/HushGram
+ *
+ * Save in a chat photo or video's long-press menu, saved by Instagram's own chat media saver, is
+ * jizzy002's, from PR #1040:
+ * https://github.com/SysAdminDoc/HushGram/pull/1040
  */
 package app.hushgram.extension.instagram.download;
 

@@ -1,6 +1,10 @@
 /*
  * Copyright 2026 HushGram contributors
  * https://github.com/SysAdminDoc/HushGram
+ *
+ * The Save check that Download voice messages and Save chat photos and videos share is
+ * jizzy002's, from PR #1040:
+ * https://github.com/SysAdminDoc/HushGram/pull/1040
  */
 package app.hushgram.extension.instagram.download;
 

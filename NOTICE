@@ -105,6 +105,15 @@ that clears the screen's edges.
 https://github.com/SysAdminDoc/HushGram/pull/1020
 https://github.com/southstar21dev
 
+Save chat photos and videos
+---------------------------
+
+jizzy002 added Save to the menu you get by holding a photo or video in a
+chat in PR #1040, saved through Instagram's own chat media saver, and moved
+the voice message menu hook onto a check both patches share.
+https://github.com/SysAdminDoc/HushGram/pull/1040
+https://github.com/jizzy002
+
 Carried third-party libraries
 ----------------------------
 
