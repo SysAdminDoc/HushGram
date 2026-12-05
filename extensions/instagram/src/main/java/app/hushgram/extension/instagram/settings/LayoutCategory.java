@@ -150,6 +150,15 @@ final class LayoutCategory {
                                     + "frame rate divides into, like 60 Hz for a 30 fps reel. With Use the highest refresh "
                                     + "rate on, it asks for the fastest one that fits.")), SettingsIcons.PHONE));
                 }
+                // Instagram plays video on a SurfaceView only from Android 11 on.
+                if (Build.VERSION.SDK_INT >= 30) {
+                    layout.addPreference(mark(toggle(context, Settings.SMOOTH_VIDEO_PLAYBACK, L10n.t("Smoother video playback"),
+                            L10n.t("Plays reels and feed videos on a layer the screen times itself, so fewer frames are "
+                                    + "dropped or shown twice. HDR videos may look brighter. Switches that change how the "
+                                    + "video looks, like glass, blur, ambient light, Rounded corners on posts and Turn off "
+                                    + "HDR brightness boosts, need the usual view, so while one is on, videos stay on it.")),
+                            SettingsIcons.PHONE));
+                }
             }
             if (build.contains(PatchFamily.APP_ICON)) {
                 layout.addPreference(mark(appIconRow(context), SettingsIcons.PHONE));

@@ -13,6 +13,7 @@ import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -31,8 +32,9 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Instagram's choice of a SurfaceView asks the extension first and answers no when it says so, on
- * every build, and its own code carries on unchanged after that.
+ * Instagram's choice of a SurfaceView asks the extension first and answers no when it says so, then
+ * asks again and answers yes when it says so (#868), on every build, and its own code carries on
+ * unchanged after that.
  */
 class VideoSurfaceHookTest {
     @Test
@@ -41,6 +43,7 @@ class VideoSurfaceHookTest {
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "$VIDEO_SURFACE->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
         assertTrue("VideoSurface declares no $TEXTURE_ONLY: $declared", TEXTURE_ONLY in declared)
+        assertTrue("VideoSurface declares no $SURFACE_ONLY: $declared", SURFACE_ONLY in declared)
     }
 
     /** 454's 386014758 drops the phone model test and its marker, and LX/04h7;->A00 still reads the model. */
@@ -50,16 +53,17 @@ class VideoSurfaceHookTest {
         assertEquals("Lfixture/Choice;", context.findSurfaceChoice()?.definingClass)
         val hooked = context.keepVideoOnTexture()
         assertEquals(TEXTURE_ONLY, (hooked!!.code()[0] as ReferenceInstruction).reference.toString())
-        asksWithTheModule(hooked, "stand-in")
+        asksWithTheModule(hooked, "stand-in", 0)
+        asksWithTheModule(hooked, "stand-in", 5)
     }
 
     /**
      * The hook hands the extension the choice's String parameter, the module name of the screen asking, so a
-     * chat's reel viewer can be told from the rest (#1029): one register, the method's last, which is p1 of a
-     * static (UserSession, String).
+     * chat's reel viewer can be told from the rest (#1029) and a reel or feed video from the rest (#868): one
+     * register, the method's last, which is p1 of a static (UserSession, String).
      */
-    private fun asksWithTheModule(hooked: Method, label: String) {
-        val call = hooked.code()[0]
+    private fun asksWithTheModule(hooked: Method, label: String, at: Int) {
+        val call = hooked.code()[at]
         assertEquals("$label: the call takes a range", Opcode.INVOKE_STATIC_RANGE, call.opcode)
         val range = call as RegisterRangeInstruction
         assertEquals("$label: one argument", 1, range.registerCount)
@@ -114,13 +118,25 @@ class VideoSurfaceHookTest {
 
         val code = hooked!!.code()
         assertEquals("$label: asks first", TEXTURE_ONLY, (code[0] as? ReferenceInstruction)?.reference?.toString())
-        asksWithTheModule(hooked, label)
+        asksWithTheModule(hooked, label, 0)
         assertEquals("$label: the answer", Opcode.MOVE_RESULT, code[1].opcode)
         assertEquals("$label: the answer is tested", Opcode.IF_EQZ, code[2].opcode)
         assertEquals("$label: a TextureView is no", 0, (code[3] as NarrowLiteralInstruction).narrowLiteral)
         assertEquals("$label: and returns", Opcode.RETURN, code[4].opcode)
-        assertEquals("$label: Instagram's own choice follows", before.map { it.opcode }, code.drop(5).map { it.opcode })
+        assertEquals("$label: no TextureView asks next", 5, code[2].target())
+        // #868: Smoother video playback asks for a SurfaceView only once nothing needs a TextureView.
+        assertEquals("$label: then asks for a SurfaceView", SURFACE_ONLY, (code[5] as? ReferenceInstruction)?.reference?.toString())
+        asksWithTheModule(hooked, label, 5)
+        assertEquals("$label: that answer", Opcode.MOVE_RESULT, code[6].opcode)
+        assertEquals("$label: that answer is tested", Opcode.IF_EQZ, code[7].opcode)
+        assertEquals("$label: a SurfaceView is yes", 1, (code[8] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals("$label: and returns too", Opcode.RETURN, code[9].opcode)
+        assertEquals("$label: no SurfaceView asked goes on to Instagram's own choice", 10, code[7].target())
+        assertEquals("$label: Instagram's own choice follows", before.map { it.opcode }, code.drop(10).map { it.opcode })
     }
+
+    /** Where a branch the hook wrote lands, as an index into the method's code. */
+    private fun Instruction.target(): Int = (this as BuilderOffsetInstruction).target.location.index
 
     /** The classes with a static (UserSession, String)Z reading the phone model, the choice where the marker is gone. */
     private fun modelReaders(bundle: File): List<ClassDef> {

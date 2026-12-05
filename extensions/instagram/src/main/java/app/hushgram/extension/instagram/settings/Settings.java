@@ -3142,6 +3142,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_match_video_frame_rate", FALSE);
 
     /**
+     * Reels and feed videos play on Instagram's SurfaceView, a layer of its own that the screen composes
+     * and times, instead of a TextureView, which shows the newest frame it has whenever the window draws
+     * and drops or repeats a frame when two land in one refresh (#868,
+     * {@link app.hushgram.extension.instagram.media.VideoSurface#surfaceOnly}). A switch that needs the
+     * video on a TextureView wins over it. Read as each player is made, so no restart. Off to start.
+     */
+    public static final BooleanSetting SMOOTH_VIDEO_PLAYBACK =
+            new BooleanSetting("hushgram_smooth_video_playback", FALSE);
+
+    /**
      * Every emoji draws in Google's style: EmojiCompat is asked to replace every emoji it knows
      * from the font it loads from Google Play services, not only the ones the phone lacks
      * ({@link app.hushgram.extension.instagram.misc.EmojiStyle}). Read for each piece of text, but

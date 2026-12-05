@@ -25,6 +25,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
 internal const val VIDEO_SURFACE = "$EXTENSION_PACKAGE/media/VideoSurface;"
 internal const val TEXTURE_ONLY = "$VIDEO_SURFACE->textureOnly(Ljava/lang/String;)Z"
+internal const val SURFACE_ONLY = "$VIDEO_SURFACE->surfaceOnly(Ljava/lang/String;)Z"
 
 /**
  * Loaded by the method choosing a SurfaceView for a screen's video: the phone model it treats on its
@@ -65,8 +66,10 @@ private fun Method.reads(field: String): Boolean = implementation?.instructions?
  * here needs a video it can read. The player, its warmup and the reel's super white all ask this one
  * method, so they stay in agreement. The hook hands over the method's String parameter, the module name
  * of the screen asking, so a chat's reel viewer can keep Instagram's choice for the switches that draw
- * nothing there (#1029). Answers the method it changed, or null when it can't be found or can't take the
- * hook: every video then stays Instagram's choice, and the log says so.
+ * nothing there (#1029). When VideoSurface answers no, the hook asks it again with the same name, and
+ * answers yes when Smoother video playback wants a reel or feed video on a SurfaceView (#868). Answers
+ * the method it changed, or null when it can't be found or can't take the hook: every video then stays
+ * Instagram's choice, and the log says so.
  */
 internal fun BytecodePatchContext.keepVideoOnTexture(): MutableMethod? {
     val choice = findSurfaceChoice() ?: run {
@@ -86,8 +89,14 @@ internal fun BytecodePatchContext.keepVideoOnTexture(): MutableMethod? {
         """
             invoke-static/range { p1 .. p1 }, $TEXTURE_ONLY
             move-result v0
-            if-eqz v0, :instagram
+            if-eqz v0, :surface
             const/4 v0, 0x0
+            return v0
+            :surface
+            invoke-static/range { p1 .. p1 }, $SURFACE_ONLY
+            move-result v0
+            if-eqz v0, :instagram
+            const/4 v0, 0x1
             return v0
         """,
         ExternalLabel("instagram", method.getInstruction(0)),
@@ -96,8 +105,9 @@ internal fun BytecodePatchContext.keepVideoOnTexture(): MutableMethod? {
 }
 
 /**
- * Keeps video on a TextureView for the patches that read it or want it off HDR. It has no switch of
- * its own: each of those patches names it, and their switches decide.
+ * Keeps video on a TextureView for the patches that read it or want it off HDR, and puts reels and
+ * feed videos on a SurfaceView for Use the highest refresh rate's Smoother video playback. It has no
+ * switch of its own: each of those patches names it, and their switches decide.
  */
 internal val videoSurfacePatch = bytecodePatch {
     dependsOn(instagramExtensionPatch, playerSurfacesPatch)

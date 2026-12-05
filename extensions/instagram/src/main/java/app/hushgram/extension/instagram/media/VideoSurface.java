@@ -4,11 +4,14 @@
  */
 package app.hushgram.extension.instagram.media;
 
+import android.os.Build;
+
 import androidx.annotation.Nullable;
 
 import app.hushgram.extension.instagram.direct.ViewerChat;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.instagram.settings.SettingsStatus;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -34,6 +37,18 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * the Reels tab, and fine with HushGram paused (#1029). So a chat's viewer ({@link ViewerChat#fromChat})
  * is kept on a TextureView only for the switches that act in it: holding HDR back, the reel bars' blur
  * and the reel edges. For the rest the choice stays Instagram's, as it is while paused.
+ *
+ * <p>Smoother video playback goes the other way ({@link #surfaceOnly}, #868): the patch asks it right
+ * after {@link #textureOnly}, and for a reel or feed player it answers SurfaceView wherever Instagram
+ * would choose. A TextureView shows the newest frame it has each time the window draws, so two frames
+ * landing in one refresh drop the first and show the next twice (a vivo X300 Ultra dropped 103 of 600
+ * frames of a 60 fps reel at 60 Hz that way), and a SurfaceView's frames are timed by the screen. The
+ * switches above win over it, since {@link #textureOnly} answers first, and in a chat's reel viewer the
+ * ones that act there do. So do two that need a TextureView without changing Instagram's choice: Rounded
+ * corners on posts, whose frame cuts a feed video's TextureView but not a SurfaceView, for feed videos,
+ * and Whole reel in the reel menu, which scales a reel's TextureView, for reels. The report counts each
+ * video put on a SurfaceView, and each one a switch kept on a TextureView, under Use the highest refresh
+ * rate, the patch the switch belongs to.
  */
 public final class VideoSurface {
     /** How the report counts a choice this answered, under the switch that asked for it. */
@@ -47,6 +62,21 @@ public final class VideoSurface {
      * taken it elsewhere in the app (#1029).
      */
     static final String CHAT_LEFT = "Chat reel videos left on Instagram's view";
+
+    /** How the report counts a reel or feed video Smoother video playback put on a SurfaceView (#868). */
+    static final String SURFACE = "Videos put on a SurfaceView";
+
+    /**
+     * How the report counts a reel or feed video Smoother video playback would have put on a SurfaceView,
+     * left on a TextureView instead: the name of the switch that needs it follows.
+     */
+    static final String SURFACE_LEFT = "Videos left on a TextureView for ";
+
+    /** How the report names Whole reel in the reel menu after {@link #SURFACE_LEFT}. */
+    static final String WHOLE_REEL_MENU = "Whole reel in the reel menu";
+
+    /** The first Android, 11, Instagram plays video on a SurfaceView on: its own choice answers no below it. */
+    static final int SURFACE_SDK = 30;
 
     /** The last line the debug log was given, so a run of the same answer for the same screen logs once. */
     private static volatile String lastLine;
@@ -67,6 +97,7 @@ public final class VideoSurface {
             if (!ViewerChat.fromChat(module)) {
                 HookStatus.invoked(family);
                 HookStatus.counted(family, KEPT);
+                leftForSmooth(module, family);
                 log(module, "kept on a TextureView for " + family);
                 return true;
             }
@@ -79,12 +110,70 @@ public final class VideoSurface {
             }
             HookStatus.invoked(there);
             HookStatus.counted(there, CHAT_KEPT);
+            leftForSmooth(module, there);
             log(module, "a chat's reel viewer, kept on a TextureView for " + there);
             return true;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.HDR_BOOST, "video surface", failure);
             return false;
         }
+    }
+
+    /**
+     * Injected right after {@link #textureOnly} answers no, with the same [module]. Answers whether to skip
+     * Instagram's choice and use a SurfaceView: yes for a reel or feed player while Smoother video playback
+     * is on, from Android 11, the first Instagram plays video on a SurfaceView on. A switch that needs a
+     * TextureView there wins, though {@link #textureOnly} has already answered for most of them, and so does
+     * one of {@link #needsTexture}. Instagram still puts a player whose screen insists on a TextureView on
+     * one. Never throws, and never waits for the settings.
+     */
+    public static boolean surfaceOnly(@Nullable String module) {
+        try {
+            if (!smoothing(module)) return false;
+            if ((ViewerChat.fromChat(module) ? askingInChat() : asking()) != null) return false;
+            String needs = needsTexture(module);
+            if (needs != null) {
+                leftForSmooth(module, needs);
+                return false;
+            }
+            HookStatus.invoked(FamilyNames.REFRESH_RATE);
+            HookStatus.counted(FamilyNames.REFRESH_RATE, SURFACE);
+            log(module, "put on a SurfaceView for smoother playback");
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REFRESH_RATE, "smooth video surface", failure);
+            return false;
+        }
+    }
+
+    /**
+     * Whether Smoother video playback asks for [module]'s player: the settings are ready, the patch is in
+     * the build and the switch is on, the phone runs Android 11 or newer, and it's a reel or a feed video.
+     */
+    private static boolean smoothing(@Nullable String module) {
+        return module != null && (module.startsWith("clips_viewer") || module.startsWith("feed_"))
+                && Build.VERSION.SDK_INT >= SURFACE_SDK && Utils.settingsReady() && SettingsStatus.refreshRate()
+                && Settings.SMOOTH_VIDEO_PLAYBACK.get();
+    }
+
+    /**
+     * The switch needing [module]'s video on a TextureView that {@link #textureOnly} doesn't answer for, since
+     * Instagram's own choice already suits it, or null. Rounded corners on posts rounds a feed video with its
+     * frame, which cuts a TextureView drawn inside it but not a SurfaceView's layer, and Whole reel in the reel
+     * menu scales the reel's TextureView.
+     */
+    @Nullable
+    private static String needsTexture(String module) {
+        if (module.startsWith("feed_") && Settings.ROUNDED_POST_CORNERS.get()) return FamilyNames.ROUNDED_POST_CORNERS;
+        if (module.startsWith("clips_viewer") && Settings.WHOLE_REEL_IN_REEL_MENU.get()) return WHOLE_REEL_MENU;
+        return null;
+    }
+
+    /** Counts a player Smoother video playback asked a SurfaceView for and [family] kept on a TextureView. */
+    private static void leftForSmooth(@Nullable String module, String family) {
+        if (!smoothing(module)) return;
+        HookStatus.invoked(FamilyNames.REFRESH_RATE);
+        HookStatus.counted(FamilyNames.REFRESH_RATE, SURFACE_LEFT + family);
     }
 
     /**

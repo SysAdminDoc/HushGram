@@ -998,6 +998,12 @@ once-call Lapp/hushgram/extension/instagram/media/HdrBoost;->enhancementMode(I)I
 # so a chat's reel viewer keeps Instagram's choice for the switches that draw nothing there (#1029).
 start-call Lapp/hushgram/extension/instagram/media/VideoSurface;->textureOnly(Ljava/lang/String;)Z in static (Lcom/instagram/common/session/UserSession;Ljava/lang/String;)Z holding Landroid/os/Build;->MODEL:Ljava/lang/String; Landroid/os/Build$VERSION;->SDK_INT:I
 once-call Lapp/hushgram/extension/instagram/media/VideoSurface;->textureOnly(Ljava/lang/String;)Z in static (Lcom/instagram/common/session/UserSession;Ljava/lang/String;)Z holding Landroid/os/Build;->MODEL:Ljava/lang/String; Landroid/os/Build$VERSION;->SDK_INT:I
+# When textureOnly answers no, the same hook asks VideoSurface.surfaceOnly with the same module name
+# and answers yes for a reel or feed video while Smoother video playback is on (#868). Left out, the
+# switch does nothing; twice or elsewhere, it isn't the hook the patch wrote. The start-call rule
+# above keeps textureOnly first, so a video the glass, the blur or Turn off HDR brightness boosts
+# needs stays on a TextureView.
+once-call Lapp/hushgram/extension/instagram/media/VideoSurface;->surfaceOnly(Ljava/lang/String;)Z in static (Lcom/instagram/common/session/UserSession;Ljava/lang/String;)Z holding Landroid/os/Build;->MODEL:Ljava/lang/String; Landroid/os/Build$VERSION;->SDK_INT:I
 # The patches that copy a video's frame have Groot's surfaceCreated hand PlayerSurfaces the Surface its
 # player draws a SurfaceView's video into, right after storing it. Left out, a reel the player draws
 # there copies as black to the glass and Lens (#462, #583, #801); twice or elsewhere, it isn't the hook
