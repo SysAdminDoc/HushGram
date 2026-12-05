@@ -15,6 +15,8 @@ import static org.junit.Assume.assumeTrue;
 
 import android.graphics.Paint;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.text.TextPaint;
 import android.widget.TextView;
 
 import org.junit.After;
@@ -325,6 +327,64 @@ public class FontsTest {
         assertNull(caption.getTypeface());
         assertSame(Typeface.DEFAULT, Fonts.composeTypeface(Typeface.DEFAULT));
         assertEquals(List.of(FamilyNames.FONT + ": invoked 5, 0 found, 0 missing"), HookStatus.report());
+    }
+
+    /** A text drawable keeping one TextPaint, as Instagram's does. */
+    private static class OneText extends ColorDrawable {
+        final TextPaint paint = new TextPaint();
+    }
+
+    /** One keeping its TextPaint in its superclass. */
+    private static final class OneTextBelow extends OneText {
+        @SuppressWarnings("unused") final Paint other = new Paint();
+    }
+
+    /** Two TextPaints, which leaves no telling which one draws the text. */
+    private static final class TwoTexts extends ColorDrawable {
+        final TextPaint first = new TextPaint();
+        final TextPaint second = new TextPaint();
+    }
+
+    /**
+     * The card of a post shared to a story takes the picked file at each text's weight: the
+     * caption's paint and each text drawable's one TextPaint, the account's name among them (#1032).
+     * Instagram's font chosen leaves them. A drawable with no TextPaint or two of them stays as it is.
+     */
+    @Test
+    public void aSharedPostsCardTakesThePickedFile() {
+        TextPaint stock = new TextPaint();
+        Fonts.cardPaint(stock);
+        OneText stockName = new OneText();
+        Fonts.cardText(stockName);
+        assertNull("Instagram's font", stock.getTypeface());
+        assertNull("Instagram's font", stockName.paint.getTypeface());
+
+        Settings.FONT.save(FontChoice.FILE);
+        Fonts.resetForTests();
+        HookStatus.clear();
+        keepAFont();
+        TextPaint caption = new TextPaint();
+        Fonts.cardPaint(caption);
+        assertSame(Typeface.create(Typeface.SERIF, 400, false), caption.getTypeface());
+        OneText name = new OneText();
+        Fonts.cardText(name);
+        Typeface picked = name.paint.getTypeface();
+        assertSame(Typeface.create(Typeface.SERIF, 400, false), picked);
+        Fonts.cardText(name);
+        assertSame("ours already", picked, name.paint.getTypeface());
+        OneTextBelow bold = new OneTextBelow();
+        bold.paint.setTypeface(Typeface.DEFAULT_BOLD);
+        Fonts.cardText(bold);
+        assertSame(Typeface.create(Typeface.SERIF, 700, false), bold.paint.getTypeface());
+        TwoTexts two = new TwoTexts();
+        Fonts.cardText(two);
+        assertNull(two.first.getTypeface());
+        assertNull(two.second.getTypeface());
+        Fonts.cardText("no paint");
+        Fonts.cardText(null);
+        Fonts.cardPaint(null);
+        assertEquals(List.of(FamilyNames.FONT + ": invoked 8, 0 found, 0 missing. Counted: " + Fonts.PICKED + " 3"),
+                HookStatus.report());
     }
 
     /** A file that's gone or won't load leaves Instagram's font, with one toast however often it's asked. */

@@ -26,6 +26,7 @@ import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.misc.extension.requireParameterIntact
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
+import app.morphe.patches.instagram.stories.sharedpost.MEDIA_WIDTH_ERROR
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.readOnly
@@ -51,6 +52,15 @@ internal const val EMOJI_TYPEFACE = "$FONTS->emojiTypeface(Landroid/graphics/Typ
 internal const val EMOJI_NAME = "$FONTS->emojiName(Ljava/lang/String;)Ljava/lang/String;"
 internal const val PRISM_PAINT = "$FONTS->prismPaint(Landroid/graphics/Paint;)V"
 internal const val COMPOSE_TYPEFACE = "$FONTS->composeTypeface(Ljava/lang/Object;)Ljava/lang/Object;"
+internal const val CARD_PAINT = "$FONTS->cardPaint(Landroid/graphics/Paint;)V"
+internal const val CARD_TEXT = "$FONTS->cardText(Ljava/lang/Object;)V"
+
+/** What the sticker of a post shared to a story is built from, besides the context and drawables. */
+internal val CARD_STICKER_PARAMETERS = listOf(
+    "Lcom/instagram/common/typedurl/ImageUrl;",
+    "Lcom/instagram/model/mediatype/MediaType;",
+    "Lcom/instagram/model/mediatype/ProductType;",
+)
 
 /** Compose's font resolver, which AndroidX keeps by name. */
 internal const val FONT_FAMILY_RESOLVER = "Landroidx/compose/ui/text/font/FontFamilyResolverImpl;"
@@ -103,6 +113,8 @@ private const val DISPLAY_METRICS = "Landroid/util/DisplayMetrics;"
 private const val PAINT = "Landroid/graphics/Paint;"
 private const val OBJECT = "Ljava/lang/Object;"
 private const val SET_TYPEFACE = "$PAINT->setTypeface($TYPEFACE)$TYPEFACE"
+private const val TEXT_PAINT = "Landroid/text/TextPaint;"
+private const val DRAWABLE = "Landroid/graphics/drawable/Drawable;"
 
 /**
  * Instagram's text draws in the phone's font or a font file picked in HushGram settings. Included
@@ -144,6 +156,11 @@ private const val SET_TYPEFACE = "$PAINT->setTypeface($TYPEFACE)$TYPEFACE"
  * returns. Compose text gets no font family of Instagram's then either, so Compose answers the
  * phone's sans for the Messages chat's bubbles; each Typeface Compose resolves for a paragraph
  * goes through the extension before it's used.
+ *
+ * A post shared to a story is drawn as a sticker whose text Instagram gives no Typeface: the
+ * composer's paint for the caption and the sticker's own paints and text drawables, the account's
+ * name among them, so they drew in the phone's font under a picked file (#1032). Each goes to the
+ * extension right after it's made, before any text is laid out with it.
  */
 @Suppress("unused")
 val fontPatch = bytecodePatch(
@@ -160,6 +177,9 @@ val fontPatch = bytecodePatch(
         requireStatusMethod("font")
         val textScale = findTextScaleSite()
         val text = findTextFontSites()
+        val cards = findCardTextSites()
+        // The card's places first: swapFonts finds its own places as it writes, so they stay right.
+        hookCardText(cards)
         swapFonts()
         keepTextScale(textScale)
         hookTextFonts(text)
@@ -558,6 +578,105 @@ internal fun BytecodePatchContext.hookTextFonts(sites: TextFontSites) {
         )
     }
 }
+
+/** Something made by the call right before [at] in [method], taken in by the move-result at [at] into [register]. */
+internal class MadeText(val method: Method, val at: Int, val register: Int)
+
+/** The paints ([paints]) and text drawables ([texts]) the card of a post shared to a story draws its text with. */
+internal class CardTextSites(val paints: List<MadeText>, val texts: List<MadeText>)
+
+/**
+ * Finds the card a post shared to a story draws and every paint and text drawable it makes for its
+ * text, reading only (#1032), and checks the extension.
+ *
+ * The story composer is the class loading [MEDIA_WIDTH_ERROR] (`LX/0TYA;` on 386314341), and the
+ * card is the one sticker drawable it builds, through the one constructor taking a post's ImageUrl
+ * and types (`LX/0H7a;`). Where the composer builds it, it makes the caption's TextPaint with the
+ * one static (int) TextPaint call there, before laying the caption out. The sticker's own methods
+ * make more paints with such calls, and its text drawables, the account's name among them, with
+ * static (Context, int) calls answering a Drawable that keeps one TextPaint (`LX/08PP;`). Each is
+ * taken in by a move-result, and nothing may jump right past that, where its hook goes.
+ */
+internal fun BytecodePatchContext.findCardTextSites(): CardTextSites {
+    val composers = classesLoadingString(MEDIA_WIDTH_ERROR)
+    if (composers.isEmpty()) refuse("no class loads \"$MEDIA_WIDTH_ERROR\"")
+    val building = composers.flatMap { it.methods }.filter { method -> method.code().any { it.callee()?.isCardSticker() == true } }
+    val constructors = building.flatMap { it.code() }.mapNotNull { it.callee()?.takeIf { call -> call.isCardSticker() } }
+        .distinctBy { it.toString() }
+    val constructor = constructors.singleOrNull()
+        ?: refuse("found ${constructors.size} sticker constructors taking a post's ImageUrl and types, needs 1")
+    val sticker = constructor.definingClass
+    if (!isDrawable(sticker)) refuse("$sticker is not a Drawable")
+    val stickerClass = classDefByOrNull(sticker) ?: refuse("this build has no $sticker")
+
+    val captions = building.flatMap { method -> madeIn(method) { it.isPaintMaker() } }
+    if (captions.size != 1) refuse("found ${captions.size} TextPaints made where the composer builds $sticker, needs 1")
+    val made = stickerClass.methods.filter { it.implementation != null }
+    val paints = made.flatMap { method -> madeIn(method) { it.isPaintMaker() } }
+    if (paints.isEmpty()) refuse("$sticker makes no TextPaint of its own")
+    val drawables = HashMap<String, Boolean>()
+    val texts = made.flatMap { method ->
+        madeIn(method) { call ->
+            call.parameterTypes.map(Any::toString) == listOf(CONTEXT, "I") &&
+                drawables.getOrPut(call.returnType) { isTextDrawable(call.returnType) }
+        }
+    }
+    if (texts.isEmpty()) refuse("$sticker makes no text drawable")
+
+    requireHooks(CARD_PAINT, CARD_TEXT)
+    return CardTextSites(captions + paints, texts)
+}
+
+/**
+ * Each paint goes to Fonts.cardPaint and each text drawable to Fonts.cardText right after the
+ * move-result taking it in, the latest first in each method, so the earlier ones keep their places.
+ * The range form takes any register.
+ */
+internal fun BytecodePatchContext.hookCardText(sites: CardTextSites) {
+    val hooks = sites.paints.map { it to CARD_PAINT } + sites.texts.map { it to CARD_TEXT }
+    for (inMethod in hooks.groupBy { (site, _) -> site.method.key() }.values) {
+        val method = mutable(inMethod.first().first.method)
+        for ((site, hook) in inMethod.sortedByDescending { (site, _) -> site.at }) {
+            method.addInstructions(site.at + 1, "invoke-static/range { v${site.register} .. v${site.register} }, $hook")
+        }
+    }
+}
+
+/** Each static call [maker] accepts in [method] whose answer a move-result takes in, refusing one something jumps right past. */
+private fun madeIn(method: Method, maker: (MethodReference) -> Boolean): List<MadeText> {
+    val code = method.code()
+    val made = (0 until code.size - 1).filter { at ->
+        val call = code[at]
+        (call.opcode == Opcode.INVOKE_STATIC || call.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+            call.callee()?.let(maker) == true && code[at + 1].opcode == Opcode.MOVE_RESULT_OBJECT
+    }
+    if (made.isEmpty()) return emptyList()
+    val targets = method.jumpTargets()
+    return made.map { at ->
+        if (at + 2 in targets) refuse("something jumps right after ${method.key()} takes in what it made at ${at + 1}")
+        MadeText(method, at + 1, (code[at + 1] as OneRegisterInstruction).registerA)
+    }
+}
+
+/** A static (int) TextPaint maker, as Instagram's paint helpers are. */
+private fun MethodReference.isPaintMaker() = returnType == TEXT_PAINT && parameterTypes.map(Any::toString) == listOf("I")
+
+/** The constructor of the sticker drawable a post shared to a story is drawn as. */
+private fun MethodReference.isCardSticker() =
+    name == "<init>" && parameterTypes.map(Any::toString).containsAll(CARD_STICKER_PARAMETERS)
+
+/** Whether [type] is a Drawable, its own class or one above it. */
+private fun BytecodePatchContext.isDrawable(type: String): Boolean =
+    DRAWABLE in generateSequence(type) { classDefByOrNull(it)?.superclass }.take(16)
+
+/** Whether [type] is a Drawable keeping exactly one TextPaint in its instance fields, its superclasses' included. */
+private fun BytecodePatchContext.isTextDrawable(type: String): Boolean {
+    if (!type.startsWith("L") || !isDrawable(type)) return false
+    val chain = generateSequence(classDefByOrNull(type)) { classDef -> classDef.superclass?.let { classDefByOrNull(it) } }.take(16)
+    return chain.sumOf { classDef -> classDef.fields.count { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == TEXT_PAINT } } == 1
+}
+
+private fun Method.key(): String = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
 /** Throws unless each of [hooks] is a public static method of the extension's Fonts. */
 private fun BytecodePatchContext.requireHooks(vararg hooks: String) {

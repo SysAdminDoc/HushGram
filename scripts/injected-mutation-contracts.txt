@@ -3539,6 +3539,17 @@ next-call Lapp/hushgram/extension/instagram/misc/Fonts;->textView(Landroid/widge
 # Messages chat's bubbles keep the phone's sans under a picked file. FontHookTest checks the build.
 once-call Lapp/hushgram/extension/instagram/misc/Fonts;->prismPaint(Landroid/graphics/Paint;)V in instance (Landroid/content/Context;Landroid/graphics/Paint;Landroid/graphics/Typeface;Ljava/lang/Integer;)V sites returns class-holding IgdsPrismFontHelper_setTextAppearance_UnsupportedOperationException
 once-call Lapp/hushgram/extension/instagram/misc/Fonts;->composeTypeface(Ljava/lang/Object;)Ljava/lang/Object; in instance (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; calling static Landroidx/compose/ui/text/font/FontFamilyResolverImpl;->*(Landroidx/compose/ui/text/font/FontFamilyResolverImpl;LX/*;)LX/*; sites returns pooled holding null\scannot\sbe\scast\sto\snon-null\stype\sandroid.graphics.Typeface
+# A post shared to a story draws its text with paints and text drawables Instagram gives no Typeface
+# (#1032). The story composer (0TYA.A00 on 386314341, the static build in the class holding the
+# width error) makes the caption's TextPaint once, and the sticker (0H7a) makes two more in its
+# constructor and its text drawables there, the account's name among them, three times, and once
+# more in its static (sticker, String, int, int, boolean) helper. Each goes to Fonts.cardPaint or
+# Fonts.cardText right after its move-result. Left out, the card keeps the phone's font under a
+# picked file. FontHookTest checks the counts and that each shape picks its method alone.
+once-call Lapp/hushgram/extension/instagram/misc/Fonts;->cardPaint(Landroid/graphics/Paint;)V in static (Landroid/content/Context;Landroid/graphics/drawable/Drawable;Lcom/instagram/common/session/UserSession;LX/*;Lcom/instagram/feed/media/Media;*)LX/*; pooled class-holding Media\swidth\smust\sbe\sgreater\sthan\szero
+once-call Lapp/hushgram/extension/instagram/misc/Fonts;->cardPaint(Landroid/graphics/Paint;)V in instance (Landroid/content/Context;Landroid/graphics/drawable/Drawable;Landroid/graphics/drawable/Drawable;Landroid/text/Layout;Lcom/instagram/common/session/UserSession;Lcom/instagram/common/typedurl/ImageUrl;*)V sites 2 holding Landroid/text/TextUtils;->ellipsize(Ljava/lang/CharSequence;Landroid/text/TextPaint;FLandroid/text/TextUtils$TruncateAt;)Ljava/lang/CharSequence;
+once-call Lapp/hushgram/extension/instagram/misc/Fonts;->cardText(Ljava/lang/Object;)V in instance (Landroid/content/Context;Landroid/graphics/drawable/Drawable;Landroid/graphics/drawable/Drawable;Landroid/text/Layout;Lcom/instagram/common/session/UserSession;Lcom/instagram/common/typedurl/ImageUrl;*)V sites 3 holding Landroid/text/TextUtils;->ellipsize(Ljava/lang/CharSequence;Landroid/text/TextPaint;FLandroid/text/TextUtils$TruncateAt;)Ljava/lang/CharSequence;
+once-call Lapp/hushgram/extension/instagram/misc/Fonts;->cardText(Ljava/lang/Object;)V in static (LX/*;Ljava/lang/String;IIZ)LX/*; pooled class-holding profilePicBitmap
 # It also hands each configuration Instagram's own resources take to TextSize.sized first, in the
 # updateConfiguration of the class they extend Resources through (07B0 on 386214534 and 386214574,
 # 07p3 on 386214562, 07Cc on 386214575, the one such method emptying an LruCache), so the phone's

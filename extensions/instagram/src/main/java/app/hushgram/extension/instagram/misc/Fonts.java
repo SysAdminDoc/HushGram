@@ -7,6 +7,7 @@ package app.hushgram.extension.instagram.misc;
 import android.content.Context;
 import android.graphics.Paint;
 import android.graphics.Typeface;
+import android.text.TextPaint;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -21,6 +22,8 @@ import java.io.RandomAccessFile;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.FileInputStream;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.Collections;
@@ -254,6 +257,70 @@ public final class Fonts {
         if (base == null || base == Typeface.DEFAULT) return false;
         paint.setTypeface(styled(base, current));
         return true;
+    }
+
+    /**
+     * Injected right after the story composer and the card of a post shared to a story make each
+     * TextPaint they draw text with, the card's caption among them (#1032). Instagram gives those
+     * no Typeface, so they drew in the phone's font under a picked file. Does what
+     * {@link #prismPaint} does. Never throws.
+     */
+    public static void cardPaint(@Nullable Paint paint) {
+        try {
+            HookStatus.invoked(FamilyNames.FONT);
+            if (paint != null && Utils.settingsReady() && swap(paint)) HookStatus.counted(FamilyNames.FONT, counted());
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FONT, "shared post paint", failure);
+        }
+    }
+
+    /**
+     * Injected right after the card of a post shared to a story makes each of its text drawables,
+     * the account's name among them, before it's given its text (#1032). Gives the drawable's one
+     * TextPaint the chosen font as {@link #cardPaint} does. Never throws.
+     */
+    public static void cardText(@Nullable Object drawable) {
+        try {
+            HookStatus.invoked(FamilyNames.FONT);
+            if (drawable == null || !Utils.settingsReady()) return;
+            TextPaint paint = textPaint(drawable);
+            if (paint != null && swap(paint)) HookStatus.counted(FamilyNames.FONT, counted());
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FONT, "shared post text", failure);
+        }
+    }
+
+    /** The one TextPaint field each text drawable class keeps, looked up once per class. */
+    private static final Map<Class<?>, Field> PAINT_FIELDS = new ConcurrentHashMap<>();
+
+    /**
+     * The TextPaint [owner] keeps in its one instance TextPaint field, its superclasses' included, or
+     * null when it has none or more than one.
+     */
+    @Nullable
+    static TextPaint textPaint(Object owner) throws IllegalAccessException {
+        Class<?> type = owner.getClass();
+        Field field = PAINT_FIELDS.get(type);
+        if (field == null) {
+            field = paintField(type);
+            if (field == null) return null;
+            PAINT_FIELDS.put(type, field);
+        }
+        return (TextPaint) field.get(owner);
+    }
+
+    @Nullable
+    private static Field paintField(Class<?> type) {
+        Field found = null;
+        for (Class<?> at = type; at != null && at != Object.class; at = at.getSuperclass()) {
+            for (Field field : at.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers()) || field.getType() != TextPaint.class) continue;
+                if (found != null) return null;
+                found = field;
+            }
+        }
+        if (found != null) found.setAccessible(true);
+        return found;
     }
 
     /**
