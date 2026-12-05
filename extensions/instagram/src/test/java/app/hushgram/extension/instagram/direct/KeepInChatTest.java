@@ -67,6 +67,8 @@ public class KeepInChatTest {
         final Map<Object, String> modes = new HashMap<>();
         boolean sent;
         boolean throwsOnRead;
+        /** Whether reading its media throws, as for a message of another class. */
+        boolean throwsOnMedia;
         /** The message's user_id, null until the parser has read it. */
         String sender;
         /** The id of the account the reader reads for, null for a reader with no account. */
@@ -91,6 +93,7 @@ public class KeepInChatTest {
 
         @Override
         public Object visualMedia(Object message) {
+            if (throwsOnMedia) throw new ClassCastException("not a message");
             return visual;
         }
 
@@ -304,6 +307,58 @@ public class KeepInChatTest {
         assertEquals("once", KeepInChat.viewMode("once", mine.visual));
         KeepInChat.messageRead(mine, READER, mine);
         assertTrue(mine.modes.isEmpty());
+    }
+
+    /**
+     * A chat's long-press menu asks before it offers Save: a message holding a photo or video kept
+     * in the chat, through either of its media, is one Save stays off.
+     */
+    @Test
+    public void theSaveMenuIsToldWhichMessagesHoldAKeptPhotoOrVideo() {
+        FakeMessage untouched = new FakeMessage();
+        untouched.throwsOnMedia = true;
+        assertFalse("nothing kept yet, so nothing read", KeepInChat.keptInChat(untouched, untouched));
+        untouched.throwsOnMedia = false;
+
+        FakeMessage visual = new FakeMessage();
+        assertEquals("permanent", KeepInChat.viewMode("once", visual.visual));
+        assertTrue(KeepInChat.keptInChat(visual, visual));
+        assertTrue(KeepInChat.keptMedia(visual.visual));
+
+        FakeMessage item = new FakeMessage();
+        assertEquals("permanent", KeepInChat.viewMode("replayable", item.item));
+        assertTrue(KeepInChat.keptInChat(item, item));
+
+        assertFalse("media Keep in chat never touched", KeepInChat.keptInChat(untouched, untouched));
+        assertFalse(KeepInChat.keptMedia(untouched.visual));
+        assertFalse(KeepInChat.keptMedia(null));
+        assertFalse(KeepInChat.keptInChat(null, visual));
+
+        // A photo you sent gets its own view mode back, and with it Instagram's own answer.
+        visual.sent = true;
+        KeepInChat.messageRead(visual, READER, visual);
+        assertFalse(KeepInChat.keptInChat(visual, visual));
+        assertFalse(KeepInChat.keptMedia(visual.visual));
+    }
+
+    /** With the switch off nothing is kept, so the menu keeps Instagram's own answer. */
+    @Test
+    public void withTheSwitchOffTheSaveMenuFindsNothingKept() {
+        Settings.KEEP_IN_CHAT.resetToDefault();
+        FakeMessage theirs = new FakeMessage();
+        assertEquals("once", KeepInChat.viewMode("once", theirs.visual));
+        assertFalse(KeepInChat.keptInChat(theirs, theirs));
+    }
+
+    /** A message whose media can't be read while something is kept is treated as kept, and reported. */
+    @Test
+    public void aMessageTheSaveMenuCantReadKeepsSaveOff() {
+        assertEquals("permanent", KeepInChat.viewMode("once", new Object()));
+        FakeMessage other = new FakeMessage();
+        other.throwsOnMedia = true;
+        assertTrue(KeepInChat.keptInChat(other, other));
+        String missing = HookStatus.missing(FamilyNames.KEEP_IN_CHAT).toString();
+        assertTrue(missing, missing.contains("'" + KeepInChat.KEPT + "'"));
     }
 
     @Test

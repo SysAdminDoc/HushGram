@@ -54,6 +54,8 @@ public final class KeepInChat {
     static final String SENDER = "sent by you";
     /** The step a failed cache write is reported under. */
     static final String SAVE = "cache write";
+    /** The step a failed read for a chat's long-press menu is reported under. */
+    static final String KEPT = "kept media check";
 
     /** Counted for each photo or video you sent that got its own view mode back. */
     static final String GAVE_BACK = "gave a photo or video you sent its own bubble";
@@ -214,6 +216,36 @@ public final class KeepInChat {
             HookStatus.threw(FamilyNames.KEEP_IN_CHAT, SAVE, t);
             return mode;
         }
+    }
+
+    /**
+     * Whether [message] holds a photo or video this class turned from view once or replayable to
+     * "permanent" in memory, through either of its media. Instagram's own Save goes by
+     * "permanent", so a chat's long-press menu asks this before it offers Save, and Save stays off
+     * such a message. Never throws: a read that fails answers yes, so Save stays off then too.
+     */
+    public static boolean keptInChat(Object message) {
+        return keptInChat(message, MESSAGE_STUBS);
+    }
+
+    static boolean keptInChat(Object message, Message stubs) {
+        if (message == null || rewritten.isEmpty()) {
+            return false;
+        }
+        try {
+            return keptMedia(stubs.visualMedia(message)) || keptMedia(stubs.itemMedia(message));
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.KEEP_IN_CHAT, KEPT, t);
+            return true;
+        }
+    }
+
+    /**
+     * Whether [media], a photo or video message's media, is one this class turned to "permanent"
+     * and hasn't given its own view mode back. Never throws.
+     */
+    public static boolean keptMedia(Object media) {
+        return isRewritten(media);
     }
 
     private static boolean isRewritten(Object media) {

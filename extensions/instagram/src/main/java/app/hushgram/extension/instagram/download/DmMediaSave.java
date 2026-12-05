@@ -4,41 +4,36 @@
  */
 package app.hushgram.extension.instagram.download;
 
-import app.hushgram.extension.instagram.direct.KeepInChat;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 
 /**
- * Save chat photos and videos: Save in the long-press menu of a photo or video in a chat.
+ * Save chat photos and videos: Save in the menu you get by holding a photo or video in a chat.
  *
- * <p>Instagram checks a message's kind once when building its long-press menu. When {@link
- * Settings#SAVE_DM_MEDIA} is on, {@link #offer} approves plain photo/video messages and visual
- * media messages (optionally skipping view-once and replayable media while {@link
- * Settings#SAVE_DM_MEDIA_NON_EPHEMERAL_ONLY} is on). When tapped, Instagram's native {@code
- * DirectThreadMediaSaver} performs the save.
+ * <p>Instagram works out once per message which actions that menu may show, and for Save asks the
+ * message's kind whether it can be saved. When {@link Settings#SAVE_DM_MEDIA} is on, {@link #offer}
+ * turns a no into a yes for a message holding a plain photo or video, the kind sent from the
+ * gallery. When Save is tapped, Instagram's own {@code DirectThreadMediaSaver} saves it.
+ *
+ * <p>A photo or video sent to be viewed once or replayed never gets the yes. It comes in the
+ * message's visual media, never its plain media, and a message holding visual media keeps
+ * Instagram's answer whatever view mode the media holds. That mode can't be trusted: Keep in chat
+ * writes "permanent" over it in memory. {@link DirectSaveMenu} also takes Instagram's own yes back
+ * off a photo or video Keep in chat kept.
  */
 public final class DmMediaSave {
     private DmMediaSave() {
     }
 
-    /** Instagram's reads, each one native call or field read. */
+    /** Instagram's reads, each one native field read. */
     interface Native {
-        /** Whether [message] holds a plain chat photo/video Media object. */
+        /** Whether [message] holds a plain chat photo or video, the kind sent from the gallery. */
         boolean hasPlainMedia(Object message);
 
-        /** The visual/ephemeral media object held by [message], or null. */
+        /** The visual media [message] holds, the kind sent to be viewed once, replayed or kept, or null. */
         Object visualMedia(Object message);
-
-        /** The view_mode currently stored on [visualMedia], or null. */
-        String visualViewMode(Object visualMedia);
-
-        /**
-         * The original server view_mode for [visualMedia], accounting for {@link KeepInChat}
-         * rewriting "once"/"replayable" to "permanent" in memory.
-         */
-        String serverViewMode(String mode, Object visualMedia);
     }
 
     private static final Native NATIVE = new Native() {
@@ -51,25 +46,15 @@ public final class DmMediaSave {
         public Object visualMedia(Object message) {
             return DmMediaSave.visualMedia(message);
         }
-
-        @Override
-        public String visualViewMode(Object visualMedia) {
-            return DmMediaSave.visualViewMode(visualMedia);
-        }
-
-        @Override
-        public String serverViewMode(String mode, Object visualMedia) {
-            return KeepInChat.storedViewMode(mode, visualMedia);
-        }
     };
 
-    static final String PERMANENT = "permanent";
+    // What the diagnostic report counts. Fixed text: nothing read from the message goes in.
     static final String OFFERED = "Save offered";
-    static final String SKIPPED_EPHEMERAL = "ephemeral media skipped";
+    static final String SKIPPED_VISUAL = "also held visual media";
 
     /**
      * Whether a message's menu may offer Save: [allowed] (non-zero when Instagram already allows
-     * it), or a chat photo/video while {@link Settings#SAVE_DM_MEDIA} is on. Never throws.
+     * it), or a plain chat photo or video while {@link Settings#SAVE_DM_MEDIA} is on. Never throws.
      */
     public static boolean offer(int allowed, Object message) {
         return offer(allowed != 0, message, NATIVE);
@@ -79,21 +64,11 @@ public final class DmMediaSave {
         if (allowed) return true;
         try {
             if (message == null || !on()) return false;
-            if (reads.hasPlainMedia(message)) {
-                HookStatus.invoked(FamilyNames.DM_MEDIA);
-                HookStatus.counted(FamilyNames.DM_MEDIA, OFFERED);
-                return true;
-            }
-            Object visual = reads.visualMedia(message);
-            if (visual == null) return false;
+            if (!reads.hasPlainMedia(message)) return false;
             HookStatus.invoked(FamilyNames.DM_MEDIA);
-            if (nonEphemeralOnly()) {
-                String mode = reads.visualViewMode(visual);
-                String serverMode = reads.serverViewMode(mode, visual);
-                if (!PERMANENT.equals(serverMode)) {
-                    HookStatus.counted(FamilyNames.DM_MEDIA, SKIPPED_EPHEMERAL);
-                    return false;
-                }
+            if (reads.visualMedia(message) != null) {
+                HookStatus.counted(FamilyNames.DM_MEDIA, SKIPPED_VISUAL);
+                return false;
             }
             HookStatus.counted(FamilyNames.DM_MEDIA, OFFERED);
             return true;
@@ -112,15 +87,6 @@ public final class DmMediaSave {
         }
     }
 
-    static boolean nonEphemeralOnly() {
-        try {
-            return Settings.SAVE_DM_MEDIA_NON_EPHEMERAL_ONLY.get();
-        } catch (Throwable t) {
-            HookStatus.threw(FamilyNames.DM_MEDIA, "chat media safety switch", t);
-            return true;
-        }
-    }
-
     /** Rewritten by the Save chat photos and videos patch. */
     @SuppressWarnings({"unused", "SameReturnValue"})
     public static boolean hasPlainMedia(Object message) {
@@ -130,12 +96,6 @@ public final class DmMediaSave {
     /** Rewritten by the Save chat photos and videos patch. */
     @SuppressWarnings({"unused", "SameReturnValue"})
     public static Object visualMedia(Object message) {
-        return null;
-    }
-
-    /** Rewritten by the Save chat photos and videos patch. */
-    @SuppressWarnings({"unused", "SameReturnValue"})
-    public static String visualViewMode(Object visualMedia) {
         return null;
     }
 }

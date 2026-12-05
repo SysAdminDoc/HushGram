@@ -4600,7 +4600,8 @@ once-call Lapp/hushgram/extension/instagram/profile/SentRequests;->seen(Ljava/la
 # it the answer to whether a message's kind can be saved, and the message, right after the menu
 # model's builder asks it (09xN.invoke on 450, the lambda building the long-press menu's model, the
 # one method of this shape loading these strings and calling that check). Left out, voice messages
-# and chat photos/videos never get Save; twice or elsewhere, it isn't the hook the patches wrote.
+# and chat photos/videos never get Save, and a view once photo Keep in chat kept keeps Instagram's
+# own Save; twice or elsewhere, it isn't the hook the patches wrote.
 once-call Lapp/hushgram/extension/instagram/download/DirectSaveMenu;->offer(ILjava/lang/Object;)Z in (*)Ljava/lang/Object; holding imagine_me
 # Its tap goes to VoiceMessage.save first in the chat's media saver's entry (0Prd.A03 on 450, the
 # static method of this shape in the class keeping DirectThreadMediaSaver as its name that calls the

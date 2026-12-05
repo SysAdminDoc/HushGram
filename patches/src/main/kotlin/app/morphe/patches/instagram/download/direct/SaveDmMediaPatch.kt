@@ -34,17 +34,18 @@ internal const val OFFER_DM_MEDIA = "$DM_MEDIA_SAVE->offer(ILjava/lang/Object;)Z
 
 private const val PLAIN_MEDIA_KEY = "media"
 private const val OBJECT = "Ljava/lang/Object;"
-private const val STRING = "Ljava/lang/String;"
 
 /**
- * Save in a chat photo or video's long-press menu, delegating the actual save to Instagram's native
- * DirectThreadMediaSaver. Included in the default selection with non-ephemeral saving on by default.
+ * Save in a chat photo or video's long-press menu, handing the save to Instagram's own
+ * DirectThreadMediaSaver. Only a message holding a plain photo or video gets it, never one holding
+ * visual media, the kind sent to be viewed once or replayed. Included in the default selection with
+ * its switch off.
  */
 @Suppress("unused")
 val saveDmMediaPatch = bytecodePatch(
     name = "Save chat photos and videos",
-    description = "Adds Save to the menu you get when you hold a photo or video in a chat. Starts on. Only " +
-        "non-ephemeral media can be saved by default; change or turn it off in HushGram settings > Downloads.",
+    description = "Adds Save to the menu you get when you hold a photo or video in a chat. One sent to be " +
+        "viewed once or replayed never gets it. Starts off. Turn it on in HushGram settings > Downloads.",
     default = true,
 ) {
     category("Downloads")
@@ -65,14 +66,14 @@ internal class DmMediaReads(
     val plainMedia: FieldReference,
     val visual: FieldReference,
     val item: FieldReference,
-    val viewMode: FieldReference,
 )
 
 private fun refuse(why: String): Nothing = throw PatchException("$DM_MEDIA_PATCH: $why")
 
 /**
- * Finds the extension's stubs and all fields read from Instagram's direct message and visual
- * media classes before changing anything.
+ * Finds the extension's stubs and the fields read from Instagram's direct message before changing
+ * anything. The visual media class is the one whose view mode Keep in chat's parser stores; the
+ * message's visual media and item fields have to hold it.
  */
 internal fun BytecodePatchContext.findDmMediaReads(): DmMediaReads {
     stubs()
@@ -103,7 +104,7 @@ internal fun BytecodePatchContext.findDmMediaReads(): DmMediaReads {
         if (owner !in messageAncestors) refuse("a message field is in $owner, which the message $messageClass isn't")
     }
 
-    return DmMediaReads(messageClass, visualMediaClass, plainMedia, visual, item, viewMode)
+    return DmMediaReads(messageClass, visualMediaClass, plainMedia, visual, item)
 }
 
 internal fun BytecodePatchContext.applyDmMediaReads(found: DmMediaReads) {
@@ -145,22 +146,6 @@ internal fun BytecodePatchContext.applyDmMediaReads(found: DmMediaReads) {
             return-object v0
         """,
     )
-    replace(
-        "visualViewMode",
-        listOf(OBJECT),
-        STRING,
-        2,
-        """
-            const/4 v0, 0x0
-            if-eqz p0, :none
-            instance-of v1, p0, ${found.visualMediaClass}
-            if-eqz v1, :none
-            check-cast p0, ${found.visualMediaClass}
-            iget-object v0, p0, ${found.viewMode}
-            :none
-            return-object v0
-        """,
-    )
 }
 
 private fun BytecodePatchContext.stubs() {
@@ -173,7 +158,7 @@ private fun BytecodePatchContext.stubs() {
     ) {
         refuse("the extension has no public static $OFFER_DM_MEDIA")
     }
-    for ((name, returns) in listOf("hasPlainMedia" to "Z", "visualMedia" to OBJECT, "visualViewMode" to STRING)) {
+    for ((name, returns) in listOf("hasPlainMedia" to "Z", "visualMedia" to OBJECT)) {
         extension.methods.singleOrNull {
             it.name == name && it.parameterTypes.map(Any::toString) == listOf(OBJECT) &&
                 it.returnType == returns && AccessFlags.STATIC.isSet(it.accessFlags)
