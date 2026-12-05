@@ -3693,3 +3693,7 @@ Turn on Expand captions on reels to use this choice.	Attiva Espandi le didascali
 Endless carousel	Carosello infinito
 # context: Feed settings: the help line of the Endless carousel switch (#1009). A page is one photo or video of a carousel post.
 Swipe past a carousel post's last page to go back to its first, or back from the first to reach the last.	Scorri oltre l'ultima pagina di un post a carosello per tornare alla prima, o indietro dalla prima per arrivare all'ultima.
+Save chat photos and videos	Salva foto e video della chat
+Adds Save to the menu you get by holding a photo or video in a chat.	Aggiunge Salva al menu che appare tenendo premuto su una foto o un video in una chat.
+Only save non-ephemeral chat media	Salva solo contenuti della chat non effimeri
+Keeps Save off view-once and replayable photos and videos in chats. Turn off to show Save on all received chat photos and videos.	Nasconde Salva per foto e video visualizzabili una sola volta o riproducibili nelle chat. Disattiva per mostrare Salva su tutte le foto e i video ricevuti nella chat.

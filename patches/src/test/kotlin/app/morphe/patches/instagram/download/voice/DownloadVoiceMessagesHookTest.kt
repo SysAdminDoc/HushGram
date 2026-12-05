@@ -12,6 +12,14 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
+import app.morphe.patches.instagram.download.direct.DIRECT_SAVE_MENU
+import app.morphe.patches.instagram.download.direct.MESSAGE_MENU
+import app.morphe.patches.instagram.download.direct.OFFER_DIRECT_SAVE
+import app.morphe.patches.instagram.download.direct.SAVE_ACTION
+import app.morphe.patches.instagram.download.direct.SaveOffer
+import app.morphe.patches.instagram.download.direct.applyDirectSaveOffer
+import app.morphe.patches.instagram.download.direct.findDirectSaveOffer
+import app.morphe.patches.instagram.download.direct.findSaveFlag
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -52,15 +60,20 @@ class DownloadVoiceMessagesHookTest {
             "$VOICE_MESSAGE->$VIEW_MODE_BRIDGE(Ljava/lang/Object;)Ljava/lang/String;")) {
             assertTrue("$method is not in the extension: $declared", method in declared)
         }
+        val menuDeclared = ExtensionDex.classDef(DIRECT_SAVE_MENU).methods
+            .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
+            .map { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+        assertTrue("$OFFER_DIRECT_SAVE is not in the extension: $menuDeclared", OFFER_DIRECT_SAVE in menuDeclared)
     }
 
     @Test
     fun theBuilderAsksTheExtensionWithTheAnswerAndTheMessage() {
         val context = context()
+        applyDirectSaveOffer(context.findDirectSaveOffer())
         context.applyVoiceMessages(context.findVoiceMessages())
 
         val code = context.method(BUILDER, "build").instructions()
-        val at = code.indexOfFirst { it.referenceText() == OFFER_VOICE }
+        val at = code.indexOfFirst { it.referenceText() == OFFER_DIRECT_SAVE }
         val ask = code[at - 2] as FiveRegisterInstruction
         val answer = (code[at - 1] as OneRegisterInstruction).registerA
         val offer = code[at] as FiveRegisterInstruction
@@ -70,7 +83,7 @@ class DownloadVoiceMessagesHookTest {
         assertEquals(Opcode.MOVE_RESULT, code[at + 1].opcode)
         assertEquals("then Instagram's own check", Opcode.IF_EQZ, code[at + 2].opcode)
         assertEquals(answer, (code[at + 2] as OneRegisterInstruction).registerA)
-        assertEquals("once", 1, code.count { it.referenceText() == OFFER_VOICE })
+        assertEquals("once", 1, code.count { it.referenceText() == OFFER_DIRECT_SAVE })
     }
 
     @Test
@@ -211,17 +224,17 @@ class DownloadVoiceMessagesHookTest {
 
     @Test
     fun aFlagStoredFromSomethingElseFailsThePatch() = refuses("doesn't store the flag straight from a parameter") {
-        context(model = model(computed = true)).findVoiceMessages()
+        context(model = model(computed = true)).findDirectSaveOffer()
     }
 
     @Test
     fun aBuilderWhoseNoGoesElsewhereFailsThePatch() = refuses("expected one place the model's builder asks") {
-        context(builder = builder(noSetsZero = false)).findVoiceMessages()
+        context(builder = builder(noSetsZero = false)).findDirectSaveOffer()
     }
 
     @Test
     fun aJumpToTheBuildersCheckFailsThePatch() = refuses("something jumps to the builder's check") {
-        context(builder = builder(jumpToCheck = true)).findVoiceMessages()
+        context(builder = builder(jumpToCheck = true)).findDirectSaveOffer()
     }
 
     @Test
@@ -255,16 +268,16 @@ class DownloadVoiceMessagesHookTest {
         var checked = 0
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
-                val (context, found) = offersSaveIn(bundle, bundle.name)
-                val builder = context.mutableClassDefBy(found.offer.method.definingClass).methods.single {
-                    it.name == found.offer.method.name && it.parameterTypes == found.offer.method.parameterTypes
+                val (context, offer, found) = offersSaveIn(bundle, bundle.name)
+                val builder = context.mutableClassDefBy(offer.method.definingClass).methods.single {
+                    it.name == offer.method.name && it.parameterTypes == offer.method.parameterTypes
                 }
                 val saver = context.mutableClassDefBy(found.saver.method.definingClass).methods.single {
                     it.name == found.saver.method.name && it.parameterTypes == found.saver.method.parameterTypes
                 }
                 if (bundle.name == "instagram-457.0.0.55.73-386314341.apks") {
                     // Where it lands on 456's declared build, read off the dex by hand.
-                    val at = builder.instructions().indexOfFirst { it.referenceText() == OFFER_VOICE }
+                    val at = builder.instructions().indexOfFirst { it.referenceText() == OFFER_DIRECT_SAVE }
                     assertEquals(
                         DECLARED_SITES,
                         listOf(
@@ -282,7 +295,7 @@ class DownloadVoiceMessagesHookTest {
     }
 
     /** Finds and applies everything in [bundle], checks the hooks went in, and hands back the context and what it found. */
-    private fun offersSaveIn(bundle: java.io.File, label: String): Pair<BytecodePatchContext, VoiceMessages> {
+    private fun offersSaveIn(bundle: java.io.File, label: String): Triple<BytecodePatchContext, SaveOffer, VoiceMessages> {
         val holding = listOf(MESSAGE_MENU, SAVE_ACTION, AUDIO_SOURCE, VIEW_MODE_KEY, MEDIA_SAVER)
             .flatMap { FixtureDex.classesHolding(bundle, it) }.distinctBy { it.type }
         // The menu's action singletons too: on 451's 385713073 its Save action asks a string pool
@@ -292,7 +305,8 @@ class DownloadVoiceMessagesHookTest {
             .filter { type -> holding.none { it.type == type } }.toSet()
         val held = FixtureDex.withStringPools(bundle, holding + FixtureDex.classes(bundle, actions).values).distinctBy { it.type }
         val extension = ExtensionDex.classDef(VOICE_MESSAGE)
-        val (_, flag) = PatchContexts.of(held + extension).findSaveFlag()
+        val menuExtension = ExtensionDex.classDef(DIRECT_SAVE_MENU)
+        val (_, flag) = PatchContexts.of(held + extension + menuExtension).findSaveFlag()
         val model = flag.definingClass
         val builders = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == model } }) { method ->
             method.instructions().any { it.opcode == Opcode.NEW_INSTANCE && (it.reference() as TypeReference).type == model }
@@ -304,15 +318,17 @@ class DownloadVoiceMessagesHookTest {
             .filter { it.opcode == Opcode.INVOKE_STATIC }.mapNotNull { it.reference() as? MethodReference }
             .filter { it.parameterTypes.firstOrNull()?.toString() == FEED_MEDIA }.map { it.definingClass }
         val extra = FixtureDex.classes(bundle, (builders + entryTypes + model + helpers).toSet()).values
-        val context = PatchContexts.of((held + extra).distinctBy { it.type } + extension)
+        val context = PatchContexts.of((held + extra).distinctBy { it.type } + extension + menuExtension)
 
+        val offer = context.findDirectSaveOffer()
+        applyDirectSaveOffer(offer)
         val found = context.findVoiceMessages()
         context.applyVoiceMessages(found)
 
-        val builder = context.mutableClassDefBy(found.offer.method.definingClass).methods.single {
-            it.name == found.offer.method.name && it.parameterTypes == found.offer.method.parameterTypes
+        val builder = context.mutableClassDefBy(offer.method.definingClass).methods.single {
+            it.name == offer.method.name && it.parameterTypes == offer.method.parameterTypes
         }
-        assertEquals("$label: one offer", 1, builder.instructions().count { it.referenceText() == OFFER_VOICE })
+        assertEquals("$label: one offer", 1, builder.instructions().count { it.referenceText() == OFFER_DIRECT_SAVE })
         val saver = context.mutableClassDefBy(found.saver.method.definingClass).methods.single {
             it.name == found.saver.method.name && it.parameterTypes == found.saver.method.parameterTypes
         }
@@ -321,7 +337,7 @@ class DownloadVoiceMessagesHookTest {
             assertTrue("$label: $bridge reads the message",
                 context.method(VOICE_MESSAGE, bridge).instructions().any { it.opcode == Opcode.CHECK_CAST })
         }
-        return context to found
+        return Triple(context, offer, found)
     }
 
     private fun refuses(reason: String, patch: () -> Unit) {
@@ -389,7 +405,7 @@ class DownloadVoiceMessagesHookTest {
             parser: ClassDef = parser(),
             saver: ClassDef = saver(),
             extra: List<ClassDef> = emptyList(),
-        ) = PatchContexts.of(listOf(menu, action(ACTION), action(OTHER_ACTION), model, builder, player, parser, saver, request(), ExtensionDex.classDef(VOICE_MESSAGE)) + extra)
+        ) = PatchContexts.of(listOf(menu, action(ACTION), action(OTHER_ACTION), model, builder, player, parser, saver, request(), ExtensionDex.classDef(VOICE_MESSAGE), ExtensionDex.classDef(DIRECT_SAVE_MENU)) + extra)
 
         /** 438's lookup, called right after the name is loaded into v1. */
         const val DIRECT_LOOKUP = "invoke-virtual { v2, v1 }, Lfixture/Cache;->find(Ljava/lang/String;)$MESSAGE"

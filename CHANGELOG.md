@@ -6,6 +6,7 @@ Every HushGram release, newest first.
 
 ### Features
 
+* `Save chat photos and videos` is new under Downloads. Hold a chat photo or video for Save. Only non-ephemeral media is offered by default, with a toggle to allow ephemeral media. Starts on.
 * `Show view counts on reels` is new under Reels. A reel's play count shows under its comment count, with a play sign in front. Instagram doesn't send it with every reel, so some show none. Starts off. Asked for in #936.
 * `Liquid glass` gains `Stretch between tabs`, `Glass buttons on Home's header`, `Glass share and comments sheets`, `Soft fade under glass top bars` and frosted edges for Home, Search, reels and stories. All start off. Asked for in #912.
 * `Home header buttons` is new in `Liquid glass`. It puts the buttons at the top of Home on one side of the centered logo, left or right. Asked for in #912.

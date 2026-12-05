@@ -3231,3 +3231,7 @@ Turn on Expand captions on reels to use this choice.	شغّل توسيع الت�
 Endless carousel	مجموعة بلا نهاية
 # context: Feed settings: the help line of the Endless carousel switch (#1009). A page is one photo or video of a carousel post.
 Swipe past a carousel post's last page to go back to its first, or back from the first to reach the last.	اسحب بعد الصفحة الأخيرة في منشور شرائح للعودة إلى الأولى، أو للخلف من الأولى للوصول إلى الأخيرة.
+Save chat photos and videos	حفظ صور وفيديوهات الدردشة
+Adds Save to the menu you get by holding a photo or video in a chat.	يضيف خيار حفظ إلى القائمة التي تظهر عند الضغط مطولا على صورة أو فيديو في الدردشة.
+Only save non-ephemeral chat media	حفظ وسائط الدردشة غير المؤقتة فقط
+Keeps Save off view-once and replayable photos and videos in chats. Turn off to show Save on all received chat photos and videos.	يبقي خيار حفظ مخفيا عن الصور والفيديوهات التي تعرض مرة واحدة أو القابلة لإعادة العرض في الدردشات. قم بإيقافه لإظهار حفظ على جميع الصور والفيديوهات المستلمة في الدردشة.
