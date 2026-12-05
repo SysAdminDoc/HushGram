@@ -4,8 +4,8 @@
  *
  * Taken from Hushfacebook's scripts/MergeSplits.java
  * (https://github.com/SysAdminDoc/Hushfacebook, commit c15d4f7930505824789684d35039d3c78c8b0903).
- * GPL-3.0-only. Modified for HushGram, 2026: the merge call follows patcher 2.8.1's ApkMerger
- * and the arguments morphe-desktop 2.6.1 merges with.
+ * GPL-3.0-only. Modified for HushGram, 2026: the merge call follows patcher 2.8.2's ApkMerger
+ * and the arguments morphe-desktop 2.6.3 merges with.
  */
 
 import app.morphe.patcher.apk.ApkMerger;
@@ -25,12 +25,12 @@ import java.io.File;
  * first now and hand the CLI the merged APK, which it patches as it is, so the table and manifest
  * the patched APK was rebuilt from are a file they hold.
  *
- * <p>The arguments are the CLI's own. Desktop 2.6.1 (PatchEngine) merges through
+ * <p>The arguments are the CLI's own. Desktop 2.6.3 (PatchEngine) merges through
  * {@code mergeBundle}, which calls {@code merge} with every default but {@code validateResDir},
  * passed as false, and with no target device unless the run keeps one architecture, which these
  * scripts never ask for. Patcher 2.7.0 replaced merge's last flag with that device and a step
  * callback, so the older seven-argument call no longer compiles against a 2.5.0 or newer JAR.
- * Patcher 2.8.1's merger and desktop 2.6.1's call to it are the same as 2.7.0's and 2.5.0's.
+ * Patcher 2.8.2's merger and desktop 2.6.3's call to it are the same as 2.7.0's and 2.5.0's.
  *
  *   java -cp &lt;cli jar&gt; MergeSplits.java &lt;bundle&gt; &lt;merged.apk&gt;
  */

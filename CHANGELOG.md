@@ -114,7 +114,7 @@ Every HushGram release, newest first.
 ### Improvements
 
 * `Lock your messages` and `Lock all of Instagram` open as soon as your face is recognized, with no Confirm button to tap after it. Asked for in #1011.
-* HushGram now builds on Morphe patcher 2.8.1, so patching needs Morphe Manager 2.10.1 or newer. Older Managers ask for an update instead of patching. On a computer, use Morphe Desktop 2.6.1 or newer.
+* HushGram now builds on Morphe patcher 2.8.2, so patching needs Morphe Manager 2.10.2 or newer. Older Managers ask for an update instead of patching. On a computer, use Morphe Desktop 2.6.3 or newer.
 * Every glass and blur switch now sits in one `Liquid glass` section. Your saved choices stay, and the tab bar's slide, sounds and hiding stay under Tab bar. Asked for in #912.
 * HushGram's own timers, like the full screen video slider and the feed seek bar, now rest while Instagram is in the background or the screen is off. Downloads and Background play still finish. Diagnostics gets a Background work part. Reported in #890.
 * The diagnostic report shows how far a hold on Share got with `Turn on Hold Share to send`, from Instagram's update prompt to whether the row of people opened. Reported in #889.
