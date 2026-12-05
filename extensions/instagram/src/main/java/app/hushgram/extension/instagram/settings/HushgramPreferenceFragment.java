@@ -10020,6 +10020,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            // A row with a picture of what it picks gets its "?" for it; any other is put back as Android drew it.
+            DescriptionInfo.bind(view, null, getKey());
             view.setAccessibilityDelegate(isSelectable() ? new RowSemantics(this, Button.class) : null);
             view.setAccessibilityLiveRegion(("hushgram_export_configuration".equals(getKey())
                     || "hushgram_settings_search_empty".equals(getKey()))
@@ -12290,6 +12292,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            DescriptionInfo.bind(view, null, getKey());
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
@@ -12818,6 +12821,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            DescriptionInfo.bind(view, null, getKey());
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
@@ -13044,6 +13048,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            DescriptionInfo.bind(view, null, getKey());
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 

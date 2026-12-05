@@ -7,10 +7,13 @@ package app.hushgram.extension.instagram.settings.pictures;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.RadialGradient;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.SweepGradient;
 import android.graphics.drawable.Drawable;
 import android.util.TypedValue;
@@ -31,8 +34,9 @@ import java.util.function.Consumer;
  * choices) and on (or at the other), each with its label under it. The sketches come from {@link Sketches}.
  * <p>
  * Nothing in here knows the app it runs in. The colors come in a {@link Palette}, Instagram's own icons through
- * {@link Icons}, and a sketch that fails is handed to a callback, so another app copies this file and
- * {@link Sketches} as they are and writes one adapter that builds the palette and the strings.
+ * {@link Icons}, and a sketch that fails is handed to a callback, so another app copies this file,
+ * {@link Sketches}, {@link ReelSketches} and {@link GlassSketches} as they are and writes one adapter that builds
+ * the palette and the strings.
  * <p>
  * Sized in dp, so it scales with the screen's density. In a right-to-left layout the pair is mirrored as a
  * whole: the first frame sits on the right, as its label does, and each sketch reads the other way. Drawing
@@ -307,13 +311,18 @@ public final class PicturePair extends LinearLayout {
                 {"instagram_search_pano_outline_24", "instagram_search_outline_24"},
                 {"instagram_user_circle_pano_outline_24", "instagram_user_circle_outline_24"}};
         public static final int HOME = 0;
+        public static final int REELS = 1;
+        public static final int MESSAGES = 2;
         public static final int SEARCH = 3;
+        public static final int PROFILE = 4;
         /** Every tab, and every tab but Search. */
         public static final int[] ALL_TABS = {0, 1, 2, 3, 4};
         public static final int[] TABS_BUT_SEARCH = {0, 1, 2, 4};
 
         /** Instagram's own blue, on its Follow buttons and links, which an accent color replaces. */
         public static final int INSTAGRAM_BLUE = 0xFF0095F6;
+        /** Instagram's red, on the dots and counts of its badges. */
+        public static final int INSTAGRAM_RED = 0xFFFF3040;
         /** Instagram's story ring, a sweep through its orange, pink and purple and back. */
         public static final int[] RING_GRADIENT = {0xFFFA7E1E, 0xFFD62976, 0xFF962FBF, 0xFFFA7E1E};
 
@@ -419,6 +428,47 @@ public final class PicturePair extends LinearLayout {
             paint.setShader(sweep);
             try {
                 ring(centerX, centerY, radius, thick, Color.BLACK);
+            } finally {
+                paint.setShader(null);
+            }
+        }
+
+        /**
+         * Frosted glass over what's drawn, from [solid], where it's thickest, to [clear], where it's gone: it
+         * washes what's under it toward the screen with the accent laid in, so the shapes show soft through it
+         * and the edge has no line. Either may be the higher one.
+         */
+        public void frost(float solid, float clear) {
+            int glass = Palette.blend(accent, screen, 0.28f) & 0x00ffffff;
+            paint.setStyle(Paint.Style.FILL);
+            paint.setShader(new LinearGradient(0, y(solid), 0, y(clear), glass | 0xd8000000, glass,
+                    Shader.TileMode.CLAMP));
+            try {
+                canvas.drawRect(x(0), y(Math.min(solid, clear)), x(WIDTH), y(Math.max(solid, clear)), paint);
+            } finally {
+                paint.setShader(null);
+            }
+        }
+
+        /** Frosted glass of even strength from [top] to [bottom], with a hard edge: a glass bar or box. */
+        public void glass(float top, float bottom) {
+            glass(0, top, WIDTH, bottom, 0);
+        }
+
+        /** The same glass over a block from ([left], [top]) to ([right], [bottom]) with [round] corners. */
+        public void glass(float left, float top, float right, float bottom, float round) {
+            rect(left, top, right, bottom, round, (Palette.blend(accent, screen, 0.28f) & 0x00ffffff) | 0xd8000000);
+        }
+
+        /** A soft round glow of [color] on ([centerX], [centerY]) fading out by [radius]: a blurred shape. */
+        public void glow(float centerX, float centerY, float radius, int color) {
+            int rgb = color & 0x00ffffff;
+            paint.setStyle(Paint.Style.FILL);
+            paint.setShader(new RadialGradient(x(centerX), y(centerY), radius * scale,
+                    new int[]{rgb | 0xd0000000, rgb | 0x80000000, rgb}, new float[]{0, 0.5f, 1},
+                    Shader.TileMode.CLAMP));
+            try {
+                canvas.drawCircle(x(centerX), y(centerY), radius * scale, paint);
             } finally {
                 paint.setShader(null);
             }
@@ -585,17 +635,28 @@ public final class PicturePair extends LinearLayout {
          * [marked] in [markedColor]. Each is Instagram's own icon where the app has it, or a plain shape.
          */
         public void tabs(float left, float right, float middle, int[] shown, int color, int marked, int markedColor) {
+            tabs(left, right, middle, shown, color, marked, markedColor, 1);
+        }
+
+        /** The same tabs drawn [size] times Instagram's size. */
+        public void tabs(float left, float right, float middle, int[] shown, int color, int marked, int markedColor,
+                float size) {
             float slot = (right - left) / shown.length;
             for (int at = 0; at < shown.length; at++) {
-                tab(shown[at], left + slot * (at + 0.5f), middle, shown[at] == marked ? markedColor : color);
+                tab(shown[at], left + slot * (at + 0.5f), middle, shown[at] == marked ? markedColor : color, size);
             }
         }
 
         /** Instagram's [tab] icon centered on ([centerX], [centerY]) in [color]. */
         public void tab(int tab, float centerX, float centerY, int color) {
+            tab(tab, centerX, centerY, color, 1);
+        }
+
+        /** The same icon [size] times Instagram's size. */
+        public void tab(int tab, float centerX, float centerY, int color, float size) {
             Drawable icon = icons == null ? null : icons.find(TABS[tab]);
             if (icon != null) {
-                float half = 3.2f * scale;
+                float half = 3.2f * size * scale;
                 icon.setBounds(Math.round(x(centerX) - half), Math.round(y(centerY) - half),
                         Math.round(x(centerX) + half), Math.round(y(centerY) + half));
                 icon.setTint(color);
@@ -603,16 +664,17 @@ public final class PicturePair extends LinearLayout {
                 return;
             }
             if (tab != SEARCH) {
-                circle(centerX, centerY, 1.6f, color);
+                circle(centerX, centerY, 1.6f * size, color);
                 return;
             }
             // A magnifying glass where the app has no Search icon.
-            ring(centerX - 0.6f, centerY - 0.6f, 2.2f, 0.8f, color);
+            ring(centerX - 0.6f * size, centerY - 0.6f * size, 2.2f * size, 0.8f * size, color);
             paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(0.9f * scale);
+            paint.setStrokeWidth(0.9f * size * scale);
             paint.setStrokeCap(Paint.Cap.ROUND);
             paint.setColor(color);
-            canvas.drawLine(x(centerX + 0.9f), y(centerY + 0.9f), x(centerX + 2.4f), y(centerY + 2.4f), paint);
+            canvas.drawLine(x(centerX + 0.9f * size), y(centerY + 0.9f * size), x(centerX + 2.4f * size),
+                    y(centerY + 2.4f * size), paint);
             paint.setStyle(Paint.Style.FILL);
             paint.setStrokeCap(Paint.Cap.BUTT);
         }
