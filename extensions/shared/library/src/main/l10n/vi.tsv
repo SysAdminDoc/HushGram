@@ -3608,3 +3608,7 @@ Turn on Expand captions on reels to use this choice.	Hãy bật Mở rộng chú
 Endless carousel	Ảnh nhiều trang vô tận
 # context: Feed settings: the help line of the Endless carousel switch (#1009). A page is one photo or video of a carousel post.
 Swipe past a carousel post's last page to go back to its first, or back from the first to reach the last.	Vuốt qua trang cuối của bài viết dạng băng chuyền để quay về trang đầu, hoặc vuốt lùi từ trang đầu để tới trang cuối.
+Save chat photos and videos	Lưu ảnh và video trong đoạn chat
+Adds Save to the menu you get by holding a photo or video in a chat.	Thêm tùy chọn Lưu vào menu hiện ra khi nhấn giữ ảnh hoặc video trong đoạn chat.
+Only save non-ephemeral chat media	Chỉ lưu phương tiện không tự hủy trong đoạn chat
+Keeps Save off view-once and replayable photos and videos in chats. Turn off to show Save on all received chat photos and videos.	Ẩn Lưu đối với ảnh và video xem một lần hoặc phát lại được trong đoạn chat. Tắt để hiển thị Lưu cho mọi ảnh và video nhận được trong đoạn chat.

@@ -109,6 +109,7 @@ import app.morphe.patches.instagram.misc.comment.copyCommentPatch
 import app.morphe.patches.instagram.misc.commentsearch.searchCommentsPatch
 import app.morphe.patches.instagram.misc.comment.saveCommentPhotoPatch
 import app.morphe.patches.instagram.download.profile.saveProfilePicturePatch
+import app.morphe.patches.instagram.download.direct.saveDmMediaPatch
 import app.morphe.patches.instagram.download.voice.downloadVoiceMessagesPatch
 import app.morphe.patches.instagram.misc.emoji.emojiStylePatch
 import app.morphe.patches.instagram.misc.externalbrowser.openLinksExternallyPatch
@@ -267,6 +268,7 @@ class DefaultCatalogTest {
         downloadVideoPatch,
         askForVp9Patch,
         downloadVoiceMessagesPatch,
+        saveDmMediaPatch,
         emojiStylePatch,
         findReelOriginPatch,
         fontPatch,
@@ -463,7 +465,7 @@ class DefaultCatalogTest {
     }
 
     @Test fun initiallyNeutralControlsAreAvailableInSimpleMode() {
-        assertEquals(192, neutral.size)
+        assertEquals(193, neutral.size)
         neutral.forEach { assertEquals(it.name, true, it.default) }
     }
 
@@ -475,7 +477,7 @@ class DefaultCatalogTest {
     @Test fun generatedCatalogMatchesAllReviewedDeclarations() {
         val all = prior + neutral + optIn
         val declarations = all.associate { it.name!! to it.default }
-        assertEquals("every named patch needs one reviewed decision", 215, all.size)
+        assertEquals("every named patch needs one reviewed decision", 216, all.size)
         assertEquals("the review must not name a patch twice", all.size, declarations.size)
         val file = File("patches-list.json").takeIf(File::isFile) ?: File("../patches-list.json")
         val rows = JsonParser.parseString(file.readText()).asJsonObject.getAsJsonArray("patches")

@@ -3693,3 +3693,7 @@ Turn on Expand captions on reels to use this choice.	Bu seçimi kullanmak için 
 Endless carousel	Sonsuz çoklu gönderi
 # context: Feed settings: the help line of the Endless carousel switch (#1009). A page is one photo or video of a carousel post.
 Swipe past a carousel post's last page to go back to its first, or back from the first to reach the last.	Karusel gönderisinin son sayfasından ileri kaydırınca ilk sayfaya, ilk sayfadan geri kaydırınca son sayfaya gidersiniz.
+Save chat photos and videos	Sohbet fotoğraf ve videolarını kaydet
+Adds Save to the menu you get by holding a photo or video in a chat.	Bir sohbette fotoğrafa veya videoya basılı tuttuğunuzda açılan menüye Kaydet seçeneğini ekler.
+Only save non-ephemeral chat media	Yalnızca kalıcı sohbet medyasını kaydet
+Keeps Save off view-once and replayable photos and videos in chats. Turn off to show Save on all received chat photos and videos.	Sohbetlerde bir kez görüntülenen ve tekrar oynatılabilen fotoğraf ve videolarda Kaydet seçeneğini gizler. Alınan tüm sohbet fotoğraf ve videolarında Kaydet seçeneğini göstermek için kapatın.

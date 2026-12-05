@@ -53,7 +53,7 @@ val saveCommentPhotoPatch = bytecodePatch(
         "to send again as a reply from any comment's menu. Starts off. Turn it on in HushGram settings > Comments.",
     default = true,
 ) {
-    category("Downloads")
+    category("Comments")
     dependsOn(settingsPatch, instagramExtensionPatch)
     compatibleWith(*AppCompatibilities.instagram())
     execute {

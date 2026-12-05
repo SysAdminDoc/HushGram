@@ -138,7 +138,7 @@ public class NeutralDefaultsSettingsTest {
         restoreDefaults();
         BaseSettings.SAFE_MODE.save(false);
         HushgramPreferenceFragment.riskNoticeOffForTests = true;
-        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.ASK_BEFORE_CALL, PatchFamily.KINDNESS_REMINDER, PatchFamily.REEL_DECLUTTER, PatchFamily.COMMENT_COPY, PatchFamily.COMMENT_PHOTO, PatchFamily.COMMENT_GIF_FULL_SCREEN, PatchFamily.COMMENT_PHOTO_ZOOM, PatchFamily.PROFILE_PICTURE, PatchFamily.VOICE_MESSAGE, PatchFamily.HIDE_COMMENTS, PatchFamily.HIDE_SHARE_BUTTON, PatchFamily.LIKE_ANIMATION,
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.ASK_BEFORE_CALL, PatchFamily.KINDNESS_REMINDER, PatchFamily.REEL_DECLUTTER, PatchFamily.COMMENT_COPY, PatchFamily.COMMENT_PHOTO, PatchFamily.COMMENT_GIF_FULL_SCREEN, PatchFamily.COMMENT_PHOTO_ZOOM, PatchFamily.PROFILE_PICTURE, PatchFamily.VOICE_MESSAGE, PatchFamily.DM_MEDIA, PatchFamily.HIDE_COMMENTS, PatchFamily.HIDE_SHARE_BUTTON, PatchFamily.LIKE_ANIMATION,
                 PatchFamily.ASK_BEFORE_LIKE, PatchFamily.ASK_BEFORE_REFRESH, PatchFamily.ASK_BEFORE_FOLLOW, PatchFamily.SENT_FOLLOW_REQUESTS, PatchFamily.SAVE_TRAY,
                 PatchFamily.PROFILE_HIGHLIGHTS, PatchFamily.PROFILE_FOLLOW_COUNTS, PatchFamily.ACTIVITY_SELECT_ALL, PatchFamily.THREADS_BUTTON, PatchFamily.PROFILE_NOTES, PatchFamily.PROFILE_BANNERS, PatchFamily.PROFILE_POSTS_LIST, PatchFamily.PROFILE_GRID_JUMP, PatchFamily.PROFILE_REEL_SORT, PatchFamily.NOTES_ROW, PatchFamily.INBOX_TABS, PatchFamily.INBOX_SEARCH, PatchFamily.INBOX_SUGGESTIONS, PatchFamily.NEW_MESSAGE, PatchFamily.INSTANTS, PatchFamily.SWIPE_TO_CREATE,
                 PatchFamily.REEL_SCROLLING, PatchFamily.SWIPE_TO_PROFILE, PatchFamily.SAVED_REELS_SWIPE, PatchFamily.REEL_ORIGIN, PatchFamily.STORY_RING, PatchFamily.FULL_RESOLUTION, PatchFamily.HOME_FEED, PatchFamily.FEED_SUGGESTIONS,
@@ -218,6 +218,10 @@ public class NeutralDefaultsSettingsTest {
         assertEquals(Boolean.FALSE, Settings.VIEW_STORIES_ANONYMOUSLY.defaultValue);
         assertFalse(Settings.VIEW_STORIES_ANONYMOUSLY.get());
         assertFalse(Settings.MARK_STORY_SEEN_ON_LIKE_OR_REPLY.isAvailable());
+        assertEquals(Boolean.TRUE, Settings.SAVE_DM_MEDIA.defaultValue);
+        assertEquals(Boolean.TRUE, Settings.SAVE_DM_MEDIA_NON_EPHEMERAL_ONLY.defaultValue);
+        assertTrue(Settings.SAVE_DM_MEDIA.get());
+        assertTrue(Settings.SAVE_DM_MEDIA_NON_EPHEMERAL_ONLY.isAvailable());
     }
 
     @Test public void ringKeepsExactNativeBitsUntilASizeIsChosen() {
