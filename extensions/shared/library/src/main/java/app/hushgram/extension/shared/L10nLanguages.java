@@ -42,8 +42,10 @@ public final class L10nLanguages {
         NAMES.put("it", "Italiano");
         NAMES.put("ko", "\ud55c\uad6d\uc5b4");
         NAMES.put("pt-rbr", "Portugu\u00eas (Brasil)");
+        NAMES.put("ru", "\u0420\u0443\u0441\u0441\u043a\u0438\u0439");
         NAMES.put("th", "\u0e44\u0e17\u0e22");
         NAMES.put("tr", "T\u00fcrk\u00e7e");
+        NAMES.put("uk", "\u0423\u043a\u0440\u0430\u0457\u043d\u0441\u044c\u043a\u0430");
         NAMES.put("vi", "Ti\u1ebfng Vi\u1ec7t");
         NAMES.put("zh", "\u7b80\u4f53\u4e2d\u6587");
         NAMES.put("zh-rtw", "\u7e41\u9ad4\u4e2d\u6587");
