@@ -26,10 +26,19 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * its bottom, the navigation bar's included, and draws into it, so its last row scrolls clear while the rows
  * above still pass behind the glass. The room goes on top of what Instagram gave each, which they get back as
  * soon as the pill doesn't show. A docked bar's screens stop above it already and are left alone.
+ *
+ * <p>Home's feed is left as it is (#1057): it never ends, so it needs no room for a last row, and each change to
+ * its padding lays out the posts on screen again. A list is told from a pager by its height without the
+ * room given, so a list holding one tall row, as the feed does with a tall reel, isn't padded and put back by
+ * turns. The [TAB BAR] report names each list given room and how often ({@link #report}).
  */
 final class PillRoom {
     static final String COUNT_FOOTER_LIFTED = "Selection bar kept above the pill";
     static final String COUNT_LIST_PADDED = "List given room under the pill";
+    /** Home's list, by the name it keeps in Instagram, which is left without room (#1057). */
+    static final String HOME_FEED = "MainFeedRecyclerView";
+    /** How many lists the [TAB BAR] report names, the last given room. */
+    static final int REPORTED_LISTS = 4;
     /**
      * Instagram's bars at the foot of Messages while chats are picked: their actions (More, Reply and Delete), and
      * the box that replies to them all. 457 inflates both from stubs as views.
@@ -55,6 +64,13 @@ final class PillRoom {
     private long footersAt = Long.MIN_VALUE / 2;
     private long listsAt = Long.MIN_VALUE / 2;
     private int walked;
+    /**
+     * The lists given room since Instagram started, by class and id, oldest first, each with how many times
+     * its padding was set, the room it last got and its own padding then, for the [TAB BAR] report (#1057).
+     */
+    private final java.util.LinkedHashMap<String, int[]> given = new java.util.LinkedHashMap<>();
+    /** Whether a look met Home's feed behind the pill and left it as it is. */
+    private boolean feedLeft;
 
     /**
      * Keeps the room under [bar] for this frame, or puts everything back when it isn't a floating pill on the
@@ -176,10 +192,16 @@ final class PillRoom {
         // Reels, a story and a chat keep their own room under the pill, or have the bar step aside.
         if (id != View.NO_ID && (id == ownRoom[0] || id == ownRoom[1] || id == ownRoom[2])) return;
         ViewGroup group = (ViewGroup) view;
-        if (isList(group) && !pages(group) && group.getHeight() * 2 >= holder.getHeight()
-                && group.getWidth() * 2 >= holder.getWidth()) {
-            found.add(group);
-            return;
+        if (isList(group)) {
+            if (named(group, HOME_FEED)) {
+                feedLeft = true;
+                return;
+            }
+            if (!pages(group, ownBottom(group)) && group.getHeight() * 2 >= holder.getHeight()
+                    && group.getWidth() * 2 >= holder.getWidth()) {
+                found.add(group);
+                return;
+            }
         }
         for (int i = 0; i < group.getChildCount(); i++) look(group.getChildAt(i), holder);
     }
@@ -191,7 +213,7 @@ final class PillRoom {
     private boolean pad(View list, View bar, int pillTop) {
         if (!list.isAttachedToWindow() || list.getVisibility() != View.VISIBLE) return putBack(list);
         int[] held = lists.get(list);
-        int own = held != null && list.getPaddingBottom() == held[1] ? held[0] : list.getPaddingBottom();
+        int own = ownBottom(list);
         list.getLocationInWindow(at);
         int room = Math.max(0, Math.min(at[1] + list.getHeight() - pillTop, bar.getHeight()));
         if (room == 0) return putBack(list);
@@ -208,7 +230,44 @@ final class PillRoom {
         if (list.getPaddingBottom() == wanted) return false;
         list.setPadding(list.getPaddingLeft(), list.getPaddingTop(), list.getPaddingRight(), wanted);
         HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_LIST_PADDED);
+        note(list, own, room);
         return true;
+    }
+
+    /** [list]'s own bottom padding: what it has, less the room given while that's still what it has. */
+    private int ownBottom(View list) {
+        int[] held = lists.get(list);
+        return held != null && list.getPaddingBottom() == held[1] ? held[0] : list.getPaddingBottom();
+    }
+
+    /** Notes that [list] was given [room] over its [own] padding, for the [TAB BAR] report. */
+    private void note(View list, int own, int room) {
+        String type = list.getClass().getSimpleName();
+        String name = (type.isEmpty() ? list.getClass().getName() : type);
+        String id = GlassTabBar.idName(list);
+        if (id != null) name += " id " + id;
+        int[] seen = given.remove(name);
+        if (seen == null) seen = new int[3];
+        seen[0]++;
+        seen[1] = room;
+        seen[2] = own;
+        given.put(name, seen);
+        while (given.size() > REPORTED_LISTS) given.remove(given.keySet().iterator().next());
+    }
+
+    /**
+     * This pill's lines in the [TAB BAR] report (#1057): each list given room, with the room it last got over its
+     * own padding and how many times its padding was set, which climbs on a list padded and put back by turns, and
+     * whether Home's feed was met and left as it is.
+     */
+    void report(java.util.List<String> lines) {
+        if (given.isEmpty()) lines.add("lists given room under the pill: none");
+        for (Map.Entry<String, int[]> each : given.entrySet()) {
+            int[] seen = each.getValue();
+            lines.add("list given room under the pill: " + each.getKey() + ", " + seen[1] + " px over its own "
+                    + seen[2] + " px, given it " + seen[0] + (seen[0] == 1 ? " time" : " times"));
+        }
+        if (feedLeft) lines.add("Home's feed behind the pill: left as it is");
     }
 
     /**
@@ -227,19 +286,25 @@ final class PillRoom {
 
     /** Whether [view] is a list: a RecyclerView by any name Instagram gives its own, or a ListView or GridView. */
     static boolean isList(View view) {
-        if (view instanceof AbsListView) return true;
+        return view instanceof AbsListView || named(view, "RecyclerView");
+    }
+
+    /** Whether [view]'s class, or one it extends, is named [name]. */
+    static boolean named(View view, String name) {
         for (Class<?> type = view.getClass(); type != null; type = type.getSuperclass()) {
-            if ("RecyclerView".equals(type.getSimpleName())) return true;
+            if (name.equals(type.getSimpleName())) return true;
         }
         return false;
     }
 
     /**
      * Whether [list] pages whole screens the way a pager does, with a child that fills it: room at its foot
-     * would shrink each page. Its pages are looked into for lists of their own.
+     * would shrink each page. Its pages are looked into for lists of their own. It's judged with [ownBottom], the
+     * list's own bottom padding, so the room given doesn't make a list with one tall row look like a pager
+     * (#1057).
      */
-    static boolean pages(ViewGroup list) {
-        int high = list.getHeight() - list.getPaddingTop() - list.getPaddingBottom();
+    static boolean pages(ViewGroup list, int ownBottom) {
+        int high = list.getHeight() - list.getPaddingTop() - ownBottom;
         int wide = list.getWidth() - list.getPaddingLeft() - list.getPaddingRight();
         if (high <= 0 || wide <= 0) return false;
         for (int i = 0; i < list.getChildCount(); i++) {

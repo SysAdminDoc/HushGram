@@ -5689,6 +5689,63 @@ public class GlassTabBarTest {
         }
     }
 
+    /**
+     * #1057: a list holding a row taller than what the pill's room left of it, as Home's feed does with a tall reel,
+     * was taken for a pager once padded and put back, then padded again on the next look, twice a second, with a
+     * layout each time. It keeps its room now, judged on its height without the room given. Home's feed itself is
+     * left as it is, since it never ends and needs no room for a last row. The [TAB BAR] report
+     * names each list given room and how often, and says the feed was left alone.
+     */
+    @Test
+    @Config(sdk = 29, qualifiers = "en-rUS-w411dp-h891dp-xhdpi")
+    public void aListWithATallRowKeepsItsRoomAndHomesFeedIsLeftAlone() {
+        GlassTabBar.resetForTests();
+        HookStatus.clear();
+        try (GlassHost host = new GlassHost(Color.BLACK, true, GlassHeight.STANDARD, false, false)) {
+            GlassTabBar.apply(host.activity);
+            int full = ViewGroup.LayoutParams.MATCH_PARENT;
+            FrameLayout screen = new FrameLayout(host.activity);
+            RecyclerView list = new RecyclerView(host.activity);
+            // Shorter than the list, taller than what the pill's room leaves of it.
+            View tall = new View(host.activity);
+            list.addView(tall, new FrameLayout.LayoutParams(full, host.dp(70)));
+            screen.addView(list, new FrameLayout.LayoutParams(full, full));
+            host.root.addView(screen, 0, new FrameLayout.LayoutParams(full, full));
+            for (int i = 0; i < 7; i++) host.frame();
+            int behind = bottomOnScreen(list) - laidOutTopOnScreen(host.bar);
+            assertTrue("the list runs behind the pill: " + behind, behind > 0);
+            assertTrue("its row is taller than what the room leaves", tall.getHeight() >= list.getHeight() - behind);
+            for (int i = 0; i < 15; i++) {
+                host.frame();
+                assertEquals("frame " + i + ": the room stays", behind, list.getPaddingBottom());
+                assertFalse(list.getClipToPadding());
+            }
+            String report = String.join("\n", GlassTabBar.tabBarReport(host.activity));
+            assertTrue(report, report.contains("list given room under the pill: RecyclerView, " + behind
+                    + " px over its own 0 px, given it 1 time"));
+            host.root.removeView(screen);
+
+            FrameLayout home = new FrameLayout(host.activity);
+            MainFeedRecyclerView feed = new MainFeedRecyclerView(host.activity);
+            feed.setPadding(0, 0, 0, host.dp(4));
+            home.addView(feed, new FrameLayout.LayoutParams(full, full));
+            host.root.addView(home, 0, new FrameLayout.LayoutParams(full, full));
+            for (int i = 0; i < 12; i++) host.frame();
+            assertTrue("Home's feed runs behind the pill", bottomOnScreen(feed) > laidOutTopOnScreen(host.bar));
+            assertEquals("Home's feed keeps Instagram's padding", host.dp(4), feed.getPaddingBottom());
+            assertTrue("and its clipping", feed.getClipToPadding());
+            report = String.join("\n", GlassTabBar.tabBarReport(host.activity));
+            assertTrue(report, report.contains("Home's feed behind the pill: left as it is"));
+        }
+    }
+
+    /** Home's feed, by the name Instagram gives it. */
+    private static final class MainFeedRecyclerView extends RecyclerView {
+        MainFeedRecyclerView(Context context) {
+            super(context);
+        }
+    }
+
     /** A list as the pill's room knows one: by a class named RecyclerView, whatever Instagram calls its own. */
     private static class RecyclerView extends FrameLayout {
         RecyclerView(Context context) {

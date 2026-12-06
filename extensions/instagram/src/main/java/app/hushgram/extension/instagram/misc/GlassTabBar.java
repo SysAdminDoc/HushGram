@@ -2638,8 +2638,8 @@ public final class GlassTabBar {
 
         /**
          * This bar's lines in the [TAB BAR] report (#997): whether the liquid look shows and Search has its circle,
-         * the side margin, the pill and the shapes the tabs go in, what they were last arranged from, and how often
-         * a tab had to be put back in its slot.
+         * the side margin, the pill and the shapes the tabs go in, what they were last arranged from, how often
+         * a tab had to be put back in its slot, and the lists given room under the pill (#1057).
          */
         void report(java.util.List<String> lines) {
             boolean apart = liquidNow() && searchApart();
@@ -2664,6 +2664,7 @@ public final class GlassTabBar {
                         + ", bar padding " + arrangedPadLeft + "," + arrangedPadRight);
             }
             lines.add("put back in their slots: " + tabsPutBack + (lastPutBack == null ? "" : ", last " + lastPutBack));
+            pillRoom.report(lines);
         }
 
         private static String rectText(RectF rect) {
