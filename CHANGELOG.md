@@ -82,6 +82,7 @@ Every HushGram release, newest first.
 * Tab bar now says that `Tab order` and `Show the Activity tab` come with the `Hide the Reels tab` patch when your build doesn't have it. Asked for in #971.
 * `Export HushGram settings` and `Import HushGram settings` now sit on the main page of HushGram settings, near the bottom, instead of inside a category. Asked for in #984.
 * **Tooling:** The release walk now accepts a Messages thread whose last message is your own, which Instagram labels with only the name and the "Sent" time, when both parts show in that row.
+* **Tooling:** Device scripts try an ADB call up to three times when the client couldn't reach the local ADB server, since that call never reached the phone. A failure on the device itself still returns at once.
 
 ## 0.0.24 (2026-12-06)
 

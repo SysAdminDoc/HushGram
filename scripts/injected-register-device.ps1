@@ -39,6 +39,22 @@ function Invoke-HushgramAdbCommand {
         }
     }
 
+    # A client that can't reach the local ADB server never sent its command, so trying again can't
+    # repeat a device operation. The shared server missed a connect timeout once while other sessions
+    # drove their devices, and that one call ended the 0.0.24 release walk at 8 of 30.
+    for ($attempt = 1; ; $attempt++) {
+        $result = Invoke-HushgramAdbProcess -Adb $Adb -Arguments $Arguments -DeviceLease $DeviceLease
+        $unreached = $result.ExitCode -ne 0 -and
+            @($result.Output | Where-Object { $_ -cmatch '^error: cannot connect to daemon\b' }).Count -gt 0
+        if (-not $unreached -or $attempt -ge 3) { return $result }
+        Start-Sleep -Seconds (3 * $attempt)
+        Update-HushgramDeviceLease $DeviceLease
+    }
+}
+
+function Invoke-HushgramAdbProcess {
+    param([string]$Adb, [string[]]$Arguments, $DeviceLease)
+
     $process = [Diagnostics.Process]::new()
     $process.StartInfo = [Diagnostics.ProcessStartInfo]::new($Adb)
     $process.StartInfo.UseShellExecute = $false

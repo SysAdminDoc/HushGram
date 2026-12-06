@@ -256,6 +256,15 @@ class FakeAdb {
         if (command == "get-state") { System.Console.Write("FixtureAvd\r\r\nOK\r\r\n"); return 0; }
         string modePath = System.IO.Path.ChangeExtension(System.Reflection.Assembly.GetExecutingAssembly().Location, ".mode");
         string mode = System.IO.File.Exists(modePath) ? System.IO.File.ReadAllText(modePath) : "";
+        string callsPath = System.IO.Path.ChangeExtension(modePath, ".calls");
+        System.IO.File.AppendAllText(callsPath, command + "\n");
+        string refusedPath = System.IO.Path.ChangeExtension(modePath, ".refused");
+        if (mode == "daemon-always" || (mode == "daemon-once" && !System.IO.File.Exists(refusedPath))) {
+            System.IO.File.WriteAllText(refusedPath, "");
+            System.Console.Error.Write("* daemon not running; starting now at tcp:5037\r\n* daemon still not running\r\n" +
+                "error: cannot connect to daemon at tcp:5037: cannot connect to 127.0.0.1:5037\r\n");
+            return 1;
+        }
         if (mode == "failure") {
             System.Console.Write("offline\r\n");
             System.Console.Error.Write("error: device offline\r\n");
@@ -315,6 +324,31 @@ class FakeAdb {
         Assert-True ((Format-HushgramAdbFailure -Message 'Could not query fixture' -Result $nativeFailure) -ceq
             'Could not query fixture (ADB exit 93). Output: offline; error: device offline') 'Native failure formatting lost combined diagnostics.'
     } finally { [IO.File]::Delete($nativeMode) }
+    # A client that can't reach the local ADB server never sent its command, so it is tried again
+    # (0.0.24 release walk: the shared server missed a connect timeout while other sessions used it).
+    # A device's own failure is never repeated.
+    $nativeCalls = [IO.Path]::ChangeExtension($nativeMode, '.calls')
+    $nativeRefused = [IO.Path]::ChangeExtension($nativeMode, '.refused')
+    function Get-NativeCallCount { @([IO.File]::ReadAllLines($nativeCalls) | Where-Object { $_ -ceq 'get-serialno' }).Count }
+    foreach ($case in @(
+        @{ Mode='failure'; Calls=1; Exit=93 },
+        @{ Mode='daemon-once'; Calls=2; Exit=0 },
+        @{ Mode='daemon-always'; Calls=3; Exit=1 })) {
+        [IO.File]::WriteAllText($nativeMode, $case.Mode)
+        [IO.File]::WriteAllText($nativeCalls, '')
+        if ([IO.File]::Exists($nativeRefused)) { [IO.File]::Delete($nativeRefused) }
+        try {
+            $retried = Invoke-HushgramAdbCommand -Adb $nativeAdb -Arguments @('-s','SERIAL','get-serialno') -DeviceLease $deviceLease
+            Assert-True ($retried.ExitCode -eq $case.Exit -and (Get-NativeCallCount) -eq $case.Calls) `
+                "ADB mode $($case.Mode) made $(Get-NativeCallCount) calls and ended with exit $($retried.ExitCode)."
+            if ($case.Exit -eq 0) {
+                Assert-True (($retried.Stdout -join "`n") -ceq 'SERIAL') 'A retried call lost its answer.'
+            }
+        } finally {
+            [IO.File]::Delete($nativeMode)
+            if ([IO.File]::Exists($nativeRefused)) { [IO.File]::Delete($nativeRefused) }
+        }
+    }
     Confirm-HushgramDevice -Adb $nativeAdb -DeviceLease $deviceLease
 
     $emulatorLease = Enter-HushgramDeviceLease -Serial emulator-9998 -ExpectedModel FixtureDevice -ExpectedAvd FixtureAvd -Directory $leaseDirectory
