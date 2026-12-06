@@ -334,7 +334,8 @@ public class GlassPreviewSettingsTest {
 
     /**
      * #875: the sample's glass takes the color picked under Tint color, as the bar does: white for light over a dark
-     * page, black with no sheen for AMOLED black, a typed custom color, and Instagram's own while Custom has none.
+     * page, black with no sheen for AMOLED black (frosted white on a light page, #1001), a typed custom color, and
+     * Instagram's own while Custom has none.
      * A pick in the list or a color saved under it redraws the sample at once.
      */
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -366,6 +367,13 @@ public class GlassPreviewSettingsTest {
         view.draw(new Canvas(bitmap));
         assertEquals(Color.BLACK, view.pillTint());
         assertEquals("solid black with no sheen", Color.BLACK, bitmap.getPixel(x, y));
+        view.setBase(Color.WHITE);
+        assertEquals("on a light page AMOLED black is frosted white (#1001)", GlassTabBar.tint(Color.WHITE, false, 1f),
+                view.pillTint());
+        Settings.GLASS_TAB_BAR_TINT.save(GlassTint.DARK);
+        assertEquals("dark gray stays dark gray", GlassTabBar.tint(0xff1c1c1e, false, 1f), view.pillTint());
+        view.setBase(Color.BLACK);
+        Settings.GLASS_TAB_BAR_TINT.save(GlassTint.AMOLED);
 
         Settings.GLASS_TAB_BAR_TINT.save(GlassTint.CUSTOM);
         assertEquals("nothing typed, Instagram's glass", GlassTabBar.tint(Color.BLACK, false, 1f), view.pillTint());

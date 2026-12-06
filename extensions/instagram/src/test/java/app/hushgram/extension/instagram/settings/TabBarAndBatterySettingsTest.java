@@ -745,7 +745,8 @@ public class TabBarAndBatterySettingsTest {
                 "The glass takes Instagram's own colors, dark or light with its theme.",
                 "Frosted white glass whatever Instagram's theme, with the tab icons dark on it.",
                 "Dark gray glass whatever Instagram's theme, with the tab icons white on it.",
-                "A black pill with no sheen, for AMOLED screens. A lower Tint intensity lets what's behind it show through.",
+                "A black pill with no sheen, for AMOLED screens. In Instagram's light theme it turns frosted white. "
+                        + "A lower Tint intensity lets what's behind it show through.",
                 "The glass takes the accent color Android picks from your wallpaper. Android 12 and newer. Older phones "
                         + "keep Instagram's colors.",
                 "The glass takes the color you type under Custom tint color.",

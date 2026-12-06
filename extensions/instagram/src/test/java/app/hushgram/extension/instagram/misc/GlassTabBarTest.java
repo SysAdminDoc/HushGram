@@ -2126,9 +2126,10 @@ public class GlassTabBarTest {
     }
 
     /**
-     * #875: Tint color tints the glass. Light, dark and AMOLED black whatever the bar's shade, the phone's Material
-     * You accent (a deep tone of it over a dark bar, a pale one over a light), a typed custom color, and the bar's own
-     * for Instagram's colors and for Custom with nothing typed. AMOLED black is solid, with no sheen. A pick shows on
+     * #875: Tint color tints the glass. Light and dark whatever the bar's shade, AMOLED black over a dark bar and
+     * frosted white over a light one (#1001), the phone's Material You accent (a deep tone of it over a dark bar, a
+     * pale one over a light), a typed custom color, and the bar's own for Instagram's colors and for Custom with
+     * nothing typed. AMOLED black is solid, with no sheen. A pick shows on
      * the next draw, with no restart, on the standard pill and the liquid one, and paused the glass is Instagram's.
      */
     @Test
@@ -2144,11 +2145,13 @@ public class GlassTabBarTest {
                     host.frame();
                     int accent = host.activity.getColor(base == Color.BLACK
                             ? android.R.color.system_accent1_700 : android.R.color.system_accent1_200) | 0xff000000;
+                    // #1001: AMOLED black is for Instagram's dark theme, and frosted white in its light one.
+                    boolean light = base == Color.WHITE;
                     Object[][] cases = {
                             {GlassTint.INSTAGRAM, "", base},
                             {GlassTint.LIGHT, "", Color.WHITE},
                             {GlassTint.DARK, "", 0xff1c1c1e},
-                            {GlassTint.AMOLED, "", Color.BLACK},
+                            {GlassTint.AMOLED, "", light ? Color.WHITE : Color.BLACK},
                             {GlassTint.WALLPAPER, "", accent},
                             {GlassTint.CUSTOM, "#4A6B82", 0xff4a6b82},
                             {GlassTint.CUSTOM, "", base},
@@ -2158,7 +2161,7 @@ public class GlassTabBarTest {
                         Settings.GLASS_TAB_BAR_TINT.save(tint);
                         Settings.GLASS_TAB_BAR_TINT_CUSTOM.save((String) each[1]);
                         String what = (liquid ? "liquid " : "standard ") + Integer.toHexString(base) + " " + tint + " " + each[1];
-                        int expected = tint == GlassTint.AMOLED ? Color.BLACK : GlassTabBar.tint((int) each[2], false, 1f);
+                        int expected = tint == GlassTint.AMOLED && !light ? Color.BLACK : GlassTabBar.tint((int) each[2], false, 1f);
                         assertNear(what, expected, lowInThePill(host));
                         if (tint != GlassTint.INSTAGRAM && !(tint == GlassTint.CUSTOM && "".equals(each[1]))) {
                             host.capture("tint-" + (liquid ? "liquid-" : "") + (base == Color.BLACK ? "dark-" : "light-")
@@ -2215,7 +2218,8 @@ public class GlassTabBarTest {
         for (int base : new int[]{Color.BLACK, Color.WHITE}) {
             try (GlassHost host = new GlassHost(base, true, GlassHeight.STANDARD, false, false)) {
                 host.nameIcons();
-                GlassTint other = base == Color.BLACK ? GlassTint.LIGHT : GlassTint.AMOLED;
+                // Over a light bar AMOLED black turns frosted white (#1001), so dark gray is the other shade there.
+                GlassTint other = base == Color.BLACK ? GlassTint.LIGHT : GlassTint.DARK;
                 GlassTint same = base == Color.BLACK ? GlassTint.DARK : GlassTint.LIGHT;
                 int wanted = base == Color.BLACK ? 0xff0c1014 : Color.WHITE;
                 String where = base == Color.BLACK ? "dark bar" : "light bar";
@@ -2226,6 +2230,11 @@ public class GlassTabBarTest {
                 Settings.GLASS_TAB_BAR_TINT.save(same);
                 host.frame();
                 assertIcons(where + ", " + same, host, 0);
+                if (base == Color.WHITE) {
+                    Settings.GLASS_TAB_BAR_TINT.save(GlassTint.AMOLED);
+                    host.frame();
+                    assertIcons(where + ", AMOLED turned light", host, 0);
+                }
                 Settings.GLASS_TAB_BAR_TINT.save(other);
                 host.frame();
                 assertIcons(where + ", " + other + " again", host, wanted);

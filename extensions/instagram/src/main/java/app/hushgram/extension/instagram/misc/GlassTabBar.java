@@ -1689,6 +1689,14 @@ public final class GlassTabBar {
     }
 
     /**
+     * [tint] over a bar whose own color is [base]: AMOLED black is for Instagram's dark theme, so over a light bar
+     * it's the frosted white of Light, sheen included (#1001). Every other tint is what was picked.
+     */
+    public static GlassTint tintOver(@Nullable GlassTint tint, int base) {
+        return tint == GlassTint.AMOLED && !isDark(base) ? GlassTint.LIGHT : tint;
+    }
+
+    /**
      * The color the pill's glass is made from under [tint] (#875), over a bar whose own color is [base]: the bar's
      * own for Instagram's, white for light, the iPhone's dark grey for dark, black for AMOLED black, and the phone's
      * Material You accent for the wallpaper's, a deep tone of it over a dark bar and a pale one over a light bar
@@ -4027,9 +4035,12 @@ public final class GlassTabBar {
                 }
             }
 
-            /** The glass's color under Tint color now (#875), made again only when the tint, its color or the bar's changed. */
+            /**
+             * The glass's color under Tint color now (#875), made again only when the tint, its color or the bar's
+             * changed. AMOLED black over a light bar is frosted white (#1001).
+             */
             int glassNow() {
-                GlassTint tint = tintNow();
+                GlassTint tint = tintOver(tintNow(), base);
                 String custom = tint == GlassTint.CUSTOM ? Settings.GLASS_TAB_BAR_TINT_CUSTOM.get() : null;
                 if (tint != glassTint || base != glassBase || !java.util.Objects.equals(custom, glassCustom)) {
                     glassTint = tint;

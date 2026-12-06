@@ -95,16 +95,24 @@ public final class GlassPreview extends View {
         return live >= 0 ? live : Settings.GLASS_TAB_BAR_OPACITY.get();
     }
 
+    /**
+     * The tint the sample draws with: the one picked under Tint color (#875), where AMOLED black turns frosted white
+     * over a light page, as on the bar (#1001).
+     */
+    private GlassTint tint() {
+        return GlassTabBar.tintOver(GlassTabBar.tintPicked(), base);
+    }
+
     /** The color the sample's glass is made from, under the tint picked under Tint color (#875). */
     public int glass() {
-        GlassTint tint = GlassTabBar.tintPicked();
+        GlassTint tint = tint();
         return GlassTabBar.glassColor(getContext(), base, tint,
                 tint == GlassTint.CUSTOM ? Settings.GLASS_TAB_BAR_TINT_CUSTOM.get() : null);
     }
 
     /** The tint over the pill: the bar's frosted one, since nothing is drawn behind the sample to blur. */
     public int pillTint() {
-        return GlassTabBar.glassFill(glass(), GlassTabBar.tintPicked() == GlassTint.AMOLED, false, tintPercent() / 100f);
+        return GlassTabBar.glassFill(glass(), tint() == GlassTint.AMOLED, false, tintPercent() / 100f);
     }
 
     /** Whether Search sits in a circle of its own beside the pill, as the liquid look puts it. */
@@ -195,7 +203,7 @@ public final class GlassPreview extends View {
             canvas.drawPath(glassShape, paint);
             boolean dark = GlassTabBar.isDark(glass);
             // AMOLED black has no sheen, as on the bar (#875).
-            if (GlassTabBar.tintPicked() != GlassTint.AMOLED) {
+            if (tint() != GlassTint.AMOLED) {
                 // A shader is drawn at the paint color's alpha, so it starts from opaque rather than the tint's.
                 // It thins with Tint intensity as the bar's does, so the sample is even top to bottom at 0 (#875).
                 int sheen = dark ? 0x30ffffff : 0x66ffffff;
