@@ -18,7 +18,7 @@
 %1$d of them because storage is low.	%1$d із них через брак місця в пам'яті.
 %1$d people stopped following you	Від вас відписалися %1$d користувачів
 %1$d reels	%1$d Reels
-%1$d reels. Swipe again after %2$d minutes away.	%1$d Reels. Гортайте знову через %2$d хв перерви.
+%1$d reels. Swipe again after %2$d minutes away.	%1$d Reels. Гортайте через %2$d хв.
 %1$d row is left off Instagram's Settings and activity.	У меню «Налаштування та дії» в Instagram прибрано %1$d рядок.
 %1$d rows are left off Instagram's Settings and activity.	У меню «Налаштування та дії» в Instagram прибрано %1$d рядків.
 %1$d saved in lower quality than on Instagram.	%1$d збережено в нижчій якості, ніж в Instagram.
@@ -94,7 +94,7 @@
 6 lines	6 рядків
 8 dp gaps	Відступи 8 dp
 8 lines	8 рядків
-@%1$s is hidden in Home and Following	@%1$s приховано в розділах «Головна» та «Підписки»
+@%1$s is hidden in Home and Following	@%1$s приховано в Головній і Підписках
 @%1$s is in %2$d folders now	@%1$s тепер у %2$d папках
 @%1$s is in %2$s now	@%1$s тепер у папці «%2$s»
 @%s is in no folder now	@%s тепер у жодній папці
@@ -225,7 +225,7 @@ Add to channel	Додати до каналу
 Add to favorite GIFs	Додати до улюблених GIF
 Add to home screen	Додати на головний екран
 Add to story	Додати в історію
-Added %1$s. Pick it in the story text editor.	Додано %1$s. Виберіть його в редакторі тексту історії.
+Added %1$s. Pick it in the story text editor.	Додано %1$s. Виберіть у тексті історій.
 Added to Stories priority	Додано до пріоритету історій
 Added to favorite GIFs	Додано до улюблених GIF
 Adding it up…	Підрахунок…
@@ -508,15 +508,15 @@ Copy, save or hide comments.	Копіюйте, зберігайте або пр�
 Copying to the gallery	Копіювання в галерею
 Corner size	Розмір кутів
 Couldn't add up the space used.	Не вдалося підрахувати зайнятий простір.
-Couldn't change the lock. Try again.	Не вдалося змінити блокування. Спробуйте ще раз.
-Couldn't clear the download history. Try again.	Не вдалося очистити історію завантажень. Спробуйте ще раз.
+Couldn't change the lock. Try again.	Не вдалося змінити замок. Повторіть.
+Couldn't clear the download history. Try again.	Історію завантажень не очищено. Повторіть.
 Couldn't clear the online history. Try again.	Не вдалося очистити історію мережі. Спробуйте ще раз.
 Couldn't clear the profile history. Try again.	Не вдалося очистити історію профілів. Спробуйте ще раз.
-Couldn't clear the saved copies. Try again.	Не вдалося очистити збережені копії. Спробуйте ще раз.
-Couldn't clear the sent requests. Try again.	Не вдалося очистити надіслані запити. Спробуйте ще раз.
+Couldn't clear the saved copies. Try again.	Копії не очищено. Спробуйте ще раз.
+Couldn't clear the sent requests. Try again.	Запити не очищено. Спробуйте ще раз.
 Couldn't clear the story viewers. Try again.	Не вдалося очистити глядачів історій. Спробуйте ще раз.
-Couldn't clear the unfollower list. Try again.	Не вдалося очистити список тих, хто відписався. Спробуйте ще раз.
-Couldn't clear the viewing history. Try again.	Не вдалося очистити історію переглядів. Спробуйте ще раз.
+Couldn't clear the unfollower list. Try again.	Список відписок не очищено. Повторіть.
+Couldn't clear the viewing history. Try again.	Історію переглядів не очищено. Повторіть.
 Couldn't copy comment	Не вдалося скопіювати коментар
 Couldn't copy the GIF name	Не вдалося скопіювати назву GIF
 Couldn't copy the bio	Не вдалося скопіювати біо
@@ -527,15 +527,15 @@ Couldn't copy the media link	Не вдалося скопіювати посил
 Couldn't copy the username	Не вдалося скопіювати ім'я користувача
 Couldn't copy this screen	Не вдалося скопіювати цей екран
 Couldn't download the emoji. Try again.	Не вдалося завантажити емодзі. Спробуйте ще раз.
-Couldn't export HushGram settings. Try another file.	Не вдалося експортувати налаштування HushGram. Спробуйте інший файл.
+Couldn't export HushGram settings. Try another file.	Збій експорту HushGram. Інший файл.
 Couldn't find the reel you came from	Не вдалося знайти Reels, з якого ви перейшли
 Couldn't find this chat's messages.	Не вдалося знайти повідомлення цього чату.
 Couldn't finish that change. Showing what's saved.	Не вдалося завершити зміну. Показано збережений стан.
 Couldn't get the file	Не вдалося отримати файл
 Couldn't hide this account	Не вдалося приховати цей акаунт
 Couldn't load this chat	Не вдалося завантажити цей чат
-Couldn't load your emoji, so the phone's show.	Не вдалося завантажити ваші емодзі, тому показуються системні.
-Couldn't load your font. Pick it again in Layout.	Не вдалося завантажити ваш шрифт. Виберіть його знову в розділі «Макет».
+Couldn't load your emoji, so the phone's show.	Емодзі не завантажено, діють системні.
+Couldn't load your font. Pick it again in Layout.	Шрифт не завантажено. Виберіть у Макет.
 Couldn't mark as read	Не вдалося позначити як прочитане
 Couldn't open another player	Не вдалося відкрити інший програвач
 Couldn't open that one.	Не вдалося відкрити цей елемент.
@@ -544,32 +544,32 @@ Couldn't open the picture	Не вдалося відкрити зображен�
 Couldn't open the profile	Не вдалося відкрити профіль
 Couldn't open the text	Не вдалося відкрити текст
 Couldn't play this video	Не вдалося відтворити це відео
-Couldn't put back the diagnostic data. Try again.	Не вдалося відновити діагностичні дані. Спробуйте ще раз.
+Couldn't put back the diagnostic data. Try again.	Збій відновлення діагностики. Повторіть.
 Couldn't read that picture.	Не вдалося прочитати це зображення.
 Couldn't read that video.	Не вдалося прочитати це відео.
 Couldn't reply with this GIF	Не вдалося відповісти цим GIF
-Couldn't restart Instagram. Close it and open it again.	Не вдалося перезапустити Instagram. Закрийте його та відкрийте знову.
+Couldn't restart Instagram. Close it and open it again.	Збій перезапуску. Перевідкрийте Instagram.
 Couldn't save or fully restore the settings. Check the shown values and try Undo.	Не вдалося зберегти або повністю відновити налаштування. Перевірте показані значення та спробуйте «Скасувати».
 Couldn't save the PIN.	Не вдалося зберегти PIN.
 Couldn't save the call recording	Не вдалося зберегти запис виклику
 Couldn't save the chat.	Не вдалося зберегти чат.
 Couldn't save the choice	Не вдалося зберегти вибір
-Couldn't save the diagnostic report. Try again.	Не вдалося зберегти діагностичний звіт. Спробуйте ще раз.
+Couldn't save the diagnostic report. Try again.	Звіт не збережено. Спробуйте ще раз.
 Couldn't save the picture.	Не вдалося зберегти зображення.
-Couldn't save the quality. Set it in HushGram settings.	Не вдалося зберегти якість. Установіть її в налаштуваннях HushGram.
+Couldn't save the quality. Set it in HushGram settings.	Збій якості. Задайте в HushGram.
 Couldn't save the settings. The previous values were restored.	Не вдалося зберегти налаштування. Попередні значення відновлено.
 Couldn't save the video.	Не вдалося зберегти відео.
 Couldn't send	Не вдалося надіслати
 Couldn't send this GIF	Не вдалося надіслати цей GIF
 Couldn't start recording this call	Не вдалося почати запис цього виклику
 Couldn't start that. Try again.	Не вдалося запустити це. Спробуйте ще раз.
-Couldn't start the report export. Try again shortly.	Не вдалося почати експорт звіту. Спробуйте трохи згодом.
+Couldn't start the report export. Try again shortly.	Збій експорту звіту. Спробуйте пізніше.
 Couldn't translate the comment	Не вдалося перекласти коментар
 Couldn't turn HushGram back on. Try again.	Не вдалося знову ввімкнути HushGram. Спробуйте ще раз.
 Couldn't update favorite GIFs	Не вдалося оновити улюблені GIF
-Couldn't update remembered playback positions.	Не вдалося оновити запам'ятовані позиції відтворення.
-Couldn't use that file. Your settings haven't changed.	Не вдалося використати цей файл. Ваші налаштування не змінилися.
-Couldn't use that folder. Saves go where they did.	Не вдалося використати цю папку. Збереження залишаються в попередньому місці.
+Couldn't update remembered playback positions.	Не вдалося оновити позиції відео.
+Couldn't use that file. Your settings haven't changed.	Файл не підійшов. Налаштування ті самі.
+Couldn't use that folder. Saves go where they did.	Папка не підійшла. Шлях не змінився.
 Count on the heart	Лічильник на серці
 Create	Створити
 Create (+)	Створити (+)
@@ -595,9 +595,9 @@ Deletes the saved photos Instagram keeps to show again, whatever their size, and
 Descriptions behind an info button	Описи за кнопкою інформації
 Details	Деталі
 Details in a post's menu	Деталі в меню допису
-Diagnostic data cleared. Tap again to put it back.	Діагностичні дані очищено. Натисніть ще раз, щоб повернути їх.
+Diagnostic data cleared. Tap again to put it back.	Діагностику очищено. Натисніть повернути.
 Diagnostic data put back.	Діагностичні дані відновлено.
-Diagnostic report copied to the clipboard.	Діагностичний звіт скопійовано до буфера обміну.
+Diagnostic report copied to the clipboard.	Діагностичний звіт скопійовано.
 Diagnostic report saved.	Діагностичний звіт збережено.
 Didn't recognize: %1$s	Не вдалося розпізнати: %1$s
 Dim after	Приглушити через
@@ -670,9 +670,9 @@ Each video saves at the best quality Instagram offers for it.	Кожне від�
 Emoji draw as %1$s, downloaded from its maker. Restart Instagram to see a change.	Емодзі відображаються в стилі %1$s, завантаженому від розробника. Перезапустіть Instagram, щоб побачити зміни.
 Emoji draw from the emoji font file you picked. Pick it again to change the file. Restart Instagram to see a change.	Емодзі відображаються з вибраного вами файлу шрифту емодзі. Виберіть знову, щоб змінити файл. Перезапустіть Instagram, щоб побачити зміни.
 Emoji font in story text	Шрифт емодзі в тексті історій
-Emoji font saved. Emoji in story text draw in it.	Шрифт емодзі збережено. Емодзі в тексті історій відображатимуться ним.
+Emoji font saved. Emoji in story text draw in it.	Шрифт емодзі збережено для історій.
 Emoji pack	Набір емодзі
-Emoji saved. Restart Instagram to see them.	Емодзі збережено. Перезапустіть Instagram, щоб побачити їх.
+Emoji saved. Restart Instagram to see them.	Емодзі збережено. Перезапустіть Instagram.
 Emoji you type in story text draw from an emoji font file you pick. Turning it on asks for the file. Off, Instagram's emoji come back.	Емодзі, які ви вводите в тексті історій, відображаються з вибраного файлу шрифту емодзі. Увімкнення запитає файл. Коли вимкнено, повертаються емодзі Instagram.
 Empties Home on purpose, so you see the stories row and nothing under it. Profiles, Explore and Reels still show posts. Pull down on Home to refresh after changing it.	Навмисно очищає Головну, залишаючи лише рядок історій і нічого під ним. У профілях, у «Цікавому» та в Reels дописи й далі показуються. Потягніть вниз на Головній, щоб оновити після зміни.
 Empties the activity log and any kept crash that a diagnostic report would include.	Очищає журнал активності та всі збережені збої, які потрапили б до діагностичного звіту.
@@ -775,7 +775,7 @@ Follower history	Історія підписників
 Following each other	Взаємна підписка
 Follows you	Стежить за вами
 Font	Шрифт
-Font saved. Restart Instagram to see it.	Шрифт збережено. Перезапустіть Instagram, щоб побачити зміни.
+Font saved. Restart Instagram to see it.	Шрифт збережено. Перезапустіть Instagram.
 For WhatsApp, video editors such as CapCut and InShot, or a gallery or player that plays saves without sound. May lower quality.	Для WhatsApp, відеоредакторів на кшталт CapCut та InShot або галереї чи плеєра, які відтворюють збережені файли без звуку. Може знизити якість.
 For apps that show HDR with a yellow or green cast, such as Messenger. A video Instagram has at full size only in HDR is saved at its largest standard size instead.	Для програм, які показують HDR із жовтим або зеленим відтінком, наприклад Messenger. Відео, яке Instagram має в повному розмірі лише в HDR, натомість зберігається в найбільшому стандартному розмірі.
 For phones that play AV1 badly. A video Instagram has at full size only as AV1 is saved as VP9 when it has one, or at its largest H.264 size. Convert to keep the full size then converts only VP9.	Для телефонів, які погано відтворюють AV1. Відео, яке Instagram має в повному розмірі лише у форматі AV1, зберігається як VP9 (за наявності) або в найбільшому розмірі H.264. Функція «Конвертувати, щоб зберегти повний розмір» у такому разі конвертує лише VP9.
@@ -837,8 +837,8 @@ Ghost mode button on Home's header	Кнопка режиму невидимки 
 Ghost mode is off, and so is each of its switches.	Режим невидимки вимкнено, як і всі його перемикачі.
 Ghost mode is on, and so is each of its switches.	Режим невидимки ввімкнено, як і всі його перемикачі.
 Ghost mode needs at least one switch to turn.	Режиму невидимки потрібен принаймні один перемикач.
-Ghost mode partly changed. Check HushGram settings.	Режим невидимки змінено частково. Перевірте налаштування HushGram.
-Ghost mode partly changed. Check the switches below.	Режим невидимки змінено частково. Перевірте перемикачі нижче.
+Ghost mode partly changed. Check HushGram settings.	Невидимку змінено частково. Див. HushGram.
+Ghost mode partly changed. Check the switches below.	Невидимку змінено частково. Див. нижче.
 Gives Search and your messages a plain search bar and removes Meta AI's buttons, follow-up bar and inbox row. Restart Instagram to see the change.	Надає Пошуку та вашим повідомленням звичайний рядок пошуку й прибирає кнопки Meta AI, панель додаткових запитань і рядок у Вхідних. Перезапустіть Instagram, щоб побачити зміни.
 Gives a chat's top bar and message bar frosted glass and puts the back, call and video buttons on round glass circles. It shows the next time you open a chat. Needs Android 12 or newer for the blur.	Надає верхній панелі чату та панелі повідомлень ефект матового скла й розміщує кнопки «Назад», аудіодзвінка та відеодзвінка на круглих скляних колах. Запрацює під час наступного відкриття чату. Для розмиття потрібен Android 12 або новіший.
 Gives each saved photo and video the time its post went up, so your gallery sorts saves by the post instead of the day you saved them. A save that doesn't know when it was posted keeps the time it was saved.	Призначає кожному збереженому фото та відео дату публікації допису, щоб галерея сортувала збережене за часом публікації, а не за днем збереження. Якщо час публікації невідомий, залишається дата збереження.
@@ -1215,7 +1215,7 @@ Instagram picks the quality as each video plays, from your connection.	Instagram
 Instagram picks the tab bar for your account, and it can switch between the two on its own.	Instagram сам вибирає панель вкладок для вашого акаунта і може самостійно перемикатися між двома варіантами.
 Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.	Instagram встановлює будильник, щоб розбудити телефон і надіслати події використання через п'ять хвилин. Цей параметр зупиняє такий будильник. Події надішлються під час наступного використання додатка.
 Instagram settings page	Сторінка налаштувань Instagram
-Instagram stopped loading older messages.	Instagram припинив завантажувати старіші повідомлення.
+Instagram stopped loading older messages.	Instagram зупинив старі повідомлення.
 Instagram stops showing the screen that says this version is too old. A patched build doesn't update on its own, so this keeps it usable.	Instagram припиняє показувати екран із попередженням, що ця версія застаріла. Пропатчена збірка не оновлюється самостійно, тож це зберігає її працездатність.
 Instagram wakes your phone every minute or two, screen off included, only to note that it is still running. This stops that. Messages, notifications and everything you see are unaffected.	Instagram будить телефон кожну хвилину або дві, навіть із вимкненим екраном, лише щоб відзначити, що він досі працює. Цей параметр зупиняє це. На повідомлення, сповіщення та все видиме це не впливає.
 Instagram's Settings and activity screen leaves out the HushGram row while another way here opens HushGram. With every other way off, the row comes back.	Екран «Налаштування та дії» в Instagram приховує рядок HushGram, доки тут увімкнено інший спосіб відкриття HushGram. Коли всі інші способи вимкнені, рядок повертається.
@@ -1554,7 +1554,7 @@ No app here can translate it	Жоден додаток не може це пер
 No app on this phone can play this video	Жоден додаток на телефоні не може відтворити це відео
 No call rings your phone. Callers just get no answer.	Жоден дзвінок не задзвонить на вашому телефоні. Абоненти просто не отримають відповіді.
 No chat has a background picture.	Жоден чат не має фонового зображення.
-No color emoji in that file. Nothing changed.	У цьому файлі немає кольорових емодзі. Нічого не змінено.
+No color emoji in that file. Nothing changed.	Немає кольорових емодзі. Без змін.
 No direct link for this one	Для цього немає прямого посилання
 No fonts added yet. Add a .ttf or .otf file and it shows up in the story text editor alongside Instagram's fonts.	Шрифтів ще не додано. Додайте файл .ttf або .otf, і він з'явиться в редакторі тексту історій поруч зі шрифтами Instagram.
 No friends to pick yet.	Ще немає друзів для вибору.
@@ -1774,7 +1774,7 @@ Playback	Відтворення
 Playback and controls in the Reels tab.	Відтворення та керування у вкладці Reels.
 Playback didn't change	Відтворення не змінилося
 Playback quality	Якість відтворення
-Playback quality: %1$s. The next video uses it.	Якість відтворення: %1$s. Наступне відео використає її.
+Playback quality: %1$s. The next video uses it.	Якість: %1$s. Для наступних відео.
 Playback speed	Швидкість відтворення
 Playback speed, %1$s	Швидкість відтворення, %1$s
 Playing in the background	Відтворення у фоні
@@ -1889,7 +1889,7 @@ Recent unfollowers	Нещодавні відписки
 Recently seen	Нещодавно переглянуті
 Record	Запис
 Record calls	Запис викликів
-Record calls closed Instagram, so it's off now.	Запис викликів спричинив закриття Instagram, тому його вимкнено.
+Record calls closed Instagram, so it's off now.	Запис викликів викликав збій і вимк.
 Record patch activity and show errors for a bug report. Leave off during normal use.	Записувати дії патчів і показувати помилки для звіту про збій. Залишайте вимкненим за звичайного використання.
 Record this call	Записати цей виклик
 Red	Червоний
@@ -1986,8 +1986,8 @@ Reset	Скинути
 Reset the settings page header	Скинути заголовок сторінки налаштувань
 Reset to defaults	Скинути до стандартних
 Restart Instagram to apply these choices.	Перезапустіть Instagram, щоб застосувати ці параметри.
-Restart Instagram to bring Search back to your tab bar.	Перезапустіть Instagram, щоб повернути «Пошук» на панель вкладок.
-Restart Instagram to put Messages on your tab bar.	Перезапустіть Instagram, щоб додати «Повідомлення» на панель вкладок.
+Restart Instagram to bring Search back to your tab bar.	Перезапустіть для повернення Пошуку.
+Restart Instagram to put Messages on your tab bar.	Перезапустіть для вкладки Повідомлення.
 Restored %1$d settings. Kept %2$d newer choices.	Відновлено налаштувань: %1$d. Збережено новіших параметрів: %2$d.
 Restored. Your newer changes stay.	Відновлено. Нові зміни збережено.
 Resume long videos	Продовжувати довгі відео з місця зупинки
@@ -2055,7 +2055,7 @@ Saved to the gallery in lower quality because storage is low	Збережено 
 Saved to the gallery in lower quality than on Instagram	Збережено в галерею в нижчій якості, ніж в Instagram
 Saved. Restart Instagram to apply this change.	Збережено. Перезапустіть Instagram, щоб застосувати цю зміну.
 Saves aren't looked at	Збереження не враховуються
-Saves go to Movies and Pictures again.	Збережені файли знову потрапляють у Movies і Pictures.
+Saves go to Movies and Pictures again.	Збереження знову в Movies і Pictures.
 Saves go to Movies and Pictures. Pick any folder instead, a hidden one too, and every photo and video goes there.	Файли зберігаються в Movies і Pictures. Виберіть будь-яку іншу папку, зокрема приховану, і всі фото та відео зберігатимуться туди.
 Saves videos as .mkv files instead of .mp4, for galleries that show no thumbnail for VP9 or AV1 videos. Nothing is re-encoded. A video Instagram sends as one file stays .mp4.	Зберігає відео як файли .mkv замість .mp4 для галерей, які не показують мініатюри відео VP9 або AV1. Перекодування не виконується. Відео, яке Instagram надсилає одним файлом, залишається .mp4.
 Saves videos other apps can open, at full size. A video Instagram only has as VP9 or AV1 is converted to H.264 on your phone instead of saved smaller. Slower, and videos over 3 minutes or in HDR stay smaller.	Зберігає відео у форматі, який відкривають інші програми, у повному розмірі. Відео, яке Instagram має лише у VP9 або AV1, конвертується в H.264 на вашому телефоні замість збереження в меншому розмірі. Це повільніше, а відео понад 3 хвилини або в HDR залишаються меншими.
@@ -2117,12 +2117,12 @@ Sends Instagram through the HTTP proxy set below. Other apps and your phone's ow
 Sent	Надіслано
 Sent follow requests	Надіслані запити на підписку
 Sent requests cleared.	Надіслані запити очищено.
-Sent to another app. Change this in Downloads.	Надіслано до іншої програми. Змініть це в «Завантаженнях».
+Sent to another app. Change this in Downloads.	Надіслано. Змініть у Завантаженнях.
 Serif	Із засічками
 Set a PIN	Установити PIN-код
-Set a phone screen lock so HushGram can lock Instagram.	Установіть блокування екрана на телефоні, щоб HushGram міг блокувати Instagram.
-Set a phone screen lock so HushGram can lock Saved.	Установіть блокування екрана на телефоні, щоб HushGram міг блокувати «Збережене».
-Set a phone screen lock so HushGram can lock messages.	Установіть блокування екрана на телефоні, щоб HushGram міг блокувати повідомлення.
+Set a phone screen lock so HushGram can lock Instagram.	Увімкніть блокування екрана для Instagram.
+Set a phone screen lock so HushGram can lock Saved.	Увімкніть блокування екрана для Збереженого.
+Set a phone screen lock so HushGram can lock messages.	Увімкніть блокування екрана для чатів.
 Set or change the 4 to 8 digit PIN. It stays on this phone and isn't in a backup.	Задайте або змініть PIN-код від 4 до 8 цифр. Він зберігається лише на цьому телефоні й не потрапляє до резервної копії.
 Set when you patched	Задано під час патчингу
 Settings are open	Налаштування відкрито
@@ -2278,7 +2278,7 @@ Stay dim when I tap	Залишати затемнення під час нати
 Stays in while paused	Залишається під час паузи
 Stickers	Стікери
 Still loading, try again	Ще завантажується, спробуйте знову
-Still saving or exporting. Restart once it's done.	Триває збереження або експорт. Перезапустіть після завершення.
+Still saving or exporting. Restart once it's done.	Триває експорт. Перезапустіть пізніше.
 Still scroll reels from Search and Explore	Дозволити гортання Reels із Пошуку та «Цікавого»
 Still scroll reels from a profile	Дозволити гортання Reels із профілю
 Still scroll reels from a song page	Дозволити гортання Reels зі сторінки пісні
@@ -2531,9 +2531,9 @@ Tells Instagram your phone is at %1$s.	Повідомляє Instagram, що ва
 Tells Instagram your phone is at the place set below, for the location sticker, nearby places and maps. Photos keep their own places.	Повідомляє Instagram, що ваш телефон перебуває у вказаному нижче місці, для стікера геолокації, місць поруч і карт. Фотографії зберігають власні місця.
 Text in the accent color	Текст в акцентному кольорі
 Text size	Розмір тексту
-That file isn't a usable font. Emoji didn't change.	Цей файл не є придатним шрифтом. Емодзі не змінилися.
+That file isn't a usable font. Emoji didn't change.	Непридатний шрифт. Емодзі не змінилися.
 That file isn't a usable font. Nothing was added.	Цей файл не є придатним шрифтом. Нічого не додано.
-That file isn't a usable font. Yours didn't change.	Цей файл не є придатним шрифтом. Ваш шрифт не змінився.
+That file isn't a usable font. Yours didn't change.	Непридатний шрифт. Ваш не змінився.
 That isn't a color. Try #4A6B82.	Це не колір. Спробуйте #4A6B82.
 That isn't a domain. Try one like example.com.	Це не домен. Спробуйте на зразок example.com.
 That isn't a picture or video.	Це не зображення й не відео.
@@ -2632,8 +2632,8 @@ Their bio changed	Їхня біографія змінилася
 Then in Instagram's order	Далі в порядку Instagram
 There's no diagnostic data to clear.	Немає даних діагностики для очищення.
 There's no diagnostic data to put back.	Немає даних діагностики для відновлення.
-There's no file picker. Your settings haven't changed.	Немає засобу вибору файлів. Ваші налаштування не змінилися.
-These settings are locked. Ask to unlock first.	Ці налаштування заблоковані. Спочатку запросіть розблокування.
+There's no file picker. Your settings haven't changed.	Немає вибору файлів. Налаштування ті самі.
+These settings are locked. Ask to unlock first.	Налаштування закриті. Запитайте доступ.
 These settings are locked. Tap to start the %1$s wait, then they open for 10 minutes.	Ці налаштування заблоковані. Натисніть, щоб почати очікування тривалістю %1$s, після чого вони відкриються на 10 хвилин.
 These settings open at %1$s, for 10 minutes.	Ці налаштування відкриються о %1$s на 10 хвилин.
 These settings open at %1$s, for 10 minutes. Tap to stop the wait.	Ці налаштування відкриються о %1$s на 10 хвилин. Натисніть, щоб зупинити очікування.
@@ -2646,7 +2646,7 @@ This chat is locked	Цей чат заблоковано
 This chat uses the setting	Цей чат використовує налаштування
 This collection is locked	Цю добірку заблоковано
 This launcher can't add it.	Цей лаунчер не може її додати.
-This page is already at its defaults.	На цій сторінці вже встановлено стандартні значення.
+This page is already at its defaults.	Тут уже встановлено стандартні значення.
 This page is back to its defaults.	Налаштування цієї сторінки скинуто до стандартних.
 This phone has no fingerprint or face unlock to use.	На цьому телефоні немає розблокування відбитком пальця чи обличчям.
 This profile hasn't loaded its own answer yet, so this is only what Instagram keeps on the account.	Цей профіль ще не завантажив власну відповідь, тому тут лише те, що Instagram зберігає в обліковому записі.
@@ -2718,7 +2718,7 @@ Turn on Seek bar on stories to use this choice.	Увімкніть «Смуга 
 Turn on Show a story's exact time to use this choice.	Увімкніть «Показувати точний час історії», щоб скористатися цим параметром.
 Turn on Show if a profile follows you to use this choice.	Увімкніть «Показувати, чи підписаний профіль на вас», щоб скористатися цим параметром.
 Turn on Show it as a chip to use this choice.	Увімкніть «Показувати як мітку», щоб скористатися цим параметром.
-Turn on Show the Messages tab and restart.	Увімкніть «Показувати вкладку Повідомлень» і перезапустіть.
+Turn on Show the Messages tab and restart.	Увімкніть вкладку Повідомлень і перезап.
 Turn on Story ring size to use this choice.	Увімкніть «Розмір кільця історії», щоб скористатися цим параметром.
 Turn on Tap to play to use this choice.	Увімкніть «Відтворення за натисканням», щоб скористатися цим параметром.
 Turn on auto scroll	Увімкнути автопрокручування
@@ -2765,7 +2765,7 @@ Updating remembered positions...	Оновлення запам'ятованих 
 Upload quality applies to	Якість завантаження застосовується до
 Upload stories at full quality	Завантажувати історії в повній якості
 Use 4 to 8 digits.	Використовуйте від 4 до 8 цифр.
-Use Choose a folder for a path or an SD card.	Використовуйте «Вибрати папку» для шляху або SD-карти.
+Use Choose a folder for a path or an SD card.	Шлях і SD-карта у «Вибрати папку».
 Use Movies and Pictures	Використовувати Movies і Pictures
 Use as reference	Використати як зразок
 Use template	Використати шаблон
@@ -2820,7 +2820,7 @@ Voice message	Голосове повідомлення
 Volume up still raises the phone's volume, but a muted reel stays muted until you unmute it.	Кнопка гучності все одно підвищує гучність телефона, але вимкнений Reels залишається без звуку, доки ви самі не ввімкнете його.
 Wait after auto scroll	Затримка після автопрокручування
 Wait for a tap to find it	Чекати натискання для пошуку
-Wait stopped. These settings stay locked.	Очікування зупинено. Ці налаштування залишаються заблокованими.
+Wait stopped. These settings stay locked.	Очікування скасовано. Налаштування закриті.
 Waiting for the saves before it	Очікування попередніх збережень
 Was @%1$s, %2$s	Раніше @%1$s, %2$s
 Watch again in the feed	Переглянути ще раз у стрічці
@@ -2938,4 +2938,4 @@ the re-signed build fix	виправлення перепідписаної зб
 the removed advertising ID permissions	видалені дозволи рекламного ідентифікатора
 the start-up fix for x86 devices	виправлення запуску для пристроїв x86
 this sound	цей звук
-✓ Shortcut	✓ Ярлик
+✓ Shortcut	✓ Ярл.

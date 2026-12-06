@@ -18,7 +18,7 @@
 %1$d of them because storage is low.	%1$d из них из-за нехватки памяти.
 %1$d people stopped following you	От вас отписались: %1$d
 %1$d reels	%1$d Reels
-%1$d reels. Swipe again after %2$d minutes away.	%1$d Reels. Снова можно листать через %2$d мин. вне приложения.
+%1$d reels. Swipe again after %2$d minutes away.	%1$d Reels. Листайте через %2$d мин.
 %1$d row is left off Instagram's Settings and activity.	Из «Настройки и действия» в Instagram убрана %1$d строка.
 %1$d rows are left off Instagram's Settings and activity.	Из «Настройки и действия» в Instagram убрано строк: %1$d.
 %1$d saved in lower quality than on Instagram.	Сохранено в более низком качестве, чем в Instagram: %1$d.
@@ -225,7 +225,7 @@ Add to channel	Добавить в канал
 Add to favorite GIFs	Добавить в избранные GIF
 Add to home screen	Добавить на главный экран
 Add to story	Добавить в историю
-Added %1$s. Pick it in the story text editor.	Добавлен шрифт %1$s. Выберите его в текстовом редакторе историй.
+Added %1$s. Pick it in the story text editor.	Добавлен %1$s. Выберите в тексте историй.
 Added to Stories priority	Добавлено в приоритет историй
 Added to favorite GIFs	Добавлено в избранные GIF
 Adding it up…	Подсчёт…
@@ -508,15 +508,15 @@ Copy, save or hide comments.	Копируйте, сохраняйте или с�
 Copying to the gallery	Копирование в галерею
 Corner size	Скругление углов
 Couldn't add up the space used.	Не удалось подсчитать занятое место.
-Couldn't change the lock. Try again.	Не удалось изменить блокировку. Попробуйте снова.
+Couldn't change the lock. Try again.	Не удалось сменить замок. Повторите.
 Couldn't clear the download history. Try again.	Не удалось очистить историю загрузок. Попробуйте снова.
 Couldn't clear the online history. Try again.	Не удалось очистить историю в сети. Попробуйте снова.
 Couldn't clear the profile history. Try again.	Не удалось очистить историю профиля. Попробуйте снова.
-Couldn't clear the saved copies. Try again.	Не удалось удалить сохранённые копии. Попробуйте снова.
+Couldn't clear the saved copies. Try again.	Не удалось удалить копии. Повторите.
 Couldn't clear the sent requests. Try again.	Не удалось очистить запросы. Попробуйте снова.
 Couldn't clear the story viewers. Try again.	Не удалось очистить зрителей историй. Попробуйте снова.
-Couldn't clear the unfollower list. Try again.	Не удалось очистить список отписавшихся. Попробуйте снова.
-Couldn't clear the viewing history. Try again.	Не удалось очистить историю просмотров. Попробуйте снова.
+Couldn't clear the unfollower list. Try again.	Не удалось очистить отписки. Повторите.
+Couldn't clear the viewing history. Try again.	Не удалось очистить историю. Повторите.
 Couldn't copy comment	Не удалось скопировать комментарий
 Couldn't copy the GIF name	Не удалось скопировать название GIF
 Couldn't copy the bio	Не удалось скопировать описание
@@ -527,15 +527,15 @@ Couldn't copy the media link	Не удалось скопировать ссыл
 Couldn't copy the username	Не удалось скопировать имя пользователя
 Couldn't copy this screen	Не удалось скопировать экран
 Couldn't download the emoji. Try again.	Не удалось скачать эмодзи. Попробуйте снова.
-Couldn't export HushGram settings. Try another file.	Не удалось экспортировать настройки HushGram. Попробуйте другой файл.
+Couldn't export HushGram settings. Try another file.	Сбой экспорта HushGram. Другой файл.
 Couldn't find the reel you came from	Не удалось найти исходный Reels
 Couldn't find this chat's messages.	Не удалось найти сообщения этого чата.
-Couldn't finish that change. Showing what's saved.	Не удалось завершить изменение. Показаны сохранённые данные.
+Couldn't finish that change. Showing what's saved.	Сбой изменения. Показаны старые данные.
 Couldn't get the file	Не удалось получить файл
 Couldn't hide this account	Не удалось скрыть этот аккаунт
 Couldn't load this chat	Не удалось загрузить чат
 Couldn't load your emoji, so the phone's show.	Не удалось загрузить ваши эмодзи, показаны системные.
-Couldn't load your font. Pick it again in Layout.	Не удалось загрузить шрифт. Выберите его снова в разделе «Оформление».
+Couldn't load your font. Pick it again in Layout.	Шрифт не загружен. Выберите в Макет.
 Couldn't mark as read	Не удалось отметить как прочитанное
 Couldn't open another player	Не удалось открыть другой плеер
 Couldn't open that one.	Не удалось открыть.
@@ -544,32 +544,32 @@ Couldn't open the picture	Не удалось открыть изображен�
 Couldn't open the profile	Не удалось открыть профиль
 Couldn't open the text	Не удалось открыть текст
 Couldn't play this video	Не удалось воспроизвести видео
-Couldn't put back the diagnostic data. Try again.	Не удалось вернуть диагностические данные. Попробуйте снова.
+Couldn't put back the diagnostic data. Try again.	Сбой возврата диагностики. Повторите.
 Couldn't read that picture.	Не удалось прочитать изображение.
 Couldn't read that video.	Не удалось прочитать это видео.
 Couldn't reply with this GIF	Не удалось ответить этим GIF
-Couldn't restart Instagram. Close it and open it again.	Не удалось перезапустить Instagram. Закройте и откройте его снова.
+Couldn't restart Instagram. Close it and open it again.	Сбой перезапуска. Переоткройте Instagram.
 Couldn't save or fully restore the settings. Check the shown values and try Undo.	Не удалось сохранить или полностью восстановить настройки. Проверьте значения и нажмите «Отменить».
 Couldn't save the PIN.	Не удалось сохранить PIN.
 Couldn't save the call recording	Не удалось сохранить запись звонка
 Couldn't save the chat.	Не удалось сохранить чат.
 Couldn't save the choice	Не удалось сохранить выбор
-Couldn't save the diagnostic report. Try again.	Не удалось сохранить диагностический отчёт. Попробуйте снова.
+Couldn't save the diagnostic report. Try again.	Отчёт не сохранён. Попробуйте снова.
 Couldn't save the picture.	Не удалось сохранить изображение.
-Couldn't save the quality. Set it in HushGram settings.	Не удалось сохранить качество. Задайте его в настройках HushGram.
+Couldn't save the quality. Set it in HushGram settings.	Сбой качества. Задайте в HushGram.
 Couldn't save the settings. The previous values were restored.	Не удалось сохранить настройки. Восстановлены прежние значения.
 Couldn't save the video.	Не удалось сохранить видео.
 Couldn't send	Не удалось отправить
 Couldn't send this GIF	Не удалось отправить этот GIF
 Couldn't start recording this call	Не удалось начать запись звонка
 Couldn't start that. Try again.	Не удалось запустить. Попробуйте снова.
-Couldn't start the report export. Try again shortly.	Не удалось начать экспорт отчёта. Попробуйте чуть позже.
+Couldn't start the report export. Try again shortly.	Сбой экспорта отчёта. Повторите позже.
 Couldn't translate the comment	Не удалось перевести комментарий
 Couldn't turn HushGram back on. Try again.	Не удалось снова включить HushGram. Попробуйте снова.
 Couldn't update favorite GIFs	Не удалось обновить избранные GIF
-Couldn't update remembered playback positions.	Не удалось обновить сохранённые позиции воспроизведения.
-Couldn't use that file. Your settings haven't changed.	Не удалось использовать этот файл. Настройки не изменились.
-Couldn't use that folder. Saves go where they did.	Не удалось использовать эту папку. Сохранения идут в прежнюю папку.
+Couldn't update remembered playback positions.	Не удалось обновить позиции видео.
+Couldn't use that file. Your settings haven't changed.	Файл не подошёл. Настройки прежние.
+Couldn't use that folder. Saves go where they did.	Папка не подошла. Путь прежний.
 Count on the heart	Счётчик на сердечке
 Create	Создать
 Create (+)	Создать (+)
@@ -595,7 +595,7 @@ Deletes the saved photos Instagram keeps to show again, whatever their size, and
 Descriptions behind an info button	Описания за кнопкой информации
 Details	Подробности
 Details in a post's menu	Подробности в меню публикации
-Diagnostic data cleared. Tap again to put it back.	Диагностические данные очищены. Нажмите снова, чтобы вернуть их.
+Diagnostic data cleared. Tap again to put it back.	Диагностика очищена. Нажмите вернуть.
 Diagnostic data put back.	Диагностические данные восстановлены.
 Diagnostic report copied to the clipboard.	Диагностический отчёт скопирован в буфер обмена.
 Diagnostic report saved.	Диагностический отчёт сохранён.
@@ -670,9 +670,9 @@ Each video saves at the best quality Instagram offers for it.	Каждое ви�
 Emoji draw as %1$s, downloaded from its maker. Restart Instagram to see a change.	Эмодзи отображаются в стиле %1$s (загружаются от разработчика). Перезапустите Instagram, чтобы увидеть изменения.
 Emoji draw from the emoji font file you picked. Pick it again to change the file. Restart Instagram to see a change.	Эмодзи отображаются из выбранного вами файла шрифта. Выберите его снова, чтобы сменить файл. Перезапустите Instagram, чтобы увидеть изменения.
 Emoji font in story text	Шрифт эмодзи в тексте историй
-Emoji font saved. Emoji in story text draw in it.	Шрифт эмодзи сохранён. Эмодзи в тексте историй будут использовать его.
+Emoji font saved. Emoji in story text draw in it.	Шрифт эмодзи сохранён для историй.
 Emoji pack	Набор эмодзи
-Emoji saved. Restart Instagram to see them.	Эмодзи сохранены. Перезапустите Instagram, чтобы увидеть их.
+Emoji saved. Restart Instagram to see them.	Эмодзи сохранены. Перезапустите Instagram.
 Emoji you type in story text draw from an emoji font file you pick. Turning it on asks for the file. Off, Instagram's emoji come back.	Эмодзи, которые вы вводите в тексте историй, отображаются из выбранного файла шрифта. При включении потребуется выбрать файл. Если выключено, вернутся стандартные эмодзи Instagram.
 Empties Home on purpose, so you see the stories row and nothing under it. Profiles, Explore and Reels still show posts. Pull down on Home to refresh after changing it.	Намеренно очищает Главную: остаётся только ряд историй и ничего под ним. Профили, «Интересное» и Reels по-прежнему показывают публикации. После изменения потяните вниз на Главной для обновления.
 Empties the activity log and any kept crash that a diagnostic report would include.	Очищает журнал действий и сохранённые сбои, которые включаются в диагностический отчёт.
@@ -775,7 +775,7 @@ Follower history	История подписчиков
 Following each other	Взаимная подписка
 Follows you	Подписан(а) на вас
 Font	Шрифт
-Font saved. Restart Instagram to see it.	Шрифт сохранён. Перезапустите Instagram, чтобы увидеть изменения.
+Font saved. Restart Instagram to see it.	Шрифт сохранён. Перезапустите Instagram.
 For WhatsApp, video editors such as CapCut and InShot, or a gallery or player that plays saves without sound. May lower quality.	Для WhatsApp, видеоредакторов вроде CapCut и InShot, а также галерей или плееров, которые воспроизводят сохранённые видео без звука. Может снизить качество.
 For apps that show HDR with a yellow or green cast, such as Messenger. A video Instagram has at full size only in HDR is saved at its largest standard size instead.	Для приложений, которые показывают HDR с жёлтым или зелёным оттенком (например, Messenger). Видео, доступное в Instagram в максимальном качестве только в HDR, будет сохранено в наибольшем стандартном качестве.
 For phones that play AV1 badly. A video Instagram has at full size only as AV1 is saved as VP9 when it has one, or at its largest H.264 size. Convert to keep the full size then converts only VP9.	Для телефонов, которые плохо воспроизводят AV1. Видео, доступное в полном размере только в AV1, сохраняется в VP9 (если он есть) или в наибольшем размере H.264. При этом параметр «Конвертировать для сохранения полного размера» будет конвертировать только VP9.
@@ -837,8 +837,8 @@ Ghost mode button on Home's header	Кнопка «Режим призрака» 
 Ghost mode is off, and so is each of its switches.	Режим призрака и все его переключатели выключены.
 Ghost mode is on, and so is each of its switches.	Режим призрака и все его переключатели включены.
 Ghost mode needs at least one switch to turn.	Для режима призрака нужен хотя бы один переключатель.
-Ghost mode partly changed. Check HushGram settings.	Режим призрака изменён частично. Проверьте настройки HushGram.
-Ghost mode partly changed. Check the switches below.	Режим призрака изменён частично. Проверьте переключатели ниже.
+Ghost mode partly changed. Check HushGram settings.	Призрак изменён частично. См. HushGram.
+Ghost mode partly changed. Check the switches below.	Призрак изменён частично. См. ниже.
 Gives Search and your messages a plain search bar and removes Meta AI's buttons, follow-up bar and inbox row. Restart Instagram to see the change.	Возвращает обычную строку поиска в «Поиске» и «Сообщениях», убирает кнопки Meta AI, панель уточняющих запросов и строку во входящих. Перезапустите Instagram, чтобы увидеть изменения.
 Gives a chat's top bar and message bar frosted glass and puts the back, call and video buttons on round glass circles. It shows the next time you open a chat. Needs Android 12 or newer for the blur.	Делает верхнюю панель и панель сообщений в чате матовым стеклом, а кнопки «Назад», звонка и видеозвонка помещает в круглые стеклянные кнопки. Применится при следующем открытии чата. Для размытия нужен Android 12 или новее.
 Gives each saved photo and video the time its post went up, so your gallery sorts saves by the post instead of the day you saved them. A save that doesn't know when it was posted keeps the time it was saved.	Присваивает каждому сохранённому фото и видео дату публикации, чтобы галерея сортировала файлы по дате поста, а не сохранения. Если дата публикации неизвестна, используется время сохранения.
@@ -1202,7 +1202,7 @@ Instagram in pink	Розовый Instagram
 Instagram is locked	Instagram заблокирован
 Instagram isn't told which stories you watch, so you stay off their viewer lists. Replying or reacting still shows you, and stories you've watched keep showing as new.	Instagram не получает сведений о том, какие истории вы смотрите, поэтому вас нет в списках зрителей. Ответы и реакции по-прежнему выдают вас, а просмотренные истории продолжают отображаться как новые.
 Instagram keeps the screen on while Reels is open. With this on, a paused reel lets your phone's screen timeout run, and a playing one keeps it on.	Instagram не даёт экрану гаснуть, пока открыты Reels. Когда эта настройка включена, поставленный на паузу ролик позволяет экрану погаснуть по таймеру, а воспроизводимый удерживает экран включённым.
-Instagram kept crashing, so HushGram paused itself.	Instagram постоянно вылетал, поэтому HushGram приостановил работу.
+Instagram kept crashing, so HushGram paused itself.	Сбои Instagram: HushGram на паузе.
 Instagram locks as soon as you leave it or the screen turns off.	Instagram блокируется сразу, как только вы выходите из него или экран выключается.
 Instagram locks once you've been away from it for %1$s.	Instagram блокируется после того, как вы не пользовались им %1$s.
 Instagram logo on Home	Логотип Instagram на Главной
@@ -1554,7 +1554,7 @@ No app here can translate it	Нет приложения для перевода
 No app on this phone can play this video	На телефоне нет приложения для воспроизведения этого видео
 No call rings your phone. Callers just get no answer.	Звонки не поступают на ваш телефон. Звонящие просто не получают ответа.
 No chat has a background picture.	Ни у одного чата нет фонового изображения.
-No color emoji in that file. Nothing changed.	В этом файле нет цветных эмодзи. Ничего не изменилось.
+No color emoji in that file. Nothing changed.	Нет цветных эмодзи. Без изменений.
 No direct link for this one	Для этого объекта нет прямой ссылки
 No fonts added yet. Add a .ttf or .otf file and it shows up in the story text editor alongside Instagram's fonts.	Шрифты ещё не добавлены. Добавьте файл .ttf или .otf, и он появится в текстовом редакторе историй рядом со шрифтами Instagram.
 No friends to pick yet.	Пока нет друзей для выбора.
@@ -1774,7 +1774,7 @@ Playback	Воспроизведение
 Playback and controls in the Reels tab.	Воспроизведение и управление на вкладке Reels.
 Playback didn't change	Не удалось изменить воспроизведение
 Playback quality	Качество воспроизведения
-Playback quality: %1$s. The next video uses it.	Качество воспроизведения: %1$s. Будет применено к следующему видео.
+Playback quality: %1$s. The next video uses it.	Качество: %1$s. Для следующих видео.
 Playback speed	Скорость воспроизведения
 Playback speed, %1$s	Скорость воспроизведения: %1$s
 Playing in the background	Воспроизведение в фоне
@@ -1889,7 +1889,7 @@ Recent unfollowers	Недавно отписавшиеся
 Recently seen	Недавно просмотренные
 Record	Запись
 Record calls	Запись звонков
-Record calls closed Instagram, so it's off now.	«Запись звонков» вызвала сбой Instagram, поэтому теперь она выключена.
+Record calls closed Instagram, so it's off now.	Запись звонков вызвала сбой и выкл.
 Record patch activity and show errors for a bug report. Leave off during normal use.	Записывать активность патчей и показывать ошибки для отчёта. При обычном использовании оставьте выключенным.
 Record this call	Записать этот звонок
 Red	Красный
@@ -1929,7 +1929,7 @@ Refraction intensity	Интенсивность преломления
 Refresh	Обновить
 Refresh this list?	Обновить этот список?
 Regular	Обычный
-Remembered playback positions restored.	Сохранённые позиции воспроизведения восстановлены.
+Remembered playback positions restored.	Сохранённые позиции видео возвращены.
 Remembers the posts, reels, stories and profiles that come up on screen, and who posted them, newest first, on this phone only. The list shows their pictures, loaded from Instagram's image servers and kept on the phone. Turn it off and it stops at once.	Запоминает публикации, Reels, истории и профили, появлявшиеся на экране, и их авторов в порядке от новых к старым только на этом телефоне. В списке показаны их изображения, загруженные с серверов Instagram и хранящиеся на телефоне. Выключение сразу останавливает запись.
 Remembers the username, bio and profile picture of each profile you open, on this phone only, and tells you when one changed since your last visit. Pictures are copied from Instagram's image servers. Turn it off and it stops at once.	Запоминает имя пользователя, описание и фото каждого открытого профиля только на этом телефоне и сообщает, если что-то изменилось со времени последнего визита. Фото копируются с серверов Instagram. Выключение сразу останавливает запись.
 Remembers what you save while it's on, so a post, carousel page, reel or story isn't saved twice. Save all skips the pages you already have. Download again within 30 seconds to save another copy. A file you deleted or moved saves again.	Запоминает сохранённое, пока функция включена, чтобы публикация, страница карусели, Reel или история не сохранялись дважды. «Сохранить всё» пропускает уже имеющиеся страницы. Чтобы сохранить копию, скачайте снова в течение 30 секунд. Удалённый или перемещённый файл сохранится заново.
@@ -1986,8 +1986,8 @@ Reset	Сбросить
 Reset the settings page header	Сбросить шапку страницы настроек
 Reset to defaults	Сбросить по умолчанию
 Restart Instagram to apply these choices.	Перезапустите Instagram, чтобы применить эти параметры.
-Restart Instagram to bring Search back to your tab bar.	Перезапустите Instagram, чтобы вернуть «Поиск» на панель вкладок.
-Restart Instagram to put Messages on your tab bar.	Перезапустите Instagram, чтобы добавить «Сообщения» на панель вкладок.
+Restart Instagram to bring Search back to your tab bar.	Перезапустите для возврата Поиска.
+Restart Instagram to put Messages on your tab bar.	Перезапустите для вкладки Сообщения.
 Restored %1$d settings. Kept %2$d newer choices.	Восстановлено настроек: %1$d. Сохранено более новых параметров: %2$d.
 Restored. Your newer changes stay.	Восстановлено. Новые правки сохранены.
 Resume long videos	Продолжать длинные видео
@@ -2117,12 +2117,12 @@ Sends Instagram through the HTTP proxy set below. Other apps and your phone's ow
 Sent	Отправлено
 Sent follow requests	Отправленные запросы на подписку
 Sent requests cleared.	Отправленные запросы очищены.
-Sent to another app. Change this in Downloads.	Отправлено в другое приложение. Изменить можно в «Загрузках».
+Sent to another app. Change this in Downloads.	Отправлено. Измените в Загрузках.
 Serif	С засечками
 Set a PIN	Задать PIN-код
-Set a phone screen lock so HushGram can lock Instagram.	Установите блокировку экрана на телефоне, чтобы HushGram мог блокировать Instagram.
-Set a phone screen lock so HushGram can lock Saved.	Установите блокировку экрана на телефоне, чтобы HushGram мог блокировать «Сохранённое».
-Set a phone screen lock so HushGram can lock messages.	Установите блокировку экрана на телефоне, чтобы HushGram мог блокировать сообщения.
+Set a phone screen lock so HushGram can lock Instagram.	Включите блокировку экрана для Instagram.
+Set a phone screen lock so HushGram can lock Saved.	Включите блокировку экрана для Сохран.
+Set a phone screen lock so HushGram can lock messages.	Включите блокировку экрана для чатов.
 Set or change the 4 to 8 digit PIN. It stays on this phone and isn't in a backup.	Задайте или измените PIN-код от 4 до 8 цифр. Он хранится только на этом телефоне и не попадает в резервную копию.
 Set when you patched	Задаётся при патчинге
 Settings are open	Настройки открыты
@@ -2278,7 +2278,7 @@ Stay dim when I tap	Оставлять приглушёнными при наж�
 Stays in while paused	Остаётся на паузе
 Stickers	Стикеры
 Still loading, try again	Ещё загружается, попробуйте снова
-Still saving or exporting. Restart once it's done.	Идёт сохранение или экспорт. Перезапустите после завершения.
+Still saving or exporting. Restart once it's done.	Идёт экспорт. Перезапустите позже.
 Still scroll reels from Search and Explore	Пролистывать Reels из Поиска и Интересного
 Still scroll reels from a profile	Пролистывать Reels из профиля
 Still scroll reels from a song page	Пролистывать Reels со страницы трека
@@ -2531,9 +2531,9 @@ Tells Instagram your phone is at %1$s.	Сообщает Instagram, что ваш
 Tells Instagram your phone is at the place set below, for the location sticker, nearby places and maps. Photos keep their own places.	Сообщает Instagram, что телефон находится в указанном ниже месте, для наклейки геопозиции, мест рядом и карт. У фотографий сохраняется их собственная геопозиция.
 Text in the accent color	Текст в цвете акцента
 Text size	Размер текста
-That file isn't a usable font. Emoji didn't change.	Этот файл не является подходящим шрифтом. Эмодзи не изменились.
-That file isn't a usable font. Nothing was added.	Этот файл не является подходящим шрифтом. Ничего не добавлено.
-That file isn't a usable font. Yours didn't change.	Этот файл не является подходящим шрифтом. Ваш шрифт не изменился.
+That file isn't a usable font. Emoji didn't change.	Неподходящий шрифт. Эмодзи прежние.
+That file isn't a usable font. Nothing was added.	Неподходящий шрифт. Ничего не добавлено.
+That file isn't a usable font. Yours didn't change.	Неподходящий шрифт. Ваш не изменился.
 That isn't a color. Try #4A6B82.	Это не цвет. Попробуйте #4A6B82.
 That isn't a domain. Try one like example.com.	Это не домен. Попробуйте, например, example.com.
 That isn't a picture or video.	Это не изображение и не видео.
@@ -2632,8 +2632,8 @@ Their bio changed	Изменилось описание профиля
 Then in Instagram's order	Далее в порядке Instagram
 There's no diagnostic data to clear.	Нет диагностических данных для очистки.
 There's no diagnostic data to put back.	Нет диагностических данных для восстановления.
-There's no file picker. Your settings haven't changed.	Нет проводника для выбора файла. Настройки не изменились.
-These settings are locked. Ask to unlock first.	Эти настройки заблокированы. Сначала запросите разблокировку.
+There's no file picker. Your settings haven't changed.	Нет выбора файлов. Настройки прежние.
+These settings are locked. Ask to unlock first.	Настройки закрыты. Запросите доступ.
 These settings are locked. Tap to start the %1$s wait, then they open for 10 minutes.	Эти настройки заблокированы. Нажмите, чтобы начать ожидание %1$s, после чего они откроются на 10 минут.
 These settings open at %1$s, for 10 minutes.	Эти настройки откроются в %1$s на 10 минут.
 These settings open at %1$s, for 10 minutes. Tap to stop the wait.	Эти настройки откроются в %1$s на 10 минут. Нажмите, чтобы отменить ожидание.
@@ -2641,7 +2641,7 @@ They lock again at %1$s. Tap to lock them now or turn the lock off.	Они сн�
 Thicker story progress bar	Утолщённый индикатор прогресса историй
 Thickness	Толщина
 Thin line	Тонкая линия
-This button needs Search on your tab bar.	Для этой кнопки на панели вкладок должна быть вкладка «Поиск».
+This button needs Search on your tab bar.	Для кнопки нужен Поиск на панели.
 This chat is locked	Этот чат заблокирован
 This chat uses the setting	В этом чате используется настройка
 This collection is locked	Эта подборка заблокирована
@@ -2765,7 +2765,7 @@ Updating remembered positions...	Обновление сохранённых п�
 Upload quality applies to	Качество загрузки применяется к
 Upload stories at full quality	Загружать истории в полном качестве
 Use 4 to 8 digits.	Используйте от 4 до 8 цифр.
-Use Choose a folder for a path or an SD card.	Используйте «Выбрать папку», чтобы указать путь или SD-карту.
+Use Choose a folder for a path or an SD card.	Путь и SD-карта в «Выбрать папку».
 Use Movies and Pictures	Использовать Movies и Pictures
 Use as reference	Использовать как образец
 Use template	Использовать шаблон
@@ -2820,7 +2820,7 @@ Voice message	Голосовое сообщение
 Volume up still raises the phone's volume, but a muted reel stays muted until you unmute it.	Кнопка увеличения громкости по-прежнему повышает громкость телефона, но Reels без звука остаётся без звука, пока вы не включите его сами.
 Wait after auto scroll	Пауза после автопрокрутки
 Wait for a tap to find it	Искать по нажатию
-Wait stopped. These settings stay locked.	Ожидание остановлено. Эти настройки остаются заблокированными.
+Wait stopped. These settings stay locked.	Ожидание отменено. Настройки закрыты.
 Waiting for the saves before it	Ожидает предыдущих сохранений
 Was @%1$s, %2$s	Ранее @%1$s, %2$s
 Watch again in the feed	Смотреть ещё раз в ленте
@@ -2938,4 +2938,4 @@ the re-signed build fix	исправление переподписанной с
 the removed advertising ID permissions	удалённые разрешения рекламного ID
 the start-up fix for x86 devices	исправление запуска для устройств x86
 this sound	этот звук
-✓ Shortcut	✓ Ярлык
+✓ Shortcut	✓ Ярл.
