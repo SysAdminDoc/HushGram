@@ -53,7 +53,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * and two of your accounts each keep their own. Beside the key goes the gallery entry the save wrote,
  * the folder it went to, who posted and when, and when it was saved.
  *
- * <p>Only a save the gallery published is written down, never one that failed or was cancelled.
+ * <p>Only a save the gallery published is written down, never one that failed, was cancelled,
+ * or was reported as lower quality. That last case may be tried again for the requested quality.
  * Before a save is skipped the gallery is asked whether that entry is still there and still in its
  * folder, so a file you deleted or moved is forgotten and saved again. Anything that goes wrong on the
  * way answers "not saved", and the save goes ahead as it would with the switch off.

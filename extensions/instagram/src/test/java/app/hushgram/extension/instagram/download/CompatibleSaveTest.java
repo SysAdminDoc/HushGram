@@ -74,7 +74,7 @@ public class CompatibleSaveTest {
             sound("mp4a.40.42", 84_000, "xhe") + sound("mp4a.40.5", 48_000, "he"));
 
     private static final String ISSUE_11_OFF = "video/mp4 " + AV1 + " 1080x1920 1525kbps 1080p"
-            + " + audio/mp4 mp4a.40.2 0x0 64kbps";
+            + " + audio/mp4 mp4a.40.42 0x0 84kbps";
     private static final String ISSUE_11_ON = "video/mp4 avc1.64001f 720x1280 1200kbps 720p"
             + " + audio/mp4 mp4a.40.2 0x0 64kbps";
     private static final String KEPT = ", kept to files other apps can open";
@@ -167,13 +167,13 @@ public class CompatibleSaveTest {
     }
 
     @Test
-    public void theSwitchStartsOffAndKeepsTheBestPictureWithSaferSound() throws Exception {
+    public void theSwitchStartsOffAndKeepsTheBestPictureWithOriginalSound() throws Exception {
         assertFalse("the switch doesn't start off", Settings.DOWNLOAD_COMPATIBLE.get());
         assertFalse(MediaSave.compatibleSaves());
-        // Keep the S22's 1080p picture, but take AAC-LC when the manifest offers it.
+        // Keep the S22's 1080p picture and highest-bitrate original audio.
         String report = reelSave(false, new ReelSource(HD, null, MANIFEST));
         assertTrue(report, report.contains("saving the video from its DASH manifest: " + ISSUE_11_OFF
-                + ", instead of mp4 (720p)\n"));
+                + ", instead of mp4 (720p)" + XHE + "\n"));
         assertFalse(report, report.contains("other apps"));
     }
 
@@ -260,26 +260,22 @@ public class CompatibleSaveTest {
     }
 
     /** What a DASH save line adds when the sound it joins is xHE-AAC. */
-    private static final String XHE = ", the sound is xHE-AAC because the manifest offers no AAC-LC or HE-AAC, and "
-            + "some players can't play xHE-AAC";
+    private static final String XHE = ", the original sound is xHE-AAC, which some players can't play";
 
     /**
      * A 580 reel on 2026-09-28 listed eight AV1 pictures and four sound tracks, every one xHE-AAC,
-     * and its Best save kept xHE-AAC, which some players can't play (#14). With a single file beside
-     * it the save now keeps the best picture and takes that file's sound, which plays everywhere
-     * (#242). With no single file xHE-AAC is still kept, since a file some players play silent beats
-     * a silent one, and its line says so. Beside AAC-LC the save takes AAC-LC at every quality,
-     * switch on or off, and says nothing of it.
+     * and its Best save keeps xHE-AAC even beside a progressive file. Compatibility mode
+     * prefers widely supported AAC when available.
      */
     @Test
-    public void xheAacIsSavedOnlyWhenItIsTheOnlySoundAndTheLineSaysSo() throws Exception {
+    public void xheAacIsKeptUnlessCompatibilityIsRequested() throws Exception {
         String xheOnly = manifest(representation(AV1, 1080, 1920, 1_265_000, "1080p", "v1080"),
                 sound("mp4a.40.42", 39_000, "xhe39") + sound("mp4a.40.42", 120_000, "xhe120"));
-        // A single file is offered, so the best picture is kept and that file's sound taken (#242).
+        // A single file being available does not replace the original audio.
         String report = reelSave(false, new ReelSource(HD, null, xheOnly));
         assertTrue(report, report.contains("saving the video from its DASH manifest: video/mp4 " + AV1
-                + " 1080x1920 1265kbps 1080p + the sound of mp4 (720p), instead of mp4 (720p)"
-                + ", the manifest's sound being only xHE-AAC\n"));
+                + " 1080x1920 1265kbps 1080p + audio/mp4 mp4a.40.42 0x0 120kbps, instead of mp4 (720p)"
+                + XHE + "\n"));
         // With the switch on and no single file, it's still the only sound there is.
         report = reelSave(true, new ReelSource(null, null, xheOnly));
         assertTrue(report, report.contains("nothing of the video is in a format other apps can open"));
@@ -290,9 +286,9 @@ public class CompatibleSaveTest {
             for (boolean compatible : new boolean[]{false, true}) {
                 report = reelSave(compatible, new ReelSource(null, null, MANIFEST));
                 String which = quality + (compatible ? " on\n" : " off\n");
-                assertTrue(which + report, report.contains(" + audio/mp4 mp4a.40.2 0x0 64kbps, instead of nothing"));
-                assertFalse(which + report, report.contains("mp4a.40.42 0x0 84kbps, instead of"));
-                assertFalse(which + report, report.contains("xHE-AAC"));
+                String audio = compatible ? "mp4a.40.2 0x0 64kbps" : "mp4a.40.42 0x0 84kbps";
+                assertTrue(which + report, report.contains(" + audio/mp4 " + audio + ", instead of nothing"));
+                assertEquals(which + report, !compatible, report.contains(XHE));
             }
         }
     }
@@ -307,7 +303,8 @@ public class CompatibleSaveTest {
 
         report = reelSave(false, new ReelSource(null, null, LADDER));
         assertTrue(report, report.contains("saving the video from its DASH manifest: video/mp4 " + AV1 + " 720x1280 "
-                + "500kbps 480p + audio/mp4 mp4a.40.5 0x0 48kbps, instead of nothing, quality setting 480p\n"));
+                + "500kbps 480p + audio/mp4 mp4a.40.42 0x0 84kbps, instead of nothing, quality setting 480p"
+                + XHE + "\n"));
 
         Settings.DOWNLOAD_QUALITY.save(DownloadQuality.SMALLEST);
         report = reelSave(true, new ReelSource(null, null, LADDER));

@@ -219,15 +219,8 @@ final class DashSave {
             String mime = MkvJoin.wanted() ? joinMkv(videoFile, audioFile, joined, progress) : MP4;
             if (mime == null) return cancelledJoining();
             if (MP4.equals(mime)) {
-                // A converted picture is H.264, which the muxer writes.
-                boolean own = !isH264 && ownWriter(video.codecs, Build.VERSION.SDK_INT);
-                if (own) {
-                    String codec = video.codecs.startsWith("vp09") ? "VP9" : "AV1 before Android 14";
-                    MediaSave.info(() -> "joining the tracks without MediaMuxer, which can't write " + codec
-                        + " into an MP4");
-                }
-                if (!(own ? Mp4Join.join(videoFile, audioFile, joined, progress)
-                        : join(videoFile, audioFile, joined, progress))) {
+                if (!joinMp4(videoFile, audioFile, joined, isH264 ? "avc1" : video.codecs,
+                        audio == null ? "" : audio.codecs, Build.VERSION.SDK_INT, progress)) {
                     return cancelledJoining();
                 }
             }
@@ -268,6 +261,35 @@ final class DashSave {
      */
     static boolean ownWriter(String codecs, int sdk) {
         return codecs.startsWith("vp09") || (codecs.startsWith("av01") && sdk < 34);
+    }
+
+    /** Keep the original codec configuration, including xHE-AAC's audio sample description. */
+    static boolean joinMp4(File video, File audio, File out, String codecs, String audioCodecs, int sdk,
+            Downloader.Progress progress) throws IOException {
+        if (DashManifest.isXheAac(audioCodecs)) {
+            MediaSave.info(() -> "joining the tracks without MediaMuxer to preserve the original xHE-AAC sound");
+            return Mp4Join.join(video, audio, out, progress);
+        }
+        if (ownWriter(codecs, sdk)) {
+            String codec = codecs.startsWith("vp09") ? "VP9" : "AV1 before Android 14";
+            MediaSave.info(() -> "joining the tracks without MediaMuxer, which can't write " + codec
+                    + " into an MP4");
+            return Mp4Join.join(video, audio, out, progress);
+        }
+        try {
+            return join(video, audio, out, progress);
+        } catch (IOException | RuntimeException nativeFailure) {
+            if (progress.cancelled()) return false;
+            if (!codecs.startsWith("av01")) throw nativeFailure;
+            MediaSave.info(() -> "MediaMuxer could not join AV1; retrying the original tracks with the MP4 writer");
+            try {
+                // Mp4Join replaces the partial output and preserves the source av1C box verbatim.
+                return Mp4Join.join(video, audio, out, progress);
+            } catch (IOException | RuntimeException retryFailure) {
+                retryFailure.addSuppressed(nativeFailure);
+                throw retryFailure;
+            }
+        }
     }
 
     // ---------------------------------------------------------------- work files
@@ -414,7 +436,7 @@ final class DashSave {
 
         /** Waits for the sound, or fetches it now if it never started. Answers how the pair went. */
         Downloader.Result finish(Downloader.Result pictureResult, long pictureSize) {
-            ended(pictureResult);
+            ended(pictureResult, false);
             Thread running = soundThread;
             if (running != null) {
                 await(running);
@@ -424,7 +446,7 @@ final class DashSave {
                     picture.done = pictureSize;
                     picture.total = pictureSize;
                 }
-                ended(soundResult(pictureSize));
+                ended(soundResult(pictureSize), true);
             }
             synchronized (this) {
                 return failure != null ? failure : pictureResult;
@@ -454,7 +476,7 @@ final class DashSave {
 
         /** The picture's length is known, so the sound can start. Without a thread it waits its turn. */
         private void startSound(long pictureSize) {
-            Thread thread = new Thread(() -> ended(soundResult(pictureSize)), "hushgram-save-sound");
+            Thread thread = new Thread(() -> ended(soundResult(pictureSize), true), "hushgram-save-sound");
             thread.setDaemon(true);
             try {
                 thread.start();
@@ -465,12 +487,12 @@ final class DashSave {
         }
 
         /** Takes a finished track's [result]. The first real failure ends the other track. */
-        private void ended(Downloader.Result result) {
+        private void ended(Downloader.Result result, boolean soundFailed) {
             if (result.ok()) return;
             synchronized (this) {
                 // The track this pair stopped says it was cancelled, which is no news.
                 if (stopped && result.status == Downloader.Status.CANCELLED) return;
-                if (failure == null) failure = result;
+                if (failure == null) failure = soundFailed ? result.fromSoundFetch() : result;
                 stopped = true;
             }
             closeBoth();
