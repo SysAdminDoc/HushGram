@@ -227,6 +227,48 @@ public class FeedSeekBarTest {
         return bar;
     }
 
+    /**
+     * #826: a second player whose video isn't on the screen, as one still going behind a post opened from Explore,
+     * took the bar off the video showing each time it moved on, so the bar and its time came and went at once. The
+     * bar stays on the video showing now, and that player takes it once its video shows.
+     */
+    @Test
+    public void aPlayerWhoseVideoIsntShowingLeavesTheBarWhereItIs() {
+        Settings.FEED_SEEK_BAR.save(true);
+        Settings.FEED_SEEK_TIME.save(true);
+        Object behind = new Object();
+        FrameLayout hidden = new FrameLayout(controller.get());
+        View behindVideo = new View(controller.get());
+        hidden.addView(behindVideo, new FrameLayout.LayoutParams(720, 400));
+        hidden.setVisibility(View.GONE);
+        feed.addView(hidden, new LinearLayout.LayoutParams(720, 400));
+        stand.plays(behind, behindVideo);
+        idle();
+        FeedSeekBar.progress(player, 3000, 15000);
+        tick();
+        SeekBar shown = bar();
+        TextView time = FeedSeekBar.timeForTests();
+        assertNotNull("the time shows", time);
+        for (int i = 0; i < 4; i++) {
+            FeedSeekBar.progress(behind, 1000 * i, 9000);
+            assertSame("step " + i + ": the bar stays", shown, FeedSeekBar.barForTests());
+            assertSame(first, shown.getParent());
+            assertEquals(View.VISIBLE, shown.getVisibility());
+            assertSame("and its time", time, FeedSeekBar.timeForTests());
+            FeedSeekBar.progress(player, 3000 + 250 * i, 15000);
+            tick();
+            assertSame(shown, FeedSeekBar.barForTests());
+        }
+        assertTrue(HookStatus.report().toString().contains(FeedSeekBar.OFF_SCREEN_PASSED));
+
+        hidden.setVisibility(View.VISIBLE);
+        first.setVisibility(View.GONE);
+        idle();
+        FeedSeekBar.progress(behind, 5000, 9000);
+        tick();
+        assertSame("once its video shows, the other player has the bar", hidden, bar().getParent());
+    }
+
     @Test
     public void offToStartAddsNothing() {
         FeedSeekBar.progress(player, 3000, 15000);

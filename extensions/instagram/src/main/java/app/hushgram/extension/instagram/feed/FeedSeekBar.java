@@ -98,6 +98,8 @@ public final class FeedSeekBar {
     static final String COUNT_TOGGLES = "feed seek bar toggles";
     static final String COUNT_TIME_FLIPS = "feed seek time flips";
     static final String SONG_LEFT_BARE = "songs on photo posts left without a bar";
+    /** Counted when a player whose video isn't on the screen moved on and the bar stayed on the one showing (#826). */
+    static final String OFF_SCREEN_PASSED = "players off the screen passed over";
     /** Instagram's countdowns kept hidden by Hide Instagram's countdown (#788), and the hook that does it. */
     static final String COUNTDOWNS_HIDDEN = "Instagram countdowns hidden";
     static final String COUNTDOWN_HOOK = "feed countdown";
@@ -301,6 +303,12 @@ public final class FeedSeekBar {
             Overlay overlay = current;
             if (overlay == null || overlay.removed || overlay.player.get() != player) {
                 if (player == null || !active()) return;
+                // A player whose video isn't on the screen, as one still going behind a post opened from Explore,
+                // leaves the bar on the video showing, which it took away each time it moved on (#826).
+                if (overlay != null && !overlay.removed && overlay.showing() && !showing(player)) {
+                    HookStatus.counted(FamilyNames.FEED_SEEK_BAR, OFF_SCREEN_PASSED);
+                    return;
+                }
                 if (overlay != null) overlay.remove();
                 overlay = new Overlay(player);
                 current = overlay;
@@ -312,6 +320,19 @@ public final class FeedSeekBar {
             overlay.update(player);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FEED_SEEK_BAR, HOOK, failure);
+        }
+    }
+
+    /**
+     * Whether [player]'s video, the frame holding its cover, shows now: in a window, it and every view over it
+     * visible. False when it can't be told.
+     */
+    private static boolean showing(Object player) {
+        try {
+            View view = feed.view(player);
+            return view != null && view.getParent() instanceof View && ((View) view.getParent()).isShown();
+        } catch (Throwable unread) {
+            return false;
         }
     }
 
@@ -411,6 +432,12 @@ public final class FeedSeekBar {
         void fed(int position, int duration) {
             this.position = position;
             this.duration = duration;
+        }
+
+        /** Whether this bar shows on its video now. */
+        boolean showing() {
+            GlassSeekBar seek = bar;
+            return seek != null && seek.getParent() != null && seek.getVisibility() == View.VISIBLE && seek.isShown();
         }
 
         @Override
