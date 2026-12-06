@@ -416,6 +416,35 @@ try {
     Assert-PlanContent $inboxDestination $document $true 'Exact inbox semantic scaffold'
     $button.SetAttribute('text','Cover')
     Assert-PlanContent $inboxDestination $document $false 'Labeled control cannot use scaffold allowance'
+    # A chat whose last message is your own reads "name, Sent <day>" with no preview, beside the
+    # same contentless Button. That two-part description counts only when its row puts both parts
+    # on screen as text (emulator release walk 2026-12-06, capture-0008).
+    function Get-TwoPartInboxDocument([string[]]$RowTexts, [string]$TextVisible = 'true') {
+        $document=Get-NativePlanDocument $inboxDestination
+        $thread=$document.SelectSingleNode('//node[@content-desc="Test account, message preview, 3d"]')
+        $thread.SetAttribute('content-desc','Test account, Sent Thursday')
+        $row=$document.CreateElement('node')
+        foreach($attribute in @('package','visible-to-user','enabled','bounds')) { $row.SetAttribute($attribute,$thread.GetAttribute($attribute)) }
+        $row.SetAttribute('class','android.view.View')
+        [void]$thread.ParentNode.AppendChild($row); [void]$row.AppendChild($thread)
+        $line=0
+        foreach($text in $RowTexts) {
+            $fragment=$document.CreateDocumentFragment()
+            $fragment.InnerXml=Get-PlanNode -Class 'android.widget.TextView' -Text $text -Visible $TextVisible -Bounds ('[180,{0}][400,{1}]' -f (300 + 40 * $line), (340 + 40 * $line))
+            [void]$row.AppendChild($fragment)
+            $line++
+        }
+        $fragment=$document.CreateDocumentFragment()
+        $fragment.InnerXml=Get-PlanNode -Class 'android.widget.Button' -Bounds $thread.GetAttribute('bounds')
+        $fragment.FirstChild.SetAttribute('clickable','false'); $fragment.FirstChild.SetAttribute('scrollable','false')
+        [void]$row.AppendChild($fragment)
+        return ,$document
+    }
+    Assert-PlanContent $inboxDestination (Get-TwoPartInboxDocument @('Test account','Sent Thursday')) $true 'Two-part thread whose row shows both parts'
+    Assert-PlanContent $inboxDestination (Get-TwoPartInboxDocument @()) $false 'Two-part thread with no row text'
+    Assert-PlanContent $inboxDestination (Get-TwoPartInboxDocument @('Test account')) $false 'Two-part thread whose row shows only the name'
+    Assert-PlanContent $inboxDestination (Get-TwoPartInboxDocument @('Other account','Sent Thursday')) $false 'Two-part thread whose row shows another name'
+    Assert-PlanContent $inboxDestination (Get-TwoPartInboxDocument @('Test account','Sent Thursday') 'false') $false 'Two-part thread whose row text is off screen'
     # Loaded Explore draws an anonymous ComposeView, holding one contentless View of the same
     # bounds, above refreshable_container (cold-control walk 8a838eb8 capture-0004).
     $exploreDestination=$all | Where-Object id -CEQ 'explore'

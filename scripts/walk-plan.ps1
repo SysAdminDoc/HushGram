@@ -147,6 +147,22 @@ function Read-WalkUiDocument {
     return ,$document
 }
 
+# An inbox thread's composite description is name, preview and time. A chat whose last message
+# is your own reads "name, Sent Thursday" with no preview (emulator release walk 2026-12-06), so
+# that two-part form counts only when its row holds both parts as TextViews in $Shown.
+function Test-WalkInboxThreadLabel([Xml.XmlNode]$Node, [Collections.Generic.HashSet[Xml.XmlNode]]$Shown) {
+    $threadLabel = [string]$Node.GetAttribute('content-desc')
+    if ($threadLabel -match '^[^,]+,\s*[^,]+,\s*\S') { return $true }
+    if ($threadLabel -notmatch '^([^,]+),\s*([^,]*\S)$') { return $false }
+    $labelParts = @($Matches[1].Trim(), $Matches[2].Trim())
+    $threadRow = $Node.ParentNode
+    if ($null -eq $Shown -or $null -eq $threadRow -or $threadRow.Name -cne 'node') { return $false }
+    $rowTexts = @($threadRow.SelectNodes('.//node') | Where-Object {
+        $Shown.Contains($_) -and $_.GetAttribute('class') -ceq 'android.widget.TextView'
+    } | ForEach-Object { ([string]$_.GetAttribute('text')).Trim() })
+    return ($rowTexts -ccontains $labelParts[0]) -and ($rowTexts -ccontains $labelParts[1])
+}
+
 function Test-WalkNodeUncovered {
     param([Xml.XmlNode]$Node, [Collections.Generic.HashSet[Xml.XmlNode]]$Visible,
         [Collections.Generic.Dictionary[Xml.XmlNode,object]]$Geometry, $TargetArea)
@@ -260,7 +276,7 @@ function Test-WalkNodeUncovered {
             return @($parent.SelectNodes('./node') | Where-Object {
                 $_.GetAttribute('class') -ceq 'android.view.View' -and
                 $_.GetAttribute('bounds') -ceq $Candidate.GetAttribute('bounds') -and
-                $_.GetAttribute('content-desc') -match '^[^,]+,\s*[^,]+,\s*\S'
+                (Test-WalkInboxThreadLabel $_ $Visible)
             }).Count -eq 1
         }
         $parents = @{
@@ -622,10 +638,18 @@ function Test-WalkDestinationContent {
                         $_.ParentNode.GetAttribute('resource-id') -ceq "${Package}:id/list_container" -and
                         $_.SelectNodes("./node[@class='androidx.compose.ui.platform.ComposeView']").Count -eq 1 })
                 }
+                # The thread's description node spans its row with no drawing order, so it counts
+                # as covering the row's own TextViews. The description must be uncovered; its
+                # two-part form is corroborated by TextViews that are only on screen (2026-12-06).
+                $drawnSet = $null
+                if ($threadLists.Count) {
+                    $drawnSet = [Collections.Generic.HashSet[Xml.XmlNode]]::new()
+                    foreach ($drawnNode in @(Get-WalkVisibleNodes -Document $Document -GeometryOnly)) { [void]$drawnSet.Add($drawnNode) }
+                }
                 foreach ($list in $threadLists) {
                     $hasContent = $hasContent -or @(Get-WalkDescendant $list | Where-Object {
-                        $_.GetAttribute('content-desc') -match '^[^,]+,\s*[^,]+,\s*\S' -and
-                        $_.SelectNodes("ancestor::node[@resource-id='${Package}:id/cf_hub_recycler_view' or @resource-id='${Package}:id/pog_root_view']").Count -eq 0
+                        $_.SelectNodes("ancestor::node[@resource-id='${Package}:id/cf_hub_recycler_view' or @resource-id='${Package}:id/pog_root_view']").Count -eq 0 -and
+                        (Test-WalkInboxThreadLabel $_ $drawnSet)
                     }).Count -gt 0
                 }
             }

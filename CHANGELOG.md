@@ -81,6 +81,7 @@ Every HushGram release, newest first.
 * HushGram's own timers, like the full screen video slider and the feed seek bar, now rest while Instagram is in the background or the screen is off. Downloads and Background play still finish. Diagnostics gets a Background work part. Reported in #890.
 * Tab bar now says that `Tab order` and `Show the Activity tab` come with the `Hide the Reels tab` patch when your build doesn't have it. Asked for in #971.
 * `Export HushGram settings` and `Import HushGram settings` now sit on the main page of HushGram settings, near the bottom, instead of inside a category. Asked for in #984.
+* **Tooling:** The release walk now accepts a Messages thread whose last message is your own, which Instagram labels with only the name and the "Sent" time, when both parts show in that row.
 
 ## 0.0.24 (2026-12-06)
 
