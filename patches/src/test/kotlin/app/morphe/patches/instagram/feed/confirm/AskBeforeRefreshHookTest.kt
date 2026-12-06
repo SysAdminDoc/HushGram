@@ -303,19 +303,19 @@ class AskBeforeRefreshHookTest {
         val tapped = retaps.single()
         val code = tapped.implementation!!.instructions.toList()
         assertEquals(label, 1, code.count { it.calls(RETAP) })
-        val at = code.indexOfFirst { it.calls(RETAP) }
-        val ask = code[at] as FiveRegisterInstruction
+        val retapAt = code.indexOfFirst { it.calls(RETAP) }
+        val ask = code[retapAt] as FiveRegisterInstruction
         val button = tapped.localRegisterCount()
         assertEquals("$label: with the button and the fragment", listOf(button, button + 1), listOf(ask.registerC, ask.registerD))
         assertEquals(label, listOf(Opcode.MOVE_RESULT, Opcode.IF_NEZ, Opcode.RETURN_VOID, Opcode.INVOKE_INTERFACE),
-            code.subList(at + 1, at + 5).map { it.opcode })
-        val answer = (code[at + 1] as OneRegisterInstruction).registerA
-        assertEquals("$label: the answer is what's checked", answer, (code[at + 2] as OneRegisterInstruction).registerA)
+            code.subList(retapAt + 1, retapAt + 5).map { it.opcode })
+        val answer = (code[retapAt + 1] as OneRegisterInstruction).registerA
+        assertEquals("$label: the answer is what's checked", answer, (code[retapAt + 2] as OneRegisterInstruction).registerA)
         assertTrue("$label: in a local", answer < button)
-        assertEquals("$label: a yes goes on to the call", at + 4, (code[at + 2] as BuilderOffsetInstruction).target.location.index)
-        val top = (code[at + 4] as ReferenceInstruction).reference.toString()
+        assertEquals("$label: a yes goes on to the call", retapAt + 4, (code[retapAt + 2] as BuilderOffsetInstruction).target.location.index)
+        val top = (code[retapAt + 4] as ReferenceInstruction).reference.toString()
         assertTrue("$label: the call is one Home answers", top.substringBefore("->") in homes.flatMap { it.interfaces })
-        assertTrue("$label: the call doesn't read the answer", answer != (code[at + 4] as FiveRegisterInstruction).registerC)
+        assertTrue("$label: the call doesn't read the answer", answer != (code[retapAt + 4] as FiveRegisterInstruction).registerC)
         val tab = (context.stub(TAB_OF).implementation!!.instructions.toList()[1] as ReferenceInstruction).reference.toString()
         assertEquals("$label: the tab comes off that button", tapped.definingClass, tab.substringBefore("->"))
         assertTabStub(context, tab, label)
