@@ -397,6 +397,12 @@ once-call Lapp/hushgram/extension/instagram/direct/KeepInChat;->messageRead(Ljav
 # a message read back from the cache can't be told apart from a real Keep in chat one; twice or
 # elsewhere, it isn't the hook.
 once-call Lapp/hushgram/extension/instagram/direct/KeepInChat;->storedViewMode(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/String; in static (L*;L*;)V holding view_mode seen_count url_expire_at_secs expiring_media_action_summary seen_user_ids
+# And every reply's quote of a message passes through KeepInChat.quoteRead() as its reader returns
+# it (01t5.A00 on 457, the static call the message parser makes after "replied_to_message", which
+# parses the quote, then works out its times with Long.parseLong and TimeUnit.toMillis under a lock),
+# so a quoted view once photo or video gets the mode it came with back (#1041). Left out, a reply
+# quoting a kept view once photo shows an empty box; not before each return, it isn't the hook.
+once-call Lapp/hushgram/extension/instagram/direct/KeepInChat;->quoteRead(Ljava/lang/Object;)Ljava/lang/Object; in static (LX/*;)LX/*; sites returns holding Ljava/lang/Long;->parseLong(Ljava/lang/String;)J Ljava/util/concurrent/TimeUnit;->toMillis(J)J LX/*;->parseFromJsonParser(LX/*;)Ljava/lang/Object;
 # Allow screenshots hands every Window.setFlags and Window.addFlags call outside the extension to
 # ScreenshotBlock's stand-ins, which leave FLAG_SECURE off while the switch is on, and asks
 # ScreenshotBlock.lift() first in the secure window helper's (window, reason) mark (04Bs.A01 on 450),

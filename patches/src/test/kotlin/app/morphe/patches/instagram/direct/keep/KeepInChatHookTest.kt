@@ -15,12 +15,14 @@ import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -32,10 +34,14 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10t
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21t
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22c
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
 import org.junit.Assert.assertEquals
@@ -59,9 +65,11 @@ class KeepInChatHookTest {
         assertTrue("viewMode is not in the extension: $declared", VIEW_MODE_HOOK.substringAfter("->") in declared)
         assertTrue("messageRead is not in the extension: $declared", MESSAGE_HOOK.substringAfter("->") in declared)
         assertTrue("storedViewMode is not in the extension: $declared", SAVE_HOOK.substringAfter("->") in declared)
+        assertTrue("quoteRead is not in the extension: $declared", QUOTE_HOOK.substringAfter("->") in declared)
         for (stub in listOf("sentByYou(Ljava/lang/Object;)Z", "senderId(Ljava/lang/Object;)Ljava/lang/String;",
             "viewerId(Ljava/lang/Object;)Ljava/lang/String;", "visualMedia(Ljava/lang/Object;)Ljava/lang/Object;",
-            "itemMedia(Ljava/lang/Object;)Ljava/lang/Object;", "setViewMode(Ljava/lang/Object;Ljava/lang/String;)V")) {
+            "itemMedia(Ljava/lang/Object;)Ljava/lang/Object;", "setViewMode(Ljava/lang/Object;Ljava/lang/String;)V",
+            "linkExpired(Ljava/lang/Object;)Z", "picture(Ljava/lang/Object;)Ljava/lang/Object;", "quotedMedia(Ljava/lang/Object;I)Ljava/lang/Object;")) {
             assertTrue("$stub is not in the extension: $declared", stub in declared)
         }
     }
@@ -256,16 +264,24 @@ class KeepInChatHookTest {
                         next = found.superclass
                     }
                 }
+                // The reply's quote the message holds, whose class has the quote's reader and its two media (#1041).
+                val looked = PatchContexts.of(kept.distinctBy { it.type })
+                kept += FixtureDex.classes(bundle, setOf(looked.findQuoteField(looked.findMessageParser()).type)).values
                 val context = PatchContexts.of(kept.distinctBy { it.type } + ExtensionDex.classDef(KEEP_IN_CHAT))
                 val (parse, store) = context.findViewModeStore()
                 val sent = context.findSentMessage(parse, store)
                 val (writer, read) = context.findViewModeWrite(parse, store)
+                val picture = context.findKeptPicture(parse, sent.mediaClass)
+                val quote = context.findQuoteReader(sent.parse, sent.mediaClass)
                 keepViewModeInChat(parse, store)
                 context.keepSentMediaAsSent(sent)
                 keepServerViewModeInCache(writer, read)
+                context.giveBackWhatCantShow(picture, quote)
                 assertMessageHooked(bundle.name, context, sent.parse.definingClass, sent)
                 assertStubs(bundle.name, context, sent)
                 assertSaved(bundle.name, context, parse.definingClass)
+                assertPictureStubs(bundle.name, context, picture, quote)
+                assertQuoteHooked(bundle.name, quote)
                 assertEquals("${bundle.name}: the sender field", "Ljava/lang/String;", sent.sender.type)
                 assertEquals("${bundle.name}: the account field", USER_SESSION, sent.session.type)
                 assertEquals("${bundle.name}: the media class read", media, sent.mediaClass)
@@ -273,6 +289,85 @@ class KeepInChatHookTest {
             }
         }
         assertTrue("no fixture of a declared build", checked > 0)
+    }
+
+    /**
+     * #1041: the stubs that tell a kept photo can't show any more read the picture field and call
+     * the media's own link check, the quote stub reads the quote's two media, and the quote's reader
+     * hands back every quote through the extension, a branch onto its return included.
+     */
+    @Test
+    fun aPictureThatCantShowAndAReplysQuoteGoThroughTheExtension() {
+        val context = PatchContexts.of(quoteStandIns())
+        val picture = context.findKeptPicture(context.mutableClassDefBy(PICTURE_PARSER).methods.single(), PICTURE_MEDIA)
+        val quote = context.findQuoteReader(context.mutableClassDefBy(QUOTE_PARSER).methods.single(), PICTURE_MEDIA)
+        assertEquals("the quote class", QUOTE, quote.quoteClass)
+        context.giveBackWhatCantShow(picture, quote)
+        assertPictureStubs("stand-in", context, picture, quote)
+        assertQuoteHooked("stand-in", quote)
+        val code = quote.reader.instructions()
+        val call = code.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == QUOTE_HOOK }
+        val branch = code.first { it.opcode == Opcode.IF_EQZ } as BuilderOffsetInstruction
+        assertEquals("the branch onto the return lands on the call", call, branch.target.location.index)
+    }
+
+    @Test
+    fun aPictureOrQuoteItCantTellApartFailsThePatch() {
+        refusesQuote("is Lfixture/Other;, not", quoteStandIns(pictureType = "Lfixture/Other;"))
+        refusesQuote("isn't a Long", quoteStandIns(expiryType = "Ljava/lang/String;"))
+        refusesQuote("link runs out, found 0", quoteStandIns(clock = false))
+        refusesQuote("isn't public", quoteStandIns(checkPublic = false))
+        refusesQuote("holds 1 photo or video media, not two", quoteStandIns(quoteMedia = 1))
+        refusesQuote("doesn't load \"replied_to_message\" once", quoteStandIns(quoteKey = false))
+        refusesQuote("quote before its store, found 0", quoteStandIns(quoteRead = false))
+    }
+
+    /** The patch refuses the picture or quote finders for the reason given, and nothing has changed. */
+    private fun refusesQuote(reason: String, classes: List<ClassDef>) {
+        val context = PatchContexts.of(classes)
+        val before = classes.associate { it.type to it.methods.map { method -> method.instructions().map(::text) } }
+        val refusal = assertThrows(PatchException::class.java) {
+            val picture = context.findKeptPicture(context.mutableClassDefBy(PICTURE_PARSER).methods.single(), PICTURE_MEDIA)
+            val quote = context.findQuoteReader(context.mutableClassDefBy(QUOTE_PARSER).methods.single(), PICTURE_MEDIA)
+            context.giveBackWhatCantShow(picture, quote)
+        }
+        assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))
+        for (classDef in classes) {
+            val after = context.mutableClassDefBy(classDef.type).methods.map { method -> method.instructions().map(::text) }
+            assertEquals("${classDef.type} changed", before.getValue(classDef.type), after)
+        }
+    }
+
+    /** linkExpired calls the media's link check, picture reads its picture, quotedMedia reads the quote's two media. */
+    private fun assertPictureStubs(what: String, context: BytecodePatchContext, picture: KeptPicture, quote: QuoteReader) {
+        val extension = context.mutableClassDefBy(KEEP_IN_CHAT)
+        fun body(name: String) = extension.methods.single { it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) }.instructions()
+        fun refers(name: String, opcode: Opcode, to: String) = body(name).any { it.opcode == opcode && (it as ReferenceInstruction).reference.toString() == to }
+        assertTrue("$what: linkExpired", refers("linkExpired", Opcode.INVOKE_VIRTUAL, "${picture.expired}"))
+        assertTrue("$what: linkExpired's cast", refers("linkExpired", Opcode.CHECK_CAST, picture.mediaClass))
+        assertTrue("$what: picture", refers("picture", Opcode.IGET_OBJECT, "${picture.picture}"))
+        assertEquals("$what: the picture's type", "Lcom/instagram/feed/media/Media;", picture.picture.type)
+        assertEquals("$what: the quote's media", 2, quote.media.distinct().size)
+        for (media in quote.media) assertTrue("$what: quotedMedia reads $media", refers("quotedMedia", Opcode.IGET_OBJECT, "$media"))
+        assertTrue("$what: quotedMedia's cast", refers("quotedMedia", Opcode.CHECK_CAST, quote.quoteClass))
+    }
+
+    /** Every return-object of the quote's reader comes right after the hook's call, its answer and a cast back to the quote. */
+    private fun assertQuoteHooked(what: String, quote: QuoteReader) {
+        val code = quote.reader.instructions()
+        val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
+        assertTrue("$what: the reader returns", returns.isNotEmpty())
+        assertEquals("$what: one call per return", returns.size,
+            code.count { (it as? ReferenceInstruction)?.reference?.toString() == QUOTE_HOOK })
+        for (at in returns) {
+            val returned = (code[at] as OneRegisterInstruction).registerA
+            assertEquals("$what: the cast", Opcode.CHECK_CAST, code[at - 1].opcode)
+            assertEquals("$what: the cast's type", quote.reader.returnType, (code[at - 1] as ReferenceInstruction).reference.toString())
+            assertEquals("$what: the answer", Opcode.MOVE_RESULT_OBJECT, code[at - 2].opcode)
+            assertEquals("$what: the answer's register", returned, (code[at - 2] as OneRegisterInstruction).registerA)
+            assertEquals("$what: the call", QUOTE_HOOK, (code[at - 3] as ReferenceInstruction).reference.toString())
+            assertEquals("$what: the call's register", returned, (code[at - 3] as RegisterRangeInstruction).startRegister)
+        }
     }
 
     /** The patch refuses for the reason given, and hooks no message. */
@@ -451,7 +546,78 @@ class KeepInChatHookTest {
         emptyList(),
     )
 
+    /**
+     * Shaped like 457's: a media parser storing the link's end after "url_expire_at_secs" and the
+     * picture after "media" into the media it builds, whose class checks the link's end against the
+     * clock, and a message parser reading a reply's quote with a static call between
+     * "replied_to_message" and its store. The quote's reader branches onto its one return.
+     */
+    private fun quoteStandIns(
+        pictureType: String = "Lcom/instagram/feed/media/Media;",
+        expiryType: String = "Ljava/lang/Long;",
+        clock: Boolean = true,
+        checkPublic: Boolean = true,
+        quoteMedia: Int = 2,
+        quoteKey: Boolean = true,
+        quoteRead: Boolean = true,
+    ): List<ClassDef> {
+        val expiry = ImmutableFieldReference(PICTURE_MEDIA, "expires", expiryType)
+        val parse = listOf<Instruction>(
+            ImmutableInstruction21c(Opcode.NEW_INSTANCE, 2, ImmutableTypeReference(PICTURE_MEDIA)),
+            ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(EXPIRY_KEY)),
+            ImmutableInstruction22c(Opcode.IPUT_OBJECT, 1, 2, expiry),
+            ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(PICTURE_KEY)),
+            ImmutableInstruction22c(Opcode.IPUT_OBJECT, 1, 2, ImmutableFieldReference(PICTURE_MEDIA, "picture", pictureType)),
+            ImmutableInstruction11x(Opcode.RETURN_OBJECT, 2),
+        )
+        val check = mutableListOf<Instruction>(ImmutableInstruction22c(Opcode.IGET_OBJECT, 0, 1, expiry))
+        if (clock) check += ImmutableInstruction35c(Opcode.INVOKE_STATIC, 0, 0, 0, 0, 0, 0,
+            ImmutableMethodReference("Ljava/lang/System;", "currentTimeMillis", emptyList(), "J"))
+        check += ImmutableInstruction11n(Opcode.CONST_4, 0, 0)
+        check += ImmutableInstruction11x(Opcode.RETURN, 0)
+        val media = ImmutableClassDef(PICTURE_MEDIA, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, listOf(
+            ImmutableMethod(PICTURE_MEDIA, "expired", emptyList(), "Z",
+                if (checkPublic) AccessFlags.PUBLIC.value or AccessFlags.FINAL.value else AccessFlags.PRIVATE.value, null, null,
+                ImmutableMethodImplementation(2, check, null, null)),
+        ))
+        val pictureParser = ImmutableClassDef(PICTURE_PARSER, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, listOf(
+            ImmutableMethod(PICTURE_PARSER, "parse", listOf(ImmutableMethodParameter("Lfixture/Reader;", null, null)), "Ljava/lang/Object;",
+                AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, ImmutableMethodImplementation(4, parse, null, null)),
+        ))
+        val read = ImmutableMethodReference(QUOTE, "read", listOf("Lfixture/Reader;"), QUOTE)
+        val message = mutableListOf<Instruction>(ImmutableInstruction21c(Opcode.NEW_INSTANCE, 2, ImmutableTypeReference(MESSAGE)))
+        if (quoteKey) message += ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(QUOTE_KEY))
+        if (quoteRead) {
+            message += ImmutableInstruction35c(Opcode.INVOKE_STATIC, 1, 3, 0, 0, 0, 0, read)
+            message += ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1)
+        }
+        message += ImmutableInstruction22c(Opcode.IPUT_OBJECT, 1, 2, ImmutableFieldReference(MESSAGE, "quote", QUOTE))
+        message += ImmutableInstruction11x(Opcode.RETURN_OBJECT, 2)
+        val messageParser = ImmutableClassDef(QUOTE_PARSER, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, listOf(
+            ImmutableMethod(QUOTE_PARSER, "parse", listOf(ImmutableMethodParameter("Lfixture/Reader;", null, null)), "Ljava/lang/Object;",
+                AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, ImmutableMethodImplementation(4, message, null, null)),
+        ))
+        // const/4 v0, 0; if-eqz v1 onto the return; new-instance v0; return-object v0 (v1 is the reader).
+        val reader = listOf<Instruction>(
+            ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
+            ImmutableInstruction21t(Opcode.IF_EQZ, 1, 4),
+            ImmutableInstruction21c(Opcode.NEW_INSTANCE, 0, ImmutableTypeReference(QUOTE)),
+            ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
+        )
+        val quote = ImmutableClassDef(QUOTE, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null,
+            (0 until quoteMedia).map { ImmutableField(QUOTE, "media$it", PICTURE_MEDIA, AccessFlags.PUBLIC.value, null, null, null) } +
+                ImmutableField(QUOTE, "text", "Ljava/lang/String;", AccessFlags.PUBLIC.value, null, null, null),
+            listOf(ImmutableMethod(QUOTE, "read", listOf(ImmutableMethodParameter("Lfixture/Reader;", null, null)), QUOTE,
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, ImmutableMethodImplementation(2, reader, null, null))),
+        )
+        return listOf(media, pictureParser, messageParser, quote, ExtensionDex.classDef(KEEP_IN_CHAT))
+    }
+
     private companion object {
+        const val PICTURE_PARSER = "Lfixture/PictureParser;"
+        const val PICTURE_MEDIA = "Lfixture/PictureMedia;"
+        const val QUOTE_PARSER = "Lfixture/QuoteMessageParser;"
+        const val QUOTE = "Lfixture/Quote;"
         const val MESSAGE_PARSER = "Lfixture/MessageParser;"
         const val MESSAGE = "Lfixture/Message;"
         const val READER = "Lfixture/SessionReader;"

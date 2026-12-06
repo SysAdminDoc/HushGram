@@ -9,10 +9,12 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
+import app.morphe.patches.instagram.misc.extension.filterReturnAt
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
@@ -29,15 +31,25 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 
 internal const val KEEP_IN_CHAT_PATCH = "Keep in chat"
 internal const val KEEP_IN_CHAT = "$EXTENSION_PACKAGE/direct/KeepInChat;"
 internal const val VIEW_MODE_HOOK = "$KEEP_IN_CHAT->viewMode(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/String;"
 internal const val MESSAGE_HOOK = "$KEEP_IN_CHAT->messageRead(Ljava/lang/Object;Ljava/lang/Object;)V"
 internal const val SAVE_HOOK = "$KEEP_IN_CHAT->storedViewMode(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/String;"
+internal const val QUOTE_HOOK = "$KEEP_IN_CHAT->quoteRead(Ljava/lang/Object;)Ljava/lang/Object;"
+
+/** The media parser's keys for the picture a photo or video message holds and the time its link runs out. */
+internal const val PICTURE_KEY = "media"
+internal const val EXPIRY_KEY = "url_expire_at_secs"
+/** The message parser's key for the message a reply quotes. */
+internal const val QUOTE_KEY = "replied_to_message"
+private const val PICTURE_TYPE = "Lcom/instagram/feed/media/Media;"
 
 /** The account a reader parses for, and the field that holds its user id: both keep their names. */
 internal const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
@@ -111,9 +123,12 @@ val keepInChatPatch = bytecodePatch(
         val (parse, store) = findViewModeStore()
         val sent = findSentMessage(parse, store)
         val (writer, read) = findViewModeWrite(parse, store)
+        val picture = findKeptPicture(parse, sent.mediaClass)
+        val quote = findQuoteReader(sent.parse, sent.mediaClass)
         keepViewModeInChat(parse, store)
         keepSentMediaAsSent(sent)
         keepServerViewModeInCache(writer, read)
+        giveBackWhatCantShow(picture, quote)
         enableStatus("keepInChat")
     }
 }
@@ -371,21 +386,13 @@ private const val STRING = "Ljava/lang/String;"
  */
 internal fun BytecodePatchContext.keepSentMediaAsSent(found: SentMessage) {
     val extension = mutableClassDefBy(KEEP_IN_CHAT)
-    fun stub(name: String, parameters: List<String>, returns: String): MutableMethod = extension.methods.singleOrNull {
-        it.name == name && it.returnType == returns && AccessFlags.STATIC.isSet(it.accessFlags) &&
-            it.parameterTypes.map(Any::toString) == parameters
-    } ?: refuse("$KEEP_IN_CHAT has no static $returns $name(${parameters.joinToString("")})")
-    for (hook in listOf(MESSAGE_HOOK, SAVE_HOOK)) {
-        if (extension.methods.none { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == hook &&
-                AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags) }
-        ) refuse("the extension has no public static $hook")
-    }
-    val sentByYou = stub("sentByYou", listOf(OBJECT), "Z")
-    val senderId = stub("senderId", listOf(OBJECT), STRING)
-    val viewerId = stub("viewerId", listOf(OBJECT), STRING)
-    val visualMedia = stub("visualMedia", listOf(OBJECT), OBJECT)
-    val itemMedia = stub("itemMedia", listOf(OBJECT), OBJECT)
-    val setViewMode = stub("setViewMode", listOf(OBJECT, STRING), "V")
+    for (hook in listOf(MESSAGE_HOOK, SAVE_HOOK)) extension.requireHook(hook)
+    val sentByYou = extension.stub("sentByYou", listOf(OBJECT), "Z")
+    val senderId = extension.stub("senderId", listOf(OBJECT), STRING)
+    val viewerId = extension.stub("viewerId", listOf(OBJECT), STRING)
+    val visualMedia = extension.stub("visualMedia", listOf(OBJECT), OBJECT)
+    val itemMedia = extension.stub("itemMedia", listOf(OBJECT), OBJECT)
+    val setViewMode = extension.stub("setViewMode", listOf(OBJECT, STRING), "V")
 
     sentByYou.addInstructions(
         0,
@@ -448,4 +455,135 @@ internal fun BytecodePatchContext.keepSentMediaAsSent(found: SentMessage) {
             "invoke-static { v${found.message}, v${found.reader} }, $MESSAGE_HOOK",
         )
     }
+}
+
+/** The extension's static stub [name], which the patch fills in. */
+private fun MutableClass.stub(name: String, parameters: List<String>, returns: String): MutableMethod = methods.singleOrNull {
+    it.name == name && it.returnType == returns && AccessFlags.STATIC.isSet(it.accessFlags) &&
+        it.parameterTypes.map(Any::toString) == parameters
+} ?: refuse("$KEEP_IN_CHAT has no static $returns $name(${parameters.joinToString("")})")
+
+private fun MutableClass.requireHook(hook: String) {
+    if (methods.none { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == hook &&
+            AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags) }
+    ) refuse("the extension has no public static $hook")
+}
+
+/**
+ * What tells that a kept photo or video can't show any more (#1041): the field of the media that
+ * holds its picture, and Instagram's own check of whether the picture's link has run out. The media
+ * parser stores the picture after it loads "media" and the link's end after "url_expire_at_secs",
+ * both into the media it builds, and the media class has one public instance method answering a
+ * flag that reads that time and the clock.
+ */
+internal class KeptPicture(val mediaClass: String, val picture: FieldReference, val expired: MethodReference)
+
+private const val CLOCK = "Ljava/lang/System;->currentTimeMillis()J"
+
+internal fun BytecodePatchContext.findKeptPicture(mediaParse: MutableMethod, mediaClass: String): KeptPicture {
+    val code = mediaParse.implementation!!.instructions.toList()
+    fun storeAfter(key: String): FieldReference {
+        val at = code.indices.filter { stringLoadedAt(code, it) == key }.singleOrNull()
+            ?: refuse("the media parser doesn't load \"$key\" once")
+        val store = (at + 1 until code.size).firstOrNull { code[it].opcode == Opcode.IPUT_OBJECT }
+            ?: refuse("the media parser stores nothing after \"$key\"")
+        val field = (code[store] as ReferenceInstruction).reference as FieldReference
+        if (field.definingClass != mediaClass) refuse("the media parser's \"$key\" goes into ${field.definingClass}, not the media $mediaClass")
+        return field
+    }
+    val picture = storeAfter(PICTURE_KEY)
+    if (picture.type != PICTURE_TYPE) refuse("the media's \"$PICTURE_KEY\" is ${picture.type}, not $PICTURE_TYPE")
+    val expiry = storeAfter(EXPIRY_KEY)
+    if (expiry.type != "Ljava/lang/Long;") refuse("the media's \"$EXPIRY_KEY\" isn't a Long")
+    val media = classDefByOrNull(mediaClass) ?: refuse("can't read the media $mediaClass")
+    val checks = media.methods.filter { method ->
+        val body = method.implementation?.instructions?.toList() ?: emptyList()
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" && method.parameterTypes.isEmpty() &&
+            body.any { it.opcode == Opcode.IGET_OBJECT && (it as ReferenceInstruction).reference == expiry } &&
+            body.any { (it as? ReferenceInstruction)?.reference?.toString() == CLOCK }
+    }
+    val check = checks.singleOrNull() ?: refuse("expected one check of when the media's link runs out, found ${checks.size}")
+    if (!AccessFlags.PUBLIC.isSet(check.accessFlags)) refuse("the media's link check ${check.name} isn't public")
+    return KeptPicture(mediaClass, picture, ImmutableMethodReference.of(check))
+}
+
+/**
+ * Where a reply's quote of a message is read (#1041): [reader] is the static call the message
+ * parser makes between loading "replied_to_message" and storing the quote into the message, the
+ * one Instagram reads a quote with wherever one comes in. Its class holds the quoted message's two
+ * photo or video media ([media]), of the class the media parser builds.
+ */
+internal class QuoteReader(val reader: MutableMethod, val quoteClass: String, val media: List<FieldReference>)
+
+/** The message parser's store of a reply's quote and the static call that reads it. */
+private fun BytecodePatchContext.quoteRead(messageParse: Method): Pair<FieldReference, MethodReference> {
+    val code = messageParse.implementation!!.instructions.toList()
+    val key = code.indices.filter { stringLoadedAt(code, it) == QUOTE_KEY }.singleOrNull()
+        ?: refuse("the message parser doesn't load \"$QUOTE_KEY\" once")
+    val store = (key + 1 until code.size).firstOrNull { code[it].opcode == Opcode.IPUT_OBJECT }
+        ?: refuse("the message parser stores nothing after \"$QUOTE_KEY\"")
+    val field = (code[store] as ReferenceInstruction).reference as FieldReference
+    val reads = (key + 1 until store).map { code[it] }
+        .filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
+        .map { (it as ReferenceInstruction).reference as MethodReference }
+        .filter { it.returnType == field.type && it.parameterTypes.size == 1 }
+    val read = reads.singleOrNull() ?: refuse("expected one static read of the quote before its store, found ${reads.size}")
+    return field to read
+}
+
+/** The message field a reply's quote goes into, whose class [findQuoteReader] reads. */
+internal fun BytecodePatchContext.findQuoteField(messageParse: Method): FieldReference = quoteRead(messageParse).first
+
+internal fun BytecodePatchContext.findQuoteReader(messageParse: Method, mediaClass: String): QuoteReader {
+    val (field, read) = quoteRead(messageParse)
+    val quote = classDefByOrNull(field.type) ?: refuse("can't read the quote ${field.type}")
+    val media = quote.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == mediaClass }.map { ImmutableFieldReference.of(it) }
+    if (media.size != 2) refuse("the quote ${field.type} holds ${media.size} photo or video media, not two")
+    val reader = classDefByOrNull(read.definingClass)?.let { mutableClassDefBy(read.definingClass) }?.methods?.singleOrNull {
+        it.name == read.name && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == read.returnType &&
+            it.parameterTypes.map(Any::toString) == read.parameterTypes.map(Any::toString)
+    } ?: refuse("can't read the quote's reader $read")
+    if (reader.implementation?.instructions?.none { it.opcode == Opcode.RETURN_OBJECT } != false) refuse("the quote's reader returns nothing")
+    return QuoteReader(reader, field.type, media)
+}
+
+/**
+ * Fills the extension's picture and quote stubs, then passes every quote the reader returns
+ * through the extension, which gives the photo or video it quotes the view mode it came with.
+ */
+internal fun BytecodePatchContext.giveBackWhatCantShow(picture: KeptPicture, quote: QuoteReader) {
+    val extension = mutableClassDefBy(KEEP_IN_CHAT)
+    extension.requireHook(QUOTE_HOOK)
+    extension.stub("linkExpired", listOf(OBJECT), "Z").addInstructions(
+        0,
+        """
+            check-cast p0, ${picture.mediaClass}
+            invoke-virtual { p0 }, ${picture.expired.definingClass}->${picture.expired.name}()Z
+            move-result p0
+            return p0
+        """,
+    )
+    extension.stub("picture", listOf(OBJECT), OBJECT).addInstructions(
+        0,
+        """
+            check-cast p0, ${picture.mediaClass}
+            iget-object p0, p0, ${picture.picture}
+            return-object p0
+        """,
+    )
+    extension.stub("quotedMedia", listOf(OBJECT, "I"), OBJECT).addInstructions(
+        0,
+        """
+            check-cast p0, ${quote.quoteClass}
+            if-nez p1, :second
+            iget-object p0, p0, ${quote.media[0]}
+            return-object p0
+            :second
+            iget-object p0, p0, ${quote.media[1]}
+            return-object p0
+        """,
+    )
+    // Each return's place is taken before any code goes in, and follows its instruction after.
+    val returns = quote.reader.implementation!!.instructions.filter { it.opcode == Opcode.RETURN_OBJECT }.map { it.location }
+    for (at in returns) quote.reader.filterReturnAt(KEEP_IN_CHAT_PATCH, at.index, QUOTE_HOOK, quote.reader.returnType)
 }
