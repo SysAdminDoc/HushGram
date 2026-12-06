@@ -242,7 +242,8 @@ public class ReelPostTimeSettingsTest {
         assertNotNull(row);
         assertEquals("Keep the reel above other sheets", row.getTitle().toString());
         assertEquals("Likes and plays, Share and the More menu open part way up on a reel, like its comments, "
-                + "with the reel still playing above them.", row.getSummary().toString());
+                + "with the reel above them. With Likes and plays or Share open, the reel keeps playing.",
+                row.getSummary().toString());
         assertFalse(row.isChecked());
         PreferenceGroup reels = row.getParent();
         assertEquals("Reels", reels.getTitle().toString());

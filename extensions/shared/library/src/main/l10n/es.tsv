@@ -2797,7 +2797,7 @@ With comments open on a landscape reel, the comments move up to meet the video, 
 # context: Reels settings, under Move comments up to the reel; makes a reel's Likes and plays list, Share sheet and More (three dots) menu open at partial height with the reel still playing above them, the way its comments open (#939)
 Keep the reel above other sheets	Mantener el reel sobre otros paneles
 # context: Reels settings > summary of Keep the reel above other sheets; Likes and plays is the list a tap on a reel's like count opens, Share is the paper plane button, the More menu is the three dots button (#939)
-Likes and plays, Share and the More menu open part way up on a reel, like its comments, with the reel still playing above them.	Me gusta y reproducciones, Compartir y el menú Más se abren a media altura en un reel, como sus comentarios, y el reel sigue reproduciéndose arriba.
+Likes and plays, Share and the More menu open part way up on a reel, like its comments, with the reel above them. With Likes and plays or Share open, the reel keeps playing.	Me gusta y reproducciones, Compartir y el menú Más se abren a media altura en un reel, como sus comentarios, con el reel arriba. Con Me gusta y reproducciones o Compartir abiertos, el reel sigue reproduciéndose.
 # context: Reels settings: switch that keeps Instagram's "Locked at 2x speed" toast, and the one it shows when the lock ends, off a reel; the lock itself still works (#702, #552)
 Hide the speed lock message	Ocultar el aviso de bloqueo de velocidad
 # context: Summary of Hide the speed lock message (#702)

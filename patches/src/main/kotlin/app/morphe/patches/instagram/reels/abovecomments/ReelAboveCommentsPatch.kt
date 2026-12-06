@@ -118,8 +118,8 @@ val reelAboveCommentsPatch = bytecodePatch(
     name = "Control the reel above comments",
     description = "With a reel's comments open, a tap on the reel above them pauses or plays it and a hold plays it " +
         "at 2x, and the comments stay open. The sound button can sit on the reel's corner, and the comments can move " +
-        "up to a landscape reel. Likes, Share and the More menu can open part way up too, with the reel playing above " +
-        "them. All start off. Turn them on in HushGram settings > Reels.",
+        "up to a landscape reel. Likes, Share and the More menu can open part way up too, with the reel above them. " +
+        "All start off. Turn them on in HushGram settings > Reels.",
 ) {
     // Reels and Playback are at the limit, and the tap lands on a reel with its comments open.
     category("Comments")

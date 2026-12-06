@@ -22,7 +22,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 /**
  * Keep the reel above other sheets (#939): the Likes and plays sheet, the Share sheet and the More
  * menu of a reel open part way up, the way its comments do, with the reel shrunk into the room
- * above them and still playing.
+ * above them, still playing above Likes and plays and Share. Under the More menu Instagram still
+ * pauses it on 457 (phone pass, 2026-12-06): see {@link #moreSheetTop}.
  *
  * <p>Instagram 457 opens a reel's comments in its own media-pinned mode. The comments sheet's builder
  * is told the clips viewer's sheet listener, which shrinks the reel into the room above the sheet as
@@ -348,6 +349,12 @@ public final class ReelAboveSheets {
      * pauses the [helper]'s reel while a sheet's top is in the top fifth of the screen and plays it
      * otherwise. The [top] as Instagram has it, or one past any screen while the switch is on and the
      * helper's latest menu opened under the reel, so the reel keeps playing above it. Never throws.
+     *
+     * <p>On 457 the listener reaches this check only when it was built with a menu model
+     * ({@code 0Qcp.A03} set, plus two state checks on the helper); the "..." button's plain menu is
+     * built without one, so it never asks and the reel still pauses under it. What pauses it there
+     * wasn't found: the long press pauses through {@code 0Ckr.A0B}, and the helper's pre-show call
+     * ({@code 0Beq.A01}) only cancels pending work (#939).
      */
     public static int moreSheetTop(@Nullable Object helper, int top) {
         try {

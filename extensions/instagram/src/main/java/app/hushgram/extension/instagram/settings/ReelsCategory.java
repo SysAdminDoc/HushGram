@@ -406,7 +406,7 @@ final class ReelsCategory {
                             + "leaving no gap between them.")));
             reels.add(toggle(context, Settings.REEL_ABOVE_SHEETS, L10n.t("Keep the reel above other sheets"),
                     L10n.t("Likes and plays, Share and the More menu open part way up on a reel, like its comments, "
-                            + "with the reel still playing above them.")));
+                            + "with the reel above them. With Likes and plays or Share open, the reel keeps playing.")));
         }
         if (build.contains(PatchFamily.REEL_LINKS)) {
             reels.add(toggle(context, Settings.OPEN_REEL_LINKS_FIRST, L10n.t("Open reel links on that reel"),

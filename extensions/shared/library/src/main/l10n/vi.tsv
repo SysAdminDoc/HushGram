@@ -2712,7 +2712,7 @@ With comments open on a landscape reel, the comments move up to meet the video, 
 # context: Reels settings, under Move comments up to the reel; makes a reel's Likes and plays list, Share sheet and More (three dots) menu open at partial height with the reel still playing above them, the way its comments open (#939)
 Keep the reel above other sheets	Giữ reel phía trên các bảng khác
 # context: Reels settings > summary of Keep the reel above other sheets; Likes and plays is the list a tap on a reel's like count opens, Share is the paper plane button, the More menu is the three dots button (#939)
-Likes and plays, Share and the More menu open part way up on a reel, like its comments, with the reel still playing above them.	Lượt thích và lượt phát, Chia sẻ và menu Thêm mở lên một phần trên reel, giống bình luận, trong khi reel vẫn phát ở phía trên.
+Likes and plays, Share and the More menu open part way up on a reel, like its comments, with the reel above them. With Likes and plays or Share open, the reel keeps playing.	Lượt thích và lượt phát, Chia sẻ và menu Thêm mở lên một phần trên reel, giống bình luận, với reel ở phía trên. Khi Lượt thích và lượt phát hoặc Chia sẻ đang mở, reel vẫn tiếp tục phát.
 # context: Reels settings: switch that keeps Instagram's "Locked at 2x speed" toast, and the one it shows when the lock ends, off a reel; the lock itself still works (#702, #552)
 Hide the speed lock message	Ẩn thông báo khóa tốc độ
 # context: Summary of Hide the speed lock message (#702)
