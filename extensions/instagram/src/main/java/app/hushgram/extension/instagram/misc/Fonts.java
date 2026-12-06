@@ -478,6 +478,34 @@ public final class Fonts {
     static final String PRISM_FAMILY = "prism_sans";
 
     /**
+     * Instagram's UI face at [weight] (at most {@link #HEAVIEST}) for text HushGram draws beside Instagram's
+     * own, such as the speed on the reel speed button (#990): the font chosen under Layout when there is one,
+     * as Instagram's text draws then, or else Prism Sans from Instagram's own resources, or null where neither
+     * loads. Counts nothing, since none of Instagram's code asked. Never throws.
+     */
+    @Nullable
+    public static Typeface uiFace(@Nullable Context context, int weight) {
+        try {
+            if (context == null) return null;
+            int clamped = Math.max(1, Math.min(weight, HEAVIEST));
+            Typeface base = Utils.settingsReady() ? chosen() : null;
+            if (base == null) base = prismFile(context, clamped);
+            return base == null ? null : Typeface.create(base, clamped, false);
+        } catch (Throwable failure) {
+            return null;
+        }
+    }
+
+    /** Instagram's Prism Sans file nearest [weight] in [context]'s resources, or null where it has none. */
+    @Nullable
+    private static Typeface prismFile(Context context, int weight) {
+        String file = weight >= 700 ? "Bold" : weight >= 600 ? "SemiBold" : "Regular";
+        android.content.res.Resources resources = context.getResources();
+        int id = resources.getIdentifier(PRISM_FILE + file, "font", context.getPackageName());
+        return id == 0 ? null : resources.getFont(id);
+    }
+
+    /**
      * Injected right after IgTextView's set-up. Sets [view]'s Typeface to the chosen font at the
      * weight and slant it already has. Never throws.
      */

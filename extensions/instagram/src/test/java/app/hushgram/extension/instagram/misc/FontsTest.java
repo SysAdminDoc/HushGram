@@ -473,6 +473,55 @@ public class FontsTest {
     }
 
     /**
+     * #990: text HushGram draws beside Instagram's own, the speed on the reel speed button, takes Instagram's
+     * UI face: Prism Sans from Instagram's resources at the nearest weight while Instagram's font is chosen,
+     * the font chosen under Layout otherwise, and nothing where neither loads. None of Instagram's code asked,
+     * so it counts nothing.
+     */
+    @Test
+    public void hushgramsOwnLabelsTakeInstagramsFace() {
+        android.content.Context app = RuntimeEnvironment.getApplication();
+        Typeface semibold = Typeface.create(Typeface.SERIF, 600, false);
+        Typeface bold = Typeface.create(Typeface.SERIF, 700, false);
+        android.content.Context instagram = withPrism(app, semibold, bold);
+        assertNull("no Prism Sans in the resources, no face", Fonts.uiFace(app, 600));
+        assertSame(Typeface.create(semibold, 600, false), Fonts.uiFace(instagram, 600));
+        assertSame("the heaviest it takes is bold", Typeface.create(bold, 700, false), Fonts.uiFace(instagram, 900));
+        assertNull(Fonts.uiFace(null, 600));
+
+        Settings.FONT.save(FontChoice.SYSTEM);
+        Fonts.resetForTests();
+        assertSame("the font chosen under Layout comes first", Typeface.create(Typeface.DEFAULT, 600, false),
+                Fonts.uiFace(instagram, 600));
+        assertEquals(List.of(), HookStatus.report());
+    }
+
+    /** [base] with Prism Sans' semibold and bold files among its font resources, as Instagram has them. */
+    @SuppressWarnings("deprecation")
+    private static android.content.Context withPrism(android.content.Context base, Typeface semibold, Typeface bold) {
+        android.content.res.Resources real = base.getResources();
+        android.content.res.Resources fonts = new android.content.res.Resources(real.getAssets(), real.getDisplayMetrics(),
+                real.getConfiguration()) {
+            @Override public int getIdentifier(String name, String type, String pkg) {
+                if ("font".equals(type) && "IGUIBetav9_SemiBold".equals(name)) return 0x7f090005;
+                if ("font".equals(type) && "IGUIBetav9_Bold".equals(name)) return 0x7f090003;
+                return super.getIdentifier(name, type, pkg);
+            }
+
+            @Override public Typeface getFont(int id) {
+                if (id == 0x7f090005) return semibold;
+                if (id == 0x7f090003) return bold;
+                return super.getFont(id);
+            }
+        };
+        return new android.content.ContextWrapper(base) {
+            @Override public android.content.res.Resources getResources() {
+                return fonts;
+            }
+        };
+    }
+
+    /**
      * #166: Instagram draws the emoji above the comment box as pictures, in the Typeface its emoji lookup
      * answers. A picked file answers it, the same Typeface every time, so an emoji font picked as the Font
      * reaches them. Instagram's font, the phone's font or Pause, and Instagram's own answer goes through.

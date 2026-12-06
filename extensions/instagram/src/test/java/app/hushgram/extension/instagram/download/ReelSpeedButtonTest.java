@@ -420,6 +420,43 @@ public class ReelSpeedButtonTest {
         assertEquals("the view reads the speed it draws", "Playback speed, 2x", String.valueOf(icon.getContentDescription()));
     }
 
+    /**
+     * #990 follow-up: the speed drew small and in the phone's plain bold, out of place beside the like, comment
+     * and save glyphs. It now draws larger than the column's 12sp counts, in Instagram's own UI face (here the
+     * font chosen under Layout, the phone's, at Prism Sans' semibold weight), and still fits the glyph's box.
+     */
+    @Test
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    public void theSpeedDrawsLargerInInstagramsFace() {
+        Settings.SPEED_ON_BUTTON.save(true);
+        Settings.FONT.save(app.hushgram.extension.instagram.misc.FontChoice.SYSTEM);
+        resetFonts();
+        try {
+            speed.playing = 2f;
+            ReelSpeedButton.litho(reel(), null, 120, 30);
+            ReelSpeedButton.SpeedText text = (ReelSpeedButton.SpeedText) bridge.drawable;
+            float counts = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 12f,
+                    activity.getResources().getDisplayMetrics());
+            assertTrue("larger than the counts: " + text.textSize, text.textSize > counts);
+            android.graphics.Typeface face = text.paint.getTypeface();
+            assertSame(android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, 600, false), face);
+            assertEquals(600, face.getWeight());
+
+            text.setBounds(0, 0, 24, 24);
+            speed.playing = 1.75f;
+            text.draw(new Canvas(Bitmap.createBitmap(24, 24, Bitmap.Config.ARGB_8888)));
+            assertTrue("a long speed shrinks into the box", text.paint.measureText("1.75x") <= 24.5f);
+        } finally {
+            Settings.FONT.resetToDefault();
+            resetFonts();
+        }
+    }
+
+    private static void resetFonts() {
+        org.robolectric.util.ReflectionHelpers.callStaticMethod(app.hushgram.extension.instagram.misc.Fonts.class,
+                "resetForTests");
+    }
+
     /** #990: a speed change redraws every label on screen once, ReelSpeed's own hook included (hold, lock, next reel). */
     @Test
     public void aSpeedChangeRedrawsTheLabels() {

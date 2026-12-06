@@ -31,6 +31,7 @@ import java.util.List;
 
 import kotlin.jvm.functions.Function1;
 
+import app.hushgram.extension.instagram.misc.Fonts;
 import app.hushgram.extension.instagram.misc.GlassMenu;
 import app.hushgram.extension.instagram.reels.ReelSpeed;
 import app.hushgram.extension.instagram.settings.FamilyNames;
@@ -54,7 +55,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * next reels play at it too, as after Instagram's own 2x lock.
  *
  * <p>With Show the speed on the button on (#990), the icon shows the speed the reel plays at as text,
- * in the white of the column's counts, and redraws whenever {@link ReelSpeed} sees the speed change:
+ * in the white of the column's counts and Instagram's own UI face, about as tall as the glyphs beside it,
+ * and redraws whenever {@link ReelSpeed} sees the speed change:
  * a pick, a hold, a lock or the next reel starting at the kept speed. With Tap to step through speeds
  * on, a tap steps to the next speed of {@link Settings#SPEED_STEP_LIST} and a long press opens the menu.
  *
@@ -69,8 +71,13 @@ public final class ReelSpeedButton {
     static final float[] DEFAULT_STEPS = {1f, 1.5f, 2f};
     /** The speed labels remembered for a redraw, the newest last. */
     static final int REMEMBERED = 8;
-    /** The text's size, in sp: the size of the like and comment counts down the column. */
-    static final float TEXT_SP = 12f;
+    /**
+     * The text's size, in sp: about the height of the like and comment glyphs down the column, so 1x and 2x
+     * read as a button there rather than a count. A longer speed still shrinks to the glyph's box (#990).
+     */
+    static final float TEXT_SP = 18f;
+    /** The text's weight: Prism Sans' semibold, as Instagram's own labels down the column (#990). */
+    static final int TEXT_WEIGHT = 600;
     /** Instagram's speed glyphs, by name since the numbers change from build to build, then its timer. */
     static final String[] ICON_NAMES = {"basel_icons_svg_speed", "exo_styled_controls_speed",
             "instagram_timer_outline_24", "instagram_timer_pano_outline_24"};
@@ -232,7 +239,7 @@ public final class ReelSpeedButton {
             Object icon = null;
             if (drawable != null) {
                 if (showsSpeed()) {
-                    drawable = remember(new SpeedText(drawable, context.getResources(),
+                    drawable = remember(new SpeedText(drawable, context.getResources(), Fonts.uiFace(context, TEXT_WEIGHT),
                             filter instanceof ColorFilter ? (ColorFilter) filter : null));
                 }
                 // The last icon over More is the one that makes up the margin More takes back.
@@ -512,8 +519,9 @@ public final class ReelSpeedButton {
     }
 
     /**
-     * The speed playing as text, 1x or 1.5x, in the box Instagram's glyph would take: white and bold
-     * at the size of the column's counts, with a soft shadow like theirs, shrunk to fit a narrow box.
+     * The speed playing as text, 1x or 1.5x, in the box Instagram's glyph would take: white, in Instagram's
+     * own UI face [face] (the font chosen under Layout when there is one) or bold without it, about as tall
+     * as the glyphs down the column, with a soft shadow like theirs, shrunk to fit a narrow box (#990).
      * TalkBack's description on the view it's drawn in follows the speed too.
      */
     static final class SpeedText extends Drawable {
@@ -522,12 +530,12 @@ public final class ReelSpeedButton {
         final float textSize;
         @Nullable String drawn;
 
-        SpeedText(Drawable glyph, Resources resources, @Nullable ColorFilter filter) {
+        SpeedText(Drawable glyph, Resources resources, @Nullable Typeface face, @Nullable ColorFilter filter) {
             this.glyph = glyph;
             textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, TEXT_SP, resources.getDisplayMetrics());
             float density = resources.getDisplayMetrics().density;
             paint.setColor(0xFFFFFFFF);
-            paint.setTypeface(Typeface.DEFAULT_BOLD);
+            paint.setTypeface(face != null ? face : Typeface.DEFAULT_BOLD);
             paint.setTextAlign(Paint.Align.CENTER);
             paint.setShadowLayer(1.5f * density, 0f, 0.5f * density, 0x66000000);
             if (filter != null) paint.setColorFilter(filter);
