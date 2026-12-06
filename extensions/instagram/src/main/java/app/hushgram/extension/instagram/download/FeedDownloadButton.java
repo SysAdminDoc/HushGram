@@ -753,9 +753,12 @@ public final class FeedDownloadButton {
         }
     }
 
-    /** Download of one post or page: a photo with music asks video or photo first (#71). */
+    /**
+     * Download of one post or page: a photo with music asks video or photo first (#71), unless Save every page
+     * without asking is on, which saves it as a photo, as its row says and the Reels icon does (#1049).
+     */
     private static void saveOne(View anchor, Object post, Object itemState, @Nullable Activity activity) {
-        if (post != null && actions.music(post, itemState)) {
+        if (post != null && !Settings.FEED_DOWNLOAD_ALL_PAGES.get() && actions.music(post, itemState)) {
             actions.chooseMusic(anchor, () -> saveVideo(anchor, post, itemState, activity), () -> savePhoto(anchor, post, itemState, activity));
             return;
         }

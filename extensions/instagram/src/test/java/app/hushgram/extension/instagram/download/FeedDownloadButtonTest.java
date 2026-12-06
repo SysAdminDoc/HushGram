@@ -562,6 +562,32 @@ public class FeedDownloadButtonTest {
         assertEquals("off, it asks again", Collections.singletonList("choose"), recorder.calls);
     }
 
+    /**
+     * #1049: Save every page without asking says a photo with music saves as a photo, and the Reels icon did that,
+     * but the feed's icon still asked Download as video or Download as photo on a single photo with music. It saves
+     * the photo on the tap now. Off, the question stays.
+     */
+    @Test
+    public void saveEveryPageWithoutAskingSavesAPhotoWithMusicAsAPhoto() {
+        Settings.FEED_DOWNLOAD_ALL_PAGES.save(true);
+        recorder.music.add("post");
+        ImageView save = save(activity);
+        LinearLayout row = linearRow(save);
+        FeedDownloadButton.bind(save, "post", "state", activity);
+        buttonOf(row).performClick();
+        assertEquals("no question", Collections.singletonList("save post state"), recorder.calls);
+
+        recorder.calls.clear();
+        recorder.pages = Collections.singletonList("one");
+        buttonOf(row).performClick();
+        assertEquals("a carousel of one page too", Collections.singletonList("save post state"), recorder.calls);
+
+        recorder.calls.clear();
+        Settings.FEED_DOWNLOAD_ALL_PAGES.save(false);
+        buttonOf(row).performClick();
+        assertEquals("off, it asks", Collections.singletonList("music"), recorder.calls);
+    }
+
     @Test
     public void aCarouselOfOnePageIsSavedWithoutAsking() {
         recorder.pages = Collections.singletonList("one");
