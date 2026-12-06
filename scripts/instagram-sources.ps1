@@ -139,6 +139,26 @@ function ConvertTo-SourceKey {
     return ($sourceHost + '/' + ($segments -join '/')).ToLowerInvariant()
 }
 
+function ConvertTo-OtherForgeKey {
+    <#
+    .SYNOPSIS
+        host/owner/name in lower case for an https repository address on a forge other than GitHub
+        or GitLab (Codeberg, say), or $null.
+    .DESCRIPTION
+        The census reads only GitHub and GitLab. An index can still list a bundle somewhere else,
+        and the ledger's otherForges records the ones someone has looked at under this spelling.
+    #>
+    param([string]$Repository)
+
+    $uri = $null
+    if (-not [Uri]::TryCreate("$Repository".Trim(), [UriKind]::Absolute, [ref]$uri) -or $uri.Scheme -ne 'https') { return $null }
+    $sourceHost = $uri.Host.ToLowerInvariant() -replace '^www\.', ''
+    if ($sourceHost -in @('github.com', 'api.github.com', 'gitlab.com')) { return $null }
+    $segments = @(([Uri]::UnescapeDataString($uri.AbsolutePath).Trim('/') -replace '\.git$', '') -split '/' | Where-Object { $_ })
+    if ($segments.Count -lt 2) { return $null }
+    return ($sourceHost + '/' + ($segments[0..1] -join '/')).ToLowerInvariant()
+}
+
 function Test-SourceDate {
     # A yyyy-MM-dd date, returned as a DateTime, or $null.
     param($Value)
@@ -474,6 +494,24 @@ function Test-SourceLedger {
             $problems.Add("outOfScope $repository gives no reason.")
         }
         Add-DateProblem (Get-SourceProperty $item 'lastChecked') "outOfScope $repository lastChecked"
+    }
+    # Bundles an index lists on a forge the census can't read. Each was looked at by hand, and the
+    # reason says what was found there.
+    $otherKeys = @{}
+    foreach ($item in @(Get-SourceProperty $Ledger 'otherForges' | Where-Object { $null -ne $_ })) {
+        $repository = [string](Get-SourceProperty $item 'repository')
+        $otherKey = ConvertTo-OtherForgeKey $repository
+        if (-not $otherKey) {
+            $problems.Add("otherForges names '$repository', which is not an https repository address outside GitHub and GitLab.")
+        } elseif ($otherKeys.ContainsKey($otherKey)) {
+            $problems.Add("otherForges names $otherKey twice.")
+        } else {
+            $otherKeys[$otherKey] = $true
+        }
+        if ([string]::IsNullOrWhiteSpace([string](Get-SourceProperty $item 'reason'))) {
+            $problems.Add("otherForges $repository gives no reason.")
+        }
+        Add-DateProblem (Get-SourceProperty $item 'lastChecked') "otherForges $repository lastChecked"
     }
 
     # The adopted gates, and provenance.json held to the ledger.

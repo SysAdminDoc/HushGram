@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "note": "Every public source found for com.instagram.android, with the branches and commits it was last read at, its licence and what HushGram may take from it, plus the two Facebook sources HushGram's shared code came from. scripts/instagram-sources.ps1 holds it to its rules and scripts/audit-instagram-sources.ps1 refreshes it. docs/sources.md is the readable version.",
   "census": {
-    "checkedAt": "2026-11-18",
+    "checkedAt": "2026-12-06",
     "skipped": [
       "gitlab-code-search"
     ]
@@ -24,7 +24,7 @@
       "hushgram": {
         "status": "listed",
         "url": "https://morphe-patches.software/?github=SysAdminDoc/HushGram#bundles:new",
-        "checked": "2026-11-18"
+        "checked": "2026-12-06"
       }
     },
     {
@@ -34,7 +34,7 @@
       "hushgram": {
         "status": "listed",
         "url": "https://github.com/nvbangg/awesome-morphe/blob/main/data/hashes.json",
-        "checked": "2026-11-18"
+        "checked": "2026-12-06"
       }
     },
     {
@@ -44,7 +44,7 @@
       "hushgram": {
         "status": "listed",
         "url": "https://github.com/drnx64/morphe-track-patches/blob/main/data/bundles.json",
-        "checked": "2026-11-18"
+        "checked": "2026-12-06"
       }
     },
     {
@@ -54,7 +54,7 @@
       "hushgram": {
         "status": "listed",
         "url": "https://patch-bundles.api.jmancentral.com/sources?q=hushgram",
-        "checked": "2026-11-18"
+        "checked": "2026-12-06"
       }
     },
     {
@@ -64,7 +64,7 @@
       "hushgram": {
         "status": "listed",
         "url": "https://github.com/rushiforai/morphe-archive/tree/main/examplepatches/SysAdminDoc/HushGram",
-        "checked": "2026-11-18"
+        "checked": "2026-12-06"
       }
     }
   ],
@@ -96,7 +96,7 @@
       "branches": [
         {
           "name": "main",
-          "commit": "7de934ac69469465c18fcbd27c61e5fac901199d"
+          "commit": "90965d0178050194a076376a9a8062b7c3f3a1d2"
         },
         {
           "name": "feat/bgaudio",
@@ -157,30 +157,44 @@
       "reason": "HushGram's scaffold, from the same author. The shared extension, the settings screen, the link cleaner and the re-signed build fix were copied from its commit c15d4f79 and renamed for Instagram, and all six of HushGram's patches applied unforced to Instagram 449.0.0.52.84. It patches Facebook, not Instagram, so only the files HushGram took are watched. The video and photo save pipeline came later, from its commit 3a473639, as a core that takes plain inputs, with its Facebook hooks left out. Its commit 814acd23 gave the release scripts and the Tap to play and Resume long videos rules (TapClock, TapToPlay, ResumePlayback, ResumePoints), so those files are watched too, and so are PlaybackQuality and QualityChoice, the quality ladder and choice rules behind Default playback quality from its commit 830f9499.",
       "archived": false,
       "forks": [
+        "Anon-Exploiter/HushFacebook",
+        "Arnab11/HushFacebook",
+        "bizzkoot/HushFacebook",
+        "danielphan2003/HushFacebook",
         "de0921188/HushFacebook",
         "gorngamer/HushFacebook",
+        "hamedhani1998/HushFacebook",
         "huytqse170597/HushFacebook",
         "JhouHank/HushFacebook",
         "kazimmt/Hushfacebook",
+        "KevinHD293/HushFacebook",
         "MangaThatsFine/HushFacebook",
+        "MATECH786/HushFacebook",
         "mikhoul/HushFacebook",
         "mooreliving777/HushFacebook",
+        "mouadbt/HushFacebook",
         "Neerpandey/HushFacebook",
-        "Nezumi-2711/HushFacebook",
         "ozeroztas/HushFacebook",
+        "philzorin/MrZeroMenu",
         "princeahmedbd/Facebook",
         "Psychoninja1623/HushFacebook",
         "SA-SUJON/HushFacebook",
+        "Saloframes/HushFacebook",
+        "sam-reza/HushFacebook",
         "sjnhnp/Hushfacebook",
-        "toidicakhia/HushFacebook",
+        "tangguhdark213/HushFacebook",
+        "toufikpawl/HushFacebook",
         "tranthanhbinh2603/HushFacebook",
+        "tusar24211020-sketch/HushFacebook",
         "ViictorNunes/Hushfacebook",
         "vortexnode/HushFacebook",
+        "vyprix-tool/ZorinFacebook",
+        "witchaphol/HushFacebook",
         "Xirious/HushFacebook"
       ],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "andrewliang25",
@@ -213,10 +227,6 @@
       "branches": [
         {
           "name": "main",
-          "commit": "eef74c64198228c1ca0215ef6b505b05dc054cea"
-        },
-        {
-          "name": "bump/line-26.17.1",
           "commit": "eef74c64198228c1ca0215ef6b505b05dc054cea"
         },
         {
@@ -259,8 +269,9 @@
       "archived": false,
       "forks": [
         "lockys/morphe-patches",
-        "shunyungwang/morphe-patches-LINE",
         "siftorsquare/morphe-patches",
+        "tepyiial/morphe-patches",
+        "TRAIN-STUDIO122333/morphe-patches",
         "watatatata810/morphe-patches",
         "YuzuMikan404/morphe-patches",
         "Zionlion113/morphe-patches",
@@ -268,7 +279,7 @@
       ],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "piko",
@@ -375,11 +386,11 @@
         },
         {
           "name": "crowdin",
-          "commit": "a0d905e013b30dcbd9146c3f6c056b0ca6e1cf4d"
+          "commit": "325b2c964c1de97b98ad299e4a046ff37cfb7aa7"
         },
         {
           "name": "dev",
-          "commit": "a0d905e013b30dcbd9146c3f6c056b0ca6e1cf4d"
+          "commit": "325b2c964c1de97b98ad299e4a046ff37cfb7aa7"
         },
         {
           "name": "x-lite",
@@ -392,6 +403,18 @@
         {
           "name": "dependabot/npm_and_yarn/dev/MorpheApp/changelog-f3d88b2",
           "commit": "7aa62accae2272009077bc3915a4b05b358dd47f"
+        },
+        {
+          "name": "dependabot/gradle/dev/gradle-wrapper-9.9.3",
+          "commit": "7526295d9592289cd6101f845093acf23558c629"
+        },
+        {
+          "name": "dependabot/npm_and_yarn/dev/conventional-changelog-conventionalcommits-10.4.1",
+          "commit": "7526295d9592289cd6101f845093acf23558c629"
+        },
+        {
+          "name": "dependabot/npm_and_yarn/dev/semantic-release-26.0.1",
+          "commit": "7526295d9592289cd6101f845093acf23558c629"
         }
       ],
       "watchPaths": [
@@ -418,7 +441,6 @@
         "aalbarkati/piko",
         "aaryamayya/piko",
         "abc0922001/piko",
-        "ABHIJAT-DEV/piko",
         "abir3465/piko",
         "achmadss/piko",
         "adeyholar/piko-crimera",
@@ -443,6 +465,7 @@
         "asmodeus-oos/piko",
         "Astronaut10/piko",
         "aubymori/piko",
+        "aurelioreboul58-code/patchperso",
         "AWTMODS/awtinstapatch",
         "Aymen104/piko",
         "BakaronLab/piko",
@@ -461,10 +484,12 @@
         "carmoran0/piko",
         "carteeeltheboss/piko",
         "CC3003/piko",
+        "ch3thanhs/piko",
         "chaitut715/piko",
         "chemchetchagio/piko",
         "chloricacid/piko",
         "chunyinkwong/piko",
+        "clicknikx/piko",
         "crafty991/piko",
         "cryptocool/piko",
         "cyberboh/piko",
@@ -476,6 +501,7 @@
         "Dekum69/piko-dekum",
         "Delphox/piko",
         "Dheerajchalasani0051/piko",
+        "dieroboter/piko",
         "discomposed8890/piko",
         "dissociativity/piko",
         "Djihads80/piko",
@@ -483,12 +509,14 @@
         "dunecache/piko",
         "durantech/piko",
         "dustyla00-afk/piko",
+        "ebifuc18361/piko",
         "EddyBlacko/piko",
         "elythh/piko",
         "EncryptedCicada/piko",
         "EncycloAcid/piko",
         "esdfurkan/piko",
         "exhlek/piko",
+        "FahadBinHussain/piko",
         "finnff/piko",
         "FlaminSarge/piko",
         "floyzi/piko",
@@ -498,11 +526,14 @@
         "fuwamocoanon/piko",
         "g8row/piko-plus",
         "GamerJagdish/piko",
+        "georgetnutt/piko",
         "GET100PERCENT/piko",
         "ghostpepperkidd-spec/piko",
         "Gibua/piko",
+        "Gideon-end/piko-fa-hy",
         "Gintoki93/piko",
         "GiuClab/piko",
+        "gloomyfrown/piko",
         "gnireorb/piko",
         "Golde2341/piko",
         "goldganji/piko",
@@ -524,23 +555,23 @@
         "INSANEMODE/piko",
         "irierr/piko",
         "isJasonYeh/piko",
+        "Issam28/piko",
         "ItsJiggles/piko",
         "iumansam/piko",
-        "JairLSF/piko",
         "Janu936/piko",
+        "Jermic/piko",
         "Jhetha69/piko",
         "jhult/piko",
         "jiuwei-huli/piko",
         "jonasradke/piko",
         "jpdakwind/piko",
-        "jumpingpony/piko",
+        "juanmacasado/piko",
         "kakaka39/piko",
         "KaliRootSuperUser/piko",
         "Kaluode/piko",
         "Karuizawakeii/piko-",
         "Kawansejalanproduction2019/piko",
         "kerodkibatu/piko",
-        "Kgeek33/piko",
         "kitadai31/piko",
         "kkabouris/piko",
         "kKuteKuto/piko-dev",
@@ -553,25 +584,33 @@
         "kylewhite0225/piko",
         "kyousyanoyoubun/piko",
         "Lampe73/piko",
+        "LavaStoneYT/piko-daily-quota",
         "LemonDouble/piko",
         "lgernierO/piko",
         "lilnoes/piko",
         "lilorin/piko",
         "LisoUseInAIKyrios/piko",
+        "lukastrkan/piko",
+        "Maddos75/piko",
         "manavchaudhary1/piko",
         "marsderp/piko",
         "Mehlsine/piko",
         "mid-idk/piko",
         "milkywaystorm/piko",
         "mitegab/piko",
+        "mliemm/piko",
         "Mocha313/piko",
         "monefiera/piko",
         "moram225/piko",
+        "MrTheenD/piko",
+        "mustiiiiiiiii/piko",
         "mvanhorn/piko",
+        "Nachtalb/piko",
         "nakedlittlezombie/piko",
         "naotoh-fs/piko",
         "naoverse06/piko",
         "nassim-arifette/piko-tor",
+        "nephariouz/piko",
         "Nevner999/piko",
         "Nich87/piko",
         "nihancj/piko",
@@ -626,7 +665,7 @@
         "rzmq/piko",
         "SA-SUJON/piko",
         "sandman21vs/piko",
-        "saqibbos85-del/piko",
+        "Sayan201/piko",
         "schema56/piko",
         "senor-roboto/piko-fold",
         "serajr/piko",
@@ -644,6 +683,7 @@
         "stdedos/piko",
         "stickyfran/piko",
         "stopper2408/piko",
+        "Sulaiman-Dawood/piko",
         "swakwork/piko-patches",
         "t3rr0rbit/piko",
         "Taifuuni/piko",
@@ -651,6 +691,7 @@
         "Test-px/piko",
         "thebeastproteinhub/Twite",
         "theGenes1s/piko",
+        "thesolsticefox/piko",
         "ThigSchuch/piko",
         "tjelite1986/piko",
         "totto357/piko",
@@ -667,6 +708,7 @@
         "vodkacsa/piko",
         "void0r0/morphe-piko",
         "Vucter/piko",
+        "VVispy/piko-fork",
         "waarlord200/piko",
         "wakamex/piko",
         "WayneShao/piko",
@@ -675,10 +717,13 @@
         "whotfiszaar/piko",
         "WZSE/piko",
         "XAlboX/piko",
+        "xcooI/pikome",
         "xdagee/piko",
         "Xianbei1145i4/piko",
         "Xiaorui-Huang/piko",
         "Xirious/piko",
+        "xxm-cmyk/XenoCord",
+        "Xzsv9va7/piko",
         "yaldar/piko",
         "yangniao23/piko",
         "yashau/piko",
@@ -699,9 +744,30 @@
             "02baa6f77b1719fb1d48ffbbcb9e8bc64dc83d6e",
             "3d249be1e2bb4933e86d68ee185ce01cd8d568d9"
           ]
+        },
+        {
+          "repository": "https://github.com/deepakmorya01/Piko-",
+          "reason": "A copy of piko in piko's crimera package, not a GitHub fork. Its 3.10.0-dev.8 patch list has 57 Instagram patches on 439.0.0.37.89.",
+          "blobs": [
+            "02baa6f77b1719fb1d48ffbbcb9e8bc64dc83d6e",
+            "a1b56a9d68b2c8dc53b552b30cad7b76e56efe7b"
+          ]
+        },
+        {
+          "repository": "https://github.com/Jonas8274/piko",
+          "reason": "A copy of piko that its description calls a mirror of opencommit.eu/Jonas8272/piko. Its 3.11.1 patch list has 66 Instagram patches on 452.1.0.53.64, piko's names plus four small toggles.",
+          "blobs": []
+        },
+        {
+          "repository": "https://github.com/mustiiiiiiiii/x-country-filter",
+          "reason": "An X country filter built on piko. Its Instagram patch list and clone patch are byte for byte the ones piko-view-history held before that repository answered 404 on 2026-12-06.",
+          "blobs": [
+            "43cb902f3d9db25db35bb42071b5d5f5655f829c",
+            "bbf89991b3c74ed7194deaca038b029f5f140999"
+          ]
         }
       ],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "ahmedyarub",
@@ -742,19 +808,39 @@
       "branches": [
         {
           "name": "main",
-          "commit": "f6dfd17f293c10d260c24b7ef9a6945692b9c845"
+          "commit": "d25c649e1f21793e9f87e8b3a6de06994511ef5a"
         },
         {
           "name": "dev",
-          "commit": "f6dfd17f293c10d260c24b7ef9a6945692b9c845"
+          "commit": "d25c649e1f21793e9f87e8b3a6de06994511ef5a"
         },
         {
-          "name": "feat/x-12.44.0",
-          "commit": "f6dfd17f293c10d260c24b7ef9a6945692b9c845"
+          "name": "dependabot/github_actions/dev/actions/setup-java-6.3.0",
+          "commit": "d25c649e1f21793e9f87e8b3a6de06994511ef5a"
         },
         {
-          "name": "fix/ig-456-reels-buttons",
-          "commit": "60f274d227f5b12b5db4485aea98f49533b722cf"
+          "name": "dependabot/gradle/dev/app.morphe.patches-2.1.2",
+          "commit": "d25c649e1f21793e9f87e8b3a6de06994511ef5a"
+        },
+        {
+          "name": "dependabot/gradle/dev/gradle-wrapper-9.9.3",
+          "commit": "d25c649e1f21793e9f87e8b3a6de06994511ef5a"
+        },
+        {
+          "name": "dependabot/gradle/dev/morphe-patches-library-2.3.1",
+          "commit": "d25c649e1f21793e9f87e8b3a6de06994511ef5a"
+        },
+        {
+          "name": "dependabot/npm_and_yarn/dev/MorpheApp/changelog-bd1d5aa",
+          "commit": "d25c649e1f21793e9f87e8b3a6de06994511ef5a"
+        },
+        {
+          "name": "dependabot/npm_and_yarn/dev/semantic-release-26.0.1",
+          "commit": "d25c649e1f21793e9f87e8b3a6de06994511ef5a"
+        },
+        {
+          "name": "feat/x-12.49.0",
+          "commit": "d25c649e1f21793e9f87e8b3a6de06994511ef5a"
         }
       ],
       "watchPaths": [
@@ -780,7 +866,7 @@
         "e8a9917f5dd62fa6ec3b83343424b24084e2b9b2"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "chirag127",
@@ -828,7 +914,7 @@
         "e2087567e566275d56d97ce77a57001ecf95ccda"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "revanced",
@@ -924,6 +1010,7 @@
         "cornyabs/revanced-patches-neo",
         "Crafter-Y/revanced-patches",
         "culpen0/revanced-patches",
+        "d3vv3/revanced-patches",
         "dangphuc2470/revanced-patches",
         "dariovinci200217/revanced-patches",
         "darkensyde/revanced-patches",
@@ -944,6 +1031,7 @@
         "Indranil012/revanced-patches",
         "isdzjfs/revanced-patches",
         "jakahudoklin/revanced-patches",
+        "jleider/revanced-patches",
         "joan.comas.fdz/revanced-patches",
         "joshi33/revanced-patches",
         "kadirtml01/revanced-patches",
@@ -967,7 +1055,9 @@
         "PhateValleyman/revanced-patches",
         "proivan1711/revanced-patches",
         "radkawwa/revanced-patches",
+        "rajpiskala1/revanced-patches",
         "RATR2/revanced-patches",
+        "reyasmohammed/revanced-patches",
         "RikoDEV/revanced-patches",
         "rosset.nocpes/revanced-patches",
         "samolego/revanced-patches",
@@ -1341,9 +1431,14 @@
             "e518e8eabc1c2d7efdd2c1e119dbcd3ff0bebb34",
             "ebef0d76cbcfb80e2209dda84f5c037742cd5e0b"
           ]
+        },
+        {
+          "repository": "https://github.com/AmpleReVanced/revanced-patches-archive",
+          "reason": "Archived. Its description says it keeps repositories based on stock ReVanced from before the move to Morphe, and its Instagram code sits in ReVanced's own app/revanced/patches/instagram package. 13 of the 17 Instagram patches Jman's registry lists in it carry names ReVanced's entry records.",
+          "blobs": []
         }
       ],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "bluecxt",
@@ -1426,7 +1521,7 @@
         "febcb53f2db5d56cf33b3a8959c7cc9c5d074dd4"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "notplancha-revanced",
@@ -1467,7 +1562,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "kydaix",
@@ -1507,7 +1602,7 @@
         "1a455bf638496a2f1d3306e4cb4721645a329e09"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "daboynb",
@@ -1545,7 +1640,7 @@
         "f5d5edd053d97ea7c405f30e6bc38b5b5db116f9"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "auna",
@@ -1623,43 +1718,7 @@
           ]
         }
       ],
-      "lastChecked": "2026-11-18"
-    },
-    {
-      "id": "wb1016",
-      "repository": "https://github.com/wb1016/instagram-revanced-patches",
-      "lineage": "wb1016",
-      "upstream": null,
-      "kind": "revanced-patches",
-      "packages": [
-        "com.instagram.android"
-      ],
-      "targetVersions": {
-        "com.instagram.android": []
-      },
-      "features": [
-        "Force SDR brightness"
-      ],
-      "branches": [
-        {
-          "name": "main",
-          "commit": "3679ca9d2acb662170b2d5c9660a40c2b92a33c8"
-        }
-      ],
-      "watchPaths": [
-        "patches/src/main/kotlin/app/revanced/patches/instagram"
-      ],
-      "license": null,
-      "contaminatedBy": null,
-      "disposition": "behavior-only",
-      "reason": "One patch that renders HDR content at SDR brightness. No licence.",
-      "archived": false,
-      "forks": [],
-      "contentHashes": [
-        "d18651e8725a37ce509ce2a059e9b03ec0be3f4c"
-      ],
-      "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "brosssh",
@@ -1730,14 +1789,19 @@
         "imdinkie/morphe-patches",
         "Luen/brosssh-morphe-patches",
         "luizslvr/instagram-patches",
-        "sandy5544/InstaPatch",
-        "TorbenStriegel/morphe-patches"
+        "sandy5544/InstaPatch"
       ],
       "contentHashes": [
         "e3aa227fdb40176ffe1cde34d39bf0fb2f52c89d"
       ],
-      "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "mirrors": [
+        {
+          "repository": "https://github.com/Jonas8274/brosssh-patches",
+          "reason": "A copy of brosssh's bundle that its description calls a mirror of opencommit.eu/Jonas8272/brosssh-patches. Its 2.8.2 patch list names the same 18 Instagram patches.",
+          "blobs": []
+        }
+      ],
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "feurstagram",
@@ -1767,7 +1831,7 @@
       "branches": [
         {
           "name": "main",
-          "commit": "81d55e9891467344872549c408b9b2ba76ad33c5"
+          "commit": "7b142ec2631e5ef9a16c4fb72e21804840e7a493"
         }
       ],
       "watchPaths": [
@@ -1793,12 +1857,10 @@
         "akshaybd121205-cmd/FeurStagram",
         "Alex190206/FeurStagram",
         "Amey-Kulkarni1/FeurStagram-fork",
-        "Anand3525M/FeurStagram",
         "Android-studio61/FeurStagram",
         "Anon-Exploiter/FeurStagram",
         "Arunkumarvp/FeurStagram",
         "Augaton/FeurStagram",
-        "Bobike123/Bobstagram",
         "bunjj/FeurStagram",
         "Chaos-master1/FeurStagram",
         "chip715/FeurStagram",
@@ -1811,8 +1873,12 @@
         "dheeraj-2095/FeurStagram",
         "Dimitrije-Jimmy/FeurStagram",
         "donalmcdermott/FeurStagram",
+        "elton00599-a11y/FeurStagram",
+        "Felpor-cmd/FeurStagramNFC",
         "Finisles-finis/FeurStagram",
         "flagsnerd41/PrismGram",
+        "gladykov/FeurStagram",
+        "gogo17mort/feurstagram",
         "gopin0011/FeurStagram",
         "harsha-jayarama/FeurStagram",
         "Hosin-rd-x/FeurStagram",
@@ -1821,7 +1887,10 @@
         "iiierie/FeurStagram",
         "iluhamuha/FeurStagram",
         "jademinrabbit09/FeurStagram---freind-s-reel-is-available",
+        "jekuper/FeurStagram",
         "jjhen99/FeurStagram",
+        "jonahclarsen/FeurStagram",
+        "justvinc103-svg/FeurStagram-Mutuals",
         "jvkamnani/FeurStagram",
         "k754a/FeurStagram",
         "KabraX/FeurStagram",
@@ -1829,16 +1898,23 @@
         "khan-umirzakoff/FeurStagram-DFinstagram-Khan",
         "leparlon/FeurStagramPaulo",
         "luisobarnet/mInstaGram",
+        "m-istial/FeurStagram",
+        "magicChiruno/FeurStagram",
+        "manavmehta/FeurStagram",
         "marcodotsh/FeurStagram",
         "MarioRapSan/FeurStagram",
         "Marto19/FeurStagram",
+        "mate11021996/FeurStagram",
         "MaTriXy/FeurStagram",
         "medelabbadi98/FeurStagram",
         "mkshaonexe/My-Instragram-",
+        "mohammadmansour200/FeurStagram",
         "mvanhorn/FeurStagram",
         "n16h7h4wk00/FeurStagram",
         "na-ji/FeurStagram",
+        "nawa316/FeurStagram",
         "nguyenlean96/FeurStagram",
+        "nodiz/FeurStagram",
         "o7ux/UXStagram",
         "Okkel/reels_blocker_instagram",
         "OPZENITSUUU/FeurStagram",
@@ -1846,7 +1922,6 @@
         "pablis333/FeurStagram",
         "poldevapple-lgtm/FeurStagram",
         "PUSHPAK-JAISWAL/FeurStagram",
-        "r-xian/FeurStagram",
         "Rad-Sam/FeurStagram",
         "RaulDeSantos/FeurStagram",
         "readyplayer3s/FeurStagram",
@@ -1855,14 +1930,19 @@
         "RhodyDS/FeurStagram",
         "ricardoavilesfoto-collab/FeurStagram",
         "Rmontala99/FeurStagram",
+        "RohanDaCoder/Unhooked",
         "s-bhatla/FeurStagram",
+        "Sauucey5/FeaurGram-Rework",
         "ScheckGuillermo/FeurStagram",
         "shamkeev/instalite",
         "singh2himanshu/FeurStagramPlus",
-        "tanmayy91/FeurStagram",
+        "Soebb/FeurStagram",
+        "stackek/FeurStagram",
+        "TaiHao18/FeurStagram",
         "techmaker328/FeurStagram",
         "vovavili/FeurStagram",
         "Watson752/FeurStagram",
+        "wwwgoogjl220-dev/FeurStagram",
         "xdcte5/FeurStagram",
         "xTheElefefants/FeurStagram",
         "Y0lan/instafree",
@@ -1872,8 +1952,16 @@
       "contentHashes": [
         "064da70855eda3e47855789fe98be556c6deb7f3"
       ],
-      "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "mirrors": [
+        {
+          "repository": "https://github.com/fadihittih/Hudoo",
+          "reason": "FeurStagram rebranded as Hudoo, not a GitHub fork. It keeps FeurStagram's com.feurstagram packages, and its NOTICE calls it a modified FeurStagram.",
+          "blobs": [
+            "db22a27da3e299558bf29b2a6e6279ccf1437e42"
+          ]
+        }
+      ],
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "foxxo",
@@ -1897,11 +1985,27 @@
       "branches": [
         {
           "name": "main",
-          "commit": "7ad5597eabf5be508048d48c3ad462882834a651"
+          "commit": "7506abbf6e8101589bb924663b12c8973989afbf"
         },
         {
           "name": "dev",
-          "commit": "7ad5597eabf5be508048d48c3ad462882834a651"
+          "commit": "7506abbf6e8101589bb924663b12c8973989afbf"
+        },
+        {
+          "name": "dependabot/github_actions/dev/actions/setup-java-6.3.0",
+          "commit": "4b9e62c0b67636c2947b68cc91f1b4f6831d683d"
+        },
+        {
+          "name": "dependabot/gradle/dev/gradle-wrapper-9.9.3",
+          "commit": "4b9e62c0b67636c2947b68cc91f1b4f6831d683d"
+        },
+        {
+          "name": "dependabot/npm_and_yarn/dev/MorpheApp/changelog-bd1d5aa",
+          "commit": "4b9e62c0b67636c2947b68cc91f1b4f6831d683d"
+        },
+        {
+          "name": "dependabot/npm_and_yarn/dev/semantic-release-26.0.1",
+          "commit": "4b9e62c0b67636c2947b68cc91f1b4f6831d683d"
         }
       ],
       "watchPaths": [
@@ -1925,7 +2029,7 @@
         "5b27563a428206f1de8d9a0b63e46ec6cec55dbe"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "oxbow",
@@ -1964,7 +2068,7 @@
       "branches": [
         {
           "name": "main",
-          "commit": "39488d82eb52b7742456a01fffef27b1c908b33b"
+          "commit": "97c1b579dfeed140fbdefd37969e5c67ac0a49c8"
         }
       ],
       "watchPaths": [
@@ -1985,7 +2089,7 @@
       ],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "stylus",
@@ -2030,7 +2134,7 @@
         "8a0aa3093911297c065c084d99e51629f7965701"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "dudek",
@@ -2089,7 +2193,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "nifty",
@@ -2128,7 +2232,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "kareemlukitomo",
@@ -2174,7 +2278,7 @@
         "bcfabe832d152c5a54d9194e3c792fbdd9b50010"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "lobotagram",
@@ -2214,7 +2318,7 @@
         "6f6a6b0caa9879683416516352df3d82107e3838"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "piko-ig-lite",
@@ -2248,14 +2352,6 @@
         {
           "name": "dev",
           "commit": "d41d8e974377edabe61736d73c848b3779d1a68d"
-        },
-        {
-          "name": "dependabot/github_actions/dev/actions/setup-java-6.2.0",
-          "commit": "d41d8e974377edabe61736d73c848b3779d1a68d"
-        },
-        {
-          "name": "dependabot/gradle/dev/gradle-wrapper-9.9.1",
-          "commit": "d41d8e974377edabe61736d73c848b3779d1a68d"
         }
       ],
       "watchPaths": [
@@ -2276,68 +2372,7 @@
       ],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
-    },
-    {
-      "id": "kveld9",
-      "repository": "https://github.com/kveld9/kveld-extra-morphe-patches",
-      "lineage": "kveld9",
-      "upstream": null,
-      "kind": "morphe-patches",
-      "packages": [
-        "com.instagram.android"
-      ],
-      "targetVersions": {
-        "com.instagram.android": [
-          "447.0.0.55.81"
-        ]
-      },
-      "features": [
-        "AR Effects Slimmer",
-        "Block Crash & Diagnostics",
-        "Block Telemetry & Trackers"
-      ],
-      "branches": [
-        {
-          "name": "main",
-          "commit": "b03c6e6975fcb28f87ea7b7572cc60f7fc406076"
-        },
-        {
-          "name": "dependabot/github_actions/main/minor-and-patch-4430c5f07e",
-          "commit": "6eff44a524c8f166a4d3c448965f597d868c0b21"
-        },
-        {
-          "name": "dependabot/github_actions/main/minor-and-patch-1c61709ebb",
-          "commit": "b03c6e6975fcb28f87ea7b7572cc60f7fc406076"
-        }
-      ],
-      "watchPaths": [
-        "patches/src/main/kotlin/app/morphe/patches/instagram"
-      ],
-      "license": {
-        "spdx": "GPL-3.0",
-        "url": "https://github.com/kveld9/kveld-extra-morphe-patches/blob/10714f307884ea4120632564755b19162b61769a/LICENSE",
-        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
-      },
-      "contaminatedBy": null,
-      "disposition": "candidate",
-      "reason": "GPL-3.0 bundle for several apps with three Instagram patches that cut telemetry, crash diagnostics and AR effects code, all on 447.0.0.55.81. It dropped MLKit Vision Slimmer as redundant in October 2026. The Morphe directory, Awesome Morphe and the Morphe Archive list it.",
-      "archived": false,
-      "forks": [
-        "aeries0x/kveld-extra-morphe-patches",
-        "dicowerrr/kveld-extradisfruta-morphe-patches",
-        "Lxchoooo/kveld-extra-morphe-patches",
-        "MSMods-Pro/kveld-extra-morphe-patches",
-        "ozeroztas/kveld-extra-morphe-patches",
-        "sadicii/kveld-extra-morphe-patches",
-        "nguyenhoaivandebug/kveld-extra-morphe-patches"
-      ],
-      "contentHashes": [
-        "0984ca845be3fa06c58807eb1655ca3307f9484f",
-        "5eae93dc3740962858678339b74c965ba298c1b9"
-      ],
-      "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "waggbr",
@@ -2359,11 +2394,27 @@
       "branches": [
         {
           "name": "main",
-          "commit": "c8481e9015c9c110ffe7618b4ecaca5457a04956"
+          "commit": "3b618d84128a0e2512d64af09e36bf483cf36d2d"
         },
         {
           "name": "dev",
-          "commit": "c8481e9015c9c110ffe7618b4ecaca5457a04956"
+          "commit": "3b618d84128a0e2512d64af09e36bf483cf36d2d"
+        },
+        {
+          "name": "dependabot/github_actions/dev/actions/setup-java-6.3.0",
+          "commit": "3b618d84128a0e2512d64af09e36bf483cf36d2d"
+        },
+        {
+          "name": "dependabot/gradle/dev/com.google.code.gson-gson-2.15.0",
+          "commit": "3b618d84128a0e2512d64af09e36bf483cf36d2d"
+        },
+        {
+          "name": "dependabot/gradle/dev/gradle-wrapper-9.9.3",
+          "commit": "3b618d84128a0e2512d64af09e36bf483cf36d2d"
+        },
+        {
+          "name": "dependabot/npm_and_yarn/dev/semantic-release-26.0.1",
+          "commit": "3b618d84128a0e2512d64af09e36bf483cf36d2d"
         }
       ],
       "watchPaths": [
@@ -2380,14 +2431,15 @@
       "reason": "GitHub reads the licence as GPL-3.0. A bundle for several apps with one Instagram patch, Story mention indicator, on 439.0.0.37.89. The Morphe directory, Awesome Morphe and the Morphe Archive list it.",
       "archived": false,
       "forks": [
-        "0v3rfl00w/Wagg13Patch_Morphe"
+        "0v3rfl00w/Wagg13Patch_Morphe",
+        "Saloframes/Wagg13Patch_Morphe"
       ],
       "contentHashes": [
         "a25e2f1e9e984255ae677533565d05459dda6ada",
         "f438e1e9ea1ffd5cee464330032c50dfa639ca3a"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "ghd95",
@@ -2443,7 +2495,7 @@
           ]
         }
       ],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "dmoniak",
@@ -2563,7 +2615,7 @@
           "blobs": []
         }
       ],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "manishrdy-piko",
@@ -2697,109 +2749,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
-    },
-    {
-      "id": "myselfnandha-piko",
-      "repository": "https://github.com/Myselfnandha/piko",
-      "lineage": "piko",
-      "upstream": "https://github.com/crimera/piko",
-      "kind": "morphe-patches",
-      "packages": [
-        "com.instagram.android"
-      ],
-      "targetVersions": {
-        "com.instagram.android": [
-          "447.0.0.55.81"
-        ]
-      },
-      "features": [
-        "Add settings",
-        "Allow user network certificate",
-        "Change like animation",
-        "Change version code",
-        "Clone",
-        "Copy comment",
-        "Custom font",
-        "Custom sharing domain",
-        "Customise story ring size",
-        "Customise story timestamp",
-        "Customize navigation bar",
-        "Disable Reels scrolling",
-        "Disable ads",
-        "Disable analytics",
-        "Disable comments",
-        "Disable discover people",
-        "Disable double tap like",
-        "Disable explore",
-        "Disable highlights",
-        "Disable screenshot detection",
-        "Disable stories",
-        "Disable story flipping",
-        "Disable swipe to create",
-        "Disable typing status",
-        "Disable video autoplay",
-        "Download media",
-        "Download voice message",
-        "External downloader",
-        "Filter stories",
-        "Focus Lock",
-        "Friendship status indicator",
-        "Hide Reels follow button",
-        "Hide group creation button on sharesheet",
-        "Hide notes tray",
-        "Hide reshare button",
-        "Hide save buttons",
-        "Hide share button",
-        "Hide stories tray",
-        "Hide suggested content",
-        "Improve image viewing",
-        "Inbox lock",
-        "Limit feed to following profiles",
-        "Loop story",
-        "Make ephemeral media permanent",
-        "Mark chat as read manually",
-        "More options on post",
-        "More options on profile",
-        "Open links externally",
-        "Recommended flags",
-        "Remove empty bottom space",
-        "Sanitize share links",
-        "Save Instants",
-        "Save deleted messages",
-        "Save media comment",
-        "Theme",
-        "Unlock Plus benefits",
-        "Unlock developer options",
-        "Unlock employee options",
-        "View DMs anonymously",
-        "View live anonymously",
-        "View stories anonymously",
-        "View story mentions"
-      ],
-      "branches": [
-        {
-          "name": "main",
-          "commit": "7b1d838129c5a68bfa1f44134c32df9736a51d8e"
-        }
-      ],
-      "watchPaths": [
-        "patches/src/main/kotlin/app/crimera/patches/instagram",
-        "extensions/instagram"
-      ],
-      "license": {
-        "spdx": "GPL-3.0",
-        "url": "https://github.com/Myselfnandha/piko/blob/c2d0d3a117ddd4cdcc800aa826cb267756dd3ece/LICENSE",
-        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
-      },
-      "contaminatedBy": null,
-      "disposition": "rejected",
-      "reason": "GPL-3.0. Calls itself a customized piko, but its v3.10.0 builds (2026-10-29) list piko main's 136 patches with the same 62 Instagram names on 447.0.0.55.81, from piko's licence commit c2d0d3a1. Not a GitHub fork; piko is read instead.",
-      "archived": false,
-      "forks": [],
-      "contentHashes": [],
-      "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "awtmods-instagram-patch",
@@ -2882,11 +2832,23 @@
       "branches": [
         {
           "name": "main",
-          "commit": "d51bdfba77bfdb7591cbc4a1a95a716b1bc07e86"
+          "commit": "cbeb111ccf34978103f69081ece44b94f77fe559"
         },
         {
           "name": "dev",
-          "commit": "a0d92cb3a723c9d3aa0220d28e85719844d559ab"
+          "commit": "cbeb111ccf34978103f69081ece44b94f77fe559"
+        },
+        {
+          "name": "dependabot/gradle/dev/gradle-wrapper-9.9.3",
+          "commit": "cbeb111ccf34978103f69081ece44b94f77fe559"
+        },
+        {
+          "name": "dependabot/npm_and_yarn/dev/MorpheApp/changelog-bd1d5aa",
+          "commit": "cbeb111ccf34978103f69081ece44b94f77fe559"
+        },
+        {
+          "name": "dependabot/npm_and_yarn/dev/semantic-release-26.0.1",
+          "commit": "cbeb111ccf34978103f69081ece44b94f77fe559"
         }
       ],
       "watchPaths": [
@@ -2905,7 +2867,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "twitter-bookmarker",
@@ -2983,7 +2945,7 @@
       "branches": [
         {
           "name": "master",
-          "commit": "f4d837923bb4c1c3a30c7c7a7c8630f48491a01e"
+          "commit": "f7aab46bc0ef4b7d2d4f609ba2eac13c06f516d4"
         },
         {
           "name": "feat/backend-categories",
@@ -3001,7 +2963,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "igexperiments",
@@ -3067,7 +3029,7 @@
           "blobs": []
         }
       ],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "nexalloy",
@@ -3107,6 +3069,7 @@
         "1imran397/ReVancedXposed",
         "1mad3/NexAlloy",
         "2eno/NexAlloy",
+        "4Clovers-INF/ReVancedXposed",
         "66sahil01-a11y/ReVancedXposed",
         "A-Archives-and-Forks/NexAlloy",
         "AGmcxiao10/NexAlloy",
@@ -3119,6 +3082,7 @@
         "ArmyAmor/ReVancedXposed",
         "ashurajo/NexAlloy",
         "azxle/NexAlloy",
+        "Berkwe/NexAlloy",
         "BoBppy/ReVancedXposed",
         "boomzed/ReVancedXposed",
         "Bouteillepleine/NexAlloy",
@@ -3148,6 +3112,7 @@
         "ferdi02-123/ReVancedXposed",
         "gassity/NexAlloy",
         "Gbillou/NexAlloy",
+        "ghjjvbjj/NexAlloy",
         "gnadgnaoh/SexAlloy",
         "gothight/ReVancedXposed",
         "Greatz08/ReVancedXposed",
@@ -3216,6 +3181,7 @@
         "siofei/ReVancedXposed",
         "sipeter/NexAlloy",
         "sofiyan3/ReVancedXposed",
+        "sst2020/NexAlloy",
         "sungamma/NexAlloy",
         "surenwysr/NexAlloy",
         "taken7/ReVancedXposed",
@@ -3240,10 +3206,10 @@
         "Xennet7/RevancedXposed",
         "xploitoverload/ReVancedXposed",
         "xu782734853/ReVancedXposed",
-        "YudhaPratamaPutra/ReVancedXposed",
         "yukimeguri/ReVancedXposed",
         "YuKnight/ReVancedXposed",
         "zahinabil25-code/NexAlloy",
+        "ZaiLinn/NexAlloy",
         "Zeranamu/ReVancedXposed"
       ],
       "contentHashes": [],
@@ -3256,7 +3222,7 @@
           ]
         }
       ],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "bilispeed",
@@ -3301,7 +3267,7 @@
         "f00a9ef4d4a9aa3cee096c4ae3a1b608e248fa26"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "marsgao-speed",
@@ -3344,7 +3310,7 @@
         "6a4627d63ab6159c67b1a932d126e2223ca76d3b"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "instaprefs",
@@ -3384,7 +3350,7 @@
         "6e7a21b5412c55b289d5de273baea5d53d8f0d68"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "instalikesettings",
@@ -3426,7 +3392,7 @@
         "145d3e12383afc0ade339d480430d4a49a3514bf"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "instagram-robot",
@@ -3462,7 +3428,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "xinsta",
@@ -3529,7 +3495,7 @@
         "986cdf0520f83f8563c2a6453e7e55784b69b3ec"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "instagramdownloader",
@@ -3580,7 +3546,7 @@
         "98fd5ee9d5944e6109276d87976854814d1d3fc2"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "instagramadkiller",
@@ -3614,7 +3580,7 @@
         "369a9af04408d92cfd65da83ec0129082ad32919"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "unclutterig",
@@ -3649,7 +3615,7 @@
       ],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "disable-ig-search",
@@ -3687,7 +3653,7 @@
         "f1d5a0824530f606055cc9650509ffe805176099"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "disabledt2l",
@@ -3723,7 +3689,7 @@
         "988facfacab68f5c88f1e7e257ce154017f84cbf"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "sectiondisabler",
@@ -3759,7 +3725,7 @@
         "0d733ab9a03acf465bbc2a41015b447ec3b3cc21"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "xgram",
@@ -3793,7 +3759,7 @@
         "4fb8acf2862b54a159415f81e943cc3ea8d34b41"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "fakedevice",
@@ -3825,7 +3791,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "instagramxposed",
@@ -3857,7 +3823,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "reelsblocker",
@@ -3891,7 +3857,7 @@
         "06e6d48bc3f7f7551e264c15556b41347820f4d5"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "instagramdl",
@@ -3923,76 +3889,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
-    },
-    {
-      "id": "igtranslate",
-      "repository": "https://github.com/andyhang1980/IGTranslateXposed",
-      "lineage": "igtranslate",
-      "upstream": null,
-      "kind": "xposed-module",
-      "packages": [
-        "com.instagram.android"
-      ],
-      "targetVersions": {
-        "com.instagram.android": []
-      },
-      "features": [
-        "Translate posts, comments and bios through DeepSeek"
-      ],
-      "branches": [
-        {
-          "name": "main",
-          "commit": "9fd8acb258e3e2d620ce4050665bb3c35c9ffa28"
-        }
-      ],
-      "watchPaths": [],
-      "license": null,
-      "contaminatedBy": null,
-      "disposition": "behavior-only",
-      "reason": "Sends text to a third-party translation service. No licence.",
-      "archived": false,
-      "forks": [],
-      "contentHashes": [],
-      "mirrors": [],
-      "lastChecked": "2026-11-18"
-    },
-    {
-      "id": "instax",
-      "repository": "https://github.com/uuu38/instaX",
-      "lineage": "instax",
-      "upstream": null,
-      "kind": "xposed-module",
-      "packages": [
-        "com.instagram.android"
-      ],
-      "targetVersions": {
-        "com.instagram.android": [
-          "440.1.0.46.86"
-        ]
-      },
-      "features": [
-        "Filter feed, Threads promotion, Reels and in-video ads",
-        "Download photos, carousels and videos",
-        "Media quality setting",
-        "Settings entry inside Instagram"
-      ],
-      "branches": [
-        {
-          "name": "main",
-          "commit": "dc87eb7496f11162adca3c110d372ba3c9e0ae61"
-        }
-      ],
-      "watchPaths": [],
-      "license": null,
-      "contaminatedBy": null,
-      "disposition": "behavior-only",
-      "reason": "A current LSPosed module built against Instagram 440.1.0.46.86, close to HushGram's target. No licence.",
-      "archived": false,
-      "forks": [],
-      "contentHashes": [],
-      "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "sslbypass",
@@ -4032,7 +3929,7 @@
         "0ae59df25398d711750e2a806be63ae684596d87"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "metaplusxposed",
@@ -4066,7 +3963,7 @@
         "161acbab4e391eba322f7913bbb9a9434793b175"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "glitchdraft",
@@ -4110,7 +4007,7 @@
         "310d267fc3ee219929b7cd8f8bd6cddaa0a06ca8"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "igglass",
@@ -4131,6 +4028,10 @@
         {
           "name": "main",
           "commit": "723a3af4940019aab7f9a84374cd5551696b5286"
+        },
+        {
+          "name": "ccr-164dafeb-q7nu8n",
+          "commit": "30f46056136737385c87b1a86c01523e38917d08"
         }
       ],
       "watchPaths": [
@@ -4143,14 +4044,14 @@
       },
       "contaminatedBy": null,
       "disposition": "rejected",
-      "reason": "MIT. A cosmetic LSPosed module that restyles the tab bar as a floating glass capsule. HushGram doesn't restyle Instagram's navigation.",
-      "archived": false,
+      "reason": "MIT. A cosmetic LSPosed module that restyled the tab bar as a floating glass capsule. Archived by 2026-12-06; its author carries the same package on in InstaGlass, which is read instead.",
+      "archived": true,
       "forks": [],
       "contentHashes": [
         "a05381bf1acdd7ce9affa218681c0febd57d19c0"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "instamod",
@@ -4187,14 +4088,18 @@
       "reason": "MIT. An LSPosed module with a floating bottom bar and download buttons for Reels, Stories and feed posts that hand the file to Android's DownloadManager. HushGram has its own save pipeline.",
       "archived": false,
       "forks": [
-        "profsait/insta-"
+        "buttermocca/insta-",
+        "contaaboot02-boop/insta-",
+        "fdghhhhhdbyehh-ui/insta-",
+        "profsait/insta-",
+        "valphrodite/insta-"
       ],
       "contentHashes": [
         "7a4d1ba015f9d3657e798f420ede774cb0f29f39",
         "cd3a61a84c3ab42a86924c91ec0222cb42b46ac1"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "instafel",
@@ -4220,7 +4125,7 @@
       "branches": [
         {
           "name": "main",
-          "commit": "ce4960744ff067b0c89eba18fd6f956584d95b04"
+          "commit": "5c716886ca1f9300941609d666445b891bccd27a"
         }
       ],
       "watchPaths": [
@@ -4237,6 +4142,7 @@
       "reason": "MIT. A patcher of its own for Instagram Alpha builds with its own patch engine, so its patches would be rewritten for Morphe, not copied.",
       "archived": false,
       "forks": [
+        "aarishh153/instafel",
         "akshzyx/instafel",
         "alanheverton/instafel",
         "Amirose1n/instafel",
@@ -4278,7 +4184,7 @@
       ],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "dfinsta-redux",
@@ -4312,7 +4218,7 @@
         "32ce60a40d102af3c6bd77d6f457f9e1c3fa3b66"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "pawgram",
@@ -4332,7 +4238,7 @@
       "branches": [
         {
           "name": "main",
-          "commit": "0da076ede832735ba3b6b0abe9ec2ec3abf3675c"
+          "commit": "553335ff2b9a42323641fa83f7acc25abf5f5ebe"
         },
         {
           "name": "readme",
@@ -4358,7 +4264,7 @@
       ],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "southstar21",
@@ -4382,11 +4288,19 @@
       "branches": [
         {
           "name": "main",
-          "commit": "db2692622f37172b06a430d9bc1c5216b530f2a1"
+          "commit": "4ca067f0b76f5e71fde5a6da860afddc097f804b"
         },
         {
           "name": "dev",
-          "commit": "65d607d6417c1cf057e5b21334c65f2422501e49"
+          "commit": "7ccaed94c6d5de90e18ec9e597f1386b1c4fd91c"
+        },
+        {
+          "name": "feat/ytm-issue-12-more",
+          "commit": "d280b030256bf03dfa0d47b0cf30031f8f74fdf7"
+        },
+        {
+          "name": "feat/mascot",
+          "commit": "7ccaed94c6d5de90e18ec9e597f1386b1c4fd91c"
         }
       ],
       "watchPaths": [
@@ -4402,10 +4316,12 @@
       "disposition": "candidate",
       "reason": "GPL-3.0. One Instagram patch, Liquid Glass navigation bar, on 453.0.0.57.79 and 439.0.0.37.89 (v1.2.6, 2026-10-31), which now also lets Reels run full screen under the glass and opens a settings menu for its patches from a button in the profile page's action bar. HushGram's Glass tab bar covers the same bar, so it's read for how it draws the glass.",
       "archived": false,
-      "forks": [],
+      "forks": [
+        "mintysquinty/southstar21-patches"
+      ],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "rishithesavior",
@@ -4444,7 +4360,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "titandrive-catppuccin",
@@ -4464,7 +4380,7 @@
       "branches": [
         {
           "name": "feat/catppuccin",
-          "commit": "905b1175458da688656eeba89225de8251afc1c9"
+          "commit": "56ddc59e77c377ea40628186fbdcb8094ecff5fe"
         }
       ],
       "watchPaths": [
@@ -4480,10 +4396,12 @@
       "disposition": "rejected",
       "reason": "GPL-3.0 Catppuccin themes for Todoist, GBoard, Boost and other apps. Its Instagram theme (InstagramPatches.kt, with color and story tools under tools/instagram) isn't in the patch list on any branch, so nothing ships for Instagram yet. The watch paths flag it when it does.",
       "archived": false,
-      "forks": [],
+      "forks": [
+        "chomuloll69-oss/morphe-catppuccin"
+      ],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "tada-patches",
@@ -4660,7 +4578,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "broisnees-unscroll",
@@ -4697,11 +4615,11 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "notification-nudges",
-      "repository": "https://github.com/brandonp2412/instagram-notification-nudges",
+      "repository": "https://github.com/brandonp2412/instagram-patches",
       "lineage": "notification-nudges",
       "upstream": null,
       "kind": "morphe-patches",
@@ -4710,34 +4628,39 @@
       ],
       "targetVersions": {
         "com.instagram.android": [
+          "457.0.0.55.73",
+          "456.0.0.53.78",
           "454.0.0.13.77"
         ]
       },
       "features": [
-        "Hide notification prompts"
+        "Hide follow recommendations",
+        "Hide notification prompts",
+        "Hide reel author comments"
       ],
       "branches": [
         {
           "name": "main",
-          "commit": "25bd0196306546674439e4340dfc4708e9cd8427"
+          "commit": "35e5927cc36b2726306112c0d69958e10660ecb1"
         }
       ],
       "watchPaths": [],
       "license": {
         "spdx": "GPL-3.0",
-        "url": "https://github.com/brandonp2412/instagram-notification-nudges/blob/25bd0196306546674439e4340dfc4708e9cd8427/LICENSE",
+        "url": "https://github.com/brandonp2412/instagram-patches/blob/35e5927cc36b2726306112c0d69958e10660ecb1/LICENSE",
         "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
       },
       "contaminatedBy": null,
       "disposition": "candidate",
-      "reason": "GPL-3.0. One patch, Hide notification prompts, which hides Instagram's nags to turn notifications on without turning any off, for 454.0.0.13.77.",
+      "reason": "GPL-3.0. Renamed from instagram-notification-nudges by 2026-12-06. Its v2.0.2 patch list has three Instagram patches, Hide notification prompts, Hide follow recommendations and Hide reel author comments, on 457.0.0.55.73, 456.0.0.53.78 and 454.0.0.13.77.",
       "archived": false,
       "forks": [],
       "contentHashes": [
+        "7ae006ac532051f7d23812539e92924b47ff64c7",
         "dd10b04296f05d0cfa302c657179fb3ce723362f"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "dan1el",
@@ -4764,11 +4687,23 @@
         },
         {
           "name": "dev",
-          "commit": "dcab7ba186be32092f281b514304386bfd76d2ed"
+          "commit": "04086f3c502a7ac9cc3f39537133697f8396b347"
         },
         {
           "name": "main",
-          "commit": "dcab7ba186be32092f281b514304386bfd76d2ed"
+          "commit": "f4d7833a7f33fb83bb44d568e7f58268b5bfcc96"
+        },
+        {
+          "name": "dependabot/github_actions/dev/actions/setup-java-6.3.0",
+          "commit": "fdb3c42983fc5cc3eeae9d0c270d632545770f03"
+        },
+        {
+          "name": "dependabot/npm_and_yarn/dev/MorpheApp/changelog-bd1d5aa",
+          "commit": "63dc1a12e80724ec7f25c4e8c8f7c6106555d3c7"
+        },
+        {
+          "name": "dependabot/npm_and_yarn/dev/semantic-release-26.0.1",
+          "commit": "d0bdb9a1cd5cc00362de148a0903e1e11760f776"
         }
       ],
       "watchPaths": [],
@@ -4781,118 +4716,14 @@
       "disposition": "candidate",
       "reason": "GPL-3.0. A bundle mostly for Pokemon GO, with one Instagram patch, Apple emojis everywhere, for 452.1.0.53.64 and 447.0.0.55.81.",
       "archived": false,
-      "forks": [],
+      "forks": [
+        "timechamber-ux/Morphe-Patches"
+      ],
       "contentHashes": [
         "9d759e147d7d1665a31f8f43d0a781bd97fb34b8"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
-    },
-    {
-      "id": "piko-view-history",
-      "repository": "https://github.com/Dekum69/piko-view-history",
-      "lineage": "piko",
-      "upstream": "https://github.com/crimera/piko",
-      "kind": "morphe-patches",
-      "packages": [
-        "com.instagram.android"
-      ],
-      "targetVersions": {
-        "com.instagram.android": [
-          "452.1.0.53.64"
-        ]
-      },
-      "features": [
-        "Add settings",
-        "Change like animation",
-        "Clone",
-        "Copy comment",
-        "Custom font",
-        "Custom sharing domain",
-        "Customise story ring size",
-        "Customise story timestamp",
-        "Customize navigation bar",
-        "Disable Play Store updates",
-        "Disable Reels scrolling",
-        "Disable ads",
-        "Disable comments",
-        "Disable disappearing messages swipe",
-        "Disable discover people",
-        "Disable double tap like",
-        "Disable explore",
-        "Disable highlights",
-        "Disable screenshot detection",
-        "Disable stories",
-        "Disable story flipping",
-        "Disable swipe to create",
-        "Disable typing status",
-        "Disable video autoplay",
-        "Download media",
-        "Download voice message",
-        "External downloader",
-        "Filter stories",
-        "Focus Lock",
-        "Friendship status indicator",
-        "Hidden chats",
-        "Hide Reels follow button",
-        "Hide feed posts",
-        "Hide group creation button on sharesheet",
-        "Hide hidden requests",
-        "Hide like buttons",
-        "Hide notes tray",
-        "Hide reshare button",
-        "Hide save buttons",
-        "Hide share button",
-        "Hide stories tray",
-        "Hide story follow button",
-        "Hide suggested content",
-        "Improve image viewing",
-        "Inbox lock",
-        "Limit feed to following profiles",
-        "Loop story",
-        "Make ephemeral media permanent",
-        "Mark as read after reply",
-        "Mark chat as read manually",
-        "More options on post",
-        "More options on profile",
-        "Open links externally",
-        "Recommended flags",
-        "Remove empty bottom space",
-        "Resume Reels after scrolling",
-        "Sanitize share links",
-        "Save Instants",
-        "Save deleted messages",
-        "Save media comment",
-        "Theme",
-        "Unlock developer options",
-        "View DMs anonymously",
-        "View live anonymously",
-        "View stories anonymously",
-        "View story mentions"
-      ],
-      "branches": [
-        {
-          "name": "main",
-          "commit": "3698dcabc89bb747bcabd875a28a14034f4e9305"
-        }
-      ],
-      "watchPaths": [],
-      "license": {
-        "spdx": "GPL-3.0",
-        "url": "https://github.com/Dekum69/piko-view-history/blob/3698dcabc89bb747bcabd875a28a14034f4e9305/LICENSE",
-        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
-      },
-      "contaminatedBy": null,
-      "disposition": "rejected",
-      "reason": "GPL-3.0. A copy of piko that isn't a GitHub fork: 478 of its 631 code files are piko's byte for byte, and 62 of its 66 Instagram patches carry piko's names. The other four (Hide like buttons, Resume Reels after scrolling, Disable disappearing messages swipe and Disable Play Store updates) are small, so anything worth taking comes from piko.",
-      "archived": false,
-      "forks": [],
-      "contentHashes": [
-        "43cb902f3d9db25db35bb42071b5d5f5655f829c",
-        "bbf89991b3c74ed7194deaca038b029f5f140999"
-      ],
-      "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "faizasta",
@@ -4985,7 +4816,7 @@
       "branches": [
         {
           "name": "main",
-          "commit": "c7c20b9c68a8fdce11c08fb1cef95f286ebe9ba1"
+          "commit": "e26c93144ad4e4373021aa835fc9f3c0640d79c7"
         }
       ],
       "watchPaths": [],
@@ -5001,7 +4832,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "hemk651",
@@ -5021,15 +4852,11 @@
       "branches": [
         {
           "name": "dev",
-          "commit": "cdc9e6a9e8e1ab7b2fbe99398af4ba9d5d3575b0"
-        },
-        {
-          "name": "instafel",
-          "commit": "31f3ef945cd6c5c81e07b44ad1b73cd95ee76455"
+          "commit": "56640878752ab607eb4e698f4d764b7c80a8592d"
         },
         {
           "name": "main",
-          "commit": "d5784f5700172e7adccbf97e5a202ac51cbce9cf"
+          "commit": "7a761eb3341ee9dd384b816aec6385f630f6fd6f"
         }
       ],
       "watchPaths": [],
@@ -5041,7 +4868,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "proteus",
@@ -5084,12 +4911,24 @@
       ],
       "branches": [
         {
-          "name": "arena/a2182647-proteus-patches",
-          "commit": "12f50421f7e95ae1edc9ad8b3a867b18bbf8dbc1"
+          "name": "main",
+          "commit": "9d5c9a1bd4704ffaf77ed48f59775e44ed4b9651"
         },
         {
-          "name": "main",
-          "commit": "b2375e1906c73726a7b720398d72cbe8083267e4"
+          "name": "analysis/reference-report",
+          "commit": "f7308307a90e6a366f1b75846feadb2bfd533c1e"
+        },
+        {
+          "name": "arena/bc6d1aa5-proteus-patches",
+          "commit": "e853d62d8ce7911a35b8c02adb0ce7e9b9fe037a"
+        },
+        {
+          "name": "arena/0d8e070c-proteus-patches",
+          "commit": "89ef1a22e5517bb5c14b8dafb7d179c91fd550b5"
+        },
+        {
+          "name": "arena/327f6651-proteus-patches",
+          "commit": "a82da8cf3b3b28f43ce0014e6f8b3b16c1bfc386"
         }
       ],
       "watchPaths": [],
@@ -5114,7 +4953,7 @@
         "c82835d851eff670a426cab4b7bc0b2701bffeea"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "meetox80",
@@ -5165,55 +5004,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
-    },
-    {
-      "id": "instanep",
-      "repository": "https://github.com/samirpuri204/InstaNep",
-      "lineage": "instanep",
-      "upstream": null,
-      "kind": "morphe-patches",
-      "packages": [
-        "com.instagram.android"
-      ],
-      "targetVersions": {
-        "com.instagram.android": []
-      },
-      "features": [
-        "InstaNep branding",
-        "InstaNep code strings",
-        "Clone",
-        "Preserve post caption",
-        "Force SDR display",
-        "Feed item filtering",
-        "Limit feed to following profiles",
-        "Content response filtering",
-        "Suggested accounts in the story tray",
-        "Quoicouview mode",
-        "Hidden Home in Back history"
-      ],
-      "branches": [
-        {
-          "name": "main",
-          "commit": "412cfeccb4e37ac8b12a7c12d21de65199adecee"
-        }
-      ],
-      "watchPaths": [],
-      "license": {
-        "spdx": "GPL-3.0",
-        "url": "https://github.com/samirpuri204/InstaNep/blob/412cfeccb4e37ac8b12a7c12d21de65199adecee/LICENSE",
-        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
-      },
-      "contaminatedBy": null,
-      "disposition": "candidate",
-      "reason": "GPL-3.0. A rebranded Instagram build that targets every version, with feed filtering at the JSON parse, a following-only feed, Force SDR display and an experimental layout called Quoicouview. It ships no patch list.",
-      "archived": false,
-      "forks": [],
-      "contentHashes": [
-        "8b30ebae95ebc7699f6b21b2a210837a09facd03"
-      ],
-      "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "warleysr",
@@ -5254,7 +5045,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "rex-ig-lite",
@@ -5367,11 +5158,27 @@
       "branches": [
         {
           "name": "dev",
-          "commit": "deb3a8fe076ae85542983ad47a21b682071cc907"
+          "commit": "0daa11744532df050f93f3cf0e5621b807a4bb7b"
         },
         {
           "name": "main",
-          "commit": "deb3a8fe076ae85542983ad47a21b682071cc907"
+          "commit": "0daa11744532df050f93f3cf0e5621b807a4bb7b"
+        },
+        {
+          "name": "dependabot/github_actions/dev/actions/checkout-7",
+          "commit": "a957322a6de2f47a036d7fe1bed0a0b978a59cb0"
+        },
+        {
+          "name": "dependabot/github_actions/dev/actions/setup-java-6",
+          "commit": "823e5ea816d830a64cf57c2addd334875e24bff3"
+        },
+        {
+          "name": "dependabot/github_actions/dev/actions/upload-artifact-7",
+          "commit": "7fb7c468bd2faebbd5eb21f522aca66b28914587"
+        },
+        {
+          "name": "dependabot/gradle/dev/gradle-wrapper-9.9.3",
+          "commit": "faa90668e75d22f38589070157c006b26a61ce84"
         }
       ],
       "watchPaths": [],
@@ -5384,10 +5191,12 @@
       "disposition": "candidate",
       "reason": "GPL-3.0. A large piko-based build for 453 to 455. 62 of its 87 Instagram patches carry piko's names and 38 code files are piko's byte for byte. The rest includes Ask before a like, follow or call, Story like history, Pinch to zoom on Reels and several names that match InstaNep's patches.",
       "archived": false,
-      "forks": [],
+      "forks": [
+        "hisham099/rex-ig-lite"
+      ],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "ig-glass",
@@ -5423,12 +5232,14 @@
       "disposition": "candidate",
       "reason": "Apache-2.0. An LSPosed module for 454.0.0.54.77 that puts Instagram's tab bar in a floating glass capsule with live blur and lifts the Reels controls above it. Its hooks run at runtime, so a port means rewriting each one as a patch.",
       "archived": false,
-      "forks": [],
+      "forks": [
+        "Venomasphalt47/ig-glass"
+      ],
       "contentHashes": [
         "c54beb914a2a6feb6ea3bfadd4151ee64aaa1ef9"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "ytm-wrapped",
@@ -5482,7 +5293,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "mp3-voice-note",
@@ -5509,6 +5320,46 @@
         {
           "name": "main",
           "commit": "02ddee25b984befc2b1d6c9a5898ddd03f405eae"
+        },
+        {
+          "name": "dependabot/github_actions/dev/actions/checkout-7",
+          "commit": "2f22a62fb0cf00ee225480801c202056adf9d429"
+        },
+        {
+          "name": "dependabot/github_actions/dev/actions/setup-java-6",
+          "commit": "8e62df35fc7265773321387eb87a162f2690b89a"
+        },
+        {
+          "name": "dependabot/github_actions/dev/actions/upload-artifact-7",
+          "commit": "30634a8a9f88dae59de2dfaf83943755466c7692"
+        },
+        {
+          "name": "dependabot/github_actions/dev/gradle/actions-6",
+          "commit": "d393c2f5db607fe01b93e2a5c36b111c8cdc5ba3"
+        },
+        {
+          "name": "dependabot/gradle/dev/gradle-wrapper-9.9.3",
+          "commit": "cf57a0ff82f78936b421f3898f2b0c945ae4d1b0"
+        },
+        {
+          "name": "dependabot/npm_and_yarn/dev/MorpheApp/changelog-bd1d5aa",
+          "commit": "b64e0fb72bdd43a1433c69f4d16da4ea75e14796"
+        },
+        {
+          "name": "dependabot/npm_and_yarn/dev/lucide-react-1.83.0",
+          "commit": "cfa0d487ecc700ceee3fe66a124926c3661384f8"
+        },
+        {
+          "name": "dependabot/npm_and_yarn/dev/semantic-release-26.0.1",
+          "commit": "51b129297d69139ec1aca7e910b43475c43baf5d"
+        },
+        {
+          "name": "dependabot/npm_and_yarn/dev/types/react-19.3.3",
+          "commit": "668ffcd73cc4e3b6eaa1bc8cb43fc4e4b6dff8f8"
+        },
+        {
+          "name": "dependabot/npm_and_yarn/dev/vite-8.4.0",
+          "commit": "e8e6c4a2b944e5e44dc8e50ce3bde254ff65a8b1"
         }
       ],
       "watchPaths": [],
@@ -5524,7 +5375,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "id": "zerobun",
@@ -5555,6 +5406,18 @@
         {
           "name": "main",
           "commit": "6994cba6bbb2f12d2e772c59324d8630a9826783"
+        },
+        {
+          "name": "dependabot/gradle/dev/gradle-wrapper-9.9.3",
+          "commit": "8564b71df9aba7b5c351126293e70dc8e1118a9f"
+        },
+        {
+          "name": "dependabot/npm_and_yarn/dev/MorpheApp/changelog-bd1d5aa",
+          "commit": "1dbf616d2bbb9441f530d8826f22519cf31be579"
+        },
+        {
+          "name": "dependabot/npm_and_yarn/dev/semantic-release-26.0.1",
+          "commit": "6d9c35e0a0abeb24455e8a0c5a872d2a735a7e29"
         }
       ],
       "watchPaths": [],
@@ -5572,234 +5435,2073 @@
         "891e92b1be6620e0167d8c91519cff15302b7559"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
+    },
+    {
+      "id": "instaprime",
+      "repository": "https://github.com/2738720/InstaPrime-Patches",
+      "lineage": "instaprime",
+      "upstream": null,
+      "kind": "morphe-patches",
+      "packages": [
+        "com.instagram.android"
+      ],
+      "targetVersions": {
+        "com.instagram.android": []
+      },
+      "features": [
+        "Disable analytics",
+        "Disable update check",
+        "Enable Premium",
+        "Force dark mode",
+        "InstaPrime v8 full mod (beta 2)",
+        "Save downloads to gallery",
+        "Spoof signature",
+        "Unlock View Blocked Profile"
+      ],
+      "branches": [
+        {
+          "name": "dependabot/npm_and_yarn/dev/semantic-release-26.0.1",
+          "commit": "c8d923523f667d826a2322f266d0254bcd961d23"
+        },
+        {
+          "name": "dev",
+          "commit": "ca236acf9d65da55b71c61a6ac5465a4f50ea081"
+        },
+        {
+          "name": "main",
+          "commit": "ca236acf9d65da55b71c61a6ac5465a4f50ea081"
+        }
+      ],
+      "watchPaths": [],
+      "license": {
+        "spdx": "GPL-3.0",
+        "url": "https://github.com/2738720/InstaPrime-Patches/blob/ca236acf9d65da55b71c61a6ac5465a4f50ea081/LICENSE",
+        "sha256": "230184f60bae2feaf244f10a8bac053c8ff33a183bcc365b4d8b876d2b7f4809"
+      },
+      "contaminatedBy": null,
+      "disposition": "rejected",
+      "reason": "GPL-3.0. A bundle for InstaPrime, a modded Instagram build. Its eight patches (v1.1.0) are mostly about InstaPrime's own code: Premium unlock, a forced-update bypass and a signature spoof, and the patch list pins no Instagram version. HushGram doesn't unlock paid features or patch modded builds.",
+      "archived": false,
+      "forks": [],
+      "contentHashes": [],
+      "mirrors": [],
+      "lastChecked": "2026-12-06"
+    },
+    {
+      "id": "nexfusion-extras",
+      "repository": "https://github.com/a092devs/NexFusion-Extras",
+      "lineage": "nexfusion",
+      "upstream": null,
+      "kind": "xposed-module",
+      "packages": [
+        "com.instagram.android"
+      ],
+      "targetVersions": {
+        "com.instagram.android": []
+      },
+      "features": [
+        "Download posts, carousels, Reels, Stories, Highlights and profile pictures"
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "commit": "92285a3838432c53ffbb56d67d747e0c18560ba6"
+        }
+      ],
+      "watchPaths": [
+        "bundles/extras/src/main/java/io/github/a092devs/nexfusion/extras/instagram"
+      ],
+      "license": {
+        "spdx": "NOASSERTION",
+        "url": "https://github.com/a092devs/NexFusion-Extras/blob/92285a3838432c53ffbb56d67d747e0c18560ba6/LICENSE",
+        "sha256": "cf67e663590dec0cdc4a88cca3d0c2ba3b7d4bce63441c3b7a85d49aa73a6337"
+      },
+      "contaminatedBy": null,
+      "disposition": "behavior-only",
+      "reason": "Its LICENSE is one GitHub doesn't recognize (NOASSERTION), so it's behavior-only. An Xposed extras bundle whose Instagram part downloads posts, carousels, Reels, Stories, Highlights and profile pictures.",
+      "archived": false,
+      "forks": [],
+      "contentHashes": [
+        "b21ed788d8dad4c1518848ed3591d59a85bbcc00"
+      ],
+      "mirrors": [],
+      "lastChecked": "2026-12-06"
+    },
+    {
+      "id": "saveinstants",
+      "repository": "https://github.com/AAK1767/SaveInstants",
+      "lineage": "saveinstants",
+      "upstream": null,
+      "kind": "morphe-patches",
+      "packages": [
+        "com.instagram.android"
+      ],
+      "targetVersions": {
+        "com.instagram.android": [
+          "457.0.0.55.73",
+          "456.0.0.53.78"
+        ]
+      },
+      "features": [
+        "Save Instants"
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "commit": "066e9f6eabc14c0357e4d0cfdd0035b5ed933ca8"
+        }
+      ],
+      "watchPaths": [],
+      "license": {
+        "spdx": "GPL-3.0",
+        "url": "https://github.com/AAK1767/SaveInstants/blob/066e9f6eabc14c0357e4d0cfdd0035b5ed933ca8/LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      "inherits": [
+        {
+          "source": "https://github.com/SysAdminDoc/HushGram",
+          "lineage": "hushgram",
+          "evidence": "https://github.com/AAK1767/SaveInstants/blob/066e9f6eabc14c0357e4d0cfdd0035b5ed933ca8/NOTICE",
+          "paths": [
+            "patches/src/main/kotlin/app/morphe/util",
+            "patches/src/main/kotlin/app/morphe/patches/instagram/misc/extension"
+          ]
+        }
+      ],
+      "contaminatedBy": null,
+      "disposition": "candidate",
+      "reason": "GPL-3.0. One patch, Save Instants, on 457.0.0.55.73 and 456.0.0.53.78 (v1.1.3). Its NOTICE says it's built on HushGram, and the shared util and extension packages are HushGram's, so only the Save Instants code is its own.",
+      "archived": false,
+      "forks": [],
+      "contentHashes": [
+        "f86522d6b71fc2b9d9fd6bdb1e2939ef3982de06"
+      ],
+      "mirrors": [],
+      "lastChecked": "2026-12-06"
+    },
+    {
+      "id": "candy",
+      "repository": "https://github.com/ABHIJAT-DEV/Candy",
+      "lineage": "piko",
+      "upstream": "https://github.com/crimera/piko",
+      "kind": "morphe-patches",
+      "packages": [
+        "com.instagram.android"
+      ],
+      "targetVersions": {
+        "com.instagram.android": [
+          "452.1.0.53.64"
+        ]
+      },
+      "features": [
+        "Add settings",
+        "Change like animation",
+        "Clone",
+        "Copy comment",
+        "Custom font",
+        "Custom sharing domain",
+        "Customise story ring size",
+        "Customise story timestamp",
+        "Customize navigation bar",
+        "Device spoofing",
+        "Disable Play Store updates",
+        "Disable Reels scrolling",
+        "Disable ads",
+        "Disable comments",
+        "Disable disappearing messages swipe",
+        "Disable discover people",
+        "Disable double tap like",
+        "Disable explore",
+        "Disable highlights",
+        "Disable screenshot detection",
+        "Disable stories",
+        "Disable story flipping",
+        "Disable swipe to create",
+        "Disable typing status",
+        "Disable video autoplay",
+        "Download media",
+        "Download voice message",
+        "External downloader",
+        "Filter stories",
+        "Focus Lock",
+        "Friendship status indicator",
+        "Hidden chats",
+        "Hide Reels follow button",
+        "Hide feed posts",
+        "Hide group creation button on sharesheet",
+        "Hide hidden requests",
+        "Hide like buttons",
+        "Hide notes tray",
+        "Hide online status",
+        "Hide reshare button",
+        "Hide save buttons",
+        "Hide share button",
+        "Hide stories tray",
+        "Hide story follow button",
+        "Hide suggested content",
+        "Improve image viewing",
+        "Inbox lock",
+        "Limit feed to following profiles",
+        "Loop story",
+        "Make ephemeral media permanent",
+        "Mark as read after reply",
+        "Mark chat as read manually",
+        "More options on post",
+        "More options on profile",
+        "Open links externally",
+        "Recommended flags",
+        "Remove empty bottom space",
+        "Resume Reels after scrolling",
+        "Sanitize share links",
+        "Save Instants",
+        "Save deleted messages",
+        "Save media comment",
+        "Theme",
+        "Unlock developer options",
+        "View DMs anonymously",
+        "View live anonymously",
+        "View stories anonymously",
+        "View story mentions"
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "commit": "d0f71ea83167741e8a9f598f0fad46524ce26549"
+        }
+      ],
+      "watchPaths": [
+        "patches/src/main/kotlin/app/crimera/patches/instagram",
+        "extensions/instagram"
+      ],
+      "license": {
+        "spdx": "GPL-3.0",
+        "url": "https://github.com/ABHIJAT-DEV/Candy/blob/2feaceae0b48dc8c9fbdb3f1161a3de511d5e022/LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      "contaminatedBy": null,
+      "disposition": "rejected",
+      "reason": "GPL-3.0. A bundle for many apps whose 68 Instagram patches (v1.12.0) on 452.1.0.53.64 are piko's crimera package with the same 66 names piko-view-history listed, plus Device spoofing and Hide online status. Not a GitHub fork; piko is read instead.",
+      "archived": false,
+      "forks": [],
+      "contentHashes": [],
+      "mirrors": [],
+      "lastChecked": "2026-12-06"
+    },
+    {
+      "id": "southstar21-pr",
+      "repository": "https://github.com/akash-xzh/southstar21-patches-pr",
+      "lineage": "southstar21",
+      "upstream": "https://github.com/southstar21dev/southstar21-patches",
+      "kind": "morphe-patches",
+      "packages": [
+        "com.instagram.android"
+      ],
+      "targetVersions": {
+        "com.instagram.android": [
+          "456.1.0.56.78"
+        ]
+      },
+      "features": [
+        "Instagram bridge (localhost)"
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "commit": "6d60c9a01d4b1df001f34309356e5847d66b5b27"
+        }
+      ],
+      "watchPaths": [],
+      "license": {
+        "spdx": "GPL-3.0",
+        "url": "https://github.com/akash-xzh/southstar21-patches-pr/blob/6d60c9a01d4b1df001f34309356e5847d66b5b27/LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      "contaminatedBy": null,
+      "disposition": "rejected",
+      "reason": "GPL-3.0. A copy of southstar21's bundle, not a GitHub fork. Its v1.4.0 patch list has one Instagram patch, Instagram bridge (localhost), on 456.1.0.56.78. southstar21 is read instead.",
+      "archived": false,
+      "forks": [],
+      "contentHashes": [],
+      "mirrors": [],
+      "lastChecked": "2026-12-06"
+    },
+    {
+      "id": "follow-recommendations",
+      "repository": "https://github.com/brandonp2412/instagram-follow-recommendations",
+      "lineage": "notification-nudges",
+      "upstream": null,
+      "kind": "morphe-patches",
+      "packages": [
+        "com.instagram.android"
+      ],
+      "targetVersions": {
+        "com.instagram.android": [
+          "456.0.0.53.78"
+        ]
+      },
+      "features": [
+        "Hide follow recommendations"
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "commit": "e61807c39e5e52c850f867b0f47c205e9d2b351b"
+        }
+      ],
+      "watchPaths": [],
+      "license": {
+        "spdx": "GPL-3.0",
+        "url": "https://github.com/brandonp2412/instagram-follow-recommendations/blob/e61807c39e5e52c850f867b0f47c205e9d2b351b/LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      "contaminatedBy": null,
+      "disposition": "rejected",
+      "reason": "GPL-3.0. One patch, Hide follow recommendations, on 456.0.0.53.78 (v1.0.0), built for the FeurStagram 456 APK. instagram-patches, by the same author, now carries the same patch, so that's the one read.",
+      "archived": false,
+      "forks": [],
+      "contentHashes": [
+        "f37096dd1e2c3b31f522ccc09262ca1ee6a62e05"
+      ],
+      "mirrors": [],
+      "lastChecked": "2026-12-06"
+    },
+    {
+      "id": "insta-focus",
+      "repository": "https://github.com/HackwoodL/insta-focus",
+      "lineage": "insta-focus",
+      "upstream": null,
+      "kind": "xposed-module",
+      "packages": [
+        "com.instagram.android"
+      ],
+      "targetVersions": {
+        "com.instagram.android": []
+      },
+      "features": [
+        "Hide the Home feed, Reels and the Explore grid",
+        "Mute autoplay on hidden feeds",
+        "Timed breaks with a cooldown, or a permanent block",
+        "Daily cap and a scheduled curfew",
+        "Hide the Reels tab, the Create button and the stories tray"
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "commit": "2850f6706f81c11d8a5576487c84384426863793"
+        }
+      ],
+      "watchPaths": [],
+      "license": {
+        "spdx": "GPL-3.0",
+        "url": "https://github.com/HackwoodL/insta-focus/blob/2850f6706f81c11d8a5576487c84384426863793/LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      "contaminatedBy": null,
+      "disposition": "candidate",
+      "reason": "GPL-3.0. An LSPosed module that hides Instagram's Home feed, Reels and Explore while search, DMs, profiles and single posts keep working, with timed breaks, a daily cap and a curfew. Its hooks run at runtime, so it's read for which screens it hides and how.",
+      "archived": false,
+      "forks": [],
+      "contentHashes": [
+        "597d1bc1cf32460556ff4174ca0df1658a142bd5"
+      ],
+      "mirrors": [],
+      "lastChecked": "2026-12-06"
+    },
+    {
+      "id": "m3-redesign",
+      "repository": "https://github.com/iAmGodKiller/M3-Redesign",
+      "lineage": "m3-redesign",
+      "upstream": null,
+      "kind": "morphe-patches",
+      "packages": [
+        "com.instagram.android"
+      ],
+      "targetVersions": {
+        "com.instagram.android": []
+      },
+      "features": [
+        "Saved tab on tab bar"
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "commit": "9031d03f6df22de2ebc46b7496e0f9ce8f191d42"
+        }
+      ],
+      "watchPaths": [],
+      "license": {
+        "spdx": "NOASSERTION",
+        "url": "https://github.com/iAmGodKiller/M3-Redesign/blob/9031d03f6df22de2ebc46b7496e0f9ce8f191d42/LICENSE",
+        "sha256": "4e225f8932f3ce66b612db33706bd0180bff36d699904e0b9a7747357bdb5819"
+      },
+      "contaminatedBy": null,
+      "disposition": "behavior-only",
+      "reason": "Its LICENSE is one GitHub doesn't recognize (NOASSERTION), so it's behavior-only. One patch, Saved tab on tab bar (v0.41e), with no Instagram version pinned.",
+      "archived": false,
+      "forks": [],
+      "contentHashes": [
+        "4959ef5ca5b9fffbcf2cfd0e399a41457a3738d2"
+      ],
+      "mirrors": [],
+      "lastChecked": "2026-12-06"
+    },
+    {
+      "id": "instaeclipse",
+      "repository": "https://github.com/InstaEclipse/instaeclipse",
+      "lineage": "instaeclipse",
+      "upstream": null,
+      "kind": "xposed-module",
+      "packages": [
+        "com.instagram.android"
+      ],
+      "targetVersions": {
+        "com.instagram.android": [
+          "456.0.0.24.78"
+        ]
+      },
+      "features": [
+        "Ghost mode",
+        "Bypass screenshot detection",
+        "Unlock view once",
+        "Keep disappearing messages",
+        "Log unsent messages and edit history",
+        "Chat export",
+        "Download posts, Reels and stories",
+        "Save Instants",
+        "Story info",
+        "Reels speed and seek bar",
+        "Following only feed",
+        "Ask before liking, following or calling",
+        "Profile analyzer",
+        "Follower export",
+        "Hide tabs and tab order",
+        "App and DM lock",
+        "Location spoofing",
+        "Custom theme"
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "commit": "748d2595453d991afa6d254eb0fd4fe48d08b94a"
+        }
+      ],
+      "watchPaths": [],
+      "license": {
+        "spdx": "GPL-3.0",
+        "url": "https://github.com/InstaEclipse/instaeclipse/blob/748d2595453d991afa6d254eb0fd4fe48d08b94a/LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      "inherits": [
+        {
+          "source": "https://github.com/SysAdminDoc/HushGram",
+          "lineage": "hushgram",
+          "evidence": "https://github.com/InstaEclipse/instaeclipse/blob/748d2595453d991afa6d254eb0fd4fe48d08b94a/third-party/HushGram/LICENSE",
+          "paths": [
+            "third-party/HushGram"
+          ]
+        }
+      ],
+      "contaminatedBy": null,
+      "disposition": "candidate",
+      "reason": "GPL-3.0. A re-upload of ReSo7200/InstaEclipse (gone since 2026-11-18) under a new account, not a GitHub fork. An Xposed module tested on 456.0.0.24.78. It keeps HushGram's licence under third-party/HushGram for the downloader adapted from HushGram, and that code never counts as independent evidence.",
+      "archived": false,
+      "forks": [
+        "izadiegizabal/instaeclipse-fork"
+      ],
+      "contentHashes": [
+        "8f347182a06f47c1b6628aca6cf62fb7258516a6"
+      ],
+      "mirrors": [],
+      "lastChecked": "2026-12-06"
+    },
+    {
+      "id": "jonas8274-hushgram",
+      "repository": "https://github.com/Jonas8274/HushGram",
+      "lineage": "hushgram",
+      "upstream": "https://github.com/SysAdminDoc/HushGram",
+      "kind": "morphe-patches",
+      "packages": [
+        "com.instagram.android"
+      ],
+      "targetVersions": {
+        "com.instagram.android": [
+          "457.0.0.55.73"
+        ]
+      },
+      "features": [
+        "Accent color",
+        "Allow screenshots",
+        "Ambient light",
+        "App-only proxy",
+        "Ask before a call",
+        "Ask before a follow",
+        "Ask before a like",
+        "Ask before a refresh",
+        "Ask for VP9 instead of AV1",
+        "Auto scroll in Home",
+        "Back leaves Home",
+        "Blur the bars around Reels",
+        "Call blocker",
+        "Carousel arrows",
+        "Center names in chats",
+        "Change the like animation",
+        "Change version code",
+        "Chat bubbles",
+        "Chat history tools",
+        "Chat plus menu",
+        "Clean up Reels",
+        "Clear the media cache",
+        "Control taps and volume on Reels",
+        "Control the reel above comments",
+        "Copy comment",
+        "Copy links from chat buttons",
+        "Data saver",
+        "Default playback quality",
+        "Don't report Blend visits",
+        "Don't report screenshots",
+        "Don't save recent searches",
+        "Don't send feed view history",
+        "Don't send reel watch history",
+        "Double tap to skip on Reels",
+        "Download any reel",
+        "Download any story",
+        "Download any video",
+        "Download voice messages",
+        "Emoji style",
+        "Expand captions",
+        "Explore without personalization",
+        "Find the reel you came from",
+        "Font",
+        "Full resolution photos",
+        "Full screen Reels and Home",
+        "Glass in chats",
+        "Glass tab bar",
+        "Group Instagram's notifications",
+        "Hide AI-labeled reels",
+        "Hide Follow on feed posts",
+        "Hide Follow on stories",
+        "Hide Followers and Following on profiles",
+        "Hide GIFs in comments",
+        "Hide Instagram Plus prompts",
+        "Hide Instants",
+        "Hide Made with Edits",
+        "Hide Meta AI",
+        "Hide New message button and suggestions",
+        "Hide Notes on profile pictures",
+        "Hide Reels in the feed",
+        "Hide activity bubbles",
+        "Hide ads",
+        "Hide captions",
+        "Hide comments",
+        "Hide group buttons on the share sheet",
+        "Hide highlights",
+        "Hide lives in Reels",
+        "Hide paid partnership Reels",
+        "Hide posts when you block someone",
+        "Hide profile banners",
+        "Hide profile tabs",
+        "Hide reels by caption words",
+        "Hide reels with few views",
+        "Hide reels you've seen",
+        "Hide rows in Instagram's settings",
+        "Hide suggested accounts in DMs",
+        "Hide suggested accounts in Reels",
+        "Hide suggested people on profiles",
+        "Hide suggested posts",
+        "Hide suggested stories",
+        "Hide that you're typing",
+        "Hide the 2x popup on Reels",
+        "Hide the Community Standards reminder",
+        "Hide the Explore grid",
+        "Hide the Reels tab",
+        "Hide the Repost button",
+        "Hide the Share button",
+        "Hide the Threads button",
+        "Hide the audio icon on posts",
+        "Hide the comment emoji row",
+        "Hide the home feed",
+        "Hide the line under names",
+        "Hide the notes row",
+        "Hide the reply box on stories",
+        "Hide the search bar in Messages",
+        "Hide your active status",
+        "Hold for 2x on feed videos",
+        "Home header text",
+        "HushGram launch screen",
+        "HushGram settings",
+        "Install next to Instagram",
+        "Jump a profile's posts to a date",
+        "Keep HDR on photo uploads",
+        "Keep HDR on video uploads",
+        "Keep Home's top bar",
+        "Keep Reels auto scroll on",
+        "Keep a seek bar on Reels",
+        "Keep in chat",
+        "Keep online history",
+        "Keep photo locations from Instagram",
+        "Keep playing in the background",
+        "Keep stories playing while zooming",
+        "Keep story buttons below the story",
+        "Keep story viewers",
+        "Keep the Reels top bar",
+        "Keep the reel speed",
+        "Keep the tab bar on a reel's profile",
+        "Keep the tab bar on reel links",
+        "Keep your place in Home",
+        "Let the screen sleep when a reel stops",
+        "Lock your messages",
+        "Long press to zoom",
+        "Loop a story",
+        "Mark one-time photos and videos",
+        "Message box buttons",
+        "Open comments without the keyboard",
+        "Open links in external browser",
+        "Open reel links on that reel",
+        "Phone layout on big screens",
+        "Pick the app icon",
+        "Pinch to zoom on Reels",
+        "Preview chats",
+        "Profile posts as a list",
+        "Pure black dark mode",
+        "Read messages without the seen receipt",
+        "Record calls",
+        "Reels on Home below the name",
+        "Remove build expired popup",
+        "Remove the advertising ID",
+        "Remove the empty space at the bottom",
+        "Restore trust on re-signed builds",
+        "Resume long videos",
+        "Rounded post corners",
+        "Run without Play services",
+        "Sanitize sharing links",
+        "Save comment photo",
+        "Save in the post menu",
+        "Save profile picture",
+        "Saved on your profile",
+        "Search blocked accounts",
+        "Search comments",
+        "See who a story mentions",
+        "Seek bar on feed videos",
+        "Seek bar on stories",
+        "Select all in Your activity",
+        "Sent follow requests",
+        "Shorter Active now",
+        "Show a post's exact time",
+        "Show a reel's exact time",
+        "Show a story's exact time",
+        "Show all recent searches",
+        "Show hidden like counts",
+        "Show if a profile follows you",
+        "Show when someone was last active",
+        "Skip the ad data reminder",
+        "Skip the collections tray",
+        "Skip the contacts and location popups",
+        "Smooth story opening",
+        "Sort reels on profiles",
+        "Speed button on stories",
+        "Split the notes row",
+        "Spoof location",
+        "Start Home on Following",
+        "Start feed videos with sound",
+        "Start on x86 devices",
+        "Start reels with sound",
+        "Start stories with sound",
+        "Stop Reels scrolling",
+        "Stop Story auto-advance",
+        "Stop background wake-ups",
+        "Stop swipe to create",
+        "Stop swipe up to reply",
+        "Stop swiping between tabs",
+        "Stop videos looping",
+        "Stories priority",
+        "Story ring size",
+        "Story rings on saved posts",
+        "Story text fonts",
+        "Swipe left to open the profile",
+        "Swipe through a chat's photos and posts",
+        "Swipe through a chat's reels",
+        "Tab bar layout",
+        "Tap a feed video to pause it",
+        "Tap to play",
+        "Thicker story progress bar",
+        "Three-dot menu items",
+        "Turn off HDR brightness boosts",
+        "Turn off double tap to like",
+        "Upload stories at full quality",
+        "Use the highest refresh rate",
+        "View DM photos and videos anonymously",
+        "View live anonymously",
+        "View stories anonymously",
+        "Watch again in the feed"
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "commit": "10b1edd34d767143194b85b7ec88dc3b91c141d7"
+        }
+      ],
+      "watchPaths": [],
+      "license": {
+        "spdx": "GPL-3.0",
+        "url": "https://github.com/Jonas8274/HushGram/blob/10b1edd34d767143194b85b7ec88dc3b91c141d7/LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      "contaminatedBy": null,
+      "disposition": "rejected",
+      "reason": "GPL-3.0. A copy of HushGram that its description calls a mirror of opencommit.eu/Jonas8272/HushGram, not a GitHub fork. Its patch list is HushGram v0.0.22's, 204 Instagram patches on 457.0.0.55.73. HushGram's own code never counts as independent evidence.",
+      "archived": false,
+      "forks": [],
+      "contentHashes": [],
+      "mirrors": [],
+      "lastChecked": "2026-12-06"
+    },
+    {
+      "id": "hushgram-liquid-glass",
+      "repository": "https://github.com/leejosephalt/hushgram-liquid-glass",
+      "lineage": "hushgram",
+      "upstream": "https://github.com/SysAdminDoc/HushGram",
+      "kind": "morphe-patches",
+      "packages": [
+        "com.instagram.android"
+      ],
+      "targetVersions": {
+        "com.instagram.android": [
+          "457.0.0.55.73"
+        ]
+      },
+      "features": [
+        "Accent color",
+        "Allow screenshots",
+        "Ambient light",
+        "App-only proxy",
+        "Ask before a call",
+        "Ask before a follow",
+        "Ask before a like",
+        "Ask before a refresh",
+        "Ask for VP9 instead of AV1",
+        "Auto scroll in Home",
+        "Back closes the comment photo",
+        "Back leaves Home",
+        "Block likes, replies and posts in Ghost mode",
+        "Blur the bars around Reels",
+        "Call blocker",
+        "Carousel arrows",
+        "Center names in chats",
+        "Change the like animation",
+        "Change version code",
+        "Chat bubbles",
+        "Chat history tools",
+        "Chat plus menu",
+        "Clean up Reels",
+        "Clear the media cache",
+        "Control taps and volume on Reels",
+        "Control the reel above comments",
+        "Copy comment",
+        "Copy links from chat buttons",
+        "Data saver",
+        "Default playback quality",
+        "Don't reply on comment tap",
+        "Don't report Blend visits",
+        "Don't report screenshots",
+        "Don't save recent searches",
+        "Don't send feed view history",
+        "Don't send reel watch history",
+        "Double tap to skip on Reels",
+        "Download any reel",
+        "Download any story",
+        "Download any video",
+        "Download voice messages",
+        "Emoji style",
+        "Expand captions",
+        "Explore without personalization",
+        "Find the reel you came from",
+        "Font",
+        "Full resolution photos",
+        "Full screen Reels and Home",
+        "Glass in chats",
+        "Glass tab bar",
+        "GmsCore support",
+        "Group Instagram's notifications",
+        "Hide AI-labeled reels",
+        "Hide Follow on feed posts",
+        "Hide Follow on stories",
+        "Hide Followers and Following on profiles",
+        "Hide GIFs in comments",
+        "Hide Instagram Plus prompts",
+        "Hide Instants",
+        "Hide Made with Edits",
+        "Hide Meta AI",
+        "Hide New message button and suggestions",
+        "Hide Notes on profile pictures",
+        "Hide Reels in the feed",
+        "Hide activity bubbles",
+        "Hide ads",
+        "Hide captions",
+        "Hide comments",
+        "Hide group buttons on the share sheet",
+        "Hide highlights",
+        "Hide lives in Reels",
+        "Hide paid partnership Reels",
+        "Hide posts when you block someone",
+        "Hide profile banners",
+        "Hide profile tabs",
+        "Hide reels by caption words",
+        "Hide reels with few views",
+        "Hide reels you've seen",
+        "Hide rows in Instagram's settings",
+        "Hide suggested accounts in DMs",
+        "Hide suggested accounts in Reels",
+        "Hide suggested people on profiles",
+        "Hide suggested posts",
+        "Hide suggested stories",
+        "Hide that you're typing",
+        "Hide the 2x popup on Reels",
+        "Hide the Community Standards reminder",
+        "Hide the Explore grid",
+        "Hide the Reels tab",
+        "Hide the Repost button",
+        "Hide the Share button",
+        "Hide the Threads button",
+        "Hide the audio icon on posts",
+        "Hide the comment emoji row",
+        "Hide the home feed",
+        "Hide the line under names",
+        "Hide the notes row",
+        "Hide the reply box on stories",
+        "Hide the search bar in Messages",
+        "Hide your active status",
+        "Hold for 2x on feed videos",
+        "Home header text",
+        "HushGram launch screen",
+        "HushGram settings",
+        "Install next to Instagram",
+        "Jump a profile's posts to a date",
+        "Keep HDR on photo uploads",
+        "Keep HDR on video uploads",
+        "Keep Home's top bar",
+        "Keep Reels auto scroll on",
+        "Keep a seek bar on Reels",
+        "Keep in chat",
+        "Keep online history",
+        "Keep photo locations from Instagram",
+        "Keep playing in the background",
+        "Keep stories playing while zooming",
+        "Keep story buttons below the story",
+        "Keep story viewers",
+        "Keep the Reels top bar",
+        "Keep the reel speed",
+        "Keep the tab bar on a reel's profile",
+        "Keep the tab bar on reel links",
+        "Keep your place in Home",
+        "Let the screen sleep when a reel stops",
+        "Lock your messages",
+        "Long press to zoom",
+        "Loop a story",
+        "Map button on Search",
+        "Mark one-time photos and videos",
+        "Message box buttons",
+        "Open comment GIFs full screen",
+        "Open comments without the keyboard",
+        "Open links in external browser",
+        "Open reel links on that reel",
+        "Phone layout on big screens",
+        "Pick the app icon",
+        "Pinch to zoom on Reels",
+        "Preview chats",
+        "Primary and General tabs",
+        "Profile posts as a list",
+        "Pure black dark mode",
+        "Read messages without the seen receipt",
+        "Record calls",
+        "Reels on Home below the name",
+        "Remove build expired popup",
+        "Remove the advertising ID",
+        "Remove the empty space at the bottom",
+        "Restore trust on re-signed builds",
+        "Resume long videos",
+        "Rounded post corners",
+        "Run without Play services",
+        "Sanitize sharing links",
+        "Save comment photo",
+        "Save in the post menu",
+        "Save profile picture",
+        "Saved on your profile",
+        "Search blocked accounts",
+        "Search comments",
+        "See who a story mentions",
+        "Seek bar on feed videos",
+        "Seek bar on stories",
+        "Select all in Your activity",
+        "Sent follow requests",
+        "Shorter Active now",
+        "Show a post's exact time",
+        "Show a reel's exact time",
+        "Show a story's exact time",
+        "Show all recent searches",
+        "Show hidden like counts",
+        "Show if a profile follows you",
+        "Show when someone was last active",
+        "Skip the ad data reminder",
+        "Skip the collections tray",
+        "Skip the contacts and location popups",
+        "Smooth story opening",
+        "Sort reels on profiles",
+        "Speed button on stories",
+        "Split the notes row",
+        "Spoof location",
+        "Start Home on Following",
+        "Start feed videos with sound",
+        "Start on x86 devices",
+        "Start reels with sound",
+        "Start stories with sound",
+        "Stop Reels scrolling",
+        "Stop Story auto-advance",
+        "Stop background wake-ups",
+        "Stop swipe to create",
+        "Stop swipe up to reply",
+        "Stop swiping between tabs",
+        "Stop videos looping",
+        "Stories priority",
+        "Story ring size",
+        "Story rings on saved posts",
+        "Story text fonts",
+        "Swipe left to open the profile",
+        "Swipe through a chat's photos and posts",
+        "Swipe through a chat's reels",
+        "Swipe through saved reels",
+        "Tab bar layout",
+        "Tap a feed video to pause it",
+        "Tap to play",
+        "Thicker story progress bar",
+        "Three-dot menu items",
+        "Translate comments automatically",
+        "Turn off HDR brightness boosts",
+        "Turn off double tap to like",
+        "Upload stories at full quality",
+        "Use the highest refresh rate",
+        "View DM photos and videos anonymously",
+        "View live anonymously",
+        "View stories anonymously",
+        "Watch again in the feed",
+        "Zoom comment photos",
+        "iOS look for shared posts"
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "commit": "e2249dc6adce65b58ce6ec19813db6c7fd49a439"
+        }
+      ],
+      "watchPaths": [],
+      "license": {
+        "spdx": "GPL-3.0",
+        "url": "https://github.com/leejosephalt/hushgram-liquid-glass/blob/e2249dc6adce65b58ce6ec19813db6c7fd49a439/LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      "contaminatedBy": null,
+      "disposition": "rejected",
+      "reason": "GPL-3.0. A copy of HushGram v0.0.23, not a GitHub fork, whose description says it adds southstar21's Liquid Glass navigation bar and a Conscious gate. Its patch list names HushGram's 215 Instagram patches and nothing else, on 457.0.0.55.73. HushGram's own code never counts as independent evidence.",
+      "archived": false,
+      "forks": [],
+      "contentHashes": [],
+      "mirrors": [],
+      "lastChecked": "2026-12-06"
+    },
+    {
+      "id": "yannskuyy091-instagram-morphe",
+      "repository": "https://github.com/yannskuyy091/Instagram-morphe",
+      "lineage": "hushgram",
+      "upstream": "https://github.com/SysAdminDoc/HushGram",
+      "kind": "morphe-patches",
+      "packages": [
+        "com.instagram.android"
+      ],
+      "targetVersions": {
+        "com.instagram.android": [
+          "457.0.0.55.73"
+        ]
+      },
+      "features": [
+        "Accent color",
+        "Allow screenshots",
+        "Ambient light",
+        "App-only proxy",
+        "Ask before a call",
+        "Ask before a follow",
+        "Ask before a like",
+        "Ask before a refresh",
+        "Ask for VP9 instead of AV1",
+        "Auto scroll in Home",
+        "Back closes the comment photo",
+        "Back leaves Home",
+        "Block likes, replies and posts in Ghost mode",
+        "Blur the bars around Reels",
+        "Call blocker",
+        "Carousel arrows",
+        "Center names in chats",
+        "Change the like animation",
+        "Change version code",
+        "Chat bubbles",
+        "Chat history tools",
+        "Chat plus menu",
+        "Clean up Reels",
+        "Clear the media cache",
+        "Control taps and volume on Reels",
+        "Control the reel above comments",
+        "Copy comment",
+        "Copy links from chat buttons",
+        "Data saver",
+        "Default playback quality",
+        "Don't reply on comment tap",
+        "Don't report Blend visits",
+        "Don't report screenshots",
+        "Don't save recent searches",
+        "Don't send feed view history",
+        "Don't send reel watch history",
+        "Double tap to skip on Reels",
+        "Download any reel",
+        "Download any story",
+        "Download any video",
+        "Download voice messages",
+        "Emoji style",
+        "Expand captions",
+        "Explore without personalization",
+        "Find the reel you came from",
+        "Font",
+        "Full resolution photos",
+        "Full screen Reels and Home",
+        "Glass in chats",
+        "Glass tab bar",
+        "GmsCore support",
+        "Group Instagram's notifications",
+        "Hide AI-labeled reels",
+        "Hide Follow on feed posts",
+        "Hide Follow on stories",
+        "Hide Followers and Following on profiles",
+        "Hide GIFs in comments",
+        "Hide Instagram Plus prompts",
+        "Hide Instants",
+        "Hide Made with Edits",
+        "Hide Meta AI",
+        "Hide New message button and suggestions",
+        "Hide Notes on profile pictures",
+        "Hide Reels in the feed",
+        "Hide activity bubbles",
+        "Hide ads",
+        "Hide captions",
+        "Hide comments",
+        "Hide group buttons on the share sheet",
+        "Hide highlights",
+        "Hide lives in Reels",
+        "Hide paid partnership Reels",
+        "Hide posts when you block someone",
+        "Hide profile banners",
+        "Hide profile tabs",
+        "Hide reels by caption words",
+        "Hide reels with few views",
+        "Hide reels you've seen",
+        "Hide rows in Instagram's settings",
+        "Hide suggested accounts in DMs",
+        "Hide suggested accounts in Reels",
+        "Hide suggested people on profiles",
+        "Hide suggested posts",
+        "Hide suggested stories",
+        "Hide that you're typing",
+        "Hide the 2x popup on Reels",
+        "Hide the Community Standards reminder",
+        "Hide the Explore grid",
+        "Hide the Reels tab",
+        "Hide the Repost button",
+        "Hide the Share button",
+        "Hide the Threads button",
+        "Hide the audio icon on posts",
+        "Hide the comment emoji row",
+        "Hide the home feed",
+        "Hide the line under names",
+        "Hide the notes row",
+        "Hide the reply box on stories",
+        "Hide the search bar in Messages",
+        "Hide your active status",
+        "Hold for 2x on feed videos",
+        "Home header text",
+        "HushGram launch screen",
+        "HushGram settings",
+        "Install next to Instagram",
+        "Jump a profile's posts to a date",
+        "Keep HDR on photo uploads",
+        "Keep HDR on video uploads",
+        "Keep Home's top bar",
+        "Keep Reels auto scroll on",
+        "Keep a seek bar on Reels",
+        "Keep in chat",
+        "Keep online history",
+        "Keep photo locations from Instagram",
+        "Keep playing in the background",
+        "Keep stories playing while zooming",
+        "Keep story buttons below the story",
+        "Keep story viewers",
+        "Keep the Reels top bar",
+        "Keep the reel speed",
+        "Keep the tab bar on a reel's profile",
+        "Keep the tab bar on reel links",
+        "Keep your place in Home",
+        "Let the screen sleep when a reel stops",
+        "Lock your messages",
+        "Long press to zoom",
+        "Loop a story",
+        "Map button on Search",
+        "Mark one-time photos and videos",
+        "Message box buttons",
+        "Open comment GIFs full screen",
+        "Open comments without the keyboard",
+        "Open links in external browser",
+        "Open reel links on that reel",
+        "Phone layout on big screens",
+        "Pick the app icon",
+        "Pinch to zoom on Reels",
+        "Preview chats",
+        "Primary and General tabs",
+        "Profile posts as a list",
+        "Pure black dark mode",
+        "Read messages without the seen receipt",
+        "Record calls",
+        "Reels on Home below the name",
+        "Remove build expired popup",
+        "Remove the advertising ID",
+        "Remove the empty space at the bottom",
+        "Restore trust on re-signed builds",
+        "Resume long videos",
+        "Rounded post corners",
+        "Run without Play services",
+        "Sanitize sharing links",
+        "Save comment photo",
+        "Save in the post menu",
+        "Save profile picture",
+        "Saved on your profile",
+        "Search blocked accounts",
+        "Search comments",
+        "See who a story mentions",
+        "Seek bar on feed videos",
+        "Seek bar on stories",
+        "Select all in Your activity",
+        "Sent follow requests",
+        "Shorter Active now",
+        "Show a post's exact time",
+        "Show a reel's exact time",
+        "Show a story's exact time",
+        "Show all recent searches",
+        "Show hidden like counts",
+        "Show if a profile follows you",
+        "Show when someone was last active",
+        "Skip the ad data reminder",
+        "Skip the collections tray",
+        "Skip the contacts and location popups",
+        "Smooth story opening",
+        "Sort reels on profiles",
+        "Speed button on stories",
+        "Split the notes row",
+        "Spoof location",
+        "Start Home on Following",
+        "Start feed videos with sound",
+        "Start on x86 devices",
+        "Start reels with sound",
+        "Start stories with sound",
+        "Stop Reels scrolling",
+        "Stop Story auto-advance",
+        "Stop background wake-ups",
+        "Stop swipe to create",
+        "Stop swipe up to reply",
+        "Stop swiping between tabs",
+        "Stop videos looping",
+        "Stories priority",
+        "Story ring size",
+        "Story rings on saved posts",
+        "Story text fonts",
+        "Swipe left to open the profile",
+        "Swipe through a chat's photos and posts",
+        "Swipe through a chat's reels",
+        "Swipe through saved reels",
+        "Tab bar layout",
+        "Tap a feed video to pause it",
+        "Tap to play",
+        "Thicker story progress bar",
+        "Three-dot menu items",
+        "Translate comments automatically",
+        "Turn off HDR brightness boosts",
+        "Turn off double tap to like",
+        "Upload stories at full quality",
+        "Use the highest refresh rate",
+        "View DM photos and videos anonymously",
+        "View live anonymously",
+        "View stories anonymously",
+        "Watch again in the feed",
+        "Zoom comment photos",
+        "iOS look for shared posts"
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "commit": "064721bf93076ca128fa8972d1e44f0aa25ce190"
+        }
+      ],
+      "watchPaths": [],
+      "license": {
+        "spdx": "GPL-3.0",
+        "url": "https://github.com/yannskuyy091/Instagram-morphe/blob/064721bf93076ca128fa8972d1e44f0aa25ce190/LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      "contaminatedBy": null,
+      "disposition": "rejected",
+      "reason": "GPL-3.0. A copy of HushGram v0.0.23 under another name, not a GitHub fork. Its patch list names HushGram's 215 Instagram patches and nothing else, on 457.0.0.55.73. HushGram's own code never counts as independent evidence.",
+      "archived": false,
+      "forks": [],
+      "contentHashes": [],
+      "mirrors": [],
+      "lastChecked": "2026-12-06"
+    },
+    {
+      "id": "muthu-hushgram",
+      "repository": "https://github.com/Muthu1203-abi/Hushgram",
+      "lineage": "hushgram",
+      "upstream": "https://github.com/SysAdminDoc/HushGram",
+      "kind": "morphe-patches",
+      "packages": [
+        "com.instagram.android"
+      ],
+      "targetVersions": {
+        "com.instagram.android": [
+          "457.0.0.55.73"
+        ]
+      },
+      "features": [
+        "Accent color",
+        "Allow screenshots",
+        "Ambient light",
+        "App-only proxy",
+        "Ask before a call",
+        "Ask before a follow",
+        "Ask before a like",
+        "Ask before a refresh",
+        "Ask for VP9 instead of AV1",
+        "Auto scroll in Home",
+        "Back closes the comment photo",
+        "Back leaves Home",
+        "Block likes, replies and posts in Ghost mode",
+        "Blur the bars around Reels",
+        "Call blocker",
+        "Carousel arrows",
+        "Center names in chats",
+        "Change the like animation",
+        "Change version code",
+        "Chat bubbles",
+        "Chat history tools",
+        "Chat plus menu",
+        "Clean up Reels",
+        "Clear the media cache",
+        "Continue through liked Reels",
+        "Control taps and volume on Reels",
+        "Control the reel above comments",
+        "Copy comment",
+        "Copy links from chat buttons",
+        "Data saver",
+        "Default playback quality",
+        "Don't reply on comment tap",
+        "Don't report Blend visits",
+        "Don't report screenshots",
+        "Don't save recent searches",
+        "Don't send feed view history",
+        "Don't send reel watch history",
+        "Double tap the top of a reel to share",
+        "Double tap to skip on Reels",
+        "Download any reel",
+        "Download any story",
+        "Download any video",
+        "Download voice messages",
+        "Emoji style",
+        "Expand captions",
+        "Explore without personalization",
+        "Find the reel you came from",
+        "Font",
+        "Full resolution photos",
+        "Full screen Reels and Home",
+        "Glass in chats",
+        "GmsCore support",
+        "Group Instagram's notifications",
+        "Hide AI-labeled reels",
+        "Hide Follow on feed posts",
+        "Hide Follow on stories",
+        "Hide Followers and Following on profiles",
+        "Hide GIFs in comments",
+        "Hide Instagram Plus prompts",
+        "Hide Instants",
+        "Hide Made with Edits",
+        "Hide Meta AI",
+        "Hide New message button and suggestions",
+        "Hide Notes on profile pictures",
+        "Hide Reels in the feed",
+        "Hide activity bubbles",
+        "Hide ads",
+        "Hide captions",
+        "Hide comments",
+        "Hide group buttons on the share sheet",
+        "Hide highlights",
+        "Hide lives in Reels",
+        "Hide paid partnership Reels",
+        "Hide posts when you block someone",
+        "Hide profile banners",
+        "Hide profile tabs",
+        "Hide reels by caption words",
+        "Hide reels with few views",
+        "Hide reels you've seen",
+        "Hide rows in Instagram's settings",
+        "Hide suggested accounts in DMs",
+        "Hide suggested accounts in Reels",
+        "Hide suggested people on profiles",
+        "Hide suggested posts",
+        "Hide suggested stories",
+        "Hide that you're typing",
+        "Hide the 2x popup on Reels",
+        "Hide the Community Standards reminder",
+        "Hide the Explore grid",
+        "Hide the Reels tab",
+        "Hide the Repost button",
+        "Hide the Threads button",
+        "Hide the audio icon on posts",
+        "Hide the comment emoji row",
+        "Hide the home feed",
+        "Hide the line under names",
+        "Hide the notes row",
+        "Hide the reply box on stories",
+        "Hide the search bar in Messages",
+        "Hide your active status",
+        "Hold for 2x on feed videos",
+        "Home header text",
+        "HushGram launch screen",
+        "HushGram settings",
+        "Jump a profile's posts to a date",
+        "Keep HDR on photo uploads",
+        "Keep HDR on video uploads",
+        "Keep Home's top bar",
+        "Keep Reels auto scroll on",
+        "Keep a seek bar on Reels",
+        "Keep in chat",
+        "Keep online history",
+        "Keep photo locations from Instagram",
+        "Keep playing in the background",
+        "Keep stories playing while zooming",
+        "Keep story buttons below the story",
+        "Keep story viewers",
+        "Keep the Reels top bar",
+        "Keep the reel speed",
+        "Keep the tab bar on a reel's profile",
+        "Keep the tab bar on reel links",
+        "Keep your place in Home",
+        "Let the screen sleep when a reel stops",
+        "Liquid Glass navigation bar",
+        "Lock your messages",
+        "Long press to zoom",
+        "Loop a story",
+        "Map button on Search",
+        "Mark one-time photos and videos",
+        "Message box buttons",
+        "Open comment GIFs full screen",
+        "Open comments without the keyboard",
+        "Open developer options",
+        "Open links in external browser",
+        "Open reel links on that reel",
+        "Phone layout on big screens",
+        "Pick the app icon",
+        "Pinch to zoom on Reels",
+        "Preview chats",
+        "Primary and General tabs",
+        "Profile posts as a list",
+        "Pure black dark mode",
+        "Read messages without the seen receipt",
+        "Record calls",
+        "Reels on Home below the name",
+        "Remove build expired popup",
+        "Remove the advertising ID",
+        "Remove the empty space at the bottom",
+        "Restore trust on re-signed builds",
+        "Resume long videos",
+        "Rounded post corners",
+        "Run without Play services",
+        "Sanitize sharing links",
+        "Save comment photo",
+        "Save in the post menu",
+        "Save profile picture",
+        "Saved on your profile",
+        "Search blocked accounts",
+        "Search comments",
+        "See who a story mentions",
+        "Seek bar on feed videos",
+        "Seek bar on stories",
+        "Select all in Your activity",
+        "Sent follow requests",
+        "Shorter Active now",
+        "Show a post's exact time",
+        "Show a reel's exact time",
+        "Show a story's exact time",
+        "Show all recent searches",
+        "Show hidden like counts",
+        "Show if a profile follows you",
+        "Show when someone was last active",
+        "Skip the ad data reminder",
+        "Skip the collections tray",
+        "Skip the contacts and location popups",
+        "Smooth story opening",
+        "Sort reels on profiles",
+        "Speed button on stories",
+        "Split the notes row",
+        "Spoof location",
+        "Start Home on Following",
+        "Start feed videos with sound",
+        "Start on x86 devices",
+        "Start reels with sound",
+        "Start stories with sound",
+        "Stop Reels scrolling",
+        "Stop Story auto-advance",
+        "Stop background wake-ups",
+        "Stop swipe to create",
+        "Stop swipe up to reply",
+        "Stop swiping between tabs",
+        "Stop videos looping",
+        "Stories priority",
+        "Story ring size",
+        "Story rings on saved posts",
+        "Story text fonts",
+        "Swipe left to open the profile",
+        "Swipe through a chat's photos and posts",
+        "Swipe through a chat's reels",
+        "Swipe through saved reels",
+        "Tab bar layout",
+        "Tap a feed video to pause it",
+        "Tap to play",
+        "Thicker story progress bar",
+        "Three-dot menu items",
+        "Translate chat messages",
+        "Translate comments automatically",
+        "Turn off HDR brightness boosts",
+        "Turn off double tap to like",
+        "Upload stories at full quality",
+        "Use the highest refresh rate",
+        "View DM photos and videos anonymously",
+        "View live anonymously",
+        "View stories anonymously",
+        "Watch again in the feed",
+        "Zoom comment photos",
+        "iOS look for shared posts"
+      ],
+      "branches": [
+        {
+          "name": "ci/release-sbom-checksums",
+          "commit": "2a093984d353aaadde843f2f7b96fc2e404a300e"
+        },
+        {
+          "name": "\u0063odex/hushgram-upstream-update",
+          "commit": "3cabff57e02bd0322036e2f8538791e6e6d53098"
+        },
+        {
+          "name": "\u0063odex/upgrade-instagram-454",
+          "commit": "c8b4047bac3ccc5aabdad826acdb800375eced11"
+        },
+        {
+          "name": "feat/chat-full-glass",
+          "commit": "90077e206e7a2a6461103b6405b2aa7f8434ec52"
+        },
+        {
+          "name": "feat/glass-chat-header",
+          "commit": "b48fa94e1ef0a0b4dcd35fe79c64bf87b8a0da6b"
+        },
+        {
+          "name": "feat/glass-share-sheet",
+          "commit": "b2eb280d6c6b3acde1f8715192677a6a79e5ef83"
+        },
+        {
+          "name": "feat/glass-sheets",
+          "commit": "0ef566c546bed226de8fda715c33c4f2c50db97c"
+        },
+        {
+          "name": "feat/liked-reels-toggle",
+          "commit": "73d4a095b4f97b562b4b3dff67ad3f43abe4a7fa"
+        },
+        {
+          "name": "feat/reel-top-share",
+          "commit": "38bae510cee94c61540be65d9f3f93aa00c28e02"
+        },
+        {
+          "name": "feat/reels-band-above-liquid-glass",
+          "commit": "01638c40472cf04a9195e10293c5bce4bc50417a"
+        },
+        {
+          "name": "feat/translate-messages",
+          "commit": "1dd903ca0e11630bccf7c2ad67aad6bbe0fd1a8c"
+        },
+        {
+          "name": "fix/aapt2-linux-verification",
+          "commit": "0b0d129bf7eaa1037e7a6728bcb87d3c20976af4"
+        },
+        {
+          "name": "fix/bundle-download-url",
+          "commit": "6a9a1e7bdb8e90ac4a28d7cf735f5db36ec74ad5"
+        },
+        {
+          "name": "fix/clear-mode-share",
+          "commit": "6ecc77afa5b23370cfacaa6457f80acd99472e38"
+        },
+        {
+          "name": "fix/developer-mapping-upload",
+          "commit": "b907adcb414b79a1b0abd7fea1e27d01150ce1a6"
+        },
+        {
+          "name": "fix/glass-theme",
+          "commit": "9ede9ead1530e0b53a06506a2bb68ce0a5c1e9ca"
+        },
+        {
+          "name": "fix/liked-reels-activity-center",
+          "commit": "c3e09df0e9820cbb456a3d566c198d888117d45d"
+        },
+        {
+          "name": "fix/liquid-glass-switch",
+          "commit": "cc01b57e7a0bb91e4d56184196300b7c030d53f3"
+        },
+        {
+          "name": "fix/reels-lift-alignment",
+          "commit": "23a56b0ce883d3c48ab2e07f3a97808515117970"
+        },
+        {
+          "name": "fix/reels-lift-on-swipe",
+          "commit": "2bd0906ba105517e5ee7e770c049e26b90498468"
+        },
+        {
+          "name": "fix/settings-status-methods",
+          "commit": "b1efe812d19153ff44a7fd439aefcccf94d3f0bf"
+        },
+        {
+          "name": "main",
+          "commit": "c04edb30ff0a5ff993d4890daec20fdc0fb16c1e"
+        },
+        {
+          "name": "sync/upstream-2026-11-26",
+          "commit": "af4e830e6c567a719ddd7c48686c9b3754e5a2b0"
+        }
+      ],
+      "watchPaths": [],
+      "license": {
+        "spdx": "GPL-3.0",
+        "url": "https://github.com/Muthu1203-abi/Hushgram/blob/c04edb30ff0a5ff993d4890daec20fdc0fb16c1e/LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      "contaminatedBy": null,
+      "disposition": "candidate",
+      "reason": "GPL-3.0. A copy of HushGram v0.0.23, not a GitHub fork, with 217 Instagram patches on 457.0.0.55.73. Its own additions are Continue through liked Reels, Double tap the top of a reel to share, Translate chat messages, Open developer options and a Liquid Glass navigation bar adapted from southstar21. HushGram's own code never counts as independent evidence.",
+      "archived": false,
+      "forks": [],
+      "contentHashes": [
+        "131d90f917c73007dd6534452b80ac99c1c83d7d",
+        "38f0d8d485bb9b27a15f35a3f179177846f4a3d5",
+        "4099f1c285c5ec1a94c6fbe0fc36998ee5423536",
+        "4c544824b76b26041eda5bb1594f3ea175ca0c50",
+        "534d16fb23af222d056c3b09d4c5ad6f82763e63",
+        "8fb2900038c73833128d873f4734e17dd5663734",
+        "9ab20aabb2b7b7c6a85b0cfcfb1114a715288b10",
+        "bb837f5769cf8ad085b7670368283dcd7cbc9068",
+        "c28fa30ba9d8df730a2750a7032c453e867aa744",
+        "e7e1a73d12102c23279e55ea5504ad6d337df757",
+        "efa9dc63b1d02cc18867cc0e80d386e8abe75512",
+        "f1e22316d09678ec72f7b335e2263113ecae90ef",
+        "fb1b7b629deb6359a74a63db0199658302d041f7"
+      ],
+      "mirrors": [],
+      "lastChecked": "2026-12-06"
+    },
+    {
+      "id": "instaglass",
+      "repository": "https://github.com/maciasdav/InstaGlass",
+      "lineage": "igglass",
+      "upstream": "https://github.com/maciasdav/igglass",
+      "kind": "xposed-module",
+      "packages": [
+        "com.instagram.android"
+      ],
+      "targetVersions": {
+        "com.instagram.android": []
+      },
+      "features": [
+        "Floating glass tab bar",
+        "Glass over videos and Reels",
+        "Tab bar shrinks while scrolling",
+        "Sliding, draggable tab pill",
+        "Live tuning with a preview"
+      ],
+      "branches": [
+        {
+          "name": "ccr-3d9c6634-mbzyov",
+          "commit": "0d6686f1b2f82236387e4878aa02b311bb275b43"
+        },
+        {
+          "name": "main",
+          "commit": "c33a70b838bdb78b50a1690d9e7133688276fca4"
+        }
+      ],
+      "watchPaths": [],
+      "license": {
+        "spdx": "MIT",
+        "url": "https://github.com/maciasdav/InstaGlass/blob/c33a70b838bdb78b50a1690d9e7133688276fca4/LICENSE",
+        "sha256": "2c3e62cdfb7f5a63f7d088eb7f9141f53bae2f1e7acb8fb24b81bae2a42261ad"
+      },
+      "contaminatedBy": null,
+      "disposition": "candidate",
+      "reason": "MIT. igglass's successor by the same author, in the same com.maciasdxv.igglass package: an LSPosed module that draws Instagram's tab bar as floating glass, over videos and Reels too. Read for how it draws the glass next to HushGram's Glass tab bar.",
+      "archived": false,
+      "forks": [
+        "blasperez/InstaGlass-S23-Ultra"
+      ],
+      "contentHashes": [
+        "e1c59636873f9955d7278ad6fcdcf9a734b932d9"
+      ],
+      "mirrors": [],
+      "lastChecked": "2026-12-06"
+    },
+    {
+      "id": "iris",
+      "repository": "https://github.com/Prophet1218/Iris-patches",
+      "lineage": "iris",
+      "upstream": null,
+      "kind": "morphe-patches",
+      "packages": [
+        "com.instagram.android"
+      ],
+      "targetVersions": {
+        "com.instagram.android": [
+          "457.0.0.55.73"
+        ]
+      },
+      "features": [
+        "Glass over videos",
+        "Liquid glass tab bar"
+      ],
+      "branches": [
+        {
+          "name": "dev",
+          "commit": "dd6584fd503e83ecd20b608b100d80e7c0c7de34"
+        },
+        {
+          "name": "main",
+          "commit": "dd6584fd503e83ecd20b608b100d80e7c0c7de34"
+        }
+      ],
+      "watchPaths": [],
+      "license": {
+        "spdx": "GPL-3.0",
+        "url": "https://github.com/Prophet1218/Iris-patches/blob/dd6584fd503e83ecd20b608b100d80e7c0c7de34/LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      "contaminatedBy": null,
+      "disposition": "candidate",
+      "reason": "GPL-3.0. Two Instagram patches, Liquid glass tab bar and Glass over videos, on 457.0.0.55.73 (v1.5.0). Read for how it draws the glass next to HushGram's Glass tab bar.",
+      "archived": false,
+      "forks": [],
+      "contentHashes": [],
+      "mirrors": [],
+      "lastChecked": "2026-12-06"
+    },
+    {
+      "id": "spoilerblock",
+      "repository": "https://github.com/RamazanBerk20/SpolierBlock",
+      "lineage": "spoilerblock",
+      "upstream": null,
+      "kind": "morphe-patches",
+      "packages": [
+        "com.instagram.android"
+      ],
+      "targetVersions": {
+        "com.instagram.android": [
+          "452.1.0.53.64"
+        ]
+      },
+      "features": [
+        "SpoilerBlock"
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "commit": "cb9cc6855528c1991f11e6579e8259d6820a7efa"
+        }
+      ],
+      "watchPaths": [
+        "android"
+      ],
+      "license": {
+        "spdx": "GPL-3.0",
+        "url": "https://github.com/RamazanBerk20/SpolierBlock/blob/cb9cc6855528c1991f11e6579e8259d6820a7efa/LICENSE",
+        "sha256": "e57f1c320b8cf8798a7d2ff83a6f9e06a33a03585f6e065fea97f1d86db84052"
+      },
+      "contaminatedBy": null,
+      "disposition": "candidate",
+      "reason": "GPL-3.0. A local spoiler blocker that ships a browser extension and, under android, a Morphe bundle with one Instagram patch, SpoilerBlock, on 452.1.0.53.64.",
+      "archived": false,
+      "forks": [],
+      "contentHashes": [],
+      "mirrors": [],
+      "lastChecked": "2026-12-06"
+    },
+    {
+      "id": "reelief",
+      "repository": "https://github.com/vsniranjan/reelief",
+      "lineage": "reelief",
+      "upstream": null,
+      "kind": "apk-distribution",
+      "packages": [
+        "com.instagram.android"
+      ],
+      "targetVersions": {
+        "com.instagram.android": [
+          "457.0.0.55.73"
+        ]
+      },
+      "features": [
+        "Open a shared reel without the endless feed",
+        "Hide the Reels tab",
+        "Following Home",
+        "Skip posts already seen in Following",
+        "Filter sponsored posts, reels and story ads",
+        "A five-minute pause for Reels"
+      ],
+      "branches": [
+        {
+          "name": "docs/consumer-readme",
+          "commit": "371692e42e2ca9fc340d921d2e81d9500fd3f77f"
+        },
+        {
+          "name": "feat/allow-feed-reels",
+          "commit": "0ad4a492cc818c8af855d4699591ec04bd73a50f"
+        },
+        {
+          "name": "feat/in-app-changelog",
+          "commit": "920667f3d33eb8194e3c8882caebd9f247c384ba"
+        },
+        {
+          "name": "feat/overlay-button-press-feedback",
+          "commit": "8b735bdc11eaa5242d480f2afee3e1432b53dbaa"
+        },
+        {
+          "name": "feat/pause-lockout-covers-all",
+          "commit": "3ecdaf5d416691db6705fcbd8f5161d6b8972994"
+        },
+        {
+          "name": "feat/timed-pause",
+          "commit": "ed674d25fdbec6a5ce50a2e1cc793e03e0b98f96"
+        },
+        {
+          "name": "fix/keep-viewer-origin-when-chrome-hides",
+          "commit": "6e4495acdc3c6afc049f1e8f2c60d86965cde44c"
+        },
+        {
+          "name": "main",
+          "commit": "c719e264fa38108ad3ec96580816a138c3674fd5"
+        },
+        {
+          "name": "release/v2.0",
+          "commit": "32cc2eb6e9ba79b2ac56fb48e2ccc6068dd355bc"
+        }
+      ],
+      "watchPaths": [],
+      "license": {
+        "spdx": "GPL-3.0",
+        "url": "https://github.com/vsniranjan/reelief/blob/c719e264fa38108ad3ec96580816a138c3674fd5/LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      "contaminatedBy": null,
+      "disposition": "candidate",
+      "reason": "GPL-3.0. A patched Instagram build for 457.0.0.55.73 that keeps shared reels from opening the endless feed, hides the Reels tab, makes Home a Following feed and filters sponsored posts. Read for behavior next to HushGram's own Reels and feed patches.",
+      "archived": false,
+      "forks": [],
+      "contentHashes": [
+        "5510b8dc423f8289d5dc114415e25cb122ba2918"
+      ],
+      "mirrors": [],
+      "lastChecked": "2026-12-06"
     }
   ],
   "outOfScope": [
     {
       "repository": "https://github.com/MorpheApp/morphe-patches",
       "reason": "The official Morphe bundle. Its clone patch names Instagram only in its list of apps it won't clone, and it ships no Instagram patch.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/JamQueueSharing/Jam-Patches",
       "reason": "Carries Morphe's clone patch, which names Instagram only in its list of apps it won't clone.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/mrx7014/MRXHalawa-Patches",
       "reason": "Carries Morphe's clone patch, which names Instagram only in its list of apps it won't clone.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/ozeroztas/Morphe-Patch",
       "reason": "Carries Morphe's clone patch, which names Instagram only in its list of apps it won't clone.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/ritikthakur22/morphe-patches",
       "reason": "Carries Morphe's clone patch, which names Instagram only in its list of apps it won't clone.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/sashade8-ship-it/dual-vot-patches",
       "reason": "A voice-over translation bundle that carries Morphe's clone patch, which names Instagram only in its list of apps it won't clone.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/variablenine/morphe-patches",
       "reason": "Carries Morphe's clone patch, which names Instagram only in its list of apps it won't clone.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/mistu01/Morph",
       "reason": "A build script that runs piko's patches. No patch code of its own.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/yosraq/InstagramMorphe",
       "reason": "Builds of Instagram patched with piko. No patch code.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/pr0meth3us1s/Instagram-morphe-autoMirror",
       "reason": "An automatic build mirror for patched Instagram. No patch code.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/instafel/source-apks",
       "reason": "The stock Instagram APKs Instafel builds from. No patch code.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/mamiiblt/instafel_flags",
       "reason": "Instafel's flag content repository. Empty when checked.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/geiszla/revanced-patch-development",
       "reason": "A ReVanced patch development workspace whose notes mention Instagram's package. No Instagram patch.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/kairusds/yt-revanced-icon",
       "reason": "Build output that keeps a copy of ReVanced's patch list.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/peter9811/ReVanced-APKs-output",
       "reason": "Build output that lists ReVanced's patches. No patch code.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/SodaWithoutSparkles/revanced-troubleshooting-guide",
       "reason": "A troubleshooting guide that keeps copies of ReVanced's patch lists.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/user2user1/rvmm-config-gen",
       "reason": "A build configuration generator that keeps a copy of ReVanced's patch list.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/DavisNT/Pictures2SD",
       "reason": "A camera module that saves pictures to the SD card and lists Instagram among the apps it redirects.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/False-Mask/lsposed-module",
       "reason": "A view-tree debugging tool with a commented-out Instagram case.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/hello-earth/cellular_pro_unlock",
       "reason": "An unlock module that names Instagram's package in a list.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/life2015/OPAmbientMod",
       "reason": "A OnePlus ambient display module that names Instagram for its notifications.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/MinaMichita/MiuiEULocalizationToolsBox",
       "reason": "A MIUI localization module that names Instagram's package in a list.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/rhe91709-netizen/HyperOS3EULocalization",
       "reason": "A HyperOS localization module that names Instagram's package in a list.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/elementtime6969/mycam",
       "reason": "A virtual camera app for rooted phones. No Instagram patch.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/theluckystrike/privacy-tools-guide",
       "reason": "A privacy article that mentions Instagram's package.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/xbyl1234/instagram_lite_bot",
       "reason": "An account creation bot for Instagram Lite.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/nisan-r/InstaXposed",
       "reason": "A nearly empty repository. No Instagram patch.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/cfels/vibe-patches",
       "reason": "Carries Morphe's clone patch, which names Instagram only in its list of apps it won't clone.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/latanvillegas/modo-patches",
       "reason": "Carries Morphe's clone patch, which names Instagram only in its list of apps it won't clone.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/noire342/moon-patches",
       "reason": "A YouTube watch-together bundle that carries Morphe's clone patch, which names Instagram only in its list of apps it won't clone.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/mkr-infinity/mkr-morphe-patches",
       "reason": "A personal bundle whose patch list is empty; it names Instagram only in its README.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/Chazy12/HushGram",
       "reason": "A GPL-3.0 copy of HushGram that isn't a GitHub fork. It keeps HushGram's name and file layout, and its main was last pushed 2026-10-09 at aded0ffa. HushGram's own code never counts as independent evidence.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/NikolaJyun/HushGram",
       "reason": "A GitHub fork of HushGram that merged upstream main on 2026-10-28. HushGram's own code never counts as independent evidence.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/virzak/morphe-patches",
       "reason": "A GPL-3.0 bundle for RuTube and other apps whose dev build had a Download media patch for Instagram 453.0.0.57.79. The repository answered 404 on 2026-10-31, and HushGram never took anything from it. Its one recorded fork, BanHammerYKT/morphe-patches, was last pushed 2026-10-27, before that patch.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/emotionbug/EBPatcher-patches",
       "reason": "An ACall and YouTube Music bundle that carries Morphe's clone patch, which names Instagram only in its list of apps it won't clone.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/Fuku856/morphe-patches",
       "reason": "A copy of Morphe's own bundle that isn't a GitHub fork. It carries Morphe's clone patch, which names Instagram only in its list of apps it won't clone.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/FaroqueTech0/AOSPisland",
       "reason": "An Xposed module for a notification island in SystemUI. It names Instagram only in its lists of messaging and social apps, and it does not hook Instagram.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/ReSo7200/InstaEclipse",
       "reason": "A GPL-3.0 Xposed module (Apache-2.0 before 2026-10-18) with 14 Instagram features, tested on 451.0.0.20.80, whose downloader was adapted from HushGram's. The repository answered 404 on 2026-11-18, and HushGram never took anything from it. It had 118 forks when it was last read on 2026-10-31.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/ReSo7200/IGExperimentsHooksUpdates",
       "reason": "Apache-2.0 tables of class names for IGExperiments, last updated in January 2025. The repository answered 404 on 2026-11-18, and HushGram never took anything from it.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/Dreaming-Codes/morphe-patches",
       "reason": "A GPL-3.0 bundle with one Instagram patch, Use system photo picker, on 447.0.0.55.81. The repository answered 404 on 2026-11-18, and HushGram never took anything from it.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/yashsehrawatdelete550-dotg/instagram-custom-branding-patches",
       "reason": "An unlicensed bundle whose one patch set Instagram's app icon, app name and splash text. The repository answered 404 on 2026-11-18, and HushGram never took anything from it.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/8uvu/cenotaph-patches",
       "reason": "The Morphe Patch Tracker lists seven Instagram patches in it (a DM streak, a chat wallpaper hook and others), but the repository answered 404 on 2026-11-18, and HushGram never took anything from it.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/Ayufa/ayufa-patches-jp",
       "reason": "An X and Twitch bundle that keeps a copy of piko's sources under sources/piko. Instagram shows up only in that copy's resources and patch list, and its own bundle ships no Instagram patch.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/ihrthk/MyNotes",
       "reason": "A personal notes vault. One note names Instagram's package. No code.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
     },
     {
       "repository": "https://github.com/ritikthakur22/crdy-yt",
       "reason": "Carries Morphe's clone patch, which names Instagram only in its list of apps it won't clone.",
-      "lastChecked": "2026-11-18"
+      "lastChecked": "2026-12-06"
+    },
+    {
+      "repository": "https://github.com/wb1016/instagram-revanced-patches",
+      "reason": "An unlicensed bundle with one patch, Force SDR brightness, that rendered HDR posts at normal brightness. The repository answered 404 on 2026-12-06, and HushGram never took anything from it.",
+      "lastChecked": "2026-12-06"
+    },
+    {
+      "repository": "https://github.com/kveld9/kveld-extra-morphe-patches",
+      "reason": "A GPL-3.0 bundle for several apps with three Instagram patches that cut telemetry, crash diagnostics and AR effects code on 447.0.0.55.81. The repository answered 404 on 2026-12-06, and HushGram never took anything from it. The bundle lives on Codeberg now, which otherForges records. It had 7 forks when it was last read on 2026-11-18.",
+      "lastChecked": "2026-12-06"
+    },
+    {
+      "repository": "https://github.com/Myselfnandha/piko",
+      "reason": "A GPL-3.0 copy of piko v3.10.0 with the same 62 Instagram patches on 447.0.0.55.81, not a GitHub fork. The repository answered 404 on 2026-12-06, and HushGram never took anything from it.",
+      "lastChecked": "2026-12-06"
+    },
+    {
+      "repository": "https://github.com/andyhang1980/IGTranslateXposed",
+      "reason": "An unlicensed Xposed module that sent posts, comments and bios to a third-party translation service. The repository answered 404 on 2026-12-06, and HushGram never took anything from it.",
+      "lastChecked": "2026-12-06"
+    },
+    {
+      "repository": "https://github.com/uuu38/instaX",
+      "reason": "An unlicensed LSPosed module built against 440.1.0.46.86 that filtered the feed and downloaded media. The repository answered 404 on 2026-12-06, and HushGram never took anything from it.",
+      "lastChecked": "2026-12-06"
+    },
+    {
+      "repository": "https://github.com/Dekum69/piko-view-history",
+      "reason": "A GPL-3.0 copy of piko, not a GitHub fork, with 66 Instagram patches on 452.1.0.53.64, four of them its own small toggles. The repository answered 404 on 2026-12-06, and HushGram never took anything from it.",
+      "lastChecked": "2026-12-06"
+    },
+    {
+      "repository": "https://github.com/samirpuri204/InstaNep",
+      "reason": "A GPL-3.0 rebranded Instagram build with feed filtering, a following-only feed and Force SDR display. The repository answered 404 on 2026-12-06, and HushGram never took anything from it.",
+      "lastChecked": "2026-12-06"
+    },
+    {
+      "repository": "https://github.com/kveld-extra-morphe/revanced-patches",
+      "reason": "The Morphe Patch Tracker lists kveld9's three Instagram patches under this name, but it answered 404 on 2026-12-06, and HushGram never took anything from it.",
+      "lastChecked": "2026-12-06"
+    }
+  ],
+  "otherForges": [
+    {
+      "repository": "https://codeberg.org/kveld9/kveld-extra-morphe-patches",
+      "reason": "kveld9's bundle, which moved here from GitHub (its GitHub address answered 404 on 2026-12-06). The Morphe directory and Awesome Morphe both list it here for Instagram. The census can't read Codeberg yet, and HushGram never took anything from it.",
+      "lastChecked": "2026-12-06"
+    },
+    {
+      "repository": "https://git.reseam.app/reseam/patches",
+      "reason": "ReSeam's bundle on its own forge. Jman's registry lists 34 Instagram patches in it, among them Ghost mode, Download media, Following-only feed and Hide Explore grid. The census can't read that forge, so nothing here says which licence it carries, and HushGram never took anything from it.",
+      "lastChecked": "2026-12-06"
     }
   ]
 }

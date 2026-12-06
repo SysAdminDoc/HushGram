@@ -305,6 +305,13 @@ Assert-True (@($entries | Where-Object { $_.disposition -eq 'adopted' -and @($_.
 Test-Broken { param($c) $c.entries[0].license = [pscustomobject]@{ spdx = 'GPL-3.0'; url = 'https://example.com/LICENSE'; sha256 = 'abc' } } `
     '*licence has no sha256*' 'A licence with no hash'
 Test-Broken { param($c) $c.entries[0].lineage = '' } '*names no lineage*' 'A source with no lineage'
+# otherForges is for forges the census can't read, so a GitHub address there would hide a source.
+Test-Broken { param($c) $c | Add-Member -NotePropertyName otherForges -Force -NotePropertyValue @(
+        [pscustomobject]@{ repository = 'https://github.com/someone/ig-patches'; reason = 'A copy.'; lastChecked = $today }) } `
+    '*otherForges names*not an https repository address outside GitHub and GitLab*' 'An otherForges record on GitHub'
+Test-Broken { param($c) $c | Add-Member -NotePropertyName otherForges -Force -NotePropertyValue @(
+        [pscustomobject]@{ repository = 'https://codeberg.org/someone/ig-patches'; reason = ''; lastChecked = $today }) } `
+    '*otherForges https://codeberg.org/someone/ig-patches gives no reason*' 'An otherForges record with no reason'
 
 Write-Host '[sources] every ledger rule refuses the copy that breaks it'
 
@@ -391,6 +398,10 @@ $fixtureLedger = [ordered]@{
             forks = @(); contentHashes = @(); mirrors = @(); lastChecked = '2026-09-01' }
     )
     outOfScope = @([ordered]@{ repository = 'https://github.com/noise/mentions-instagram'; reason = 'Names the package in a list.'; lastChecked = '2026-09-01' })
+    otherForges = @(
+        [ordered]@{ repository = 'https://codeberg.org/elsewhere/ig-patches'; reason = 'A fixture bundle on Codeberg.'; lastChecked = '2026-09-01' }
+        [ordered]@{ repository = 'https://git.example.test/elsewhere/patches'; reason = 'A fixture bundle on a forge of its own.'; lastChecked = '2026-09-01' }
+    )
 }
 $fixtureLedgerText = ($fixtureLedger | ConvertTo-Json -Depth 20) -replace "`r`n", "`n"
 function Reset-FixtureLedger { [IO.File]::WriteAllText($fixtureLedgerPath, $fixtureLedgerText, (New-Object Text.UTF8Encoding $false)) }
@@ -407,7 +418,11 @@ function New-FakeAnswers {
             bundles = @(@{ source = 'github'; repo = 'fixture-owner/alpha-patches'; name = 'Alpha'; targetApps = @('com.instagram.android')
                 patches = @(@{ name = 'Hide ads'; compatiblePackagesKey = 0 }) })
             compatibilities = @(@{ packageName = 'com.instagram.android'; targets = @(@{ version = '449.0.0.52.84' }) }) } | ConvertTo-Json -Depth 8) }
-        awesome = @{ Status = 200; Content = '{"fixture-owner/alpha-patches":{"com.instagram.android":"0123"},"SysAdminDoc/hushfeed":{"com.zhiliaoapp.musically":"4567"}}' }
+        # Awesome Morphe's repos.json and state.json: projects by "<forge>:<id>", and the apps each patches.
+        awesome = @{ Status = 200; Content = ('{"github:1":{"repo":"fixture-owner/alpha-patches"},"github:2":{"repo":"SysAdminDoc/hushfeed"},' +
+            '"codeberg:3":{"repo":"elsewhere/ig-patches"},"codeberg:4":{"repo":"elsewhere/tiktok-patches"}}') }
+        awesomeState = @{ Status = 200; Content = ('{"lastDaily":"2026-09-01","appHashes":{"github:1":{"com.instagram.android":"0123"},' +
+            '"github:2":{"com.zhiliaoapp.musically":"4567"},"codeberg:3":{"com.instagram.android":"89ab"},"codeberg:4":{"com.zhiliaoapp.musically":"cdef"}}}') }
         # The real tracker lists a bundle twice under keys that differ only in case ('immortalzeus:dev' and
         # 'ImmortalZeus:dev'), which ConvertFrom-Json alone refuses, so the fixture is written as text.
         tracker = @{ Status = 200; Content = ('{"sysadmindoc:stable":{"repo_url":"https://github.com/SysAdminDoc/HushGram","apps":[{"package":"com.instagram.android","patches":[{"name":"Hide ads"}]}]},' +
@@ -480,7 +495,8 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
         switch -Regex ($url) {
             '^https://raw\.githubusercontent\.com/MorpheApp/morphe-patches/main/patches-list\.json$' { $answer = $a.official; break }
             '^https://morphe-patches\.software/data/bundles\.json$' { $answer = $a.directory; break }
-            '^https://raw\.githubusercontent\.com/nvbangg/awesome-morphe/main/data/hashes\.json$' { $answer = $a.awesome; break }
+            '^https://raw\.githubusercontent\.com/nvbangg/awesome-morphe/main/data/repos\.json$' { $answer = $a.awesome; break }
+            '^https://raw\.githubusercontent\.com/nvbangg/awesome-morphe/main/data/state\.json$' { $answer = $a.awesomeState; break }
             '^https://raw\.githubusercontent\.com/drnx64/morphe-track-patches/main/data/bundles\.json$' { $answer = $a.tracker; break }
             '^https://patch-bundles\.api\.jmancentral\.com/graphql\?query=(.+)$' {
                 $graphql = [Uri]::UnescapeDataString($Matches[1])
@@ -623,6 +639,13 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
     Assert-True (@($clean.Report.notes | Where-Object { $_ -like '*gamma-patches carries code from the hushgram lineage (third-party/HushGram)*not as its own work*' }).Count -eq 1) `
         "The gamma fixture's inherited HushGram code was not reported as HushGram's: $($clean.Report.notes -join ' | ')"
     Assert-True (@($clean.Report.lineages | Where-Object { $_.lineage -eq 'hushgram' }).Count -eq 0) 'Inherited code was counted as a lineage of its own.'
+    # A Codeberg bundle the ledger records under otherForges is a note, and one for another app is nothing.
+    Assert-True (@($clean.Report.notes | Where-Object { $_ -like '*Awesome Morphe lists https://codeberg.org/elsewhere/ig-patches*records it under otherForges*' }).Count -eq 1 -and
+        @($clean.Report.notes | Where-Object { $_ -like '*tiktok-patches*' }).Count -eq 0) `
+        "The recorded Codeberg bundle wasn't a note, or the one for another app was: $($clean.Report.notes -join ' | ')"
+    Assert-True (@($clean.Report.notes | Where-Object { $_ -like '*Jman''s bundle index lists https://git.example.test/elsewhere/patches*records it under otherForges*' }).Count -eq 1) `
+        "Jman's recorded bundle on another forge wasn't one note: $($clean.Report.notes -join ' | ')"
+    Assert-True ($clean.Said -like '*Awesome Morphe: 1 Instagram bundles; HushGram not listed*') "Awesome Morphe's GitHub bundle wasn't counted: $($clean.Said)"
     # The stamp moves the census dates, never when an earlier licence ended.
     $stampedGamma = @($stampedLedger.entries | Where-Object { $_.id -eq 'gamma' })[0]
     Assert-True (@($stampedGamma.licenseHistory).Count -eq 1 -and $stampedGamma.licenseHistory[0].until -eq '2026-08-01' -and
@@ -1037,6 +1060,31 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
 
     $fakeForge.Answers.awesome = @{ Status = 500; Content = $null }
     Assert-Drift 'source-failed' '*Awesome Morphe could not be read*' 'An index that could not be read'
+    $fakeForge.Answers = New-FakeAnswers
+    # Awesome Morphe has moved its data once already; an app list that's gone fails the index instead of emptying it.
+    $fakeForge.Answers.awesomeState.Content = '{"lastDaily":"2026-09-01"}'
+    Assert-Drift 'source-failed' '*Awesome Morphe could not be read*holds no appHashes*' 'An index whose app list moved'
+    $fakeForge.Answers = New-FakeAnswers
+
+    # A bundle on a forge the census can't read is news until otherForges records it, in either index.
+    $fakeForge.Answers.awesome.Content = $fakeForge.Answers.awesome.Content.Replace('elsewhere/ig-patches', 'elsewhere/other-patches')
+    Assert-Drift 'index-unresolved' '*codeberg.org/elsewhere/other-patches*Awesome Morphe lists elsewhere/other-patches on codeberg*' 'A Codeberg bundle the ledger doesn''t record'
+    $fakeForge.Answers = New-FakeAnswers
+    $fakeForge.Answers.directory.Content = $fakeForge.Answers.directory.Content.Replace('"source":  "github"', '"source":  "codeberg"').Replace(
+        '"source": "github"', '"source": "codeberg"')
+    Assert-True ($fakeForge.Answers.directory.Content -like '*codeberg*') 'The directory answer was not edited, so the Codeberg case would prove nothing.'
+    Assert-Drift 'index-unresolved' '*codeberg.org/fixture-owner/alpha-patches*the Morphe directory lists fixture-owner/alpha-patches on codeberg*' `
+        'A directory bundle on Codeberg the ledger doesn''t record'
+    $fakeForge.Answers = New-FakeAnswers
+    # Jman's registry gives whole addresses; two bundles of one unrecorded source are one finding.
+    $fakeForge.Answers.jmanBundles.Content = '{"data":{"bundle":[' +
+        '{"source":{"url":"https://git.example.test/newcomer/ig-patches"},"patches":[{"name":"Hide reels"}]},' +
+        '{"source":{"url":"https://git.example.test/newcomer/ig-patches"},"patches":[{"name":"Hide stories"}]}]}}'
+    Assert-Drift 'index-unresolved' '*git.example.test/newcomer/ig-patches*Jman''s bundle index lists https://git.example.test/newcomer/ig-patches,*' `
+        'A Jman bundle on a forge the ledger doesn''t record'
+    $offForgeRun = Invoke-Audit
+    Assert-True (@($offForgeRun.Report.findings | Where-Object { $_.kind -eq 'index-unresolved' }).Count -eq 1) `
+        "One source with two Jman bundles on another forge wasn't one finding: $(@($offForgeRun.Report.findings | ForEach-Object { "$($_.kind): $($_.detail)" }) -join ' | ')"
     $fakeForge.Answers = New-FakeAnswers
 
     # A request that gets no answer is asked again. Two misses in a row still read the source;

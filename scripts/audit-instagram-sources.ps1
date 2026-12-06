@@ -25,6 +25,8 @@
     licence, a branch head that moved or a new branch with unpinned work, a fork the ledger hasn't
     seen, a recorded fork or out-of-scope repository an index lists as a bundle of its own, a
     repository that's gone, renamed or archived, and a listing that changed are the other findings.
+    So is a bundle an index lists on a forge the census can't read (Codeberg), until the ledger's
+    otherForges records that someone looked at it.
     Any finding, or a source that couldn't be read, writes the report and exits 1 with the ledger
     untouched. A clean run stamps today's date on the census and on every record it checked, and
     exits 0. Commit that change: -ValidateOnly calls a census more than 14 days old stale.
@@ -469,13 +471,40 @@ Invoke-Source 'official Morphe bundle' {
     "$(@((Get-JsonItems $list.patches)).Count) patches, Instagram packages: " + $(if ($found.Count) { $found -join ', ' } else { 'none' })
 }
 
+# The forges the indexes name, by the word they use for each. The census reads GitHub and GitLab
+# only; a bundle an index lists anywhere else is a finding until the ledger's otherForges records
+# that someone looked at it, and a note after.
+$forgeHosts = @{ github = 'github.com'; gitlab = 'gitlab.com'; codeberg = 'codeberg.org' }
+$otherForges = @{}
+foreach ($item in @(Get-SourceProperty $ledgerDocument 'otherForges' | Where-Object { $_ })) {
+    $otherForges[(ConvertTo-OtherForgeKey $item.repository)] = $item
+}
+function Add-OtherForgeListing {
+    # The directory and Awesome Morphe name a bundle by a forge word and owner/name; Jman's registry
+    # gives its whole address as -Url.
+    param([string]$Index, [string]$Forge, [string]$Repository, [string]$Url)
+    $listedAt = $Url
+    if (-not $listedAt) {
+        $forgeHost = $forgeHosts["$Forge".ToLowerInvariant()]
+        $listedAt = if ($forgeHost) { "https://$forgeHost/$Repository" } else { $null }
+    }
+    $otherKey = if ($listedAt) { ConvertTo-OtherForgeKey $listedAt } else { $null }
+    if ($otherKey -and $otherForges.ContainsKey($otherKey)) {
+        $notes.Add("$Index lists $listedAt, on a forge the census doesn't read; the ledger records it under otherForges")
+        return
+    }
+    $shown = if ($Url) { $Url } else { "$Repository on $Forge" }
+    Add-Finding -Kind 'index-unresolved' -Repository $listedAt -Evidence $null `
+        -Detail "$Index lists $shown, which is not GitHub or GitLab; look at it and record it under otherForges"
+}
+
 Invoke-Source 'Morphe directory' {
     $directory = Get-SourceJson -Uri 'https://morphe-patches.software/data/bundles.json' -What 'the Morphe directory'
     $compatibilities = @(Get-JsonItems $directory.compatibilities)
     $count = 0
     $listed['morphe-directory'] = $false
     foreach ($bundle in (Get-JsonItems $directory.bundles)) {
-        $forge = switch ("$($bundle.source)") { 'github' { 'github.com' } 'gitlab' { 'gitlab.com' } default { $null } }
+        $forge = $forgeHosts["$($bundle.source)".ToLowerInvariant()]
         $key = if ($forge) { ConvertTo-SourceKey "https://$forge/$($bundle.repo)" } else { $null }
         if ($key -and $key -eq $selfKey) { $listed['morphe-directory'] = $true }
         $apps = @($bundle.targetApps | Where-Object { $packages -contains $_ })
@@ -486,7 +515,7 @@ Invoke-Source 'Morphe directory' {
                 @($compatibilities[[int]$index] | Where-Object { $packages -contains $_.packageName }).Count -gt 0
         } | ForEach-Object { [string]$_.name })
         if (-not $key) {
-            Add-Finding -Kind 'index-unresolved' -Repository $null -Detail "the Morphe directory lists $($bundle.repo) on $($bundle.source), which is not GitHub or GitLab" -Evidence $null
+            Add-OtherForgeListing -Index 'the Morphe directory' -Forge "$($bundle.source)" -Repository "$($bundle.repo)"
             continue
         }
         Add-Candidate -Key $key -Source 'Morphe directory' -Packages $apps -Features $features
@@ -496,14 +525,30 @@ Invoke-Source 'Morphe directory' {
 }
 
 Invoke-Source 'Awesome Morphe' {
-    $hashes = Get-SourceJson -Uri 'https://raw.githubusercontent.com/nvbangg/awesome-morphe/main/data/hashes.json' -What 'Awesome Morphe'
+    # Awesome Morphe dropped data/hashes.json on 2026-11-19. repos.json names each project as
+    # "<forge>:<id>" with its owner/name, and state.json's appHashes holds the apps each one patches
+    # under the same key.
+    $data = 'https://raw.githubusercontent.com/nvbangg/awesome-morphe/main/data/'
+    $projects = Get-SourceJson -Uri ($data + 'repos.json') -What 'Awesome Morphe''s project list'
+    $state = Get-SourceJson -Uri ($data + 'state.json') -What 'Awesome Morphe''s app list'
+    $appLists = Get-SourceProperty $state 'appHashes'
+    if ($null -eq $appLists) { throw 'Awesome Morphe''s state.json holds no appHashes, so nothing says which apps a project patches.' }
     $count = 0
     $listed['awesome-morphe'] = $false
-    foreach ($property in $hashes.PSObject.Properties) {
-        $key = ConvertTo-SourceKey $property.Name
+    foreach ($project in $projects.PSObject.Properties) {
+        $forgeName = ($project.Name -split ':', 2)[0]
+        $repository = [string](Get-SourceProperty $project.Value 'repo')
+        $forge = $forgeHosts[$forgeName.ToLowerInvariant()]
+        $key = if ($forge -in @('github.com', 'gitlab.com')) { ConvertTo-SourceKey "https://$forge/$repository" } else { $null }
         if ($key -and $key -eq $selfKey) { $listed['awesome-morphe'] = $true }
-        $apps = @($property.Value.PSObject.Properties | Where-Object { $packages -contains $_.Name } | ForEach-Object { $_.Name })
+        $appList = Get-SourceProperty $appLists $project.Name
+        if ($null -eq $appList) { continue }
+        $apps = @($appList.PSObject.Properties | Where-Object { $packages -contains $_.Name } | ForEach-Object { $_.Name })
         if ($apps.Count -eq 0) { continue }
+        if (-not $key) {
+            Add-OtherForgeListing -Index 'Awesome Morphe' -Forge $forgeName -Repository $repository
+            continue
+        }
         Add-Candidate -Key $key -Source 'Awesome Morphe' -Packages $apps
         $count++
     }
@@ -542,6 +587,7 @@ Invoke-Source 'Jman''s bundle index' {
     }
     $listed['jman-bundles'] = @(Get-JsonItems $selfAnswer.data.source).Count -gt 0
     $byRepository = @{}
+    $offForge = [ordered]@{}
     foreach ($package in $packages) {
         for ($offset = 0; ; $offset += 100) {
             $filter = 'patch_packages: {package: {name: {_eq: "' + $package + '"}}}'
@@ -554,7 +600,13 @@ Invoke-Source 'Jman''s bundle index' {
             $bundles = @(Get-JsonItems $page.data.bundle)
             foreach ($bundle in $bundles) {
                 $key = ConvertTo-SourceKey ([string]$bundle.source.url)
-                if (-not $key) { continue }
+                if (-not $key) {
+                    # A bundle on a forge the census doesn't read, held to otherForges like the
+                    # directory's; a source with several bundles is one listing.
+                    $otherKey = ConvertTo-OtherForgeKey ([string]$bundle.source.url)
+                    if ($otherKey -and -not $offForge.Contains($otherKey)) { $offForge[$otherKey] = [string]$bundle.source.url }
+                    continue
+                }
                 if (-not $byRepository.ContainsKey($key)) { $byRepository[$key] = New-Object System.Collections.Generic.List[string] }
                 foreach ($patch in (Get-JsonItems $bundle.patches)) {
                     if ($patch.name -and -not $byRepository[$key].Contains([string]$patch.name)) { $byRepository[$key].Add([string]$patch.name) }
@@ -567,6 +619,7 @@ Invoke-Source 'Jman''s bundle index' {
         if ($key -eq $selfKey) { continue }
         Add-Candidate -Key $key -Source 'Jman''s bundle index' -Packages $packages -Features @($byRepository[$key])
     }
+    foreach ($url in $offForge.Values) { Add-OtherForgeListing -Index 'Jman''s bundle index' -Url $url }
     "$($byRepository.Count) Instagram bundles; HushGram " + $(if ($listed['jman-bundles']) { 'listed' } else { 'not listed' })
 }
 
