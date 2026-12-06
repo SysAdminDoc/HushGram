@@ -322,8 +322,8 @@ public final class L10nTranslations {
                     "\u064a\u0638\u0647\u0631 \u0627\u0633\u0645 GIF \u0627\u0644\u0630\u064a \u062a\u0641\u062a\u062d\u0647 \u0628\u0645\u0644\u0621 \u0627\u0644\u0634\u0627\u0634\u0629 \u0623\u0633\u0641\u0644\u0647\u060c \u0645\u0639 \u0646\u0633\u062e \u0627\u0644\u0627\u0633\u0645.");
             table.put("A PIN you set here unlocks your messages, in place of your screen lock. It can't be recovered, only cleared by clearing Instagram's storage.",
                     "\u0631\u0645\u0632 PIN \u062a\u062d\u062f\u062f\u0647 \u0647\u0646\u0627 \u064a\u0641\u062a\u062d \u0631\u0633\u0627\u0626\u0644\u0643 \u0628\u062f\u0644\u064b\u0627 \u0645\u0646 \u0642\u0641\u0644 \u0634\u0627\u0634\u0629 \u0647\u0627\u062a\u0641\u0643. \u0644\u0627 \u064a\u0645\u0643\u0646 \u0627\u0633\u062a\u0639\u0627\u062f\u062a\u0647\u060c \u0628\u0644 \u064a\u064f\u0645\u0633\u062d \u0641\u0642\u0637 \u0639\u0646\u062f \u0645\u0633\u062d \u062a\u062e\u0632\u064a\u0646 Instagram.");
-            table.put("A black pill with no sheen, for AMOLED screens. A lower Tint intensity lets what's behind it show through.",
-                    "\u0643\u0628\u0633\u0648\u0644\u0629 \u0633\u0648\u062f\u0627\u0621 \u0628\u0644\u0627 \u0644\u0645\u0639\u0627\u0646 \u0644\u0634\u0627\u0634\u0627\u062a AMOLED. \u062e\u0641\u0651\u0636 \u0634\u062f\u0629 \u0627\u0644\u0635\u0628\u063a\u0629 \u0644\u064a\u0638\u0647\u0631 \u0645\u0627 \u062e\u0644\u0641\u0647\u0627.");
+            table.put("A black pill with no sheen, for AMOLED screens. In Instagram's light theme it turns frosted white. A lower Tint intensity lets what's behind it show through.",
+                    "\u0643\u0628\u0633\u0648\u0644\u0629 \u0633\u0648\u062f\u0627\u0621 \u0628\u0644\u0627 \u0644\u0645\u0639\u0627\u0646 \u0644\u0634\u0627\u0634\u0627\u062a AMOLED. \u0641\u064a \u0633\u0645\u0629 Instagram \u0627\u0644\u0641\u0627\u062a\u062d\u0629 \u062a\u0635\u0628\u062d \u0632\u062c\u0627\u062c\u064b\u0627 \u0623\u0628\u064a\u0636 \u0645\u0635\u0646\u0641\u0631\u064b\u0627. \u062e\u0641\u0651\u0636 \u0634\u062f\u0629 \u0627\u0644\u0635\u0628\u063a\u0629 \u0644\u064a\u0638\u0647\u0631 \u0645\u0627 \u062e\u0644\u0641\u0647\u0627.");
             table.put("A bold font with serifs, like a newspaper's.",
                     "\u062e\u0637 \u0639\u0631\u064a\u0636 \u0628\u062e\u0637\u0648\u0637 \u0632\u062e\u0631\u0641\u064a\u0629\u060c \u0643\u062e\u0637 \u0627\u0644\u0635\u062d\u0641.");
             table.put("A carousel post's page sits a little in from the edges, with the start of the next page showing at the right.",
@@ -6404,8 +6404,8 @@ public final class L10nTranslations {
                     "Ein GIF, das du im Vollbild \u00f6ffnest, zeigt darunter seinen Namen, mit Namen kopieren.");
             table.put("A PIN you set here unlocks your messages, in place of your screen lock. It can't be recovered, only cleared by clearing Instagram's storage.",
                     "Eine PIN, die du hier festlegst, entsperrt deine Nachrichten statt der Bildschirmsperre. Sie l\u00e4sst sich nicht wiederherstellen, nur durch L\u00f6schen des Instagram-Speichers entfernen.");
-            table.put("A black pill with no sheen, for AMOLED screens. A lower Tint intensity lets what's behind it show through.",
-                    "Eine schwarze Pille ohne Glanz f\u00fcr AMOLED-Displays. Bei geringerer T\u00f6nungsst\u00e4rke scheint durch, was dahinter liegt.");
+            table.put("A black pill with no sheen, for AMOLED screens. In Instagram's light theme it turns frosted white. A lower Tint intensity lets what's behind it show through.",
+                    "Eine schwarze Pille ohne Glanz f\u00fcr AMOLED-Displays. Ist Instagram hell, wird sie zu wei\u00dfem Milchglas. Bei geringerer T\u00f6nungsst\u00e4rke scheint durch, was dahinter liegt.");
             table.put("A bold font with serifs, like a newspaper's.",
                     "Eine fette Schrift mit Serifen, wie in einer Zeitung.");
             table.put("A carousel post's page sits a little in from the edges, with the start of the next page showing at the right.",
@@ -12486,8 +12486,8 @@ public final class L10nTranslations {
                     "Un GIF que abres a pantalla completa muestra su nombre debajo, con Copiar nombre.");
             table.put("A PIN you set here unlocks your messages, in place of your screen lock. It can't be recovered, only cleared by clearing Instagram's storage.",
                     "Un PIN que pongas aqu\u00ed desbloquea tus mensajes en lugar del bloqueo de pantalla. No se puede recuperar, solo se quita borrando el almacenamiento de Instagram.");
-            table.put("A black pill with no sheen, for AMOLED screens. A lower Tint intensity lets what's behind it show through.",
-                    "Una p\u00edldora negra sin brillo, para pantallas AMOLED. Con menos Intensidad del tinte se ve lo que hay detr\u00e1s.");
+            table.put("A black pill with no sheen, for AMOLED screens. In Instagram's light theme it turns frosted white. A lower Tint intensity lets what's behind it show through.",
+                    "Una p\u00edldora negra sin brillo, para pantallas AMOLED. Con Instagram en tema claro pasa a cristal blanco esmerilado. Con menos Intensidad del tinte se ve lo que hay detr\u00e1s.");
             table.put("A bold font with serifs, like a newspaper's.",
                     "Una fuente en negrita con serifas, como la de un peri\u00f3dico.");
             table.put("A carousel post's page sits a little in from the edges, with the start of the next page showing at the right.",
@@ -18568,8 +18568,8 @@ public final class L10nTranslations {
                     "GIF yang dibuka dalam layar penuh menampilkan namanya di bawahnya, dengan Salin nama.");
             table.put("A PIN you set here unlocks your messages, in place of your screen lock. It can't be recovered, only cleared by clearing Instagram's storage.",
                     "PIN yang kamu atur di sini membuka kunci pesanmu, menggantikan kunci layar. PIN tidak bisa dipulihkan, hanya bisa dihapus dengan menghapus penyimpanan Instagram.");
-            table.put("A black pill with no sheen, for AMOLED screens. A lower Tint intensity lets what's behind it show through.",
-                    "Pil hitam tanpa kilau, untuk layar AMOLED. Intensitas warna yang lebih rendah membuat yang di belakangnya terlihat.");
+            table.put("A black pill with no sheen, for AMOLED screens. In Instagram's light theme it turns frosted white. A lower Tint intensity lets what's behind it show through.",
+                    "Pil hitam tanpa kilau, untuk layar AMOLED. Saat Instagram dalam tema terang, pil ini menjadi kaca putih buram. Intensitas warna yang lebih rendah membuat yang di belakangnya terlihat.");
             table.put("A bold font with serifs, like a newspaper's.",
                     "Font tebal berkait, seperti di koran.");
             table.put("A carousel post's page sits a little in from the edges, with the start of the next page showing at the right.",
@@ -24650,8 +24650,8 @@ public final class L10nTranslations {
                     "Una GIF che apri a schermo intero mostra il suo nome sotto, con Copia nome.");
             table.put("A PIN you set here unlocks your messages, in place of your screen lock. It can't be recovered, only cleared by clearing Instagram's storage.",
                     "Un PIN che imposti qui sblocca i tuoi messaggi, al posto del blocco schermo. Non si pu\u00f2 recuperare, solo cancellare svuotando l'archiviazione di Instagram.");
-            table.put("A black pill with no sheen, for AMOLED screens. A lower Tint intensity lets what's behind it show through.",
-                    "Una pillola nera senza riflessi, per schermi AMOLED. Con una Intensit\u00e0 della tinta pi\u00f9 bassa si vede ci\u00f2 che c'\u00e8 dietro.");
+            table.put("A black pill with no sheen, for AMOLED screens. In Instagram's light theme it turns frosted white. A lower Tint intensity lets what's behind it show through.",
+                    "Una pillola nera senza riflessi, per schermi AMOLED. Con Instagram nel tema chiaro diventa vetro bianco smerigliato. Con una Intensit\u00e0 della tinta pi\u00f9 bassa si vede ci\u00f2 che c'\u00e8 dietro.");
             table.put("A bold font with serifs, like a newspaper's.",
                     "Un carattere in grassetto con grazie, come quello di un giornale.");
             table.put("A carousel post's page sits a little in from the edges, with the start of the next page showing at the right.",
@@ -30732,8 +30732,8 @@ public final class L10nTranslations {
                     "\uc804\uccb4 \ud654\uba74\uc73c\ub85c \uc5f0 GIF \uc544\ub798\uc5d0 \uc774\ub984\uacfc \uc774\ub984 \ubcf5\uc0ac\uac00 \ud45c\uc2dc\ub429\ub2c8\ub2e4.");
             table.put("A PIN you set here unlocks your messages, in place of your screen lock. It can't be recovered, only cleared by clearing Instagram's storage.",
                     "\uc5ec\uae30\uc11c \uc815\ud55c PIN\uc73c\ub85c \ud654\uba74 \uc7a0\uae08 \ub300\uc2e0 \uba54\uc2dc\uc9c0 \uc7a0\uae08\uc744 \ud489\ub2c8\ub2e4. PIN\uc740 \ubcf5\uad6c\ud560 \uc218 \uc5c6\uace0, Instagram \uc800\uc7a5\uc18c\ub97c \uc9c0\uc6cc\uc57c\ub9cc \uc5c6\uc568 \uc218 \uc788\uc2b5\ub2c8\ub2e4.");
-            table.put("A black pill with no sheen, for AMOLED screens. A lower Tint intensity lets what's behind it show through.",
-                    "AMOLED \ud654\uba74\uc744 \uc704\ud55c \uad11\ud0dd \uc5c6\ub294 \uac80\uc740\uc0c9 \uc54c\uc57d\uc785\ub2c8\ub2e4. \uc0c9\uc870 \uac15\ub3c4\ub97c \ub0ae\ucd94\uba74 \ub4a4\uc5d0 \uc788\ub294 \ub0b4\uc6a9\uc774 \ube44\uccd0 \ubcf4\uc785\ub2c8\ub2e4.");
+            table.put("A black pill with no sheen, for AMOLED screens. In Instagram's light theme it turns frosted white. A lower Tint intensity lets what's behind it show through.",
+                    "AMOLED \ud654\uba74\uc744 \uc704\ud55c \uad11\ud0dd \uc5c6\ub294 \uac80\uc740\uc0c9 \uc54c\uc57d\uc785\ub2c8\ub2e4. Instagram\uc774 \ubc1d\uc740 \ud14c\ub9c8\uc77c \ub54c\ub294 \ud770\uc0c9 \ubc18\ud22c\uba85 \uc720\ub9ac\uac00 \ub429\ub2c8\ub2e4. \uc0c9\uc870 \uac15\ub3c4\ub97c \ub0ae\ucd94\uba74 \ub4a4\uc5d0 \uc788\ub294 \ub0b4\uc6a9\uc774 \ube44\uccd0 \ubcf4\uc785\ub2c8\ub2e4.");
             table.put("A bold font with serifs, like a newspaper's.",
                     "\uc2e0\ubb38\ucc98\ub7fc \uc138\ub9ac\ud504\uac00 \uc788\ub294 \uad75\uc740 \uae00\uaf34\uc785\ub2c8\ub2e4.");
             table.put("A carousel post's page sits a little in from the edges, with the start of the next page showing at the right.",
@@ -36814,8 +36814,8 @@ public final class L10nTranslations {
                     "Um GIF que voc\u00ea abre em tela cheia mostra o nome embaixo, com Copiar nome.");
             table.put("A PIN you set here unlocks your messages, in place of your screen lock. It can't be recovered, only cleared by clearing Instagram's storage.",
                     "Um PIN que voc\u00ea define aqui desbloqueia suas mensagens no lugar do bloqueio de tela. Ele n\u00e3o pode ser recuperado, s\u00f3 removido limpando o armazenamento do Instagram.");
-            table.put("A black pill with no sheen, for AMOLED screens. A lower Tint intensity lets what's behind it show through.",
-                    "Uma p\u00edlula preta sem brilho, para telas AMOLED. Com uma Intensidade do tom menor, o que est\u00e1 atr\u00e1s aparece.");
+            table.put("A black pill with no sheen, for AMOLED screens. In Instagram's light theme it turns frosted white. A lower Tint intensity lets what's behind it show through.",
+                    "Uma p\u00edlula preta sem brilho, para telas AMOLED. Com o Instagram no tema claro, ela vira vidro branco fosco. Com uma Intensidade do tom menor, o que est\u00e1 atr\u00e1s aparece.");
             table.put("A bold font with serifs, like a newspaper's.",
                     "Uma fonte em negrito com serifas, como a de um jornal.");
             table.put("A carousel post's page sits a little in from the edges, with the start of the next page showing at the right.",
@@ -42896,8 +42896,8 @@ public final class L10nTranslations {
                     "GIF \u0e17\u0e35\u0e48\u0e04\u0e38\u0e13\u0e40\u0e1b\u0e34\u0e14\u0e41\u0e1a\u0e1a\u0e40\u0e15\u0e47\u0e21\u0e08\u0e2d\u0e08\u0e30\u0e41\u0e2a\u0e14\u0e07\u0e0a\u0e37\u0e48\u0e2d\u0e44\u0e27\u0e49\u0e14\u0e49\u0e32\u0e19\u0e25\u0e48\u0e32\u0e07 \u0e1e\u0e23\u0e49\u0e2d\u0e21 \u0e04\u0e31\u0e14\u0e25\u0e2d\u0e01\u0e0a\u0e37\u0e48\u0e2d");
             table.put("A PIN you set here unlocks your messages, in place of your screen lock. It can't be recovered, only cleared by clearing Instagram's storage.",
                     "PIN \u0e17\u0e35\u0e48\u0e04\u0e38\u0e13\u0e15\u0e31\u0e49\u0e07\u0e44\u0e27\u0e49\u0e17\u0e35\u0e48\u0e19\u0e35\u0e48\u0e08\u0e30\u0e43\u0e0a\u0e49\u0e1b\u0e25\u0e14\u0e25\u0e47\u0e2d\u0e01\u0e02\u0e49\u0e2d\u0e04\u0e27\u0e32\u0e21\u0e02\u0e2d\u0e07\u0e04\u0e38\u0e13\u0e41\u0e17\u0e19\u0e01\u0e32\u0e23\u0e25\u0e47\u0e2d\u0e01\u0e2b\u0e19\u0e49\u0e32\u0e08\u0e2d \u0e42\u0e14\u0e22\u0e08\u0e30\u0e44\u0e21\u0e48\u0e2a\u0e32\u0e21\u0e32\u0e23\u0e16\u0e01\u0e39\u0e49\u0e04\u0e37\u0e19\u0e44\u0e14\u0e49 \u0e41\u0e25\u0e30\u0e17\u0e33\u0e44\u0e14\u0e49\u0e40\u0e1e\u0e35\u0e22\u0e07\u0e25\u0e49\u0e32\u0e07\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e2d\u0e2d\u0e01\u0e42\u0e14\u0e22\u0e01\u0e32\u0e23\u0e25\u0e49\u0e32\u0e07\u0e17\u0e35\u0e48\u0e40\u0e01\u0e47\u0e1a\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e02\u0e2d\u0e07 Instagram \u0e40\u0e17\u0e48\u0e32\u0e19\u0e31\u0e49\u0e19");
-            table.put("A black pill with no sheen, for AMOLED screens. A lower Tint intensity lets what's behind it show through.",
-                    "\u0e41\u0e16\u0e1a\u0e41\u0e04\u0e1b\u0e0b\u0e39\u0e25\u0e2a\u0e35\u0e14\u0e33\u0e44\u0e21\u0e48\u0e21\u0e35\u0e04\u0e27\u0e32\u0e21\u0e40\u0e07\u0e32 \u0e2a\u0e33\u0e2b\u0e23\u0e31\u0e1a\u0e2b\u0e19\u0e49\u0e32\u0e08\u0e2d AMOLED \u0e25\u0e14 \"\u0e04\u0e27\u0e32\u0e21\u0e40\u0e02\u0e49\u0e21\u0e02\u0e2d\u0e07\u0e42\u0e17\u0e19\u0e2a\u0e35\" \u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e43\u0e2b\u0e49\u0e40\u0e2b\u0e47\u0e19\u0e2a\u0e34\u0e48\u0e07\u0e17\u0e35\u0e48\u0e2d\u0e22\u0e39\u0e48\u0e14\u0e49\u0e32\u0e19\u0e2b\u0e25\u0e31\u0e07");
+            table.put("A black pill with no sheen, for AMOLED screens. In Instagram's light theme it turns frosted white. A lower Tint intensity lets what's behind it show through.",
+                    "\u0e41\u0e16\u0e1a\u0e41\u0e04\u0e1b\u0e0b\u0e39\u0e25\u0e2a\u0e35\u0e14\u0e33\u0e44\u0e21\u0e48\u0e21\u0e35\u0e04\u0e27\u0e32\u0e21\u0e40\u0e07\u0e32 \u0e2a\u0e33\u0e2b\u0e23\u0e31\u0e1a\u0e2b\u0e19\u0e49\u0e32\u0e08\u0e2d AMOLED \u0e40\u0e21\u0e37\u0e48\u0e2d Instagram \u0e2d\u0e22\u0e39\u0e48\u0e43\u0e19\u0e18\u0e35\u0e21\u0e2a\u0e27\u0e48\u0e32\u0e07 \u0e08\u0e30\u0e40\u0e1b\u0e25\u0e35\u0e48\u0e22\u0e19\u0e40\u0e1b\u0e47\u0e19\u0e01\u0e23\u0e30\u0e08\u0e01\u0e2a\u0e35\u0e02\u0e32\u0e27\u0e1d\u0e49\u0e32 \u0e25\u0e14 \"\u0e04\u0e27\u0e32\u0e21\u0e40\u0e02\u0e49\u0e21\u0e02\u0e2d\u0e07\u0e42\u0e17\u0e19\u0e2a\u0e35\" \u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e43\u0e2b\u0e49\u0e40\u0e2b\u0e47\u0e19\u0e2a\u0e34\u0e48\u0e07\u0e17\u0e35\u0e48\u0e2d\u0e22\u0e39\u0e48\u0e14\u0e49\u0e32\u0e19\u0e2b\u0e25\u0e31\u0e07");
             table.put("A bold font with serifs, like a newspaper's.",
                     "\u0e41\u0e1a\u0e1a\u0e2d\u0e31\u0e01\u0e29\u0e23\u0e15\u0e31\u0e27\u0e2b\u0e19\u0e32\u0e21\u0e35\u0e40\u0e0a\u0e34\u0e07 \u0e40\u0e2b\u0e21\u0e37\u0e2d\u0e19\u0e43\u0e19\u0e2b\u0e19\u0e31\u0e07\u0e2a\u0e37\u0e2d\u0e1e\u0e34\u0e21\u0e1e\u0e4c");
             table.put("A carousel post's page sits a little in from the edges, with the start of the next page showing at the right.",
@@ -48978,8 +48978,8 @@ public final class L10nTranslations {
                     "Tam ekran a\u00e7t\u0131\u011f\u0131n bir GIF, alt\u0131nda ad\u0131n\u0131 ve Ad\u0131 kopyala d\u00fc\u011fmesini g\u00f6sterir.");
             table.put("A PIN you set here unlocks your messages, in place of your screen lock. It can't be recovered, only cleared by clearing Instagram's storage.",
                     "Burada belirledi\u011fin PIN, ekran kilidi yerine mesajlar\u0131n\u0131n kilidini a\u00e7ar. Geri al\u0131namaz, ancak Instagram'\u0131n depolamas\u0131n\u0131 temizleyerek kald\u0131r\u0131l\u0131r.");
-            table.put("A black pill with no sheen, for AMOLED screens. A lower Tint intensity lets what's behind it show through.",
-                    "AMOLED ekranlar i\u00e7in parlakl\u0131\u011f\u0131 olmayan siyah bir hap. Renk tonu yo\u011funlu\u011fu d\u00fc\u015f\u00fckken arkas\u0131ndakiler g\u00f6r\u00fcn\u00fcr.");
+            table.put("A black pill with no sheen, for AMOLED screens. In Instagram's light theme it turns frosted white. A lower Tint intensity lets what's behind it show through.",
+                    "AMOLED ekranlar i\u00e7in parlakl\u0131\u011f\u0131 olmayan siyah bir hap. Instagram a\u00e7\u0131k temadayken buzlu beyaz cama d\u00f6ner. Renk tonu yo\u011funlu\u011fu d\u00fc\u015f\u00fckken arkas\u0131ndakiler g\u00f6r\u00fcn\u00fcr.");
             table.put("A bold font with serifs, like a newspaper's.",
                     "Gazetelerdeki gibi t\u0131rnakl\u0131, kal\u0131n bir yaz\u0131 tipi.");
             table.put("A carousel post's page sits a little in from the edges, with the start of the next page showing at the right.",
@@ -55060,8 +55060,8 @@ public final class L10nTranslations {
                     "GIF b\u1ea1n m\u1edf to\u00e0n m\u00e0n h\u00ecnh s\u1ebd hi\u1ec7n t\u00ean b\u00ean d\u01b0\u1edbi, k\u00e8m Sao ch\u00e9p t\u00ean.");
             table.put("A PIN you set here unlocks your messages, in place of your screen lock. It can't be recovered, only cleared by clearing Instagram's storage.",
                     "M\u00e3 PIN b\u1ea1n \u0111\u1eb7t \u1edf \u0111\u00e2y m\u1edf kh\u00f3a tin nh\u1eafn, thay cho kh\u00f3a m\u00e0n h\u00ecnh. Kh\u00f4ng th\u1ec3 kh\u00f4i ph\u1ee5c, ch\u1ec9 x\u00f3a \u0111\u01b0\u1ee3c b\u1eb1ng c\u00e1ch x\u00f3a b\u1ed9 nh\u1edb c\u1ee7a Instagram.");
-            table.put("A black pill with no sheen, for AMOLED screens. A lower Tint intensity lets what's behind it show through.",
-                    "Vi\u00ean thanh m\u00e0u \u0111en kh\u00f4ng b\u00f3ng, cho m\u00e0n h\u00ecnh AMOLED. \u0110\u1ed9 \u0111\u1eadm m\u00e0u th\u1ea5p h\u01a1n s\u1ebd \u0111\u1ec3 l\u1ed9 ph\u00eda sau.");
+            table.put("A black pill with no sheen, for AMOLED screens. In Instagram's light theme it turns frosted white. A lower Tint intensity lets what's behind it show through.",
+                    "Vi\u00ean thanh m\u00e0u \u0111en kh\u00f4ng b\u00f3ng, cho m\u00e0n h\u00ecnh AMOLED. Khi Instagram \u1edf giao di\u1ec7n s\u00e1ng, n\u00f3 chuy\u1ec3n th\u00e0nh k\u00ednh tr\u1eafng m\u1edd. \u0110\u1ed9 \u0111\u1eadm m\u00e0u th\u1ea5p h\u01a1n s\u1ebd \u0111\u1ec3 l\u1ed9 ph\u00eda sau.");
             table.put("A bold font with serifs, like a newspaper's.",
                     "Ph\u00f4ng ch\u1eef \u0111\u1eadm c\u00f3 ch\u00e2n, gi\u1ed1ng ch\u1eef tr\u00ean b\u00e1o.");
             table.put("A carousel post's page sits a little in from the edges, with the start of the next page showing at the right.",
@@ -61142,8 +61142,8 @@ public final class L10nTranslations {
                     "\u5168\u5c4f\u6253\u5f00\u7684 GIF \u4f1a\u5728\u4e0b\u65b9\u663e\u793a\u540d\u79f0\uff0c\u5e76\u9644\u5e26\u201c\u590d\u5236\u540d\u79f0\u201d.");
             table.put("A PIN you set here unlocks your messages, in place of your screen lock. It can't be recovered, only cleared by clearing Instagram's storage.",
                     "\u4f7f\u7528\u5728\u6b64\u8bbe\u7f6e\u7684 PIN \u7801\u89e3\u9501\u6d88\u606f\uff0c\u53d6\u4ee3\u5c4f\u5e55\u9501\u5b9a\u3002PIN \u7801\u65e0\u6cd5\u590d\u539f\uff0c\u53ea\u80fd\u901a\u8fc7\u6e05\u9664 Instagram \u5b58\u50a8\u7a7a\u95f4\u6765\u79fb\u9664\u3002");
-            table.put("A black pill with no sheen, for AMOLED screens. A lower Tint intensity lets what's behind it show through.",
-                    "\u65e0\u5149\u6cfd\u7684\u9ed1\u8272\u80f6\u56ca\uff0c\u9002\u5408 AMOLED \u5c4f\u5e55\u3002\u8c03\u4f4e\u201c\u67d3\u8272\u5f3a\u5ea6\u201d\u53ef\u900f\u51fa\u540e\u65b9\u7684\u5185\u5bb9\u3002");
+            table.put("A black pill with no sheen, for AMOLED screens. In Instagram's light theme it turns frosted white. A lower Tint intensity lets what's behind it show through.",
+                    "\u65e0\u5149\u6cfd\u7684\u9ed1\u8272\u80f6\u56ca\uff0c\u9002\u5408 AMOLED \u5c4f\u5e55\u3002Instagram \u4e3a\u6d45\u8272\u4e3b\u9898\u65f6\u53d8\u4e3a\u767d\u8272\u78e8\u7802\u73bb\u7483\u3002\u8c03\u4f4e\u201c\u67d3\u8272\u5f3a\u5ea6\u201d\u53ef\u900f\u51fa\u540e\u65b9\u7684\u5185\u5bb9\u3002");
             table.put("A bold font with serifs, like a newspaper's.",
                     "\u5e26\u886c\u7ebf\u7684\u7c97\u4f53\u5b57\u4f53\uff0c\u50cf\u62a5\u7eb8\u4e0a\u7684\u5b57\u3002");
             table.put("A carousel post's page sits a little in from the edges, with the start of the next page showing at the right.",
@@ -67224,8 +67224,8 @@ public final class L10nTranslations {
                     "\u4ee5\u5168\u87a2\u5e55\u958b\u555f\u7684 GIF \u6703\u5728\u4e0b\u65b9\u986f\u793a\u540d\u7a31\uff0c\u4e26\u9644\u6709\u300c\u8907\u88fd\u540d\u7a31\u300d\u3002");
             table.put("A PIN you set here unlocks your messages, in place of your screen lock. It can't be recovered, only cleared by clearing Instagram's storage.",
                     "\u4f7f\u7528\u5728\u6b64\u8a2d\u5b9a\u7684 PIN \u78bc\u89e3\u9396\u79c1\u8a0a\uff0c\u53d6\u4ee3\u87a2\u5e55\u9396\u5b9a\u3002PIN \u78bc\u7121\u6cd5\u5fa9\u539f\uff0c\u53ea\u80fd\u900f\u904e\u6e05\u9664 Instagram \u5132\u5b58\u7a7a\u9593\u4f86\u79fb\u9664\u3002");
-            table.put("A black pill with no sheen, for AMOLED screens. A lower Tint intensity lets what's behind it show through.",
-                    "\u7121\u5149\u6fa4\u7684\u9ed1\u8272\u81a0\u56ca\uff0c\u9069\u5408 AMOLED \u87a2\u5e55\u3002\u8abf\u4f4e\u300c\u67d3\u8272\u5f37\u5ea6\u300d\u53ef\u900f\u51fa\u5f8c\u65b9\u7684\u5167\u5bb9\u3002");
+            table.put("A black pill with no sheen, for AMOLED screens. In Instagram's light theme it turns frosted white. A lower Tint intensity lets what's behind it show through.",
+                    "\u7121\u5149\u6fa4\u7684\u9ed1\u8272\u81a0\u56ca\uff0c\u9069\u5408 AMOLED \u87a2\u5e55\u3002Instagram \u70ba\u6dfa\u8272\u4e3b\u984c\u6642\u6703\u8b8a\u6210\u767d\u8272\u9727\u9762\u73bb\u7483\u3002\u8abf\u4f4e\u300c\u67d3\u8272\u5f37\u5ea6\u300d\u53ef\u900f\u51fa\u5f8c\u65b9\u7684\u5167\u5bb9\u3002");
             table.put("A bold font with serifs, like a newspaper's.",
                     "\u6709\u896f\u7dda\u7684\u7c97\u9ad4\u5b57\u578b\uff0c\u50cf\u5831\u7d19\u4e0a\u7684\u5b57\u3002");
             table.put("A carousel post's page sits a little in from the edges, with the start of the next page showing at the right.",
