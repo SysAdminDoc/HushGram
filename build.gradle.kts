@@ -4,6 +4,17 @@ plugins {
 
 apply(from = "scripts/build-inputs.gradle")
 
+// Lint refuses a source larger than idea.max.intellisense.filesize (set in gradle.properties for the
+// generated translation table), but the build cache keys lint's analysis on sources only. After the
+// limit was raised for the 0.0.24 gate, the refusal still came back from the cache. Keying every
+// lint analysis on the limit makes a changed limit run lint again.
+val lintSourceSizeLimit = providers.systemProperty("idea.max.intellisense.filesize")
+allprojects {
+    tasks.matching { it.name.startsWith("lint") && it.name.contains("Analyze") }.configureEach {
+        inputs.property("lintSourceSizeLimit", lintSourceSizeLimit).optional(true)
+    }
+}
+
 // One Bouncy Castle version across every module, because the request arrives in more places
 // than any single module can see. The patcher pins 1.77 and the Android build tools ask for
 // 1.79, and both are inside CVE-2025-8916 (1.44 to 1.79) and CVE-2026-5588 (1.49 to 1.84);
