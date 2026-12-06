@@ -17,6 +17,7 @@ import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
+import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.parameterRegister
 import app.morphe.patches.instagram.misc.extension.requireLocals
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
@@ -51,6 +52,18 @@ internal const val EMOJI_APPLIED = "$STORY_EMOJI->applied(Landroid/widget/EditTe
 internal const val EMOJI_DRAWING = "$STORY_EMOJI->drawing(Ljava/lang/CharSequence;)Ljava/lang/CharSequence;"
 internal const val IMPORTED_FONT = "importedFont"
 internal const val NATIVE_PREMIUM = "nativePremium"
+internal const val STICKER_TEXT = "$STORY_FONTS->stickerText(Ljava/lang/Object;)V"
+internal const val STICKER_FACE = "$STORY_FONTS->stickerFace(Landroid/graphics/Typeface;)Landroid/graphics/Typeface;"
+
+/**
+ * The looks each kind of sticker's maker loads by name, one of them in each maker: the mention's
+ * gradient and its newer default, the hashtag's subtle look and the location's redesign (#275).
+ */
+internal val STICKER_LOOKS = mapOf(
+    "mention" to listOf("mention_sticker_gradient", "mention_sticker_refresh_default"),
+    "hashtag" to listOf("hashtag_sticker_subtle"),
+    "location" to listOf("location_sticker_redesign_default"),
+)
 
 /** Instagram's name for a format that draws its text in a font file, which its own import gives. */
 internal const val IMPORT_FONT = "IMPORT_FONT"
@@ -64,6 +77,10 @@ private const val EDIT_TEXT = "Landroid/widget/EditText;"
 private const val TEXT_VIEW = "Landroid/widget/TextView;"
 private const val CHAR_SEQUENCE = "Ljava/lang/CharSequence;"
 private const val STATIC_LAYOUT = "Landroid/text/StaticLayout;"
+private const val CONTEXT = "Landroid/content/Context;"
+private const val TEXT_PAINT = "Landroid/text/TextPaint;"
+private const val TYPEFACE = "Landroid/graphics/Typeface;"
+private val SET_TYPEFACE = setOf("Landroid/graphics/Paint;", TEXT_PAINT).map { "$it->setTypeface($TYPEFACE)$TYPEFACE" }.toSet()
 internal const val DRAWABLE = "Landroid/graphics/drawable/Drawable;"
 internal const val LAYOUT_BUILDER = "Landroid/text/StaticLayout\$Builder;->obtain(Ljava/lang/CharSequence;IILandroid/text/TextPaint;I)" +
     "Landroid/text/StaticLayout\$Builder;"
@@ -87,7 +104,10 @@ val storyFontsPatch = bytecodePatch(
 
     execute {
         requireStatusMethod("storyFonts")
+        // Both finders run before anything is written.
+        val stickers = findStickerFonts()
         addStoryFonts()
+        addStickerFonts(stickers)
         enableStatus("storyFonts")
     }
 }
@@ -253,6 +273,129 @@ internal fun BytecodePatchContext.addStoryFonts() {
             """,
         )
     }
+}
+
+/** A place in [method] a sticker's font goes in at [at], working on register [register]. */
+internal class StickerSite(val method: MethodReference, val at: Int, val register: Int)
+
+/**
+ * Where location, mention and hashtag stickers get their text's font. [texts] go in right after a
+ * maker has a text drawable with Instagram's font on, and hand it to [STICKER_TEXT]. [faces] go in
+ * front of a paint's setTypeface in the constructor of a sticker that draws its own text, and swap
+ * the Typeface for what [STICKER_FACE] answers.
+ */
+internal class StickerFontSites(val texts: List<StickerSite>, val faces: List<StickerSite>)
+
+/** Adds the hooks [findStickerFonts] found, the last in each method first so the rest keep their places. */
+internal fun BytecodePatchContext.addStickerFonts(found: StickerFontSites) {
+    for (sites in found.texts.groupBy { it.method.toString() }.values) {
+        val maker = method(sites.first().method)
+        for (site in sites.sortedByDescending { it.at }) {
+            maker.addInstructions(site.at, "invoke-static/range { v${site.register} .. v${site.register} }, $STICKER_TEXT")
+        }
+    }
+    for (sites in found.faces.groupBy { it.method.toString() }.values) {
+        val maker = method(sites.first().method)
+        for (site in sites.sortedByDescending { it.at }) {
+            // Every way onto the setTypeface hands it a Typeface, so a jump there takes the swap too.
+            maker.addInstructionsAtControlFlowLabel(
+                site.at,
+                """
+                    invoke-static/range { v${site.register} .. v${site.register} }, $STICKER_FACE
+                    move-result-object v${site.register}
+                """.trimIndent(),
+            )
+        }
+    }
+}
+
+/**
+ * Finds where location, mention and hashtag stickers get their text's font, changing nothing. Each
+ * kind's maker is a method loading one of its [STICKER_LOOKS] and answering a drawable. A text
+ * drawable is a drawable keeping one TextPaint, as the extension finds it. A maker puts Instagram's
+ * font on one through a static `(Context, text drawable, ...)V`, so the hook goes right after that,
+ * or has a builder hand one back from a call with no arguments, so the hook goes right after its
+ * result is moved. A drawable the maker builds that isn't a text drawable, nor the set of stickers
+ * it answers, draws its own text, and its constructors set a paint's Typeface: the hook swaps that.
+ * Each kind needs at least one, and nothing may jump onto an after-call hook's place.
+ */
+internal fun BytecodePatchContext.findStickerFonts(): StickerFontSites {
+    val hooks = classDefByOrNull(STORY_FONTS)?.methods?.toList().orEmpty().filter {
+        AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags)
+    }.map { "$STORY_FONTS->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+    for (hook in listOf(STICKER_TEXT, STICKER_FACE)) if (hook !in hooks) refuse("the extension has no $hook")
+
+    val chains = HashMap<String, List<ClassDef>?>()
+    fun chain(type: String): List<ClassDef>? = chains.getOrPut(type) {
+        val found = mutableListOf<ClassDef>()
+        var next: String? = type
+        repeat(8) {
+            if (next == DRAWABLE) return@getOrPut found
+            val owner = classDefByOrNull(next ?: return@getOrPut null) ?: return@getOrPut null
+            found += owner
+            next = owner.superclass
+        }
+        null
+    }
+    fun textDrawable(type: String) = chain(type)?.sumOf { owner ->
+        owner.fields.count { it.type == TEXT_PAINT && !AccessFlags.STATIC.isSet(it.accessFlags) }
+    } == 1
+
+    val makers = STICKER_LOOKS.mapValues { (_, looks) ->
+        looks.flatMap { look ->
+            classesLoadingString(look).flatMap { owner ->
+                owner.methods.filter { method ->
+                    val code = method.code()
+                    chain(method.returnType) != null && code.indices.any { stringLoadedAt(code, it) == look }
+                }
+            }
+        }.distinctBy { it.reference().toString() }
+    }
+    val answered = makers.values.flatten().map { it.returnType }.toSet()
+
+    val texts = LinkedHashMap<String, StickerSite>()
+    val faces = LinkedHashMap<String, StickerSite>()
+    for ((kind, kindMakers) in makers) {
+        if (kindMakers.isEmpty()) refuse("expected a $kind sticker maker loading ${STICKER_LOOKS.getValue(kind).joinToString(" or ")}, found 0")
+        var sites = 0
+        for (maker in kindMakers) {
+            val code = maker.code()
+            val jumps = maker.jumpTargets()
+            val built = mutableSetOf<String>()
+            code.forEachIndexed { at, instruction ->
+                val call = instruction.call() ?: return@forEachIndexed
+                val takes = call.parameterTypes.map(CharSequence::toString)
+                val static = instruction.opcode == Opcode.INVOKE_STATIC || instruction.opcode == Opcode.INVOKE_STATIC_RANGE
+                if (call.name == "<init>" && chain(call.definingClass).orEmpty().isNotEmpty() && !textDrawable(call.definingClass) &&
+                    call.definingClass !in answered
+                ) built += call.definingClass
+                val (place, register) = when {
+                    static && call.returnType == "V" && takes.size >= 2 && takes[0] == CONTEXT && textDrawable(takes[1]) ->
+                        at + 1 to instruction.arguments()[1]
+                    !static && takes.isEmpty() && textDrawable(call.returnType) && code.getOrNull(at + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT ->
+                        at + 2 to (code[at + 1] as OneRegisterInstruction).registerA
+                    else -> return@forEachIndexed
+                }
+                if (place in jumps) refuse("something jumps onto ${maker.reference()} at $place, where its $kind sticker's text gets its font")
+                texts["${maker.reference()}@$place"] = StickerSite(maker.reference(), place, register)
+                sites++
+            }
+            for (type in built) {
+                for (constructor in classDefByOrNull(type)!!.methods.filter { it.name == "<init>" }) {
+                    val body = constructor.code()
+                    body.forEachIndexed { at, instruction ->
+                        if (instruction.call()?.toString() !in SET_TYPEFACE) return@forEachIndexed
+                        val typeface = instruction.arguments()[1]
+                        if (typeface > 255) refuse("${constructor.reference()} sets its Typeface from v$typeface, past what a move-result can write")
+                        faces["${constructor.reference()}@$at"] = StickerSite(constructor.reference(), at, typeface)
+                        sites++
+                    }
+                }
+            }
+        }
+        if (sites == 0) refuse("expected the $kind sticker's text to get its font from a call or a Typeface its maker sets, found 0")
+    }
+    return StickerFontSites(texts.values.toList(), faces.values.toList())
 }
 
 /**
@@ -565,6 +708,7 @@ private fun BytecodePatchContext.replace(method: MutableMethod, registers: Int, 
 }
 
 private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
+private fun Method.reference(): MethodReference = ImmutableMethodReference(definingClass, name, parameterTypes, returnType)
 private fun Instruction.call() = (this as? ReferenceInstruction)?.reference as? MethodReference
 private fun Instruction.field() = (this as? ReferenceInstruction)?.reference as? FieldReference
 private fun Instruction.arguments(): List<Int> = when (this) {

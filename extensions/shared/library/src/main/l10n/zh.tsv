@@ -3764,3 +3764,7 @@ Holding a reel no longer opens Instagram's menu. Holding its edge still plays it
 Smoother video playback	更流畅的视频播放
 # context: Layout page, description under Smoother video playback. Rounded corners on posts is the Feed page's switch of that name and Turn off HDR brightness boosts the Playback page's; use their translated titles
 Plays reels and feed videos on a layer the screen times itself, so fewer frames are dropped or shown twice. HDR videos may look brighter. Switches that change how the video looks, like glass, blur, ambient light, Rounded corners on posts and Turn off HDR brightness boosts, need the usual view, so while one is on, videos stay on it.	在屏幕自己掌握时机的图层上播放 Reels 和动态中的视频，丢掉或重复显示的帧会更少。HDR 视频可能看起来更亮。改变视频外观的开关，比如玻璃、模糊、环境光、“帖子圆角”和“禁用 HDR 亮度提升”，需要通常的视图，所以只要其中一个开着，视频就留在通常的视图上.
+# context: Settings > Stories, switch right under Your story fonts (#275): its title
+Your font on stickers	贴图使用你的字体
+# context: Settings > Stories, line under Your font on stickers (#275). Your story fonts is the row above it; Location, mention and hashtag are Instagram's sticker names
+Location, mention and hashtag stickers you add use the first font in Your story fonts. Your phone draws them into the story, so viewers see that font too.	你添加的位置、提及和话题标签贴图会使用“你的快拍字体”中的第一个字体。手机会把贴图画进快拍，所以观看者也会看到这个字体.

@@ -295,10 +295,10 @@ public final class Fonts {
 
     /**
      * The TextPaint [owner] keeps in its one instance TextPaint field, its superclasses' included, or
-     * null when it has none or more than one.
+     * null when it has none or more than one. Story stickers' text drawables use it too.
      */
     @Nullable
-    static TextPaint textPaint(Object owner) throws IllegalAccessException {
+    public static TextPaint textPaint(Object owner) throws IllegalAccessException {
         Class<?> type = owner.getClass();
         Field field = PAINT_FIELDS.get(type);
         if (field == null) {
@@ -532,7 +532,7 @@ public final class Fonts {
     }
 
     /** [base] at the weight and slant of [like], or regular and upright without one, at most {@link #HEAVIEST}. */
-    static Typeface styled(Typeface base, @Nullable Typeface like) {
+    public static Typeface styled(Typeface base, @Nullable Typeface like) {
         int weight = like == null ? REGULAR : Math.min(like.getWeight(), HEAVIEST);
         boolean italic = like != null && like.isItalic();
         Typeface styled = Typeface.create(base, weight, italic);

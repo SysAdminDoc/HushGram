@@ -64,6 +64,7 @@ public class StoryFontsSettingsTest {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
         Settings.STORY_FONTS.resetToDefault();
         Settings.STORY_EMOJI.resetToDefault();
+        Settings.STORY_FONT_STICKERS.resetToDefault();
         Settings.SETTINGS_LOCK_HOURS.resetToDefault();
         Settings.SETTINGS_LOCK_ASKED.resetToDefault();
         SettingsLock.clocks = phone;
@@ -80,6 +81,7 @@ public class StoryFontsSettingsTest {
         PatchFamily.inBuildForTests = null;
         Settings.STORY_FONTS.resetToDefault();
         Settings.STORY_EMOJI.resetToDefault();
+        Settings.STORY_FONT_STICKERS.resetToDefault();
         Settings.SETTINGS_LOCK_HOURS.resetToDefault();
         Settings.SETTINGS_LOCK_ASKED.resetToDefault();
         SettingsLock.clocks = SettingsLock.PHONE;
@@ -120,7 +122,8 @@ public class StoryFontsSettingsTest {
         Preference list = stories.getPreference(at + 1);
         assertEquals("Your story fonts", list.getTitle().toString());
         assertEquals("Story text fonts", PatchFamily.STORY_FONTS.patchName);
-        assertEquals(Arrays.asList(Settings.STORY_FONTS, Settings.STORY_EMOJI), PatchFamily.STORY_FONTS.switches);
+        assertEquals(Arrays.asList(Settings.STORY_FONTS, Settings.STORY_EMOJI, Settings.STORY_FONT_STICKERS),
+                PatchFamily.STORY_FONTS.switches);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.STORY_FONTS.key));
     }
     @Test public void theEmojiSwitchFollowsTheFontsAndAsksForAFileFirst() throws Exception {
@@ -133,7 +136,8 @@ public class StoryFontsSettingsTest {
         String[] keys = new String[stories.getPreferenceCount()];
         for (int i = 0; i < keys.length; i++) keys[i] = stories.getPreference(i).getKey();
         int at = Arrays.asList(keys).indexOf(Settings.STORY_EMOJI.key);
-        assertEquals(Arrays.toString(keys), HushgramPreferenceFragment.STORY_FONTS_ROW, keys[at - 1]);
+        assertEquals(Arrays.toString(keys), Settings.STORY_FONT_STICKERS.key, keys[at - 1]);
+        assertEquals(Arrays.toString(keys), HushgramPreferenceFragment.STORY_FONTS_ROW, keys[at - 2]);
         assertFalse("turning it on waits for a file", row.getOnPreferenceChangeListener().onPreferenceChange(row, true));
         assertFalse(Settings.STORY_EMOJI.get());
         Intent picker = Shadows.shadowOf(controller.get()).getNextStartedActivityForResult().intent;
@@ -141,11 +145,33 @@ public class StoryFontsSettingsTest {
         assertTrue("turning it off needs nothing", row.getOnPreferenceChangeListener().onPreferenceChange(row, false));
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.STORY_EMOJI.key));
     }
+    /** #275: right under Your story fonts, off to start, and saying viewers see the font because the phone draws it. */
+    @Test public void theStickerSwitchSitsUnderYourStoryFontsAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.STORY_UPLOAD_QUALITY, PatchFamily.STORY_FONTS));
+        SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.STORY_FONT_STICKERS.key);
+        assertNotNull(row);
+        assertEquals("Your font on stickers", row.getTitle().toString());
+        assertEquals("Location, mention and hashtag stickers you add use the first font in Your story fonts. "
+                + "Your phone draws them into the story, so viewers see that font too.", row.getSummary().toString());
+        assertFalse(row.isChecked());
+        assertFalse(Settings.STORY_FONT_STICKERS.get());
+        PreferenceGroup stories = row.getParent();
+        String[] keys = new String[stories.getPreferenceCount()];
+        for (int i = 0; i < keys.length; i++) keys[i] = stories.getPreference(i).getKey();
+        int at = Arrays.asList(keys).indexOf(Settings.STORY_FONT_STICKERS.key);
+        assertEquals(Arrays.toString(keys), HushgramPreferenceFragment.STORY_FONTS_ROW, keys[at - 1]);
+        assertEquals(Arrays.toString(keys), Settings.STORY_FONTS.key, keys[at - 2]);
+        assertEquals(Arrays.toString(keys), Settings.STORY_EMOJI.key, keys[at + 1]);
+        assertTrue("turning it on needs no file", row.getOnPreferenceChangeListener() == null
+                || row.getOnPreferenceChangeListener().onPreferenceChange(row, true));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.STORY_FONT_STICKERS.key));
+    }
     @Test public void missingPatchHasNoRows() throws Exception {
         open(EnumSet.of(PatchFamily.STORY_UPLOAD_QUALITY));
         assertNull(page.getPreferenceScreen().findPreference(Settings.STORY_FONTS.key));
         assertNull(page.getPreferenceScreen().findPreference(HushgramPreferenceFragment.STORY_FONTS_ROW));
         assertNull(page.getPreferenceScreen().findPreference(Settings.STORY_EMOJI.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.STORY_FONT_STICKERS.key));
         assertNotNull(page.getPreferenceScreen().findPreference(Settings.UPLOAD_STORIES_AT_FULL_QUALITY.key));
     }
 

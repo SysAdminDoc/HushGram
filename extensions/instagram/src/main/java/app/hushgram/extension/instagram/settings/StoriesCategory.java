@@ -389,6 +389,9 @@ final class StoriesCategory {
                     L10n.t("Adds the fonts below to the story text editor alongside Instagram's own fonts, which all "
                             + "stay. Pick one there like any other font.")));
             stories.add(page.storyFontsRow(context));
+            stories.add(toggle(context, Settings.STORY_FONT_STICKERS, L10n.t("Your font on stickers"),
+                    L10n.t("Location, mention and hashtag stickers you add use the first font in Your story fonts. "
+                            + "Your phone draws them into the story, so viewers see that font too.")));
             stories.add(page.storyEmojiRow(context));
         }
         if (build.contains(PatchFamily.SHARED_POST_LOOK)) {

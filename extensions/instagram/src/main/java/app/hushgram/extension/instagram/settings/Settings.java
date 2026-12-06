@@ -639,6 +639,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_story_emoji", FALSE);
 
     /**
+     * Location, mention and hashtag stickers draw their text in the first of the story fonts picked in
+     * settings ({@link app.hushgram.extension.instagram.stories.StoryFonts#stickerText}, #275). Read
+     * each time the story composer makes one of those stickers. Off to start.
+     */
+    public static final BooleanSetting STORY_FONT_STICKERS =
+            new BooleanSetting("hushgram_story_font_stickers", FALSE, parent(STORY_FONTS));
+
+    /**
      * A post shared to your story gets the card the iPhone app draws for it: a wider card, a soft
      * shadow and a semibold name ({@link app.hushgram.extension.instagram.stories.SharedPostLook}).
      * Read each time the story composer builds or draws the sticker. Off to start.

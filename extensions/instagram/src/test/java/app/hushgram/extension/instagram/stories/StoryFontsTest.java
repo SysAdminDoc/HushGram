@@ -13,6 +13,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.graphics.Typeface;
+import android.text.TextPaint;
 
 import org.junit.After;
 import org.junit.Before;
@@ -89,6 +90,7 @@ public class StoryFontsTest {
 
     private void reset() {
         Settings.STORY_FONTS.resetToDefault();
+        Settings.STORY_FONT_STICKERS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -424,6 +426,113 @@ public class StoryFontsTest {
         StoryFonts.resetForTests();
         StoryFonts.formatFor = Format::new;
         StoryFonts.premiumOf = format -> format instanceof String && ((String) format).startsWith("paid:") ? 1 : 0;
+    }
+
+    /** A stand-in for a mention or hashtag sticker's text drawable: one TextPaint and a font setter that lays the text out again. */
+    public static final class TextSticker {
+        private final TextPaint paint = new TextPaint();
+        int laidOut;
+
+        TextSticker(Typeface instagrams) {
+            paint.setTypeface(instagrams);
+        }
+
+        public void setFace(Typeface face) {
+            paint.setTypeface(face);
+            laidOut++;
+        }
+
+        Typeface face() {
+            return paint.getTypeface();
+        }
+    }
+
+    /** A text drawable with no font setter of its own. */
+    public static final class PaintOnly {
+        final TextPaint paint = new TextPaint();
+    }
+
+    private static Typeface instagramsFace() {
+        return Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD);
+    }
+
+    /**
+     * #275: with the sticker switch off (its start), or the story fonts off under it, a sticker keeps
+     * Instagram's font, both hooks are counted as called, and nothing is loaded.
+     */
+    @Test
+    public void stickersKeepInstagramsFontUntilTheirSwitchIsOn() {
+        add("Alpha.ttf");
+        List<String> asked = new ArrayList<>();
+        FontsForTests.loadEveryFile(Typeface.SERIF, asked);
+        assertFalse(Settings.STORY_FONT_STICKERS.get());
+        Typeface instagrams = instagramsFace();
+
+        Settings.STORY_FONTS.save(true);
+        TextSticker sticker = new TextSticker(instagrams);
+        StoryFonts.stickerText(sticker);
+        assertSame(instagrams, sticker.face());
+        assertEquals(0, sticker.laidOut);
+        assertSame(instagrams, StoryFonts.stickerFace(instagrams));
+
+        Settings.STORY_FONTS.save(false);
+        Settings.STORY_FONT_STICKERS.save(true);
+        StoryFonts.stickerText(sticker);
+        assertSame(instagrams, sticker.face());
+        assertSame(instagrams, StoryFonts.stickerFace(instagrams));
+
+        assertTrue(asked.toString(), asked.isEmpty());
+        assertTrue(report(), report().contains(FamilyNames.STORY_FONTS + ": invoked 4"));
+        assertFalse(report(), report().contains(StoryFonts.STICKER));
+    }
+
+    /**
+     * On, a sticker's text drawable takes the first story font by name through its own setter, so
+     * it's laid out again, and a paint's font is swapped for it. The file is read once.
+     */
+    @Test
+    public void stickersTakeTheFirstStoryFontWithTheirSwitchOn() {
+        add("Zebra.ttf");
+        add("Alpha.otf");
+        List<String> asked = new ArrayList<>();
+        FontsForTests.loadEveryFile(Typeface.SERIF, asked);
+        Settings.STORY_FONTS.save(true);
+        Settings.STORY_FONT_STICKERS.save(true);
+        Typeface instagrams = instagramsFace();
+
+        TextSticker sticker = new TextSticker(instagrams);
+        StoryFonts.stickerText(sticker);
+        assertNotNull(sticker.face());
+        assertTrue("the sticker's font changed", sticker.face() != instagrams);
+        assertEquals("laid out again through its own setter", 1, sticker.laidOut);
+
+        Typeface swapped = StoryFonts.stickerFace(instagrams);
+        assertNotNull(swapped);
+        assertTrue("the paint's font is swapped", swapped != instagrams);
+
+        PaintOnly plain = new PaintOnly();
+        plain.paint.setTypeface(instagrams);
+        StoryFonts.stickerText(plain);
+        assertTrue("a drawable without a setter takes it on its paint", plain.paint.getTypeface() != instagrams);
+
+        assertEquals("the first by name, read once", List.of("Alpha.otf"), asked);
+        assertTrue(report(), report().contains(StoryFonts.STICKER + " 3"));
+    }
+
+    /** On with no story font kept, or handed nothing it can use, a sticker keeps Instagram's font and nothing throws. */
+    @Test
+    public void stickersWithoutAStoryFontKeepInstagrams() {
+        Settings.STORY_FONTS.save(true);
+        Settings.STORY_FONT_STICKERS.save(true);
+        Typeface instagrams = instagramsFace();
+        TextSticker sticker = new TextSticker(instagrams);
+        StoryFonts.stickerText(sticker);
+        assertSame(instagrams, sticker.face());
+        assertSame(instagrams, StoryFonts.stickerFace(instagrams));
+        StoryFonts.stickerText(null);
+        StoryFonts.stickerText("no paint here");
+        assertFalse(report(), report().contains(StoryFonts.STICKER));
+        assertFalse(report(), report().contains("threw"));
     }
 
     /** The picker's name, made safe for a file: no folders, no control characters, never empty, not too long. */

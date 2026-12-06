@@ -5469,6 +5469,19 @@ once-call Lapp/hushgram/extension/instagram/stories/StoryEmoji;->drawing(Ljava/l
 # One sticker style below it (0Su2.A06 on 452, 0RVs.A06 on 57.79) measures its placeholder and its
 # last line the same way, so that measure gets the hook too and the line keeps the width it's drawn at.
 once-call Lapp/hushgram/extension/instagram/stories/StoryEmoji;->drawing(Ljava/lang/CharSequence;)Ljava/lang/CharSequence; in instance (Landroid/text/Spannable;Lkotlin/jvm/functions/Function1;)L*; holding Landroid/text/StaticLayout$Builder;->obtain(Ljava/lang/CharSequence;IILandroid/text/TextPaint;I)Landroid/text/StaticLayout$Builder; Landroid/text/StaticLayout$Builder;->setAlignment(Landroid/text/Layout$Alignment;)Landroid/text/StaticLayout$Builder; LX/*;->*(Ljava/lang/CharSequence;)Ljava/lang/CharSequence; LX/*;->*(Landroid/text/StaticLayout;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)LX/*;
+# Your font on stickers (#275). The older mention maker (0TeU.A07 on 457's 386314341) styles each of
+# its four text drawables through a static (Context, text drawable, F, F, F)V and hands it to
+# StoryFonts.stickerText right after. The newer mention maker (0TeU.A08) and the hashtag maker
+# (0TPy.A01) hand over each text drawable their builder (0TII.A01) answers, and the hashtag maker its
+# four styled ones too. The location pill (0Gif) and the newer mention styles (0Gov) set a paint's
+# Typeface in their constructors, and StoryFonts.stickerFace swaps it first. StoryFontsHookTest counts
+# them in the four 457 builds. Left out, that sticker keeps Instagram's font; elsewhere, it isn't the
+# hook the patch wrote.
+once-call Lapp/hushgram/extension/instagram/stories/StoryFonts;->stickerText(Ljava/lang/Object;)V in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;LX/*;)LX/*; sites 4 pooled holding mention_sticker_gradient
+once-call Lapp/hushgram/extension/instagram/stories/StoryFonts;->stickerText(Ljava/lang/Object;)V in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;LX/*;Ljava/lang/String;)LX/*; sites 2 pooled holding mention_sticker_refresh_default
+once-call Lapp/hushgram/extension/instagram/stories/StoryFonts;->stickerText(Ljava/lang/Object;)V in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;Ljava/lang/String;Ljava/lang/String;FI)LX/*; sites 6 pooled holding hashtag_sticker_subtle
+once-call Lapp/hushgram/extension/instagram/stories/StoryFonts;->stickerFace(Landroid/graphics/Typeface;)Landroid/graphics/Typeface; in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;LX/*;[IIIII)V holding Landroid/graphics/Paint;->setTypeface(Landroid/graphics/Typeface;)Landroid/graphics/Typeface; Landroid/graphics/PorterDuffXfermode;-><init>(Landroid/graphics/PorterDuff$Mode;)V
+once-call Lapp/hushgram/extension/instagram/stories/StoryFonts;->stickerFace(Landroid/graphics/Typeface;)Landroid/graphics/Typeface; in instance (Landroid/content/Context;Lcom/instagram/user/model/User;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;I)V sites 2 holding Landroid/graphics/Paint;->setTypeface(Landroid/graphics/Typeface;)Landroid/graphics/Typeface; Landroid/graphics/SweepGradient;-><init>(FF[I[F)V
 # iOS look for shared posts (#968). The story composer's sizing method (0TYA.A01 on 457's 386314341,
 # the static one holding its Media width error) loads 0.8, a feed post card's share of the story's
 # width, and hands it to SharedPostLook.cardWidth right after, so the card is drawn as wide as iOS

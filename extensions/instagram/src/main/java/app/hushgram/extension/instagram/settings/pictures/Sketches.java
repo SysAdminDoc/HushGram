@@ -112,6 +112,7 @@ public final class Sketches {
         toggle("hushgram_rounded_post_corners", Sketches::roundedPostCorners);
         toggle("hushgram_rounded_reel_corners", ReelSketches::roundedReelCorners);
         toggle("hushgram_rounded_story_corners", Sketches::roundedStoryCorners);
+        toggle("hushgram_story_font_stickers", Sketches::storyFontStickers);
         toggle("hushgram_hide_feed_header_line", Sketches::hideLineUnderNames);
         BY_KEY.put("hushgram_feed_header_line_hidden", new Sketch(Sketches::whatToHideUnderNames, null,
                 Sketches::songAndPlace));
@@ -518,6 +519,34 @@ public final class Sketches {
         p.outline(4, bottom + 3, WIDTH - 22, bottom + 11, 4, 0.7f, p.line);
         p.circle(WIDTH - 15, bottom + 7, 2.2f, p.line);
         p.circle(WIDTH - 7, bottom + 7, 2.2f, p.line);
+        p.navigationBar(false);
+    }
+
+    /**
+     * A story being made with a location, a mention and a hashtag sticker on it, their text in
+     * Instagram's font, then in the picked one: taller, and in the accent.
+     */
+    private static void storyFontStickers(Phone p, boolean on) {
+        float bottom = HEIGHT - NAVIGATION - 13;
+        p.rect(2, STATUS + 1, WIDTH - 2, bottom, 4, p.block);
+        p.statusBar(false);
+        for (int button = 0; button < 4; button++) p.circle(WIDTH - 9 - button * 10, STATUS + 9, 3, p.line);
+        float[] middles = {58, 80, 102};
+        float[] widths = {34, 42, 30};
+        for (int sticker = 0; sticker < 3; sticker++) {
+            float middle = middles[sticker];
+            float half = widths[sticker] / 2 + 6;
+            p.rect(WIDTH / 2f - half, middle - 6, WIDTH / 2f + half, middle + 6, 6, p.soft);
+            p.circle(WIDTH / 2f - half + 6, middle, 2.4f, p.line);
+            float left = WIDTH / 2f - half + 11;
+            if (on) {
+                p.rect(left, middle - 2, left + widths[sticker], middle + 2, 1.6f, p.accent);
+            } else {
+                p.text(left, middle, widths[sticker], p.line);
+            }
+        }
+        p.outline(4, bottom + 3, WIDTH - 22, bottom + 11, 4, 0.7f, p.line);
+        p.circle(WIDTH - 11, bottom + 7, 4, p.line);
         p.navigationBar(false);
     }
 

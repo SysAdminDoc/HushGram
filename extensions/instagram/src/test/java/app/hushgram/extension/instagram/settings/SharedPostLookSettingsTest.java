@@ -81,8 +81,9 @@ public class SharedPostLookSettingsTest {
         String[] keys = keys(row.getParent());
         int at = Arrays.asList(keys).indexOf(Settings.IOS_SHARED_POST_LOOK.key);
         assertEquals(Arrays.toString(keys), Settings.STORY_EMOJI.key, keys[at - 1]);
-        assertEquals(Arrays.toString(keys), HushgramPreferenceFragment.STORY_FONTS_ROW, keys[at - 2]);
-        assertEquals(Arrays.toString(keys), Settings.STORY_FONTS.key, keys[at - 3]);
+        assertEquals(Arrays.toString(keys), Settings.STORY_FONT_STICKERS.key, keys[at - 2]);
+        assertEquals(Arrays.toString(keys), HushgramPreferenceFragment.STORY_FONTS_ROW, keys[at - 3]);
+        assertEquals(Arrays.toString(keys), Settings.STORY_FONTS.key, keys[at - 4]);
         assertEquals(Arrays.toString(keys), keys.length - 1, at);
         assertEquals("iOS look for shared posts", PatchFamily.SHARED_POST_LOOK.patchName);
         assertEquals(Collections.singletonList(Settings.IOS_SHARED_POST_LOOK), PatchFamily.SHARED_POST_LOOK.switches);

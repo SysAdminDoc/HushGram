@@ -3760,3 +3760,7 @@ Holding a reel no longer opens Instagram's menu. Holding its edge still plays it
 Smoother video playback	더 부드러운 동영상 재생
 # context: Layout page, description under Smoother video playback. Rounded corners on posts is the Feed page's switch of that name and Turn off HDR brightness boosts the Playback page's; use their translated titles
 Plays reels and feed videos on a layer the screen times itself, so fewer frames are dropped or shown twice. HDR videos may look brighter. Switches that change how the video looks, like glass, blur, ambient light, Rounded corners on posts and Turn off HDR brightness boosts, need the usual view, so while one is on, videos stay on it.	릴스와 피드 동영상을 화면이 직접 타이밍을 맞추는 레이어에서 재생해, 건너뛰거나 두 번 보이는 프레임이 줄어듭니다. HDR 동영상이 더 밝게 보일 수 있습니다. 유리, 흐림, 주변광, 게시물 모서리 둥글게, HDR 밝기 강조 끄기처럼 동영상의 모습을 바꾸는 스위치는 기존 보기가 필요하므로, 그중 하나가 켜져 있는 동안에는 동영상이 기존 보기에 남습니다.
+# context: Settings > Stories, switch right under Your story fonts (#275): its title
+Your font on stickers	스티커에 내 글꼴 사용
+# context: Settings > Stories, line under Your font on stickers (#275). Your story fonts is the row above it; Location, mention and hashtag are Instagram's sticker names
+Location, mention and hashtag stickers you add use the first font in Your story fonts. Your phone draws them into the story, so viewers see that font too.	추가하는 위치, 언급, 해시태그 스티커에 내 스토리 글꼴의 첫 번째 글꼴이 사용됩니다. 휴대폰이 스티커를 스토리에 그려 넣으므로 보는 사람에게도 이 글꼴이 보입니다.
