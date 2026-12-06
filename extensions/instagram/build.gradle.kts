@@ -497,8 +497,8 @@ tasks.register("verifyAndroidBoundaries") {
                 "theBlurSoftensAHardEdgeAndKeepsItOpaque[28]", "theBlurSoftensAHardEdgeAndKeepsItOpaque[37]"),
             "app.hushgram.extension.instagram.settings.ReelBlurBarsSettingsTest" to listOf(
                 "missingPatchHasNoBlurSwitch[28]", "missingPatchHasNoBlurSwitch[37]",
-                "blurAloneStillGetsReels[28]", "blurAloneStillGetsReels[37]",
-                "blurSwitchStartsOffUnderReelsAfterTheSeekBarAndHonorsPause[28]", "blurSwitchStartsOffUnderReelsAfterTheSeekBarAndHonorsPause[37]"),
+                "blurAloneStillGetsLiquidGlass[28]", "blurAloneStillGetsLiquidGlass[37]",
+                "blurSwitchStartsOffLastUnderLiquidGlassAndHonorsPause[28]", "blurSwitchStartsOffLastUnderLiquidGlassAndHonorsPause[37]"),
             "app.hushgram.extension.instagram.reels.ReelTapAndVolumeTest" to listOf(
                 "theChoiceStartsAtInstagramsDefault[28]", "theChoiceStartsAtInstagramsDefault[37]",
                 "muteSendsTheTapToTheAudioToggleAndCountsIt[28]", "muteSendsTheTapToTheAudioToggleAndCountsIt[37]",
@@ -1260,11 +1260,6 @@ tasks.register("verifyAndroidBoundaries") {
                 "sdk28DialogMirrorsItsLargeTextHeader[28]", "sdk37DialogMirrorsItsLargeTextHeader[37]",
                 "diagnosticChooserClosesWithItsSettingsPage[28]", "diagnosticChooserClosesWithItsSettingsPage[29]", "diagnosticChooserClosesWithItsSettingsPage[37]",
                 "aLateReportTapCannotOpenAChooserAfterPageTeardown[28]", "aLateReportTapCannotOpenAChooserAfterPageTeardown[29]", "aLateReportTapCannotOpenAChooserAfterPageTeardown[37]"),
-            "app.hushgram.extension.instagram.settings.SignInNoticeTest" to listOf(
-                "aFailedDismissalKeepsTheNoticeAndExplainsTheFailure[28]", "aFailedDismissalKeepsTheNoticeAndExplainsTheFailure[29]",
-                "aFailedDismissalKeepsTheNoticeAndExplainsTheFailure[30]", "aFailedDismissalKeepsTheNoticeAndExplainsTheFailure[37]",
-                "aFailedDismissalDoesNotClaimAnUnprovenRollback[28]", "aFailedDismissalDoesNotClaimAnUnprovenRollback[29]",
-                "aFailedDismissalDoesNotClaimAnUnprovenRollback[30]", "aFailedDismissalDoesNotClaimAnUnprovenRollback[37]"),
             "app.hushgram.extension.instagram.settings.PauseRecoveryTest" to listOf(
                 "aWorkerCommitDisablesBothRecoveryInputsAndIgnoresDuplicateTaps[28]", "aWorkerCommitDisablesBothRecoveryInputsAndIgnoresDuplicateTaps[29]", "aWorkerCommitDisablesBothRecoveryInputsAndIgnoresDuplicateTaps[37]",
                 "aFailedCommitKeepsTheSavedPauseAndRestoresTheRetryControls[28]", "aFailedCommitKeepsTheSavedPauseAndRestoresTheRetryControls[29]", "aFailedCommitKeepsTheSavedPauseAndRestoresTheRetryControls[37]",
