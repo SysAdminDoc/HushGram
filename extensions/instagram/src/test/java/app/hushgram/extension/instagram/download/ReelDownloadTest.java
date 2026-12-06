@@ -66,6 +66,8 @@ public class ReelDownloadTest {
         Settings.DOWNLOAD_REELS.save(true);
         Settings.DOWNLOAD_REEL_COVER.resetToDefault();
         Settings.DOWNLOAD_REEL_AUDIO.resetToDefault();
+        Settings.DOWNLOAD_COMPATIBLE.resetToDefault();
+        Settings.DOWNLOAD_CONVERT.resetToDefault();
         Settings.DOWNLOAD_REEL_SONG.resetToDefault();
         Settings.POST_DETAILS.resetToDefault();
         Settings.SPEED_IN_REEL_MENU.resetToDefault();
@@ -522,23 +524,32 @@ public class ReelDownloadTest {
     }
 
     /**
-     * Download audio takes AAC-LC over HE-AAC and xHE-AAC whatever their bitrates, and HE-AAC over
-     * xHE-AAC, saving the file as it is with nothing to add. With only xHE-AAC listed it still saves
-     * it, since that's the reel's sound, and the line says why some players can't play it.
+     * Download audio keeps the highest-bitrate original track unless compatibility is requested.
+     * With only xHE-AAC listed it still saves it, and the line warns about playback support.
      */
     @Test
     @Config(shadows = Item.class)
-    public void downloadAudioPrefersAacLcAndSaysWhyItKeepsXheAac() throws Exception {
+    public void downloadAudioRespectsCompatibilityAndKeepsOriginalSound() throws Exception {
         refuseEveryFetch();
         Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
         HookStatus.clear();
 
+        Settings.DOWNLOAD_COMPATIBLE.save(false);
+        Settings.DOWNLOAD_CONVERT.save(false);
+        assertEquals("reel audio tapped: mp4a.40.42, 200000 b/s, the original sound is xHE-AAC, "
+                + "which some players can't play, saving it as it is",
+                audioLine(withSounds("mp4a.40.42 200000 xhe", "mp4a.40.5 160000 he", "mp4a.40.2 96000 lc"), activity));
+        Settings.DOWNLOAD_COMPATIBLE.save(true);
         assertEquals("reel audio tapped: mp4a.40.2, 96000 b/s",
                 audioLine(withSounds("mp4a.40.42 200000 xhe", "mp4a.40.5 160000 he", "mp4a.40.2 96000 lc"), activity));
         assertEquals("reel audio tapped: mp4a.40.5, 64000 b/s",
                 audioLine(withSounds("mp4a.40.42 200000 xhe", "mp4a.40.5 64000 he"), activity));
-        assertEquals("reel audio tapped: mp4a.40.42, 120000 b/s, the sound is xHE-AAC because the manifest offers no "
-                + "AAC-LC or HE-AAC, and some players can't play xHE-AAC, saving it as it is",
+        Settings.DOWNLOAD_COMPATIBLE.save(false);
+        Settings.DOWNLOAD_CONVERT.save(true);
+        assertEquals("reel audio tapped: mp4a.40.2, 96000 b/s",
+                audioLine(withSounds("mp4a.40.42 200000 xhe", "mp4a.40.2 96000 lc"), activity));
+        assertEquals("reel audio tapped: mp4a.40.42, 120000 b/s, the original sound is xHE-AAC, "
+                + "which some players can't play, saving it as it is",
                 audioLine(withSounds("mp4a.40.42 39000 xhe39", "mp4a.40.42 120000 xhe120"), activity));
         // Clearing the log clears the counts too, so this one is the xHE-AAC save's.
         assertTrue(String.valueOf(HookStatus.report()), String.valueOf(HookStatus.report()).contains("saved audio 1"));

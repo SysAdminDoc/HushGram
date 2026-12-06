@@ -25,7 +25,7 @@ import java.util.List;
 
 /**
  * Which DASH tracks a save takes with saves other apps can open on, and how ordinary saves keep
- * their resolution while preferring widely supported sound (issues #11 and #14). A reel saved as 1080p AV1 with
+ * their resolution and original sound (issues #11 and #14). A reel saved as 1080p AV1 with
  * xHE-AAC sound: Gallery and VLC played it, WhatsApp said "Can't send this video". Plain JUnit, as
  * the ranking holds no Android type.
  */
@@ -51,16 +51,16 @@ public class CompatibleTracksTest {
 
     private static final List<DashManifest.Track> ISSUE_11 = Arrays.asList(AV1_1080, H264_720, XHE_84, LC_64);
 
-    /** Safer sound must not cost the requested picture resolution (silent Gallery report #14). */
+    /** Compatibility is opt-in; the highest-bitrate original audio wins otherwise. */
     @Test
-    public void ordinarySavesPreferWidelySupportedAudioWithoutLoweringTheVideo() {
+    public void ordinarySavesPreferOriginalAudioWithoutLoweringTheVideo() {
         DashManifest.Track he = audio("mp4a.40.5", 48_000);
         for (DownloadQuality quality : DownloadQuality.values()) {
             List<DashManifest.Track> tracks = Arrays.asList(AV1_1080, XHE_84, he);
             DashManifest.Pick picked = DashManifest.pick(tracks, true, quality, false);
             assertSame(quality.toString(), AV1_1080, picked.video);
-            assertSame(quality.toString(), he, picked.audio);
-            assertSame(LC_64, DashManifest.pick(ISSUE_11, true, quality, false).audio);
+            assertSame(quality.toString(), XHE_84, picked.audio);
+            assertSame(XHE_84, DashManifest.pick(ISSUE_11, true, quality, false).audio);
         }
         // If xHE-AAC is the only sound, retain it instead of discarding the audio.
         assertSame(XHE_84, DashManifest.pick(Arrays.asList(AV1_1080, XHE_84), true,
@@ -88,8 +88,8 @@ public class CompatibleTracksTest {
         DashManifest.Pick off = DashManifest.pick(ISSUE_11, true, DownloadQuality.BEST, false);
         assertNotNull(off);
         assertSame(AV1_1080, off.video);
-        assertSame(LC_64, off.audio);
-        // Off keeps the higher-resolution picture with the safer sound.
+        assertSame(XHE_84, off.audio);
+        // Off keeps the higher-resolution picture with the original sound.
         assertSame(DashManifest.bestVideo(ISSUE_11, true), off.video);
         assertSame(DashManifest.bestAudio(ISSUE_11), off.audio);
 
@@ -203,8 +203,7 @@ public class CompatibleTracksTest {
         assertSame("AAC-LC lost to a higher HE-AAC bitrate", lc32,
                 DashManifest.bestCompatibleAudio(Arrays.asList(he48, XHE_84, lc32, heV2_32)));
         assertSame(LC_64, DashManifest.bestCompatibleAudio(Arrays.asList(lc32, LC_64)));
-        // The ordinary save also prefers widely supported sound.
-        assertSame(lc32, DashManifest.bestAudio(Arrays.asList(he48, XHE_84, lc32)));
+        assertSame(XHE_84, DashManifest.bestAudio(Arrays.asList(he48, XHE_84, lc32)));
     }
 
     @Test

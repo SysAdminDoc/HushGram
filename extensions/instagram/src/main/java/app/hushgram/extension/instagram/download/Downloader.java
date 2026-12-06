@@ -258,9 +258,11 @@ final class Downloader {
          * fetch straight away, from the byte it reached, can finish it.
          */
         final boolean cutOff;
+        /** The sound fetch, rather than the picture fetch or the join, ended a DASH attempt. */
+        final boolean soundFetchFailed;
 
         private Result(Status status, String reason, String mime, boolean lower, boolean noRoom, boolean lowStorage,
-                boolean cutOff) {
+                boolean cutOff, boolean soundFetchFailed) {
             this.status = status;
             this.reason = reason;
             this.mime = mime;
@@ -268,41 +270,47 @@ final class Downloader {
             this.noRoom = noRoom;
             this.lowStorage = lowStorage;
             this.cutOff = cutOff;
+            this.soundFetchFailed = soundFetchFailed;
         }
 
         static Result ok(String mime) {
-            return new Result(Status.OK, null, mime, false, false, false, false);
+            return new Result(Status.OK, null, mime, false, false, false, false, false);
         }
 
         static Result fail(Status status, String reason) {
-            return new Result(status, reason, null, false, false, false, false);
+            return new Result(status, reason, null, false, false, false, false, false);
         }
 
         /** A fetch the network ended partway (#546). */
         static Result cutOff(Status status, String reason) {
-            return new Result(status, reason, null, false, false, false, true);
+            return new Result(status, reason, null, false, false, false, true, false);
         }
 
         /** A write failure for want of free space (#348). */
         static Result noRoom(String reason) {
-            return new Result(Status.WRITE_ERROR, reason, null, false, true, false, false);
+            return new Result(Status.WRITE_ERROR, reason, null, false, true, false, false, false);
+        }
+
+        /** Retain which fetch failed without putting either signed address in the result. */
+        Result fromSoundFetch() {
+            return new Result(status, reason, mime, lower, noRoom, lowStorage, cutOff, true);
         }
 
         /** This result, told that the saved picture is below the manifest's. */
         Result lower() {
-            return new Result(status, reason, mime, true, noRoom, lowStorage, cutOff);
+            return new Result(status, reason, mime, true, noRoom, lowStorage, cutOff, soundFetchFailed);
         }
 
         /** This result, told that the saved picture is below the manifest's because storage was low. */
         Result lowerForStorage() {
-            return new Result(status, reason, mime, true, noRoom, true, cutOff);
+            return new Result(status, reason, mime, true, noRoom, true, cutOff, soundFetchFailed);
         }
 
         /** This later try's failure, try [number] of the fetch, with the first try's reason for the log. */
         Result after(Result first, int number) {
             String which = number == 2 ? "a second" : number == 3 ? "a third" : number == 4 ? "a fourth" : "try " + number;
             return new Result(status, reason + ", on " + which + (number <= 4 ? " try" : "") + " after " + first.reason,
-                    mime, lower, noRoom, lowStorage, cutOff);
+                    mime, lower, noRoom, lowStorage, cutOff, soundFetchFailed);
         }
 
         boolean ok() {

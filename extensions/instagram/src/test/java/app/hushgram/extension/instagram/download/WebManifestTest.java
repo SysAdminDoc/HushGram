@@ -74,7 +74,7 @@ public class WebManifestTest {
                 + video(VP9, 1080, 1920, 1_507_000, "w1080", "cdninstagram.com"),
             sound("mp4a.40.5", 76_000, "he", "cdninstagram.com"));
 
-    private static final String WEB_PAIR = "video/mp4 " + VP9 + " 1080x1920 1507kbps + audio/mp4 mp4a.40.5 0x0 76kbps";
+    private static final String WEB_PAIR = "video/mp4 " + VP9 + " 1080x1920 1507kbps + audio/mp4 mp4a.40.42 0x0 84kbps";
 
     private Context context;
     private Boolean av1Before;
@@ -398,7 +398,7 @@ public class WebManifestTest {
         assertFalse("VP9 already there", WebManifest.wanted(DashManifest.parse(manifest(
             video(AV1, 1080, 1920, 1_400_000, "a1080", "fbcdn.net") + video(VP9, 720, 1280, 800_000, "v720", "fbcdn.net"),
             ""))));
-        assertFalse("H.264 at the same size wins anyway", WebManifest.wanted(DashManifest.parse(manifest(
+        assertFalse("the higher-bitrate picture is H.264", WebManifest.wanted(DashManifest.parse(manifest(
             video(AV1, 1080, 1920, 1_400_000, "a1080", "fbcdn.net")
                 + video("avc1.640028", 1080, 1920, 2_000_000, "h1080", "fbcdn.net"), ""))));
         assertTrue("a larger AV1 beside H.264", WebManifest.wanted(DashManifest.parse(manifest(

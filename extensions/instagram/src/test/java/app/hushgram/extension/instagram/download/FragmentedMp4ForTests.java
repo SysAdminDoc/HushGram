@@ -77,6 +77,8 @@ final class FragmentedMp4ForTests {
     long movieTimescale = 1000;
     int width;
     int height;
+    /** Optional ES descriptor payload for a sound track; otherwise the fixture uses AAC-LC. */
+    byte[] audioEsds;
     /** Each edit as {segment duration in the movie timescale, media time, rate}, or null for no edts. */
     long[][] edits;
     int trackId = 1;
@@ -187,7 +189,7 @@ final class FragmentedMp4ForTests {
             // An ES descriptor for AAC-LC, 44.1 kHz stereo.
             byte[] esds = {0, 0, 0, 0, 3, 25, 0, 1, 0, 4, 17, 0x40, 0x15, 0, 0, 0, 0, 1, (byte) 0xF4, 0, 0, 1,
                 (byte) 0xF4, 0, 5, 2, 0x12, 0x10, 6, 1, 2};
-            entryBox.box("esds", esds);
+            entryBox.box("esds", audioEsds == null ? esds : audioEsds);
         }
         return entryBox.bytes();
     }
