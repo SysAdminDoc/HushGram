@@ -685,6 +685,43 @@ public class StoryControlsOffTest {
         assertEquals(6, top(box) - (top(media) + media.getHeight()));
     }
 
+    /**
+     * #957: a 1180 px card, like a 9:16 story on a phone that leaves little black, ends a gap over the
+     * reply box only 84 px under the bars, too little for the header's parts and three gaps. It shrinks
+     * so every gap, the bars to the name row through the card to the reply box, is the same.
+     */
+    @Test
+    public void evenGapsShrinkACardThatLeavesTooLittleRoom() {
+        FrameLayout.LayoutParams card = (FrameLayout.LayoutParams) media.getLayoutParams();
+        card.height = 1180;
+        media.setLayoutParams(card);
+        Settings.STORY_CONTROLS_SPACING.save(StoryControlsSpacing.GAP_8);
+        View box = replyBox();
+        int[] taps = {0};
+        row.setOnClickListener(v -> taps[0]++);
+        open(60);
+        float scale = media.getScaleY();
+        assertTrue(String.valueOf(scale), scale < 1f && scale >= StoryButtonsRoom.SMALLEST);
+        float cardTop = top(media);
+        float cardBottom = cardTop + 1180 * scale;
+        float barTop = top(progress);
+        float barBottom = barTop + 6 * scale;
+        float rowTop = top(row);
+        float rowBottom = rowTop + 122 * scale;
+        String at = "bars " + (pageTop - 60) + ", row " + rowTop + ".." + rowBottom + ", bar " + barTop + ".."
+                + barBottom + ", card " + cardTop + ".." + cardBottom + ", box " + top(box);
+        assertEquals(at, 8f, top(box) - cardBottom, 1f);
+        assertEquals(at, 8f, cardTop - barBottom, 1f);
+        assertEquals(at, 8f, barTop - rowBottom, 1f);
+        assertTrue(at, rowTop - (pageTop - 60) >= 7f);
+        assertEquals("the name row is on top", -22f, row.getTranslationY(), 0f);
+        Activity activity = controller.get();
+        float y = top(row) + 40;
+        assertTrue(StoryButtonsRoom.touch(activity, event(MotionEvent.ACTION_DOWN, 100, y)));
+        assertTrue(StoryButtonsRoom.touch(activity, event(MotionEvent.ACTION_UP, 100, y)));
+        assertEquals("the smaller name row up there still takes a tap", 1, taps[0]);
+    }
+
     /** The seek bar's place with even gaps (#957): its line a gap over the reply box, its time a gap over the line. */
     @Test
     public void evenGapsPutTheSeekBarsLineAndTimeAGapApart() {

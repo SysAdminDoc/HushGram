@@ -62,9 +62,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * to end a gap over the seek bar's time or the reply box. A header whose bottom strip draws nothing
  * counts as off the card once all it draws is (#950), and every position is read as laid out, so a
  * viewer still zooming in from a story's ring gets the header where it ends up (#948). When the black
- * above the card is too short for the header, the card shrinks about
+ * above the card is too short for the header, or for the parts and their gaps, the card shrinks about
  * the middle of its top and moves down to keep its bottom, to no less than {@link #SMALLEST} of its
- * size, so the name never sits on the story and the name row can go on top (#950). The header
+ * size, so the name never sits on the story and the name row can go on top (#950, #957). The header
  * shrinks with the card it sits in, so room and gaps over the card are counted in the card's own pixels.
  *
  * <p>Two more calls carry the header up there. The card, Instagram's RoundedCornerFrameLayout,
@@ -627,9 +627,9 @@ public final class StoryButtonsRoom {
                 shift = Math.max(0, bottom - (storyTop + media.getHeight()));
             }
             // A card leaving too little room above it for the header shrinks about the middle of its top,
-            // and moves down as far again to keep its bottom where it was going (#950).
+            // and moves down as far again to keep its bottom where it was going (#950, #957).
             float wanted = off && storyTop != Integer.MIN_VALUE
-                    ? shrink(held, page, media, storyTop + media.getHeight() + shift) : 1f;
+                    ? shrink(held, page, media, storyTop + media.getHeight() + shift, gap) : 1f;
             float scale = scale(media, wanted);
             int lowered = place(media, shift + Math.round(media.getHeight() * (1f - scale)));
             if (scale < 1f && lowered == 0) {
@@ -666,12 +666,14 @@ public final class StoryButtonsRoom {
         }
 
         /**
-         * How far the story card shrinks so its header comes off it whole (#950): 1 with room enough,
-         * and never under {@link #SMALLEST}. The card keeps its bottom at [bottom], in the page's pixels,
-         * and all the header draws goes over its top. A header outside the card, or one that the card or
-         * a view in it clips, gains nothing from a smaller card, so it gets 1.
+         * How far the story card shrinks so its header comes off it whole (#950, #957): 1 with room
+         * enough, and never under {@link #SMALLEST}. The card keeps its bottom at [bottom], in the page's
+         * pixels, and the header stacks up from its top: with even gaps [gap] the name row and the
+         * progress bar a gap apart, a gap over the card and a gap under the system's bars, otherwise all
+         * the header draws. A header outside the card, or one that the card or a view in it clips, gains
+         * nothing from a smaller card, so it gets 1.
          */
-        private float shrink(Page held, View page, View media, int bottom) {
+        private float shrink(Page held, View page, View media, int bottom, int gap) {
             View header = held.header.get();
             if (header == null || header.getVisibility() != View.VISIBLE || header.getHeight() <= 0) return 1f;
             int inCard = topIn(media, header);
@@ -685,8 +687,16 @@ public final class StoryButtonsRoom {
             if (drawn <= 0 || drawn > height) drawn = height;
             int clear = inCard + drawn;
             if (clear <= 0) return 1f;
-            int need = clear - empty;
-            int room = bottom - (ceiling - restTop(page));
+            Parts parts = parts(held, header);
+            int need;
+            int gaps = 0;
+            if (gap > 0 && parts != null && bare) {
+                need = parts.rowBottom - parts.rowTop + parts.barBottom - parts.barTop;
+                gaps = 3 * gap;
+            } else {
+                need = clear - empty;
+            }
+            int room = bottom - (ceiling - restTop(page)) - gaps;
             if (room >= media.getHeight() + need) return 1f;
             float scale = (room - SLACK) / (float) (media.getHeight() + need);
             return Math.max(SMALLEST, Math.min(1f, scale));
@@ -785,9 +795,10 @@ public final class StoryButtonsRoom {
             int cardAt = restTop(page) + storyTop + shift;
             List<ViewGroup> clipping = new ArrayList<>();
             int ceiling = ceiling(header, barsTop(page), clipping);
-            // A shrunk card draws the header in it smaller too, so the room over the card is counted in
-            // the card's own pixels (#950).
+            // A shrunk card draws the header in it smaller too, so the room over the card and the gap
+            // are counted in the card's own pixels (#957).
             int room = (int) Math.floor((cardAt - ceiling) / scale);
+            gap = Math.round(gap / scale);
             Parts parts = parts(held, header);
             boolean nameOnTop = !Settings.STORY_PROGRESS_ABOVE_NAME.get();
             int up = lift(reach, room, empty);
@@ -795,8 +806,9 @@ public final class StoryButtonsRoom {
             if (spacing == StoryControlsSpacing.CENTERED && room >= drawn - empty) {
                 up = clear + (room - (drawn - empty)) / 2;
             } else if (gap > 0 && parts != null && bare
-                    && room >= parts.rowBottom - parts.rowTop + parts.barBottom - parts.barTop + 2 * gap) {
-                // The header's box ends on the card, and its parts stack up from there a gap apart.
+                    && room >= parts.rowBottom - parts.rowTop + parts.barBottom - parts.barTop + 3 * gap) {
+                // The header's box ends on the card, and its parts stack up from there a gap apart, the
+                // top one a gap under the system's bars at least.
                 up = reach;
                 even = true;
             }
