@@ -414,6 +414,7 @@ HushGram doesn't collect anything and has no server. It opens connections itself
 - `github.com`, for the link to this page in settings. It opens in your browser, only when you tap it. The Twemoji and Blobmoji packs download from their release pages there.
 - `raw.githubusercontent.com`, where the OpenMoji pack downloads from, only when you pick it.
 - `ko-fi.com`, for the Support HushGram row at the end of settings, again only when you tap it.
+- `help.instagram.com`, for Instagram's page on suspended accounts and appeals. The link sits under If your account gets suspended in settings and opens in your browser when you tap it.
 - `www.instagram.com`, in the link Send downloads to another app hands to the app you pick, in the profile links See who a story mentions opens inside Instagram, and for the VP9 question above.
 
 The diagnostic report stays on your phone until you copy or share it yourself.
