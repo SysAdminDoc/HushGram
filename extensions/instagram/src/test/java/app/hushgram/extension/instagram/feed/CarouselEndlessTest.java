@@ -28,6 +28,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -55,6 +56,8 @@ public class CarouselEndlessTest {
     /** Instagram's carousel pager as the patch leaves it: the page getters, and each touch handed over first. */
     public static class TouchPager extends CarouselArrowsTest.FakePager {
         boolean reversed;
+        /** How far past its page the pager's offset sits, as while it springs back from a swipe past an end. */
+        float past;
 
         public TouchPager(Context context) {
             super(context);
@@ -62,6 +65,18 @@ public class CarouselEndlessTest {
 
         public boolean getReverseLayout() {
             return reversed;
+        }
+
+        public float getCurrentOffset() {
+            return at + loop + past;
+        }
+
+        public float getMinimumOffset() {
+            return loop;
+        }
+
+        public float getMaximumOffset() {
+            return loop + (pages == null ? 0 : pages.getCount() - 1);
         }
 
         @Override
@@ -112,6 +127,8 @@ public class CarouselEndlessTest {
     private TouchPager pager;
     private int frameId;
     private final List<Integer> turned = new ArrayList<>();
+    /** Turns asked for while the pager sat past an end page, which Instagram's settle puts back on that page. */
+    private final List<Integer> lost = new ArrayList<>();
 
     @Before
     public void prepare() {
@@ -123,7 +140,11 @@ public class CarouselEndlessTest {
         CarouselArrows.idForTests(activity, frameId);
         CarouselArrows.turnForTests((carousel, page) -> {
             assertTrue(carousel == pager);
-            turned.add(page);
+            if (pager.past != 0) {
+                lost.add(page);
+            } else {
+                turned.add(page);
+            }
         });
         pager = new TouchPager(activity);
         page(pager, false);
@@ -163,6 +184,11 @@ public class CarouselEndlessTest {
 
     private static void idle() {
         shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    /** The main thread [millis] on, running what was posted for then. */
+    private static void later(long millis) {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(millis));
     }
 
     /** One finger from x [from] to x [to] across the middle of the pager, lifted there, and the frame after it. */
@@ -210,6 +236,65 @@ public class CarouselEndlessTest {
         pager.at = 0;
         swipe(150, 550);
         assertEquals(List.of(2), turned);
+    }
+
+    /**
+     * On the phone a swipe past the last page left the pager there every time (#1009): its offset sat
+     * past the last page after the lift, and each frame of Instagram's settle put the turn's target
+     * back on that page. The wrap waits for the pager to spring back inside its pages, then turns it.
+     */
+    @Test
+    public void aWrapWaitsForThePagerToSpringBackFromPastTheLastPage() {
+        pager.at = 2;
+        pager.past = 0.3f;
+        swipe(600, 200);
+        assertEquals("no turn while the pager sits past its last page", List.of(), lost);
+        assertEquals(List.of(), turned);
+        pager.past = 0;
+        later(CarouselEndless.FRAME);
+        assertEquals(List.of(0), turned);
+        assertEquals(List.of(), lost);
+        assertTrue(report(), report().contains(CarouselEndless.COUNT + " 1"));
+    }
+
+    @Test
+    public void aWrapWaitsForThePagerToSpringBackFromBeforeTheFirstPage() {
+        pager.at = 0;
+        pager.past = -0.25f;
+        swipe(150, 550);
+        later(CarouselEndless.FRAME * 3);
+        assertEquals(List.of(), turned);
+        pager.past = 0;
+        later(CarouselEndless.FRAME);
+        assertEquals(List.of(2), turned);
+        assertEquals(List.of(), lost);
+    }
+
+    /** A pager that never comes back inside its pages stays on its page, and the report says so. */
+    @Test
+    public void aPagerThatNeverSpringsBackIsLeftOnItsPage() {
+        pager.at = 2;
+        pager.past = 0.3f;
+        swipe(600, 200);
+        later(CarouselEndless.FRAME * (CarouselEndless.LOOKS + 4));
+        assertEquals(List.of(), lost);
+        assertEquals(List.of(), turned);
+        assertTrue(report(), report().contains(CarouselEndless.COUNT_GAVE_UP + " 1"));
+        assertFalse(report(), report().contains(CarouselEndless.COUNT));
+    }
+
+    /** A finger put down while the pager springs back is a new gesture: the wrap waiting gives way to it. */
+    @Test
+    public void aNewTouchCallsOffAWrapStillWaiting() {
+        pager.at = 2;
+        pager.past = 0.3f;
+        swipe(600, 200);
+        long down = SystemClock.uptimeMillis();
+        pager.dispatchTouchEvent(MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, 400, 400, 0));
+        pager.past = 0;
+        later(CarouselEndless.FRAME * 4);
+        assertEquals(List.of(), turned);
+        assertEquals(List.of(), lost);
     }
 
     /**
