@@ -17,10 +17,11 @@ import app.hushgram.extension.shared.settings.HushgramPause;
 
 /**
  * Helper for Hide hashtags in captions (#771), a part of the Expand captions patch. Instagram builds
- * a caption's text for every surface in one place: it takes the caption as the post holds it, puts the
- * author's name in front, and only then finds the hashtags, mentions and links in it and makes each
- * one tappable. The patch hands the caption over right where that place reads it, with the surface the
- * post shows on, so the tags are gone before anything is laid out, cut short or made tappable. What's
+ * a caption's text for every surface in one place: it reads the caption, or the translation it shows
+ * after "See translation", out of the comment the post holds, wraps it for the reading direction, and
+ * only then finds the hashtags, mentions and links in it and makes each one tappable. The patch hands
+ * the caption over right where that place reads it, with the surface the post shows on, so the tags
+ * are gone before anything is laid out, cut short or made tappable. What's
  * left keeps working as it did, and the post itself still holds its whole caption, so copying or
  * sharing it is the same as before.
  *

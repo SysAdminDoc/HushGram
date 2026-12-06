@@ -25,9 +25,10 @@ internal const val EXPAND_CAPTIONS_STATUS = "expandCaptions"
  * caption is open wherever it reads that, so it draws the caption open on the reel rather than cut
  * short with a "..." that opens the caption sheet (#821, see [findReelCaptionLines] and
  * [findReelCaptionOpens]); a line count picked for reels (#771) cuts there instead.
- * Where that one place puts the caption after the author's name, the caption goes past the extension
- * first, which takes its hashtags out on the feeds or reels when their switch is on (#771, see
- * [findCaptionText] and CaptionHashtags). Instagram then makes what's left tappable as usual.
+ * Where that one place, and the open caption's builder, read the caption or its translation out of
+ * the post's comment, the caption goes past the extension first, which takes its hashtags out on the
+ * feeds or reels when their switch is on (#771, see [findCaptionText] and CaptionHashtags). Instagram
+ * then makes what's left tappable as usual.
  * The patch switches the status method on, and the settings screen then offers the switch. In the
  * default selection with its switch off.
  */

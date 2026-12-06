@@ -5542,12 +5542,14 @@ once-call Lapp/hushgram/extension/instagram/feed/HideCaptions;->captionAsComment
 # caption keeps Instagram's count; twice or elsewhere, it isn't the hook the patch wrote.
 once-call Lapp/hushgram/extension/instagram/feed/CaptionLength;->maxLines(Ljava/lang/Object;I)I in static (Landroid/content/Context;LX/*;Lcom/instagram/search/common/analytics/SearchContext;LX/*;Ljava/lang/String;Ljava/lang/String;Z)Landroid/text/SpannableStringBuilder; pooled holding itas-android \s[...]
 # Hide hashtags in captions hands CaptionHashtags.caption the props' surface and the caption right
-# after the one place every caption is put after the author's name reads it from the props, before
-# its length test (#771). That place is the builder's private instance method taking a Context, the
-# name as a SpannableStringBuilder, the props, a SearchContext and a String, holding itas-android
-# (02oM.A01 on 386314341; the open caption's builder calls it too). Left out, hashtags stay with the
-# switches on; twice or elsewhere, it isn't the hook the patch wrote.
-once-call Lapp/hushgram/extension/instagram/feed/CaptionHashtags;->caption(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String; in instance (Landroid/content/Context;Landroid/text/SpannableStringBuilder;LX/*;Lcom/instagram/search/common/analytics/SearchContext;Ljava/lang/String;)Landroid/text/SpannableStringBuilder; pooled holding itas-android
+# after each place the caption is read out of the post's comment (#771): its "text" field, looked up
+# by the field name's hash 0x36452d, and the translation shown after "See translation". The feed
+# caption's builder above reads both, and so does the open caption's builder, the instance method
+# taking a Context, the props and two Strings and holding itas-android and the CustomSuffix cast
+# message (02oM.A03 and 02oM.A0F on 386314341). Left out, hashtags stay with the switches on; a
+# third time or elsewhere, it isn't the hook the patch wrote.
+once-call Lapp/hushgram/extension/instagram/feed/CaptionHashtags;->caption(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String; in static (Landroid/content/Context;LX/*;Lcom/instagram/search/common/analytics/SearchContext;LX/*;Ljava/lang/String;Ljava/lang/String;Z)Landroid/text/SpannableStringBuilder; sites 2 pooled holding itas-android \s[...] const:0x36452d
+once-call Lapp/hushgram/extension/instagram/feed/CaptionHashtags;->caption(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String; in instance (Landroid/content/Context;LX/*;Ljava/lang/String;Ljava/lang/String;)Landroid/text/SpannableStringBuilder; sites 2 pooled holding itas-android null\scannot\sbe\scast\sto\snon-null\stype\scom.instagram.feed.ui.text.model.CustomSuffix const:0x36452d
 # Each of the reel caption's two renders, the same two Hide captions asks in, also asks
 # CaptionLength.reelLines for its line count where the open caption's count and the closed one's
 # meet (#821). Left out, a reel caption stays at Instagram's count with the switch on; twice or
