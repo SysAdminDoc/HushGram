@@ -760,18 +760,28 @@ public class VideoFrameRateTest {
     /** What shows on the screen: a reel laid out on it counts, one moved off it or see-through doesn't. */
     @Test
     public void aVideoOffTheScreenOrSeeThroughHasNoArea() {
-        TextureView reel = video();
-        TextureView next = video();
+        TextureView reel = shown(View.VISIBLE);
+        TextureView next = shown(View.VISIBLE);
         next.setTranslationY(5000f);
-        TextureView clear = video();
+        TextureView clear = shown(View.VISIBLE);
         clear.setAlpha(0f);
+        TextureView away = shown(View.GONE);
         ShadowLooper.idleMainLooper();
-        View decor = controller.get().getWindow().getDecorView();
-        decor.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY));
-        decor.layout(0, 0, 1080, 1920);
         assertTrue("on the screen", VideoFrameRate.onScreen(reel) > 0);
         assertEquals("below the screen", 0L, VideoFrameRate.onScreen(next));
         assertEquals("see-through", 0L, VideoFrameRate.onScreen(clear));
+        assertEquals("the app is in the background", 0L, VideoFrameRate.onScreen(away));
+    }
+
+    /** A video whose window reads [window]; Robolectric never reports an activity window as VISIBLE. */
+    private TextureView shown(int window) {
+        TextureView view = new TextureView(controller.get()) {
+            @Override
+            public int getWindowVisibility() {
+                return window;
+            }
+        };
+        screen.addView(view, new FrameLayout.LayoutParams(1080, 1920));
+        return view;
     }
 }
