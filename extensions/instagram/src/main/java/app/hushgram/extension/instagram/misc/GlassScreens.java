@@ -441,7 +441,8 @@ public final class GlassScreens {
         edge.top = top;
         edge.bottom = bottom;
         edge.blurs = blurs;
-        if (blurs && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        // canBlur, and so blurs, is only true on Android 12 (S) and up.
+        if (blurs) {
             Effects.setEdges(host, height, top, bottom, EDGE_BLUR_DP * host.getResources().getDisplayMetrics().density);
             edge.effectSet = true;
             if (edge.shade != null) {

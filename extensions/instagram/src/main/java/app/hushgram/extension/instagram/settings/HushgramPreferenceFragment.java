@@ -2332,7 +2332,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         heading.setTypeface(heading.getTypeface(), android.graphics.Typeface.BOLD);
         heading.setTextColor(colors.accent);
         heading.setPaddingRelative(0, Math.round(16 * density), 0, Math.round(4 * density));
-        if (Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
+        heading.setAccessibilityHeading(true);
         list.addView(heading);
         int side = Math.round(48 * density);
         for (int i = 0; i < shown.size(); i++) {
