@@ -950,8 +950,7 @@ public final class GlassTabBar {
             canvas.translate(view.getLeft(), view.getTop());
             if (!view.getMatrix().isIdentity()) canvas.concat(view.getMatrix());
             if (!(view instanceof ViewGroup) || !paths.contains(view) || depth > 100) {
-                canvas.translate(-view.getScrollX(), -view.getScrollY());
-                view.draw(canvas);
+                drawWhole(canvas, view);
             } else {
                 ViewGroup group = (ViewGroup) view;
                 if (group.getClipChildren()) canvas.clipRect(0, 0, view.getWidth(), view.getHeight());
@@ -971,6 +970,48 @@ public final class GlassTabBar {
             canvas.restoreToCount(saved);
         }
         return failed;
+    }
+
+    /**
+     * Draws [view] whole into [canvas], scrolled as it is on screen. From Android 12 a list's overscroll stretch
+     * lands on whichever render node its canvas is recording, and a view takes it back off only its own node,
+     * before recording that again. Drawn straight into a glass's backdrop, a pull at the end of a chat stretched
+     * the backdrop a little more each frame and nothing ever put it back, so the header's glass went dark and
+     * stayed (#1051, D#1045). A view that may stretch goes into a fresh node of its own inside the recording, so
+     * its stretch ends with that node. What it drew before a throw still shows ({@link #drawLeavingOutSurfaces}).
+     */
+    static void drawWhole(Canvas canvas, View view) {
+        int width = view.getWidth();
+        int height = view.getHeight();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && canvas instanceof android.graphics.RecordingCanvas
+                && width > 0 && height > 0 && mayStretch(view)) {
+            RenderNode own = new RenderNode("hushgram-scroller");
+            own.setPosition(0, 0, width, height);
+            own.setClipToBounds(false);
+            Canvas inner = own.beginRecording(width, height);
+            RuntimeException threw = null;
+            try {
+                inner.translate(-view.getScrollX(), -view.getScrollY());
+                view.draw(inner);
+            } catch (RuntimeException failure) {
+                threw = failure;
+            } finally {
+                own.endRecording();
+            }
+            ((android.graphics.RecordingCanvas) canvas).drawRenderNode(own);
+            if (threw != null) throw threw;
+            return;
+        }
+        canvas.translate(-view.getScrollX(), -view.getScrollY());
+        view.draw(canvas);
+    }
+
+    /** Whether [view] may draw an overscroll stretch: a scrolling view group that hasn't turned overscroll off. */
+    static boolean mayStretch(View view) {
+        if (!(view instanceof ViewGroup) || view.getOverScrollMode() == View.OVER_SCROLL_NEVER) return false;
+        return view.isNestedScrollingEnabled() || view.isScrollContainer()
+                || view.canScrollVertically(1) || view.canScrollVertically(-1)
+                || view.canScrollHorizontally(1) || view.canScrollHorizontally(-1);
     }
 
     /**

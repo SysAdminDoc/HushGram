@@ -8,6 +8,7 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -3261,6 +3262,75 @@ public class GlassTabBarTest {
             target.endRecording();
         }
         lens.discard();
+    }
+
+    /**
+     * #1051, D#1045: from Android 12 a list's overscroll stretch lands on the render node its canvas is recording,
+     * and a view takes it back off only its own node. The chat's list was drawn straight into the header glass's
+     * backdrop, so a pull at the end of a chat stretched the backdrop node more each frame and it never came back:
+     * the glass went dark and stayed. A scroller now draws into a node of its own inside the backdrop; a scroller
+     * with overscroll off and a plain view still draw straight in.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = 33)
+    public void aListsOverscrollStretchNeverLandsOnTheGlassBackdrop() {
+        Context context = RuntimeEnvironment.getApplication();
+        Caught list = new Caught(context);
+        list.setNestedScrollingEnabled(true);
+        list.layout(0, 0, 200, 300);
+        Caught still = new Caught(context);
+        still.setNestedScrollingEnabled(true);
+        still.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        still.layout(0, 0, 200, 300);
+        Caught.Plain row = new Caught.Plain(context);
+        row.layout(0, 0, 200, 40);
+
+        android.graphics.RenderNode backdrop = new android.graphics.RenderNode("backdrop");
+        backdrop.setPosition(0, 0, 200, 300);
+        Canvas recording = backdrop.beginRecording(200, 300);
+        try {
+            assertNull(GlassTabBar.drawLeavingOutSurfaces(recording, list, new HashSet<>(), 0));
+            assertNull(GlassTabBar.drawLeavingOutSurfaces(recording, still, new HashSet<>(), 0));
+            assertNull(GlassTabBar.drawLeavingOutSurfaces(recording, row, new HashSet<>(), 0));
+        } finally {
+            backdrop.endRecording();
+        }
+        assertNotNull("the list drew", list.node);
+        assertNotSame("the list's stretch lands on a node of its own, not the glass", backdrop, list.node);
+        assertSame("a scroller with overscroll off draws straight in", backdrop, still.node);
+        assertSame("a plain view draws straight in", backdrop, row.node);
+        assertTrue(backdrop.hasDisplayList());
+    }
+
+    /** A view group that keeps the render node its last canvas was recording, where an overscroll stretch would land. */
+    private static final class Caught extends FrameLayout {
+        Object node;
+
+        Caught(Context context) {
+            super(context);
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            node = ReflectionHelpers.getField(canvas, "mNode");
+            super.draw(canvas);
+        }
+
+        /** The same for a plain view. */
+        static final class Plain extends View {
+            Object node;
+
+            Plain(Context context) {
+                super(context);
+            }
+
+            @Override
+            public void draw(Canvas canvas) {
+                node = ReflectionHelpers.getField(canvas, "mNode");
+                super.draw(canvas);
+            }
+        }
     }
 
     /**
