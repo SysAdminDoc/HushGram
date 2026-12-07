@@ -144,14 +144,16 @@ class ExpandCaptionsPatchTest {
         val context = PatchContexts.of(classes())
         val found = context.findCaptionText(context.findCaptionTrim())
         val stock = found.builders.associate { it.name to context.textBuilder(found, it).code() }
+        val stockTargets = stock.mapValues { branchTargets(it.value) }
         val trim = found.builders.single { it.name == "A03" }
         val merge = trim.reads.single { it.translated }.read + 1
-        assertTrue("the stand-in jumps back onto the translation's next instruction", merge in branchTargets(stock.getValue("A03")))
+        assertTrue("the stand-in jumps back onto the translation's next instruction", merge in stockTargets.getValue("A03"))
 
         found.write(context)
 
         for (builder in found.builders) {
-            assertTextHooked("stand-in ${builder.name}", context.textBuilder(found, builder).code(), stock.getValue(builder.name), builder, found.surface)
+            assertTextHooked("stand-in ${builder.name}", context.textBuilder(found, builder).code(), stock.getValue(builder.name),
+                stockTargets.getValue(builder.name), builder, found.surface)
         }
         val code = context.textBuilder(found, trim).code()
         val goto = code.indices.single { code[it].opcode.kind() == Opcode.GOTO }
@@ -166,11 +168,13 @@ class ExpandCaptionsPatchTest {
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(SETTINGS_STATUS)) + classes())
         val found = context.findCaptionText(context.findCaptionTrim())
         val stock = found.builders.associate { it.name to context.textBuilder(found, it).code() }
+        val stockTargets = stock.mapValues { branchTargets(it.value) }
 
         expandCaptionsPatch.execute(context)
 
         for (builder in found.builders) {
-            assertTextHooked("whole patch ${builder.name}", context.textBuilder(found, builder).code(), stock.getValue(builder.name), builder, found.surface)
+            assertTextHooked("whole patch ${builder.name}", context.textBuilder(found, builder).code(), stock.getValue(builder.name),
+                stockTargets.getValue(builder.name), builder, found.surface)
         }
         val asking = context.mutableClassDefBy(BUILDER).methods.filter { method ->
             method.code().any { it.method()?.toString() == CAPTION_WITHOUT_HASHTAGS }
@@ -437,6 +441,7 @@ class ExpandCaptionsPatchTest {
             assertEquals("$label: one method of ${builder.name}'s shape holds itas-android", 1, sameShape.size)
         }
         val textStock = text.builders.associate { it.name to context.textBuilder(text, it).code() }
+        val textStockTargets = textStock.mapValues { branchTargets(it.value) }
         // #821: both looks of the Reels tab's own caption, on every build.
         val reels = context.findReelCaptionLines()
         assertEquals("$label: the reel caption's two looks", 2, reels.size)
@@ -475,7 +480,7 @@ class ExpandCaptionsPatchTest {
         // #771: and every read of the caption in those two builders goes past CaptionHashtags, nowhere else.
         for (builder in text.builders) {
             assertTextHooked("$label ${text.type}->${builder.name}", context.textBuilder(text, builder).code(),
-                textStock.getValue(builder.name), builder, text.surface)
+                textStock.getValue(builder.name), textStockTargets.getValue(builder.name), builder, text.surface)
         }
         val asking = sliced.flatMap { holder ->
             context.mutableClassDefBy(holder.type).methods.filter { method ->
@@ -491,11 +496,15 @@ class ExpandCaptionsPatchTest {
      * props into a borrowed low local, the call with the surface and the caption, and its answer over
      * the caption. Instagram's next instruction follows, whatever landed on it still does and nothing
      * lands on the hook, and Instagram's own code is all still there, the line count's hook aside.
+     * [stockTargets] is read before the patch runs: dexlib2's branch offsets are live, so the stock
+     * list's own branches already land where the patched method's do once the hook is in.
      */
-    private fun assertTextHooked(what: String, code: List<Instruction>, stock: List<Instruction>, builder: CaptionTextBuilder, surfaceField: String) {
+    private fun assertTextHooked(
+        what: String, code: List<Instruction>, stock: List<Instruction>, stockTargets: Set<Int>,
+        builder: CaptionTextBuilder, surfaceField: String,
+    ) {
         val calls = code.indices.filter { code[it].method()?.toString() == CAPTION_WITHOUT_HASHTAGS }
         assertEquals("$what: a hook for each read", builder.reads.size, calls.size)
-        val stockTargets = branchTargets(stock)
         val targets = branchTargets(code)
         for ((at, read) in calls.zip(builder.reads)) {
             val taken = code[at - 2]
