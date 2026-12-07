@@ -33,6 +33,13 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * pause for {@link #HOLD} counts as held too, until the next resume. Nothing else does: leaving the
  * viewer pauses it too ("fragment_paused"), and the next story starts playing without a resume, so
  * counting that pause kept every later pinch paused.
+ *
+ * <p>A kept pinch skips the pause that would have armed {@link StoryStuckHold}'s look, so it arms one
+ * itself (#1012): when one of the resume's checks turns the pinch's resume down, the story stayed on
+ * its first finger's pause for good. And once the fingers have lifted after a pinch, the viewer can
+ * still read the pinch as a drag of the story, which turned down every later resume, the pause
+ * button's included, until the story was opened again. So from a pinch until the next finger lands,
+ * {@link #dragging(int)} answers "not dragging" while the touch clock says no finger is down.
  */
 public final class StoryZoomPlay {
     /** The reason Instagram gives the viewer when a pinch pauses a story. */
@@ -56,6 +63,12 @@ public final class StoryZoomPlay {
     /** True while the resume a kept pinch asks for runs. */
     private static volatile boolean pinchResume;
 
+    /** True from a pinch until the next finger lands on the story (#1012). */
+    private static volatile boolean pinched;
+
+    /** What the diagnostic report counts each time a pinch's lifted fingers no longer count as a drag. */
+    static final String UNSTUCK = "resumes after a pinch let past the drag check";
+
     private StoryZoomPlay() {
     }
 
@@ -66,6 +79,7 @@ public final class StoryZoomPlay {
      */
     public static void paused(String reason) {
         try {
+            if (TAP.equals(reason) || HOLD.equals(reason)) pinched = false;
             if (!on()) return;
             Logger.printDebug(() -> "Story paused: " + reason);
             if (HOLD.equals(reason)) held = true;
@@ -100,6 +114,10 @@ public final class StoryZoomPlay {
                     && SystemClock.uptimeMillis() - tapped >= ViewConfiguration.getLongPressTimeout();
             boolean keep = !held && !heldStill;
             pinchResume = keep;
+            if (keep) {
+                pinched = true;
+                StoryStuckHold.pinchKept();
+            }
             HookStatus.counted(FamilyNames.STORY_ZOOM_PLAY, keep ? KEPT : LEFT_HELD);
             Logger.printDebug(() -> keep ? "Pinch on a story: kept playing" : "Pinch on a story: held, left paused");
             return keep;
@@ -119,15 +137,27 @@ public final class StoryZoomPlay {
         pinchResume = false;
     }
 
+    /** The pinch's own pause armed a look at the story: its lifted fingers aren't a drag either. */
+    static void pinchPaused() {
+        pinched = true;
+    }
+
     /**
      * Injected where the viewer's resume reads whether the story is being dragged, with that answer
-     * (non-zero for yes). Answers 0 during the resume a kept pinch asks for and passes every other
-     * answer through. Never throws.
+     * (non-zero for yes). Answers 0 during the resume a kept pinch asks for, and after a pinch while
+     * no finger is down, until the next finger lands (#1012). Passes every other answer through,
+     * and every answer while nothing can tell whether a finger is down. Never throws.
      */
     public static int dragging(int dragging) {
         try {
-            if (!pinchResume || dragging == 0) return dragging;
-            Logger.printDebug(() -> "Pinch on a story: resumed past the drag check");
+            if (dragging == 0) return 0;
+            if (pinchResume) {
+                Logger.printDebug(() -> "Pinch on a story: resumed past the drag check");
+                return 0;
+            }
+            if (!pinched || !Boolean.FALSE.equals(StoryStuckHold.fingersDown())) return dragging;
+            HookStatus.counted(FamilyNames.STORY_ZOOM_PLAY, UNSTUCK);
+            Logger.printDebug(() -> "Pinch on a story: the fingers lifted, so it isn't a drag");
             return 0;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORY_ZOOM_PLAY, "drag check", failure);
@@ -140,5 +170,6 @@ public final class StoryZoomPlay {
         held = false;
         tappedAt = -1;
         pinchResume = false;
+        pinched = false;
     }
 }

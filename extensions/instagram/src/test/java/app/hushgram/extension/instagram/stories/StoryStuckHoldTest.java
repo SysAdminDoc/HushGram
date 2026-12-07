@@ -147,6 +147,7 @@ public class StoryStuckHoldTest {
         StorySeekBar.resetForTests();
         StoryTaps.resetForTests();
         StoryStuckHold.resetForTests();
+        StoryZoomPlay.reset();
         Settings.STORY_SEEK_BAR.resetToDefault();
         Settings.STORY_MIDDLE_TAP_PAUSE.resetToDefault();
         Settings.STORY_DOUBLE_TAP_SKIP.resetToDefault();
@@ -258,6 +259,69 @@ public class StoryStuckHoldTest {
         settle();
         assertTrue("played on after the fingers lifted", video.playing());
         assertEquals(1, stuck());
+    }
+
+    /**
+     * Keep stories playing while zooming on (#1012): the pinch's own pause is skipped and the viewer's
+     * resume runs in its place. When one of Instagram's checks turns that resume down, the story
+     * plays on once the fingers lift, instead of staying on its first finger's pause for good.
+     */
+    @Test
+    public void aKeptPinchTurnedDownPlaysOnOnceTheFingersLift() {
+        Settings.KEEP_STORIES_PLAYING_ON_ZOOM.save(true);
+        StorySeekBar.resumed(viewer);
+        StoryStuckHold.fingersForTests(true);
+        instagramPauses("tapped");
+        assertTrue("the pinch is kept playing", StoryZoomPlay.keepPlaying());
+        video.turnDown = 1;
+        video.resume(viewer);
+        StoryZoomPlay.pinchResumed();
+        settle();
+        assertFalse("nothing plays the story under the fingers", video.playing());
+        assertEquals(0, stuck());
+
+        StoryStuckHold.fingersForTests(false);
+        settle();
+        assertTrue("played on after the fingers lifted", video.playing());
+        assertEquals(1, stuck());
+    }
+
+    /** A kept pinch whose resume plays the story is left alone, and a pause after it holds. */
+    @Test
+    public void aKeptPinchThatPlaysOnIsLeftAlone() {
+        Settings.KEEP_STORIES_PLAYING_ON_ZOOM.save(true);
+        Settings.STORY_MIDDLE_TAP_PAUSE.save(true);
+        StorySeekBar.resumed(viewer);
+        StoryStuckHold.fingersForTests(true);
+        instagramPauses("tapped");
+        assertTrue(StoryZoomPlay.keepPlaying());
+        video.resume(viewer);
+        StoryZoomPlay.pinchResumed();
+        StoryStuckHold.fingersForTests(false);
+        settle();
+        assertTrue(video.playing());
+        assertEquals("[pause tapped, resume]", video.calls.toString());
+        assertEquals(0, stuck());
+
+        middleTap();
+        settle();
+        assertFalse("the user's pause holds", video.playing());
+    }
+
+    /** With every story switch off a kept pinch can't happen, and nothing is armed. */
+    @Test
+    public void withTheSwitchesOffNothingLooksAfterAPinch() {
+        StorySeekBar.resumed(viewer);
+        StoryStuckHold.fingersForTests(true);
+        instagramPauses("tapped");
+        assertFalse(StoryZoomPlay.keepPlaying());
+        StoryStuckHold.pinchKept();
+        video.turnDown = 1;
+        video.resume(viewer);
+        StoryStuckHold.fingersForTests(false);
+        settle();
+        assertFalse(video.playing());
+        assertEquals(0, stuck());
     }
 
     /** Zoom then pause: a stuck pinch plays on, and a middle tap pause after it stays paused. */

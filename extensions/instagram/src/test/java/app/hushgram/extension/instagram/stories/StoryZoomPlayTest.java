@@ -39,10 +39,13 @@ public class StoryZoomPlayTest {
         PauseForTests.resume();
         HookStatus.clear();
         StoryZoomPlay.reset();
+        // A finger stays down unless a test lifts it, so no test reads the shared touch clock.
+        StoryStuckHold.fingersForTests(true);
     }
 
     @After
     public void restore() {
+        StoryStuckHold.resetForTests();
         Settings.KEEP_STORIES_PLAYING_ON_ZOOM.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
@@ -149,6 +152,30 @@ public class StoryZoomPlayTest {
         assertEquals(0, StoryZoomPlay.dragging(0));
         StoryZoomPlay.pinchResumed();
         assertEquals(1, StoryZoomPlay.dragging(1));
+    }
+
+    /**
+     * #1012: after a pinch, the lifted fingers can still read as a drag to the viewer, which turned down
+     * every later resume until the story was opened again. From the pinch until the next finger
+     * lands, a drag read while no finger is down is answered "not dragging", and counted.
+     */
+    @Test
+    public void afterAPinchLiftedFingersAreNotADrag() {
+        Settings.KEEP_STORIES_PLAYING_ON_ZOOM.save(true);
+        StoryStuckHold.fingersForTests(false);
+        assertEquals("no pinch yet", 1, StoryZoomPlay.dragging(1));
+        StoryStuckHold.fingersForTests(true);
+        assertTrue(StoryZoomPlay.keepPlaying());
+        StoryZoomPlay.pinchResumed();
+        assertEquals("fingers still down", 1, StoryZoomPlay.dragging(1));
+        StoryStuckHold.fingersForTests(false);
+        assertEquals("fingers lifted", 0, StoryZoomPlay.dragging(1));
+        assertEquals(0, StoryZoomPlay.dragging(0));
+        assertTrue(String.join("\n", HookStatus.report()), String.join("\n", HookStatus.report())
+                .contains(StoryZoomPlay.UNSTUCK + " 1"));
+
+        StoryZoomPlay.paused(StoryZoomPlay.TAP);
+        assertEquals("a new touch starts over", 1, StoryZoomPlay.dragging(1));
     }
 
     @Test
