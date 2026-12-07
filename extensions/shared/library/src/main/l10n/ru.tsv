@@ -187,7 +187,7 @@ A tap on a reel does what Instagram does.	Нажатие на Reels работа
 A tap on a reel pauses it, and another tap plays it again.	Нажатие на Reels ставит паузу, повторное нажатие возобновляет воспроизведение.
 A tap on the download icon beside a reel lets you pick the reel, its cover or its sound, whichever it has.	Нажатие на значок скачивания рядом с Reels позволяет выбрать, что сохранить: сам ролик, обложку или звук (если доступно).
 A tap on the left or right of a story no longer moves to the one before or after, and the story keeps playing. Swipe to go to the next person's stories.	Нажатие слева или справа на истории больше не переключает на предыдущую или следующую, и история продолжает играть. Смахивайте, чтобы перейти к историям другого человека.
-A tap on the playing video shows a pause button and the video keeps playing. Tap the button to pause it. A tap anywhere else while it shows opens the video in Reels, unless Taps on feed videos stay in the feed is on.	Нажатие на воспроизводящееся видео показывает кнопку паузы, не останавливая ролик. Нажмите на кнопку, чтобы поставить на паузу. Нажатие в любом другом месте открывает видео в Reels, если не включено «Не открывать Reels по нажатию на видео в ленте».
+A tap on the playing video shows a pause button and the video keeps playing. Tap the button to pause it. A tap anywhere else while it shows opens the video in Reels, even with Taps on feed videos stay in the feed on.	Нажатие на воспроизводящееся видео показывает кнопку паузы, не останавливая ролик. Нажмите на кнопку, чтобы поставить на паузу. Нажатие в любом другом месте открывает видео в Reels, даже если включено «Не открывать Reels по нажатию на видео в ленте».
 A tap on the speed icon goes to the next of the speeds you pick below. A long press opens every speed.	Нажатие на значок скорости переключает на следующую из выбранных ниже скоростей. Удержание открывает весь список скоростей.
 A thicker rounded bar with no handle, on feed videos only.	Более толстая закруглённая полоса без ползунка, только для видео в ленте.
 A thicker rounded bar with no handle.	Более толстая закруглённая полоса без ползунка.
@@ -2392,7 +2392,7 @@ Take a scroll break	Сделайте перерыв в просмотре
 Take buttons you don't use off posts and the share sheet.	Уберите неиспользуемые кнопки из публикаций и меню «Поделиться».
 Take suggestions and Featured off the Notifications page.	Уберите рекомендации и раздел «Рекомендуемое» со страницы уведомлений.
 Takes AI images off the menu the plus button opens in a chat's message bar.	Убирает ИИ-изображения из меню, открываемого кнопкой «+» в строке ввода сообщения в чате.
-Takes AI info, the AI-generated profile label, Translated with AI and Meta AI credits off the line under the name on reels and posts. The song and the place stay.	Убирает пометки «Информация об ИИ», метку ИИ-профиля, «Переведено с помощью ИИ» и подписи Meta AI из строки под именем в Reels и публикациях. Музыка и местоположение остаются.
+Takes AI info, the AI-generated profile label, Translated with AI and Meta AI credits off the line under the name on reels and posts, and the Translate with AI offer off captions. The song and the place stay.	Убирает пометки «Информация об ИИ», метку ИИ-профиля, «Переведено с помощью ИИ» и подписи Meta AI из строки под именем в Reels и публикациях, а также предложение «Перевести с помощью ИИ» под подписями. Музыка и местоположение остаются.
 Takes AI-generated profile and similar AI labels off the line with a commenter's name. The name and the time stay.	Убирает пометки вроде «Создано с помощью ИИ» из строки с именем автора комментария. Имя и время остаются.
 Takes Create off the tab bar and closes up the gap. Restart Instagram to see the change.	Убирает кнопку «Создать» с панели вкладок и убирает пустое место. Перезапустите Instagram, чтобы изменения вступили в силу.
 Takes Draw off the menu the plus button opens in a chat's message bar.	Убирает «Рисовать» из меню, открываемого кнопкой «+» в строке ввода сообщения в чате.
@@ -2987,3 +2987,23 @@ Gives the glass menus a brighter, wider edge, so a dark menu doesn't fade into a
 Glass dialogs	Стеклянные диалоги
 # context: Liquid glass settings: description of Glass dialogs (discussion #1075)
 HushGram's own dialogs, like the ones that ask before a list refreshes or a call starts, open on the same rounded glass as the menus.	Собственные диалоги HushGram, например вопросы перед обновлением списка или началом звонка, открываются на таком же скруглённом стекле, как и меню.
+Keep hidden accounts' reels	Оставлять Reels скрытых аккаунтов
+Reels and videos from your hidden accounts still show in Home, and their photos and carousels stay hidden. Pull down on Home to refresh after changing it.	Reels и видео из скрытых аккаунтов по-прежнему показываются на главной, а их фото и карусели остаются скрытыми. После изменения потяните главную вниз, чтобы обновить.
+Keep hidden accounts' photos and carousels	Оставлять фото и карусели скрытых аккаунтов
+Photos and carousels from your hidden accounts still show in Home, and their reels and videos stay hidden. Pull down on Home to refresh after changing it.	Фото и карусели из скрытых аккаунтов по-прежнему показываются на главной, а их Reels и видео остаются скрытыми. После изменения потяните главную вниз, чтобы обновить.
+Interested button on reels	Кнопка «Интересно» у Reels
+Puts an Interested icon above Not interested beside a reel, so one tap does what Interested in its menu does.	Добавляет значок «Интересно» над «Не интересует» рядом с Reels, чтобы одно нажатие делало то же, что пункт «Интересно» в его меню.
+Start Reels on Following	Открывать Reels на «Подписках»
+The Reels tab opens on Following, the way Instagram does when it remembers you picked it. Pick Following there once first. You can still switch back at the top.	Вкладка Reels открывается на «Подписках», как это делает Instagram, когда запоминает ваш выбор. Сначала один раз выберите там «Подписки». Вернуться можно вверху.
+Reel names and captions in the accent color	Имена и подписи в Reels акцентным цветом
+The author's name and the caption on a reel take the color you picked instead of white. Pick Custom above for any color. Restart Instagram to see the change.	Имя автора и подпись в Reels окрашиваются в выбранный цвет вместо белого. Выберите «Свой» выше, чтобы задать любой цвет. Перезапустите Instagram после изменения.
+Date button on search results	Кнопка даты в результатах поиска
+Puts a calendar button at the top of search results. Pick the From and To days there to turn on Filter search results by date, or Any date to turn it off.	Добавляет кнопку календаря вверху результатов поиска. Выберите там дни «От» и «По», чтобы включить «Фильтр результатов поиска по дате», или «Любая дата», чтобы выключить его.
+Any date	Любая дата
+Search again to see the change.	Повторите поиск, чтобы увидеть изменения.
+Replay button at the end	Кнопка повтора в конце
+A feed video or reel that stopped at its last frame shows a round replay button over its middle. Tap it to watch again from the start.	Видео в ленте или Reels, остановившееся на последнем кадре, показывает круглую кнопку повтора посередине. Нажмите на неё, чтобы посмотреть снова с начала.
+Replay	Повторить
+Don't suggest in the reel menu	«Не рекомендовать» в меню Reels
+Adds Don't suggest posts from this account above Not interested in the menu a reel's three dots open. A tap does Not interested, then picks Instagram's own option to stop suggesting that account in the questions that follow.	Добавляет «Не рекомендовать публикации этого аккаунта» над «Не интересует» в меню, которое открывают три точки Reels. Нажатие делает «Не интересует», а затем в следующих вопросах выбирает собственный вариант Instagram, чтобы больше не рекомендовать этот аккаунт.
+Don't suggest posts from this account	Не рекомендовать публикации этого аккаунта
