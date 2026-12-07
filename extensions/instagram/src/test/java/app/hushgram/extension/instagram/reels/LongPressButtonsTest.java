@@ -13,11 +13,13 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.graphics.Rect;
 import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import org.junit.After;
@@ -723,6 +725,290 @@ public class LongPressButtonsTest {
             idle(LongPressButtons.HOLD_AGAIN_LOOK_MS * 2);
             assertTrue(ran.toString(), ran.isEmpty());
             assertEquals(1, reel.playing);
+        }
+    }
+
+    // ------------------------------------------------------------------ sliding onto a button (#1061)
+
+    /** A touch on [activity] as Instagram's activity takes it: the touch hook first, then the screen's views. */
+    private static void finger(Activity activity, long down, int action, float x, float y) {
+        MotionEvent event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0);
+        try {
+            ReelTapAndVolume.touch(activity, event);
+            activity.dispatchTouchEvent(event);
+        } finally {
+            event.recycle();
+        }
+    }
+
+    /** The middle of [view] on the screen. */
+    private static float[] middle(View view) {
+        int[] at = new int[2];
+        view.getLocationOnScreen(at);
+        return new float[]{at[0] + view.getWidth() / 2f, at[1] + view.getHeight() / 2f};
+    }
+
+    /**
+     * The finger that long pressed stays down, slides onto a button and lifts there: the button is marked while the
+     * finger is on it, and the lift runs its row and closes the buttons, once.
+     */
+    @Test
+    public void slidingOntoAButtonAndLiftingRunsIt() {
+        try (ActivityController<Activity> controller = screen()) {
+            Activity activity = controller.get();
+            long down = SystemClock.uptimeMillis();
+            finger(activity, down, MotionEvent.ACTION_DOWN, 160, 400);
+            LongPressButtons.Overlay overlay = open(activity, 160, 400);
+            View captions = overlay.buttonViews().get(0);
+            float[] on = middle(captions);
+            finger(activity, down, MotionEvent.ACTION_MOVE, on[0], on[1]);
+            assertTrue("marked under the finger", captions.isPressed());
+            assertFalse(overlay.buttonViews().get(2).isPressed());
+            assertTrue("nothing runs before the lift", ran.isEmpty());
+
+            finger(activity, down, MotionEvent.ACTION_UP, on[0], on[1]);
+            ShadowLooper.idleMainLooper();
+            assertEquals(Arrays.asList("captions"), ran);
+            assertEquals("closed once", 1, closed);
+            assertNull(LongPressButtons.showing());
+        }
+    }
+
+    /** Sliding over one button onto another marks only the one under the finger, and the lift runs that one. */
+    @Test
+    public void theLiftRunsTheButtonTheFingerEndsOn() {
+        try (ActivityController<Activity> controller = screen()) {
+            Activity activity = controller.get();
+            long down = SystemClock.uptimeMillis();
+            finger(activity, down, MotionEvent.ACTION_DOWN, 160, 400);
+            LongPressButtons.Overlay overlay = open(activity, 160, 400);
+            View captions = overlay.buttonViews().get(0);
+            View autoScroll = overlay.buttonViews().get(2);
+            float[] first = middle(captions);
+            float[] last = middle(autoScroll);
+            finger(activity, down, MotionEvent.ACTION_MOVE, first[0], first[1]);
+            finger(activity, down, MotionEvent.ACTION_MOVE, last[0], last[1]);
+            assertFalse("left behind", captions.isPressed());
+            assertTrue(autoScroll.isPressed());
+            finger(activity, down, MotionEvent.ACTION_UP, last[0], last[1]);
+            ShadowLooper.idleMainLooper();
+            assertEquals(Arrays.asList("auto scroll"), ran);
+            assertEquals(1, closed);
+        }
+    }
+
+    /** Sliding off the buttons and lifting runs nothing and closes them. */
+    @Test
+    public void liftingOffTheButtonsAfterASlideRunsNothingAndCloses() {
+        try (ActivityController<Activity> controller = screen()) {
+            Activity activity = controller.get();
+            long down = SystemClock.uptimeMillis();
+            finger(activity, down, MotionEvent.ACTION_DOWN, 160, 400);
+            LongPressButtons.Overlay overlay = open(activity, 160, 400);
+            float[] on = middle(overlay.buttonViews().get(0));
+            finger(activity, down, MotionEvent.ACTION_MOVE, on[0], on[1]);
+            float offX = 160;
+            float offY = overlay.getHeight() - 4;
+            for (View button : overlay.buttonViews()) {
+                float[] at = middle(button);
+                assertTrue(button + " is away from where the finger lifts",
+                        Math.abs(at[0] - offX) > button.getWidth() / 2f || Math.abs(at[1] - offY) > button.getHeight() / 2f);
+            }
+            finger(activity, down, MotionEvent.ACTION_MOVE, offX, offY);
+            assertFalse("unmarked off the buttons", overlay.buttonViews().get(0).isPressed());
+            finger(activity, down, MotionEvent.ACTION_UP, offX, offY);
+            ShadowLooper.idleMainLooper();
+            assertTrue("no row ran", ran.isEmpty());
+            assertEquals("closed once", 1, closed);
+            assertNull(LongPressButtons.showing());
+        }
+    }
+
+    /** A long press lifted where it went down, with no slide, leaves the buttons up for a tap, as before. */
+    @Test
+    public void liftingWithoutASlideKeepsTheButtonsForATap() {
+        try (ActivityController<Activity> controller = screen()) {
+            Activity activity = controller.get();
+            long down = SystemClock.uptimeMillis();
+            finger(activity, down, MotionEvent.ACTION_DOWN, 160, 400);
+            LongPressButtons.Overlay overlay = open(activity, 160, 400);
+            finger(activity, down, MotionEvent.ACTION_MOVE, 161, 401);
+            finger(activity, down, MotionEvent.ACTION_UP, 161, 401);
+            ShadowLooper.idleMainLooper();
+            assertSame(overlay, LongPressButtons.showing());
+            assertEquals(0, closed);
+            assertTrue(ran.isEmpty());
+
+            overlay.buttonViews().get(0).performClick();
+            assertEquals(Arrays.asList("captions"), ran);
+            assertEquals(1, closed);
+        }
+    }
+
+    /** Sliding onto Speed and lifting shows its choices; a slide onto one of them and a lift picks it. */
+    @Test
+    public void slidingPicksASpeedChoice() {
+        try (ActivityController<Activity> controller = screen()) {
+            Activity activity = controller.get();
+            long down = SystemClock.uptimeMillis();
+            finger(activity, down, MotionEvent.ACTION_DOWN, 160, 400);
+            LongPressButtons.Overlay overlay = open(activity, 160, 400);
+            float[] speed = middle(overlay.buttonViews().get(1));
+            finger(activity, down, MotionEvent.ACTION_MOVE, speed[0], speed[1]);
+            finger(activity, down, MotionEvent.ACTION_UP, speed[0], speed[1]);
+            ShadowLooper.idleMainLooper();
+            ViewGroup choices = (ViewGroup) overlay.choices();
+            assertNotNull("the choices show", choices);
+            assertEquals("still open", 0, closed);
+            choices.getChildAt(2).performClick();
+            assertEquals(Arrays.asList("speed 2"), ran);
+            assertEquals(1, closed);
+        }
+    }
+
+    /**
+     * Once the finger slides, Instagram's views under the buttons get a cancel for it and none of its later moves, so
+     * the reels under them don't scroll with it.
+     */
+    @Test
+    public void theSlideIsTakenFromTheReelUnderTheButtons() {
+        try (ActivityController<Activity> controller = screen()) {
+            Activity activity = controller.get();
+            List<Integer> seen = new ArrayList<>();
+            View reelView = new View(activity);
+            reelView.setOnTouchListener((view, event) -> {
+                seen.add(event.getActionMasked());
+                return true;
+            });
+            activity.setContentView(reelView);
+            ShadowLooper.idleMainLooper();
+            long down = SystemClock.uptimeMillis();
+            finger(activity, down, MotionEvent.ACTION_DOWN, 160, 400);
+            LongPressButtons.Overlay overlay = open(activity, 160, 400);
+            finger(activity, down, MotionEvent.ACTION_MOVE, 161, 401);
+            assertEquals("a move inside the slop still goes to the reel",
+                    Arrays.asList(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE), seen);
+            float[] on = middle(overlay.buttonViews().get(0));
+            finger(activity, down, MotionEvent.ACTION_MOVE, on[0], on[1]);
+            finger(activity, down, MotionEvent.ACTION_UP, on[0], on[1]);
+            ShadowLooper.idleMainLooper();
+            assertEquals(Arrays.asList(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_CANCEL), seen);
+            assertEquals(Arrays.asList("captions"), ran);
+        }
+    }
+
+    /** A second finger ends the slide: the lift runs nothing and the buttons stay for a tap. */
+    @Test
+    public void aSecondFingerEndsTheSlide() {
+        try (ActivityController<Activity> controller = screen()) {
+            Activity activity = controller.get();
+            long down = SystemClock.uptimeMillis();
+            finger(activity, down, MotionEvent.ACTION_DOWN, 160, 400);
+            LongPressButtons.Overlay overlay = open(activity, 160, 400);
+            float[] on = middle(overlay.buttonViews().get(0));
+            finger(activity, down, MotionEvent.ACTION_MOVE, on[0], on[1]);
+            finger(activity, down, MotionEvent.ACTION_CANCEL, on[0], on[1]);
+            assertFalse(overlay.buttonViews().get(0).isPressed());
+            finger(activity, down, MotionEvent.ACTION_UP, on[0], on[1]);
+            ShadowLooper.idleMainLooper();
+            assertTrue(ran.isEmpty());
+            assertSame(overlay, LongPressButtons.showing());
+        }
+    }
+
+    /**
+     * After the long press lifted, a new finger's tap on a button runs it once, the way a tap always did, and a new
+     * finger's slide from off the buttons onto one is no pick.
+     */
+    @Test
+    public void aNewFingerAfterTheLiftTapsAsBefore() {
+        try (ActivityController<Activity> controller = screen()) {
+            Activity activity = controller.get();
+            long first = SystemClock.uptimeMillis();
+            finger(activity, first, MotionEvent.ACTION_DOWN, 160, 400);
+            LongPressButtons.Overlay overlay = open(activity, 160, 400);
+            finger(activity, first, MotionEvent.ACTION_UP, 160, 400);
+            float[] on = middle(overlay.buttonViews().get(2));
+            long second = SystemClock.uptimeMillis();
+            finger(activity, second, MotionEvent.ACTION_DOWN, on[0], on[1]);
+            finger(activity, second, MotionEvent.ACTION_MOVE, on[0] + 1, on[1] + 1);
+            finger(activity, second, MotionEvent.ACTION_UP, on[0] + 1, on[1] + 1);
+            ShadowLooper.idleMainLooper();
+            assertEquals("run once", Arrays.asList("auto scroll"), ran);
+            assertEquals(1, closed);
+        }
+    }
+
+    /** With the buttons up and no finger down, a new finger that goes down off them and slides onto one picks nothing. */
+    @Test
+    public void aNewFingersSlideIsNoPick() {
+        try (ActivityController<Activity> controller = screen()) {
+            Activity activity = controller.get();
+            long first = SystemClock.uptimeMillis();
+            finger(activity, first, MotionEvent.ACTION_DOWN, 160, 400);
+            LongPressButtons.Overlay overlay = open(activity, 160, 400);
+            finger(activity, first, MotionEvent.ACTION_UP, 160, 400);
+            float[] on = middle(overlay.buttonViews().get(0));
+            long second = SystemClock.uptimeMillis();
+            MotionEvent press = MotionEvent.obtain(second, second, MotionEvent.ACTION_DOWN, 20, 20, 0);
+            ReelTapAndVolume.touch(activity, press);
+            press.recycle();
+            MotionEvent move = MotionEvent.obtain(second, SystemClock.uptimeMillis(), MotionEvent.ACTION_MOVE, on[0], on[1], 0);
+            ReelTapAndVolume.touch(activity, move);
+            move.recycle();
+            assertFalse("a new finger marks nothing", overlay.buttonViews().get(0).isPressed());
+            MotionEvent lift = MotionEvent.obtain(second, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, on[0], on[1], 0);
+            ReelTapAndVolume.touch(activity, lift);
+            lift.recycle();
+            ShadowLooper.idleMainLooper();
+            assertTrue(ran.isEmpty());
+            assertSame(overlay, LongPressButtons.showing());
+        }
+    }
+
+    // ------------------------------------------------------------------ Instagram's pause and mute icons (#1061)
+
+    /**
+     * Instagram's pause and mute icons, there when the buttons come up or put up after, draw nothing while the buttons
+     * show, and draw as before once they close.
+     */
+    @Test
+    public void instagramsPauseAndMuteIconsHideWhileTheButtonsShow() {
+        try (ActivityController<Activity> controller = screen()) {
+            Activity activity = controller.get();
+            FrameLayout reel = new FrameLayout(activity);
+            View icons = new View(activity);
+            icons.setId(View.generateViewId());
+            View pause = new View(activity);
+            pause.setId(View.generateViewId());
+            View other = new View(activity);
+            other.setId(View.generateViewId());
+            reel.addView(icons, new FrameLayout.LayoutParams(100, 100));
+            reel.addView(other, new FrameLayout.LayoutParams(100, 100));
+            activity.setContentView(reel);
+            LongPressButtons.iconIdForTests(activity, LongPressButtons.PAUSE_AND_MUTE, icons.getId());
+            LongPressButtons.iconIdForTests(activity, LongPressButtons.PAUSE_ICON, pause.getId());
+            LongPressButtons.iconIdForTests(activity, LongPressButtons.MUTE_ICON, 0);
+            Rect kept = new Rect(1, 2, 3, 4);
+            other.setClipBounds(kept);
+
+            LongPressButtons.Overlay overlay = open(activity, 160, 400);
+            assertEquals("the icons draw nothing", new Rect(), icons.getClipBounds());
+            assertEquals("other views are left alone", kept, other.getClipBounds());
+
+            // Instagram puts its pause icon up after the pause the buttons make.
+            reel.addView(pause, new FrameLayout.LayoutParams(100, 100));
+            activity.getWindow().getDecorView().getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals(new Rect(), pause.getClipBounds());
+
+            overlay.performClick();
+            assertNull("the icons draw again", icons.getClipBounds());
+            assertNull(pause.getClipBounds());
+            assertEquals(kept, other.getClipBounds());
+            reel.removeView(pause);
+            reel.addView(pause);
+            activity.getWindow().getDecorView().getViewTreeObserver().dispatchOnPreDraw();
+            assertNull("nothing is hidden once they close", pause.getClipBounds());
         }
     }
 

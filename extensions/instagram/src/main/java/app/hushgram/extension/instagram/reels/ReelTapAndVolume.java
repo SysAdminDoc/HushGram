@@ -272,8 +272,9 @@ public final class ReelTapAndVolume {
      * icon shown over a reel and comes up still on it. With Show the pause button first on, it notes
      * where a finger went down and one that goes down on the pause button and comes up on it. Every
      * gesture's start, moves and end also go to {@link ReelLongPress}, which keeps a reel's long press
-     * to a finger still down where it went down (#992). Never takes a touch away from Instagram and
-     * never throws.
+     * to a finger still down where it went down (#992), and to {@link LongPressButtons}, whose buttons
+     * the finger that opened them can slide onto (#1061). Never takes a touch away from Instagram, apart
+     * from the cancel a slide over those buttons sends, and never throws.
      */
     public static void touch(@Nullable Activity activity, @Nullable MotionEvent event) {
         try {
@@ -295,7 +296,11 @@ public final class ReelTapAndVolume {
                         buttonPressed = PausedIcon.buttonHas(downX, downY);
                     }
                     break;
+                case MotionEvent.ACTION_MOVE:
+                    LongPressButtons.fingerMoved(event.getRawX(), event.getRawY());
+                    break;
                 case MotionEvent.ACTION_UP:
+                    LongPressButtons.fingerUp(event.getRawX(), event.getRawY());
                     if (!pressed.isEmpty() && pressed.contains((int) event.getRawX(), (int) event.getRawY())) iconTapUp = event.getEventTime();
                     pressed.setEmpty();
                     // A button whose time ran out under the finger still takes the tap it went down for.
@@ -308,7 +313,8 @@ public final class ReelTapAndVolume {
                     break;
                 case MotionEvent.ACTION_POINTER_DOWN:
                 case MotionEvent.ACTION_CANCEL:
-                    // A second finger or a gesture taken over is no tap on the icon or the button.
+                    // A second finger or a gesture taken over is no tap on the icon or the button, nor a slide.
+                    LongPressButtons.fingerCancelled();
                     pressed.setEmpty();
                     buttonPressed = false;
                     if (event.getActionMasked() == MotionEvent.ACTION_CANCEL) ReelPlayPauseButton.settleSoon();

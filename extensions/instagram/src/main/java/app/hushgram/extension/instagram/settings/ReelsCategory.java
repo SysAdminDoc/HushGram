@@ -618,9 +618,10 @@ final class ReelsCategory {
                             + "set to Mute, a tap mutes instead.")));
             reels.add(toggle(context, Settings.REEL_LONG_PRESS_BUTTONS, L10n.t("Floating buttons on a long press"),
                     L10n.t("A long press on a reel pauses it and shows round buttons around your finger instead of "
-                            + "Instagram's menu. Tap one to use it. Tap anywhere else or press Back to close them. "
-                            + "When they close, the reel plays again, unless you'd paused it before. A menu with "
-                            + "more than the buttons can show opens as before.")));
+                            + "Instagram's menu. Tap one to use it, or keep holding, slide onto one and let go. Tap "
+                            + "anywhere else or press Back to close them, or slide off them before you let go. When "
+                            + "they close, the reel plays again, unless you'd paused it before. A menu with more than "
+                            + "the buttons can show opens as before.")));
             reels.add(toggle(context, Settings.REEL_NO_LONG_PRESS_MENU, L10n.t("No menu on a long press"),
                     L10n.t("Holding a reel no longer opens Instagram's menu. Holding its edge still plays it at 2x, "
                             + "and Floating buttons on a long press still shows its buttons when it's on.")));

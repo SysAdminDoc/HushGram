@@ -11,6 +11,7 @@ import android.content.ContextWrapper;
 import android.graphics.Insets;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
+import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
@@ -19,8 +20,12 @@ import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
+import android.view.Window;
 import android.view.WindowInsets;
 import android.widget.CompoundButton;
 import android.widget.FrameLayout;
@@ -34,11 +39,15 @@ import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
+import app.hushgram.extension.shared.ResourceIdCache;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.HushgramPause;
@@ -48,11 +57,13 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * from the bottom of the screen. With the switch on, the patch asks {@link #show} first thing in the
  * sheet's show, and a yes skips the sheet: the sheet's own rows come up as round buttons where the
  * finger went down, over a dimmed reel, and the reel holds still under them, paused the way a tap on
- * it pauses it. A tap on a button does what its row does, the way the row does it, then closes them
- * the way the sheet closes and plays the reel again the way a second tap does. A tap anywhere else or
- * Back only closes them. A reel that was paused before the long press stays paused. A sheet with a row
- * of a kind the buttons can't draw, or with stamps across its top, opens as before, so nothing it
- * offers is lost.
+ * it pauses it, with Instagram's pause and mute icons hidden (#1061). A tap on a button does what its
+ * row does, the way the row does it, then closes them the way the sheet closes and plays the reel again
+ * the way a second tap does. The finger that long pressed can also stay down, slide onto a button and
+ * lift to do the same (#1061): lifted off the buttons after a slide it only closes them, and lifted
+ * where it went down it leaves them up for a tap. A tap anywhere else or Back only closes them. A reel
+ * that was paused before the long press stays paused. A sheet with a row of a kind the buttons can't
+ * draw, or with stamps across its top, opens as before, so nothing it offers is lost.
  */
 @SuppressWarnings("unused")
 public final class LongPressButtons {
@@ -76,6 +87,25 @@ public final class LongPressButtons {
     /** How many times the buttons pause their reel again after Instagram starts it under them, and how long after a start they look again. */
     static final int HOLD_AGAIN_TIMES = 4;
     static final long HOLD_AGAIN_LOOK_MS = 300;
+
+    /** Instagram's pause and mute icons over a reel, and each of them alone, hidden while the buttons show (#1061). */
+    static final String PAUSE_AND_MUTE = "clips_pause_and_mute_component";
+    static final String PAUSE_ICON = "clips_pause_button";
+    static final String MUTE_ICON = "clips_mute_button";
+    private static final String[] ICONS = {PAUSE_AND_MUTE, PAUSE_ICON, MUTE_ICON};
+    private static final ResourceIdCache iconIds = new ResourceIdCache();
+    /** The clip an icon gets while the buttons show: nothing of it is drawn. */
+    private static final Rect NOTHING = new Rect();
+    /** How much bigger the button under a sliding finger grows. */
+    static final float MARKED_SCALE = 1.15f;
+
+    @VisibleForTesting
+    static void iconIdForTests(Context context, String name, int id) {
+        iconIds.putForTests(Utils.resourcePackage(context), name, id);
+    }
+
+    /** Whether the finger that last went down is still down, so buttons that come up under it follow it (#1061). */
+    private static boolean fingerHeld;
 
     /** Where the last finger went down, in screen pixels; NaN before the first. */
     private static float downX = Float.NaN;
@@ -245,6 +275,33 @@ public final class LongPressButtons {
     static void fingerDown(float x, float y) {
         downX = x;
         downY = y;
+        fingerHeld = true;
+        // A new finger on buttons already up taps them: only the finger that opened them picks by sliding.
+        Overlay overlay = showing;
+        if (overlay != null) overlay.endSlide();
+    }
+
+    /** A finger moving, from the activity's touch hook: the finger that opened the buttons marks the one it slides onto (#1061). */
+    static void fingerMoved(float x, float y) {
+        Overlay overlay = showing;
+        if (overlay != null) overlay.slideTo(x, y);
+    }
+
+    /**
+     * A finger lifting, from the activity's touch hook: after a slide, the finger that opened the buttons
+     * runs the one it lifts on, or closes them when it lifts off them (#1061).
+     */
+    static void fingerUp(float x, float y) {
+        fingerHeld = false;
+        Overlay overlay = showing;
+        if (overlay != null) overlay.lift(x, y);
+    }
+
+    /** A second finger or a gesture taken away: a slide ends with nothing run, and the buttons stay for a tap. */
+    static void fingerCancelled() {
+        fingerHeld = false;
+        Overlay overlay = showing;
+        if (overlay != null) overlay.endSlide();
     }
 
     /**
@@ -414,7 +471,8 @@ public final class LongPressButtons {
 
     /**
      * Puts the buttons over [activity] around ([x], [y]) in screen pixels, the middle of the screen
-     * when that's unknown, and pauses the reel under them while they show. [closed] runs once when they
+     * when that's unknown, and pauses the reel under them while they show, its pause and mute icons
+     * hidden. A finger still down from the long press can slide onto one. [closed] runs once when they
      * go, whatever takes them away, and then the reel plays again unless it was paused before.
      */
     @VisibleForTesting
@@ -430,6 +488,8 @@ public final class LongPressButtons {
         overlay.listenForBack(activity);
         overlay.requestFocus();
         overlay.hold(held);
+        overlay.hideIcons(activity);
+        if (fingerHeld) overlay.follow();
         return overlay;
     }
 
@@ -447,6 +507,8 @@ public final class LongPressButtons {
         showing = null;
         downX = Float.NaN;
         downY = Float.NaN;
+        fingerHeld = false;
+        iconIds.clear();
         reel = CONTROLLER;
     }
 
@@ -475,6 +537,26 @@ public final class LongPressButtons {
         private boolean pausedBefore;
         /** How many times the reel was paused again after Instagram started it under the buttons. */
         private int heldAgain;
+        /** Whether the finger that opened these buttons is still down, so it can pick one by sliding (#1061). */
+        private boolean following;
+        /** Whether that finger has slid past the touch slop, which takes its gesture from Instagram's views. */
+        private boolean sliding;
+        /** The button or speed choice under the sliding finger, shown pressed and a little bigger. */
+        @Nullable
+        private View under;
+        /** Instagram's pause and mute icons these buttons hid, each with the clip it had before (#1061). */
+        private final Map<View, Rect> hidden = new HashMap<>();
+        private int[] icons = new int[0];
+        @Nullable
+        private ViewTreeObserver iconWatch;
+        private final ViewTreeObserver.OnPreDrawListener iconLook = () -> {
+            try {
+                if (!done) hideIconsUnder(getRootView());
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.REEL_TAP_AND_VOLUME, "long press icons", failure);
+            }
+            return true;
+        };
 
         Overlay(Activity activity, List<Button> buttons, float x, float y, Runnable closed) {
             super(activity);
@@ -565,6 +647,173 @@ public final class LongPressButtons {
                 HookStatus.threw(FamilyNames.REEL_TAP_AND_VOLUME, "long press button", failure);
             }
             dismiss();
+        }
+
+        /** Follows the finger still down from the long press that opened the buttons, so it can slide onto one (#1061). */
+        void follow() {
+            if (Float.isNaN(x) || Float.isNaN(y)) return;
+            following = true;
+        }
+
+        /**
+         * The following finger moved to the screen point [rawX], [rawY]. Once past the touch slop it slides:
+         * Instagram's views get a cancel for its gesture, so the reels under the buttons don't scroll with
+         * it, and the button under it is marked.
+         */
+        void slideTo(float rawX, float rawY) {
+            if (!following || done) return;
+            if (!sliding) {
+                float slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+                float dx = rawX - x;
+                float dy = rawY - y;
+                if (dx * dx + dy * dy <= slop * slop) return;
+                sliding = true;
+                takeGesture();
+                Logger.printDebug(() -> "Long press buttons: the finger slides over them");
+            }
+            mark(at(rawX, rawY));
+        }
+
+        /**
+         * The following finger lifted at [rawX], [rawY]. After a slide it picks the button or speed choice
+         * under it the way a tap does, or closes the buttons off them, once Instagram is done with the lift,
+         * as a tap's click runs. Lifted with no slide, the buttons stay up for a tap.
+         */
+        void lift(float rawX, float rawY) {
+            boolean slid = following && sliding && !done;
+            View picked = slid ? at(rawX, rawY) : null;
+            endSlide();
+            if (!slid) return;
+            if (picked == null) {
+                Logger.printDebug(() -> "Long press buttons: lifted off them");
+                Utils.runOnMainThread(this::dismiss);
+                return;
+            }
+            Logger.printDebug(() -> "Long press buttons: lifted on a button");
+            Utils.runOnMainThread(() -> {
+                if (!done) picked.performClick();
+            });
+        }
+
+        /** Stops following the finger and unmarks the button under it; the buttons stay up. */
+        void endSlide() {
+            following = false;
+            sliding = false;
+            mark(null);
+        }
+
+        /** Sends Instagram's views a cancel for the sliding finger, so the reels under the buttons don't scroll with it. */
+        private void takeGesture() {
+            Context context = getContext();
+            Window window = context instanceof Activity ? ((Activity) context).getWindow() : null;
+            if (window == null) return;
+            long now = SystemClock.uptimeMillis();
+            MotionEvent cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0f, 0f, 0);
+            try {
+                window.superDispatchTouchEvent(cancel);
+            } finally {
+                cancel.recycle();
+            }
+        }
+
+        /** Marks [view] as the one under the sliding finger, pressed and a little bigger, and unmarks the last one. */
+        private void mark(@Nullable View view) {
+            View last = under;
+            if (view == last) return;
+            under = view;
+            if (last != null) {
+                last.setPressed(false);
+                last.setScaleX(1f);
+                last.setScaleY(1f);
+            }
+            if (view != null) {
+                view.setPressed(true);
+                view.setScaleX(MARKED_SCALE);
+                view.setScaleY(MARKED_SCALE);
+            }
+        }
+
+        /** The speed choice or button at the screen point [rawX], [rawY], by where each is laid out, or null off them. */
+        @Nullable
+        private View at(float rawX, float rawY) {
+            int[] origin = new int[2];
+            getLocationOnScreen(origin);
+            float px = rawX - origin[0];
+            float py = rawY - origin[1];
+            View row = choices;
+            if (row instanceof ViewGroup) {
+                ViewGroup pills = (ViewGroup) row;
+                for (int i = 0; i < pills.getChildCount(); i++) {
+                    View pill = pills.getChildAt(i);
+                    if (inside(pill, px - row.getLeft(), py - row.getTop())) return pill;
+                }
+            }
+            for (View view : buttonViews) {
+                if (inside(view, px, py)) return view;
+            }
+            return null;
+        }
+
+        /** Whether [view] holds the point ([px], [py]) in its parent's pixels. */
+        private static boolean inside(View view, float px, float py) {
+            return view.getWidth() > 0 && px >= view.getLeft() && px < view.getRight() && py >= view.getTop() && py < view.getBottom();
+        }
+
+        /**
+         * Hides Instagram's pause and mute icons under the buttons while they show (#1061): the pause the
+         * buttons make puts them up over the dimmed reel. Each is clipped to nothing, which Instagram's own
+         * fades and visibility changes leave alone, now and before each frame, so one put up later goes too.
+         */
+        void hideIcons(Activity activity) {
+            String pkg = Utils.resourcePackage(activity);
+            int[] found = new int[ICONS.length];
+            int count = 0;
+            for (String name : ICONS) {
+                int id = iconIds.resolve(activity.getResources(), pkg, name, false);
+                if (id != 0) found[count++] = id;
+            }
+            if (count == 0) {
+                Logger.printDebug(() -> "Long press buttons: no pause or mute icon is known, they show as Instagram has them");
+                return;
+            }
+            icons = Arrays.copyOf(found, count);
+            View root = getRootView();
+            hideIconsUnder(root);
+            ViewTreeObserver observer = root.getViewTreeObserver();
+            observer.addOnPreDrawListener(iconLook);
+            iconWatch = observer;
+        }
+
+        private void hideIconsUnder(View view) {
+            if (view == this) return;
+            int id = view.getId();
+            if (id != NO_ID && isIcon(id) && !hidden.containsKey(view)) {
+                hidden.put(view, view.getClipBounds());
+                view.setClipBounds(NOTHING);
+            }
+            if (view instanceof ViewGroup) {
+                ViewGroup group = (ViewGroup) view;
+                for (int i = 0; i < group.getChildCount(); i++) hideIconsUnder(group.getChildAt(i));
+            }
+        }
+
+        private boolean isIcon(int id) {
+            for (int icon : icons) {
+                if (icon == id) return true;
+            }
+            return false;
+        }
+
+        /** Gives Instagram's icons back the clip each had, unless something else changed it since, and stops looking. */
+        private void showIcons() {
+            ViewTreeObserver observer = iconWatch;
+            iconWatch = null;
+            if (observer != null && observer.isAlive()) observer.removeOnPreDrawListener(iconLook);
+            for (Map.Entry<View, Rect> entry : hidden.entrySet()) {
+                View icon = entry.getKey();
+                if (NOTHING.equals(icon.getClipBounds())) icon.setClipBounds(entry.getValue());
+            }
+            hidden.clear();
         }
 
         /** Shows the speed button's choices next to it, or takes them away when they show. */
@@ -825,6 +1074,10 @@ public final class LongPressButtons {
         private void takeOff() {
             done = true;
             if (showing == this) showing = null;
+            following = false;
+            sliding = false;
+            under = null;
+            showIcons();
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backCallback != null && backOwner != null) {
                 try {
                     backOwner.getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((OnBackInvokedCallback) backCallback);

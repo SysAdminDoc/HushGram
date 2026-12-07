@@ -6203,9 +6203,10 @@ public class Settings extends BaseSettings {
 
     /**
      * A long press on a reel shows the rows of Instagram's long press sheet as round buttons around the finger, and a
-     * tap off them or Back closes them (#943, {@link app.hushgram.extension.instagram.reels.LongPressButtons}). The reel
-     * holds still while they show and plays again when they close, unless it was paused before. A sheet with more than
-     * the buttons can show opens as before. Off to start.
+     * tap off them or Back closes them (#943, {@link app.hushgram.extension.instagram.reels.LongPressButtons}). The
+     * finger can also slide onto one and lift to pick it, or lift off them to close them (#1061). The reel holds still
+     * while they show, its pause and mute icons hidden, and plays again when they close, unless it was paused before.
+     * A sheet with more than the buttons can show opens as before. Off to start.
      */
     public static final BooleanSetting REEL_LONG_PRESS_BUTTONS =
             new BooleanSetting("hushgram_reel_long_press_buttons", FALSE);

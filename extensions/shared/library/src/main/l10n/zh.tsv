@@ -2865,7 +2865,7 @@ A tap on a playing reel shows a pause button and the reel keeps playing. Tap the
 # context: Reels settings: a switch, a long press on a reel shows round buttons around the finger in place of Instagram's long press menu (#943)
 Floating buttons on a long press	长按时显示浮动按钮
 # context: Summary of Floating buttons on a long press; the menu is the one Instagram shows on a long press on a reel, Back is the phone's Back (#943)
-A long press on a reel pauses it and shows round buttons around your finger instead of Instagram's menu. Tap one to use it. Tap anywhere else or press Back to close them. When they close, the reel plays again, unless you'd paused it before. A menu with more than the buttons can show opens as before.	长按 Reel 会暂停播放，并在手指周围显示圆形按钮，取代 Instagram 的菜单。点击其中一个即可使用。点击其他地方或按返回键即可关闭。按钮关闭后 Reel 会继续播放，除非你之前已经暂停了它。菜单内容多于按钮所能显示时，会照常打开菜单.
+A long press on a reel pauses it and shows round buttons around your finger instead of Instagram's menu. Tap one to use it, or keep holding, slide onto one and let go. Tap anywhere else or press Back to close them, or slide off them before you let go. When they close, the reel plays again, unless you'd paused it before. A menu with more than the buttons can show opens as before.	长按 Reel 会暂停播放，并在手指周围显示圆形按钮，取代 Instagram 的菜单。点击其中一个即可使用，或按住不放、滑到其中一个再松开。点击其他地方或按返回键即可关闭，也可以先滑离按钮再松开。按钮关闭后 Reel 会继续播放，除非你之前已经暂停了它。菜单内容多于按钮所能显示时，会照常打开菜单.
 # context: Item in Items in the three-dot menus under Feed: Instagram's Report row in the menus behind the three dots (#697)
 Report	举报
 # context: Item in Items in the three-dot menus under Feed: Instagram's Unfollow row (#697)
