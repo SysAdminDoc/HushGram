@@ -106,7 +106,7 @@ public final class ReelSoundButton {
             Object icon = null;
             if (drawable != null) {
                 // The last icon over More is the one that makes up the margin More takes back.
-                long under = aboveMore && !ReelBlockButton.shows(column) && !ReelNotInterestedButton.shows(column)
+                long under = aboveMore && !ReelBlockButton.shows(column) && !ReelInterestedButton.shows(column) && !ReelNotInterestedButton.shows(column)
                         && !ReelDownloadButton.shows(column) ? ReelDownloadButton.underAboveMore(column, context, margin) : margin;
                 icon = ReelColumnFit.icon(drawable, L10n.t(context, "Hide this sound"), new Click(column), size, under);
             }

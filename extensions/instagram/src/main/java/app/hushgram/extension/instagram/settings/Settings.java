@@ -6101,6 +6101,12 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_reel_not_interested_button", FALSE);
 
     /**
+     * An Interested icon in the column beside a reel, just above Not interested (#1002), so one tap
+     * runs what Interested in the reel's menu runs. Starts off, so the column stays Instagram's own.
+     */
+    public static final BooleanSetting REEL_INTERESTED_BUTTON = new BooleanSetting("hushgram_reel_interested_button", FALSE);
+
+    /**
      * A Block icon in the column beside a reel (#191). A tap opens Instagram's own block sheet for
      * the reel's owner, confirm included, so nothing is blocked by the tap alone. Starts off, so the
      * column stays Instagram's own.

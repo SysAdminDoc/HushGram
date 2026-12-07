@@ -2120,8 +2120,14 @@ once-call Lapp/hushgram/extension/instagram/download/ReelNotInterestedButton;->o
 once-call Lapp/hushgram/extension/instagram/download/ReelNotInterestedButton;->litho(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b57
 once-call Lapp/hushgram/extension/instagram/download/ReelNotInterestedButton;->lithoAboveMore(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b57
 once-call Lapp/hushgram/extension/instagram/download/ReelNotInterestedButton;->remember(Ljava/lang/Object;Ljava/lang/Object;)Z in instance (*Lcom/instagram/clips/intf/ClipsViewerConfig;*LX/*;Z)V class-holding Lcom/instagram/feed/media/mediaoption/MediaOption$Option;->SEE_FEWER:Lcom/instagram/feed/media/mediaoption/MediaOption$Option;
-# The Block button beside a reel (#191) goes in front of each Not interested block, so the same
-# counts hold for its on(), litho() and lithoAboveMore().
+# The Interested button beside a reel (#1002) goes in front of each Not interested block, so the same
+# counts hold for its on(), litho() and lithoAboveMore(). Its run is a copy of Not interested the
+# patch adds to the delegate, which reads SEE_MORE where Not interested reads SEE_FEWER.
+once-call Lapp/hushgram/extension/instagram/download/ReelInterestedButton;->on()Z in instance (L*;)L*; sites 2 holding const:0x7f0b3b57
+once-call Lapp/hushgram/extension/instagram/download/ReelInterestedButton;->litho(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b57
+once-call Lapp/hushgram/extension/instagram/download/ReelInterestedButton;->lithoAboveMore(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b57
+# The Block button beside a reel (#191) goes in front of each Interested block, or each Not
+# interested block without it, so the same counts hold for its on(), litho() and lithoAboveMore().
 once-call Lapp/hushgram/extension/instagram/download/ReelBlockButton;->on()Z in instance (L*;)L*; sites 2 holding const:0x7f0b3b57
 once-call Lapp/hushgram/extension/instagram/download/ReelBlockButton;->litho(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b57
 once-call Lapp/hushgram/extension/instagram/download/ReelBlockButton;->lithoAboveMore(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b57

@@ -258,7 +258,7 @@ internal fun BytecodePatchContext.findPlayerIconStarts(site: ReelButtonSite, typ
         // Every block skips onto the next one's first instruction, so an icon put in front of anything
         // but the first block would be jumped over whenever the block before it is off (#608).
         while (names(
-                start - ICON_BLOCK, NOT_INTERESTED_ON, BLOCK_ON, SOUND_ON, TEXT_ON, SPEED_ICON_ON, FULL_SCREEN_ICON_ON, MUTE_ICON_ON,
+                start - ICON_BLOCK, NOT_INTERESTED_ON, INTERESTED_ON, BLOCK_ON, SOUND_ON, TEXT_ON, SPEED_ICON_ON, FULL_SCREEN_ICON_ON, MUTE_ICON_ON,
                 PLAY_PAUSE_ICON_ON,
             )
         ) {

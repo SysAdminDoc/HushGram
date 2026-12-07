@@ -3825,3 +3825,7 @@ Reels and videos from your hidden accounts still show in Home, and their photos 
 Keep hidden accounts' photos and carousels	Mantener las fotos y carruseles de las cuentas ocultas
 # context: Feed: help for Keep hidden accounts' photos and carousels (#1056)
 Photos and carousels from your hidden accounts still show in Home, and their reels and videos stay hidden. Pull down on Home to refresh after changing it.	Las fotos y carruseles de tus cuentas ocultas siguen apareciendo en Inicio, y sus reels y videos siguen ocultos. Desliza Inicio hacia abajo para actualizar después de cambiarlo.
+# context: Reels: switch for an Interested icon in the column beside a reel, above Not interested (#1002)
+Interested button on reels	Botón Me interesa en los reels
+# context: Reels: help for Interested button on reels (#1002); Interested is the reel menu's own row
+Puts an Interested icon above Not interested beside a reel, so one tap does what Interested in its menu does.	Pone un icono de Me interesa encima de No me interesa junto a un reel, así un toque hace lo mismo que Me interesa en su menú.

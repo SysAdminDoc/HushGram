@@ -150,6 +150,7 @@ public final class Sketches {
         toggle("hushgram_hide_reel_save_button", ReelSketches::hideSaveButton);
         toggle("hushgram_hide_reel_more_button", ReelSketches::hideMoreButton);
         toggle("hushgram_reel_buttons_in_a_row", ReelSketches::buttonsInARow);
+        toggle("hushgram_reel_interested_button", ReelSketches::iconOverMore);
         // Reels: how a reel fits the screen.
         toggle("hushgram_fill_reel_screen", ReelSketches::fillTheScreen);
         toggle("hushgram_fit_reel_screen", ReelSketches::showWholeReel);

@@ -3825,3 +3825,7 @@ Reels and videos from your hidden accounts still show in Home, and their photos 
 Keep hidden accounts' photos and carousels	Gizli hesapların fotoğraflarını ve çoklu gönderilerini tut
 # context: Feed: help for Keep hidden accounts' photos and carousels (#1056)
 Photos and carousels from your hidden accounts still show in Home, and their reels and videos stay hidden. Pull down on Home to refresh after changing it.	Gizli hesaplarının fotoğrafları ve çoklu gönderileri Ana Sayfa'da görünmeye devam eder, reels'leri ve videoları gizli kalır. Değiştirdikten sonra yenilemek için Ana Sayfa'yı aşağı çek.
+# context: Reels: switch for an Interested icon in the column beside a reel, above Not interested (#1002)
+Interested button on reels	Reels'te İlgileniyorum düğmesi
+# context: Reels: help for Interested button on reels (#1002); Interested is the reel menu's own row
+Puts an Interested icon above Not interested beside a reel, so one tap does what Interested in its menu does.	Bir reel'in yanında İlgilenmiyorum'un üstüne İlgileniyorum simgesi koyar, böylece tek dokunuş menüsündeki İlgileniyorum ile aynı işi yapar.

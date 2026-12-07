@@ -3828,3 +3828,7 @@ Reels and videos from your hidden accounts still show in Home, and their photos 
 Keep hidden accounts' photos and carousels	保留隐藏账户的照片和轮播帖子
 # context: Feed: help for Keep hidden accounts' photos and carousels (#1056)
 Photos and carousels from your hidden accounts still show in Home, and their reels and videos stay hidden. Pull down on Home to refresh after changing it.	隐藏账户的照片和轮播帖子仍会出现在首页，它们的 Reels 和视频仍保持隐藏。变更后请下拉刷新首页。
+# context: Reels: switch for an Interested icon in the column beside a reel, above Not interested (#1002)
+Interested button on reels	Reels 的感兴趣按钮
+# context: Reels: help for Interested button on reels (#1002); Interested is the reel menu's own row
+Puts an Interested icon above Not interested beside a reel, so one tap does what Interested in its menu does.	在 Reel 旁的不感兴趣上方加入感兴趣图标，点击即可运行与菜单中“感兴趣”相同的操作。

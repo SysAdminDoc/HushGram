@@ -244,7 +244,7 @@ public final class ReelSpeedButton {
                 }
                 // The last icon over More is the one that makes up the margin More takes back.
                 long under = aboveMore && !ReelTextButton.shows(column) && !ReelSoundButton.shows(column)
-                        && !ReelBlockButton.shows(column) && !ReelNotInterestedButton.shows(column)
+                        && !ReelBlockButton.shows(column) && !ReelInterestedButton.shows(column) && !ReelNotInterestedButton.shows(column)
                         && !ReelDownloadButton.shows(column)
                         ? ReelDownloadButton.underAboveMore(column, context, margin) : margin;
                 CharSequence description = description(context, speed.playing());

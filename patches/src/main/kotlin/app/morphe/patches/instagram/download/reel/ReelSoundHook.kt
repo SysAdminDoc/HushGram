@@ -98,7 +98,7 @@ internal fun BytecodePatchContext.findSoundStarts(site: ReelButtonSite): List<Pa
     }
     return site.sites.sortedBy { it.at }.zip(downloads).map { (place, download) ->
         var start = download
-        while (names(start - ICON_BLOCK, NOT_INTERESTED_ON, BLOCK_ON)) start -= ICON_BLOCK
+        while (names(start - ICON_BLOCK, NOT_INTERESTED_ON, INTERESTED_ON, BLOCK_ON)) start -= ICON_BLOCK
         place to start
     }
 }

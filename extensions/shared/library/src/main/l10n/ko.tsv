@@ -3824,3 +3824,7 @@ Reels and videos from your hidden accounts still show in Home, and their photos 
 Keep hidden accounts' photos and carousels	숨긴 계정의 사진과 캐러셀은 표시
 # context: Feed: help for Keep hidden accounts' photos and carousels (#1056)
 Photos and carousels from your hidden accounts still show in Home, and their reels and videos stay hidden. Pull down on Home to refresh after changing it.	숨긴 계정의 사진과 캐러셀은 홈에 계속 보이고, 릴스와 동영상은 계속 숨겨집니다. 바꾼 뒤에는 홈을 아래로 당겨 새로고침하세요.
+# context: Reels: switch for an Interested icon in the column beside a reel, above Not interested (#1002)
+Interested button on reels	릴스 관심 있음 버튼
+# context: Reels: help for Interested button on reels (#1002); Interested is the reel menu's own row
+Puts an Interested icon above Not interested beside a reel, so one tap does what Interested in its menu does.	릴스 옆 관심 없음 위에 관심 있음 아이콘을 두어, 한 번 탭하면 메뉴의 관심 있음과 같은 일을 합니다.

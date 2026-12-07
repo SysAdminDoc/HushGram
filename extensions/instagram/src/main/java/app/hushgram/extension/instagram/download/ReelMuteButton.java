@@ -148,7 +148,7 @@ public final class ReelMuteButton {
                 long under = aboveMore && !ReelFullScreenButton.shows(column) && !ReelSpeedButton.shows(column)
                         && !ReelTextButton.shows(column)
                         && !ReelSoundButton.shows(column) && !ReelBlockButton.shows(column)
-                        && !ReelNotInterestedButton.shows(column) && !ReelDownloadButton.shows(column)
+                        && !ReelInterestedButton.shows(column) && !ReelNotInterestedButton.shows(column) && !ReelDownloadButton.shows(column)
                         ? ReelDownloadButton.underAboveMore(column, context, margin) : margin;
                 icon = ReelColumnFit.icon(ReelNotInterestedButton.centered(context.getResources(), speaker),
                         L10n.t(context, "Sound"), new Click(), size, under);

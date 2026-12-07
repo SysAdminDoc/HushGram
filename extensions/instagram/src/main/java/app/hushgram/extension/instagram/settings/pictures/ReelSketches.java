@@ -174,6 +174,23 @@ final class ReelSketches {
         withoutButton(p, MORE, on);
     }
 
+    /** The column as Instagram has it, then with a new icon in the accent over More, the ones above moving up. */
+    static void iconOverMore(Phone p, boolean on) {
+        video(p);
+        author(p, BASE - 6);
+        p.text(4, BASE, 50, p.line);
+        float middle = BASE - 13;
+        for (int button = BUTTONS - 1; button >= 0; button--) {
+            button(p, button, 77, middle, p.line);
+            middle -= STEP;
+            if (button == MORE && on) {
+                p.circle(77, middle - 1.2f, ROUND, p.accent);
+                middle -= STEP;
+            }
+        }
+        bars(p);
+    }
+
     /** The column of buttons beside the reel in the accent, then the same buttons in a row after the name. */
     static void buttonsInARow(Phone p, boolean on) {
         video(p);

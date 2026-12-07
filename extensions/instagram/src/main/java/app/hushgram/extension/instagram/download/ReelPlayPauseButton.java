@@ -160,7 +160,7 @@ public final class ReelPlayPauseButton {
                 long under = aboveMore && ReelViewCount.lastBuilt() == null && !ReelMuteButton.shows(column)
                         && !ReelFullScreenButton.shows(column) && !ReelSpeedButton.shows(column) && !ReelTextButton.shows(column)
                         && !ReelSoundButton.shows(column) && !ReelBlockButton.shows(column)
-                        && !ReelNotInterestedButton.shows(column) && !ReelDownloadButton.shows(column)
+                        && !ReelInterestedButton.shows(column) && !ReelNotInterestedButton.shows(column) && !ReelDownloadButton.shows(column)
                         ? ReelDownloadButton.underAboveMore(column, context, margin) : margin;
                 icon = ReelColumnFit.icon(ReelNotInterestedButton.centered(context.getResources(), toggle),
                         new Spoken(L10n.t(context, "Pause"), L10n.t(context, "Play")), new Click(), size, under);

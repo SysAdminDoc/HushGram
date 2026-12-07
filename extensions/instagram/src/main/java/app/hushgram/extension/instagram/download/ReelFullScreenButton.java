@@ -98,7 +98,7 @@ public final class ReelFullScreenButton {
                 // The last icon over More is the one that makes up the margin More takes back.
                 long under = aboveMore && !ReelSpeedButton.shows(column) && !ReelTextButton.shows(column)
                         && !ReelSoundButton.shows(column) && !ReelBlockButton.shows(column)
-                        && !ReelNotInterestedButton.shows(column) && !ReelDownloadButton.shows(column)
+                        && !ReelInterestedButton.shows(column) && !ReelNotInterestedButton.shows(column) && !ReelDownloadButton.shows(column)
                         ? ReelDownloadButton.underAboveMore(column, context, margin) : margin;
                 icon = ReelColumnFit.icon(drawable, L10n.t(context, "Full screen"), new Click(column), size, under);
             }

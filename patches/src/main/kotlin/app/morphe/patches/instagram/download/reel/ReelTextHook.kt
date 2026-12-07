@@ -57,7 +57,7 @@ internal fun BytecodePatchContext.findTextStarts(site: ReelButtonSite): List<Pai
     }
     return site.sites.sortedBy { it.at }.zip(downloads).map { (place, download) ->
         var start = download
-        while (names(start - ICON_BLOCK, NOT_INTERESTED_ON, BLOCK_ON, SOUND_ON)) start -= ICON_BLOCK
+        while (names(start - ICON_BLOCK, NOT_INTERESTED_ON, INTERESTED_ON, BLOCK_ON, SOUND_ON)) start -= ICON_BLOCK
         place to start
     }
 }

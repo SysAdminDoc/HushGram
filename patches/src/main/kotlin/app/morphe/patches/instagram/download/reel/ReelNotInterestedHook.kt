@@ -22,11 +22,14 @@ import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 
 private const val NI_PATCH = "Download any reel"
@@ -89,17 +92,22 @@ private fun methodReference(method: Method) =
 
 /**
  * Adds the Not interested button beside a reel (#191) next to the Download one when both columns
- * are as this patch knows them, then the Block button in front of it, which borrows its delegate.
- * Each is a step of its own: a build where one doesn't fit gets a warning and keeps Download any
- * reel and the Download button without it, and without the Block button when Not interested is the
- * one that doesn't fit.
+ * are as this patch knows them, then the Interested button in front of it (#1002) and the Block
+ * button in front of that, which both borrow its delegate. Each is a step of its own: a build where
+ * one doesn't fit gets a warning and keeps Download any reel and the Download button without it, and
+ * without the Interested and Block buttons when Not interested is the one that doesn't fit.
  */
 internal fun BytecodePatchContext.addNotInterestedButtonWhereItFits(site: ReelButtonSite) {
     val found = try {
         findNotInterestedSite(site).also { addNotInterestedButton(site, it) }
     } catch (unknown: PatchException) {
-        patchLog.warning("${unknown.message}. $NI_PATCH goes in without the Not interested or Block buttons beside a reel.")
+        patchLog.warning("${unknown.message}. $NI_PATCH goes in without the Not interested, Interested or Block buttons beside a reel.")
         return
+    }
+    try {
+        addInterestedButton(site, found, findInterestedSite(site, found))
+    } catch (unknown: PatchException) {
+        patchLog.warning("${unknown.message}. $NI_PATCH goes in without the Interested button beside a reel.")
     }
     try {
         addBlockButton(site, found, findBlockSite(found))
@@ -298,5 +306,122 @@ internal fun rewriteStub(bridges: MutableClass, stub: MutableMethod, locals: Int
             stub.definingClass, stub.name, stub.parameters, stub.returnType, stub.accessFlags, stub.annotations,
             stub.hiddenApiRestrictions, ImmutableMethodImplementation(locals + parameters, emptyList(), null, null),
         ).toMutable().apply { addInstructions(0, body) },
+    )
+}
+
+internal const val INTERESTED_TYPE = "$EXTENSION_PACKAGE/download/ReelInterestedButton;"
+internal const val INTERESTED_ON = "$INTERESTED_TYPE->on()Z"
+internal const val INTERESTED_LITHO = "$INTERESTED_TYPE->litho(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object;"
+internal const val INTERESTED_LITHO_ABOVE_MORE =
+    "$INTERESTED_TYPE->lithoAboveMore(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object;"
+
+/** The option the reel menu's own Interested row sends, where its Not interested row sends [SEE_FEWER]. */
+internal const val SEE_MORE = "SEE_MORE"
+
+/** The name of the delegate's copy of Not interested that sends [SEE_MORE], which the Interested icon runs. */
+internal const val INTERESTED_RUN = "hushgramInterested"
+
+/**
+ * What the Interested icon beside a reel (#1002) needs: [at], the one option read of the delegate's
+ * Not interested, a read of [SEE_FEWER] into v[register], and [run], the copy of Not interested
+ * reading [SEE_MORE] there instead, which is the reel menu's Interested.
+ */
+internal class InterestedSite(val at: Int, val register: Int, val run: MethodReference)
+
+private fun refuseInterested(detail: String): Nothing = throw PatchException("$NI_PATCH, the Interested button beside a reel: $detail")
+
+/**
+ * Finds what [addInterestedButton] needs, with [found]'s Not interested in place. Instagram's reel menu
+ * runs Interested exactly as it runs Not interested (the menu controller is handed the reel's item and
+ * state, then the option), with [SEE_MORE] for [SEE_FEWER], so Not interested's one option read is
+ * the one difference. Fails naming what it didn't find, before anything changes.
+ */
+internal fun BytecodePatchContext.findInterestedSite(site: ReelButtonSite, found: NotInterestedSite): InterestedSite {
+    val bridges = classDefByOrNull(INTERESTED_TYPE) ?: refuseInterested("$INTERESTED_TYPE is missing")
+    if (bridges.methods.none {
+            it.name == "interestedRun" && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == NI_OBJECT &&
+                it.parameterNames() == listOf(NI_OBJECT, NI_OBJECT, NI_OBJECT)
+        }
+    ) {
+        refuseInterested("$INTERESTED_TYPE has no static interestedRun(Object, Object, Object)")
+    }
+    val option = classDefByOrNull(OPTION) ?: refuseInterested("$OPTION is missing")
+    if (option.fields.none { it.name == SEE_MORE && it.type == OPTION && AccessFlags.STATIC.isSet(it.accessFlags) }) {
+        refuseInterested("$OPTION has no $SEE_MORE")
+    }
+    val delegate = classDefByOrNull(found.delegate) ?: refuseInterested("the delegate ${found.delegate} is missing")
+    if (delegate.methods.any { it.name == INTERESTED_RUN }) refuseInterested("${found.delegate} already has $INTERESTED_RUN")
+    val parameters = found.run.parameterTypes.map(CharSequence::toString)
+    val run = delegate.methods.singleOrNull { it.name == found.run.name && it.parameterNames() == parameters && it.returnType == "V" }
+        ?: refuseInterested("${found.run} is missing")
+    val code = run.readOnly().implementation?.instructions?.toList() ?: refuseInterested("${found.run} has no body")
+    val reads = code.indices.filter { at ->
+        code[at].opcode == Opcode.SGET_OBJECT && ((code[at] as ReferenceInstruction).reference as FieldReference).definingClass == OPTION
+    }
+    val at = reads.singleOrNull() ?: refuseInterested("expected ${found.run} to read one option, found ${reads.size}")
+    if (((code[at] as ReferenceInstruction).reference as FieldReference).name != SEE_FEWER) {
+        refuseInterested("the option ${found.run} reads isn't $SEE_FEWER")
+    }
+    findPlayerIconStarts(site, INTERESTED_TYPE, "Interested")
+    return InterestedSite(at, (code[at] as OneRegisterInstruction).registerA, ImmutableMethodReference(found.delegate, INTERESTED_RUN, parameters, "V"))
+}
+
+/**
+ * Right in front of the Not interested icon's block at each of [site]'s places, the Interested icon's
+ * block, the way the other icons join the column. The delegate gains [interested]'s copy of Not
+ * interested that sends [SEE_MORE], and the bridge the extension runs it through is written.
+ */
+internal fun BytecodePatchContext.addInterestedButton(site: ReelButtonSite, found: NotInterestedSite, interested: InterestedSite) {
+    val render = mutableClassDefBy(site.column).methods.single {
+        it.name == site.render.name && it.parameterNames() == site.render.parameterTypes.map(CharSequence::toString) &&
+            it.returnType == site.render.returnType
+    }
+    // Everything that can refuse is checked before anything changes.
+    val starts = findPlayerIconStarts(site, INTERESTED_TYPE, "Interested")
+    for ((_, start) in starts) {
+        val first = render.implementation?.instructions?.elementAtOrNull(start)
+        if ((first as? ReferenceInstruction)?.reference.toString() != NOT_INTERESTED_ON) {
+            refuseInterested("the Not interested button's block isn't the first at $start")
+        }
+    }
+    val bridges = mutableClassDefBy(INTERESTED_TYPE)
+    val runOf = bridges.methods.single {
+        it.name == "interestedRun" && AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterNames() == listOf(NI_OBJECT, NI_OBJECT, NI_OBJECT)
+    }
+    val delegate = mutableClassDefBy(found.delegate)
+    val stock = ImmutableMethod.of(
+        delegate.methods.single {
+            it.name == found.run.name && it.parameterNames() == found.run.parameterTypes.map(CharSequence::toString) && it.returnType == "V"
+        }.readOnly(),
+    )
+    val body = stock.implementation ?: refuseInterested("${found.run} has no body")
+    val code = body.instructions.toList()
+    val read = (code.getOrNull(interested.at) as? ReferenceInstruction)?.reference as? FieldReference
+    if (code[interested.at].opcode != Opcode.SGET_OBJECT || read?.definingClass != OPTION || read.name != SEE_FEWER) {
+        refuseInterested("${found.run} no longer reads $SEE_FEWER at ${interested.at}")
+    }
+
+    addPlayerIcons(site, starts, INTERESTED_ON, INTERESTED_LITHO, INTERESTED_LITHO_ABOVE_MORE)
+    // The same body, the same size: one sget-object for another, so every branch still lands where it did.
+    val swapped = code.mapIndexed { index, instruction ->
+        if (index == interested.at) ImmutableInstruction21c(Opcode.SGET_OBJECT, interested.register, ImmutableFieldReference(OPTION, SEE_MORE, OPTION))
+        else instruction
+    }
+    delegate.methods.add(
+        ImmutableMethod(
+            found.delegate, INTERESTED_RUN, stock.parameters, "V", stock.accessFlags, emptySet(), emptySet(),
+            ImmutableMethodImplementation(body.registerCount, swapped, body.tryBlocks, null),
+        ).toMutable(),
+    )
+    rewriteStub(
+        bridges, runOf, 0,
+        """
+            check-cast p0, ${found.delegate}
+            check-cast p1, ${found.itemType}
+            check-cast p2, ${found.stateType}
+            invoke-virtual { p0, p1, p2 }, ${interested.run}
+            const/4 p0, 0x0
+            return-object p0
+        """,
     )
 }

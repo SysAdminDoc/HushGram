@@ -565,6 +565,9 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.REEL_NOT_INTERESTED_BUTTON, L10n.t("Not interested button on reels"),
                     L10n.t("Puts a Not interested icon beside a reel, so one tap does what Not interested in its "
                             + "menu does.")));
+            reels.add(toggle(context, Settings.REEL_INTERESTED_BUTTON, L10n.t("Interested button on reels"),
+                    L10n.t("Puts an Interested icon above Not interested beside a reel, so one tap does what "
+                            + "Interested in its menu does.")));
             reels.add(toggle(context, Settings.REEL_BLOCK_BUTTON, L10n.t("Block button on reels"),
                     L10n.t("Puts a Block icon beside someone else's reel. A tap opens Instagram's own block "
                             + "screen for that account, so you still confirm it there.")));
