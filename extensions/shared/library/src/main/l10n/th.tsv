@@ -1153,8 +1153,8 @@ Takes the Saved bookmark off the top of the Search tab. Restart Instagram after 
 Battery	แบตเตอรี่
 Stop the background heartbeat	หยุดสัญญาณชีพในเบื้องหลัง
 Instagram wakes your phone every minute or two, screen off included, only to note that it is still running. This stops that. Messages, notifications and everything you see are unaffected.	Instagram ปลุกโทรศัพท์ของคุณทุกหนึ่งถึงสองนาที แม้กระทั่งในขณะปิดหน้าจอ เพียงเพื่อบันทึกว่าแอปยังคงทำงานอยู่ การตั้งค่านี้จะหยุดการทำงานดังกล่าว โดยข้อความ การแจ้งเตือน และทุกสิ่งที่คุณเห็นจะไม่ได้รับผลกระทบ
-Stop the analytics upload alarm	หยุดการแจ้งเตือนการอัปโหลดข้อมูลวิเคราะห์
-Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.	Instagram ตั้งการปลุกเพื่อปลุกโทรศัพท์ของคุณและส่งข้อมูลการใช้งานในอีกห้านาทีต่อมา การตั้งค่านี้จะหยุดการปลุกดังกล่าว โดยข้อมูลจะถูกส่งในครั้งต่อไปที่คุณใช้แอป
+Skip the upload wake-up	ข้ามการปลุกเครื่องเพื่ออัปโหลด
+Instagram sets an alarm that wakes your phone five minutes later to send its usage events. This skips that wake-up only. Instagram still sends the same events the next time you use the app.	Instagram ตั้งการปลุกที่ปลุกโทรศัพท์ของคุณในอีกห้านาทีต่อมาเพื่อส่งข้อมูลการใช้งาน การตั้งค่านี้ข้ามเฉพาะการปลุกนั้น Instagram ยังคงส่งข้อมูลเดิมในครั้งต่อไปที่คุณใช้แอป
 Haptic style	รูปแบบการสั่นตอบสนอง
 Short tick	สั่นกระตุกสั้น
 System tick	สั่นตามระบบ

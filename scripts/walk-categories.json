@@ -889,7 +889,7 @@
           }
         },
         {
-          "title": "Stop the analytics upload alarm",
+          "title": "Skip the upload wake-up",
           "when": {
             "op": "any",
             "patches": [

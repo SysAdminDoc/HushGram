@@ -29,9 +29,9 @@ final class BatteryCategory {
                     L10n.t("Instagram wakes your phone every minute or two, screen off included, only to note that it "
                             + "is still running. This stops that. Messages, notifications and everything you see are "
                             + "unaffected.")));
-            battery.addPreference(toggle(context, Settings.STOP_UPLOAD_ALARM, L10n.t("Stop the analytics upload alarm"),
-                    L10n.t("Instagram sets an alarm to wake your phone and send its usage events five minutes later. "
-                            + "This stops that alarm. The events go the next time you use the app.")));
+            battery.addPreference(toggle(context, Settings.STOP_UPLOAD_ALARM, L10n.t("Skip the upload wake-up"),
+                    L10n.t("Instagram sets an alarm that wakes your phone five minutes later to send its usage events. "
+                            + "This skips that wake-up only. Instagram still sends the same events the next time you use the app.")));
             battery.addPreference(toggle(context, Settings.STOP_BACKGROUND_FETCH, L10n.t("Stop background feed refresh"),
                     L10n.t("About every half hour, Instagram wakes your phone to download your feed ahead of time. "
                             + "This stops that. The feed loads when you open the app instead, and messages and "

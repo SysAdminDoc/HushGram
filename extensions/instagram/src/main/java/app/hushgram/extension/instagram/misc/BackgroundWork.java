@@ -96,8 +96,8 @@ public final class BackgroundWork {
 
     /** Stop the background heartbeat: an alarm Instagram didn't set. */
     public static final Source HEARTBEAT_ALARM = new Source("heartbeat_alarm", "Heartbeat alarm", true);
-    /** Stop the analytics upload alarm: an alarm Instagram didn't set. */
-    public static final Source UPLOAD_ALARM = new Source("upload_alarm", "Analytics upload alarm", true);
+    /** Skip the upload wake-up: an alarm Instagram didn't set. */
+    public static final Source UPLOAD_ALARM = new Source("upload_alarm", "Upload wake-up alarm", true);
     /** Stop background feed refresh: a queueing it stopped, or a queued job it ended at its start. */
     public static final Source BACKGROUND_FETCH = new Source("background_fetch", "Background feed refresh", true);
     /** Stop background photo scans, the same way. */

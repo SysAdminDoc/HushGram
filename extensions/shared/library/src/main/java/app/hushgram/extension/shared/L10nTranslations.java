@@ -2614,8 +2614,8 @@ public final class L10nTranslations {
                     "\u062a\u062e\u062a\u0627\u0631 Instagram \u0627\u0644\u062c\u0648\u062f\u0629 \u0623\u062b\u0646\u0627\u0621 \u062a\u0634\u063a\u064a\u0644 \u0643\u0644 \u0641\u064a\u062f\u064a\u0648 \u0628\u062d\u0633\u0628 \u0627\u062a\u0635\u0627\u0644\u0643.");
             table.put("Instagram picks the tab bar for your account, and it can switch between the two on its own.",
                     "\u062a\u062e\u062a\u0627\u0631 Instagram \u0634\u0631\u064a\u0637 \u0627\u0644\u062a\u0628\u0648\u064a\u0628\u0627\u062a \u0627\u0644\u0645\u0646\u0627\u0633\u0628 \u0644\u062d\u0633\u0627\u0628\u0643\u060c \u0648\u0642\u062f \u064a\u062a\u0628\u062f\u0644 \u0628\u064a\u0646 \u0627\u0644\u0627\u062b\u0646\u064a\u0646 \u0645\u0646 \u062a\u0644\u0642\u0627\u0621 \u0646\u0641\u0633\u0647.");
-            table.put("Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.",
-                    "\u062a\u0636\u0628\u0637 Instagram \u0645\u0646\u0628\u0647\u064b\u0627 \u0644\u0625\u064a\u0642\u0627\u0638 \u0647\u0627\u062a\u0641\u0643 \u0648\u0625\u0631\u0633\u0627\u0644 \u0623\u062d\u062f\u0627\u062b \u0627\u0644\u0627\u0633\u062a\u062e\u062f\u0627\u0645 \u0628\u0639\u062f \u062e\u0645\u0633 \u062f\u0642\u0627\u0626\u0642. \u0647\u0630\u0627 \u0627\u0644\u062e\u064a\u0627\u0631 \u064a\u0648\u0642\u0641 \u0630\u0644\u0643 \u0627\u0644\u0645\u0646\u0628\u0647. \u0633\u062a\u064f\u0631\u0633\u0644 \u0627\u0644\u0623\u062d\u062f\u0627\u062b \u0641\u064a \u0627\u0644\u0645\u0631\u0629 \u0627\u0644\u0642\u0627\u062f\u0645\u0629 \u0627\u0644\u062a\u064a \u062a\u0633\u062a\u062e\u062f\u0645 \u0641\u064a\u0647\u0627 \u0627\u0644\u062a\u0637\u0628\u064a\u0642.");
+            table.put("Instagram sets an alarm that wakes your phone five minutes later to send its usage events. This skips that wake-up only. Instagram still sends the same events the next time you use the app.",
+                    "\u062a\u0636\u0628\u0637 Instagram \u0645\u0646\u0628\u0647\u064b\u0627 \u064a\u0648\u0642\u0638 \u0647\u0627\u062a\u0641\u0643 \u0628\u0639\u062f \u062e\u0645\u0633 \u062f\u0642\u0627\u0626\u0642 \u0644\u0625\u0631\u0633\u0627\u0644 \u0623\u062d\u062f\u0627\u062b \u0627\u0644\u0627\u0633\u062a\u062e\u062f\u0627\u0645. \u0647\u0630\u0627 \u0627\u0644\u062e\u064a\u0627\u0631 \u064a\u062a\u062e\u0637\u0649 \u0630\u0644\u0643 \u0627\u0644\u0625\u064a\u0642\u0627\u0638 \u0641\u0642\u0637. \u062a\u0638\u0644 Instagram \u062a\u0631\u0633\u0644 \u0627\u0644\u0623\u062d\u062f\u0627\u062b \u0646\u0641\u0633\u0647\u0627 \u0641\u064a \u0627\u0644\u0645\u0631\u0629 \u0627\u0644\u0642\u0627\u062f\u0645\u0629 \u0627\u0644\u062a\u064a \u062a\u0633\u062a\u062e\u062f\u0645 \u0641\u064a\u0647\u0627 \u0627\u0644\u062a\u0637\u0628\u064a\u0642.");
             table.put("Instagram settings page",
                     "\u0635\u0641\u062d\u0629 \u0625\u0639\u062f\u0627\u062f\u0627\u062a Instagram");
             table.put("Instagram stopped loading older messages.",
@@ -4701,6 +4701,8 @@ public final class L10nTranslations {
                     "\u062a\u062e\u0637\u064e\u0651 \u0627\u0644\u0646\u0648\u0627\u0641\u0630 \u0627\u0644\u0645\u0646\u0628\u062b\u0642\u0629 \u0644\u062c\u0647\u0627\u062a \u0627\u0644\u0627\u062a\u0635\u0627\u0644 \u0648\u0627\u0644\u0645\u0648\u0642\u0639");
             table.put("Skip the message after you block someone",
                     "\u062a\u062e\u0637\u064a \u0627\u0644\u0631\u0633\u0627\u0644\u0629 \u0628\u0639\u062f \u062d\u0638\u0631 \u0634\u062e\u0635 \u0645\u0627");
+            table.put("Skip the upload wake-up",
+                    "\u062a\u062e\u0637\u064a \u0625\u064a\u0642\u0627\u0638 \u0627\u0644\u0647\u0627\u062a\u0641 \u0644\u0644\u0631\u0641\u0639");
             table.put("Skip what's already saved",
                     "\u062a\u062e\u0637\u064e\u0651 \u0645\u0627 \u0647\u0648 \u0645\u062d\u0641\u0648\u0638 \u0628\u0627\u0644\u0641\u0639\u0644");
             table.put("Slate",
@@ -4795,11 +4797,11 @@ public final class L10nTranslations {
                     "\u062a\u0628\u0648\u064a\u0628 \u0627\u0644\u0628\u062f\u0627\u064a\u0629");
             table.put("Stay dim when I tap",
                     "\u0627\u0628\u0642 \u062e\u0627\u0641\u062a\u064b\u0627 \u0639\u0646\u062f \u0627\u0644\u0646\u0642\u0631");
-            table.put("Stays in while paused",
-                    "\u064a\u0628\u0642\u0649 \u0638\u0627\u0647\u0631\u064b\u0627 \u0639\u0646\u062f \u0627\u0644\u0625\u064a\u0642\u0627\u0641 \u0627\u0644\u0645\u0624\u0642\u062a");
         }
 
         private static void fill38(Map<String, String> table) {
+            table.put("Stays in while paused",
+                    "\u064a\u0628\u0642\u0649 \u0638\u0627\u0647\u0631\u064b\u0627 \u0639\u0646\u062f \u0627\u0644\u0625\u064a\u0642\u0627\u0641 \u0627\u0644\u0645\u0624\u0642\u062a");
             table.put("Stickers",
                     "\u0627\u0644\u0645\u0644\u0635\u0642\u0627\u062a");
             table.put("Still loading, try again",
@@ -4854,8 +4856,6 @@ public final class L10nTranslations {
                     "\u0625\u064a\u0642\u0627\u0641 \u0627\u0644\u0633\u062d\u0628 \u0644\u0623\u0639\u0644\u0649 \u0644\u0644\u0631\u062f");
             table.put("Stop swiping between tabs",
                     "\u0625\u064a\u0642\u0627\u0641 \u0627\u0644\u0633\u062d\u0628 \u0628\u064a\u0646 \u0627\u0644\u062a\u0628\u0648\u064a\u0628\u0627\u062a");
-            table.put("Stop the analytics upload alarm",
-                    "\u0625\u064a\u0642\u0627\u0641 \u062a\u0646\u0628\u064a\u0647 \u0631\u0641\u0639 \u0627\u0644\u062a\u062d\u0644\u064a\u0644\u0627\u062a");
             table.put("Stop the background heartbeat",
                     "\u0625\u064a\u0642\u0627\u0641 \u0627\u0644\u0646\u0628\u0636\u0629 \u0641\u064a \u0627\u0644\u062e\u0644\u0641\u064a\u0629");
             table.put("Stop the wait",
@@ -8712,8 +8712,8 @@ public final class L10nTranslations {
                     "Instagram w\u00e4hlt die Qualit\u00e4t beim Abspielen jedes Videos passend zu deiner Verbindung.");
             table.put("Instagram picks the tab bar for your account, and it can switch between the two on its own.",
                     "Instagram w\u00e4hlt die Tab-Leiste f\u00fcr dein Konto und kann von selbst zwischen den beiden wechseln.");
-            table.put("Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.",
-                    "Instagram stellt einen Wecker, der dein Handy f\u00fcnf Minuten sp\u00e4ter weckt, um Nutzungsdaten zu senden. Das stoppt diesen Wecker. Die Daten gehen beim n\u00e4chsten \u00d6ffnen der App raus.");
+            table.put("Instagram sets an alarm that wakes your phone five minutes later to send its usage events. This skips that wake-up only. Instagram still sends the same events the next time you use the app.",
+                    "Instagram stellt einen Wecker, der dein Handy f\u00fcnf Minuten sp\u00e4ter weckt, um Nutzungsdaten zu senden. Das \u00fcberspringt nur diesen Weckruf. Instagram sendet dieselben Daten trotzdem beim n\u00e4chsten \u00d6ffnen der App.");
             table.put("Instagram settings page",
                     "Instagram-Einstellungsseite");
             table.put("Instagram stopped loading older messages.",
@@ -10799,6 +10799,8 @@ public final class L10nTranslations {
                     "Kontakt- und Standort-Pop-ups \u00fcberspringen");
             table.put("Skip the message after you block someone",
                     "Meldung nach dem Blockieren \u00fcberspringen");
+            table.put("Skip the upload wake-up",
+                    "Upload-Weckruf \u00fcberspringen");
             table.put("Skip what's already saved",
                     "Bereits Gespeichertes \u00fcberspringen");
             table.put("Slate",
@@ -10893,11 +10895,11 @@ public final class L10nTranslations {
                     "Starttab");
             table.put("Stay dim when I tap",
                     "Gedimmt bleiben, wenn ich tippe");
-            table.put("Stays in while paused",
-                    "Bleibt w\u00e4hrend der Pause aktiv");
         }
 
         private static void fill38(Map<String, String> table) {
+            table.put("Stays in while paused",
+                    "Bleibt w\u00e4hrend der Pause aktiv");
             table.put("Stickers",
                     "Sticker");
             table.put("Still loading, try again",
@@ -10952,8 +10954,6 @@ public final class L10nTranslations {
                     "Nach oben wischen zum Antworten stoppen");
             table.put("Stop swiping between tabs",
                     "Wischen zwischen Tabs stoppen");
-            table.put("Stop the analytics upload alarm",
-                    "Analyse-Upload-Wecker stoppen");
             table.put("Stop the background heartbeat",
                     "Hintergrund-Herzschlag stoppen");
             table.put("Stop the wait",
@@ -14810,8 +14810,8 @@ public final class L10nTranslations {
                     "Instagram elige la calidad mientras se reproduce cada video, seg\u00fan tu conexi\u00f3n.");
             table.put("Instagram picks the tab bar for your account, and it can switch between the two on its own.",
                     "Instagram elige la barra de pesta\u00f1as para tu cuenta y puede cambiar entre las dos por su cuenta.");
-            table.put("Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.",
-                    "Instagram programa una alarma que despierta tu tel\u00e9fono para enviar sus datos de uso cinco minutos despu\u00e9s. Esto detiene esa alarma. Los datos se env\u00edan la pr\u00f3xima vez que uses la app.");
+            table.put("Instagram sets an alarm that wakes your phone five minutes later to send its usage events. This skips that wake-up only. Instagram still sends the same events the next time you use the app.",
+                    "Instagram programa una alarma que despierta tu tel\u00e9fono cinco minutos despu\u00e9s para enviar sus datos de uso. Esto solo omite ese despertar. Instagram igual env\u00eda los mismos datos la pr\u00f3xima vez que uses la app.");
             table.put("Instagram settings page",
                     "P\u00e1gina de ajustes de Instagram");
             table.put("Instagram stopped loading older messages.",
@@ -16897,6 +16897,8 @@ public final class L10nTranslations {
                     "Omitir las ventanas de contactos y ubicaci\u00f3n");
             table.put("Skip the message after you block someone",
                     "Omitir el mensaje tras bloquear a alguien");
+            table.put("Skip the upload wake-up",
+                    "Omitir el despertar para subir datos");
             table.put("Skip what's already saved",
                     "Omitir lo que ya est\u00e1 guardado");
             table.put("Slate",
@@ -16991,11 +16993,11 @@ public final class L10nTranslations {
                     "Pesta\u00f1a de inicio");
             table.put("Stay dim when I tap",
                     "Seguir atenuado al tocar");
-            table.put("Stays in while paused",
-                    "Se mantiene durante la pausa");
         }
 
         private static void fill38(Map<String, String> table) {
+            table.put("Stays in while paused",
+                    "Se mantiene durante la pausa");
             table.put("Stickers",
                     "Stickers");
             table.put("Still loading, try again",
@@ -17050,8 +17052,6 @@ public final class L10nTranslations {
                     "Desactivar deslizar hacia arriba para responder");
             table.put("Stop swiping between tabs",
                     "Desactivar deslizar entre pesta\u00f1as");
-            table.put("Stop the analytics upload alarm",
-                    "Detener la alarma de subida de anal\u00edticas");
             table.put("Stop the background heartbeat",
                     "Detener el latido en segundo plano");
             table.put("Stop the wait",
@@ -20908,8 +20908,8 @@ public final class L10nTranslations {
                     "Instagram memilih kualitas saat setiap video diputar, sesuai koneksi Anda.");
             table.put("Instagram picks the tab bar for your account, and it can switch between the two on its own.",
                     "Instagram memilih bilah tab untuk akunmu, dan bisa beralih di antara keduanya dengan sendirinya.");
-            table.put("Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.",
-                    "Instagram memasang alarm yang membangunkan ponselmu untuk mengirim data penggunaannya lima menit kemudian. Ini menghentikan alarm itu. Data dikirim saat kamu memakai aplikasi berikutnya.");
+            table.put("Instagram sets an alarm that wakes your phone five minutes later to send its usage events. This skips that wake-up only. Instagram still sends the same events the next time you use the app.",
+                    "Instagram memasang alarm yang membangunkan ponselmu lima menit kemudian untuk mengirim data penggunaannya. Ini hanya melewati alarm bangun itu. Instagram tetap mengirim data yang sama saat kamu memakai aplikasi berikutnya.");
             table.put("Instagram settings page",
                     "Halaman pengaturan Instagram");
             table.put("Instagram stopped loading older messages.",
@@ -22995,6 +22995,8 @@ public final class L10nTranslations {
                     "Lewati pop-up kontak dan lokasi");
             table.put("Skip the message after you block someone",
                     "Lewati pesan setelah memblokir seseorang");
+            table.put("Skip the upload wake-up",
+                    "Lewati alarm bangun untuk unggahan");
             table.put("Skip what's already saved",
                     "Lewati yang sudah disimpan");
             table.put("Slate",
@@ -23089,11 +23091,11 @@ public final class L10nTranslations {
                     "Tab awal");
             table.put("Stay dim when I tap",
                     "Tetap redup saat saya ketuk");
-            table.put("Stays in while paused",
-                    "Tetap aktif saat dijeda");
         }
 
         private static void fill38(Map<String, String> table) {
+            table.put("Stays in while paused",
+                    "Tetap aktif saat dijeda");
             table.put("Stickers",
                     "Stiker");
             table.put("Still loading, try again",
@@ -23148,8 +23150,6 @@ public final class L10nTranslations {
                     "Hentikan geser ke atas untuk membalas");
             table.put("Stop swiping between tabs",
                     "Hentikan geser antar tab");
-            table.put("Stop the analytics upload alarm",
-                    "Hentikan alarm unggah analitik");
             table.put("Stop the background heartbeat",
                     "Hentikan detak latar belakang");
             table.put("Stop the wait",
@@ -27006,8 +27006,8 @@ public final class L10nTranslations {
                     "Instagram sceglie la qualit\u00e0 durante la riproduzione di ogni video, in base alla tua connessione.");
             table.put("Instagram picks the tab bar for your account, and it can switch between the two on its own.",
                     "Instagram sceglie la barra delle schede per il tuo account e pu\u00f2 passare dall'una all'altra da sola.");
-            table.put("Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.",
-                    "Instagram imposta una sveglia per risvegliare il telefono e inviare i suoi eventi di utilizzo cinque minuti dopo. Questo ferma quella sveglia. Gli eventi partono la prossima volta che usi l'app.");
+            table.put("Instagram sets an alarm that wakes your phone five minutes later to send its usage events. This skips that wake-up only. Instagram still sends the same events the next time you use the app.",
+                    "Instagram imposta una sveglia che risveglia il telefono cinque minuti dopo per inviare i suoi eventi di utilizzo. Questo salta solo quel risveglio. Instagram invia comunque gli stessi eventi la prossima volta che usi l'app.");
             table.put("Instagram settings page",
                     "Pagina delle impostazioni di Instagram");
             table.put("Instagram stopped loading older messages.",
@@ -29093,6 +29093,8 @@ public final class L10nTranslations {
                     "Salta i popup di contatti e posizione");
             table.put("Skip the message after you block someone",
                     "Salta il messaggio dopo aver bloccato qualcuno");
+            table.put("Skip the upload wake-up",
+                    "Salta il risveglio per l'invio");
             table.put("Skip what's already saved",
                     "Salta ci\u00f2 che \u00e8 gi\u00e0 salvato");
             table.put("Slate",
@@ -29187,11 +29189,11 @@ public final class L10nTranslations {
                     "Scheda iniziale");
             table.put("Stay dim when I tap",
                     "Resta attenuato quando tocco");
-            table.put("Stays in while paused",
-                    "Resta attivo in pausa");
         }
 
         private static void fill38(Map<String, String> table) {
+            table.put("Stays in while paused",
+                    "Resta attivo in pausa");
             table.put("Stickers",
                     "Sticker");
             table.put("Still loading, try again",
@@ -29246,8 +29248,6 @@ public final class L10nTranslations {
                     "Disattiva scorri in su per rispondere");
             table.put("Stop swiping between tabs",
                     "Blocca lo scorrimento tra le schede");
-            table.put("Stop the analytics upload alarm",
-                    "Ferma la sveglia di invio dell'analisi");
             table.put("Stop the background heartbeat",
                     "Ferma il battito in background");
             table.put("Stop the wait",
@@ -33104,8 +33104,8 @@ public final class L10nTranslations {
                     "Instagram\uc740 \uc778\ud130\ub137 \uc5f0\uacb0 \uc0c1\ud0dc\uc5d0 \ub530\ub77c \ub3d9\uc601\uc0c1\uc774 \uc7ac\uc0dd\ub420 \ub54c\ub9c8\ub2e4 \ud654\uc9c8\uc744 \uc120\ud0dd\ud569\ub2c8\ub2e4");
             table.put("Instagram picks the tab bar for your account, and it can switch between the two on its own.",
                     "Instagram\uc774 \uacc4\uc815\uc758 \ud0ed \ubc14\ub97c \uace0\ub974\uba70, \ub450 \uac00\uc9c0 \uc0ac\uc774\ub97c \uc2a4\uc2a4\ub85c \ubc14\uafc0 \uc218 \uc788\uc2b5\ub2c8\ub2e4.");
-            table.put("Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.",
-                    "Instagram\uc740 5\ubd84 \ub4a4 \uc0ac\uc6a9 \ub370\uc774\ud130\ub97c \ubcf4\ub0b4\uae30 \uc704\ud574 \ud734\ub300\ud3f0\uc744 \uae68\uc6b0\ub294 \uc54c\ub78c\uc744 \uc124\uc815\ud569\ub2c8\ub2e4. \uc774 \uc54c\ub78c\uc744 \uba48\ucda5\ub2c8\ub2e4. \ub370\uc774\ud130\ub294 \ub2e4\uc74c\uc5d0 \uc571\uc744 \uc0ac\uc6a9\ud560 \ub54c \uc804\uc1a1\ub429\ub2c8\ub2e4.");
+            table.put("Instagram sets an alarm that wakes your phone five minutes later to send its usage events. This skips that wake-up only. Instagram still sends the same events the next time you use the app.",
+                    "Instagram\uc740 5\ubd84 \ub4a4 \uc0ac\uc6a9 \ub370\uc774\ud130\ub97c \ubcf4\ub0b4\uae30 \uc704\ud574 \ud734\ub300\ud3f0\uc744 \uae68\uc6b0\ub294 \uc54c\ub78c\uc744 \uc124\uc815\ud569\ub2c8\ub2e4. \uc774 \uc124\uc815\uc740 \uadf8 \uae68\uc6b0\uae30\ub9cc \uac74\ub108\ub701\ub2c8\ub2e4. Instagram\uc740 \ub2e4\uc74c\uc5d0 \uc571\uc744 \uc0ac\uc6a9\ud560 \ub54c \uac19\uc740 \ub370\uc774\ud130\ub97c \uadf8\ub300\ub85c \ubcf4\ub0c5\ub2c8\ub2e4.");
             table.put("Instagram settings page",
                     "Instagram \uc124\uc815 \ud398\uc774\uc9c0");
             table.put("Instagram stopped loading older messages.",
@@ -35191,6 +35191,8 @@ public final class L10nTranslations {
                     "\uc5f0\ub77d\ucc98 \ubc0f \uc704\uce58 \ud31d\uc5c5 \uac74\ub108\ub6f0\uae30");
             table.put("Skip the message after you block someone",
                     "\ucc28\ub2e8 \ud6c4 \uba54\uc2dc\uc9c0 \uac74\ub108\ub6f0\uae30");
+            table.put("Skip the upload wake-up",
+                    "\uc5c5\ub85c\ub4dc\uc6a9 \uae68\uc6b0\uae30 \uac74\ub108\ub6f0\uae30");
             table.put("Skip what's already saved",
                     "\uc774\ubbf8 \uc800\uc7a5\ud55c \ud56d\ubaa9 \uac74\ub108\ub6f0\uae30");
             table.put("Slate",
@@ -35285,11 +35287,11 @@ public final class L10nTranslations {
                     "\uc2dc\uc791 \ud0ed");
             table.put("Stay dim when I tap",
                     "\ud0ed\ud574\ub3c4 \uc5b4\ub461\uac8c \uc720\uc9c0");
-            table.put("Stays in while paused",
-                    "\uc77c\uc2dc \uc815\uc9c0 \uc911\uc5d0 \uc720\uc9c0\ub418\ub294 \uae30\ub2a5");
         }
 
         private static void fill38(Map<String, String> table) {
+            table.put("Stays in while paused",
+                    "\uc77c\uc2dc \uc815\uc9c0 \uc911\uc5d0 \uc720\uc9c0\ub418\ub294 \uae30\ub2a5");
             table.put("Stickers",
                     "\uc2a4\ud2f0\ucee4");
             table.put("Still loading, try again",
@@ -35344,8 +35346,6 @@ public final class L10nTranslations {
                     "\uc704\ub85c \uc2a4\uc640\uc774\ud504\ud574 \ub2f5\uc7a5\ud558\uae30 \ub044\uae30");
             table.put("Stop swiping between tabs",
                     "\ud0ed \uc0ac\uc774 \uc2a4\uc640\uc774\ud504 \uc815\uc9c0");
-            table.put("Stop the analytics upload alarm",
-                    "\ubd84\uc11d \uc5c5\ub85c\ub4dc \uc54c\ub78c \uc911\uc9c0");
             table.put("Stop the background heartbeat",
                     "\ubc31\uadf8\ub77c\uc6b4\ub4dc \ud558\ud2b8\ube44\ud2b8 \uc911\uc9c0");
             table.put("Stop the wait",
@@ -39202,8 +39202,8 @@ public final class L10nTranslations {
                     "O Instagram escolhe a qualidade enquanto cada v\u00eddeo \u00e9 reproduzido, de acordo com sua conex\u00e3o.");
             table.put("Instagram picks the tab bar for your account, and it can switch between the two on its own.",
                     "O Instagram escolhe a barra de abas da sua conta e pode trocar entre as duas sozinho.");
-            table.put("Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.",
-                    "O Instagram define um alarme para acordar seu telefone e enviar os dados de uso cinco minutos depois. Isso para esse alarme. Os dados v\u00e3o na pr\u00f3xima vez que voc\u00ea usar o app.");
+            table.put("Instagram sets an alarm that wakes your phone five minutes later to send its usage events. This skips that wake-up only. Instagram still sends the same events the next time you use the app.",
+                    "O Instagram define um alarme que acorda seu telefone cinco minutos depois para enviar os dados de uso. Isso s\u00f3 pula esse despertar. O Instagram ainda envia os mesmos dados na pr\u00f3xima vez que voc\u00ea usar o app.");
             table.put("Instagram settings page",
                     "P\u00e1gina de configura\u00e7\u00f5es do Instagram");
             table.put("Instagram stopped loading older messages.",
@@ -41289,6 +41289,8 @@ public final class L10nTranslations {
                     "Pular os pop-ups de contatos e localiza\u00e7\u00e3o");
             table.put("Skip the message after you block someone",
                     "Pular a mensagem depois de bloquear algu\u00e9m");
+            table.put("Skip the upload wake-up",
+                    "Pular o despertar para envio");
             table.put("Skip what's already saved",
                     "Pular o que j\u00e1 foi salvo");
             table.put("Slate",
@@ -41383,11 +41385,11 @@ public final class L10nTranslations {
                     "Aba inicial");
             table.put("Stay dim when I tap",
                     "Continuar escurecido quando eu tocar");
-            table.put("Stays in while paused",
-                    "O que continua ativo na pausa");
         }
 
         private static void fill38(Map<String, String> table) {
+            table.put("Stays in while paused",
+                    "O que continua ativo na pausa");
             table.put("Stickers",
                     "Figurinhas");
             table.put("Still loading, try again",
@@ -41442,8 +41444,6 @@ public final class L10nTranslations {
                     "Desativar deslizar para cima para responder");
             table.put("Stop swiping between tabs",
                     "Parar de deslizar entre abas");
-            table.put("Stop the analytics upload alarm",
-                    "Parar o alarme de envio de an\u00e1lises");
             table.put("Stop the background heartbeat",
                     "Parar o batimento em segundo plano");
             table.put("Stop the wait",
@@ -45304,8 +45304,8 @@ public final class L10nTranslations {
                     "Instagram \u043f\u043e\u0434\u0431\u0438\u0440\u0430\u0435\u0442 \u043a\u0430\u0447\u0435\u0441\u0442\u0432\u043e \u0434\u043b\u044f \u043a\u0430\u0436\u0434\u043e\u0433\u043e \u0432\u0438\u0434\u0435\u043e \u043f\u043e \u043c\u0435\u0440\u0435 \u0432\u043e\u0441\u043f\u0440\u043e\u0438\u0437\u0432\u0435\u0434\u0435\u043d\u0438\u044f \u0432 \u0437\u0430\u0432\u0438\u0441\u0438\u043c\u043e\u0441\u0442\u0438 \u043e\u0442 \u0441\u043e\u0435\u0434\u0438\u043d\u0435\u043d\u0438\u044f.");
             table.put("Instagram picks the tab bar for your account, and it can switch between the two on its own.",
                     "Instagram \u0441\u0430\u043c \u0432\u044b\u0431\u0438\u0440\u0430\u0435\u0442 \u043f\u0430\u043d\u0435\u043b\u044c \u0432\u043a\u043b\u0430\u0434\u043e\u043a \u0434\u043b\u044f \u0432\u0430\u0448\u0435\u0433\u043e \u0430\u043a\u043a\u0430\u0443\u043d\u0442\u0430 \u0438 \u043c\u043e\u0436\u0435\u0442 \u043f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0430\u0442\u044c\u0441\u044f \u043c\u0435\u0436\u0434\u0443 \u0432\u0430\u0440\u0438\u0430\u043d\u0442\u0430\u043c\u0438.");
-            table.put("Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.",
-                    "Instagram \u0441\u0442\u0430\u0432\u0438\u0442 \u0431\u0443\u0434\u0438\u043b\u044c\u043d\u0438\u043a, \u0447\u0442\u043e\u0431\u044b \u0440\u0430\u0437\u0431\u0443\u0434\u0438\u0442\u044c \u0442\u0435\u043b\u0435\u0444\u043e\u043d \u0438 \u043e\u0442\u043f\u0440\u0430\u0432\u0438\u0442\u044c \u0441\u043e\u0431\u044b\u0442\u0438\u044f \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u043d\u0438\u044f \u0447\u0435\u0440\u0435\u0437 \u043f\u044f\u0442\u044c \u043c\u0438\u043d\u0443\u0442. \u042d\u0442\u0430 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430 \u043e\u0442\u043a\u043b\u044e\u0447\u0430\u0435\u0442 \u0442\u0430\u043a\u043e\u0439 \u0431\u0443\u0434\u0438\u043b\u044c\u043d\u0438\u043a, \u0438 \u0441\u043e\u0431\u044b\u0442\u0438\u044f \u043e\u0442\u043f\u0440\u0430\u0432\u044f\u0442\u0441\u044f \u043f\u0440\u0438 \u0441\u043b\u0435\u0434\u0443\u044e\u0449\u0435\u043c \u0437\u0430\u043f\u0443\u0441\u043a\u0435 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f.");
+            table.put("Instagram sets an alarm that wakes your phone five minutes later to send its usage events. This skips that wake-up only. Instagram still sends the same events the next time you use the app.",
+                    "Instagram \u0441\u0442\u0430\u0432\u0438\u0442 \u0431\u0443\u0434\u0438\u043b\u044c\u043d\u0438\u043a, \u043a\u043e\u0442\u043e\u0440\u044b\u0439 \u0447\u0435\u0440\u0435\u0437 \u043f\u044f\u0442\u044c \u043c\u0438\u043d\u0443\u0442 \u0431\u0443\u0434\u0438\u0442 \u0442\u0435\u043b\u0435\u0444\u043e\u043d, \u0447\u0442\u043e\u0431\u044b \u043e\u0442\u043f\u0440\u0430\u0432\u0438\u0442\u044c \u0441\u043e\u0431\u044b\u0442\u0438\u044f \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u043d\u0438\u044f. \u042d\u0442\u0430 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430 \u043f\u0440\u043e\u043f\u0443\u0441\u043a\u0430\u0435\u0442 \u0442\u043e\u043b\u044c\u043a\u043e \u044d\u0442\u043e \u043f\u0440\u043e\u0431\u0443\u0436\u0434\u0435\u043d\u0438\u0435. Instagram \u0432\u0441\u0451 \u0440\u0430\u0432\u043d\u043e \u043e\u0442\u043f\u0440\u0430\u0432\u0438\u0442 \u0442\u0435 \u0436\u0435 \u0441\u043e\u0431\u044b\u0442\u0438\u044f \u043f\u0440\u0438 \u0441\u043b\u0435\u0434\u0443\u044e\u0449\u0435\u043c \u0437\u0430\u043f\u0443\u0441\u043a\u0435 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f.");
             table.put("Instagram settings page",
                     "\u0421\u0442\u0440\u0430\u043d\u0438\u0446\u0430 \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a Instagram");
             table.put("Instagram stopped loading older messages.",
@@ -47391,6 +47391,8 @@ public final class L10nTranslations {
                     "\u041f\u0440\u043e\u043f\u0443\u0441\u043a\u0430\u0442\u044c \u0437\u0430\u043f\u0440\u043e\u0441\u044b \u043a\u043e\u043d\u0442\u0430\u043a\u0442\u043e\u0432 \u0438 \u0433\u0435\u043e\u043b\u043e\u043a\u0430\u0446\u0438\u0438");
             table.put("Skip the message after you block someone",
                     "\u041f\u0440\u043e\u043f\u0443\u0441\u043a\u0430\u0442\u044c \u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u0435 \u043f\u043e\u0441\u043b\u0435 \u0431\u043b\u043e\u043a\u0438\u0440\u043e\u0432\u043a\u0438");
+            table.put("Skip the upload wake-up",
+                    "\u041f\u0440\u043e\u043f\u0443\u0441\u043a\u0430\u0442\u044c \u043f\u0440\u043e\u0431\u0443\u0436\u0434\u0435\u043d\u0438\u0435 \u0434\u043b\u044f \u043e\u0442\u043f\u0440\u0430\u0432\u043a\u0438");
             table.put("Skip what's already saved",
                     "\u041f\u0440\u043e\u043f\u0443\u0441\u043a\u0430\u0442\u044c \u0443\u0436\u0435 \u0441\u043e\u0445\u0440\u0430\u043d\u0451\u043d\u043d\u043e\u0435");
             table.put("Slate",
@@ -47481,11 +47483,11 @@ public final class L10nTranslations {
                     "\u0417\u0430\u043f\u0443\u0441\u043a\u0430\u0442\u044c Reels \u0441\u043e \u0437\u0432\u0443\u043a\u043e\u043c");
             table.put("Start stories with sound",
                     "\u0417\u0430\u043f\u0443\u0441\u043a\u0430\u0442\u044c \u0438\u0441\u0442\u043e\u0440\u0438\u0438 \u0441\u043e \u0437\u0432\u0443\u043a\u043e\u043c");
-            table.put("Start tab",
-                    "\u041d\u0430\u0447\u0430\u043b\u044c\u043d\u0430\u044f \u0432\u043a\u043b\u0430\u0434\u043a\u0430");
         }
 
         private static void fill38(Map<String, String> table) {
+            table.put("Start tab",
+                    "\u041d\u0430\u0447\u0430\u043b\u044c\u043d\u0430\u044f \u0432\u043a\u043b\u0430\u0434\u043a\u0430");
             table.put("Stay dim when I tap",
                     "\u041e\u0441\u0442\u0430\u0432\u043b\u044f\u0442\u044c \u043f\u0440\u0438\u0433\u043b\u0443\u0448\u0451\u043d\u043d\u044b\u043c\u0438 \u043f\u0440\u0438 \u043d\u0430\u0436\u0430\u0442\u0438\u0438");
             table.put("Stays in while paused",
@@ -47544,8 +47546,6 @@ public final class L10nTranslations {
                     "\u041e\u0442\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u0441\u0432\u0430\u0439\u043f \u0432\u0432\u0435\u0440\u0445 \u0434\u043b\u044f \u043e\u0442\u0432\u0435\u0442\u0430");
             table.put("Stop swiping between tabs",
                     "\u041e\u0442\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u0441\u0432\u0430\u0439\u043f \u043c\u0435\u0436\u0434\u0443 \u0432\u043a\u043b\u0430\u0434\u043a\u0430\u043c\u0438");
-            table.put("Stop the analytics upload alarm",
-                    "\u041e\u0442\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u0431\u0443\u0434\u0438\u043b\u044c\u043d\u0438\u043a \u043e\u0442\u043f\u0440\u0430\u0432\u043a\u0438 \u0430\u043d\u0430\u043b\u0438\u0442\u0438\u043a\u0438");
             table.put("Stop the background heartbeat",
                     "\u041e\u0442\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u0444\u043e\u043d\u043e\u0432\u044b\u0439 \u0441\u0438\u0433\u043d\u0430\u043b \u0430\u043a\u0442\u0438\u0432\u043d\u043e\u0441\u0442\u0438");
             table.put("Stop the wait",
@@ -51402,8 +51402,8 @@ public final class L10nTranslations {
                     "Instagram \u0e08\u0e30\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e04\u0e38\u0e13\u0e20\u0e32\u0e1e\u0e15\u0e32\u0e21\u0e04\u0e27\u0e32\u0e21\u0e40\u0e23\u0e47\u0e27\u0e01\u0e32\u0e23\u0e40\u0e0a\u0e37\u0e48\u0e2d\u0e21\u0e15\u0e48\u0e2d\u0e02\u0e2d\u0e07\u0e04\u0e38\u0e13\u0e02\u0e13\u0e30\u0e17\u0e35\u0e48\u0e41\u0e15\u0e48\u0e25\u0e30\u0e27\u0e34\u0e14\u0e35\u0e42\u0e2d\u0e01\u0e33\u0e25\u0e31\u0e07\u0e40\u0e25\u0e48\u0e19");
             table.put("Instagram picks the tab bar for your account, and it can switch between the two on its own.",
                     "Instagram \u0e08\u0e30\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e41\u0e16\u0e1a\u0e41\u0e17\u0e47\u0e1a\u0e2a\u0e33\u0e2b\u0e23\u0e31\u0e1a\u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e02\u0e2d\u0e07\u0e04\u0e38\u0e13 \u0e41\u0e25\u0e30\u0e2a\u0e32\u0e21\u0e32\u0e23\u0e16\u0e2a\u0e25\u0e31\u0e1a\u0e44\u0e1b\u0e21\u0e32\u0e23\u0e30\u0e2b\u0e27\u0e48\u0e32\u0e07\u0e2a\u0e2d\u0e07\u0e41\u0e1a\u0e1a\u0e19\u0e35\u0e49\u0e44\u0e14\u0e49\u0e40\u0e2d\u0e07\u0e42\u0e14\u0e22\u0e2d\u0e31\u0e15\u0e42\u0e19\u0e21\u0e31\u0e15\u0e34");
-            table.put("Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.",
-                    "Instagram \u0e15\u0e31\u0e49\u0e07\u0e01\u0e32\u0e23\u0e1b\u0e25\u0e38\u0e01\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e1b\u0e25\u0e38\u0e01\u0e42\u0e17\u0e23\u0e28\u0e31\u0e1e\u0e17\u0e4c\u0e02\u0e2d\u0e07\u0e04\u0e38\u0e13\u0e41\u0e25\u0e30\u0e2a\u0e48\u0e07\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e01\u0e32\u0e23\u0e43\u0e0a\u0e49\u0e07\u0e32\u0e19\u0e43\u0e19\u0e2d\u0e35\u0e01\u0e2b\u0e49\u0e32\u0e19\u0e32\u0e17\u0e35\u0e15\u0e48\u0e2d\u0e21\u0e32 \u0e01\u0e32\u0e23\u0e15\u0e31\u0e49\u0e07\u0e04\u0e48\u0e32\u0e19\u0e35\u0e49\u0e08\u0e30\u0e2b\u0e22\u0e38\u0e14\u0e01\u0e32\u0e23\u0e1b\u0e25\u0e38\u0e01\u0e14\u0e31\u0e07\u0e01\u0e25\u0e48\u0e32\u0e27 \u0e42\u0e14\u0e22\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e08\u0e30\u0e16\u0e39\u0e01\u0e2a\u0e48\u0e07\u0e43\u0e19\u0e04\u0e23\u0e31\u0e49\u0e07\u0e15\u0e48\u0e2d\u0e44\u0e1b\u0e17\u0e35\u0e48\u0e04\u0e38\u0e13\u0e43\u0e0a\u0e49\u0e41\u0e2d\u0e1b");
+            table.put("Instagram sets an alarm that wakes your phone five minutes later to send its usage events. This skips that wake-up only. Instagram still sends the same events the next time you use the app.",
+                    "Instagram \u0e15\u0e31\u0e49\u0e07\u0e01\u0e32\u0e23\u0e1b\u0e25\u0e38\u0e01\u0e17\u0e35\u0e48\u0e1b\u0e25\u0e38\u0e01\u0e42\u0e17\u0e23\u0e28\u0e31\u0e1e\u0e17\u0e4c\u0e02\u0e2d\u0e07\u0e04\u0e38\u0e13\u0e43\u0e19\u0e2d\u0e35\u0e01\u0e2b\u0e49\u0e32\u0e19\u0e32\u0e17\u0e35\u0e15\u0e48\u0e2d\u0e21\u0e32\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e2a\u0e48\u0e07\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e01\u0e32\u0e23\u0e43\u0e0a\u0e49\u0e07\u0e32\u0e19 \u0e01\u0e32\u0e23\u0e15\u0e31\u0e49\u0e07\u0e04\u0e48\u0e32\u0e19\u0e35\u0e49\u0e02\u0e49\u0e32\u0e21\u0e40\u0e09\u0e1e\u0e32\u0e30\u0e01\u0e32\u0e23\u0e1b\u0e25\u0e38\u0e01\u0e19\u0e31\u0e49\u0e19 Instagram \u0e22\u0e31\u0e07\u0e04\u0e07\u0e2a\u0e48\u0e07\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e40\u0e14\u0e34\u0e21\u0e43\u0e19\u0e04\u0e23\u0e31\u0e49\u0e07\u0e15\u0e48\u0e2d\u0e44\u0e1b\u0e17\u0e35\u0e48\u0e04\u0e38\u0e13\u0e43\u0e0a\u0e49\u0e41\u0e2d\u0e1b");
             table.put("Instagram settings page",
                     "\u0e2b\u0e19\u0e49\u0e32\u0e01\u0e32\u0e23\u0e15\u0e31\u0e49\u0e07\u0e04\u0e48\u0e32\u0e41\u0e1a\u0e1a Instagram");
             table.put("Instagram stopped loading older messages.",
@@ -53489,6 +53489,8 @@ public final class L10nTranslations {
                     "\u0e02\u0e49\u0e32\u0e21\u0e1b\u0e4a\u0e2d\u0e1b\u0e2d\u0e31\u0e1b\u0e23\u0e32\u0e22\u0e0a\u0e37\u0e48\u0e2d\u0e15\u0e34\u0e14\u0e15\u0e48\u0e2d\u0e41\u0e25\u0e30\u0e15\u0e33\u0e41\u0e2b\u0e19\u0e48\u0e07\u0e17\u0e35\u0e48\u0e15\u0e31\u0e49\u0e07");
             table.put("Skip the message after you block someone",
                     "\u0e02\u0e49\u0e32\u0e21\u0e02\u0e49\u0e2d\u0e04\u0e27\u0e32\u0e21\u0e2b\u0e25\u0e31\u0e07\u0e08\u0e32\u0e01\u0e1a\u0e25\u0e47\u0e2d\u0e01\u0e43\u0e04\u0e23\u0e2a\u0e31\u0e01\u0e04\u0e19");
+            table.put("Skip the upload wake-up",
+                    "\u0e02\u0e49\u0e32\u0e21\u0e01\u0e32\u0e23\u0e1b\u0e25\u0e38\u0e01\u0e40\u0e04\u0e23\u0e37\u0e48\u0e2d\u0e07\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e2d\u0e31\u0e1b\u0e42\u0e2b\u0e25\u0e14");
             table.put("Skip what's already saved",
                     "\u0e02\u0e49\u0e32\u0e21\u0e2a\u0e34\u0e48\u0e07\u0e17\u0e35\u0e48\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e44\u0e27\u0e49\u0e41\u0e25\u0e49\u0e27");
             table.put("Slate",
@@ -53583,11 +53585,11 @@ public final class L10nTranslations {
                     "\u0e41\u0e17\u0e47\u0e1a\u0e40\u0e23\u0e34\u0e48\u0e21\u0e15\u0e49\u0e19");
             table.put("Stay dim when I tap",
                     "\u0e04\u0e07\u0e04\u0e27\u0e32\u0e21\u0e08\u0e32\u0e07\u0e44\u0e27\u0e49\u0e40\u0e21\u0e37\u0e48\u0e2d\u0e09\u0e31\u0e19\u0e41\u0e15\u0e30");
-            table.put("Stays in while paused",
-                    "\u0e22\u0e31\u0e07\u0e04\u0e07\u0e17\u0e33\u0e07\u0e32\u0e19\u0e2d\u0e22\u0e39\u0e48\u0e02\u0e13\u0e30\u0e2b\u0e22\u0e38\u0e14\u0e0a\u0e31\u0e48\u0e27\u0e04\u0e23\u0e32\u0e27");
         }
 
         private static void fill38(Map<String, String> table) {
+            table.put("Stays in while paused",
+                    "\u0e22\u0e31\u0e07\u0e04\u0e07\u0e17\u0e33\u0e07\u0e32\u0e19\u0e2d\u0e22\u0e39\u0e48\u0e02\u0e13\u0e30\u0e2b\u0e22\u0e38\u0e14\u0e0a\u0e31\u0e48\u0e27\u0e04\u0e23\u0e32\u0e27");
             table.put("Stickers",
                     "\u0e2a\u0e15\u0e34\u0e01\u0e40\u0e01\u0e2d\u0e23\u0e4c");
             table.put("Still loading, try again",
@@ -53642,8 +53644,6 @@ public final class L10nTranslations {
                     "\u0e1b\u0e34\u0e14\u0e01\u0e32\u0e23\u0e1b\u0e31\u0e14\u0e02\u0e36\u0e49\u0e19\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e15\u0e2d\u0e1a\u0e01\u0e25\u0e31\u0e1a");
             table.put("Stop swiping between tabs",
                     "\u0e2b\u0e22\u0e38\u0e14\u0e01\u0e32\u0e23\u0e1b\u0e31\u0e14\u0e23\u0e30\u0e2b\u0e27\u0e48\u0e32\u0e07\u0e41\u0e17\u0e47\u0e1a");
-            table.put("Stop the analytics upload alarm",
-                    "\u0e2b\u0e22\u0e38\u0e14\u0e01\u0e32\u0e23\u0e41\u0e08\u0e49\u0e07\u0e40\u0e15\u0e37\u0e2d\u0e19\u0e01\u0e32\u0e23\u0e2d\u0e31\u0e1b\u0e42\u0e2b\u0e25\u0e14\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e27\u0e34\u0e40\u0e04\u0e23\u0e32\u0e30\u0e2b\u0e4c");
             table.put("Stop the background heartbeat",
                     "\u0e2b\u0e22\u0e38\u0e14\u0e2a\u0e31\u0e0d\u0e0d\u0e32\u0e13\u0e0a\u0e35\u0e1e\u0e43\u0e19\u0e40\u0e1a\u0e37\u0e49\u0e2d\u0e07\u0e2b\u0e25\u0e31\u0e07");
             table.put("Stop the wait",
@@ -57500,8 +57500,8 @@ public final class L10nTranslations {
                     "Instagram, her video oynat\u0131l\u0131rken kaliteyi ba\u011flant\u0131na g\u00f6re se\u00e7er.");
             table.put("Instagram picks the tab bar for your account, and it can switch between the two on its own.",
                     "Instagram hesab\u0131n i\u00e7in sekme \u00e7ubu\u011funu se\u00e7er ve ikisi aras\u0131nda kendili\u011finden ge\u00e7i\u015f yapabilir.");
-            table.put("Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.",
-                    "Instagram, kullan\u0131m verilerini be\u015f dakika sonra g\u00f6ndermek i\u00e7in telefonunu uyand\u0131ran bir alarm kurar. Bu, o alarm\u0131 durdurur. Veriler uygulamay\u0131 bir sonraki kullan\u0131\u015f\u0131nda gider.");
+            table.put("Instagram sets an alarm that wakes your phone five minutes later to send its usage events. This skips that wake-up only. Instagram still sends the same events the next time you use the app.",
+                    "Instagram, kullan\u0131m verilerini g\u00f6ndermek i\u00e7in telefonunu be\u015f dakika sonra uyand\u0131ran bir alarm kurar. Bu yaln\u0131zca o uyand\u0131rmay\u0131 atlar. Instagram ayn\u0131 verileri uygulamay\u0131 bir sonraki kullan\u0131\u015f\u0131nda yine g\u00f6nderir.");
             table.put("Instagram settings page",
                     "Instagram ayarlar sayfas\u0131");
             table.put("Instagram stopped loading older messages.",
@@ -59587,6 +59587,8 @@ public final class L10nTranslations {
                     "Ki\u015filer ve konum a\u00e7\u0131l\u0131r pencerelerini atla");
             table.put("Skip the message after you block someone",
                     "Birini engelledikten sonraki mesaj\u0131 atla");
+            table.put("Skip the upload wake-up",
+                    "Y\u00fckleme i\u00e7in uyand\u0131rmay\u0131 atla");
             table.put("Skip what's already saved",
                     "Zaten kaydedilenleri atla");
             table.put("Slate",
@@ -59681,11 +59683,11 @@ public final class L10nTranslations {
                     "Ba\u015flang\u0131\u00e7 sekmesi");
             table.put("Stay dim when I tap",
                     "Dokununca soluk kals\u0131n");
-            table.put("Stays in while paused",
-                    "Duraklat\u0131lsa da devrede kal\u0131r");
         }
 
         private static void fill38(Map<String, String> table) {
+            table.put("Stays in while paused",
+                    "Duraklat\u0131lsa da devrede kal\u0131r");
             table.put("Stickers",
                     "\u00c7\u0131kartmalar");
             table.put("Still loading, try again",
@@ -59740,8 +59742,6 @@ public final class L10nTranslations {
                     "Yan\u0131tlamak i\u00e7in yukar\u0131 kayd\u0131rmay\u0131 durdur");
             table.put("Stop swiping between tabs",
                     "Sekmeler aras\u0131nda kayd\u0131rmay\u0131 durdur");
-            table.put("Stop the analytics upload alarm",
-                    "Analiz y\u00fckleme alarm\u0131n\u0131 durdur");
             table.put("Stop the background heartbeat",
                     "Arka plandaki kalp at\u0131\u015f\u0131n\u0131 durdur");
             table.put("Stop the wait",
@@ -63602,8 +63602,8 @@ public final class L10nTranslations {
                     "Instagram \u0434\u043e\u0431\u0438\u0440\u0430\u0454 \u044f\u043a\u0456\u0441\u0442\u044c \u043f\u0456\u0434 \u0447\u0430\u0441 \u0432\u0456\u0434\u0442\u0432\u043e\u0440\u0435\u043d\u043d\u044f \u043a\u043e\u0436\u043d\u043e\u0433\u043e \u0432\u0456\u0434\u0435\u043e \u0437\u0430\u043b\u0435\u0436\u043d\u043e \u0432\u0456\u0434 \u0437'\u0454\u0434\u043d\u0430\u043d\u043d\u044f.");
             table.put("Instagram picks the tab bar for your account, and it can switch between the two on its own.",
                     "Instagram \u0441\u0430\u043c \u0432\u0438\u0431\u0438\u0440\u0430\u0454 \u043f\u0430\u043d\u0435\u043b\u044c \u0432\u043a\u043b\u0430\u0434\u043e\u043a \u0434\u043b\u044f \u0432\u0430\u0448\u043e\u0433\u043e \u0430\u043a\u0430\u0443\u043d\u0442\u0430 \u0456 \u043c\u043e\u0436\u0435 \u0441\u0430\u043c\u043e\u0441\u0442\u0456\u0439\u043d\u043e \u043f\u0435\u0440\u0435\u043c\u0438\u043a\u0430\u0442\u0438\u0441\u044f \u043c\u0456\u0436 \u0434\u0432\u043e\u043c\u0430 \u0432\u0430\u0440\u0456\u0430\u043d\u0442\u0430\u043c\u0438.");
-            table.put("Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.",
-                    "Instagram \u0432\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u044e\u0454 \u0431\u0443\u0434\u0438\u043b\u044c\u043d\u0438\u043a, \u0449\u043e\u0431 \u0440\u043e\u0437\u0431\u0443\u0434\u0438\u0442\u0438 \u0442\u0435\u043b\u0435\u0444\u043e\u043d \u0456 \u043d\u0430\u0434\u0456\u0441\u043b\u0430\u0442\u0438 \u043f\u043e\u0434\u0456\u0457 \u0432\u0438\u043a\u043e\u0440\u0438\u0441\u0442\u0430\u043d\u043d\u044f \u0447\u0435\u0440\u0435\u0437 \u043f'\u044f\u0442\u044c \u0445\u0432\u0438\u043b\u0438\u043d. \u0426\u0435\u0439 \u043f\u0430\u0440\u0430\u043c\u0435\u0442\u0440 \u0437\u0443\u043f\u0438\u043d\u044f\u0454 \u0442\u0430\u043a\u0438\u0439 \u0431\u0443\u0434\u0438\u043b\u044c\u043d\u0438\u043a. \u041f\u043e\u0434\u0456\u0457 \u043d\u0430\u0434\u0456\u0448\u043b\u044e\u0442\u044c\u0441\u044f \u043f\u0456\u0434 \u0447\u0430\u0441 \u043d\u0430\u0441\u0442\u0443\u043f\u043d\u043e\u0433\u043e \u0432\u0438\u043a\u043e\u0440\u0438\u0441\u0442\u0430\u043d\u043d\u044f \u0434\u043e\u0434\u0430\u0442\u043a\u0430.");
+            table.put("Instagram sets an alarm that wakes your phone five minutes later to send its usage events. This skips that wake-up only. Instagram still sends the same events the next time you use the app.",
+                    "Instagram \u0432\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u044e\u0454 \u0431\u0443\u0434\u0438\u043b\u044c\u043d\u0438\u043a, \u044f\u043a\u0438\u0439 \u0447\u0435\u0440\u0435\u0437 \u043f'\u044f\u0442\u044c \u0445\u0432\u0438\u043b\u0438\u043d \u0431\u0443\u0434\u0438\u0442\u044c \u0442\u0435\u043b\u0435\u0444\u043e\u043d, \u0449\u043e\u0431 \u043d\u0430\u0434\u0456\u0441\u043b\u0430\u0442\u0438 \u043f\u043e\u0434\u0456\u0457 \u0432\u0438\u043a\u043e\u0440\u0438\u0441\u0442\u0430\u043d\u043d\u044f. \u0426\u0435\u0439 \u043f\u0430\u0440\u0430\u043c\u0435\u0442\u0440 \u043f\u0440\u043e\u043f\u0443\u0441\u043a\u0430\u0454 \u043b\u0438\u0448\u0435 \u0446\u0435 \u043f\u0440\u043e\u0431\u0443\u0434\u0436\u0435\u043d\u043d\u044f. Instagram \u043e\u0434\u043d\u0430\u043a\u043e\u0432\u043e \u043d\u0430\u0434\u0456\u0448\u043b\u0435 \u0442\u0456 \u0441\u0430\u043c\u0456 \u043f\u043e\u0434\u0456\u0457 \u043f\u0456\u0434 \u0447\u0430\u0441 \u043d\u0430\u0441\u0442\u0443\u043f\u043d\u043e\u0433\u043e \u0432\u0438\u043a\u043e\u0440\u0438\u0441\u0442\u0430\u043d\u043d\u044f \u0434\u043e\u0434\u0430\u0442\u043a\u0430.");
             table.put("Instagram settings page",
                     "\u0421\u0442\u043e\u0440\u0456\u043d\u043a\u0430 \u043d\u0430\u043b\u0430\u0448\u0442\u0443\u0432\u0430\u043d\u044c Instagram");
             table.put("Instagram stopped loading older messages.",
@@ -65689,6 +65689,8 @@ public final class L10nTranslations {
                     "\u041f\u0440\u043e\u043f\u0443\u0441\u043a\u0430\u0442\u0438 \u0432\u0456\u043a\u043d\u0430 \u043a\u043e\u043d\u0442\u0430\u043a\u0442\u0456\u0432 \u0456 \u0433\u0435\u043e\u043b\u043e\u043a\u0430\u0446\u0456\u0457");
             table.put("Skip the message after you block someone",
                     "\u041f\u0440\u0438\u0445\u043e\u0432\u0430\u0442\u0438 \u0441\u043f\u043e\u0432\u0456\u0449\u0435\u043d\u043d\u044f \u043f\u0456\u0441\u043b\u044f \u0431\u043b\u043e\u043a\u0443\u0432\u0430\u043d\u043d\u044f");
+            table.put("Skip the upload wake-up",
+                    "\u041f\u0440\u043e\u043f\u0443\u0441\u043a\u0430\u0442\u0438 \u043f\u0440\u043e\u0431\u0443\u0434\u0436\u0435\u043d\u043d\u044f \u0434\u043b\u044f \u043d\u0430\u0434\u0441\u0438\u043b\u0430\u043d\u043d\u044f");
             table.put("Skip what's already saved",
                     "\u041f\u0440\u043e\u043f\u0443\u0441\u043a\u0430\u0442\u0438 \u0432\u0436\u0435 \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u0435");
             table.put("Slate",
@@ -65779,11 +65781,11 @@ public final class L10nTranslations {
                     "\u0417\u0430\u043f\u0443\u0441\u043a\u0430\u0442\u0438 Reels \u0437\u0456 \u0437\u0432\u0443\u043a\u043e\u043c");
             table.put("Start stories with sound",
                     "\u0417\u0430\u043f\u0443\u0441\u043a\u0430\u0442\u0438 \u0456\u0441\u0442\u043e\u0440\u0456\u0457 \u0437\u0456 \u0437\u0432\u0443\u043a\u043e\u043c");
-            table.put("Start tab",
-                    "\u041f\u043e\u0447\u0430\u0442\u043a\u043e\u0432\u0430 \u0432\u043a\u043b\u0430\u0434\u043a\u0430");
         }
 
         private static void fill38(Map<String, String> table) {
+            table.put("Start tab",
+                    "\u041f\u043e\u0447\u0430\u0442\u043a\u043e\u0432\u0430 \u0432\u043a\u043b\u0430\u0434\u043a\u0430");
             table.put("Stay dim when I tap",
                     "\u0417\u0430\u043b\u0438\u0448\u0430\u0442\u0438 \u0437\u0430\u0442\u0435\u043c\u043d\u0435\u043d\u043d\u044f \u043f\u0456\u0434 \u0447\u0430\u0441 \u043d\u0430\u0442\u0438\u0441\u043a\u0430\u043d\u044c");
             table.put("Stays in while paused",
@@ -65842,8 +65844,6 @@ public final class L10nTranslations {
                     "\u0412\u0438\u043c\u043a\u043d\u0443\u0442\u0438 \u0441\u0432\u0430\u0439\u043f \u0443\u0433\u043e\u0440\u0443 \u0434\u043b\u044f \u0432\u0456\u0434\u043f\u043e\u0432\u0456\u0434\u0456");
             table.put("Stop swiping between tabs",
                     "\u0412\u0438\u043c\u043a\u043d\u0443\u0442\u0438 \u0441\u0432\u0430\u0439\u043f \u043c\u0456\u0436 \u0432\u043a\u043b\u0430\u0434\u043a\u0430\u043c\u0438");
-            table.put("Stop the analytics upload alarm",
-                    "\u0412\u0438\u043c\u043a\u043d\u0443\u0442\u0438 \u0442\u0430\u0439\u043c\u0435\u0440 \u043d\u0430\u0434\u0441\u0438\u043b\u0430\u043d\u043d\u044f \u0430\u043d\u0430\u043b\u0456\u0442\u0438\u043a\u0438");
             table.put("Stop the background heartbeat",
                     "\u0412\u0438\u043c\u043a\u043d\u0443\u0442\u0438 \u0444\u043e\u043d\u043e\u0432\u0438\u0439 \u0441\u0438\u0433\u043d\u0430\u043b \u0430\u043a\u0442\u0438\u0432\u043d\u043e\u0441\u0442\u0456");
             table.put("Stop the wait",
@@ -69700,8 +69700,8 @@ public final class L10nTranslations {
                     "Instagram ch\u1ecdn ch\u1ea5t l\u01b0\u1ee3ng khi m\u1ed7i video ph\u00e1t, d\u1ef1a theo k\u1ebft n\u1ed1i c\u1ee7a b\u1ea1n.");
             table.put("Instagram picks the tab bar for your account, and it can switch between the two on its own.",
                     "Instagram ch\u1ecdn thanh tab cho t\u00e0i kho\u1ea3n c\u1ee7a b\u1ea1n v\u00e0 c\u00f3 th\u1ec3 t\u1ef1 chuy\u1ec3n gi\u1eefa hai ki\u1ec3u.");
-            table.put("Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.",
-                    "Instagram \u0111\u1eb7t b\u00e1o th\u1ee9c \u0111\u1ec3 \u0111\u00e1nh th\u1ee9c \u0111i\u1ec7n tho\u1ea1i v\u00e0 g\u1eedi s\u1ef1 ki\u1ec7n s\u1eed d\u1ee5ng sau n\u0103m ph\u00fat. M\u1ee5c n\u00e0y ng\u0103n b\u00e1o th\u1ee9c \u0111\u00f3. C\u00e1c s\u1ef1 ki\u1ec7n s\u1ebd g\u1eedi v\u00e0o l\u1ea7n t\u1edbi b\u1ea1n d\u00f9ng \u1ee9ng d\u1ee5ng.");
+            table.put("Instagram sets an alarm that wakes your phone five minutes later to send its usage events. This skips that wake-up only. Instagram still sends the same events the next time you use the app.",
+                    "Instagram \u0111\u1eb7t b\u00e1o th\u1ee9c \u0111\u00e1nh th\u1ee9c \u0111i\u1ec7n tho\u1ea1i sau n\u0103m ph\u00fat \u0111\u1ec3 g\u1eedi s\u1ef1 ki\u1ec7n s\u1eed d\u1ee5ng. M\u1ee5c n\u00e0y ch\u1ec9 b\u1ecf qua l\u1ea7n \u0111\u00e1nh th\u1ee9c \u0111\u00f3. Instagram v\u1eabn g\u1eedi c\u00e1c s\u1ef1 ki\u1ec7n \u0111\u00f3 v\u00e0o l\u1ea7n t\u1edbi b\u1ea1n d\u00f9ng \u1ee9ng d\u1ee5ng.");
             table.put("Instagram settings page",
                     "Trang c\u00e0i \u0111\u1eb7t ki\u1ec3u Instagram");
             table.put("Instagram stopped loading older messages.",
@@ -71787,6 +71787,8 @@ public final class L10nTranslations {
                     "B\u1ecf qua c\u1eeda s\u1ed5 danh b\u1ea1 v\u00e0 v\u1ecb tr\u00ed");
             table.put("Skip the message after you block someone",
                     "B\u1ecf qua th\u00f4ng b\u00e1o sau khi b\u1ea1n ch\u1eb7n ai \u0111\u00f3");
+            table.put("Skip the upload wake-up",
+                    "B\u1ecf qua \u0111\u00e1nh th\u1ee9c \u0111\u1ec3 t\u1ea3i l\u00ean");
             table.put("Skip what's already saved",
                     "B\u1ecf qua nh\u1eefng g\u00ec \u0111\u00e3 l\u01b0u");
             table.put("Slate",
@@ -71881,11 +71883,11 @@ public final class L10nTranslations {
                     "Tab b\u1eaft \u0111\u1ea7u");
             table.put("Stay dim when I tap",
                     "Gi\u1eef m\u1edd khi t\u00f4i nh\u1ea5n");
-            table.put("Stays in while paused",
-                    "V\u1eabn gi\u1eef khi t\u1ea1m d\u1eebng");
         }
 
         private static void fill38(Map<String, String> table) {
+            table.put("Stays in while paused",
+                    "V\u1eabn gi\u1eef khi t\u1ea1m d\u1eebng");
             table.put("Stickers",
                     "Sticker");
             table.put("Still loading, try again",
@@ -71940,8 +71942,6 @@ public final class L10nTranslations {
                     "Ng\u1eebng vu\u1ed1t l\u00ean \u0111\u1ec3 tr\u1ea3 l\u1eddi");
             table.put("Stop swiping between tabs",
                     "Ng\u1eebng vu\u1ed1t gi\u1eefa c\u00e1c tab");
-            table.put("Stop the analytics upload alarm",
-                    "Ng\u1eebng b\u00e1o th\u1ee9c t\u1ea3i ph\u00e2n t\u00edch");
             table.put("Stop the background heartbeat",
                     "Ng\u1eebng nh\u1ecbp n\u1ec1n");
             table.put("Stop the wait",
@@ -75798,8 +75798,8 @@ public final class L10nTranslations {
                     "Instagram \u4f1a\u5728\u64ad\u653e\u6bcf\u90e8\u89c6\u9891\u65f6\uff0c\u4f9d\u8fde\u63a5\u72b6\u51b5\u9009\u62e9\u753b\u8d28\u3002");
             table.put("Instagram picks the tab bar for your account, and it can switch between the two on its own.",
                     "Instagram \u4f1a\u4e3a\u4f60\u7684\u8d26\u6237\u6311\u9009\u6807\u7b7e\u680f\uff0c\u4e5f\u53ef\u80fd\u81ea\u884c\u5728\u4e24\u8005\u4e4b\u95f4\u5207\u6362\u3002");
-            table.put("Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.",
-                    "Instagram \u4f1a\u8bbe\u7f6e\u95f9\u949f\uff0c\u5728\u4e94\u5206\u949f\u540e\u5524\u9192\u624b\u673a\u5e76\u53d1\u9001\u4f7f\u7528\u4e8b\u4ef6\u3002\u6b64\u9009\u9879\u4f1a\u7981\u7528\u8be5\u95f9\u949f\uff0c\u4e8b\u4ef6\u6539\u5728\u4e0b\u6b21\u4f7f\u7528\u5e94\u7528\u7a0b\u5e8f\u65f6\u53d1\u9001\u3002");
+            table.put("Instagram sets an alarm that wakes your phone five minutes later to send its usage events. This skips that wake-up only. Instagram still sends the same events the next time you use the app.",
+                    "Instagram \u4f1a\u8bbe\u7f6e\u95f9\u949f\uff0c\u5728\u4e94\u5206\u949f\u540e\u5524\u9192\u624b\u673a\u4ee5\u53d1\u9001\u4f7f\u7528\u4e8b\u4ef6\u3002\u6b64\u9009\u9879\u53ea\u8df3\u8fc7\u8fd9\u6b21\u5524\u9192\uff0cInstagram \u4ecd\u4f1a\u5728\u4e0b\u6b21\u4f7f\u7528\u5e94\u7528\u7a0b\u5e8f\u65f6\u53d1\u9001\u76f8\u540c\u7684\u4e8b\u4ef6\u3002");
             table.put("Instagram settings page",
                     "Instagram \u8bbe\u7f6e\u9875\u9762");
             table.put("Instagram stopped loading older messages.",
@@ -77885,6 +77885,8 @@ public final class L10nTranslations {
                     "\u7565\u8fc7\u8054\u7cfb\u4eba\u548c\u4f4d\u7f6e\u5f39\u51fa\u7a97\u53e3");
             table.put("Skip the message after you block someone",
                     "\u5c4f\u853d\u67d0\u4eba\u540e\u8df3\u8fc7\u63d0\u793a\u6d88\u606f");
+            table.put("Skip the upload wake-up",
+                    "\u8df3\u8fc7\u4e0a\u4f20\u5524\u9192");
             table.put("Skip what's already saved",
                     "\u7565\u8fc7\u5df2\u4fdd\u5b58\u7684\u5185\u5bb9");
             table.put("Slate",
@@ -77979,11 +77981,11 @@ public final class L10nTranslations {
                     "\u542f\u52a8\u6807\u7b7e\u9875");
             table.put("Stay dim when I tap",
                     "\u70b9\u51fb\u65f6\u4fdd\u6301\u6de1\u5316");
-            table.put("Stays in while paused",
-                    "\u6682\u505c\u65f6\u4ecd\u751f\u6548");
         }
 
         private static void fill38(Map<String, String> table) {
+            table.put("Stays in while paused",
+                    "\u6682\u505c\u65f6\u4ecd\u751f\u6548");
             table.put("Stickers",
                     "\u8d34\u56fe");
             table.put("Still loading, try again",
@@ -78038,8 +78040,6 @@ public final class L10nTranslations {
                     "\u7981\u7528\u4e0a\u6ed1\u56de\u590d");
             table.put("Stop swiping between tabs",
                     "\u7981\u7528\u6ed1\u52a8\u5207\u6362\u6807\u7b7e\u9875");
-            table.put("Stop the analytics upload alarm",
-                    "\u7981\u7528\u5206\u6790\u6570\u636e\u4e0a\u4f20\u95f9\u949f");
             table.put("Stop the background heartbeat",
                     "\u7981\u7528\u80cc\u666f\u5b58\u6d3b\u4e0a\u62a5");
             table.put("Stop the wait",
@@ -81896,8 +81896,8 @@ public final class L10nTranslations {
                     "Instagram \u6703\u5728\u64ad\u653e\u6bcf\u90e8\u5f71\u7247\u6642\uff0c\u4f9d\u9023\u7dda\u72c0\u6cc1\u9078\u64c7\u756b\u8cea\u3002");
             table.put("Instagram picks the tab bar for your account, and it can switch between the two on its own.",
                     "Instagram \u6703\u70ba\u4f60\u7684\u5e33\u865f\u6311\u9078\u5206\u9801\u5217\uff0c\u4e5f\u53ef\u80fd\u81ea\u884c\u5728\u5169\u8005\u4e4b\u9593\u5207\u63db\u3002");
-            table.put("Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.",
-                    "Instagram \u6703\u8a2d\u5b9a\u9b27\u9418\uff0c\u5728\u4e94\u5206\u9418\u5f8c\u559a\u9192\u624b\u6a5f\u4e26\u50b3\u9001\u4f7f\u7528\u4e8b\u4ef6\u3002\u6b64\u9078\u9805\u6703\u505c\u7528\u8a72\u9b27\u9418\uff0c\u4e8b\u4ef6\u6539\u5728\u4e0b\u6b21\u4f7f\u7528\u61c9\u7528\u7a0b\u5f0f\u6642\u50b3\u9001\u3002");
+            table.put("Instagram sets an alarm that wakes your phone five minutes later to send its usage events. This skips that wake-up only. Instagram still sends the same events the next time you use the app.",
+                    "Instagram \u6703\u8a2d\u5b9a\u9b27\u9418\uff0c\u5728\u4e94\u5206\u9418\u5f8c\u559a\u9192\u624b\u6a5f\u4ee5\u50b3\u9001\u4f7f\u7528\u4e8b\u4ef6\u3002\u6b64\u9078\u9805\u53ea\u7565\u904e\u9019\u6b21\u559a\u9192\uff0cInstagram \u4ecd\u6703\u5728\u4e0b\u6b21\u4f7f\u7528\u61c9\u7528\u7a0b\u5f0f\u6642\u50b3\u9001\u76f8\u540c\u7684\u4e8b\u4ef6\u3002");
             table.put("Instagram settings page",
                     "Instagram \u8a2d\u5b9a\u9801\u9762");
             table.put("Instagram stopped loading older messages.",
@@ -83983,6 +83983,8 @@ public final class L10nTranslations {
                     "\u7565\u904e\u806f\u7d61\u4eba\u548c\u4f4d\u7f6e\u5f48\u51fa\u8996\u7a97");
             table.put("Skip the message after you block someone",
                     "\u5c01\u9396\u67d0\u4eba\u5f8c\u7565\u904e\u63d0\u793a\u8a0a\u606f");
+            table.put("Skip the upload wake-up",
+                    "\u7565\u904e\u4e0a\u50b3\u559a\u9192");
             table.put("Skip what's already saved",
                     "\u7565\u904e\u5df2\u5132\u5b58\u7684\u5167\u5bb9");
             table.put("Slate",
@@ -84077,11 +84079,11 @@ public final class L10nTranslations {
                     "\u555f\u52d5\u5206\u9801");
             table.put("Stay dim when I tap",
                     "\u9ede\u64ca\u6642\u4fdd\u6301\u6de1\u5316");
-            table.put("Stays in while paused",
-                    "\u66ab\u505c\u6642\u4ecd\u751f\u6548");
         }
 
         private static void fill38(Map<String, String> table) {
+            table.put("Stays in while paused",
+                    "\u66ab\u505c\u6642\u4ecd\u751f\u6548");
             table.put("Stickers",
                     "\u8cbc\u5716");
             table.put("Still loading, try again",
@@ -84136,8 +84138,6 @@ public final class L10nTranslations {
                     "\u505c\u7528\u4e0a\u6ed1\u56de\u8986");
             table.put("Stop swiping between tabs",
                     "\u505c\u7528\u6ed1\u52d5\u5207\u63db\u5206\u9801");
-            table.put("Stop the analytics upload alarm",
-                    "\u505c\u7528\u5206\u6790\u8cc7\u6599\u4e0a\u50b3\u9b27\u9418");
             table.put("Stop the background heartbeat",
                     "\u505c\u7528\u80cc\u666f\u5b58\u6d3b\u56de\u5831");
             table.put("Stop the wait",
