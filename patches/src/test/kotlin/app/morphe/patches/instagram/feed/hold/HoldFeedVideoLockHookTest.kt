@@ -119,14 +119,16 @@ class HoldFeedVideoLockHookTest {
 
     /**
      * #552: a reset that doesn't put a look to rest the way 456's does, or puts two, leaves a kept lift only
-     * skipping the reset, as before.
+     * skipping the reset, as before. The lift is then handed the video view as the video it ends on, or none
+     * without one.
      */
     @Test
     fun aResetWithNoOneLookToRestOnlySkips() {
-        for (looks in listOf(0, 2)) {
-            val context = PatchContexts.of(classes(looks = looks))
+        for ((looks, views) in listOf(0 to 1, 2 to 1, 0 to 0)) {
+            val context = PatchContexts.of(classes(looks = looks, views = views))
             val found = context.findFeedLock(context.feedPressEntry())
             assertEquals("$looks looks", null, found.look)
+            assertEquals("$looks looks, $views views: the video the lift ends on", if (views == 1) videoView else null, found.look?.item ?: found.view)
             assertEquals("$looks looks: no hold state to swap", null, found.held)
             context.lockFast(found)
             FeedLockWrites.assertWritten("$looks looks", context, found)
@@ -395,7 +397,7 @@ internal object FeedLockWrites {
         val lifted = release.indices.filter { release[it].text() == LOCK_LIFTED }
         assertEquals("$what: calls asking at the release", 1, lifted.size)
         val asked = lifted.single()
-        val flag = assertFlagHanded("$what: the release", release, asked, lock)
+        val flag = assertLiftHanded(what, release, asked, lock)
         assertEquals("$what: the lift's answer", Opcode.MOVE_RESULT, release[asked + 1].opcode)
         assertEquals("$what: the lift's answer register", flag, (release[asked + 1] as OneRegisterInstruction).registerA)
         assertEquals("$what: a no", Opcode.IF_EQZ, release[asked + 2].opcode)
@@ -595,6 +597,31 @@ internal object FeedLockWrites {
         assertEquals("$what: a yes jumps to the setter", heldAt + 1, (jump as BuilderOffsetInstruction).target.location.index)
         val call = show as FiveRegisterInstruction
         assertEquals("$what: the setter takes the state register", state, if (extra == 0) call.registerD else call.registerE)
+    }
+
+    /**
+     * #552 (12-06): the release hands [LOCK_LIFTED] the fast flag, read right before, and the video the lift ends on,
+     * read off the controller before that ([lifted]: the feed item the look rests, else the video view), or a null
+     * with neither, so a lift on another video than the kept one is a first lift. Answers the flag's register.
+     */
+    private fun assertLiftHanded(what: String, code: List<Instruction>, at: Int, lock: FeedLock): Int {
+        val call = code[at] as FiveRegisterInstruction
+        assertEquals("$what: the lift's call", Opcode.INVOKE_STATIC, code[at].opcode)
+        assertEquals("$what: registers handed to the lift, the flag and the video", 2, call.registerCount)
+        val flag = call.registerC
+        val video = call.registerD
+        assertTrue("$what: two locals up to v15: v$flag, v$video", flag != video && flag <= 15 && video <= 15)
+        val flagFrom = assertControllerRead("$what: the lift's flag", code, at - 1, lock.fast, flag)
+        val field = lock.look?.item ?: lock.view
+        if (field != null) {
+            assertControllerRead("$what: the video the lift ends on", code, flagFrom - 1, field, video)
+            return flag
+        }
+        val none = code[flagFrom - 1]
+        assertEquals("$what: no item or video view, so the lift is handed none", Opcode.CONST_4, none.opcode)
+        assertEquals("$what: none, into the video's register", video, (none as OneRegisterInstruction).registerA)
+        assertEquals("$what: none is a null", 0, (none as NarrowLiteralInstruction).narrowLiteral)
+        return flag
     }
 
     /** The one register handed to the hook at [at], read from the controller's fast flag right before. */

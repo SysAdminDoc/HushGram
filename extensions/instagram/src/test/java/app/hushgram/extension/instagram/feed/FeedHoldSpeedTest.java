@@ -162,7 +162,7 @@ public class FeedHoldSpeedTest {
         assertEquals(Collections.singletonList(Settings.HOLD_FEED_VIDEO_FAST), Settings.HOLD_FEED_VIDEO_KEEP.getParentSettings());
         AtomicBoolean fast = new AtomicBoolean(true);
         FeedHoldSpeed.pressed(fast);
-        assertFalse("off, the lift puts the speed back", FeedHoldSpeed.lifted(fast));
+        assertFalse("off, the lift puts the speed back", lift(fast));
     }
 
     /**
@@ -174,12 +174,12 @@ public class FeedHoldSpeedTest {
         Settings.HOLD_FEED_VIDEO_KEEP.save(true);
         AtomicBoolean fast = new AtomicBoolean(false);
         hold(fast);
-        assertTrue("the first lift keeps 2x", FeedHoldSpeed.lifted(fast));
+        assertTrue("the first lift keeps 2x", lift(fast));
         hold(fast);
-        assertFalse("the next lift lets it go", FeedHoldSpeed.lifted(fast));
+        assertFalse("the next lift lets it go", lift(fast));
         fast.set(false);
         hold(fast);
-        assertTrue("and the one after keeps it again", FeedHoldSpeed.lifted(fast));
+        assertTrue("and the one after keeps it again", lift(fast));
         String report = report();
         assertTrue(report, report.contains(FeedHoldSpeed.KEPT + " 2"));
         assertTrue(report, report.contains(FeedHoldSpeed.LET_GO + " 1"));
@@ -202,26 +202,26 @@ public class FeedHoldSpeedTest {
 
         hold(fast);
         now[0] += FeedHoldSpeed.LONG_HOLD_MS - 1;
-        assertFalse("a short hold lets 2x go", FeedHoldSpeed.lifted(fast));
+        assertFalse("a short hold lets 2x go", lift(fast));
 
         fast.set(false);
         hold(fast);
         now[0] += FeedHoldSpeed.LONG_HOLD_MS;
-        assertTrue("a long one keeps it", FeedHoldSpeed.lifted(fast));
+        assertTrue("a long one keeps it", lift(fast));
         hold(fast);
         now[0] += 100;
-        assertFalse("and the next lift lets it go", FeedHoldSpeed.lifted(fast));
+        assertFalse("and the next lift lets it go", lift(fast));
 
         fast.set(false);
-        FeedHoldSpeed.lifted(fast);
+        lift(fast);
         fast.set(true);
-        assertFalse("a lift with no press told is short", FeedHoldSpeed.lifted(fast));
+        assertFalse("a lift with no press told is short", lift(fast));
 
         Settings.HOLD_FEED_VIDEO_KEEP.save(false);
         fast.set(false);
         hold(fast);
         now[0] += FeedHoldSpeed.LONG_HOLD_MS * 2;
-        assertFalse("it needs Keep 2x after you let go", FeedHoldSpeed.lifted(fast));
+        assertFalse("it needs Keep 2x after you let go", lift(fast));
         assertEquals(Collections.singletonList(Settings.HOLD_FEED_VIDEO_KEEP), Settings.HOLD_FEED_VIDEO_KEEP_LONG.getParentSettings());
         assertFalse(Settings.HOLD_FEED_VIDEO_KEEP_LONG.rebootApp);
         String report = report();
@@ -309,7 +309,7 @@ public class FeedHoldSpeedTest {
         View video = onScreen();
         AtomicBoolean fast = new AtomicBoolean(false);
         hold(fast);
-        assertTrue(FeedHoldSpeed.lifted(fast));
+        assertTrue(lift(fast));
         FeedHoldSpeed.keptLabel(video, fast);
 
         Drawable label = FeedHoldSpeed.labelFor(fast);
@@ -427,12 +427,12 @@ public class FeedHoldSpeedTest {
         AtomicBoolean fast = new AtomicBoolean(false);
         AtomicBoolean otherFeed = new AtomicBoolean(false);
         hold(fast);
-        assertTrue(FeedHoldSpeed.lifted(fast));
+        assertTrue(lift(fast));
         hold(otherFeed);
-        assertTrue("another feed's first lift", FeedHoldSpeed.lifted(otherFeed));
+        assertTrue("another feed's first lift", lift(otherFeed));
         fast.set(false);
         hold(fast);
-        assertTrue("kept again, not let go", FeedHoldSpeed.lifted(fast));
+        assertTrue("kept again, not let go", lift(fast));
     }
 
     /** A lift whose hold never sped the video up, a missing flag, and every lift with a switch off or paused are Instagram's. */
@@ -441,29 +441,90 @@ public class FeedHoldSpeedTest {
         Settings.HOLD_FEED_VIDEO_KEEP.save(true);
         AtomicBoolean slow = new AtomicBoolean(false);
         FeedHoldSpeed.pressed(slow);
-        assertFalse("not fast", FeedHoldSpeed.lifted(slow));
+        assertFalse("not fast", lift(slow));
         FeedHoldSpeed.pressed(null);
-        assertFalse("no flag", FeedHoldSpeed.lifted(null));
+        assertFalse("no flag", lift(null));
 
         Settings.HOLD_FEED_VIDEO_FAST.save(false);
         AtomicBoolean fast = new AtomicBoolean(false);
         hold(fast);
-        assertFalse("hold for 2x off", FeedHoldSpeed.lifted(fast));
+        assertFalse("hold for 2x off", lift(fast));
         Settings.HOLD_FEED_VIDEO_FAST.save(true);
 
         BaseSettings.PAUSED.save(true);
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
         hold(fast);
-        assertFalse("paused", FeedHoldSpeed.lifted(fast));
+        assertFalse("paused", lift(fast));
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
 
         SettingsContextRule.withoutContext(() -> {
             hold(fast);
-            assertFalse("no context", FeedHoldSpeed.lifted(fast));
+            assertFalse("no context", lift(fast));
         });
         hold(fast);
-        assertTrue("back on", FeedHoldSpeed.lifted(fast));
+        assertTrue("back on", lift(fast));
+    }
+
+    /**
+     * #552 (12-06): a video kept at 2x that leaves the screen still bound clears nothing, so the feed's flag stays
+     * set, and the next video's first lift was taken for the lift that lets the kept one go: only its second hold kept
+     * 2x. Told the video each lift ends on, the first lift on the next video keeps 2x, with Only after a long hold off
+     * and on, and that video's next lift still lets it go.
+     */
+    @Test
+    public void theFirstHoldOnTheNextVideoKeeps2x() {
+        Settings.HOLD_FEED_VIDEO_KEEP.save(true);
+        long[] now = {10_000L};
+        FeedHoldSpeed.clock = () -> now[0];
+        for (boolean longOnly : new boolean[] {false, true}) {
+            Settings.HOLD_FEED_VIDEO_KEEP_LONG.save(longOnly);
+            String when = longOnly ? "only after a long hold" : "any hold";
+            AtomicBoolean fast = new AtomicBoolean(false);
+            Object first = new Object();
+            Object next = new Object();
+            hold(fast);
+            now[0] += FeedHoldSpeed.LONG_HOLD_MS;
+            assertTrue(when + ": the first video's first lift keeps 2x", lift(fast, first));
+            // It scrolls away still bound, so nothing resets the speed, and the next video is held.
+            assertTrue(when + ": still fast", fast.get());
+            hold(fast);
+            now[0] += FeedHoldSpeed.LONG_HOLD_MS;
+            assertTrue(when + ": the next video's first lift keeps 2x", lift(fast, next));
+            hold(fast);
+            now[0] += FeedHoldSpeed.LONG_HOLD_MS;
+            assertFalse(when + ": its second lift lets it go", lift(fast, next));
+            fast.set(false);
+            hold(fast);
+            now[0] += FeedHoldSpeed.LONG_HOLD_MS;
+            assertTrue(when + ": and its third keeps it again", lift(fast, next));
+            if (longOnly) {
+                hold(fast);
+                now[0] += FeedHoldSpeed.LONG_HOLD_MS;
+                assertTrue("a long first hold on a third video keeps 2x", lift(fast, new Object()));
+                hold(fast);
+                now[0] += 100;
+                assertFalse("a short hold on a fourth goes back to normal", lift(fast, new Object()));
+            }
+        }
+        String report = report();
+        assertTrue(report, report.contains(FeedHoldSpeed.NEXT_VIDEO + " 4"));
+        assertTrue(report, report.contains(FeedHoldSpeed.LET_GO + " 2"));
+    }
+
+    /** A build that hands the lift no video keeps the flag alone: the next lift lets a kept video go, as before. */
+    @Test
+    public void aLiftWithNoVideoLetsTheKeptOneGo() {
+        Settings.HOLD_FEED_VIDEO_KEEP.save(true);
+        AtomicBoolean fast = new AtomicBoolean(false);
+        hold(fast);
+        assertTrue("kept", lift(fast, null));
+        hold(fast);
+        assertFalse("let go", lift(fast, null));
+        hold(fast);
+        assertTrue("kept on a video", lift(fast, new Object()));
+        hold(fast);
+        assertFalse("a lift handing none lets it go", lift(fast, null));
     }
 
     /** What Instagram's press entry does with the flag: told first, then a reset, then 2x. */
@@ -471,6 +532,19 @@ public class FeedHoldSpeedTest {
         FeedHoldSpeed.pressed(fast);
         fast.set(false);
         assertTrue(fast.compareAndSet(false, true));
+    }
+
+    /** The one video the older cases hold. */
+    private static final Object VIDEO = new Object();
+
+    /** The release's hook on {@link #VIDEO}. */
+    private static boolean lift(AtomicBoolean fast) {
+        return lift(fast, VIDEO);
+    }
+
+    /** The release's hook, told the video the lift ends on. */
+    private static boolean lift(AtomicBoolean fast, Object video) {
+        return FeedHoldSpeed.lifted(fast, video);
     }
 
     private static String report() {

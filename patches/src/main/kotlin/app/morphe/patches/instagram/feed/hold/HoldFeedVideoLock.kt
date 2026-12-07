@@ -49,6 +49,13 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  * setter the hold state (003K.A03 ACTIVE). The patch asks the extension right before that call, and
  * a yes hands it the resting state instead, so the post keeps its look while the video plays fast.
  *
+ * A kept video that leaves the screen still bound (457's 06nQ resets only the item it's told about
+ * when that item goes) keeps the feed's flag set, so the next video's first lift read as the lift
+ * that lets a kept video go, and only its second hold kept 2x (#552, 12-06). The release hands the
+ * extension the feed item the press stored on the controller (the look's item field, or the video
+ * view where there's no look), the same object Instagram compares by identity there, so a lift on
+ * another video than the kept one is a first lift.
+ *
  * Show 2x after you let go (#860): Instagram's hold look on 457 hides the name over the video and
  * shows the seek bar, with no 2x label anywhere (an S22 hold showed none), so handing a kept lift that
  * look shows nothing about the speed. The press entry stores the pressed video view on the controller
@@ -58,7 +65,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  */
 
 internal const val LOCK_PRESSED = "$FEED_HOLD->pressed(Ljava/util/concurrent/atomic/AtomicBoolean;)V"
-internal const val LOCK_LIFTED = "$FEED_HOLD->lifted(Ljava/util/concurrent/atomic/AtomicBoolean;)Z"
+internal const val LOCK_LIFTED = "$FEED_HOLD->lifted(Ljava/util/concurrent/atomic/AtomicBoolean;Ljava/lang/Object;)Z"
 internal const val LOOK_KEPT = "$FEED_HOLD->keepsLook()Z"
 internal const val KEPT_SHOWN = "$FEED_HOLD->showsKept()Z"
 internal const val KEPT_LABEL = "$FEED_HOLD->keptLabel(Landroid/view/View;Ljava/util/concurrent/atomic/AtomicBoolean;)V"
@@ -185,6 +192,12 @@ internal fun BytecodePatchContext.findFeedLock(press: Method): FeedLock {
  * the item's setter is inlined.
  */
 private fun FeedLock.borrows() = if (look?.holder == null) 2 else 3
+
+/**
+ * The controller's field a lift hands [LOCK_LIFTED] to say which video it ends on (#552): the feed item the reset
+ * puts to rest, which the press stores, or the pressed video view where there's no look, or null with neither.
+ */
+internal fun FeedLock.lifted(): String? = look?.item ?: view
 
 /**
  * The reset's one call putting the post's 2x look to rest: a two-register call to a one-argument
@@ -366,7 +379,7 @@ private fun MutableMethod.keepLook(look: FeedLook, held: String) {
 
 /**
  * Tells [LOCK_PRESSED] the fast flag before the press entry's reset, and asks [LOCK_LIFTED] before
- * the release's: a yes puts the post's 2x look to rest the way the reset does ([FeedLock.look]) and
+ * the release's, handing it the flag and the video the lift ends on ([lifted]): a yes puts the post's 2x look to rest the way the reset does ([FeedLock.look]) and
  * skips the rest of the reset, its answer set to yes the way a fast lift's is. When the press hands
  * the post its hold state ([FeedLock.held]), [LOOK_KEPT] may swap it for the resting one, and a kept
  * lift asks [KEPT_SHOWN] first, whose yes hands the post that hold state in place of the resting one
@@ -426,11 +439,14 @@ internal fun BytecodePatchContext.lockFast(found: FeedLock) {
         ${lift.fieldInto(found.fast, flag)}
         invoke-static { v$asked, v$flag }, $KEPT_LABEL
     """
+    // The feed item the lift ends on, or the video view where the reset puts no look to rest (#552), or none.
+    val video = found.lifted()?.let { lift.fieldInto(it, flag) } ?: "const/4 v$flag, 0x0"
     release.addInstructionsWithLabels(
         lift.at,
         """
+            $video
             ${lift.fieldInto(found.fast)}
-            invoke-static { v$asked }, $LOCK_LIFTED
+            invoke-static { v$asked, v$flag }, $LOCK_LIFTED
             move-result v$asked
             if-eqz v$asked, :reset
             $rests

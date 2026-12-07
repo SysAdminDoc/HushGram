@@ -22,9 +22,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
-import java.util.Collections;
 import java.util.Map;
-import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.LongSupplier;
@@ -57,6 +55,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * name over the video back and takes the time off. The next held press resets the speed as it always does and plays fast again, and its lift
  * lets the speed go back. The press entry tells {@link #pressed} before its reset, so a kept flag
  * Instagram has cleared since, because the video went off the screen, isn't taken for a kept one.
+ * A kept video can also leave while still bound, which clears nothing, so the release hands the lift
+ * the feed item it ends on, and a lift on another video than the kept one is that video's first lift
+ * (#552, 12-06: only the second hold on the next video kept 2x).
  *
  * <p>Show 2x after you let go (#860) puts HushGram's own 2x label across the top of a video a lift keeps at 2x,
  * through {@link #keptLabel}, since Instagram's hold look on 457 hides the name over the video and shows the seek
@@ -96,6 +97,9 @@ public final class FeedHoldSpeed {
     static final String KEPT = "feed videos kept at 2x";
     static final String LET_GO = "feed videos back to normal speed";
 
+    /** Lifts on another feed video while one was kept at 2x, each that video's first lift (#552). */
+    static final String NEXT_VIDEO = "first lifts on the next feed video while one was kept at 2x";
+
     private static final String HOOK = "feed hold for 2x flag";
     private static final String LOCK_HOOK = "feed 2x lock";
 
@@ -129,8 +133,11 @@ public final class FeedHoldSpeed {
      */
     static final long LONG_HOLD_MS = 2500L;
 
-    /** The flags a lift has kept at 2x. Weak, so a feed that goes away takes its flag with it. */
-    private static final Set<AtomicBoolean> KEPT_FLAGS = Collections.newSetFromMap(new WeakHashMap<>());
+    /**
+     * The flags a lift has kept at 2x, each with the video it kept there (weakly), or none where the build hands none.
+     * Weak, so a feed that goes away takes its flag with it.
+     */
+    private static final Map<AtomicBoolean, WeakReference<Object>> KEPT_FLAGS = new WeakHashMap<>();
 
     /** When each feed's held press last started, by its flag, guarded by {@link #KEPT_FLAGS}. */
     private static final Map<AtomicBoolean, Long> PRESSED_AT = new WeakHashMap<>();
@@ -210,12 +217,14 @@ public final class FeedHoldSpeed {
     }
 
     /**
-     * Whether the lift that ends a held press keeps the feed video at 2x: yes when the hold sped it
-     * up, both switches are on and the speed wasn't already kept from the hold before, which this
-     * lift lets go. With Only after a long hold on, the hold must also have played at 2x for
-     * {@link #LONG_HOLD_MS}. No lets Instagram reset the speed. Never throws.
+     * Whether the lift that ends a held press on {@code video} (the feed item the press stored, or null where the build
+     * hands none) keeps the feed video at 2x: yes when the hold sped it up, both switches are on and the speed wasn't
+     * already kept from the hold before on the same video, which this lift lets go. A kept video that left without a
+     * reset leaves the flag set, so a lift on another video is that video's first (#552). With Only after a long hold
+     * on, the hold must also have played at 2x for {@link #LONG_HOLD_MS}. No lets Instagram reset the speed. Never
+     * throws.
      */
-    public static boolean lifted(@Nullable AtomicBoolean fast) {
+    public static boolean lifted(@Nullable AtomicBoolean fast, @Nullable Object video) {
         try {
             HookStatus.invoked(FamilyNames.FEED_HOLD_FAST);
             if (fast == null) return false;
@@ -226,10 +235,15 @@ public final class FeedHoldSpeed {
                     log("a lift left the speed to Instagram: the video wasn't playing at 2x");
                     return false;
                 }
-                if (KEPT_FLAGS.remove(fast)) {
-                    HookStatus.counted(FamilyNames.FEED_HOLD_FAST, LET_GO);
-                    log("a lift let a feed video kept at 2x go back to normal speed");
-                    return false;
+                if (KEPT_FLAGS.containsKey(fast)) {
+                    WeakReference<Object> keptOn = KEPT_FLAGS.remove(fast);
+                    if (video == null || keptOn == null || keptOn.get() == video) {
+                        HookStatus.counted(FamilyNames.FEED_HOLD_FAST, LET_GO);
+                        log("a lift let a feed video kept at 2x go back to normal speed");
+                        return false;
+                    }
+                    HookStatus.counted(FamilyNames.FEED_HOLD_FAST, NEXT_VIDEO);
+                    log("a lift on another feed video than the one kept at 2x, which left without a reset, is its first lift");
                 }
                 if (!keeps()) return false;
                 if (longOnly() && (pressedAt == null || clock.getAsLong() - pressedAt < LONG_HOLD_MS)) {
@@ -237,7 +251,7 @@ public final class FeedHoldSpeed {
                     log("a lift let a feed video go back to normal speed: Only after a long hold wants a longer hold");
                     return false;
                 }
-                KEPT_FLAGS.add(fast);
+                KEPT_FLAGS.put(fast, video == null ? null : new WeakReference<>(video));
             }
             HookStatus.counted(FamilyNames.FEED_HOLD_FAST, KEPT);
             log("a lift kept a feed video at 2x");
