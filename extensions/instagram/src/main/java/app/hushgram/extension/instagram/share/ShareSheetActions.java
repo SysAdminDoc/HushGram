@@ -33,6 +33,10 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * Instagram's own action names, not its labels, so they don't change with the phone's language.
  * The list Instagram returns is sometimes one it keeps, so it's never changed, only copied.
  *
+ * <p>Hide Meta AI in the share sheet (Meta AI) takes Meta AI's name off the list here too, as if it were
+ * unticked (#899). The Meta AI patch's own hook answers "not Meta AI" in the row's builder, and on 457 the
+ * row kept an empty slot there, a blank between WhatsApp and Copy link.
+ *
  * <p>Nothing unticked, HushGram paused, the settings not read yet, or anything unexpected, and the
  * list goes through as it came.
  */
@@ -54,6 +58,9 @@ public final class ShareSheetActions {
      * meta_ai on some accounts and as hatch on others (#826, #899), and both are Meta AI in the list.
      */
     private static final Map<String, String> ALSO_CALLED = alsoCalled();
+
+    /** The choice that stands for the Meta AI button, which Hide Meta AI in the share sheet hides as well. */
+    private static final String META_AI = "meta_ai";
 
     /** What a row with buttons taken off is counted under. */
     static final String APPLIED = "Share sheet buttons hidden";
@@ -79,6 +86,7 @@ public final class ShareSheetActions {
             HookStatus.invoked(FamilyNames.SHARE_SHEET);
             if (names == null || names.isEmpty() || !Utils.settingsReady() || HushgramPause.isPaused()) return names;
             Set<String> hidden = hidden(Settings.HIDDEN_SHARE_SHEET_BUTTONS.get());
+            if (Settings.HIDE_META_AI_SHARE_TARGET.get()) hidden.add(META_AI);
             if (hidden.isEmpty()) return names;
             List<Object> shown = new ArrayList<>(names.size());
             for (Object name : names) {

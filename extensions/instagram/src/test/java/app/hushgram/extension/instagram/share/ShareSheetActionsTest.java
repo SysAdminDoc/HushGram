@@ -97,6 +97,29 @@ public class ShareSheetActionsTest {
         assertEquals(Arrays.asList("whatsapp", "hatch", "system_share_sheet"), ShareSheetActions.filter(row));
     }
 
+    /**
+     * #899: Hide Meta AI in the share sheet takes the Meta AI button's name off the row's list, by either name, so the
+     * row is built without its slot and WhatsApp sits next to Copy link. The other buttons keep their order, and with
+     * the switch off nothing changes.
+     */
+    @Test
+    public void hideMetaAiInTheShareSheetLeavesNoGap() {
+        List<String> row = Arrays.asList("add_to_your_story", "system_share_sheet", "whatsapp", "meta_ai", "copy_link");
+        List<String> hatch = Arrays.asList("whatsapp", "hatch", "copy_link");
+        try {
+            assertSame("off to start", row, ShareSheetActions.filter(row));
+            Settings.HIDE_META_AI_SHARE_TARGET.save(true);
+            assertEquals(Arrays.asList("add_to_your_story", "system_share_sheet", "whatsapp", "copy_link"),
+                    ShareSheetActions.filter(row));
+            assertEquals(Arrays.asList("whatsapp", "copy_link"), ShareSheetActions.filter(hatch));
+            Settings.HIDDEN_SHARE_SHEET_BUTTONS.save("copy_link");
+            assertEquals(Arrays.asList("whatsapp"), ShareSheetActions.filter(hatch));
+            assertEquals("the saved choice stays the user's own", "copy_link", Settings.HIDDEN_SHARE_SHEET_BUTTONS.get());
+        } finally {
+            Settings.HIDE_META_AI_SHARE_TARGET.resetToDefault();
+        }
+    }
+
     /** A name the choice doesn't know is dropped on reading, so a stray one never hides a button. */
     @Test
     public void unknownNamesHideNothing() {
