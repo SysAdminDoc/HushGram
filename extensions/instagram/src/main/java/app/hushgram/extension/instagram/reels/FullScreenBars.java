@@ -450,6 +450,18 @@ public final class FullScreenBars {
         return kept;
     }
 
+    /**
+     * Called by the camera's 9:16 layout with the status bar's height Instagram keeps, which it reads
+     * once as it's made (#1087). The story camera opens in the main window over Home, so a layout made
+     * while See-through status bar ran Home up behind the clock, or while a Full screen switch hid the
+     * status bar, read the 0 HushGram answered, and the story editor for a gallery photo was drawn a
+     * status bar's height too high, under the clock. The camera shows the status bar, so a 0 of
+     * HushGram's gets the height Instagram last offered. Any other height goes through as it came.
+     */
+    public static int cameraStatusBarHeight(int kept) {
+        return kept <= 0 && statusTaken && statusOffered > 0 ? statusOffered : kept;
+    }
+
     /** [height], or 0 while HushGram has the status bar ([status]) or the navigation bar hidden. */
     private static int hiddenBarHeight(int height, boolean status) {
         try {

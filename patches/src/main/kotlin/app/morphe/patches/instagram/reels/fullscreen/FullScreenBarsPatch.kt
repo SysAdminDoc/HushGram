@@ -22,6 +22,7 @@ import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.extension.uniqueMethod
+import app.morphe.patches.instagram.misc.glass.giveTheCameraTheStatusBar
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.instagram.misc.theme.ChatBackgroundSite
 import app.morphe.patches.instagram.misc.theme.chatBackgroundSites
@@ -45,6 +46,7 @@ internal const val BAR_HEIGHT_HOOK = "$FULL_SCREEN_BARS->barHeight(I)I"
 internal const val NAV_BAR_HEIGHT_HOOK = "$FULL_SCREEN_BARS->navBarHeight(I)I"
 internal const val KEEP_STATUS_BAR_HEIGHT = "$FULL_SCREEN_BARS->keepStatusBarHeight(I)V"
 internal const val KEEP_NAV_BAR_HEIGHT = "$FULL_SCREEN_BARS->keepNavBarHeight(I)V"
+internal const val CAMERA_STATUS_BAR_HEIGHT_HOOK = "$FULL_SCREEN_BARS->cameraStatusBarHeight(I)I"
 internal const val HEIGHTS_ASKED = "$FULL_SCREEN_BARS->heightsAsked(Landroid/app/Activity;Ljava/lang/Object;)V"
 internal const val HEIGHTS_DROPPED = "$FULL_SCREEN_BARS->heightsDropped(Landroid/app/Activity;Ljava/lang/Object;)V"
 internal const val TELL_HEIGHTS = "$FULL_SCREEN_BARS->tellHeights(Ljava/lang/Object;II)V"
@@ -76,8 +78,9 @@ internal object BarHeightsFingerprint : Fingerprint(
  * pill lets the screens run down behind the gesture handle (#144). Written twice, the listener would
  * ask twice for each height. The status bar's height asks [BAR_HEIGHT_HOOK], the navigation bar's
  * [NAV_BAR_HEIGHT_HOOK]. The extension can put each height back where the listener keeps it
- * ([fillKeptHeights], #196). Declared above [fullScreenBarsPatch]: a file's properties start in order,
- * and a patch that names this one before it exists would name nothing.
+ * ([fillKeptHeights], #196). The camera's 9:16 layout asks again for the status bar's height it read
+ * ([giveTheCameraTheStatusBar], #1087). Declared above [fullScreenBarsPatch]: a file's properties start
+ * in order, and a patch that names this one before it exists would name nothing.
  */
 internal val barHeightsPatch = bytecodePatch {
     dependsOn(instagramExtensionPatch)
@@ -90,6 +93,7 @@ internal val barHeightsPatch = bytecodePatch {
         fillKeptHeights(stores)
         followHeightListeners(holder, listener.heightsListenerCall())
         keepTabBarThroughTells()
+        giveTheCameraTheStatusBar(stores[0].field)
         routeBarHeights(listener)
     }
 }

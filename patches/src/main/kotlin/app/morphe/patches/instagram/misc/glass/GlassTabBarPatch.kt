@@ -14,6 +14,8 @@ import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
+import app.morphe.patches.instagram.reels.fullscreen.CAMERA_STATUS_BAR_HEIGHT_HOOK
+import app.morphe.patches.instagram.reels.fullscreen.FULL_SCREEN_BARS_PATCH
 import app.morphe.patches.instagram.reels.fullscreen.barHeightStores
 import app.morphe.patches.instagram.reels.fullscreen.barHeightsPatch
 import app.morphe.patches.instagram.reels.fullscreen.findBarHeights
@@ -70,8 +72,6 @@ val glassTabBarPatch = bytecodePatch(
     }
 }
 
-private fun refuse(why: String): Nothing = throw PatchException("Glass tab bar: $why")
-
 /**
  * The camera's 9:16 layout reads the navigation bar's height Instagram keeps ([nav]) once, as its
  * constructor from a Context builds it, and lays the gallery button and the mode picker out above it.
@@ -79,15 +79,34 @@ private fun refuse(why: String): Nothing = throw PatchException("Glass tab bar: 
  * under the navigation bar (#646). That constructor asks [CAMERA_NAV_BAR_HEIGHT_HOOK] about the height
  * right before it hands it to the layout's own constructor, which nothing jumps to.
  */
-internal fun BytecodePatchContext.giveTheCameraTheNavBar(nav: FieldReference) {
+internal fun BytecodePatchContext.giveTheCameraTheNavBar(nav: FieldReference) =
+    askTheCamera(nav, CAMERA_NAV_BAR_HEIGHT_HOOK, "navigation bar", "Glass tab bar")
+
+/**
+ * The same layout reads the status bar's height Instagram keeps ([status]) once too, and lays the
+ * story editor out below it. Over Home with See-through status bar on, or with a Full screen switch
+ * hiding the status bar, Instagram had been answered 0, so the editor for a gallery photo was drawn a
+ * status bar's height too high (#1087). The constructor asks [CAMERA_STATUS_BAR_HEIGHT_HOOK] about
+ * that height the same way. Part of [barHeightsPatch], which answers the 0.
+ */
+internal fun BytecodePatchContext.giveTheCameraTheStatusBar(status: FieldReference) =
+    askTheCamera(status, CAMERA_STATUS_BAR_HEIGHT_HOOK, "status bar", FULL_SCREEN_BARS_PATCH)
+
+/**
+ * Has the camera's 9:16 layout, built from a Context, ask [hook] about the [bar]'s height it reads
+ * from where Instagram keeps it ([kept]), right before it hands it to the layout's own constructor.
+ * Refuses in [patch]'s name.
+ */
+private fun BytecodePatchContext.askTheCamera(kept: FieldReference, hook: String, bar: String, patch: String) {
+    fun refuse(why: String): Nothing = throw PatchException("$patch: $why")
     classDefByOrNull(CAMERA_LAYOUT) ?: refuse("$CAMERA_LAYOUT isn't in the app")
-    val holder = classDefByOrNull(nav.definingClass) ?: refuse("${nav.definingClass} isn't in the app")
+    val holder = classDefByOrNull(kept.definingClass) ?: refuse("${kept.definingClass} isn't in the app")
     // 456 moved the height getters to the holder's companion, the class one of its static fields holds.
     val homes = listOf(holder) + holder.fields.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.type != holder.type }
         .map { it.type }.distinct().mapNotNull { classDefByOrNull(it) }
     val getters = homes.flatMap { home -> home.methods }.filter { method ->
         AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "I" && method.parameterTypes.isEmpty() &&
-            method.implementation?.instructions?.any { it.opcode == Opcode.SGET && it.fieldIs(nav) } == true
+            method.implementation?.instructions?.any { it.opcode == Opcode.SGET && it.fieldIs(kept) } == true
     }.map { "${it.definingClass}->${it.name}" }.toSet()
     val method = mutableClassDefBy(CAMERA_LAYOUT).methods.singleOrNull {
         it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;", "Z", "Z")
@@ -97,11 +116,11 @@ internal fun BytecodePatchContext.giveTheCameraTheNavBar(nav: FieldReference) {
         val call = code[at].calls() ?: return@singleOrNull false
         code[at].opcode == Opcode.INVOKE_STATIC && "${call.definingClass}->${call.name}" in getters &&
             call.parameterTypes.isEmpty() && call.returnType == "I"
-    } ?: refuse("the camera's layout reads the navigation bar's height ${nav.definingClass} keeps other than once")
+    } ?: refuse("the camera's layout reads the $bar's height ${kept.definingClass} keeps other than once")
     val result = code.getOrNull(read + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT } as? OneRegisterInstruction
-        ?: refuse("the camera's layout keeps no navigation bar height")
+        ?: refuse("the camera's layout keeps no $bar height")
     val height = result.registerA
-    if (height > 15) refuse("the camera's layout keeps the navigation bar's height in v$height, past what an invoke names")
+    if (height > 15) refuse("the camera's layout keeps the $bar's height in v$height, past what an invoke names")
     val build = code.indices.singleOrNull { at ->
         val call = code[at].calls()
         (code[at].opcode == Opcode.INVOKE_DIRECT || code[at].opcode == Opcode.INVOKE_DIRECT_RANGE) &&
@@ -113,7 +132,7 @@ internal fun BytecodePatchContext.giveTheCameraTheNavBar(nav: FieldReference) {
     method.addInstructions(
         build,
         """
-            invoke-static { v$height }, $CAMERA_NAV_BAR_HEIGHT_HOOK
+            invoke-static { v$height }, $hook
             move-result v$height
         """,
     )

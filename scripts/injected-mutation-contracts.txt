@@ -5245,6 +5245,12 @@ once-call Lapp/hushgram/extension/instagram/reels/FullScreenBars;->keepsTabBarTh
 # the main window, where a floating pill had Instagram answered 0. Left out, the gallery button and
 # the mode picker sit under the navigation bar.
 once-call Lapp/hushgram/extension/instagram/misc/GlassTabBar;->cameraNavBarHeight(I)I in instance (Landroid/content/Context;ZZ)V holding Lcom/instagram/creation/capture/quickcapture/aspectratioutil/targetviewsizeprovider/NineSixteenLayoutConfigImpl;-><init>(IIIZZIII)V
+# The camera's status bar (#1087), under Full screen Reels and Home and Glass tab bar: the same
+# constructor reads the status bar's height Instagram keeps once and asks
+# FullScreenBars.cameraStatusBarHeight about it right before it builds itself from it. Over Home with
+# See-through status bar, or a Full screen switch hiding the bar, Instagram had been answered 0. Left
+# out, the story editor for a gallery photo is drawn a status bar's height too high.
+once-call Lapp/hushgram/extension/instagram/reels/FullScreenBars;->cameraStatusBarHeight(I)I in instance (Landroid/content/Context;ZZ)V holding Lcom/instagram/creation/capture/quickcapture/aspectratioutil/targetviewsizeprovider/NineSixteenLayoutConfigImpl;-><init>(IIIZZIII)V
 # Fill the screen (#288), under Full screen Reels: Instagram's reel crop decision (0Fc2.A02 on 456's
 # 386214574, the one method loading the flag below) asks ReelFill.fill with the viewer's source and
 # the crop percentage right after multiplying it by 100, and returns true (fill) on a yes. Left out, reels close

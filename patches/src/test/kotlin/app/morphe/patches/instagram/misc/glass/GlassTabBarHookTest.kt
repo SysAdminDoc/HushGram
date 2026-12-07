@@ -17,6 +17,8 @@ import app.morphe.patches.instagram.NeutralNativePath
 import app.morphe.patches.instagram.feed.ViewIdFixture
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.SETTINGS_STATUS
+import app.morphe.patches.instagram.reels.fullscreen.CAMERA_STATUS_BAR_HEIGHT_HOOK
+import app.morphe.patches.instagram.reels.fullscreen.FULL_SCREEN_BARS
 import app.morphe.patches.instagram.reels.fullscreen.STATUS_BAR_CHANGED
 import app.morphe.patches.instagram.reels.fullscreen.barHeightStores
 import app.morphe.patches.instagram.reels.fullscreen.findBarHeights
@@ -30,6 +32,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import org.junit.Assert.assertEquals
@@ -79,38 +82,83 @@ class GlassTabBarHookTest {
     @Test
     fun eachBuildGivesTheCameraTheNavBar() {
         for (bundle in declaredBundles() + Fixtures.otherBuilds()) {
-            val label = if (bundle.extension == "apks") bundle.name else bundle.parentFile.name
             val context = PatchContexts.of(FixtureDex.classes(bundle, cameraTypes(bundle)).values)
-            val nav = context.findBarHeights().barHeightStores()[1].field
-            val method = context.mutableClassDefBy(CAMERA_LAYOUT).methods.single {
-                it.name == "<init>" && it.parameterTypes.map(Any::toString) == listOf("Landroid/content/Context;", "Z", "Z")
-            }
-            val before = method.code()
-            val read = before.indexOfFirst {
-                val call = it.reference() as? MethodReference
-                it.opcode == Opcode.INVOKE_STATIC && call != null && call.parameterTypes.isEmpty() && call.returnType == "I" &&
-                    context.classDefByOrNull(call.definingClass)?.methods?.singleOrNull { m -> m.name == call.name && m.parameterTypes.isEmpty() }
-                        ?.code()?.any { held -> held.opcode == Opcode.SGET && held.reference().toString() == nav.toString() } == true
-            }
-            assertTrue("$label: the camera's layout reads the navigation bar's height", read >= 0)
-            val height = (before[read + 1] as OneRegisterInstruction).registerA
-            val build = before.indexOfFirst { (it.reference() as? MethodReference)?.let { call -> call.definingClass == CAMERA_LAYOUT && call.name == "<init>" } == true }
-            val native = NeutralNativePath(method)
-
-            context.giveTheCameraTheNavBar(nav)
-
-            val code = method.code()
-            val what = "$label: the camera's layout"
-            assertEquals("$what: two instructions added", before.size + 2, code.size)
-            assertEquals("$what asks right before it builds itself", CAMERA_NAV_BAR_HEIGHT_HOOK, code[build].reference().toString())
-            assertEquals("$what: an invoke-static", Opcode.INVOKE_STATIC, code[build].opcode)
-            assertEquals("$what: on the height it read", listOf(height), code[build].arguments())
-            assertEquals("$what: the answer", Opcode.MOVE_RESULT, code[build + 1].opcode)
-            assertEquals("$what: in the height's register", height, (code[build + 1] as OneRegisterInstruction).registerA)
-            assertTrue("$what: handed on", height in code[build + 2].arguments())
-            assertEquals("$what: to its own constructor", before[build].reference().toString(), code[build + 2].reference().toString())
-            native.assertPreserved(what, method, setOf(build, build + 1))
+            assertTheCameraAsks(bundle, context, 1, CAMERA_NAV_BAR_HEIGHT_HOOK) { giveTheCameraTheNavBar(it) }
         }
+    }
+
+    /**
+     * #1087: in each build the same constructor asks the extension about the status bar's height it
+     * read, right before it builds itself, and with Glass tab bar on both asks go in, each on its own
+     * height.
+     */
+    @Test
+    fun eachBuildGivesTheCameraTheStatusBar() {
+        for (bundle in declaredBundles() + Fixtures.otherBuilds()) {
+            val context = PatchContexts.of(FixtureDex.classes(bundle, cameraTypes(bundle)).values)
+            assertTheCameraAsks(bundle, context, 0, CAMERA_STATUS_BAR_HEIGHT_HOOK) { giveTheCameraTheStatusBar(it) }
+            assertTheCameraAsks(bundle, context, 1, CAMERA_NAV_BAR_HEIGHT_HOOK) { giveTheCameraTheNavBar(it) }
+            val asks = cameraLayout(context).code().mapNotNull { it.reference()?.toString() }.filter { it.startsWith(EXTENSION_PACKAGE) }
+            assertEquals("both asks, once each", listOf(CAMERA_STATUS_BAR_HEIGHT_HOOK, CAMERA_NAV_BAR_HEIGHT_HOOK).sorted(), asks.sorted())
+        }
+    }
+
+    @Test
+    fun theStatusBarHookIsInTheExtension() {
+        val declared = ExtensionDex.classDef(FULL_SCREEN_BARS).methods
+            .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
+            .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+        assertTrue("$CAMERA_STATUS_BAR_HEIGHT_HOOK is not in the extension", CAMERA_STATUS_BAR_HEIGHT_HOOK.substringAfter("->") in declared)
+    }
+
+    private fun cameraLayout(context: BytecodePatchContext): Method = context.mutableClassDefBy(CAMERA_LAYOUT).methods.single {
+        it.name == "<init>" && it.parameterTypes.map(Any::toString) == listOf("Landroid/content/Context;", "Z", "Z")
+    }
+
+    private fun Instruction.buildsTheLayout() =
+        (reference() as? MethodReference)?.let { call -> call.definingClass == CAMERA_LAYOUT && call.name == "<init>" } == true
+
+    /**
+     * Has [give] ask [hook] about the height of the bar the listener stores [store]th (0 the status bar,
+     * 1 the navigation bar), and checks the camera's layout asks right before it builds itself, on the
+     * height it read, and is otherwise as it was.
+     */
+    private fun assertTheCameraAsks(
+        bundle: File,
+        context: BytecodePatchContext,
+        store: Int,
+        hook: String,
+        give: BytecodePatchContext.(FieldReference) -> Unit,
+    ) {
+        val label = if (bundle.extension == "apks") bundle.name else bundle.parentFile.name
+        val kept = context.findBarHeights().barHeightStores()[store].field
+        val method = cameraLayout(context)
+        val before = method.code()
+        val read = before.indexOfFirst {
+            val call = it.reference() as? MethodReference
+            it.opcode == Opcode.INVOKE_STATIC && call != null && call.parameterTypes.isEmpty() && call.returnType == "I" &&
+                context.classDefByOrNull(call.definingClass)?.methods?.singleOrNull { m -> m.name == call.name && m.parameterTypes.isEmpty() }
+                    ?.code()?.any { held -> held.opcode == Opcode.SGET && held.reference().toString() == kept.toString() } == true
+        }
+        assertTrue("$label: the camera's layout reads the height of the bar stored $store", read >= 0)
+        val height = (before[read + 1] as OneRegisterInstruction).registerA
+        val build = before.indexOfFirst { it.buildsTheLayout() }
+        val native = NeutralNativePath(method)
+
+        context.give(kept)
+
+        val code = method.code()
+        val what = "$label: the camera's layout"
+        assertEquals("$what: two instructions added", before.size + 2, code.size)
+        assertEquals("$what asks right before it builds itself", hook, code[build].reference().toString())
+        assertEquals("$what: an invoke-static", Opcode.INVOKE_STATIC, code[build].opcode)
+        assertEquals("$what: on the height it read", listOf(height), code[build].arguments())
+        assertEquals("$what: the answer", Opcode.MOVE_RESULT, code[build + 1].opcode)
+        assertEquals("$what: in the height's register", height, (code[build + 1] as OneRegisterInstruction).registerA)
+        val built = code.indexOfFirst { it.buildsTheLayout() }
+        assertTrue("$what: handed on", height in code[built].arguments())
+        assertTrue("$what: (the answer) right before it", built >= build + 2)
+        native.assertPreserved(what, method, setOf(build, build + 1))
     }
 
     /** A layout whose constructor jumps to where it builds itself refuses rather than put the ask where the jump skips it. */

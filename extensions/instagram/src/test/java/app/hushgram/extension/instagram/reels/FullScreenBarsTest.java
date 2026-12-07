@@ -352,6 +352,66 @@ public class FullScreenBarsTest {
     }
 
     /**
+     * #1087: the story camera opens in the main window over Home, and its 9:16 layout reads the status
+     * bar's height Instagram keeps once, as it's made, and lays the story editor out below it. Made while
+     * See-through status bar ran Home up behind the clock, or while Full screen Home hid the status bar,
+     * it read HushGram's 0 and drew the editor for a gallery photo a status bar's height too high. Each
+     * such layout gets the height Instagram last offered. A height given through, and a 0 of Instagram's
+     * own, go through as they came.
+     */
+    @Test public void aCameraLayoutMadeOverHomeGetsTheStatusBarWithEverySwitch() {
+        FullScreenBars.registeredForTests(true);
+        try {
+            ViewGroup top = homeTopBar(200);
+            int status = statusPast(top);
+            FullScreenBars.nowResumed(activity);
+            assertEquals("no heights yet", 0, cameraStatus(0));
+            heights(status, 63);
+            FullScreenBars.Session session = watch();
+            assertEquals(status, FullScreenBars.barHeight(status));
+            assertEquals("a height given through stays", status, cameraStatus(status));
+            assertEquals("and a 0 then is Instagram's own", 0, cameraStatus(0));
+
+            Settings.SEE_THROUGH_STATUS_BAR.save(true);
+            session.evaluate();
+            shadowOf(Looper.getMainLooper()).idle();
+            assertTrue(session.runsBehindNow());
+            assertFalse("the status bar still shows", session.isHidden());
+            assertEquals("Instagram keeps no room for the bar", 0, FullScreenBars.barHeight(status));
+            assertEquals("the camera's layout gets the status bar's height", status, cameraStatus(0));
+
+            Settings.FULL_SCREEN_HOME.save(true);
+            session.evaluate();
+            shadowOf(Looper.getMainLooper()).idle();
+            assertTrue(session.isHidden());
+            assertEquals(0, FullScreenBars.barHeight(status));
+            assertEquals("with the bars hidden too", status, cameraStatus(0));
+
+            Settings.SEE_THROUGH_STATUS_BAR.save(false);
+            session.evaluate();
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(0, FullScreenBars.barHeight(status));
+            assertEquals("with only Full screen Home", status, cameraStatus(0));
+
+            Settings.FULL_SCREEN_HOME.save(false);
+            session.evaluate();
+            shadowOf(Looper.getMainLooper()).idle();
+            assertFalse(session.isHidden());
+            assertEquals(status, FullScreenBars.barHeight(status));
+            assertEquals("both off, the height goes through", status, cameraStatus(status));
+            assertEquals("and a 0 then is Instagram's own again", 0, cameraStatus(0));
+        } finally {
+            FullScreenBars.registeredForTests(false);
+            FullScreenBars.resetHeightsForTests(null);
+        }
+    }
+
+    /** What the camera's 9:16 layout builds itself with when Instagram's copy of the status bar's height holds [kept]. */
+    private static int cameraStatus(int kept) {
+        return FullScreenBars.cameraStatusBarHeight(kept);
+    }
+
+    /**
      * #919: a top bar laid out below the clock already, or padded clear of it by Instagram, is left as it is,
      * and padding Instagram gives a lowered bar is the bar's own from then on. The pause that ends the window's
      * session puts the bar back, and the height answered 0 is owed back to Instagram's copy.
