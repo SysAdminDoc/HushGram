@@ -72,7 +72,7 @@ internal const val COMBINED_VIEW_COUNT_FIELD = "combined_view_count"
  * anything, under the name [VIEW_COUNT_BUILDER]. In the copy the state comes from the extension's
  * [VIEW_COUNT_STATE], with the model, and is a [countType] holding the reel's play count or nothing,
  * so there's no view count where the extension answers null, the same as a reel without comments
- * has no comment count. The text goes through [VIEW_COUNT_LABEL], which puts a play sign in front,
+ * has no comment count. The text goes through [VIEW_COUNT_LABEL], which keeps it as the number alone,
  * and the description comes from [VIEW_COUNT_DESCRIPTION] with the count v[counted] the stock code
  * describes. The rest is the comment count's: its look, its place and its tap, which opens the
  * comments.

@@ -23,13 +23,13 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 
 /**
  * Show view counts on reels (#936): how many times a reel was played, under its comment count in the
- * column beside the reel, with a play sign in front.
+ * column beside the reel. The number stands alone, without a play sign in front of it (#990).
  *
  * <p>The patch adds a copy of the clips UFI's comment count builder that asks {@link #state} for the
  * count's state with the UFI's model in place of the model's own comment count, and adds what the
  * copy builds right after each comment count. The copy is the comment count's own, so the number
  * looks and sits like it, and a tap on it opens the comments the way a tap on the comment count does.
- * Instagram's own number formatting writes the text, {@link #label} puts the play sign in front, and
+ * Instagram's own number formatting writes the text, {@link #label} passes it on as it is, and
  * {@link #description} is what a screen reader says.
  *
  * <p>The count is the reel's play count, else its Instagram play count, else its view count, read
@@ -52,9 +52,6 @@ public final class ReelViewCount {
      */
     static final String SHOWN = "view counts shown";
     static final String NO_COUNT = "reels without a view count";
-
-    /** What goes in front of the number: a play sign drawn as text, and a space the line won't break at. */
-    static final String PLAY_SIGN = String.valueOf((char) 0x25B6) + (char) 0xFE0E + (char) 0x00A0;
 
     /** How many descriptions are kept so Reel buttons in a row can tell a view count by its own. */
     static final int KEPT_DESCRIPTIONS = 64;
@@ -179,9 +176,12 @@ public final class ReelViewCount {
         return Utils.settingsReady() && Settings.SHOW_REEL_VIEW_COUNT.get();
     }
 
-    /** The view count's text: Instagram's own short form of the number with the play sign in front. Never throws. */
+    /**
+     * The view count's text: Instagram's own short form of the number, as it is. It had a play sign in
+     * front until #990 asked for the number alone. Never throws.
+     */
     public static String label(String text) {
-        return text == null ? null : PLAY_SIGN + text;
+        return text;
     }
 
     /**

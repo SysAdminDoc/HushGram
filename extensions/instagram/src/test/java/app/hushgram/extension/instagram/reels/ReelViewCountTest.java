@@ -34,7 +34,7 @@ import app.hushgram.extension.shared.settings.PauseForTests;
  * What Show view counts on reels answers (#936): the state of the reel's play count for the comment
  * count's copy to build, with the play count first, then Instagram's play count, then the view count,
  * and nothing for a reel without one, a reel whose poster hid counts, the switch off, paused or
- * before the settings are read. The text gets a play sign, and a screen reader hears the views.
+ * before the settings are read. The text is the number alone (#990), and a screen reader hears the views.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {28, 37})
@@ -264,12 +264,9 @@ public class ReelViewCountTest {
     }
 
     @Test
-    public void theTextGetsAPlaySignThatStaysOnItsLine() {
-        assertEquals(ReelViewCount.PLAY_SIGN + "1.2K", ReelViewCount.label("1.2K"));
-        assertEquals(3, ReelViewCount.PLAY_SIGN.length());
-        assertEquals(0x25B6, ReelViewCount.PLAY_SIGN.charAt(0));
-        assertEquals("drawn as text, not as an emoji", 0xFE0E, ReelViewCount.PLAY_SIGN.charAt(1));
-        assertEquals("no break before the number", 0x00A0, ReelViewCount.PLAY_SIGN.charAt(2));
+    public void theTextIsTheNumberWithoutAPlaySign() {
+        assertEquals("1.2K", ReelViewCount.label("1.2K"));
+        assertEquals("no triangle in front (#990)", -1, ReelViewCount.label("3M").indexOf((char) 0x25B6));
         assertNull(ReelViewCount.label(null));
     }
 
