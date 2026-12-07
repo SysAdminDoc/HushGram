@@ -38,6 +38,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -579,7 +580,10 @@ internal fun BytecodePatchContext.hookTextFonts(sites: TextFontSites) {
     }
 }
 
-/** Something made by the call right before [at] in [method], taken in by the move-result at [at] into [register]. */
+/**
+ * Something made in [method] and held in [register] from right after [at]: the move-result taking in
+ * what the call before it made, or a TextPaint's own constructor building it in place.
+ */
 internal class MadeText(val method: Method, val at: Int, val register: Int)
 
 /** The paints ([paints]) and text drawables ([texts]) the card of a post shared to a story draws its text with. */
@@ -595,7 +599,9 @@ internal class CardTextSites(val paints: List<MadeText>, val texts: List<MadeTex
  * one static (int) TextPaint call there, before laying the caption out. The sticker's own methods
  * make more paints with such calls, and its text drawables, the account's name among them, with
  * static (Context, int) calls answering a Drawable that keeps one TextPaint (`LX/08PP;`). Each is
- * taken in by a move-result, and nothing may jump right past that, where its hook goes.
+ * taken in by a move-result, and nothing may jump right past that, where its hook goes. Some
+ * builds make the paints in place instead (386314340 inlines the maker as `new TextPaint(int)`),
+ * and those are read the same way, right after the constructor.
  */
 internal fun BytecodePatchContext.findCardTextSites(): CardTextSites {
     val composers = classesLoadingString(MEDIA_WIDTH_ERROR)
@@ -609,10 +615,10 @@ internal fun BytecodePatchContext.findCardTextSites(): CardTextSites {
     if (!isDrawable(sticker)) refuse("$sticker is not a Drawable")
     val stickerClass = classDefByOrNull(sticker) ?: refuse("this build has no $sticker")
 
-    val captions = building.flatMap { method -> madeIn(method) { it.isPaintMaker() } }
+    val captions = building.flatMap { method -> paintsMadeIn(method) }
     if (captions.size != 1) refuse("found ${captions.size} TextPaints made where the composer builds $sticker, needs 1")
     val made = stickerClass.methods.filter { it.implementation != null }
-    val paints = made.flatMap { method -> madeIn(method) { it.isPaintMaker() } }
+    val paints = made.flatMap { method -> paintsMadeIn(method) }
     if (paints.isEmpty()) refuse("$sticker makes no TextPaint of its own")
     val drawables = HashMap<String, Boolean>()
     val texts = made.flatMap { method ->
@@ -660,6 +666,33 @@ private fun madeIn(method: Method, maker: (MethodReference) -> Boolean): List<Ma
 
 /** A static (int) TextPaint maker, as Instagram's paint helpers are. */
 private fun MethodReference.isPaintMaker() = returnType == TEXT_PAINT && parameterTypes.map(Any::toString) == listOf("I")
+
+/**
+ * Each TextPaint [method] makes: through a static (int) TextPaint maker, or in place with
+ * `new TextPaint(int)` where Redex inlined that maker, read right after its constructor (the
+ * register it built), refusing one something jumps right past.
+ */
+private fun paintsMadeIn(method: Method): List<MadeText> {
+    val code = method.code()
+    val built = code.indices.filter { at ->
+        (code[at].opcode == Opcode.INVOKE_DIRECT || code[at].opcode == Opcode.INVOKE_DIRECT_RANGE) &&
+            code[at].callee()?.isPaintConstructor() == true
+    }
+    val inPlace = if (built.isEmpty()) emptyList() else {
+        val targets = method.jumpTargets()
+        built.map { at ->
+            if (at + 1 in targets) refuse("something jumps right after ${method.key()} builds a TextPaint at $at")
+            val call = code[at]
+            val paint = (call as? FiveRegisterInstruction)?.registerC ?: (call as RegisterRangeInstruction).startRegister
+            MadeText(method, at, paint)
+        }
+    }
+    return (madeIn(method) { it.isPaintMaker() } + inPlace).sortedBy { it.at }
+}
+
+/** TextPaint's own (int) constructor, which Instagram's paint makers call. */
+private fun MethodReference.isPaintConstructor() =
+    definingClass == TEXT_PAINT && name == "<init>" && parameterTypes.map(Any::toString) == listOf("I")
 
 /** The constructor of the sticker drawable a post shared to a story is drawn as. */
 private fun MethodReference.isCardSticker() =
