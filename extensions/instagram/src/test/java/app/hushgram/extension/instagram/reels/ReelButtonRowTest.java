@@ -84,6 +84,9 @@ public class ReelButtonRowTest {
     private View download;
     private View more;
     private float gap;
+    private int authorId;
+    private int nameId;
+    private int photoId;
 
     @Before
     public void prepare() {
@@ -93,10 +96,14 @@ public class ReelButtonRowTest {
         gap = ReelButtonRow.GAP_DP * activity.getResources().getDisplayMetrics().density;
         int pagerId = View.generateViewId();
         int columnId = View.generateViewId();
-        int authorId = View.generateViewId();
+        authorId = View.generateViewId();
+        nameId = View.generateViewId();
+        photoId = View.generateViewId();
         ReelButtonRow.idForTests(activity, ReelButtonRow.PAGER, pagerId);
         ReelButtonRow.idForTests(activity, ReelButtonRow.COLUMN, columnId);
         ReelButtonRow.idForTests(activity, ReelButtonRow.AUTHOR, authorId);
+        ReelButtonRow.idForTests(activity, "clips_author_username", nameId);
+        ReelButtonRow.idForTests(activity, "clips_author_profile_pic", photoId);
 
         root = new FrameLayout(activity);
         FrameLayout pager = new FrameLayout(activity);
@@ -477,6 +484,150 @@ public class ReelButtonRowTest {
         frame();
 
         assertEquals(before - 120f, drawnTop(standIn(comment)), EPSILON);
+    }
+
+    // Instagram 457's author view is a column (#955): the picture and the name on the top row, Follow
+    // after them, and a line under them for each of the audio, who follows them and the post time.
+    private static final int PHOTO = 64;
+    private static final int NAME_AT = 76;
+    private static final int NAME_ONLY = 160;
+    private static final int FOLLOW_AT = 248;
+    private static final int FOLLOW_WIDE = 72;
+    private static final int LINE_TALL = 32;
+    private static final int LINE_GAP = 4;
+    /** Where the author's column ends, above the caption. */
+    private static final int COLUMN_BOTTOM = NAME_TOP + NAME_TALL;
+
+    /**
+     * Puts Instagram 457's author column in the name's place, ending [below] over where the name ended,
+     * with Follow after the name when [follow], and [lines] lines [lineWide] wide under the name's row:
+     * views of their own when [lineViews], else drawn by the column itself. Answers the column.
+     */
+    private FrameLayout authorColumn(boolean follow, int lines, int lineWide, boolean lineViews, int below) {
+        info.removeView(author);
+        afterName.setVisibility(View.GONE);
+        info.getLayoutParams().height = ViewGroup.LayoutParams.WRAP_CONTENT;
+        FrameLayout column = new FrameLayout(activity);
+        column.setId(authorId);
+        column.setClickable(true);
+        inColumn(column, photoId, 0, 0, PHOTO, PHOTO).setClickable(true);
+        inColumn(column, nameId, NAME_AT, 12, NAME_ONLY, 40).setClickable(true);
+        if (follow) inColumn(column, View.NO_ID, FOLLOW_AT, 12, FOLLOW_WIDE, 40).setClickable(true);
+        for (int i = 0; i < lines && lineViews; i++) {
+            inColumn(column, View.NO_ID, 0, PHOTO + LINE_GAP + i * (LINE_TALL + LINE_GAP), lineWide, LINE_TALL).setClickable(true);
+        }
+        int rowWide = follow ? FOLLOW_AT + FOLLOW_WIDE : NAME_AT + NAME_ONLY;
+        FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(lines > 0 ? Math.max(rowWide, lineWide) : rowWide,
+                columnTall(lines), Gravity.BOTTOM | Gravity.START);
+        at.leftMargin = NAME_LEFT;
+        at.bottomMargin = below;
+        info.addView(column, at);
+        layout();
+        return column;
+    }
+
+    private View inColumn(FrameLayout column, int id, int left, int top, int wide, int tall) {
+        View view = new View(activity);
+        view.setId(id);
+        FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(wide, tall);
+        at.leftMargin = left;
+        at.topMargin = top;
+        column.addView(view, at);
+        return view;
+    }
+
+    private static int columnTall(int lines) {
+        return PHOTO + lines * (LINE_GAP + LINE_TALL);
+    }
+
+    /**
+     * Asserts the row is beside the name's row of a column whose top is [top]: a gap after what ends
+     * the row at [rowEnd], drawn as small as that room needs, ending where the column's buttons end,
+     * and reaching no lower than the name's row.
+     */
+    private void assertBesideTheName(String what, float top, float rowEnd) {
+        float scale = Math.min(1f, (BUTTONS_END - rowEnd - gap) / rowWide());
+        assertTrue(what + ": room beside the name's row", scale >= ReelButtonRow.SMALLEST);
+        ReelButtonRow.Button first = standIn(like);
+        assertEquals(what + ": drawn to the room beside the name", scale, first.getScaleX(), EPSILON);
+        assertEquals(what + ": a gap after the name's row", rowEnd + gap, drawnLeft(first), EPSILON);
+        assertEquals(what + ": ends where the buttons end", BUTTONS_END, drawnLeft(standIn(more)) + BUTTON * scale, EPSILON);
+        float rowTall = (BUTTON + COUNT) * scale;
+        float centered = top + PHOTO / 2f - rowTall / 2f;
+        assertEquals(what + ": on the name's row, ending no lower than it",
+                Math.min(centered, top + PHOTO - rowTall), drawnTop(first), EPSILON);
+        assertTrue(what + ": clear of the first line under the name", drawnTop(first) + rowTall <= top + PHOTO + EPSILON);
+    }
+
+    /**
+     * #955: a reel with an audio line under the name, a line as wide as the name's row and Follow,
+     * made the author view that wide, and the row went above the name. The row stays beside the name,
+     * a gap after Follow.
+     */
+    @Test
+    public void aLineUnderTheNameLeavesTheRowBesideTheName() {
+        authorColumn(true, 1, 520, true, 0);
+        on();
+        settle();
+
+        assertBesideTheName("an audio line", COLUMN_BOTTOM - columnTall(1), NAME_LEFT + FOLLOW_AT + FOLLOW_WIDE);
+    }
+
+    /**
+     * #955: lines Instagram draws without a view of their own (who follows them, the post time, its
+     * seconds) still made the author view tall and wide. The row is beside the name, ending with it.
+     */
+    @Test
+    public void linesDrawnWithoutViewsLeaveTheRowBesideTheName() {
+        authorColumn(false, 3, 560, false, 0);
+        on();
+        settle();
+
+        assertBesideTheName("three drawn lines", COLUMN_BOTTOM - columnTall(3), NAME_LEFT + NAME_AT + NAME_ONLY);
+    }
+
+    /**
+     * #955: the caption opening moves the author's column up, and closing it brings it back. The row
+     * goes with the name's row each time, from the layout it's in at that frame.
+     */
+    @Test
+    public void theRowStaysOnTheNameRowAsTheCaptionOpensAndCloses() {
+        FrameLayout author = authorColumn(true, 2, 500, true, 40);
+        on();
+        settle();
+        float rowEnd = NAME_LEFT + FOLLOW_AT + FOLLOW_WIDE;
+        assertBesideTheName("caption closed", COLUMN_BOTTOM - 40 - columnTall(2), rowEnd);
+
+        ((FrameLayout.LayoutParams) author.getLayoutParams()).bottomMargin = 400;
+        author.requestLayout();
+        layout();
+        frame();
+        assertBesideTheName("caption open", COLUMN_BOTTOM - 400 - columnTall(2), rowEnd);
+
+        ((FrameLayout.LayoutParams) author.getLayoutParams()).bottomMargin = 40;
+        author.requestLayout();
+        layout();
+        frame();
+        assertBesideTheName("caption closed again", COLUMN_BOTTOM - 40 - columnTall(2), rowEnd);
+    }
+
+    /** #955: a name row too long for the row still sends it above the whole column, as before. */
+    @Test
+    public void aLongNameStillSendsTheRowAboveTheColumn() {
+        FrameLayout author = authorColumn(true, 1, 300, true, 0);
+        View name = author.findViewById(nameId);
+        name.getLayoutParams().width = 420;
+        View follow = author.getChildAt(2);
+        ((FrameLayout.LayoutParams) follow.getLayoutParams()).leftMargin = NAME_AT + 420 + 12;
+        author.getLayoutParams().width = NAME_AT + 420 + 12 + FOLLOW_WIDE;
+        author.requestLayout();
+        layout();
+        on();
+        settle();
+
+        ReelButtonRow.Button first = standIn(like);
+        assertEquals("full size on its own line", 1f, first.getScaleX(), EPSILON);
+        assertEquals("just above the column", COLUMN_BOTTOM - columnTall(1) - gap - (BUTTON + COUNT), drawnTop(first), EPSILON);
     }
 
     @Test

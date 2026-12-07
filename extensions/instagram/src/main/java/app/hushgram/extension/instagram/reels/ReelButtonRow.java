@@ -49,8 +49,10 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * count stays under its button.
  *
  * <p>Before each frame the row is placed again: right-aligned where the column's buttons end, and
- * centered on the author's row, drawn smaller (never under {@link #SMALLEST}) when it would reach
- * the name. A row that still doesn't fit goes on its own line just above the author's row. The
+ * centered on the name's row (the name, its picture and Follow, not the lines under them), drawn
+ * smaller (never under {@link #SMALLEST}) when it would reach the name, and never reaching down into
+ * the lines under the name. A row that still doesn't fit goes on its own line just above the author's
+ * row. The
  * stand-ins fade with everything between the column and the page, so clear mode and Burn-in guard
  * fade them as they did the column, and one faded out takes no touches. Reading the place each
  * frame keeps the row with the author's row when the tab bar hides or comes back. Off or paused,
@@ -60,8 +62,14 @@ import app.hushgram.extension.shared.settings.HushgramPause;
 public final class ReelButtonRow {
     /** The reel's button column. */
     static final String COLUMN = "clips_ufi_component";
-    /** The author's picture and name at the bottom of a reel. */
+    /**
+     * The author's picture and name at the bottom of a reel. On Instagram 457 it's a column: the name's
+     * row on top, then a line under it for each of the audio, who follows them and the post time.
+     */
     static final String AUTHOR = "clips_author_info_component";
+    /** The author's name and picture in that column, which give the name's row (#955). */
+    static final String NAME = "clips_author_username";
+    static final String PHOTO = "clips_author_profile_pic";
     /** The Reels viewer's pager, which holds one page per reel. */
     static final String PAGER = "clips_viewer_view_pager";
     static final String HOOK = "reel button row";
@@ -189,6 +197,8 @@ public final class ReelButtonRow {
             if (authorId == 0) HookStatus.missingViewId(FamilyNames.REEL_DECLUTTER, AUTHOR);
             return false;
         }
+        // Without these the whole author view stands for the name's row, as before #955.
+        int[] name = {id(owner, NAME), id(owner, PHOTO)};
         List<View> pagers = new ArrayList<>();
         shownWithId(owner.getWindow().getDecorView(), pagerId, pagers);
         boolean changed = false;
@@ -198,14 +208,14 @@ public final class ReelButtonRow {
             int count = Math.min(pages.getChildCount(), MAX_PAGES);
             for (int i = 0; i < count; i++) {
                 View child = pages.getChildAt(i);
-                if (child instanceof FrameLayout) changed |= update((FrameLayout) child, columnId, authorId);
+                if (child instanceof FrameLayout) changed |= update((FrameLayout) child, columnId, authorId, name);
             }
         }
         return changed;
     }
 
     /** Brings [page]'s row up to date with the buttons its column shows. Answers whether it changed. */
-    private static boolean update(FrameLayout page, int columnId, int authorId) {
+    private static boolean update(FrameLayout page, int columnId, int authorId, int[] name) {
         View column = page.findViewById(columnId);
         View author = page.findViewById(authorId);
         if (column == null || author == null || column == page || column.getVisibility() == View.GONE) return drop(page);
@@ -219,7 +229,7 @@ public final class ReelButtonRow {
         Row row = rows.get(page);
         if (row != null && row.column == column && row.author == author && row.holds(buttons)) return false;
         if (row != null) row.clear();
-        row = new Row(page, column, author, buttons);
+        row = new Row(page, column, author, buttons, name[0], name[1]);
         rows.put(page, row);
         HookStatus.counted(FamilyNames.REEL_DECLUTTER, COUNT_ROWS);
         if (!logged) {
@@ -393,12 +403,17 @@ public final class ReelButtonRow {
         final FrameLayout page;
         final View column;
         final View author;
+        /** The ids of the author's name and picture, or 0 when Instagram has none. */
+        final int nameId;
+        final int photoId;
         final List<Button> buttons = new ArrayList<>();
 
-        Row(FrameLayout page, View column, View author, List<View> originals) {
+        Row(FrameLayout page, View column, View author, List<View> originals, int nameId, int photoId) {
             this.page = page;
             this.column = column;
             this.author = author;
+            this.nameId = nameId;
+            this.photoId = photoId;
             for (View original : originals) {
                 Button button = new Button(page.getContext(), original);
                 buttons.add(button);
@@ -437,13 +452,18 @@ public final class ReelButtonRow {
          * when the column, the author's row or a button isn't on the page anymore, so the row goes.
          */
         boolean place() {
-            float[] name = placeIn(author, page);
-            if (name == null || column.getParent() == null || column.getVisibility() == View.GONE) return false;
+            float[] block = placeIn(author, page);
+            if (block == null || column.getParent() == null || column.getVisibility() == View.GONE) return false;
             if (column.getVisibility() == View.VISIBLE) column.setVisibility(View.INVISIBLE);
-            float nameLeft = name[0];
-            float nameRight = name[0] + author.getWidth();
+            float blockLeft = block[0];
+            float blockTop = block[1];
+            float blockBottom = block[1] + author.getHeight();
+            float[] name = nameRow(block);
+            float nameRight = name[2];
             float nameTop = name[1];
-            float nameBottom = name[1] + author.getHeight();
+            float nameBottom = name[3];
+            // Follow, or what else shows after the name on its row inside the author's column.
+            nameRight = after(author, nameTop, nameBottom, nameRight, 0);
             if (author.getParent() instanceof ViewGroup) {
                 // What follows the name on its line (Instagram's Follow and the like) counts as the name.
                 ViewGroup line = (ViewGroup) author.getParent();
@@ -500,8 +520,16 @@ public final class ReelButtonRow {
             if (total <= 0f) return false;
             float scale = Math.min(1f, (right - nameRight - gap) / total);
             boolean beside = scale >= SMALLEST;
-            if (!beside) scale = Math.max(0.1f, Math.min(1f, (right - nameLeft) / total));
-            float top = beside ? (nameTop + nameBottom - tall * scale) / 2f : nameTop - gap - tall * scale;
+            if (!beside) scale = Math.max(0.1f, Math.min(1f, (right - blockLeft) / total));
+            float top;
+            if (beside) {
+                top = (nameTop + nameBottom - tall * scale) / 2f;
+                // Lines under the name's row (the audio, who follows them, the post time) can reach under
+                // the row, and only some are views, so the row ends where the name's row does (#955).
+                if (blockBottom > nameBottom + 1f) top = Math.min(top, nameBottom - tall * scale);
+            } else {
+                top = Math.min(nameTop, blockTop) - gap - tall * scale;
+            }
             float x = right - total * scale;
             float y = top;
             int slot = -1;
@@ -534,6 +562,62 @@ public final class ReelButtonRow {
                 if (visibility == View.VISIBLE && changed(original, 0)) button.invalidate();
             }
             return true;
+        }
+
+        /**
+         * The author's name's row in the page, as left, top, right and bottom (#955): the name, and the
+         * picture beside it. The author view is a column with a line under the name for the audio, who
+         * follows them and the post time, and those lines made it as wide as the longest one and as
+         * tall as all of them, so on those reels the row was centered among the lines or put above
+         * them. The whole author view when the name isn't in it or doesn't show.
+         */
+        private float[] nameRow(float[] block) {
+            float[] whole = {block[0], block[1], block[0] + author.getWidth(), block[1] + author.getHeight()};
+            View name = shownView(author, nameId);
+            float[] at = name == null ? null : placeIn(name, page);
+            if (at == null) return whole;
+            float[] row = {at[0], at[1], at[0] + name.getWidth(), at[1] + name.getHeight()};
+            View photo = shownView(author, photoId);
+            float[] pic = photo == null ? null : placeIn(photo, page);
+            if (pic != null && pic[1] < row[3] && pic[1] + photo.getHeight() > row[1]) {
+                row[0] = Math.min(row[0], pic[0]);
+                row[1] = Math.min(row[1], pic[1]);
+                row[3] = Math.max(row[3], pic[1] + photo.getHeight());
+            }
+            return row;
+        }
+
+        /** The view with [id] in [author] when it shows there and has a size, else null. */
+        @Nullable
+        private View shownView(View author, int id) {
+            View view = id == 0 ? null : author.findViewById(id);
+            if (view == null || view == author || view.getWidth() <= 0 || view.getHeight() <= 0) return null;
+            for (View at = view; at != author; at = (View) at.getParent()) {
+                if (at.getVisibility() != View.VISIBLE || !(at.getParent() instanceof View)) return null;
+            }
+            return view;
+        }
+
+        /**
+         * How far right what follows the name on its row reaches: [right], or the right edge of any
+         * view under [view] that starts where the name's row ends and is on that row, between [top] and
+         * [bottom]. The views the name is in, and the lines under it, start further left.
+         */
+        private float after(View view, float top, float bottom, float right, int depth) {
+            if (!(view instanceof ViewGroup) || depth >= MAX_DEPTH) return right;
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View next = group.getChildAt(i);
+                if (next instanceof Button || next.getVisibility() != View.VISIBLE || next.getWidth() <= 0) continue;
+                float[] at = placeIn(next, page);
+                if (at == null) continue;
+                if (at[0] >= right - 1f && at[1] < bottom && at[1] + next.getHeight() > top) {
+                    right = Math.max(right, at[0] + next.getWidth());
+                } else {
+                    right = after(next, top, bottom, right, depth + 1);
+                }
+            }
+            return right;
         }
 
         private static boolean same(@Nullable CharSequence a, @Nullable CharSequence b) {
