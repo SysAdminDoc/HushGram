@@ -5561,13 +5561,15 @@ once-call Lapp/hushgram/extension/instagram/stories/StoryEmoji;->drawing(Ljava/l
 # StoryFonts.stickerText right after. The newer mention maker (0TeU.A08) and the hashtag maker
 # (0TPy.A01) hand over each text drawable their builder (0TII.A01) answers, and the hashtag maker its
 # four styled ones too. The location pill (0Gif) and the newer mention styles (0Gov) set a paint's
-# Typeface in their constructors, and StoryFonts.stickerFace swaps it first. StoryFontsHookTest counts
-# them in the four 457 builds. Left out, that sticker keeps Instagram's font; elsewhere, it isn't the
-# hook the patch wrote.
+# Typeface in their constructors, and StoryFonts.stickerFace swaps it first. The highlight sticker
+# (0H7U) has the pill's shape, setTypeface and PorterDuffXfermode too and isn't hooked, so the pill's
+# rule also holds the Locale it reads. StoryFontsHookTest counts them in the four 457 builds and
+# checks each rule picks its constructor alone. Left out, that sticker keeps Instagram's font;
+# elsewhere, it isn't the hook the patch wrote.
 once-call Lapp/hushgram/extension/instagram/stories/StoryFonts;->stickerText(Ljava/lang/Object;)V in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;LX/*;)LX/*; sites 4 pooled holding mention_sticker_gradient
 once-call Lapp/hushgram/extension/instagram/stories/StoryFonts;->stickerText(Ljava/lang/Object;)V in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;LX/*;Ljava/lang/String;)LX/*; sites 2 pooled holding mention_sticker_refresh_default
 once-call Lapp/hushgram/extension/instagram/stories/StoryFonts;->stickerText(Ljava/lang/Object;)V in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;Ljava/lang/String;Ljava/lang/String;FI)LX/*; sites 6 pooled holding hashtag_sticker_subtle
-once-call Lapp/hushgram/extension/instagram/stories/StoryFonts;->stickerFace(Landroid/graphics/Typeface;)Landroid/graphics/Typeface; in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;LX/*;[IIIII)V holding Landroid/graphics/Paint;->setTypeface(Landroid/graphics/Typeface;)Landroid/graphics/Typeface; Landroid/graphics/PorterDuffXfermode;-><init>(Landroid/graphics/PorterDuff$Mode;)V
+once-call Lapp/hushgram/extension/instagram/stories/StoryFonts;->stickerFace(Landroid/graphics/Typeface;)Landroid/graphics/Typeface; in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;LX/*;[IIIII)V holding Landroid/graphics/Paint;->setTypeface(Landroid/graphics/Typeface;)Landroid/graphics/Typeface; Landroid/graphics/PorterDuffXfermode;-><init>(Landroid/graphics/PorterDuff$Mode;)V Landroid/content/res/Configuration;->locale:Ljava/util/Locale;
 once-call Lapp/hushgram/extension/instagram/stories/StoryFonts;->stickerFace(Landroid/graphics/Typeface;)Landroid/graphics/Typeface; in instance (Landroid/content/Context;Lcom/instagram/user/model/User;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;I)V sites 2 holding Landroid/graphics/Paint;->setTypeface(Landroid/graphics/Typeface;)Landroid/graphics/Typeface; Landroid/graphics/SweepGradient;-><init>(FF[I[F)V
 # iOS look for shared posts (#968). The story composer's sizing method (0TYA.A01 on 457's 386314341,
 # the static one holding its Media width error) loads 0.8, a feed post card's share of the story's

@@ -290,7 +290,10 @@ class StoryFontsHookTest {
     /**
      * In each build the patch covers, the hooks land where the contracts say: four mention texts the
      * older maker styles, two the newer one's builder hands back, six hashtag texts (four styled, two
-     * built), the location pill's one Typeface and the newer mention styles' two.
+     * built), the location pill's one Typeface and the newer mention styles' two. What the contracts
+     * pick each Typeface's constructor by is that constructor's alone in the whole build: the highlight
+     * sticker (0H7U on 386314341) has the pill's shape, setTypeface and PorterDuffXfermode, but not the
+     * Locale the pill reads, and isn't hooked.
      */
     @Test
     fun eachBuildPutsThePickedFontOnStickers() {
@@ -347,6 +350,25 @@ class StoryFontsHookTest {
             "stickerFace in <init>($context0${session}LX/*;[IIIII)V" to 1,
             "stickerFace in <init>(${context0}Lcom/instagram/user/model/User;Ljava/lang/Integer;$string${string}I)V" to 2,
         ), hooked)
+
+        val faced = found.faces.map { it.method.toString() }.distinct()
+        val xfermode = "Landroid/graphics/PorterDuffXfermode;-><init>(Landroid/graphics/PorterDuff\$Mode;)V"
+        val locale = "Landroid/content/res/Configuration;->locale:Ljava/util/Locale;"
+        val sweep = "Landroid/graphics/SweepGradient;-><init>(FF[I[F)V"
+        val rules = listOf(
+            Regex(Regex.escape("$context0$session") + "LX/[^;]+;" + Regex.escape("[IIIII")) to listOf(setTypeface, xfermode, locale),
+            Regex(Regex.escape("${context0}Lcom/instagram/user/model/User;Ljava/lang/Integer;$string${string}I")) to listOf(setTypeface, sweep),
+        )
+        for ((shape, holding) in rules) {
+            val type = holding[1].substringBefore("->")
+            val picked = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == type } }) { method ->
+                method.name == "<init>" && !AccessFlags.STATIC.isSet(method.accessFlags) &&
+                    shape.matches(method.parameterTypes.joinToString("")) &&
+                    holding.all { held -> method.code().any { it.referenceText() == held } }
+            }.map { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+            val hookedHere = faced.filter { shape.matches(it.substringAfter("(").substringBefore(")")) }
+            assertEquals("$label: the rule holding ${holding.joinToString(" ")} picks the hooked constructor alone", hookedHere, picked)
+        }
     }
 
     private fun builds(bundle: File, label: String) {
