@@ -1290,6 +1290,8 @@ public final class GlassTabBar {
     /** Counted each time Instagram's touch strip for a reel's seek bar is moved back onto the seek bar. */
     static final String COUNT_STRIP_KEPT = "Seek bar's touch strip kept on the reel";
     static final String COUNT_STRIP_WATCHED = "seek bar strip watching";
+    /** Counted each time a tab bar Instagram built after its activity resumed, as after an account switch, gets the glass (discussion #1050). */
+    static final String COUNT_LATE_BAR = "Late tab bar restyled";
     /** Counted each time the navigation bar's height is answered 0 so the screens run behind the gesture handle (#144). */
     static final String COUNT_NAV_BEHIND = "Screens run behind the gesture handle";
     /** Counted each time the pill shows or hides and the window's insets are asked for again. */
@@ -1377,7 +1379,7 @@ public final class GlassTabBar {
                 PlainScrollHide.apply(activity);
                 return;
             }
-            View found = find(activity.getWindow().getDecorView(), TAB_BAR);
+            View found = barIn(activity.getWindow().getDecorView());
             if (!(found instanceof ViewGroup) || !(found.getParent() instanceof FrameLayout)) return;
             if (applied.containsKey(found)) {
                 WeakReference<Glass> held = applied.get(found);
@@ -1385,15 +1387,63 @@ public final class GlassTabBar {
                 if (known != null) known.cameToTheFront();
                 return;
             }
-            Glass glass = new Glass((ViewGroup) found);
-            applied.put(found, new WeakReference<>(glass));
-            glass.watchScrolling(activity.getWindow());
-            glass.watchSlides(activity.getWindow());
-            HookStatus.invoked(FamilyNames.GLASS_TAB_BAR);
-            Logger.printDebug(() -> "Glass tab bar: restyled the tab bar");
+            glaze(activity, (ViewGroup) found);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.GLASS_TAB_BAR, "tab bar", failure);
             diagnose("apply failed", failure);
+        }
+    }
+
+    /**
+     * The tab bar under [decor]: the first shown one, else the first at all. Switching accounts can leave
+     * the old account's bar, hidden, ahead of the new one, and the glass went on the hidden one (discussion #1050).
+     */
+    @Nullable
+    static View barIn(View decor) {
+        View shown = findShown(decor, TAB_BAR);
+        return shown != null ? shown : find(decor, TAB_BAR);
+    }
+
+    private static void glaze(Activity activity, ViewGroup found) {
+        Glass glass = new Glass(found);
+        applied.put(found, new WeakReference<>(glass));
+        glass.watchScrolling(activity.getWindow());
+        glass.watchSlides(activity.getWindow());
+        HookStatus.invoked(FamilyNames.GLASS_TAB_BAR);
+        Logger.printDebug(() -> "Glass tab bar: restyled the tab bar");
+    }
+
+    /** When a bar that went off its window looks again for the one that took its place, in ms after it went. */
+    static final long[] LATE_BAR_LOOKS_MS = {0, 200, 600, 1500};
+    /** How often a restyled bar that's hidden looks for a shown bar with no glass. */
+    static final long LATE_BAR_EVERY_MS = 500;
+
+    /**
+     * Switching accounts builds a new tab bar in the living activity after it resumed, so the restyle on
+     * resume never saw it, and the old account's bar kept the glass (discussion #1050). When a restyled bar
+     * leaves its window, the front activity is looked over a few times for the bar that took its place.
+     */
+    static void lookForALateBar() {
+        Handler main = new Handler(Looper.getMainLooper());
+        for (long delay : LATE_BAR_LOOKS_MS) main.postDelayed(GlassTabBar::glazeALateBar, delay);
+    }
+
+    /** Restyles a shown tab bar in the front activity that has no glass yet. */
+    static void glazeALateBar() {
+        try {
+            Activity activity = front.get();
+            if (activity == null || !Utils.settingsReady() || !Settings.GLASS_TAB_BAR.get()) return;
+            Window window = activity.getWindow();
+            View decor = window == null ? null : window.peekDecorView();
+            if (decor == null) return;
+            View found = findShown(decor, TAB_BAR);
+            if (!(found instanceof ViewGroup) || !(found.getParent() instanceof FrameLayout)) return;
+            if (applied.containsKey(found)) return;
+            glaze(activity, (ViewGroup) found);
+            HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_LATE_BAR);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.GLASS_TAB_BAR, "late tab bar", failure);
+            diagnose("late bar failed", failure);
         }
     }
 
@@ -2528,6 +2578,8 @@ public final class GlassTabBar {
         /** Whether a footer's margin changed in this frame's look, so the frame is laid out again before it's drawn. */
         private boolean footerMoved;
         private long footerRedrawAt = Long.MIN_VALUE / 2;
+        /** When this bar, hidden, last looked for a shown bar with no glass (discussion #1050). */
+        private long lateBarLookAt = Long.MIN_VALUE / 2;
         /** Whether a Reels viewer's margin changed in this frame's look, so the frame is laid out again before it's drawn. */
         private boolean reelsMoved;
         /** Whether the content's or a screen's bottom margin changed in this frame's look, the same way (#835). */
@@ -3867,6 +3919,12 @@ public final class GlassTabBar {
             boolean layOutAgain = false;
             long now = SystemClock.uptimeMillis();
             try {
+                // The window's pre-draw goes on while this bar is hidden, as after an account switch put a
+                // new bar in its place (discussion #1050).
+                if (!bar.isShown() && now - lateBarLookAt >= LATE_BAR_EVERY_MS) {
+                    lateBarLookAt = now;
+                    glazeALateBar();
+                }
                 stepAside();
                 footerMoved = false;
                 reelsMoved = false;
@@ -3971,6 +4029,7 @@ public final class GlassTabBar {
             // A catch-up waiting in the queue would hold this bar after it's gone; the next frame
             // after it comes back arranges another.
             pill.cancelCatchUp();
+            lookForALateBar();
         }
 
         /** For good: the bar's activity is destroyed. Its listeners come off and the backdrop is let go. */

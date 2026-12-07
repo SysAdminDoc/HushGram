@@ -1685,6 +1685,61 @@ public class GlassTabBarTest {
     }
 
     /**
+     * Discussion #1050: switching accounts builds a new tab bar after the activity resumed, so the restyle on
+     * resume never saw it. Once the old bar leaves its window the new one gets the glass, and with Glass tab
+     * bar off it doesn't.
+     */
+    @Test
+    public void aBarBuiltAfterAnAccountSwitchGetsTheGlass() {
+        try (GlassHost host = new GlassHost(Color.BLACK, true, GlassHeight.STANDARD, false, false)) {
+            GlassTabBar.nowInFront(host.activity);
+            GlassTabBar.apply(host.activity);
+            Class<?> pillType = host.bar.getBackground().getClass();
+
+            host.replaceBar();
+            ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
+
+            assertTrue("the new bar has no glass", GlassTabBar.wearsGlass(host.bar));
+            assertSame(pillType, host.bar.getBackground().getClass());
+
+            Settings.GLASS_TAB_BAR.save(false);
+            host.replaceBar();
+            ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
+            assertFalse("restyled with Glass tab bar off", GlassTabBar.wearsGlass(host.bar));
+        }
+    }
+
+    /**
+     * Discussion #1050: the old account's bar, hidden, can stay ahead of the new one. The resume's restyle
+     * picks the shown bar, and a hidden bar that wears the glass hands it on to a shown one that came later.
+     */
+    @Test
+    public void aHiddenOldBarLeavesTheGlassToTheShownNewOne() {
+        try (GlassHost host = new GlassHost(Color.BLACK, true, GlassHeight.STANDARD, false, false)) {
+            GlassTabBar.nowInFront(host.activity);
+            LinearLayout old = host.bar;
+            ViewGroup.LayoutParams params = old.getLayoutParams();
+            old.setVisibility(View.GONE);
+            LinearLayout shown = host.newBarForTests();
+            host.root.addView(shown, params);
+            host.bar = shown;
+            host.layout();
+            // A resume with both there restyles the shown one, not the hidden one ahead of it.
+            GlassTabBar.apply(host.activity);
+            assertTrue("the resume left the shown bar plain", GlassTabBar.wearsGlass(shown));
+            assertFalse("the resume restyled a hidden bar", GlassTabBar.wearsGlass(old));
+
+            shown.setVisibility(View.GONE);
+            LinearLayout later = host.newBarForTests();
+            host.root.addView(later, params);
+            host.bar = later;
+            assertFalse(GlassTabBar.wearsGlass(later));
+            shown.getViewTreeObserver().dispatchOnPreDraw();
+            assertTrue("the hidden bar kept the glass to itself", GlassTabBar.wearsGlass(later));
+        }
+    }
+
+    /**
      * A bar taken off its window for a while keeps its glass: the backdrop catch-up waiting on it is
      * dropped, and back on the window it's restyled each frame again.
      */
@@ -2461,6 +2516,10 @@ public class GlassTabBarTest {
             // does in Instagram. Added after setup, so it doesn't restyle the bar before a test asks.
             activity.getApplication().registerActivityLifecycleCallbacks(watcher);
             layout();
+        }
+
+        LinearLayout newBarForTests() {
+            return newBar();
         }
 
         private LinearLayout newBar() {
