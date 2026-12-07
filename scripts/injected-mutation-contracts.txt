@@ -714,6 +714,13 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelsTopBar;->friendsTab(Landr
 # viewer's tabs at the top (#499), in the static method building that viewer's top bar state. 456
 # dropped its purge marker, so it's held by the session name it loads, which a few dozen others load too.
 once-call Lapp/hushgram/extension/instagram/reels/ReelsTopBar;->friendsTabAnyway(Ljava/lang/Object;)Z in static (L*;)V pooled holding clipsViewerSession
+# Start Reels on Following hands following(int) Instagram's answer to whether Following was the last
+# lane picked, where the Reels tab is built and tests that answer (#1055). That builder takes the
+# session, asks a pool for the viewer launcher's config key and reads the Reels viewer flag. The lane
+# switch hands lane(Object) its lane first thing; it's the one static method loading both the reload
+# reason and the Following pick's name.
+once-call Lapp/hushgram/extension/instagram/reels/ReelsFollowingStart;->following(I)Z in instance (Lcom/instagram/common/session/UserSession;)L*; pooled holding ClipsViewerLauncher.KEY_CONFIG const:0x81131c01976a32
+once-call Lapp/hushgram/extension/instagram/reels/ReelsFollowingStart;->lane(Ljava/lang/Object;)V in static (LX/*;LX/*;LX/*;IZZ)V pooled holding content_lane_switch is_following_selected
 # Keep clear mode on, the same patch's eighth switch, has Instagram's clear mode (its fullscreen view)
 # carry from reel to reel. On 450 to 455 the patch finds its places by Instagram's markers, and the
 # handler's turn-on tells entered() itself. 456 keeps none of the nine markers and runs the handler's

@@ -3828,3 +3828,7 @@ Photos and carousels from your hidden accounts still show in Home, and their ree
 Interested button on reels	릴스 관심 있음 버튼
 # context: Reels: help for Interested button on reels (#1002); Interested is the reel menu's own row
 Puts an Interested icon above Not interested beside a reel, so one tap does what Interested in its menu does.	릴스 옆 관심 없음 위에 관심 있음 아이콘을 두어, 한 번 탭하면 메뉴의 관심 있음과 같은 일을 합니다.
+# context: Reels: switch that opens the Reels tab on its Following lane (#1055); Following is the lane at the top of the Reels tab, use the word Instagram shows there in this language
+Start Reels on Following	팔로잉에서 릴스 시작
+# context: Reels: help for Start Reels on Following (#1055); Following is the lane at the top of the Reels tab
+The Reels tab opens on Following, the way Instagram does when it remembers you picked it. Pick Following there once first. You can still switch back at the top.	릴스 탭이 팔로잉에서 열립니다. Instagram이 선택을 기억할 때와 같은 방식입니다. 먼저 그곳에서 팔로잉을 한 번 선택하세요. 위쪽에서 언제든 다시 바꿀 수 있습니다.

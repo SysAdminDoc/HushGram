@@ -4982,6 +4982,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_show_reels_friends_tab", FALSE, true);
 
     /**
+     * The Reels tab opens on its Following lane, the way Instagram opens it for an account it
+     * remembers picking Following, once a tap on Following has shown this account is offered that
+     * lane ({@link app.hushgram.extension.instagram.reels.ReelsFollowingStart}, #1055). Decided as the
+     * tab is built, so it takes a restart. Off to start.
+     */
+    public static final BooleanSetting REELS_START_ON_FOLLOWING =
+            new BooleanSetting("hushgram_reels_start_on_following", FALSE, true);
+
+    /**
      * Holding the Friends tab on Reels lists the friends it has named, and the tab then keeps the
      * reels the ones picked are on ({@link app.hushgram.extension.instagram.reels.FriendLanePicks},
      * #503). Read as the tab is held and as each page arrives. Off to start.

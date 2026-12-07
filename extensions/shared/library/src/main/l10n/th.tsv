@@ -3826,3 +3826,7 @@ Photos and carousels from your hidden accounts still show in Home, and their ree
 Interested button on reels	ปุ่มสนใจบนรีลส์
 # context: Reels: help for Interested button on reels (#1002); Interested is the reel menu's own row
 Puts an Interested icon above Not interested beside a reel, so one tap does what Interested in its menu does.	เพิ่มไอคอน "สนใจ" ไว้เหนือ "ไม่สนใจ" ข้างรีลส์ เพื่อให้แตะเพียงครั้งเดียวก็เทียบเท่ากับการเลือก "สนใจ" ในเมนู
+# context: Reels: switch that opens the Reels tab on its Following lane (#1055); Following is the lane at the top of the Reels tab, use the word Instagram shows there in this language
+Start Reels on Following	เปิดรีลส์ที่แท็บ "กำลังติดตาม"
+# context: Reels: help for Start Reels on Following (#1055); Following is the lane at the top of the Reels tab
+The Reels tab opens on Following, the way Instagram does when it remembers you picked it. Pick Following there once first. You can still switch back at the top.	แท็บรีลส์จะเปิดที่ "กำลังติดตาม" แบบเดียวกับที่ Instagram ทำเมื่อจำได้ว่าคุณเลือกไว้ เลือก "กำลังติดตาม" ที่นั่นหนึ่งครั้งก่อน คุณยังสลับกลับได้ที่ด้านบน

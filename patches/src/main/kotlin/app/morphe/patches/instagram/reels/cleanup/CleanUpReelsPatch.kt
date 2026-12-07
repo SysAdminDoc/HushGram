@@ -100,6 +100,12 @@ private const val PATCH = "Clean up Reels"
  * comment count's builder that asks the extension for the count (#936). See ReelViewCount.kt. A
  * build where it doesn't fit gets the patch without it, with a warning.
  *
+ * Start Reels on Following hands the extension Instagram's answer to whether Following was the last
+ * lane picked, where the Reels tab is built, so the tab opens on Following's own source the way
+ * Instagram opens it for an account it remembers picking Following (#1055). It answers yes only once
+ * a tap on Following has shown the account is offered that lane. See FollowingStart.kt. A build
+ * where it doesn't fit gets the patch without it, with a warning.
+ *
  * Every part is required: a build where one can't be found once, in the shape its kind has, stops
  * the patch with what's wrong, rather than shipping a switch that quietly does nothing.
  */
@@ -113,7 +119,8 @@ val cleanUpReelsPatch = bytecodePatch(
         "Pinch for clear mode turns clear mode on and off with two fingers, and can hide the button that leaves it. " +
         "Reel buttons in a row moves the buttons beside a reel into a row next to the author's name. " +
         "Show view counts on reels adds how many times a reel was played under its comment count. " +
-        "Starts off. Turn it on in HushGram settings > Reels. Meta can see Show the Friends tab on Reels.",
+        "Start Reels on Following opens the Reels tab on Following. " +
+        "Starts off. Turn it on in HushGram settings > Reels. Meta can see Show the Friends tab on Reels and Start Reels on Following.",
 ) {
     category("Reels")
     dependsOn(settingsPatch)
@@ -137,12 +144,14 @@ val cleanUpReelsPatch = bytecodePatch(
         val authorPhoto = findAuthorPhoto()
         val parts = findReelParts()
         val viewCount = findReelViewCountWhereItFits(parts.ufiParts.getValue(COMMENT_COUNT))
+        val followingStart = findFollowingStartWhereItFits()
         hideReelParts(parts)
         leaveOutAuthorPhoto(authorPhoto)
         hideCameraButton(cameraButton)
         markFriendsTab(friendsTab)
         keepFriendsRow(friendsRow)
         pickFriends(reelsPage, friendPicks, reelsInserts, friendPages)
+        followingStart?.let { startOnFollowing(it) }
         if (clearMode != null) {
             applyClearMode(clearMode)
             clearModeStubs.fill(clearMode)

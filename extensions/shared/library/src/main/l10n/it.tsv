@@ -3829,3 +3829,7 @@ Photos and carousels from your hidden accounts still show in Home, and their ree
 Interested button on reels	Pulsante Mi interessa sui reel
 # context: Reels: help for Interested button on reels (#1002); Interested is the reel menu's own row
 Puts an Interested icon above Not interested beside a reel, so one tap does what Interested in its menu does.	Mette un'icona Mi interessa sopra Non mi interessa accanto a un reel, così un tocco fa quello che fa Mi interessa nel suo menu.
+# context: Reels: switch that opens the Reels tab on its Following lane (#1055); Following is the lane at the top of the Reels tab, use the word Instagram shows there in this language
+Start Reels on Following	Apri i reel su Seguiti
+# context: Reels: help for Start Reels on Following (#1055); Following is the lane at the top of the Reels tab
+The Reels tab opens on Following, the way Instagram does when it remembers you picked it. Pick Following there once first. You can still switch back at the top.	La scheda Reels si apre su Seguiti, come fa Instagram quando ricorda che l'hai scelto. Prima scegli Seguiti lì una volta. In alto puoi sempre tornare indietro.

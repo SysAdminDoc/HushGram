@@ -77,6 +77,7 @@ final class MetaSees {
             Settings.INBOX_TABS,
             Settings.SPLIT_NOTES_ROW,
             Settings.SHOW_REELS_FRIENDS_TAB,
+            Settings.REELS_START_ON_FOLLOWING,
             Settings.INTERESTED_EVERYWHERE);
 
     /** The red on the dark looks: Material's error tone 60, which reads on the black and charcoal pages. */

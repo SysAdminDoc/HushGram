@@ -206,4 +206,25 @@ public class ReelsTopBarSettingsTest {
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.PICK_FRIENDS_TAB.key));
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.FRIENDS_TAB_PICKS.key));
     }
+
+    /** Start Reels on Following (#1055) follows the Friends tab rows, off, takes a restart, is marked and goes with the patch. */
+    @Test public void startOnFollowingFollowsTheFriendsRowsAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.REEL_DECLUTTER));
+        Preference pick = page.getPreferenceScreen().findPreference(Settings.PICK_FRIENDS_TAB.key);
+        Preference start = page.getPreferenceScreen().findPreference(Settings.REELS_START_ON_FOLLOWING.key);
+        assertNotNull(start);
+        assertEquals("Start Reels on Following", start.getTitle().toString());
+        assertTrue(start.getSummary().toString(), start.getSummary().toString().contains("Pick Following there once first"));
+        PreferenceGroup reels = (PreferenceGroup) pick.getParent();
+        assertEquals(indexIn(reels, pick) + 1, indexIn(reels, start));
+        assertEquals(Boolean.FALSE, Settings.REELS_START_ON_FOLLOWING.defaultValue);
+        assertTrue("decided as the tab is built", Settings.REELS_START_ON_FOLLOWING.rebootApp);
+        assertTrue(PatchFamily.REEL_DECLUTTER.switches.contains(Settings.REELS_START_ON_FOLLOWING));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REELS_START_ON_FOLLOWING.key));
+        assertTrue("its answer is a server test's", MetaSees.KEYS.contains(Settings.REELS_START_ON_FOLLOWING.key));
+        controller.close();
+        controller = null;
+        open(EnumSet.noneOf(PatchFamily.class));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.REELS_START_ON_FOLLOWING.key));
+    }
 }

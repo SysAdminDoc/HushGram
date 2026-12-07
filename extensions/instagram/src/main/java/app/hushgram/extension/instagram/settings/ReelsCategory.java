@@ -254,6 +254,9 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.PICK_FRIENDS_TAB, L10n.t("Hold the Friends tab to pick friends"),
                     L10n.t("Hold the Friends tab on Reels and pick from the friends it has shown you. It then keeps "
                             + "only reels they liked or shared.")));
+            reels.add(toggle(context, Settings.REELS_START_ON_FOLLOWING, L10n.t("Start Reels on Following"),
+                    L10n.t("The Reels tab opens on Following, the way Instagram does when it remembers you picked "
+                            + "it. Pick Following there once first. You can still switch back at the top.")));
             reels.add(toggle(context, Settings.HIDE_REEL_LIKE_BUTTON, L10n.t("Hide the Like button on reels"),
                     L10n.t("Takes the heart out of the column of buttons beside a reel, and the like count under it. "
                             + "Double tap still likes a reel.")));

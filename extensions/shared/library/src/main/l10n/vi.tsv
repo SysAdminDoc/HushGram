@@ -3744,3 +3744,7 @@ Photos and carousels from your hidden accounts still show in Home, and their ree
 Interested button on reels	Nút Quan tâm trên reel
 # context: Reels: help for Interested button on reels (#1002); Interested is the reel menu's own row
 Puts an Interested icon above Not interested beside a reel, so one tap does what Interested in its menu does.	Đặt biểu tượng Quan tâm phía trên Không quan tâm cạnh reel, để một lần nhấn làm điều Quan tâm trong menu làm.
+# context: Reels: switch that opens the Reels tab on its Following lane (#1055); Following is the lane at the top of the Reels tab, use the word Instagram shows there in this language
+Start Reels on Following	Mở Reels ở Đang theo dõi
+# context: Reels: help for Start Reels on Following (#1055); Following is the lane at the top of the Reels tab
+The Reels tab opens on Following, the way Instagram does when it remembers you picked it. Pick Following there once first. You can still switch back at the top.	Tab Reels mở ở Đang theo dõi, giống như Instagram làm khi nhớ bạn đã chọn nó. Hãy chọn Đang theo dõi ở đó một lần trước. Bạn vẫn có thể chuyển lại ở phía trên.
