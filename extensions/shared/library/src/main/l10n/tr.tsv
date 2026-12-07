@@ -3765,3 +3765,7 @@ Plays reels and feed videos on a layer the screen times itself, so fewer frames 
 Your font on stickers	Çıkartmalarda yazı tipin
 # context: Settings > Stories, line under Your font on stickers (#275). Your story fonts is the row above it; Location, mention and hashtag are Instagram's sticker names
 Location, mention and hashtag stickers you add use the first font in Your story fonts. Your phone draws them into the story, so viewers see that font too.	Eklediğin konum, bahsetme ve hashtag çıkartmaları Hikaye yazı tiplerin içindeki ilk yazı tipini kullanır. Telefonun bunları hikayeye çizer, bu yüzden izleyenler de o yazı tipini görür.
+# context: Stories settings: switch under Story ring size that draws profile highlights without their ring (#1036)
+Hide highlight rings	Öne çıkan halkalarını gizle
+# context: Stories settings: help text for Hide highlight rings (#1036)
+Draws the highlights on profiles without a ring, so a new story in one doesn't color it. The covers stay.	Profillerdeki öne çıkanları halkasız gösterir, böylece birine eklenen yeni hikaye onu renklendirmez. Kapaklar kalır.

@@ -3762,3 +3762,7 @@ Plays reels and feed videos on a layer the screen times itself, so fewer frames 
 Your font on stickers	แบบอักษรของคุณบนสติกเกอร์
 # context: Settings > Stories, line under Your font on stickers (#275). Your story fonts is the row above it; Location, mention and hashtag are Instagram's sticker names
 Location, mention and hashtag stickers you add use the first font in Your story fonts. Your phone draws them into the story, so viewers see that font too.	สติกเกอร์ตำแหน่ง การกล่าวถึง และแฮชแท็กที่คุณเพิ่มจะใช้แบบอักษรแรกใน แบบอักษรสตอรี่ของคุณ โทรศัพท์ของคุณวาดสติกเกอร์ลงในสตอรี่ ผู้ชมจึงเห็นแบบอักษรนั้นด้วย
+# context: Stories settings: switch under Story ring size that draws profile highlights without their ring (#1036)
+Hide highlight rings	ซ่อนวงแหวนของไฮไลต์
+# context: Stories settings: help text for Hide highlight rings (#1036)
+Draws the highlights on profiles without a ring, so a new story in one doesn't color it. The covers stay.	แสดงไฮไลต์ในโปรไฟล์โดยไม่มีวงแหวน สตอรี่ใหม่ในไฮไลต์จึงไม่ทำให้มีสี หน้าปกยังอยู่เหมือนเดิม

@@ -72,7 +72,9 @@ public class StoryRingTest {
         Settings.STORY_RING_SCALE.resetToDefault();
         Settings.STORY_RING_COLOR.resetToDefault();
         Settings.HIDE_OTHER_STORY_RINGS.resetToDefault();
+        Settings.HIDE_HIGHLIGHT_RINGS.resetToDefault();
         StoryRing.trayId = 0;
+        StoryRing.highlightsId = 0;
         Settings.STORY_RING_CUSTOM.resetToDefault();
         Settings.STORY_RING_CUSTOM_END.resetToDefault();
         Settings.STORY_RING_THICKNESS.resetToDefault();
@@ -816,6 +818,27 @@ public class StoryRingTest {
         return ring;
     }
 
+    private static final int HIGHLIGHTS = 0x7f0b1cd3;
+
+    /**
+     * A highlight on a profile as 457's view tree holds it: the list of highlights, an item, the
+     * avatar view, its container and the ring, four levels below the list.
+     */
+    private static View ringOnAHighlight() {
+        Context context = RuntimeEnvironment.getApplication();
+        FrameLayout list = new FrameLayout(context);
+        list.setId(HIGHLIGHTS);
+        ViewGroup parent = list;
+        for (int level = 0; level < 3; level++) {
+            FrameLayout child = new FrameLayout(context);
+            parent.addView(child);
+            parent = child;
+        }
+        View ring = new View(context);
+        parent.addView(ring);
+        return ring;
+    }
+
     /** A post header's ring: inside a list and a header row, with no stories row above it. */
     private static View ringOnAPost() {
         Context context = RuntimeEnvironment.getApplication();
@@ -894,6 +917,73 @@ public class StoryRingTest {
         SettingsContextRule.beforeThePauseIsDecided(() -> assertEquals("before the pause is decided", 0, StoryRing.hides(post)));
         assertEquals("no ring", 0, StoryRing.hides(null));
         assertEquals("on again", 1, StoryRing.hides(post));
+    }
+
+    /** Off to start: a highlight keeps its ring. */
+    @Test
+    public void highlightRingsStayToStart() {
+        StoryRing.highlightsId = HIGHLIGHTS;
+        assertFalse(Settings.HIDE_HIGHLIGHT_RINGS.get());
+        assertEquals(0, StoryRing.hides(ringOnAHighlight()));
+    }
+
+    /**
+     * On, a highlight's ring skips its draw, counted under Story ring size, while a post's ring and the
+     * stories row's ring still draw (#1036).
+     */
+    @Test
+    public void onlyHighlightsLoseTheirRings() {
+        StoryRing.trayId = TRAY;
+        StoryRing.highlightsId = HIGHLIGHTS;
+        Settings.HIDE_HIGHLIGHT_RINGS.save(true);
+        assertEquals("a highlight's ring", 1, StoryRing.hides(ringOnAHighlight()));
+        assertEquals("a post's ring", 0, StoryRing.hides(ringOnAPost()));
+        assertEquals("the row's ring", 0, StoryRing.hides(ringInTheRow()));
+        assertEquals("a ring with no parent", 0, StoryRing.hides(new View(RuntimeEnvironment.getApplication())));
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(StoryRing.HIGHLIGHT_RINGS + " 1"));
+    }
+
+    /** Both switches on: highlights and posts lose their rings, the stories row keeps its own. */
+    @Test
+    public void bothSwitchesTogether() {
+        StoryRing.trayId = TRAY;
+        StoryRing.highlightsId = HIGHLIGHTS;
+        Settings.HIDE_OTHER_STORY_RINGS.save(true);
+        Settings.HIDE_HIGHLIGHT_RINGS.save(true);
+        assertEquals(1, StoryRing.hides(ringOnAHighlight()));
+        assertEquals(1, StoryRing.hides(ringOnAPost()));
+        assertEquals(0, StoryRing.hides(ringInTheRow()));
+    }
+
+    /** The switch sits under Story ring size, so with that off, paused or not ready, highlights keep their rings. */
+    @Test
+    public void highlightRingsDrawWhileTheParentIsOffPausedOrNotReady() {
+        StoryRing.highlightsId = HIGHLIGHTS;
+        Settings.HIDE_HIGHLIGHT_RINGS.save(true);
+        View highlight = ringOnAHighlight();
+
+        Settings.STORY_RING.save(false);
+        assertEquals("Story ring size off", 0, StoryRing.hides(highlight));
+        Settings.STORY_RING.save(true);
+
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertEquals("paused", 0, StoryRing.hides(highlight));
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+
+        SettingsContextRule.withoutContext(() -> assertEquals("no context", 0, StoryRing.hides(highlight)));
+        assertEquals("on again", 1, StoryRing.hides(highlight));
+    }
+
+    /** Without the list's id a highlight can't be told from other rings, so it keeps its ring. */
+    @Test
+    public void highlightRingsDrawWhenTheListCantBeFound() {
+        StoryRing.highlightsId = 0;
+        Settings.HIDE_HIGHLIGHT_RINGS.save(true);
+        assertEquals(0, StoryRing.hides(ringOnAHighlight()));
+        assertEquals(0, StoryRing.highlightsId);
     }
 
     /** Without the row's id there's no telling the row from the rest, so every ring stays. */

@@ -125,6 +125,9 @@ final class StoriesCategory {
             stories.add(toggle(context, Settings.HIDE_OTHER_STORY_RINGS, L10n.t("Hide rings outside the stories row"),
                     L10n.t("Takes the story and live rings off profile pictures on posts, comments, reels and "
                             + "profiles. The pictures stay, and so do the rings in the stories row.")));
+            stories.add(toggle(context, Settings.HIDE_HIGHLIGHT_RINGS, L10n.t("Hide highlight rings"),
+                    L10n.t("Draws the highlights on profiles without a ring, so a new story in one doesn't color it. "
+                            + "The covers stay.")));
         }
         if (build.contains(PatchFamily.SAVED_STORY_RINGS)) {
             stories.add(toggle(context, Settings.SAVED_STORY_RINGS, L10n.t("Story rings on saved posts"),

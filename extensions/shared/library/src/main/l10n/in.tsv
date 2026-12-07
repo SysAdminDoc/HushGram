@@ -3765,3 +3765,7 @@ Plays reels and feed videos on a layer the screen times itself, so fewer frames 
 Your font on stickers	Font-mu di stiker
 # context: Settings > Stories, line under Your font on stickers (#275). Your story fonts is the row above it; Location, mention and hashtag are Instagram's sticker names
 Location, mention and hashtag stickers you add use the first font in Your story fonts. Your phone draws them into the story, so viewers see that font too.	Stiker lokasi, sebutan, dan tagar yang kamu tambahkan memakai font pertama di Font ceritamu. Ponselmu menggambarnya ke dalam cerita, jadi penonton juga melihat font itu.
+# context: Stories settings: switch under Story ring size that draws profile highlights without their ring (#1036)
+Hide highlight rings	Sembunyikan cincin sorotan
+# context: Stories settings: help text for Hide highlight rings (#1036)
+Draws the highlights on profiles without a ring, so a new story in one doesn't color it. The covers stay.	Menampilkan sorotan di profil tanpa cincin, jadi cerita baru di dalamnya tidak memberinya warna. Sampulnya tetap ada.

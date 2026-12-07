@@ -60,13 +60,22 @@ public final class StoryRing {
     public static final String TRAY = "reels_tray_container";
     /** How many levels up from a ring to look for {@link #TRAY}. A ring in the row sits six below it. */
     static final int TRAY_DEPTH = 12;
+    /** The list of highlights on a profile, under the name Instagram's resources give it (#1036). */
+    public static final String HIGHLIGHTS = "highlights_reel_tray_recycler_view";
+    /** How many levels up from a ring to look for {@link #HIGHLIGHTS}. A highlight's ring sits four below it. */
+    static final int HIGHLIGHTS_DEPTH = 8;
+    /** Counted each time a highlight's ring skips its draw. */
+    static final String HIGHLIGHT_RINGS = "highlight ring draws skipped";
 
     private static volatile boolean logged;
     private static volatile boolean colorLogged;
     private static volatile boolean hideLogged;
     private static volatile boolean trayLogged;
+    private static volatile boolean highlightsLogged;
     /** {@link #TRAY}'s id once found, 0 until then. Tests set it, since their resources don't have it. */
     static volatile int trayId;
+    /** {@link #HIGHLIGHTS}' id once found, 0 until then. Tests set it, since their resources don't have it. */
+    static volatile int highlightsId;
 
     private StoryRing() {
     }
@@ -130,23 +139,34 @@ public final class StoryRing {
      * stories row at the top of Home: a post's header, a comment, a reel, a profile. The picture
      * inside the ring is a view of its own and stays. Answers 0, and Instagram draws the ring, in
      * the stories row, while the switch is off or paused, before the settings are ready, when the
-     * row's id can't be found and when anything goes wrong. Never throws.
+     * row's id can't be found and when anything goes wrong.
+     *
+     * <p>Hide highlight rings answers 1 as well for a ring in the list of highlights on a profile
+     * (#1036), so a highlight shows its cover without the ring a new story in it adds. Every other
+     * ring draws as the other switch says. Never throws.
      */
     public static int hides(View ring) {
         try {
             HookStatus.invoked(FamilyNames.STORY_RING);
-            if (ring == null || !Utils.settingsReady() || !Settings.STORY_RING.get()
-                    || !Settings.HIDE_OTHER_STORY_RINGS.get()) {
-                return 0;
+            if (ring == null || !Utils.settingsReady() || !Settings.STORY_RING.get()) return 0;
+            if (Settings.HIDE_OTHER_STORY_RINGS.get()) {
+                int tray = trayId(ring);
+                if (tray != 0 && !inside(ring, tray, TRAY_DEPTH)) {
+                    if (!hideLogged) {
+                        hideLogged = true;
+                        Logger.printDebug(() -> "Story ring size: hiding rings outside the stories row");
+                    }
+                    return 1;
+                }
             }
-            int tray = trayId(ring);
-            if (tray == 0) return 0;
-            if (inside(ring, tray)) return 0;
-            if (!hideLogged) {
-                hideLogged = true;
-                Logger.printDebug(() -> "Story ring size: hiding rings outside the stories row");
+            if (Settings.HIDE_HIGHLIGHT_RINGS.get()) {
+                int highlights = highlightsId(ring);
+                if (highlights != 0 && inside(ring, highlights, HIGHLIGHTS_DEPTH)) {
+                    HookStatus.counted(FamilyNames.STORY_RING, HIGHLIGHT_RINGS);
+                    return 1;
+                }
             }
-            return 1;
+            return 0;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORY_RING, "hide ring", failure);
             return 0;
@@ -254,8 +274,13 @@ public final class StoryRing {
      * under no such container at all.
      */
     static boolean inside(View ring, int tray) {
+        return inside(ring, tray, TRAY_DEPTH);
+    }
+
+    /** Whether a parent of [ring], no more than [depth] levels up, has the id [tray]. */
+    static boolean inside(View ring, int tray, int depth) {
         ViewParent parent = ring.getParent();
-        for (int level = 0; level < TRAY_DEPTH && parent instanceof View; level++) {
+        for (int level = 0; level < depth && parent instanceof View; level++) {
             if (((View) parent).getId() == tray) return true;
             parent = parent.getParent();
         }
@@ -276,6 +301,23 @@ public final class StoryRing {
             return 0;
         }
         trayId = known;
+        return known;
+    }
+
+    /** The id of the list of highlights on a profile, looked up once. 0 while it can't be found. */
+    private static int highlightsId(View ring) {
+        int known = highlightsId;
+        if (known != 0) return known;
+        Context context = ring.getContext();
+        known = context.getResources().getIdentifier(HIGHLIGHTS, "id", Utils.resourcePackage(context));
+        if (known == 0) {
+            if (!highlightsLogged) {
+                highlightsLogged = true;
+                Logger.printDebug(() -> "Story ring size: no " + HIGHLIGHTS + " id, so highlight rings stay");
+            }
+            return 0;
+        }
+        highlightsId = known;
         return known;
     }
 

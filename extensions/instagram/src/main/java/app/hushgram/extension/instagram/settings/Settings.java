@@ -2054,6 +2054,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hide_other_story_rings", FALSE, parent(STORY_RING));
 
     /**
+     * While {@link #STORY_RING} is on, the highlights on a profile are drawn without their ring
+     * (#1036): the colored one a new story in the highlight gives it and the grey one alike
+     * ({@link app.hushgram.extension.instagram.stories.StoryRing#hides}). The covers stay. Read as
+     * each ring draws, so it needs no restart. Off to start.
+     */
+    public static final BooleanSetting HIDE_HIGHLIGHT_RINGS =
+            new BooleanSetting("hushgram_hide_highlight_rings", FALSE, parent(STORY_RING));
+
+    /**
      * The color typed for Custom under {@link #STORY_RING_COLOR} (#696), {@code #RRGGBB}. Empty to
      * start, which leaves Custom on Instagram's colors. A change shows after a restart.
      */

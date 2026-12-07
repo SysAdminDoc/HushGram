@@ -125,6 +125,7 @@ public final class Sketches {
                 () -> L10n.t("Instagram's colors"), () -> L10n.t("Custom"));
         choice("hushgram_story_ring_thickness", Sketches::storyRingThickness, () -> percent(50), () -> percent(200));
         toggle("hushgram_hide_other_story_rings", Sketches::hideOtherStoryRings);
+        toggle("hushgram_hide_highlight_rings", Sketches::hideHighlightRings);
         choice("hushgram_story_buttons_place", Sketches::storyButtonsPlace,
                 () -> L10n.t("In the header"), () -> L10n.t("In the story menu"));
         // Layout.
@@ -593,6 +594,35 @@ public final class Sketches {
             p.rect(0, post + 13, WIDTH, post + 56, 0, p.block);
             p.text(4, post + 61, 52, p.line);
         }
+    }
+
+    /**
+     * A profile whose highlights wear their rings, the first in the accent for a new story and the rest
+     * grey, then the same highlights bare.
+     */
+    private static void hideHighlightRings(Phone p, boolean on) {
+        p.statusBar(false);
+        p.topBar(STATUS);
+        float top = STATUS + 16;
+        p.circle(15, top + 9, 8, p.block);
+        for (int count = 0; count < 3; count++) p.text(30 + count * 17, top + 9, 11, p.line);
+        p.text(5, top + 24, 28, p.line);
+        p.text(5, top + 30, 52, p.line);
+        p.rect(5, top + 36, WIDTH - 5, top + 43, 2, p.block);
+        float row = top + 56;
+        for (int highlight = 0; highlight < 4; highlight++) {
+            float middle = 12 + highlight * 20;
+            p.circle(middle, row, 6.2f, p.block);
+            if (!on) p.ring(middle, row, 8.2f, 1.3f, highlight == 0 ? p.accent : p.line);
+            p.text(middle - 5, row + 13, 10, p.line);
+        }
+        float bottom = HEIGHT - NAVIGATION;
+        for (float cell = row + 21; cell < bottom; cell += 28) {
+            for (int column = 0; column < 3; column++) {
+                p.rect(column * 28 + 0.5f, cell, column * 28 + 27.5f, Math.min(cell + 27, bottom), 0, p.block);
+            }
+        }
+        p.navigationBar(false);
     }
 
     /**

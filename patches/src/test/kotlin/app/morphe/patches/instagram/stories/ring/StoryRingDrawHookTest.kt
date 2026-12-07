@@ -11,6 +11,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.NeutralNativePath
+import app.morphe.patches.instagram.feed.ViewIdFixture
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -37,7 +38,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** Hide rings outside the stories row (#719): the ring view's draw asks the extension first. */
+/**
+ * The lists the extension finds by name to tell which rings to hide: the stories row's container
+ * (Hide rings outside the stories row, #719) and the list of highlights on a profile (Hide highlight
+ * rings, #1036). StoryRing.TRAY and StoryRing.HIGHLIGHTS in the extension.
+ */
+private val LISTS = listOf("reels_tray_container", "highlights_reel_tray_recycler_view")
+
+/**
+ * Hide rings outside the stories row (#719) and Hide highlight rings (#1036): the ring view's draw
+ * asks the extension first, and each build declares the lists the extension looks for.
+ */
 class StoryRingDrawHookTest {
     @Test
     fun theHookIsInTheExtension() {
@@ -109,6 +120,8 @@ class StoryRingDrawHookTest {
     }
 
     private fun builds(bundle: File, label: String) {
+        assertEquals("$label: ids the build doesn't declare", emptyList<String>(),
+            ViewIdFixture.missing(ViewIdFixture.resourceTable(bundle), LISTS))
         val holders = mutableListOf<ClassDef>()
         FixtureDex.forEach(bundle) { dex ->
             dex.classes.filter { it.type == GRADIENT_SPINNER }.forEach { holders += ImmutableClassDef.of(it) }

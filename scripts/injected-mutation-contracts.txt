@@ -2989,8 +2989,10 @@ start-call Lapp/hushgram/extension/instagram/stories/StoryRing;->colors([I[F)[I 
 once-call Lapp/hushgram/extension/instagram/stories/StoryRing;->colors([I[F)[I in instance ([F[F[F[III)Landroid/graphics/LinearGradient; holding Landroid/graphics/Shader$TileMode;->CLAMP:Landroid/graphics/Shader$TileMode;
 start-call Lapp/hushgram/extension/instagram/stories/StoryRing;->colors([I[F)[I in instance ([F[F[F[III)V holding Landroid/graphics/Shader$TileMode;->CLAMP:Landroid/graphics/Shader$TileMode;
 once-call Lapp/hushgram/extension/instagram/stories/StoryRing;->colors([I[F)[I in instance ([F[F[F[III)V holding Landroid/graphics/Shader$TileMode;->CLAMP:Landroid/graphics/Shader$TileMode;
-# Hide rings outside the stories row (#719) asks StoryRing.hides first in the ring view's own
-# onDraw(Canvas), and returns before anything is drawn on a yes. The draw loads no string, so the
+# Hide rings outside the stories row (#719) and Hide highlight rings (#1036) ask StoryRing.hides
+# first in the ring view's own onDraw(Canvas), and it returns before anything is drawn on a yes. The
+# extension tells a highlight's ring by the profile's list of highlights above it, so the emitted
+# call is the same for both switches. The draw loads no string, so the
 # rules hold it by the two calls it makes that Redex leaves alone: it records into a Picture and
 # asks the ring for its current paint. Left out, every ring draws whatever the switch says; twice
 # or elsewhere, it isn't the guard the patch wrote. StoryRingDrawHookTest checks every declared

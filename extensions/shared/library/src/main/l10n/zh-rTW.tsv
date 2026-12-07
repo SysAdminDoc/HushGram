@@ -3768,3 +3768,7 @@ Plays reels and feed videos on a layer the screen times itself, so fewer frames 
 Your font on stickers	貼圖使用你的字型
 # context: Settings > Stories, line under Your font on stickers (#275). Your story fonts is the row above it; Location, mention and hashtag are Instagram's sticker names
 Location, mention and hashtag stickers you add use the first font in Your story fonts. Your phone draws them into the story, so viewers see that font too.	你加入的地點、提及和主題標籤貼圖會使用「你的限時動態字型」中的第一個字型。手機會把貼圖畫進限時動態，所以觀看者也會看到這個字型.
+# context: Stories settings: switch under Story ring size that draws profile highlights without their ring (#1036)
+Hide highlight rings	隱藏精選動態的圓環
+# context: Stories settings: help text for Hide highlight rings (#1036)
+Draws the highlights on profiles without a ring, so a new story in one doesn't color it. The covers stay.	個人檔案上的精選動態不再顯示圓環，新動態加入後也不會為它上色。封面維持不變。
