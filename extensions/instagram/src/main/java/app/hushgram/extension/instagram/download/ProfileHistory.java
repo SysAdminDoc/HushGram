@@ -702,6 +702,31 @@ public final class ProfileHistory {
     }
 
     /**
+     * The picture the account with [id] showed the last time its profile was seen, from the copy kept
+     * on this phone, [size] pixels across or a little more, for Online history's rows (D#966). Null
+     * when profile history keeps none. Never fetches. Reads the file: call it on a worker thread.
+     * Never throws.
+     */
+    @Nullable
+    public static Bitmap keptPicture(Context context, String id, int size) {
+        try {
+            Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+            File kept;
+            synchronized (LOCK) {
+                load(application);
+                Account account = ACCOUNTS.get(id);
+                Entry entry = account == null ? null : account.latest(Field.PICTURE);
+                if (entry == null) return null;
+                kept = pictureFile(application, id, entry);
+            }
+            return kept.isFile() && PictureFetch.width(kept) > 0 ? PictureFetch.decode(kept, size) : null;
+        } catch (Throwable failure) {
+            Logger.printDebug(() -> "A kept profile picture wasn't read: " + failure);
+            return null;
+        }
+    }
+
+    /**
      * The file holding [entry]'s copy, fetched from its address first when there's none yet. Null
      * when there's none. Blocks on the network.
      */

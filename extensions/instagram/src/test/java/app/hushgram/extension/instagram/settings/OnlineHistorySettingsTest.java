@@ -35,6 +35,8 @@ import java.util.List;
 
 import app.hushgram.extension.instagram.direct.OnlineHistory;
 import app.hushgram.extension.instagram.direct.OnlineHistoryRows;
+import app.hushgram.extension.instagram.download.ProfileHistory;
+import app.hushgram.extension.instagram.download.ProfileHistoryRows;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.Utils;
 
@@ -168,6 +170,53 @@ public class OnlineHistorySettingsTest {
             assertEquals("https://www.instagram.com/zed/", String.valueOf(opened.getData()));
             assertEquals("its own package, so a copy next to Instagram opens itself", context.getPackageName(), opened.getPackage());
             assertFalse(page.dialog.isShowing());
+        }
+    }
+
+    /**
+     * D#966: a row shows the account's picture when profile history keeps one from a visit to its profile, round,
+     * and the person mark for an account it has none for. Nothing is fetched for the page.
+     */
+    @Test public void aRowShowsThePictureProfileHistoryKeepsForTheAccount() throws Exception {
+        long now = System.currentTimeMillis();
+        Context context = RuntimeEnvironment.getApplication();
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.ONLINE_HISTORY);
+        Runnable putBack = ProfileHistoryRows.fetchAnswering(
+                android.graphics.Bitmap.createBitmap(32, 32, android.graphics.Bitmap.Config.ARGB_8888));
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            ProfileHistoryRows.visit(context, "1", "amy", "", "https://cdn.example/amy.jpg", now - 10_000L);
+            putBack.run();
+            ProfileHistoryRows.fetchAnswering(null);
+            OnlineHistoryRows.note(context, "1", "amy", true, 0, now - 5_000L);
+            OnlineHistoryRows.note(context, "3", "zed", true, 0, now - 3_000L);
+            HushgramPreferenceFragment settings = DownloadSettingsTest.pageIn(controller);
+            Preference row = settings.findPreference(HushgramPreferenceFragment.ONLINE_HISTORY_ROW);
+            OnlineHistoryPage page = OnlineHistoryPage.open(controller.get(), row);
+            Utils.awaitBackgroundTasksForTests();
+            ShadowLooper.idleMainLooper();
+            assertEquals("zed", ((OnlineHistory.Event) page.list.getAdapter().getItem(0)).username);
+
+            android.widget.ImageView zed = (android.widget.ImageView)
+                    ((android.widget.LinearLayout) page.list.getAdapter().getView(0, null, page.list)).getChildAt(0);
+            android.widget.ImageView amy = (android.widget.ImageView)
+                    ((android.widget.LinearLayout) page.list.getAdapter().getView(1, null, page.list)).getChildAt(0);
+            Utils.awaitBackgroundTasksForTests();
+            ShadowLooper.idleMainLooper();
+            // amy's kept picture fills its circle edge to edge. zed, never visited, keeps the person padded inside.
+            assertEquals(android.widget.ImageView.ScaleType.CENTER_CROP, amy.getScaleType());
+            assertEquals(0, amy.getPaddingLeft());
+            assertTrue("cut round", amy.getClipToOutline());
+            assertEquals(android.widget.ImageView.ScaleType.FIT_CENTER, zed.getScaleType());
+            assertTrue(zed.getPaddingLeft() > 0);
+
+            android.widget.ImageView again = (android.widget.ImageView)
+                    ((android.widget.LinearLayout) page.list.getAdapter().getView(1, null, page.list)).getChildAt(0);
+            assertEquals("shown at once the next time", android.widget.ImageView.ScaleType.CENTER_CROP, again.getScaleType());
+            page.dialog.dismiss();
+        } finally {
+            putBack.run();
+            ProfileHistory.clear(context);
+            ProfileHistoryRows.forget();
         }
     }
 

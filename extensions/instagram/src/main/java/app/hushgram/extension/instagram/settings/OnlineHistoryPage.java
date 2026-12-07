@@ -10,6 +10,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
@@ -23,6 +24,7 @@ import android.text.Editable;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.util.LruCache;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -44,12 +46,15 @@ import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import app.hushgram.extension.instagram.direct.OnlineHistory;
+import app.hushgram.extension.instagram.download.ProfileHistory;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.ui.Dim;
@@ -403,11 +408,22 @@ final class OnlineHistoryPage {
         return button;
     }
 
-    /** The list's rows: a person, in the accent color when they came online, then who and when. */
+    /**
+     * The list's rows: the account's picture when profile history keeps one (D#966), else a person in the accent
+     * color when they came online, then who and when.
+     */
     static final class Rows extends BaseAdapter {
         private final Context context;
         private final ScreenColors palette;
         private List<OnlineHistory.Event> shown = Collections.emptyList();
+        /** The pictures shown on this page, by account, up to about 2 MB. */
+        private final LruCache<String, Bitmap> pictures = new LruCache<String, Bitmap>(2 * 1024 * 1024) {
+            @Override protected int sizeOf(String key, Bitmap value) {
+                return value.getByteCount();
+            }
+        };
+        /** The accounts profile history keeps no picture for, so a row bound again doesn't look twice. */
+        private final Set<String> noPicture = new HashSet<>();
 
         Rows(Context context, ScreenColors palette) {
             this.context = context;
@@ -443,10 +459,46 @@ final class OnlineHistoryPage {
             LinearLayout words = (LinearLayout) row.getChildAt(1);
             ((TextView) words.getChildAt(0)).setText(HushgramPreferenceFragment.onlineName(event));
             ((TextView) words.getChildAt(1)).setText(what);
-            ImageView mark = (ImageView) row.getChildAt(0);
+            showPicture((ImageView) row.getChildAt(0), event);
+            return row;
+        }
+
+        /**
+         * Shows the picture profile history keeps for [event]'s account in [mark], at once when this page showed
+         * it already, else the person while it's read off the main thread. A recycled row that has moved on to
+         * another account by then keeps that one's.
+         */
+        private void showPicture(ImageView mark, OnlineHistory.Event event) {
+            String id = event.id;
+            mark.setTag(id);
+            Bitmap cached = pictures.get(id);
+            if (cached != null) {
+                mark.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                mark.setPadding(0, 0, 0, 0);
+                mark.setImageBitmap(cached);
+                return;
+            }
+            mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            mark.setPadding(Dim.dp(12), Dim.dp(12), Dim.dp(12), Dim.dp(12));
             mark.setImageDrawable(SettingsIcons.icon(context, SettingsIcons.PERSON,
                     event.online ? palette.heading : palette.summary));
-            return row;
+            if (id.isEmpty() || noPicture.contains(id)) return;
+            Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+            int size = Dim.dp(MARK_DP);
+            Utils.runOnBackgroundThread(() -> {
+                Bitmap bitmap = ProfileHistory.keptPicture(application, id, size);
+                Utils.runOnMainThread(() -> {
+                    if (bitmap == null) {
+                        noPicture.add(id);
+                        return;
+                    }
+                    pictures.put(id, bitmap);
+                    if (!id.equals(mark.getTag())) return;
+                    mark.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                    mark.setPadding(0, 0, 0, 0);
+                    mark.setImageBitmap(bitmap);
+                });
+            });
         }
 
         private LinearLayout make() {
@@ -462,6 +514,7 @@ final class OnlineHistoryPage {
             well.setColor(palette.card);
             well.setShape(GradientDrawable.OVAL);
             mark.setBackground(well);
+            mark.setClipToOutline(true);
             mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
             mark.setPadding(Dim.dp(12), Dim.dp(12), Dim.dp(12), Dim.dp(12));
             // The words beside it say what the row is.
