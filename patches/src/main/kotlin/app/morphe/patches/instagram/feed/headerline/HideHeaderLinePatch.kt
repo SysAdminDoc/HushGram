@@ -16,6 +16,7 @@ import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.loadsString
+import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -346,10 +347,17 @@ val hideHeaderLinePatch = bytecodePatch(
         requireStatusMethod(HEADER_LINE_STATUS)
         val feed = findHeaderLine()
         val reels = findReelLine()
-        val pill = findTranslatePill()
+        // The caption's Translate with AI offer (#787) is a part of its own: a build without its pill
+        // builder keeps the line under names and only loses that one.
+        val pill = try {
+            findTranslatePill()
+        } catch (unknown: PatchException) {
+            patchLog.warning("${unknown.message}. Hide AI labels under names leaves the Translate with AI offer on captions.")
+            null
+        }
         hideHeaderLine(feed)
         hideReelLine(reels)
-        hideTranslatePill(pill)
+        pill?.let { hideTranslatePill(it) }
         enableStatus(HEADER_LINE_STATUS)
     }
 }
