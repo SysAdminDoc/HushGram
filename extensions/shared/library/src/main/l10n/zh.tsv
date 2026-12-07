@@ -3820,3 +3820,11 @@ Gives the glass menus a brighter, wider edge, so a dark menu doesn't fade into a
 Glass dialogs	玻璃对话框
 # context: Liquid glass settings: description of Glass dialogs (discussion #1075)
 HushGram's own dialogs, like the ones that ask before a list refreshes or a call starts, open on the same rounded glass as the menus.	HushGram 自己的对话框，例如刷新列表或开始通话前的询问，会像菜单一样显示在圆角玻璃上。
+# context: Feed: switch under Hidden accounts (#1056); a hidden account's reels and videos stay in Home
+Keep hidden accounts' reels	保留隐藏账户的 Reels
+# context: Feed: help for Keep hidden accounts' reels (#1056)
+Reels and videos from your hidden accounts still show in Home, and their photos and carousels stay hidden. Pull down on Home to refresh after changing it.	隐藏账户的 Reels 和视频仍会出现在首页，它们的照片和轮播帖子仍保持隐藏。变更后请下拉刷新首页。
+# context: Feed: switch under Hidden accounts (#1056); a hidden account's photos and carousels stay in Home
+Keep hidden accounts' photos and carousels	保留隐藏账户的照片和轮播帖子
+# context: Feed: help for Keep hidden accounts' photos and carousels (#1056)
+Photos and carousels from your hidden accounts still show in Home, and their reels and videos stay hidden. Pull down on Home to refresh after changing it.	隐藏账户的照片和轮播帖子仍会出现在首页，它们的 Reels 和视频仍保持隐藏。变更后请下拉刷新首页。

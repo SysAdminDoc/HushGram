@@ -20,6 +20,7 @@ import org.robolectric.annotation.Config;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Function;
@@ -77,6 +78,8 @@ public class HiddenAccountsTest {
         clear();
         Settings.HIDE_FEED_VIDEOS.resetToDefault();
         Settings.HIDDEN_IN_FAVORITES.resetToDefault();
+        Settings.HIDDEN_KEEP_REELS.resetToDefault();
+        Settings.HIDDEN_KEEP_POSTS.resetToDefault();
     }
 
     /** What Instagram's request for a page of Home carries, with [source] as its paging source. */
@@ -210,6 +213,61 @@ public class HiddenAccountsTest {
         Item still = new Item("nasa");
         assertSame("extras with no text source leave the parameters' alone", still, home(still));
         assertFalse(String.join("\n", HookStatus.report()).contains("threw"));
+    }
+
+    /**
+     * #1056: Keep hidden accounts' reels leaves a hidden account's reels and videos in Home and still
+     * takes its photos and carousels out, and Keep hidden accounts' photos and carousels does the
+     * opposite. Off, every post of theirs goes whatever its kind, and a kind neither switch names, or
+     * a type that can't be read, goes as it always did. Other accounts' posts never change.
+     */
+    @Test
+    public void eachKindSwitchKeepsOnlyItsKindOfAHiddenAccountsPosts() {
+        signIn("1");
+        HiddenAccounts.add("nasa");
+        Map<Object, Integer> types = new IdentityHashMap<>();
+        Item reel = new Item("nasa");
+        Item photo = new Item("nasa");
+        Item carousel = new Item("nasa");
+        Item other = new Item("nasa");
+        Item friend = new Item("cnn");
+        types.put(reel, FeedSuggestions.VIDEO);
+        types.put(photo, FeedSuggestions.PHOTO);
+        types.put(carousel, FeedSuggestions.CAROUSEL);
+        types.put(other, 0);
+        types.put(friend, FeedSuggestions.PHOTO);
+        ToIntFunction<Object> typeOf = types::get;
+        Function<Object, Object> home = item -> FeedSuggestions.homeItem(item, typeOf, notLiked, authorOf);
+
+        for (Item item : Arrays.asList(reel, photo, carousel, other)) assertNull("off, every kind goes", home.apply(item));
+        assertSame(friend, home.apply(friend));
+        assertFalse(String.join("\n", HookStatus.report()).contains(HiddenAccounts.KEPT_BY_KIND));
+
+        Settings.HIDDEN_KEEP_REELS.save(true);
+        assertSame("the reel stays", reel, home.apply(reel));
+        assertNull("the photo goes", home.apply(photo));
+        assertNull("the carousel goes", home.apply(carousel));
+        assertNull("an unknown kind goes", home.apply(other));
+        assertSame(friend, home.apply(friend));
+        assertTrue(String.join("\n", HookStatus.report()).contains(HiddenAccounts.KEPT_BY_KIND + " 1"));
+
+        Settings.HIDDEN_KEEP_REELS.save(false);
+        Settings.HIDDEN_KEEP_POSTS.save(true);
+        assertNull("the reel goes", home.apply(reel));
+        assertSame("the photo stays", photo, home.apply(photo));
+        assertSame("the carousel stays", carousel, home.apply(carousel));
+        assertNull(home.apply(other));
+
+        Settings.HIDDEN_KEEP_REELS.save(true);
+        for (Item item : Arrays.asList(reel, photo, carousel)) assertSame("both on, each kind stays", item, home.apply(item));
+        assertNull(home.apply(other));
+
+        ToIntFunction<Object> unreadable = item -> {
+            throw new IllegalStateException("no type");
+        };
+        assertNull("a type that can't be read leaves it hidden",
+                FeedSuggestions.homeItem(new Item("nasa"), unreadable, notLiked, authorOf));
+        assertTrue(String.join("\n", HookStatus.report()).contains("threw"));
     }
 
     /** A request with no parameters, or a paging source that isn't text, reads as For you's and never throws. */

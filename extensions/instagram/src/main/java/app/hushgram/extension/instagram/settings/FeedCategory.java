@@ -176,6 +176,13 @@ final class FeedCategory {
                             L10n.t("Hide posts from business and creator accounts"), professional));
                 }
                 feed.addPreference(page.hiddenAccountsRow(context));
+                feed.addPreference(toggle(context, Settings.HIDDEN_KEEP_REELS, L10n.t("Keep hidden accounts' reels"),
+                        L10n.t("Reels and videos from your hidden accounts still show in Home, and their photos and "
+                                + "carousels stay hidden. Pull down on Home to refresh after changing it.")));
+                feed.addPreference(toggle(context, Settings.HIDDEN_KEEP_POSTS,
+                        L10n.t("Keep hidden accounts' photos and carousels"),
+                        L10n.t("Photos and carousels from your hidden accounts still show in Home, and their reels "
+                                + "and videos stay hidden. Pull down on Home to refresh after changing it.")));
                 if (PatchFamily.favoritesSourceInBuild()) {
                     feed.addPreference(toggle(context, Settings.HIDDEN_IN_FAVORITES,
                             L10n.t("Keep hidden accounts in Favorites"),

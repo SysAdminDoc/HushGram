@@ -1924,6 +1924,20 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hidden_in_favorites", FALSE);
 
     /**
+     * Reels and videos from {@link #HIDDEN_ACCOUNTS} still show in Home, so the list takes out only
+     * their photos and carousels (#1056). Off to start.
+     */
+    public static final BooleanSetting HIDDEN_KEEP_REELS =
+            new BooleanSetting("hushgram_hidden_keep_reels", FALSE);
+
+    /**
+     * Photos and carousels from {@link #HIDDEN_ACCOUNTS} still show in Home, so the list takes out
+     * only their reels and videos (#1056). Off to start.
+     */
+    public static final BooleanSetting HIDDEN_KEEP_POSTS =
+            new BooleanSetting("hushgram_hidden_keep_posts", FALSE);
+
+    /**
      * The id of the account Home was last set up for, so a restart that opens settings before Home
      * still shows that account's hidden accounts. Not a switch, and left out of a backup.
      */

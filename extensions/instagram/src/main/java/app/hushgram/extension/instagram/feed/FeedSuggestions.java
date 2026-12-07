@@ -862,7 +862,7 @@ public final class FeedSuggestions {
         }
         Object kept = byType(item, typeOf) == null ? null
                 : byLiked(item, likedOf) == null ? null
-                : byAuthor(item, authorOf) == null ? null
+                : byAuthor(item, authorOf, typeOf) == null ? null
                 : byFollowing(item, followingOf) == null ? null
                 : byMark(item, markOf, followingOf, sponsoredOf) == null ? null
                 : byProfessional(item, professionalOf) == null ? null
@@ -1027,10 +1027,15 @@ public final class FeedSuggestions {
      * unless the page is Favorites' and Keep hidden accounts in Favorites is on. The author isn't
      * read while the list is empty. A post whose author can't be read stays.
      */
-    private static Object byAuthor(Object item, Function<Object, String> authorOf) {
+    private static Object byAuthor(Object item, Function<Object, String> authorOf, ToIntFunction<Object> typeOf) {
         try {
             if (HiddenAccounts.hidden().isEmpty()) return item;
             if (!HiddenAccounts.hides(authorOf.apply(item))) return item;
+            if (HiddenAccounts.keepsKind(item, typeOf)) {
+                HookStatus.counted(FamilyNames.FEED_SUGGESTIONS, HiddenAccounts.KEPT_BY_KIND);
+                Logger.printDebug(() -> "Feed suggestions: kept a post from a hidden account for its kind");
+                return item;
+            }
             if (HiddenAccounts.keptInFavorites()) {
                 HookStatus.counted(FamilyNames.FEED_SUGGESTIONS, HiddenAccounts.KEPT_IN_FAVORITES);
                 Logger.printDebug(() -> "Feed suggestions: kept a post from a hidden account in Favorites");

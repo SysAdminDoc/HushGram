@@ -135,6 +135,26 @@ public class HiddenAccountsSettingsTest {
         }
     }
 
+    /** Keep hidden accounts' reels, and their photos and carousels, sit with the list and start off (#1056). */
+    @Test public void theKindSwitchesSitWithTheListAndStartOff() throws Exception {
+        open(true);
+        Preference reels = page.getPreferenceScreen().findPreference(Settings.HIDDEN_KEEP_REELS.key);
+        Preference posts = page.getPreferenceScreen().findPreference(Settings.HIDDEN_KEEP_POSTS.key);
+        assertNotNull(reels);
+        assertNotNull(posts);
+        assertEquals("Keep hidden accounts' reels", reels.getTitle().toString());
+        assertEquals("Keep hidden accounts' photos and carousels", posts.getTitle().toString());
+        assertFalse(Settings.HIDDEN_KEEP_REELS.get());
+        assertFalse(Settings.HIDDEN_KEEP_POSTS.get());
+        assertTrue(PatchFamily.FEED_SUGGESTIONS.switches.contains(Settings.HIDDEN_KEEP_REELS));
+        assertTrue(PatchFamily.FEED_SUGGESTIONS.switches.contains(Settings.HIDDEN_KEEP_POSTS));
+        controller.close();
+
+        PatchFamily.feedTypesForTests = false;
+        open(true);
+        assertNull("Home's reads moved", page.getPreferenceScreen().findPreference(Settings.HIDDEN_KEEP_REELS.key));
+    }
+
     @Test public void anEmptyListSaysHowToAddOne() throws Exception {
         open(true);
         assertTrue(row().getOnPreferenceClickListener().onPreferenceClick(row()));
