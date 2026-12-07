@@ -79,6 +79,9 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  *   <li>Frosted edges on Activity (#966): the same bands on Activity, the screen the heart opens, the top one
  *       just under its bar. On a phone that bar is Instagram's own top bar over every pushed screen, on a tablet
  *       the one Activity draws itself; Activity's list is told apart by the box Instagram puts it in.</li>
+ *   <li>Frosted edges under the Messages inbox's, Explore's and a profile's top bars (#1070), with See-through top
+ *       bar on: those bars sit above their lists, so there's nothing under them to blur, and the list blurs softly
+ *       instead just under the bar as it scrolls up to it, the top band alone.</li>
  *   <li>Glass sheets: while a bottom sheet such as comments or share is up, its background turns see-through
  *       and the screen under it, a playing reel included, blurs live behind it on Android 12 and newer. A screen
  *       holding a SurfaceView, such as a feed video, isn't blurred, since a blurred layer hides the video's hole
@@ -121,6 +124,16 @@ public final class GlassScreens {
     static final String ACTIVITY_BAR = "newsfeed_action_bar_container";
     static final String ACTION_BAR = "action_bar_container";
     static final String[] ACTIVITY_BARS = {ACTIVITY_BAR, ACTION_BAR};
+    /**
+     * The top bars of the Messages inbox, Explore and a profile on 457 (#1070). Each sits above its list rather than
+     * over it, so with See-through top bar on the list blurs softly as it scrolls up under the bar, the way Activity's
+     * does under its own; the first on screen wins.
+     */
+    static final String INBOX_BAR = "direct_inbox_action_bar";
+    static final String EXPLORE_BAR = "explore_action_bar";
+    static final String PROFILE_BAR = "profile_action_bar";
+    static final String[] TOP_BARS = {INBOX_BAR, EXPLORE_BAR, PROFILE_BAR};
+    static final String COUNT_TOP_BAR_BAND = "frosted edges put under a top bar";
 
     /** How long a search for the views waits between tries, so a screen isn't searched every frame. */
     static final long SEARCH_EVERY_MS = 400L;
@@ -181,6 +194,8 @@ public final class GlassScreens {
     @Nullable private static Bands bands;
     /** Whether the top band sits under Activity's bar now, so each time it goes there is counted once. */
     private static boolean onActivity;
+    /** Whether the top band sits under the Messages, Explore or profile top bar now, counted once each time (#1070). */
+    private static boolean onTopBar;
     /** The sheet holder, the backgrounds thinned in the sheet showing in it, and the views blurred behind it. */
     private static WeakReference<View> sheetHolder = new WeakReference<>(null);
     private static final Map<View, Thinned> THINNED = new WeakHashMap<>();
@@ -228,6 +243,11 @@ public final class GlassScreens {
 
     static boolean activityEdgesOn() {
         return wanted(Settings.GLASS_ACTIVITY_EDGES);
+    }
+
+    /** Whether the Messages, Explore and profile top bars get a frosted edge under them: See-through top bar's (#1070). */
+    static boolean topBarsOn() {
+        return wanted(Settings.SEE_THROUGH_HOME_TOP_BAR);
     }
 
     /** Whether [view] can take a render effect: Android 12 or newer, drawn on the GPU. */
@@ -615,19 +635,23 @@ public final class GlassScreens {
 
     /**
      * Puts the frosted bands on the screen drawn under the tab bar while Home or Search is the tab picked, or Activity
-     * is on screen with its own switch on, and no reel or story shows over it, and takes them off otherwise.
+     * is on screen with its own switch on, and no reel or story shows over it, and takes them off otherwise. With
+     * See-through top bar on, the Messages inbox, Explore and a profile get the top band alone, under their bar (#1070).
      */
     private static void screenBands(View decor) {
         boolean screens = screenEdgesOn();
         boolean activity = activityEdgesOn();
-        if (!screens && !activity) {
+        boolean tops = topBarsOn();
+        if (!screens && !activity && !tops) {
             takeBandsOff();
             return;
         }
         View bar = GlassTabBar.find(decor, GlassTabBar.TAB_BAR);
         View screen = bar == null || !bar.isShown() ? null : screenUnder(bar);
         boolean onPage = activity && screen != null && activityShown(decor);
-        boolean shows = screen != null && (onPage || (screens && onHomeOrSearch(decor))) && !reelOnScreen(decor)
+        boolean edges = !onPage && screens && screen != null && onHomeOrSearch(decor);
+        int underTopBar = !onPage && !edges && tops && screen != null ? topBarBandStart(decor, screen) : -1;
+        boolean shows = screen != null && (onPage || edges || underTopBar >= 0) && !reelOnScreen(decor)
                 && GlassTabBar.storyShownOnTop(decor) == null;
         if (!shows) {
             takeBandsOff();
@@ -635,9 +659,9 @@ public final class GlassScreens {
         }
         float density = screen.getResources().getDisplayMetrics().density;
         int height = screen.getHeight();
-        int topFrom = onPage ? activityBandStart(decor, screen) : topBandStart(decor, screen);
+        int topFrom = onPage ? activityBandStart(decor, screen) : edges ? topBandStart(decor, screen) : underTopBar;
         int topTo = topFrom < 0 ? -1 : topFrom + Math.round(SCREEN_TOP_DP * density);
-        int bottom = Math.min(Math.round(SCREEN_BOTTOM_DP * density) + barRoom(bar, screen), height / 2);
+        int bottom = onPage || edges ? Math.min(Math.round(SCREEN_BOTTOM_DP * density) + barRoom(bar, screen), height / 2) : 0;
         if (bandsHost.get() != screen || bandsBar.get() != bar || bands == null) {
             takeBandsOff();
             bands = new Bands(night(screen));
@@ -651,6 +675,21 @@ public final class GlassScreens {
         boolean underActivity = onPage && topFrom >= 0;
         if (underActivity && !onActivity) HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_ACTIVITY_BAND);
         onActivity = underActivity;
+        boolean topBar = underTopBar >= 0;
+        if (topBar && !onTopBar) HookStatus.counted(FamilyNames.HOME_TOP_BAR, COUNT_TOP_BAR_BAND);
+        onTopBar = topBar;
+    }
+
+    /**
+     * Where the frosted top band starts on [screen] under the first of the Messages, Explore or profile top bars on
+     * screen, or -1 with none (#1070).
+     */
+    static int topBarBandStart(View decor, View screen) {
+        for (String name : TOP_BARS) {
+            View bar = firstOnScreen(decor, name);
+            if (bar != null) return bottomOn(bar, screen);
+        }
+        return -1;
     }
 
     /** Whether Activity's list is on screen, not in a page kept beside it. */
@@ -749,6 +788,7 @@ public final class GlassScreens {
         Bands drawn = bands;
         View host = bandsHost.get();
         onActivity = false;
+        onTopBar = false;
         bands = null;
         bandsHost = new WeakReference<>(null);
         bandsBar = new WeakReference<>(null);

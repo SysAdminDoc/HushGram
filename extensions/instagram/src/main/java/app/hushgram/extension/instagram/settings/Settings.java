@@ -4792,7 +4792,8 @@ public class Settings extends BaseSettings {
      * Home's header showing the feed blurred under it, like frosted glass (#418,
      * {@link app.hushgram.extension.instagram.feed.GlassTopBar}). It takes the header as Home hands
      * it over, so the restart card comes up. With {@link #GLASS_TAB_BAR} on it takes the pill's sheen and
-     * rim too (#513). Off to start.
+     * rim too (#513). With the glass tab bar's patch in, the Messages inbox, Explore and profiles get a frosted edge
+     * just under their top bars as well ({@link app.hushgram.extension.instagram.misc.GlassScreens}, #1070). Off to start.
      */
     public static final BooleanSetting SEE_THROUGH_HOME_TOP_BAR =
             new BooleanSetting("hushgram_see_through_home_top_bar", FALSE, true);

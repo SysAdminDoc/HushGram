@@ -3798,3 +3798,5 @@ Opens Android's bubble page for Instagram. A chat's bubble shows only once bubbl
 Skip the map's introduction	跳过地图介绍
 # context: Messages settings: description of Skip the map's introduction (#995)
 Instagram counts its introduction to the map as already seen, so it doesn't pop up when you open Messages or the map. The map still opens.	Instagram 会把地图介绍当成已看过，所以打开消息或地图时不会再弹出来。地图仍可正常打开。
+# context: Liquid glass settings: description of See-through top bar when the glass tab bar's patch is in; Messages, Explore and profile top bars get a frosted edge under them (#1070)
+Shows your feed blurred under Home's top bar, like frosted glass. Messages, Explore and profiles blur softly just under their top bars too.	在首页顶栏下方以雾面玻璃般的模糊效果显示你的动态。消息、探索和个人主页的顶栏下方也会柔和地模糊。

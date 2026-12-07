@@ -59,6 +59,9 @@ public class GlassScreensTest {
     private static final int ACTION_BAR_ID = 0x7f0c0005;
     private static final int ACTIVITY_BAR_ID = 0x7f0c0006;
     private static final int ACTIVITY_PAGE_ID = 0x7f0c0007;
+    private static final int INBOX_BAR_ID = 0x7f0c0008;
+    private static final int EXPLORE_BAR_ID = 0x7f0c0009;
+    private static final int PROFILE_BAR_ID = 0x7f0c000a;
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
     /** The switches, built per call: a static field of Settings would poison the sandbox if Settings failed to load. */
     private static BooleanSetting[] switches() {
@@ -85,6 +88,9 @@ public class GlassScreensTest {
         GlassTabBar.idForTests(GlassScreens.ACTION_BAR, ACTION_BAR_ID);
         GlassTabBar.idForTests(GlassScreens.ACTIVITY_BAR, ACTIVITY_BAR_ID);
         GlassTabBar.idForTests(GlassScreens.ACTIVITY_PAGE, ACTIVITY_PAGE_ID);
+        GlassTabBar.idForTests(GlassScreens.INBOX_BAR, INBOX_BAR_ID);
+        GlassTabBar.idForTests(GlassScreens.EXPLORE_BAR, EXPLORE_BAR_ID);
+        GlassTabBar.idForTests(GlassScreens.PROFILE_BAR, PROFILE_BAR_ID);
     }
 
     @After
@@ -96,11 +102,15 @@ public class GlassScreensTest {
         GlassTabBar.idForTests(GlassScreens.ACTION_BAR, null);
         GlassTabBar.idForTests(GlassScreens.ACTIVITY_BAR, null);
         GlassTabBar.idForTests(GlassScreens.ACTIVITY_PAGE, null);
+        GlassTabBar.idForTests(GlassScreens.INBOX_BAR, null);
+        GlassTabBar.idForTests(GlassScreens.EXPLORE_BAR, null);
+        GlassTabBar.idForTests(GlassScreens.PROFILE_BAR, null);
         resetAll();
     }
 
     private static void resetAll() {
         for (BooleanSetting setting : switches()) setting.resetToDefault();
+        Settings.SEE_THROUGH_HOME_TOP_BAR.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         GlassScreens.resetForTests();
@@ -202,6 +212,88 @@ public class GlassScreensTest {
         GlassScreens.check(decor());
         assertNotNull(GlassScreens.bandsForTests());
         Settings.GLASS_ACTIVITY_EDGES.save(false);
+        GlassScreens.check(decor());
+        assertNull("the switch off", GlassScreens.bandsForTests());
+    }
+
+    /**
+     * #1070: with See-through top bar on, the Messages inbox, Explore and a profile get the frosted top band alone,
+     * starting under their own bar, counted once each time it goes there. It comes off with the switch, while paused,
+     * and with no such bar on screen; Frosted edges on Home and Search alone leaves the inbox be.
+     */
+    @Test
+    @Config(qualifiers = "w1080dp-h2000dp")
+    public void messagesExploreAndProfilesGetAFrostedEdgeUnderTheirTopBarWithSeeThroughTopBar() {
+        FrameLayout parent = new FrameLayout(activity);
+        FrameLayout screen = new FrameLayout(activity);
+        View inboxBar = new View(activity);
+        inboxBar.setId(INBOX_BAR_ID);
+        View list = new View(activity);
+        screen.addView(inboxBar, new FrameLayout.LayoutParams(MATCH, 160));
+        FrameLayout.LayoutParams under = new FrameLayout.LayoutParams(MATCH, MATCH);
+        under.topMargin = 160;
+        screen.addView(list, under);
+        View tabBar = new View(activity);
+        tabBar.setId(TAB_BAR_ID);
+        FrameLayout.LayoutParams foot = new FrameLayout.LayoutParams(MATCH, 150);
+        foot.gravity = android.view.Gravity.BOTTOM;
+        parent.addView(screen, new FrameLayout.LayoutParams(MATCH, MATCH));
+        parent.addView(tabBar, foot);
+        root.addView(parent, new FrameLayout.LayoutParams(MATCH, MATCH));
+        layout();
+
+        GlassScreens.check(decor());
+        assertNull("off", GlassScreens.bandsForTests());
+        Settings.GLASS_SCREEN_EDGES.save(true);
+        GlassScreens.check(decor());
+        assertNull("Home and Search's switch leaves the inbox be", GlassScreens.bandsForTests());
+        Settings.GLASS_SCREEN_EDGES.save(false);
+
+        Settings.SEE_THROUGH_HOME_TOP_BAR.save(true);
+        GlassScreens.check(decor());
+        GlassScreens.Bands bands = GlassScreens.bandsForTests();
+        assertNotNull("on", bands);
+        assertSame(screen, GlassScreens.bandsHostForTests());
+        assertEquals("the band starts under the inbox's bar", 160, bands.topFrom);
+        assertTrue(bands.topTo > bands.topFrom);
+        assertEquals("no band at the foot", bands.bottomFrom, bands.bottomTo);
+        GlassScreens.check(decor());
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(GlassScreens.COUNT_TOP_BAR_BAND + " 1"));
+
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        GlassScreens.check(decor());
+        assertNull("paused", GlassScreens.bandsForTests());
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        GlassScreens.check(decor());
+        assertNotNull("back after the pause", GlassScreens.bandsForTests());
+        report = HookStatus.report().toString();
+        assertTrue(report, report.contains(GlassScreens.COUNT_TOP_BAR_BAND + " 2"));
+
+        inboxBar.setId(PROFILE_BAR_ID);
+        inboxBar.getLayoutParams().height = 220;
+        under.topMargin = 220;
+        // Measured again only once asked to, as Android does.
+        inboxBar.requestLayout();
+        list.requestLayout();
+        layout();
+        GlassScreens.check(decor());
+        assertNotNull("a profile's bar", GlassScreens.bandsForTests());
+        assertEquals(220, GlassScreens.bandsForTests().topFrom);
+        inboxBar.setId(EXPLORE_BAR_ID);
+        GlassScreens.check(decor());
+        assertNotNull("Explore's bar", GlassScreens.bandsForTests());
+        assertEquals(220, GlassScreens.bandsForTests().topFrom);
+
+        inboxBar.setId(View.NO_ID);
+        GlassScreens.check(decor());
+        assertNull("no such bar on screen", GlassScreens.bandsForTests());
+        inboxBar.setId(INBOX_BAR_ID);
+        GlassScreens.check(decor());
+        assertNotNull(GlassScreens.bandsForTests());
+        Settings.SEE_THROUGH_HOME_TOP_BAR.save(false);
         GlassScreens.check(decor());
         assertNull("the switch off", GlassScreens.bandsForTests());
     }

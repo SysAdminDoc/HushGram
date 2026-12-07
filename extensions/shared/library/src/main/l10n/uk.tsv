@@ -2965,3 +2965,5 @@ Opens Android's bubble page for Instagram. A chat's bubble shows only once bubbl
 Skip the map's introduction	Пропускати знайомство з Картою
 # context: Messages settings: description of Skip the map's introduction (#995)
 Instagram counts its introduction to the map as already seen, so it doesn't pop up when you open Messages or the map. The map still opens.	Instagram вважає знайомство з Картою вже переглянутим, тож воно не спливає, коли ви відкриваєте Повідомлення чи Карту. Сама Карта, як і раніше, відкривається.
+# context: Liquid glass settings: description of See-through top bar when the glass tab bar's patch is in; Messages, Explore and profile top bars get a frosted edge under them (#1070)
+Shows your feed blurred under Home's top bar, like frosted glass. Messages, Explore and profiles blur softly just under their top bars too.	Розмиває стрічку під верхньою панеллю «Головної» з ефектом матового скла. Повідомлення, Цікаве та профілі теж м'яко розмиваються одразу під своїми верхніми панелями.
