@@ -488,8 +488,10 @@ public final class FullScreenBars {
         boolean noBar = height == 0 && navOffered > 0 && navBarInFront() == 0;
         // While the bar is hidden Instagram offers back the 0 it kept, so the keyboard coming up in a
         // chat that opened with the bars hidden had no height to let through (#288): the height
-        // Instagram last offered stands in for it.
-        int offered = height == 0 && navOffered > 0 && !noBar ? navOffered : height;
+        // Instagram last offered stands in for it. Only a 0 HushGram had a hand in, a hidden bar or one a pill
+        // took: with neither, the 0 is Instagram's own, as with some keyboards on a Samsung, and the stand-in
+        // left a reply box under the keys (#1081).
+        int offered = height == 0 && navOffered > 0 && !noBar && (navTaken || anyHidden(false)) ? navOffered : height;
         boolean keys = offered > 0 && keyboardUp();
         if (!keys) offered = height;
         int kept = keys ? offered : hiddenBarHeight(height, false);

@@ -1053,6 +1053,22 @@ public class FullScreenBarsTest {
     }
 
     /**
+     * #1081: with nothing hidden and no pill, a 0 Instagram offers with the keyboard up is its own (some
+     * keyboards on a Samsung) and goes through. The height offered before stood in for it and left the
+     * Activity tab's reply box under the keys.
+     */
+    @Test public void aZeroInstagramOffersWithTheKeyboardUpIsItsOwn() {
+        boolean[] up = {false};
+        FullScreenBars.keyboardForTests(() -> up[0]);
+        assertEquals(63, FullScreenBars.navBarHeight(63));
+        up[0] = true;
+        assertEquals("Instagram's own 0 changed", 0, FullScreenBars.navBarHeight(0));
+        assertEquals(63, FullScreenBars.navBarHeight(63));
+        up[0] = false;
+        assertEquals(0, FullScreenBars.navBarHeight(0));
+    }
+
+    /**
      * #196: a chat opens in an activity of its own and reads the bar heights Instagram kept before
      * that window's insets reach the listener, so each height answered 0 is owed back as the activity
      * pauses, at the height Instagram last offered for it, and only once.
