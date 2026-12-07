@@ -13,6 +13,8 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
@@ -77,6 +79,7 @@ public class GlassMenuTest {
         GlassMenu.resetForTests();
         HookStatus.clear();
         Settings.GLASS_MENUS.resetToDefault();
+        Settings.GLASS_MENU_RIM.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
     }
@@ -245,6 +248,50 @@ public class GlassMenuTest {
         assertTrue(GlassMenu.show(popup, anchor, true, FAMILY));
         GradientDrawable pane = (GradientDrawable) GlassMenu.shownFor(popup).getWindow().getDecorView().getBackground();
         assertEquals(GlassMenu.tint(GlassMenu.DARK, true), pane.getColor().getDefaultColor());
+    }
+
+    /**
+     * Brighter rim on glass menus (D#966): a dark menu's edge comes up clearly off a black screen while the pane
+     * inside stays as it was. It waits on Glass menus, so a chat's More menu on glass through Glass in chats alone
+     * keeps the hairline.
+     */
+    @Test
+    public void aBrighterRimLiftsADarkMenusEdgeOffABlackScreen() {
+        RuntimeEnvironment.setQualifiers("+night");
+        GlassMenu.blursForTests = true;
+        assertEquals(Boolean.FALSE, Settings.GLASS_MENU_RIM.defaultValue);
+        Settings.GLASS_MENUS.save(true);
+        PopupMenu popup = menu();
+        Bitmap plain = paneOnBlack(popup);
+
+        Settings.GLASS_MENU_RIM.save(true);
+        assertTrue(GlassMenu.brightRim());
+        Bitmap bright = paneOnBlack(popup);
+        assertTrue("the edge: " + Integer.toHexString(plain.getPixel(100, 0)) + " then "
+                        + Integer.toHexString(bright.getPixel(100, 0)),
+                Color.red(bright.getPixel(100, 0)) > Color.red(plain.getPixel(100, 0)) + 40);
+        assertTrue("the side too", Color.red(bright.getPixel(0, 50)) > Color.red(plain.getPixel(0, 50)) + 40);
+        assertEquals("the pane inside is as it was", plain.getPixel(100, 50), bright.getPixel(100, 50));
+        assertEquals(GlassMenu.BRIGHT_RIM_LIGHT, GlassMenu.rim(false, true));
+        assertEquals(GlassMenu.RIM_LIGHT, GlassMenu.rim(false, false));
+
+        Settings.GLASS_MENUS.save(false);
+        assertFalse("it waits on Glass menus", GlassMenu.brightRim());
+        assertEquals("a chat's More menu on glass keeps the hairline", plain.getPixel(100, 0),
+                paneOnBlack(popup).getPixel(100, 0));
+    }
+
+    /** [popup] shown as glass, its pane drawn 200 by 100 over black, then closed. */
+    private Bitmap paneOnBlack(PopupMenu popup) {
+        assertTrue(GlassMenu.show(popup, anchor, true, FAMILY));
+        GradientDrawable pane = (GradientDrawable) GlassMenu.shownFor(popup).getWindow().getDecorView().getBackground();
+        Bitmap bitmap = Bitmap.createBitmap(200, 100, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        canvas.drawColor(Color.BLACK);
+        pane.setBounds(0, 0, 200, 100);
+        pane.draw(canvas);
+        GlassMenu.dismiss(popup);
+        return bitmap;
     }
 
     @Test

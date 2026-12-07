@@ -220,7 +220,7 @@ public enum PatchFamily {
             Settings.GLASS_TAB_BAR_REELS_BEHIND, Settings.GLASS_TAB_BAR_TAP_SOUND, Settings.GLASS_TAB_BAR_HIDE_OUTLINE,
             Settings.GLASS_TAB_BAR_STRETCH, Settings.GLASS_HOME_BUTTONS, Settings.GLASS_STORY_EDGES,
             Settings.GLASS_REEL_EDGES, Settings.GLASS_SCREEN_EDGES, Settings.GLASS_SHEETS, Settings.GLASS_ACTIVITY_EDGES,
-            Settings.GLASS_MENUS, Settings.TOASTS_ABOVE_TAB_BAR),
+            Settings.GLASS_MENUS, Settings.GLASS_MENU_RIM, Settings.TOASTS_ABOVE_TAB_BAR),
     FULL_SCREEN_BARS(FamilyNames.FULL_SCREEN_BARS, "fullScreenBars", null, Settings.FULL_SCREEN_REELS,
             Settings.FILL_REEL_SCREEN, Settings.FIT_REEL_SCREEN, Settings.HIDE_REEL_COVER, Settings.FULL_SCREEN_HOME,
             Settings.FULL_SCREEN_MESSAGES,

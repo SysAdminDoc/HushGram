@@ -3808,3 +3808,7 @@ A reel plays up behind the clock instead of under a black strip, with a soft sha
 Rim around the message bar	메시지 입력 바 테두리
 # context: Liquid glass settings, chats: description of Rim around the message bar (discussion #966)
 Draws a clear line around a chat's message bar, so it stands out over a busy chat theme or a bright photo.	채팅의 메시지 입력 바 둘레에 선명한 선을 그려, 복잡한 채팅 테마나 밝은 사진 위에서도 잘 보이게 합니다.
+# context: Liquid glass settings: switch under Glass menus that gives the glass menus a brighter, wider edge (discussion #966). Glass menus is the row of that name
+Brighter rim on glass menus	유리 메뉴 테두리 더 밝게
+# context: Liquid glass settings: description of Brighter rim on glass menus (discussion #966)
+Gives the glass menus a brighter, wider edge, so a dark menu doesn't fade into a black screen.	유리 메뉴의 테두리를 더 밝고 넓게 해서, 어두운 메뉴가 검은 화면에 묻히지 않게 합니다.

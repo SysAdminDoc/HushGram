@@ -3809,3 +3809,7 @@ A reel plays up behind the clock instead of under a black strip, with a soft sha
 Rim around the message bar	Rand um die Nachrichtenleiste
 # context: Liquid glass settings, chats: description of Rim around the message bar (discussion #966)
 Draws a clear line around a chat's message bar, so it stands out over a busy chat theme or a bright photo.	Zeichnet eine klare Linie um die Nachrichtenleiste eines Chats, damit sie sich von einem unruhigen Chat-Design oder einem hellen Foto abhebt.
+# context: Liquid glass settings: switch under Glass menus that gives the glass menus a brighter, wider edge (discussion #966). Glass menus is the row of that name
+Brighter rim on glass menus	Hellerer Rand für Glasmenüs
+# context: Liquid glass settings: description of Brighter rim on glass menus (discussion #966)
+Gives the glass menus a brighter, wider edge, so a dark menu doesn't fade into a black screen.	Gibt den Glasmenüs einen helleren, breiteren Rand, damit ein dunkles Menü nicht in einem schwarzen Bildschirm verschwindet.

@@ -98,6 +98,7 @@ public final class Sketches {
         toggle("hushgram_see_through_home_top_bar", GlassSketches::seeThroughTopBar);
         toggle("hushgram_glass_soft_fade", GlassSketches::softFade);
         toggle("hushgram_glass_chat_box_rim", Sketches::rimAroundMessageBar);
+        toggle("hushgram_glass_menu_rim", Sketches::brighterMenuRim);
         toggle("hushgram_blur_reel_bars", GlassSketches::blurReelBars);
         // Tab bar.
         toggle("hushgram_glass_tab_bar_hide_on_scroll", Sketches::hideTabBarOnScroll);
@@ -328,6 +329,20 @@ public final class Sketches {
         p.glass(6, top, WIDTH - 6, top + 14, 7);
         if (on) p.outline(6, top, WIDTH - 6, top + 14, 7, 1.2f, p.accent);
         p.text(13, top + 7, 30, p.line);
+        p.statusBar(false);
+        p.navigationBar(false);
+    }
+
+    /** A glass menu open over the screen with a faint edge, then with a brighter, wider rim in the accent (D#966). */
+    private static void brighterMenuRim(Phone p, boolean on) {
+        p.home(HEIGHT - NAVIGATION);
+        float left = 30;
+        float top = 22;
+        float right = WIDTH - 6;
+        float bottom = top + 42;
+        p.glass(left, top, right, bottom, 6);
+        if (on) p.outline(left, top, right, bottom, 6, 1.2f, p.accent);
+        for (int line = 0; line < 3; line++) p.text(left + 6, top + 8 + line * 13, 30, p.line);
         p.statusBar(false);
         p.navigationBar(false);
     }

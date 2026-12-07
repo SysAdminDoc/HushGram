@@ -14,6 +14,7 @@ import android.preference.SwitchPreference;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 
@@ -53,7 +54,7 @@ public class LiquidGlassSettingsTest {
         return Arrays.asList(Settings.GLASS_TAB_BAR_HIDE_OUTLINE,
                 Settings.GLASS_TAB_BAR_STRETCH, Settings.GLASS_HOME_BUTTONS, Settings.GLASS_SCREEN_EDGES,
                 Settings.GLASS_REEL_EDGES, Settings.GLASS_STORY_EDGES, Settings.GLASS_SHEETS, Settings.GLASS_SOFT_FADE,
-                Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_MENUS);
+                Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_MENUS, Settings.GLASS_MENU_RIM);
     }
 
     @Before public void prepare() {
@@ -99,6 +100,28 @@ public class LiquidGlassSettingsTest {
         List<String> keys = new ArrayList<>();
         for (int i = 0; i < section.getPreferenceCount(); i++) keys.add(section.getPreference(i).getKey());
         return keys;
+    }
+
+    /**
+     * D#966: Brighter rim on glass menus sits right after Glass menus, starts off, waits on it, shows on the next
+     * menu with no restart and is backed up.
+     */
+    @Test public void theBrighterMenuRimSitsUnderGlassMenus() throws Exception {
+        open(PatchFamily.GLASS_TAB_BAR);
+        PreferenceGroup glass = sectionOf(page.getPreferenceScreen(), row(Settings.GLASS_MENUS.key));
+        List<String> keys = keys(glass);
+        assertEquals(Settings.GLASS_MENU_RIM.key, keys.get(keys.indexOf(Settings.GLASS_MENUS.key) + 1));
+        SwitchPreference toggle = (SwitchPreference) row(Settings.GLASS_MENU_RIM.key);
+        assertEquals("Brighter rim on glass menus", String.valueOf(toggle.getTitle()));
+        assertEquals("Gives the glass menus a brighter, wider edge, so a dark menu doesn't fade into a black screen.",
+                String.valueOf(toggle.getSummary()));
+        assertFalse(toggle.isChecked());
+        assertEquals(Boolean.FALSE, Settings.GLASS_MENU_RIM.defaultValue);
+        assertFalse(Settings.GLASS_MENU_RIM.rebootApp);
+        assertEquals(Collections.singletonList(Settings.GLASS_MENUS), Settings.GLASS_MENU_RIM.getParentSettings());
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.GLASS_MENU_RIM.key));
+        toggle.setChecked(true);
+        assertTrue(Settings.GLASS_MENU_RIM.get());
     }
 
     /** Each new row sits beside the rows it goes with, and the rows that work on any bar stay under Tab bar. */

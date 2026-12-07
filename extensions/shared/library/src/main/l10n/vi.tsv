@@ -3724,3 +3724,7 @@ A reel plays up behind the clock instead of under a black strip, with a soft sha
 Rim around the message bar	Viền quanh thanh tin nhắn
 # context: Liquid glass settings, chats: description of Rim around the message bar (discussion #966)
 Draws a clear line around a chat's message bar, so it stands out over a busy chat theme or a bright photo.	Vẽ một đường viền rõ quanh thanh tin nhắn của đoạn chat, để nó nổi bật trên chủ đề chat nhiều chi tiết hoặc ảnh sáng.
+# context: Liquid glass settings: switch under Glass menus that gives the glass menus a brighter, wider edge (discussion #966). Glass menus is the row of that name
+Brighter rim on glass menus	Viền sáng hơn cho menu bằng kính
+# context: Liquid glass settings: description of Brighter rim on glass menus (discussion #966)
+Gives the glass menus a brighter, wider edge, so a dark menu doesn't fade into a black screen.	Cho menu bằng kính một viền sáng và rộng hơn, để menu tối không bị lẫn vào màn hình đen.

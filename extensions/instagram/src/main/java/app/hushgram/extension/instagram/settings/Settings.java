@@ -2995,6 +2995,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_glass_menus", FALSE);
 
     /**
+     * Under {@link #GLASS_MENUS}: a brighter rim a full dp wide round the glass menus, so a dark menu stands off a
+     * black screen (D#966). Read as each menu opens. Off to start.
+     */
+    public static final BooleanSetting GLASS_MENU_RIM =
+            new BooleanSetting("hushgram_glass_menu_rim", FALSE, parent(GLASS_MENUS));
+
+    /**
      * HushGram's own toasts show just above the tab bar in its look, glass on the glass pill and the bar's colors on
      * Instagram's own bar, in place of Android's toast spot ({@link app.hushgram.extension.instagram.misc.BarToast},
      * #1084). Screens with no tab bar keep Android's toasts, and Instagram's own messages are left alone. Off to start.

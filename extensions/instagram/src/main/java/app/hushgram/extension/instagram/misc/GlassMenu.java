@@ -75,6 +75,9 @@ public final class GlassMenu {
     static final int LIGHT = 0xffffffff;
     static final int RIM_DARK = 0x38ffffff;
     static final int RIM_LIGHT = 0x24000000;
+    /** The rim with Brighter rim on glass menus on, a full dp wide, so a dark menu stands off a black screen (D#966). */
+    static final int BRIGHT_RIM_DARK = 0x8cffffff;
+    static final int BRIGHT_RIM_LIGHT = 0x59000000;
     /** The tick on a checked line. */
     static final char TICK = (char) 0x2713;
 
@@ -86,6 +89,17 @@ public final class GlassMenu {
     private static final Map<PopupMenu, PopupMenu.OnDismissListener> CLOSERS = new WeakHashMap<>();
 
     private GlassMenu() {
+    }
+
+    /** Whether Brighter rim on glass menus is on, under Glass menus (D#966). */
+    static boolean brightRim() {
+        return wanted() && Settings.GLASS_MENU_RIM.get();
+    }
+
+    /** The pane's rim on a dark screen or a light one, bright or the plain hairline. */
+    static int rim(boolean night, boolean bright) {
+        if (bright) return night ? BRIGHT_RIM_DARK : BRIGHT_RIM_LIGHT;
+        return night ? RIM_DARK : RIM_LIGHT;
     }
 
     /** Whether Glass menus is on: off while HushGram is paused or its settings aren't read yet. */
@@ -185,7 +199,8 @@ public final class GlassMenu {
         GradientDrawable pane = new GradientDrawable();
         pane.setCornerRadius(dp(activity, CORNER_DP));
         pane.setColor(tint(colour, blurred));
-        pane.setStroke(Math.max(1, dp(activity, 1) / 2), night ? RIM_DARK : RIM_LIGHT);
+        boolean bright = brightRim();
+        pane.setStroke(Math.max(1, bright ? dp(activity, 1) : dp(activity, 1) / 2), rim(night, bright));
         window.setBackgroundDrawable(pane);
         window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         // A shadow would show through the tint as a dark smudge; the rim draws the edge instead.

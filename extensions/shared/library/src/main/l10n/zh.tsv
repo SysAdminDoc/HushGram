@@ -3812,3 +3812,7 @@ A reel plays up behind the clock instead of under a black strip, with a soft sha
 Rim around the message bar	消息栏边框
 # context: Liquid glass settings, chats: description of Rim around the message bar (discussion #966)
 Draws a clear line around a chat's message bar, so it stands out over a busy chat theme or a bright photo.	在聊天的消息栏周围画出清晰的线条，让它在花哨的聊天主题或明亮的照片上也很醒目。
+# context: Liquid glass settings: switch under Glass menus that gives the glass menus a brighter, wider edge (discussion #966). Glass menus is the row of that name
+Brighter rim on glass menus	玻璃菜单边框更亮
+# context: Liquid glass settings: description of Brighter rim on glass menus (discussion #966)
+Gives the glass menus a brighter, wider edge, so a dark menu doesn't fade into a black screen.	让玻璃菜单的边框更亮、更宽，深色菜单就不会融进黑色屏幕里。
