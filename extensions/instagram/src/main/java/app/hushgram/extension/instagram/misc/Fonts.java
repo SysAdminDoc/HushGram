@@ -7,6 +7,10 @@ package app.hushgram.extension.instagram.misc;
 import android.content.Context;
 import android.graphics.Paint;
 import android.graphics.Typeface;
+import android.graphics.fonts.Font;
+import android.graphics.fonts.FontFamily;
+import android.graphics.fonts.FontStyle;
+import android.os.Build;
 import android.text.TextPaint;
 import android.view.View;
 import android.view.ViewGroup;
@@ -92,7 +96,27 @@ public final class Fonts {
         Typeface load(File file);
     }
 
-    static volatile Loader loader = file -> new Typeface.Builder(file).build();
+    static volatile Loader loader = Fonts::loadFile;
+
+    /**
+     * Loads [file] as the regular face of a family of its own, in its own slant, or answers null when
+     * it isn't a font (#1088). Typeface.Builder took the weight the file says as the family's, so a
+     * bold file (SF Pro Text Bold) was a family whose regular is 700, and bold on it asked for 1000:
+     * Android drew that by thickening the bold file's strokes again, which came out rough. As the
+     * regular, bold asks for 700, which the file is, and plain text is the file as it is. Android 9
+     * has no way to say so and keeps Typeface.Builder.
+     */
+    @Nullable
+    static Typeface loadFile(File file) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return new Typeface.Builder(file).build();
+        try {
+            Font font = new Font.Builder(file).build();
+            FontStyle style = new FontStyle(REGULAR, font.getStyle().getSlant());
+            return new Typeface.CustomFallbackBuilder(new FontFamily.Builder(font).build()).setStyle(style).build();
+        } catch (IOException | IllegalArgumentException notAFont) {
+            return null;
+        }
+    }
 
     /** The chosen font for this process, null for Instagram's own, or {@link #UNREAD} until read. */
     private static final Object UNREAD = new Object();
@@ -977,6 +1001,6 @@ public final class Fonts {
         fileMark = null;
         OURS.clear();
         WEIGHTS.clear();
-        loader = file -> new Typeface.Builder(file).build();
+        loader = Fonts::loadFile;
     }
 }

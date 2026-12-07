@@ -34,11 +34,13 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.OpenOption;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.List;
 
@@ -96,6 +98,55 @@ public class FontsTest {
         Fonts.textView(view);
         assertSame(bold, view.getTypeface());
         assertEquals(List.of(FamilyNames.FONT + ": invoked 2, 0 found, 0 missing"), HookStatus.report());
+    }
+
+    /**
+     * #1088: a bold font file (SF Pro Text Bold) loads as its family's regular face. Typeface.Builder
+     * took the file's 700 as the family's own, so bold on it asked for 1000 and Android thickened the
+     * bold strokes again. Now bold asks for 700, the file itself, and plain text is the file as it is.
+     * Android 9 has no way to say so.
+     */
+    @Test
+    public void aBoldFileLoadsAsTheRegularFaceSoBoldIsTheFileItself() throws IOException {
+        assumeTrue("Android 10 and newer", android.os.Build.VERSION.SDK_INT >= 29);
+        File file = boldFontFile();
+        assertEquals("the file says it is bold", 700, new android.graphics.fonts.Font.Builder(file).build().getStyle().getWeight());
+
+        Typeface loaded = Fonts.load(file);
+
+        assertNotNull(loaded);
+        assertEquals("the file is the family's regular face", 400, loaded.getWeight());
+        assertFalse(loaded.isBold());
+        assertEquals("bold asks for the file's own weight, not 1000", 700, Typeface.create(loaded, Typeface.BOLD).getWeight());
+        assertEquals("the weight Instagram asks for, at most 700", 700,
+                Fonts.styled(loaded, Typeface.create(Typeface.SERIF, 900, false)).getWeight());
+    }
+
+    /**
+     * A real bold font file with no variation axes, like SF Pro Text Bold: DroidSans-Bold.ttf from
+     * the fonts Robolectric's graphics runtime carries on the test classpath, copied out to a file.
+     */
+    private static File boldFontFile() throws IOException {
+        try (InputStream in = FontsTest.class.getClassLoader().getResourceAsStream("fonts/DroidSans-Bold.ttf")) {
+            assertNotNull("Robolectric's graphics runtime carries fonts/DroidSans-Bold.ttf", in);
+            File file = File.createTempFile("SFProText-Bold", ".ttf");
+            file.deleteOnExit();
+            Files.copy(in, file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            return file;
+        }
+    }
+
+    /** #1088: a file that isn't a font loads nothing, so the pick is refused rather than kept. */
+    @Test
+    public void aFileThatIsNotAFontLoadsNothing() throws IOException {
+        assumeTrue("Android 10 and newer", android.os.Build.VERSION.SDK_INT >= 29);
+        File file = File.createTempFile("not-a-font", ".ttf");
+        try {
+            Files.write(file.toPath(), "not a font at all".getBytes(StandardCharsets.UTF_8));
+            assertNull(Fonts.load(file));
+        } finally {
+            assertTrue(file.delete());
+        }
     }
 
     /** The phone's font, at the weight and slant of each Prism Sans it replaces. */
