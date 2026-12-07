@@ -3790,3 +3790,7 @@ Search results open on the Accounts tab in place of For you. The other tabs stay
 Keep reels playing out of the window	离开小窗口时继续播放 Reel
 # context: Description of the Keep reels playing out of the window switch (#1089)
 A reel playing in Instagram's small window keeps playing when you open it full screen again. One you paused in the window stays paused.	在 Instagram 小窗口中播放的 Reel，重新全屏打开时会继续播放。你在小窗口中暂停的 Reel 会保持暂停。
+# context: Notifications settings row under Chat bubbles (#1072): opens Android's own page where Instagram is allowed to show bubbles
+Android bubble settings	Android 对话泡设置
+# context: Description of the Android bubble settings row (#1072)
+Opens Android's bubble page for Instagram. A chat's bubble shows only once bubbles are allowed there.	打开 Android 中 Instagram 的对话泡页面。必须在那里允许对话泡，聊天的对话泡才会显示。

@@ -5,11 +5,16 @@
 package app.hushgram.extension.instagram.settings;
 
 import static org.junit.Assert.*;
+import static org.robolectric.Shadows.shadowOf;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.pm.ResolveInfo;
+import android.os.Build;
 import android.preference.Preference;
 import android.preference.PreferenceCategory;
 import android.preference.PreferenceGroup;
@@ -17,6 +22,7 @@ import android.preference.SwitchPreference;
 import android.widget.ListView;
 import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.List;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -28,7 +34,10 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowAlertDialog;
+import org.robolectric.shadows.ShadowApplication;
 import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.shadows.ShadowPackageManager;
+import org.robolectric.shadows.ShadowToast;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.settings.BaseSettings;
@@ -224,6 +233,55 @@ public class NotificationGroupsSettingsTest {
         assertEquals(7, section.getPreferenceCount());
         assertEquals("Take suggestions and Featured off the Notifications page.",
                 ((HushgramPreferenceFragment.Heading) section).intro);
+    }
+    /**
+     * Chat bubbles brings a row for Android's bubble page for Instagram (#1072), where bubbles have to
+     * be allowed. A phone without that page gets Instagram's notification page, and one with neither a
+     * toast.
+     */
+    @Test public void bubblesRowOpensAndroidsBubblePage() throws Exception {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.CHAT_BUBBLES);
+        controller = Robolectric.buildActivity(Activity.class).setup();
+        page = new HushgramPreferenceFragment();
+        controller.get().getFragmentManager().beginTransaction().add(android.R.id.content, page).commitNow();
+        Utils.awaitBackgroundTasksForTests();
+        assertNotNull(page.getPreferenceScreen().findPreference(Settings.CHAT_BUBBLES.key));
+        Preference row = page.getPreferenceScreen().findPreference(NotificationsCategory.BUBBLE_SETTINGS_KEY);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            assertNull("bubbles need Android 11", row);
+            return;
+        }
+        assertNotNull(row);
+        assertEquals("Android bubble settings", row.getTitle().toString());
+        ShadowApplication started = shadowOf(RuntimeEnvironment.getApplication());
+        String instagram = RuntimeEnvironment.getApplication().getPackageName();
+        List<Intent> pages = NotificationsCategory.bubbleSettingsPages(instagram);
+
+        row.getOnPreferenceClickListener().onPreferenceClick(row);
+        ShadowLooper.idleMainLooper();
+        assertNull("a phone with none of the pages opens nothing", started.getNextStartedActivity());
+        assertEquals("Couldn't open that one.", ShadowToast.getTextOfLatestToast());
+
+        ShadowPackageManager packages = shadowOf(RuntimeEnvironment.getApplication().getPackageManager());
+        packages.addResolveInfoForIntent(pages.get(1), settingsPage("notifications"));
+        row.getOnPreferenceClickListener().onPreferenceClick(row);
+        Intent opened = started.getNextStartedActivity();
+        assertEquals("no bubble page: Instagram's notification page", android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS, opened.getAction());
+        assertEquals(instagram, opened.getStringExtra(android.provider.Settings.EXTRA_APP_PACKAGE));
+
+        packages.addResolveInfoForIntent(pages.get(0), settingsPage("bubbles"));
+        row.getOnPreferenceClickListener().onPreferenceClick(row);
+        opened = started.getNextStartedActivity();
+        assertEquals(android.provider.Settings.ACTION_APP_NOTIFICATION_BUBBLE_SETTINGS, opened.getAction());
+        assertEquals(instagram, opened.getStringExtra(android.provider.Settings.EXTRA_APP_PACKAGE));
+        assertTrue("in a task of its own", (opened.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) != 0);
+    }
+    private static ResolveInfo settingsPage(String name) {
+        ResolveInfo info = new ResolveInfo();
+        info.activityInfo = new ActivityInfo();
+        info.activityInfo.packageName = "com.android.settings";
+        info.activityInfo.name = "com.android.settings." + name;
+        return info;
     }
     /** Turning Group notifications off preserves the children and the summary that must stay with them. */
     @Test public void turningTheSwitchOffKeepsTheChildrenAndTheirSummary() throws Exception {

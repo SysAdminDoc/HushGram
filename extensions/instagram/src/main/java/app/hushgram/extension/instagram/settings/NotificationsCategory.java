@@ -9,15 +9,25 @@ package app.hushgram.extension.instagram.settings;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.category;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.toggle;
 
+import android.content.ActivityNotFoundException;
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
 import android.preference.PreferenceCategory;
 import android.preference.PreferenceScreen;
 import android.preference.SwitchPreference;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 
 import app.hushgram.extension.instagram.misc.NotificationGroups;
+import app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.Row;
 import app.hushgram.extension.shared.L10n;
+import app.hushgram.extension.shared.Logger;
+import app.hushgram.extension.shared.Utils;
 
 /**
  * Builds the Notifications category of HushGram settings: Instagram's notifications in the shade, and
@@ -56,6 +66,7 @@ final class NotificationsCategory {
             notifications.addPreference(toggle(context, Settings.CHAT_BUBBLES, L10n.t("Chat bubbles"),
                     L10n.t("A chat's message notification gets Android's bubble button, so the chat can float over "
                             + "other apps. Hidden and locked chats never get one. Needs Android 11 or newer.")));
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) notifications.addPreference(bubbleSettingsRow(context));
         }
         // Hide suggested people's switches for the Notifications page. They sat under Profiles,
         // with the family's other rows, and a search for Profiles still finds them.
@@ -87,6 +98,60 @@ final class NotificationsCategory {
                     L10n.t("The red dot and the popup with numbers on the heart don't show, so likes, comments and "
                             + "replies wait until you open it. Messages keep their badge.")));
         }
+    }
+
+    /**
+     * The row that opens Android's bubble page for Instagram (#1072). Android shows a chat's bubble
+     * only once bubbles are allowed there, and some phones tuck that page away.
+     */
+    private static Row bubbleSettingsRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(BUBBLE_SETTINGS_KEY);
+        row.setPersistent(false);
+        row.setTitle(L10n.t("Android bubble settings"));
+        row.setSummary(L10n.t("Opens Android's bubble page for Instagram. A chat's bubble shows only once bubbles are allowed there."));
+        row.setOnPreferenceClickListener(tapped -> {
+            openBubbleSettings(tapped.getContext());
+            return true;
+        });
+        return row;
+    }
+
+    static final String BUBBLE_SETTINGS_KEY = "hushgram_android_bubble_settings";
+
+    /**
+     * Android's pages for Instagram's bubbles, the closest first: its bubble page, its notification
+     * page, then its app info. Each in a task of its own: Samsung's settings can otherwise reuse a
+     * screen it had open for another deep link.
+     */
+    static List<Intent> bubbleSettingsPages(String packageName) {
+        List<Intent> pages = new ArrayList<>();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            pages.add(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_BUBBLE_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName));
+        }
+        pages.add(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName));
+        pages.add(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", packageName, null)));
+        for (Intent page : pages) page.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        return pages;
+    }
+
+    /** Opens the first of {@link #bubbleSettingsPages} this phone has, or says it couldn't. */
+    static boolean openBubbleSettings(Context context) {
+        PackageManager packages = context.getPackageManager();
+        for (Intent page : bubbleSettingsPages(context.getPackageName())) {
+            try {
+                if (packages.resolveActivity(page, 0) == null) continue;
+                context.startActivity(page);
+                return true;
+            } catch (ActivityNotFoundException | SecurityException missing) {
+                Logger.printInfo(() -> "Android's page " + page.getAction() + " didn't open");
+            }
+        }
+        Utils.showToastShort(L10n.t("Couldn't open that one."));
+        return false;
     }
 
     /** The rows that moved here from Profiles, which a search for that word still finds. */
