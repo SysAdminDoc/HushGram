@@ -166,7 +166,13 @@ public final class ReelButtonRow {
         if (laidOut) changed = findRows(owner);
         for (Map.Entry<FrameLayout, Row> each : new ArrayList<>(rows.entrySet())) {
             FrameLayout page = each.getKey();
-            if (page == null || !page.isAttachedToWindow()) continue;
+            if (page == null) continue;
+            // A row holds its page, so a row kept for a page off the window kept every reel swiped past, and a
+            // closed Reels viewer with it (#1065). The row goes, and the next layout that brings the page back makes it again.
+            if (!page.isAttachedToWindow()) {
+                drop(page);
+                continue;
+            }
             if (!each.getValue().place()) changed |= drop(page);
         }
         return changed;

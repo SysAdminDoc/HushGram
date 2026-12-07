@@ -222,6 +222,72 @@ public class ReelButtonRowTest {
         return 5 * BUTTON + 4 * gap;
     }
 
+    /**
+     * #1065: a row holds its page, the page's column and its stand-ins, so a row kept in the weak map for a page off
+     * the window kept that page forever, and every reel swiped past with it. Thirty reels swiped through the pager
+     * leave none of the old pages held, and the page in front still has its row.
+     */
+    @Test
+    public void reelsSwipedPastAreLetGo() throws Exception {
+        on();
+        settle();
+        ViewGroup list = (ViewGroup) page.getParent();
+        List<java.lang.ref.WeakReference<View>> swiped = new ArrayList<>();
+        for (int i = 0; i < 30; i++) {
+            swiped.add(swapInANewPage(list, column.getId(), author.getId()));
+            layout();
+            settle();
+        }
+        View front = list.getChildAt(0);
+        assertEquals("the reel in front has its row", 3, ReelButtonRow.buttonsForTests((FrameLayout) front).size());
+        front = null;
+        swiped.remove(swiped.size() - 1);
+        int held = swiped.size();
+        for (int round = 0; round < 10 && held > 0; round++) {
+            System.gc();
+            Thread.sleep(20);
+            held = 0;
+            for (java.lang.ref.WeakReference<View> each : swiped) {
+                if (each.get() != null) held++;
+            }
+        }
+        assertEquals("reels swiped past and still held, of " + swiped.size(), 0, held);
+    }
+
+    /**
+     * Swaps the page in [list] for a new reel with an author's name and a column of three buttons, the way the pager
+     * drops a page it swiped past. Only a weak reference to the new page comes back.
+     */
+    private static java.lang.ref.WeakReference<View> swapInANewPage(ViewGroup list, int columnId, int authorId) {
+        android.content.Context context = list.getContext();
+        list.removeAllViews();
+        FrameLayout next = new FrameLayout(context);
+        FrameLayout layer = new FrameLayout(context);
+        View name = new View(context);
+        name.setId(authorId);
+        name.setClickable(true);
+        FrameLayout.LayoutParams nameAt = new FrameLayout.LayoutParams(NAME_WIDE, NAME_TALL, Gravity.BOTTOM | Gravity.START);
+        nameAt.leftMargin = NAME_LEFT;
+        nameAt.bottomMargin = TALL - NAME_TOP - NAME_TALL;
+        layer.addView(name, nameAt);
+        LinearLayout buttons = new LinearLayout(context);
+        buttons.setId(columnId);
+        buttons.setOrientation(LinearLayout.VERTICAL);
+        for (String description : new String[]{"Like", "Comment", "Share"}) {
+            View button = new View(context);
+            button.setClickable(true);
+            button.setContentDescription(description);
+            buttons.addView(button, new LinearLayout.LayoutParams(BUTTON, BUTTON));
+        }
+        FrameLayout.LayoutParams columnAt = new FrameLayout.LayoutParams(BUTTON + 16, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.END);
+        columnAt.bottomMargin = 20;
+        layer.addView(buttons, columnAt);
+        next.addView(layer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        list.addView(next, new FrameLayout.LayoutParams(WIDE, TALL));
+        return new java.lang.ref.WeakReference<>(next);
+    }
+
     @Test
     public void offLeavesTheColumnAlone() {
         ReelButtonRow.watch(activity);
