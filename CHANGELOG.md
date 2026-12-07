@@ -97,6 +97,8 @@ Every HushGram release, newest first.
 * Fix Menu order not applying to a feed post's three-dot menu. Reported in #1016.
 * Fix Following showing two posts, then Instagram's Find Facebook friends card, when the feed switches took most of a page out. Following now asks for its next page. Reported in #1073.
 * Fix a topic search showing only accounts and a summary card with Hide Meta AI in search on. Posts and reels show in the results again. Reported in #1068.
+* Fix reels you've swiped past staying in memory with `Glass tab bar` on, which made Instagram's memory climb the longer you watched Reels. Reported in #1065.
+* Fix `Reel buttons in a row` keeping the reels you've swiped past in memory. Reported in #1065.
 
 ### Improvements
 
