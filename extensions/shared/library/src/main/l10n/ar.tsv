@@ -3344,3 +3344,7 @@ HushGram's own short messages, like Saved, show just above the tab bar and look 
 See-through status bar on Reels	شريط حالة شفاف في Reels
 # context: Reels settings: description of See-through status bar on Reels (discussion #1078). Full screen Reels is the switch of that name
 A reel plays up behind the clock instead of under a black strip, with a soft shade at the top so the clock stays easy to read. The Reels top bar sits below the clock. When Full screen Reels hides the status bar, that comes first.	يُعرض المقطع حتى خلف الساعة بدلًا من أسفل شريط أسود، مع تظليل خفيف في الأعلى لتبقى الساعة سهلة القراءة. يبقى الشريط العلوي لـ Reels أسفل الساعة. عندما يُخفي «ملء الشاشة لـ Reels» شريط الحالة، تكون له الأولوية.
+# context: Liquid glass settings, chats: switch that draws a clear rim round a chat's glass message bar (discussion #966). Message bar is the row Message bar tint names
+Rim around the message bar	إطار حول شريط الرسائل
+# context: Liquid glass settings, chats: description of Rim around the message bar (discussion #966)
+Draws a clear line around a chat's message bar, so it stands out over a busy chat theme or a bright photo.	يرسم خطًا واضحًا حول شريط الرسائل في المحادثة، ليبرز فوق سمة محادثة مزدحمة أو صورة ساطعة.

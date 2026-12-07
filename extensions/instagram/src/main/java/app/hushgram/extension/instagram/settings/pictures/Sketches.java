@@ -97,6 +97,7 @@ public final class Sketches {
         toggle("hushgram_glass_activity_edges", GlassSketches::frostedActivityEdges);
         toggle("hushgram_see_through_home_top_bar", GlassSketches::seeThroughTopBar);
         toggle("hushgram_glass_soft_fade", GlassSketches::softFade);
+        toggle("hushgram_glass_chat_box_rim", Sketches::rimAroundMessageBar);
         toggle("hushgram_blur_reel_bars", GlassSketches::blurReelBars);
         // Tab bar.
         toggle("hushgram_glass_tab_bar_hide_on_scroll", Sketches::hideTabBarOnScroll);
@@ -312,6 +313,22 @@ public final class Sketches {
         if (on) p.glass(left, top, left + wide, top + 9, 4.5f);
         else p.rect(left, top, left + wide, top + 9, 4.5f, p.line);
         p.text(left + 7, top + 4.5f, wide - 14, on ? p.accent : p.block);
+        p.navigationBar(false);
+    }
+
+    /** A chat's glass message bar lost on a busy chat, then with a clear rim round it in the accent (D#966). */
+    private static void rimAroundMessageBar(Phone p, boolean on) {
+        float bottom = HEIGHT - NAVIGATION;
+        p.rect(0, STATUS, WIDTH, bottom, 0, p.block);
+        p.rect(30, 30, 78, 40, 5, p.line);
+        p.rect(6, 50, 54, 60, 5, p.screen);
+        p.rect(30, 70, 78, 80, 5, p.line);
+        p.rect(6, 90, 50, 100, 5, p.screen);
+        float top = bottom - 20;
+        p.glass(6, top, WIDTH - 6, top + 14, 7);
+        if (on) p.outline(6, top, WIDTH - 6, top + 14, 7, 1.2f, p.accent);
+        p.text(13, top + 7, 30, p.line);
+        p.statusBar(false);
         p.navigationBar(false);
     }
 

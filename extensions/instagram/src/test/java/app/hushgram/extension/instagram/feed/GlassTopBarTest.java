@@ -100,6 +100,7 @@ public class GlassTopBarTest {
         Settings.GLASS_TAB_BAR_REFRACT.resetToDefault();
         Settings.GLASS_CHAT_TOP_BAR_OPACITY.resetToDefault();
         Settings.GLASS_CHAT_BOX_OPACITY.resetToDefault();
+        Settings.GLASS_CHAT_BOX_RIM.resetToDefault();
         Settings.GLASS_TAB_BAR_OPACITY.resetToDefault();
         Settings.GLASS_SOFT_FADE.resetToDefault();
         Settings.GLASS_CHAT.resetToDefault();
@@ -592,6 +593,49 @@ public class GlassTopBarTest {
         assertTrue(GlassTopBar.boxShowing(story));
         assertEquals("a story's reply box keeps the standard look", tintAlpha(1f),
                 Color.alpha(drawn(story.getBackground()).getPixel(50, 25)), 1);
+    }
+
+    /**
+     * Rim around the message bar draws a clear line round a chat's message bar in place of its faint hairline, read
+     * as it draws, and leaves the glass inside and a story's reply box as they were (discussion #966).
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = 33)
+    public void rimAroundTheMessageBarDrawsAClearLineRoundOnlyAChatsBar() {
+        Settings.GLASS_CHAT.save(true);
+        FrameLayout box = messageBox();
+        GlassTopBar.glazeBox(box, screen.getId(), false, () -> true, FamilyNames.GLASS_CHAT, Settings.GLASS_CHAT_BOX_OPACITY);
+        FrameLayout story = messageBox();
+        GlassTopBar.glazeBox(story, screen.getId(), true, () -> true, FamilyNames.GLASS_CHAT);
+        frame();
+        assertTrue(GlassTopBar.boxShowing(box));
+        assertTrue(GlassTopBar.boxShowing(story));
+        Bitmap hairline = drawn(box.getBackground());
+        Bitmap storyHairline = drawn(story.getBackground());
+
+        Settings.GLASS_CHAT_BOX_RIM.save(true);
+        Bitmap rimmed = drawn(box.getBackground());
+        // This screen is light, so the clear line is a dark one.
+        assertTrue("a clear line at the bar's edge: " + Integer.toHexString(hairline.getPixel(0, 25)) + " then "
+                        + Integer.toHexString(rimmed.getPixel(0, 25)),
+                Color.red(rimmed.getPixel(0, 25)) < Color.red(hairline.getPixel(0, 25)) - 40);
+        assertTrue("along the top too: " + Integer.toHexString(hairline.getPixel(50, 0)) + " then "
+                        + Integer.toHexString(rimmed.getPixel(50, 0)),
+                Color.red(rimmed.getPixel(50, 0)) < Color.red(hairline.getPixel(50, 0)) - 40);
+        assertEquals("the glass inside is as it was", hairline.getPixel(50, 25), rimmed.getPixel(50, 25));
+        assertEquals(GlassTopBar.BOX_RIM_DARK, GlassTopBar.boxRim(Color.BLACK));
+        assertEquals(GlassTopBar.BOX_RIM_LIGHT, GlassTopBar.boxRim(Color.WHITE));
+
+        Bitmap storyNow = drawn(story.getBackground());
+        assertEquals("a story's reply box keeps its hairline", storyHairline.getPixel(0, 25), storyNow.getPixel(0, 25));
+        assertEquals(storyHairline.getPixel(50, 0), storyNow.getPixel(50, 0));
+
+        Settings.GLASS_CHAT.save(false);
+        assertEquals("it waits on Glass in chats", hairline.getPixel(0, 25), drawn(box.getBackground()).getPixel(0, 25));
+        Settings.GLASS_CHAT.save(true);
+        Settings.GLASS_CHAT_BOX_RIM.save(false);
+        assertEquals("off, the hairline is back", hairline.getPixel(0, 25), drawn(box.getBackground()).getPixel(0, 25));
     }
 
     /**

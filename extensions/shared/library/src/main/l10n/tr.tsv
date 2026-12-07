@@ -3805,3 +3805,7 @@ HushGram's own short messages, like Saved, show just above the tab bar and look 
 See-through status bar on Reels	Reels'te saydam durum çubuğu
 # context: Reels settings: description of See-through status bar on Reels (discussion #1078). Full screen Reels is the switch of that name
 A reel plays up behind the clock instead of under a black strip, with a soft shade at the top so the clock stays easy to read. The Reels top bar sits below the clock. When Full screen Reels hides the status bar, that comes first.	Reel siyah bir şeridin altında kalmak yerine saatin arkasına kadar uzanır, saat kolay okunsun diye üstte hafif bir gölge olur. Reels'in üst çubuğu saatin altında kalır. "Tam ekran Reels" durum çubuğunu gizlediğinde o önceliklidir.
+# context: Liquid glass settings, chats: switch that draws a clear rim round a chat's glass message bar (discussion #966). Message bar is the row Message bar tint names
+Rim around the message bar	Mesaj çubuğunun çevresinde kenarlık
+# context: Liquid glass settings, chats: description of Rim around the message bar (discussion #966)
+Draws a clear line around a chat's message bar, so it stands out over a busy chat theme or a bright photo.	Bir sohbetin mesaj çubuğunun çevresine belirgin bir çizgi çizer, böylece kalabalık bir sohbet temasında ya da parlak bir fotoğrafın üstünde öne çıkar.

@@ -225,6 +225,9 @@ final class LiquidGlassCategory {
         glass.addPreference(toggle(context, Settings.GLASS_CHAT_NAME_SHADOW, L10n.t("Shadow behind a chat's name"),
                 L10n.t("Puts a soft shadow behind the name at the top of a chat and the line under it, so they stay "
                         + "easy to read over messages passing under the glass.")));
+        glass.addPreference(toggle(context, Settings.GLASS_CHAT_BOX_RIM, L10n.t("Rim around the message bar"),
+                L10n.t("Draws a clear line around a chat's message bar, so it stands out over a busy chat theme or a "
+                        + "bright photo.")));
         glass.addPreference(toggle(context, Settings.GLASS_STORY_REPLY_BOX, L10n.t("Glass reply box on stories"),
                 L10n.t("Gives the Send message box on other people's stories frosted glass, so it's easy to read "
                         + "over any story. Needs Android 12 or newer for the blur.")));

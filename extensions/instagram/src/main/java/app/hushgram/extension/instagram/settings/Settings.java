@@ -1554,6 +1554,12 @@ public class Settings extends BaseSettings {
             new IntegerSetting("hushgram_glass_chat_box_opacity_percent", 100, false, parent(GLASS_CHAT))
                     .withRange(0, 150);
     /**
+     * Under {@link #GLASS_CHAT}: a clear rim round a chat's message bar in place of its hairline, so the bar stands out
+     * over a busy chat (D#966). Read as it draws. Off to start.
+     */
+    public static final BooleanSetting GLASS_CHAT_BOX_RIM =
+            new BooleanSetting("hushgram_glass_chat_box_rim", FALSE, parent(GLASS_CHAT));
+    /**
      * Under {@link #GLASS_CHAT}: the round glass behind a chat's top bar buttons. Off leaves a plain blur, the way
      * Instagram's own design draws it (#684). On to start.
      */

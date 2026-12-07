@@ -160,6 +160,7 @@ public class GlassChatSettingsTest {
         java.util.List<Object> family = new java.util.ArrayList<>(java.util.Arrays.asList(switches));
         family.add(Settings.GLASS_SOFT_FADE);
         family.add(Settings.GLASS_CHAT_NAME_SHADOW);
+        family.add(Settings.GLASS_CHAT_BOX_RIM);
         assertEquals(family, new java.util.ArrayList<Object>(PatchFamily.GLASS_CHAT.switches));
     }
     /**
@@ -189,6 +190,37 @@ public class GlassChatSettingsTest {
             assertTrue(Settings.GLASS_CHAT_NAME_SHADOW.get());
         } finally {
             Settings.GLASS_CHAT_NAME_SHADOW.resetToDefault();
+        }
+    }
+    /**
+     * Discussion #966: Rim around the message bar comes right after the name's shadow, starts off, waits on Glass in
+     * chats, whose message bar it draws round, shows at once and is backed up.
+     */
+    @Test public void theMessageBarRimFollowsTheNameShadowAndWaitsOnGlassInChats() throws Exception {
+        try {
+            open(true);
+            Preference shadow = page.getPreferenceScreen().findPreference(Settings.GLASS_CHAT_NAME_SHADOW.key);
+            PreferenceCategory glass = categoryHolding(page.getPreferenceScreen(), shadow);
+            assertNotNull(glass);
+            int shadowAt = -1;
+            for (int i = 0; i < glass.getPreferenceCount(); i++) {
+                if (glass.getPreference(i) == shadow) shadowAt = i;
+            }
+            SwitchPreference row = (SwitchPreference) glass.getPreference(shadowAt + 1);
+            assertEquals(Settings.GLASS_CHAT_BOX_RIM.key, row.getKey());
+            assertEquals("Rim around the message bar", String.valueOf(row.getTitle()));
+            assertEquals("Draws a clear line around a chat's message bar, so it stands out over a busy chat theme or a "
+                    + "bright photo.", String.valueOf(row.getSummary()));
+            assertEquals(Settings.GLASS_STORY_REPLY_BOX.key, glass.getPreference(shadowAt + 2).getKey());
+            assertFalse(row.isChecked());
+            assertEquals(Boolean.FALSE, Settings.GLASS_CHAT_BOX_RIM.defaultValue);
+            assertFalse("a change shows on the glass at once", Settings.GLASS_CHAT_BOX_RIM.rebootApp);
+            assertEquals(Collections.singletonList(Settings.GLASS_CHAT), Settings.GLASS_CHAT_BOX_RIM.getParentSettings());
+            assertTrue(ConfigurationBackup.eligible().containsKey(Settings.GLASS_CHAT_BOX_RIM.key));
+            row.setChecked(true);
+            assertTrue(Settings.GLASS_CHAT_BOX_RIM.get());
+        } finally {
+            Settings.GLASS_CHAT_BOX_RIM.resetToDefault();
         }
     }
     /** #684: the round buttons' switch and the held message blur come right after the two tint sliders. */
