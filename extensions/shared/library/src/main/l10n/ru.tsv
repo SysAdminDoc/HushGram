@@ -3007,3 +3007,9 @@ Replay	Повторить
 Don't suggest in the reel menu	«Не рекомендовать» в меню Reels
 Adds Don't suggest posts from this account above Not interested in the menu a reel's three dots open. A tap does Not interested, then picks Instagram's own option to stop suggesting that account in the questions that follow.	Добавляет «Не рекомендовать публикации этого аккаунта» над «Не интересует» в меню, которое открывают три точки Reels. Нажатие делает «Не интересует», а затем в следующих вопросах выбирает собственный вариант Instagram, чтобы больше не рекомендовать этот аккаунт.
 Don't suggest posts from this account	Не рекомендовать публикации этого аккаунта
+# context: Lock these settings row summary while locked to open with the phone's lock (discussion #1085)
+These settings are locked. Tap to unlock them with your fingerprint, face or phone lock.	Эти настройки заблокированы. Нажмите, чтобы открыть их отпечатком пальца, лицом или блокировкой телефона.
+# context: Lock these settings row summary while locked to open with the HushGram PIN (discussion #1085)
+These settings are locked. Tap to unlock them with your PIN.	Эти настройки заблокированы. Нажмите, чтобы открыть их PIN-кодом.
+# context: Title of the fingerprint, face or phone lock prompt that opens the locked HushGram settings (discussion #1085)
+Unlock HushGram settings	Разблокировать настройки HushGram

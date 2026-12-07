@@ -3856,3 +3856,9 @@ Don't suggest in the reel menu	릴스 메뉴에 추천 안 함 추가
 Adds Don't suggest posts from this account above Not interested in the menu a reel's three dots open. A tap does Not interested, then picks Instagram's own option to stop suggesting that account in the questions that follow.	릴스의 점 세 개로 여는 메뉴에서 관심 없음 위에 이 계정의 게시물 추천 안 함을 추가합니다. 누르면 관심 없음을 실행한 뒤, 이어지는 질문에서 그 계정 추천을 멈추는 Instagram 자체 옵션을 고릅니다.
 # context: Reels > the row Don't suggest in the reel menu adds above Not interested in the menu a reel's three dots open (#1077); Instagram shows Don't suggest posts from followed by the account's name in the sheet after Not interested, so use Instagram's own words for that option
 Don't suggest posts from this account	이 계정의 게시물 추천 안 함
+# context: Lock these settings row summary while locked to open with the phone's lock (discussion #1085)
+These settings are locked. Tap to unlock them with your fingerprint, face or phone lock.	이 설정은 잠겨 있습니다. 탭하면 지문, 얼굴 또는 휴대폰 잠금으로 잠금 해제합니다.
+# context: Lock these settings row summary while locked to open with the HushGram PIN (discussion #1085)
+These settings are locked. Tap to unlock them with your PIN.	이 설정은 잠겨 있습니다. 탭하면 PIN으로 잠금 해제합니다.
+# context: Title of the fingerprint, face or phone lock prompt that opens the locked HushGram settings (discussion #1085)
+Unlock HushGram settings	HushGram 설정 잠금 해제

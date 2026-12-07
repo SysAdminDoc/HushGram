@@ -3860,3 +3860,9 @@ Don't suggest in the reel menu	Reel 菜单中的不再推荐
 Adds Don't suggest posts from this account above Not interested in the menu a reel's three dots open. A tap does Not interested, then picks Instagram's own option to stop suggesting that account in the questions that follow.	在 Reel 三个点打开的菜单中，于“不感兴趣”上方添加“不再推荐此账户的帖子”。点按后会执行“不感兴趣”，然后在随后的问题中选择 Instagram 自己的选项，停止推荐该账户。
 # context: Reels > the row Don't suggest in the reel menu adds above Not interested in the menu a reel's three dots open (#1077); Instagram shows Don't suggest posts from followed by the account's name in the sheet after Not interested, so use Instagram's own words for that option
 Don't suggest posts from this account	不再推荐此账户的帖子
+# context: Lock these settings row summary while locked to open with the phone's lock (discussion #1085)
+These settings are locked. Tap to unlock them with your fingerprint, face or phone lock.	这些设置已锁定。点击以指纹、面孔或手机锁定解锁。
+# context: Lock these settings row summary while locked to open with the HushGram PIN (discussion #1085)
+These settings are locked. Tap to unlock them with your PIN.	这些设置已锁定。点击以 PIN 码解锁。
+# context: Title of the fingerprint, face or phone lock prompt that opens the locked HushGram settings (discussion #1085)
+Unlock HushGram settings	解锁 HushGram 设置

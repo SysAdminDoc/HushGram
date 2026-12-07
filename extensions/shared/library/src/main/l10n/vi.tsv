@@ -3772,3 +3772,9 @@ Don't suggest in the reel menu	Không đề xuất trong menu reel
 Adds Don't suggest posts from this account above Not interested in the menu a reel's three dots open. A tap does Not interested, then picks Instagram's own option to stop suggesting that account in the questions that follow.	Thêm Không đề xuất bài viết từ tài khoản này phía trên Không quan tâm trong menu mà ba chấm của reel mở ra. Một lần chạm sẽ làm Không quan tâm, rồi chọn tùy chọn của chính Instagram để ngừng đề xuất tài khoản đó trong các câu hỏi tiếp theo.
 # context: Reels > the row Don't suggest in the reel menu adds above Not interested in the menu a reel's three dots open (#1077); Instagram shows Don't suggest posts from followed by the account's name in the sheet after Not interested, so use Instagram's own words for that option
 Don't suggest posts from this account	Không đề xuất bài viết từ tài khoản này
+# context: Lock these settings row summary while locked to open with the phone's lock (discussion #1085)
+These settings are locked. Tap to unlock them with your fingerprint, face or phone lock.	Các cài đặt này đang bị khóa. Nhấn để mở khóa bằng vân tay, khuôn mặt hoặc khóa điện thoại.
+# context: Lock these settings row summary while locked to open with the HushGram PIN (discussion #1085)
+These settings are locked. Tap to unlock them with your PIN.	Các cài đặt này đang bị khóa. Nhấn để mở khóa bằng mã PIN của bạn.
+# context: Title of the fingerprint, face or phone lock prompt that opens the locked HushGram settings (discussion #1085)
+Unlock HushGram settings	Mở khóa cài đặt HushGram

@@ -3857,3 +3857,9 @@ Don't suggest in the reel menu	Jangan sarankan di menu reel
 Adds Don't suggest posts from this account above Not interested in the menu a reel's three dots open. A tap does Not interested, then picks Instagram's own option to stop suggesting that account in the questions that follow.	Menambahkan Jangan sarankan postingan dari akun ini di atas Tidak tertarik di menu yang dibuka tiga titik reel. Ketukan menjalankan Tidak tertarik, lalu memilih opsi Instagram sendiri untuk berhenti menyarankan akun itu di pertanyaan berikutnya.
 # context: Reels > the row Don't suggest in the reel menu adds above Not interested in the menu a reel's three dots open (#1077); Instagram shows Don't suggest posts from followed by the account's name in the sheet after Not interested, so use Instagram's own words for that option
 Don't suggest posts from this account	Jangan sarankan postingan dari akun ini
+# context: Lock these settings row summary while locked to open with the phone's lock (discussion #1085)
+These settings are locked. Tap to unlock them with your fingerprint, face or phone lock.	Pengaturan ini terkunci. Ketuk untuk membukanya dengan sidik jari, wajah, atau kunci ponsel.
+# context: Lock these settings row summary while locked to open with the HushGram PIN (discussion #1085)
+These settings are locked. Tap to unlock them with your PIN.	Pengaturan ini terkunci. Ketuk untuk membukanya dengan PIN kamu.
+# context: Title of the fingerprint, face or phone lock prompt that opens the locked HushGram settings (discussion #1085)
+Unlock HushGram settings	Buka kunci pengaturan HushGram

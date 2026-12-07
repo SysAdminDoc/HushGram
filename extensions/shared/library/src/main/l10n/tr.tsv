@@ -3857,3 +3857,9 @@ Don't suggest in the reel menu	Reel menüsünde önerme
 Adds Don't suggest posts from this account above Not interested in the menu a reel's three dots open. A tap does Not interested, then picks Instagram's own option to stop suggesting that account in the questions that follow.	Bir reel'in üç noktasının açtığı menüde İlgilenmiyorum'un üstüne Bu hesaptan gönderi önerme'yi ekler. Dokunmak İlgilenmiyorum'u yapar, ardından gelen sorularda o hesabı önermeyi durdurmak için Instagram'ın kendi seçeneğini seçer.
 # context: Reels > the row Don't suggest in the reel menu adds above Not interested in the menu a reel's three dots open (#1077); Instagram shows Don't suggest posts from followed by the account's name in the sheet after Not interested, so use Instagram's own words for that option
 Don't suggest posts from this account	Bu hesaptan gönderi önerme
+# context: Lock these settings row summary while locked to open with the phone's lock (discussion #1085)
+These settings are locked. Tap to unlock them with your fingerprint, face or phone lock.	Bu ayarlar kilitli. Parmak izi, yüz veya telefon kilidiyle açmak için dokun.
+# context: Lock these settings row summary while locked to open with the HushGram PIN (discussion #1085)
+These settings are locked. Tap to unlock them with your PIN.	Bu ayarlar kilitli. PIN'inle açmak için dokun.
+# context: Title of the fingerprint, face or phone lock prompt that opens the locked HushGram settings (discussion #1085)
+Unlock HushGram settings	HushGram ayarlarının kilidini aç

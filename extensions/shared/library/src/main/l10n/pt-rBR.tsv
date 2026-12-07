@@ -3857,3 +3857,9 @@ Don't suggest in the reel menu	Não sugerir no menu do reel
 Adds Don't suggest posts from this account above Not interested in the menu a reel's three dots open. A tap does Not interested, then picks Instagram's own option to stop suggesting that account in the questions that follow.	Adiciona Não sugerir publicações desta conta acima de Não tenho interesse no menu que os três pontos de um reel abrem. Um toque faz Não tenho interesse e depois escolhe a própria opção do Instagram para parar de sugerir essa conta nas perguntas que vêm em seguida.
 # context: Reels > the row Don't suggest in the reel menu adds above Not interested in the menu a reel's three dots open (#1077); Instagram shows Don't suggest posts from followed by the account's name in the sheet after Not interested, so use Instagram's own words for that option
 Don't suggest posts from this account	Não sugerir publicações desta conta
+# context: Lock these settings row summary while locked to open with the phone's lock (discussion #1085)
+These settings are locked. Tap to unlock them with your fingerprint, face or phone lock.	Estas configurações estão bloqueadas. Toque para desbloquear com sua digital, seu rosto ou o bloqueio do celular.
+# context: Lock these settings row summary while locked to open with the HushGram PIN (discussion #1085)
+These settings are locked. Tap to unlock them with your PIN.	Estas configurações estão bloqueadas. Toque para desbloquear com seu PIN.
+# context: Title of the fingerprint, face or phone lock prompt that opens the locked HushGram settings (discussion #1085)
+Unlock HushGram settings	Desbloquear as configurações do HushGram
