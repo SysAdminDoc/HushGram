@@ -75,7 +75,8 @@ public final class QuickSend {
     static final String REACHED_ROW = "hold reached the row";
     static final String KEPT_ROW = "hold found a kept row";
     static final String LET_GO = "kept row let go";
-    static final String FROM_SHEET = "row people from the share sheet";
+    static final String FROM_SHEET = "row apps from the share sheet";
+    static final String FETCHED_INSTEAD = "row people fetched in place of apps";
     static final String FETCHED = "row people fetched";
     static final String OPENED = "row opened";
     static final String NEVER_OPENED = "row never opened";
@@ -247,19 +248,29 @@ public final class QuickSend {
 
     /**
      * Injected where the row's builder reads Instagram's server test {@link #FETCH_TEST} (#889),
-     * with its answer, which it passes on unchanged: yes fetches the row's people after the hold, no
-     * takes them off the top of the share sheet's list. A row with nobody in it never opens. Never
-     * throws.
+     * with its answer: yes fetches the row's people after the hold, no takes the first buttons of the
+     * share sheet, which on 457 are its apps (WhatsApp, Copy link and the rest), not people. While
+     * Turn on Hold Share to send or More people when you hold Share is on, a no becomes a yes, so the
+     * row fetches the people to send to the way Instagram's own yes does; off, paused, before the
+     * settings are ready or failing, Instagram's answer passes on unchanged. A row with nobody in it
+     * never opens. Never throws.
      */
     public static boolean fetched(int answer) {
         boolean fetch = answer != 0;
         try {
             HookStatus.invoked(FamilyNames.SHARE_SHEET);
             if (paused()) return fetch;
+            if (!fetch && Utils.settingsReady()
+                    && (Settings.QUICK_SEND.get() || Settings.MORE_QUICK_SEND_PEOPLE.get())) {
+                count(FETCHED_INSTEAD);
+                Logger.printDebug(() -> "Quick send: test " + FETCH_TEST
+                        + " said no, so the row fetches its people in place of the share sheet's app buttons");
+                return true;
+            }
             count(fetch ? FETCHED : FROM_SHEET);
             Logger.printDebug(() -> "Quick send: test " + FETCH_TEST + " said " + (fetch
                     ? "yes, so the row fetches its people after the hold"
-                    : "no, so the row takes its people from the top of the share sheet's list"));
+                    : "no, so the row takes the share sheet's app buttons"));
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.SHARE_SHEET, "quick send people", failure);
         }

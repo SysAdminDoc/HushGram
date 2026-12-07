@@ -62,9 +62,10 @@ internal const val QUICK_SEND_AWAY = "$EXTENSION_PACKAGE/share/QuickSend;->pageA
 internal const val QUICK_SEND_FETCHED = "$EXTENSION_PACKAGE/share/QuickSend;->fetched(I)Z"
 
 /**
- * The server test the row's builder reads to pick where its people come from (#889): yes fetches
- * people for the row after the hold, no takes them off the top of the share sheet's list. Only told
- * to the extension, never answered.
+ * The server test the row's builder reads to pick where its faces come from (#889): yes fetches
+ * people for the row after the hold, no takes the first buttons of the share sheet, which on 457 are
+ * its apps. The extension answers yes in place of a no while either Hold Share switch is on, and
+ * passes Instagram's answer on otherwise.
  */
 internal const val QUICK_SEND_FETCH_FLAG = 0x810f0c00005436L
 
@@ -862,9 +863,9 @@ internal fun BytecodePatchContext.tellQuickSendChecks(checks: QuickSendChecks) {
 
 /**
  * Where the row's builder, the method loading [QUICK_SEND_NOTE] that reads the row it kept, reads
- * [QUICK_SEND_FETCH_FLAG] (#889). Its answer picks where the row's people come from, so it's told to
- * the extension and passed on unchanged. The same server test is read in the row's constructor too;
- * that read isn't touched.
+ * [QUICK_SEND_FETCH_FLAG] (#889). Its answer picks where the row's faces come from, people fetched
+ * after the hold or the share sheet's app buttons, so the extension answers it. The same server test
+ * is read in the row's constructor too; that read isn't touched.
  */
 internal fun BytecodePatchContext.findQuickSendFetch(): FlagRead {
     val builders = classesLoadingString(QUICK_SEND_NOTE).flatMap { classDef ->
