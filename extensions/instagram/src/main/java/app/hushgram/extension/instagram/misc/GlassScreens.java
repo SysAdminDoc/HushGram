@@ -67,7 +67,7 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  *   <li>Glass discs on Home's header buttons, HushGram's own included: each button in the header's two rows
  *       wears the disc a chat's header buttons wear ({@link GlassChat#putDisc}).</li>
  *   <li>Frosted story edges: the bottom of a story's picture or video blurs softly over the reply bar, and its
- *       like and share buttons wear discs.</li>
+ *       like, comments and share buttons wear discs.</li>
  *   <li>Frosted reel edges: the top of a reel, under the status bar where it runs under it, and its bottom blur
  *       softly, and the reel keeps its size and crop. The Add comment bar under a reel takes a glass pill. A reel
  *       plays in a TextureView, and drawing one a second time froze it on its cover (#222), so the blur is the
@@ -105,9 +105,12 @@ public final class GlassScreens {
     /** Home's header, and the two rows of buttons in it on 457 (the patched {@link HomeHeader} rows come first). */
     static final String HOME_BAR = "main_feed_action_bar";
     static final String[] HOME_ROWS = {"action_bar_buttons_container_left", "action_bar_buttons_container_right"};
-    /** A story's picture or video, and the buttons beside its reply bar. */
+    /**
+     * A story's picture or video, and the buttons beside its reply bar: like, the comments button Instagram added to
+     * stories (#1083), and share.
+     */
     static final String STORY_MEDIA = "reel_viewer_media_container";
-    static final String[] STORY_BUTTONS = {"toolbar_like_button", "toolbar_reshare_button"};
+    static final String[] STORY_BUTTONS = {"toolbar_like_button", "toolbar_comment_button", "toolbar_reshare_button"};
     /** The Add comment bar under a reel (454, #648). */
     static final String REEL_BOX = "comment_composer_inner_layout";
     /** Search's box, by the names Instagram's Search screens give it, the first one on screen wins. */

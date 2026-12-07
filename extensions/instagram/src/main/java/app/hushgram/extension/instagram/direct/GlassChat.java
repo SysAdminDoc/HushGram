@@ -106,6 +106,11 @@ public final class GlassChat {
     /** The disc's diameter, in dp, at most: a button's touch area can be larger than the circle drawn on it. */
     static final int DISC_DP = 44;
     /**
+     * How far a disc stays in from each side of its button, in dp, so discs on buttons laid edge to edge, as a
+     * story's like, comments and share are, keep a gap between them (#1083).
+     */
+    public static final int DISC_GAP_DP = 2;
+    /**
      * The disc's glass on a dark screen and on a light one (#537, #542), the liquid tab bar's look: a light fill
      * over the header's blur, frosted white on a light screen, and a sheen down from its top.
      */
@@ -580,6 +585,13 @@ public final class GlassChat {
         return button.getBackground() instanceof Rim;
     }
 
+    /** How wide the disc [button] wears draws at its size now, in pixels, or 0 with none. */
+    public static float discDiameter(View button) {
+        Drawable now = button.getBackground();
+        if (!(now instanceof Rim)) return 0f;
+        return ((Rim) now).disc.diameter(new Rect(0, 0, button.getWidth(), button.getHeight()));
+    }
+
     /** Takes every disc off and gives back the backgrounds under them, and forgets the header. */
     static void restore() {
         takeDiscsOff();
@@ -623,9 +635,10 @@ public final class GlassChat {
             shade.setColor(SHADE_LIGHT);
         }
 
-        /** The diameter drawn in [bounds], its shadow included. */
+        /** The diameter drawn in [bounds], its shadow included: {@link #DISC_GAP_DP} in from its nearest sides. */
         float diameter(Rect bounds) {
-            return Math.min(Math.min(bounds.width(), bounds.height()), DISC_DP * density);
+            float side = Math.min(bounds.width(), bounds.height()) - 2f * DISC_GAP_DP * density;
+            return Math.max(0f, Math.min(side, DISC_DP * density));
         }
 
         @Override

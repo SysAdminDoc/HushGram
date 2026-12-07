@@ -298,6 +298,54 @@ public class GlassScreensTest {
         assertNull("the switch off", GlassScreens.bandsForTests());
     }
 
+    /**
+     * #1083: with Frosted edges on stories on, a story's comments button wears a disc with like and share, and discs on
+     * buttons laid edge to edge keep a gap between them. They come off with the switch.
+     */
+    @Test
+    @Config(qualifiers = "w1080dp-h2000dp")
+    public void aStorysCommentsButtonWearsADiscAndNeighbouringDiscsKeepAGap() {
+        int viewerId = 0x7f0c0010;
+        String[] names = GlassScreens.STORY_BUTTONS;
+        assertEquals("like, comments and share", 3, names.length);
+        GlassTabBar.idForTests(GlassTabBar.STORY_ROOT, viewerId);
+        try {
+            FrameLayout viewer = new FrameLayout(activity);
+            viewer.setId(viewerId);
+            LinearLayout row = new LinearLayout(activity);
+            View[] buttons = new View[names.length];
+            for (int i = 0; i < names.length; i++) {
+                GlassTabBar.idForTests(names[i], 0x7f0c0011 + i);
+                buttons[i] = new View(activity);
+                buttons[i].setId(0x7f0c0011 + i);
+                row.addView(buttons[i], new LinearLayout.LayoutParams(40, 40));
+            }
+            FrameLayout.LayoutParams foot = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, 40);
+            foot.gravity = android.view.Gravity.BOTTOM;
+            viewer.addView(row, foot);
+            root.addView(viewer, new FrameLayout.LayoutParams(MATCH, MATCH));
+            layout();
+            assertNotNull("the story shows", GlassTabBar.storyShownOnTop(decor()));
+
+            GlassScreens.check(decor());
+            for (View button : buttons) assertFalse("off", GlassChat.hasDisc(button));
+            Settings.GLASS_STORY_EDGES.save(true);
+            GlassScreens.check(decor());
+            for (int i = 0; i < names.length; i++) assertTrue(names[i], GlassChat.hasDisc(buttons[i]));
+            float density = activity.getResources().getDisplayMetrics().density;
+            float diameter = GlassChat.discDiameter(buttons[1]);
+            assertTrue("drawn", diameter > 0f);
+            assertEquals("a gap to each neighbour", 40f - 2f * GlassChat.DISC_GAP_DP * density, diameter, 0.01f);
+            assertTrue(diameter < buttons[1].getWidth());
+            Settings.GLASS_STORY_EDGES.save(false);
+            GlassScreens.check(decor());
+            for (View button : buttons) assertFalse("the switch off", GlassChat.hasDisc(button));
+        } finally {
+            GlassTabBar.idForTests(GlassTabBar.STORY_ROOT, null);
+            for (String name : names) GlassTabBar.idForTests(name, null);
+        }
+    }
+
     /** On large screens Activity draws its own bar in place of the shared one, and the band starts under that. */
     @Test
     @Config(qualifiers = "w1080dp-h2000dp")
