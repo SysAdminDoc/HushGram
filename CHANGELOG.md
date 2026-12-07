@@ -37,6 +37,7 @@ Every HushGram release, newest first.
 * `What to hide under names` is new under `Hide the line under names` on Feed and Reels. Pick the song, place, suggestions or other labels. What you leave stays put. It replaces `Keep the place`. Asked for in #771.
 * `Hide hashtags in captions` is new under Feed and under Reels. It takes the #tags out of captions, leaving mentions and links. Copying or sharing still gives the whole caption. Starts off. Asked for in #771.
 * `Endless carousel` is new under Feed, below the other carousel switches. A swipe past a carousel post's last photo or video goes back to the first, and back from the first goes to the last. Starts off. Asked for in #1009.
+* `Smoother video playback` under Layout plays reels and feed videos on a SurfaceView, so fewer frames drop or show twice. Glass, blur, rounded corners and Turn off HDR brightness boosts still win over it. Starts off. Reported in #868.
 
 ### Bug Fixes
 
@@ -77,6 +78,7 @@ Every HushGram release, newest first.
 * `Save every page without asking` now saves a single photo with a song straight away, as a photo, wherever its post shows. It used to ask video or photo first. Reported in #1049.
 * `Seek bar on feed videos` stays put on a video opened from Explore instead of fading in and straight back out. Reported in #826.
 * `Glass tab bar` with the AMOLED tint turns frosted white in Instagram's light theme instead of staying black, and goes back to black in dark. Reported in #1001.
+* With `Match the video's frame rate` on, only the reel on the screen sets the refresh rate. The next reel Instagram readies off the screen no longer pulls it to another rate. Reported in #868.
 
 ### Improvements
 
