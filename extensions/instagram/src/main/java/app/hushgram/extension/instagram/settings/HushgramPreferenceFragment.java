@@ -1068,6 +1068,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                             || Settings.GLASS_TAB_BAR_TINT.key.equals(key) || Settings.GLASS_TAB_BAR_TINT_CUSTOM.key.equals(key)
                             || Settings.GLASS_TAB_BAR_SIDE_MARGIN.key.equals(key)
                             || Settings.GLASS_TAB_BAR_SATURATION.key.equals(key));
+                    belongs |= family == PatchFamily.SHARED_POST_LOOK && Settings.IOS_SHARED_POST_SHADOW.key.equals(key);
                     belongs |= family == PatchFamily.GLASS_CHAT && (Settings.GLASS_CHAT_TOP_BAR_OPACITY.key.equals(key)
                             || Settings.GLASS_CHAT_BOX_OPACITY.key.equals(key));
                     belongs |= family == PatchFamily.VIDEO_DOWNLOAD && (Settings.HOLD_TO_DOWNLOAD.key.equals(key)
@@ -7623,6 +7624,14 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         SliderRow row = new SliderRow(context, setting, 5, L10n.t("%1$d%%"));
         row.setTitle(title);
         row.setText(String.valueOf(setting.savedValue()));
+        return row;
+    }
+
+    /** How dark the shadows of a post shared to your story are, from a slider in percent of the iOS look (#968). */
+    static SliderRow sharedPostShadowRow(Context context) {
+        SliderRow row = new SliderRow(context, Settings.IOS_SHARED_POST_SHADOW, 10, L10n.t("%1$d%%"));
+        row.setTitle(L10n.t("Shadow strength"));
+        row.setText(String.valueOf(Settings.IOS_SHARED_POST_SHADOW.savedValue()));
         return row;
     }
 

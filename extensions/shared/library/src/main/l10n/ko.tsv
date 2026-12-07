@@ -3772,3 +3772,9 @@ Draws the highlights on profiles without a ring, so a new story in one doesn't c
 AI info	AI 정보
 # context: An item in the three-dot menu picker (#1017): the Meta AI rows of post and reel menus, like Remix with AI
 Meta AI rows	Meta AI 항목
+# context: Stories: a slider under iOS look for shared posts (#968), shown with a percent, for how dark the soft shadows under a shared post's card and under its name are. 100 is the iPhone look, 0 is no shadow.
+Shadow strength	그림자 강도
+# context: Stories: a switch under iOS look for shared posts (#968). The name on a post shared to your story is drawn in the first font the user added under Your story fonts.
+Your font on shared posts	공유한 게시물에 내 글꼴 사용
+# context: Stories: the summary of Your font on shared posts (#968). Your story fonts is the name of the row listing the fonts the user added, as on its own row.
+The name on a post you share to your story uses the first font in Your story fonts. Your phone draws it into the story, so viewers see that font too.	스토리에 공유한 게시물의 이름에 내 스토리 글꼴의 첫 번째 글꼴이 사용됩니다. 휴대폰이 이름을 스토리에 그려 넣으므로 보는 사람에게도 이 글꼴이 보입니다.

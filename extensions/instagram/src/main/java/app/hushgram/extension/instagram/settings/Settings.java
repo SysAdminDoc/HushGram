@@ -655,6 +655,22 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_ios_shared_post_look", FALSE);
 
     /**
+     * Under {@link #IOS_SHARED_POST_LOOK}: how dark the shadows under a shared post's card and its name are,
+     * in percent of the iOS look, from a slider (#968). Read each time the sticker is built or drawn.
+     */
+    public static final IntegerSetting IOS_SHARED_POST_SHADOW =
+            new IntegerSetting("hushgram_ios_shared_post_shadow_percent", 100, false, parent(IOS_SHARED_POST_LOOK))
+                    .withRange(0, 300);
+
+    /**
+     * Under {@link #IOS_SHARED_POST_LOOK}: the name on a shared post's card is drawn in the first of the story
+     * fonts picked in settings, at the look's semibold weight (#968). Read each time the story composer builds
+     * the sticker. Off to start.
+     */
+    public static final BooleanSetting IOS_SHARED_POST_FONT =
+            new BooleanSetting("hushgram_ios_shared_post_font", FALSE, parent(IOS_SHARED_POST_LOOK));
+
+    /**
      * A video story is prepared the way Instagram prepares it with its own "Upload at highest quality"
      * setting on, at 1080p and 9 Mbps ({@link app.hushgram.extension.instagram.stories.StoryUploadQuality}). The server still
      * keeps story videos at 720p.

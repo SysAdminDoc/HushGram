@@ -56,7 +56,7 @@ public class ModifierSwitchReportTest {
                 PatchFamily.FEED_SOUND, PatchFamily.FEED_TAP_PAUSE,
                 PatchFamily.STORY_VIEWERS, PatchFamily.STORY_SEEN, PatchFamily.STORY_SOUND,
                 PatchFamily.STORY_BUTTONS_ROOM, PatchFamily.HOME_TOP_BAR, PatchFamily.CAROUSEL_ARROWS,
-                PatchFamily.STORY_SPEED),
+                PatchFamily.STORY_SPEED, PatchFamily.SHARED_POST_LOOK),
                 nested);
 
         for (PatchFamily family : nested) {

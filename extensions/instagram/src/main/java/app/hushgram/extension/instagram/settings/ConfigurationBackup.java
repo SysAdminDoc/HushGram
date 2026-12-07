@@ -360,6 +360,9 @@ public final class ConfigurationBackup {
             settings.put(Settings.GLASS_TAB_BAR_SIDE_MARGIN.key, Settings.GLASS_TAB_BAR_SIDE_MARGIN);
             settings.put(Settings.GLASS_TAB_BAR_SATURATION.key, Settings.GLASS_TAB_BAR_SATURATION);
         }
+        if (PatchFamily.SHARED_POST_LOOK.inBuild()) {
+            settings.put(Settings.IOS_SHARED_POST_SHADOW.key, Settings.IOS_SHARED_POST_SHADOW);
+        }
         if (PatchFamily.GLASS_CHAT.inBuild()) {
             settings.put(Settings.GLASS_CHAT_TOP_BAR_OPACITY.key, Settings.GLASS_CHAT_TOP_BAR_OPACITY);
             settings.put(Settings.GLASS_CHAT_BOX_OPACITY.key, Settings.GLASS_CHAT_BOX_OPACITY);

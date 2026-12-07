@@ -13,6 +13,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storyViewersRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.onFlip;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.priorityAccountsRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.sharedPostShadowRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storyBarRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storyButtonsPlaceRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storyCommentLineRow;
@@ -401,6 +402,12 @@ final class StoriesCategory {
             stories.add(toggle(context, Settings.IOS_SHARED_POST_LOOK, L10n.t("iOS look for shared posts"),
                     L10n.t("A post you share to your story gets a bigger card with a soft shadow and a semibold name, "
                             + "the way it looks on an iPhone.")));
+            stories.add(sharedPostShadowRow(context));
+            if (build.contains(PatchFamily.STORY_FONTS)) {
+                stories.add(toggle(context, Settings.IOS_SHARED_POST_FONT, L10n.t("Your font on shared posts"),
+                        L10n.t("The name on a post you share to your story uses the first font in Your story fonts. "
+                                + "Your phone draws it into the story, so viewers see that font too.")));
+            }
         }
         if (!stories.isEmpty()) {
             PreferenceCategory section = category(screen, L10n.t("Stories"), SettingsIcons.STORIES,

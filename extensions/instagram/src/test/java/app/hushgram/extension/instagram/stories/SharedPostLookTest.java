@@ -27,9 +27,14 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 
+import java.io.ByteArrayInputStream;
+import java.io.File;
+
+import app.hushgram.extension.instagram.misc.FontsForTests;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
@@ -56,6 +61,9 @@ public class SharedPostLookTest {
     private static final float STOCK_RADIUS = 36f;
     private static final Rect CARD = new Rect(100, 100, 300, 250);
     private static final int MIDDLE = 200;
+    private static final String NAME = "natgeotravel";
+    /** A TrueType header; the test's loader answers a family for it without reading on. */
+    private static final byte[] TRUE_TYPE = {0x00, 0x01, 0x00, 0x00, 0x00, 0x0c, 0x00, (byte) 0x80};
 
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
 
@@ -70,8 +78,14 @@ public class SharedPostLookTest {
 
     @After public void restore() {
         Settings.IOS_SHARED_POST_LOOK.resetToDefault();
+        Settings.IOS_SHARED_POST_SHADOW.resetToDefault();
+        Settings.IOS_SHARED_POST_FONT.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
+        FontsForTests.reset();
+        StoryFonts.resetForTests();
+        File[] kept = StoryFonts.directory(RuntimeEnvironment.getApplication()).listFiles();
+        if (kept != null) for (File file : kept) assertTrue(file.delete());
         HookStatus.restore(saved);
     }
 
@@ -150,6 +164,79 @@ public class SharedPostLookTest {
         assertEquals(600, italic.getTypeface().getWeight());
     }
 
+    /** The name casts a soft shadow under it too, darkest just below it and gone past its blur (#968). */
+    @Test public void theNameCastsASoftShadow() {
+        CardSticker sticker = new CardSticker();
+        Bitmap story = drawnWith(sticker.name);
+        assertEquals("the name is drawn over its shadow", Color.WHITE, story.getPixel(MIDDLE, 175));
+        int below = alpha(story, CARD.bottom + 3);
+        assertTrue("a shadow just below the name: " + below, below > 0);
+        assertEquals("a black shadow", 0, Color.red(story.getPixel(MIDDLE, CARD.bottom + 3)));
+        assertEquals("gone past the blur", 0, alpha(story, CARD.bottom + 40));
+        int above = alpha(story, CARD.top - 3);
+        assertTrue("the shadow sits low: " + above + " above, " + below + " below", above < below);
+    }
+
+    /** Shadow strength scales both shadows: three times as dark at 300%, none at all at 0% (#968). */
+    @Test public void shadowStrengthScalesBothShadows() {
+        assertEquals("the look's own strength", 100, Settings.IOS_SHARED_POST_SHADOW.get().intValue());
+        int card = alpha(draw(new CardSticker()), CARD.bottom + 3);
+        int name = alpha(drawnWith(new CardSticker().name), CARD.bottom + 3);
+
+        Settings.IOS_SHARED_POST_SHADOW.save(300);
+        int darkerCard = alpha(draw(new CardSticker()), CARD.bottom + 3);
+        int darkerName = alpha(drawnWith(new CardSticker().name), CARD.bottom + 3);
+        assertTrue("a darker card shadow: " + card + " then " + darkerCard, darkerCard > card);
+        assertTrue("a darker name shadow: " + name + " then " + darkerName, darkerName > name);
+
+        Settings.IOS_SHARED_POST_SHADOW.save(0);
+        CardSticker none = new CardSticker();
+        assertEquals("no card shadow", 0, alpha(draw(none), CARD.bottom + 3));
+        assertEquals("no name shadow", 0, alpha(drawnWith(none.name), CARD.bottom + 3));
+        assertEquals("the name is still semibold", SharedPostLook.NAME_WEIGHT, none.name.getTypeface().getWeight());
+
+        assertEquals(0x90, SharedPostLook.shadowAlphaAt(255, 300));
+        assertEquals(0x30, SharedPostLook.shadowAlphaAt(255, 100));
+        assertEquals(0, SharedPostLook.shadowAlphaAt(255, 0));
+        assertEquals(0x55, SharedPostLook.nameShadowAlpha(100));
+        assertEquals("never past opaque", 255, SharedPostLook.nameShadowAlpha(300));
+        assertEquals(0, SharedPostLook.nameShadowAlpha(-10));
+        assertEquals("the name's shadow blurs 2.5 dp", 7.5f, SharedPostLook.nameShadowBlur(3f), 0.001f);
+        assertEquals("and sits 1 dp low", 3f, SharedPostLook.nameShadowDrop(3f), 0.001f);
+    }
+
+    /** With Your font on shared posts on, the name takes the first story font, still semibold (#968). */
+    @Test public void theNameTakesYourFirstStoryFont() {
+        FontsForTests.loadEveryFile(Typeface.SERIF);
+        assertNotNull(StoryFonts.add(RuntimeEnvironment.getApplication(), new ByteArrayInputStream(TRUE_TYPE), "Serif.ttf"));
+        Paint serif = semibold(Typeface.SERIF);
+        Paint sans = semibold(Typeface.DEFAULT);
+        assertTrue("the two families measure apart", serif.measureText(NAME) != sans.measureText(NAME));
+
+        CardSticker off = new CardSticker();
+        assertEquals("Instagram's family while the switch is off", sans.measureText(NAME), off.name.measureText(NAME), 0.01f);
+
+        Settings.IOS_SHARED_POST_FONT.save(true);
+        CardSticker ours = new CardSticker();
+        assertEquals("your font", serif.measureText(NAME), ours.name.measureText(NAME), 0.01f);
+        assertEquals(SharedPostLook.NAME_WEIGHT, ours.name.getTypeface().getWeight());
+        assertFalse(ours.name.isFakeBoldText());
+        String line = line();
+        assertTrue(line, line.contains("name set in your story font 1"));
+    }
+
+    /** The switch on with no story font kept leaves the semibold name as it was. */
+    @Test public void withNoStoryFontKeptTheNameStaysSemibold() {
+        FontsForTests.loadEveryFile(Typeface.SERIF);
+        Settings.IOS_SHARED_POST_FONT.save(true);
+        CardSticker sticker = new CardSticker();
+        assertEquals(semibold(Typeface.DEFAULT).measureText(NAME), sticker.name.measureText(NAME), 0.01f);
+        assertEquals(SharedPostLook.NAME_WEIGHT, sticker.name.getTypeface().getWeight());
+        String line = line();
+        assertTrue(line, line.contains("name set in semibold 1"));
+        assertFalse(line, line.contains("your story font"));
+    }
+
     /** Off, paused or before the settings are read, the sticker is Instagram's own. */
     @Test public void offPausedOrUnreadyKeepsInstagramsCard() {
         Settings.IOS_SHARED_POST_LOOK.save(false);
@@ -199,6 +286,7 @@ public class SharedPostLookTest {
         assertEquals(state + ": the card", Color.WHITE, story.getPixel(MIDDLE, 175));
         assertEquals(state + ": no shadow", 0, alpha(story, CARD.bottom + 3));
         assertEquals(state + ": no shadow", 0, alpha(story, CARD.top - 3));
+        assertEquals(state + ": no shadow under the name", 0, alpha(drawnWith(sticker.name), CARD.bottom + 3));
     }
 
     private static Bitmap draw(Drawable sticker) {
@@ -206,6 +294,22 @@ public class SharedPostLookTest {
         sticker.setBounds(CARD);
         sticker.draw(new Canvas(story));
         return story;
+    }
+
+    /** What [paint] draws for a white block the card's size over a clear story: the block and any shadow it casts. */
+    private static Bitmap drawnWith(Paint paint) {
+        Bitmap story = Bitmap.createBitmap(400, 400, Bitmap.Config.ARGB_8888);
+        Paint block = new Paint(paint);
+        block.setColor(Color.WHITE);
+        new Canvas(story).drawRect(new RectF(CARD), block);
+        return story;
+    }
+
+    /** A paint set in [family] at the name's weight, the way the look sets it. */
+    private static Paint semibold(Typeface family) {
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setTypeface(Typeface.create(family, SharedPostLook.NAME_WEIGHT, false));
+        return paint;
     }
 
     private static int alpha(Bitmap story, int y) {

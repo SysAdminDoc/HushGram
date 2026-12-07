@@ -3776,3 +3776,9 @@ Draws the highlights on profiles without a ring, so a new story in one doesn't c
 AI info	AI 資訊
 # context: An item in the three-dot menu picker (#1017): the Meta AI rows of post and reel menus, like Remix with AI
 Meta AI rows	Meta AI 選項
+# context: Stories: a slider under iOS look for shared posts (#968), shown with a percent, for how dark the soft shadows under a shared post's card and under its name are. 100 is the iPhone look, 0 is no shadow.
+Shadow strength	陰影強度
+# context: Stories: a switch under iOS look for shared posts (#968). The name on a post shared to your story is drawn in the first font the user added under Your story fonts.
+Your font on shared posts	分享的貼文使用你的字型
+# context: Stories: the summary of Your font on shared posts (#968). Your story fonts is the name of the row listing the fonts the user added, as on its own row.
+The name on a post you share to your story uses the first font in Your story fonts. Your phone draws it into the story, so viewers see that font too.	分享到限時動態的貼文上的名稱會使用「你的限時動態字型」中的第一個字型。手機會把名稱畫進限時動態，所以觀看者也會看到這個字型.

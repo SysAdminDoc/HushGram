@@ -33,8 +33,11 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *   card itself, in each style that draws it flat. The style with Instagram's own shadow is left
  *   alone.</li>
  *   <li>{@link #namePaint}: the name under or above the card in a semibold face, where Instagram
- *   thickens its regular face.</li>
+ *   thickens its regular face, with a soft shadow under it. With "Your font on shared posts" on, the
+ *   face is the first of your story fonts at that weight.</li>
  * </ul>
+ *
+ * <p>The Shadow strength slider scales both shadows' darkness, from none to three times the look.
  *
  * <p>Nothing here asks Instagram for anything. Every hook fails open: off, paused, the settings
  * not read yet, or anything thrown, and Instagram's own values and drawing go through.
@@ -58,12 +61,23 @@ public final class SharedPostLook {
     static final int SHADOW_ALPHA = 0x30;
     /** The weight of the name's face; 600 is semibold. */
     static final int NAME_WEIGHT = 600;
+    /** How far the shadow under the name blurs, in dp. */
+    static final float NAME_SHADOW_DP = 2.5f;
+    /** How far the shadow sits below the name, in dp. */
+    static final float NAME_SHADOW_DROP_DP = 1f;
+    /** How dark the name's shadow is, of 255. */
+    static final int NAME_SHADOW_ALPHA = 0x55;
+    /** Shadow strength for the look as measured, in percent; the slider goes from none to three times it. */
+    static final int FULL_STRENGTH = 100;
+    static final int MOST_STRENGTH = 300;
 
     /** What's counted for each card made wider, card rounded, shadow drawn and name set semibold. */
     static final String WIDENED = "feed post card made wider";
     static final String ROUNDED = "card corners set";
     static final String SHADOWED = "card shadow drawn";
     static final String NAMED = "name set in semibold";
+    static final String NAME_SHADOWED = "name shadow set";
+    static final String NAME_FONT = "name set in your story font";
 
     /** Where the hooks are counted when one throws. */
     static final String WIDTH_HOOK = "shared post width";
@@ -120,7 +134,7 @@ public final class SharedPostLook {
         try {
             HookStatus.invoked(FamilyNames.SHARED_POST_LOOK);
             if (canvas == null || card == null || cardPaint == null || !on() || card.isEmpty()) return;
-            int alpha = shadowAlpha(cardPaint.getAlpha());
+            int alpha = shadowAlphaAt(cardPaint.getAlpha(), strength());
             if (alpha <= 0) return;
             float density = density();
             Paint paint = shadowPaint(density, alpha);
@@ -139,7 +153,8 @@ public final class SharedPostLook {
 
     /**
      * Injected right after the shared post's sticker makes its name's paint [paint] fake bold. Sets
-     * a semibold face in its place. Never throws.
+     * a semibold face in its place, your first story font at that weight with "Your font on shared
+     * posts" on, and casts a soft shadow under the name. Never throws.
      */
     public static void namePaint(Paint paint) {
         try {
@@ -147,9 +162,18 @@ public final class SharedPostLook {
             if (paint == null || !on()) return;
             Typeface base = paint.getTypeface();
             if (base == null) base = Typeface.DEFAULT;
-            paint.setTypeface(Typeface.create(base, NAME_WEIGHT, base.isItalic()));
+            Typeface semibold = Typeface.create(base, NAME_WEIGHT, base.isItalic());
+            Typeface ours = Settings.IOS_SHARED_POST_FONT.get() ? StoryFonts.stickerFont(semibold) : null;
+            paint.setTypeface(ours != null ? ours : semibold);
             paint.setFakeBoldText(false);
             HookStatus.counted(FamilyNames.SHARED_POST_LOOK, NAMED);
+            if (ours != null) HookStatus.counted(FamilyNames.SHARED_POST_LOOK, NAME_FONT);
+            int alpha = nameShadowAlpha(strength());
+            if (alpha > 0) {
+                float density = density();
+                paint.setShadowLayer(nameShadowBlur(density), 0f, nameShadowDrop(density), Color.argb(alpha, 0, 0, 0));
+                HookStatus.counted(FamilyNames.SHARED_POST_LOOK, NAME_SHADOWED);
+            }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.SHARED_POST_LOOK, NAME_HOOK, failure);
         }
@@ -175,9 +199,37 @@ public final class SharedPostLook {
         return SHADOW_DROP_DP * density;
     }
 
-    /** The shadow's opacity under a card drawn at [cardAlpha], both of 255. */
+    /** The shadow's opacity under a card drawn at [cardAlpha], both of 255, at the look's own strength. */
     static int shadowAlpha(int cardAlpha) {
-        return SHADOW_ALPHA * Math.max(0, Math.min(255, cardAlpha)) / 255;
+        return shadowAlphaAt(cardAlpha, FULL_STRENGTH);
+    }
+
+    /** The same at [percent] of the look's strength, never past 255. */
+    static int shadowAlphaAt(int cardAlpha, int percent) {
+        int card = Math.max(0, Math.min(255, cardAlpha));
+        return Math.min(255, SHADOW_ALPHA * card * Math.max(0, percent) / (255 * FULL_STRENGTH));
+    }
+
+    /** The name's shadow's opacity, of 255, at [percent] of the look's strength. */
+    static int nameShadowAlpha(int percent) {
+        return Math.min(255, NAME_SHADOW_ALPHA * Math.max(0, percent) / FULL_STRENGTH);
+    }
+
+    /** How far the name's shadow blurs, in pixels, at [density]. */
+    static float nameShadowBlur(float density) {
+        return NAME_SHADOW_DP * density;
+    }
+
+    /** How far the name's shadow sits below it, in pixels, at [density]. */
+    static float nameShadowDrop(float density) {
+        return NAME_SHADOW_DROP_DP * density;
+    }
+
+    /** The Shadow strength slider's percent, kept within its range. */
+    static int strength() {
+        Integer saved = Settings.IOS_SHARED_POST_SHADOW.get();
+        if (saved == null) return FULL_STRENGTH;
+        return Math.max(0, Math.min(MOST_STRENGTH, saved));
     }
 
     /** The screen's density, from Instagram's resources, or the system's before they're known. */
