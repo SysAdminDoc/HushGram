@@ -60,6 +60,7 @@ public class NotesRowTest {
     public void restore() {
         Settings.HIDE_NOTES_ROW.resetToDefault();
         Settings.HIDE_NOTES_MAP.resetToDefault();
+        Settings.SKIP_MAP_INTRO.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -142,6 +143,53 @@ public class NotesRowTest {
         PauseForTests.resume();
 
         SettingsContextRule.withoutContext(() -> assertEquals(1, NotesRow.mapShown(1)));
+    }
+
+    /**
+     * Skip the map's introduction (#995): on, a count under Instagram's limits (three for the introduction, one for
+     * the notes row's map) comes back far past them, so the introduction counts as seen, and it's counted. Neither of
+     * the other two switches does it, and a count already past is Instagram's own.
+     */
+    @Test
+    public void theMapIntroductionCountsAsSeenWithItsSwitchOn() {
+        Settings.HIDE_NOTES_ROW.save(true);
+        Settings.HIDE_NOTES_MAP.save(true);
+        assertEquals("the other switches leave the count", 0, NotesRow.mapIntroShown(0));
+
+        Settings.SKIP_MAP_INTRO.save(true);
+        for (int times = 0; times <= 3; times++) {
+            int answered = NotesRow.mapIntroShown(times);
+            assertTrue("count " + times + " answered " + answered, answered >= 3);
+            assertTrue("one more still fits: " + answered, answered + 1 > answered);
+        }
+        assertEquals(NotesRow.MAP_INTRO_SEEN + 5, NotesRow.mapIntroShown(NotesRow.MAP_INTRO_SEEN + 5));
+
+        String report = FeedFilterCounters.report().toString();
+        assertTrue(report, report.contains(NotesRow.MAP_INTRO));
+        assertTrue(String.join("\n", HookStatus.report()), HookStatus.report().toString().contains(FamilyNames.NOTES_ROW));
+    }
+
+    /** Off, paused, before the settings are read or on a failure, Instagram's own count goes through. */
+    @Test
+    public void offPausedUnreadyOrFailingKeepTheMapIntroductionsCount() {
+        assertEquals(Boolean.FALSE, Settings.SKIP_MAP_INTRO.defaultValue);
+        assertEquals(0, NotesRow.mapIntroShown(0));
+        assertEquals(2, NotesRow.mapIntroShown(2));
+
+        Settings.SKIP_MAP_INTRO.save(true);
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertEquals(0, NotesRow.mapIntroShown(0));
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+
+        SettingsContextRule.withoutContext(() -> assertEquals(0, NotesRow.mapIntroShown(0)));
+
+        assertEquals(1, NotesRow.mapIntroShown(1, () -> {
+            throw new IllegalStateException("boom");
+        }));
+        assertTrue(String.join("\n", HookStatus.report()),
+                HookStatus.report().toString().contains("a working 'map introduction' hook (it threw"));
     }
 
     /** No Map to add stays no, and a failure reading the switch leaves Instagram's answer, recorded. */

@@ -44,6 +44,7 @@ public final class NotesRow {
 
     private static volatile boolean logged;
     private static volatile boolean loggedMap;
+    private static volatile boolean loggedIntro;
 
     private NotesRow() {
     }
@@ -104,6 +105,40 @@ public final class NotesRow {
         }
     }
 
+    /**
+     * The count Instagram answers for the map's introduction while the switch is on: far past the times it shows
+     * it (three on 457, and once from the notes row), and still far from overflowing if Instagram adds one.
+     */
+    static final int MAP_INTRO_SEEN = 1 << 16;
+
+    static final String MAP_INTRO = "map introduction";
+
+    /**
+     * Injected where Instagram reads how many times its introduction to the map has shown (#995). Answers at
+     * least {@link #MAP_INTRO_SEEN} while the switch is on, so the introduction counts as seen the way
+     * dismissing it enough times does, and [times] otherwise, or when anything goes wrong. Nothing is written,
+     * so turning the switch off brings Instagram's own count back. Never throws.
+     */
+    public static int mapIntroShown(int times) {
+        return mapIntroShown(times, NotesRow::mapIntroSwitchedOn);
+    }
+
+    static int mapIntroShown(int times, BooleanSupplier skip) {
+        try {
+            HookStatus.invoked(FamilyNames.NOTES_ROW);
+            if (times >= MAP_INTRO_SEEN || !skip.getAsBoolean()) return times;
+            FeedFilterCounters.removed(ROUTE, 1, MAP_INTRO);
+            if (!loggedIntro) {
+                loggedIntro = true;
+                Logger.printDebug(() -> "Notes row: counted the map's introduction as seen");
+            }
+            return MAP_INTRO_SEEN;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.NOTES_ROW, MAP_INTRO, failure);
+            return times;
+        }
+    }
+
     /** Where the section Instagram calls [name] is in [sections], or -1 when it didn't name it this time. */
     static int indexOf(Object[] sections, String name) {
         for (int at = 0; at < sections.length; at++) {
@@ -127,5 +162,9 @@ public final class NotesRow {
 
     private static boolean mapSwitchedOn() {
         return Utils.settingsReady() && Settings.HIDE_NOTES_MAP.get();
+    }
+
+    private static boolean mapIntroSwitchedOn() {
+        return Utils.settingsReady() && Settings.SKIP_MAP_INTRO.get();
     }
 }

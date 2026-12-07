@@ -2435,6 +2435,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hide_notes_map", FALSE);
 
     /**
+     * Instagram's introduction to the map, which a fresh install shows on opening Messages or the map, counted as
+     * already seen ({@link app.hushgram.extension.instagram.direct.NotesRow#mapIntroShown}, #995). Read each time
+     * Instagram asks whether to show it. Off to start.
+     */
+    public static final BooleanSetting SKIP_MAP_INTRO =
+            new BooleanSetting("hushgram_skip_map_intro", FALSE);
+
+    /**
      * The top of your messages split into three stacks, Instants, Notes and Stories
      * ({@link app.hushgram.extension.instagram.direct.SplitNotesRow}). Instagram reads its test once
      * when your messages are first set up, so a change takes a restart. Off to start.

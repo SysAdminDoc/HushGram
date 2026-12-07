@@ -66,6 +66,9 @@ final class MessagesCategory {
                                 + "Your chats, search and requests stay.")));
                 messages.addPreference(toggle(context, Settings.HIDE_NOTES_MAP, L10n.t("Hide the Map bubble"),
                         L10n.t("Takes only the Map bubble out of the row of notes. Your notes stay.")));
+                messages.addPreference(toggle(context, Settings.SKIP_MAP_INTRO, L10n.t("Skip the map's introduction"),
+                        L10n.t("Instagram counts its introduction to the map as already seen, so it doesn't pop up "
+                                + "when you open Messages or the map. The map still opens.")));
             }
             if (build.contains(PatchFamily.SPLIT_NOTES_ROW)) {
                 messages.addPreference(toggle(context, Settings.SPLIT_NOTES_ROW, L10n.t("Split the notes row"),

@@ -72,6 +72,18 @@ public class NotesRowSettingsTest {
         assertEquals(row.getParent().findPreference(Settings.HIDE_NOTES_ROW.key).getOrder() + 1, row.getOrder());
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_NOTES_MAP.key));
     }
+    /** Skip the map's introduction (#995) starts off, right after the Map bubble, and goes in a backup. */
+    @Test public void theMapIntroductionHasItsOwnSwitchRightAfterTheMapBubble() throws Exception {
+        open(true);
+        SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.SKIP_MAP_INTRO.key);
+        assertNotNull(row);
+        assertEquals("Skip the map's introduction", row.getTitle().toString());
+        assertEquals("Messages", row.getParent().getTitle().toString());
+        assertFalse(row.isChecked());
+        assertFalse(Settings.SKIP_MAP_INTRO.get());
+        assertEquals(row.getParent().findPreference(Settings.HIDE_NOTES_MAP.key).getOrder() + 1, row.getOrder());
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SKIP_MAP_INTRO.key));
+    }
     @Test public void notesRowSwitchStartsOffUnderMessagesPersistsAndHonorsPause() throws Exception {
         open(true);
         SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.HIDE_NOTES_ROW.key);
@@ -80,7 +92,8 @@ public class NotesRowSettingsTest {
         assertEquals("Messages", row.getParent().getTitle().toString());
         assertFalse(row.isChecked());
         assertFalse(Settings.HIDE_NOTES_ROW.get());
-        assertEquals(java.util.Arrays.asList(Settings.HIDE_NOTES_ROW, Settings.HIDE_NOTES_MAP), PatchFamily.NOTES_ROW.switches);
+        assertEquals(java.util.Arrays.asList(Settings.HIDE_NOTES_ROW, Settings.HIDE_NOTES_MAP, Settings.SKIP_MAP_INTRO),
+                PatchFamily.NOTES_ROW.switches);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_NOTES_ROW.key));
 
         Settings.HIDE_NOTES_ROW.save(true);

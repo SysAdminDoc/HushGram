@@ -3788,3 +3788,7 @@ A reel playing in Instagram's small window keeps playing when you open it full s
 Android bubble settings	การตั้งค่าบับเบิลของ Android
 # context: Description of the Android bubble settings row (#1072)
 Opens Android's bubble page for Instagram. A chat's bubble shows only once bubbles are allowed there.	เปิดหน้าบับเบิลของ Android สำหรับ Instagram บับเบิลของแชทจะแสดงหลังจากอนุญาตบับเบิลในหน้านั้นแล้วเท่านั้น
+# context: Messages settings: switch that counts Instagram's introduction to the map as already seen (#995)
+Skip the map's introduction	ข้ามการแนะนำแผนที่
+# context: Messages settings: description of Skip the map's introduction (#995)
+Instagram counts its introduction to the map as already seen, so it doesn't pop up when you open Messages or the map. The map still opens.	Instagram จะนับว่าคุณเห็นการแนะนำแผนที่แล้ว จึงไม่เด้งขึ้นมาเมื่อเปิดข้อความหรือแผนที่ แผนที่ยังเปิดได้ตามปกติ

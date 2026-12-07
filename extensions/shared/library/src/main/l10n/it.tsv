@@ -3791,3 +3791,7 @@ A reel playing in Instagram's small window keeps playing when you open it full s
 Android bubble settings	Impostazioni delle bolle di Android
 # context: Description of the Android bubble settings row (#1072)
 Opens Android's bubble page for Instagram. A chat's bubble shows only once bubbles are allowed there.	Apre la pagina delle bolle di Android per Instagram. La bolla di una chat compare solo dopo aver consentito le bolle lì.
+# context: Messages settings: switch that counts Instagram's introduction to the map as already seen (#995)
+Skip the map's introduction	Salta la presentazione della mappa
+# context: Messages settings: description of Skip the map's introduction (#995)
+Instagram counts its introduction to the map as already seen, so it doesn't pop up when you open Messages or the map. The map still opens.	Instagram considera già vista la presentazione della mappa, così non compare quando apri Messaggi o la mappa. La mappa si apre comunque.

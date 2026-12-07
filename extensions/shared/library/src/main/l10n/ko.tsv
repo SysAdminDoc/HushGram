@@ -3790,3 +3790,7 @@ A reel playing in Instagram's small window keeps playing when you open it full s
 Android bubble settings	Android 대화창 설정
 # context: Description of the Android bubble settings row (#1072)
 Opens Android's bubble page for Instagram. A chat's bubble shows only once bubbles are allowed there.	Instagram의 Android 대화창 페이지를 엽니다. 그곳에서 대화창을 허용해야 채팅 대화창이 표시됩니다.
+# context: Messages settings: switch that counts Instagram's introduction to the map as already seen (#995)
+Skip the map's introduction	지도 소개 건너뛰기
+# context: Messages settings: description of Skip the map's introduction (#995)
+Instagram counts its introduction to the map as already seen, so it doesn't pop up when you open Messages or the map. The map still opens.	Instagram이 지도 소개를 이미 본 것으로 처리해서 메시지나 지도를 열 때 나타나지 않습니다. 지도는 그대로 열립니다.

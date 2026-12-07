@@ -3706,3 +3706,7 @@ A reel playing in Instagram's small window keeps playing when you open it full s
 Android bubble settings	Cài đặt bong bóng của Android
 # context: Description of the Android bubble settings row (#1072)
 Opens Android's bubble page for Instagram. A chat's bubble shows only once bubbles are allowed there.	Mở trang bong bóng của Android cho Instagram. Bong bóng của cuộc trò chuyện chỉ hiện khi bong bóng được cho phép ở đó.
+# context: Messages settings: switch that counts Instagram's introduction to the map as already seen (#995)
+Skip the map's introduction	Bỏ qua phần giới thiệu Bản đồ
+# context: Messages settings: description of Skip the map's introduction (#995)
+Instagram counts its introduction to the map as already seen, so it doesn't pop up when you open Messages or the map. The map still opens.	Instagram coi phần giới thiệu Bản đồ là đã xem, nên nó không hiện lên khi bạn mở Tin nhắn hoặc Bản đồ. Bản đồ vẫn mở bình thường.

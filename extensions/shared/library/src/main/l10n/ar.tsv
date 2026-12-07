@@ -3330,3 +3330,7 @@ A reel playing in Instagram's small window keeps playing when you open it full s
 Android bubble settings	إعدادات الفقاعات في Android
 # context: Description of the Android bubble settings row (#1072)
 Opens Android's bubble page for Instagram. A chat's bubble shows only once bubbles are allowed there.	يفتح صفحة الفقاعات في Android الخاصة بـ Instagram. لا تظهر فقاعة المحادثة إلا بعد السماح بالفقاعات هناك.
+# context: Messages settings: switch that counts Instagram's introduction to the map as already seen (#995)
+Skip the map's introduction	تخطي تعريف الخريطة
+# context: Messages settings: description of Skip the map's introduction (#995)
+Instagram counts its introduction to the map as already seen, so it doesn't pop up when you open Messages or the map. The map still opens.	يعتبر إنستغرام تعريف الخريطة كأنك شاهدته من قبل، فلا يظهر عند فتح الرسائل أو الخريطة. وتبقى الخريطة تفتح كالمعتاد.

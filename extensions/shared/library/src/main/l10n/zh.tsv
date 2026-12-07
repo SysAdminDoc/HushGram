@@ -3794,3 +3794,7 @@ A reel playing in Instagram's small window keeps playing when you open it full s
 Android bubble settings	Android 对话泡设置
 # context: Description of the Android bubble settings row (#1072)
 Opens Android's bubble page for Instagram. A chat's bubble shows only once bubbles are allowed there.	打开 Android 中 Instagram 的对话泡页面。必须在那里允许对话泡，聊天的对话泡才会显示。
+# context: Messages settings: switch that counts Instagram's introduction to the map as already seen (#995)
+Skip the map's introduction	跳过地图介绍
+# context: Messages settings: description of Skip the map's introduction (#995)
+Instagram counts its introduction to the map as already seen, so it doesn't pop up when you open Messages or the map. The map still opens.	Instagram 会把地图介绍当成已看过，所以打开消息或地图时不会再弹出来。地图仍可正常打开。
