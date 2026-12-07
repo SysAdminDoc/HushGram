@@ -4661,6 +4661,13 @@ once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->storyFirst
 # don't follow that's all the store holds, so the answer goes through ProfileRingTap.nothingLoaded,
 # right after the ask. Left out, those profiles' rings still open the picture with the switch on.
 once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->nothingLoaded(I)Z in instance (Landroid/content/Context;Landroid/graphics/RectF;Landroid/view/View;LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function0;)V pooled holding tap_profile_pic user_profile_header const:0x8116c700007c7d
+# Before the flag the tap tests the ring's state against LIVE (0007.A00, the Integer 0, on 457's
+# 386314341) and shows the picture on a match, so the state and LIVE go through ProfileRingTap.liveRing
+# right before that if-eq. When the look by account finds nothing (a live is held under its broadcast),
+# ProfileRingTap.lookForLive decides whether the store's finder of the account's live (04ol.A0R) takes
+# its turn on the look's register, right before its null test. Left out, a live ring opens the picture.
+once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->liveRing(Ljava/lang/Integer;Ljava/lang/Integer;)Ljava/lang/Integer; in instance (Landroid/content/Context;Landroid/graphics/RectF;Landroid/view/View;LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function0;)V pooled holding tap_profile_pic user_profile_header const:0x8116c700007c7d
+once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->lookForLive()Z in instance (Landroid/content/Context;Landroid/graphics/RectF;Landroid/view/View;LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function0;)V pooled holding tap_profile_pic user_profile_header const:0x8116c700007c7d
 # Profile extras button (#234) hands ProfileExtras.bound the profile bar and its right row first thing
 # in the bar's bind (ProfileActionBar.A00 on 452, the same one method Hide the Threads button reads the
 # list in). The bar empties both rows on every bind, so the extension puts its button in again behind

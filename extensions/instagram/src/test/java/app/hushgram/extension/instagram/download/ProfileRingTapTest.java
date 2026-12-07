@@ -6,6 +6,8 @@ package app.hushgram.extension.instagram.download;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import java.util.Collections;
@@ -102,6 +104,40 @@ public class ProfileRingTapTest {
         Settings.RING_TAP_OPENS_STORY.save(true);
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
         assertTrue(ProfileRingTap.nothingLoaded(1));
+    }
+
+    /** #823, a live ring: Instagram compares the state with its own LIVE object, as the tap does. */
+    @Test public void offALiveRingStillShowsThePicture() {
+        Integer live = Integer.valueOf(0);
+        assertSame("the tap's test sees LIVE and shows the picture", live, ProfileRingTap.liveRing(live, live));
+        assertFalse(ProfileRingTap.lookForLive());
+        assertFalse(HookStatus.report().toString(), HookStatus.report().toString().contains(ProfileRingTap.COUNT_LIVE_RING));
+    }
+
+    @Test public void onALiveRingLooksForTheLive() {
+        Settings.RING_TAP_OPENS_STORY.save(true);
+        Integer live = Integer.valueOf(0);
+        assertNull("nothing the state can match, so the tap looks in the store", ProfileRingTap.liveRing(live, live));
+        assertTrue("the store's empty look becomes a look for the live", ProfileRingTap.lookForLive());
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(ProfileRingTap.COUNT_LIVE_RING + " 1"));
+        assertTrue(report, report.contains(ProfileRingTap.COUNT_LOOKED_FOR_LIVE + " 1"));
+    }
+
+    @Test public void onEveryOtherRingKeepsInstagramsTest() {
+        Settings.RING_TAP_OPENS_STORY.save(true);
+        Integer live = Integer.valueOf(0);
+        Integer seen = Integer.valueOf(3);
+        assertSame("a ring that isn't live goes on as it did", live, ProfileRingTap.liveRing(seen, live));
+        assertSame("a missing state is Instagram's", live, ProfileRingTap.liveRing(null, live));
+    }
+
+    @Test public void pausedALiveRingStillShowsThePicture() {
+        Settings.RING_TAP_OPENS_STORY.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        Integer live = Integer.valueOf(0);
+        assertSame(live, ProfileRingTap.liveRing(live, live));
+        assertFalse(ProfileRingTap.lookForLive());
     }
 
     @Test public void pausedInstagramsAnswerStands() {
