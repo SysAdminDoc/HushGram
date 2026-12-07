@@ -365,13 +365,24 @@ class FontHookTest {
 
     /**
      * [count] calls of [hook] in [method], each handed alone the register the move-result right
-     * before it took in from a static call.
+     * before it took in from a static call. A card paint may instead sit right after TextPaint's
+     * own (int) constructor, where a build (386314340) inlines the maker, handed the paint it built.
      */
     private fun assertHandedOnAfterMade(what: String, method: MutableMethod, hook: String, count: Int) {
         val code = method.code()
         val hooks = code.indices.filter { code[it].isHook(hook) }
         assertEquals("$what: $hook calls", count, hooks.size)
         for (at in hooks) {
+            val built = code[at - 1].reference()
+            if (hook == CARD_PAINT && built != null && built.definingClass == TEXT_PAINT && built.name == "<init>") {
+                assertEquals("$what ${method.name}@$at: TextPaint's (int) constructor", listOf("I"), built.parameterTypes.map(Any::toString))
+                val constructor = code[at - 1]
+                val paint = (constructor as? FiveRegisterInstruction)?.registerC ?: (constructor as RegisterRangeInstruction).startRegister
+                val call = code[at] as RegisterRangeInstruction
+                assertEquals("$what ${method.name}@$at: handed the paint it built", paint, call.startRegister)
+                assertEquals("$what ${method.name}@$at: alone", 1, call.registerCount)
+                continue
+            }
             val moved = code[at - 1]
             assertEquals("$what ${method.name}@$at: right after a move-result", Opcode.MOVE_RESULT_OBJECT, moved.opcode)
             assertTrue("$what ${method.name}@$at: of a static call", code[at - 2].opcode in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE))
