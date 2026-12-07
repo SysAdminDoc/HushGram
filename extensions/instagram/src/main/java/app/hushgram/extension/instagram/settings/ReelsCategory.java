@@ -95,7 +95,8 @@ final class ReelsCategory {
         if (build.contains(PatchFamily.FEED_HEADER_LINE)) {
             reels.add(toggle(context, Settings.HIDE_AI_HEADER_LABELS, L10n.t("Hide AI labels under names"),
                     L10n.t("Takes AI info, the AI-generated profile label, Translated with AI and Meta AI credits off "
-                            + "the line under the name on reels and posts. The song and the place stay.")));
+                            + "the line under the name on reels and posts, and the Translate with AI offer off captions. "
+                            + "The song and the place stay.")));
         }
         if (build.contains(PatchFamily.CAPTION_WORD_REELS)) {
             reels.add(toggle(context, Settings.HIDE_CAPTION_WORD_REELS, L10n.t("Hide reels by caption words"),

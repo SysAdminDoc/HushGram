@@ -5,6 +5,7 @@
 package app.hushgram.extension.instagram.feed;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
@@ -38,6 +39,12 @@ public class HeaderLineTest {
     enum Kind {
         LOCATION, CLIPS_AUDIO_ATTRIBUTION, MUSIC_ATTRIBUTION, SPONSORED, ORGANIC_BRANDED_CONTENT, MEDIA_TOPIC, BASEL_ATTRIBUTION,
         GEN_AI_ATTRIBUTION, AIGM_ACCOUNT_LABEL, DOLBY_ATMOS_ATTRIBUTION, CARRERA_TOPIC_ATTRIBUTION
+    }
+
+    /** The caption pill kinds, named the way 457's enum names them. */
+    enum PillKind {
+        NONE, BYOA_TRANSLATE, BYOA_TRANSLATED, PRODUCER_VIEW_TRANSLATIONS, PRODUCER_TRANSLATIONS_FAILED, META_AI_TRANSLATED,
+        META_AI_TRANSLATE
     }
 
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
@@ -512,5 +519,48 @@ public class HeaderLineTest {
         }));
         String missing = HookStatus.missing(FamilyNames.FEED_HEADER_LINE).toString();
         assertTrue(missing, missing.contains(HeaderLine.REEL_HOOK));
+    }
+
+    /**
+     * #787: with Hide AI labels under names on, a caption's "Translate with AI" offer goes and is counted. Its
+     * "Translated with AI" pill, the plain translate pills and the creator's own stay, and with the switch off the
+     * offer stays too.
+     */
+    @Test
+    public void aCaptionLosesOnlyItsTranslateWithAiOffer() {
+        assertFalse("off to start", HeaderLine.dropsPill(PillKind.META_AI_TRANSLATE));
+        Settings.HIDE_AI_HEADER_LABELS.save(true);
+
+        assertTrue(HeaderLine.dropsPill(PillKind.META_AI_TRANSLATE));
+        for (PillKind kind : PillKind.values()) {
+            if (kind != PillKind.META_AI_TRANSLATE) assertFalse(kind.name(), HeaderLine.dropsPill(kind));
+        }
+        assertFalse("not a pill kind", HeaderLine.dropsPill("META_AI_TRANSLATE"));
+        assertFalse("nothing", HeaderLine.dropsPill(null));
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(HeaderLine.COUNT_TRANSLATE_HIDDEN));
+    }
+
+    /** #787: paused, or before the settings are read, the offer stays. */
+    @Test
+    public void theTranslateOfferStaysPausedOrUnread() {
+        Settings.HIDE_AI_HEADER_LABELS.save(true);
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertFalse(HeaderLine.dropsPill(PillKind.META_AI_TRANSLATE));
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertFalse(HeaderLine.dropsPill(PillKind.META_AI_TRANSLATE)));
+        assertTrue(HeaderLine.dropsPill(PillKind.META_AI_TRANSLATE));
+    }
+
+    /** A switch that throws keeps the offer and says which hook threw. */
+    @Test
+    public void aThrowingPillSwitchKeepsTheOfferAndIsReported() {
+        assertFalse(HeaderLine.dropsPill(PillKind.META_AI_TRANSLATE, () -> {
+            throw new IllegalStateException("broken switch");
+        }));
+        String missing = HookStatus.missing(FamilyNames.FEED_HEADER_LINE).toString();
+        assertTrue(missing, missing.contains(HeaderLine.PILL_HOOK));
     }
 }

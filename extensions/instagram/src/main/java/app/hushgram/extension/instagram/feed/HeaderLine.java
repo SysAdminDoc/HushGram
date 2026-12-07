@@ -52,7 +52,9 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * <p>Hide AI labels under names (#787) takes only the AI labels off both lines: AI info, the
  * AI-generated profile label, Translated with AI and Meta AI's credits. On a post that's its kinds
  * by name. On a reel it's a single label by its shape, or a sliding line's AI turns, where the first
- * other turn stays on its own.
+ * other turn stays on its own. The same switch takes the "Translate with AI" offer off captions: the
+ * caption's pill builder asks {@link #dropsPill} with the pill's kind before it switches on it, and a
+ * yes gets Instagram's own empty pill.
  */
 public final class HeaderLine {
     static final String HOOK = "header line";
@@ -101,6 +103,19 @@ public final class HeaderLine {
             SUGGESTED, "SuggestedInTopic", "PublicAccountFollowers");
 
     static final String COUNT_AI_HIDDEN = "AI labels hidden";
+
+    /** What the report counts each "Translate with AI" offer taken off a caption (#787). */
+    static final String COUNT_TRANSLATE_HIDDEN = "Translate with AI offers hidden";
+
+    /** The step a failure in {@link #dropsPill} is reported under. */
+    static final String PILL_HOOK = "caption translate pill";
+
+    /**
+     * The kind of caption pill that offers "Translate with AI" on a reel's or post's caption, as 457 names it (#787).
+     * Its sibling META_AI_TRANSLATED, the "Translated with AI" pill that leads back to the original words, stays, and
+     * so do the plain translate pills (BYOA_TRANSLATE, BYOA_TRANSLATED) and the creator's own ones.
+     */
+    static final String TRANSLATE_PILL = "META_AI_TRANSLATE";
 
     /** The AI label kinds, as the feed's kinds and the reel line's kinds name them on 457 (#787). */
     static final Set<String> AI_KINDS = new HashSet<>(Arrays.asList("META_AI", "AI_CHARACTER", "VOWEL_AI_ATTRIBUTION",
@@ -232,6 +247,30 @@ public final class HeaderLine {
 
     static Set<String> reelPicks() {
         return parse(Settings.REEL_HEADER_LINE_HIDDEN.get());
+    }
+
+    /**
+     * Asked by the caption's pill builder with the kind of pill it's about to make (#787): true while Hide AI labels
+     * under names is on and the pill is the "Translate with AI" offer, so the builder makes its empty pill instead and
+     * the caption shows without the offer. False for any other pill, with the switch off, HushGram paused, the settings
+     * not read yet, or anything thrown. Never throws.
+     */
+    public static boolean dropsPill(@Nullable Object kind) {
+        return dropsPill(kind, HeaderLine::aiWanted);
+    }
+
+    static boolean dropsPill(@Nullable Object kind, BooleanSupplier ai) {
+        try {
+            if (!(kind instanceof Enum) || !TRANSLATE_PILL.equals(((Enum<?>) kind).name())) return false;
+            HookStatus.invoked(FamilyNames.FEED_HEADER_LINE);
+            if (!ai.getAsBoolean()) return false;
+            HookStatus.counted(FamilyNames.FEED_HEADER_LINE, COUNT_TRANSLATE_HIDDEN);
+            Logger.printDebug(() -> "Caption: left out the Translate with AI offer");
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FEED_HEADER_LINE, PILL_HOOK, failure);
+            return false;
+        }
     }
 
     static boolean aiWanted() {

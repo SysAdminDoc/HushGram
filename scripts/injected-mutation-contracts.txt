@@ -2324,6 +2324,11 @@ once-call Lapp/hushgram/extension/instagram/feed/HeaderLine;->kinds(Ljava/util/L
 # Paid partnership. Left out, the song and the place keep sliding under a reel's author; twice or
 # elsewhere, it isn't the hook the patch wrote.
 once-call Lapp/hushgram/extension/instagram/feed/HeaderLine;->reelLine(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in instance (LX/*;LX/*;LX/*;LX/*;LX/*;LX/*;LX/*;ZZ)V calling static Lapp/hushgram/extension/instagram/feed/HeaderLine;->reelLine(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; class-holding LX/*;->*:Z
+# Hide AI labels under names (#787) has the caption's translation pill builder (0Al0's A0R on 457's
+# 386314341, the one method loading both Meta AI pill names) ask HeaderLine.dropsPill(kind) right
+# before it switches on the pill kind's ordinal, a yes going to its empty pill. Left out, captions
+# keep offering Translate with AI with the switch on; twice or elsewhere, it isn't the hook the patch wrote.
+once-call Lapp/hushgram/extension/instagram/feed/HeaderLine;->dropsPill(Ljava/lang/Object;)Z in instance (*)L*; pooled holding translate_with_meta_ai_pill translated_with_meta_ai_pill
 # Watch again in the feed (#568) hands the end card controller's in-place replay flag to
 # WatchAgain.inFeed in its constructor, right before it's stored (05Wa's A07 on 454's 386014758,
 # the class that loads continue_watching). Left out, Watch again keeps opening Reels; twice or

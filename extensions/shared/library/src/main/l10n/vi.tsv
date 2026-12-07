@@ -1526,7 +1526,7 @@ Hide AI-labeled reels	Ẩn reel có nhãn AI
 Leaves out reels that carry Instagram's own AI label. A reel without that label stays, even if AI made it.	Bỏ các reel mang nhãn AI của chính Instagram. Reel không có nhãn đó vẫn hiện, kể cả khi do AI tạo.
 # context: Reels switch Hide AI labels under names and its summary: it takes only the AI labels off the line under names on reels and posts, the rest of the line stays (#787)
 Hide AI labels under names	Ẩn nhãn AI dưới tên
-Takes AI info, the AI-generated profile label, Translated with AI and Meta AI credits off the line under the name on reels and posts. The song and the place stay.	Bỏ thông tin AI, nhãn trang cá nhân do AI tạo, Dịch bằng AI và ghi công Meta AI khỏi dòng dưới tên trên reel và bài viết. Bài hát và địa điểm vẫn giữ lại.
+Takes AI info, the AI-generated profile label, Translated with AI and Meta AI credits off the line under the name on reels and posts, and the Translate with AI offer off captions. The song and the place stay.	Bỏ thông tin AI, nhãn trang cá nhân do AI tạo, Dịch bằng AI và ghi công Meta AI khỏi dòng dưới tên trên reel và bài viết, cùng nút Dịch bằng AI khỏi chú thích. Bài hát và địa điểm vẫn giữ lại.
 Save every page without asking	Lưu mọi trang mà không hỏi
 On a carousel, the download icon saves all of its pages at once instead of asking. A photo with music saves as a photo.	Với ảnh nhiều trang, biểu tượng tải xuống lưu tất cả các trang cùng lúc thay vì hỏi. Ảnh có nhạc được lưu dưới dạng ảnh.
 Hide reels by caption words	Ẩn reel theo từ trong chú thích

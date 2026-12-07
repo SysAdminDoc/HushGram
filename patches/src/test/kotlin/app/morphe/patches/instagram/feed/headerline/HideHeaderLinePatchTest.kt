@@ -45,7 +45,55 @@ class HideHeaderLinePatchTest {
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
         assertTrue("$HEADER_LINE_KINDS is not in the extension: $declared", HEADER_LINE_KINDS.substringAfter("->") in declared)
         assertTrue("$REEL_LINE is not in the extension: $declared", REEL_LINE.substringAfter("->") in declared)
+        assertTrue("$TRANSLATE_PILL is not in the extension: $declared", TRANSLATE_PILL.substringAfter("->") in declared)
     }
+
+    /**
+     * #787: on every build the caption's translation pill builder asks the extension about the pill's kind right
+     * before it switches on its ordinal, and a yes goes to the switch's default, Instagram's own empty pill.
+     */
+    @Test
+    fun eachBuildAsksAboutTheTranslatePillBeforeItsSwitch() {
+        var checked = 0
+        for (bundle in bundles()) {
+            val context = PatchContexts.of(FixtureDex.classesLoading(bundle, TRANSLATE_PILL_NAME))
+            val site = context.findTranslatePill()
+            val stock = context.pillMethod(site).code()
+
+            // Read from the stock code: the ordinal of the kind, kept and switched on, the default a field read and returned.
+            assertEquals("${bundle.name}: the kind's ordinal", "ordinal", (stock[site.ordinal].reference() as MethodReference).name)
+            assertEquals("${bundle.name}: of the kind", site.kind, (stock[site.ordinal] as Instruction35c).registerC)
+            assertEquals("${bundle.name}: kept", site.scratch, (stock[site.ordinal + 1] as OneRegisterInstruction).registerA)
+            val switch = stock[site.none - 1]
+            assertTrue("${bundle.name}: switched on", switch.opcode == Opcode.PACKED_SWITCH || switch.opcode == Opcode.SPARSE_SWITCH)
+            assertEquals("${bundle.name}: the ordinal is what's switched on", site.scratch, (switch as OneRegisterInstruction).registerA)
+            assertEquals("${bundle.name}: the default reads the empty pill", Opcode.SGET_OBJECT, stock[site.none].opcode)
+            assertEquals("${bundle.name}: and returns it", Opcode.RETURN_OBJECT, stock[site.none + 1].opcode)
+            assertTrue("${bundle.name}: nothing branches onto the ordinal", branchesOnto(stock, site.ordinal).isEmpty())
+
+            context.hideTranslatePill(site)
+            val code = context.pillMethod(site).code()
+            val hook = code[site.ordinal]
+            assertEquals("${bundle.name}: the kind reaches the extension", TRANSLATE_PILL, hook.reference().toString())
+            assertEquals("${bundle.name}: the kind is what's handed over", site.kind, (hook as Instruction35c).registerC)
+            assertEquals("${bundle.name}: one value", 1, hook.registerCount)
+            assertEquals("${bundle.name}: the answer", Opcode.MOVE_RESULT, code[site.ordinal + 1].opcode)
+            assertEquals("${bundle.name}: in the scratch register", site.scratch, (code[site.ordinal + 1] as OneRegisterInstruction).registerA)
+            val skip = code[site.ordinal + 2]
+            assertEquals("${bundle.name}: a yes", Opcode.IF_NEZ, skip.opcode)
+            assertEquals("${bundle.name}: on the answer", site.scratch, (skip as OneRegisterInstruction).registerA)
+            assertEquals("${bundle.name}: goes to the empty pill", unit(code, site.none + 3), unit(code, site.ordinal + 2) + (skip as OffsetInstruction).codeOffset)
+            assertEquals("${bundle.name}: the empty pill is read there", Opcode.SGET_OBJECT, code[site.none + 3].opcode)
+            assertEquals("${bundle.name}: then Instagram's ordinal", "ordinal", (code[site.ordinal + 3].reference() as MethodReference).name)
+            assertEquals("${bundle.name}: the hook is there once", 1, code.count { it.reference()?.toString() == TRANSLATE_PILL })
+            assertStockKept(bundle.name, stock, code.subList(0, site.ordinal) + code.subList(site.ordinal + 3, code.size))
+            checked++
+        }
+        assertEquals("every build of ${Fixtures.VERSION} is read", Fixtures.BUILDS, checked)
+    }
+
+    private fun app.morphe.patcher.patch.BytecodePatchContext.pillMethod(site: TranslatePillSite): Method =
+        mutableClassDefBy(site.owner).methods.single { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == site.method }
 
     /**
      * On every build the reel author row's props constructor first lets Sponsored and Paid partnership

@@ -1543,7 +1543,7 @@ Hide AI-labeled reels	隱藏標示為 AI 的 Reels
 Leaves out reels that carry Instagram's own AI label. A reel without that label stays, even if AI made it.	略過帶有 Instagram 原生 AI 標籤的 Reels。沒有該標籤的 Reel 仍會保留，即使內容由 AI 製作。
 # context: Reels switch Hide AI labels under names and its summary: it takes only the AI labels off the line under names on reels and posts, the rest of the line stays (#787)
 Hide AI labels under names	隱藏名稱下方的 AI 標籤
-Takes AI info, the AI-generated profile label, Translated with AI and Meta AI credits off the line under the name on reels and posts. The song and the place stay.	移除 Reels 和貼文名稱下方那一行的 AI 資訊、AI 生成個人檔案標籤、「使用 AI 翻譯」和 Meta AI 標示。歌曲和地點會保留.
+Takes AI info, the AI-generated profile label, Translated with AI and Meta AI credits off the line under the name on reels and posts, and the Translate with AI offer off captions. The song and the place stay.	移除 Reels 和貼文名稱下方那一行的 AI 資訊、AI 生成個人檔案標籤、「使用 AI 翻譯」和 Meta AI 標示，並移除說明文字中的「用 AI 翻譯」提示。歌曲和地點會保留.
 # context: Downloads switch under Download button on feed posts; on a carousel the icon saves every page instead of asking which
 Save every page without asking	直接儲存所有頁面
 On a carousel, the download icon saves all of its pages at once instead of asking. A photo with music saves as a photo.	在輪播貼文點擊下載圖示時，直接儲存所有頁面，不再詢問。有音樂的照片會儲存為照片。

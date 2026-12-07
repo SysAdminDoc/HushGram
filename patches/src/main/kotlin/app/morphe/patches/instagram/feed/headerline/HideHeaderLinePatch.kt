@@ -250,6 +250,76 @@ internal fun BytecodePatchContext.hideReelLine(site: ReelLineSite) {
     )
 }
 
+internal const val TRANSLATE_PILL = "$EXTENSION_PACKAGE/feed/HeaderLine;->dropsPill(Ljava/lang/Object;)Z"
+
+/** The analytics names of the caption's Translate with AI offer and of its Translated with AI line, which its builder loads. */
+internal const val TRANSLATE_PILL_NAME = "translate_with_meta_ai_pill"
+internal const val TRANSLATED_PILL_NAME = "translated_with_meta_ai_pill"
+
+/**
+ * Where the caption's translation pill is picked: [ordinal] is the Enum.ordinal() call on the pill's
+ * kind in v[kind], whose answer goes to v[scratch] and then a switch, and [none] the switch's default,
+ * Instagram's no-pill state read and returned.
+ */
+internal class TranslatePillSite(val owner: String, val method: String, val ordinal: Int, val kind: Int, val scratch: Int, val none: Int)
+
+/**
+ * The caption's translation pill builder (the one method loading both pill names) asks which pill the
+ * caption gets, a kind enum, and switches on its ordinal: Translate with AI, Translated with AI, the
+ * creator's own translations, or past the switch, no pill. The site is that ordinal call.
+ */
+internal fun BytecodePatchContext.findTranslatePill(): TranslatePillSite {
+    val builder = classesLoadingString(TRANSLATE_PILL_NAME).flatMap { owner ->
+        owner.methods.filter { loadsString(it, TRANSLATE_PILL_NAME) && loadsString(it, TRANSLATED_PILL_NAME) }
+    }.singleOrNull() ?: refuse("expected one caption translation pill builder loading $TRANSLATE_PILL_NAME and $TRANSLATED_PILL_NAME")
+    val code = builder.code()
+    val where = "${builder.definingClass}->${builder.name}"
+    val ordinal = code.indices.singleOrNull { at ->
+        code[at].opcode == Opcode.INVOKE_VIRTUAL && (code[at].reference() as? MethodReference)?.let {
+            it.name == "ordinal" && it.parameterTypes.isEmpty() && it.returnType == "I"
+        } == true
+    } ?: refuse("expected one ordinal() call in $where")
+    if ((code[ordinal] as? Instruction35c)?.registerCount != 1) refuse("the ordinal() call in $where isn't on one enum")
+    val kind = (code[ordinal] as Instruction35c).registerC
+    val result = code.getOrNull(ordinal + 1)
+    if (result?.opcode != Opcode.MOVE_RESULT) refuse("the ordinal in $where isn't kept")
+    val scratch = (result as OneRegisterInstruction).registerA
+    val switch = (ordinal + 2 until code.size).firstOrNull { at ->
+        code[at] is OffsetInstruction || code[at].opcode.let { it == Opcode.RETURN || it == Opcode.RETURN_OBJECT || it == Opcode.THROW }
+    } ?: refuse("nothing follows the ordinal in $where")
+    if (code[switch].opcode != Opcode.PACKED_SWITCH && code[switch].opcode != Opcode.SPARSE_SWITCH) refuse("the ordinal in $where isn't switched on")
+    if ((code[switch] as OneRegisterInstruction).registerA != scratch) refuse("the switch in $where isn't on the ordinal")
+    val none = switch + 1
+    val read = code.getOrNull(none)
+    val back = code.getOrNull(none + 1)
+    if (read?.opcode != Opcode.SGET_OBJECT || back?.opcode != Opcode.RETURN_OBJECT ||
+        (read as OneRegisterInstruction).registerA != (back as OneRegisterInstruction).registerA
+    ) refuse("the switch's default in $where isn't a no-pill state returned")
+    if (kind > 15 || scratch > 15) refuse("registers v$kind and v$scratch need a wide form")
+    val branchedOnto = branchesOnto(code, ordinal)
+    if (branchedOnto.isNotEmpty()) refuse("$branchedOnto branch onto the ordinal in $where")
+    return TranslatePillSite(builder.definingClass, "${builder.name}(${builder.parameterTypes.joinToString("")})${builder.returnType}", ordinal, kind, scratch, none)
+}
+
+/**
+ * Right before the pill's kind is switched on, the extension is asked whether the caption leaves
+ * this kind out, and a yes goes to Instagram's own no-pill state.
+ */
+internal fun BytecodePatchContext.hideTranslatePill(site: TranslatePillSite) {
+    val method = mutableClassDefBy(site.owner).methods.singleOrNull {
+        "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == site.method
+    } ?: refuse("${site.owner}->${site.method} is gone")
+    method.addInstructionsWithLabels(
+        site.ordinal,
+        """
+            invoke-static { v${site.kind} }, $TRANSLATE_PILL
+            move-result v${site.scratch}
+            if-nez v${site.scratch}, :none
+        """.trimIndent(),
+        ExternalLabel("none", method.getInstruction(site.none)),
+    )
+}
+
 private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference
 
@@ -276,8 +346,10 @@ val hideHeaderLinePatch = bytecodePatch(
         requireStatusMethod(HEADER_LINE_STATUS)
         val feed = findHeaderLine()
         val reels = findReelLine()
+        val pill = findTranslatePill()
         hideHeaderLine(feed)
         hideReelLine(reels)
+        hideTranslatePill(pill)
         enableStatus(HEADER_LINE_STATUS)
     }
 }
