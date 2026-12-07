@@ -344,6 +344,8 @@ public final class StoryDownloadButton {
         params.bottomMargin = overhang;
         params.gravity = Gravity.CENTER;
         row.addView(button, at, params);
+        // A narrow header shrinks these boxes so the name keeps its room (#1052).
+        StoryNameRoom.added(row, button);
     }
 
     private static ImageView create(Context context, Reader reader, BooleanSupplier on,
