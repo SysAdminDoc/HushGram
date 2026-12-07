@@ -21,7 +21,6 @@ import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.readOnly
-import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -266,18 +265,25 @@ internal const val TRANSLATED_PILL_NAME = "translated_with_meta_ai_pill"
 internal class TranslatePillSite(val owner: String, val method: String, val ordinal: Int, val kind: Int, val scratch: Int, val none: Int)
 
 /**
- * The caption's translation pill builder (the one instance method loading both pill names; the pill
- * enum's static initializer and a static table of logging names load them too) asks which pill the
- * caption gets, a kind enum, and switches on its ordinal: Translate with AI, Translated with AI, the
- * creator's own translations, or past the switch, no pill. The site is that ordinal call.
+ * The caption's translation pill builder (the one method loading both pill names that calls an
+ * enum's ordinal() and answers an object, the pill; the pill enum's static initializer and a static
+ * table of logging names load them too, and so do two tap loggers that switch on the same kind and
+ * answer nothing) asks which pill the caption gets, a kind enum, and switches on its ordinal:
+ * Translate with AI, Translated with AI, the creator's own translations, or past the switch, no
+ * pill. The site is that ordinal call.
  */
 internal fun BytecodePatchContext.findTranslatePill(): TranslatePillSite {
-    val builder = classesLoadingString(TRANSLATE_PILL_NAME).flatMap { owner ->
-        owner.methods.filter {
-            !AccessFlags.STATIC.isSet(it.accessFlags) &&
-                loadsString(it, TRANSLATE_PILL_NAME) && loadsString(it, TRANSLATED_PILL_NAME)
+    val builders = classesLoadingString(TRANSLATE_PILL_NAME).flatMap { owner ->
+        owner.methods.filter { method ->
+            method.returnType.startsWith("L") &&
+                loadsString(method, TRANSLATE_PILL_NAME) && loadsString(method, TRANSLATED_PILL_NAME) &&
+                method.code().any { it.opcode == Opcode.INVOKE_VIRTUAL && (it.reference() as? MethodReference)?.name == "ordinal" }
         }
-    }.singleOrNull() ?: refuse("expected one caption translation pill builder loading $TRANSLATE_PILL_NAME and $TRANSLATED_PILL_NAME")
+    }
+    val builder = builders.singleOrNull() ?: refuse(
+        "expected one caption translation pill builder loading $TRANSLATE_PILL_NAME and $TRANSLATED_PILL_NAME " +
+            "with an ordinal() call answering an object, found ${builders.map { "${it.definingClass}->${it.name}" }}",
+    )
     val code = builder.code()
     val where = "${builder.definingClass}->${builder.name}"
     val ordinal = code.indices.singleOrNull { at ->
