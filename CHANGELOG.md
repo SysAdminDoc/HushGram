@@ -44,6 +44,8 @@ Every HushGram release, newest first.
 * iOS look for shared posts now puts a soft shadow under the post's name too, with a Shadow strength slider and a Your font on shared posts switch that uses your first story font. Asked for in #968.
 * Items in the three-dot menus can now leave out AI info and the Meta AI rows on posts and reels. Asked for in #1017.
 * Long press buttons on a reel now hide Instagram's pause and mute icons. Keep your finger down, slide onto a button and lift to run it, or lift anywhere else to close them. Asked for in #1061.
+* `Keep reels playing out of the window` is new under Playback. A reel playing in Instagram's small window keeps playing when you open it full screen again, and a pause you made in the window stays. Starts off. Asked for in #1089.
+* `Android bubble settings` under Notifications opens Android's bubble page for Instagram, where bubbles have to be allowed. Some phones, Xiaomi's among them, hide that page. Reported in #1072.
 
 ### Bug Fixes
 
@@ -99,6 +101,7 @@ Every HushGram release, newest first.
 * Fix a topic search showing only accounts and a summary card with Hide Meta AI in search on. Posts and reels show in the results again. Reported in #1068.
 * Fix reels you've swiped past staying in memory with `Glass tab bar` on, which made Instagram's memory climb the longer you watched Reels. Reported in #1065.
 * Fix `Reel buttons in a row` keeping the reels you've swiped past in memory. Reported in #1065.
+* Fix `Chat bubbles` never showing on Instagram 457. A chat's message now gets its bubble even when Instagram posts its group summary first. Reported in #1072.
 
 ### Improvements
 
