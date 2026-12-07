@@ -3509,8 +3509,12 @@ public final class GlassTabBar {
 
             // Height: the bar's own, which is what Instagram keeps every screen's own controls above, and
             // the room asked for under a floating pill.
+            // Instagram's newer bar counts the navigation bar's height it was given in its own (#997). A Tall
+            // pill's extra goes on the rest, so the cap doesn't eat it, and the pill keeps its height whichever
+            // answer Instagram had last: given the real height on Reels, it came back to Home thinner (#1062).
+            int counted = navGiven > 0 && originalBottom >= navGiven && originalBarHeight > navGiven ? navGiven : 0;
             if (params != null && params.height > 0) {
-                int wanted = barHeightPx(height, originalBarHeight, density) + room;
+                int wanted = barHeightPx(height, originalBarHeight - counted, density) + counted + room;
                 if (params.height != wanted) {
                     params.height = wanted;
                     bar.setLayoutParams(params);

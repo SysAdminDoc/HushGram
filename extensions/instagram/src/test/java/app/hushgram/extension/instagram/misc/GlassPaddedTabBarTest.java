@@ -256,6 +256,35 @@ public class GlassPaddedTabBarTest {
     }
 
     /**
+     * #1062: an Extra tall or Tall pill on Instagram's newer bar keeps its height after Instagram's bar is given the
+     * navigation bar's real height and counts it in its own, as on the way back from Reels, floating or docked.
+     * The cap on a tall bar took the extra away once the navigation bar was counted in.
+     */
+    @Test
+    public void aTallPillKeepsItsHeightWhenInstagramsBarCountsTheNavigationBar() {
+        for (GlassHeight height : new GlassHeight[]{GlassHeight.TALL, GlassHeight.EXTRA_TALL}) {
+            for (boolean floating : new boolean[]{true, false}) {
+                glass(floating, false);
+                Settings.GLASS_TAB_BAR_HEIGHT.save(height);
+                String where = height + (floating ? ", floating" : ", docked");
+                try (Bar host = new Bar(1080, NEW_BAR, true, GESTURE, GESTURE_EXTRA, 24, TABS)) {
+                    host.apply();
+                    float tall = TAB + GlassTabBar.barHeightPx(height, NEW_BAR, host.density) - NEW_BAR;
+                    assertEquals(where + ": the pill on Home", tall, host.pill().height(), 1f);
+                    // Reels and back: Instagram's bar is answered the real height and keeps it.
+                    host.controller.pause();
+                    host.instagram(GlassTabBar.navBarHeight(host.nav));
+                    host.controller.resume();
+                    for (int i = 0; i < 4; i++) host.settle();
+                    assertEquals(where + ": the pill back on Home", tall, host.pill().height(), 1f);
+                    assertTrue(where + ": above the navigation bar", host.pill().bottom <= host.bar.getHeight() - GESTURE);
+                }
+                GlassTabBar.resetForTests();
+            }
+        }
+    }
+
+    /**
      * #997 (HaythamJamil, Material You): every tint, Material You's wallpaper colours and a custom one included,
      * and the Material look, leave the pill and the tabs exactly where Instagram's own tint has them on the newer bar.
      */
