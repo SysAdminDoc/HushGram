@@ -57,12 +57,15 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * <p>Menu order (#1016) puts the items the user named first, in that order, and every other row
  * after them in the order Instagram gave it ({@link #ordered}). A post's rows move in {@link
  * #feedRows}; Instagram's own layout then still pulls its icon row (Share, Copy link, Save, Remix,
- * Favorites, Unfollow) to the top and Delete to the end where it uses that layout. A reel's rows are
- * added one at a time, so the adder tells {@link #reelRowAdding} and {@link #reelRowAdded} around
- * each one, and the rows it added move among themselves; a row it didn't add keeps its place. A
- * story's labels move in {@link #storyLabels} and again after HushGram adds its own ({@link
- * #orderStory}), with the rows of the story buttons at the top (#1012) kept there. The story menu is
- * a builder of its own, so its order is saved apart, each item marked {@link #STORY_MARK}.
+ * Favorites, Unfollow) to the top and Delete to the end where it uses that layout. A post's three
+ * dots open a simplified sheet on 457, which keeps the rows whose option is in one list of options
+ * and sorts them by where that option stands in it, so the list goes through {@link #shortOptions}
+ * too. A reel's rows are added one at a time, so the adder tells {@link #reelRowAdding} and {@link
+ * #reelRowAdded} around each one, and the rows it added move among themselves; a row it didn't add
+ * keeps its place. A story's labels move in {@link #storyLabels} and again after HushGram adds its
+ * own ({@link #orderStory}), with the rows of the story buttons at the top (#1012) kept there. The
+ * story menu is a builder of its own, so its order is saved apart, each item marked {@link
+ * #STORY_MARK}.
  *
  * <p>Fails open: with nothing saved, HushGram paused, the settings not read yet or anything thrown,
  * the menu shows as Instagram built it.
@@ -295,6 +298,33 @@ public final class MenuItems {
             if (put(list, row -> feedItem(row, report, reader), order)) HookStatus.counted(FamilyNames.MENU_ITEMS, ORDERED);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.MENU_ITEMS, HOOK, failure);
+        }
+    }
+
+    /**
+     * Injected before the return of the list of options a feed post's simplified menu keeps, which
+     * Instagram also sorts that menu's rows by (#1016). Answers the list in Menu order's order, as a
+     * new list, or the list itself when nothing moves. Never throws.
+     */
+    public static List<?> shortOptions(List<?> options) {
+        return shortOptions(options, MenuItems::postOrderNow);
+    }
+
+    static List<?> shortOptions(List<?> options, Supplier<List<String>> orderNow) {
+        try {
+            if (options == null) return null;
+            List<String> order = orderNow.get();
+            if (order.isEmpty()) return options;
+            HookStatus.invoked(FamilyNames.MENU_ITEMS);
+            @SuppressWarnings("unchecked")
+            List<Object> list = (List<Object>) options;
+            List<Object> sorted = ordered(list, option -> option instanceof Enum<?> ? orderItem(((Enum<?>) option).name()) : null, order);
+            if (sorted == list) return options;
+            HookStatus.counted(FamilyNames.MENU_ITEMS, ORDERED);
+            return sorted;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.MENU_ITEMS, ORDER_HOOK, failure);
+            return options;
         }
     }
 

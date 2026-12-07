@@ -57,7 +57,7 @@ class MenuItemsHookTest {
         val declared = ExtensionDex.classDef(MENU_ITEMS).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        for (hook in listOf(FEED_ROWS, REEL_ROW, REEL_ROW_ADDING, REEL_ROW_ADDED, STORY_MENU, STORY_LABELS, EDITS_ROWS, EDITS_TITLE)) {
+        for (hook in listOf(FEED_ROWS, SHORT_OPTIONS, REEL_ROW, REEL_ROW_ADDING, REEL_ROW_ADDED, STORY_MENU, STORY_LABELS, EDITS_ROWS, EDITS_TITLE)) {
             assertTrue("$hook is not in the extension: $declared", hook.substringAfter("->") in declared)
         }
     }
@@ -141,6 +141,7 @@ class MenuItemsHookTest {
         val parts = context.findMenuItems()
         assertEquals("$label: every menu is found", listOf("feed posts", "reels", "stories", "reels' Edits rows"), parts.map { it.menu })
         parts.forEach { it.write() }
+        parts.forEach { it.writeLate() }
         val written = classes.map { it.type }.filter { it != MENU_ITEMS }.distinct().flatMap { context.mutableClassDefBy(it).methods }
 
         // The feed menu's builder hands over the list it returns, right before each return.
@@ -153,6 +154,23 @@ class MenuItemsHookTest {
             val call = built[at - 1]
             assertEquals("$label: the rows before the return at $at", FEED_ROWS, call.referenceText())
             assertEquals("$label: the list returned at $at", (built[at] as OneRegisterInstruction).registerA, (call as RegisterRangeInstruction).startRegister)
+        }
+
+        // A post's simplified sheet keeps its rows by the list of options one static (Z)List makes and
+        // sorts them by it, so Menu order gets that list right before each return and answers it (#1016).
+        val short = written.filter { it.isShortMenuList() }
+        assertEquals("$label: the list of options the short feed menu keeps", 1, short.size)
+        val kept = short.single().code()
+        val keptReturns = kept.indices.filter { kept[it].opcode == Opcode.RETURN_OBJECT }
+        assertTrue("$label: the short list returns", keptReturns.isNotEmpty())
+        assertEquals("$label: one hand-over per return of the short list", keptReturns.size, kept.count { it.referenceText() == SHORT_OPTIONS })
+        for (at in keptReturns) {
+            val options = (kept[at] as OneRegisterInstruction).registerA
+            val call = kept[at - 2]
+            assertEquals("$label: the options handed over two before the return at $at", SHORT_OPTIONS, call.referenceText())
+            assertEquals("$label: the list returned at $at", options, (call as RegisterRangeInstruction).startRegister)
+            assertEquals("$label: and the answer is what returns at $at", Opcode.MOVE_RESULT_OBJECT, kept[at - 1].opcode)
+            assertEquals("$label: into the returned register at $at", options, (kept[at - 1] as OneRegisterInstruction).registerA)
         }
 
         // The reel row adder tells Menu order its option and sheet (#1016), asks with its option, and

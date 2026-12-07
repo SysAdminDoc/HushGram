@@ -2265,6 +2265,10 @@ once-call Lapp/hushgram/extension/instagram/feed/FeedSaveRow;->settle(Ljava/lang
 # Leave out menu items takes the rows named in its setting out of the same list after they're
 # settled, its call between settle's and each return. Left out, a left-out row stays in the menu.
 once-call Lapp/hushgram/extension/instagram/feed/MenuItems;->feedRows(Ljava/lang/Object;)V in (*)Ljava/lang/Object; sites returns pooled holding cns_client_event
+# Menu order (#1016) also gets the list of options a post's simplified sheet keeps and sorts its rows
+# by, right before each return of the static (Z)List making it and after the hooks that add to it,
+# since the patch writes it in finalize. Left out, a post's three-dot sheet keeps Instagram's order.
+once-call Lapp/hushgram/extension/instagram/feed/MenuItems;->shortOptions(Ljava/util/List;)Ljava/util/List; in static (Z)Ljava/util/List; sites returns holding Lcom/instagram/feed/media/mediaoption/MediaOption$Option;->WHY_AM_I_SEEING_THIS:Lcom/instagram/feed/media/mediaoption/MediaOption$Option; Lcom/instagram/feed/media/mediaoption/MediaOption$Option;->REPORT:Lcom/instagram/feed/media/mediaoption/MediaOption$Option;
 # Menu order (#1016) is told each reel menu row's option and the menu's sheet first in the reel row
 # adder, the instance loading not_interested that Download any reel's rows() hook shares, and that
 # the row is done before each of its returns, so the rows it added move among themselves. Left out,

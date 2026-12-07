@@ -373,6 +373,31 @@ public class MenuItemsTest {
         assertFalse(HookStatus.report().toString().contains(MenuItems.ORDERED));
     }
 
+    /**
+     * #1016: a feed post's three dots open Instagram's simplified sheet, which keeps the rows whose
+     * option is in one list of options and sorts them by where that option stands in the list, so the
+     * order the builder's rows were put in never shows. The list, with the options HushGram adds to it,
+     * comes back in Menu order's order, Instagram's after; Instagram's own list is left as it came.
+     */
+    @Test
+    public void theShortMenusListOfOptionsTakesMenuOrder() {
+        List<Object> kept = Collections.unmodifiableList(Arrays.asList(Option.WHY_AM_I_SEEING_THIS, Option.SEE_MORE,
+                Option.SEE_FEWER, Option.REPORT, Option.DOWNLOAD, Option.HUSHGRAM_POST_DETAILS, Option.PLAYBACK_SPEED, Option.SAVE));
+        List<String> order = MenuItems.postOrder("NOT_INTERESTED,DETAILS,DOWNLOAD,PLAYBACK_SPEED");
+        List<?> sorted = MenuItems.shortOptions(kept, () -> order);
+        assertEquals(Arrays.asList(Option.SEE_FEWER, Option.HUSHGRAM_POST_DETAILS, Option.DOWNLOAD, Option.PLAYBACK_SPEED,
+                Option.WHY_AM_I_SEEING_THIS, Option.SEE_MORE, Option.REPORT, Option.SAVE), sorted);
+        assertEquals(Option.WHY_AM_I_SEEING_THIS, kept.get(0));
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(MenuItems.ORDERED + " 1"));
+
+        HookStatus.clear();
+        assertSame("with no order the list comes back as itself", kept, MenuItems.shortOptions(kept, Collections::emptyList));
+        assertSame("and in order already, too", sorted, MenuItems.shortOptions(sorted, () -> order));
+        assertFalse(HookStatus.report().toString().contains(MenuItems.ORDERED));
+        assertEquals("a list that isn't there stays so", null, MenuItems.shortOptions(null, () -> order));
+    }
+
     @Test
     public void anEmptyOrderLeavesTheFeedMenuAsBuilt() {
         List<Row> rows = feedMenu();
