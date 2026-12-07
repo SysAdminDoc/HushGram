@@ -130,7 +130,10 @@ class HideMetaAiHookTest {
     /**
      * #152: the results page's fragments, a class naming one of them and the row builder keep
      * Instagram's answer to the Search tab's flag. The Search tab, Home and the other flags' reads
-     * get the switch's, and the wrapper the flag is read in is left as it is.
+     * get the switch's, and the wrapper the flag is read in is left as it is. #1068: so do the
+     * results' own content, a class holding "top_serp", the results' settings the results request
+     * builds, and what those call, or the page laid out Meta AI's answer while its sections were
+     * built without it, and a topic search showed only accounts.
      */
     @Test
     fun theResultsPageKeepsInstagramsAnswerAndTheRestGetsTheSwitchs() {
@@ -138,7 +141,7 @@ class HideMetaAiHookTest {
 
         context.answerSearchFlagReads(context.searchFlagSites(context.findSearchFlagReads()))
 
-        for (type in listOf(GRID, TABS, ROWS, OPENER, WRAPPER)) {
+        for (type in listOf(GRID, TABS, ROWS, OPENER, WRAPPER, SERP_VIEW, SERP_CONFIG, SERP_SECTIONS)) {
             val code = context.mutableClassDefBy(type).methods.single { it.name == "A00" || it.name == "A01" }.instructions()
             assertTrue("$type answers through the extension", code.none { (it as? ReferenceInstruction)?.reference?.toString() == SEARCH_FLAG })
         }
@@ -574,7 +577,8 @@ class HideMetaAiHookTest {
     /**
      * #152 in each declared build and the other 450 builds: every call of the wrapper the Search
      * tab's flag is read in keeps Instagram's answer in both results page fragments and the row
-     * builder, and the Explore tab and Home answer through the extension.
+     * builder, and the Explore tab and Home answer through the extension. #1068: so does the class
+     * whose answer the results request's settings are built from, where a build has that request.
      */
     @Test
     fun eachBuildKeepsTheResultsPagesAnswer() {
@@ -604,7 +608,8 @@ class HideMetaAiHookTest {
         val classes = holders.associateByTo(LinkedHashMap()) { it.type }
         FixtureDex.forEach(bundle) { dex ->
             for (classDef in dex.classes) {
-                if (classDef.type !in classes && classDef.methods.any { it.calls(wrappers) }) classes[classDef.type] = ImmutableClassDef.of(classDef)
+                if (classDef.type in classes) continue
+                if (classDef.methods.any { it.calls(wrappers) || it.holdsAll(listOf(RESULTS_CONTENT)) }) classes[classDef.type] = ImmutableClassDef.of(classDef)
             }
         }
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, classes.values))
@@ -612,6 +617,7 @@ class HideMetaAiHookTest {
         context.answerSearchFlagReads(context.searchFlagSites(context.findSearchFlagReads()))
 
         val kept = mutableListOf<String>()
+        val keptTypes = mutableSetOf<String>()
         val answered = mutableListOf<String>()
         for (classDef in classes.values) {
             for (method in context.mutableClassDefBy(classDef.type).methods) {
@@ -623,6 +629,7 @@ class HideMetaAiHookTest {
                         answered += where
                     } else {
                         kept += where
+                        keptTypes += classDef.type
                         if (code.indices.any { context.stringLoadedAt(code, it) == SUMMARY_ROWS }) kept += "rows"
                     }
                 }
@@ -630,6 +637,12 @@ class HideMetaAiHookTest {
         }
         for (page in RESULTS_PAGES + "rows") assertTrue("$name: $page keeps Instagram's answer, kept $kept", kept.any { it == page || it.startsWith("$page->") })
         assertTrue("$name: the results page answered through the extension: $answered", answered.none { where -> RESULTS_PAGES.any { where.startsWith("$it->") } })
+        classes[SERP_FETCH]?.let { fetch ->
+            val called = fetch.methods.flatMap { method ->
+                method.implementation?.instructions?.toList().orEmpty().mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass }
+            }.toSet()
+            assertTrue("$name: the results request's settings keep Instagram's answer, kept $kept", called.any { it in keptTypes })
+        }
         // 453 reads Home's answer in its top bar setup rather than in MainFeedFragment, for the Meta AI
         // donut it shows there. 456 dropped that donut (and its ig_meta_ai_donut_imp event), and Home
         // reads the flag nowhere, so only a build whose bar still logs the donut has a Home answer.
@@ -764,6 +777,10 @@ class HideMetaAiHookTest {
         const val OPENER = "Lfixture/SerpOpener;"
         const val EXPLORE = "Lfixture/Explore;"
         const val FEED = "Lfixture/MainFeed;"
+        const val SERP_VIEW = "Lfixture/SerpViewModel;"
+        const val SERP_CONFIG = "Lfixture/SerpConfig;"
+        const val SERP_SECTIONS = "Lfixture/SerpSections;"
+        const val SERP_FETCH = "Lcom/instagram/search/surface/repository/SerpRepository\$fetchFeedPageInternal\$fetchPage\$1;"
 
         /**
          * Shaped like 450's #152 setup: the Search tab's flag read in a wrapper, called by the two
@@ -775,10 +792,36 @@ class HideMetaAiHookTest {
             caller(GRID, name = "BaseSerpGridFragment"), caller(TABS, name = "CompositeSerpTabbedFragment"),
             caller(ROWS, strings = listOf("SUGGESTED", SUMMARY_ROWS)), caller(OPENER, opens = TABS),
             caller(EXPLORE, name = "ExploreFragment"), caller(FEED, name = "MainFeedFragment"),
+            caller(SERP_VIEW, strings = listOf("top_serp")), calling(SERP_FETCH, SERP_CONFIG, listOf("top_serp")),
+            caller(SERP_CONFIG, calls = SERP_SECTIONS), caller(SERP_SECTIONS),
         )
 
-        /** A class whose A01 hands back what [WRAPPER] answers, with its kept [name], [strings] loaded first, and an A02 answering [opens]. */
-        fun caller(type: String, name: String? = null, strings: List<String> = emptyList(), opens: String? = null): ClassDef {
+        /** A class loading [strings] whose A01 hands back what [target]'s A01 answers, reading no flag itself. */
+        fun calling(type: String, target: String, strings: List<String>): ClassDef {
+            val static = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
+            val code = strings.map { ImmutableInstruction21c(Opcode.CONST_STRING, 1, ImmutableStringReference(it)) } + listOf(
+                ImmutableInstruction35c(Opcode.INVOKE_STATIC, 1, 2, 0, 0, 0, 0, ImmutableMethodReference(target, "A01", listOf(SESSION), "Z")),
+                ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
+                ImmutableInstruction11x(Opcode.RETURN, 0),
+            )
+            val method = ImmutableMethod(
+                type, "A01", listOf(ImmutableMethodParameter(SESSION, null, null)), "Z", static, null, null,
+                ImmutableMethodImplementation(3, code, null, null),
+            )
+            return ImmutableClassDef(type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, emptyList(), listOf(method))
+        }
+
+        /**
+         * A class whose A01 hands back what [WRAPPER] answers, with its kept [name], [strings] loaded first, an A02
+         * answering [opens], and an A03 handing back what [calls]'s A01 answers.
+         */
+        fun caller(
+            type: String,
+            name: String? = null,
+            strings: List<String> = emptyList(),
+            opens: String? = null,
+            calls: String? = null,
+        ): ClassDef {
             val static = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
             val code = strings.map { ImmutableInstruction21c(Opcode.CONST_STRING, 1, ImmutableStringReference(it)) } + listOf(
                 ImmutableInstruction35c(Opcode.INVOKE_STATIC, 1, 2, 0, 0, 0, 0, ImmutableMethodReference(WRAPPER, "A00", listOf(SESSION), "Z")),
@@ -791,6 +834,9 @@ class HideMetaAiHookTest {
                     ImmutableMethodImplementation(3, code, null, null),
                 ),
                 opens?.let { ImmutableMethod(type, "A02", emptyList(), it, static or AccessFlags.NATIVE.value, null, null, null) },
+                calls?.let { calling(type, it, emptyList()).methods.single().let { call ->
+                    ImmutableMethod(type, "A03", call.parameters, "Z", static, null, null, call.implementation)
+                } },
             )
             val fields = listOfNotNull(
                 name?.let {
