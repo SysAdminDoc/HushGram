@@ -1406,9 +1406,17 @@ public class Settings extends BaseSettings {
     public static final StringSetting SETTINGS_LOCK_ASKED =
             new StringSetting("hushgram_settings_lock_asked", "", false, false);
 
+    /**
+     * How the settings lock opens (discussion #1085): 0 the wait, 1 the phone's lock (fingerprint,
+     * face, or its PIN, pattern or password), 2 the HushGram PIN ({@link SettingsLock}). The wait to
+     * start. Left out of a backup.
+     */
+    public static final IntegerSetting SETTINGS_LOCK_UNLOCK =
+            new IntegerSetting("hushgram_settings_lock_unlock", 0, false, false);
+
     static {
         // Pause HushGram and safe mode keep the lock, or pausing would be the way around it.
-        Setting.keepWhenPaused(SETTINGS_LOCK_HOURS, SETTINGS_LOCK_ASKED);
+        Setting.keepWhenPaused(SETTINGS_LOCK_HOURS, SETTINGS_LOCK_ASKED, SETTINGS_LOCK_UNLOCK);
     }
 
     /**

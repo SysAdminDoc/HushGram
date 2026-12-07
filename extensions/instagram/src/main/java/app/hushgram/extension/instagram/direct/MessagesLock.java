@@ -1516,7 +1516,35 @@ public final class MessagesLock {
         }
     }
 
+    /**
+     * Asks the phone's lock (fingerprint, face, or its PIN, pattern or password) to open HushGram's
+     * locked settings (discussion #1085), the same ask Lock your messages makes, under its own title.
+     * Answers false, asking nothing, when the phone has no screen lock, since then nothing would.
+     */
+    public static boolean askForSettings(Activity activity, Runnable confirmed, Runnable notConfirmed) {
+        KeyguardManager keyguard = activity.getSystemService(KeyguardManager.class);
+        if (keyguard == null || !keyguard.isDeviceSecure()) return false;
+        lockAsking = true;
+        try {
+            askPhone(activity, () -> {
+                lockAsking = false;
+                confirmed.run();
+            }, () -> {
+                lockAsking = false;
+                notConfirmed.run();
+            });
+        } catch (RuntimeException failure) {
+            lockAsking = false;
+            throw failure;
+        }
+        return true;
+    }
+
+    /** While Lock these settings asks the phone's lock, which titles the ask. */
+    private static volatile boolean lockAsking;
+
     static String askTitle() {
+        if (lockAsking) return L10n.t("Unlock HushGram settings");
         if (collectionAsked) return L10n.t("Unlock this collection");
         if (wholeApp()) return L10n.t("Unlock Instagram");
         if (collectionCovered) return L10n.t("Unlock this collection");

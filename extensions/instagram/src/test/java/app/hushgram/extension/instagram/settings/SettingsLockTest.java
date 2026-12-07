@@ -9,15 +9,24 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.widget.EditText;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowAlertDialog;
+import org.robolectric.shadows.ShadowLooper;
 
+import app.hushgram.extension.instagram.direct.PinLock;
 import app.hushgram.extension.instagram.settings.SettingsLock.State;
+import app.hushgram.extension.instagram.settings.SettingsLock.Unlock;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.HushgramPause;
@@ -69,6 +78,7 @@ public class SettingsLockTest {
     @Before public void prepare() {
         Settings.SETTINGS_LOCK_HOURS.resetToDefault();
         Settings.SETTINGS_LOCK_ASKED.resetToDefault();
+        Settings.SETTINGS_LOCK_UNLOCK.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         SettingsLock.clocks = phone;
@@ -78,6 +88,7 @@ public class SettingsLockTest {
         SettingsLock.clocks = SettingsLock.PHONE;
         Settings.SETTINGS_LOCK_HOURS.resetToDefault();
         Settings.SETTINGS_LOCK_ASKED.resetToDefault();
+        Settings.SETTINGS_LOCK_UNLOCK.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
     }
@@ -240,5 +251,94 @@ public class SettingsLockTest {
         assertEquals(State.LOCKED, SettingsLock.state());
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.SETTINGS_LOCK_HOURS.key));
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.SETTINGS_LOCK_ASKED.key));
+        assertTrue(Settings.SETTINGS_LOCK_UNLOCK.isKeptWhenPaused());
+        assertFalse(ConfigurationBackup.eligible().containsKey(Settings.SETTINGS_LOCK_UNLOCK.key));
+    }
+
+    /** Discussion #1085: the wait stays the way a lock opens unless another is picked, and it never opens at once. */
+    @Test public void theWaitIsTheChoiceToStartWith() {
+        assertEquals(0, (int) Settings.SETTINGS_LOCK_UNLOCK.defaultValue);
+        assertEquals(Unlock.WAIT, SettingsLock.unlock());
+        assertTrue(SettingsLock.lock(6));
+        assertEquals(Unlock.WAIT, SettingsLock.unlock());
+        assertEquals(6, SettingsLock.hours());
+        assertFalse("the wait has no way to open at once", SettingsLock.openNow());
+        assertEquals(State.LOCKED, SettingsLock.state());
+        Settings.SETTINGS_LOCK_UNLOCK.save(7);
+        assertEquals("a value this doesn't know is the wait", Unlock.WAIT, SettingsLock.unlock());
+        Settings.SETTINGS_LOCK_UNLOCK.save(-1);
+        assertEquals(Unlock.WAIT, SettingsLock.unlock());
+    }
+
+    /**
+     * Discussion #1085: locked to open with the phone's lock or the PIN, a yes opens the settings at
+     * once for the same ten minutes, then they lock again, and a restart in between doesn't stretch it.
+     */
+    @Test public void thePhoneLockOrThePinOpensAtOnceForTenMinutes() {
+        for (Unlock unlock : new Unlock[] {Unlock.PHONE_LOCK, Unlock.PIN}) {
+            Settings.SETTINGS_LOCK_HOURS.resetToDefault();
+            Settings.SETTINGS_LOCK_ASKED.resetToDefault();
+            assertFalse(unlock + ": nothing to open while off", SettingsLock.openNow());
+            assertTrue(SettingsLock.lock(1, unlock));
+            assertEquals(unlock, SettingsLock.unlock());
+            assertEquals(unlock + ": keeps the fallback wait", SettingsLock.FALLBACK_HOURS, SettingsLock.hours());
+            assertEquals(State.LOCKED, SettingsLock.state());
+            assertTrue(SettingsLock.openNow());
+            assertEquals(State.OPEN, SettingsLock.state());
+            assertEquals(SettingsLock.OPEN_MS, SettingsLock.left());
+            phone.restart(MINUTE);
+            assertEquals(unlock + ": a restart counts the time of day", State.OPEN, SettingsLock.state());
+            assertEquals(SettingsLock.OPEN_MS - MINUTE, SettingsLock.left());
+            phone.pass(SettingsLock.OPEN_MS);
+            assertEquals(unlock + ": locks again", State.LOCKED, SettingsLock.state());
+            assertTrue(SettingsLock.openNow());
+            assertTrue(unlock + ": open, the lock can come off", SettingsLock.off());
+            assertEquals(State.OFF, SettingsLock.state());
+        }
+    }
+
+    /**
+     * Discussion #1085: with no screen lock or no PIN the page starts the wait instead, which runs as
+     * any wait does. While it runs, nothing opens at once.
+     */
+    @Test public void theFallbackWaitRunsAndNothingOpensAtOnceMeanwhile() {
+        assertTrue(SettingsLock.lock(0, Unlock.PHONE_LOCK));
+        assertTrue(SettingsLock.ask());
+        assertEquals(State.WAITING, SettingsLock.state());
+        assertFalse("waiting", SettingsLock.openNow());
+        phone.pass(SettingsLock.FALLBACK_HOURS * HOUR);
+        assertEquals(State.OPEN, SettingsLock.state());
+    }
+
+    /**
+     * Discussion #1085: locked to open with the HushGram PIN, a wrong PIN leaves the settings locked
+     * and the PIN opens them, through the same PIN dialog Lock your messages asks with.
+     */
+    @Test public void aWrongPinLeavesThemLockedAndThePinOpensThem() {
+        assertTrue(PinLock.set("4821"));
+        try {
+            assertTrue(SettingsLock.lock(0, Unlock.PIN));
+            Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+            boolean[] opened = {false};
+            PinLock.ask(activity, () -> opened[0] = SettingsLock.openNow(), () -> { });
+            ShadowLooper.idleMainLooper();
+            AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+            assertTrue(dialog.isShowing());
+            EditText field = dialog.getWindow().getDecorView().findViewWithTag("hushgram_pin_field");
+            field.setText("1111");
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            ShadowLooper.idleMainLooper();
+            assertFalse(opened[0]);
+            assertEquals("a wrong PIN keeps them locked", State.LOCKED, SettingsLock.state());
+            field.setText("4821");
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            ShadowLooper.idleMainLooper();
+            assertTrue(opened[0]);
+            assertEquals(State.OPEN, SettingsLock.state());
+        } finally {
+            Settings.LOCK_PIN.resetToDefault();
+            Settings.LOCK_PIN_MISSES.resetToDefault();
+            Settings.LOCK_PIN_WAIT_UNTIL.resetToDefault();
+        }
     }
 }

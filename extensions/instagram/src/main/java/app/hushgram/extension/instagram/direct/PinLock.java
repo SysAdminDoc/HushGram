@@ -277,7 +277,7 @@ public final class PinLock {
     // ---------------------------------------------------------------- the dialogs
 
     /** Asks for the PIN in a HushGram dialog; the same shape as the phone's ask. */
-    static void ask(Activity activity, Runnable confirmed, Runnable notConfirmed) {
+    public static void ask(Activity activity, Runnable confirmed, Runnable notConfirmed) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
             notConfirmed.run();
             return;

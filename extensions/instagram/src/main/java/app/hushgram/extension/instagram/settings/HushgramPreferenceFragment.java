@@ -3048,8 +3048,15 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         switch (state) {
             case LOCKED:
                 row.setTitle(L10n.t("Ask to unlock"));
-                row.setSummary(L10n.f("These settings are locked. Tap to start the %1$s wait, then they open for 10 minutes.",
-                        waitName(SettingsLock.hours())));
+                SettingsLock.Unlock unlock = SettingsLock.unlock();
+                if (unlock == SettingsLock.Unlock.PHONE_LOCK) {
+                    row.setSummary(L10n.t("These settings are locked. Tap to unlock them with your fingerprint, face or phone lock."));
+                } else if (unlock == SettingsLock.Unlock.PIN) {
+                    row.setSummary(L10n.t("These settings are locked. Tap to unlock them with your PIN."));
+                } else {
+                    row.setSummary(L10n.f("These settings are locked. Tap to start the %1$s wait, then they open for 10 minutes.",
+                            waitName(SettingsLock.hours())));
+                }
                 break;
             case WAITING:
                 row.setTitle(L10n.t("Unlock asked"));
@@ -3095,17 +3102,21 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     }
 
     /**
-     * A tap on the lock's row. Off or open, it offers the waits (and while open, turning the lock
-     * off). Locked, it starts the wait. Waiting, it says when the settings open and offers to stop
-     * the wait, which keeps them locked.
+     * A tap on the lock's row. Off or open, it offers the waits, the phone's lock and the HushGram
+     * PIN (discussion #1085), with the lock's own choice marked (and while open, turning the lock
+     * off). Locked, it asks the phone's lock or the PIN when the lock opens that way, else starts the
+     * wait. Waiting, it says when the settings open and offers to stop the wait, which keeps them
+     * locked.
      */
     void tapLock() {
         Context context = getContext();
         if (context == null) return;
         SettingsLock.State state = SettingsLock.state();
         if (state == SettingsLock.State.LOCKED) {
-            if (SettingsLock.ask()) Utils.showToastLong(L10n.f("These settings open at %1$s, for 10 minutes.", lockTime(context)));
-            else changeFailed();
+            if (!askToOpen(getActivity())) {
+                if (SettingsLock.ask()) Utils.showToastLong(L10n.f("These settings open at %1$s, for 10 minutes.", lockTime(context)));
+                else changeFailed();
+            }
             showLock();
             return;
         }
@@ -3123,22 +3134,77 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         }
         boolean open = state == SettingsLock.State.OPEN;
         int[] waits = SettingsLock.WAITS;
-        CharSequence[] names = new CharSequence[waits.length + (open ? 1 : 0)];
+        int phoneLock = waits.length;
+        int pin = waits.length + 1;
+        CharSequence[] names = new CharSequence[waits.length + 2 + (open ? 1 : 0)];
         for (int i = 0; i < waits.length; i++) names[i] = waitName(waits[i]);
-        if (open) names[waits.length] = L10n.t("Turn the lock off");
+        names[phoneLock] = L10n.t("Phone lock");
+        names[pin] = L10n.t("HushGram PIN");
+        if (open) names[pin + 1] = L10n.t("Turn the lock off");
         show(new AlertDialog.Builder(themed(context))
                 .setTitle(L10n.t("Lock these settings"))
-                .setItems(names, (shown, which) -> {
-                    if (which < waits.length) {
-                        if (SettingsLock.lock(waits[which])) Utils.showToastLong(L10n.t("Settings locked"));
-                        else if (SettingsLock.locked()) sayLocked();
-                        else changeFailed();
-                    } else if (SettingsLock.off()) {
-                        Utils.showToastLong(L10n.t("Lock turned off"));
-                    } else changeFailed();
+                .setSingleChoiceItems(names, open ? lockChoice() : -1, (shown, which) -> {
+                    shown.dismiss();
+                    if (which == pin && !PinLock.isSet()) {
+                        // The PIN to open them with is set first. Cancel it and nothing locks.
+                        Activity activity = getActivity();
+                        if (activity == null) return;
+                        PinLock.promptNew(activity, saved -> {
+                            if (saved) lockWith(0, SettingsLock.Unlock.PIN);
+                            showLock();
+                        });
+                        return;
+                    }
+                    if (which < waits.length) lockWith(waits[which], SettingsLock.Unlock.WAIT);
+                    else if (which == phoneLock) lockWith(0, SettingsLock.Unlock.PHONE_LOCK);
+                    else if (which == pin) lockWith(0, SettingsLock.Unlock.PIN);
+                    else if (SettingsLock.off()) Utils.showToastLong(L10n.t("Lock turned off"));
+                    else changeFailed();
                     showLock();
                 })
                 .setNegativeButton(L10n.t("Cancel"), null), false);
+    }
+
+    /** The place of the lock's own choice in the lock's list: its wait, then the phone's lock, then the PIN. */
+    private static int lockChoice() {
+        switch (SettingsLock.unlock()) {
+            case PHONE_LOCK:
+                return SettingsLock.WAITS.length;
+            case PIN:
+                return SettingsLock.WAITS.length + 1;
+            default:
+                for (int i = 0; i < SettingsLock.WAITS.length; i++) {
+                    if (SettingsLock.WAITS[i] == SettingsLock.hours()) return i;
+                }
+                return -1;
+        }
+    }
+
+    private static void lockWith(int hours, SettingsLock.Unlock unlock) {
+        if (SettingsLock.lock(hours, unlock)) Utils.showToastLong(L10n.t("Settings locked"));
+        else if (SettingsLock.locked()) sayLocked();
+        else changeFailed();
+    }
+
+    /**
+     * Asks the phone's lock or the HushGram PIN when the lock opens that way, and opens the settings
+     * on a yes. Answers false, asking nothing, when the lock opens with the wait, or the phone has no
+     * screen lock or no PIN is set, so the wait starts instead.
+     */
+    private boolean askToOpen(@Nullable Activity activity) {
+        SettingsLock.Unlock unlock = SettingsLock.unlock();
+        if (activity == null || unlock == SettingsLock.Unlock.WAIT) return false;
+        Runnable opened = () -> {
+            if (SettingsLock.openNow()) Utils.showToastLong(L10n.t("Settings are open"));
+            else changeFailed();
+            showLock();
+        };
+        if (unlock == SettingsLock.Unlock.PIN) {
+            if (!PinLock.isSet()) return false;
+            PinLock.ask(activity, opened, () -> { });
+            return true;
+        }
+        return MessagesLock.askForSettings(activity, opened, () -> { });
     }
 
     /** Says why a change didn't happen while the settings are locked. */

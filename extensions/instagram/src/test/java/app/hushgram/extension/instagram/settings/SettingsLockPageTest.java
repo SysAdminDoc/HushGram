@@ -16,6 +16,7 @@ import android.net.Uri;
 import android.preference.Preference;
 import android.preference.PreferenceGroup;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.ListView;
 
 import java.io.ByteArrayInputStream;
@@ -44,6 +45,7 @@ import org.robolectric.shadows.ShadowActivity;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowToast;
 
+import app.hushgram.extension.instagram.direct.PinLock;
 import app.hushgram.extension.instagram.settings.SettingsLock.State;
 import app.hushgram.extension.instagram.misc.FontChoice;
 import app.hushgram.extension.shared.SettingsContextRule;
@@ -70,6 +72,10 @@ public class SettingsLockPageTest {
         Settings.CATEGORY_PAGES.save(false);
         Settings.SETTINGS_LOCK_HOURS.resetToDefault();
         Settings.SETTINGS_LOCK_ASKED.resetToDefault();
+        Settings.SETTINGS_LOCK_UNLOCK.resetToDefault();
+        Settings.LOCK_PIN.resetToDefault();
+        Settings.LOCK_PIN_MISSES.resetToDefault();
+        Settings.LOCK_PIN_WAIT_UNTIL.resetToDefault();
         Settings.SAVE_FOLDER.resetToDefault();
         Settings.FONT.resetToDefault();
         Settings.HIDDEN_SETTINGS_ROWS.resetToDefault();
@@ -89,6 +95,10 @@ public class SettingsLockPageTest {
         SettingsLock.clocks = SettingsLock.PHONE;
         Settings.SETTINGS_LOCK_HOURS.resetToDefault();
         Settings.SETTINGS_LOCK_ASKED.resetToDefault();
+        Settings.SETTINGS_LOCK_UNLOCK.resetToDefault();
+        Settings.LOCK_PIN.resetToDefault();
+        Settings.LOCK_PIN_MISSES.resetToDefault();
+        Settings.LOCK_PIN_WAIT_UNTIL.resetToDefault();
         Settings.SAVE_FOLDER.resetToDefault();
         Settings.FONT.resetToDefault();
         Settings.HIDDEN_SETTINGS_ROWS.resetToDefault();
@@ -120,10 +130,13 @@ public class SettingsLockPageTest {
             Preference lock = lockRow(page);
             tap(lock);
             ListView waits = latest().getListView();
-            assertEquals(5, waits.getAdapter().getCount());
+            assertEquals(7, waits.getAdapter().getCount());
             assertEquals("1 hour", String.valueOf(waits.getAdapter().getItem(0)));
             assertEquals("24 hours", String.valueOf(waits.getAdapter().getItem(2)));
             assertEquals("72 hours", String.valueOf(waits.getAdapter().getItem(4)));
+            assertEquals("Phone lock", String.valueOf(waits.getAdapter().getItem(5)));
+            assertEquals("HushGram PIN", String.valueOf(waits.getAdapter().getItem(6)));
+            assertEquals("nothing is marked while off", ListView.INVALID_POSITION, waits.getCheckedItemPosition());
             pick(waits, 0);
             assertEquals(State.LOCKED, SettingsLock.state());
             assertEquals("Settings locked", ShadowToast.getTextOfLatestToast());
@@ -187,9 +200,10 @@ public class SettingsLockPageTest {
             page.showLock();
             tap(lockRow(page));
             ListView choices = latest().getListView();
-            assertEquals(6, choices.getAdapter().getCount());
-            assertEquals("Turn the lock off", String.valueOf(choices.getAdapter().getItem(5)));
-            pick(choices, 5);
+            assertEquals(8, choices.getAdapter().getCount());
+            assertEquals("the lock's own wait is marked", 0, choices.getCheckedItemPosition());
+            assertEquals("Turn the lock off", String.valueOf(choices.getAdapter().getItem(7)));
+            pick(choices, 7);
             assertEquals(State.OFF, SettingsLock.state());
             assertEquals("Lock turned off", ShadowToast.getTextOfLatestToast());
             assertEquals("Lock these settings", String.valueOf(lockRow(page).getTitle()));
@@ -197,6 +211,60 @@ public class SettingsLockPageTest {
             phone.pass(SettingsLock.OPEN_MS);
             page.showLock();
             assertTrue(row(page, Settings.HIDE_REELS_TOP_BAR.key).isEnabled());
+        }
+    }
+
+    /** With HushGram PIN picked, a tap on the locked row asks the PIN, and the right one opens them at once (discussion #1085). */
+    @Test public void thePinChoiceOpensThemAtOnceWithThePin() {
+        assertTrue(PinLock.set("4821"));
+        try (ActivityController<Activity> host = Robolectric.buildActivity(Activity.class).setup().visible()) {
+            HushgramPreferenceFragment page = DownloadSettingsTest.pageIn(host);
+            Preference lock = lockRow(page);
+            tap(lock);
+            pick(latest().getListView(), 6);
+            assertEquals(State.LOCKED, SettingsLock.state());
+            assertEquals(SettingsLock.Unlock.PIN, SettingsLock.unlock());
+            assertEquals("Settings locked", ShadowToast.getTextOfLatestToast());
+            assertEquals("These settings are locked. Tap to unlock them with your PIN.", String.valueOf(lock.getSummary()));
+            assertFalse(row(page, Settings.HIDE_REELS_TOP_BAR.key).isEnabled());
+
+            tap(lock);
+            AlertDialog ask = latest();
+            EditText field = ask.getWindow().getDecorView().findViewWithTag("hushgram_pin_field");
+            assertNotNull("no PIN field", field);
+            field.setText("1111");
+            ask.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            ShadowLooper.idleMainLooper();
+            assertEquals("a wrong PIN keeps them locked", State.LOCKED, SettingsLock.state());
+
+            field.setText("4821");
+            ask.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            ShadowLooper.idleMainLooper();
+            assertEquals(State.OPEN, SettingsLock.state());
+            assertEquals("Settings are open", ShadowToast.getTextOfLatestToast());
+            assertEquals("Settings are open", String.valueOf(lock.getTitle()));
+            assertTrue(row(page, Settings.HIDE_REELS_TOP_BAR.key).isEnabled());
+
+            tap(lock);
+            assertEquals("the PIN is marked as the lock's choice", 6, latest().getListView().getCheckedItemPosition());
+        }
+    }
+
+    /** With Phone lock picked on a phone with no screen lock, a tap starts the 24 hour wait instead. */
+    @Test public void thePhoneLockChoiceWithNoScreenLockStartsTheFallbackWait() {
+        try (ActivityController<Activity> host = Robolectric.buildActivity(Activity.class).setup().visible()) {
+            HushgramPreferenceFragment page = DownloadSettingsTest.pageIn(host);
+            Preference lock = lockRow(page);
+            tap(lock);
+            pick(latest().getListView(), 5);
+            assertEquals(State.LOCKED, SettingsLock.state());
+            assertEquals("These settings are locked. Tap to unlock them with your fingerprint, face or phone lock.",
+                    String.valueOf(lock.getSummary()));
+
+            tap(lock);
+            assertEquals(State.WAITING, SettingsLock.state());
+            assertEquals(SettingsLock.FALLBACK_HOURS * 60 * MINUTE, SettingsLock.left());
+            assertTrue(ShadowToast.getTextOfLatestToast().startsWith("These settings open at "));
         }
     }
 

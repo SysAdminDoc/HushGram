@@ -21,6 +21,11 @@ import app.hushgram.extension.shared.settings.Setting;
  * locks again unless the lock was turned off in that time. A wait can be stopped before it ends,
  * which keeps the lock as it was before the ask.
  *
+ * <p>The lock can open another way instead (discussion #1085): the phone's lock (fingerprint, face,
+ * or its PIN, pattern or password) or the HushGram PIN opens the page for the same ten minutes at
+ * once, as if its wait had just ended. Such a lock keeps {@link #FALLBACK_HOURS} as its wait, which
+ * runs when the phone has no screen lock or no HushGram PIN is set, so there's always a way in.
+ *
  * <p>The wait is counted on the clock that runs from the phone's start, which setting the time of
  * day doesn't move. Only when the phone restarted since Ask to unlock does it fall back on the time
  * of day, since that clock started over. Both values are read with savedValue(), so Pause HushGram
@@ -43,6 +48,19 @@ final class SettingsLock {
     /** The waits a lock can be set with, in hours. */
     static final int[] WAITS = {1, 6, 24, 48, 72};
     private static final long HOUR_MS = 3_600_000L;
+
+    /** How the lock opens, by the value {@link Settings#SETTINGS_LOCK_UNLOCK} keeps. */
+    enum Unlock {
+        /** Ask to unlock starts the wait. The default, and the only way before #1085. */
+        WAIT,
+        /** The phone's lock: fingerprint, face, or its PIN, pattern or password. */
+        PHONE_LOCK,
+        /** The HushGram PIN, kept as a salted hash. */
+        PIN
+    }
+
+    /** The wait a lock that opens with the phone's lock or the PIN keeps, for when neither can be asked. */
+    static final int FALLBACK_HOURS = 24;
 
     /** The phone's clocks. */
     interface Clocks {
@@ -137,8 +155,37 @@ final class SettingsLock {
 
     /** Locks with a wait of [hours]. Only while off or open, so a lock never shortens its own wait. */
     static boolean lock(int hours) {
-        if (hours <= 0 || locked()) return false;
-        return save(hours, "");
+        return lock(hours, Unlock.WAIT);
+    }
+
+    /**
+     * Locks to open by [unlock]: with the wait, a wait of [hours]; otherwise {@link #FALLBACK_HOURS}.
+     * Only while off or open, like {@link #lock(int)}.
+     */
+    static boolean lock(int hours, Unlock unlock) {
+        int wait = unlock == Unlock.WAIT ? hours : FALLBACK_HOURS;
+        if (wait <= 0 || locked()) return false;
+        Map<Setting<?>, Object> updates = new LinkedHashMap<>();
+        updates.put(Settings.SETTINGS_LOCK_UNLOCK, unlock.ordinal());
+        return save(wait, "", updates);
+    }
+
+    /** How the lock opens. A value this doesn't know is the wait. */
+    static Unlock unlock() {
+        int saved = Settings.SETTINGS_LOCK_UNLOCK.savedValue();
+        Unlock[] all = Unlock.values();
+        return saved > 0 && saved < all.length ? all[saved] : Unlock.WAIT;
+    }
+
+    /**
+     * Opens the page for {@link #OPEN_MS} now, as if the wait had just ended, once the phone's lock
+     * or the PIN said yes. Only while locked to open that way and nobody is waiting.
+     */
+    static boolean openNow() {
+        if (state() != State.LOCKED || unlock() == Unlock.WAIT) return false;
+        Clocks now = clocks;
+        long wait = hours() * HOUR_MS;
+        return save(null, (now.wall() - wait) + "," + (now.elapsed() - wait) + "," + now.starts());
     }
 
     /** Starts the wait. Only while locked with nobody asking, so a second tap doesn't start it over. */
@@ -165,7 +212,10 @@ final class SettingsLock {
 
     /** The wait and its ask change together, with the store's result deciding success. */
     private static boolean save(Integer hours, String asked) {
-        Map<Setting<?>, Object> updates = new LinkedHashMap<>();
+        return save(hours, asked, new LinkedHashMap<>());
+    }
+
+    private static boolean save(Integer hours, String asked, Map<Setting<?>, Object> updates) {
         if (hours != null) updates.put(Settings.SETTINGS_LOCK_HOURS, hours);
         updates.put(Settings.SETTINGS_LOCK_ASKED, asked);
         try {
