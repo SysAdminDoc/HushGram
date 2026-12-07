@@ -39,6 +39,7 @@ Every HushGram release, newest first.
 * `Endless carousel` is new under Feed, below the other carousel switches. A swipe past a carousel post's last photo or video goes back to the first, and back from the first goes to the last. Starts off. Asked for in #1009.
 * `Smoother video playback` under Layout plays reels and feed videos on a SurfaceView, so fewer frames drop or show twice. Glass, blur, rounded corners and Turn off HDR brightness boosts still win over it. Starts off. Reported in #868.
 * `Your font on stickers` is new under Stories, below `Your story fonts`. Location, mention and hashtag stickers use the first of your story fonts, and viewers see it too. Starts off. Asked for in #275.
+* `Hide highlight rings` is new under `Story ring size`. A profile's highlights show without their colored ring, and the covers stay. Starts off. Asked for in #1036.
 
 ### Bug Fixes
 
@@ -85,6 +86,8 @@ Every HushGram release, newest first.
 * `Font` now reaches the card a post or reel makes when you share it to your story, its caption and account name included. Reported in #1032.
 * `Glass top bar in chats` keeps its glass when you pull a chat past its newest or oldest message. The header used to turn dark and stay that way. Reported in #1051.
 * With `Keep in chat` on, a view once photo whose link ran out, or one quoted in a reply, shows Instagram's own view once bubble instead of a blank box. Reported in #1041.
+* The name on a story no longer shrinks to a dot or three with several story header buttons on. On a narrow screen HushGram's buttons take less room so the name fits. Reported in #1052.
+* A story no longer stays paused after a pinch with `Keep stories playing while zooming` on. It plays on once your fingers lift. Reported in #1012.
 
 ### Improvements
 
@@ -96,6 +99,7 @@ Every HushGram release, newest first.
 * **Tooling:** The release walk now accepts a Messages thread whose last message is your own, which Instagram labels with only the name and the "Sent" time, when both parts show in that row.
 * **Tooling:** Device scripts try an ADB call up to three times when the client couldn't reach the local ADB server, since that call never reached the phone. A failure on the device itself still returns at once.
 * The speed on the Reels speed button is bigger and uses Instagram's own rounded font, so it's easier to read. Asked for in #990.
+* The view count on reels shows the number alone, without the small play triangle in front of it. Asked for in #990.
 
 ## 0.0.24 (2026-12-06)
 
