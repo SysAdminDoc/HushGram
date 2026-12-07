@@ -1377,6 +1377,8 @@ public final class GlassTabBar {
                 // Instagram's own bar can still slide across its tabs (#201) and hide as you scroll (#343).
                 PlainTabSlide.apply(activity);
                 PlainScrollHide.apply(activity);
+                // Nor does a reel stay above it under the Classic layout without a hand (#1024).
+                PlainReelRoom.apply(activity);
                 return;
             }
             View found = barIn(activity.getWindow().getDecorView());

@@ -1710,6 +1710,99 @@ public class GlassTabBarTest {
     }
 
     /**
+     * #1024: under the Classic layout with Glass tab bar off, Instagram's floating bar style runs the Reels viewer
+     * to the window's foot behind Instagram's own bar, which covered clear mode's exit button. The viewer stops
+     * at the bar's top, keeps its size while the bar slides, and runs to the foot again over a reel opened from a
+     * post (bar hidden), on Instagram's choice, and with the glass on.
+     */
+    @Test
+    public void aReelStopsAboveInstagramsOwnBarUnderTheClassicLayout() {
+        Map<String, Integer> ids = ReflectionHelpers.getStaticField(GlassTabBar.class, "IDS");
+        Map<String, Integer> before = new java.util.HashMap<>();
+        synchronized (ids) {
+            for (String name : new String[]{GlassTabBar.TAB_BAR, GlassTabBar.REELS_ROOT, GlassTabBar.REELS_TAB}) {
+                before.put(name, ids.get(name));
+            }
+            ids.put(GlassTabBar.TAB_BAR, 0x7f0b0140);
+            ids.put(GlassTabBar.REELS_ROOT, 0x7f0b0141);
+            ids.put(GlassTabBar.REELS_TAB, 0x7f0b0142);
+        }
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup();
+        try {
+            BaseSettings.PAUSED.save(false);
+            PauseForTests.resume();
+            Settings.GLASS_TAB_BAR.save(false);
+            Settings.GLASS_TAB_BAR_HIDE_ON_SCROLL.save(false);
+            Settings.GLASS_TAB_BAR_SLIDE.save(false);
+            Settings.GLASS_TAB_BAR_REELS_HIDE.save(GlassReelsHide.NEVER);
+            Settings.TAB_BAR_LAYOUT.save(app.hushgram.extension.instagram.reels.TabBarLayoutChoice.INSTAGRAM);
+            Activity activity = controller.get();
+            FrameLayout root = new FrameLayout(activity);
+            FrameLayout viewer = new FrameLayout(activity);
+            viewer.setId(0x7f0b0141);
+            root.addView(viewer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            LinearLayout bar = new LinearLayout(activity);
+            bar.setId(0x7f0b0140);
+            int tall = Math.round(52 * activity.getResources().getDisplayMetrics().density);
+            root.addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, tall, Gravity.BOTTOM));
+            activity.setContentView(root);
+            ShadowLooper.idleMainLooper();
+
+            // Instagram's choice, or Classic while paused, puts no watcher on the window.
+            GlassTabBar.apply(activity);
+            assertNull("watched on Instagram's choice", PlainReelRoom.of(bar));
+            Settings.TAB_BAR_LAYOUT.save(app.hushgram.extension.instagram.reels.TabBarLayoutChoice.CLASSIC);
+            PauseForTests.pause(HushgramPause.Reason.SWITCH);
+            GlassTabBar.apply(activity);
+            assertNull("watched while paused", PlainReelRoom.of(bar));
+            PauseForTests.resume();
+
+            GlassTabBar.apply(activity);
+            PlainReelRoom room = PlainReelRoom.of(bar);
+            assertNotNull("Instagram's own bar isn't watched", room);
+            int cover = PlainReelRoom.cover(bar);
+            assertTrue("the bar covers the reel's foot: " + cover, cover >= tall);
+            room.onPreDraw();
+            ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) viewer.getLayoutParams();
+            assertEquals("the reel stops at the bar's top", cover, margins.bottomMargin);
+
+            bar.setTranslationY(tall);
+            org.robolectric.shadows.ShadowSystemClock.advanceBy(PlainReelRoom.LOOK_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
+            room.onPreDraw();
+            assertEquals("the reel kept its size as the bar slid", cover, margins.bottomMargin);
+            bar.setTranslationY(0);
+
+            bar.setVisibility(View.GONE);
+            room.onPreDraw();
+            assertEquals("a reel opened from a post runs to the foot", 0, margins.bottomMargin);
+            bar.setVisibility(View.VISIBLE);
+            room.onPreDraw();
+            assertEquals(cover, margins.bottomMargin);
+
+            Settings.TAB_BAR_LAYOUT.save(app.hushgram.extension.instagram.reels.TabBarLayoutChoice.INSTAGRAM);
+            room.onPreDraw();
+            assertEquals("Instagram's choice keeps Instagram's layout", 0, margins.bottomMargin);
+
+            // Instagram's own margin stays.
+            Settings.TAB_BAR_LAYOUT.save(app.hushgram.extension.instagram.reels.TabBarLayoutChoice.CLASSIC);
+            margins.bottomMargin = 7;
+            viewer.setLayoutParams(margins);
+            room.onPreDraw();
+            assertEquals(7, margins.bottomMargin);
+        } finally {
+            Settings.TAB_BAR_LAYOUT.resetToDefault();
+            Settings.GLASS_TAB_BAR_REELS_HIDE.resetToDefault();
+            controller.pause().stop().destroy();
+            synchronized (ids) {
+                for (Map.Entry<String, Integer> entry : before.entrySet()) {
+                    if (entry.getValue() == null) ids.remove(entry.getKey());
+                    else ids.put(entry.getKey(), entry.getValue());
+                }
+            }
+        }
+    }
+
+    /**
      * Discussion #1050: the old account's bar, hidden, can stay ahead of the new one. The resume's restyle
      * picks the shown bar, and a hidden bar that wears the glass hands it on to a shown one that came later.
      */
