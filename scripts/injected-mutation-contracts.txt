@@ -1817,6 +1817,13 @@ once-call Lapp/hushgram/extension/instagram/explore/SearchDates;->keep(Ljava/uti
 # and its cells are both read off that answer. Left out, the For you tab shows every date.
 once-call Lapp/hushgram/extension/instagram/explore/SearchDates;->keepSections(Ljava/util/List;)Ljava/util/List; in static (LX/*;LX/*;Ljava/util/List;Ljava/util/List;Ljava/util/List;Z)Ljava/util/List; pooled holding top_serp search_longform_hero
 #
+# Its sixth switch, Open Accounts first in search results (#1079), hands SearchTabs.startTab(int,
+# Object) the tab a keyword search's results screen read from its arguments, with the screen's tab
+# holder, right after each read: the static set-up taking the view, the pager and the tab bar that
+# loads composite_starting_tab_index (457's LX/0HNB;->A03 on 386314341). It reads the argument on two
+# branches, so two sites. Left out, the results open on For you whatever the switch says.
+once-call Lapp/hushgram/extension/instagram/explore/SearchTabs;->startTab(ILjava/lang/Object;)I in static (Landroid/view/View;Lcom/instagram/ui/viewpager/ScrollingOptionalViewPager;Lcom/instagram/ui/widget/fixedtabbar/FixedTabBar;LX/*;)V sites 2 pooled holding composite_starting_tab_index
+#
 # Explore without personalization (#311) asks ExploreMenu first in the ten-minute timer, the one
 # instance ()Z method loading explore_dsa_experience_expired (some builds may pool it), and nowhere
 # else. Explore's onResume asks unpersonalize once and counts the reload once, both in the hook in

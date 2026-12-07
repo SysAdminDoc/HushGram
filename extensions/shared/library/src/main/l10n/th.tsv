@@ -3776,3 +3776,7 @@ Shadow strength	ความเข้มของเงา
 Your font on shared posts	แบบอักษรของคุณบนโพสต์ที่แชร์
 # context: Stories: the summary of Your font on shared posts (#968). Your story fonts is the name of the row listing the fonts the user added, as on its own row.
 The name on a post you share to your story uses the first font in Your story fonts. Your phone draws it into the story, so viewers see that font too.	ชื่อบนโพสต์ที่คุณแชร์ไปยังสตอรี่จะใช้แบบอักษรแรกใน แบบอักษรสตอรี่ของคุณ โทรศัพท์ของคุณวาดชื่อลงในสตอรี่ ผู้ชมจึงเห็นแบบอักษรนั้นด้วย
+# context: Explore: a switch of Hide the Explore grid (#1079). Search results open on Instagram's Accounts tab in place of its For you tab. Accounts and For you are Instagram's own tab labels on the search results screen.
+Open Accounts first in search results	เปิดแท็บบัญชีก่อนในผลการค้นหา
+# context: Explore: the summary of Open Accounts first in search results (#1079). Accounts and For you are Instagram's own tab labels on the search results screen; a tap away means the user can tap the other tabs as before.
+Search results open on the Accounts tab in place of For you. The other tabs stay a tap away.	ผลการค้นหาจะเปิดที่แท็บบัญชีแทน "สำหรับคุณ" แท็บอื่นยังแตะเปิดได้เหมือนเดิม

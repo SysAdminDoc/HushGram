@@ -3694,3 +3694,7 @@ Shadow strength	Độ đậm của bóng
 Your font on shared posts	Phông chữ của bạn trên bài viết được chia sẻ
 # context: Stories: the summary of Your font on shared posts (#968). Your story fonts is the name of the row listing the fonts the user added, as on its own row.
 The name on a post you share to your story uses the first font in Your story fonts. Your phone draws it into the story, so viewers see that font too.	Tên trên bài viết bạn chia sẻ lên tin sẽ dùng phông chữ đầu tiên trong Phông chữ tin của bạn. Điện thoại vẽ tên vào tin, nên người xem cũng thấy phông chữ đó.
+# context: Explore: a switch of Hide the Explore grid (#1079). Search results open on Instagram's Accounts tab in place of its For you tab. Accounts and For you are Instagram's own tab labels on the search results screen.
+Open Accounts first in search results	Mở Tài khoản trước trong kết quả tìm kiếm
+# context: Explore: the summary of Open Accounts first in search results (#1079). Accounts and For you are Instagram's own tab labels on the search results screen; a tap away means the user can tap the other tabs as before.
+Search results open on the Accounts tab in place of For you. The other tabs stay a tap away.	Kết quả tìm kiếm mở ở thẻ Tài khoản thay vì Dành cho bạn. Các thẻ khác vẫn chỉ cách một lần chạm.

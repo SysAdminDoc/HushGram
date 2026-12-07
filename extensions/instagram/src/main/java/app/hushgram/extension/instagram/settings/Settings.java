@@ -2365,6 +2365,14 @@ public class Settings extends BaseSettings {
             new StringSetting("hushgram_search_date_to", "", parent(FILTER_SEARCH_BY_DATE));
 
     /**
+     * A keyword search's results open on the Accounts tab where Instagram opens them on For you
+     * ({@link app.hushgram.extension.instagram.explore.SearchTabs}, #1079). Read each time a results
+     * screen opens. Off to start.
+     */
+    public static final BooleanSetting SEARCH_ACCOUNTS_FIRST =
+            new BooleanSetting("hushgram_search_accounts_first", FALSE);
+
+    /**
      * What you open from search stays out of Recent, in the app's cache and on Instagram's side
      * ({@link app.hushgram.extension.instagram.explore.RecentSearches}). Read at each save. Off to start.
      */

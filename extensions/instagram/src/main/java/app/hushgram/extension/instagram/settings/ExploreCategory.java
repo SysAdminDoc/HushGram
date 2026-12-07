@@ -54,6 +54,10 @@ final class ExploreCategory {
                                 + "or none.")));
                 explore.addPreference(page.searchDateRow(context, Settings.SEARCH_DATE_FROM, L10n.t("From")));
                 explore.addPreference(page.searchDateRow(context, Settings.SEARCH_DATE_TO, L10n.t("To")));
+                explore.addPreference(toggle(context, Settings.SEARCH_ACCOUNTS_FIRST,
+                        L10n.t("Open Accounts first in search results"),
+                        L10n.t("Search results open on the Accounts tab in place of For you. The other tabs stay a "
+                                + "tap away.")));
             }
             if (build.contains(PatchFamily.RECENT_SEARCHES)) {
                 explore.addPreference(toggle(context, Settings.DONT_SAVE_RECENT_SEARCHES,

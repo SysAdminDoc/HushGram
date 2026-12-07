@@ -3778,3 +3778,7 @@ Shadow strength	그림자 강도
 Your font on shared posts	공유한 게시물에 내 글꼴 사용
 # context: Stories: the summary of Your font on shared posts (#968). Your story fonts is the name of the row listing the fonts the user added, as on its own row.
 The name on a post you share to your story uses the first font in Your story fonts. Your phone draws it into the story, so viewers see that font too.	스토리에 공유한 게시물의 이름에 내 스토리 글꼴의 첫 번째 글꼴이 사용됩니다. 휴대폰이 이름을 스토리에 그려 넣으므로 보는 사람에게도 이 글꼴이 보입니다.
+# context: Explore: a switch of Hide the Explore grid (#1079). Search results open on Instagram's Accounts tab in place of its For you tab. Accounts and For you are Instagram's own tab labels on the search results screen.
+Open Accounts first in search results	검색 결과에서 계정 탭 먼저 열기
+# context: Explore: the summary of Open Accounts first in search results (#1079). Accounts and For you are Instagram's own tab labels on the search results screen; a tap away means the user can tap the other tabs as before.
+Search results open on the Accounts tab in place of For you. The other tabs stay a tap away.	검색 결과가 추천 대신 계정 탭에서 열립니다. 다른 탭은 그대로 탭해서 볼 수 있습니다.

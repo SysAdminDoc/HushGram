@@ -69,8 +69,9 @@ private val FIELD_WRITES = setOf(
  * page (#880), and another its wide videos: the wide sections whole, and single wide videos out of
  * a grid section, read through the bridges ExploreItems.kt writes (#985). A fifth keeps only the
  * search results posted between a From and a To day, filtering the posts Instagram sent back, in the
- * results grid and in a keyword search's For you tab (SearchDates.kt, #898). Everything is found
- * before anything is written.
+ * results grid and in a keyword search's For you tab (SearchDates.kt, #898). A sixth opens a
+ * keyword search's results on the Accounts tab (SearchTabs.kt, #1079). Everything is found before
+ * anything is written.
  */
 @Suppress("unused")
 val hideExploreGridPatch = bytecodePatch(
@@ -78,7 +79,8 @@ val hideExploreGridPatch = bytecodePatch(
     description = "Empties the grid of posts and reels on the Search tab. Search, recent searches and results " +
         "stay. Two more switches hide the suggested accounts that show when you tap the search bar and the You " +
         "may also like posts below search results. Another keeps the grid but leaves out its tall reels, and " +
-        "another keeps only the search results posted between two days you pick. Starts off. Turn it on in " +
+        "another keeps only the search results posted between two days you pick. One more opens search " +
+        "results on Accounts. Starts off. Turn it on in " +
         "HushGram settings > Explore.",
 ) {
     category("Interface")
@@ -95,11 +97,13 @@ val hideExploreGridPatch = bytecodePatch(
         val dates = findSearchDates()
         val tiles = findSearchTiles(dates.post)
         val items = exploreItemBridges(PATCH)
+        val tabs = searchTabsStep()
         // First, since their hooks go in at indexes the finders read off the stock code.
         filterSearchDates(dates)
         filterSearchTiles(tiles)
         emptyExplorePages(parser)
         items?.invoke()
+        tabs?.invoke()
         hideLoadMoreRow(row, adapter)
         hideSearchSuggestions(search)
         hideSearchRecommendations(recommendations)

@@ -3782,3 +3782,7 @@ Shadow strength	陰影強度
 Your font on shared posts	分享的貼文使用你的字型
 # context: Stories: the summary of Your font on shared posts (#968). Your story fonts is the name of the row listing the fonts the user added, as on its own row.
 The name on a post you share to your story uses the first font in Your story fonts. Your phone draws it into the story, so viewers see that font too.	分享到限時動態的貼文上的名稱會使用「你的限時動態字型」中的第一個字型。手機會把名稱畫進限時動態，所以觀看者也會看到這個字型.
+# context: Explore: a switch of Hide the Explore grid (#1079). Search results open on Instagram's Accounts tab in place of its For you tab. Accounts and For you are Instagram's own tab labels on the search results screen.
+Open Accounts first in search results	搜尋結果先開啟「帳號」
+# context: Explore: the summary of Open Accounts first in search results (#1079). Accounts and For you are Instagram's own tab labels on the search results screen; a tap away means the user can tap the other tabs as before.
+Search results open on the Accounts tab in place of For you. The other tabs stay a tap away.	搜尋結果會開在「帳號」分頁，而不是「為你推薦」。其他分頁點一下就能切換.

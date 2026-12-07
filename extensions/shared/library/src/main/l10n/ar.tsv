@@ -3318,3 +3318,7 @@ Shadow strength	قوة الظل
 Your font on shared posts	خطّك على المنشورات المشاركة
 # context: Stories: the summary of Your font on shared posts (#968). Your story fonts is the name of the row listing the fonts the user added, as on its own row.
 The name on a post you share to your story uses the first font in Your story fonts. Your phone draws it into the story, so viewers see that font too.	الاسم على المنشور الذي تشاركه في قصتك يستخدم أول خط في خطوط قصصك. هاتفك يرسمه داخل القصة، لذا يرى المشاهدون هذا الخط أيضًا.
+# context: Explore: a switch of Hide the Explore grid (#1079). Search results open on Instagram's Accounts tab in place of its For you tab. Accounts and For you are Instagram's own tab labels on the search results screen.
+Open Accounts first in search results	فتح الحسابات أولًا في نتائج البحث
+# context: Explore: the summary of Open Accounts first in search results (#1079). Accounts and For you are Instagram's own tab labels on the search results screen; a tap away means the user can tap the other tabs as before.
+Search results open on the Accounts tab in place of For you. The other tabs stay a tap away.	تُفتح نتائج البحث على علامة تبويب الحسابات بدلًا من لك. تبقى علامات التبويب الأخرى على بُعد نقرة.
