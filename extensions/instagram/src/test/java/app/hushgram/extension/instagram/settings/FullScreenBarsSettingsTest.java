@@ -47,6 +47,7 @@ public class FullScreenBarsSettingsTest {
         Settings.FILL_STORY_SCREEN.resetToDefault();
         Settings.FULL_SCREEN_HIDES.resetToDefault();
         Settings.SEE_THROUGH_STATUS_BAR.resetToDefault();
+        Settings.SEE_THROUGH_STATUS_BAR_REELS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
@@ -68,6 +69,7 @@ public class FullScreenBarsSettingsTest {
         Settings.FILL_STORY_SCREEN.resetToDefault();
         Settings.FULL_SCREEN_HIDES.resetToDefault();
         Settings.SEE_THROUGH_STATUS_BAR.resetToDefault();
+        Settings.SEE_THROUGH_STATUS_BAR_REELS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HushgramPreferenceFragment.riskNoticeOffForTests = false;
@@ -119,6 +121,7 @@ public class FullScreenBarsSettingsTest {
         assertNull(page.getPreferenceScreen().findPreference(Settings.FULL_SCREEN_EXPLORE.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.FULL_SCREEN_PROFILE.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.SEE_THROUGH_STATUS_BAR.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.SEE_THROUGH_STATUS_BAR_REELS.key));
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.FULL_SCREEN_HIDES.key));
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.FULL_SCREEN_EXPLORE.key));
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.FILL_STORY_SCREEN.key));
@@ -370,5 +373,43 @@ public class FullScreenBarsSettingsTest {
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
         assertFalse(Settings.SEE_THROUGH_STATUS_BAR.get());
         assertTrue(Settings.SEE_THROUGH_STATUS_BAR.savedValue());
+    }
+
+    /**
+     * Discussion #1078: See-through status bar on Reels sits right under Hide the cover before a reel plays with only
+     * this patch in the build, starts off, needs no other switch and no restart, is backed up, leaves Bars to hide
+     * asleep, since it hides no bar, and answers off while paused.
+     */
+    @Test public void seeThroughStatusBarOnReelsSitsUnderHideTheCoverAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.FULL_SCREEN_BARS));
+        android.preference.Preference cover = page.getPreferenceScreen().findPreference(Settings.HIDE_REEL_COVER.key);
+        android.preference.Preference row = page.getPreferenceScreen().findPreference(Settings.SEE_THROUGH_STATUS_BAR_REELS.key);
+        assertNotNull(row);
+        PreferenceGroup group = (PreferenceGroup) cover.getParent();
+        assertSame(group, row.getParent());
+        assertEquals("Reels", group.getTitle().toString());
+        int at = -1;
+        for (int i = 0; i < group.getPreferenceCount(); i++) {
+            if (group.getPreference(i) == cover) at = i;
+        }
+        assertSame("right under Hide the cover before a reel plays", row, group.getPreference(at + 1));
+        assertEquals("See-through status bar on Reels", row.getTitle().toString());
+        assertEquals("A reel plays up behind the clock instead of under a black strip, with a soft shade at the top so "
+                + "the clock stays easy to read. The Reels top bar sits below the clock. When Full screen Reels hides "
+                + "the status bar, that comes first.", row.getSummary().toString());
+        assertTrue(PatchFamily.FULL_SCREEN_BARS.switches.contains(Settings.SEE_THROUGH_STATUS_BAR_REELS));
+        assertFalse(Settings.SEE_THROUGH_STATUS_BAR_REELS.defaultValue);
+        assertFalse(Settings.SEE_THROUGH_STATUS_BAR_REELS.get());
+        assertFalse("read as the screen changes", Settings.SEE_THROUGH_STATUS_BAR_REELS.rebootApp);
+        assertTrue("needs no other switch", Settings.SEE_THROUGH_STATUS_BAR_REELS.isAvailable());
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SEE_THROUGH_STATUS_BAR_REELS.key));
+
+        Settings.SEE_THROUGH_STATUS_BAR_REELS.save(true);
+        assertTrue(Settings.SEE_THROUGH_STATUS_BAR_REELS.get());
+        assertFalse("it hides no bar", Settings.FULL_SCREEN_HIDES.isAvailable());
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertFalse(Settings.SEE_THROUGH_STATUS_BAR_REELS.get());
+        assertTrue(Settings.SEE_THROUGH_STATUS_BAR_REELS.savedValue());
     }
 }

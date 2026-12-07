@@ -14,6 +14,7 @@ import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
 import android.graphics.Rect;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Looper;
 import android.view.View;
@@ -75,6 +76,7 @@ public class FullScreenBarsTest {
         Settings.FULL_SCREEN_PROFILE.resetToDefault();
         Settings.FULL_SCREEN_HIDES.resetToDefault();
         Settings.SEE_THROUGH_STATUS_BAR.resetToDefault();
+        Settings.SEE_THROUGH_STATUS_BAR_REELS.resetToDefault();
         Settings.GLASS_TAB_BAR.resetToDefault();
         Settings.GLASS_TAB_BAR_FLOAT.resetToDefault();
         FullScreenBars.idForTests(FullScreenBars.STORY_VIEWER, STORY);
@@ -114,6 +116,7 @@ public class FullScreenBarsTest {
         Settings.FULL_SCREEN_PROFILE.resetToDefault();
         Settings.FULL_SCREEN_HIDES.resetToDefault();
         Settings.SEE_THROUGH_STATUS_BAR.resetToDefault();
+        Settings.SEE_THROUGH_STATUS_BAR_REELS.resetToDefault();
         Settings.GLASS_TAB_BAR.resetToDefault();
         Settings.GLASS_TAB_BAR_FLOAT.resetToDefault();
         // A height taken here for the pill would otherwise reach the next class's tests.
@@ -697,6 +700,106 @@ public class FullScreenBarsTest {
         assertTrue(session.runsBehindNow());
         assertEquals("the status bar's 0 stays", 0, FullScreenBars.barHeight(75));
         assertEquals("the navigation bar's room comes back", 63, FullScreenBars.navBarHeight(63));
+    }
+
+    /**
+     * Discussion #1078: See-through status bar on Reels starts off, and Home's switch alone leaves Reels as
+     * Instagram draws them. On, a reel runs up behind the clock while the status bar still shows: the screens
+     * hear 0 for it, the Reels top bar is lowered below the clock, and a shade as tall as the bar, darkest at the
+     * top, sits behind the clock. Full screen Reels hiding the status bar comes first and takes the shade off,
+     * and the switch turned off, or Reels left, puts everything back.
+     */
+    @Test public void seeThroughStatusBarOnReelsRunsAReelUpBehindTheClockUnderAShade() {
+        assertFalse("off to start", Settings.SEE_THROUGH_STATUS_BAR_REELS.get());
+        FullScreenBars.idForTests(ReelsTopBar.BAR_ID, TOP_BAR);
+        List<String> told = new ArrayList<>();
+        FullScreenBars.resetHeightsForTests((listener, status, nav) -> told.add(listener + " " + status + " " + nav));
+        FullScreenBars.registeredForTests(true);
+        try {
+            showViewer(W, H);
+            ViewGroup top = new FrameLayout(activity);
+            top.setId(TOP_BAR);
+            ((ViewGroup) viewer).addView(top, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 20));
+            relayout();
+            int status = statusPast(top);
+            FullScreenBars.nowResumed(activity);
+            heights(status, 63);
+            Settings.SEE_THROUGH_STATUS_BAR.save(true);
+            FullScreenBars.Session session = watch();
+            assertEquals(FullScreenBars.Screen.REELS, screen());
+            assertFalse("Home's switch leaves Reels alone", session.runsBehindNow());
+            assertEquals(status, FullScreenBars.barHeight(status));
+            assertEquals(0, top.getPaddingTop());
+            assertNull(session.reelsShadeForTests());
+
+            Settings.SEE_THROUGH_STATUS_BAR_REELS.save(true);
+            FullScreenBars.heightsAsked(activity, "reels");
+            heights(status, 63);
+            session.evaluate();
+            shadowOf(Looper.getMainLooper()).idle();
+            assertTrue(session.runsBehindNow());
+            assertFalse("the status bar still shows", session.isHidden());
+            assertFalse(barsGone());
+            assertEquals("the screens heard the 0", "reels 0 63", told.get(told.size() - 1));
+            assertEquals(0, FullScreenBars.barHeight(status));
+            assertEquals("the navigation bar keeps its room", 63, FullScreenBars.navBarHeight(63));
+            assertEquals("the top bar below the clock", 30, top.getPaddingTop());
+            assertEquals("taller by as much, so its row keeps its height", 50, top.getLayoutParams().height);
+            assertEquals(1, session.barsLowered());
+            GradientDrawable shade = (GradientDrawable) session.reelsShadeForTests();
+            assertNotNull("a shade behind the clock", shade);
+            assertEquals(new Rect(0, 0, W, status), shade.getBounds());
+            assertArrayEquals("darkest at the top, gone at its foot",
+                    new int[] {FullScreenBars.REELS_SHADE_TOP, 0}, shade.getColors());
+            assertEquals("Home's room stays Home's", 0, session.barsBelowTheClock());
+
+            relayout();
+            session.evaluate();
+            assertEquals("lowered once, not again at each look", 30, top.getPaddingTop());
+            assertEquals(50, top.getLayoutParams().height);
+            assertTrue("one shade", shade == session.reelsShadeForTests());
+
+            FullScreenBars.cutoutForTests(status);
+            Settings.FULL_SCREEN_REELS.save(true);
+            session.evaluate();
+            assertTrue(session.isHidden());
+            assertFalse("Full screen Reels hides the bar itself", session.runsBehindNow());
+            assertNull("no shade over a hidden bar", session.reelsShadeForTests());
+            assertEquals("below the camera instead", 30, top.getPaddingTop());
+
+            Settings.FULL_SCREEN_REELS.save(false);
+            session.evaluate();
+            shadowOf(Looper.getMainLooper()).idle();
+            assertFalse(session.isHidden());
+            assertTrue(session.runsBehindNow());
+            assertEquals("the status bar's 0 stays", 0, FullScreenBars.barHeight(status));
+            assertEquals(30, top.getPaddingTop());
+            assertNotNull("the shade is back", session.reelsShadeForTests());
+
+            Settings.SEE_THROUGH_STATUS_BAR_REELS.save(false);
+            session.evaluate();
+            shadowOf(Looper.getMainLooper()).idle();
+            assertFalse(session.runsBehindNow());
+            assertEquals("reels " + status + " 63", told.get(told.size() - 1));
+            assertEquals(status, FullScreenBars.barHeight(status));
+            assertEquals("the bar has its own padding back", 0, top.getPaddingTop());
+            assertEquals(20, top.getLayoutParams().height);
+            assertEquals(0, session.barsLowered());
+            assertNull(session.reelsShadeForTests());
+
+            Settings.SEE_THROUGH_STATUS_BAR_REELS.save(true);
+            session.evaluate();
+            assertNotNull(session.reelsShadeForTests());
+            root.removeView(viewer);
+            relayout();
+            session.evaluate();
+            assertFalse("Reels left", session.runsBehindNow());
+            assertNull("the shade goes with it", session.reelsShadeForTests());
+            assertEquals(status, FullScreenBars.barHeight(status));
+        } finally {
+            FullScreenBars.registeredForTests(false);
+            FullScreenBars.resetHeightsForTests(null);
+        }
     }
 
     /**

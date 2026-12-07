@@ -105,6 +105,12 @@ public final class FullScreenBars {
     static final String COUNT_NO_BAR_SPACE = "kept no space for a hidden bar";
     static final String COUNT_NO_CHAT_STRIP = "left a chat theme's strip out under a hidden status bar";
     static final String COUNT_BEHIND = "ran the screens up behind the status bar";
+    static final String COUNT_REELS_SHADE = "shaded the status bar over a reel run up behind it";
+    /**
+     * The shade behind the clock and icons while a reel runs up behind the status bar (discussion #1078), darkest
+     * at the top and gone at the bar's foot, so the white icons read over a bright reel.
+     */
+    static final int REELS_SHADE_TOP = 0x80000000;
 
     @SuppressWarnings("deprecation")
     static final int IMMERSIVE_FLAGS = View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
@@ -348,7 +354,7 @@ public final class FullScreenBars {
         return Settings.FULL_SCREEN_REELS.get() || Settings.FULL_SCREEN_HOME.get()
                 || Settings.FULL_SCREEN_MESSAGES.get() || Settings.FULL_SCREEN_STORIES.get()
                 || Settings.FULL_SCREEN_EXPLORE.get() || Settings.FULL_SCREEN_PROFILE.get()
-                || Settings.SEE_THROUGH_STATUS_BAR.get();
+                || Settings.SEE_THROUGH_STATUS_BAR.get() || Settings.SEE_THROUGH_STATUS_BAR_REELS.get();
     }
 
     /**
@@ -358,6 +364,8 @@ public final class FullScreenBars {
      * content a fixed margin under their bars, which a lowered bar would cover, so they keep Instagram's room.
      */
     static boolean runsBehind(Screen screen, View decor) {
+        // Reels have their own switch (discussion #1078): a reel has no list under a bar, only its top bar to lower.
+        if (screen == Screen.REELS) return Settings.SEE_THROUGH_STATUS_BAR_REELS.get();
         return Settings.SEE_THROUGH_STATUS_BAR.get() && screen == Screen.HOME && StatusBarRoom.homeFeedShows(decor);
     }
 
@@ -1087,6 +1095,9 @@ public final class FullScreenBars {
         private boolean seeThrough;
         /** The top bars lowered below the clock while they do. */
         private final StatusBarRoom room = new StatusBarRoom();
+        /** The shade behind the clock while a reel runs up behind it, and the window it's on (discussion #1078). */
+        @Nullable private android.graphics.drawable.GradientDrawable reelsShade;
+        private WeakReference<View> shaded = new WeakReference<>(null);
 
         Session(Activity activity) {
             this.activity = new WeakReference<>(activity);
@@ -1119,6 +1130,12 @@ public final class FullScreenBars {
             return seeThrough;
         }
 
+        /** The shade on the window behind the clock now, or null, for tests. */
+        @Nullable
+        android.graphics.drawable.Drawable reelsShadeForTests() {
+            return shaded.get() == null ? null : reelsShade;
+        }
+
         /** How many top bars are lowered below the clock now, for tests. */
         int barsBelowTheClock() {
             return room.loweredCount();
@@ -1144,6 +1161,8 @@ public final class FullScreenBars {
             // The pause that stops a session gives the status bar's height back ({@link #giveBackBarHeights}).
             seeThrough = false;
             room.putBack();
+            cutout.putBack();
+            dropShade();
             show();
         }
 
@@ -1211,8 +1230,16 @@ public final class FullScreenBars {
                     seeThrough = behind;
                     giveBackShownHeights();
                 }
-                followStatusBar(decor, behind);
-                cutout.follow(decor, hidden && bars.status(), cutoutTop >= 0 ? cutoutTop : ReelsBarCutout.safeTop(decor));
+                boolean reels = screen == Screen.REELS;
+                followStatusBar(decor, behind, reels);
+                boolean statusGone = hidden && bars.status();
+                // A reel run up behind the status bar has its top bar lowered below the clock as one run up under a
+                // hidden bar is below the camera (discussion #1078), with a shade behind the clock and icons.
+                boolean reelBehind = seeThrough && reels;
+                int status = statusOffered > 0 ? statusOffered : StatusBarRoom.statusBar(decor);
+                cutout.follow(decor, statusGone || reelBehind,
+                        statusGone ? (cutoutTop >= 0 ? cutoutTop : ReelsBarCutout.safeTop(decor)) : status);
+                followShade(decor, reelBehind, status);
                 sheets.follow(decor, hidden, keyboardShows());
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.FULL_SCREEN_BARS, "check", failure);
@@ -1225,7 +1252,7 @@ public final class FullScreenBars {
          * and the kept screens hear it; it comes back once no window wants it, as for a bar shown again. Home's
          * top bar and list follow, lowered below the clock by {@link StatusBarRoom}.
          */
-        private void followStatusBar(View decor, boolean behind) {
+        private void followStatusBar(View decor, boolean behind, boolean reels) {
             if (behind && !(hidden && bars.status())) {
                 boolean was = seeThrough;
                 seeThrough = true;
@@ -1238,7 +1265,38 @@ public final class FullScreenBars {
                 seeThrough = false;
                 giveBackShownHeights();
             }
-            room.follow(decor, seeThrough, statusOffered > 0 ? statusOffered : StatusBarRoom.statusBar(decor));
+            // Home's top bar and list only: on a reel they're a page kept beside it.
+            room.follow(decor, seeThrough && !reels, statusOffered > 0 ? statusOffered : StatusBarRoom.statusBar(decor));
+        }
+
+        /**
+         * Each look: while [show], a shade on [decor] behind the status bar, [status] tall, darkest at the top and gone
+         * at its foot, so the clock and icons read over a bright reel; taken off otherwise. It's on the window's
+         * overlay, over the reel and under the status bar, and takes no touches.
+         */
+        private void followShade(View decor, boolean show, int status) {
+            if (!show || status <= 0) {
+                dropShade();
+                return;
+            }
+            if (reelsShade == null) {
+                reelsShade = new android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[] {REELS_SHADE_TOP, 0});
+            }
+            if (shaded.get() != decor) {
+                dropShade();
+                decor.getOverlay().add(reelsShade);
+                shaded = new WeakReference<>(decor);
+                HookStatus.counted(FamilyNames.FULL_SCREEN_BARS, COUNT_REELS_SHADE);
+            }
+            android.graphics.Rect bounds = reelsShade.getBounds();
+            if (bounds.right != decor.getWidth() || bounds.bottom != status) reelsShade.setBounds(0, 0, decor.getWidth(), status);
+        }
+
+        private void dropShade() {
+            View decor = shaded.get();
+            shaded = new WeakReference<>(null);
+            if (decor != null && reelsShade != null) decor.getOverlay().remove(reelsShade);
         }
 
         /** Whether the keyboard shows, or true when that can't be told, so a sheet is left as it is. */

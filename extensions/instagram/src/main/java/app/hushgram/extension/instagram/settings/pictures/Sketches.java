@@ -106,6 +106,7 @@ public final class Sketches {
         // Full screen, on each page that has it.
         toggle("hushgram_full_screen_home", Sketches::fullScreenHome);
         toggle("hushgram_full_screen_reels", Sketches::fullScreenReels);
+        toggle("hushgram_see_through_status_bar_reels", Sketches::seeThroughStatusBarReels);
         toggle("hushgram_full_screen_explore", Sketches::fullScreenExplore);
         toggle("hushgram_full_screen_messages", Sketches::fullScreenMessages);
         // Feed.
@@ -350,6 +351,21 @@ public final class Sketches {
         p.reel(pageTop(on), tabsTop(on), tabsTop(on));
         p.tabBar(tabsTop(on), false);
         systemBars(p, on);
+    }
+
+    /**
+     * A reel stopping under the status bar, then running up behind the clock under a shade in the accent, with the
+     * Reels top bar still below the clock (discussion #1078).
+     */
+    private static void seeThroughStatusBarReels(Phone p, boolean on) {
+        float tabs = tabsTop(false);
+        p.reel(on ? 0 : STATUS, tabs, tabs);
+        if (on) p.tint(0, STATUS);
+        p.statusBar(false);
+        p.text(6, STATUS + 5, 16, p.line);
+        p.circle(77, STATUS + 5, 2, p.line);
+        p.tabBar(tabs, false);
+        p.navigationBar(false);
     }
 
     private static void fullScreenExplore(Phone p, boolean on) {

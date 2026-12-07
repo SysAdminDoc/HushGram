@@ -3804,3 +3804,7 @@ Shows your feed blurred under Home's top bar, like frosted glass. Messages, Expl
 Toasts above the tab bar	提示消息显示在标签栏上方
 # context: Tab bar settings: description of Toasts above the tab bar (#1084). Saved is the toast a finished download shows; Glass tab bar is the switch of that name
 HushGram's own short messages, like Saved, show just above the tab bar and look like it. They're glass with Glass tab bar on and take the bar's colors with it off. Screens with no tab bar and Instagram's own messages keep the usual spot.	HushGram 自己的简短消息（例如“已保存”）会显示在标签栏正上方，外观和标签栏一样。开启“玻璃标签栏”时为玻璃效果，关闭时使用标签栏的颜色。没有标签栏的界面和 Instagram 自己的消息仍显示在原来的位置。
+# context: Reels settings: switch that runs a reel up behind the status bar's clock, as See-through status bar does on Home (discussion #1078)
+See-through status bar on Reels	Reels 透明状态栏
+# context: Reels settings: description of See-through status bar on Reels (discussion #1078). Full screen Reels is the switch of that name
+A reel plays up behind the clock instead of under a black strip, with a soft shade at the top so the clock stays easy to read. The Reels top bar sits below the clock. When Full screen Reels hides the status bar, that comes first.	Reels 视频会延伸到时钟后方，而不是停在黑色横条下方，顶部有淡淡的阴影让时钟保持清晰。Reels 的顶部栏留在时钟下方。当“全屏幕 Reels”隐藏状态栏时，以它为优先。

@@ -382,6 +382,10 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.HIDE_REEL_COVER, L10n.t("Hide the cover before a reel plays"),
                     L10n.t("A reel stays black until its video starts, instead of showing its cover picture first. "
                             + "Works without Full screen Reels.")));
+            reels.add(toggle(context, Settings.SEE_THROUGH_STATUS_BAR_REELS, L10n.t("See-through status bar on Reels"),
+                    L10n.t("A reel plays up behind the clock instead of under a black strip, with a soft shade at the "
+                            + "top so the clock stays easy to read. The Reels top bar sits below the clock. When Full "
+                            + "screen Reels hides the status bar, that comes first.")));
         }
         if (build.contains(PatchFamily.KEEP_REEL_SPEED)) {
             reels.add(toggle(context, Settings.KEEP_REEL_SPEED, L10n.t("Keep the reel speed"),

@@ -2662,6 +2662,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_see_through_status_bar", FALSE);
 
     /**
+     * The same on Reels (discussion #1078): a reel runs up behind the clock under a soft dark shade that keeps
+     * the clock readable, with the Reels top bar moved below it. Full screen Reels hides the bar instead, so it
+     * wins while on. Read as the screen changes, so no restart. Off to start.
+     */
+    public static final BooleanSetting SEE_THROUGH_STATUS_BAR_REELS =
+            new BooleanSetting("hushgram_see_through_status_bar_reels", FALSE);
+
+    /**
      * Stories over the whole screen (#436): on a screen taller than 9:16 a story shows behind the
      * reply bar, the way it does on a shorter phone, instead of as a rounded card above it. It's laid
      * out that way as the story opens, and a reel shared to a story keeps its whole 9:16 frame across
