@@ -136,6 +136,7 @@ public final class Sketches {
         // Layout.
         toggle("hushgram_accent_color", Sketches::accentColor);
         toggle("hushgram_accent_badges", Sketches::accentBadges);
+        toggle("hushgram_accent_reel_text", ReelSketches::accentReelText);
         // Reels: the captions and the line under names.
         toggle("hushgram_expand_reel_captions", ReelSketches::expandReelCaptions);
         choice("hushgram_reel_caption_lines", ReelSketches::reelCaptionLines,

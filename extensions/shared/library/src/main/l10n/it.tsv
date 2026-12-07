@@ -3833,3 +3833,7 @@ Puts an Interested icon above Not interested beside a reel, so one tap does what
 Start Reels on Following	Apri i reel su Seguiti
 # context: Reels: help for Start Reels on Following (#1055); Following is the lane at the top of the Reels tab
 The Reels tab opens on Following, the way Instagram does when it remembers you picked it. Pick Following there once first. You can still switch back at the top.	La scheda Reels si apre su Seguiti, come fa Instagram quando ricorda che l'hai scelto. Prima scegli Seguiti lì una volta. In alto puoi sempre tornare indietro.
+# context: Layout: switch under Accent color that paints a reel's author name and caption in the picked color (#1005)
+Reel names and captions in the accent color	Nomi e didascalie dei reel nel colore di accento
+# context: Layout: help for Reel names and captions in the accent color (#1005); Custom is the color picker's own Custom choice, use the same word as that row
+The author's name and the caption on a reel take the color you picked instead of white. Pick Custom above for any color. Restart Instagram to see the change.	Il nome dell'autore e la didascalia di un reel prendono il colore che hai scelto al posto del bianco. Scegli Personalizzato qui sopra per qualsiasi colore. Riavvia Instagram per vedere la modifica.

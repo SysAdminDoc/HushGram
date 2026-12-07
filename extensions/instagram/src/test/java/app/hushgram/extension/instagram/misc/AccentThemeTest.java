@@ -72,6 +72,7 @@ public class AccentThemeTest {
         Settings.ACCENT_TEXT.resetToDefault();
         Settings.ACCENT_SUBTEXT.resetToDefault();
         Settings.ACCENT_REELS.resetToDefault();
+        Settings.ACCENT_REEL_TEXT.resetToDefault();
         Settings.ACCENT_PILLS.resetToDefault();
         Settings.ACCENT_RINGS.resetToDefault();
         Settings.ACCENT_RINGS_SOLID.resetToDefault();
@@ -1617,6 +1618,43 @@ public class AccentThemeTest {
         PauseForTests.resume();
         String report = HookStatus.report().toString();
         assertTrue(report, report.contains(AccentTheme.REEL_BUTTONS + " 3"));
+    }
+
+    /**
+     * A reel's author name and caption are drawn in the white Instagram reads for text over the video,
+     * and with Reel names and captions in the accent color on that white becomes the picked color's
+     * shade for a dark screen, the dark text color the shade for a light one, alpha kept (#1005). The
+     * switch off, Accent color off or paused leaves the color as read, and Reel buttons alone doesn't
+     * reach the text.
+     */
+    @Test
+    public void reelTextTakesThePickedShadeForTheColorItReads() {
+        int white = 0xffffffff;
+        int dark = 0xff0c1014;
+        int faded = 0xb3ffffff;
+        Settings.ACCENT_REEL_TEXT.save(true);
+        assertEquals("accent off", white, AccentTheme.reelText(white));
+        Settings.ACCENT_COLOR.save(true);
+        Settings.ACCENT_HUE.save(AccentHue.TEAL);
+        Settings.ACCENT_REEL_TEXT.save(false);
+        Settings.ACCENT_REELS.save(true);
+        assertEquals("reel text off", white, AccentTheme.reelText(white));
+        Settings.ACCENT_REEL_TEXT.save(true);
+
+        int onDark = 0xff000000 | AccentColor.swap(0xff85a1ff, AccentHue.TEAL);
+        int onLight = 0xff000000 | AccentColor.swap(0xff3143e3, AccentHue.TEAL);
+        assertEquals("white over the video", onDark, AccentTheme.reelText(white));
+        assertEquals("the text color under the video", onLight, AccentTheme.reelText(dark));
+        assertEquals("alpha kept", (faded & 0xff000000) | (onDark & 0xffffff), AccentTheme.reelText(faded));
+        assertEquals("already the shade, not counted", onDark, AccentTheme.reelText(onDark));
+
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertEquals("paused", white, AccentTheme.reelText(white));
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(AccentTheme.REEL_TEXT + " 3"));
     }
 
     /**

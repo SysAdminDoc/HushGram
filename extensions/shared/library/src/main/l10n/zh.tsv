@@ -3836,3 +3836,7 @@ Puts an Interested icon above Not interested beside a reel, so one tap does what
 Start Reels on Following	Reels 默认显示已关注
 # context: Reels: help for Start Reels on Following (#1055); Following is the lane at the top of the Reels tab
 The Reels tab opens on Following, the way Instagram does when it remembers you picked it. Pick Following there once first. You can still switch back at the top.	Reels 标签页会打开在已关注，就像 Instagram 记住你选过它时那样。请先在那里选一次已关注。你仍可在顶部切换回去。
+# context: Layout: switch under Accent color that paints a reel's author name and caption in the picked color (#1005)
+Reel names and captions in the accent color	Reels 名称和说明使用强调色
+# context: Layout: help for Reel names and captions in the accent color (#1005); Custom is the color picker's own Custom choice, use the same word as that row
+The author's name and the caption on a reel take the color you picked instead of white. Pick Custom above for any color. Restart Instagram to see the change.	Reels 上的作者名称和说明会改用你选择的颜色，不再是白色。在上方选择“自订”可使用任意颜色。请重新启动 Instagram 以查看变更。

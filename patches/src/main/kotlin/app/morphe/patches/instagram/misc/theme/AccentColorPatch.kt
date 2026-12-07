@@ -108,6 +108,11 @@ private val GET_COLOR = listOf(listOf("I"), listOf("I", THEME))
  * reads it, and each button's filter as the column builds the button ([tintReelButtons]), which answers
  * the picked color with its own switch on (#187).
  *
+ * A reel's author name and caption are text the reel viewer builds itself, in a color it resolves
+ * from its own theme for the video, which the accent never reaches. That color goes through the
+ * extension right before the text or its style takes it ([tintReelText]), which answers the picked
+ * color with its own switch on (#1005).
+ *
  * A screen's top bar lays Instagram's text and icon color on its back arrow and buttons, and a
  * profile's tabs are told that color or a gray, so the icon style never reached them. Their colors go
  * through the extension as the bar makes its filters and as a tab is told its colors, and the Search
@@ -163,6 +168,7 @@ val accentColorPatch = bytecodePatch(
         tintHeaderIcons()
         tintTabIcons()
         tintReelButtons()
+        tintReelText()
         tintBarIcons()
         tintTextIcons()
         tintMenuIcons()

@@ -93,6 +93,9 @@ final class LayoutCategory {
                 layout.addPreference(toggle(context, Settings.ACCENT_REELS, L10n.t("Reel buttons in the accent color"),
                         L10n.t("The buttons beside a reel and their counts take the color you picked instead of "
                                 + "white. Restart Instagram to see the change.")));
+                layout.addPreference(toggle(context, Settings.ACCENT_REEL_TEXT, L10n.t("Reel names and captions in the accent color"),
+                        L10n.t("The author's name and the caption on a reel take the color you picked instead of "
+                                + "white. Pick Custom above for any color. Restart Instagram to see the change.")));
                 layout.addPreference(toggle(context, Settings.ACCENT_PILLS, L10n.t("Filters in the accent color"),
                         L10n.t("The filters along the top of Saved and under a search take the color you picked, and "
                                 + "the one you're on is filled with it. Restart Instagram to see the change.")));

@@ -279,4 +279,17 @@ final class ReelSketches {
         p.rect(0, seek - 1, WIDTH, seek + 1, 0, p.soft);
         p.rect(0, seek - 1, 30, seek + 1, 0, p.accent);
     }
+
+    // The accent color.
+
+    /** A reel's author name and caption in Instagram's white, then in the color picked; the photo and buttons stay. */
+    static void accentReelText(Phone p, boolean on) {
+        int text = on ? p.picked : p.line;
+        video(p);
+        p.circle(6, BASE - 6, 2.6f, p.line);
+        p.text(11, BASE - 6, 18, text);
+        p.text(4, BASE, 50, text);
+        column(p, BASE - 13, -1, false);
+        bars(p);
+    }
 }

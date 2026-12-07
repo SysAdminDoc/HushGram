@@ -3335,6 +3335,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_accent_reels", FALSE, true, parent(ACCENT_COLOR));
 
     /**
+     * Under {@link #ACCENT_COLOR}: a reel's author name and caption, white over the video, take the
+     * picked color too, Custom included (#1005, {@link app.hushgram.extension.instagram.misc.AccentTheme#reelText(int)}).
+     * A change shows after a restart. Off to start.
+     */
+    public static final BooleanSetting ACCENT_REEL_TEXT =
+            new BooleanSetting("hushgram_accent_reel_text", FALSE, true, parent(ACCENT_COLOR));
+
+    /**
      * Under {@link #ACCENT_COLOR}: Saved's filters take the picked color, a border and title on the
      * others and a fill on the one you're on (#187,
      * {@link app.hushgram.extension.instagram.misc.AccentTheme#savedFilter}). Off to start.

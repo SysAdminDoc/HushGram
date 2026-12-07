@@ -3410,6 +3410,14 @@ once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelButtons(Landr
 once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelButtons(Landroid/graphics/ColorFilter;)Landroid/graphics/ColorFilter; in instance (LX/*;JJ)LX/*; calling instance LX/*;-><init>(Landroid/graphics/ColorFilter;*)V class-holding const:0x7f0b3b57
 once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelButtons(Landroid/graphics/ColorFilter;)Landroid/graphics/ColorFilter; in instance (Landroid/animation/Animator;LX/*;LX/*;JJZZ)LX/*; calling instance LX/*;-><init>(Landroid/animation/Animator;Landroid/graphics/ColorFilter;*)V class-holding const:0x7f0b3b57
 once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelButtons(Landroid/graphics/ColorFilter;)Landroid/graphics/ColorFilter; in instance (LX/*;JJ)LX/*; calling instance LX/*;-><init>(Landroid/animation/Animator;Landroid/graphics/ColorFilter;*)V class-holding const:0x7f0b3b57
+# A reel's author name and its caption are each built as text by the one method loading its tag: the
+# name's render (0Izs.A0p on 386314341) and the caption's builder (0Iqv.A02). Each passes the color
+# its theme resolved as the first int of the static text call (02Di.A00), and the caption's second
+# look, behind a server test, writes that color into its text style (03Sh.A0B). Accent color hands
+# each to AccentTheme.reelText right before the call or the write. Left out, Reel names and captions
+# in the accent color leaves them white (#1005). ReelTextFixtureTest checks every build.
+once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelText(I)I in instance (LX/*;)LX/*; pooled holding clips_author_info_username_component
+once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelText(I)I in instance (Landroid/text/TextUtils$TruncateAt;LX/*;Ljava/lang/CharSequence;Lkotlin/jvm/functions/Function1;*)LX/*; sites 2 pooled holding clips_user_caption_text_component
 # The default secondary button (Edit profile, Share profile, Following) takes its fill from one
 # button-styles class (03ow on 456's 386214574), which loads the filled color in its int answer for a
 # context and a style (A0C) and the _filled_light color in the static method it calls on a dark screen

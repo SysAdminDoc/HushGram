@@ -109,6 +109,10 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * as the column reads it and each button's filter through {@link #reelButtons(ColorFilter)} as the
  * column builds the button.
  *
+ * <p>With {@link Settings#ACCENT_REEL_TEXT} on, a reel's author name and caption take the picked color
+ * (#1005). The reel viewer builds that text itself, in a color resolved from its own theme, so the
+ * color goes through {@link #reelText(int)} right before the text or its style takes it.
+ *
  * <p>With {@link Settings#ACCENT_RINGS} on, the picked color's ring style goes on (#187). It points the
  * {@code igds_color_gradient_*} attributes Instagram's story rings read at the picked shades. Other
  * things read those gradient colors too, a few pink highlights among them, and change with the rings.
@@ -173,6 +177,9 @@ public final class AccentTheme {
 
     /** What's counted each time a reel's button column takes the picked color for its counts or icons (#187). */
     static final String REEL_BUTTONS = "Reel buttons given the accent color";
+
+    /** What's counted each time a reel's name or caption takes the picked color (#1005). */
+    static final String REEL_TEXT = "Reel names and captions given the accent color";
 
     /** What's counted each time a top bar's icon, a profile tab or the Search tab's Saved bookmark takes the picked color (#187). */
     static final String BAR_ICONS = "Top bar and profile tab icons given the accent color";
@@ -1464,6 +1471,30 @@ public final class AccentTheme {
         ReelFilter(int shade, ColorFilter filter) {
             this.shade = shade;
             this.filter = filter;
+        }
+    }
+
+    /**
+     * Injected right before a reel's author name or caption takes its text color, for that color,
+     * [color] (#1005): white over the video, or the theme's text color where the reel sits on a page.
+     * With Reel names and captions in the accent color on, answers the picked color's link shade for a
+     * dark screen when [color] reads light and its shade for a light screen when it reads dark, with
+     * [color]'s alpha, as {@link #reelButtons(int)} does for the buttons beside it. A Custom color is
+     * made lighter or darker the same way. Answers [color] with the switch off, HushGram paused or
+     * anything thrown.
+     */
+    public static int reelText(int color) {
+        try {
+            HookStatus.invoked(FamilyNames.ACCENT_COLOR);
+            AccentHue hue = AccentColor.picked();
+            if (hue == null || !Settings.ACCENT_REEL_TEXT.get()) return color;
+            int shade = AccentColor.swap(readsLight(color) ? LINK_ON_DARK : LINK_ON_LIGHT, hue);
+            int text = (color & 0xff000000) | (shade & 0xffffff);
+            if (text != color) HookStatus.counted(FamilyNames.ACCENT_COLOR, REEL_TEXT);
+            return text;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.ACCENT_COLOR, "reel names and captions", failure);
+            return color;
         }
     }
 

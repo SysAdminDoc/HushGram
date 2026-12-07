@@ -3832,3 +3832,7 @@ Puts an Interested icon above Not interested beside a reel, so one tap does what
 Start Reels on Following	팔로잉에서 릴스 시작
 # context: Reels: help for Start Reels on Following (#1055); Following is the lane at the top of the Reels tab
 The Reels tab opens on Following, the way Instagram does when it remembers you picked it. Pick Following there once first. You can still switch back at the top.	릴스 탭이 팔로잉에서 열립니다. Instagram이 선택을 기억할 때와 같은 방식입니다. 먼저 그곳에서 팔로잉을 한 번 선택하세요. 위쪽에서 언제든 다시 바꿀 수 있습니다.
+# context: Layout: switch under Accent color that paints a reel's author name and caption in the picked color (#1005)
+Reel names and captions in the accent color	릴스 이름과 캡션을 강조 색상으로
+# context: Layout: help for Reel names and captions in the accent color (#1005); Custom is the color picker's own Custom choice, use the same word as that row
+The author's name and the caption on a reel take the color you picked instead of white. Pick Custom above for any color. Restart Instagram to see the change.	릴스의 작성자 이름과 캡션이 흰색 대신 선택한 색상으로 바뀝니다. 원하는 색상은 위에서 사용자 지정을 고르세요. 변경 사항을 보려면 Instagram을 다시 시작하세요.
