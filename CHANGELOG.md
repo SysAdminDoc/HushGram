@@ -15,13 +15,13 @@ Every HushGram release, newest first.
 * `Items in the three-dot menus` under Feed can leave Copy username, Copy text and Show the whole story out of a story's menu too. Report and Mute are the only rows of Instagram's own there it can tell apart. Asked for in #1017.
 * `Save chat photos and videos` is new under Downloads. Holding a photo or video in a chat shows Save. One sent to be viewed once or replayed never gets it. Starts off. Thanks to @jizzy002 for PR #1040.
 * `Liquid glass` gains `Stretch between tabs`, `Glass buttons on Home's header`, `Glass share and comments sheets`, `Soft fade under glass top bars` and frosted edges for Home, Search, reels and stories. All start off. Asked for in #912.
-* `Keep the reel above other sheets` is new under Reels, below `Move comments up to the reel`. Likes, Share and the More menu open part way up with the reel still playing above them, like comments do. Starts off. Asked for in #939.
+* `Keep the reel above other sheets` is new under Reels, below `Move comments up to the reel`. Likes, Share and the More menu open part way up, like comments, and the reel keeps playing above Likes and Share. Starts off. Asked for in #939.
 * `Gap above the gesture line` is a new slider under `Seek bar right above the gesture line`. It lifts the reel's seek bar off the gesture line by as much as you set. Asked for in #956.
 * `Dim the like animation too` is new under Reels, below `Dim stories too`. The double tap heart, or your own picture, stays as faded as the buttons while `Burn-in guard` dims them. Starts off. Asked for in #937.
 * `Hide Instagram's countdown` is new under Feed. A feed video that shows the seek bar's time stops showing Instagram's countdown in the corner too. Starts off. Asked for in #788.
 * `Comment media folder` is new under Downloads, below `Download file name`. Media you save from a comment goes to a folder of its own. Blank keeps it with your other saves. Asked for in #959.
 * `Stop background photo scans` is new under Battery. It keeps Instagram from queueing a scan of your camera roll each time you leave the app. Posting photos still works. Starts off. Asked for in #341.
-* `Story controls spacing` is new under Stories, below `Move story controls off the story`. It keeps Instagram's spacing, centers the name and progress bar above the story, or puts the same gap between every part. Asked for in #957.
+* `Story controls spacing` is new under Stories, below `Move story controls off the story`. It keeps Instagram's spacing, centers the name and progress bar above the story, or spaces every part evenly, shrinking a tall story slightly if needed. Asked for in #957.
 * `Hide app credits on stories` is new under Stories. It takes the line naming the app a story was made with, like Made with Edits, off the story. Starts off. Asked for in #570.
 * `Start Home on Favorites` is new under Feed. Home opens on Favorites with the stories row still at the top, and a feed you pick at the top of Home holds until the next start. Starts off. Asked for in #643.
 * `Hide stories you've muted` is new under Stories. Accounts whose stories you muted stop sitting at the end of the row with a gray ring. Starts off. Asked for in discussion #977.
@@ -38,6 +38,7 @@ Every HushGram release, newest first.
 * `Hide hashtags in captions` is new under Feed and under Reels. It takes the #tags out of captions, leaving mentions and links. Copying or sharing still gives the whole caption. Starts off. Asked for in #771.
 * `Endless carousel` is new under Feed, below the other carousel switches. A swipe past a carousel post's last photo or video goes back to the first, and back from the first goes to the last. Starts off. Asked for in #1009.
 * `Smoother video playback` under Layout plays reels and feed videos on a SurfaceView, so fewer frames drop or show twice. Glass, blur, rounded corners and Turn off HDR brightness boosts still win over it. Starts off. Reported in #868.
+* `Your font on stickers` is new under Stories, below `Your story fonts`. Location, mention and hashtag stickers use the first of your story fonts, and viewers see it too. Starts off. Asked for in #275.
 
 ### Bug Fixes
 
@@ -79,6 +80,11 @@ Every HushGram release, newest first.
 * `Seek bar on feed videos` stays put on a video opened from Explore instead of fading in and straight back out. Reported in #826.
 * `Glass tab bar` with the AMOLED tint turns frosted white in Instagram's light theme instead of staying black, and goes back to black in dark. Reported in #1001.
 * With `Match the video's frame rate` on, only the reel on the screen sets the refresh rate. The next reel Instagram readies off the screen no longer pulls it to another rate. Reported in #868.
+* With `Move story controls off the story` on, a story that leaves little room above it shrinks slightly so its whole header, name on top, sits above it. Reported in #950.
+* `Font` set to a font file now reaches feed captions and chat bubbles too. On some accounts they stayed in the phone's font. Reported in #1042.
+* `Font` now reaches the card a post or reel makes when you share it to your story, its caption and account name included. Reported in #1032.
+* `Glass top bar in chats` keeps its glass when you pull a chat past its newest or oldest message. The header used to turn dark and stay that way. Reported in #1051.
+* With `Keep in chat` on, a view once photo whose link ran out, or one quoted in a reply, shows Instagram's own view once bubble instead of a blank box. Reported in #1041.
 
 ### Improvements
 
@@ -89,6 +95,7 @@ Every HushGram release, newest first.
 * `Export HushGram settings` and `Import HushGram settings` now sit on the main page of HushGram settings, near the bottom, instead of inside a category. Asked for in #984.
 * **Tooling:** The release walk now accepts a Messages thread whose last message is your own, which Instagram labels with only the name and the "Sent" time, when both parts show in that row.
 * **Tooling:** Device scripts try an ADB call up to three times when the client couldn't reach the local ADB server, since that call never reached the phone. A failure on the device itself still returns at once.
+* The speed on the Reels speed button is bigger and uses Instagram's own rounded font, so it's easier to read. Asked for in #990.
 
 ## 0.0.24 (2026-12-06)
 
