@@ -6204,6 +6204,15 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting WHOLE_REEL_IN_REEL_MENU = new BooleanSetting("hushgram_whole_reel_in_reel_menu", FALSE);
 
     /**
+     * A Don't suggest posts from this account row right before Not interested in the menu a reel's
+     * three dots open (#1077), whose tap runs Not interested and answers the sheet that follows
+     * with Instagram's own option for the account ({@link
+     * app.hushgram.extension.instagram.download.ReelDontSuggest}). Starts off, so the menu stays
+     * Instagram's own.
+     */
+    public static final BooleanSetting REEL_DONT_SUGGEST = new BooleanSetting("hushgram_reel_dont_suggest", FALSE);
+
+    /**
      * A Show the whole story row in the menu a story's three dots open while Stories fill the screen is
      * on, whose tap fits that one story inside the screen until the next story, and Fill the screen
      * there fills it again (#845, {@link app.hushgram.extension.instagram.reels.StoryWhole}). Starts off,

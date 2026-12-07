@@ -3851,3 +3851,9 @@ Replay button at the end	Tombol putar ulang di akhir
 A feed video or reel that stopped at its last frame shows a round replay button over its middle. Tap it to watch again from the start.	Video feed atau reel yang berhenti di bingkai terakhirnya menampilkan tombol putar ulang bulat di tengahnya. Ketuk untuk menonton lagi dari awal.
 # context: Screen reader name of the round replay button over a feed video or reel that stopped at its end; tapping it plays the video again from the start (#1071)
 Replay	Putar ulang
+# context: Reels > title of the switch below Whole reel in the reel menu that adds a Don't suggest posts from this account row to the menu a reel's three dots open (#1077); use the same words as Speed in the reel menu and Whole reel in the reel menu for the reel menu
+Don't suggest in the reel menu	Jangan sarankan di menu reel
+# context: Reels > summary of Don't suggest in the reel menu (#1077); Don't suggest posts from this account is the menu row it adds and Not interested is Instagram's own menu row, so use the same words as those rows; the questions are the sheet Instagram shows after Not interested
+Adds Don't suggest posts from this account above Not interested in the menu a reel's three dots open. A tap does Not interested, then picks Instagram's own option to stop suggesting that account in the questions that follow.	Menambahkan Jangan sarankan postingan dari akun ini di atas Tidak tertarik di menu yang dibuka tiga titik reel. Ketukan menjalankan Tidak tertarik, lalu memilih opsi Instagram sendiri untuk berhenti menyarankan akun itu di pertanyaan berikutnya.
+# context: Reels > the row Don't suggest in the reel menu adds above Not interested in the menu a reel's three dots open (#1077); Instagram shows Don't suggest posts from followed by the account's name in the sheet after Not interested, so use Instagram's own words for that option
+Don't suggest posts from this account	Jangan sarankan postingan dari akun ini

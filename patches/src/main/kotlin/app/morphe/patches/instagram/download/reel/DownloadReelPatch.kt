@@ -213,6 +213,12 @@ internal fun BytecodePatchContext.reducedMenuList(patch: String): Method {
  * a reel's song opens (#741), which saves the whole song ([addSongPageDownloadWhereItFits]). A build
  * whose page differs keeps the rest, with a warning.
  *
+ * Another switch puts Don't suggest posts from this account above Not interested in the menu
+ * (#1077). A tap does Not interested, and the sheet of questions that follows is answered with
+ * Instagram's own option about the reel's account, through the sheet's own pick handler, instead
+ * of showing ([addDontSuggestWhereItFits]). A build whose sheet differs keeps the rest, with a
+ * warning.
+ *
  * Everything is found before anything changes, so a build that differs stops the patch naming
  * what it couldn't find, and nothing is half done.
  */
@@ -237,6 +243,7 @@ val downloadReelPatch = bytecodePatch(
     execute {
         requireStatusMethod("reelDownload")
         offerDownloadOnEveryReel()
+        addDontSuggestWhereItFits()
         addReelDownloadButtonWhereItFits()
         addSongPageDownloadWhereItFits()
         addMuteButtonToClearMode()

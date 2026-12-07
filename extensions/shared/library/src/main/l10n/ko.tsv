@@ -3850,3 +3850,9 @@ Replay button at the end	끝에 다시 재생 버튼
 A feed video or reel that stopped at its last frame shows a round replay button over its middle. Tap it to watch again from the start.	마지막 장면에서 멈춘 피드 동영상이나 릴스 가운데에 둥근 다시 재생 버튼이 나타납니다. 누르면 처음부터 다시 볼 수 있습니다.
 # context: Screen reader name of the round replay button over a feed video or reel that stopped at its end; tapping it plays the video again from the start (#1071)
 Replay	다시 재생
+# context: Reels > title of the switch below Whole reel in the reel menu that adds a Don't suggest posts from this account row to the menu a reel's three dots open (#1077); use the same words as Speed in the reel menu and Whole reel in the reel menu for the reel menu
+Don't suggest in the reel menu	릴스 메뉴에 추천 안 함 추가
+# context: Reels > summary of Don't suggest in the reel menu (#1077); Don't suggest posts from this account is the menu row it adds and Not interested is Instagram's own menu row, so use the same words as those rows; the questions are the sheet Instagram shows after Not interested
+Adds Don't suggest posts from this account above Not interested in the menu a reel's three dots open. A tap does Not interested, then picks Instagram's own option to stop suggesting that account in the questions that follow.	릴스의 점 세 개로 여는 메뉴에서 관심 없음 위에 이 계정의 게시물 추천 안 함을 추가합니다. 누르면 관심 없음을 실행한 뒤, 이어지는 질문에서 그 계정 추천을 멈추는 Instagram 자체 옵션을 고릅니다.
+# context: Reels > the row Don't suggest in the reel menu adds above Not interested in the menu a reel's three dots open (#1077); Instagram shows Don't suggest posts from followed by the account's name in the sheet after Not interested, so use Instagram's own words for that option
+Don't suggest posts from this account	이 계정의 게시물 추천 안 함

@@ -2110,6 +2110,12 @@ shared-call Lapp/hushgram/extension/instagram/download/ReelDownload;->withhold(I
 once-call Lapp/hushgram/extension/instagram/download/ReelDownload;->save(Ljava/lang/Object;Ljava/lang/Object;Landroid/app/Activity;)Z in instance (Lcom/instagram/feed/media/mediaoption/MediaOption$Option;)V holding android_purge_26_q3_ClipsOrganicMoreOptionsHelper_handleEditingTools
 once-call Lapp/hushgram/extension/instagram/download/ReelDownload;->ours(Ljava/lang/Object;)Z in instance (Lcom/instagram/feed/media/mediaoption/MediaOption$Option;)V holding android_purge_26_q3_ClipsOrganicMoreOptionsHelper_handleEditingTools
 once-call Lapp/hushgram/extension/instagram/download/ReelDownload;->rows(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z in instance (Landroid/content/Context;Lcom/instagram/feed/media/mediaoption/MediaOption$Option;LX/*;LX/*;Ljava/lang/Integer;Ljava/lang/String;)V holding not_interested
+# Don't suggest in the reel menu (#1077): the same handler asks asked() first, the same adder hands
+# Not interested to row() first, and the static builder of the sheet after Not interested (0SrA.A01
+# on 457) asks pick() once, right after the sheet gets its pick handler.
+once-call Lapp/hushgram/extension/instagram/download/ReelDontSuggest;->asked(Ljava/lang/Object;)Z in instance (Lcom/instagram/feed/media/mediaoption/MediaOption$Option;)V holding android_purge_26_q3_ClipsOrganicMoreOptionsHelper_handleEditingTools
+once-call Lapp/hushgram/extension/instagram/download/ReelDontSuggest;->row(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V in instance (Landroid/content/Context;Lcom/instagram/feed/media/mediaoption/MediaOption$Option;LX/*;LX/*;Ljava/lang/Integer;Ljava/lang/String;)V holding not_interested
+once-call Lapp/hushgram/extension/instagram/download/ReelDontSuggest;->pick(Ljava/lang/Object;Ljava/lang/Object;)Z pooled holding android_purge_26_q3_ClipsFollowUpBottomSheetManager_getClipsFollowUpOptions dislike_author
 # The reduced reel menu, a short list of options that never had Download, hands its list to addTo()
 # where it returns. It returns once on 449, so one call, and addTo() is called nowhere else. 457 made
 # the list static, taking a part of the post's tree, the sheet's state and the helper (0Ckr.A06).

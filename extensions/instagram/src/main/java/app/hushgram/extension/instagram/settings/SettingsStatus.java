@@ -226,6 +226,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by Download any reel when the sheet that follows a reel's Not interested was found too. */
+    public static boolean reelDontSuggest() {
+        return false;
+    }
+
     public static boolean recentSearches() {
         return false;
     }

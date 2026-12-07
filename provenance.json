@@ -447,6 +447,8 @@
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/download/ReelBlockButtonTest.java",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/download/ReelInterestedButton.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/download/ReelInterestedButtonTest.java",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/download/ReelDontSuggest.java",
+        "extensions/instagram/src/test/java/app/hushgram/extension/instagram/download/ReelDontSuggestTest.java",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/download/ReelSoundButton.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/download/ReelSoundButtonTest.java",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/download/ReelTextButton.java",

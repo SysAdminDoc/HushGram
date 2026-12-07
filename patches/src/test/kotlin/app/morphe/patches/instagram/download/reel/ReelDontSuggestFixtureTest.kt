@@ -1,0 +1,239 @@
+/*
+ * Copyright 2026 HushGram contributors
+ * https://github.com/SysAdminDoc/HushGram
+ */
+package app.morphe.patches.instagram.download.reel
+
+import app.morphe.ExtensionDex
+import app.morphe.Fixtures
+import app.morphe.PatchContexts
+import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patches.instagram.FixtureDex
+import app.morphe.patches.instagram.misc.extension.SETTINGS_STATUS
+import app.morphe.patches.shared.compat.AppCompatibilities
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
+import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Don't suggest in the reel menu (#1077) on every build of the declared version: the reel menu's
+ * adder hands Not interested to the row hook first, the handler turns a tap on our row into Not
+ * interested, the builder of the sheet after Not interested asks the pick hook right after the sheet
+ * gets its pick handler and skips the call that shows the sheet when it answers, and the stubs call
+ * the dict's getter of its answers, an answer's id and the pick handler.
+ */
+class ReelDontSuggestFixtureTest {
+    @Test
+    fun theHooksAndStubsAreInTheExtension() {
+        val declared = ExtensionDex.classDef(REEL_DONT_SUGGEST).methods
+            .filter { AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags) }
+            .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }.toSet()
+        val needed = listOf(DONT_SUGGEST_ROW, DONT_SUGGEST_ASKED, DONT_SUGGEST_PICK).map { it.substringAfter("->") } +
+            DONT_SUGGEST_STUBS.map { (name, shape) -> "$name$shape" }
+        for (shape in needed) assertTrue("$REEL_DONT_SUGGEST has no public static $shape: $declared", shape in declared)
+    }
+
+    @Test
+    fun eachDeclaredBuildAnswersTheSheetAfterNotInterested() {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
+                answers(slice(bundle), bundle.name)
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    /** The same in the other builds of each declared version, which Redex compiled on their own. */
+    @Test
+    fun eachOtherBuildAnswersTheSheetToo() {
+        val builds = Fixtures.otherBuilds()
+        for (apk in builds) answers(slice(apk), apk.parentFile.name)
+        assertEquals("other builds of ${Fixtures.VERSION}", Fixtures.OTHER_BUILDS, builds.size)
+    }
+
+    @Test
+    fun noExtensionFailsTheFind() {
+        val failure = assertThrows(PatchException::class.java) {
+            PatchContexts.of(DECLARED.filter { it.type != REEL_DONT_SUGGEST }).findDontSuggestSites()
+        }
+        assertTrue(failure.message!!, failure.message!!.contains("the extension has no $REEL_DONT_SUGGEST"))
+    }
+
+    /**
+     * A build whose sheet after Not interested moved goes in without the row: nothing is written in
+     * the menu, the stubs stay empty, and the switch isn't offered.
+     */
+    @Test
+    fun aBuildWithoutTheSheetGoesInWithoutTheRow() {
+        val sheets = DECLARED.filter { holder -> holder.methods.any { it.code().any { i -> i.referenceText() == FOLLOW_UP_ID } } }
+            .map { it.type }.toSet()
+        assertTrue("the slice holds the sheet", sheets.isNotEmpty())
+        val classes = DECLARED.filter { it.type !in sheets }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findFollowUpSheet() }
+        assertTrue(failure.message!!, failure.message!!.contains("found 0"))
+
+        val context = PatchContexts.of(classes)
+        context.addDontSuggestWhereItFits()
+        for (holder in classes.filter { it.type != REEL_DONT_SUGGEST }) {
+            val written = context.mutableClassDefBy(holder.type).methods
+                .filter { m -> m.code().any { it.referenceText()?.startsWith(REEL_DONT_SUGGEST) == true } }
+            assertTrue("${holder.type}: nothing is written", written.isEmpty())
+        }
+        for (name in DONT_SUGGEST_STUBS.keys) {
+            val stub = context.mutableClassDefBy(REEL_DONT_SUGGEST).methods.single { it.name == name }
+            assertTrue("$name stays as built", stub.code().none { it.opcode == Opcode.INVOKE_INTERFACE })
+        }
+        assertEquals("the switch isn't offered", 0, statusAnswer(context))
+    }
+
+    /** Finds and writes one build, then reads back the three hooks, their jumps and the stubs. */
+    private fun answers(classes: List<ClassDef>, label: String) {
+        val context = PatchContexts.of(classes)
+        val sites = context.findDontSuggestSites()
+        val found = sites.sheet
+        val what = "$label ${found.method.definingClass}->${found.method.name}"
+        val stock = found.method.code()
+        val put = stock[found.put]
+        val listenerType = ((put as ReferenceInstruction).reference as FieldReference).type
+        assertEquals("$what: the pick handler is the put one's", listenerType, found.handler.substringBefore("->"))
+        assertTrue("$what: taking the dict and an answer", found.handler.endsWith("($DEMOTION_DICT$FOLLOW_UP_OPTION)V"))
+        assertEquals("$what: the listener is the one put", (put as TwoRegisterInstruction).registerA, found.listener)
+        assertTrue("$what: the dict's getter of its answers", found.options.startsWith("$DEMOTION_DICT->") && found.options.endsWith("()Ljava/util/List;"))
+        val show = stock[found.show] as FiveRegisterInstruction
+        assertEquals("$what: the show takes the sheet", put.registerB, show.registerD)
+        val handlerStock = sites.handler.code()
+        val adderStock = sites.adder.code()
+
+        context.addDontSuggestWhereItFits()
+        assertEquals("$what: the switch is offered", 1, statusAnswer(context))
+
+        // The sheet: right after the put, the pick hook with the handler and the dict, and a skip past the show.
+        val sheet = context.mutable(found.method)
+        val all = sheet.implementation!!.instructions.toList()
+        val asks = all.indices.filter { all[it].referenceText() == DONT_SUGGEST_PICK }
+        assertEquals("$what: one pick", 1, asks.size)
+        val at = asks.single()
+        assertEquals("$what: right after the put", put.referenceText(), all[at - 1].referenceText())
+        val call = all[at] as FiveRegisterInstruction
+        assertEquals("$what: a plain call", Opcode.INVOKE_STATIC, all[at].opcode)
+        assertEquals("$what: with the handler and the dict", listOf(found.listener, found.dict), listOf(call.registerC, call.registerD))
+        assertEquals("$what: two registers", 2, call.registerCount)
+        assertEquals("$what: the answer", Opcode.MOVE_RESULT, all[at + 1].opcode)
+        assertEquals("$what: into the scratch", found.scratch, (all[at + 1] as OneRegisterInstruction).registerA)
+        assertEquals("$what: a skip when it answered", Opcode.IF_NEZ, all[at + 2].opcode)
+        assertEquals("$what: on the scratch", found.scratch, (all[at + 2] as OneRegisterInstruction).registerA)
+        val landing = (all[at + 2] as BuilderOffsetInstruction).target.location.index
+        assertEquals("$what: the skip lands right after the show", stock[found.show].referenceText(), all[landing - 1].referenceText())
+        assertEquals("$what: on what followed the show", stock[found.show + 1].opcode, all[landing].opcode)
+        assertEquals("$what: Instagram's own code is kept",
+            stock.filter { it.opcode != Opcode.NOP }.map { it.opcode.kind() },
+            all.filterIndexed { i, _ -> i !in at..at + 2 }.filter { it.opcode != Opcode.NOP }.map { it.opcode.kind() })
+
+        // The handler: our row runs on as Not interested.
+        val menu = context.mutable(sites.handler)
+        val handler = menu.implementation!!.instructions.toList()
+        val option = menu.implementation!!.registerCount - 1
+        assertEquals("$what: the option first", listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ,
+            Opcode.SGET_OBJECT, Opcode.MOVE_OBJECT_FROM16), handler.take(6).map { it.opcode })
+        assertEquals("$what: from the option's register", option, (handler[0] as TwoRegisterInstruction).registerB)
+        assertEquals("$what: asked", DONT_SUGGEST_ASKED, handler[1].referenceText())
+        assertEquals("$what: Not interested", "$OPTION->$SEE_FEWER:$OPTION", handler[4].referenceText())
+        assertEquals("$what: into the option's register", option, (handler[5] as OneRegisterInstruction).registerA)
+        assertEquals("$what: any other option goes on as it came", 6, (handler[3] as BuilderOffsetInstruction).target.location.index)
+        assertEquals("$what: to the handler's own code", handlerStock.first().opcode, handler[6].opcode)
+        assertEquals("$what: kept", handlerStock.size + 6, handler.size)
+
+        // The adder: Not interested gets our row first.
+        val rows = context.mutable(sites.adder)
+        val adder = rows.implementation!!.instructions.toList()
+        val registers = rows.implementation!!.registerCount
+        val self = registers - 7
+        assertEquals("$what: the row first", listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.SGET_OBJECT, Opcode.IF_NE,
+            Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_FROM16,
+            Opcode.INVOKE_STATIC_RANGE), adder.take(8).map { it.opcode })
+        assertEquals("$what: the option", self + 2, (adder[0] as TwoRegisterInstruction).registerB)
+        assertEquals("$what: against Not interested", "$OPTION->$SEE_FEWER:$OPTION", adder[1].referenceText())
+        assertEquals("$what: the menu, the context, the sheet and the row's state",
+            listOf(self, self + 1, self + 3, self + 4), (3..6).map { (adder[it] as TwoRegisterInstruction).registerB })
+        assertEquals("$what: in order", listOf(0, 1, 2, 3), (3..6).map { (adder[it] as OneRegisterInstruction).registerA })
+        assertEquals("$what: to row()", DONT_SUGGEST_ROW, adder[7].referenceText())
+        assertEquals("$what: as a range", listOf(0, 4), (adder[7] as RegisterRangeInstruction).let { listOf(it.startRegister, it.registerCount) })
+        assertEquals("$what: then the adder's own code", 8, (adder[2] as BuilderOffsetInstruction).target.location.index)
+        assertEquals("$what: kept", adderStock.size + 8, adder.size)
+        assertEquals("$what: kept from there", adderStock.first().opcode, adder[8].opcode)
+
+        // The stubs.
+        val stubs = context.mutableClassDefBy(REEL_DONT_SUGGEST).methods
+        fun body(name: String) = stubs.single { it.name == name }.code()
+        val options = body("followUpOptions")
+        assertEquals("$label followUpOptions", listOf(Opcode.CHECK_CAST, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT), options.map { it.opcode })
+        assertEquals("$label followUpOptions casts to the dict", DEMOTION_DICT, options[0].referenceText())
+        assertEquals("$label followUpOptions asks the getter", found.options, options[1].referenceText())
+        val id = body("followUpId")
+        assertEquals("$label followUpId", listOf(Opcode.CHECK_CAST, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT), id.map { it.opcode })
+        assertEquals("$label followUpId casts to an answer", FOLLOW_UP_OPTION, id[0].referenceText())
+        assertEquals("$label followUpId asks its id", FOLLOW_UP_ID, id[1].referenceText())
+        val choose = body("followUpChoose")
+        assertEquals("$label followUpChoose", listOf(Opcode.CHECK_CAST, Opcode.CHECK_CAST, Opcode.CHECK_CAST, Opcode.INVOKE_INTERFACE, Opcode.RETURN_VOID), choose.map { it.opcode })
+        assertEquals("$label followUpChoose casts", listOf(listenerType, DEMOTION_DICT, FOLLOW_UP_OPTION), choose.take(3).map { it.referenceText() })
+        assertEquals("$label followUpChoose calls the pick handler", found.handler, choose[3].referenceText())
+    }
+
+    /** What SettingsStatus.reelDontSuggest() answers: 1 once the patch turned it on, else 0. */
+    private fun statusAnswer(context: BytecodePatchContext): Int {
+        val code = context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == REEL_DONT_SUGGEST_STATUS }.code()
+        return (code.first { it is NarrowLiteralInstruction } as NarrowLiteralInstruction).narrowLiteral
+    }
+
+    /**
+     * The classes loading the sheet's marker, the types its fields put take, the reel menu's helper,
+     * the menu's options, their string pools, and the extension's ReelDontSuggest and SettingsStatus.
+     */
+    private fun slice(bundle: File): List<ClassDef> {
+        val sheets = FixtureDex.classesLoading(bundle, FOLLOW_UP_MARKER)
+        assertTrue("${bundle.name}: a class loading $FOLLOW_UP_MARKER", sheets.isNotEmpty())
+        val menu = anchoredClasses(bundle, EDITING_TOOLS_QUERY)
+        val have = (sheets + menu).map { it.type }.toSet()
+        val listeners = sheets.flatMap { it.methods }.flatMap { it.code() }.filter { it.opcode == Opcode.IPUT_OBJECT }
+            .map { ((it as ReferenceInstruction).reference as FieldReference).type }.filter { it.startsWith("L") }.toSet()
+        val more = FixtureDex.classes(bundle, listeners + OPTION - have).values
+        return FixtureDex.withStringPools(bundle, (sheets + menu + more).distinctBy { it.type }).distinctBy { it.type } +
+            ExtensionDex.classDef(REEL_DONT_SUGGEST) + ExtensionDex.classDef(SETTINGS_STATUS)
+    }
+
+    private fun BytecodePatchContext.mutable(method: Method) = mutableClassDefBy(method.definingClass).methods.single {
+        it.name == method.name && it.returnType == method.returnType &&
+            it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString)
+    }
+
+    private fun Method.code(): List<Instruction> = implementation?.instructions?.toList() ?: emptyList()
+    private fun Instruction.referenceText(): String? = (this as? ReferenceInstruction)?.reference?.toString()
+    private fun Opcode.kind(): Opcode = if (this == Opcode.GOTO_16 || this == Opcode.GOTO_32) Opcode.GOTO else this
+
+    private companion object {
+        /** The declared bundle's slice, read once for the tests that only need one build. */
+        val DECLARED: List<ClassDef> by lazy {
+            val bundle = Fixtures.files { it.extension == "apks" && it.name.contains("-${Fixtures.VERSION}-") }.first()
+            ReelDontSuggestFixtureTest().slice(bundle)
+        }
+    }
+}

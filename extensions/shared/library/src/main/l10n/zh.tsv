@@ -3854,3 +3854,9 @@ Replay button at the end	结束时显示重播按钮
 A feed video or reel that stopped at its last frame shows a round replay button over its middle. Tap it to watch again from the start.	停在最后一帧的动态视频或 Reels 会在中间显示一个圆形重播按钮。点按即可从头再看一遍。
 # context: Screen reader name of the round replay button over a feed video or reel that stopped at its end; tapping it plays the video again from the start (#1071)
 Replay	重播
+# context: Reels > title of the switch below Whole reel in the reel menu that adds a Don't suggest posts from this account row to the menu a reel's three dots open (#1077); use the same words as Speed in the reel menu and Whole reel in the reel menu for the reel menu
+Don't suggest in the reel menu	Reel 菜单中的不再推荐
+# context: Reels > summary of Don't suggest in the reel menu (#1077); Don't suggest posts from this account is the menu row it adds and Not interested is Instagram's own menu row, so use the same words as those rows; the questions are the sheet Instagram shows after Not interested
+Adds Don't suggest posts from this account above Not interested in the menu a reel's three dots open. A tap does Not interested, then picks Instagram's own option to stop suggesting that account in the questions that follow.	在 Reel 三个点打开的菜单中，于“不感兴趣”上方添加“不再推荐此账户的帖子”。点按后会执行“不感兴趣”，然后在随后的问题中选择 Instagram 自己的选项，停止推荐该账户。
+# context: Reels > the row Don't suggest in the reel menu adds above Not interested in the menu a reel's three dots open (#1077); Instagram shows Don't suggest posts from followed by the account's name in the sheet after Not interested, so use Instagram's own words for that option
+Don't suggest posts from this account	不再推荐此账户的帖子

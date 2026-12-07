@@ -149,7 +149,8 @@ public class ReelTapAndVolumeSettingsTest {
         String[] keys = new String[reels.getPreferenceCount()];
         for (int i = 0; i < keys.length; i++) keys[i] = reels.getPreference(i).getKey();
         assertEquals(Arrays.toString(keys), Settings.REEL_TAP_BUTTON_FIRST.key, keys[keys.length - 3]);
-        assertEquals(Arrays.toString(keys), Settings.WHOLE_REEL_IN_REEL_MENU.key, keys[keys.length - 4]);
+        assertEquals(Arrays.toString(keys), Settings.REEL_DONT_SUGGEST.key, keys[keys.length - 4]);
+        assertEquals(Arrays.toString(keys), Settings.WHOLE_REEL_IN_REEL_MENU.key, keys[keys.length - 5]);
         controller.close();
         controller = null;
         open(EnumSet.of(PatchFamily.REEL_TAP_AND_VOLUME));

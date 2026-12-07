@@ -621,6 +621,12 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.WHOLE_REEL_IN_REEL_MENU, L10n.t("Whole reel in the reel menu"),
                     L10n.t("Adds Show the whole reel to the menu a reel's three dots open. A tap fits that reel inside "
                             + "the screen until you swipe to the next one. Fill the screen there crops it again.")));
+            if (PatchFamily.reelDontSuggestInBuild()) {
+                reels.add(toggle(context, Settings.REEL_DONT_SUGGEST, L10n.t("Don't suggest in the reel menu"),
+                        L10n.t("Adds Don't suggest posts from this account above Not interested in the menu a reel's "
+                                + "three dots open. A tap does Not interested, then picks Instagram's own option to stop "
+                                + "suggesting that account in the questions that follow.")));
+            }
         }
         if (build.contains(PatchFamily.REEL_TAP_AND_VOLUME)) {
             reels.add(toggle(context, Settings.REEL_TAP_BUTTON_FIRST, L10n.t("Show the pause button first"),

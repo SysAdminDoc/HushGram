@@ -465,7 +465,8 @@ public final class ReelDownload {
      * arrow [download]; Details (the reel's or the feed post's) answers Instagram's info glyph,
      * Playback speed (the reel's or the feed post's) its 24dp timer glyph, the feed post's Block its
      * circle with a line through it, Loop this video its circling arrow and Turn off auto scroll
-     * Instagram's own auto scroll glyph, from the package the arrow
+     * Instagram's own auto scroll glyph, Don't suggest posts from this account a person with a
+     * minus, from the package the arrow
      * comes from, which on a second copy is still Instagram's own, or [download] when the build has
      * none. Called by the reel and feed option bridges the patches write. Never throws.
      */
@@ -479,6 +480,7 @@ public final class ReelDownload {
         if (FeedPostRows.BLOCK_OPTION.equals(name)) return ReelBlockButton.ICON_NAMES;
         if (AUTO_SCROLL_OPTION.equals(name)) return AUTO_SCROLL_ICONS;
         if (WHOLE_OPTION.equals(name)) return WHOLE_ICONS;
+        if (ReelDontSuggest.OPTION.equals(name)) return ReelDontSuggest.ICON_NAMES;
         return LOOP_OPTION.equals(name) ? LOOP_ICONS : DETAILS_ICONS;
     }
 
@@ -486,7 +488,7 @@ public final class ReelDownload {
         try {
             boolean own = DETAILS_OPTION.equals(name) || PostInfo.OPTION.equals(name) || SPEED_OPTION.equals(name)
                     || LOOP_OPTION.equals(name) || AUTO_SCROLL_OPTION.equals(name) || FeedPostRows.SPEED_OPTION.equals(name)
-                    || WHOLE_OPTION.equals(name)
+                    || WHOLE_OPTION.equals(name) || ReelDontSuggest.OPTION.equals(name)
                     || FeedPostRows.BLOCK_OPTION.equals(name);
             if (!own || download == 0 || context == null) return download;
             Resources resources = context.getResources();

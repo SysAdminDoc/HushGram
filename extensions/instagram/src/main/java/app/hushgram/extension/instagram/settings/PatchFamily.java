@@ -748,6 +748,23 @@ public enum PatchFamily {
         return STOP_LOOPING.inBuild() && SettingsStatus.replayButton();
     }
 
+    /** Whether a test says this build can put Don't suggest in the reel menu, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean reelDontSuggestForTests;
+
+    /**
+     * Whether this build can put Don't suggest posts from this account in a reel's menu (#1077).
+     * Download any reel goes in without it when the sheet that follows Not interested has moved, so
+     * the switch isn't offered then.
+     */
+    public static boolean reelDontSuggestInBuild() {
+        Boolean forced = reelDontSuggestForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(REEL_DOWNLOAD);
+        return REEL_DOWNLOAD.inBuild() && SettingsStatus.reelDontSuggest();
+    }
+
     /** Whether a test says this build can offer Interested everywhere, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean interestedEverywhereForTests;
@@ -1051,6 +1068,9 @@ public enum PatchFamily {
                 }
                 if (family == STOP_LOOPING && !replayButtonInBuild()) {
                     lines.add("  Replay button at the end: not in this build (the player's end callback or its view didn't match)");
+                }
+                if (family == REEL_DOWNLOAD && !reelDontSuggestInBuild()) {
+                    lines.add("  Don't suggest in the reel menu: not in this build (the sheet after Not interested didn't match)");
                 }
                 if (family == ALL_RECENT_SEARCHES && !searchRecentStoriesInBuild()) {
                     lines.add("  Hide Recent stories in Search: not in this build (the Recent group's row-of-circles flag didn't match)");
