@@ -80,6 +80,20 @@ class AskBeforeFollowHookTest {
             load(classDef.fields.map { it.type }.toSet())
             at = classDef.superclass
         }
+        // The Follow button's tap listener (#1069): the onClick calling the helper's static tap, which runs the action.
+        val action = "$helperType->${stock.name}(${parameters.joinToString("")})V"
+        val tapStock = helper.methods.single { method ->
+            val types = method.parameterTypes.map(Any::toString)
+            AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && types.size == 4 && types[1] == USER_SESSION &&
+                types[2] == helperType && types[3] == user && method.implementation!!.instructions.any { it.calls(action) }
+        }
+        val tapReference = "$helperType->${tapStock.name}(${tapStock.parameterTypes.joinToString("")})V"
+        val listenerTypes = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == helperType } }) { method ->
+            method.name == "onClick" && method.implementation?.instructions?.any { it.calls(tapReference) } == true
+        }.map { it.definingClass }.toSet()
+        assertEquals("$label: one listener reaches the static tap", 1, listenerTypes.size)
+        load(listenerTypes)
+        val listenerStock = have.getValue(listenerTypes.single()).methods.single { it.name == "onClick" }
         val pooled = FixtureDex.withStringPools(bundle, statuses.mapNotNull { have[it] })
         val context = PatchContexts.of((have.values + pooled).distinctBy { it.type } + ExtensionDex.classDef(FOLLOW_CONFIRM))
 
@@ -89,7 +103,10 @@ class AskBeforeFollowHookTest {
         })
         val found = context.findFollowButton()
         assertEquals(label, stock.name, found.action.name)
+        val tap = context.findFollowTap(found)
+        assertEquals(label, listenerTypes.single(), tap.listener)
         askBeforeFollow(found)
+        askBeforeFollowTap(tap)
 
         val code = found.action.implementation!!.instructions.toList()
         assertTrue("$label: hold first", code[0].calls(HOLD_FOLLOW))
@@ -115,6 +132,26 @@ class AskBeforeFollowHookTest {
         assertEquals(label, List(9) { Opcode.CHECK_CAST } + listOf(Opcode.INVOKE_VIRTUAL_RANGE, Opcode.RETURN_VOID), again.take(11).map { it.opcode })
         assertEquals("$label: the stub calls the action again", "$helperType->${stock.name}(${parameters.joinToString("")})V", again[9].referenced())
         assertEquals(label, 10, (again[9] as RegisterRangeInstruction).registerCount)
+
+        // The listener asks first, with itself and the view, and returns while the tap is held.
+        val click = tap.onClick.implementation!!.instructions.toList()
+        assertTrue("$label: the listener asks first", click[0].calls(HOLD_FOLLOW_TAP))
+        val holdTap = click[0] as RegisterRangeInstruction
+        assertEquals("$label: with the listener and the view", 2, holdTap.registerCount)
+        assertEquals("$label: its two parameters", listenerStock.implementation!!.registerCount - 2, holdTap.startRegister)
+        assertEquals(label, listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID), click.subList(1, 4).map { it.opcode })
+        assertEquals(label, 0, (click[1] as OneRegisterInstruction).registerA)
+        assertEquals(label, 0, (click[2] as OneRegisterInstruction).registerA)
+        assertEquals("$label: Instagram's own click follows", listenerStock.implementation!!.instructions.first().opcode, click[4].opcode)
+        assertEquals("$label: once", 1, click.count { it.calls(HOLD_FOLLOW_TAP) })
+        assertTrue("$label: the static tap is still called", click.any { it.calls(tapReference) })
+        for ((name, field) in listOf(TAP_HELPER_STUB to tap.helper, TAP_SESSION_STUB to tap.session, TAP_USER_STUB to tap.user)) {
+            assertEquals("$label: $name reads the listener", "${tap.listener}->${field.name}:${field.type}", context.stub(name)[1].referenced())
+        }
+        assertEquals("$label: the helper", helperType, tap.helper.type)
+        assertEquals("$label: the user", user, tap.user.type)
+        val tapAgain = context.stub(TAP_AGAIN_STUB)
+        assertEquals("$label: the stub clicks again", "${tap.listener}->onClick(Landroid/view/View;)V", tapAgain[2].referenced())
 
         println("$label: $helperType->${stock.name} holds; status ${found.status.name}, button ${found.button.name}:${found.button.type}, " +
             "username ${found.tree.definingClass}->${found.tree.name} ${found.stringGetter.definingClass}->${found.stringGetter.name}")

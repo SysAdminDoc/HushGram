@@ -16,6 +16,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.feed.confirm.publicStatic
 import app.morphe.patches.instagram.feed.confirm.staticStub
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -46,6 +47,16 @@ internal const val VIEW_OF_STUB = "viewOf"
 internal const val STATUS_OF_STUB = "statusOf"
 internal const val USERNAME_OF_STUB = "usernameOf"
 internal const val FOLLOW_AGAIN_STUB = "followAgain"
+
+internal const val HOLD_FOLLOW_TAP = "$FOLLOW_CONFIRM->holdTap(Ljava/lang/Object;Ljava/lang/Object;)Z"
+
+/** The stubs for the Follow button's own tap listener: what it holds, and the tap again. */
+internal const val TAP_HELPER_STUB = "tapHelperOf"
+internal const val TAP_SESSION_STUB = "tapSessionOf"
+internal const val TAP_USER_STUB = "tapUserOf"
+internal const val TAP_AGAIN_STUB = "tapAgain"
+
+private const val VIEW_CLICK = "Landroid/view/View\$OnClickListener;"
 
 /** Kept by name in every build: the Follow button every profile header and list row draws. */
 internal const val FOLLOW_BUTTON_BASE = "Lcom/instagram/user/follow/FollowButtonBase;"
@@ -86,7 +97,10 @@ val askBeforeFollowPatch = bytecodePatch(
 
     execute {
         requireStatusMethod("askBeforeFollow")
-        askBeforeFollow(findFollowButton())
+        val button = findFollowButton()
+        val tap = findFollowTap(button)
+        askBeforeFollow(button)
+        askBeforeFollowTap(tap)
         skipFollowReview(findReviewSheet())
         enableStatus("askBeforeFollow")
     }
@@ -315,6 +329,131 @@ internal fun askBeforeFollow(found: FollowButtonTargets) {
             return-void
         """,
         ExternalLabel("instagram", action.getInstruction(0)),
+    )
+}
+
+/**
+ * The Follow button's own tap listener (#1069), the helper, session and user fields it holds, and the
+ * extension's stubs for it.
+ */
+internal class FollowTapTargets(
+    val listener: String,
+    val onClick: MutableMethod,
+    val helper: Field,
+    val session: Field,
+    val user: Field,
+    val tapHelperOf: MutableMethod,
+    val tapSessionOf: MutableMethod,
+    val tapUserOf: MutableMethod,
+    val tapAgain: MutableMethod,
+)
+
+/**
+ * The listener the Follow button hands its taps to. It reaches the tap action through the helper's
+ * one static tap, a void taking (object, session, helper, user) that calls the action, and the
+ * listener is the one View.OnClickListener whose onClick calls that static tap. On reels, onClick
+ * runs the Follow chip's own callbacks before that call, so the question goes first thing there.
+ * The listener holds the helper, the session and the user, one field each.
+ */
+internal fun BytecodePatchContext.findFollowTap(button: FollowButtonTargets): FollowTapTargets {
+    val helperType = button.helper.type
+    val action = button.action
+    val actionParameters = action.parameterTypes.map(Any::toString)
+    val user = actionParameters[6]
+    fun Method.calls(owner: String, name: String, parameters: List<String>) = implementation?.instructions?.any { instruction ->
+        val called = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        called != null && called.definingClass == owner && called.name == name && called.parameterTypes.map(Any::toString) == parameters
+    } == true
+
+    val taps = button.helper.methods.filter { method ->
+        val types = method.parameterTypes.map(Any::toString)
+        isStatic(method.accessFlags) && method.returnType == "V" && types.size == 4 && types[1] == USER_SESSION &&
+            types[2] == helperType && types[3] == user && method.calls(helperType, action.name, actionParameters)
+    }
+    val tap = taps.singleOrNull()
+        ?: refuse("expected one static tap in $helperType taking (object, session, helper, user) that runs ${action.name}, found ${taps.size}")
+    val tapParameters = tap.parameterTypes.map(Any::toString)
+    val listeners = classesCalling(helperType, tap.name).filter { owner ->
+        VIEW_CLICK in owner.interfaces && owner.methods.any { method ->
+            method.name == "onClick" && method.returnType == "V" && method.parameterTypes.map(Any::toString) == listOf(VIEW) &&
+                method.calls(helperType, tap.name, tapParameters)
+        }
+    }
+    val listener = listeners.singleOrNull()
+        ?: refuse("expected one View.OnClickListener calling $helperType->${tap.name}, found ${listeners.size}")
+    val where = "${listener.type}->onClick"
+    if (!isPublic(listener.accessFlags)) refuse("the Follow button's tap listener ${listener.type} isn't public")
+    fun held(type: String): Field {
+        val fields = listener.fields.filter { !isStatic(it.accessFlags) && it.type == type }
+        val field = fields.singleOrNull() ?: refuse("expected one $type field in ${listener.type}, found ${fields.size}")
+        if (!isPublic(field.accessFlags)) refuse("${listener.type}->${field.name} isn't public")
+        return field
+    }
+    val helperField = held(helperType)
+    val sessionField = held(USER_SESSION)
+    val userField = held(user)
+
+    val onClick = mutableClassDefBy(listener.type).methods.single {
+        it.name == "onClick" && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(VIEW)
+    }
+    if (onClick.localRegisterCount() < 1) refuse("$where has no local for the answer")
+    if (0 in onClick.jumpTargets()) refuse("a jump or exception handler enters $where at its first instruction")
+
+    val extension = classDefByOrNull(FOLLOW_CONFIRM) ?: refuse("the extension has no $FOLLOW_CONFIRM")
+    extension.publicStatic(HOLD_FOLLOW_TAP) ?: refuse("the extension has no public static $HOLD_FOLLOW_TAP")
+    val stubs = mutableClassDefBy(FOLLOW_CONFIRM)
+    fun reader(name: String) = stubs.staticStub(name, listOf(OBJECT), OBJECT, 1)
+        ?: refuse("$FOLLOW_CONFIRM has no static Object $name(Object)")
+    return FollowTapTargets(
+        listener = listener.type,
+        onClick = onClick,
+        helper = helperField,
+        session = sessionField,
+        user = userField,
+        tapHelperOf = reader(TAP_HELPER_STUB),
+        tapSessionOf = reader(TAP_SESSION_STUB),
+        tapUserOf = reader(TAP_USER_STUB),
+        tapAgain = stubs.staticStub(TAP_AGAIN_STUB, listOf(OBJECT, OBJECT), "V", 2)
+            ?: refuse("$FOLLOW_CONFIRM has no static void $TAP_AGAIN_STUB(Object, Object)"),
+    )
+}
+
+/**
+ * Fills the listener's stubs (its helper, session and user, and onClick again), then asks the
+ * extension first thing in onClick with the listener and the view. A yes returns before the chip's
+ * callbacks, the logging or the tap action run. The listener and the view are the last two registers,
+ * past v15 in Instagram's onClick, so the call takes the range form.
+ */
+internal fun askBeforeFollowTap(found: FollowTapTargets) {
+    val listener = found.listener
+    for ((stub, field) in listOf(found.tapHelperOf to found.helper, found.tapSessionOf to found.session, found.tapUserOf to found.user)) {
+        stub.addInstructions(
+            0,
+            """
+                check-cast p0, $listener
+                iget-object p0, p0, $listener->${field.name}:${field.type}
+                return-object p0
+            """,
+        )
+    }
+    found.tapAgain.addInstructions(
+        0,
+        """
+            check-cast p0, $listener
+            check-cast p1, $VIEW
+            invoke-virtual { p0, p1 }, $listener->onClick($VIEW)V
+            return-void
+        """,
+    )
+    found.onClick.addInstructionsWithLabels(
+        0,
+        """
+            invoke-static/range { p0 .. p1 }, $HOLD_FOLLOW_TAP
+            move-result v0
+            if-eqz v0, :instagram
+            return-void
+        """,
+        ExternalLabel("instagram", found.onClick.getInstruction(0)),
     )
 }
 

@@ -4550,6 +4550,13 @@ once-call Lapp/hushgram/extension/instagram/feed/RefreshConfirm;->retap(Ljava/la
 # where it lands on each declared build.
 start-call Lapp/hushgram/extension/instagram/profile/FollowConfirm;->hold(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;)Z in instance (LX/*;Lcom/instagram/common/session/UserSession;Lcom/instagram/feed/media/Media;LX/*;Lcom/instagram/search/common/analytics/SearchContext;LX/*;LX/*;Ljava/lang/Double;Ljava/lang/String;)V holding Landroid/view/View;->isAttachedToWindow()Z
 once-call Lapp/hushgram/extension/instagram/profile/FollowConfirm;->hold(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;)Z in instance (LX/*;Lcom/instagram/common/session/UserSession;Lcom/instagram/feed/media/Media;LX/*;Lcom/instagram/search/common/analytics/SearchContext;LX/*;LX/*;Ljava/lang/Double;Ljava/lang/String;)V holding Landroid/view/View;->isAttachedToWindow()Z
+# The same patch hands FollowConfirm.holdTap the Follow button's tap listener and the tapped view first
+# thing in its onClick (05tG on 457's 386314341, the one View.OnClickListener calling the helper's
+# static tap), before a reel's Follow chip hears about the tap (#1069). Left out, Cancel on a reel's
+# Follow leaves the chip's next tap dead; twice or elsewhere, it isn't the guard the patch wrote.
+# AskBeforeFollowHookTest checks where it lands on each declared build.
+start-call Lapp/hushgram/extension/instagram/profile/FollowConfirm;->holdTap(Ljava/lang/Object;Ljava/lang/Object;)Z in instance (Landroid/view/View;)V pooled holding instagram_comment_tap_on_caption_follow_button clips_remix_follow
+once-call Lapp/hushgram/extension/instagram/profile/FollowConfirm;->holdTap(Ljava/lang/Object;Ljava/lang/Object;)Z in instance (Landroid/view/View;)V pooled holding instagram_comment_tap_on_caption_follow_button clips_remix_follow
 # Its "Follow without the review sheet" switch (#867) hands FollowReview.skip the Follow listener
 # first thing in the "Review this account before following" sheet's builder (0BXc.A08 on 457), the
 # one static (Context, listener, listener, session, object, object) void, which reads the account's

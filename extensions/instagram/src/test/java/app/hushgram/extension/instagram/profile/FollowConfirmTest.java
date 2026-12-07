@@ -159,6 +159,79 @@ public class FollowConfirmTest {
         assertEquals(0, follows);
     }
 
+    /**
+     * A reel's Follow chip as the patched app runs it (#1069). Its tap listener asks first (the tap hook), then tells
+     * the chip about the tap, and the chip takes no other tap until the follow is through. Only then does it reach the
+     * tap method, which asks too (the tap method's hook). Follow hands the listener the tap again.
+     */
+    private final class ReelChip {
+        final AtomicReference<Object> status = new AtomicReference<>(Status.FOLLOWSTATUSNOTFOLLOWING);
+        boolean waiting;
+        int asked;
+
+        void tap() {
+            if (FollowConfirm.hold(() -> activity, status::get, () -> "someone", this::tap)) {
+                asked++;
+                return;
+            }
+            if (waiting) return;
+            waiting = true;
+            assertFalse("the tap method never asks after the listener did",
+                    FollowConfirm.hold(() -> activity, status::get, () -> "someone", () -> fail("asked in the tap method")));
+            follows++;
+            status.set(Status.FOLLOWSTATUSFOLLOWING);
+            waiting = false;
+        }
+
+        AlertDialog question() {
+            AlertDialog question = shown();
+            ShadowDialog.reset();
+            return question;
+        }
+    }
+
+    /** #1069: on a reel, Cancel leaves the Follow chip taking taps, and every tap asks again. */
+    @Test public void aReelsFollowAsksAgainAfterCancel() {
+        Settings.ASK_BEFORE_FOLLOW.save(true);
+        ReelChip chip = new ReelChip();
+        chip.tap();
+        tap(chip.question(), AlertDialog.BUTTON_NEGATIVE);
+        assertFalse("Cancel leaves the chip as it was", chip.waiting);
+        chip.tap();
+        assertEquals("the next tap asks again", 2, chip.asked);
+        tap(chip.question(), AlertDialog.BUTTON_NEGATIVE);
+        chip.tap();
+        assertEquals(3, chip.asked);
+        tap(chip.question(), AlertDialog.BUTTON_POSITIVE);
+        assertEquals("Follow follows once, through both hooks unasked", 1, follows);
+        assertEquals(Status.FOLLOWSTATUSFOLLOWING, chip.status.get());
+    }
+
+    /** #1069: Follow, then unfollow, then Cancel, and the next tap on the chip still asks. */
+    @Test public void aReelsFollowAsksAgainAfterAnUnfollowAndCancel() {
+        Settings.ASK_BEFORE_FOLLOW.save(true);
+        ReelChip chip = new ReelChip();
+        chip.tap();
+        tap(chip.question(), AlertDialog.BUTTON_POSITIVE);
+        assertEquals(1, follows);
+        chip.status.set(Status.FOLLOWSTATUSNOTFOLLOWING);
+
+        chip.tap();
+        assertEquals(2, chip.asked);
+        tap(chip.question(), AlertDialog.BUTTON_NEGATIVE);
+        chip.tap();
+        assertEquals("asked again after Cancel", 3, chip.asked);
+        tap(chip.question(), AlertDialog.BUTTON_POSITIVE);
+        assertEquals(2, follows);
+    }
+
+    /** Unpatched, the tap hook has no listener to read, so the tap goes through unasked. */
+    @Test public void theTapHookWithoutThePatchLetsTheTapThrough() {
+        Settings.ASK_BEFORE_FOLLOW.save(true);
+        assertFalse(FollowConfirm.holdTap(new Object(), new android.view.View(activity)));
+        assertNull(ShadowDialog.getLatestDialog());
+    }
+
     /** No name to show asks a plain question; no screen to ask on lets the tap through. */
     @Test public void noNameAsksPlainlyAndNoScreenLetsItThrough() {
         Settings.ASK_BEFORE_FOLLOW.save(true);

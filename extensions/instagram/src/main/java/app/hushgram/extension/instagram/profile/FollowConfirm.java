@@ -31,6 +31,10 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * the patch fills. That second run goes through unasked. Cancel, Back or a tap outside leave the
  * button as it was, since the method returns before it changes anything.
  *
+ * <p>The Follow button's own tap listener asks too, first thing, through {@link #holdTap} (#1069):
+ * on reels it touches the Follow chip before the tap method runs, so the question has to come before
+ * that. Its second run passes both hooks unasked.
+ *
  * <p>Only a tap that would follow is asked about, read through {@link #statusOf} before anything
  * changes: Following and Requested go to Unfollow and to cancelling the request, which Instagram
  * asks about itself. The status is read again when Follow is tapped, so an account followed some
@@ -86,6 +90,42 @@ public final class FollowConfirm {
     /** Filled in by the patch: hands the follow button's tap method what it was handed, again. */
     static void followAgain(Object helper, Object first, Object session, Object media, Object second, Object search,
             Object third, Object user, Object position, String module) {
+    }
+
+    /** Filled in by the patch: the follow helper the Follow button's tap listener holds, or null unpatched. */
+    @Nullable
+    static Object tapHelperOf(Object listener) {
+        return null;
+    }
+
+    /** Filled in by the patch: the session the Follow button's tap listener holds, or null unpatched. */
+    @Nullable
+    static Object tapSessionOf(Object listener) {
+        return null;
+    }
+
+    /** Filled in by the patch: the account the Follow button's tap listener holds, or null unpatched. */
+    @Nullable
+    static Object tapUserOf(Object listener) {
+        return null;
+    }
+
+    /** Filled in by the patch: hands the Follow button's tap listener the tapped view again. */
+    static void tapAgain(Object listener, Object view) {
+    }
+
+    /**
+     * Injected first thing in the Follow button's own tap listener (#1069), with the listener and the
+     * tapped view. On reels that listener tells the Follow chip about the tap (it runs the chip's own
+     * callbacks) before it reaches the tap method, so a question asked only there left the chip
+     * believing it had followed, and after Cancel its next tap did nothing. Asking here holds the
+     * whole tap back, and Follow hands the listener the view again, through both hooks unasked.
+     * Never throws.
+     */
+    public static boolean holdTap(Object listener, Object view) {
+        return hold(() -> view instanceof View ? ((View) view).getContext() : screenOf(tapHelperOf(listener)),
+                () -> statusOf(tapHelperOf(listener), tapSessionOf(listener), tapUserOf(listener)),
+                () -> usernameOf(tapUserOf(listener), USERNAME), () -> tapAgain(listener, view));
     }
 
     /**
