@@ -2656,8 +2656,10 @@ public final class GlassTabBar {
             this.bar = bar;
             this.density = bar.getResources().getDisplayMetrics().density;
             this.material = material();
-            // The Material look is solid, so there's nothing for a blur to show through (#720).
-            this.blurWanted = !material && Settings.GLASS_TAB_BAR_BLUR.get() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S;
+            // The Material look is solid, so there's nothing for a blur to show through (#720). A phone whose blur
+            // draws nothing gets the frosted tint, not a see-through pill (#1083).
+            this.blurWanted = !material && Settings.GLASS_TAB_BAR_BLUR.get() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                    && BlurCheck.blurDraws();
             this.floating = Settings.GLASS_TAB_BAR_FLOAT.get();
             this.haptics = Settings.GLASS_TAB_BAR_HAPTICS.get();
             this.hapticStyle = Settings.GLASS_TAB_BAR_HAPTIC_STYLE.get();

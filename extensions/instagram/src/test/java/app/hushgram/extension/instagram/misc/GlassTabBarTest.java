@@ -238,6 +238,33 @@ public class GlassTabBarTest {
         }
     }
 
+    /**
+     * #1083: on a phone whose blur draws nothing (an S25 Ultra on Android 17), the pill takes the frosted tint it uses
+     * with the blur off rather than a see-through one, and Diagnostics counts it once. Where the blur draws, it stays on.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = 33, qualifiers = "en-rUS-w411dp-h891dp-xhdpi")
+    public void aPhoneWhoseBlurDrawsNothingGetsTheFrostedTint() {
+        GlassTabBar.animationsOnForTests = false;
+        try {
+            for (boolean draws : new boolean[]{true, false}) {
+                BlurCheck.setForTests(draws);
+                HookStatus.clear();
+                try (GlassHost host = new GlassHost(Color.BLACK, true, GlassHeight.STANDARD, false, true)) {
+                    GlassTabBar.apply(host.activity);
+                    host.layout();
+                    assertEquals("blur where it draws " + draws, draws,
+                            (boolean) ReflectionHelpers.getField(host.glass(), "blurWanted"));
+                    String report = HookStatus.report().toString();
+                    assertEquals(report, !draws, report.contains(BlurCheck.COUNT_NO_BLUR + " 1"));
+                }
+            }
+        } finally {
+            BlurCheck.setForTests(null);
+        }
+    }
+
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(sdk = 29, qualifiers = "en-rUS-w411dp-h891dp-xhdpi")
