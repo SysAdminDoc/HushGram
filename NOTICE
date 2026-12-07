@@ -57,6 +57,16 @@ Rows for strings added after that pull request are maintained here.
 https://github.com/SysAdminDoc/HushGram/pull/817
 https://github.com/hamedhani1998/HushGram
 
+Russian and Ukrainian translations
+----------------------------------
+
+MANCrimSon contributed the Russian and Ukrainian translations in PR #978.
+The tables were imported from commit
+0696b0aff2c77f91042b63c3d68ada08a895cae9, under GPL-3.0-only.
+Rows for strings added after that pull request are maintained here.
+https://github.com/SysAdminDoc/HushGram/pull/978
+https://github.com/MANCrimSon/HushGram
+
 Thai translation
 ----------------
 

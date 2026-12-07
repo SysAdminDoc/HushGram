@@ -82,8 +82,8 @@ public class SettingsLanguageSettingsTest {
             assertEquals("Settings entry", String.valueOf(entry.getTitle()));
             assertEquals("first in its category", BaseSettings.SETTINGS_LANGUAGE.key, entry.getPreference(0).getKey());
 
-            assertEquals(Arrays.asList("", "en", "ar", "de", "es", "in", "it", "ko", "pt-rbr", "th", "tr",
-                    "vi", "zh", "zh-rtw"), texts(row.getEntryValues()));
+            assertEquals(Arrays.asList("", "en", "ar", "de", "es", "in", "it", "ko", "pt-rbr", "ru", "th", "tr",
+                    "uk", "vi", "zh", "zh-rtw"), texts(row.getEntryValues()));
             List<String> entries = texts(row.getEntries());
             assertEquals("Same as Instagram", entries.get(0));
             assertEquals(L10n.isolate("English"), entries.get(1));

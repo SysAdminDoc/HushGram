@@ -100,6 +100,7 @@ Every HushGram release, newest first.
 * **Tooling:** Device scripts try an ADB call up to three times when the client couldn't reach the local ADB server, since that call never reached the phone. A failure on the device itself still returns at once.
 * The speed on the Reels speed button is bigger and uses Instagram's own rounded font, so it's easier to read. Asked for in #990.
 * The view count on reels shows the number alone, without the small play triangle in front of it. Asked for in #990.
+* HushGram's settings now come in Russian and Ukrainian, thanks to MANCrimSon in #978. Pick either one under `Settings language`, or let it follow Instagram's language.
 
 ## 0.0.24 (2026-12-06)
 

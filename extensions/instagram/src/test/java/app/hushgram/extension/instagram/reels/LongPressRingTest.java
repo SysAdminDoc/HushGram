@@ -228,7 +228,7 @@ public class LongPressRingTest {
     private static String longestTranslation() throws IOException {
         File tables = new File(root(), "extensions/shared/library/src/main/l10n");
         File[] files = tables.listFiles((dir, name) -> name.endsWith(".tsv"));
-        assertTrue("the tables at " + tables, files != null && files.length == 12);
+        assertTrue("the tables at " + tables, files != null && files.length == 14);
         String longest = "";
         for (File file : files) {
             try (BufferedReader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
