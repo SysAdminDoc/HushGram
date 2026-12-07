@@ -18,6 +18,7 @@ import java.util.ArrayDeque;
 import java.util.Iterator;
 
 import app.hushgram.extension.shared.Logger;
+import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.DiagnosticCategory;
 
 /**
@@ -56,15 +57,18 @@ final class Feedback {
     private static final long LONG_MS = 3_500;
     private static final long BETWEEN_MS = 300;
 
-    /** A toast handed to Android, the note it may be, and when it should be gone. */
+    /**
+     * A toast handed to Android, or shown above the tab bar (#1084), what cuts it short, the note it may be, and
+     * when it should be gone. Above the tab bar they follow each other the way Android's do.
+     */
     private static final class Shown {
-        final Toast toast;
+        final Runnable cancel;
         final boolean note;
         final long length;
         long until;
 
-        Shown(Toast toast, boolean note, long length, long until) {
-            this.toast = toast;
+        Shown(Runnable cancel, boolean note, long length, long until) {
+            this.cancel = cancel;
             this.note = note;
             this.length = length;
             this.until = until;
@@ -162,10 +166,14 @@ final class Feedback {
             }
             Line line = WAITING.pollFirst();
             long length = line.longToast ? LONG_MS : SHORT_MS;
-            Toast toast = Toast.makeText(line.context, line.text, line.longToast ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT);
-            toast.show();
+            Runnable cancel = Utils.toastSpot(line.context, line.text, line.longToast);
+            if (cancel == null) {
+                Toast toast = Toast.makeText(line.context, line.text, line.longToast ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT);
+                toast.show();
+                cancel = toast::cancel;
+            }
             long start = SHOWN.isEmpty() ? now : Math.max(now, SHOWN.peekLast().until);
-            SHOWN.add(new Shown(toast, line.note, length, start + length + BETWEEN_MS));
+            SHOWN.add(new Shown(cancel, line.note, length, start + length + BETWEEN_MS));
         }
     }
 
@@ -200,7 +208,7 @@ final class Feedback {
             }
             if (!shown.note) continue;
             try {
-                shown.toast.cancel();
+                shown.cancel.run();
             } catch (Throwable t) {
                 Logger.diagnosticError(DiagnosticCategory.DOWNLOADS, SOURCE, () -> "could not cut a note short", t);
             }

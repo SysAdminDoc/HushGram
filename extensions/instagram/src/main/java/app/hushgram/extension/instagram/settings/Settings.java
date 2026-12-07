@@ -2980,6 +2980,14 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting GLASS_MENUS =
             new BooleanSetting("hushgram_glass_menus", FALSE);
 
+    /**
+     * HushGram's own toasts show just above the tab bar in its look, glass on the glass pill and the bar's colors on
+     * Instagram's own bar, in place of Android's toast spot ({@link app.hushgram.extension.instagram.misc.BarToast},
+     * #1084). Screens with no tab bar keep Android's toasts, and Instagram's own messages are left alone. Off to start.
+     */
+    public static final BooleanSetting TOASTS_ABOVE_TAB_BAR =
+            new BooleanSetting("hushgram_toasts_above_tab_bar", FALSE);
+
     /** Where the steps the blur and opacity had before their sliders were saved (#391). */
     static final String OLD_GLASS_BLUR_KEY = "hushgram_glass_tab_bar_blur_strength";
     static final String OLD_GLASS_OPACITY_KEY = "hushgram_glass_tab_bar_opacity";

@@ -3800,3 +3800,7 @@ Skip the map's introduction	跳过地图介绍
 Instagram counts its introduction to the map as already seen, so it doesn't pop up when you open Messages or the map. The map still opens.	Instagram 会把地图介绍当成已看过，所以打开消息或地图时不会再弹出来。地图仍可正常打开。
 # context: Liquid glass settings: description of See-through top bar when the glass tab bar's patch is in; Messages, Explore and profile top bars get a frosted edge under them (#1070)
 Shows your feed blurred under Home's top bar, like frosted glass. Messages, Explore and profiles blur softly just under their top bars too.	在首页顶栏下方以雾面玻璃般的模糊效果显示你的动态。消息、探索和个人主页的顶栏下方也会柔和地模糊。
+# context: Tab bar settings: switch that shows HushGram's own toasts just above the tab bar, styled like it (#1084)
+Toasts above the tab bar	提示消息显示在标签栏上方
+# context: Tab bar settings: description of Toasts above the tab bar (#1084). Saved is the toast a finished download shows; Glass tab bar is the switch of that name
+HushGram's own short messages, like Saved, show just above the tab bar and look like it. They're glass with Glass tab bar on and take the bar's colors with it off. Screens with no tab bar and Instagram's own messages keep the usual spot.	HushGram 自己的简短消息（例如“已保存”）会显示在标签栏正上方，外观和标签栏一样。开启“玻璃标签栏”时为玻璃效果，关闭时使用标签栏的颜色。没有标签栏的界面和 Instagram 自己的消息仍显示在原来的位置。

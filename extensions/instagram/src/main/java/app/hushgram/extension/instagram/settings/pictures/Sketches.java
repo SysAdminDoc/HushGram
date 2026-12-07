@@ -100,6 +100,7 @@ public final class Sketches {
         toggle("hushgram_blur_reel_bars", GlassSketches::blurReelBars);
         // Tab bar.
         toggle("hushgram_glass_tab_bar_hide_on_scroll", Sketches::hideTabBarOnScroll);
+        toggle("hushgram_toasts_above_tab_bar", Sketches::toastsAboveTabBar);
         choice("hushgram_tab_icon_size", Sketches::tabIconSize,
                 () -> L10n.t("Instagram's size"), () -> percent(150));
         // Full screen, on each page that has it.
@@ -296,6 +297,20 @@ public final class Sketches {
         } else {
             p.tabBar(tabs, true);
         }
+        p.navigationBar(false);
+    }
+
+    /** A toast on Android's dark card well above the tab bar, then just above it, in the bar's look. */
+    private static void toastsAboveTabBar(Phone p, boolean on) {
+        float tabs = HEIGHT - NAVIGATION - TAB_BAR;
+        p.home(tabs);
+        p.tabBar(tabs, false);
+        float wide = 44;
+        float left = (WIDTH - wide) / 2f;
+        float top = on ? tabs - 12 : tabs - 34;
+        if (on) p.glass(left, top, left + wide, top + 9, 4.5f);
+        else p.rect(left, top, left + wide, top + 9, 4.5f, p.line);
+        p.text(left + 7, top + 4.5f, wide - 14, on ? p.accent : p.block);
         p.navigationBar(false);
     }
 

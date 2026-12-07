@@ -145,7 +145,7 @@ public class TabBarAndBatterySettingsTest {
                 Settings.GLASS_TAB_BAR_CORNERS.key, Settings.GLASS_TAB_BAR_LIFT.key, Settings.GLASS_TAB_BAR_BLUR_RADIUS.key, Settings.GLASS_TAB_BAR_REELS_HIDE.key,
                 Settings.GLASS_TAB_BAR_TINT.key, Settings.GLASS_TAB_BAR_TINT_CUSTOM.key, Settings.SAVED_ON_PROFILE.key, Settings.SAVED_FAST_SCROLL.key, Settings.FAST_SCROLL_HOME.key, Settings.FAST_SCROLL_CHATS.key, Settings.HIDE_SAVED_NEW_COLLECTION.key, Settings.HIDE_SAVED_REELS_TAB.key, Settings.HIDE_EXPLORE_SAVED.key, Settings.STOP_HEARTBEAT.key,
                 Settings.STOP_UPLOAD_ALARM.key, Settings.STOP_BACKGROUND_FETCH.key, Settings.STOP_GALLERY_SCAN.key, Settings.STOP_LEAVE_PREFETCH.key, Settings.ANSWER_ACCOUNT_CHECKS.key, Settings.STOP_BACKGROUND_HELPERS.key, Settings.GLASS_TAB_BAR_HAPTIC_STRENGTH.key,
-                Settings.GLASS_TAB_BAR_TAP_SOUND.key, Settings.GLASS_TAB_BAR_TAP_SOUND_VOLUME.key)) {
+                Settings.GLASS_TAB_BAR_TAP_SOUND.key, Settings.GLASS_TAB_BAR_TAP_SOUND_VOLUME.key, Settings.TOASTS_ABOVE_TAB_BAR.key)) {
             assertNull(key, row(key));
         }
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.GLASS_TAB_BAR_HAPTIC_STYLE.key));
@@ -165,14 +165,17 @@ public class TabBarAndBatterySettingsTest {
                 Settings.GLASS_TAB_BAR_REFRACT, Settings.GLASS_TAB_BAR_REELS_BEHIND, Settings.GLASS_TAB_BAR_TAP_SOUND,
                 Settings.GLASS_TAB_BAR_HIDE_OUTLINE, Settings.GLASS_TAB_BAR_STRETCH, Settings.GLASS_HOME_BUTTONS,
                 Settings.GLASS_STORY_EDGES, Settings.GLASS_REEL_EDGES, Settings.GLASS_SCREEN_EDGES, Settings.GLASS_SHEETS,
-                Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_MENUS),
+                Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_MENUS, Settings.TOASTS_ABOVE_TAB_BAR),
                 PatchFamily.GLASS_TAB_BAR.switches);
         for (String key : List.of(Settings.GLASS_TAB_BAR_BLUR.key, Settings.GLASS_TAB_BAR_HAPTICS.key, Settings.GLASS_TAB_BAR_FLOAT.key,
                 Settings.GLASS_TAB_BAR_HIDE_ON_SCROLL.key, Settings.GLASS_TAB_BAR_SLIDE.key, Settings.GLASS_TAB_BAR_LIQUID.key,
                 Settings.GLASS_TAB_BAR_KEEP_SIZE.key, Settings.GLASS_TAB_BAR_SHRINK_ON_SCROLL.key, Settings.GLASS_TAB_BAR_MATERIAL.key,
-                Settings.GLASS_TAB_BAR_REFRACT.key)) {
+                Settings.GLASS_TAB_BAR_REFRACT.key, Settings.TOASTS_ABOVE_TAB_BAR.key)) {
             assertNotNull(key, row(key));
         }
+        // Toasts above the tab bar (#1084) works on any bar, so it's with the tab bar's rows, and starts off.
+        assertEquals("Tab bar", String.valueOf(sectionOf(page.getPreferenceScreen(), row(Settings.TOASTS_ABOVE_TAB_BAR.key)).getTitle()));
+        assertFalse(((SwitchPreference) row(Settings.TOASTS_ABOVE_TAB_BAR.key)).isChecked());
 
         Preference found = row(Settings.GLASS_TAB_BAR_HAPTIC_STYLE.key);
         assertTrue(found instanceof HushgramPreferenceFragment.HapticStyleRow);

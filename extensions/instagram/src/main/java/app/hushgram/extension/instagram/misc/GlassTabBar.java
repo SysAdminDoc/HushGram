@@ -1365,6 +1365,8 @@ public final class GlassTabBar {
             if (registered || !(context instanceof Application) || !SettingsStatus.glassTabBar()) return;
             registered = true;
             ((Application) context).registerActivityLifecycleCallbacks(new Watcher());
+            // Toasts above the tab bar (#1084) look for the bar in the activity this watcher keeps.
+            BarToast.install();
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.GLASS_TAB_BAR, "start", failure);
         }
@@ -2405,6 +2407,7 @@ public final class GlassTabBar {
         @Override public void onActivityStarted(@NonNull Activity activity) { }
         @Override public void onActivityPaused(@NonNull Activity activity) {
             nowBehind(activity);
+            BarToast.leaving(activity);
             restoreAll();
             // A chat opening in its own activity reads the navigation bar's height before its window asks (#196).
             FullScreenBars.giveBackBarHeights();

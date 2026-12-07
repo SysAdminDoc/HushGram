@@ -728,9 +728,41 @@ public class Utils {
                 Logger.printException(() -> "Cannot show toast (context is null): " + messageToToast);
             } else {
                 Logger.printDebug(() -> "Showing toast: " + messageToToast);
-                Toast.makeText(currentContext, messageToToast, toastDuration).show();
+                if (toastSpot(currentContext, messageToToast, toastDuration == Toast.LENGTH_LONG) == null) {
+                    Toast.makeText(currentContext, messageToToast, toastDuration).show();
+                }
             }
         });
+    }
+
+    /** Somewhere of the app's own that shows a toast in place of Android's toast spot. */
+    public interface ToastSpot {
+        /** Shows [text] there, or returns null to leave it to Android. Gives back what cuts it short. Main thread. */
+        @Nullable
+        Runnable show(Context context, String text, boolean longToast);
+    }
+
+    @Nullable private static volatile ToastSpot toastSpot;
+
+    /** Has [spot] offered every toast first (Toasts above the tab bar, #1084), or null for Android's spot always. */
+    public static void setToastSpot(@Nullable ToastSpot spot) {
+        toastSpot = spot;
+    }
+
+    /**
+     * Offers [text] to the toast spot set, and gives back what cuts it short when it showed it there, or null when
+     * Android's toast is to show it. Never throws. Main thread.
+     */
+    @Nullable
+    public static Runnable toastSpot(Context context, String text, boolean longToast) {
+        ToastSpot spot = toastSpot;
+        if (spot == null) return null;
+        try {
+            return spot.show(context, text, longToast);
+        } catch (Throwable failure) {
+            Logger.printException(() -> "Could not show a toast in its own spot: " + text, failure);
+            return null;
+        }
     }
 
     /**

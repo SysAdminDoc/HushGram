@@ -27,6 +27,8 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
+import app.hushgram.extension.shared.Utils;
+
 /**
  * Android keeps five toasts of an app waiting and drops the rest unseen, and a burst of saves
  * lost some of its "Saved" toasts that way (#792). These pin what Feedback leaves with Android.
@@ -121,6 +123,37 @@ public class FeedbackTest {
         idle();
         assertEquals(3, ShadowToast.shownToastCount());
         assertEquals("Three", ShadowToast.getTextOfLatestToast());
+    }
+
+    /**
+     * With a toast spot set (Toasts above the tab bar, #1084), a save's messages go there in Android's place, and a
+     * note cut short to make room for a result is cut short there. A spot that passes leaves the toast to Android.
+     */
+    @Test
+    public void aToastSpotShowsTheSavesMessagesInAndroidsPlace() {
+        List<String> spotted = new ArrayList<>();
+        List<String> cut = new ArrayList<>();
+        try {
+            Utils.setToastSpot((context, text, longToast) -> {
+                if (text.startsWith("Android")) return null;
+                spotted.add(text);
+                return () -> cut.add(text);
+            });
+            Feedback.note(app, "Saving from @a...", false);
+            for (int i = 1; i <= 4; i++) Feedback.show(app, "Saved " + i, false);
+            idle();
+            assertEquals(0, ShadowToast.shownToastCount());
+            assertEquals(java.util.Arrays.asList("Saving from @a...", "Saved 1", "Saved 2", "Saved 3", "Saved 4"), spotted);
+            assertEquals("the start made way for the last result", java.util.Collections.singletonList("Saving from @a..."), cut);
+
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(20));
+            Feedback.show(app, "Android's turn", false);
+            idle();
+            assertEquals(1, ShadowToast.shownToastCount());
+            assertEquals("Android's turn", ShadowToast.getTextOfLatestToast());
+        } finally {
+            Utils.setToastSpot(null);
+        }
     }
 
     /**
