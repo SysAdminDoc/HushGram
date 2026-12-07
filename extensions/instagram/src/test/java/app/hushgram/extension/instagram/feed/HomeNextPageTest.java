@@ -545,11 +545,11 @@ public class HomeNextPageTest {
         end = 0;
 
         clear();
-        source = "homecoming_following";
+        source = "homecoming_favorites";
         homePage(FeedSuggestionsTest.Kind.EXPLORE_STORY);
         HomeNextPage.buildStarts(adapter);
         FeedSuggestions.homeFeedRead(feed);
-        assertEquals("Following's list", 1, FeedSuggestions.feedEnded(0));
+        assertEquals("Favorites' list", 1, FeedSuggestions.feedEnded(0));
         source = null;
 
         clear();
@@ -575,17 +575,42 @@ public class HomeNextPageTest {
         assertEquals(1, asks.size());
     }
 
+    /**
+     * #1073: Home started on Following, the switches took most of a page of Following, and two posts
+     * sat over a loading row that never moved; a pull to refresh whose first page they emptied ended
+     * Home on Instagram's empty feed card, "Find Facebook friends". Following's short page now gets
+     * Following's next page asked for, the request its scroll makes, and its emptied Home keeps the
+     * loading row while that page comes.
+     */
     @Test
-    public void followingAndFavoritesPageAsTheyDid() {
-        for (String other : new String[] {"homecoming_following", "homecoming_favorites"}) {
-            clear();
-            source = other;
-            shortPage();
-            build();
-            assertTrue(other, asks.isEmpty());
-        }
-        // A short page For you's list builds after another feed's build still asks.
+    public void followingsShortPageAsksForItsNextPage() {
         source = "homecoming_following";
+        shortPage();
+        build();
+        assertEquals("the first load's short page", 1, asks.size());
+        assertTrue(HomeNextPage.asksFor("homecoming_following"));
+
+        clear();
+        asks.clear();
+        FeedSuggestions.homeReadsForTests = true;
+        empty = 1;
+        homePage(FeedSuggestionsTest.Kind.EXPLORE_STORY);
+        HomeNextPage.buildStarts(adapter);
+        FeedSuggestions.homeFeedRead(feed);
+        assertEquals("a refresh the switches emptied keeps the loading row", 0, FeedSuggestions.feedEnded(0));
+        runPosted();
+        assertEquals("and asks for Following's next page", 1, asks.size());
+        assertEquals(1, counted(HomeNextPage.HELD));
+    }
+
+    @Test
+    public void favoritesPagesAsItDid() {
+        source = "homecoming_favorites";
+        shortPage();
+        build();
+        assertTrue(asks.isEmpty());
+        assertFalse(HomeNextPage.asksFor("homecoming_favorites"));
+        // A short page For you's list builds after another feed's build still asks.
         build();
         source = HomeNextPage.FOR_YOU;
         build();
@@ -642,7 +667,7 @@ public class HomeNextPageTest {
         assertEquals("Hide suggested posts off", 1, asks.size());
         assertTrue(HomeNextPage.asksFor(HomeNextPage.SUGGESTED));
         assertTrue(HomeNextPage.asksFor(HomeNextPage.FOR_YOU));
-        assertFalse(HomeNextPage.asksFor("homecoming_following"));
+        assertFalse(HomeNextPage.asksFor("homecoming_favorites"));
     }
 
     /**
@@ -972,20 +997,20 @@ public class HomeNextPageTest {
     }
 
     /**
-     * Following's and Favorites' lists keep adapters of Home's class, so their builds never become the
-     * build the later check asks with, and with none of For you's the check stops after the window.
+     * Favorites' list keeps an adapter of Home's class, so its builds never become the build the later
+     * check asks with, and with none of For you's or Following's the check stops after the window.
      */
     @Test
     public void onlyForYousBuildIsTheOneTheLaterCheckAsksWith() {
         Object following = new Object();
-        HomeNextPage.sources = read -> read == following ? "homecoming_following" : source;
+        HomeNextPage.sources = read -> read == following ? "homecoming_favorites" : source;
         build();
         HomeNextPage.Build forYou = HomeNextPage.home;
         assertTrue(forYou != null);
         HomeNextPage.buildStarts(adapter);
         HomeNextPage.feedRead(following);
         runPosted();
-        assertSame("Following's build leaves For you's", forYou, HomeNextPage.home);
+        assertSame("Favorites' build leaves For you's", forYou, HomeNextPage.home);
 
         clear();
         HomeNextPage.buildStarts(adapter);

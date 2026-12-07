@@ -62,9 +62,12 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * at once (#105).
  *
  * <p>It never asks while a page is loading, once the feed has no next page, or for a feed that isn't
- * For you, so Following and Favorites page as they did. For you's suggested posts past the ones from
- * accounts you follow page from a source of their own, which it asks for only while Hide suggested
- * posts is off ({@link #asksFor}). Hide videos took a page of them down to a post or two and the
+ * For you or Following, so Favorites pages as it did. Following is asked for the same way (#1073):
+ * with Home started on Following, the switches took most of a page and two posts sat over a loading
+ * row that never moved, and a pull to refresh whose first page they emptied ended Home on
+ * Instagram's empty feed card ("Find Facebook friends"). Its next page is the request Following's
+ * own scroll makes. For you's suggested posts past the ones from accounts you follow page from a
+ * source of their own, which it asks for only while Hide suggested posts is off ({@link #asksFor}). Hide videos took a page of them down to a post or two and the
  * loading row under them never moved, since Instagram asks only on a scroll (#28). The Older Posts
  * page has builders of its own and is left alone. It fails open: with every switch that took
  * something out of Home off ({@link FeedSuggestions#switchesTookOut}), HushGram paused, the settings
@@ -96,6 +99,9 @@ public final class HomeNextPage {
 
     /** For you's paging source, as Instagram names the feed Home's switcher calls ALL. */
     static final String FOR_YOU = "homecoming_all";
+
+    /** Following's paging source, the feed Home's switcher calls FOLLOWING (#1073). */
+    static final String FOLLOWING = "homecoming_following";
 
     /** The paging source of the suggested posts For you pages in once the posts from accounts you follow run out. */
     static final String SUGGESTED = "feed_recs";
@@ -317,9 +323,9 @@ public final class HomeNextPage {
 
     /**
      * Called by {@link FeedSuggestions#homeFeedRead} with the feed the adapter reads its "no next
-     * page" flag from, so the build on this thread knows its feed and, when that's For you's,
-     * becomes {@link #home}. Following's and Favorites' lists keep adapters of the same class, so a
-     * build of theirs never does. Never throws.
+     * page" flag from, so the build on this thread knows its feed and, when that's For you's or
+     * Following's ({@link #homeFeed}), becomes {@link #home}. Favorites' list keeps an adapter of the
+     * same class, so a build of its never does. Never throws.
      */
     static void feedRead(@Nullable Object feed) {
         try {
@@ -375,7 +381,7 @@ public final class HomeNextPage {
     /**
      * Asks [build]'s load more policy for the next page when the latest short page is still waiting
      * and every check passes. A page loading now, a build that never read its feed, or a build of
-     * another feed's list (Following's, say, which keeps its own adapter) leaves the short page for a
+     * another feed's list (Favorites', say, which keeps its own adapter) leaves the short page for a
      * later build within {@link #WINDOW_NANOS}. Every other way out decides it, so it's asked about
      * once.
      */
@@ -405,7 +411,7 @@ public final class HomeNextPage {
             }
             String source = sources.apply(feed);
             if (!asksFor(source)) {
-                Logger.printDebug(() -> "Home next page: a list paging " + source + ", which isn't For you, doesn't ask");
+                Logger.printDebug(() -> "Home next page: a list paging " + source + ", which isn't For you or Following, doesn't ask");
                 return;
             }
             Object adapter = build.adapter.get();
@@ -518,8 +524,8 @@ public final class HomeNextPage {
      *
      * <p>A hold lasts {@link #HOLD_NANOS} from its first yes. Past that, or once no page is coming,
      * Home ends, and the hold stays spent until a page keeps something or another feed is read, so a
-     * Home whose pages bring nothing shows the card after one wait. A list that isn't For you's (or
-     * its suggested posts while they show), a feed other than the latest build's, one with no next
+     * Home whose pages bring nothing shows the card after one wait. A list that isn't For you's or
+     * Following's (or For you's suggested posts while they show), a feed other than the latest build's, one with no next
      * page, or anything it can't read ends Home as before, and the debug log names which (#28).
      * Never throws.
      */
@@ -588,20 +594,23 @@ public final class HomeNextPage {
         return source == null || source.isEmpty() || FOR_YOU.equals(source);
     }
 
-    /** Whether a list paging [source] is For you's: its own source, or the suggested posts it pages in. */
+    /**
+     * Whether a list paging [source] is one whose build the later check asks with: For you's own
+     * source, the suggested posts it pages in, or Following's (#1073).
+     */
     static boolean homeFeed(@Nullable String source) {
-        return forYou(source) || SUGGESTED.equals(source);
+        return forYou(source) || FOLLOWING.equals(source) || SUGGESTED.equals(source);
     }
 
     /**
-     * Whether a short page of a list paging [source] gets its next page asked for: For you's always,
-     * and the suggested posts For you pages in past the posts from accounts you follow
-     * ({@link #SUGGESTED}) while Hide suggested posts is off, so they show and a post switch left
-     * the page short (#28). With it on, every post on those pages goes, so asking brings nothing.
+     * Whether a short page of a list paging [source] gets its next page asked for: For you's and
+     * Following's always (#1073), and the suggested posts For you pages in past the posts from
+     * accounts you follow ({@link #SUGGESTED}) while Hide suggested posts is off, so they show and a
+     * post switch left the page short (#28). With it on, every post on those pages goes, so asking brings nothing.
      * Callers check {@link Utils#settingsReady} first.
      */
     static boolean asksFor(@Nullable String source) {
-        if (forYou(source)) return true;
+        if (forYou(source) || FOLLOWING.equals(source)) return true;
         return SUGGESTED.equals(source) && !Settings.HIDE_SUGGESTED_POSTS.get();
     }
 
