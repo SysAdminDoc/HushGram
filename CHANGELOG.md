@@ -46,6 +46,12 @@ Every HushGram release, newest first.
 * Long press buttons on a reel now hide Instagram's pause and mute icons. Keep your finger down, slide onto a button and lift to run it, or lift anywhere else to close them. Asked for in #1061.
 * `Keep reels playing out of the window` is new under Playback. A reel playing in Instagram's small window keeps playing when you open it full screen again, and a pause you made in the window stays. Starts off. Asked for in #1089.
 * `Android bubble settings` under Notifications opens Android's bubble page for Instagram, where bubbles have to be allowed. Some phones, Xiaomi's among them, hide that page. Reported in #1072.
+* `Skip the map's introduction` is new under Messages. Instagram counts its map introduction as already seen, so a fresh install opens Messages without it. The map itself still opens. Asked for in #995.
+* `Toasts above the tab bar` is new under Tab bar. HushGram's own short messages, like Saved, show just above the tab bar, in its glass or its color. Asked for in #1084.
+* `See-through status bar on Reels` is new under Reels. A reel plays up behind the clock, with a soft shade that keeps the icons readable. Asked for in discussion #1078.
+* `Rim around the message bar` is new under Liquid glass. It draws a clearer edge around a chat's message bar over busy chat themes and bright photos. Asked for in discussion #966.
+* `Brighter rim on glass menus` is new under Liquid glass, so a dark glass menu stands out on a black screen. Asked for in discussion #966.
+* `Glass dialogs` is new under Liquid glass. HushGram's own dialogs, like Refresh this list? and Start a voice call?, open on the same rounded glass as the menus. Asked for in discussion #1075.
 
 ### Bug Fixes
 
@@ -102,6 +108,14 @@ Every HushGram release, newest first.
 * Fix reels you've swiped past staying in memory with `Glass tab bar` on, which made Instagram's memory climb the longer you watched Reels. Reported in #1065.
 * Fix `Reel buttons in a row` keeping the reels you've swiped past in memory. Reported in #1065.
 * Fix `Chat bubbles` never showing on Instagram 457. A chat's message now gets its bubble even when Instagram posts its group summary first. Reported in #1072.
+* Fix the glass staying on the old account's tab bar after you switch accounts. The new account's bar gets it right away. Reported in discussion #1050.
+* Fix a Tall or Extra tall pill losing its height after a trip to Reels on Instagram's newer bar. A docked pill grows the way it should too. Reported in #1062.
+* Fix a reel running under Instagram's own bar with the Classic layout and `Glass tab bar` off, which covered clear mode's exit button. Reported in #1024.
+* Fix the Activity tab's reply box ending up under some Samsung keyboards when nothing is hidden and the glass pill is off. Reported in #1081.
+* Fix a chat opened under the floating pill putting its message box too low at first. It gets the navigation bar's height right away now. Reported in #1086.
+* Fix glass share and comment sheets getting hard to read over a bright reel. They keep more of their color over the blur, and nearly all of it where nothing blurs. Reported in #1070.
+* Fix the glass pill going see-through on phones where the blur draws nothing, seen on Android 17. It falls back to its firmer frosted tint. Reported in #1083.
+* Fix the comments button on stories missing its frosted disc, and neighboring discs touching. Each disc now sits a little in from its button. Reported in #1083.
 
 ### Improvements
 
@@ -117,6 +131,8 @@ Every HushGram release, newest first.
 * HushGram's settings now come in Russian and Ukrainian, thanks to MANCrimSon in #978. Pick either one under `Settings language`, or let it follow Instagram's language.
 * `Stop the analytics upload alarm` under Battery is now called `Skip the upload wake-up`, and its help says what it really does. It skips the alarm that wakes your phone five minutes later to send usage events. Instagram still sends the same events the next time you use the app.
 * **Tooling:** The release checks no longer run the README patch name test, the mirror link test or the release notes parser copy. They checked docs and tooling, not the patches.
+* `See-through top bar` now also blurs softly under the top bars of the Messages inbox, Explore and profiles, the way Activity does. Asked for in #1070.
+* Online history rows show the profile picture profile history kept for each account, so the list is easier to scan. Asked for in discussion #966.
 
 ## 0.0.24 (2026-12-06)
 
