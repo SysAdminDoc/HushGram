@@ -2506,8 +2506,12 @@ public final class GlassTabBar {
         private final WeakHashMap<View, Float> raised = new WeakHashMap<>();
         /** The bands whose content is scrolled up over a reel to clear the pill, each with the scroll it was given. */
         private final WeakHashMap<View, Integer> scrolled = new WeakHashMap<>();
-        /** The view to raise for each caption or seek bar, found once per view Instagram mounts. */
-        private final WeakHashMap<View, View> bands = new WeakHashMap<>();
+        /**
+         * The view to raise for each caption or seek bar, found once per view Instagram mounts. The band holds its
+         * caption, so it's held weakly too: held strongly, no entry ever went, and every reel swiped past stayed in
+         * memory with its page and video for as long as the pill lived (#1065).
+         */
+        private final WeakHashMap<View, WeakReference<View>> bands = new WeakHashMap<>();
         /** The footers laid over a reel's bottom (#260), each with the top margin it was given. */
         private final WeakHashMap<View, Integer> overlapped = new WeakHashMap<>();
         /**
@@ -3630,11 +3634,12 @@ public final class GlassTabBar {
                 int withGap = footer + reelsBandLift(reelsKept, reelsBehind, reelsSlot, nav, dp(REELS_GAP_DP), away);
                 int noGap = footer + reelsBandLift(reelsKept, reelsBehind, reelsSlot, nav, 0, away);
                 for (View anchor : anchors) {
-                    View band = bands.get(anchor);
+                    WeakReference<View> known = bands.get(anchor);
+                    View band = known == null ? null : known.get();
                     if (band == null || !holds(band, anchor)) {
                         band = reelBand(anchor, media, viewer);
                         if (band == null) continue;
-                        bands.put(anchor, band);
+                        bands.put(anchor, new WeakReference<>(band));
                     }
                     if (!raisedNow.add(band)) continue;
                     // A seek bar Instagram already put in its own strip under the video keeps clear of the

@@ -5306,6 +5306,84 @@ public class GlassTabBarTest {
     }
 
     /**
+     * #1065: the band found for a reel's caption is remembered by that caption. The band holds the caption, so a weak
+     * map with the band as a strong value never let go of either, and every reel swiped past stayed in memory, its
+     * page and video with it, for as long as the floating pill lived. Forty reels swiped through one viewer leave
+     * none of the old pages held.
+     */
+    @Test
+    public void reelsSwipedPastUnderAFloatingPillAreLetGo() throws Exception {
+        int rootId = 0x7f0b0030, mediaId = 0x7f0b0031, infoId = 0x7f0b0032;
+        GlassTabBar.resetForTests();
+        GlassTabBar.idForTests(GlassTabBar.REELS_ROOT, rootId);
+        GlassTabBar.idForTests(GlassTabBar.REEL_MEDIA, mediaId);
+        GlassTabBar.idForTests(GlassTabBar.REEL_INFO, infoId);
+        GlassTabBar.idForTests(GlassTabBar.SCRUBBER, 0);
+        GlassTabBar.idForTests(GlassTabBar.REEL_FOOTERS, 0);
+        try (GlassHost host = new GlassHost(Color.BLACK, true, GlassHeight.STANDARD, false, false)) {
+            FrameLayout viewer = new FrameLayout(host.activity);
+            viewer.setId(rootId);
+            host.root.addView(viewer, 0, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
+            FrameLayout column = new FrameLayout(host.activity);
+            viewer.addView(column, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
+            GlassTabBar.apply(host.activity);
+            java.util.List<java.lang.ref.WeakReference<View>> swiped = new java.util.ArrayList<>();
+            int reels = 40;
+            for (int i = 0; i < reels; i++) {
+                swiped.add(swipeToANewReel(column, mediaId, infoId));
+                host.frame();
+                if (i == 0) {
+                    assertEquals("the caption's band was found", 1, ((Map<?, ?>) ReflectionHelpers.getField(host.glass(), "bands")).size());
+                }
+            }
+            swiped.remove(swiped.size() - 1);
+            int held = swiped.size();
+            for (int round = 0; round < 10 && held > 0; round++) {
+                System.gc();
+                Thread.sleep(20);
+                held = 0;
+                for (java.lang.ref.WeakReference<View> page : swiped) {
+                    if (page.get() != null) held++;
+                }
+            }
+            assertEquals("reels swiped past and still held, of " + swiped.size(), 0, held);
+            assertTrue("bands remembered", ((Map<?, ?>) ReflectionHelpers.getField(host.glass(), "bands")).size() <= 1);
+        } finally {
+            GlassTabBar.idForTests(GlassTabBar.REELS_ROOT, null);
+            GlassTabBar.idForTests(GlassTabBar.REEL_MEDIA, null);
+            GlassTabBar.idForTests(GlassTabBar.REEL_INFO, null);
+            GlassTabBar.idForTests(GlassTabBar.SCRUBBER, null);
+            GlassTabBar.idForTests(GlassTabBar.REEL_FOOTERS, null);
+        }
+    }
+
+    /**
+     * Swaps the reel in [column] for a new one, the way Instagram's pager drops a page it swiped past: a video, and a
+     * layer over it holding the caption's band. Only a weak reference to the new page comes back.
+     */
+    private static java.lang.ref.WeakReference<View> swipeToANewReel(FrameLayout column, int mediaId, int infoId) {
+        Context context = column.getContext();
+        column.removeAllViews();
+        FrameLayout page = new FrameLayout(context);
+        View video = new View(context);
+        video.setId(mediaId);
+        page.addView(video, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        FrameLayout layer = new FrameLayout(context);
+        page.addView(layer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        FrameLayout band = new FrameLayout(context);
+        layer.addView(band, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 200, Gravity.BOTTOM));
+        FrameLayout host = new FrameLayout(context);
+        band.addView(host, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 120, Gravity.BOTTOM));
+        View caption = new View(context);
+        caption.setId(infoId);
+        host.addView(caption, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 80));
+        column.addView(page, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        return new java.lang.ref.WeakReference<>(page);
+    }
+
+    /**
      * #221: a reel's band is raised by scrolling its content, as far as the highest child it shows has room
      * above it. A hidden or empty child doesn't count, and a band showing nothing has no room.
      */
