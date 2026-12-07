@@ -3002,6 +3002,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_glass_menu_rim", FALSE, parent(GLASS_MENUS));
 
     /**
+     * Under {@link #GLASS_MENUS}: HushGram's own dialogs (Refresh this list?, Start a voice call? and the rest painted
+     * by {@link ScreenColors#dialog}) open on the menus' glass pane (D#1075). Read as each dialog opens. Off to start.
+     */
+    public static final BooleanSetting GLASS_DIALOGS =
+            new BooleanSetting("hushgram_glass_dialogs", FALSE, parent(GLASS_MENUS));
+
+    /**
      * HushGram's own toasts show just above the tab bar in its look, glass on the glass pill and the bar's colors on
      * Instagram's own bar, in place of Android's toast spot ({@link app.hushgram.extension.instagram.misc.BarToast},
      * #1084). Screens with no tab bar keep Android's toasts, and Instagram's own messages are left alone. Off to start.

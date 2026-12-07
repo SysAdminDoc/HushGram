@@ -2983,3 +2983,7 @@ Draws a clear line around a chat's message bar, so it stands out over a busy cha
 Brighter rim on glass menus	Яскравіша рамка скляних меню
 # context: Liquid glass settings: description of Brighter rim on glass menus (discussion #966)
 Gives the glass menus a brighter, wider edge, so a dark menu doesn't fade into a black screen.	Робить рамку скляних меню яскравішою й ширшою, щоб темне меню не зливалося з чорним екраном.
+# context: Liquid glass settings: switch under Glass menus that puts HushGram's own dialogs on the menus' glass (discussion #1075). Glass menus is the row of that name
+Glass dialogs	Скляні діалоги
+# context: Liquid glass settings: description of Glass dialogs (discussion #1075)
+HushGram's own dialogs, like the ones that ask before a list refreshes or a call starts, open on the same rounded glass as the menus.	Власні діалоги HushGram, наприклад запитання перед оновленням списку чи початком дзвінка, відкриваються на такому самому заокругленому склі, як і меню.

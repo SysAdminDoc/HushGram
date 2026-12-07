@@ -54,7 +54,8 @@ public class LiquidGlassSettingsTest {
         return Arrays.asList(Settings.GLASS_TAB_BAR_HIDE_OUTLINE,
                 Settings.GLASS_TAB_BAR_STRETCH, Settings.GLASS_HOME_BUTTONS, Settings.GLASS_SCREEN_EDGES,
                 Settings.GLASS_REEL_EDGES, Settings.GLASS_STORY_EDGES, Settings.GLASS_SHEETS, Settings.GLASS_SOFT_FADE,
-                Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_MENUS, Settings.GLASS_MENU_RIM);
+                Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_MENUS, Settings.GLASS_MENU_RIM,
+                Settings.GLASS_DIALOGS);
     }
 
     @Before public void prepare() {
@@ -122,6 +123,28 @@ public class LiquidGlassSettingsTest {
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.GLASS_MENU_RIM.key));
         toggle.setChecked(true);
         assertTrue(Settings.GLASS_MENU_RIM.get());
+    }
+
+    /**
+     * D#1075: Glass dialogs sits right after the menu rim, under Glass menus, starts off, waits on Glass menus, shows on
+     * the next dialog with no restart and is backed up.
+     */
+    @Test public void glassDialogsSitUnderGlassMenus() throws Exception {
+        open(PatchFamily.GLASS_TAB_BAR);
+        PreferenceGroup glass = sectionOf(page.getPreferenceScreen(), row(Settings.GLASS_MENUS.key));
+        List<String> keys = keys(glass);
+        assertEquals(Settings.GLASS_DIALOGS.key, keys.get(keys.indexOf(Settings.GLASS_MENU_RIM.key) + 1));
+        SwitchPreference toggle = (SwitchPreference) row(Settings.GLASS_DIALOGS.key);
+        assertEquals("Glass dialogs", String.valueOf(toggle.getTitle()));
+        assertEquals("HushGram's own dialogs, like the ones that ask before a list refreshes or a call starts, "
+                + "open on the same rounded glass as the menus.", String.valueOf(toggle.getSummary()));
+        assertFalse(toggle.isChecked());
+        assertEquals(Boolean.FALSE, Settings.GLASS_DIALOGS.defaultValue);
+        assertFalse(Settings.GLASS_DIALOGS.rebootApp);
+        assertEquals(Collections.singletonList(Settings.GLASS_MENUS), Settings.GLASS_DIALOGS.getParentSettings());
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.GLASS_DIALOGS.key));
+        toggle.setChecked(true);
+        assertTrue(Settings.GLASS_DIALOGS.get());
     }
 
     /** Each new row sits beside the rows it goes with, and the rows that work on any bar stay under Tab bar. */

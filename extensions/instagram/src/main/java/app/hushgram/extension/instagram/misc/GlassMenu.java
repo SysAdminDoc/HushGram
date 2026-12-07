@@ -7,6 +7,7 @@ package app.hushgram.extension.instagram.misc;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
+import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
@@ -60,6 +61,7 @@ import app.hushgram.extension.shared.settings.HushgramPause;
 public final class GlassMenu {
     static final String COUNT_SHOWN = "menus shown as glass";
     static final String WHERE = "glass menu";
+    static final String COUNT_DIALOGS = "dialogs shown as glass";
     static final int CORNER_DP = 18;
     static final int BLUR_DP = 24;
     static final int ROW_DP = 48;
@@ -94,6 +96,32 @@ public final class GlassMenu {
     /** Whether Brighter rim on glass menus is on, under Glass menus (D#966). */
     static boolean brightRim() {
         return wanted() && Settings.GLASS_MENU_RIM.get();
+    }
+
+    /** Whether Glass dialogs is on, under Glass menus (D#1075). */
+    public static boolean glassDialogs() {
+        return wanted() && Settings.GLASS_DIALOGS.get();
+    }
+
+    /**
+     * Puts [window], one of HushGram's own dialogs, on the menus' glass (D#1075): [colour], the dialog's own surface,
+     * see-through over a blur and nearly solid where the phone doesn't blur, with the menus' corners and rim. The dim
+     * behind a dialog stays, since it's a question waiting on an answer. Counts it under the glass tab bar's family.
+     */
+    public static void dialogPane(Window window, int colour) {
+        Context context = window.getContext();
+        boolean blurred = blurs(context);
+        boolean bright = brightRim();
+        GradientDrawable pane = new GradientDrawable();
+        pane.setCornerRadius(dp(context, CORNER_DP));
+        pane.setColor(tint(colour, blurred));
+        pane.setStroke(Math.max(1, bright ? dp(context, 1) : dp(context, 1) / 2),
+                rim(Color.luminance(colour) < 0.5f, bright));
+        window.setBackgroundDrawable(pane);
+        // A shadow would show through the tint as a dark smudge; the rim draws the edge instead.
+        window.setElevation(0);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) window.setBackgroundBlurRadius(blurred ? dp(context, BLUR_DP) : 0);
+        HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_DIALOGS);
     }
 
     /** The pane's rim on a dark screen or a light one, bright or the plain hairline. */

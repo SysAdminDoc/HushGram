@@ -206,6 +206,9 @@ final class LiquidGlassCategory {
                         + "Needs Android 12 or newer for the blur.")));
         glass.addPreference(toggle(context, Settings.GLASS_MENU_RIM, L10n.t("Brighter rim on glass menus"),
                 L10n.t("Gives the glass menus a brighter, wider edge, so a dark menu doesn't fade into a black screen.")));
+        glass.addPreference(toggle(context, Settings.GLASS_DIALOGS, L10n.t("Glass dialogs"),
+                L10n.t("HushGram's own dialogs, like the ones that ask before a list refreshes or a call starts, "
+                        + "open on the same rounded glass as the menus.")));
     }
 
     /** Glass in chats, and on the reply box of stories, which Glass in chats' patch draws. */

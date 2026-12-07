@@ -3728,3 +3728,7 @@ Draws a clear line around a chat's message bar, so it stands out over a busy cha
 Brighter rim on glass menus	Viền sáng hơn cho menu bằng kính
 # context: Liquid glass settings: description of Brighter rim on glass menus (discussion #966)
 Gives the glass menus a brighter, wider edge, so a dark menu doesn't fade into a black screen.	Cho menu bằng kính một viền sáng và rộng hơn, để menu tối không bị lẫn vào màn hình đen.
+# context: Liquid glass settings: switch under Glass menus that puts HushGram's own dialogs on the menus' glass (discussion #1075). Glass menus is the row of that name
+Glass dialogs	Hộp thoại bằng kính
+# context: Liquid glass settings: description of Glass dialogs (discussion #1075)
+HushGram's own dialogs, like the ones that ask before a list refreshes or a call starts, open on the same rounded glass as the menus.	Các hộp thoại riêng của HushGram, như hộp hỏi trước khi làm mới danh sách hay bắt đầu cuộc gọi, sẽ mở trên lớp kính bo tròn giống các menu.

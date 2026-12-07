@@ -99,6 +99,7 @@ public final class Sketches {
         toggle("hushgram_glass_soft_fade", GlassSketches::softFade);
         toggle("hushgram_glass_chat_box_rim", Sketches::rimAroundMessageBar);
         toggle("hushgram_glass_menu_rim", Sketches::brighterMenuRim);
+        toggle("hushgram_glass_dialogs", Sketches::glassDialogs);
         toggle("hushgram_blur_reel_bars", GlassSketches::blurReelBars);
         // Tab bar.
         toggle("hushgram_glass_tab_bar_hide_on_scroll", Sketches::hideTabBarOnScroll);
@@ -343,6 +344,23 @@ public final class Sketches {
         p.glass(left, top, right, bottom, 6);
         if (on) p.outline(left, top, right, bottom, 6, 1.2f, p.accent);
         for (int line = 0; line < 3; line++) p.text(left + 6, top + 8 + line * 13, 30, p.line);
+        p.statusBar(false);
+        p.navigationBar(false);
+    }
+
+    /** One of HushGram's questions over a dimmed feed on a solid panel, then on rounded glass (D#1075). */
+    private static void glassDialogs(Phone p, boolean on) {
+        p.home(HEIGHT - NAVIGATION);
+        p.rect(0, 0, WIDTH, HEIGHT, 0, 0x66000000);
+        float left = 10;
+        float top = 64;
+        float right = WIDTH - 10;
+        float bottom = top + 40;
+        if (on) p.glass(left, top, right, bottom, 7);
+        else p.rect(left, top, right, bottom, 3, p.block);
+        p.text(left + 8, top + 10, 40, p.line);
+        p.rect(right - 52, bottom - 14, right - 30, bottom - 6, 3, p.bar);
+        p.rect(right - 26, bottom - 14, right - 6, bottom - 6, 3, p.accent);
         p.statusBar(false);
         p.navigationBar(false);
     }

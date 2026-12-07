@@ -3813,3 +3813,7 @@ Draws a clear line around a chat's message bar, so it stands out over a busy cha
 Brighter rim on glass menus	Cam menülerde daha parlak kenar
 # context: Liquid glass settings: description of Brighter rim on glass menus (discussion #966)
 Gives the glass menus a brighter, wider edge, so a dark menu doesn't fade into a black screen.	Cam menülere daha parlak ve geniş bir kenar verir, böylece koyu bir menü siyah ekranda kaybolmaz.
+# context: Liquid glass settings: switch under Glass menus that puts HushGram's own dialogs on the menus' glass (discussion #1075). Glass menus is the row of that name
+Glass dialogs	Cam iletişim kutuları
+# context: Liquid glass settings: description of Glass dialogs (discussion #1075)
+HushGram's own dialogs, like the ones that ask before a list refreshes or a call starts, open on the same rounded glass as the menus.	HushGram'ın kendi iletişim kutuları, örneğin bir listeyi yenilemeden ya da arama başlatmadan önce soranlar, menülerle aynı yuvarlak köşeli camın üzerinde açılır.
