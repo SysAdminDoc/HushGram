@@ -217,7 +217,8 @@ public class HeaderLineSettingsTest {
         assertNotNull(row);
         assertEquals("Hide AI labels under names", row.getTitle().toString());
         assertEquals("Takes AI info, the AI-generated profile label, Translated with AI and Meta AI credits off the line "
-                + "under the name on reels and posts. The song and the place stay.", row.getSummary().toString());
+                + "under the name on reels and posts, and the Translate with AI offer off captions. The song and the place "
+                + "stay.", row.getSummary().toString());
         assertEquals("Reels", row.getParent().getTitle().toString());
         assertSame(reels.getParent(), row.getParent());
         assertEquals(reels.getOrder() + 1, row.getOrder());

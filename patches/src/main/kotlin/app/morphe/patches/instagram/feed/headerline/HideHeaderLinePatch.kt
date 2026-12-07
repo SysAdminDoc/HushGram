@@ -21,6 +21,7 @@ import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.readOnly
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -265,13 +266,17 @@ internal const val TRANSLATED_PILL_NAME = "translated_with_meta_ai_pill"
 internal class TranslatePillSite(val owner: String, val method: String, val ordinal: Int, val kind: Int, val scratch: Int, val none: Int)
 
 /**
- * The caption's translation pill builder (the one method loading both pill names) asks which pill the
+ * The caption's translation pill builder (the one instance method loading both pill names; the pill
+ * enum's static initializer and a static table of logging names load them too) asks which pill the
  * caption gets, a kind enum, and switches on its ordinal: Translate with AI, Translated with AI, the
  * creator's own translations, or past the switch, no pill. The site is that ordinal call.
  */
 internal fun BytecodePatchContext.findTranslatePill(): TranslatePillSite {
     val builder = classesLoadingString(TRANSLATE_PILL_NAME).flatMap { owner ->
-        owner.methods.filter { loadsString(it, TRANSLATE_PILL_NAME) && loadsString(it, TRANSLATED_PILL_NAME) }
+        owner.methods.filter {
+            !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                loadsString(it, TRANSLATE_PILL_NAME) && loadsString(it, TRANSLATED_PILL_NAME)
+        }
     }.singleOrNull() ?: refuse("expected one caption translation pill builder loading $TRANSLATE_PILL_NAME and $TRANSLATED_PILL_NAME")
     val code = builder.code()
     val where = "${builder.definingClass}->${builder.name}"
