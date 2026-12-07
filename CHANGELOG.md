@@ -40,6 +40,10 @@ Every HushGram release, newest first.
 * `Smoother video playback` under Layout plays reels and feed videos on a SurfaceView, so fewer frames drop or show twice. Glass, blur, rounded corners and Turn off HDR brightness boosts still win over it. Starts off. Reported in #868.
 * `Your font on stickers` is new under Stories, below `Your story fonts`. Location, mention and hashtag stickers use the first of your story fonts, and viewers see it too. Starts off. Asked for in #275.
 * `Hide highlight rings` is new under `Story ring size`. A profile's highlights show without their colored ring, and the covers stay. Starts off. Asked for in #1036.
+* Explore has a new switch, Open Accounts first in search results. A keyword search then opens on the Accounts tab instead of For you, and the other tabs are still a tap away. Asked for in #1079.
+* iOS look for shared posts now puts a soft shadow under the post's name too, with a Shadow strength slider and a Your font on shared posts switch that uses your first story font. Asked for in #968.
+* Items in the three-dot menus can now leave out AI info and the Meta AI rows on posts and reels. Asked for in #1017.
+* Long press buttons on a reel now hide Instagram's pause and mute icons. Keep your finger down, slide onto a button and lift to run it, or lift anywhere else to close them. Asked for in #1061.
 
 ### Bug Fixes
 
@@ -88,6 +92,11 @@ Every HushGram release, newest first.
 * With `Keep in chat` on, a view once photo whose link ran out, or one quoted in a reply, shows Instagram's own view once bubble instead of a blank box. Reported in #1041.
 * The name on a story no longer shrinks to a dot or three with several story header buttons on. On a narrow screen HushGram's buttons take less room so the name fits. Reported in #1052.
 * A story no longer stays paused after a pinch with `Keep stories playing while zooming` on. It plays on once your fingers lift. Reported in #1012.
+* Fix the reel's three-dot menu stopping short of its last rows with Keep the reel above other sheets on. It now drags up to the whole screen. Reported in #1060.
+* Fix Hold Share showing the share sheet's apps in place of people on some accounts. The row now fetches the people to send to, the way Instagram's own row does. Reported in #889.
+* Fix Menu order not applying to a feed post's three-dot menu. Reported in #1016.
+* Fix Following showing two posts, then Instagram's Find Facebook friends card, when the feed switches took most of a page out. Following now asks for its next page. Reported in #1073.
+* Fix a topic search showing only accounts and a summary card with Hide Meta AI in search on. Posts and reels show in the results again. Reported in #1068.
 
 ### Improvements
 
