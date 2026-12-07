@@ -128,7 +128,9 @@ internal val backgroundPlayServicePatch = resourcePatch {
  * Photos and carousels in the reels window lets those reels past the window's video question: see
  * [addReelsPipStills]. The window binds a picture's reel to no player and lays the picture over it,
  * with a carousel's dots: see [addReelsPipBind]. Its Previous and Next turn a carousel's pages before
- * going to another reel: see [addReelsPipTurns]. Picture in picture for stories makes a window Instagram has none of for stories: see
+ * going to another reel: see [addReelsPipTurns]. Keep reels playing out of the window (#1089) needs no
+ * hook of its own: the release, pause and start hooks hand the extension's ReelsPipExpand the
+ * window's release as it goes. Picture in picture for stories makes a window Instagram has none of for stories: see
  * [keepStoriesInPip]. A screen back from either window has Instagram's map of the window's width
  * emptied, so captions aren't laid out at the window's width afterwards: see [forgetWindowWidths].
  * Each account's feed caption builders, which break the text at the width they were made at, are

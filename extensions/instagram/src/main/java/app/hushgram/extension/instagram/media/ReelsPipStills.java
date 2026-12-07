@@ -311,10 +311,13 @@ public final class ReelsPipStills {
      */
     public static int skip(Intent intent) {
         try {
-            if (intent == null || !stillsOn()) return 0;
+            if (intent == null) return 0;
             String action = intent.getAction();
             int step = ACTION_NEXT.equals(action) ? 1 : ACTION_PREVIOUS.equals(action) ? -1 : 0;
             if (step == 0) return 0;
+            // The window goes on from the reel it opened with, so the reel behind it is another (#1089).
+            ReelsPipExpand.moved();
+            if (!stillsOn()) return 0;
             Shown now;
             synchronized (LOCK) {
                 now = shown;

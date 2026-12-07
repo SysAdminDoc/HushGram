@@ -3783,3 +3783,7 @@ The name on a post you share to your story uses the first font in Your story fon
 Open Accounts first in search results	Konten zuerst in Suchergebnissen öffnen
 # context: Explore: the summary of Open Accounts first in search results (#1079). Accounts and For you are Instagram's own tab labels on the search results screen; a tap away means the user can tap the other tabs as before.
 Search results open on the Accounts tab in place of For you. The other tabs stay a tap away.	Suchergebnisse öffnen sich im Tab „Konten“ statt in „Für dich“. Die anderen Tabs bleiben einen Tipp entfernt.
+# context: Playback switch title (#1089): a reel playing in Instagram's picture in picture window for reels keeps playing when the window opens full screen again
+Keep reels playing out of the window	Reels beim Verlassen des Fensters weiterspielen
+# context: Description of the Keep reels playing out of the window switch (#1089)
+A reel playing in Instagram's small window keeps playing when you open it full screen again. One you paused in the window stays paused.	Ein Reel, das im kleinen Fenster von Instagram läuft, spielt weiter, wenn du es wieder im Vollbild öffnest. Eines, das du im Fenster pausiert hast, bleibt pausiert.

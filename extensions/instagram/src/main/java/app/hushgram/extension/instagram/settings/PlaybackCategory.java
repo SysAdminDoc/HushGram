@@ -83,6 +83,10 @@ final class PlaybackCategory {
                         L10n.t("Photos and carousels in the reels window"),
                         L10n.t("Photo and carousel reels go in Instagram's small window for reels too. "
                                 + "A carousel shows a dot for each page, and Previous and Next go through its pages first.")));
+                playback.addPreference(toggle(context, Settings.REELS_PIP_KEEP_PLAYING,
+                        L10n.t("Keep reels playing out of the window"),
+                        L10n.t("A reel playing in Instagram's small window keeps playing when you open it full screen "
+                                + "again. One you paused in the window stays paused.")));
                 playback.addPreference(toggle(context, Settings.STORIES_PICTURE_IN_PICTURE,
                         L10n.t("Picture in picture for stories"),
                         L10n.t("Leaving Instagram while a story plays shrinks it into a small window over your other "

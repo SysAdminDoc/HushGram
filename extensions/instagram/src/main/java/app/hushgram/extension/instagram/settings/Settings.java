@@ -6415,6 +6415,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_reels_pip_stills", FALSE);
 
     /**
+     * Keeps a reel that plays in Instagram's picture in picture window for reels playing as the
+     * window opens full screen again, where Instagram leaves it paused (#1089,
+     * {@link app.hushgram.extension.instagram.media.ReelsPipExpand}). Read as the window goes. Off to
+     * start.
+     */
+    public static final BooleanSetting REELS_PIP_KEEP_PLAYING =
+            new BooleanSetting("hushgram_reels_pip_keep_playing", FALSE);
+
+    /**
      * Leaving Instagram while a story plays shrinks it into a picture in picture window that keeps
      * going through the stories (#572, {@link app.hushgram.extension.instagram.media.StoriesPip}).
      * Read as you leave. Off to start.
