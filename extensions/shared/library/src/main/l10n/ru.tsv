@@ -135,7 +135,7 @@ A light pill with dark dots, as it's always been.	Светлая плашка с
 A light tick each time the highlight slides past a tab, so it follows the bar as you tap or swipe between screens.	Лёгкий виброотклик каждый раз, когда выделение проходит через вкладку при нажатии или смахивании между экранами.
 A little higher	Чуть выше
 A little more	Чуть больше
-A long press on a reel pauses it and shows round buttons around your finger instead of Instagram's menu. Tap one to use it. Tap anywhere else or press Back to close them. When they close, the reel plays again, unless you'd paused it before. A menu with more than the buttons can show opens as before.	Удержание на Reels ставит ролик на паузу и показывает круглые кнопки вокруг пальца вместо меню Instagram. Нажмите на нужную кнопку. Чтобы закрыть их, коснитесь в любом другом месте или нажмите «Назад». После закрытия Reels продолжит воспроизводиться, если ранее он не был на паузе. Если пунктов больше, чем вмещают кнопки, откроется обычное меню.
+A long press on a reel pauses it and shows round buttons around your finger instead of Instagram's menu. Tap one to use it, or keep holding, slide onto one and let go. Tap anywhere else or press Back to close them, or slide off them before you let go. When they close, the reel plays again, unless you'd paused it before. A menu with more than the buttons can show opens as before.	Удержание на Reels ставит ролик на паузу и показывает круглые кнопки вокруг пальца вместо меню Instagram. Нажмите на нужную кнопку или, не отпуская палец, проведите на неё и отпустите. Чтобы закрыть их, коснитесь в любом другом месте, нажмите «Назад» или уведите палец с кнопок, прежде чем отпустить. После закрытия Reels продолжит воспроизводиться, если ранее он не был на паузе. Если пунктов больше, чем вмещают кнопки, откроется обычное меню.
 A long press on the Instagram logo at the top of Home opens these settings. Off, the long press goes back to Instagram.	Долгое нажатие на логотип Instagram вверху на «Главной» открывает эти настройки. Если выключено, используется стандартное действие Instagram.
 A long press on the menu button, the three lines at the top right of your own profile, opens HushGram. A tap still opens Instagram's menu, and other profiles stay the same.	Долгое нажатие на кнопку меню (три полоски в правом верхнем углу вашего профиля) открывает HushGram. Обычное нажатие по-прежнему открывает меню Instagram, а чужие профили не меняются.
 A name of your own at the top of HushGram's main page, in place of HushGram. Up to %1$d characters. Leave it blank for HushGram.	Ваше собственное название вверху главной страницы HushGram вместо «HushGram». До %1$d символов. Оставьте пустым, чтобы вернуть HushGram.
@@ -199,6 +199,7 @@ A wavy line for the part played, with a tall handle.	Волнистая лини
 A white bar and handle, as they've always been.	Белая полоса и ползунок, как было всегда.
 A white bar on a strip of frosted glass that blurs the video under it. Before Android 12 the strip is see-through instead.	Белая полоса на подложке из матового стекла, размывающей видео под ней. На версиях до Android 12 подложка просто полупрозрачная.
 A wider gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Более широкий отступ между именем, индикатором прогресса, историей, полосой перемотки и полем ответа. История сдвигается ниже, чтобы освободить место.
+AI info	Информация об ИИ
 AMOLED black	Чёрный AMOLED
 About	О приложении
 About 10 minutes after you leave Instagram, it scans the photos on your phone for its camera roll suggestions. This stops that. Picking photos to post works as before.	Примерно через 10 минут после выхода из Instagram приложение сканирует фото на телефоне для рекомендаций из галереи. Этот переключатель отключает сканирование. Выбор фото для публикации работает как обычно.
@@ -1490,6 +1491,7 @@ Messages after a reel	Сообщения после Reels
 Messages button on Home's header	Кнопка сообщений в шапке Главной
 Messenger	Messenger
 Meta AI	Meta AI
+Meta AI rows	Пункты Meta AI
 Meta can see this. Using it can get your account suspended.	Meta может это заметить. Использование может привести к приостановке аккаунта.
 Minimum comments	Минимум комментариев
 Minimum likes	Минимум отметок «Нравится»
@@ -1673,6 +1675,7 @@ Only these profiles	Только эти профили
 Only verified accounts	Только подтверждённые аккаунты
 Only your fingerprint or face unlocks your messages. If the phone has none set up, your screen lock does.	Разблокировать сообщения можно только отпечатком пальца или лицом. Если они не настроены, используется блокировка экрана телефона.
 Open	Открыть
+Open Accounts first in search results	Открывать «Аккаунты» первыми в результатах поиска
 Open Favorites with a tab long press	Открывать «Избранное» удержанием вкладки
 Open Instagram or instagram.com in a browser, sign in and follow the steps on the suspension screen. The notice says how long you have to appeal, usually 180 days.	Откройте Instagram или instagram.com в браузере, войдите в аккаунт и следуйте инструкциям на экране приостановки. В уведомлении указан срок подачи апелляции, обычно 180 дней.
 Open Instagram's help page	Открыть страницу справки Instagram
@@ -2083,6 +2086,7 @@ Search bar in the viewer list	Строка поиска в списке зрит
 Search blocked accounts	Поиск по заблокированным аккаунтам
 Search button on Home's header	Кнопка поиска в шапке Главной
 Search comments	Поиск по комментариям
+Search results open on the Accounts tab in place of For you. The other tabs stay a tap away.	Результаты поиска открываются на вкладке «Аккаунты» вместо «Для вас». Остальные вкладки по-прежнему в одном касании.
 Search settings	Поиск по настройкам
 Search viewers	Поиск зрителей
 Search, suggestions and the Explore grid.	Поиск, рекомендации и сетка «Интересного».
@@ -2147,6 +2151,7 @@ Settings page name	Название страницы настроек
 Settings restored.	Настройки восстановлены.
 Settings shortcut on the app icon	Ярлык настроек на значке приложения
 Shadow behind a chat's name	Тень за именем чата
+Shadow strength	Интенсивность тени
 Share	Поделиться
 Share links are off in Ghost mode.	Ссылки для отправки отключены в режиме призрака.
 Share to	Отправить
@@ -2595,6 +2600,7 @@ The message Instagram shows at the bottom of the screen once you block someone d
 The name and progress bar keep Instagram's spacing and move up as far as there's room.	Имя и индикатор прогресса сохраняют стандартные отступы Instagram и сдвигаются максимально вверх.
 The name and progress bar sit in the middle of the black space above the story.	Имя и индикатор прогресса располагаются по центру чёрной области над историей.
 The name and the lines under it move into its place, and tapping the name still opens the profile. With the time and how long ago both shown, they share one line.	Имя и строки под ним сдвигаются на её место, а нажатие на имя по-прежнему открывает профиль. Если показаны и время, и давность публикации, они занимают одну строку.
+The name on a post you share to your story uses the first font in Your story fonts. Your phone draws it into the story, so viewers see that font too.	Имя на публикации, которой вы делитесь в истории, набирается первым шрифтом из «Ваши шрифты для историй». Телефон встраивает его в историю, поэтому зрители тоже видят этот шрифт.
 The name over a feed video stays while you hold it for 2x. Instagram's 2x and time labels don't show then.	Имя над видео в ленте остаётся видимым при удержании для ускорения 2x. Подписи «2x» и времени от Instagram при этом не показываются.
 The navigation bar only	Только панель навигации
 The newest 500 stay, however old they are.	Сохраняются 500 последних записей независимо от их давности.
@@ -2916,6 +2922,7 @@ Your account could get banned	Ваш аккаунт может быть забл
 Your call list	Ваш список звонков
 Your fingerprint, face or screen lock unlocks your messages.	Отпечаток пальца, лицо или блокировка экрана разблокируют ваши сообщения.
 Your font	Ваш шрифт
+Your font on shared posts	Ваш шрифт на репостах публикаций
 Your font on stickers	Ваш шрифт на стикерах
 Your fonts in story text	Ваши шрифты для текста в историях
 Your inbox and chats stay covered until your fingerprint, face or screen lock says it's you. Message notifications say only that a message came.	Входящие и чаты остаются скрытыми, пока отпечаток пальца, лицо или блокировка экрана не подтвердят вашу личность. В уведомлениях о сообщениях говорится только о том, что пришло сообщение.

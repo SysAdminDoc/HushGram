@@ -135,7 +135,7 @@ A light pill with dark dots, as it's always been.	Світла капсула з
 A light tick each time the highlight slides past a tab, so it follows the bar as you tap or swipe between screens.	Легке клацання щоразу, коли виділення ковзає повз вкладку, повторюючи рух панелі під час натискання або змахування між екранами.
 A little higher	Трохи вище
 A little more	Трохи більше
-A long press on a reel pauses it and shows round buttons around your finger instead of Instagram's menu. Tap one to use it. Tap anywhere else or press Back to close them. When they close, the reel plays again, unless you'd paused it before. A menu with more than the buttons can show opens as before.	Довге натискання на Reels ставить його на паузу й показує круглі кнопки навколо пальця замість меню Instagram. Натисніть потрібну кнопку, щоб скористатися нею. Натисніть будь-де інде або кнопку «Назад», щоб закрити їх. Після закриття Reels продовжить відтворення, якщо ви не ставили його на паузу раніше. Меню, у якому більше пунктів, ніж уміщують кнопки, відкривається як зазвичай.
+A long press on a reel pauses it and shows round buttons around your finger instead of Instagram's menu. Tap one to use it, or keep holding, slide onto one and let go. Tap anywhere else or press Back to close them, or slide off them before you let go. When they close, the reel plays again, unless you'd paused it before. A menu with more than the buttons can show opens as before.	Довге натискання на Reels ставить його на паузу й показує круглі кнопки навколо пальця замість меню Instagram. Натисніть потрібну кнопку або, не відпускаючи пальця, проведіть на неї та відпустіть. Натисніть будь-де інде або кнопку «Назад», щоб закрити їх, чи відведіть палець із кнопок, перш ніж відпустити. Після закриття Reels продовжить відтворення, якщо ви не ставили його на паузу раніше. Меню, у якому більше пунктів, ніж уміщують кнопки, відкривається як зазвичай.
 A long press on the Instagram logo at the top of Home opens these settings. Off, the long press goes back to Instagram.	Довге натискання на логотип Instagram угорі на Головній відкриває ці налаштування. Якщо вимкнено, діє стандартне довге натискання Instagram.
 A long press on the menu button, the three lines at the top right of your own profile, opens HushGram. A tap still opens Instagram's menu, and other profiles stay the same.	Довге натискання на кнопку меню (три смужки у верхньому правому куті вашого профілю) відкриває HushGram. Звичайне натискання все ще відкриває меню Instagram, а чужі профілі не змінюються.
 A name of your own at the top of HushGram's main page, in place of HushGram. Up to %1$d characters. Leave it blank for HushGram.	Власна назва вгорі головної сторінки HushGram замість HushGram. До %1$d символів. Залиште порожнім, щоб показувати HushGram.
@@ -199,6 +199,7 @@ A wavy line for the part played, with a tall handle.	Хвиляста лінія
 A white bar and handle, as they've always been.	Біла смуга та повзунок, як було завжди.
 A white bar on a strip of frosted glass that blurs the video under it. Before Android 12 the strip is see-through instead.	Біла смуга на смужці з матового скла, що розмиває відео під собою. На версіях до Android 12 смужка напівпрозора.
 A wider gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Ширший відступ між іменем, смужкою прогресу, Історією, смугою перемотування та полем відповіді. Історія зміщується вниз, щоб звільнити місце.
+AI info	Інформація про ШІ
 AMOLED black	AMOLED-чорний
 About	Про програму
 About 10 minutes after you leave Instagram, it scans the photos on your phone for its camera roll suggestions. This stops that. Picking photos to post works as before.	Приблизно через 10 хвилин після виходу з Instagram додаток сканує фото на телефоні для рекомендацій із галереї. Цей параметр зупиняє це. Вибір фото для публікації працює як раніше.
@@ -1490,6 +1491,7 @@ Messages after a reel	Повідомлення після Reels
 Messages button on Home's header	Кнопка повідомлень у заголовку Головної
 Messenger	Messenger
 Meta AI	Meta AI
+Meta AI rows	Пункти Meta AI
 Meta can see this. Using it can get your account suspended.	Meta може це бачити. Використання може призвести до призупинення акаунта.
 Minimum comments	Мінімум коментарів
 Minimum likes	Мінімум позначок «Подобається»
@@ -1673,6 +1675,7 @@ Only these profiles	Лише ці профілі
 Only verified accounts	Лише підтверджені акаунти
 Only your fingerprint or face unlocks your messages. If the phone has none set up, your screen lock does.	Повідомлення розблоковує лише ваш відбиток пальця або обличчя. Якщо на телефоні це не налаштовано, використовується блокування екрана.
 Open	Відкрити
+Open Accounts first in search results	Спершу відкривати «Облікові записи» в результатах пошуку
 Open Favorites with a tab long press	Відкривати «Вибране» довгим натисканням вкладки
 Open Instagram or instagram.com in a browser, sign in and follow the steps on the suspension screen. The notice says how long you have to appeal, usually 180 days.	Відкрийте Instagram або instagram.com у браузері, увійдіть в акаунт і виконайте інструкції на екрані призупинення. У сповіщенні вказано строк для подання апеляції, зазвичай 180 днів.
 Open Instagram's help page	Відкрити довідку Instagram
@@ -2083,6 +2086,7 @@ Search bar in the viewer list	Рядок пошуку в списку гляда
 Search blocked accounts	Пошук заблокованих акаунтів
 Search button on Home's header	Кнопка пошуку в шапці Головної
 Search comments	Пошук коментарів
+Search results open on the Accounts tab in place of For you. The other tabs stay a tap away.	Результати пошуку відкриваються на вкладці «Облікові записи» замість «Для вас». Інші вкладки й надалі за одним дотиком.
 Search settings	Пошук налаштувань
 Search viewers	Пошук глядачів
 Search, suggestions and the Explore grid.	Пошук, рекомендації та сітка «Цікавого».
@@ -2147,6 +2151,7 @@ Settings page name	Назва сторінки налаштувань
 Settings restored.	Налаштування відновлено.
 Settings shortcut on the app icon	Ярлик налаштувань на значку програми
 Shadow behind a chat's name	Тінь за назвою чату
+Shadow strength	Інтенсивність тіні
 Share	Поділитися
 Share links are off in Ghost mode.	Посилання для поширення вимкнено в режимі невидимки.
 Share to	Поділитися в
@@ -2595,6 +2600,7 @@ The message Instagram shows at the bottom of the screen once you block someone d
 The name and progress bar keep Instagram's spacing and move up as far as there's room.	Ім'я та смужка прогресу зберігають відступи Instagram і піднімаються настільки високо, наскільки дозволяє простір.
 The name and progress bar sit in the middle of the black space above the story.	Ім'я та смужка прогресу розташовуються посередині чорного простору над Історією.
 The name and the lines under it move into its place, and tapping the name still opens the profile. With the time and how long ago both shown, they share one line.	Ім'я та рядки під ним переміщуються на його місце, а натискання на ім'я все одно відкриває профіль. Якщо увімкнено показ точного часу та давності публікації, вони розміщуються в одному рядку.
+The name on a post you share to your story uses the first font in Your story fonts. Your phone draws it into the story, so viewers see that font too.	Ім'я на дописі, яким ви ділитеся в історії, набирається першим шрифтом із «Ваші шрифти для історій». Телефон вбудовує його в історію, тож глядачі теж бачать цей шрифт.
 The name over a feed video stays while you hold it for 2x. Instagram's 2x and time labels don't show then.	Ім'я поверх відео в стрічці залишається, поки ви утримуєте для 2x. Мітки 2x та часу Instagram тоді не показуються.
 The navigation bar only	Лише панель навігації
 The newest 500 stay, however old they are.	Зберігаються 500 найновіших записів незалежно від їхнього віку.
@@ -2916,6 +2922,7 @@ Your account could get banned	Ваш акаунт можуть заблокув�
 Your call list	Ваш список дзвінків
 Your fingerprint, face or screen lock unlocks your messages.	Ваш відбиток пальця, обличчя або блокування екрана розблоковує повідомлення.
 Your font	Ваш шрифт
+Your font on shared posts	Ваш шрифт на поширених дописах
 Your font on stickers	Ваш шрифт на стікерах
 Your fonts in story text	Ваші шрифти в тексті історій
 Your inbox and chats stay covered until your fingerprint, face or screen lock says it's you. Message notifications say only that a message came.	Ваші Вхідні та чати залишаються закритими, доки відбиток пальця, обличчя або блокування екрана не підтвердить, що це ви. Сповіщення про повідомлення лише вказують, що надійшло повідомлення.
