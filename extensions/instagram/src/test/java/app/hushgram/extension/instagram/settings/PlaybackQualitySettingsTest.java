@@ -50,7 +50,10 @@ public class PlaybackQualitySettingsTest {
     @After
     public void restore() {
         PatchFamily.inBuildForTests = null;
+        PatchFamily.replayButtonForTests = null;
         PauseForTests.resume();
+        Settings.STOP_VIDEO_LOOPING.resetToDefault();
+        Settings.REPLAY_BUTTON.resetToDefault();
         Settings.DEFAULT_PLAYBACK_QUALITY.resetToDefault();
         Settings.PLAYBACK_QUALITY.resetToDefault();
         Settings.PLAYBACK_QUALITY_STEPS_DOWN.resetToDefault();
@@ -168,6 +171,47 @@ public class PlaybackQualitySettingsTest {
             assertNotNull("no playback quality row with only the patch in the build", row);
             List<Preference> rows = rowsOf(page);
             assertEquals(indexOfKey(rows, Settings.DEFAULT_PLAYBACK_QUALITY.key) + 1, indexOfKey(rows, Settings.PLAYBACK_QUALITY.key));
+        }
+    }
+
+    /**
+     * Replay button at the end (#1071) sits right under Stop videos looping in Playback, starting off
+     * and waiting for it, since a looping video never ends, and is kept in a backup.
+     */
+    @Test
+    public void theReplayButtonSwitchSitsUnderStopLoopingAndWaitsForIt() {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.STOP_LOOPING);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            List<Preference> rows = rowsOf(DownloadSettingsTest.pageIn(controller));
+            int loop = indexOfKey(rows, Settings.STOP_VIDEO_LOOPING.key);
+            assertTrue("no Stop videos looping switch", loop >= 0);
+            Preference replay = rows.get(loop + 1);
+            assertEquals(Settings.REPLAY_BUTTON.key, replay.getKey());
+            assertTrue(replay instanceof SwitchPreference);
+            assertEquals("Replay button at the end", String.valueOf(replay.getTitle()));
+            assertEquals("A feed video or reel that stopped at its last frame shows a round replay button over its middle. "
+                    + "Tap it to watch again from the start.", String.valueOf(replay.getSummary()));
+            assertFalse(((SwitchPreference) replay).isChecked());
+            assertFalse(Settings.REPLAY_BUTTON.get());
+            assertFalse("waits for Stop videos looping", replay.isEnabled());
+
+            ((SwitchPreference) rows.get(loop)).setChecked(true);
+            ShadowLooper.idleMainLooper();
+            assertTrue(replay.isEnabled());
+            assertTrue(PatchFamily.STOP_LOOPING.switches.contains(Settings.REPLAY_BUTTON));
+            assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REPLAY_BUTTON.key));
+        }
+    }
+
+    /** A build whose player moved goes in without the button, and the switch isn't offered. */
+    @Test
+    public void noEndCallbackHasNoReplayRow() {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.STOP_LOOPING);
+        PatchFamily.replayButtonForTests = false;
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            List<Preference> rows = rowsOf(DownloadSettingsTest.pageIn(controller));
+            assertTrue(indexOfKey(rows, Settings.STOP_VIDEO_LOOPING.key) >= 0);
+            assertEquals(-1, indexOfKey(rows, Settings.REPLAY_BUTTON.key));
         }
     }
 

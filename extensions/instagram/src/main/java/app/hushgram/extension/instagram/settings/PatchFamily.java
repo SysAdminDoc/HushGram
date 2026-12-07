@@ -249,7 +249,7 @@ public enum PatchFamily {
     HDR_BOOST(FamilyNames.HDR_BOOST, "hdrBoost", null, Settings.TURN_OFF_HDR_BOOSTS),
     HDR_PHOTOS(FamilyNames.HDR_PHOTOS, "hdrPhotos", null, Settings.KEEP_HDR_ON_PHOTO_UPLOADS),
     HDR_VIDEOS(FamilyNames.HDR_VIDEOS, "hdrVideos", null, Settings.KEEP_HDR_ON_VIDEO_UPLOADS),
-    STOP_LOOPING(FamilyNames.STOP_LOOPING, "stopLooping", null, Settings.STOP_VIDEO_LOOPING),
+    STOP_LOOPING(FamilyNames.STOP_LOOPING, "stopLooping", null, Settings.STOP_VIDEO_LOOPING, Settings.REPLAY_BUTTON),
     BACKGROUND_PLAY(FamilyNames.BACKGROUND_PLAY, "backgroundPlay", null, Settings.KEEP_PLAYING_IN_BACKGROUND,
             Settings.REELS_PICTURE_IN_PICTURE, Settings.REELS_PIP_PLAY_BUTTON, Settings.REELS_PIP_SKIP_BUTTONS,
             Settings.REELS_PIP_STILLS, Settings.REELS_PIP_KEEP_PLAYING, Settings.STORIES_PICTURE_IN_PICTURE,
@@ -731,6 +731,23 @@ public enum PatchFamily {
         return EXPLORE_GRID.inBuild() && SettingsStatus.searchDateButton();
     }
 
+    /** Whether a test says this build can put a replay button on ended videos, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean replayButtonForTests;
+
+    /**
+     * Whether this build can put a replay button on a video that played to its end (#1071). Stop
+     * videos looping goes in without it when the player's end callback or its view getter has moved,
+     * so the switch isn't offered then.
+     */
+    public static boolean replayButtonInBuild() {
+        Boolean forced = replayButtonForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(STOP_LOOPING);
+        return STOP_LOOPING.inBuild() && SettingsStatus.replayButton();
+    }
+
     /** Whether a test says this build can offer Interested everywhere, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean interestedEverywhereForTests;
@@ -1031,6 +1048,9 @@ public enum PatchFamily {
                 }
                 if (family == EXPLORE_GRID && !searchDateButtonInBuild()) {
                     lines.add("  Date button on search results: not in this build (the top bar of search results didn't match)");
+                }
+                if (family == STOP_LOOPING && !replayButtonInBuild()) {
+                    lines.add("  Replay button at the end: not in this build (the player's end callback or its view didn't match)");
                 }
                 if (family == ALL_RECENT_SEARCHES && !searchRecentStoriesInBuild()) {
                     lines.add("  Hide Recent stories in Search: not in this build (the Recent group's row-of-circles flag didn't match)");

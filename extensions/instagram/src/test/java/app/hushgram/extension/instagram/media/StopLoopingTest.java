@@ -6,18 +6,30 @@ package app.hushgram.extension.instagram.media;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
+import org.robolectric.shadows.ShadowLooper;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -42,6 +54,7 @@ public class StopLoopingTest {
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
 
     private final Object player = new Object();
+    private ActivityController<Activity> controller;
 
     @Before
     public void enable() {
@@ -58,10 +71,12 @@ public class StopLoopingTest {
         StopLooping.autoScrollsForTests = null;
         StopLooping.reelsForTests = null;
         StopLooping.forget();
+        if (controller != null) controller.close();
         Built.stopLooping = true;
         Built.menuItems = false;
         Settings.HIDDEN_MENU_ITEMS.resetToDefault();
         Settings.STOP_VIDEO_LOOPING.resetToDefault();
+        Settings.REPLAY_BUTTON.resetToDefault();
         Settings.REEL_AUTO_ADVANCE.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
@@ -303,6 +318,193 @@ public class StopLoopingTest {
         assertNull(StopLooping.number("_42"));
     }
 
+    // ------------------------------------------------------------------ Replay button at the end (#1071)
+
+    /**
+     * A screen like a feed post's: a frame holding a column that holds the 300 by 200 video, 20 from
+     * the left and 100 down, so the frame is the nearest one above the video. Answers the frame.
+     */
+    private FrameLayout screenWith(View video) {
+        controller = Robolectric.buildActivity(Activity.class).setup();
+        Activity activity = controller.get();
+        FrameLayout frame = new FrameLayout(activity);
+        LinearLayout column = new LinearLayout(activity);
+        column.setPadding(20, 100, 0, 0);
+        column.addView(video, new LinearLayout.LayoutParams(300, 200));
+        frame.addView(column, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        activity.setContentView(frame, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        ShadowLooper.idleMainLooper();
+        assertTrue("the video is laid out", video.isAttachedToWindow() && video.getWidth() == 300);
+        return frame;
+    }
+
+    private Players endedOnScreen(View video) {
+        Settings.REPLAY_BUTTON.save(true);
+        Players players = new Players();
+        players.views.put(player, video);
+        StopLooping.access = players;
+        return players;
+    }
+
+    private static int size(View view) {
+        return Math.round(StopLooping.REPLAY_SIZE * view.getResources().getDisplayMetrics().density);
+    }
+
+    /**
+     * A video that played to its end gets a round button over its middle in the nearest frame above
+     * it, named Replay for a screen reader, and it's counted.
+     */
+    @Test
+    public void aVideoThatEndsGetsTheButtonOverItsMiddle() {
+        View video = new View(RuntimeEnvironment.getApplication());
+        FrameLayout frame = screenWith(video);
+        endedOnScreen(video);
+        StopLooping.playedToEnd(player);
+        ShadowLooper.idleMainLooper();
+
+        View button = StopLooping.Replay.of(player);
+        assertNotNull(button);
+        assertSame("in the frame", frame, button.getParent());
+        int size = size(button);
+        assertEquals(size, button.getLayoutParams().width);
+        assertEquals(size, button.getLayoutParams().height);
+        assertEquals("over the middle across", 20 + 150 - size / 2f, button.getTranslationX(), 0.01f);
+        assertEquals("and down", 100 + 100 - size / 2f, button.getTranslationY(), 0.01f);
+        assertEquals("Replay", button.getContentDescription().toString());
+        assertTrue(button.isClickable());
+        assertTrue(String.join("\n", HookStatus.report()).contains(StopLooping.REPLAY_SHOWN));
+    }
+
+    /** A tap plays the video again from the start through the player and takes the button away. */
+    @Test
+    public void aTapPlaysItAgainAndTheButtonGoes() {
+        View video = new View(RuntimeEnvironment.getApplication());
+        FrameLayout frame = screenWith(video);
+        Players players = endedOnScreen(video);
+        StopLooping.playedToEnd(player);
+        ShadowLooper.idleMainLooper();
+        View button = StopLooping.Replay.of(player);
+        assertTrue(button.performClick());
+        ShadowLooper.idleMainLooper();
+
+        assertEquals(List.of(player), players.restarted);
+        assertNull(StopLooping.Replay.of(player));
+        assertEquals("off the screen", 1, frame.getChildCount());
+        assertTrue(String.join("\n", HookStatus.report()).contains(StopLooping.REPLAYED));
+    }
+
+    /** The player starting a video again, from anywhere, takes its button away. */
+    @Test
+    public void theNextLoopFlagTakesTheButtonAway() {
+        View video = new View(RuntimeEnvironment.getApplication());
+        FrameLayout frame = screenWith(video);
+        endedOnScreen(video);
+        StopLooping.playedToEnd(player);
+        ShadowLooper.idleMainLooper();
+        assertNotNull(StopLooping.Replay.of(player));
+
+        StopLooping.loop(player, 1);
+        ShadowLooper.idleMainLooper();
+        assertNull(StopLooping.Replay.of(player));
+        assertEquals(1, frame.getChildCount());
+    }
+
+    /** A second end of the same player keeps one button, not two. */
+    @Test
+    public void endingTwiceKeepsOneButton() {
+        View video = new View(RuntimeEnvironment.getApplication());
+        FrameLayout frame = screenWith(video);
+        endedOnScreen(video);
+        StopLooping.playedToEnd(player);
+        StopLooping.playedToEnd(player);
+        ShadowLooper.idleMainLooper();
+        assertEquals("the column and one button", 2, frame.getChildCount());
+    }
+
+    /** The video scrolling off the screen, or out of the window, takes its button away on the next frame. */
+    @Test
+    public void theVideoLeavingTakesTheButtonAway() {
+        View video = new View(RuntimeEnvironment.getApplication());
+        FrameLayout frame = screenWith(video);
+        endedOnScreen(video);
+        StopLooping.playedToEnd(player);
+        ShadowLooper.idleMainLooper();
+        StopLooping.ReplayButton button = (StopLooping.ReplayButton) StopLooping.Replay.of(player);
+
+        video.setVisibility(View.GONE);
+        button.onPreDraw();
+        assertNull(StopLooping.Replay.of(player));
+        assertEquals(1, frame.getChildCount());
+    }
+
+    /** The button keeps to the video's middle as the screen scrolls. */
+    @Test
+    public void theButtonFollowsTheVideo() {
+        View video = new View(RuntimeEnvironment.getApplication());
+        screenWith(video);
+        endedOnScreen(video);
+        StopLooping.playedToEnd(player);
+        ShadowLooper.idleMainLooper();
+        StopLooping.ReplayButton button = (StopLooping.ReplayButton) StopLooping.Replay.of(player);
+        float y = button.getTranslationY();
+
+        ((View) video.getParent()).offsetTopAndBottom(-40);
+        button.onPreDraw();
+        assertEquals(y - 40, button.getTranslationY(), 0.01f);
+    }
+
+    /** With the switch off, Stop videos looping off or HushGram paused, an ended video gets nothing. */
+    @Test
+    public void offOrPausedNothingShows() {
+        View video = new View(RuntimeEnvironment.getApplication());
+        FrameLayout frame = screenWith(video);
+        endedOnScreen(video);
+
+        Settings.REPLAY_BUTTON.save(false);
+        StopLooping.playedToEnd(player);
+        ShadowLooper.idleMainLooper();
+        assertNull(StopLooping.Replay.of(player));
+
+        Settings.REPLAY_BUTTON.save(true);
+        Settings.STOP_VIDEO_LOOPING.save(false);
+        StopLooping.playedToEnd(player);
+        ShadowLooper.idleMainLooper();
+        assertNull("it waits for Stop videos looping", StopLooping.Replay.of(player));
+
+        Settings.STOP_VIDEO_LOOPING.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        StopLooping.playedToEnd(player);
+        ShadowLooper.idleMainLooper();
+        assertNull(StopLooping.Replay.of(player));
+        assertEquals(1, frame.getChildCount());
+    }
+
+    /** An ended video with no view on screen, or an unpatched build's empty view, is counted and gets nothing. */
+    @Test
+    public void noVideoOnScreenIsCounted() {
+        Settings.REPLAY_BUTTON.save(true);
+        StopLooping.access = new Players();
+        StopLooping.playedToEnd(player);
+        ShadowLooper.idleMainLooper();
+        assertNull(StopLooping.Replay.of(player));
+        assertTrue(String.join("\n", HookStatus.report()).contains(StopLooping.REPLAY_NO_VIEW));
+
+        StopLooping.access = StopLooping.PATCHED;
+        assertNull("the unpatched stub has no view", StopLooping.view(player));
+        StopLooping.playedToEnd(player);
+        ShadowLooper.idleMainLooper();
+        assertNull(StopLooping.Replay.of(player));
+    }
+
+    /** Nothing reaches the hook, a null player included, that makes it throw. */
+    @Test
+    public void aNullPlayerDoesNothing() {
+        Settings.REPLAY_BUTTON.save(true);
+        StopLooping.playedToEnd(null);
+        ShadowLooper.idleMainLooper();
+        assertFalse(String.join("\n", HookStatus.report()).contains("replay button"));
+    }
+
     /** [seen] in the order of [order], since players are kept in no order. */
     private static List<Object> sorted(List<Object> seen, Object... order) {
         List<Object> sorted = new ArrayList<>();
@@ -343,6 +545,13 @@ public class StopLoopingTest {
         @Override
         public void restart(Object player) {
             restarted.add(player);
+        }
+
+        final Map<Object, View> views = new IdentityHashMap<>();
+
+        @Override
+        public View view(Object player) {
+            return views.get(player);
         }
     }
 

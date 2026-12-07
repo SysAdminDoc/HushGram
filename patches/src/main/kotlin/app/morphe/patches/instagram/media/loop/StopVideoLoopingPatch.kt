@@ -10,6 +10,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.media.background.RESUME
+import app.morphe.patches.instagram.media.resume.PLAYBACK_COMPLETED
 import app.morphe.patches.instagram.media.resume.SEEK
 import app.morphe.patches.instagram.media.resume.findPlayerVideoId
 import app.morphe.patches.instagram.media.taptoplay.ReelsLogger
@@ -49,10 +50,15 @@ internal const val STOP_LOOPING = "$EXTENSION_PACKAGE/media/StopLooping;"
 /** Asked with the player and the loop flag it's about to hand its engine; answers the flag the engine gets. */
 internal const val LOOP = "$STOP_LOOPING->loop(Ljava/lang/Object;I)Z"
 
+/** Told with the player right before each return of its callback for a video that played to its end (#1071). */
+internal const val PLAYED_TO_END = "$STOP_LOOPING->playedToEnd(Ljava/lang/Object;)V"
+
 /** The log line of the player engine's own setLooping, the one method of it holding this string. */
 internal const val SET_LOOPING = "setLooping: %s"
 
 private const val STRING = "Ljava/lang/String;"
+
+private const val VIEW = "Landroid/view/View;"
 
 /** A day in milliseconds, past which the player's position reader answers 0. */
 private const val DAY_MS = 86_400_000
@@ -61,8 +67,8 @@ private const val DAY_MS = 86_400_000
  * Feed videos and reels stop on their last frame instead of playing again, through
  * [stopVideoLooping]. A reel in the Reels viewer still loops while auto scroll is moving Reels on,
  * since the scroller moves on when a reel loops. A video looped from its menu's Loop this video
- * row loops anyway (#610). Stories play through another player. In the default selection with its
- * switch off (#248, #175).
+ * row loops anyway (#610). A video that played to its end can get a replay button (#1071). Stories
+ * play through another player. In the default selection with its switch off (#248, #175).
  */
 @Suppress("unused")
 val stopVideoLoopingPatch = bytecodePatch(
@@ -77,7 +83,8 @@ val stopVideoLoopingPatch = bytecodePatch(
 
     execute {
         requireStatusMethod("stopLooping")
-        stopVideoLooping()?.let { throw PatchException("$PATCH: $it") }
+        requireStatusMethod("replayButton")
+        stopVideoLooping { enableStatus("replayButton") }?.let { throw PatchException("$PATCH: $it") }
         enableStatus("stopLooping")
     }
 }
@@ -154,10 +161,12 @@ internal fun BytecodePatchContext.findLoopSites(): LoopSites {
  * the media ID of what a player plays, and StopLooping.reloop, which hands a player's own flag back
  * to its setter so a loop chosen from a menu takes at once. Fills StopLooping.position, length and
  * restart too, which play a video that already ended again when it's looped from its menu, unless
- * the player's readers, seek or play can't be found, which only warns. Answers why it couldn't,
- * having changed nothing, or null.
+ * the player's readers, seek or play can't be found, which only warns. With those, tells
+ * StopLooping.playedToEnd each video that played to its end and fills StopLooping.view, for the
+ * replay button, then calls [onReplay], unless the player's end callback or view can't be found,
+ * which only warns. Answers why it couldn't, having changed nothing, or null.
  */
-internal fun BytecodePatchContext.stopVideoLooping(): String? {
+internal fun BytecodePatchContext.stopVideoLooping(onReplay: () -> Unit = {}): String? {
     val loop = try {
         findLoopSites()
     } catch (failure: PatchException) {
@@ -170,6 +179,7 @@ internal fun BytecodePatchContext.stopVideoLooping(): String? {
     }
     val (setter, flag) = loopSetter(loop) ?: return "no public (boolean)void of ${loop.player} keeps its flag in a public field and calls ${loop.setLooping}"
     val restart = findRestartOrWarn(loop)
+    val replay = restart?.let { findReplayOrWarn(loop) }
     for ((target, indices) in loop.sites) {
         val self = target.localRegisterCount()
         // Last call first, so an earlier one keeps its index.
@@ -226,7 +236,79 @@ internal fun BytecodePatchContext.stopVideoLooping(): String? {
         """,
     )
     restart?.let { fillRestart(loop.player, it) }
+    replay?.let {
+        fillReplay(loop.player, it)
+        onReplay()
+    }
     return null
+}
+
+/**
+ * Where Replay button at the end goes (#1071): [ended], the player's one instance callback taking
+ * one argument that loads [PLAYBACK_COMPLETED], its callback for a video that played to its end,
+ * with the index of each of its returns, and [view], the player's one public no-argument View
+ * getter, the view its video draws in.
+ */
+internal class ReplaySites(val ended: MutableMethod, val returns: List<Int>, val view: Method)
+
+/**
+ * Finds [ReplaySites] in the player. The callback has to keep `this` in its register to each
+ * return, where the hook reads it, and not call [PLAYED_TO_END] yet.
+ */
+internal fun BytecodePatchContext.findReplay(loop: LoopSites): ReplaySites {
+    val methods = mutableClassDefBy(loop.player).methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null }
+    val enders = methods.filter { it.returnType == "V" && it.parameterTypes.size == 1 && loadsString(it, PLAYBACK_COMPLETED) }
+    val ended = enders.singleOrNull()
+        ?: throw PatchException("$PATCH: expected one one-argument callback of ${loop.player} loading \"$PLAYBACK_COMPLETED\", found ${enders.size}")
+    val code = ended.code()
+    if (code.any { it.methodReference()?.key() == PLAYED_TO_END }) {
+        throw PatchException("$PATCH: ${loop.player}->${ended.name} already calls $PLAYED_TO_END")
+    }
+    val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_VOID }
+    if (returns.isEmpty()) throw PatchException("$PATCH: ${loop.player}->${ended.name} never returns")
+    ended.requireThisIntact(PATCH, returns)
+    val views = methods.filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && it.returnType == VIEW && it.parameterTypes.isEmpty() }
+    val view = views.singleOrNull()
+        ?: throw PatchException("$PATCH: expected one public no-argument View getter in ${loop.player}, found ${views.size}")
+    return ReplaySites(ended, returns, view)
+}
+
+/** [findReplay], or null with a warning in the patch log when the build isn't one it can read. */
+private fun BytecodePatchContext.findReplayOrWarn(loop: LoopSites): ReplaySites? = try {
+    findReplay(loop)
+} catch (refusal: PatchException) {
+    patchLog.warning("${refusal.message}. $PATCH goes in without its replay button.")
+    null
+}
+
+/**
+ * Tells StopLooping.playedToEnd the player right before each return of its end callback, the last
+ * first so an earlier one keeps its index, through the return's own label so every jump to it runs
+ * the call. Fills StopLooping.view with the player's own getter, null for anything else.
+ */
+private fun BytecodePatchContext.fillReplay(player: String, replay: ReplaySites) {
+    val self = replay.ended.localRegisterCount()
+    // Read again: the loop hooks went in since the find, in case this callback holds a site too.
+    val code = replay.ended.code()
+    val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_VOID }
+    if (returns.size != replay.returns.size) throw PatchException("$PATCH: ${replay.ended.name}'s returns moved, ${replay.returns.size} to ${returns.size}")
+    for (at in returns.sortedDescending()) {
+        replay.ended.addInstructionsAtControlFlowLabel(at, "invoke-static/range { v$self .. v$self }, $PLAYED_TO_END")
+    }
+    fillStub(
+        STOP_LOOPING, "view", VIEW, 2,
+        """
+            instance-of v0, p0, $player
+            if-eqz v0, :none
+            check-cast p0, $player
+            invoke-virtual { p0 }, ${replay.view.key()}
+            move-result-object v0
+            return-object v0
+            :none
+            const/4 v0, 0x0
+            return-object v0
+        """,
+    )
 }
 
 /**

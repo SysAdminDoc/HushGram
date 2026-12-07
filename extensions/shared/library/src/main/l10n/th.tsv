@@ -3842,3 +3842,9 @@ Puts a calendar button at the top of search results. Pick the From and To days t
 Any date	วันใดก็ได้
 # context: Toast after days are picked from the calendar button on search results (#898): the results already shown stay as they were until the user searches again; keep it to two short lines
 Search again to see the change.	ค้นหาอีกครั้งเพื่อดูการเปลี่ยนแปลง
+# context: Playback > title of the switch under Stop videos looping that puts a round replay button over a feed video or reel that stopped at its end (#1071)
+Replay button at the end	ปุ่มเล่นซ้ำตอนจบ
+# context: Playback > summary of Replay button at the end (#1071); the row waits for Stop videos looping, which makes videos stop at their last frame
+A feed video or reel that stopped at its last frame shows a round replay button over its middle. Tap it to watch again from the start.	วิดีโอในฟีดหรือรีลที่หยุดอยู่ที่เฟรมสุดท้ายจะมีปุ่มเล่นซ้ำทรงกลมอยู่ตรงกลาง แตะเพื่อดูอีกครั้งตั้งแต่ต้น
+# context: Screen reader name of the round replay button over a feed video or reel that stopped at its end; tapping it plays the video again from the start (#1071)
+Replay	เล่นซ้ำ

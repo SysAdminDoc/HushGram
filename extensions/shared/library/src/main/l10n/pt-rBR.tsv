@@ -3845,3 +3845,9 @@ Puts a calendar button at the top of search results. Pick the From and To days t
 Any date	Qualquer data
 # context: Toast after days are picked from the calendar button on search results (#898): the results already shown stay as they were until the user searches again; keep it to two short lines
 Search again to see the change.	Pesquise de novo para ver a mudança.
+# context: Playback > title of the switch under Stop videos looping that puts a round replay button over a feed video or reel that stopped at its end (#1071)
+Replay button at the end	Botão de repetir no final
+# context: Playback > summary of Replay button at the end (#1071); the row waits for Stop videos looping, which makes videos stop at their last frame
+A feed video or reel that stopped at its last frame shows a round replay button over its middle. Tap it to watch again from the start.	Um vídeo do feed ou reel que parou no último quadro mostra um botão redondo de repetir no meio. Toque nele para assistir de novo desde o início.
+# context: Screen reader name of the round replay button over a feed video or reel that stopped at its end; tapping it plays the video again from the start (#1071)
+Replay	Repetir

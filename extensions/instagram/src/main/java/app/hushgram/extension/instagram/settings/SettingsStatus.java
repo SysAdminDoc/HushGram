@@ -221,6 +221,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by Stop videos looping when the player's end callback and its view were found too. */
+    public static boolean replayButton() {
+        return false;
+    }
+
     public static boolean recentSearches() {
         return false;
     }

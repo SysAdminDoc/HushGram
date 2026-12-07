@@ -2427,6 +2427,10 @@ once-call Lapp/hushgram/extension/instagram/media/TapClock;->touch(Landroid/app/
 # no string and takes a plain boolean like several of the player's methods, so the patch test covers
 # it. Left out, videos keep looping with the switch on.
 shared-call Lapp/hushgram/extension/instagram/media/StopLooping;->loop(Ljava/lang/Object;I)Z in static (L*;Ljava/lang/String;ZZ)V holding IgVideoPlayerImpl.playInternal\splayAfterSeek:\s
+# Replay button at the end (#1071) hands the player to StopLooping.playedToEnd() right before each
+# return of its callback for a video that played to its end, the callback Resume long videos starts
+# with ResumePlayback.ended(). Left out, no replay button shows.
+once-call Lapp/hushgram/extension/instagram/media/StopLooping;->playedToEnd(Ljava/lang/Object;)V in instance (L*;)V sites returns holding Playback\scompleted\s
 # The Reels tap hands its resume-or-pause decision to resumeOnTap() just before it branches to the
 # "clips_pause" path, so the call isn't first. Two other methods load "clips_pause"; the tap is the
 # one carrying its togglePause marker.

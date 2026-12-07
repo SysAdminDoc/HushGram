@@ -3844,3 +3844,9 @@ Puts a calendar button at the top of search results. Pick the From and To days t
 Any date	모든 날짜
 # context: Toast after days are picked from the calendar button on search results (#898): the results already shown stay as they were until the user searches again; keep it to two short lines
 Search again to see the change.	변경 사항을 보려면 다시 검색하세요.
+# context: Playback > title of the switch under Stop videos looping that puts a round replay button over a feed video or reel that stopped at its end (#1071)
+Replay button at the end	끝에 다시 재생 버튼
+# context: Playback > summary of Replay button at the end (#1071); the row waits for Stop videos looping, which makes videos stop at their last frame
+A feed video or reel that stopped at its last frame shows a round replay button over its middle. Tap it to watch again from the start.	마지막 장면에서 멈춘 피드 동영상이나 릴스 가운데에 둥근 다시 재생 버튼이 나타납니다. 누르면 처음부터 다시 볼 수 있습니다.
+# context: Screen reader name of the round replay button over a feed video or reel that stopped at its end; tapping it plays the video again from the start (#1071)
+Replay	다시 재생

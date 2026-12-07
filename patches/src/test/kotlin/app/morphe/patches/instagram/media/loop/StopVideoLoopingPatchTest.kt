@@ -14,12 +14,14 @@ import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.media.background.RESUME
 import app.morphe.patches.instagram.media.resume.IS_SPONSORED
 import app.morphe.patches.instagram.media.resume.MEDIA_ID
+import app.morphe.patches.instagram.media.resume.PLAYBACK_COMPLETED
 import app.morphe.patches.instagram.media.resume.PRODUCT_TYPE_LABEL
 import app.morphe.patches.instagram.media.taptoplay.CLIPS_VIEWER_CONFIG
 import app.morphe.patches.instagram.media.taptoplay.PLAY_INTERNAL
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -28,6 +30,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
@@ -54,6 +57,8 @@ class StopVideoLoopingPatchTest {
     private val holder = "Lfixture/VideoSettings;"
     private val source = "Lfixture/VideoSource;"
     private val dump = "Lfixture/VideoSourceDump;"
+    private val playback = "Lfixture/GrootPlayback;"
+    private val view = "Landroid/view/View;"
 
     /**
      * playInternal and the player's setter each hand the engine's setLooping the loop flag through
@@ -186,6 +191,55 @@ class StopVideoLoopingPatchTest {
         assertEquals("length stays empty", 2, context.method(STOP_LOOPING, "length").code().size)
     }
 
+    /**
+     * Replay button at the end (#1071): the player's callback for a video that played to its end
+     * tells StopLooping.playedToEnd the player right before its return, a branch onto the return
+     * runs the call too, and StopLooping.view asks the player's own View getter. The switch is
+     * offered.
+     */
+    @Test
+    fun theEndCallbackTellsPlayedToEndAndViewAsksTheGetter() {
+        var offered = 0
+        val context = PatchContexts.of(classes())
+        assertNull(context.stopVideoLooping { offered++ })
+        assertEquals("the switch is offered once", 1, offered)
+
+        val ended = context.method(player, "FP5").code()
+        val hook = ended.indexOfFirst { it.referenceText() == PLAYED_TO_END }
+        assertEquals("once", 1, ended.count { it.referenceText() == PLAYED_TO_END })
+        assertEquals("as a range", Opcode.INVOKE_STATIC_RANGE, ended[hook].opcode)
+        val range = ended[hook] as RegisterRangeInstruction
+        assertEquals("of this, past the two locals", 2, range.startRegister)
+        assertEquals("alone", 1, range.registerCount)
+        assertEquals("right before the return", Opcode.RETURN_VOID, ended[hook + 1].opcode)
+        assertEquals("the branch onto the return runs it", hook, ended.target(ended.indexOfFirst { it.opcode == Opcode.IF_EQZ }))
+        assertEquals("Instagram's own code stays first", Opcode.IGET_OBJECT, ended.first().opcode)
+
+        val getter = context.method(STOP_LOOPING, "view").code()
+        assertEquals("a player, cast, its getter", listOf(player, player, "$player->E4z()$view"), getter.mapNotNull { it.referenceText() })
+        assertEquals("anything else answers null", getter.size - 2, getter.target(getter.indexOfFirst { it.opcode == Opcode.IF_EQZ }))
+        assertEquals(listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT), getter.takeLast(2).map { it.opcode })
+    }
+
+    /**
+     * Without the end callback, a View getter, `this` kept to the callback's return, or the seek
+     * a replay needs, the loop still goes in, nothing tells playedToEnd and the switch isn't offered.
+     */
+    @Test
+    fun withoutTheEndOrTheViewTheLoopGoesInWithoutTheButton() {
+        for (variant in listOf(Variant(noEnder = true), Variant(noView = true), Variant(enderOverwritesThis = true), Variant(noSeek = true))) {
+            var offered = 0
+            val context = PatchContexts.of(classes(variant))
+            assertNull("$variant", context.stopVideoLooping { offered++ })
+            assertEquals("$variant: the switch isn't offered", 0, offered)
+            assertTrue("$variant: the loop is in", context.method(player, "A0i").code().any { it.referenceText() == LOOP })
+            for (method in context.classDefBy(player).methods) {
+                assertTrue("$variant: ${method.name} tells playedToEnd", method.code().none { it.referenceText() == PLAYED_TO_END })
+            }
+            assertEquals("$variant: view stays empty", 2, context.method(STOP_LOOPING, "view").code().size)
+        }
+    }
+
     /** Each shape the patch can't place the hook in safely leaves every class as it was and says why. */
     @Test
     fun refusesAndChangesNothing() {
@@ -210,6 +264,8 @@ class StopVideoLoopingPatchTest {
             assertEquals("$variant: videoId was filled", 2, context.method(STOP_LOOPING, "videoId").code().size)
             assertEquals("$variant: reloop was filled", 1, context.method(STOP_LOOPING, "reloop").code().size)
             assertEquals("$variant: restart was filled", 1, context.method(STOP_LOOPING, "restart").code().size)
+            assertEquals("$variant: view was filled", 2, context.method(STOP_LOOPING, "view").code().size)
+            assertTrue("$variant: the end callback changed", context.method(player, "FP5").code().none { it.referenceText() == PLAYED_TO_END })
         }
     }
 
@@ -300,6 +356,26 @@ class StopVideoLoopingPatchTest {
         assertEquals("$label: restart seeks, then plays", 2, restart.size)
         assertTrue("$label: the player's seek, $restart", restart[0].startsWith("${sites.player}->") && restart[0].endsWith("(IZZ)V"))
         assertTrue("$label: the player's play, $restart", restart[1].startsWith("${sites.player}->") && restart[1].endsWith("(Ljava/lang/String;Z)V"))
+
+        // Replay button at the end (#1071): the end callback tells playedToEnd before each return.
+        val enders = context.classDefBy(sites.player).methods.filter { method -> method.code().any { it.referenceText() == PLAYED_TO_END } }
+        assertEquals("$label: one callback tells playedToEnd", 1, enders.size)
+        val ender = enders.single()
+        assertTrue("$label: the one holding \"$PLAYBACK_COMPLETED\"", ender.code().any { (it as? ReferenceInstruction)?.reference.let { r -> r is StringReference && r.string == PLAYBACK_COMPLETED } })
+        val code = ender.code()
+        val calls = code.indices.filter { code[it].referenceText() == PLAYED_TO_END }
+        assertEquals("$label: one call per return", code.count { it.opcode == Opcode.RETURN_VOID }, calls.size)
+        val self = ender.implementation!!.registerCount - 2
+        for (at in calls) {
+            assertEquals("$label: a range", Opcode.INVOKE_STATIC_RANGE, code[at].opcode)
+            assertEquals("$label: of this", self, (code[at] as RegisterRangeInstruction).startRegister)
+            assertEquals("$label: right before a return", Opcode.RETURN_VOID, code[at + 1].opcode)
+        }
+        for (jump in ender.implementation!!.instructions.filterIsInstance<BuilderOffsetInstruction>()) {
+            assertTrue("$label: a jump skips the call to land on a return", code[jump.target.location.index].opcode != Opcode.RETURN_VOID)
+        }
+        val getter = context.method(STOP_LOOPING, "view").code().mapNotNull { it.methodReference()?.key() }.single()
+        assertTrue("$label: the player's View getter, $getter", getter.startsWith("${sites.player}->") && getter.endsWith("()$view"))
     }
 
     private data class Variant(
@@ -313,6 +389,9 @@ class StopVideoLoopingPatchTest {
         val noMediaIdReader: Boolean = false,
         val hiddenFlag: Boolean = false,
         val noSeek: Boolean = false,
+        val noEnder: Boolean = false,
+        val noView: Boolean = false,
+        val enderOverwritesThis: Boolean = false,
     )
 
     private fun classes(v: Variant = Variant()): List<ClassDef> {
@@ -382,10 +461,27 @@ class StopVideoLoopingPatchTest {
             invoke-static { p0, p1, p2, v1 }, $player->A0I($player${string}ZZ)V
             return-void
         """)
+        // The callback for a video that played to its end, two locals so this is v2, its log line
+        // set past a branch onto the return; and the getter of the view the video draws in.
+        val ender = method(player, "FP5", listOf(playback), "V", 4, static = false, body = """
+            iget-object v0, p0, $player->engine:$groot
+            if-eqz v0, :end
+            const-string v1, "$PLAYBACK_COMPLETED"
+            ${if (v.enderOverwritesThis) "move-object p0, v0" else ""}
+            :end
+            return-void
+        """)
+        val getter = method(player, "E4z", emptyList(), view, 2, static = false, body = """
+            const/4 v0, 0x0
+            return-object v0
+        """)
         val loggerFlags = if (v.hiddenLogger) AccessFlags.FINAL.value else AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
         val videoPlayer = classDef(
             player,
-            listOfNotNull(internal, setter, other, reader.takeUnless { v.noMediaIdReader }, position, length, seek.takeUnless { v.noSeek }, play),
+            listOfNotNull(
+                internal, setter, other, reader.takeUnless { v.noMediaIdReader }, position, length, seek.takeUnless { v.noSeek }, play,
+                ender.takeUnless { v.noEnder }, getter.takeUnless { v.noView },
+            ),
             listOf(
                 ImmutableField(player, "engine", groot, AccessFlags.PUBLIC.value, null, null, null),
                 ImmutableField(player, "looping", "Z", if (v.hiddenFlag) 0 else AccessFlags.PUBLIC.value, null, null, null),

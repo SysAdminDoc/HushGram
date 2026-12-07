@@ -63,6 +63,11 @@ final class PlaybackCategory {
                         L10n.t("Feed videos and reels stop at their last frame instead of playing again. Reels still "
                                 + "loop while auto scroll is on, so it can move on.") + " "
                                 + L10n.t("To loop one video anyway, tap Loop this video in its menu.")));
+                if (PatchFamily.replayButtonInBuild()) {
+                    playback.addPreference(toggle(context, Settings.REPLAY_BUTTON, L10n.t("Replay button at the end"),
+                            L10n.t("A feed video or reel that stopped at its last frame shows a round replay button "
+                                    + "over its middle. Tap it to watch again from the start.")));
+                }
             }
             if (build.contains(PatchFamily.BACKGROUND_PLAY)) {
                 playback.addPreference(toggle(context, Settings.KEEP_PLAYING_IN_BACKGROUND,

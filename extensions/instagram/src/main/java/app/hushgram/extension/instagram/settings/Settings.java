@@ -6454,6 +6454,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_stop_video_looping", FALSE);
 
     /**
+     * A feed video or reel that played to its end gets a round replay button over its middle, which
+     * plays it again from the start ({@link app.hushgram.extension.instagram.media.StopLooping}, #1071).
+     * Waits for {@link #STOP_VIDEO_LOOPING}, since a looping video never ends. Read each time a video
+     * ends. Off to start.
+     */
+    public static final BooleanSetting REPLAY_BUTTON =
+            new BooleanSetting("hushgram_replay_button", FALSE, parent(STOP_VIDEO_LOOPING));
+
+    /**
      * A feed video or reel playing with sound keeps playing when you leave Instagram or turn the
      * screen off, with a media notification to pause or stop it
      * ({@link app.hushgram.extension.instagram.media.BackgroundPlay}). Read as you leave, so a

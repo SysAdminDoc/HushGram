@@ -70,7 +70,7 @@ import app.hushgram.extension.shared.settings.Setting;
 @SuppressWarnings("deprecation")
 public class SettingPicturesTest {
     /** The pages the sketched rows are on. */
-    private static final String[] PAGES = {"Messages", "Feed", "Explore", "Reels", "Stories", "Layout",
+    private static final String[] PAGES = {"Messages", "Feed", "Explore", "Reels", "Stories", "Playback", "Layout",
             "Tab bar", "Liquid glass"};
     private static final String DESCRIPTION = "Home's feed runs behind the bars at the top and bottom of the screen.";
 

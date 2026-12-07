@@ -3848,3 +3848,9 @@ Puts a calendar button at the top of search results. Pick the From and To days t
 Any date	任何日期
 # context: Toast after days are picked from the calendar button on search results (#898): the results already shown stay as they were until the user searches again; keep it to two short lines
 Search again to see the change.	重新搜尋即可看到變更。
+# context: Playback > title of the switch under Stop videos looping that puts a round replay button over a feed video or reel that stopped at its end (#1071)
+Replay button at the end	結束時顯示重播按鈕
+# context: Playback > summary of Replay button at the end (#1071); the row waits for Stop videos looping, which makes videos stop at their last frame
+A feed video or reel that stopped at its last frame shows a round replay button over its middle. Tap it to watch again from the start.	停在最後一格畫面的動態影片或 Reels 會在中間顯示圓形重播按鈕。點一下即可從頭再看一次。
+# context: Screen reader name of the round replay button over a feed video or reel that stopped at its end; tapping it plays the video again from the start (#1071)
+Replay	重播

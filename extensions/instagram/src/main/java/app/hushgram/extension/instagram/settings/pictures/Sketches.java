@@ -167,6 +167,8 @@ public final class Sketches {
         toggle("hushgram_hide_reel_social_footer", Sketches::hideReelSocialFooter);
         // Explore.
         toggle("hushgram_search_date_button", Sketches::searchDateButton);
+        // Playback.
+        toggle("hushgram_replay_button", Sketches::replayButton);
     }
 
     private Sketches() {
@@ -793,6 +795,22 @@ public final class Sketches {
         p.rect(5, 52, WIDTH - 5, 61, 3, blue);
         float tabs = HEIGHT - NAVIGATION - TAB_BAR;
         p.grid(66, tabs);
+        p.tabBar(tabs, false);
+        p.navigationBar(false);
+    }
+
+    // Playback.
+
+    /** A feed video stopped at its end, then with a round replay button in the accent over its middle. */
+    private static void replayButton(Phone p, boolean on) {
+        float tabs = HEIGHT - NAVIGATION - TAB_BAR;
+        p.home(tabs);
+        if (on) {
+            float middle = STATUS + 11 + 32;
+            p.circle(WIDTH / 2f, middle, 9, p.accent);
+            p.ring(WIDTH / 2f, middle, 5, 1.4f, p.screen);
+            p.circle(WIDTH / 2f + 3.6f, middle - 3.6f, 1.6f, p.screen);
+        }
         p.tabBar(tabs, false);
         p.navigationBar(false);
     }
