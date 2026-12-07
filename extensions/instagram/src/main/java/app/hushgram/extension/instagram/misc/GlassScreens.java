@@ -143,8 +143,13 @@ public final class GlassScreens {
     /** How hard the edges blur, and the screen behind a sheet, in dp. */
     static final int EDGE_BLUR_DP = 16;
     static final int SHEET_BLUR_DP = 22;
-    /** A see-through sheet's background keeps at most this much of its own colour, out of 255. */
-    static final int SHEET_ALPHA = 0xc4;
+    /**
+     * A see-through sheet's background keeps at most this much of its own colour, out of 255, over a blurred screen,
+     * so its text reads over a busy post in light and dark mode (#1070).
+     */
+    static final int SHEET_ALPHA = 0xd8;
+    /** The same where nothing behind could be blurred (a video's surface, Android 11 or older): nearly solid (#1070). */
+    static final int SHEET_UNBLURRED_ALPHA = 0xf2;
     /** The shade the edges get where there's no blur, at its strongest, on a dark screen and on a light one. */
     static final int SHADE_DARK = 0x8c000000;
     static final int SHADE_LIGHT = 0x8cffffff;
@@ -1005,35 +1010,38 @@ public final class GlassScreens {
             return;
         }
         ViewGroup sheets = (ViewGroup) holder;
-        if (THINNED.isEmpty()) {
-            for (int i = 0; i < sheets.getChildCount(); i++) {
-                View sheet = sheets.getChildAt(i);
-                if (sheet.getVisibility() == View.VISIBLE && sheet.getHeight() > 0) thinCovering(sheet, sheet, 0);
-            }
-            if (!THINNED.isEmpty()) HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_SHEETS);
-        } else {
-            // The sheet can swap a background for a new one as it's dragged.
-            for (View thinned : new ArrayList<>(THINNED.keySet())) thin(thinned);
-        }
+        // The screen behind is blurred first, so the sheet is only thinned as far as what shows through it is
+        // blurred: a post seen sharp through it made its text hard to read (#1070).
         if (!behindLooked) {
             behindLooked = true;
             blurBehind(holder);
         }
+        int alpha = blurredBehind.isEmpty() ? SHEET_UNBLURRED_ALPHA : SHEET_ALPHA;
+        if (THINNED.isEmpty()) {
+            for (int i = 0; i < sheets.getChildCount(); i++) {
+                View sheet = sheets.getChildAt(i);
+                if (sheet.getVisibility() == View.VISIBLE && sheet.getHeight() > 0) thinCovering(sheet, sheet, 0, alpha);
+            }
+            if (!THINNED.isEmpty()) HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_SHEETS);
+        } else {
+            // The sheet can swap a background for a new one as it's dragged.
+            for (View thinned : new ArrayList<>(THINNED.keySet())) thin(thinned, alpha);
+        }
     }
 
     /** Thins the background of [sheet] and of each view in it, [depth] down, that covers most of it. */
-    private static void thinCovering(View view, View sheet, int depth) {
+    private static void thinCovering(View view, View sheet, int depth, int alpha) {
         if (view.getVisibility() != View.VISIBLE) return;
         if (depth == 0 || (view.getWidth() * 10 >= sheet.getWidth() * 9 && view.getHeight() * 2 >= sheet.getHeight())) {
-            thin(view);
+            thin(view, alpha);
         }
         if (depth >= SHEET_DEPTH || !(view instanceof ViewGroup)) return;
         ViewGroup group = (ViewGroup) view;
-        for (int i = 0; i < group.getChildCount(); i++) thinCovering(group.getChildAt(i), sheet, depth + 1);
+        for (int i = 0; i < group.getChildCount(); i++) thinCovering(group.getChildAt(i), sheet, depth + 1, alpha);
     }
 
-    /** Gives [view]'s background the see-through sheet's alpha, keeping what it had to give back. */
-    static void thin(View view) {
+    /** Gives [view]'s background at most [alpha] of its own colour, keeping what it had to give back. */
+    static void thin(View view, int alpha) {
         Drawable background = view.getBackground();
         Thinned had = THINNED.get(view);
         if (had != null) {
@@ -1047,9 +1055,9 @@ public final class GlassScreens {
         if (own instanceof ColorDrawable) {
             ColorDrawable paint = (ColorDrawable) own;
             int color = paint.getColor();
-            paint.setColor((color & 0x00ffffff) | (Math.min(Color.alpha(color), SHEET_ALPHA) << 24));
+            paint.setColor((color & 0x00ffffff) | (Math.min(Color.alpha(color), alpha) << 24));
         } else {
-            own.setAlpha(Math.min(own.getAlpha(), SHEET_ALPHA));
+            own.setAlpha(Math.min(own.getAlpha(), alpha));
         }
     }
 

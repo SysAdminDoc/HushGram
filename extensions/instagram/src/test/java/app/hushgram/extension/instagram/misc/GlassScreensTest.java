@@ -430,7 +430,8 @@ public class GlassScreensTest {
 
     /**
      * Glass share and comments sheets: while a sheet shows, its background and the ones covering it keep at most
-     * {@link GlassScreens#SHEET_ALPHA}, and they get their own back once the switch goes off or the sheet goes.
+     * {@link GlassScreens#SHEET_UNBLURRED_ALPHA} where nothing behind blurs, so the text stays readable (#1070), and
+     * they get their own back once the switch goes off or the sheet goes.
      */
     @Test
     public void aSheetTurnsSeeThroughWhileItShowsAndGetsItsBackgroundBack() {
@@ -453,9 +454,10 @@ public class GlassScreensTest {
 
         Settings.GLASS_SHEETS.save(true);
         GlassScreens.sheetsForTests();
-        assertEquals(GlassScreens.SHEET_ALPHA, Color.alpha(colour(sheet)));
+        assertEquals(GlassScreens.SHEET_UNBLURRED_ALPHA, Color.alpha(colour(sheet)));
+        assertTrue("nearly solid with no blur behind (#1070)", Color.alpha(colour(sheet)) >= 0xf0);
         assertEquals(0x121212, colour(sheet) & 0xffffff);
-        assertEquals("covering most of it", GlassScreens.SHEET_ALPHA, Color.alpha(colour(cover)));
+        assertEquals("covering most of it", GlassScreens.SHEET_UNBLURRED_ALPHA, Color.alpha(colour(cover)));
         assertEquals("a button in it", 0xff303030, colour(small));
         assertEquals("nothing blurred off the GPU", 0, GlassScreens.blurredBehindForTests());
 
@@ -471,7 +473,11 @@ public class GlassScreensTest {
         assertEquals("the sheet gone", 0xff121212, colour(sheet));
     }
 
-    /** On Android 12 and newer, on the GPU, the screen behind a sheet blurs, but not one holding a feed video's surface. */
+    /**
+     * On Android 12 and newer, on the GPU, the screen behind a sheet blurs, but not one holding a feed video's surface.
+     * Over the blur the sheet keeps {@link GlassScreens#SHEET_ALPHA}, firm enough to read; over a sharp video it's
+     * nearly solid (#1070).
+     */
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(sdk = 33)
@@ -491,6 +497,8 @@ public class GlassScreensTest {
 
         GlassScreens.sheetsForTests();
         assertEquals(1, GlassScreens.blurredBehindForTests());
+        assertEquals("over the blur", GlassScreens.SHEET_ALPHA, Color.alpha(colour(sheet)));
+        assertTrue("readable over a busy post (#1070)", Color.alpha(colour(sheet)) >= 0xd8);
         Settings.GLASS_SHEETS.save(false);
         GlassScreens.sheetsForTests();
         assertEquals(0, GlassScreens.blurredBehindForTests());
@@ -500,7 +508,8 @@ public class GlassScreensTest {
         Settings.GLASS_SHEETS.save(true);
         GlassScreens.sheetsForTests();
         assertEquals("a feed video's hole stays sharp", 0, GlassScreens.blurredBehindForTests());
-        assertEquals("the sheet still see-through", GlassScreens.SHEET_ALPHA, Color.alpha(colour(sheet)));
+        assertEquals("nearly solid over the sharp video (#1070)", GlassScreens.SHEET_UNBLURRED_ALPHA,
+                Color.alpha(colour(sheet)));
     }
 
     private static int colour(View view) {
