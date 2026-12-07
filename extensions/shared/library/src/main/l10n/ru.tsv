@@ -657,6 +657,7 @@ Drag to move, pinch to zoom.	Перетаскивайте для перемещ�
 Draws Instagram's tab bar as a floating, rounded glass pill with a highlight on the tab you're on. Restart Instagram after changing it.	Отображает панель вкладок Instagram как плавающую скруглённую стеклянную капсулу с подсветкой текущей вкладки. После изменения перезапустите Instagram.
 Draws the Reels icon on the tab bar a bit bigger, so it looks as big as the icons beside it. Tab icon size still sizes every icon on top of that.	Делает значок Reels на панели вкладок чуть крупнее, чтобы он совпадал по размеру с соседними значками. Настройка «Размер значков вкладок» по-прежнему масштабирует все значки.
 Draws the bar along the top of a story as thick as the choice below. Its segments and timing stay as they were.	Отображает полосу в верхней части истории с выбранной ниже толщиной. Деления и длительность не меняются.
+Draws the highlights on profiles without a ring, so a new story in one doesn't color it. The covers stay.	Показывает актуальное в профилях без кольца, чтобы новая история в нём не окрашивала кольцо. Обложки остаются.
 Draws the mention pill's text in red instead of white, so it stands out on bright stories.	Отображает текст значка упоминания красным вместо белого, чтобы он выделялся на светлых историях.
 Draws the rings in the stories row at the top of Home at the size below, and the rings of stories you haven't watched in the color below. Story rings take the thickness below. Restart Instagram to see a change.	Отображает кольца в ряду историй вверху Главной в заданном ниже размере, а кольца непросмотренных историй в выбранном цвете и толщине. Перезапустите Instagram, чтобы увидеть изменения.
 Drop quality to keep playing	Снижать качество при буферизации
@@ -962,6 +963,7 @@ Hide follower counts	Скрыть число подписчиков
 Hide friends' activity and comment previews	Скрыть активность друзей и предпросмотр комментариев
 Hide group buttons	Скрыть кнопки групп
 Hide hashtags in captions	Скрыть хэштеги в подписях
+Hide highlight rings	Скрыть кольца актуального
 Hide highlights	Скрыть актуальное
 Hide interests	Скрыть интересы
 Hide like counts on reels	Скрыть число отметок «Нравится» в Reels

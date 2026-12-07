@@ -657,6 +657,7 @@ Drag to move, pinch to zoom.	Перетягніть, щоб перемістит
 Draws Instagram's tab bar as a floating, rounded glass pill with a highlight on the tab you're on. Restart Instagram after changing it.	Малює панель вкладок Instagram як плаваючу округлу скляну капсулу з підсвічуванням активної вкладки. Перезапустіть Instagram після зміни.
 Draws the Reels icon on the tab bar a bit bigger, so it looks as big as the icons beside it. Tab icon size still sizes every icon on top of that.	Малює іконку Reels на панелі вкладок трохи більшою, щоб вона виглядала такого ж розміру, як і сусідні іконки. Розмір іконок вкладок усе одно масштабує всі іконки поверх цього.
 Draws the bar along the top of a story as thick as the choice below. Its segments and timing stay as they were.	Малює смугу вздовж верху історії такої товщини, як вибрано нижче. Її сегменти та тривалість не змінюються.
+Draws the highlights on profiles without a ring, so a new story in one doesn't color it. The covers stay.	Показує вибране в профілях без кільця, щоб нова історія в ньому не забарвлювала кільце. Обкладинки залишаються.
 Draws the mention pill's text in red instead of white, so it stands out on bright stories.	Малює текст плашки згадки червоним замість білого, щоб він виділявся на світлих історіях.
 Draws the rings in the stories row at the top of Home at the size below, and the rings of stories you haven't watched in the color below. Story rings take the thickness below. Restart Instagram to see a change.	Малює кільця в рядку історій угорі Головної у вказаному нижче розмірі, а кільця непереглянутих історій у вказаному нижче кольорі. Товщина кілець історій береться з параметра нижче. Перезапустіть Instagram, щоб побачити зміни.
 Drop quality to keep playing	Знижувати якість для безперервного відтворення
@@ -962,6 +963,7 @@ Hide follower counts	Приховати кількість підписникі�
 Hide friends' activity and comment previews	Приховати активність друзів і попередні перегляди коментарів
 Hide group buttons	Приховати кнопки груп
 Hide hashtags in captions	Приховати хештеги в підписах
+Hide highlight rings	Приховати кільця вибраного
 Hide highlights	Приховати вибране
 Hide interests	Приховати інтереси
 Hide like counts on reels	Приховати кількість уподобань у Reels
