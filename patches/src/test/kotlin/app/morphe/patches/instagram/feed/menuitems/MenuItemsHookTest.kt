@@ -16,6 +16,7 @@ import app.morphe.patches.instagram.download.reel.OPTION
 import app.morphe.patches.instagram.download.reel.anchoredClasses
 import app.morphe.patches.instagram.download.story.HELPER_NAME
 import app.morphe.patches.instagram.download.video.FEED_HELPER_NAME
+import app.morphe.patches.instagram.download.video.WHY_OPTION
 import app.morphe.patches.instagram.download.video.isShortMenuList
 import app.morphe.patches.instagram.feed.suggested.HideRowAsserts
 import app.morphe.patches.instagram.misc.extension.originalName
@@ -87,7 +88,9 @@ class MenuItemsHookTest {
         FixtureDex.forEach(bundle) { dex ->
             val loads = dex.fieldSection.any { it.toString() == DOWNLOAD }
             val named = dex.stringSection.any { it == FEED_HELPER_NAME || it == HELPER_NAME }
-            if (!loads && !named && dex.classes.none { it.type == OPTION }) return@forEach
+            // The short feed menu's list can sit in a dex that names none of the above, only its options.
+            val options = dex.fieldSection.any { it.toString() == WHY_OPTION }
+            if (!loads && !named && !options && dex.classes.none { it.type == OPTION }) return@forEach
             for (classDef in dex.classes) {
                 if (classDef.type in anchored) continue
                 val name = classDef.originalName()
