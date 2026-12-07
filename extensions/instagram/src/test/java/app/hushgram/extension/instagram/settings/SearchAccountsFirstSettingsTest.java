@@ -30,8 +30,8 @@ import app.hushgram.extension.shared.settings.PauseForTests;
 
 /**
  * Open Accounts first in search results (#1079): an Explore switch of Hide the Explore grid that
- * starts off right under Filter search results by date's To day, stands on its own, and is kept in
- * a backup.
+ * starts off right under Filter search results by date's To day (under the Date button where that
+ * row is in the build), stands on its own, and is kept in a backup.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {28, 37})
@@ -94,7 +94,8 @@ public class SearchAccountsFirstSettingsTest {
         for (int i = 0; i < keys.length; i++) keys[i] = explore.getPreference(i).getKey();
         List<String> order = Arrays.asList(keys);
         int at = order.indexOf(Settings.SEARCH_ACCOUNTS_FIRST.key);
-        assertEquals(order.toString(), Settings.SEARCH_DATE_TO.key, keys[at - 1]);
+        String before = PatchFamily.searchDateButtonInBuild() ? Settings.SEARCH_DATE_BUTTON.key : Settings.SEARCH_DATE_TO.key;
+        assertEquals(order.toString(), before, keys[at - 1]);
 
         assertFalse("the date filter is off", Settings.FILTER_SEARCH_BY_DATE.get());
         assertTrue("it doesn't wait for the date filter", accounts.isEnabled());

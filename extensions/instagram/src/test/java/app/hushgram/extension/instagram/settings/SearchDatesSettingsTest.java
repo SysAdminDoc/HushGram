@@ -59,6 +59,7 @@ public class SearchDatesSettingsTest {
         if (controller != null) controller.close();
         Utils.awaitBackgroundTasksForTests();
         PatchFamily.inBuildForTests = null;
+        PatchFamily.searchDateButtonForTests = null;
         reset();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
@@ -69,6 +70,7 @@ public class SearchDatesSettingsTest {
         Settings.FILTER_SEARCH_BY_DATE.resetToDefault();
         Settings.SEARCH_DATE_FROM.resetToDefault();
         Settings.SEARCH_DATE_TO.resetToDefault();
+        Settings.SEARCH_DATE_BUTTON.resetToDefault();
     }
 
     private void open(EnumSet<PatchFamily> build) throws Exception {
@@ -111,6 +113,7 @@ public class SearchDatesSettingsTest {
         assertEquals(order.toString(), Settings.HIDE_EXPLORE_WIDE_VIDEOS.key, keys[at - 1]);
         assertEquals(order.toString(), Settings.SEARCH_DATE_FROM.key, keys[at + 1]);
         assertEquals(order.toString(), Settings.SEARCH_DATE_TO.key, keys[at + 2]);
+        assertEquals(order.toString(), Settings.SEARCH_DATE_BUTTON.key, keys[at + 3]);
 
         Preference from = row(Settings.SEARCH_DATE_FROM.key);
         Preference to = row(Settings.SEARCH_DATE_TO.key);
@@ -188,11 +191,35 @@ public class SearchDatesSettingsTest {
         assertTrue(Settings.FILTER_SEARCH_BY_DATE.savedValue());
     }
 
+    /** #898: the calendar on search results has its own switch under the days, starting off. */
+    @Test public void theDateButtonSwitchSitsUnderTheDaysStartingOff() throws Exception {
+        open(EnumSet.of(PatchFamily.EXPLORE_GRID));
+        SwitchPreference button = (SwitchPreference) row(Settings.SEARCH_DATE_BUTTON.key);
+        assertNotNull(button);
+        assertEquals("Date button on search results", button.getTitle().toString());
+        assertEquals("Puts a calendar button at the top of search results. Pick the From and To days there to turn on "
+                + "Filter search results by date, or Any date to turn it off.", button.getSummary().toString());
+        assertFalse(button.isChecked());
+        assertFalse(Settings.SEARCH_DATE_BUTTON.get());
+        assertTrue("it works with the filter off", button.isEnabled());
+        assertTrue(PatchFamily.EXPLORE_GRID.switches.contains(Settings.SEARCH_DATE_BUTTON));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SEARCH_DATE_BUTTON.key));
+    }
+
+    /** A build whose results bar moved goes in without the button, and the switch isn't offered. */
+    @Test public void noResultsBarHasNoDateButtonRow() throws Exception {
+        PatchFamily.searchDateButtonForTests = false;
+        open(EnumSet.of(PatchFamily.EXPLORE_GRID));
+        assertNotNull(row(Settings.SEARCH_DATE_TO.key));
+        assertNull(row(Settings.SEARCH_DATE_BUTTON.key));
+    }
+
     @Test public void missingPatchHasNoRows() throws Exception {
         open(EnumSet.of(PatchFamily.RECENT_SEARCHES));
         assertNull(row(Settings.FILTER_SEARCH_BY_DATE.key));
         assertNull(row(Settings.SEARCH_DATE_FROM.key));
         assertNull(row(Settings.SEARCH_DATE_TO.key));
+        assertNull(row(Settings.SEARCH_DATE_BUTTON.key));
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.SEARCH_DATE_FROM.key));
     }
 }

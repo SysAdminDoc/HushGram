@@ -189,7 +189,8 @@ public enum PatchFamily {
             Settings.HIDE_META_AI_STORY_CREDIT),
     EXPLORE_GRID(FamilyNames.EXPLORE_GRID, "exploreGrid", null, Settings.HIDE_EXPLORE_GRID,
             Settings.HIDE_SEARCH_SUGGESTIONS, Settings.HIDE_SEARCH_RECOMMENDATIONS, Settings.HIDE_EXPLORE_TALL_REELS,
-            Settings.HIDE_EXPLORE_WIDE_VIDEOS, Settings.FILTER_SEARCH_BY_DATE, Settings.SEARCH_ACCOUNTS_FIRST),
+            Settings.HIDE_EXPLORE_WIDE_VIDEOS, Settings.FILTER_SEARCH_BY_DATE, Settings.SEARCH_ACCOUNTS_FIRST,
+            Settings.SEARCH_DATE_BUTTON),
     RECENT_SEARCHES(FamilyNames.RECENT_SEARCHES, "recentSearches", null, Settings.DONT_SAVE_RECENT_SEARCHES),
     ALL_RECENT_SEARCHES(FamilyNames.ALL_RECENT_SEARCHES, "allRecentSearches", null, Settings.SHOW_ALL_RECENT_SEARCHES,
             Settings.HIDE_SEARCH_RECENT_STORIES),
@@ -714,6 +715,22 @@ public enum PatchFamily {
         return ALL_RECENT_SEARCHES.inBuild() && SettingsStatus.searchRecentStories();
     }
 
+    /** Whether a test says this build can put the date button on search results, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean searchDateButtonForTests;
+
+    /**
+     * Whether this build can put a calendar button on the top bar of search results (#898). Hide the
+     * Explore grid goes in without it when that bar has moved, so the switch isn't offered then.
+     */
+    public static boolean searchDateButtonInBuild() {
+        Boolean forced = searchDateButtonForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(EXPLORE_GRID);
+        return EXPLORE_GRID.inBuild() && SettingsStatus.searchDateButton();
+    }
+
     /** Whether a test says this build can offer Interested everywhere, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean interestedEverywhereForTests;
@@ -1011,6 +1028,9 @@ public enum PatchFamily {
                 }
                 if (family == HIDE_COMMENTS && !commentFacebookRowInBuild()) {
                     lines.add("  Hide comments from Facebook: not in this build (the comment list's row from Facebook didn't match)");
+                }
+                if (family == EXPLORE_GRID && !searchDateButtonInBuild()) {
+                    lines.add("  Date button on search results: not in this build (the top bar of search results didn't match)");
                 }
                 if (family == ALL_RECENT_SEARCHES && !searchRecentStoriesInBuild()) {
                     lines.add("  Hide Recent stories in Search: not in this build (the Recent group's row-of-circles flag didn't match)");

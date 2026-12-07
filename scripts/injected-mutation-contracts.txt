@@ -1831,6 +1831,15 @@ once-call Lapp/hushgram/extension/instagram/explore/SearchDates;->keep(Ljava/uti
 # lists that loads top_serp and search_longform_hero (457's LX/0I0w;->A0F on 386314286). The grid
 # and its cells are both read off that answer. Left out, the For you tab shows every date.
 once-call Lapp/hushgram/extension/instagram/explore/SearchDates;->keepSections(Ljava/util/List;)Ljava/util/List; in static (LX/*;LX/*;Ljava/util/List;Ljava/util/List;Ljava/util/List;Z)Ljava/util/List; pooled holding top_serp search_longform_hero
+# Its sixth, Date button on search results (#898), hands the results screen's top bar to
+# SearchDateButton.configure first thing in the screen's bar set up, the one instance method taking
+# the bar that loads serpActionBarConfigurator for its unset error and turns the search box's icon
+# off (457's LX/0HNB;->Ahx on 386314341), and calls SearchDateButton.configured right before each
+# of its returns, where the calendar goes on the bar. Left out, the calendar never shows; twice or
+# elsewhere, it isn't the hook the patch wrote. SearchDateButtonFixtureTest checks every build.
+start-call Lapp/hushgram/extension/instagram/explore/SearchDateButton;->configure(Ljava/lang/Object;)V in instance (LX/*;)V pooled holding serpActionBarConfigurator Lcom/instagram/ui/widget/searchedittext/SearchEditText;->setSearchIconEnabled(Z)V
+once-call Lapp/hushgram/extension/instagram/explore/SearchDateButton;->configure(Ljava/lang/Object;)V in instance (LX/*;)V pooled holding serpActionBarConfigurator Lcom/instagram/ui/widget/searchedittext/SearchEditText;->setSearchIconEnabled(Z)V
+once-call Lapp/hushgram/extension/instagram/explore/SearchDateButton;->configured()V in instance (LX/*;)V sites returns pooled holding serpActionBarConfigurator Lcom/instagram/ui/widget/searchedittext/SearchEditText;->setSearchIconEnabled(Z)V
 #
 # Its sixth switch, Open Accounts first in search results (#1079), hands SearchTabs.startTab(int,
 # Object) the tab a keyword search's results screen read from its arguments, with the screen's tab

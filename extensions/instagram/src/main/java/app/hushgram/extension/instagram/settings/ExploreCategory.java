@@ -54,6 +54,12 @@ final class ExploreCategory {
                                 + "or none.")));
                 explore.addPreference(page.searchDateRow(context, Settings.SEARCH_DATE_FROM, L10n.t("From")));
                 explore.addPreference(page.searchDateRow(context, Settings.SEARCH_DATE_TO, L10n.t("To")));
+                if (PatchFamily.searchDateButtonInBuild()) {
+                    explore.addPreference(toggle(context, Settings.SEARCH_DATE_BUTTON,
+                            L10n.t("Date button on search results"),
+                            L10n.t("Puts a calendar button at the top of search results. Pick the From and To days "
+                                    + "there to turn on Filter search results by date, or Any date to turn it off.")));
+                }
                 explore.addPreference(toggle(context, Settings.SEARCH_ACCOUNTS_FIRST,
                         L10n.t("Open Accounts first in search results"),
                         L10n.t("Search results open on the Accounts tab in place of For you. The other tabs stay a "

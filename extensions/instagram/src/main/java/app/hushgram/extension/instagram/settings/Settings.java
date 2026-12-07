@@ -2393,6 +2393,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_search_accounts_first", FALSE);
 
     /**
+     * A calendar button on the top bar of search results that picks the {@link #SEARCH_DATE_FROM} and
+     * {@link #SEARCH_DATE_TO} days and turns {@link #FILTER_SEARCH_BY_DATE} on, or off with Any date
+     * ({@link app.hushgram.extension.instagram.explore.SearchDateButton}, #898). Read as the bar is
+     * built. Off to start.
+     */
+    public static final BooleanSetting SEARCH_DATE_BUTTON =
+            new BooleanSetting("hushgram_search_date_button", FALSE);
+
+    /**
      * What you open from search stays out of Recent, in the app's cache and on Instagram's side
      * ({@link app.hushgram.extension.instagram.explore.RecentSearches}). Read at each save. Off to start.
      */

@@ -216,6 +216,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by Hide the Explore grid when the top bar of search results was found too. */
+    public static boolean searchDateButton() {
+        return false;
+    }
+
     public static boolean recentSearches() {
         return false;
     }

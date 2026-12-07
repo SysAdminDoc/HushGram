@@ -165,6 +165,8 @@ public final class Sketches {
         toggle("hushgram_hide_reel_comment_bar", Sketches::hideReelCommentBar);
         toggle("hushgram_hide_reel_comment_bar_everywhere", Sketches::hideReelCommentBar);
         toggle("hushgram_hide_reel_social_footer", Sketches::hideReelSocialFooter);
+        // Explore.
+        toggle("hushgram_search_date_button", Sketches::searchDateButton);
     }
 
     private Sketches() {
@@ -425,6 +427,25 @@ public final class Sketches {
         p.grid(pageTop(on) + 10, tabsTop(on));
         p.tabBar(tabsTop(on), false);
         systemBars(p, on);
+    }
+
+    /**
+     * Search results under their search box and three dots, then with a calendar in the accent between
+     * the box, which gives it room, and the dots.
+     */
+    private static void searchDateButton(Phone p, boolean on) {
+        p.statusBar(false);
+        float top = STATUS;
+        p.rect(4, top + 1, on ? WIDTH - 21 : WIDTH - 12, top + 8, 3.5f, p.block);
+        for (int dot = -1; dot <= 1; dot++) p.circle(WIDTH - 6, top + 4.5f + dot * 1.8f, 0.7f, p.line);
+        if (on) {
+            p.outline(WIDTH - 18, top + 1.6f, WIDTH - 11, top + 7.6f, 1, 0.8f, p.accent);
+            p.rect(WIDTH - 18, top + 1.6f, WIDTH - 11, top + 3.4f, 0.5f, p.accent);
+        }
+        float tabs = HEIGHT - NAVIGATION - TAB_BAR;
+        p.grid(top + 11, tabs);
+        p.tabBar(tabs, false);
+        p.navigationBar(false);
     }
 
     private static void fullScreenMessages(Phone p, boolean on) {

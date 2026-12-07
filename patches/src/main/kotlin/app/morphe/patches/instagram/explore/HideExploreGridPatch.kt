@@ -70,8 +70,9 @@ private val FIELD_WRITES = setOf(
  * a grid section, read through the bridges ExploreItems.kt writes (#985). A fifth keeps only the
  * search results posted between a From and a To day, filtering the posts Instagram sent back, in the
  * results grid and in a keyword search's For you tab (SearchDates.kt, #898). A sixth opens a
- * keyword search's results on the Accounts tab (SearchTabs.kt, #1079). Everything is found before
- * anything is written.
+ * keyword search's results on the Accounts tab (SearchTabs.kt, #1079), and a seventh puts a
+ * calendar on the top bar of search results that picks those days (SearchDateButton.kt), left out
+ * on a build whose bar has moved. Everything is found before anything is written.
  */
 @Suppress("unused")
 val hideExploreGridPatch = bytecodePatch(
@@ -89,6 +90,7 @@ val hideExploreGridPatch = bytecodePatch(
 
     execute {
         requireStatusMethod("exploreGrid")
+        requireStatusMethod(SEARCH_DATE_BUTTON_STATUS)
         val parser = findExploreParser()
         val row = findLoadMoreRow()
         val adapter = findExploreAdapter(findExploreFragment(), row)
@@ -98,6 +100,7 @@ val hideExploreGridPatch = bytecodePatch(
         val tiles = findSearchTiles(dates.post)
         val items = exploreItemBridges(PATCH)
         val tabs = searchTabsStep()
+        val dateButton = searchDateButton()
         // First, since their hooks go in at indexes the finders read off the stock code.
         filterSearchDates(dates)
         filterSearchTiles(tiles)
@@ -107,6 +110,7 @@ val hideExploreGridPatch = bytecodePatch(
         hideLoadMoreRow(row, adapter)
         hideSearchSuggestions(search)
         hideSearchRecommendations(recommendations)
+        dateButton?.invoke()
         enableStatus("exploreGrid")
     }
 }

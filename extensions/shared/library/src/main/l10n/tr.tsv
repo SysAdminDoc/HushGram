@@ -3837,3 +3837,11 @@ The Reels tab opens on Following, the way Instagram does when it remembers you p
 Reel names and captions in the accent color	Reels adları ve açıklamaları vurgu renginde
 # context: Layout: help for Reel names and captions in the accent color (#1005); Custom is the color picker's own Custom choice, use the same word as that row
 The author's name and the caption on a reel take the color you picked instead of white. Pick Custom above for any color. Restart Instagram to see the change.	Bir reel'deki yazar adı ve açıklama beyaz yerine seçtiğin rengi alır. İstediğin renk için yukarıdan Özel'i seç. Değişikliği görmek için Instagram'ı yeniden başlat.
+# context: Explore > title of the switch below the To row that puts a calendar button on the top bar of search results (#898); search results are the posts Instagram shows for a search
+Date button on search results	Arama sonuçlarında tarih düğmesi
+# context: Explore > summary of Date button on search results (#898); From and To are the rows above it and Filter search results by date the switch above them, so use the same words as their titles; Any date is the calendar's button that turns the filter off, use the same words as that row
+Puts a calendar button at the top of search results. Pick the From and To days there to turn on Filter search results by date, or Any date to turn it off.	Arama sonuçlarının üstüne bir takvim düğmesi ekler. Arama sonuçlarını tarihe göre filtrele'yi açmak için oradan Başlangıç ve Bitiş günlerini seç, kapatmak için Herhangi bir tarih'i seç.
+# context: Explore > the From calendar's button, opened from the calendar button on search results, that turns Filter search results by date off so posts from every day show (#898)
+Any date	Herhangi bir tarih
+# context: Toast after days are picked from the calendar button on search results (#898): the results already shown stay as they were until the user searches again; keep it to two short lines
+Search again to see the change.	Değişikliği görmek için yeniden ara.
