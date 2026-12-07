@@ -49,7 +49,7 @@ public class MenuItemsTest {
     /** Stand-in for Instagram's option enum: the names are all the hooks read. */
     private enum Option { REPORT, REPORT_AD, MUTE_USER, UNFOLLOW_USER, NOT_INTERESTED, INTERESTED, WHY_AM_I_SEEING_THIS,
         PLAYBACK_SPEED, PLAYBACK_CONTROLS, SAVE, DOWNLOAD, SEE_MORE, SEE_FEWER, ABOUT_THIS_ACCOUNT, QR_CODE,
-        HUSHGRAM_POST_DETAILS, HUSHGRAM_POST_BLOCK, HUSHGRAM_HIDE_ACCOUNT }
+        HUSHGRAM_POST_DETAILS, HUSHGRAM_POST_BLOCK, HUSHGRAM_HIDE_ACCOUNT, GEN_AI_INFO, CONTENT_DEEP_DIVE, AI_REMIX }
 
     /** A feed menu row the way Instagram's hold theirs: the option in a field of its own type. */
     private static final class Row {
@@ -150,6 +150,25 @@ public class MenuItemsTest {
         assertEquals(before, rows.toString());
         String report = HookStatus.report().toString();
         assertTrue(report, report.contains("IllegalAccessException"));
+    }
+
+    /**
+     * #1017: a post's AI info row and its Meta AI rows (AI_REMIX in the icon row, CONTENT_DEEP_DIVE in a
+     * reel's menu) go when their items are unticked, each on its own, and stay otherwise.
+     */
+    @Test
+    public void theAiRowsGoByTheirOwnItems() {
+        List<Row> rows = new ArrayList<>(Arrays.asList(new Row("Save", Option.SAVE), new Row("AI info", Option.GEN_AI_INFO),
+                new Row("Remix with AI", Option.AI_REMIX), new Row("Report", Option.REPORT)));
+        MenuItems.feedRows(rows, () -> hiding("REPORT"), () -> Option.REPORT, FeedSaveRow::optionOf);
+        assertEquals("[Save/SAVE, AI info/GEN_AI_INFO, Remix with AI/AI_REMIX]", rows.toString());
+        MenuItems.feedRows(rows, () -> hiding("AI_INFO"), () -> Option.REPORT, FeedSaveRow::optionOf);
+        assertEquals("[Save/SAVE, Remix with AI/AI_REMIX]", rows.toString());
+        MenuItems.feedRows(rows, () -> hiding("META_AI"), () -> Option.REPORT, FeedSaveRow::optionOf);
+        assertEquals("[Save/SAVE]", rows.toString());
+        assertTrue(MenuItems.reelRow(Option.CONTENT_DEEP_DIVE, () -> hiding("META_AI")));
+        assertFalse(MenuItems.reelRow(Option.CONTENT_DEEP_DIVE, () -> hiding("AI_INFO")));
+        assertFalse(MenuItems.reelRow(Option.GEN_AI_INFO, () -> hiding("META_AI")));
     }
 
     @Test
@@ -570,6 +589,10 @@ public class MenuItemsTest {
                 return "HUSHGRAM_POST_BLOCK";
             case "HIDE_ACCOUNT":
                 return "HUSHGRAM_HIDE_ACCOUNT";
+            case "AI_INFO":
+                return "GEN_AI_INFO";
+            case "META_AI":
+                return "CONTENT_DEEP_DIVE";
             default:
                 return item;
         }

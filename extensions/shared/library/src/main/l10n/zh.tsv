@@ -3772,3 +3772,7 @@ Location, mention and hashtag stickers you add use the first font in Your story 
 Hide highlight rings	隐藏精选快拍的圆环
 # context: Stories settings: help text for Hide highlight rings (#1036)
 Draws the highlights on profiles without a ring, so a new story in one doesn't color it. The covers stay.	个人主页上的精选快拍不再显示圆环，新快拍加入后也不会给它上色。封面保持不变。
+# context: An item in the three-dot menu picker (#1017): Instagram's AI info row on posts and reels
+AI info	AI 信息
+# context: An item in the three-dot menu picker (#1017): the Meta AI rows of post and reel menus, like Remix with AI
+Meta AI rows	Meta AI 选项

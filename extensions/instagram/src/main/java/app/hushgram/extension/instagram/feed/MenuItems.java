@@ -50,7 +50,9 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * that method, through {@link #storyIcon}, for each label's icon and drops Report and Mute by the
  * icon's name. The tap listener builds the labels again and picks by position, so it sees the same
  * list. The rest of Instagram's story rows (About this story, the song line, Audio) have no icon or
- * other mark this can tell across builds, so they stay. HushGram's own story rows (Download, Loop this
+ * other mark this can tell across builds, so they stay. A post's and a reel's AI rows carry options
+ * of their own (#1017): AI info is GEN_AI_INFO, and the Meta AI rows are CONTENT_DEEP_DIVE, which
+ * the reel menu adds behind a server test, and AI_REMIX in the icon row of a post's menu. HushGram's own story rows (Download, Loop this
  * story, Playback speed, Copy text, Copy username, Add to Stories priority, Show the whole story) are
  * left out where they're added, through {@link #hidesOwn} (#1017).
  *
@@ -75,8 +77,8 @@ public final class MenuItems {
     public static final List<String> OFFERED = Collections.unmodifiableList(Arrays.asList(
             "REPORT", "MUTE", "UNFOLLOW", "NOT_INTERESTED", "INTERESTED", "WHY", "PLAYBACK_SPEED", "PLAYBACK",
             "REMIX", "REFERENCE", "TEMPLATE", "GET_EDITS", "LOOP", "SAVE", "DOWNLOAD", "DOWNLOAD_PHOTO",
-            "DOWNLOAD_VIDEO", "DOWNLOAD_COVER", "DETAILS", "ABOUT", "BLOCK", "HIDE_ACCOUNT", "STORY_LOOP", "PRIORITY",
-            "COPY_USERNAME", "COPY_TEXT", "STORY_WHOLE"));
+            "DOWNLOAD_VIDEO", "DOWNLOAD_COVER", "DETAILS", "ABOUT", "BLOCK", "HIDE_ACCOUNT", "AI_INFO", "META_AI",
+            "STORY_LOOP", "PRIORITY", "COPY_USERNAME", "COPY_TEXT", "STORY_WHOLE"));
 
     /**
      * The items Menu order places in the menus of posts, reels and feed videos (#1016), in the order
@@ -239,6 +241,11 @@ public final class MenuItems {
                 return "BLOCK";
             case "HUSHGRAM_HIDE_ACCOUNT":
                 return "HIDE_ACCOUNT";
+            case "GEN_AI_INFO":
+                return "AI_INFO";
+            case "CONTENT_DEEP_DIVE":
+            case "AI_REMIX":
+                return "META_AI";
             default:
                 return null;
         }

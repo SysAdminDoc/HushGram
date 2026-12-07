@@ -2154,6 +2154,10 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 return L10n.t("Block");
             case "HIDE_ACCOUNT":
                 return L10n.t("Hide posts from this account");
+            case "AI_INFO":
+                return L10n.t("AI info");
+            case "META_AI":
+                return L10n.t("Meta AI rows");
             case "STORY_LOOP":
                 return L10n.t("Loop this story");
             case "PRIORITY":

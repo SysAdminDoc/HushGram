@@ -3772,3 +3772,7 @@ Location, mention and hashtag stickers you add use the first font in Your story 
 Hide highlight rings	隱藏精選動態的圓環
 # context: Stories settings: help text for Hide highlight rings (#1036)
 Draws the highlights on profiles without a ring, so a new story in one doesn't color it. The covers stay.	個人檔案上的精選動態不再顯示圓環，新動態加入後也不會為它上色。封面維持不變。
+# context: An item in the three-dot menu picker (#1017): Instagram's AI info row on posts and reels
+AI info	AI 資訊
+# context: An item in the three-dot menu picker (#1017): the Meta AI rows of post and reel menus, like Remix with AI
+Meta AI rows	Meta AI 選項

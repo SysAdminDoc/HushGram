@@ -3684,3 +3684,7 @@ Location, mention and hashtag stickers you add use the first font in Your story 
 Hide highlight rings	Ẩn vòng tròn của tin nổi bật
 # context: Stories settings: help text for Hide highlight rings (#1036)
 Draws the highlights on profiles without a ring, so a new story in one doesn't color it. The covers stay.	Hiện tin nổi bật trên trang cá nhân mà không có vòng tròn, nên tin mới trong đó không tô màu cho nó. Ảnh bìa vẫn giữ nguyên.
+# context: An item in the three-dot menu picker (#1017): Instagram's AI info row on posts and reels
+AI info	Thông tin AI
+# context: An item in the three-dot menu picker (#1017): the Meta AI rows of post and reel menus, like Remix with AI
+Meta AI rows	Các mục Meta AI

@@ -167,7 +167,7 @@ public class MenuItemsSettingsTest {
         String[] expected = {"Report", "Mute", "Unfollow", "Not interested", "Interested", "Why you're seeing this post",
                 "Playback speed", "Playback", "Remix and sequence", "Use as reference", "Use template", "Get Edits",
                 "Loop this video", "Save", "Download", "Download as photo", "Download as video", "Download cover",
-                "Details", "About this account", "Block", "Hide posts from this account", "Loop this story",
+                "Details", "About this account", "Block", "Hide posts from this account", "AI info", "Meta AI rows", "Loop this story",
                 "Add to Stories priority", "Copy username", "Copy text", "Show the whole story"};
         assertEquals(expected.length, list.getCount());
         for (int i = 0; i < expected.length; i++) {
