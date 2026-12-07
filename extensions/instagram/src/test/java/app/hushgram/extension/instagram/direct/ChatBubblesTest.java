@@ -92,6 +92,25 @@ public class ChatBubblesTest {
         assertTrue(HookStatus.missing(FamilyNames.CHAT_BUBBLES).toString(), HookStatus.missing(FamilyNames.CHAT_BUBBLES).isEmpty());
     }
 
+    /** #1072: on 457 the push display hands the summary (or null) first and the message second. */
+    @Test
+    public void theMessageHandedSecondGetsItsBubbleToo() {
+        Notification alone = chat("alice-chat");
+        ChatBubbles.offer(null, alone, null, "direct_v2?id=" + ALICE, null, null, ME);
+        assertNotNull("a message with no summary yet", alone.getBubbleMetadata());
+        assertEquals("alice-chat", alone.getBubbleMetadata().getShortcutId());
+
+        Notification summary = summary();
+        Notification message = chat("alice-chat");
+        ChatBubbles.offer(summary, message, null, "direct_v2?id=" + ALICE, null, null, ME);
+        assertNotNull("a message after its group summary", message.getBubbleMetadata());
+        assertNull("the summary still gets none", summary.getBubbleMetadata());
+
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(ChatBubbles.BUBBLED + " 2"));
+        assertFalse("nothing counted as missing a shortcut: " + report, report.contains(ChatBubbles.NO_SHORTCUT));
+    }
+
     @Test
     public void theBubbleGoesOnTheSameNotificationWithEverythingElseKept() {
         Context context = RuntimeEnvironment.getApplication();
