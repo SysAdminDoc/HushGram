@@ -8,8 +8,12 @@ import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 
+import androidx.annotation.Nullable;
+
+import java.lang.ref.WeakReference;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
@@ -18,6 +22,7 @@ import java.util.WeakHashMap;
 import app.hushgram.extension.instagram.misc.GlassReelsHide;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.instagram.stories.StoryButtonsRoom;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -100,6 +105,18 @@ public final class ReelFill {
      * newer story viewer's state with a holder the binder never saw. Weak, like {@link #SHARED_REELS}.
      */
     static final Map<View, Boolean> SHARED_FRAMES = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** What a draw a whole story frame held back for its layout is counted under. */
+    static final String COUNT_HELD_DRAW = "story draws held for the whole frame";
+
+    /** The least share of its height a whole story frame shrinks to so it fits below the header (#1076). */
+    static final float LEAST_SHRINK = 0.75f;
+
+    /** The most draws in a row a whole story frame holds back for its layout. */
+    static final int MOST_HELD_DRAWS = 2;
+
+    /** The frames laid out whole, each with what keeps its layout up to each draw. Weak. */
+    static final Map<View, Placer> PLACERS = Collections.synchronizedMap(new WeakHashMap<>());
 
     private static volatile boolean loggedSharedReel;
 
@@ -351,7 +368,8 @@ public final class ReelFill {
      * its story frame, the rounded frame the picture or video fills, and again each time its second
      * layout sizes that frame to the whole room, which comes right after. With Stories fill the screen on
      * and a story that shares a reel or post, the frame goes back to 9:16, as wide as the screen and centered
-     * with a band above and below, so its sides aren't cut. A screen wider than 9:16 gets
+     * with a band above and below, so its sides aren't cut, or below the story's header when the header
+     * reaches past the band above (#1076). A screen wider than 9:16 gets
      * the frame's full height instead. A holder the binder never saw goes by what the frame last
      * showed. Anything else, or anything that throws, leaves Instagram's whole-screen frame.
      */
@@ -370,6 +388,7 @@ public final class ReelFill {
             if (!SHARED_FRAMES.containsKey(view)) {
                 // A story Show the whole story in its menu fitted keeps its whole frame (#845).
                 if (whole) frameWhole(view);
+                else forget(view);
                 return;
             }
             if (!frameWhole(view)) return;
@@ -384,33 +403,200 @@ public final class ReelFill {
     }
 
     /**
-     * The width and height of a 9:16 frame as big as fits [roomWidth] by [roomHeight]: the room's whole
-     * width on a taller room, its whole height on a wider one, MATCH_PARENT for the side it fills.
-     */
-    /**
      * Gives [view], a story frame, a 9:16 shape as wide as the room holding it, centered with a band
      * above and below, or the room's full height on a screen wider than 9:16 ({@link #wholeFrame}). A
      * room not laid out yet, as when a story first binds, goes by the screen, which the viewer takes.
-     * False when there's no size to go by.
+     * Once the room is laid out, a header reaching past the band above moves the frame down below it
+     * ({@link #belowHeader}), and the frame keeps that layout up to each draw ({@link Placer}). False
+     * when there's no size to go by.
      */
     static boolean frameWhole(View view) {
-        int roomWidth = 0;
-        int roomHeight = 0;
-        if (view.getParent() instanceof View) {
-            View room = (View) view.getParent();
-            roomWidth = room.getWidth();
-            roomHeight = room.getHeight();
-        }
-        if (roomWidth <= 0 || roomHeight <= 0) {
+        FrameLayout.LayoutParams params = wholeParams(view);
+        if (params == null) return false;
+        view.setLayoutParams(params);
+        place(view);
+        return true;
+    }
+
+    /** The layout {@link #frameWhole} gives [view] right now, or null when there's no size to go by. */
+    @Nullable
+    static FrameLayout.LayoutParams wholeParams(View view) {
+        View room = view.getParent() instanceof View ? (View) view.getParent() : null;
+        int roomWidth = room == null ? 0 : room.getWidth();
+        int roomHeight = room == null ? 0 : room.getHeight();
+        boolean laidOut = roomWidth > 0 && roomHeight > 0;
+        if (!laidOut) {
             DisplayMetrics screen = view.getResources().getDisplayMetrics();
             roomWidth = screen.widthPixels;
             roomHeight = screen.heightPixels;
         }
-        if (roomWidth <= 0 || roomHeight <= 0) return false;
+        if (roomWidth <= 0 || roomHeight <= 0) return null;
         int[] size = wholeFrame(roomWidth, roomHeight);
-        view.setLayoutParams(new FrameLayout.LayoutParams(size[0], size[1], Gravity.CENTER));
-        return true;
+        if (laidOut && size[1] != ViewGroup.LayoutParams.MATCH_PARENT) {
+            FrameLayout.LayoutParams below = belowHeader(view, room, roomHeight, size[1]);
+            if (below != null) return below;
+        }
+        return new FrameLayout.LayoutParams(size[0], size[1], Gravity.CENTER);
     }
+
+    /**
+     * A layout that puts [frame], [height] tall and centered in its laid-out [room], below the story's
+     * header when the header reaches past the band above it (#1076). The frame keeps above the reply
+     * box when it shows and above the system's bars at the bottom; with three-button navigation the
+     * room loses the button bar's height, so the band above is too short for the header, and the frame
+     * then shrinks to fit between them, keeping 9:16 and at least {@link #LEAST_SHRINK} of its height.
+     * Null keeps it centered: no header on top of it, or no room below to move into.
+     */
+    @Nullable
+    private static FrameLayout.LayoutParams belowHeader(View frame, View room, int roomHeight, int height) {
+        int header = StoryButtonsRoom.headerBottomIn(room, frame);
+        if (header == Integer.MIN_VALUE) return null;
+        int padTop = room.getPaddingTop();
+        int centered = padTop + (roomHeight - padTop - room.getPaddingBottom() - height) / 2;
+        if (header <= centered) return null;
+        int bottom = Math.min(roomHeight - room.getPaddingBottom(),
+                Math.min(StoryButtonsRoom.footerTopIn(room, frame), roomHeight - StoryButtonsRoom.barsOver(room)));
+        int width = ViewGroup.LayoutParams.MATCH_PARENT;
+        int top = header;
+        if (top + height > bottom) {
+            int fits = bottom - header;
+            if (fits >= height * LEAST_SHRINK) {
+                width = Math.round(fits * REEL_SHAPE);
+                height = fits;
+            } else {
+                top = bottom - height;
+                if (top <= centered) return null;
+            }
+        }
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(width, height, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        params.topMargin = top - padTop;
+        return params;
+    }
+
+    /**
+     * Whether [frame] still shows its story whole: Stories fill the screen is on, and Show the whole
+     * story fitted it or the story bound to its page shares a reel or post, the way {@link #storyFrame}
+     * decides.
+     */
+    static boolean keptWhole(View frame) {
+        if (!Utils.settingsReady() || !Settings.FILL_STORY_SCREEN.get()) return false;
+        if (StoryWhole.WHOLE.containsKey(frame)) return true;
+        Object holder = StoryWhole.FRAMES.get(frame);
+        Boolean bound = holder == null ? null : SHARED_REELS.get(holder);
+        return bound != null ? bound : SHARED_FRAMES.containsKey(frame);
+    }
+
+    /** Has [view], a frame laid out whole, keep its layout up to each draw. */
+    private static void place(View view) {
+        Placer placer = PLACERS.get(view);
+        if (placer == null) {
+            placer = new Placer(view);
+            PLACERS.put(view, placer);
+            view.addOnAttachStateChangeListener(placer);
+        }
+        placer.start(view);
+    }
+
+    /** Lets go of [view], a frame that no longer shows its story whole. */
+    static void forget(View view) {
+        Placer placer = PLACERS.remove(view);
+        if (placer == null) return;
+        placer.stop();
+        view.removeOnAttachStateChangeListener(placer);
+    }
+
+    /**
+     * Keeps a whole story frame's layout up to each draw (#618, #1076). On the window's pre-draw, after
+     * layout, a frame whose layout isn't its whole one gets it and the draw waits a pass: Instagram laid
+     * the frame out again since {@link #storyFrame}, or the room and header got laid out after it, which
+     * moves the frame below the header. No drawn frame then shows the story cut or under the header. It
+     * holds back at most {@link #MOST_HELD_DRAWS} draws in a row, then waits for the frame's next layout
+     * from {@link #storyFrame} before it looks again, and it lets go once the frame isn't kept whole.
+     */
+    static final class Placer implements ViewTreeObserver.OnPreDrawListener, View.OnAttachStateChangeListener {
+        private final WeakReference<View> frame;
+        @Nullable
+        private ViewTreeObserver tree;
+        private int held;
+
+        Placer(View frame) {
+            this.frame = new WeakReference<>(frame);
+        }
+
+        void start(View view) {
+            held = 0;
+            if (tree == null && view.isAttachedToWindow()) listen(view);
+        }
+
+        private void listen(View view) {
+            stop();
+            tree = view.getViewTreeObserver();
+            tree.addOnPreDrawListener(this);
+        }
+
+        void stop() {
+            ViewTreeObserver listening = tree;
+            tree = null;
+            if (listening != null && listening.isAlive()) listening.removeOnPreDrawListener(this);
+        }
+
+        @Override
+        public void onViewAttachedToWindow(View view) {
+            held = 0;
+            listen(view);
+        }
+
+        @Override
+        public void onViewDetachedFromWindow(View view) {
+            stop();
+        }
+
+        @Override
+        public boolean onPreDraw() {
+            View view = frame.get();
+            try {
+                if (view == null) {
+                    stop();
+                    return true;
+                }
+                if (!keptWhole(view)) {
+                    forget(view);
+                    return true;
+                }
+                FrameLayout.LayoutParams wanted = wholeParams(view);
+                if (wanted == null || sameFrame(view.getLayoutParams(), wanted)) {
+                    held = 0;
+                    return true;
+                }
+                if (held >= MOST_HELD_DRAWS) {
+                    held = 0;
+                    stop();
+                    return true;
+                }
+                held++;
+                view.setLayoutParams(wanted);
+                HookStatus.counted(FamilyNames.FULL_SCREEN_BARS, COUNT_HELD_DRAW);
+                return false;
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.FULL_SCREEN_BARS, "whole story frame draw", failure);
+                stop();
+                return true;
+            }
+        }
+    }
+
+    private static boolean sameFrame(@Nullable ViewGroup.LayoutParams now, FrameLayout.LayoutParams wanted) {
+        if (!(now instanceof FrameLayout.LayoutParams)) return false;
+        FrameLayout.LayoutParams at = (FrameLayout.LayoutParams) now;
+        return at.width == wanted.width && at.height == wanted.height && at.gravity == wanted.gravity
+                && at.topMargin == wanted.topMargin && at.bottomMargin == wanted.bottomMargin
+                && at.leftMargin == wanted.leftMargin && at.rightMargin == wanted.rightMargin;
+    }
+
+    /**
+     * The width and height of a 9:16 frame as big as fits [roomWidth] by [roomHeight]: the room's whole
+     * width on a taller room, its whole height on a wider one, MATCH_PARENT for the side it fills.
+     */
 
     static int[] wholeFrame(int roomWidth, int roomHeight) {
         if ((long) roomWidth * 16 <= (long) roomHeight * 9) {

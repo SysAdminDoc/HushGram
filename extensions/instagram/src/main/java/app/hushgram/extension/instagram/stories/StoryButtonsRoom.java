@@ -1125,6 +1125,73 @@ public final class StoryButtonsRoom {
         return top;
     }
 
+    /**
+     * Where the story's header ends in [room], the view holding the story's [frame] on its page, as
+     * laid out (#1076): the bottom of what the header draws, in the room's pixels. Integer.MIN_VALUE
+     * when [room] isn't on a story page, the header isn't showing or it rides inside [frame].
+     */
+    public static int headerBottomIn(View room, View frame) {
+        View page = pageOf(room);
+        if (page == null) return Integer.MIN_VALUE;
+        int headerId = id(page, HEADER);
+        View header = headerId == 0 ? null : page.findViewById(headerId);
+        if (header == null || header.getVisibility() != View.VISIBLE || header.getHeight() <= 0
+                || within(header, frame)) return Integer.MIN_VALUE;
+        int headerTop = topIn(page, header);
+        int roomTop = topIn(page, room);
+        if (headerTop == Integer.MIN_VALUE || roomTop == Integer.MIN_VALUE) return Integer.MIN_VALUE;
+        int drawn = header.getBackground() == null ? drawnBottom(header) : header.getHeight();
+        if (drawn <= 0 || drawn > header.getHeight()) drawn = header.getHeight();
+        return headerTop + drawn - roomTop;
+    }
+
+    /**
+     * Where the story's reply box row starts in [room], the view holding the story's [frame], as laid
+     * out, when it shows (#1076), in the room's pixels. Integer.MAX_VALUE when it's hidden, rides inside
+     * [frame] or [room] isn't on a story page.
+     */
+    public static int footerTopIn(View room, View frame) {
+        View page = pageOf(room);
+        if (page == null) return Integer.MAX_VALUE;
+        int footerId = id(page, FOOTER);
+        View footer = footerId == 0 ? null : page.findViewById(footerId);
+        if (footer == null || !footer.isShown() || footer.getHeight() <= 0 || within(footer, frame)) return Integer.MAX_VALUE;
+        int footerTop = topIn(page, footer);
+        int roomTop = topIn(page, room);
+        if (footerTop == Integer.MIN_VALUE || roomTop == Integer.MIN_VALUE) return Integer.MAX_VALUE;
+        return footerTop - roomTop;
+    }
+
+    /** Whether [view] is [group] or inside it. */
+    private static boolean within(View view, View group) {
+        for (View at = view; at != null; at = at.getParent() instanceof View ? (View) at.getParent() : null) {
+            if (at == group) return true;
+        }
+        return false;
+    }
+
+    /** How much of [room]'s bottom the system's bars at the bottom of the window cover, as laid out (#1076). */
+    public static int barsOver(View room) {
+        int top = 0;
+        View at = room;
+        while (at.getParent() instanceof View) {
+            top += at.getTop();
+            at = (View) at.getParent();
+        }
+        return Math.max(0, top + room.getHeight() - (at.getHeight() - barsBottom(room)));
+    }
+
+    /** The story page [view] is on, or null. */
+    @Nullable
+    private static View pageOf(View view) {
+        int pageId = id(view, PAGE);
+        if (pageId == 0) return null;
+        for (View at = view; at != null; at = at.getParent() instanceof View ? (View) at.getParent() : null) {
+            if (at.getId() == pageId) return at;
+        }
+        return null;
+    }
+
     private static void report(int id, String name) {
         if (id == 0) HookStatus.missingViewId(FamilyNames.STORY_BUTTONS_ROOM, name);
         else HookStatus.recoveredViewId(FamilyNames.STORY_BUTTONS_ROOM, name);
@@ -1135,7 +1202,7 @@ public final class StoryButtonsRoom {
     }
 
     /** Lets go of the keeper without putting anything back, and forgets the ids, the reader and the bars. */
-    static void resetForTests() {
+    public static void resetForTests() {
         Keeper keeper = current;
         current = null;
         if (keeper != null) {
@@ -1169,11 +1236,11 @@ public final class StoryButtonsRoom {
         reader = stand;
     }
 
-    static void putIdForTests(Context context, String name, int id) {
+    public static void putIdForTests(Context context, String name, int id) {
         IDS.putForTests(Utils.resourcePackage(context), name, id);
     }
 
-    static void barsForTests(int top, int bottom) {
+    public static void barsForTests(int top, int bottom) {
         barsTopForTests = top;
         barsBottomForTests = bottom;
     }
