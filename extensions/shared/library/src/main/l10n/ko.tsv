@@ -2855,7 +2855,7 @@ Only a tap in the middle of the video, where Instagram puts its play button, pau
 # context: Feed settings: under Tap a feed video to pause it, a tap shows a pause button while the video keeps playing (#706)
 Show the pause button first	일시정지 버튼 먼저 표시
 # context: Summary of Show the pause button first (#706)
-A tap on the playing video shows a pause button and the video keeps playing. Tap the button to pause it. A tap anywhere else while it shows opens the video in Reels, unless Taps on feed videos stay in the feed is on.	재생 중인 동영상을 탭하면 일시정지 버튼이 나타나고 동영상은 계속 재생됩니다. 버튼을 탭하면 일시정지합니다. 버튼이 보이는 동안 다른 곳을 탭하면 Reels에서 열립니다. 단, 피드 동영상을 탭해도 피드에 머물기가 켜져 있으면 열리지 않습니다.
+A tap on the playing video shows a pause button and the video keeps playing. Tap the button to pause it. A tap anywhere else while it shows opens the video in Reels, even with Taps on feed videos stay in the feed on.	재생 중인 동영상을 탭하면 일시정지 버튼이 나타나고 동영상은 계속 재생됩니다. 버튼을 탭하면 일시정지합니다. 버튼이 보이는 동안 다른 곳을 탭하면 Reels에서 열립니다. 피드 동영상을 탭해도 피드에 머물기가 켜져 있어도 마찬가지입니다.
 # context: Reels settings: summary of Show the pause button first, a tap on a reel shows a pause button while it keeps playing; A tap on a reel is another row and Mute one of its choices, use their translations (#706)
 A tap on a playing reel shows a pause button and the reel keeps playing. Tap the button to pause it. A tap anywhere else while it shows takes it away. With A tap on a reel set to Mute, a tap mutes instead.	재생 중인 릴스를 탭하면 일시정지 버튼이 표시되고 릴스는 계속 재생됩니다. 버튼을 탭하면 일시정지됩니다. 버튼이 표시된 동안 다른 곳을 탭하면 버튼이 사라집니다. 릴스 탭이 음소거로 설정되어 있으면 탭하면 대신 음소거됩니다.
 # context: Reels settings: a switch, a long press on a reel shows round buttons around the finger in place of Instagram's long press menu (#943)

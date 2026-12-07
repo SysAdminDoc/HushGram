@@ -283,8 +283,8 @@ final class FeedCategory {
                             + "it. A tap anywhere else opens it in Reels, unless Taps on feed videos stay in the feed is on.")));
             feed.addPreference(toggle(context, Settings.FEED_TAP_BUTTON_FIRST, L10n.t("Show the pause button first"),
                     L10n.t("A tap on the playing video shows a pause button and the video keeps playing. Tap the button "
-                            + "to pause it. A tap anywhere else while it shows opens the video in Reels, unless Taps on "
-                            + "feed videos stay in the feed is on.")));
+                            + "to pause it. A tap anywhere else while it shows opens the video in Reels, even with Taps on "
+                            + "feed videos stay in the feed on.")));
         }
         if (watchAgain) {
             feed.addPreference(toggle(context, Settings.WATCH_AGAIN_IN_FEED, L10n.t("Watch again in the feed"),

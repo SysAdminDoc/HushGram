@@ -77,7 +77,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * <p>Show the pause button first (#706) has a tap on the playing video show a pause button in its middle for
  * {@link #BUTTON_MS} while it keeps playing ({@link PausedIcon#showButton}), the way Hushfacebook's feed does. A tap
  * within {@link #MIDDLE_DP} of the center while it shows pauses the video, and a tap anywhere else while it shows goes
- * to Instagram, marked as off the middle, so it opens Reels or stays in the feed the same way. A tap on a paused video
+ * to Instagram, marked as off the button, so it opens Reels, Taps on feed videos stay in the feed or not: that tap is
+ * the way to full screen the button offers (#706, Hushfacebook's feed does the same). A tap on a paused video
  * plays it as before. A held press's lift and a tap that reaches only the Reels launcher, which has no point, count as
  * taps on the button.
  *
@@ -132,6 +133,12 @@ public final class FeedTapPause {
 
     /** What {@link HookStatus} counts with Show the pause button first on: taps that showed the button over a playing video. */
     static final String BUTTON_SHOWN = "pause buttons shown";
+
+    /**
+     * What {@link HookStatus} counts: taps off a showing pause button that went on to Reels with Taps on feed videos
+     * stay in the feed on (#706), which keeps every other tap.
+     */
+    static final String OPENED_OFF_BUTTON = "taps off the pause button opened Reels";
 
     /** How long the pause button Show the pause button first shows stays up, as long as Hushfacebook's feed controls. */
     static final long BUTTON_MS = 3000;
@@ -310,6 +317,7 @@ public final class FeedTapPause {
     /** The post state of the last tap {@link #tapped} left off the middle, and when, for the Reels opening it leads to. */
     @Nullable
     private static volatile WeakReference<Object> offTap;
+    private static volatile boolean offTapButton;
     private static volatile long offTapAt;
 
     /** The post state of the tap that showed the pause button, and when, until its time is up or a tap ends it. */
@@ -341,9 +349,12 @@ public final class FeedTapPause {
             // A tap that ends a held press this took is that press's own, which leaves its lift nothing to do.
             letGo(state);
             endsHold = letGoFast(state);
-            if (!endsHold && (leavesButton(state, point) || offMiddle(point))) {
-                leaveOffMiddle(state);
-                return false;
+            if (!endsHold) {
+                boolean offButton = leavesButton(state, point);
+                if (offButton || offMiddle(point)) {
+                    leaveOffMiddle(state, offButton);
+                    return false;
+                }
             }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FEED_TAP_PAUSE, TAP, failure);
@@ -431,8 +442,9 @@ public final class FeedTapPause {
      * {@link Settings#FEED_TAPS_STAY_IN_FEED} on (#706), a tap on a video that isn't paused or played, and a
      * tap on a finished reel's end screen ({@link #BACKGROUND_TAP}), answer true as well, so Reels never
      * opens from a tap; the end screen's buttons and every other way in still open it. A tap {@link #tapped}
-     * left off the middle opens Reels, or stays in the feed with that switch on, without a pause. Not
-     * counted as invoked, like the press. Never throws.
+     * left off the middle opens Reels, or stays in the feed with that switch on, without a pause. A tap it left
+     * off a showing pause button opens Reels with that switch on too, since that tap is the button's way to full
+     * screen (#706). Not counted as invoked, like the press. Never throws.
      */
     public static boolean opening(@Nullable Object launcher, @Nullable Object entryPoint, @Nullable Object media,
                                   @Nullable Object state) {
@@ -452,7 +464,8 @@ public final class FeedTapPause {
             if (!onVideo) return keeps && BACKGROUND_TAP.equals(from) && kept(from);
             letGo(state);
             endsHold = letGoFast(state);
-            if (leftOffMiddle(state)) return keeps && kept(from);
+            boolean offButton = offTapButton;
+            if (leftOffMiddle(state)) return keeps && (offButton ? !openedOffButton() : kept(from));
             if (!pauses) return kept(from);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FEED_TAP_PAUSE, OPEN, failure);
@@ -657,9 +670,14 @@ public final class FeedTapPause {
         return across * across + down * down <= reach * reach;
     }
 
-    /** Marks the tap on [state] as left off the middle, so the Reels opening it leads to isn't taken for a pause. */
-    private static void leaveOffMiddle(Object state) {
+    /**
+     * Marks the tap on [state] as left off the middle, so the Reels opening it leads to isn't taken for a pause, and
+     * [offButton] when it left a showing pause button, so that opening goes ahead whatever Taps on feed videos stay in
+     * the feed says.
+     */
+    private static void leaveOffMiddle(Object state, boolean offButton) {
         offTap = new WeakReference<>(state);
+        offTapButton = offButton;
         offTapAt = SystemClock.uptimeMillis();
         HookStatus.counted(FamilyNames.FEED_TAP_PAUSE, LEFT_OFF_MIDDLE);
         Logger.printDebug(() -> "Feed video: left a tap off the middle to Instagram");
@@ -671,6 +689,13 @@ public final class FeedTapPause {
         if (tap == null || tap.get() != state) return false;
         offTap = null;
         return SystemClock.uptimeMillis() - offTapAt <= OFF_MIDDLE_MS;
+    }
+
+    /** Counts a tap off a showing pause button that goes on to Reels with Taps on feed videos stay in the feed on. True. */
+    private static boolean openedOffButton() {
+        HookStatus.counted(FamilyNames.FEED_TAP_PAUSE, OPENED_OFF_BUTTON);
+        Logger.printDebug(() -> "Feed video: a tap off the pause button opens Reels");
+        return true;
     }
 
     /**
@@ -811,6 +836,7 @@ public final class FeedTapPause {
         heldFast = null;
         heldStill = null;
         offTap = null;
+        offTapButton = false;
         buttonFor = null;
     }
 }

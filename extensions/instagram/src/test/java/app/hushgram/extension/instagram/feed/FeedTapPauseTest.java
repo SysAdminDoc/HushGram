@@ -940,8 +940,36 @@ public class FeedTapPauseTest {
     }
 
     /**
-     * #706: a tap off the button while it shows is Instagram's and the Reels opening it leads to goes ahead, unpaused,
-     * or stays in the feed with Taps on feed videos stay in the feed on. The button goes either way.
+     * #706 (reopened 12-06): with Taps on feed videos stay in the feed on as well, a tap off the button while it shows
+     * still opens the video full screen, since that's the button's way there. A tap off the middle with no button up
+     * stays in the feed under Only the middle pauses it, as before.
+     */
+    @Test
+    public void offTheButtonATapOpensReelsWithTapsStayingInTheFeed() {
+        buttonFirstOn();
+        Settings.FEED_TAPS_STAY_IN_FEED.save(true);
+        frameWithCover();
+        assertTrue("a tap shows the button", tap());
+        assertTrue(PausedIcon.buttonShowing());
+        tapInTheCorner();
+        assertFalse("the tap off it is Instagram's", tap());
+        assertFalse("the button goes", PausedIcon.buttonShowing());
+        assertFalse("Reels opens", open(EntryPoint.VIDEO_TAP));
+        assertEquals("nothing paused or played", 0, feed.pauses + feed.starts);
+        assertTrue(report(), report().contains(FeedTapPause.OPENED_OFF_BUTTON + " 1"));
+        assertFalse(report(), report().contains(FeedTapPause.KEPT_FROM + "VIDEO_TAP"));
+
+        Settings.FEED_TAP_BUTTON_FIRST.save(false);
+        Settings.FEED_TAP_MIDDLE_ONLY.save(true);
+        assertFalse("off the middle with no button", tap());
+        assertTrue("stays in the feed", open(EntryPoint.VIDEO_TAP));
+        assertEquals(0, feed.pauses + feed.starts);
+        assertTrue(report(), report().contains(FeedTapPause.OPENED_OFF_BUTTON + " 1"));
+    }
+
+    /**
+     * #706: a tap off the button while it shows is Instagram's and the Reels opening it leads to goes ahead, unpaused.
+     * The button goes.
      */
     @Test
     public void offTheButtonATapOpensReels() {
@@ -954,13 +982,7 @@ public class FeedTapPauseTest {
         assertFalse("Reels opens", open(EntryPoint.VIDEO_TAP));
         assertEquals("nothing paused or played", 0, feed.pauses + feed.starts);
         assertTrue(report(), report().contains(FeedTapPause.LEFT_OFF_MIDDLE + " 1"));
-
-        Settings.FEED_TAPS_STAY_IN_FEED.save(true);
-        assertTrue("with no button up, a tap anywhere shows it", tap());
-        assertTrue(PausedIcon.buttonShowing());
-        assertFalse(tap());
-        assertTrue("kept in the feed", open(EntryPoint.VIDEO_TAP));
-        assertEquals("still nothing paused or played", 0, feed.pauses + feed.starts);
+        assertFalse(report(), report().contains(FeedTapPause.OPENED_OFF_BUTTON));
     }
 
     /** #706: the button is up for its time only, and a tap after that shows it again instead of pausing. */
