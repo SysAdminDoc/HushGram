@@ -164,8 +164,6 @@ try {
     Write-Text (Join-Path $notesDir 'validation.md') "Validation: 5 runtime tests passed locally $([char]0x2013) all of them."
     $run = Invoke-Notes $build
     Assert-True ($run.Exit -eq 1 -and $run.Output -like '*a dash*in the notes*') "A validation line with a dash went into the notes: $($run.Output)"
-    $run = Invoke-Python (Join-Path $Root 'scripts/test-release-notes.py')
-    Assert-True ($run.Exit -eq 0) "The release notes tests against Manager's parser failed: $($run.Output)"
     Write-Host '[release-helpers] notes builder passed'
 
     # --- count_tests.py --------------------------------------------------------------------------
@@ -568,7 +566,7 @@ exit [int]$env:HUSHGRAM_HELPERS_GRADLE_EXIT
     Assert-True ($facts.Count -eq 1 -and $facts[0] -like '*-SkipDescriptionTestCount*' -and $facts[0] -like '*-AllowPublishedIndexLag*' -and
         $facts[0] -like '*-SkipLocalBuild*' -and $facts[0] -notlike '*-VerifyPublishedAsset*') "The preflight didn't run the ordinary push's release check: $($facts -join '; ')"
     Assert-True ($gradle.Count -eq 1 -and $gradle[0] -like '*:patches:generatePatchesList :patches:test*' -and
-        ([regex]::Matches($gradle[0], '--tests app\.morphe\.\w+Test')).Count -eq 9 -and $gradle[0] -like '*--tests app.morphe.ReadmePatchNamesTest*' -and
+        ([regex]::Matches($gradle[0], '--tests app\.morphe\.\w+Test')).Count -eq 7 -and $gradle[0] -like '*--tests app.morphe.PatchCategoriesTest*' -and
         $gradle[0] -like '* :patches:buildAndroid') `
         "The preflight's Gradle step isn't the catalog, the fixture-free patch tests and the bundle: $($gradle -join '; ')"
     # Then every patch runs on each declared build with that bundle, in a work folder it removes.

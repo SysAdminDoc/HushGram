@@ -102,6 +102,7 @@ Every HushGram release, newest first.
 * The view count on reels shows the number alone, without the small play triangle in front of it. Asked for in #990.
 * HushGram's settings now come in Russian and Ukrainian, thanks to MANCrimSon in #978. Pick either one under `Settings language`, or let it follow Instagram's language.
 * `Stop the analytics upload alarm` under Battery is now called `Skip the upload wake-up`, and its help says what it really does. It skips the alarm that wakes your phone five minutes later to send usage events. Instagram still sends the same events the next time you use the app.
+* **Tooling:** The release checks no longer run the README patch name test, the mirror link test or the release notes parser copy. They checked docs and tooling, not the patches.
 
 ## 0.0.24 (2026-12-06)
 
