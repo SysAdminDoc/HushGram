@@ -205,7 +205,8 @@ internal class ReelAboveSheetsSites(
  * height when a builder flag is set (the sheet as tall as its rows), else asks the fragment's one
  * static (fragment)Z check whether it's a half sheet, which reads the builder's one Boolean there, and
  * answers a builder share other than the one the sheet opens to. The extension clears the flag, sets
- * the Boolean and puts the comments' height in that share, so the menu stops where the comments do.
+ * the Boolean and puts the whole screen in that share, so the menu opens part way and drags up to all
+ * of it: its rows don't scroll inside a sheet stopped lower (#1060).
  *
  * The helper's method calling the menu's show also makes the menu's sheet listener, the one type it
  * puts on the sheet container that keeps the helper in a field. The listener's class, or Redex's

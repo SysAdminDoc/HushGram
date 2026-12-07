@@ -41,8 +41,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *   <li>The More menu, the reel's "..." button, its long press and its reduced menu: the viewer's More
  *   helper keeps the buttons, and the patch hands this class the menu, the context and the helper
  *   right before the helper shows the menu ({@link #moreOpening}). The menu's builder is also set to
- *   a half sheet no taller than the comments, so a long menu's rows scroll inside it, and the menu's
- *   sheet listener, which pauses the reel when a sheet's top passes a fifth of the screen, hands this
+ *   a half sheet sized by the screen that can still be dragged up to all of it ({@link #MORE_MAX}):
+ *   the menu's rows don't scroll inside a sheet stopped part way, so a cap at the comments' height
+ *   left a long menu's last rows out of reach (#1060). The menu's sheet listener, which pauses the reel when a sheet's top passes a fifth of the screen, hands this
  *   class the sheet's top first ({@link #moreSheetTop}), so the reel keeps playing above the menu.</li>
  *   <li>Share: the Reels share opener keeps the buttons. It opens the sheet one of two ways, chosen
  *   by one check: as a bottom sheet of its own, the way Likes and plays opens, or pushed onto the
@@ -57,6 +58,12 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 public final class ReelAboveSheets {
     /** How far up the sheets open, as a share of the screen: what Instagram opens a reel's comments to. */
     static final float HEIGHT = 0.6f;
+
+    /**
+     * The highest share of the screen the More menu's half sheet can be dragged to: all of it. Its rows
+     * don't scroll inside the sheet, so a lower cap hid a long menu's last rows (#1060).
+     */
+    static final float MORE_MAX = 1.0f;
 
     /** How long after the viewer hides its buttons a sheet's build is that viewer's, in ms. */
     static final long CHROME_MS = 1_000L;
@@ -322,7 +329,7 @@ public final class ReelAboveSheets {
 
     /**
      * The hook, right before the clips viewer's More [helper] shows the More [menu] in the
-     * [context]. The menu opens under the reel, no taller than the comments. Never throws.
+     * [context]. The menu opens under the reel and can be dragged up to the whole screen. Never throws.
      */
     public static void moreOpening(@Nullable Object menu, @Nullable Object context, @Nullable Object helper) {
         try {
@@ -333,7 +340,7 @@ public final class ReelAboveSheets {
             Object chrome = pins.moreChrome(helper);
             Object builder = chrome == null ? null : pins.moreBuilder(menu);
             if (builder != null && pin(pins, builder, activityOf(context), chrome)) {
-                pins.cap(builder, HEIGHT);
+                pins.cap(builder, MORE_MAX);
                 pinnedMore = new WeakReference<>(helper);
                 HookStatus.bound(FAMILY, "more menu");
                 HookStatus.counted(FAMILY, MORE);
