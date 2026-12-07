@@ -3181,7 +3181,10 @@ public final class GlassTabBar {
 
         /** Whether this is a floating pill that shows in [activity]'s window, not moved aside with its screens. */
         boolean floatsShownIn(Activity activity) {
-            return floating && bar.isShown() && !besideTheWindow(bar) && ownedBy(bar, activity);
+            // Not over a chat or a story either, which the bar steps aside for at its next frame ({@link #stepAside}).
+            // Answered 0 before that frame, a chat's message box kept the 0 and sat a navigation bar's height low (#1086).
+            return floating && bar.isShown() && !besideTheWindow(bar) && ownedBy(bar, activity)
+                    && !overAStory() && !overAChat();
         }
 
         /** Whether Instagram's bottom sheet holder in the bar's window shows a sheet. */

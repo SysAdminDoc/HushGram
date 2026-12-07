@@ -1341,6 +1341,46 @@ public class GlassTabBarTest {
     }
 
     /**
+     * #1086: a chat opening under the floating pill asks for the navigation bar's height before the pill's next
+     * frame steps it aside. Answered 0 then, the chat's message box kept it and sat a bar's height low, over the
+     * navigation bar. A chat on top gets the real height from the start, and the pill still takes it on Home.
+     */
+    @Test
+    @Config(sdk = 29, qualifiers = "en-rUS-w411dp-h891dp-xhdpi")
+    public void aChatOpeningUnderThePillGetsTheRealHeightBeforeItStepsAside() {
+        int chatId = 0x7f0b0124;
+        Map<String, Integer> ids = ReflectionHelpers.getStaticField(GlassTabBar.class, "IDS");
+        Integer previous;
+        synchronized (ids) { previous = ids.put(GlassTabBar.CHAT_ROOT, chatId); }
+        GlassTabBar.resetForTests();
+        try (GlassHost host = new GlassHost(Color.BLACK, true, GlassHeight.STANDARD, false, false)) {
+            int nav = host.dp(24);
+            int full = ViewGroup.LayoutParams.MATCH_PARENT;
+            host.controller.pause().resume();
+            host.frame();
+            assertEquals("Home under the pill", 0, GlassTabBar.navBarHeight(nav));
+
+            // The Messages tab's screen under the bar, a chat opening in it, laid out with no frame drawn yet.
+            FrameLayout content = new FrameLayout(host.activity);
+            host.root.addView(content, 0, new FrameLayout.LayoutParams(full, full));
+            FrameLayout chat = new FrameLayout(host.activity);
+            chat.setId(chatId);
+            content.addView(chat, new FrameLayout.LayoutParams(full, full));
+            host.root.measure(View.MeasureSpec.makeMeasureSpec(host.dp(411), View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(host.dp(104), View.MeasureSpec.EXACTLY));
+            host.root.layout(0, 0, host.dp(411), host.dp(104));
+            org.robolectric.shadows.ShadowSystemClock.advanceBy(1, java.util.concurrent.TimeUnit.SECONDS);
+            assertEquals("the pill hasn't stepped aside yet", View.VISIBLE, host.bar.getVisibility());
+            assertEquals("the chat's message box got a 0", nav, GlassTabBar.navBarHeight(nav));
+        } finally {
+            synchronized (ids) {
+                if (previous == null) ids.remove(GlassTabBar.CHAT_ROOT);
+                else ids.put(GlassTabBar.CHAT_ROOT, previous);
+            }
+        }
+    }
+
+    /**
      * #632: on Android 17 the floating pill stayed over an open chat's reply box. While a chat shows on
      * top in the bar's window the floating pill steps aside, as over a story, and shows again once the
      * chat goes. A docked bar keeps its place, since Instagram lays the chat's box out above it.
