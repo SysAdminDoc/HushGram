@@ -3860,3 +3860,7 @@ These settings are locked. Tap to unlock them with your fingerprint, face or pho
 These settings are locked. Tap to unlock them with your PIN.	การตั้งค่าเหล่านี้ถูกล็อกไว้ แตะเพื่อปลดล็อกด้วย PIN ของคุณ
 # context: Title of the fingerprint, face or phone lock prompt that opens the locked HushGram settings (discussion #1085)
 Unlock HushGram settings	ปลดล็อกการตั้งค่า HushGram
+# context: Stories settings: switch under Seek bar on stories that gives every story Instagram's own scrubber along the bottom, the one highlights have, for moving between a person's stories (#1000)
+Scrub through stories	เลื่อนดูสตอรี่
+# context: Stories settings: help text for Scrub through stories (#1000). Highlights are the profile's saved story collections; use the same word as Hide highlight rings
+Lets you slide along the bottom of someone's stories to move between them, the way highlights already work. It shows from the next story you open.	ให้คุณเลื่อนไปตามด้านล่างของสตอรี่ของใครสักคนเพื่อย้ายไปมาระหว่างสตอรี่ แบบเดียวกับที่ไฮไลต์ทำได้อยู่แล้ว จะแสดงตั้งแต่สตอรี่ถัดไปที่คุณเปิด

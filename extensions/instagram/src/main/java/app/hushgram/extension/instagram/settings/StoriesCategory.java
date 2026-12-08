@@ -171,6 +171,9 @@ final class StoriesCategory {
             stories.add(toggle(context, Settings.STORY_SEEK_TIME_LEFT, L10n.t("Show the time left"),
                     L10n.t("The time on the seek bar counts down what's left of the video, like -0:33 / 0:45. "
                             + "A tap on the time switches back.")));
+            stories.add(toggle(context, Settings.STORY_SCRUBBER, L10n.t("Scrub through stories"),
+                    L10n.t("Lets you slide along the bottom of someone's stories to move between them, the way "
+                            + "highlights already work. It shows from the next story you open.")));
         }
         if (build.contains(PatchFamily.STORY_SPEED)) {
             stories.add(toggle(context, Settings.STORY_SPEED_BUTTON, L10n.t("Speed button on stories"),

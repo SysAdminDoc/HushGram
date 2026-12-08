@@ -42,6 +42,7 @@ public class StorySeekBarSettingsTest {
     @Before public void prepare() {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
         Settings.STORY_SEEK_BAR.resetToDefault();
+        Settings.STORY_SCRUBBER.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
@@ -52,6 +53,7 @@ public class StorySeekBarSettingsTest {
         Utils.awaitBackgroundTasksForTests();
         PatchFamily.inBuildForTests = null;
         Settings.STORY_SEEK_BAR.resetToDefault();
+        Settings.STORY_SCRUBBER.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HushgramPreferenceFragment.riskNoticeOffForTests = false;
@@ -82,7 +84,8 @@ public class StorySeekBarSettingsTest {
         assertEquals("then its position (#636)", Settings.STORY_SEEK_BAR_POSITION.key, keys[at + 2]);
         assertEquals("then its time (#784)", Settings.STORY_SEEK_TIME.key, keys[at + 3]);
         assertEquals("and the time left", Settings.STORY_SEEK_TIME_LEFT.key, keys[at + 4]);
-        assertEquals(Arrays.toString(keys), Settings.BLOCK_STORY_AUTO_ADVANCE.key, keys[at + 5]);
+        assertEquals("then Scrub through stories (#1000)", Settings.STORY_SCRUBBER.key, keys[at + 5]);
+        assertEquals(Arrays.toString(keys), Settings.BLOCK_STORY_AUTO_ADVANCE.key, keys[at + 6]);
         Preference time = stories.getPreference(at + 3);
         assertEquals("Time on the seek bar", time.getTitle().toString());
         assertEquals("Shows the time played and the story's length at the start of its seek bar, like 0:03 / 0:15. "
@@ -104,9 +107,33 @@ public class StorySeekBarSettingsTest {
         assertFalse(Settings.STORY_SEEK_BAR.get());
         assertTrue(Settings.STORY_SEEK_BAR.savedValue());
     }
+    /** Scrub through stories (#1000): its own switch, off to start, not greyed by the seek bar's, and off while paused. */
+    @Test public void theScrubberSwitchStandsOnItsOwnAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.STORY_SEEK_BAR));
+        Preference row = page.getPreferenceScreen().findPreference(Settings.STORY_SCRUBBER.key);
+        assertNotNull(row);
+        assertEquals("Scrub through stories", row.getTitle().toString());
+        assertEquals("Lets you slide along the bottom of someone's stories to move between them, the way highlights "
+                + "already work. It shows from the next story you open.", row.getSummary().toString());
+        assertEquals("Stories", ((PreferenceGroup) row.getParent()).getTitle().toString());
+        assertFalse(((SwitchPreference) row).isChecked());
+        assertFalse(Settings.STORY_SCRUBBER.get());
+        assertFalse("the seek bar is off", Settings.STORY_SEEK_BAR.get());
+        assertTrue("so the scrubber's row doesn't wait on it", row.isEnabled());
+
+        ((SwitchPreference) row).setChecked(true);
+        assertTrue(Settings.STORY_SCRUBBER.get());
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.STORY_SCRUBBER.key));
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertFalse(Settings.STORY_SCRUBBER.get());
+        assertTrue(Settings.STORY_SCRUBBER.savedValue());
+    }
     @Test public void missingPatchHasNeitherRowNorBackupKey() throws Exception {
         open(EnumSet.of(PatchFamily.STORY_PROGRESS_BAR));
         assertNull(page.getPreferenceScreen().findPreference(Settings.STORY_SEEK_BAR.key));
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.STORY_SEEK_BAR.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.STORY_SCRUBBER.key));
+        assertFalse(ConfigurationBackup.eligible().containsKey(Settings.STORY_SCRUBBER.key));
     }
 }

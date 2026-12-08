@@ -3866,3 +3866,7 @@ These settings are locked. Tap to unlock them with your fingerprint, face or pho
 These settings are locked. Tap to unlock them with your PIN.	這些設定已鎖定。點擊以 PIN 碼解鎖。
 # context: Title of the fingerprint, face or phone lock prompt that opens the locked HushGram settings (discussion #1085)
 Unlock HushGram settings	解鎖 HushGram 設定
+# context: Stories settings: switch under Seek bar on stories that gives every story Instagram's own scrubber along the bottom, the one highlights have, for moving between a person's stories (#1000)
+Scrub through stories	拖曳瀏覽限時動態
+# context: Stories settings: help text for Scrub through stories (#1000). Highlights are the profile's saved story collections; use the same word as Hide highlight rings
+Lets you slide along the bottom of someone's stories to move between them, the way highlights already work. It shows from the next story you open.	沿著某人限時動態的底部滑動，就能在限時動態之間切換，就像精選動態那樣。從你開啟的下一則限時動態開始顯示。

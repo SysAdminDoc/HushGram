@@ -3863,3 +3863,7 @@ These settings are locked. Tap to unlock them with your fingerprint, face or pho
 These settings are locked. Tap to unlock them with your PIN.	Estas configurações estão bloqueadas. Toque para desbloquear com seu PIN.
 # context: Title of the fingerprint, face or phone lock prompt that opens the locked HushGram settings (discussion #1085)
 Unlock HushGram settings	Desbloquear as configurações do HushGram
+# context: Stories settings: switch under Seek bar on stories that gives every story Instagram's own scrubber along the bottom, the one highlights have, for moving between a person's stories (#1000)
+Scrub through stories	Percorrer os stories deslizando
+# context: Stories settings: help text for Scrub through stories (#1000). Highlights are the profile's saved story collections; use the same word as Hide highlight rings
+Lets you slide along the bottom of someone's stories to move between them, the way highlights already work. It shows from the next story you open.	Permite deslizar pela parte de baixo dos stories de alguém para passar de um para outro, como já acontece nos destaques. Aparece a partir do próximo story que você abrir.

@@ -2177,6 +2177,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_story_seek_bar_time_left", FALSE, parent(STORY_SEEK_TIME));
 
     /**
+     * Instagram's own scrubber along the bottom of a story, the one highlights get, offered for every
+     * story the viewer opens (#1000, {@link app.hushgram.extension.instagram.stories.StoryScrubber}).
+     * Rides on the Seek bar on stories patch but stands apart from its bar. Read as each viewer opens.
+     * Off to start.
+     */
+    public static final BooleanSetting STORY_SCRUBBER =
+            new BooleanSetting("hushgram_story_scrubber", FALSE);
+
+    /**
      * A speed button in a video story's header that plays it at 1x, 1.5x or 2x, kept for the next
      * video stories until Instagram restarts
      * ({@link app.hushgram.extension.instagram.stories.StorySpeed}, #469). The speed lives in memory

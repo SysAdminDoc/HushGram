@@ -133,6 +133,7 @@ public final class Sketches {
         toggle("hushgram_hide_highlight_rings", Sketches::hideHighlightRings);
         choice("hushgram_story_buttons_place", Sketches::storyButtonsPlace,
                 () -> L10n.t("In the header"), () -> L10n.t("In the story menu"));
+        toggle("hushgram_story_scrubber", Sketches::storyScrubber);
         // Layout.
         toggle("hushgram_accent_color", Sketches::accentColor);
         toggle("hushgram_accent_badges", Sketches::accentBadges);
@@ -756,6 +757,35 @@ public final class Sketches {
             p.text(16, top + 12, 30, p.accent);
             for (int row = 1; row < 4; row++) p.text(10, top + 12 + row * 8, 40 - row * 6, p.line);
         }
+        p.navigationBar(false);
+    }
+
+    /**
+     * Someone's story with its progress bar in four parts, the name and the reply box, then the same story with a
+     * row of its four items along the bottom above the reply box, the one showing outlined in the accent.
+     */
+    private static void storyScrubber(Phone p, boolean on) {
+        float bottom = HEIGHT - NAVIGATION - 13;
+        p.rect(2, STATUS + 1, WIDTH - 2, bottom, 3, p.block);
+        p.statusBar(false);
+        float part = (WIDTH - 8 - 3 * 1.5f) / 4;
+        for (int item = 0; item < 4; item++) {
+            float left = 4 + item * (part + 1.5f);
+            p.rect(left, STATUS + 3, left + part, STATUS + 4, 0.5f, p.line);
+        }
+        p.circle(9, STATUS + 11, 3, p.line);
+        p.text(15, STATUS + 11, 20, p.line);
+        if (on) {
+            float top = bottom - 24;
+            for (int item = 0; item < 4; item++) {
+                float left = 12 + item * 16;
+                p.rect(left, top, left + 12, top + 19, 1.5f, p.bar);
+                if (item == 1) p.outline(left - 1, top - 1, left + 13, top + 20, 2, 1.2f, p.accent);
+            }
+        }
+        p.outline(4, bottom + 3, WIDTH - 22, bottom + 11, 4, 0.7f, p.line);
+        p.circle(WIDTH - 15, bottom + 7, 2.2f, p.line);
+        p.circle(WIDTH - 7, bottom + 7, 2.2f, p.line);
         p.navigationBar(false);
     }
 

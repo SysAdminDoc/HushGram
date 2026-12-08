@@ -82,6 +82,8 @@ private const val VIEW = "Landroid/view/View;"
  * down) drops for good, so a seek's end or a pinch's could leave a story paused until it was opened
  * again (#1012). First thing in the viewer's pause, the patch tells StoryStuckHold the viewer and
  * the reason, which looks once the fingers lift whether the story it expected to play did.
+ *
+ * Scrub through stories (#1000) rides on this patch too: see [findStoryScrubber].
  */
 @Suppress("unused")
 val storySeekBarPatch = bytecodePatch(
@@ -96,7 +98,10 @@ val storySeekBarPatch = bytecodePatch(
 
     execute {
         requireStatusMethod("storySeekBar")
-        hookStorySeek(findStorySeek())
+        val seek = findStorySeek()
+        val scrubber = findStoryScrubber()
+        hookStorySeek(seek)
+        hookStoryScrubber(scrubber)
         enableStatus("storySeekBar")
     }
 }
