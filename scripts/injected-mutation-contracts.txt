@@ -4674,6 +4674,14 @@ once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->nothingLoa
 # its turn on the look's register, right before its null test. Left out, a live ring opens the picture.
 once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->liveRing(Ljava/lang/Integer;Ljava/lang/Integer;)Ljava/lang/Integer; in instance (Landroid/content/Context;Landroid/graphics/RectF;Landroid/view/View;LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function0;)V pooled holding tap_profile_pic user_profile_header const:0x8116c700007c7d
 once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->lookForLive()Z in instance (Landroid/content/Context;Landroid/graphics/RectF;Landroid/view/View;LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function0;)V pooled holding tap_profile_pic user_profile_header const:0x8116c700007c7d
+# A picture that turns between the photo and the avatar sends a tap on the avatar's side to the
+# avatar before the ring's tap runs (0CVO.A02 on 457's 386314341 compares ProfileCoinFlipView's side
+# with the photo's and calls 0Ooa.EEj only on a match, 0Ooa.EB3 otherwise). The side, the photo's
+# side and the header ring's state go through ProfileRingTap.coinSide right after the photo's side
+# loads, and its answer comes back on the side's register for that test. Left out, a tap while the
+# avatar shows opens the avatar with the switch on. ProfileRingTapHookTest checks the site on every
+# fixture.
+once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->coinSide(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in static (Landroid/content/Context;LX/*;LX/*;LX/*;LX/*;LX/*;LX/*;)V calling instance Lcom/instagram/avatars/coinflip/ProfileCoinFlipView;->*()V holding LX/*;->*:Lcom/instagram/ui/widget/gradientspinner/GradientSpinner;
 # Profile extras button (#234) hands ProfileExtras.bound the profile bar and its right row first thing
 # in the bar's bind (ProfileActionBar.A00 on 452, the same one method Hide the Threads button reads the
 # list in). The bar empties both rows on every bind, so the extension puts its button in again behind

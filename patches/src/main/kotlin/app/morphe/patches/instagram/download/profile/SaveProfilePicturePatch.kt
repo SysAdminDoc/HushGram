@@ -109,6 +109,7 @@ val saveProfilePicturePatch = bytecodePatch(
         val stored = ring?.let { findStoredStoryCheck(it) }
         val live = ring?.let { findLiveRingCheck(it) }
         val fallback = ring?.let { read -> stored?.let { findLiveFallback(read, it) } }
+        val coinSide = findCoinSide()
         val bridges = profilePictureBridges(PROFILE_PICTURE_PATCH)
         applyProfileMenus(menus)
         applyProfileExtras(extras)
@@ -121,6 +122,8 @@ val saveProfilePicturePatch = bytecodePatch(
             applyRingTap(read)
             live?.let { applyLiveRingCheck(read, it) }
         }
+        // The turning picture's tap is its own method, ahead of the ring's tap.
+        coinSide?.let { applyCoinSide(it) }
         bridges()
         enableStatus("profilePicture")
     }

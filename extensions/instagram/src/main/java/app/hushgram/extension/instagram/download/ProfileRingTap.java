@@ -34,6 +34,11 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * account finds nothing. With the switch on, {@link #liveRing} lets a live ring through to the look,
  * and {@link #lookForLive} has the tap ask the store for the account's newest live when the look by
  * account comes back empty. Both only read what Instagram already holds.
+ *
+ * <p>A picture that turns between the photo and the account's avatar went to the avatar or the
+ * picture whenever the avatar showed (#823, a fourth time): Instagram sends a tap on that side to
+ * the avatar before any of the above runs. With the switch on and a story or a live behind the ring,
+ * {@link #coinSide} hands the tap the photo's side, so it goes on to the story like any other.
  */
 public final class ProfileRingTap {
     static final String ROUTE = FamilyNames.PROFILE_PICTURE;
@@ -49,6 +54,12 @@ public final class ProfileRingTap {
 
     /** Counted when the store had no story and the switch looked for the account's live instead. Fixed text. */
     static final String COUNT_LOOKED_FOR_LIVE = "ring taps that looked for a live";
+
+    /** Counted when the switch sent a tap on the avatar side of a turning picture on to the story. Fixed text. */
+    static final String COUNT_AVATAR_SIDE = "taps on the avatar side that went to the story";
+
+    /** What Instagram names a ring's state with no story behind it, and the start of its badge kinds' names. */
+    static final String NO_STORY = "NO_REELS";
 
     private static volatile boolean logged;
 
@@ -134,5 +145,36 @@ public final class ProfileRingTap {
             HookStatus.threw(ROUTE, "ring tap", failure);
             return false;
         }
+    }
+
+    /**
+     * Injected in the tap on a profile picture that turns between the photo and the account's
+     * avatar, right before Instagram compares the side showing with the photo's side, with the side
+     * showing, the photo's side and the ring's state as Instagram holds them. Instagram sends only the
+     * photo's side on to the ring's tap; on the avatar's side it opens the avatar or the picture
+     * without a look for the story. Answers the photo's side while the switch is on and the ring has a
+     * story or a live behind it, so the tap goes on to the story, and the side showing otherwise:
+     * before the settings are ready, while paused, with no story on the ring, or when anything goes
+     * wrong. Never throws.
+     */
+    public static Object coinSide(Object side, Object photo, Object state) {
+        try {
+            if (side == photo || photo == null || !hasStory(state)) return side;
+            if (!Utils.settingsReady() || HushgramPause.isPaused() || !Settings.RING_TAP_OPENS_STORY.get()) return side;
+            HookStatus.counted(ROUTE, COUNT_AVATAR_SIDE);
+            Logger.printDebug(() -> "Profile ring tap: the avatar side of the picture opens the story");
+            return photo;
+        } catch (Throwable failure) {
+            HookStatus.threw(ROUTE, "ring tap", failure);
+            return side;
+        }
+    }
+
+    /**
+     * Whether a ring in this state, one of Instagram's named ring states, has a story or a live behind
+     * it: every state but NO_REELS and its badge kinds, which Instagram draws with no ring.
+     */
+    static boolean hasStory(Object state) {
+        return state instanceof Enum && !((Enum<?>) state).name().startsWith(NO_STORY);
     }
 }
