@@ -24,6 +24,7 @@ import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
@@ -50,8 +51,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * Download row runs ({@link StoryDownload#saveStory}) on the story's Media, read when the header
  * was bound. On a photo story with music it first asks, under the button, whether to save the video
  * or the photo, as the menu's two rows do (#726). A press and hold on a reel with more than one
- * story asks whether to save the story in front or all of them (#745). The story holds still under
- * either list ({@link StoryListHold}).
+ * story asks whether to save the story in front or all of them (#745), and on a highlight the list
+ * can also offer its cover ({@link StoryHighlight}, #1035). The story holds still under either list
+ * ({@link StoryListHold}).
  *
  * <p>Holders are recycled from story to story, so a button already in a header is shown, hidden or
  * pointed at the new story on each bind. With the switch off, HushGram paused or the settings not
@@ -92,6 +94,14 @@ public final class StoryDownloadButton {
         default List<?> items(Object reel, Object session) {
             return null;
         }
+
+        /**
+         * The rows Highlight cover and details adds to a press and hold on [button] for [reel] with
+         * [media] in front (#1035), or none.
+         */
+        default List<StoryDownload.Row> highlight(@Nullable Object reel, View button, Object media) {
+            return Collections.emptyList();
+        }
     }
 
     static final Reader PATCHED = new Reader() {
@@ -109,11 +119,19 @@ public final class StoryDownloadButton {
         public List<?> items(Object reel, Object session) {
             return StoryReelReader.items(reel, session);
         }
+
+        @Override
+        public List<StoryDownload.Row> highlight(Object reel, View button, Object media) {
+            return StoryHighlight.rows(reel, button, media);
+        }
     };
 
-    /** What a press and hold does when the reel has more than one story: [media] is the one in front. */
+    /**
+     * What a press and hold does when the reel has more than one story or [more] rows to offer:
+     * [media] is the one in front.
+     */
     interface Asker {
-        void ask(View button, Object media, List<Object> stories);
+        void ask(View button, Object media, List<Object> stories, List<StoryDownload.Row> more);
     }
 
     /** The story a button saves and the reel it's in, held weakly so what Instagram dropped can go. */
@@ -137,7 +155,7 @@ public final class StoryDownloadButton {
      */
     public static void bind(Object item, Object holder, Object reel, Object session) {
         show(item, holder, reel, session, PATCHED, StoryDownloadButton::onTheStory, StoryButtonRows::byThumb,
-                StoryDownload::saveStory, StoryDownload::askStories);
+                StoryDownload::saveStory, StoryDownload::askWithRows);
         StoryTextButton.bind(item, holder, PATCHED, StoryTextButton::switchedOn);
     }
 
@@ -222,8 +240,10 @@ public final class StoryDownloadButton {
 
     /**
      * A press and hold on [button] (#745): on a reel with more than one story, asks whether to save
-     * the one in front or all of them. A lone story, or a reel that can't be read, saves as a tap
-     * does. Answers whether the press was used, so the lift doesn't tap as well. Never throws.
+     * the one in front or all of them, and on a highlight with Highlight cover and details on also
+     * offers its cover and what Instagram said about it (#1035). A lone story with nothing more to
+     * offer, or a reel that can't be read, saves as a tap does. Answers whether the press was used,
+     * so the lift doesn't tap as well. Never throws.
      */
     static boolean held(ImageView button, Reader reader, BooleanSupplier on, BiConsumer<View, Object> saver, Asker asker) {
         try {
@@ -239,13 +259,14 @@ public final class StoryDownloadButton {
                 return true;
             }
             List<Object> stories = stories(bound, reader);
-            if (stories.size() < 2) {
+            List<StoryDownload.Row> more = reader.highlight(bound.reel.get(), button, media);
+            if (stories.size() < 2 && more.isEmpty()) {
                 HookStatus.counted(FamilyNames.STORY_DOWNLOAD, "story button tapped");
                 saver.accept(button, media);
                 return true;
             }
             HookStatus.counted(FamilyNames.STORY_DOWNLOAD, HELD);
-            asker.ask(button, media, stories);
+            asker.ask(button, media, stories, more);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORY_DOWNLOAD, HOOK, failure);
         }

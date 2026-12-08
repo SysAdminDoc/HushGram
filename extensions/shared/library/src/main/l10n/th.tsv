@@ -3876,3 +3876,15 @@ Couldn't open Likes.	เปิดการกดถูกใจไม่ได�
 Tap a shared reel to pause	แตะรีลส์ที่แชร์เพื่อหยุดชั่วคราว
 # context: Stories settings: help text for Tap a shared reel to pause (#1067). Watch full reel is Instagram's own button on a story with a shared reel; use the label Instagram shows for it in this language
 A tap on a reel shared in a story pauses the story instead of opening the reel, and another tap plays it on. Watch full reel still opens the reel.	แตะรีลส์ที่แชร์ในสตอรี่เพื่อหยุดสตอรี่ชั่วคราวแทนการเปิดรีลส์ และแตะอีกครั้งเพื่อเล่นต่อ ดูรีลส์แบบเต็มยังคงเปิดรีลส์ได้
+# context: Stories settings: title of the switch that adds View the cover and lines about a highlight to the Download button's press and hold list (#1035). Highlight as Instagram names a profile's saved story collections in this language
+Highlight cover and details	ปกและรายละเอียดไฮไลท์
+# context: Stories settings: help text for Highlight cover and details (#1035). View the cover is the new row's label; Download button is the story button the Download button on stories switch adds
+On a highlight, press and hold the Download button for View the cover, which opens its cover full screen to save, and lines with how many stories it holds and when it was made. It shows only what Instagram already sent.	ในไฮไลท์ กดปุ่มดาวน์โหลดค้างไว้เพื่อเลือก ดูปก ซึ่งเปิดปกแบบเต็มจอให้บันทึกได้ และบรรทัดที่บอกจำนวนสตอรี่และวันที่สร้าง แสดงเฉพาะสิ่งที่ Instagram ส่งมาแล้วเท่านั้น
+# context: Story Download button's press and hold list on a highlight: the row that opens the highlight's cover full screen with a Save button (#1035)
+View the cover	ดูปก
+# context: Story Download button's press and hold list on a highlight: a greyed line with how many stories the highlight holds, as Instagram sent it (#1035). %1$d is the number
+Stories: %1$d	สตอรี่: %1$d
+# context: Story Download button's press and hold list on a highlight: a greyed line with the date the highlight was made (#1035). %1$s is the date in the phone's format
+Created: %1$s	สร้างเมื่อ: %1$s
+# context: Story Download button's press and hold list on a highlight: a greyed line with the date its newest story was posted (#1035). %1$s is the date in the phone's format
+Newest story: %1$s	สตอรี่ล่าสุด: %1$s

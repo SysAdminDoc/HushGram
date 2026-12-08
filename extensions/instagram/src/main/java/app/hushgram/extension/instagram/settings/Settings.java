@@ -6015,6 +6015,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_download_button_on_stories", FALSE);
 
     /**
+     * Highlight cover and details (#1035, {@link app.hushgram.extension.instagram.stories.StoryHighlight}):
+     * on a highlight, the Download button's press and hold list adds View the cover and greyed lines
+     * of what Instagram sent with the highlight. Rides on the Download button. Off to start.
+     */
+    public static final BooleanSetting STORY_HIGHLIGHT_COVER =
+            new BooleanSetting("hushgram_story_highlight_cover", FALSE, parent(DOWNLOAD_BUTTON_ON_STORIES));
+
+    /**
      * A Lens button in the story viewer's header, beside the three dots, that sends what the story
      * shows to Google Lens so its text can be copied (#303). Off to start.
      */

@@ -18,6 +18,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 import app.hushgram.extension.instagram.feed.MenuItems;
@@ -670,13 +671,32 @@ public final class StoryDownload {
      * The story button's press and hold on a reel with more than one story (#745): a list under
      * [button] with Download, which saves [media] as a tap does, and Save all, which saves [stories],
      * the Media of each story of the reel in order. The story holds still while the list is open, so
-     * Download saves the one on screen. Never throws.
+     * Download saves the one on screen. [more] rows follow, as Highlight cover and details adds on a
+     * highlight (#1035), and Save all is left out when [stories] holds fewer than two. Never throws.
      */
-    public static void askStories(View button, Object media, List<Object> stories) {
-        ask(button, media, stories, StoryDownload::saveStories);
+    public static void askWithRows(View button, Object media, List<Object> stories, List<Row> more) {
+        askAll(button, media, stories, StoryDownload::saveStories, more);
     }
 
     static void ask(View button, Object media, List<?> stories, Consumer<List<?>> all) {
+        askAll(button, media, stories, all, Collections.emptyList());
+    }
+
+    /** One more row of the story button's list: its label, and what a tap runs, or null for a greyed line that only says something. */
+    public static final class Row {
+        public final String label;
+        @Nullable public final Runnable run;
+
+        public Row(String label, @Nullable Runnable run) {
+            this.label = label;
+            this.run = run;
+        }
+    }
+
+    /** The first id of [askAll]'s added rows: Download is 0 and Save all 1. */
+    private static final int MORE = 2;
+
+    static void askAll(View button, Object media, List<?> stories, Consumer<List<?>> all, List<Row> more) {
         try {
             if (!button.isAttachedToWindow()) {
                 saveStory(button, media);
@@ -684,16 +704,42 @@ public final class StoryDownload {
             }
             PopupMenu list = new PopupMenu(button.getContext(), button);
             list.getMenu().add(0, 0, 0, L10n.t("Download"));
-            list.getMenu().add(0, 1, 1, L10n.t("Save all"));
+            if (stories.size() > 1) list.getMenu().add(0, 1, 1, L10n.t("Save all"));
+            for (int at = 0; at < more.size(); at++) {
+                Row row = more.get(at);
+                list.getMenu().add(0, MORE + at, MORE + at, row.label).setEnabled(row.run != null);
+            }
             list.setOnMenuItemClickListener(row -> {
-                if (row.getItemId() == 0) saveStory(button, media);
-                else all.accept(stories);
+                int id = row.getItemId();
+                if (id == 0) saveStory(button, media);
+                else if (id == 1) all.accept(stories);
+                else if (id - MORE < more.size() && more.get(id - MORE).run != null) more.get(id - MORE).run.run();
                 return true;
             });
             GlassMenu.pop(list, button);
             StoryListHold.over(list);
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.STORY_DOWNLOAD, "story button", t);
+        }
+    }
+
+    /** What's counted when View the cover opens a highlight's cover (#1035). */
+    static final String COVER_VIEWED = "highlight cover viewed";
+
+    /**
+     * Opens [sizes], a highlight's cover, full screen the way View profile picture opens a picture,
+     * with a Save button that saves the largest under [owner]'s name (#1035). Save does nothing once
+     * [allowed] answers no. Says so when the viewer can't open. Never throws.
+     */
+    public static void viewCover(Context context, List<MediaSave.Rendition> sizes, @Nullable String owner,
+                                 BooleanSupplier allowed) {
+        try {
+            HookStatus.counted(FamilyNames.STORY_DOWNLOAD, COVER_VIEWED);
+            PostDetails details = PostDetails.of(null, owner, null);
+            ProfilePicture.Save save = (at, renditions, ignored) -> MediaSave.savePictureBySize(at, renditions, details);
+            if (!ProfilePictureViewer.open(context, sizes, owner, save, allowed)) ProfilePictureViewer.notOpened(context);
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.STORY_DOWNLOAD, "highlight cover", t);
         }
     }
 

@@ -134,6 +134,7 @@ public final class Sketches {
         choice("hushgram_story_buttons_place", Sketches::storyButtonsPlace,
                 () -> L10n.t("In the header"), () -> L10n.t("In the story menu"));
         toggle("hushgram_story_scrubber", Sketches::storyScrubber);
+        toggle("hushgram_story_highlight_cover", Sketches::storyHighlightCover);
         // Profiles.
         toggle("hushgram_likes_shortcut", Sketches::likesShortcut);
         // Layout.
@@ -788,6 +789,34 @@ public final class Sketches {
         p.outline(4, bottom + 3, WIDTH - 22, bottom + 11, 4, 0.7f, p.line);
         p.circle(WIDTH - 15, bottom + 7, 2.2f, p.line);
         p.circle(WIDTH - 7, bottom + 7, 2.2f, p.line);
+        p.navigationBar(false);
+    }
+
+    /**
+     * A highlight with the Download arrow beside the three dots in its header and the list a press and hold opens
+     * under it, Download and Save all, then the same list with View the cover in the accent and three greyed lines
+     * under it, what Instagram sent with the highlight.
+     */
+    private static void storyHighlightCover(Phone p, boolean on) {
+        float bottom = HEIGHT - NAVIGATION;
+        p.rect(0, 0, WIDTH, bottom, 0, p.block);
+        p.statusBar(false);
+        p.rect(4, STATUS + 2, WIDTH - 4, STATUS + 3, 0.5f, p.line);
+        float header = STATUS + 10;
+        p.circle(9, header, 3.2f, p.line);
+        p.text(15, header, 18, p.line);
+        for (int dot = 0; dot < 3; dot++) p.circle(78, header - 3 + dot * 3, 0.9f, p.line);
+        p.rect(69.4f, header - 3, 70.6f, header + 1, 0.5f, p.accent);
+        p.rect(67, header + 2.2f, 73, header + 3.2f, 0.5f, p.accent);
+        float top = header + 7;
+        int rows = on ? 6 : 2;
+        p.rect(34, top, WIDTH - 3, top + 4 + rows * 8, 3, p.bar);
+        p.text(38, top + 6, 20, p.line);
+        p.text(38, top + 14, 16, p.line);
+        if (on) {
+            p.text(38, top + 22, 28, p.accent);
+            for (int row = 3; row < 6; row++) p.text(38, top + 6 + row * 8, 30 - row * 3, p.soft);
+        }
         p.navigationBar(false);
     }
 

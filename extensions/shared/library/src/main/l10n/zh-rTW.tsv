@@ -3882,3 +3882,15 @@ Couldn't open Likes.	無法開啟讚。
 Tap a shared reel to pause	點一下分享的 Reels 即可暫停
 # context: Stories settings: help text for Tap a shared reel to pause (#1067). Watch full reel is Instagram's own button on a story with a shared reel; use the label Instagram shows for it in this language
 A tap on a reel shared in a story pauses the story instead of opening the reel, and another tap plays it on. Watch full reel still opens the reel.	點一下限時動態中分享的 Reels 會暫停限時動態，而不是開啟 Reels，再點一下即可繼續播放。「觀看完整 Reels」仍會開啟 Reels。
+# context: Stories settings: title of the switch that adds View the cover and lines about a highlight to the Download button's press and hold list (#1035). Highlight as Instagram names a profile's saved story collections in this language
+Highlight cover and details	精選動態封面和詳細資料
+# context: Stories settings: help text for Highlight cover and details (#1035). View the cover is the new row's label; Download button is the story button the Download button on stories switch adds
+On a highlight, press and hold the Download button for View the cover, which opens its cover full screen to save, and lines with how many stories it holds and when it was made. It shows only what Instagram already sent.	在精選動態上長按下載按鈕，可選擇查看封面，以全螢幕開啟封面以便儲存，並顯示其中有幾則限時動態以及建立時間。只顯示 Instagram 已經傳來的內容。
+# context: Story Download button's press and hold list on a highlight: the row that opens the highlight's cover full screen with a Save button (#1035)
+View the cover	查看封面
+# context: Story Download button's press and hold list on a highlight: a greyed line with how many stories the highlight holds, as Instagram sent it (#1035). %1$d is the number
+Stories: %1$d	限時動態：%1$d 則
+# context: Story Download button's press and hold list on a highlight: a greyed line with the date the highlight was made (#1035). %1$s is the date in the phone's format
+Created: %1$s	建立於：%1$s
+# context: Story Download button's press and hold list on a highlight: a greyed line with the date its newest story was posted (#1035). %1$s is the date in the phone's format
+Newest story: %1$s	最新限時動態：%1$s

@@ -3794,3 +3794,15 @@ Couldn't open Likes.	Không mở được Lượt thích.
 Tap a shared reel to pause	Chạm vào reel được chia sẻ để tạm dừng
 # context: Stories settings: help text for Tap a shared reel to pause (#1067). Watch full reel is Instagram's own button on a story with a shared reel; use the label Instagram shows for it in this language
 A tap on a reel shared in a story pauses the story instead of opening the reel, and another tap plays it on. Watch full reel still opens the reel.	Chạm vào reel được chia sẻ trong tin sẽ tạm dừng tin thay vì mở reel, và chạm lần nữa để phát tiếp. Xem toàn bộ reel vẫn mở reel.
+# context: Stories settings: title of the switch that adds View the cover and lines about a highlight to the Download button's press and hold list (#1035). Highlight as Instagram names a profile's saved story collections in this language
+Highlight cover and details	Ảnh bìa và chi tiết tin nổi bật
+# context: Stories settings: help text for Highlight cover and details (#1035). View the cover is the new row's label; Download button is the story button the Download button on stories switch adds
+On a highlight, press and hold the Download button for View the cover, which opens its cover full screen to save, and lines with how many stories it holds and when it was made. It shows only what Instagram already sent.	Trên tin nổi bật, nhấn giữ nút Tải xuống để chọn Xem ảnh bìa, mở ảnh bìa toàn màn hình để lưu, cùng các dòng cho biết có bao nhiêu tin và được tạo khi nào. Chỉ hiện những gì Instagram đã gửi.
+# context: Story Download button's press and hold list on a highlight: the row that opens the highlight's cover full screen with a Save button (#1035)
+View the cover	Xem ảnh bìa
+# context: Story Download button's press and hold list on a highlight: a greyed line with how many stories the highlight holds, as Instagram sent it (#1035). %1$d is the number
+Stories: %1$d	Tin: %1$d
+# context: Story Download button's press and hold list on a highlight: a greyed line with the date the highlight was made (#1035). %1$s is the date in the phone's format
+Created: %1$s	Ngày tạo: %1$s
+# context: Story Download button's press and hold list on a highlight: a greyed line with the date its newest story was posted (#1035). %1$s is the date in the phone's format
+Newest story: %1$s	Tin mới nhất: %1$s

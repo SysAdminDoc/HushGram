@@ -187,6 +187,8 @@ internal fun BytecodePatchContext.offerDownloadOnEveryStory(withButton: Boolean 
     } ?: throw PatchException("$PATCH: $INSTAGRAM_MEDIA has no static storyItemMedia(Object)")
     val button = if (withButton) findStoryButton(media) else null
     val listHold = if (withButton) findStoryListHold() else null
+    // Highlight cover and details (#1035) reads the highlight through the button's model of the reel.
+    val writeHighlightReads = button?.let { findHighlightReads(it.reelClass) }
     val lookups = listeners.flatMap { it.labelLookups(type, builders) }
     val handled = handlers.map { mutable(it) }
     handled.forEach { it.requireLocals(PATCH, 2) }
@@ -305,6 +307,7 @@ internal fun BytecodePatchContext.offerDownloadOnEveryStory(withButton: Boolean 
     writeAltTextBridge?.invoke()
     if (button != null) hookStoryButton(button)
     if (listHold != null) hookStoryListHold(listHold)
+    writeHighlightReads?.invoke()
 }
 
 /**

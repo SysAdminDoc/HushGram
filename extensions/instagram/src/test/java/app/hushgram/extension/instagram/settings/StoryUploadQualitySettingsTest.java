@@ -75,8 +75,9 @@ public class StoryUploadQualitySettingsTest {
         assertEquals(Arrays.toString(keys), Settings.STORY_BUTTONS_PLACE.key, keys[at - 1]);
         assertEquals(Arrays.toString(keys), Settings.STORY_COPY_TEXT_IN_MENU.key, keys[at - 2]);
         assertEquals(Arrays.toString(keys), Settings.TEXT_BUTTON_ON_STORIES.key, keys[at - 3]);
-        assertEquals(Arrays.toString(keys), Settings.DOWNLOAD_BUTTON_ON_STORIES.key, keys[at - 4]);
-        assertEquals(Arrays.toString(keys), Settings.DOWNLOAD_STORIES.key, keys[at - 5]);
+        assertEquals(Arrays.toString(keys), Settings.STORY_HIGHLIGHT_COVER.key, keys[at - 4]);
+        assertEquals(Arrays.toString(keys), Settings.DOWNLOAD_BUTTON_ON_STORIES.key, keys[at - 5]);
+        assertEquals(Arrays.toString(keys), Settings.DOWNLOAD_STORIES.key, keys[at - 6]);
         assertEquals(Arrays.toString(keys), Settings.UPLOAD_QUALITY_APPLIES_TO.key, keys[at + 1]);
         assertEquals(Arrays.toString(keys), Settings.UPLOAD_VIDEO_BITRATE.key, keys[at + 2]);
         assertEquals(Arrays.toString(keys), Settings.UPLOAD_VIDEO_RESOLUTION.key, keys[at + 3]);

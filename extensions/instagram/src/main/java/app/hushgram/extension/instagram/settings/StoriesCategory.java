@@ -351,6 +351,10 @@ final class StoriesCategory {
                     L10n.t("Puts a Download button at the top of a story, beside the three dots. One tap saves the "
                             + "photo or video in front, the same as Download in the menu. Press and hold for "
                             + "Save all, to save every story in the set you're watching.")));
+            stories.add(toggle(context, Settings.STORY_HIGHLIGHT_COVER, L10n.t("Highlight cover and details"),
+                    L10n.t("On a highlight, press and hold the Download button for View the cover, which opens "
+                            + "its cover full screen to save, and lines with how many stories it holds and when "
+                            + "it was made. It shows only what Instagram already sent.")));
             stories.add(toggle(context, Settings.TEXT_BUTTON_ON_STORIES, L10n.t("Copy text button on stories"),
                     L10n.t("Puts a Lens icon at the top of a story, beside the three dots. Tap it and Google Lens "
                             + "opens on what's showing, so you can select and copy its text.")));

@@ -374,6 +374,64 @@ public class StoryDownloadTest {
         }
     }
 
+    /**
+     * Highlight cover and details' rows follow Download and Save all: View the cover runs its own
+     * action, a greyed line can't be picked and runs nothing, and a highlight of one story gets no
+     * Save all (#1035).
+     */
+    @Test
+    @Config(shadows = {Story.class, ListHold.class})
+    public void aHighlightsRowsFollowDownloadAndSaveAll() {
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup().visible();
+        try {
+            Activity activity = controller.get();
+            FrameLayout root = new FrameLayout(activity);
+            ImageView button = new ImageView(activity);
+            root.addView(button);
+            activity.setContentView(root);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            Object front = new Object();
+            List<Object> stories = Arrays.asList(front, new Object());
+            List<List<?>> all = new ArrayList<>();
+            List<String> ran = new ArrayList<>();
+            List<StoryDownload.Row> more = Arrays.asList(
+                    new StoryDownload.Row("View the cover", () -> ran.add("cover")),
+                    new StoryDownload.Row("Stories: 2", null));
+
+            StoryDownload.askAll(button, front, stories, all::add, more);
+            PopupMenu asked = ShadowPopupMenu.getLatestPopupMenu();
+            assertNotNull("the hold asked nothing", asked);
+            Menu rows = asked.getMenu();
+            assertEquals(4, rows.size());
+            assertEquals("Download", String.valueOf(rows.getItem(0).getTitle()));
+            assertEquals("Save all", String.valueOf(rows.getItem(1).getTitle()));
+            assertEquals("View the cover", String.valueOf(rows.getItem(2).getTitle()));
+            assertEquals("Stories: 2", String.valueOf(rows.getItem(3).getTitle()));
+            assertTrue(rows.getItem(2).isEnabled());
+            assertFalse("a line that only says something is greyed", rows.getItem(3).isEnabled());
+
+            Shadows.shadowOf(asked).getOnMenuItemClickListener().onMenuItemClick(rows.getItem(2));
+            assertEquals(Collections.singletonList("cover"), ran);
+            Shadows.shadowOf(asked).getOnMenuItemClickListener().onMenuItemClick(rows.getItem(3));
+            assertEquals("the greyed line ran something", Collections.singletonList("cover"), ran);
+            assertTrue("neither row saved the reel", all.isEmpty());
+            asked.dismiss();
+
+            StoryDownload.askAll(button, front, Collections.singletonList(front), all::add, more);
+            PopupMenu lone = ShadowPopupMenu.getLatestPopupMenu();
+            assertTrue("one story asked nothing", lone != asked);
+            Menu loneRows = lone.getMenu();
+            assertEquals(3, loneRows.size());
+            assertEquals("Download", String.valueOf(loneRows.getItem(0).getTitle()));
+            assertEquals("View the cover", String.valueOf(loneRows.getItem(1).getTitle()));
+            Shadows.shadowOf(lone).getOnMenuItemClickListener().onMenuItemClick(loneRows.getItem(1));
+            assertEquals(Arrays.asList("cover", "cover"), ran);
+            lone.dismiss();
+        } finally {
+            controller.pause().stop().destroy();
+        }
+    }
+
     /** Save all reads each story as a video or a picture, keeps their order, and fits a long reel into batches (#745). */
     @Test
     @Config(shadows = Story.class)

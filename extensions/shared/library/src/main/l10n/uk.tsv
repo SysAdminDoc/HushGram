@@ -3029,3 +3029,15 @@ Couldn't open Likes.	Не вдалося відкрити вподобання.
 Tap a shared reel to pause	Натискання на Reels в історії для паузи
 # context: Stories settings: help text for Tap a shared reel to pause (#1067). Watch full reel is Instagram's own button on a story with a shared reel; use the label Instagram shows for it in this language
 A tap on a reel shared in a story pauses the story instead of opening the reel, and another tap plays it on. Watch full reel still opens the reel.	Натискання на Reels, яким поділилися в історії, ставить історію на паузу замість того, щоб відкрити Reels. Повторне натискання відновлює відтворення. «Дивитися Reels повністю» і далі відкриває Reels.
+# context: Stories settings: title of the switch that adds View the cover and lines about a highlight to the Download button's press and hold list (#1035). Highlight as Instagram names a profile's saved story collections in this language
+Highlight cover and details	Обкладинка й відомості про актуальне
+# context: Stories settings: help text for Highlight cover and details (#1035). View the cover is the new row's label; Download button is the story button the Download button on stories switch adds
+On a highlight, press and hold the Download button for View the cover, which opens its cover full screen to save, and lines with how many stories it holds and when it was made. It shows only what Instagram already sent.	В актуальному натисніть і утримуйте кнопку «Завантажити», щоб побачити «Переглянути обкладинку», яка відкриває обкладинку на весь екран для збереження, і рядки про те, скільки в ньому історій і коли його створено. Показує лише те, що Instagram уже надіслав.
+# context: Story Download button's press and hold list on a highlight: the row that opens the highlight's cover full screen with a Save button (#1035)
+View the cover	Переглянути обкладинку
+# context: Story Download button's press and hold list on a highlight: a greyed line with how many stories the highlight holds, as Instagram sent it (#1035). %1$d is the number
+Stories: %1$d	Історій: %1$d
+# context: Story Download button's press and hold list on a highlight: a greyed line with the date the highlight was made (#1035). %1$s is the date in the phone's format
+Created: %1$s	Створено: %1$s
+# context: Story Download button's press and hold list on a highlight: a greyed line with the date its newest story was posted (#1035). %1$s is the date in the phone's format
+Newest story: %1$s	Найновіша історія: %1$s

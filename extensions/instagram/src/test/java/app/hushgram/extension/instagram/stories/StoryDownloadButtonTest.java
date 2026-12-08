@@ -37,6 +37,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 
+import app.hushgram.extension.instagram.download.StoryDownload;
 import app.hushgram.extension.instagram.download.TickedImageView;
 import app.hushgram.extension.instagram.misc.AccentHue;
 import app.hushgram.extension.instagram.misc.AccentTheme;
@@ -151,19 +152,29 @@ public class StoryDownloadButtonTest {
             if (reel == unreadable) throw new IllegalStateException("boom");
             return (List<?>) reel;
         }
+
+        @Override
+        public List<StoryDownload.Row> highlight(Object reel, View button, Object media) {
+            highlightAsked.add(reel);
+            return highlightRows;
+        }
     };
 
     private final Object session = new Object();
     private final Object unreadable = new Object();
     private final List<Object> askedFront = new ArrayList<>();
     private final List<List<Object>> asked = new ArrayList<>();
+    private final List<List<StoryDownload.Row>> askedMore = new ArrayList<>();
+    private final List<Object> highlightAsked = new ArrayList<>();
+    private List<StoryDownload.Row> highlightRows = Collections.emptyList();
 
     /** Binds the button as the patch does, with the reel [item] is in and something to answer a hold. */
     private void bindInReel(Item item, Header header, Object reel) {
         StoryDownloadButton.show(item, header, reel, session, reader, switches, thumb::get,
-                (button, media) -> saved.add(media), (button, media, stories) -> {
+                (button, media) -> saved.add(media), (button, media, stories, more) -> {
                     askedFront.add(media);
                     asked.add(stories);
+                    askedMore.add(more);
                 });
     }
 
@@ -248,8 +259,44 @@ public class StoryDownloadButtonTest {
         assertEquals(1, asked.size());
         assertEquals(Arrays.asList(first, second, third), asked.get(0));
         assertSame(second, askedFront.get(0));
+        assertTrue("a reel that isn't a highlight adds no rows", askedMore.get(0).isEmpty());
         assertTrue(saved.isEmpty());
         assertTrue(String.join("\n", HookStatus.report()), String.join("\n", HookStatus.report()).contains(StoryDownloadButton.HELD));
+    }
+
+    /** On a highlight the hold hands on Highlight cover and details' rows after every story, read off the reel bound (#1035). */
+    @Test
+    public void holdingOnAHighlightHandsOnItsRows() {
+        Header header = new Header();
+        Object first = new Object();
+        Item front = new Item(first);
+        List<Object> reel = Arrays.asList(front, new Item(new Object()));
+        highlightRows = Collections.singletonList(new StoryDownload.Row("View the cover", () -> { }));
+        bindInReel(front, header, reel);
+
+        assertTrue(StoryDownloadButton.find(header.row).performLongClick());
+
+        assertEquals(1, asked.size());
+        assertSame(highlightRows, askedMore.get(0));
+        assertSame("the rows are read for the reel the header shows", reel, highlightAsked.get(0));
+        assertTrue(saved.isEmpty());
+    }
+
+    /** A highlight of one story has its rows to offer, so a hold asks rather than saving as a tap does (#1035). */
+    @Test
+    public void holdingOnAHighlightOfOneStoryAsksForItsRows() {
+        Header header = new Header();
+        Object media = new Object();
+        Item front = new Item(media);
+        highlightRows = Collections.singletonList(new StoryDownload.Row("View the cover", () -> { }));
+        bindInReel(front, header, Collections.singletonList(front));
+
+        assertTrue(StoryDownloadButton.find(header.row).performLongClick());
+
+        assertEquals(Collections.singletonList(Collections.singletonList(media)), asked);
+        assertSame(media, askedFront.get(0));
+        assertSame(highlightRows, askedMore.get(0));
+        assertTrue("nothing saves until a row is picked", saved.isEmpty());
     }
 
     /** What the reel lists without a Media, an ad's slot for one, stays out of Save all (#745). */

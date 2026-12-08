@@ -3879,3 +3879,15 @@ Couldn't open Likes.	„Gefällt mir“ ließ sich nicht öffnen.
 Tap a shared reel to pause	Zum Pausieren auf ein geteiltes Reel tippen
 # context: Stories settings: help text for Tap a shared reel to pause (#1067). Watch full reel is Instagram's own button on a story with a shared reel; use the label Instagram shows for it in this language
 A tap on a reel shared in a story pauses the story instead of opening the reel, and another tap plays it on. Watch full reel still opens the reel.	Ein Tippen auf ein in einer Story geteiltes Reel pausiert die Story, statt das Reel zu öffnen, und ein weiteres Tippen spielt sie weiter ab. „Ganzes Reel ansehen“ öffnet das Reel weiterhin.
+# context: Stories settings: title of the switch that adds View the cover and lines about a highlight to the Download button's press and hold list (#1035). Highlight as Instagram names a profile's saved story collections in this language
+Highlight cover and details	Highlight-Titelbild und Details
+# context: Stories settings: help text for Highlight cover and details (#1035). View the cover is the new row's label; Download button is the story button the Download button on stories switch adds
+On a highlight, press and hold the Download button for View the cover, which opens its cover full screen to save, and lines with how many stories it holds and when it was made. It shows only what Instagram already sent.	Halte bei einem Highlight die Download-Taste gedrückt für Titelbild ansehen, das das Titelbild im Vollbild zum Speichern öffnet, und Zeilen dazu, wie viele Stories es enthält und wann es erstellt wurde. Es zeigt nur, was Instagram schon geschickt hat.
+# context: Story Download button's press and hold list on a highlight: the row that opens the highlight's cover full screen with a Save button (#1035)
+View the cover	Titelbild ansehen
+# context: Story Download button's press and hold list on a highlight: a greyed line with how many stories the highlight holds, as Instagram sent it (#1035). %1$d is the number
+Stories: %1$d	Stories: %1$d
+# context: Story Download button's press and hold list on a highlight: a greyed line with the date the highlight was made (#1035). %1$s is the date in the phone's format
+Created: %1$s	Erstellt: %1$s
+# context: Story Download button's press and hold list on a highlight: a greyed line with the date its newest story was posted (#1035). %1$s is the date in the phone's format
+Newest story: %1$s	Neueste Story: %1$s
