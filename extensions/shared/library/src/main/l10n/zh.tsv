@@ -3908,3 +3908,7 @@ Put %1$d settings the file doesn't name back to their defaults.	已将文件中�
 Keep people after a search	搜索后保留对象
 # context: Sharing > summary of Keep people after a search (#1074); Instagram clears the share sheet's search bar when you tick someone, which used to hide the people again
 Once you search on a share sheet, its people stay until you close it, so the ones you ticked don't vanish when the search clears.	在分享表单中搜索后，对象会一直显示到你关闭表单，这样勾选的人不会在搜索清空时消失.
+# context: Home page > row over If your account gets suspended that opens a page listing every switch marked with the red ! (the ones Meta can see), and that page's name (#1094)
+Settings Meta can see	Meta 可以看到的设置
+# context: Home page > summary of Settings Meta can see (#1094); the red ! is the mark on those switches, and each one on the page shows the name of the category it sits in
+Every switch with the red ! in one list, each with the category it's in.	所有带红色 ! 的开关集中在一个列表中，并注明各自所在的类别.

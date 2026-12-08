@@ -128,17 +128,18 @@ public class SettingsVisualCaptureTest {
         assertEquals(SettingsHeader.KEY, screen.getPreference(0).getKey());
         assertEquals("hushgram_settings_search", screen.getPreference(1).getKey());
         // #970: with the notice off for this test, the categories start right under Search. The view
-        // switches' card, Export and Import's, then If your account gets suspended sit at the bottom
-        // over Support HushGram.
+        // switches' card, Export and Import's, then Settings Meta can see (#1094) and If your account
+        // gets suspended sit at the bottom over Support HushGram.
         assertTrue("a group's name under Search", screen.getPreference(2) instanceof CategoryGroups.Label);
         int count = screen.getPreferenceCount();
         assertEquals(HushgramPreferenceFragment.SUPPORT_ROW_KEY, screen.getPreference(count - 1).getKey());
         assertEquals(HushgramPreferenceFragment.SUSPENDED_KEY, screen.getPreference(count - 2).getKey());
-        assertEquals(HushgramPreferenceFragment.IMPORT_ROW_KEY, screen.getPreference(count - 3).getKey());
-        assertEquals(HushgramPreferenceFragment.EXPORT_ROW_KEY, screen.getPreference(count - 4).getKey());
-        assertEquals(HushgramPreferenceFragment.GRID_TOGGLE_KEY, screen.getPreference(count - 5).getKey());
-        assertEquals("hushgram_view_toggle", screen.getPreference(count - 6).getKey());
-        assertEquals(HushgramPreferenceFragment.REPORT_ROW_KEY, screen.getPreference(count - 7).getKey());
+        assertEquals(HushgramPreferenceFragment.META_PAGE_KEY, screen.getPreference(count - 3).getKey());
+        assertEquals(HushgramPreferenceFragment.IMPORT_ROW_KEY, screen.getPreference(count - 4).getKey());
+        assertEquals(HushgramPreferenceFragment.EXPORT_ROW_KEY, screen.getPreference(count - 5).getKey());
+        assertEquals(HushgramPreferenceFragment.GRID_TOGGLE_KEY, screen.getPreference(count - 6).getKey());
+        assertEquals("hushgram_view_toggle", screen.getPreference(count - 7).getKey());
+        assertEquals(HushgramPreferenceFragment.REPORT_ROW_KEY, screen.getPreference(count - 8).getKey());
         assertNull("the active banner must not occupy a row", screen.findPreference("hushgram_status"));
         capturePage("00-overview", false);
         ListView list = page.getView().findViewById(android.R.id.list);
@@ -1079,7 +1080,8 @@ public class SettingsVisualCaptureTest {
             settle();
             assertEquals(light, ScreenColors.current().light);
             // #970: the header, the notice, Search, then the categories from Ads and privacy's group
-            // down; Export and Import, If your account gets suspended and Support HushGram end it.
+            // down; Export and Import, Settings Meta can see (#1094), If your account gets suspended
+            // and Support HushGram end it.
             PreferenceGroup home = page.getPreferenceScreen();
             assertEquals(SettingsHeader.KEY, home.getPreference(0).getKey());
             assertEquals(HushgramPreferenceFragment.RISK_NOTICE_KEY, home.getPreference(1).getKey());
@@ -1089,8 +1091,9 @@ public class SettingsVisualCaptureTest {
             int last = home.getPreferenceCount() - 1;
             assertEquals(HushgramPreferenceFragment.SUPPORT_ROW_KEY, home.getPreference(last).getKey());
             assertEquals(HushgramPreferenceFragment.SUSPENDED_KEY, home.getPreference(last - 1).getKey());
-            assertEquals(HushgramPreferenceFragment.IMPORT_ROW_KEY, home.getPreference(last - 2).getKey());
-            assertEquals(HushgramPreferenceFragment.EXPORT_ROW_KEY, home.getPreference(last - 3).getKey());
+            assertEquals(HushgramPreferenceFragment.META_PAGE_KEY, home.getPreference(last - 2).getKey());
+            assertEquals(HushgramPreferenceFragment.IMPORT_ROW_KEY, home.getPreference(last - 3).getKey());
+            assertEquals(HushgramPreferenceFragment.EXPORT_ROW_KEY, home.getPreference(last - 4).getKey());
             capturePage("00-main", true);
 
             openCategory("Sharing");

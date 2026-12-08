@@ -44,6 +44,12 @@ final class MetaSees {
     /** Ghost mode's row has no setting of its own, so it carries this in its extras instead. */
     static final String EXTRA = "hushgram_meta_sees";
 
+    /**
+     * The name of the category a row comes from, in its extras while it shows on Settings Meta can
+     * see (#1094), where it goes on a line under the red one.
+     */
+    static final String WHERE = "hushgram_meta_sees_where";
+
     /** The switches Meta can see, by setting key. */
     static final Set<String> KEYS = keys(
             // Each holds back a seen, viewed or watched record Instagram would send.
@@ -106,6 +112,22 @@ final class MetaSees {
         return extras != null && extras.getBoolean(EXTRA, false);
     }
 
+    /** Shows [category] under [row]'s red line, or with null takes it off again. */
+    static void placeIn(Preference row, @Nullable CharSequence category) {
+        if (category != null) {
+            row.getExtras().putCharSequence(WHERE, category);
+            return;
+        }
+        Bundle extras = row.peekExtras();
+        if (extras != null) extras.remove(WHERE);
+    }
+
+    /** The category named under [row]'s red line, or null where its own category shows it. */
+    @Nullable static CharSequence where(Preference row) {
+        Bundle extras = row.peekExtras();
+        return extras == null ? null : extras.getCharSequence(WHERE);
+    }
+
     /** The red for [colors]: its own error red on a light look, a brighter one on a dark look. */
     static int red(ScreenColors colors) {
         return colors.light ? colors.error : DARK_RED;
@@ -116,18 +138,26 @@ final class MetaSees {
         return L10n.t("Meta can see this. Using it can get your account suspended.");
     }
 
-    /** What a screen reader hears as [row]'s summary: its own, then the line when it's marked. */
+    /**
+     * What a screen reader hears as [row]'s summary: its own, then the line when it's marked, then
+     * the category it's in on Settings Meta can see.
+     */
     static CharSequence spoken(Preference row, @Nullable CharSequence summary) {
         if (!marked(row)) return summary;
-        return TextUtils.isEmpty(summary) ? line() : TextUtils.concat(summary, "\n", line());
+        CharSequence said = TextUtils.isEmpty(summary) ? line() : TextUtils.concat(summary, "\n", line());
+        CharSequence where = where(row);
+        return TextUtils.isEmpty(where) ? said : TextUtils.concat(said, "\n", where);
     }
 
     /**
      * Paints the red "!" and the red line on a marked row, and the "!" alone on the risk notice at
-     * the top of the page. Any other row is left as it was bound.
+     * the top of the page and on the row that opens Settings Meta can see. Any other row is left as
+     * it was bound.
      */
     static void paint(View row, Preference preference, ScreenColors colors) {
-        boolean notice = HushgramPreferenceFragment.RISK_NOTICE_KEY.equals(preference.getKey());
+        String key = preference.getKey();
+        boolean notice = HushgramPreferenceFragment.RISK_NOTICE_KEY.equals(key)
+                || HushgramPreferenceFragment.META_PAGE_KEY.equals(key);
         boolean marked = !notice && marked(preference);
         if (!notice && !marked) return;
         int red = red(colors);
@@ -143,13 +173,14 @@ final class MetaSees {
         if (summary == null) return;
         // Android hides an empty summary without clearing it, so a hidden one's text is another row's.
         CharSequence own = summary.getVisibility() == View.VISIBLE ? summary.getText() : null;
-        summary.setText(withLine(own, shown));
+        summary.setText(withLine(own, shown, where(preference)));
         summary.setVisibility(View.VISIBLE);
     }
 
     /**
-     * Leaves only the red line in [summary] when the row's description goes behind its "i".
-     * Answers false for a summary with no line, which the caller hides as before.
+     * Leaves only the red line, and the category's name under it if there is one, in [summary] when
+     * the row's description goes behind its "i". Answers false for a summary with no line, which
+     * the caller hides as before.
      */
     static boolean keepOnlyLine(TextView summary) {
         CharSequence text = summary.getText();
@@ -163,8 +194,11 @@ final class MetaSees {
         return true;
     }
 
-    /** [own] with the red line after it, on a line of its own. A line already there isn't doubled. */
-    static CharSequence withLine(@Nullable CharSequence own, int color) {
+    /**
+     * [own] with the red line after it, on a line of its own, and [where], the category's name, on
+     * one more. A line already there isn't doubled, nor a name after it.
+     */
+    static CharSequence withLine(@Nullable CharSequence own, int color, @Nullable CharSequence where) {
         CharSequence base = own;
         if (own instanceof Spanned) {
             Spanned spanned = (Spanned) own;
@@ -179,6 +213,7 @@ final class MetaSees {
         int start = text.length();
         text.append(line());
         text.setSpan(new Line(color), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        if (!TextUtils.isEmpty(where)) text.append('\n').append(where);
         return text;
     }
 

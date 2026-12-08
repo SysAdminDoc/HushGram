@@ -3904,3 +3904,7 @@ Put %1$d settings the file doesn't name back to their defaults.	파일에 없는
 Keep people after a search	검색 후 사람 계속 표시
 # context: Sharing > summary of Keep people after a search (#1074); Instagram clears the share sheet's search bar when you tick someone, which used to hide the people again
 Once you search on a share sheet, its people stay until you close it, so the ones you ticked don't vanish when the search clears.	공유 시트에서 한 번 검색하면 시트를 닫을 때까지 사람들이 계속 보여서, 검색어가 지워져도 체크한 사람이 사라지지 않습니다.
+# context: Home page > row over If your account gets suspended that opens a page listing every switch marked with the red ! (the ones Meta can see), and that page's name (#1094)
+Settings Meta can see	Meta가 볼 수 있는 설정
+# context: Home page > summary of Settings Meta can see (#1094); the red ! is the mark on those switches, and each one on the page shows the name of the category it sits in
+Every switch with the red ! in one list, each with the category it's in.	빨간 ! 표시가 있는 모든 스위치를 한 목록에 모으고, 각각 속한 카테고리를 함께 보여 줍니다.

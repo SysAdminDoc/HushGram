@@ -3905,3 +3905,7 @@ Put %1$d settings the file doesn't name back to their defaults.	%1$d configuraç
 Keep people after a search	Manter pessoas após uma pesquisa
 # context: Sharing > summary of Keep people after a search (#1074); Instagram clears the share sheet's search bar when you tick someone, which used to hide the people again
 Once you search on a share sheet, its people stay until you close it, so the ones you ticked don't vanish when the search clears.	Depois que você pesquisa no menu de compartilhamento, as pessoas ficam até você fechá-lo, assim quem você marcou não some quando a pesquisa é limpa.
+# context: Home page > row over If your account gets suspended that opens a page listing every switch marked with the red ! (the ones Meta can see), and that page's name (#1094)
+Settings Meta can see	Configurações que a Meta pode ver
+# context: Home page > summary of Settings Meta can see (#1094); the red ! is the mark on those switches, and each one on the page shows the name of the category it sits in
+Every switch with the red ! in one list, each with the category it's in.	Cada chave com o ! vermelho em uma só lista, cada uma com a categoria em que está.

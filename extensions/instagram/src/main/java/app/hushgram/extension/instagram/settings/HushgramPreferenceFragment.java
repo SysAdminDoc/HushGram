@@ -262,6 +262,12 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     /** If your account gets suspended, the section above Support HushGram, and its link's key. */
     static final String SUSPENDED_KEY = "hushgram_if_suspended";
     static final String SUSPENDED_HELP_KEY = "hushgram_if_suspended_help";
+    /**
+     * Settings Meta can see (#1094): the row over If your account gets suspended that opens a page of
+     * every switch with the red "!", and that page's heading. The row shows only when there's one.
+     */
+    static final String META_PAGE_KEY = "hushgram_meta_sees_page";
+    static final String META_SECTION_KEY = "hushgram_meta_sees_section";
     /** Instagram's help page on a suspended or disabled account and how to appeal. */
     static final String SUSPENDED_HELP_URL = "https://help.instagram.com/366993040048856";
     static final String SUSPENDED_HELP_ADDRESS = SUSPENDED_HELP_URL.substring(SUSPENDED_HELP_URL.indexOf("://") + 3);
@@ -300,6 +306,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     private static final int BOTTOM_GRID_TOGGLE_ORDER = Integer.MAX_VALUE / 2 - 7;
     private static final int BOTTOM_EXPORT_ORDER = Integer.MAX_VALUE / 2 - 5;
     private static final int BOTTOM_IMPORT_ORDER = Integer.MAX_VALUE / 2 - 4;
+    /** Settings Meta can see, between Import and If your account gets suspended (#1094). */
+    private static final int META_ORDER = Integer.MAX_VALUE / 2 - 3;
     static final String CLEAR_MEDIA_CACHE_NOW = "hushgram_clear_media_cache_now";
     static final String CLEAR_DOWNLOAD_HISTORY = "hushgram_clear_download_history";
     /** The row listing who left your Followers list, and the row that forgets them. */
@@ -452,6 +460,17 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     private final List<Preference> suspendedRows = new ArrayList<>();
     /** Whether a tap has opened it. */
     private boolean suspendedOpen;
+    /**
+     * Settings Meta can see (#1094): its row on the home page, and the heading of its page, which
+     * holds the marked rows themselves while it shows. Kept apart from the categories, like the
+     * section above, so it's never a tile or a chip.
+     */
+    @Nullable private Row metaEntry;
+    @Nullable private Heading metaSection;
+    /** Whether that page shows. */
+    private boolean metaShown;
+    /** The orders the rows on that page had in their own categories, put back as they leave it. */
+    private final Map<Preference, Integer> metaOrders = new HashMap<>();
     @Nullable private String restoredCategory;
     private int restoredPosition = -1;
     private int restoredTop;
@@ -498,6 +517,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             restoredTop = state.getInt("hushgram_category_top", 0);
             shownGroup = state.getInt("hushgram_category_group", -1);
             suspendedOpen = state.getBoolean("hushgram_suspended_open", false);
+            metaShown = state.getBoolean("hushgram_meta_page", false);
             documentRequest = state.getInt("hushgram_document_request", 0);
             // Older saved pages used the operation itself as their Android request code.
             documentCode = state.getInt("hushgram_document_code", documentRequest);
@@ -539,6 +559,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         state.putStringArrayList("hushgram_expanded_categories", new ArrayList<>(expandedCategories));
         state.putInt("hushgram_category_group", shownGroup);
         state.putBoolean("hushgram_suspended_open", suspendedOpen);
+        state.putBoolean("hushgram_meta_page", metaShown);
         if (lastCategory != null) state.putString("hushgram_open_category", lastCategory);
         ListView list = listView();
         boolean searching = !searchQuery.trim().isEmpty();
@@ -1241,6 +1262,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         }
         // After the categories are walked, so it isn't taken for one of them.
         suspended = suspendedSection(context, screen);
+        buildMetaPage(context);
         // After every row is known: a first open counts them all as seen, so a fresh install has no dots.
         NewRowDots.start(context, searchableRows);
         Set<String> available = new HashSet<>();
@@ -1325,6 +1347,12 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         focusPage();
         filterSettings();
         if (categoryGrid != null) categoryGrid.refresh();
+        backToOverview(group);
+        return true;
+    }
+
+    /** The list where it was when a page opened, or else at [anchor], the row that opened it. */
+    private void backToOverview(@Nullable Preference anchor) {
         ListView list = listView();
         int position = overviewPosition, top = overviewTop;
         overviewPosition = -1;
@@ -1335,13 +1363,12 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 return;
             }
             for (int i = 0; i < list.getCount(); i++) {
-                if (list.getItemAtPosition(i) == group) {
+                if (list.getItemAtPosition(i) == anchor) {
                     list.setSelectionFromTop(i, 0);
                     return;
                 }
             }
         });
-        return true;
     }
 
     /**
@@ -1471,11 +1498,11 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     }
 
     /**
-     * Back clears a search first, then leaves a category's own page. Expanded sections do not add a
-     * navigation level.
+     * Back clears a search first, then leaves Settings Meta can see or a category's own page.
+     * Expanded sections do not add a navigation level.
      */
     boolean closeCategory() {
-        return endSearch() || closePage();
+        return endSearch() || closeMeta() || closePage();
     }
 
     /**
@@ -1542,7 +1569,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         // HushGram's name, like its header and the risk notice, is the main page's alone: a category's
         // own page starts with Search and names itself in its hero, so the bar over it stays empty
         // (Matt, 2026-12-03).
-        boolean onPage = !searching && shownPage() != null;
+        boolean onPage = !searching && (metaShown || shownPage() != null);
         ((SettingsDialog) getParentFragment()).showTitle(searching ? L10n.t("Search settings") : null,
                 onPage || headerNameShown());
     }
@@ -2657,6 +2684,10 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         String[] terms = normalized.isEmpty() ? new String[0] : normalized.split("\\s+");
         String[][] needs = SearchWords.needs(terms);
         boolean pages = categoryPages();
+        // Settings Meta can see holds its rows while it shows with no search. Anything else gives
+        // them back to their categories first, before a search ranks them (#1094).
+        boolean metaPage = metaShown && metaSection != null && terms.length == 0;
+        if (!metaPage) leaveMetaPage();
         NewRowDots.searching(terms.length > 0);
         if (DescriptionInfo.searching != terms.length > 0) {
             DescriptionInfo.searching = terms.length > 0;
@@ -2667,8 +2698,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         boolean listing = pages && terms.length == 0;
         // A category on its own page shows Search and its own rows, nothing of the home page (#525).
         // A search from there keeps the home page's rows off too, so the field stays put as it starts.
-        PreferenceCategory under = pages ? shownPage() : null;
-        PreferenceCategory page = listing ? under : null;
+        // Settings Meta can see is such a page too, in either view, and a search from it the same.
+        PreferenceCategory under = metaShown && metaSection != null ? metaSection : pages ? shownPage() : null;
+        PreferenceCategory page = listing || metaPage ? under : null;
         boolean own = listing && ownPages();
         // The home page with no search: Export and Import sit on it, at the bottom (#984, #970).
         boolean home = under == null && terms.length == 0;
@@ -2800,14 +2832,31 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         }
         if (categoryStrip != null) {
             // The list's group chips went with the redesign (#970): each group's name heads its own
-            // card. A category's page keeps its chips, which move sideways, never deeper.
-            boolean shown = page instanceof Heading && chips.size() > 1;
+            // card. A category's page keeps its chips, which move sideways, never deeper. Settings
+            // Meta can see is no category, so it has none (#1094).
+            boolean shown = page instanceof Heading && page != metaSection && chips.size() > 1;
             if (shown) categoryStrip.show(chips, (Heading) page);
             if (shown) {
                 if (categoryStrip.getParent() != screen) screen.addPreference(categoryStrip);
             } else if (categoryStrip.getParent() == screen) screen.removePreference(categoryStrip);
             attachPinnedStrip();
             showPinnedStrip();
+        }
+        // Settings Meta can see (#1094): its page under Search, the way a category's opens, and on
+        // the home page the row that opens it, while the build has a switch for it to list.
+        if (metaSection != null) {
+            if (page == metaSection) {
+                // On the screen first: a group takes rows only once it has the screen's PreferenceManager.
+                if (metaSection.getParent() != screen) screen.addPreference(metaSection);
+                fillMetaPage(metaSection);
+                metaSection.display(false, true, named);
+                metaSection.showHero(true);
+            } else if (metaSection.getParent() == screen) screen.removePreference(metaSection);
+        }
+        if (metaEntry != null) {
+            if (home && anyMetaRow()) {
+                if (metaEntry.getParent() != screen) screen.addPreference(metaEntry);
+            } else if (metaEntry.getParent() == screen) screen.removePreference(metaEntry);
         }
         // Actions below the categories remain on the same page.
         Row[] loose = {report, support};
@@ -5221,6 +5270,105 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         // Orders of their own, so a row a search added first doesn't stay ahead of the others.
         for (int i = 0; i < suspendedRows.size(); i++) suspendedRows.get(i).setOrder(i);
         return section;
+    }
+
+    /**
+     * Settings Meta can see (#1094): a row on the home page, over If your account gets suspended,
+     * and the page it opens. The page lists the switches {@link MetaSees} marks, the same rows as in
+     * their categories, moved there while it shows, each with its category's name under its red line.
+     */
+    private void buildMetaPage(Context context) {
+        Row entry = metaEntry = new Row(context);
+        entry.setKey(META_PAGE_KEY);
+        entry.setTitle(L10n.t("Settings Meta can see"));
+        entry.setSummary(L10n.t("Every switch with the red ! in one list, each with the category it's in."));
+        entry.setPersistent(false);
+        entry.setOrder(META_ORDER);
+        // MetaSees paints its red "!" over this as it binds.
+        mark(entry, SettingsIcons.PRIVACY);
+        entry.setOnPreferenceClickListener(tapped -> {
+            openMeta();
+            return true;
+        });
+        Heading section = metaSection = new Heading(context);
+        section.setKey(META_SECTION_KEY);
+        section.setTitle(L10n.t("Settings Meta can see"));
+        section.icon = SettingsIcons.PRIVACY;
+        section.setOrder(META_ORDER);
+    }
+
+    /** Whether any row the page builds is one {@link MetaSees} marks, so Settings Meta can see has something to list. */
+    private boolean anyMetaRow() {
+        for (List<Preference> rows : searchableRows.values()) {
+            for (Preference row : rows) if (MetaSees.marked(row)) return true;
+        }
+        return false;
+    }
+
+    /** Opens Settings Meta can see, remembering where the list was for Back. */
+    private void openMeta() {
+        if (metaSection == null || !searchText(searchQuery).trim().isEmpty()) return;
+        ListView list = listView();
+        View first = list == null ? null : list.getChildAt(0);
+        overviewPosition = list == null ? -1 : list.getFirstVisiblePosition();
+        overviewTop = first == null ? 0 : first.getTop() - list.getPaddingTop();
+        metaShown = true;
+        focusPage();
+        filterSettings();
+        if (list != null) list.post(() -> {
+            if (list == listView()) list.setSelection(0);
+        });
+    }
+
+    /** Back from Settings Meta can see: the list again, where it was. False when it doesn't show. */
+    private boolean closeMeta() {
+        if (!metaShown) return false;
+        metaShown = false;
+        focusPage();
+        filterSettings();
+        backToOverview(metaEntry);
+        return true;
+    }
+
+    /**
+     * Takes the rows on Settings Meta can see back to their own categories at the orders they had
+     * there, without the category's name under them. Before a search ranks them, which keeps the
+     * order a row has as it starts.
+     */
+    private void leaveMetaPage() {
+        if (metaOrders.isEmpty()) return;
+        for (Map.Entry<Preference, Integer> left : metaOrders.entrySet()) {
+            Preference row = left.getKey();
+            PreferenceGroup in = row.getParent();
+            if (in != null) in.removePreference(row);
+            row.setOrder(left.getValue());
+            MetaSees.placeIn(row, null);
+            // Its own category takes it back as filterSettings goes through the categories.
+            if (in != null && in != metaSection) in.addPreference(row);
+        }
+        metaOrders.clear();
+    }
+
+    /**
+     * Puts every marked row on Settings Meta can see, in the categories' order, each with the name of
+     * the category it comes from. A row already in its place stays, so nothing binds again for it.
+     */
+    private void fillMetaPage(Heading section) {
+        int at = 0;
+        for (Map.Entry<PreferenceCategory, List<Preference>> category : searchableRows.entrySet()) {
+            CharSequence where = category.getKey().getTitle();
+            for (Preference row : category.getValue()) {
+                if (!MetaSees.marked(row)) continue;
+                if (!metaOrders.containsKey(row)) metaOrders.put(row, row.getOrder());
+                MetaSees.placeIn(row, where);
+                int order = at++;
+                if (row.getParent() == section && row.getOrder() == order) continue;
+                PreferenceGroup from = row.getParent();
+                if (from != null) from.removePreference(row);
+                row.setOrder(order);
+                section.addPreference(row);
+            }
+        }
     }
 
     /** Opens or folds If your account gets suspended, keeping the row tapped where it was. */

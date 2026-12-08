@@ -8,18 +8,23 @@ import static org.junit.Assert.*;
 
 import android.app.Activity;
 import android.preference.Preference;
+import android.preference.PreferenceCategory;
 import android.preference.PreferenceGroup;
 import android.preference.PreferenceScreen;
 import android.preference.SwitchPreference;
+import android.preference.TwoStatePreference;
 import android.text.Spanned;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.ListView;
 import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.After;
 import org.junit.Before;
@@ -173,6 +178,114 @@ public class MetaSeesTest {
     @Test public void aScreenReaderHearsTheLineToo() {
         assertEquals(DESCRIPTION + "\n" + LINE, MetaSees.spoken(marked(), DESCRIPTION).toString());
         assertEquals("Takes ads out of the feed.", MetaSees.spoken(unmarked(), "Takes ads out of the feed.").toString());
+        // On Settings Meta can see, the category's name comes last (#1094).
+        SwitchPreference row = marked();
+        MetaSees.placeIn(row, "Stories");
+        assertEquals(DESCRIPTION + "\n" + LINE + "\nStories", MetaSees.spoken(row, DESCRIPTION).toString());
+        MetaSees.placeIn(row, null);
+        assertEquals(DESCRIPTION + "\n" + LINE, MetaSees.spoken(row, DESCRIPTION).toString());
+    }
+
+    /**
+     * Settings Meta can see (#1094): a row on the home page, over If your account gets suspended,
+     * opens one page with every marked switch once, the same rows under the same keys as in their
+     * categories, each with its category's name under the red line. No chips and no categories show
+     * with it, and Back puts every row back in its own category where it was.
+     */
+    @Test public void oneRowOpensEveryMarkedSwitchOnOnePage() throws Exception {
+        PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
+        Settings.CATEGORY_PAGES.save(false);
+        try {
+            HushgramPreferenceFragment page = opened();
+            PreferenceScreen screen = page.getPreferenceScreen();
+            Preference typing = page.findPreference(Settings.HIDE_TYPING.key);
+            PreferenceGroup own = typing.getParent();
+            assertTrue("the long list shows it in its category", own instanceof PreferenceCategory);
+            int order = typing.getOrder();
+            Preference entry = screen.findPreference(HushgramPreferenceFragment.META_PAGE_KEY);
+            assertNotNull("on the home page", entry);
+            assertSame(screen, entry.getParent());
+            assertEquals("Settings Meta can see", String.valueOf(entry.getTitle()));
+            int at = indexIn(screen, entry);
+            assertEquals("under Import", HushgramPreferenceFragment.IMPORT_ROW_KEY, screen.getPreference(at - 1).getKey());
+            assertEquals("over If your account gets suspended", HushgramPreferenceFragment.SUSPENDED_KEY,
+                    screen.getPreference(at + 1).getKey());
+
+            assertTrue(entry.getOnPreferenceClickListener().onPreferenceClick(entry));
+            ShadowLooper.idleMainLooper();
+            HushgramPreferenceFragment.Heading section = null;
+            for (int i = 0; i < screen.getPreferenceCount(); i++) {
+                Preference item = screen.getPreference(i);
+                assertFalse("no chips", item instanceof CategoryStrip);
+                if (!(item instanceof PreferenceCategory)) continue;
+                assertEquals("no category beside it", HushgramPreferenceFragment.META_SECTION_KEY, item.getKey());
+                section = (HushgramPreferenceFragment.Heading) item;
+            }
+            assertNotNull(section);
+            assertTrue("it heads its page the way a category does", section.hero);
+            assertEquals("Settings Meta can see", String.valueOf(section.getTitle()));
+            Map<String, Integer> seen = new HashMap<>();
+            for (int i = 0; i < section.getPreferenceCount(); i++) {
+                Preference row = section.getPreference(i);
+                assertTrue(row.getTitle() + " is marked", MetaSees.marked(row));
+                assertNotNull(row.getTitle() + " names its category", MetaSees.where(row));
+                if (row.getKey() != null) seen.merge(row.getKey(), 1, Integer::sum);
+            }
+            for (String key : MetaSees.KEYS) assertEquals(key, Integer.valueOf(1), seen.get(key));
+            assertEquals("the listed switches and Ghost mode", MetaSees.KEYS.size() + 1, section.getPreferenceCount());
+            assertSame("Ghost mode's own row", section, page.ghostMode.getParent());
+            assertSame("the same row, not a copy", typing, section.findPreference(Settings.HIDE_TYPING.key));
+            assertEquals(String.valueOf(own.getTitle()), String.valueOf(MetaSees.where(typing)));
+            String summary = ((TextView) bind(typing, null).findViewById(android.R.id.summary)).getText().toString();
+            assertTrue(summary, summary.endsWith(LINE + "\n" + own.getTitle()));
+
+            assertTrue("Back leaves the page", page.closeCategory());
+            ShadowLooper.idleMainLooper();
+            assertSame(own, typing.getParent());
+            assertEquals(order, typing.getOrder());
+            assertNull(MetaSees.where(typing));
+            assertSame(screen, entry.getParent());
+            assertNull(screen.findPreference(HushgramPreferenceFragment.META_SECTION_KEY));
+            assertFalse("no Back level left", page.closeCategory());
+        } finally {
+            Settings.CATEGORY_PAGES.resetToDefault();
+        }
+    }
+
+    /** A tap on a switch on Settings Meta can see saves the same key its own category's row does (#1094). */
+    @Test public void aFlipThereChangesTheSameKey() throws Exception {
+        PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
+        try {
+            HushgramPreferenceFragment page = opened();
+            Preference entry = page.getPreferenceScreen().findPreference(HushgramPreferenceFragment.META_PAGE_KEY);
+            assertTrue(entry.getOnPreferenceClickListener().onPreferenceClick(entry));
+            ShadowLooper.idleMainLooper();
+            TwoStatePreference typing = (TwoStatePreference) page.getPreferenceScreen().findPreference(Settings.HIDE_TYPING.key);
+            assertNotNull("on the page", typing);
+            assertFalse(Settings.HIDE_TYPING.savedValue());
+            ListView list = page.getView().findViewById(android.R.id.list);
+            int at = -1;
+            for (int i = 0; i < list.getCount(); i++) if (list.getItemAtPosition(i) == typing) at = i;
+            assertTrue("a row of the list", at >= 0);
+            assertTrue(list.performItemClick(list.getAdapter().getView(at, null, list), at, list.getItemIdAtPosition(at)));
+            ShadowLooper.idleMainLooper();
+            Utils.awaitBackgroundTasksForTests();
+            assertTrue(typing.isChecked());
+            assertTrue("the same key", Settings.HIDE_TYPING.savedValue());
+
+            assertTrue(page.closeCategory());
+            ShadowLooper.idleMainLooper();
+            assertTrue("its own row shows it", ((TwoStatePreference) page.findPreference(Settings.HIDE_TYPING.key)).isChecked());
+        } finally {
+            Settings.HIDE_TYPING.resetToDefault();
+        }
+    }
+
+    /** With no switch Meta can see in the build, the home page has no row for the page (#1094). */
+    @Test public void noRowForThePageWithoutAMarkedSwitch() throws Exception {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS);
+        HushgramPreferenceFragment page = opened();
+        assertNull(page.getPreferenceScreen().findPreference(HushgramPreferenceFragment.META_PAGE_KEY));
     }
 
     @Test public void everyMarkedKeyIsASwitch() {
@@ -220,6 +333,11 @@ public class MetaSeesTest {
         Utils.awaitBackgroundTasksForTests();
         ShadowLooper.idleMainLooper();
         return page;
+    }
+
+    private static int indexIn(PreferenceGroup group, Preference row) {
+        for (int i = 0; i < group.getPreferenceCount(); i++) if (group.getPreference(i) == row) return i;
+        return -1;
     }
 
     private static void keys(PreferenceGroup group, List<String> keys) {
