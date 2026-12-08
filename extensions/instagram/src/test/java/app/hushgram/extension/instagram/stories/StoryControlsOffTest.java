@@ -132,6 +132,7 @@ public class StoryControlsOffTest {
         Settings.STORY_CONTROLS_SPACING.resetToDefault();
         Settings.STORY_SEEK_BAR.resetToDefault();
         Settings.STORY_SEEK_TIME.resetToDefault();
+        Settings.HIDE_STORY_REPLY_BOX.resetToDefault();
         Settings.STORY_CONTROLS_OFF_STORY.save(true);
         HookStatus.clear();
     }
@@ -145,6 +146,7 @@ public class StoryControlsOffTest {
         Settings.STORY_CONTROLS_SPACING.resetToDefault();
         Settings.STORY_SEEK_BAR.resetToDefault();
         Settings.STORY_SEEK_TIME.resetToDefault();
+        Settings.HIDE_STORY_REPLY_BOX.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -733,6 +735,74 @@ public class StoryControlsOffTest {
         int[] wide = StorySeekBar.evenly(100, 12, 4, 16);
         assertEquals("wider gaps make a taller touch area that still ends at the box", 28, wide[1]);
         assertEquals(100, wide[0]);
+    }
+
+    /**
+     * #1076: a 720 x 1640 phone (xhdpi) with 56 px of black between the system's bars and a 9:16 card,
+     * and under the card a 130 px footer whose reply box Hide the reply box on stories keeps hidden,
+     * with nothing else in it. With 8 dp gaps the card used to stop a gap over the hidden box, leaving
+     * its room empty under it and too little room over it, so it shrank. It now takes the box's room,
+     * ending a gap over the system's bars, and the name row and progress bar stack up a gap apart over
+     * it at full size, with three-button navigation and with gestures.
+     */
+    @Test
+    @Config(qualifiers = "w360dp-h820dp-xhdpi")
+    public void onAShortPhoneTheCardTakesTheRoomTheHiddenReplyBoxLeaves() {
+        for (int navigation : new int[] {96, 32}) {
+            StoryButtonsRoom.resetForTests();
+            StoryButtonsRoom.putIdForTests(controller.get(), StoryButtonsRoom.PAGE, page.getId());
+            StoryButtonsRoom.putIdForTests(controller.get(), StoryButtonsRoom.MEDIA, media.getId());
+            StoryButtonsRoom.putIdForTests(controller.get(), StoryButtonsRoom.TOOLBAR, toolbar.getId());
+            StoryButtonsRoom.putIdForTests(controller.get(), StoryButtonsRoom.FOOTER, toolbar.getChildAt(0).getId());
+            StoryButtonsRoom.putIdForTests(controller.get(), StoryButtonsRoom.HEADER, header.getId());
+            StoryButtonsRoom.putIdForTests(controller.get(), StoryButtonsRoom.PROGRESS, progress.getId());
+            StoryButtonsRoom.putIdForTests(controller.get(), StoryButtonsRoom.HEADER_ROW, row.getId());
+            StoryButtonsRoom.readerForTests(of -> of == viewer ? viewerView : null);
+            assertEquals("a 1640 px window", 1640, page.getRootView().getHeight());
+            onAShortPhone(navigation);
+        }
+    }
+
+    private void onAShortPhone(int navigation) {
+        Settings.STORY_CONTROLS_SPACING.save(StoryControlsSpacing.GAP_8);
+        Settings.STORY_PROGRESS_ABOVE_NAME.save(true);
+        Settings.HIDE_STORY_REPLY_BOX.save(true);
+        FrameLayout footer = (FrameLayout) toolbar.getChildAt(0);
+        if (footer.getChildCount() == 0) footer.addView(new View(footer.getContext()), new FrameLayout.LayoutParams(720, 88, Gravity.BOTTOM));
+        View box = footer.getChildAt(0);
+        box.setVisibility(View.INVISIBLE);
+        footer.setPadding(0, 0, 0, 20);
+        footer.getLayoutParams().height = 130;
+        media.getLayoutParams().height = 1280;
+        toolbar.getLayoutParams().height = 1410;
+        for (View view : new View[] {media, header, progress, row, toolbar}) view.setTranslationY(0f);
+        media.setScaleX(1f);
+        media.setScaleY(1f);
+        FrameLayout.LayoutParams placed = (FrameLayout.LayoutParams) page.getLayoutParams();
+        int offset = top(viewerView);
+        placed.topMargin = Math.max(0, 104 - offset);
+        int pageAt = offset + placed.topMargin;
+        int window = page.getRootView().getHeight();
+        placed.height = window - navigation - pageAt;
+        page.setLayoutParams(placed);
+        idle();
+        assertTrue("room for the card and the footer: " + placed.height, placed.height >= 1410);
+        assertEquals(pageAt, top(page));
+        int bars = pageAt - 56;
+        StoryButtonsRoom.barsForTests(bars, navigation);
+        StoryButtonsRoom.resumed(viewer);
+        frame();
+        frame();
+        int gap = 16;
+        String at = "navigation " + navigation + ": card " + top(media) + " scale " + media.getScaleY() + ", floor "
+                + (window - navigation);
+        assertEquals(at, 1f, media.getScaleY(), 0f);
+        assertEquals(at + ": the card ends a gap over the system's bars", gap,
+                window - navigation - (top(media) + 1280));
+        assertEquals(at + ": the name row ends a gap over the card", gap, top(media) - (top(row) + row.getHeight()));
+        assertEquals(at + ": the bar ends a gap over the name row", gap, top(row) - (top(progress) + progress.getHeight()));
+        assertTrue(at + ": the bar stays under the bars", top(progress) >= bars + gap);
+        assertEquals("the hidden box stays hidden", View.INVISIBLE, box.getVisibility());
     }
 
     @Test

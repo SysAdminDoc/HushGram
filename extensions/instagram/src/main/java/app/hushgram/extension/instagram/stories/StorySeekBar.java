@@ -971,11 +971,14 @@ public final class StorySeekBar {
 
     /**
      * How much of [row]'s top has nothing drawn in it, in pixels (#957): the strip over the Send
-     * message box inside its row. Anything with a background counts as drawn whole.
+     * message box inside its row. Anything with a background counts as drawn whole. A row that draws
+     * nothing while Hide the reply box on stories is on, the box hidden and its buttons gone, is empty
+     * down to its bottom padding, so what's spaced over it takes the room the box leaves (#1076).
      */
     static int emptyAbove(View row) {
         int highest = drawnTop(row, 0, 0);
-        return highest < 0 ? 0 : Math.max(0, Math.min(row.getHeight(), highest));
+        if (highest < 0) return StoryReplyBox.switchedOn() ? Math.max(0, row.getHeight() - row.getPaddingBottom()) : 0;
+        return Math.max(0, Math.min(row.getHeight(), highest));
     }
 
     /** The highest edge of what [view] draws, [top] pixels down from the row's top, or -1 for nothing. */
