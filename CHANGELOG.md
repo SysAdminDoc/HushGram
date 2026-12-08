@@ -52,6 +52,13 @@ Every HushGram release, newest first.
 * `Rim around the message bar` is new under Liquid glass. It draws a clearer edge around a chat's message bar over busy chat themes and bright photos. Asked for in discussion #966.
 * `Brighter rim on glass menus` is new under Liquid glass, so a dark glass menu stands out on a black screen. Asked for in discussion #966.
 * `Glass dialogs` is new under Liquid glass. HushGram's own dialogs, like Refresh this list? and Start a voice call?, open on the same rounded glass as the menus. Asked for in discussion #1075.
+* `Keep hidden accounts' reels` and `Keep hidden accounts' photos and carousels` are new under Hidden accounts. Each keeps that kind of post from your hidden accounts in Home. Asked for in #1056.
+* `Interested button on reels` puts an Interested icon above Not interested beside a reel. It does what Interested in the reel's menu does. Asked for in #1002.
+* `Start Reels on Following` opens the Reels tab on Following once you've picked Following there. Asked for in #1055.
+* `Reel names and captions in the accent color`, under Accent color, paints a reel's author name and caption in the accent you picked. Asked for in #1005.
+* `Date button on search results` puts a calendar on the search results' top bar. It picks the From and To days of `Filter search results by date`. Asked for in #898.
+* `Replay button at the end`, under `Stop videos looping`, shows a round replay button over a video that stopped at its last frame. Asked for in #1071.
+* `Don't suggest in the reel menu` adds Don't suggest posts from this account above Not interested in a reel's menu, and answers Instagram's follow-up question for you. Asked for in #1077.
 
 ### Bug Fixes
 
@@ -116,6 +123,9 @@ Every HushGram release, newest first.
 * Fix glass share and comment sheets getting hard to read over a bright reel. They keep more of their color over the blur, and nearly all of it where nothing blurs. Reported in #1070.
 * Fix the glass pill going see-through on phones where the blur draws nothing, seen on Android 17. It falls back to its firmer frosted tint. Reported in #1083.
 * Fix the comments button on stories missing its frosted disc, and neighboring discs touching. Each disc now sits a little in from its button. Reported in #1083.
+* Fix a tap off the pause button not opening the video full screen when `Show the pause button first` and `Taps on feed videos stay in the feed` are both on. Reported in #706.
+* Fix `Hide Meta AI in the share sheet` leaving a blank in the share sheet's app row. Reported in #899.
+* Fix `Ask before a follow` on reels, where the next tap on Follow after Cancel did nothing. It asks every time now. Reported in #1069.
 
 ### Improvements
 
@@ -133,6 +143,7 @@ Every HushGram release, newest first.
 * **Tooling:** The release checks no longer run the README patch name test, the mirror link test or the release notes parser copy. They checked docs and tooling, not the patches.
 * `See-through top bar` now also blurs softly under the top bars of the Messages inbox, Explore and profiles, the way Activity does. Asked for in #1070.
 * Online history rows show the profile picture profile history kept for each account, so the list is easier to scan. Asked for in discussion #966.
+* `Hide AI labels under names` also takes the Translate with AI offer off captions on reels and feed posts. Asked for in #787.
 
 ## 0.0.24 (2026-12-06)
 
