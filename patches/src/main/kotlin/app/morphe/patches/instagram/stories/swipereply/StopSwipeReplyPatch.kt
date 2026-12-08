@@ -82,7 +82,9 @@ internal val GESTURE_PARAMETERS = listOf(MOTION_EVENT, MOTION_EVENT, "Ljava/lang
  * Its story tap switches (#887), Stop story side taps, Tap the middle to pause, Double tap to skip
  * on stories and Previous and next story buttons, put [KEEPS_FORWARD_TAP] and [KEEPS_BACK_TAP] first
  * in the viewer's tap forward and tap back handlers and fill StoryTapsReader's stubs to call them
- * (StorySideTaps.kt). Both halves are found before either changes.
+ * (StorySideTaps.kt). Tap a shared reel to pause (#1067) asks [REEL_SHARE_TAP] right before the
+ * story's sticker controller opens a reel shared in the story (ReelShareTap.kt), and a build where
+ * that call can't be told apart only skips that switch. Everything is found before anything changes.
  */
 @Suppress("unused")
 val stopSwipeReplyPatch = bytecodePatch(
@@ -102,8 +104,10 @@ val stopSwipeReplyPatch = bytecodePatch(
         requireStatusMethod("storySwipeReply")
         val swipe = findSwipeReply()
         val taps = findTapHandlers()
+        val sharedReel = findReelShareTap()
         hookSwipeReply(swipe)
         stopSideTaps(taps)
+        sharedReel?.let { pauseOnSharedReelTap(it) }
         enableStatus("storySwipeReply")
     }
 }

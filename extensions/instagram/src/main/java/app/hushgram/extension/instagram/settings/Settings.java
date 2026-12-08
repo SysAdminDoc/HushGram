@@ -517,6 +517,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_story_middle_tap_pause", FALSE);
 
     /**
+     * A tap on a reel shared in a story pauses the story the way a tap in the middle does, instead
+     * of opening the reel, and another plays it on
+     * ({@link app.hushgram.extension.instagram.stories.StoryReelShare}, #1067). Read at each tap.
+     * Off to start.
+     */
+    public static final BooleanSetting STORY_REEL_SHARE_PAUSE =
+            new BooleanSetting("hushgram_story_reel_share_pause", FALSE);
+
+    /**
      * A double tap on the left or right of a video story moves it back or ahead by
      * {@link #STORY_DOUBLE_TAP_SKIP_SECONDS} ({@link app.hushgram.extension.instagram.stories.StoryTaps},
      * #887). Read at each tap. Off to start.

@@ -3878,3 +3878,7 @@ Adds Likes to the top of the screen the three lines on your profile open. It ope
 Likes	赞
 # context: Toast when the Likes row couldn't open Instagram's Likes page (#1030); keep it short, two lines of 28 characters at most
 Couldn't open Likes.	无法打开赞。
+# context: Stories settings: title of the switch that makes a tap on a reel someone shared to their story pause the story, as Tap the middle to pause does, instead of opening the reel (#1067). Reel as Instagram names it in this language
+Tap a shared reel to pause	点一下分享的 Reels 即可暂停
+# context: Stories settings: help text for Tap a shared reel to pause (#1067). Watch full reel is Instagram's own button on a story with a shared reel; use the label Instagram shows for it in this language
+A tap on a reel shared in a story pauses the story instead of opening the reel, and another tap plays it on. Watch full reel still opens the reel.	点一下快拍中分享的 Reels 会暂停快拍，而不是打开 Reels，再点一下即可继续播放。“观看完整 Reels”仍会打开 Reels。

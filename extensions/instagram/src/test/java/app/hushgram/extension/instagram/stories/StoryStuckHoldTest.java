@@ -150,6 +150,7 @@ public class StoryStuckHoldTest {
         StoryZoomPlay.reset();
         Settings.STORY_SEEK_BAR.resetToDefault();
         Settings.STORY_MIDDLE_TAP_PAUSE.resetToDefault();
+        Settings.STORY_REEL_SHARE_PAUSE.resetToDefault();
         Settings.STORY_DOUBLE_TAP_SKIP.resetToDefault();
         Settings.KEEP_STORIES_PLAYING_ON_ZOOM.resetToDefault();
         BaseSettings.PAUSED.save(false);
@@ -337,6 +338,25 @@ public class StoryStuckHoldTest {
         middleTap();
         settle();
         assertFalse("the user's pause holds", video.playing());
+        assertEquals(1, stuck());
+    }
+
+    /**
+     * Tap a shared reel to pause plays on with the middle tap's resume, so with only that switch on a
+     * play on one of Instagram's checks turned down is still looked at and plays (#1067).
+     */
+    @Test
+    public void aSharedReelTapsTurnedDownPlayOnEndsPlaying() {
+        Settings.STORY_REEL_SHARE_PAUSE.save(true);
+        StorySeekBar.resumed(viewer);
+        assertTrue(StoryTaps.reelShareTapped(viewer));
+        assertFalse("the tap paused it", video.playing());
+        video.turnDown = 1;
+        assertTrue(StoryTaps.reelShareTapped(viewer));
+        assertFalse("the play on was turned down", video.playing());
+
+        settle();
+        assertTrue("played on after the stuck hold", video.playing());
         assertEquals(1, stuck());
     }
 

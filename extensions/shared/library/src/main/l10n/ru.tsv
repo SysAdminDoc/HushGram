@@ -3025,3 +3025,7 @@ Adds Likes to the top of the screen the three lines on your profile open. It ope
 Likes	Отметки «Нравится»
 # context: Toast when the Likes row couldn't open Instagram's Likes page (#1030); keep it short, two lines of 28 characters at most
 Couldn't open Likes.	Не удалось открыть отметки «Нравится».
+# context: Stories settings: title of the switch that makes a tap on a reel someone shared to their story pause the story, as Tap the middle to pause does, instead of opening the reel (#1067). Reel as Instagram names it in this language
+Tap a shared reel to pause	Пауза по нажатию на Reels в истории
+# context: Stories settings: help text for Tap a shared reel to pause (#1067). Watch full reel is Instagram's own button on a story with a shared reel; use the label Instagram shows for it in this language
+A tap on a reel shared in a story pauses the story instead of opening the reel, and another tap plays it on. Watch full reel still opens the reel.	Нажатие на Reels, которым поделились в истории, ставит историю на паузу вместо того, чтобы открыть Reels. Повторное нажатие продолжает воспроизведение. «Смотреть Reels полностью» по-прежнему открывает Reels.

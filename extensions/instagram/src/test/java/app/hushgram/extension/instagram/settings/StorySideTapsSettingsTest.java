@@ -55,6 +55,7 @@ public class StorySideTapsSettingsTest {
     private static void resetTapSwitches() {
         Settings.STOP_STORY_SIDE_TAPS.resetToDefault();
         Settings.STORY_MIDDLE_TAP_PAUSE.resetToDefault();
+        Settings.STORY_REEL_SHARE_PAUSE.resetToDefault();
         Settings.STORY_DOUBLE_TAP_SKIP.resetToDefault();
         Settings.STORY_DOUBLE_TAP_SKIP_SECONDS.resetToDefault();
         Settings.STORY_MOVE_BUTTONS.resetToDefault();
@@ -82,7 +83,8 @@ public class StorySideTapsSettingsTest {
                 keys[Arrays.asList(keys).indexOf(Settings.STOP_STORY_SIDE_TAPS.key) - 1]);
         assertEquals("rides on the swipe reply patch", "Stop swipe up to reply", PatchFamily.STORY_SWIPE_REPLY.patchName);
         assertEquals(Arrays.asList(Settings.STOP_STORY_SWIPE_REPLY, Settings.STOP_STORY_SIDE_TAPS, Settings.STORY_MIDDLE_TAP_PAUSE,
-                Settings.STORY_DOUBLE_TAP_SKIP, Settings.STORY_MOVE_BUTTONS), PatchFamily.STORY_SWIPE_REPLY.switches);
+                Settings.STORY_REEL_SHARE_PAUSE, Settings.STORY_DOUBLE_TAP_SKIP, Settings.STORY_MOVE_BUTTONS),
+                PatchFamily.STORY_SWIPE_REPLY.switches);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.STOP_STORY_SIDE_TAPS.key));
     }
     @Test public void aSavedSwitchPersistsAndAnswersOffWhilePaused() throws Exception {
@@ -97,19 +99,22 @@ public class StorySideTapsSettingsTest {
         PauseForTests.resume();
         assertTrue(Settings.STOP_STORY_SIDE_TAPS.get());
     }
-    /** The tap switches that need Seek bar on stories (#887) follow side taps in order, start off and are kept in a backup. */
+    /** The tap switches that need Seek bar on stories (#887, #1067) follow side taps in order, start off and are kept in a backup. */
     @Test public void theTapSwitchesFollowSideTapsWithTheSeekBarAndStartOff() throws Exception {
         open(EnumSet.of(PatchFamily.STORY_SWIPE_REPLY, PatchFamily.STORY_SEEK_BAR));
         SwitchPreference middle = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.STORY_MIDDLE_TAP_PAUSE.key);
+        SwitchPreference reel = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.STORY_REEL_SHARE_PAUSE.key);
         SwitchPreference skip = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.STORY_DOUBLE_TAP_SKIP.key);
         SwitchPreference buttons = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.STORY_MOVE_BUTTONS.key);
         assertNotNull(middle);
+        assertNotNull(reel);
         assertNotNull(skip);
         assertNotNull(buttons);
         assertEquals("Tap the middle to pause", middle.getTitle().toString());
+        assertEquals("Tap a shared reel to pause", reel.getTitle().toString());
         assertEquals("Double tap to skip on stories", skip.getTitle().toString());
         assertEquals("Previous and next story buttons", buttons.getTitle().toString());
-        for (SwitchPreference row : Arrays.asList(middle, skip, buttons)) {
+        for (SwitchPreference row : Arrays.asList(middle, reel, skip, buttons)) {
             assertEquals("Stories", ((PreferenceGroup) row.getParent()).getTitle().toString());
             assertFalse(row.getTitle() + " starts off", row.isChecked());
         }
@@ -118,11 +123,12 @@ public class StorySideTapsSettingsTest {
         for (int i = 0; i < keys.length; i++) keys[i] = stories.getPreference(i).getKey();
         int at = Arrays.asList(keys).indexOf(Settings.STOP_STORY_SIDE_TAPS.key);
         assertEquals(Arrays.toString(keys), Settings.STORY_MIDDLE_TAP_PAUSE.key, keys[at + 1]);
-        assertEquals(Arrays.toString(keys), Settings.STORY_DOUBLE_TAP_SKIP.key, keys[at + 2]);
-        assertEquals("the skip length right under it", Settings.STORY_DOUBLE_TAP_SKIP_SECONDS.key, keys[at + 3]);
-        assertEquals(Arrays.toString(keys), Settings.STORY_MOVE_BUTTONS.key, keys[at + 4]);
+        assertEquals("right under the middle tap", Settings.STORY_REEL_SHARE_PAUSE.key, keys[at + 2]);
+        assertEquals(Arrays.toString(keys), Settings.STORY_DOUBLE_TAP_SKIP.key, keys[at + 3]);
+        assertEquals("the skip length right under it", Settings.STORY_DOUBLE_TAP_SKIP_SECONDS.key, keys[at + 4]);
+        assertEquals(Arrays.toString(keys), Settings.STORY_MOVE_BUTTONS.key, keys[at + 5]);
         assertEquals(10, (int) Settings.STORY_DOUBLE_TAP_SKIP_SECONDS.get());
-        for (String key : Arrays.asList(Settings.STORY_MIDDLE_TAP_PAUSE.key, Settings.STORY_DOUBLE_TAP_SKIP.key,
+        for (String key : Arrays.asList(Settings.STORY_MIDDLE_TAP_PAUSE.key, Settings.STORY_REEL_SHARE_PAUSE.key, Settings.STORY_DOUBLE_TAP_SKIP.key,
                 Settings.STORY_DOUBLE_TAP_SKIP_SECONDS.key, Settings.STORY_MOVE_BUTTONS.key)) {
             assertTrue(key, ConfigurationBackup.eligible().containsKey(key));
         }
@@ -132,6 +138,7 @@ public class StorySideTapsSettingsTest {
         open(EnumSet.of(PatchFamily.STORY_SWIPE_REPLY));
         assertNotNull(page.getPreferenceScreen().findPreference(Settings.STOP_STORY_SIDE_TAPS.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.STORY_MIDDLE_TAP_PAUSE.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.STORY_REEL_SHARE_PAUSE.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.STORY_DOUBLE_TAP_SKIP.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.STORY_DOUBLE_TAP_SKIP_SECONDS.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.STORY_MOVE_BUTTONS.key));

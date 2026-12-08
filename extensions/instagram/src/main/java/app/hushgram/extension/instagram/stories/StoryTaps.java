@@ -162,6 +162,16 @@ public final class StoryTaps {
         return Utils.settingsReady() && Settings.STOP_STORY_SIDE_TAPS.get();
     }
 
+    /**
+     * A tap on a reel shared in the story [viewer] shows, with Tap a shared reel to pause on (#1067,
+     * {@link StoryReelShare}): pauses the story the way a tap in the middle does, or plays on one this
+     * paused, and shows which. False when Seek bar on stories' stubs aren't filled, so the reel opens.
+     */
+    static boolean reelShareTapped(Object viewer) {
+        flush();
+        return toggle(viewer, story.view(viewer));
+    }
+
     /** Whether the screen x [x] is in the middle third of [view]. */
     static boolean middle(View view, float x) {
         int width = view.getWidth();

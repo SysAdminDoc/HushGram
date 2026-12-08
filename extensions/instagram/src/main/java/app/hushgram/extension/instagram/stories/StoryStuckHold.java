@@ -33,7 +33,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *   <li>A pinch pauses the story, and the pinch's end plays it on. The pinch ends when the first finger
  *   lifts, while the other one still counts as dragging the story down, and the last finger's lift
  *   plays the story on only after a tap, not after a gesture the viewer's swipe handling took.</li>
- *   <li>Double tap to skip on stories and the middle tap's play on make the same resume.</li>
+ *   <li>Double tap to skip on stories and the middle tap's play on make the same resume, as does Tap a
+ *   shared reel to pause's (#1067).</li>
  * </ul>
  *
  * <p>So each of those arms a look ({@link #expect} for HushGram's own resumes, {@link #paused} with
@@ -49,8 +50,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * Instagram screen. In a build without it, a pinch isn't looked at, since its fingers stay down for as
  * long as the zoom lasts; HushGram's own resumes come after a finger lifts, so they still are.
  *
- * <p>It runs only while Seek bar on stories, Tap the middle to pause, Double tap to skip on stories
- * or Keep stories playing while zooming is on, so with every story switch off Instagram's stories are
+ * <p>It runs only while Seek bar on stories, Tap the middle to pause, Tap a shared reel to pause,
+ * Double tap to skip on stories or Keep stories playing while zooming is on, so with every story switch off Instagram's stories are
  * left as Instagram has them. Never throws.
  */
 public final class StoryStuckHold {
@@ -134,7 +135,8 @@ public final class StoryStuckHold {
     /** Whether any story switch that pauses, seeks or zooms a story is on, HushGram not paused, the settings read. */
     static boolean wanted() {
         return Utils.settingsReady() && (Settings.STORY_SEEK_BAR.get() || Settings.STORY_MIDDLE_TAP_PAUSE.get()
-                || Settings.STORY_DOUBLE_TAP_SKIP.get() || Settings.KEEP_STORIES_PLAYING_ON_ZOOM.get());
+                || Settings.STORY_REEL_SHARE_PAUSE.get() || Settings.STORY_DOUBLE_TAP_SKIP.get()
+                || Settings.KEEP_STORIES_PLAYING_ON_ZOOM.get());
     }
 
     /** True while a finger is on the screen, false while none is, null when nothing can tell. */

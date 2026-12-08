@@ -249,6 +249,10 @@ final class StoriesCategory {
                 stories.add(toggle(context, Settings.STORY_MIDDLE_TAP_PAUSE, L10n.t("Tap the middle to pause"),
                         L10n.t("A tap in the middle of a story pauses it, and a pause mark shows there. Another tap "
                                 + "in the middle plays it on.")));
+                // A tap on a reel shared in the story pauses it the same way (#1067).
+                stories.add(toggle(context, Settings.STORY_REEL_SHARE_PAUSE, L10n.t("Tap a shared reel to pause"),
+                        L10n.t("A tap on a reel shared in a story pauses the story instead of opening the reel, and "
+                                + "another tap plays it on. Watch full reel still opens the reel.")));
                 stories.add(toggle(context, Settings.STORY_DOUBLE_TAP_SKIP, L10n.t("Double tap to skip on stories"),
                         L10n.t("A double tap on the left of a video story goes back and on the right goes ahead, as "
                                 + "far as Skip length says. A single tap there waits a moment before it moves to "

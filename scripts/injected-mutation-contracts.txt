@@ -5057,6 +5057,14 @@ start-call Lapp/hushgram/extension/instagram/stories/StoryTaps;->keepsForwardTap
 once-call Lapp/hushgram/extension/instagram/stories/StoryTaps;->keepsForwardTap(Ljava/lang/Object;Ljava/lang/Float;Ljava/lang/Float;)Z in instance (Ljava/lang/Float;Ljava/lang/Float;)V pooled holding tap_forward
 start-call Lapp/hushgram/extension/instagram/stories/StoryTaps;->keepsBackTap(Ljava/lang/Object;Ljava/lang/Float;Ljava/lang/Float;)Z in instance (Ljava/lang/Float;Ljava/lang/Float;)V pooled holding tap_back
 once-call Lapp/hushgram/extension/instagram/stories/StoryTaps;->keepsBackTap(Ljava/lang/Object;Ljava/lang/Float;Ljava/lang/Float;)Z in instance (Ljava/lang/Float;Ljava/lang/Float;)V pooled holding tap_back
+# Tap a shared reel to pause (#1067), a switch of Stop swipe up to reply, asks StoryReelShare.pausesInstead
+# with the story's sticker controller right before the controller's tap hands a reel shared in the story to
+# its listener to open (08V9.A01 on 386314341, the one instance (View, x, Interactive, boolean)V method
+# loading ig4a-instagram-schema), and a yes jumps to the return after that call. Left out, a tap on a shared
+# reel opens it whatever the switch says; twice or elsewhere, it isn't the guard the patch wrote.
+# StoryReelShareReader's two stubs get no rule. ReelShareTapHookTest checks on the fixtures that the rule
+# picks that one method.
+once-call Lapp/hushgram/extension/instagram/stories/StoryReelShare;->pausesInstead(Ljava/lang/Object;)Z in instance (Landroid/view/View;LX/*;Lcom/instagram/reels/interactive/Interactive;Z)V pooled holding ig4a-instagram-schema
 # Start feed videos with sound asks FeedSound.startWithSound() once, in the feed video controller's video
 # start, the one instance (Media, x, y, z, int, int, int, boolean, boolean, boolean) void method of the class
 # that loads the volume key handler's crash string. On a yes the same hook turns the account's audio state on
