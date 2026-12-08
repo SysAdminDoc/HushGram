@@ -59,6 +59,7 @@ Every HushGram release, newest first.
 * `Date button on search results` puts a calendar on the search results' top bar. It picks the From and To days of `Filter search results by date`. Asked for in #898.
 * `Replay button at the end`, under `Stop videos looping`, shows a round replay button over a video that stopped at its last frame. Asked for in #1071.
 * `Don't suggest in the reel menu` adds Don't suggest posts from this account above Not interested in a reel's menu, and answers Instagram's follow-up question for you. Asked for in #1077.
+* `Lock these settings` can open with your fingerprint, face or phone lock, or a HushGram PIN, instead of after a wait. Without a screen lock or PIN it waits 24 hours. The wait stays the default. Asked for in discussion #1085.
 
 ### Bug Fixes
 
@@ -126,6 +127,10 @@ Every HushGram release, newest first.
 * Fix a tap off the pause button not opening the video full screen when `Show the pause button first` and `Taps on feed videos stay in the feed` are both on. Reported in #706.
 * Fix `Hide Meta AI in the share sheet` leaving a blank in the share sheet's app row. Reported in #899.
 * Fix `Ask before a follow` on reels, where the next tap on Follow after Cancel did nothing. It asks every time now. Reported in #1069.
+* With `Reel buttons in a row` on, the row stays beside the name on reels that show more lines under it, like the song or the post time, and as the caption opens and closes. Reported in #955.
+* With `Keep 2x after you let go` on, the first hold on the next feed video keeps 2x again. It used to take a second hold once a kept video had scrolled away. Reported in #552.
+* The story editor no longer sits a status bar too high after you pick a gallery photo with `See-through status bar` or one of the Full screen switches on. Reported in #1087.
+* A bold font file you import, like SF Pro Text Bold, no longer looks rough. Android was thickening its letters a second time. Reported in #1088.
 
 ### Improvements
 
