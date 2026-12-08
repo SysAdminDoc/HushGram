@@ -3890,3 +3890,13 @@ Stories: %1$d	스토리: %1$d개
 Created: %1$s	만든 날짜: %1$s
 # context: Story Download button's press and hold list on a highlight: a greyed line with the date its newest story was posted (#1035). %1$s is the date in the phone's format
 Newest story: %1$s	최신 스토리: %1$s
+# context: Settings backup > title of the row under Undo settings import that puts every setting back to its default at once, with Undo under the page (#1091)
+Reset all settings	모든 설정 재설정
+# context: Settings backup > summary of Reset all settings (#1091); Pause is the Pause HushGram switch, saved profiles are the accounts on the Saved profiles list
+Puts every setting back to how HushGram comes. The locks, Pause, fonts and pictures stay as they are, and so do saved profiles.	모든 설정을 HushGram 기본 상태로 되돌립니다. 잠금, 일시 중지, 글꼴, 사진과 저장한 프로필은 그대로 유지됩니다.
+# context: Toast after a tap on Reset all settings when nothing needed changing (#1091); keep it to two short lines
+Every setting is already at its default.	모든 설정이 이미 기본값입니다.
+# context: Message beside Undo under the settings page after Reset all settings (#1091); keep it to two short lines
+All settings are back to their defaults.	모든 설정을 기본값으로 되돌렸습니다.
+# context: Sentence added to the import receipt when a settings file left settings out and they went back to their defaults (#1091); %1$d is how many
+Put %1$d settings the file doesn't name back to their defaults.	파일에 없는 설정 %1$d개를 기본값으로 되돌렸습니다.

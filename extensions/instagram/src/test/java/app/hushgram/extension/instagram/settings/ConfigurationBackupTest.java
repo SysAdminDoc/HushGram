@@ -138,6 +138,91 @@ public class ConfigurationBackupTest {
         assertTrue(settings.containsKey(Settings.STORY_SEEK_TIME_LEFT.key));
     }
 
+    /**
+     * #1091: a full build's backup holds every setting there is but for the few left out on purpose, so
+     * a restore can put each one back. The Feed seek bar's music, edge, arrows and preview switches were missing.
+     * HushGram's own settings only: the shared library's (stack traces, error toasts, its language and menu
+     * icons) have no HushGram row, and the two it does show, Pause and Debug, have their own cases below.
+     */
+    @Test public void everySettingButTheOnesLeftOutOnPurposeIsBackedUp() throws Exception {
+        java.util.Set<String> leftOut = java.util.Set.of(Settings.RISK_NOTICE_DISMISSED.key, Settings.LOCK_AGAIN.key,
+                Settings.FRIENDS_TAB_SEEN.key, Settings.STORY_BUTTONS_BY_THUMB.key, Settings.SAVE_TREE.key);
+        java.util.Map<String, Setting<?>> eligible = ConfigurationBackup.eligible();
+        java.util.List<String> missing = new java.util.ArrayList<>();
+        for (Field field : Settings.class.getDeclaredFields()) {
+            if (!java.lang.reflect.Modifier.isPublic(field.getModifiers())
+                    || !java.lang.reflect.Modifier.isStatic(field.getModifiers()) || !Setting.class.isAssignableFrom(field.getType())) continue;
+            Setting<?> setting = (Setting<?>) field.get(null);
+            if (setting.includeWithImportExport && !leftOut.contains(setting.key) && eligible.get(setting.key) != setting) {
+                missing.add(field.getName());
+            }
+        }
+        assertEquals(java.util.List.of(), missing);
+    }
+
+    /**
+     * #1091: a restore puts every setting back to how HushGram comes before it applies the file, in one
+     * save, so a setting the file doesn't name ends at its default rather than where it was. Undo puts
+     * each one back.
+     */
+    @Test public void aRestorePutsWhatTheFileLeavesOutBackToItsDefault() throws Exception {
+        Settings.PLAYBACK_QUALITY.save(PlaybackQuality.HIGHEST);
+        Settings.GLASS_TAB_BAR_OPACITY.save(65);
+        Settings.FEED_SEEK_BAR_ON_EDGE.save(true);
+        ConfigurationBackup.Result restored = ConfigurationBackup.restore(file(entry(Settings.HIDE_ADS.key, "boolean", false)));
+        assertEquals("the file's one entry", 1, restored.applied);
+        assertFalse(Settings.HIDE_ADS.savedValue());
+        assertEquals(PlaybackQuality.AUTO, Settings.PLAYBACK_QUALITY.savedValue());
+        assertEquals(100, (int) Settings.GLASS_TAB_BAR_OPACITY.savedValue());
+        assertFalse(Settings.FEED_SEEK_BAR_ON_EDGE.savedValue());
+
+        assertNotNull(ConfigurationBackup.undo());
+        assertTrue(Settings.HIDE_ADS.savedValue());
+        assertEquals(PlaybackQuality.HIGHEST, Settings.PLAYBACK_QUALITY.savedValue());
+        assertEquals(65, (int) Settings.GLASS_TAB_BAR_OPACITY.savedValue());
+        assertTrue(Settings.FEED_SEEK_BAR_ON_EDGE.savedValue());
+    }
+
+    /** A file that leaves the locks out leaves them as they are: a restore never opens what a lock keeps shut. */
+    @Test public void aRestoreLeavesTheLocksAFileDoesNotName() throws Exception {
+        Settings.LOCK_MESSAGES.save(true);
+        Settings.PLAYBACK_QUALITY.save(PlaybackQuality.HIGHEST);
+        ConfigurationBackup.restore(file(entry(Settings.HIDE_ADS.key, "boolean", false)));
+        assertTrue(Settings.LOCK_MESSAGES.savedValue());
+        assertEquals(PlaybackQuality.AUTO, Settings.PLAYBACK_QUALITY.savedValue());
+    }
+
+    /**
+     * #1091: Reset all settings puts every setting a backup carries back to how HushGram comes, in one
+     * save, and leaves the locks as they are. Undo puts each one back, and with nothing to put back
+     * there's nothing to undo.
+     */
+    @Test public void resetAllPutsEverySettingBackAndUndoTakesItBack() throws Exception {
+        assertTrue("nothing to put back", ConfigurationBackup.resetAll(() -> true).before.isEmpty());
+        assertFalse(ConfigurationBackup.canUndo());
+
+        boolean ads = !Settings.HIDE_ADS.defaultValue;
+        Settings.PLAYBACK_QUALITY.save(PlaybackQuality.HIGHEST);
+        Settings.GLASS_TAB_BAR_OPACITY.save(65);
+        Settings.HIDE_ADS.save(ads);
+        Settings.LOCK_MESSAGES.save(true);
+        ConfigurationBackup.Result reset = ConfigurationBackup.resetAll(() -> true);
+        assertEquals(java.util.Set.of(Settings.PLAYBACK_QUALITY, Settings.GLASS_TAB_BAR_OPACITY, Settings.HIDE_ADS),
+                reset.before.keySet());
+        assertEquals(PlaybackQuality.AUTO, Settings.PLAYBACK_QUALITY.savedValue());
+        assertEquals(100, (int) Settings.GLASS_TAB_BAR_OPACITY.savedValue());
+        assertEquals(Settings.HIDE_ADS.defaultValue, Settings.HIDE_ADS.savedValue());
+        assertTrue("the lock stays on", Settings.LOCK_MESSAGES.savedValue());
+        assertTrue(ConfigurationBackup.canUndo());
+
+        assertNotNull(ConfigurationBackup.undo(ConfigurationBackup.undoToken()));
+        assertEquals(PlaybackQuality.HIGHEST, Settings.PLAYBACK_QUALITY.savedValue());
+        assertEquals(65, (int) Settings.GLASS_TAB_BAR_OPACITY.savedValue());
+        assertEquals(ads, Settings.HIDE_ADS.savedValue());
+        assertTrue(Settings.LOCK_MESSAGES.savedValue());
+        assertFalse(ConfigurationBackup.canUndo());
+    }
+
     @Test public void exportUsesSavedChoicesAndOnlyInstalledControls() throws Exception {
         Settings.HIDE_ADS.save(true);
         HushgramPreferenceFragment.riskNoticeOffForTests = true;
@@ -600,7 +685,10 @@ public class ConfigurationBackupTest {
                 entry(Settings.GLASS_TAB_BAR_BLUR_RADIUS.key, "integer", 49),
                 entry(Settings.GLASS_TAB_BAR_BLUR_RADIUS.key, "string", "20"),
         }) {
-            ConfigurationBackup.Result refused = ConfigurationBackup.restore(file(entry(Settings.HIDE_ADS.key, "boolean", false) + "," + entry));
+            // The file names the other slider too, since one it leaves out goes back to its default (#1091).
+            String other = entry.contains(Settings.GLASS_TAB_BAR_OPACITY.key)
+                    ? entry(Settings.GLASS_TAB_BAR_BLUR_RADIUS.key, "integer", 36) : entry(Settings.GLASS_TAB_BAR_OPACITY.key, "integer", 65);
+            ConfigurationBackup.Result refused = ConfigurationBackup.restore(file(entry(Settings.HIDE_ADS.key, "boolean", false) + "," + entry + "," + other));
             assertEquals(entry, 1, refused.skipped);
             assertFalse(entry, Settings.HIDE_ADS.savedValue());
             assertEquals(entry, 65, (int) Settings.GLASS_TAB_BAR_OPACITY.savedValue());
@@ -889,6 +977,14 @@ public class ConfigurationBackupTest {
                 + "," + entry(Settings.HIDE_REEL_INTEREST.key, "boolean", false)));
         assertTrue(Settings.HIDE_FEED_INTEREST.savedValue());
         assertFalse(Settings.HIDE_REEL_INTEREST.savedValue());
+        ConfigurationBackup.forgetUndo();
+
+        // Its one switch named both, so a Home entry this build skips leaves Reels as it is too (#1091).
+        Settings.HIDE_REEL_INTEREST.save(true);
+        ConfigurationBackup.Result skipped = ConfigurationBackup.restore(file(entry(Settings.HIDE_FEED_INTEREST.key, "string", "yes")));
+        assertEquals(1, skipped.skipped);
+        assertEquals(0, skipped.reset);
+        assertTrue(Settings.HIDE_REEL_INTEREST.savedValue());
     }
 
     @Test public void documentedRestartChoicesShareMetadataWithRowAndImportFeedback() throws Exception {

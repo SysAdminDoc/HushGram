@@ -315,6 +315,8 @@ public class RiskNoticeTest {
             assertEquals(HushgramPreferenceFragment.EXPORT_ROW_KEY, group.getPreference(0).getKey());
             assertEquals(Settings.DATE_SETTINGS_EXPORT.key, group.getPreference(1).getKey());
             assertEquals(HushgramPreferenceFragment.IMPORT_ROW_KEY, group.getPreference(2).getKey());
+            assertEquals("hushgram_undo_configuration", group.getPreference(3).getKey());
+            assertEquals("#1091", HushgramPreferenceFragment.RESET_ALL_ROW_KEY, group.getPreference(4).getKey());
             assertEquals(-1, indexOf(screen, HushgramPreferenceFragment.EXPORT_ROW_KEY));
             assertOnceEach(screen, "on its page");
             assertTrue("Back leaves the page", page.closeCategory());

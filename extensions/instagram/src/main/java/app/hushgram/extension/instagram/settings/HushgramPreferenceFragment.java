@@ -285,6 +285,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     static final int DATE_IN_NAME_ORDER = -27;
     static final int IMPORT_ORDER = -26;
     static final int UNDO_ORDER = -25;
+    static final int RESET_ALL_ORDER = -24;
+    static final String RESET_ALL_ROW_KEY = "hushgram_reset_all_settings";
     /** The list switch under Search, for the long list (#970). */
     private static final int VIEW_TOGGLE_ORDER = -45;
     /**
@@ -379,6 +381,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     };
     @Nullable Row importConfiguration;
     @Nullable Row undoConfiguration;
+    @Nullable Row resetAllConfiguration;
     /** Lock these settings (#301), and the rows it greyed out while the settings are locked. */
     @Nullable Row settingsLock;
     private final Set<Preference> lockedRows = new HashSet<>();
@@ -716,7 +719,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         if (newPinOwner.get() == this) PinLock.closeNew();
         clearPositions = null;
         exportDiagnostics = null;
-        exportConfiguration = importConfiguration = undoConfiguration = null;
+        exportConfiguration = importConfiguration = undoConfiguration = resetAllConfiguration = null;
         recovery = null;
         interruptedSaves = null;
         // The rows outlive this view, and a search left on them would be read as how they were built.
@@ -1036,7 +1039,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                             || Settings.FEED_SEEK_TIME.key.equals(key) || Settings.FEED_SEEK_TIME_LEFT.key.equals(key)
                             || Settings.FEED_SEEK_TIME_UNDER_TAGS.key.equals(key)
                             || Settings.FEED_SEEK_TIME_TOP.key.equals(key)
-                            || Settings.FEED_HIDE_COUNTDOWN.key.equals(key));
+                            || Settings.FEED_HIDE_COUNTDOWN.key.equals(key)
+                            || Settings.FEED_SEEK_SKIP_MUSIC_PHOTOS.key.equals(key) || Settings.SEEK_PREVIEW.key.equals(key)
+                            || Settings.FEED_SEEK_BAR_ON_EDGE.key.equals(key) || Settings.FEED_SKIP_ARROWS.key.equals(key));
                     belongs |= family == PatchFamily.REEL_DOUBLE_TAP_SKIP
                             && Settings.DOUBLE_TAP_SKIP_REELS_SECONDS.key.equals(key);
                     belongs |= family == PatchFamily.REEL_SEEK_BAR && Settings.REEL_SEEK_GESTURE_GAP.key.equals(key);
@@ -1587,22 +1592,12 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             return;
         }
         Setting<?> setting = row.getKey() == null ? null : eligible.get(row.getKey());
-        if (setting == null || into.contains(setting) || keptByReset(setting)) return;
+        if (setting == null || into.contains(setting) || ConfigurationBackup.keptByReset(setting)) return;
         Object fallback = setting.defaultValue;
         boolean choice = fallback instanceof Boolean || fallback instanceof Enum || fallback instanceof Integer
                 || fallback instanceof Float || fallback instanceof String && row instanceof ListPreference;
         boolean control = row instanceof TwoStatePreference || row instanceof ListPreference || row instanceof SliderRow;
         if (choice && control) into.add(setting);
-    }
-
-    private static boolean keptByReset(Setting<?> setting) {
-        return setting == Settings.LOCK_MESSAGES || setting == Settings.LOCK_APP || setting == Settings.LOCK_SAVED
-                || setting == Settings.LOCK_EACH_CHAT || setting == Settings.LOCK_AGAIN || setting == Settings.UNLOCK_WITH
-                || setting.key.startsWith("hushgram_settings_lock") || setting == BaseSettings.PAUSED
-                || setting == BaseSettings.DEBUG || setting == Settings.FONT || setting == Settings.EMOJI_FONT
-                || setting == Settings.STORY_FONTS || setting == Settings.STORY_EMOJI || setting == Settings.NOTO_EMOJI
-                || setting == Settings.SETTINGS_HEADER_LOGO || setting == Settings.CHAT_BACKGROUND_PICTURE
-                || setting == Settings.HEADER_PICTURE || setting == Settings.VIEWING_HISTORY_DAYS;
     }
 
     /**
@@ -3335,6 +3330,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             if (state != null) exportDiagnostics.setSummary(state.message);
         }
         if (importConfiguration != null) importConfiguration.setEnabled(!busy);
+        if (resetAllConfiguration != null) resetAllConfiguration.setEnabled(!busy);
         if (importConfiguration != null && importFeedback != null) importConfiguration.setSummary(importFeedback);
         if (undoConfiguration != null) {
             Row row = undoConfiguration;
@@ -4634,6 +4630,66 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     }
 
     /**
+     * Reset all settings (#1091): every setting a backup carries goes back to its default at once,
+     * with no question, saved as one batch as an import is. Undo shows under the page, and the
+     * Undo row takes it back as it does an import.
+     */
+    void resetAllSettings() {
+        if (changingConfiguration || ExportStatus.CONFIGURATION.active() || getContext() == null || !allowMutation()) return;
+        // As an import does: a chat lock that came back asks for a new unlock first.
+        if (MessagesLock.locked()) {
+            Activity activity = getActivity();
+            if (activity != null) MessagesLock.confirmThen(activity, this::resetAllSettings);
+            return;
+        }
+        changingConfiguration = true;
+        showConfiguration();
+        if (!Utils.runOnBackgroundThread(() -> {
+            try {
+                ConfigurationBackup.Result result = ConfigurationBackup.resetAll(HushgramPreferenceFragment::asyncChangesAllowed);
+                long token = result.before.isEmpty() ? 0 : ConfigurationBackup.undoToken();
+                Utils.runOnMainThread(() -> resetAllSaved(result, token));
+            } catch (ConfigurationBackup.Held held) {
+                showImportFeedback(heldMessage());
+            } catch (Setting.BatchFailed failure) {
+                showImportFeedback(failure.restored
+                        ? L10n.t("Couldn't save the settings. The previous values were restored.")
+                        : L10n.t("Couldn't save or fully restore the settings. Check the shown values and try Undo."));
+            } catch (Exception failure) {
+                Logger.printInfo(() -> "Reset all settings couldn't save", failure);
+                Utils.showToastLong(L10n.t("Couldn't finish that change. Showing what's saved."));
+            } finally { configurationFinished(); }
+        })) configurationQueueFull();
+    }
+
+    /** What a flip of the reset rows does besides saving, then Undo under the page. */
+    private void resetAllSaved(ConfigurationBackup.Result result, long token) {
+        for (var changed : result.before.entrySet()) noteRestartPending(changed.getKey(), changed.getValue());
+        if (result.before.isEmpty()) {
+            Utils.showToastShort(L10n.t("Every setting is already at its default."));
+            return;
+        }
+        String message = L10n.t("All settings are back to their defaults.");
+        if (!isAdded()) {
+            Utils.showToastShort(message);
+            return;
+        }
+        Context context = getContext();
+        if (context != null && result.before.containsKey(Settings.SETTINGS_SHORTCUT)) SettingsEntry.shortcutSwitchChanged(context);
+        if (result.before.containsKey(Settings.PROFILE_MENU_LONG_PRESS)) ProfileMenuPress.applyChoice();
+        updateUIToSettingValues();
+        applyLook();
+        showRestart();
+        SettingsDialog screen = getParentFragment() instanceof SettingsDialog ? (SettingsDialog) getParentFragment() : null;
+        if (screen == null) {
+            Utils.showToastShort(message);
+            return;
+        }
+        undoPage = shownPage();
+        screen.showUndo(message, () -> changeConfiguration(null, token));
+    }
+
+    /**
      * What an import or an Undo reports, before any restart note. Lock switches a HushGram PIN (or a
      * lock that came back) kept as they are get their own sentence: they're known settings, and
      * counting them as ones this version doesn't know hid why they didn't change. Skipped settings
@@ -4645,6 +4701,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 : result.skipped == 0 ? L10n.f("Imported %1$d settings.", result.applied)
                 : L10n.f("Imported %1$d settings. Skipped %2$d that this version doesn't know.", result.applied, result.skipped);
         if (!undo && result.profiles > 0) message += " " + L10n.f("Saved profiles added: %d.", result.profiles);
+        // A setting the file doesn't name went back to its default (#1091), so say why it moved.
+        if (!undo && result.reset > 0) message += " " + L10n.f("Put %1$d settings the file doesn't name back to their defaults.", result.reset);
         return result.held == 0 ? message
                 : message + " " + L10n.t("Lock switches stay as they are until you change them here.");
     }

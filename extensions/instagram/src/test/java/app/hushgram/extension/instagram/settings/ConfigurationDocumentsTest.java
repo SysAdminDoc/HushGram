@@ -70,7 +70,8 @@ public class ConfigurationDocumentsTest {
         HushgramPreferenceFragment.importFeedback = null;
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS);
         ConfigurationBackup.forgetUndo();
-        Settings.HIDE_ADS.resetToDefault();
+        // A restore puts every setting its file leaves out back to its default (#1091): start from there.
+        for (var setting : ConfigurationBackup.eligible().values()) setting.resetToDefault();
         Settings.DATE_SETTINGS_EXPORT.resetToDefault();
     }
 
@@ -78,6 +79,8 @@ public class ConfigurationDocumentsTest {
         Utils.awaitBackgroundTasksForTests();
         HushgramPreferenceFragment.importFeedback = null;
         ConfigurationBackup.forgetUndo();
+        PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
+        for (var setting : ConfigurationBackup.eligible().values()) setting.resetToDefault();
         Settings.HIDE_ADS.resetToDefault();
         Settings.DATE_SETTINGS_EXPORT.resetToDefault();
         PatchFamily.inBuildForTests = null;

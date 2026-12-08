@@ -38,6 +38,9 @@ public class PinBackupTest {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37; // Instagram 453's target on every runtime.
         MessagesLockForTests.reset();
         PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
+        // A restore puts every setting its file leaves out back to its default (#1091), so the receipts
+        // here start from defaults rather than from what an earlier test class left saved.
+        for (var setting : ConfigurationBackup.eligible().values()) setting.resetToDefault();
         Settings.LOCK_MESSAGES.save(true);
         Settings.UNLOCK_WITH.save(UnlockWith.PIN);
         assertTrue(PinLock.set("4821"));
@@ -50,6 +53,8 @@ public class PinBackupTest {
         Settings.LOCK_PIN_MISSES.resetToDefault();
         Settings.LOCK_PIN_WAIT_UNTIL.resetToDefault();
         Settings.LOCK_PIN.resetToDefault();
+        for (var setting : ConfigurationBackup.eligible().values()) setting.resetToDefault();
+        ConfigurationBackup.forgetUndo();
         PatchFamily.inBuildForTests = null;
         MessagesLockForTests.reset();
     }

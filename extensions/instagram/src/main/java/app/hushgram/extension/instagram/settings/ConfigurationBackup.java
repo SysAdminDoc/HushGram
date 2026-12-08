@@ -129,15 +129,34 @@ public final class ConfigurationBackup {
         public final Map<Setting<?>, Object> before;
         /** Saved profiles an import added to the list, or an Undo took back off it. */
         public final int profiles;
+        /** Settings the file didn't name that went back to their defaults (#1091). Not counted in {@link #applied}. */
+        public final int reset;
 
-        Result(int applied, int skipped, int held, boolean restart, Map<Setting<?>, Object> before, int profiles) {
+        Result(int applied, int skipped, int held, boolean restart, Map<Setting<?>, Object> before, int profiles, int reset) {
             this.applied = applied;
             this.skipped = skipped;
             this.held = held;
             this.restart = restart;
             this.before = Collections.unmodifiableMap(before);
             this.profiles = profiles;
+            this.reset = reset;
         }
+    }
+
+    /**
+     * Settings a restore of a file that doesn't name them, Reset all settings and a page's Reset to
+     * defaults all leave as they are: the locks and their PIN's choices, Pause and Debug, and the
+     * choices that stand for a file on this phone (a font, an emoji file, a picture), plus how long
+     * the viewing history keeps what it saved.
+     */
+    static boolean keptByReset(Setting<?> setting) {
+        return setting == Settings.LOCK_MESSAGES || setting == Settings.LOCK_APP || setting == Settings.LOCK_SAVED
+                || setting == Settings.LOCK_EACH_CHAT || setting == Settings.LOCK_AGAIN || setting == Settings.UNLOCK_WITH
+                || setting.key.startsWith("hushgram_settings_lock") || setting == BaseSettings.PAUSED
+                || setting == BaseSettings.DEBUG || setting == Settings.FONT || setting == Settings.EMOJI_FONT
+                || setting == Settings.STORY_FONTS || setting == Settings.STORY_EMOJI || setting == Settings.NOTO_EMOJI
+                || setting == Settings.SETTINGS_HEADER_LOGO || setting == Settings.CHAT_BACKGROUND_PICTURE
+                || setting == Settings.HEADER_PICTURE || setting == Settings.VIEWING_HISTORY_DAYS;
     }
 
     /** Deliberate allowlist: installed switches, their value controls, shared save choices, Debug. */
@@ -307,6 +326,10 @@ public final class ConfigurationBackup {
             settings.put(Settings.FEED_SEEK_TIME_UNDER_TAGS.key, Settings.FEED_SEEK_TIME_UNDER_TAGS);
             settings.put(Settings.FEED_SEEK_TIME_TOP.key, Settings.FEED_SEEK_TIME_TOP);
             settings.put(Settings.FEED_HIDE_COUNTDOWN.key, Settings.FEED_HIDE_COUNTDOWN);
+            settings.put(Settings.FEED_SEEK_SKIP_MUSIC_PHOTOS.key, Settings.FEED_SEEK_SKIP_MUSIC_PHOTOS);
+            settings.put(Settings.SEEK_PREVIEW.key, Settings.SEEK_PREVIEW);
+            settings.put(Settings.FEED_SEEK_BAR_ON_EDGE.key, Settings.FEED_SEEK_BAR_ON_EDGE);
+            settings.put(Settings.FEED_SKIP_ARROWS.key, Settings.FEED_SKIP_ARROWS);
         }
         if (PatchFamily.REEL_DOUBLE_TAP_SKIP.inBuild()) {
             settings.put(Settings.DOUBLE_TAP_SKIP_REELS_SECONDS.key, Settings.DOUBLE_TAP_SKIP_REELS_SECONDS);
@@ -531,7 +554,9 @@ public final class ConfigurationBackup {
      * is refused whole. An entry this build can't take is skipped and counted: an unknown or
      * ineligible key, a value of another type than its setting's, an enum constant this build
      * doesn't have, or text its setting's own check refuses. A file from a newer HushGram can carry
-     * any of these, and one of them no longer costs every other choice in it.
+     * any of these, and one of them no longer costs every other choice in it. A setting the file
+     * doesn't name at all goes back to its default in the same save (#1091), but for the ones
+     * {@link #keptByReset} keeps, so the result matches the file rather than what was there before.
      */
     public static synchronized Result restore(byte[] bytes) throws IOException {
         return restore(bytes, () -> true);
@@ -542,6 +567,8 @@ public final class ConfigurationBackup {
         final Map<Setting<?>, Object> updates = new LinkedHashMap<>();
         final Map<String, Setting<?>> allowed = eligible();
         final List<SavedProfiles.Profile> profiles = new ArrayList<>();
+        // Every setting the file has an entry for, taken or not: a skipped one stays as it is.
+        final java.util.Set<Setting<?>> named = new java.util.HashSet<>();
         int skipped = 0;
         int held = 0;
         try {
@@ -559,8 +586,13 @@ public final class ConfigurationBackup {
                 JSONObject entry = values.getJSONObject(key);
                 if (entry.length() != 2 || !(entry.get("type") instanceof String) || !entry.has("value")) throw invalid();
                 Setting<?> setting = allowed.get(key);
+                if (setting != null) named.add(setting);
                 Object value = setting == null ? null : accepted(setting, entry.getString("type"), entry.get("value"));
                 if (setting == null) {
+                    // An entry under an older key names the setting it became, even with a value this build
+                    // can't take, so a skipped one leaves that setting as it is too (#1091).
+                    Setting<?> became = oldKeyTarget(key, allowed);
+                    if (became != null) named.add(became);
                     // A file from before the glass sliders carries a step, which comes back as the value it drew (#391).
                     Map.Entry<Setting<?>, Object> step = oldGlassStep(key, entry.getString("type"), entry.get("value"), allowed);
                     // A file from before the pick under Hide the line under names carries Keep the place (#771).
@@ -591,6 +623,9 @@ public final class ConfigurationBackup {
             Object home = updates.get(Settings.HIDE_FEED_INTEREST);
             if (home != null && allowed.get(Settings.HIDE_REEL_INTEREST.key) == Settings.HIDE_REEL_INTEREST
                     && !values.has(Settings.HIDE_REEL_INTEREST.key)) updates.put(Settings.HIDE_REEL_INTEREST, home);
+            // That one switch named both, so a Home entry this build skips or a lock holds leaves Reels as it is.
+            if (values.has(Settings.HIDE_FEED_INTEREST.key) && !values.has(Settings.HIDE_REEL_INTEREST.key)
+                    && allowed.get(Settings.HIDE_REEL_INTEREST.key) == Settings.HIDE_REEL_INTEREST) named.add(Settings.HIDE_REEL_INTEREST);
             if (listed) {
                 // An entry that isn't an account is a file of the wrong shape. One the list couldn't
                 // have saved is left out, and so is the whole list without Saved profiles in the build.
@@ -605,6 +640,25 @@ public final class ConfigurationBackup {
         } catch (JSONException | IllegalArgumentException failure) {
             throw invalid();
         }
+        return commit(updates, allowed, named, profiles, skipped, held, mayCommit);
+    }
+
+    /**
+     * Reset all settings (#1091): every setting a backup carries goes back to how HushGram comes, as
+     * a restore of a file that names none of them would, in one save with Undo. The ones
+     * {@link #keptByReset} keeps stay as they are, and so do saved profiles.
+     */
+    public static synchronized Result resetAll(java.util.function.BooleanSupplier mayCommit) throws IOException {
+        return commit(new LinkedHashMap<>(), eligible(), Collections.emptySet(), Collections.emptyList(), 0, 0, mayCommit);
+    }
+
+    /**
+     * Saves [updates] and, in the same batch, the default of every other setting in [allowed] that
+     * [named] doesn't hold, then offers Undo for all of it.
+     */
+    private static Result commit(Map<Setting<?>, Object> updates, Map<String, Setting<?>> allowed,
+                                 java.util.Set<Setting<?>> named, List<SavedProfiles.Profile> profiles,
+                                 int skipped, int held, java.util.function.BooleanSupplier mayCommit) throws IOException {
         Context context = Utils.getContext();
         synchronized (Setting.class) {
             requirePermission(mayCommit);
@@ -616,6 +670,14 @@ public final class ConfigurationBackup {
                     if (!entry.getValue().equals(entry.getKey().savedValue())) held++;
                     entries.remove();
                 }
+            }
+            int reset = 0;
+            for (Setting<?> setting : allowed.values()) {
+                if (named.contains(setting) || updates.containsKey(setting) || !setting.includeWithImportExport
+                        || keptByReset(setting) || heldByLock(setting)
+                        || java.util.Objects.equals(setting.defaultValue, setting.savedValue())) continue;
+                updates.put(setting, setting.defaultValue);
+                reset++;
             }
             Map<Setting<?>, Object> before = new LinkedHashMap<>();
             boolean restart = false;
@@ -640,7 +702,7 @@ public final class ConfigurationBackup {
             SavedProfiles.Merged merged = profiles.isEmpty() || context == null
                     ? new SavedProfiles.Merged() : SavedProfiles.merge(context, profiles);
             if (!before.isEmpty() || !merged.isEmpty()) offerUndo(before, merged);
-            return new Result(updates.size(), skipped, held, restart, before, merged.added.size());
+            return new Result(updates.size() - reset, skipped, held, restart, before, merged.added.size(), reset);
         }
     }
 
@@ -677,6 +739,18 @@ public final class ConfigurationBackup {
         }
         if (fallback instanceof String) return "string".equals(declared) && textAllowed(setting, (String) value) ? value : null;
         return null;
+    }
+
+    /**
+     * The setting an entry under a key an older build exported stands for now, whatever its value, or
+     * null for any other key or with that setting left out of this build (#391, #771, #1091).
+     */
+    @Nullable
+    static Setting<?> oldKeyTarget(String key, Map<String, Setting<?>> allowed) {
+        Setting<?> now = Settings.OLD_GLASS_BLUR_KEY.equals(key) ? Settings.GLASS_TAB_BAR_BLUR_RADIUS
+                : Settings.OLD_GLASS_OPACITY_KEY.equals(key) ? Settings.GLASS_TAB_BAR_OPACITY
+                : Settings.KEEP_FEED_HEADER_PLACE_KEY.equals(key) ? Settings.FEED_HEADER_LINE_HIDDEN : null;
+        return now != null && allowed.get(now.key) == now ? now : null;
     }
 
     /**
@@ -887,7 +961,7 @@ public final class ConfigurationBackup {
             Setting.saveAll(values);
             Context context = Utils.getContext();
             int gone = profiles.isEmpty() || context == null ? 0 : SavedProfiles.takeBack(context, profiles);
-            return new Result(values.size(), skipped, held, restart, before, gone);
+            return new Result(values.size(), skipped, held, restart, before, gone, 0);
         }
     }
 

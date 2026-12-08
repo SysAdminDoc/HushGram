@@ -31,13 +31,14 @@ public class NavigationBackupTest {
     @Before public void setup() {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37; // Instagram 453's target on every runtime.
         PatchFamily.inBuildForTests = EnumSet.noneOf(PatchFamily.class);
-        Settings.NAVIGATION_SETTINGS_TARGET.resetToDefault();
+        // A restore puts every setting its file leaves out back to its default (#1091): start from there.
+        for (var setting : ConfigurationBackup.eligible().values()) setting.resetToDefault();
         ConfigurationBackup.forgetUndo();
     }
 
     @After public void restore() {
         PauseForTests.resume();
-        Settings.NAVIGATION_SETTINGS_TARGET.resetToDefault();
+        for (var setting : ConfigurationBackup.eligible().values()) setting.resetToDefault();
         ConfigurationBackup.forgetUndo();
         PatchFamily.inBuildForTests = null;
     }
@@ -83,10 +84,11 @@ public class NavigationBackupTest {
         assertEquals(NavigationTarget.CLIPS, Settings.NAVIGATION_SETTINGS_TARGET.savedValue());
     }
 
-    @Test public void olderFilesLeaveTheNewChoiceAlone() throws Exception {
+    /** An older file without the tab puts it back to Off, as a restore does with every setting a file leaves out (#1091). */
+    @Test public void anOlderFileWithoutTheTabPutsItBackToOff() throws Exception {
         Settings.NAVIGATION_SETTINGS_TARGET.save(NavigationTarget.FEED);
         assertFalse(ConfigurationBackup.restore(file("")).restart);
-        assertEquals(NavigationTarget.FEED, Settings.NAVIGATION_SETTINGS_TARGET.savedValue());
+        assertEquals(NavigationTarget.OFF, Settings.NAVIGATION_SETTINGS_TARGET.savedValue());
     }
 
     /** A tab a newer HushGram knows is skipped and counted, like any choice this version can't use, and changes nothing. */

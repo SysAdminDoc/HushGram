@@ -564,6 +564,49 @@ public class SettingsRedesignTest {
         assertEquals("This page is already at its defaults.", ShadowToast.getTextOfLatestToast());
     }
 
+    /**
+     * #1091: Reset all settings on the backup page puts every setting back at once, with no question, and
+     * Undo under the page puts each one back. With nothing changed it says so.
+     */
+    @Test public void resetAllActsAtOnceWithUndoUnderThePage() throws Exception {
+        for (Setting<?> setting : ConfigurationBackup.eligible().values()) setting.resetToDefault();
+        openDialog();
+        openPage("Settings backup");
+        Preference resetAll = page.getPreferenceScreen().findPreference(HushgramPreferenceFragment.RESET_ALL_ROW_KEY);
+        assertNotNull("on the backup page", resetAll);
+        assertEquals("Reset all settings", String.valueOf(resetAll.getTitle()));
+        try {
+            tap(resetAll);
+            Utils.awaitBackgroundTasksForTests();
+            ShadowLooper.idleMainLooper();
+            assertFalse(dialog.undoShown());
+            assertEquals("Every setting is already at its default.", ShadowToast.getTextOfLatestToast());
+
+            Settings.START_ON_FOLLOWING.save(!Settings.START_ON_FOLLOWING.defaultValue);
+            Settings.DESCRIPTIONS_BEHIND_INFO.save(!Settings.DESCRIPTIONS_BEHIND_INFO.defaultValue);
+            tap(resetAll);
+            Utils.awaitBackgroundTasksForTests();
+            ShadowLooper.idleMainLooper();
+            assertNull("no question first", ShadowAlertDialog.getLatestAlertDialog());
+            assertEquals(Settings.START_ON_FOLLOWING.defaultValue, Settings.START_ON_FOLLOWING.savedValue());
+            assertEquals(Settings.DESCRIPTIONS_BEHIND_INFO.defaultValue, Settings.DESCRIPTIONS_BEHIND_INFO.savedValue());
+            assertTrue("Undo under the page", dialog.undoShown());
+            LinearLayout undoBar = dialog.getView().findViewById(SettingsDialog.UNDO_ID);
+            assertEquals("All settings are back to their defaults.", ((TextView) undoBar.getChildAt(0)).getText().toString());
+
+            assertTrue(dialog.getView().findViewById(SettingsDialog.UNDO_ACTION_ID).performClick());
+            Utils.awaitBackgroundTasksForTests();
+            ShadowLooper.idleMainLooper();
+            assertFalse(dialog.undoShown());
+            String restored = ShadowToast.getTextOfLatestToast();
+            assertTrue(restored, restored.startsWith("Settings restored."));
+            assertEquals(!Settings.START_ON_FOLLOWING.defaultValue, Settings.START_ON_FOLLOWING.savedValue());
+            assertEquals(!Settings.DESCRIPTIONS_BEHIND_INFO.defaultValue, Settings.DESCRIPTIONS_BEHIND_INFO.savedValue());
+        } finally {
+            ConfigurationBackup.forgetUndo();
+        }
+    }
+
     @Test public void undoGoesWithThePage() throws Exception {
         openDialog();
         openPage("Feed");

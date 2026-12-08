@@ -3891,3 +3891,13 @@ Stories: %1$d	Historias: %1$d
 Created: %1$s	Creada: %1$s
 # context: Story Download button's press and hold list on a highlight: a greyed line with the date its newest story was posted (#1035). %1$s is the date in the phone's format
 Newest story: %1$s	Historia más reciente: %1$s
+# context: Settings backup > title of the row under Undo settings import that puts every setting back to its default at once, with Undo under the page (#1091)
+Reset all settings	Restablecer todos los ajustes
+# context: Settings backup > summary of Reset all settings (#1091); Pause is the Pause HushGram switch, saved profiles are the accounts on the Saved profiles list
+Puts every setting back to how HushGram comes. The locks, Pause, fonts and pictures stay as they are, and so do saved profiles.	Devuelve cada ajuste a como viene HushGram. Los bloqueos, la pausa, las fuentes y las imágenes se quedan como están, y también los perfiles guardados.
+# context: Toast after a tap on Reset all settings when nothing needed changing (#1091); keep it to two short lines
+Every setting is already at its default.	Todos los ajustes ya tienen sus valores predeterminados.
+# context: Message beside Undo under the settings page after Reset all settings (#1091); keep it to two short lines
+All settings are back to their defaults.	Todos los ajustes volvieron a sus valores predeterminados.
+# context: Sentence added to the import receipt when a settings file left settings out and they went back to their defaults (#1091); %1$d is how many
+Put %1$d settings the file doesn't name back to their defaults.	%1$d ajustes que el archivo no incluye volvieron a sus valores predeterminados.

@@ -3894,3 +3894,13 @@ Stories: %1$d	限時動態：%1$d 則
 Created: %1$s	建立於：%1$s
 # context: Story Download button's press and hold list on a highlight: a greyed line with the date its newest story was posted (#1035). %1$s is the date in the phone's format
 Newest story: %1$s	最新限時動態：%1$s
+# context: Settings backup > title of the row under Undo settings import that puts every setting back to its default at once, with Undo under the page (#1091)
+Reset all settings	重設所有設定
+# context: Settings backup > summary of Reset all settings (#1091); Pause is the Pause HushGram switch, saved profiles are the accounts on the Saved profiles list
+Puts every setting back to how HushGram comes. The locks, Pause, fonts and pictures stay as they are, and so do saved profiles.	將每項設定恢復為 HushGram 的預設狀態。鎖定、暫停、字型和圖片維持不變，已儲存的個人檔案也一樣。
+# context: Toast after a tap on Reset all settings when nothing needed changing (#1091); keep it to two short lines
+Every setting is already at its default.	所有設定已是預設值。
+# context: Message beside Undo under the settings page after Reset all settings (#1091); keep it to two short lines
+All settings are back to their defaults.	所有設定已恢復預設值。
+# context: Sentence added to the import receipt when a settings file left settings out and they went back to their defaults (#1091); %1$d is how many
+Put %1$d settings the file doesn't name back to their defaults.	已將檔案中未包含的 %1$d 項設定恢復為預設值。
