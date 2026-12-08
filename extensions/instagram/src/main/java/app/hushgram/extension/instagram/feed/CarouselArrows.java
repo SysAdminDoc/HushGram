@@ -343,6 +343,21 @@ public final class CarouselArrows {
         }
     }
 
+    /**
+     * Slides [pager] one page on ([step] 1) or back (-1) through its own animated page change, past its
+     * first or last page too, for a pager that goes round (Endless carousel, #1009). The raw place it's
+     * asked for wraps onto a page of the carousel in the pager itself.
+     */
+    static void slide(View pager, int step) {
+        try {
+            Pager methods = kind(pager);
+            if (methods == null || methods.index(pager) < 0) return;
+            turn.to(pager, methods.raw(pager) + step);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.CAROUSEL_ARROWS, HOOK + " wrap", failure);
+        }
+    }
+
     /** Gives [pager] what the switches ask for in its host, if it doesn't hold that there yet. True when any were added. */
     static boolean give(ViewGroup pager) {
         Arrows arrows = arrowsOf(pager);

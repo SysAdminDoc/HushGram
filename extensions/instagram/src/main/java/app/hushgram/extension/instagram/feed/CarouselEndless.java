@@ -34,9 +34,14 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * first or last page, travelled sideways at least {@link #SHARE} of the pager's width, more across
  * than down, and lifted with the pager still on that page, the swipe asked for the page past the
  * end. Once Instagram has handled the lift and the pager's offset is back inside its pages, the pager
- * slides to the other end through its own animated page change, the call Carousel arrows' taps make
- * ({@link CarouselArrows#goTo}), so the dots, the page number, the arrows and a video's playback
- * follow it as they do after any swipe. A swipe past the end can leave the offset past that end page,
+ * is set to go round, the carousel mode Instagram itself gives some carousels, and takes one step on
+ * (or back) through its own animated page change, the call Carousel arrows' taps make
+ * ({@link CarouselArrows#slide}). That's one page's slide in the swipe's direction onto the other end,
+ * as between any two pages; sliding to the far end ran through every page between, with a blank frame
+ * on the way (#1009). The dots, the page number, the arrows and a video's playback follow it as they
+ * do after any swipe, and from then on the pager goes round by itself, until Instagram binds the post
+ * again with its own choice. A pager without that mode slides to the far end as before, and the
+ * report names the missing member. A swipe past the end can leave the offset past that end page,
  * and while it is, each frame of the pager's settle puts its target back on the end page, so a turn
  * started then is lost: the phone stayed on the last page ({@link #inside}). A
  * right-to-left carousel runs the other way. Nothing is added to the carousel's pages. At an end page
@@ -73,6 +78,11 @@ public final class CarouselEndless {
     private static final Map<Class<?>, Method> reversers = new WeakHashMap<>();
     /** Each pager class's {@link #OFFSETS} getters, or null when it lacks one. */
     private static final Map<Class<?>, Method[]> offsets = new WeakHashMap<>();
+    /** Instagram's carousel mode on its pager, which goes round from the last page to the first. */
+    private static final String MODE_READ = "getCarouselModeEnabled";
+    private static final String MODE_WRITE = "setCarouselModeEnabled";
+    /** Each pager class's {@link #MODE_READ} and {@link #MODE_WRITE}, or null when it lacks them. */
+    private static final Map<Class<?>, Method[]> modes = new WeakHashMap<>();
     private static boolean logged;
 
     /** One finger's gesture that started on a carousel's first or last page. */
@@ -155,6 +165,8 @@ public final class CarouselEndless {
         if (methods == null) return;
         int at = methods.index(pager), count = methods.count(pager);
         if (count < 2 || (at != 0 && at != count - 1) || !CarouselArrows.holdsPage(pager)) return;
+        // One that goes round already, Instagram's own or one wrapped before, moves past its end by itself.
+        if (goRound(pager, false)) return;
         swipe = new Swipe(pager, event.getDownTime(), event.getRawX(), event.getRawY(), at, count);
     }
 
@@ -210,7 +222,13 @@ public final class CarouselEndless {
                 }
                 return;
             }
-            CarouselArrows.goTo(pager, target);
+            if (goRound(pager, true)) {
+                // One page on from the last is the first page of the pager's next round, and one back
+                // from the first the last page of the round before: one slide, as a swipe between pages.
+                CarouselArrows.slide(pager, from > target ? 1 : -1);
+            } else {
+                CarouselArrows.goTo(pager, target);
+            }
             HookStatus.counted(FamilyNames.CAROUSEL_ARROWS, COUNT);
             if (!logged) {
                 logged = true;
@@ -255,6 +273,34 @@ public final class CarouselEndless {
         return offset >= (Float) reads[1].invoke(pager) && offset <= (Float) reads[2].invoke(pager);
     }
 
+    /**
+     * Whether [pager] goes round: its first page again after its last, the way Instagram's carousel mode
+     * lets some carousels go round. With [on], one that doesn't is turned that way first. False for a
+     * pager without Instagram's carousel mode, which the report names once.
+     */
+    private static boolean goRound(View pager, boolean on) throws ReflectiveOperationException {
+        Class<?> kind = pager.getClass();
+        Method[] mode;
+        if (modes.containsKey(kind)) {
+            mode = modes.get(kind);
+        } else {
+            mode = null;
+            try {
+                Method read = kind.getMethod(MODE_READ), write = kind.getMethod(MODE_WRITE, boolean.class);
+                if (read.getReturnType() == boolean.class) mode = new Method[]{read, write};
+            } catch (NoSuchMethodException gone) {
+                // Reported below.
+            }
+            if (mode == null) HookStatus.missingMember(FamilyNames.CAROUSEL_ARROWS, "pager member", kind.getName(), MODE_WRITE);
+            modes.put(kind, mode);
+        }
+        if (mode == null) return false;
+        if ((Boolean) mode[0].invoke(pager)) return true;
+        if (!on) return false;
+        mode[1].invoke(pager, true);
+        return true;
+    }
+
     /** Whether [pager] lays its pages out right to left; false for a pager that can't say. */
     private static boolean reversed(View pager) throws ReflectiveOperationException {
         Class<?> kind = pager.getClass();
@@ -279,6 +325,7 @@ public final class CarouselEndless {
         downs = 0;
         reversers.clear();
         offsets.clear();
+        modes.clear();
         logged = false;
     }
 }
