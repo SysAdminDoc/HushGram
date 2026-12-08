@@ -266,6 +266,11 @@ final class ProfilesCategory {
                             L10n.t("Takes the Saved bookmark off the top of the Search tab. Restart Instagram "
                                     + "after changing it.")));
                 }
+                if (PatchFamily.likesShortcutInBuild()) {
+                    profiles.addPreference(toggle(context, Settings.LIKES_SHORTCUT, L10n.t("Likes in the profile menu"),
+                            L10n.t("Adds Likes to the top of the screen the three lines on your profile open. It opens "
+                                    + "the posts and reels you liked, the same screen Your activity shows.")));
+                }
             }
             if (build.contains(PatchFamily.THREADS_BUTTON)) {
                 profiles.addPreference(toggle(context, Settings.HIDE_THREADS_BUTTON, L10n.t("Hide the Threads button"),

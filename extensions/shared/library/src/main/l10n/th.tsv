@@ -3864,3 +3864,11 @@ Unlock HushGram settings	ปลดล็อกการตั้งค่า Hus
 Scrub through stories	เลื่อนดูสตอรี่
 # context: Stories settings: help text for Scrub through stories (#1000). Highlights are the profile's saved story collections; use the same word as Hide highlight rings
 Lets you slide along the bottom of someone's stories to move between them, the way highlights already work. It shows from the next story you open.	ให้คุณเลื่อนไปตามด้านล่างของสตอรี่ของใครสักคนเพื่อย้ายไปมาระหว่างสตอรี่ แบบเดียวกับที่ไฮไลต์ทำได้อยู่แล้ว จะแสดงตั้งแต่สตอรี่ถัดไปที่คุณเปิด
+# context: Profiles settings: title of the switch that adds a Likes row to the top of Settings and activity, the screen the three lines on your own profile open (#1030). Likes is Instagram's own page in Your activity; use the name Instagram shows for it in this language
+Likes in the profile menu	การกดถูกใจในเมนูโปรไฟล์
+# context: Profiles settings: help text for Likes in the profile menu (#1030). The three lines are the menu button at the top of your own profile; Likes and Your activity are Instagram's own pages, use the names Instagram shows for them in this language
+Adds Likes to the top of the screen the three lines on your profile open. It opens the posts and reels you liked, the same screen Your activity shows.	เพิ่มการกดถูกใจไว้ด้านบนสุดของหน้าจอที่เปิดจากเส้นสามเส้นในโปรไฟล์ของคุณ ซึ่งจะเปิดโพสต์และรีลที่คุณกดถูกใจ เป็นหน้าจอเดียวกับที่กิจกรรมของคุณแสดง
+# context: Label of the row HushGram adds to the top of Settings and activity that opens Instagram's Likes page from Your activity (#1030); use the name Instagram shows for that page in this language
+Likes	การกดถูกใจ
+# context: Toast when the Likes row couldn't open Instagram's Likes page (#1030); keep it short, two lines of 28 characters at most
+Couldn't open Likes.	เปิดการกดถูกใจไม่ได้

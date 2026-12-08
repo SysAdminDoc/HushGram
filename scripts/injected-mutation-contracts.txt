@@ -359,6 +359,12 @@ once-call Lapp/hushgram/extension/instagram/feed/HomeLeftSwipe;->touch(Landroid/
 # link screen's static call, or, where Redex inlined that call (457's x86_64 386314286 and
 # armeabi-v7a 386314340), as the target
 # made from the id and stored in the launcher's field.
+# The Likes row's open (LikesShortcut.openBloks's body, #1030) has no rule for the same reason: it's
+# written into the extension's own stub, and a build whose link handler has moved keeps the stub's
+# false with a warning, so the switch isn't offered. LikesOpenerHookTest proves the body hands the
+# Bloks launch Instagram's link handler calls the context, the link, the session and the handler's
+# own number, and that the launch makes the screen's data through the same maker Your activity's
+# hub hands the Likes screen's id.
 # Lock collection on a Saved collection's long press (CollectionLockMenu.tile, #678) has no rule: the
 # patch leaves the long press out with a warning when a build's tile makers have moved, so a required
 # call would fail a build the patch handles. CollectionTilesHookTest proves both makers (the See

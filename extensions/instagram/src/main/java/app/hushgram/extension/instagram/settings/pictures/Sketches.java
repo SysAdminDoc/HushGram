@@ -134,6 +134,8 @@ public final class Sketches {
         choice("hushgram_story_buttons_place", Sketches::storyButtonsPlace,
                 () -> L10n.t("In the header"), () -> L10n.t("In the story menu"));
         toggle("hushgram_story_scrubber", Sketches::storyScrubber);
+        // Profiles.
+        toggle("hushgram_likes_shortcut", Sketches::likesShortcut);
         // Layout.
         toggle("hushgram_accent_color", Sketches::accentColor);
         toggle("hushgram_accent_badges", Sketches::accentBadges);
@@ -793,6 +795,33 @@ public final class Sketches {
     private static void eye(Phone p, float centerX, float centerY, int color) {
         p.ring(centerX, centerY, 3, 1, color);
         p.circle(centerX, centerY, 1.1f, color);
+    }
+
+    // Profiles.
+
+    /**
+     * Settings and activity, which the three lines on your profile open: its title, a search box and rows of an
+     * icon and a label. On, a Likes row with a heart sits at the top above a line, and the rest moves down.
+     */
+    private static void likesShortcut(Phone p, boolean on) {
+        p.statusBar(false);
+        p.text(14, STATUS + 6, 30, p.line);
+        float top = STATUS + 12;
+        if (on) {
+            float middle = top + 6;
+            p.circle(8.5f, middle - 1, 1.7f, p.accent);
+            p.circle(11.5f, middle - 1, 1.7f, p.accent);
+            p.chevronDown(10, middle + 3, p.accent);
+            p.text(18, middle, 16, p.accent);
+            p.rect(0, top + 12, WIDTH, top + 12.4f, 0, p.block);
+            top += 13;
+        }
+        p.searchBox(top);
+        for (float row = top + 16; row < HEIGHT - NAVIGATION - 4; row += 12) {
+            p.circle(10, row, 2.5f, p.block);
+            p.text(18, row, 34, p.line);
+        }
+        p.navigationBar(false);
     }
 
     // Layout.

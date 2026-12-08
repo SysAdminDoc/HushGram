@@ -3187,6 +3187,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hide_explore_saved", FALSE, true);
 
     /**
+     * A Likes row at the top of Settings and activity, the screen your profile's menu opens, that opens
+     * the Likes screen Your activity does ({@link app.hushgram.extension.instagram.misc.LikesShortcut},
+     * #1030). Read each time that screen opens, so it takes no restart. Off to start.
+     */
+    public static final BooleanSetting LIKES_SHORTCUT = new BooleanSetting("hushgram_likes_shortcut", FALSE);
+
+    /**
      * Instagram stops waking itself with an alarm every minute or two to note that it is still running
      * ({@link app.hushgram.extension.instagram.misc.Heartbeat}). Read each time the next alarm would be set.
      * Off to start.

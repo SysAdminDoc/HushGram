@@ -27,6 +27,11 @@ import app.morphe.patches.shared.compat.AppCompatibilities
  * which takes the Reels tab out of it, and the Search tab's top bar asks before it makes its Saved
  * bookmark. A build where any of them can't be read keeps Instagram's own, with a warning in the patch
  * log, and the bookmark still works. In the default selection with its switches off.
+ *
+ * Likes in the profile menu (#1030, LikesShortcut and LikesOpener) changes no Instagram code either: the
+ * patch reads the launch Instagram's link handler makes for a Bloks link and writes it into the
+ * extension's stub, which the Likes row on Settings and activity calls with the Likes screen's app id.
+ * A build whose handler has moved keeps the stub's false and the switch isn't offered.
  */
 @Suppress("unused")
 val savedOnProfilePatch = bytecodePatch(
@@ -34,7 +39,8 @@ val savedOnProfilePatch = bytecodePatch(
     description = "Adds a bookmark to the tabs on your own profile, beside posts, reels and tagged, that opens " +
         "Saved on All, a handle to drag through Saved and your collections, and switches that hide the + " +
         "for a new collection, Saved's Reels tab and the Saved bookmark on the Search tab. The same handle " +
-        "can run down Home and your chats. All start off. Turn them on in HushGram settings > Profiles, " +
+        "can run down Home and your chats, and a Likes row can sit at the top of the screen your profile's " +
+        "three lines open. All start off. Turn them on in HushGram settings > Profiles, " +
         "Feed and Messages. The bookmarks need an Instagram restart.",
 ) {
     category("Profiles")
@@ -47,11 +53,17 @@ val savedOnProfilePatch = bytecodePatch(
         requireStatusMethod("savedNewCollection")
         requireStatusMethod("savedReelsTab")
         requireStatusMethod("exploreSaved")
+        requireStatusMethod("likesShortcut")
+        val likes = findLikesOpenerOrSkip()
         val hooked = hookSavedHome()
         if (hooked.opensOnAll) enableStatus("savedOnAll")
         if (hooked.newCollectionScreens > 0) enableStatus("savedNewCollection")
         if (hooked.reelsTab) enableStatus("savedReelsTab")
         if (hooked.exploreSaved) enableStatus("exploreSaved")
+        if (likes != null) {
+            writeLikesOpener(likes)
+            enableStatus("likesShortcut")
+        }
         enableStatus("savedOnProfile")
     }
 }

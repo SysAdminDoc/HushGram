@@ -3867,3 +3867,11 @@ Unlock HushGram settings	Desbloquear as configurações do HushGram
 Scrub through stories	Percorrer os stories deslizando
 # context: Stories settings: help text for Scrub through stories (#1000). Highlights are the profile's saved story collections; use the same word as Hide highlight rings
 Lets you slide along the bottom of someone's stories to move between them, the way highlights already work. It shows from the next story you open.	Permite deslizar pela parte de baixo dos stories de alguém para passar de um para outro, como já acontece nos destaques. Aparece a partir do próximo story que você abrir.
+# context: Profiles settings: title of the switch that adds a Likes row to the top of Settings and activity, the screen the three lines on your own profile open (#1030). Likes is Instagram's own page in Your activity; use the name Instagram shows for it in this language
+Likes in the profile menu	Curtidas no menu do perfil
+# context: Profiles settings: help text for Likes in the profile menu (#1030). The three lines are the menu button at the top of your own profile; Likes and Your activity are Instagram's own pages, use the names Instagram shows for them in this language
+Adds Likes to the top of the screen the three lines on your profile open. It opens the posts and reels you liked, the same screen Your activity shows.	Adiciona Curtidas no topo da tela que as três linhas do seu perfil abrem. Abre os posts e reels que você curtiu, a mesma tela que Sua atividade mostra.
+# context: Label of the row HushGram adds to the top of Settings and activity that opens Instagram's Likes page from Your activity (#1030); use the name Instagram shows for that page in this language
+Likes	Curtidas
+# context: Toast when the Likes row couldn't open Instagram's Likes page (#1030); keep it short, two lines of 28 characters at most
+Couldn't open Likes.	Não foi possível abrir Curtidas.
