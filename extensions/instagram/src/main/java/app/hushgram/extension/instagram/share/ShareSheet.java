@@ -11,6 +11,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 
+import androidx.annotation.Nullable;
+
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
@@ -143,6 +145,7 @@ public final class ShareSheet {
             PeopleUntilSearch keeper = new PeopleUntilSearch(list, field);
             field.addTextChangedListener(keeper);
             list.addOnLayoutChangeListener(keeper);
+            if (keeper.body != null) keeper.body.addOnLayoutChangeListener(keeper);
             keeper.settle();
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.SHARE_SHEET, "people", failure);
@@ -164,21 +167,40 @@ public final class ShareSheet {
     /**
      * Hides the list while the field is empty and shows it again once there's text. The sheet shows
      * the list itself as it loads, so the list also goes again each time it's laid out with the field
-     * empty. A list the sheet hid on its own is never shown by this.
+     * empty. A list the sheet hid on its own is never shown by this. With Keep people after a search
+     * on (#1074), the first search on this sheet shows the list for good: Instagram clears the field
+     * when you tick someone, and hiding the list then took the person you'd just ticked with it.
+     *
+     * <p>The list fills a frame the sheet stretches from the search bar down to the buttons pinned to
+     * its bottom (Copy link and the rest, and Send once someone's ticked), and the frame keeps that
+     * room with the list gone, which left an empty band above the buttons (#1074). So while this has
+     * the list hidden and the frame shows nothing else (the sheet's loading shimmer, its no-one-found
+     * note), the buttons are drawn up to where the frame starts, again at each layout of the sheet's
+     * body, and put back once the list shows. Taps follow them there.
      */
     private static final class PeopleUntilSearch implements TextWatcher, View.OnLayoutChangeListener {
         private final View list;
         private final EditText field;
+        /** The frame holding the list, and the sheet's body holding the frame and the buttons, or null. */
+        @Nullable private final ViewGroup frame;
+        @Nullable final ViewGroup body;
         private boolean hid;
+        private boolean searched;
+        /** The buttons this drew up, or null while it has none up. */
+        @Nullable private View lifted;
 
         PeopleUntilSearch(View list, EditText field) {
             this.list = list;
             this.field = field;
+            frame = list.getParent() instanceof ViewGroup ? (ViewGroup) list.getParent() : null;
+            body = frame != null && frame.getParent() instanceof ViewGroup ? (ViewGroup) frame.getParent() : null;
         }
 
         void settle() {
-            boolean hide = Settings.HIDE_SHARE_SHEET_PEOPLE.get() && !Settings.HIDE_SHARE_SHEET_SEARCH.get()
-                    && TextUtils.getTrimmedLength(field.getText()) == 0;
+            boolean empty = TextUtils.getTrimmedLength(field.getText()) == 0;
+            searched |= !empty;
+            boolean hide = Settings.HIDE_SHARE_SHEET_PEOPLE.get() && !Settings.HIDE_SHARE_SHEET_SEARCH.get() && empty
+                    && !(searched && Settings.SHARE_SHEET_PEOPLE_AFTER_SEARCH.get());
             if (hide && list.getVisibility() == View.VISIBLE) {
                 list.setVisibility(View.GONE);
                 hid = true;
@@ -187,6 +209,40 @@ public final class ShareSheet {
                 hid = false;
                 if (list.getVisibility() == View.GONE) list.setVisibility(View.VISIBLE);
             }
+            lift();
+        }
+
+        /** Draws the buttons up into the hidden list's room, or puts them back, as {@link PeopleUntilSearch} says. */
+        private void lift() {
+            View buttons = hid && frame != null && body != null && showsNothing(frame) ? buttons(frame, body) : null;
+            if (lifted != null && lifted != buttons) {
+                lifted.setTranslationY(0);
+                lifted = null;
+            }
+            if (buttons == null) return;
+            float up = -Math.max(0, buttons.getTop() - frame.getTop());
+            if (buttons.getTranslationY() != up) buttons.setTranslationY(up);
+            lifted = up == 0 ? null : buttons;
+        }
+
+        /** Whether nothing in [frame] shows: the list is hidden and no other child of the sheet's is visible. */
+        private static boolean showsNothing(ViewGroup frame) {
+            for (int i = 0; i < frame.getChildCount(); i++) {
+                if (frame.getChildAt(i).getVisibility() == View.VISIBLE) return false;
+            }
+            return true;
+        }
+
+        /** The visible view of [body] nearest under [frame], the row of buttons the frame reaches down to, or null. */
+        @Nullable
+        private static View buttons(ViewGroup frame, ViewGroup body) {
+            View nearest = null;
+            for (int i = 0; i < body.getChildCount(); i++) {
+                View child = body.getChildAt(i);
+                if (child == frame || child.getVisibility() != View.VISIBLE || child.getTop() < frame.getBottom()) continue;
+                if (nearest == null || child.getTop() < nearest.getTop()) nearest = child;
+            }
+            return nearest;
         }
 
         @Override
@@ -211,6 +267,7 @@ public final class ShareSheet {
                                    int oldLeft, int oldTop, int oldRight, int oldBottom) {
             try {
                 if (list.getVisibility() == View.VISIBLE) settle();
+                else lift();
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.SHARE_SHEET, "people", failure);
             }

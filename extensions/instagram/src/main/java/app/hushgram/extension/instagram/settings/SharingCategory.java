@@ -36,6 +36,9 @@ final class SharingCategory {
                 sharing.addPreference(toggle(context, Settings.HIDE_SHARE_SHEET_PEOPLE, L10n.t("Hide people until you search"),
                         L10n.t("The people on the share sheet stay hidden until you type in its search bar, so a tap "
                                 + "meant for Copy link can't land on someone.")));
+                sharing.addPreference(toggle(context, Settings.SHARE_SHEET_PEOPLE_AFTER_SEARCH, L10n.t("Keep people after a search"),
+                        L10n.t("Once you search on a share sheet, its people stay until you close it, so the ones you "
+                                + "ticked don't vanish when the search clears.")));
                 sharing.addPreference(toggle(context, Settings.QUICK_SEND, L10n.t("Turn on Hold Share to send"),
                         L10n.t("Holding a post's Share button opens a row of people to send it to, on accounts "
                                 + "Instagram hasn't given it to yet. Experimental.")));

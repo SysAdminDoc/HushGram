@@ -2575,6 +2575,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hide_share_sheet_people", FALSE);
 
     /**
+     * Under {@link #HIDE_SHARE_SHEET_PEOPLE} (#1074): once you've searched on a share sheet, its people
+     * stay for the rest of that sheet, so the ones you ticked don't vanish when Instagram clears the
+     * search. Off to start.
+     */
+    public static final BooleanSetting SHARE_SHEET_PEOPLE_AFTER_SEARCH =
+            new BooleanSetting("hushgram_share_sheet_people_after_search", FALSE, parent(HIDE_SHARE_SHEET_PEOPLE));
+
+    /**
      * The buttons the share sheet leaves out of its row of round buttons under the people, by the
      * name the sheet gives each, comma separated ({@link app.hushgram.extension.instagram.share.ShareSheetActions},
      * #252). Empty hides none, so every button shows to start.

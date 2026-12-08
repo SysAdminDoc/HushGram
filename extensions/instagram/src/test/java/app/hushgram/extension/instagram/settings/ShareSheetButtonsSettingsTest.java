@@ -50,6 +50,32 @@ public class ShareSheetButtonsSettingsTest {
         HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
 
+    /** Keep people after a search sits right under Hide people until you search, off and greyed while that's off (#1074). */
+    @Test public void keepPeopleSitsUnderItsParent() throws Exception {
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
+        RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.SHARE_SHEET);
+        controller = Robolectric.buildActivity(Activity.class).setup();
+        HushgramPreferenceFragment page = new HushgramPreferenceFragment();
+        controller.get().getFragmentManager().beginTransaction().add(android.R.id.content, page).commitNow();
+        Utils.awaitBackgroundTasksForTests();
+
+        Preference child = page.getPreferenceScreen().findPreference(Settings.SHARE_SHEET_PEOPLE_AFTER_SEARCH.key);
+        android.preference.PreferenceGroup sharing = child.getParent();
+        assertEquals("Sharing", sharing.getTitle().toString());
+        assertEquals(Settings.HIDE_SHARE_SHEET_GROUP.key, sharing.getPreference(0).getKey());
+        assertEquals(Settings.HIDDEN_SHARE_SHEET_BUTTONS.key, sharing.getPreference(1).getKey());
+        assertEquals(Settings.HIDE_SHARE_SHEET_SEARCH.key, sharing.getPreference(2).getKey());
+        assertEquals(Settings.HIDE_SHARE_SHEET_PEOPLE.key, sharing.getPreference(3).getKey());
+        assertEquals(Settings.SHARE_SHEET_PEOPLE_AFTER_SEARCH.key, sharing.getPreference(4).getKey());
+        assertEquals(Settings.QUICK_SEND.key, sharing.getPreference(5).getKey());
+        assertEquals("Keep people after a search", child.getTitle().toString());
+        assertFalse(((android.preference.TwoStatePreference) child).isChecked());
+        assertFalse("greyed while its parent is off", child.isEnabled());
+        assertTrue(PatchFamily.SHARE_SHEET.switches.contains(Settings.SHARE_SHEET_PEOPLE_AFTER_SEARCH));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SHARE_SHEET_PEOPLE_AFTER_SEARCH.key));
+    }
+
     @Test public void everyButtonShowsToStart() {
         assertEquals("", Settings.HIDDEN_SHARE_SHEET_BUTTONS.get());
         assertTrue(PatchFamily.SHARE_SHEET.choices().contains(Settings.HIDDEN_SHARE_SHEET_BUTTONS));

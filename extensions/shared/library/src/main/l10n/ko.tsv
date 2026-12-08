@@ -3900,3 +3900,7 @@ Every setting is already at its default.	모든 설정이 이미 기본값입니
 All settings are back to their defaults.	모든 설정을 기본값으로 되돌렸습니다.
 # context: Sentence added to the import receipt when a settings file left settings out and they went back to their defaults (#1091); %1$d is how many
 Put %1$d settings the file doesn't name back to their defaults.	파일에 없는 설정 %1$d개를 기본값으로 되돌렸습니다.
+# context: Sharing > title of the switch under Hide people until you search that keeps the share sheet's people showing once you've searched on that sheet (#1074)
+Keep people after a search	검색 후 사람 계속 표시
+# context: Sharing > summary of Keep people after a search (#1074); Instagram clears the share sheet's search bar when you tick someone, which used to hide the people again
+Once you search on a share sheet, its people stay until you close it, so the ones you ticked don't vanish when the search clears.	공유 시트에서 한 번 검색하면 시트를 닫을 때까지 사람들이 계속 보여서, 검색어가 지워져도 체크한 사람이 사라지지 않습니다.

@@ -3901,3 +3901,7 @@ Every setting is already at its default.	Todas as configurações já estão nos
 All settings are back to their defaults.	Todas as configurações voltaram aos padrões.
 # context: Sentence added to the import receipt when a settings file left settings out and they went back to their defaults (#1091); %1$d is how many
 Put %1$d settings the file doesn't name back to their defaults.	%1$d configurações que o arquivo não cita voltaram aos padrões.
+# context: Sharing > title of the switch under Hide people until you search that keeps the share sheet's people showing once you've searched on that sheet (#1074)
+Keep people after a search	Manter pessoas após uma pesquisa
+# context: Sharing > summary of Keep people after a search (#1074); Instagram clears the share sheet's search bar when you tick someone, which used to hide the people again
+Once you search on a share sheet, its people stay until you close it, so the ones you ticked don't vanish when the search clears.	Depois que você pesquisa no menu de compartilhamento, as pessoas ficam até você fechá-lo, assim quem você marcou não some quando a pesquisa é limpa.

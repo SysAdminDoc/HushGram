@@ -9,6 +9,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewStub;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -40,6 +41,61 @@ public class ShareSheetTest {
         Settings.HIDE_SHARE_SHEET_GROUP.resetToDefault();
         Settings.HIDE_SHARE_SHEET_SEARCH.resetToDefault();
         Settings.HIDE_SHARE_SHEET_PEOPLE.resetToDefault();
+        Settings.SHARE_SHEET_PEOPLE_AFTER_SEARCH.resetToDefault();
+    }
+
+    /**
+     * Keep people after a search starts off, so clearing the bar hides the people again (#1074). On,
+     * the first search shows them for the rest of the sheet: Instagram clears the bar when you tick
+     * someone, and the people (the one you ticked with them) stay.
+     */
+    @Test
+    public void keepPeopleAfterASearchLeavesThemOnceYouSearched() {
+        assertFalse(Settings.SHARE_SHEET_PEOPLE_AFTER_SEARCH.defaultValue);
+        Settings.HIDE_SHARE_SHEET_PEOPLE.save(true);
+        Settings.SHARE_SHEET_PEOPLE_AFTER_SEARCH.save(true);
+        View list = new View(RuntimeEnvironment.getApplication());
+        EditText field = new EditText(RuntimeEnvironment.getApplication());
+        ShareSheet.people(list, bar(field));
+        assertEquals("hidden until a search, as before", View.GONE, list.getVisibility());
+
+        field.setText("a");
+        assertEquals(View.VISIBLE, list.getVisibility());
+        field.setText("");
+        assertEquals("the search cleared, the people stay", View.VISIBLE, list.getVisibility());
+        list.layout(0, 0, 688, 900);
+        assertEquals("and stay when the sheet lays them out again", View.VISIBLE, list.getVisibility());
+
+        // Another sheet starts hidden again.
+        View next = new View(RuntimeEnvironment.getApplication());
+        ShareSheet.people(next, bar(new EditText(RuntimeEnvironment.getApplication())));
+        assertEquals(View.GONE, next.getVisibility());
+    }
+
+    /** With it off, a cleared search hides the people again, as Hide people until you search always did (#1074). */
+    @Test
+    public void withKeepPeopleOffAClearedSearchHidesThemAgain() {
+        Settings.HIDE_SHARE_SHEET_PEOPLE.save(true);
+        View list = new View(RuntimeEnvironment.getApplication());
+        EditText field = new EditText(RuntimeEnvironment.getApplication());
+        ShareSheet.people(list, bar(field));
+        field.setText("a");
+        assertEquals(View.VISIBLE, list.getVisibility());
+        field.setText("");
+        assertEquals(View.GONE, list.getVisibility());
+    }
+
+    /** Under a parent that's off it does nothing: the people show from the start (#1074). */
+    @Test
+    public void keepPeopleDoesNothingWithItsParentOff() {
+        Settings.SHARE_SHEET_PEOPLE_AFTER_SEARCH.save(true);
+        View list = new View(RuntimeEnvironment.getApplication());
+        EditText field = new EditText(RuntimeEnvironment.getApplication());
+        ShareSheet.people(list, bar(field));
+        assertEquals(View.VISIBLE, list.getVisibility());
+        field.setText("a");
+        field.setText("");
+        assertEquals(View.VISIBLE, list.getVisibility());
     }
 
     /** Hide people until you search starts off, and with it off the people stay (#899). */
@@ -117,6 +173,99 @@ public class ShareSheetTest {
         ShareSheet.people(list, null);
         assertEquals(View.VISIBLE, list.getVisibility());
         ShareSheet.people(null, bar(new EditText(RuntimeEnvironment.getApplication())));
+    }
+
+    /**
+     * Instagram's sheet stretches the people's frame from the search bar down to the buttons pinned to
+     * its bottom (Copy link and the rest), and keeps that room with the people gone, which left an
+     * empty band above the buttons (#1074). While the people are hidden the buttons move up to where
+     * the frame starts, follow it when the sheet lays out again, and go back while a search shows them.
+     */
+    @Test
+    public void theButtonsMoveUpIntoThePeoplesRoom() {
+        Settings.HIDE_SHARE_SHEET_PEOPLE.save(true);
+        Sheet sheet = new Sheet();
+        View list = sheet.frame.getChildAt(0);
+        EditText field = new EditText(RuntimeEnvironment.getApplication());
+        ShareSheet.people(list, bar(field));
+        sheet.lay(200, 1500, 1800);
+        assertEquals(View.GONE, list.getVisibility());
+        assertEquals("the buttons sit where the people's frame starts", -1300f, sheet.buttons.getTranslationY(), 0f);
+
+        field.setText("a");
+        assertEquals(View.VISIBLE, list.getVisibility());
+        assertEquals("back under the people while you search", 0f, sheet.buttons.getTranslationY(), 0f);
+
+        field.setText("");
+        assertEquals(-1300f, sheet.buttons.getTranslationY(), 0f);
+
+        // The keyboard opens and the sheet lays out shorter.
+        sheet.lay(200, 1000, 1300);
+        assertEquals(-800f, sheet.buttons.getTranslationY(), 0f);
+        assertEquals("the people's frame keeps its place", 200, sheet.frame.getTop());
+    }
+
+    /** While the frame shows something of the sheet's own, its loading shimmer or its no-one-found note, the buttons stay (#1074). */
+    @Test
+    public void theButtonsStayWhileThePeoplesFrameShowsSomething() {
+        Settings.HIDE_SHARE_SHEET_PEOPLE.save(true);
+        Sheet sheet = new Sheet();
+        View list = sheet.frame.getChildAt(0);
+        View loading = new View(RuntimeEnvironment.getApplication());
+        sheet.frame.addView(loading);
+        ShareSheet.people(list, bar(new EditText(RuntimeEnvironment.getApplication())));
+        sheet.lay(200, 1500, 1800);
+        assertEquals(View.GONE, list.getVisibility());
+        assertEquals(0f, sheet.buttons.getTranslationY(), 0f);
+
+        // Loaded: the shimmer goes, and the buttons move up at the next layout.
+        loading.setVisibility(View.GONE);
+        sheet.lay(200, 1500, 1801);
+        assertEquals(-1300f, sheet.buttons.getTranslationY(), 0f);
+    }
+
+    /** With Hide people until you search off, the people and the buttons stay where Instagram puts them (#1074). */
+    @Test
+    public void theButtonsStayWithThePeoplesSwitchOff() {
+        Sheet sheet = new Sheet();
+        View list = sheet.frame.getChildAt(0);
+        ShareSheet.people(list, bar(new EditText(RuntimeEnvironment.getApplication())));
+        sheet.lay(200, 1500, 1800);
+        assertEquals(View.VISIBLE, list.getVisibility());
+        assertEquals(0f, sheet.buttons.getTranslationY(), 0f);
+    }
+
+    /**
+     * The share sheet's body as Instagram lays it out: the people's frame, holding the list, stretched
+     * down to the row of buttons pinned to the bottom, and a stub of the sheet's that shows nothing.
+     * {@link #lay} puts them where a phone did; the sheet itself moves nothing.
+     */
+    private static final class Sheet extends ViewGroup {
+        final FrameLayout frame;
+        final LinearLayout buttons;
+
+        Sheet() {
+            super(RuntimeEnvironment.getApplication());
+            frame = new FrameLayout(getContext());
+            frame.addView(new View(getContext()));
+            buttons = new LinearLayout(getContext());
+            addView(frame);
+            addView(new ViewStub(getContext()));
+            addView(buttons);
+        }
+
+        /** The frame from [top] to [split], the buttons from there to [bottom], then the sheet laid out. */
+        void lay(int top, int split, int bottom) {
+            frame.layout(0, top, 1080, split);
+            buttons.layout(0, split, 1080, bottom);
+            forceLayout();
+            measure(MeasureSpec.makeMeasureSpec(1080, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(bottom, MeasureSpec.EXACTLY));
+            layout(0, 0, 1080, bottom);
+        }
+
+        @Override
+        protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        }
     }
 
     /** A search bar like Instagram's, a row holding an icon and the text field. */
