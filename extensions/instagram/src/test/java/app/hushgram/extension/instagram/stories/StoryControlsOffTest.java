@@ -17,6 +17,7 @@ import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -34,6 +35,7 @@ import org.robolectric.annotation.Config;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
+import app.hushgram.extension.shared.ViewWatcher;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.HushgramPause;
@@ -803,6 +805,49 @@ public class StoryControlsOffTest {
         assertEquals(at + ": the bar ends a gap over the name row", gap, top(row) - (top(progress) + progress.getHeight()));
         assertTrue(at + ": the bar stays under the bars", top(progress) >= bars + gap);
         assertEquals("the hidden box stays hidden", View.INVISIBLE, box.getVisibility());
+    }
+
+    /**
+     * #948: a story opened from its ring is first drawn as a copy of its first page, straight on the
+     * activity's content, before the viewer exists. The copy's header goes up off the card in the very
+     * frame it's first laid out in, so nothing jumps when the viewer's own page takes over.
+     */
+    @Test
+    public void aCopyARingOpensWithHasItsHeaderUpFromItsFirstFrame() {
+        Activity activity = controller.get();
+        int openingId = View.generateViewId();
+        StoryButtonsRoom.putIdForTests(activity, StoryReplyBox.OPENING, openingId);
+        viewerView.removeView(page);
+        FrameLayout opening = new FrameLayout(activity);
+        opening.setId(openingId);
+        FrameLayout.LayoutParams placed = new FrameLayout.LayoutParams(720, 1300, Gravity.TOP);
+        placed.topMargin = 200;
+        opening.addView(page, placed);
+        FrameLayout copy = new FrameLayout(activity);
+        copy.addView(opening, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT));
+        ViewGroup content = activity.findViewById(android.R.id.content);
+        content.addView(copy, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT));
+        idle();
+        StoryButtonsRoom.barsForTests(top(page) - 141, 0);
+        StoryButtonsRoom.watch(activity);
+        assertTrue("an activity resumed with a switch on looks for copies",
+                ViewWatcher.joined(activity, StoryButtonsRoom.OPENINGS));
+        assertFalse("the frame goes on", StoryButtonsRoom.OPENINGS.preDraw(activity, true));
+        assertEquals("the copy's header is up in the frame it's first laid out in", -141f, header.getTranslationY(), 0f);
+        assertEquals("with the name on top", -4f, row.getTranslationY(), 0f);
+        assertEquals(120f, progress.getTranslationY(), 0f);
+        assertEquals(1, StoryButtonsRoom.openingsForTests());
+        StoryButtonsRoom.OPENINGS.preDraw(activity, true);
+        assertEquals("a copy already kept isn't taken again", 1, StoryButtonsRoom.openingsForTests());
+        frame();
+        assertEquals("its own keeper keeps it there", -141f, header.getTranslationY(), 0f);
+        Settings.STORY_CONTROLS_OFF_STORY.save(false);
+        frame();
+        assertEquals("the switch going off puts it back", 0f, header.getTranslationY(), 0f);
+        assertFalse(StoryButtonsRoom.OPENINGS.preDraw(activity, true));
+        assertFalse("and it stops looking for copies", ViewWatcher.joined(activity, StoryButtonsRoom.OPENINGS));
     }
 
     @Test

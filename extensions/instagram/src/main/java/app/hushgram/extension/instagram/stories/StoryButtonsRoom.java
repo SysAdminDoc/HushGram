@@ -5,7 +5,9 @@
 package app.hushgram.extension.instagram.stories;
 
 import android.app.Activity;
+import android.app.Application;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.graphics.Canvas;
 import android.graphics.Insets;
 import android.os.Build;
@@ -28,9 +30,11 @@ import java.util.WeakHashMap;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.instagram.settings.SettingsStatus;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.ResourceIdCache;
 import app.hushgram.extension.shared.Utils;
+import app.hushgram.extension.shared.ViewWatcher;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 
 /**
@@ -125,6 +129,10 @@ public final class StoryButtonsRoom {
     @Nullable
     private static Keeper current;
 
+    /** The keeper of each copy a ring opened a story with (#948), by the copy. Main thread only. */
+    private static final Map<View, Keeper> openings = new WeakHashMap<>();
+    private static volatile boolean registered;
+
     /** What tests say the system's bars cover at the window's top and bottom, in pixels, or -1 to read the window. */
     private static int barsTopForTests = -1;
     private static int barsBottomForTests = -1;
@@ -182,8 +190,97 @@ public final class StoryButtonsRoom {
                 view.addOnAttachStateChangeListener(keeper);
             }
             if (view.isAttachedToWindow()) keeper.listen(view);
+            // A switch turned on in HushGram settings, a dialog over the activity, is heard here.
+            Activity activity = activityOf(view.getContext());
+            if (activity != null) watch(activity);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORY_BUTTONS_ROOM, HOOK, failure);
+        }
+    }
+
+    @Nullable
+    private static Activity activityOf(Context context) {
+        for (int depth = 0; context instanceof ContextWrapper && depth < 8; depth++) {
+            if (context instanceof Activity) return (Activity) context;
+            context = ((ContextWrapper) context).getBaseContext();
+        }
+        return null;
+    }
+
+    /** Called as the application starts. Does nothing in a build without the patch. */
+    public static void install(Context context) {
+        try {
+            if (registered || !SettingsStatus.storyButtonsRoom() || !(context instanceof Application)) return;
+            registered = true;
+            ViewWatcher.onResumeAndPause((Application) context, StoryButtonsRoom::watch, StoryButtonsRoom::unwatch);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORY_BUTTONS_ROOM, HOOK + " start", failure);
+        }
+    }
+
+    /** Looks out for the copy a ring opens a story with in [activity] while a switch is on (#948). Called as it resumes. */
+    static void watch(Activity activity) {
+        try {
+            if (switchedOn() && !ViewWatcher.joined(activity, OPENINGS)) ViewWatcher.join(activity, OPENINGS);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORY_BUTTONS_ROOM, HOOK, failure);
+        }
+    }
+
+    static void unwatch(Activity activity) {
+        try {
+            ViewWatcher.leave(activity, OPENINGS);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORY_BUTTONS_ROOM, HOOK, failure);
+        }
+    }
+
+    /**
+     * In each watched activity's frames (#948). A story opened from its ring is first drawn as a copy
+     * of its first page, added straight to the activity's content while the viewer zooms in, before
+     * the viewer exists (#618), so its header sat on the card and its buttons where Instagram put
+     * them until the viewer's own page took over and they jumped. Once the window was laid out, each
+     * new copy gets a keeper of its own, run once right there so that very frame draws it placed.
+     */
+    static final ViewWatcher.Member OPENINGS = new ViewWatcher.Member() {
+        @Override
+        public boolean wanted() {
+            return switchedOn();
+        }
+
+        @Override
+        public boolean preDraw(Activity owner, boolean laidOut) {
+            try {
+                if (!switchedOn()) {
+                    ViewWatcher.leave(owner, this);
+                    return false;
+                }
+                if (laidOut) keepOpenings(owner.findViewById(android.R.id.content));
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.STORY_BUTTONS_ROOM, HOOK, failure);
+            }
+            return false;
+        }
+    };
+
+    /** Starts a keeper on each child of [content] that is a story's copy, and places it at once. */
+    static void keepOpenings(@Nullable View content) {
+        if (!(content instanceof ViewGroup)) return;
+        ViewGroup group = (ViewGroup) content;
+        // Hide the reply box on stories reports a build without it.
+        int reel = id(content, StoryReplyBox.OPENING);
+        if (reel == 0) return;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (openings.containsKey(child)
+                    || !StoryReplyBox.reaches(child, reel, StoryReplyBox.OPENING_DEPTH, new int[] {StoryReplyBox.OPENING_LOOK})) {
+                continue;
+            }
+            Keeper keeper = new Keeper(null, child);
+            openings.put(child, keeper);
+            child.addOnAttachStateChangeListener(keeper);
+            if (child.isAttachedToWindow()) keeper.listen(child);
+            keeper.onPreDraw();
         }
     }
 
@@ -1210,6 +1307,10 @@ public final class StoryButtonsRoom {
             View view = keeper.root.get();
             if (view != null) view.removeOnAttachStateChangeListener(keeper);
         }
+        for (Keeper opening : new ArrayList<>(openings.values())) {
+            if (opening != null) opening.stop();
+        }
+        openings.clear();
         IDS.clear();
         reader = PATCHED;
         logged = false;
@@ -1247,5 +1348,9 @@ public final class StoryButtonsRoom {
 
     static boolean keptForTests() {
         return current != null;
+    }
+
+    static int openingsForTests() {
+        return openings.size();
     }
 }

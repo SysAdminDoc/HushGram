@@ -259,7 +259,7 @@ public final class StoryReplyBox {
     }
 
     /** Whether a view of [id] is [view] or at most [depth] levels under it, within [look] views. */
-    private static boolean reaches(View view, int id, int depth, int[] look) {
+    static boolean reaches(View view, int id, int depth, int[] look) {
         if (look[0]-- <= 0) return false;
         if (view.getId() == id) return true;
         if (depth == 0 || !(view instanceof ViewGroup)) return false;
