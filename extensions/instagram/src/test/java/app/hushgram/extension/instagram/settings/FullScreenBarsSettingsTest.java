@@ -412,4 +412,51 @@ public class FullScreenBarsSettingsTest {
         assertFalse(Settings.SEE_THROUGH_STATUS_BAR_REELS.get());
         assertTrue(Settings.SEE_THROUGH_STATUS_BAR_REELS.savedValue());
     }
+
+    /**
+     * #1092: Space above the tab bar is a slider right under See-through status bar on Reels, 0 to 60 dp in 2 dp
+     * notches. It starts at 0, where Instagram puts a reel, needs no switch and no restart, goes in a backup, has a
+     * picture, and is gone without the patch.
+     */
+    @Test public void spaceAboveTheTabBarIsASliderUnderSeeThroughOnReels() throws Exception {
+        try {
+            open(EnumSet.of(PatchFamily.FULL_SCREEN_BARS));
+            android.preference.Preference through = page.getPreferenceScreen().findPreference(Settings.SEE_THROUGH_STATUS_BAR_REELS.key);
+            android.preference.Preference found = page.getPreferenceScreen().findPreference(Settings.REEL_TAB_BAR_GAP.key);
+            assertTrue(String.valueOf(found), found instanceof HushgramPreferenceFragment.SliderRow);
+            HushgramPreferenceFragment.SliderRow row = (HushgramPreferenceFragment.SliderRow) found;
+            PreferenceGroup group = (PreferenceGroup) through.getParent();
+            assertSame(group, row.getParent());
+            assertEquals("Reels", group.getTitle().toString());
+            int at = -1;
+            for (int i = 0; i < group.getPreferenceCount(); i++) {
+                if (group.getPreference(i) == through) at = i;
+            }
+            assertSame("right under See-through status bar on Reels", row, group.getPreference(at + 1));
+            assertEquals("Space above the tab bar", row.getTitle().toString());
+            assertEquals("0 dp (standard)", String.valueOf(row.getSummary()));
+            android.view.View view = row.getView(null, (android.view.ViewGroup) controller.get().findViewById(android.R.id.content));
+            android.widget.SeekBar slider = (android.widget.SeekBar) view.findViewWithTag("hushgram_slider");
+            assertNotNull("the row carries its slider", slider);
+            assertEquals("0 to 60 dp in 2 dp notches", 30, slider.getMax());
+            assertEquals(0, slider.getProgress());
+            row.choose(38);
+            org.robolectric.shadows.ShadowLooper.idleMainLooper();
+            assertEquals(38, (int) Settings.REEL_TAB_BAR_GAP.savedValue());
+            assertEquals("38 dp", String.valueOf(row.getSummary()));
+            assertEquals(Integer.valueOf(0), Settings.REEL_TAB_BAR_GAP.defaultValue);
+            assertTrue("needs no switch", Settings.REEL_TAB_BAR_GAP.isAvailable());
+            assertFalse("read as the screen is drawn, so no restart", Settings.REEL_TAB_BAR_GAP.rebootApp);
+            assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REEL_TAB_BAR_GAP.key));
+            assertTrue("a picture of the space", SettingPictures.has(Settings.REEL_TAB_BAR_GAP.key));
+            controller.close();
+            controller = null;
+
+            open(EnumSet.of(PatchFamily.FEED_HEADER_LINE));
+            assertNull(page.getPreferenceScreen().findPreference(Settings.REEL_TAB_BAR_GAP.key));
+            assertFalse(ConfigurationBackup.eligible().containsKey(Settings.REEL_TAB_BAR_GAP.key));
+        } finally {
+            Settings.REEL_TAB_BAR_GAP.resetToDefault();
+        }
+    }
 }

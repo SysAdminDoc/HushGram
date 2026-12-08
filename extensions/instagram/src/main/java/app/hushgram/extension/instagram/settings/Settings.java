@@ -2733,6 +2733,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_see_through_status_bar_reels", FALSE);
 
     /**
+     * Space above the tab bar (#1092): how many dp a reel and its name, caption, buttons and seek bar keep above the
+     * tab bar, from a slider ({@link app.hushgram.extension.instagram.misc.ReelGap}). 0, the start, is where
+     * Instagram puts them. Read as the screen is drawn, so no restart.
+     */
+    public static final IntegerSetting REEL_TAB_BAR_GAP =
+            new IntegerSetting("hushgram_reel_tab_bar_gap", 0, false).withRange(0, 60);
+
+    /**
      * Stories over the whole screen (#436): on a screen taller than 9:16 a story shows behind the
      * reply bar, the way it does on a shorter phone, instead of as a rounded card above it. It's laid
      * out that way as the story opens, and a reel shared to a story keeps its whole 9:16 frame across

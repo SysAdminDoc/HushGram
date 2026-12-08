@@ -159,6 +159,8 @@ public final class Sketches {
         // Reels: how a reel fits the screen.
         toggle("hushgram_fill_reel_screen", ReelSketches::fillTheScreen);
         toggle("hushgram_fit_reel_screen", ReelSketches::showWholeReel);
+        choice("hushgram_reel_tab_bar_gap", ReelSketches::spaceAboveTabBar,
+                () -> L10n.f("%1$d dp", 0), () -> L10n.f("%1$d dp", 60));
         // Reels: the seek bar's looks and the comment bar.
         toggle("hushgram_reel_seek_line_up", ReelSketches::lineUpSeekBar);
         toggle("hushgram_reel_seek_thumb", Sketches::roundSeekHandle);

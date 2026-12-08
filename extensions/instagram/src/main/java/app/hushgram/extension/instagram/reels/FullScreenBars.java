@@ -32,6 +32,7 @@ import java.util.WeakHashMap;
 import app.hushgram.extension.instagram.misc.BottomSpace;
 import app.hushgram.extension.instagram.misc.GlassTabBar;
 import app.hushgram.extension.instagram.misc.HomeTopReport;
+import app.hushgram.extension.instagram.misc.ReelGap;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.instagram.settings.SettingsStatus;
@@ -1103,6 +1104,8 @@ public final class FullScreenBars {
         private final ReelsBarCutout cutout = new ReelsBarCutout();
         /** Sheet content Instagram sized past the window's foot, padded back up while bars are hidden (#626). */
         private final SheetsOnScreen sheets = new SheetsOnScreen();
+        /** The space the Reels viewers keep above the tab bar, Space above the tab bar (#1092). */
+        private final ReelGap gap = new ReelGap();
         /** Whether this window's screens run up behind the status bar, which still shows (#919). */
         private boolean seeThrough;
         /** The top bars lowered below the clock while they do. */
@@ -1181,6 +1184,7 @@ public final class FullScreenBars {
         @Override public boolean onPreDraw() {
             if (stopped) return true;
             watchKeyboard();
+            followGap();
             if (queued) return true;
             // Both switches off and nothing hidden: nothing to look for, and no look left waiting
             // after the frame. A switch turned on is seen at the next frame.
@@ -1194,6 +1198,15 @@ public final class FullScreenBars {
                 handler.postDelayed(check, CHECK_MS - since);
             }
             return true;
+        }
+
+        /**
+         * Each frame: the space a reel keeps above the tab bar (#1092), which works with both switches off and looks
+         * at the views at most every {@link ReelGap#LOOK_MS} itself.
+         */
+        private void followGap() {
+            Activity found = activity.get();
+            if (found != null) gap.follow(found.getWindow().getDecorView());
         }
 
         /** Each frame: the keyboard coming or going while this window has the navigation bar hidden. */

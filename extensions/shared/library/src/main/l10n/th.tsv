@@ -3906,3 +3906,5 @@ Once you search on a share sheet, its people stay until you close it, so the one
 Settings Meta can see	การตั้งค่าที่ Meta มองเห็นได้
 # context: Home page > summary of Settings Meta can see (#1094); the red ! is the mark on those switches, and each one on the page shows the name of the category it sits in
 Every switch with the red ! in one list, each with the category it's in.	สวิตช์ทุกตัวที่มีเครื่องหมาย ! สีแดงในรายการเดียว พร้อมหมวดหมู่ที่อยู่
+# context: Reels page > title of a slider in dp: how much space a reel and its buttons keep above Instagram's tab bar at the bottom of the screen (#1092)
+Space above the tab bar	ระยะห่างเหนือแถบแท็บ

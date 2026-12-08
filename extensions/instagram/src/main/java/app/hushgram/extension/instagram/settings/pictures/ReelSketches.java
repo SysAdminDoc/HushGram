@@ -251,6 +251,15 @@ final class ReelSketches {
         bars(p);
     }
 
+    /** The reel, its caption and buttons down to the tab bar, then all of them ending higher, a band of space over the bar. */
+    static void spaceAboveTabBar(Phone p, boolean on) {
+        float lift = on ? 9 : 0;
+        p.rect(0, 0, WIDTH, TABS - lift, 0, p.block);
+        chrome(p, BASE - lift);
+        if (on) p.outline(0.7f, TABS - lift + 0.7f, WIDTH - 0.7f, TABS - 0.7f, 0, 1.4f, p.accent);
+        bars(p);
+    }
+
     /** The reel's corners square, then rounded, its buttons and caption kept whole. */
     static void roundedReelCorners(Phone p, boolean on) {
         Sketches.corners(p, 2, STATUS + 1, WIDTH - 2, TABS - 2, on);
