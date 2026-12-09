@@ -13,8 +13,10 @@ import android.content.Context;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -385,7 +387,7 @@ public final class MediaSave {
                         saved++;
                         if (result.lower) lower++;
                         if (result.lower && result.lowStorage) lowStorage++;
-                        DownloadHistory.record(application, key, writer, page.details);
+                        if (!result.lower) DownloadHistory.record(application, key, writer, page.details);
                         PhotoScrub.scrub(application, writer);
                         PostMetadata.tag(application, writer, page.details);
                         PostDate.apply(application, writer, page.details);
@@ -1015,12 +1017,11 @@ public final class MediaSave {
 
     /**
      * What the report adds to a DASH save line whose sound is xHE-AAC ({@code mp4a.40.42}).
-     * {@link DashManifest#bestAudio} takes it only when the manifest offers no AAC-LC or HE-AAC, and
-     * some players can't play it.
+     * The original sound is kept unless the person explicitly asks for compatible files.
      */
     private static String soundNote(DashManifest.Track audio) {
-        return audio != null && audio.codecs.trim().equals("mp4a.40.42")
-            ? ", the sound is xHE-AAC because the manifest offers no AAC-LC or HE-AAC, and some players can't play xHE-AAC"
+        return audio != null && DashManifest.isXheAac(audio.codecs)
+            ? ", the original sound is xHE-AAC, which some players can't play"
             : "";
     }
 
@@ -1251,7 +1252,8 @@ public final class MediaSave {
         DashManifest.Pick usual = choice.usual;
         // When the switch off's pick beats the single file and the kept pick doesn't, the switch is
         // why the single file is saved.
-        Dash leftToFile = compatible && usual != null && beatsFile(usual.video, fallback, choice.fallbackQuality, quality)
+        Dash leftToFile = compatible && usual != null
+            && dashTracksBeforeFile(DashManifest.rankedVideos(picks, allowAv1, quality, false), fallback, quality) > 0
             ? Dash.SINGLE_FILE_FOR_OTHER_APPS : Dash.SINGLE_FILE;
         if (convert && !choice.converts) noConversion(label, tracks, allowAv1, skipHdr);
 
@@ -1299,8 +1301,10 @@ public final class MediaSave {
             + av1Note(skipAv1, picks, picture(video, quality), quality)
             + hdrNote(skipHdr, tracks, picture(video, quality), quality));
 
-        Downloader.Result result = dashJob(application, video, audio, fallback, quality, choice.converts, instead,
-            choice.soundFromFile).run(writer, progress);
+        Downloader.Result result = compatible
+            ? dashJob(application, video, audio, fallback, quality, choice.converts, instead,
+                choice.soundFromFile).run(writer, progress)
+            : saveOriginalDash(application, picks, choice, quality, allowAv1, writer, progress);
         boolean lower = better != null && noticeablyLower(picture(video, quality), better.shortSide());
         return result.ok() && lower ? result.lower() : result;
     }
@@ -1372,9 +1376,8 @@ public final class MediaSave {
         /** Whether [taken]'s picture is converted to H.264 before the join. */
         final boolean converts;
         /**
-         * Whether the picture takes its sound from [fallback], converted ([converts]) or as it is
-         * (#242): the manifest's sound is all xHE-AAC, which apps that take AAC refuse, and the single
-         * file's is the sound a save of it keeps.
+         * Whether a compatibility conversion takes its sound from [fallback] when the manifest
+         * offers no compatible audio.
          */
         final boolean soundFromFile;
 
@@ -1393,7 +1396,7 @@ public final class MediaSave {
          * The choice between [tracks], the manifest's usable tracks, and [renditions], the single
          * files on Meta's servers. With saves other apps can open on and no pair they can, the
          * single file is saved, or with none, the tracks the switch off would take. The manifest's
-         * own pick has to beat the single file, unless it's the pair other apps can open.
+         * ranked pictures compete with the single file, unless it's the pair other apps can open.
          */
         static DashChoice of(List<DashManifest.Track> tracks, List<Rendition> renditions, DownloadQuality quality,
                 boolean compatible, boolean allowAv1) {
@@ -1405,8 +1408,7 @@ public final class MediaSave {
          * it passes is converted to H.264 (#236) when it suits [quality] better than the H.264 pair,
          * or with no such pair, better than the single file. With only xHE-AAC sound, a picture that
          * beats the single file is converted and joined with that file's sound. With both switches
-         * off, that same join keeps the picture as it is and takes the file's sound, with no
-         * transcode, so a default save of such a reel isn't silent in apps that take AAC (#242).
+         * off, the original sound is kept with the original picture.
          */
         static DashChoice of(List<DashManifest.Track> tracks, List<Rendition> renditions, DownloadQuality quality,
                 boolean compatible, boolean allowAv1, Predicate<DashManifest.Track> convertible) {
@@ -1423,17 +1425,11 @@ public final class MediaSave {
             }
             DashManifest.Pick pick = kept != null || fallback != null ? kept : usual;
             boolean keptCompatible = kept != null && compatible;
-            DashManifest.Pick taken = pick != null && (keptCompatible || beatsFile(pick.video, fallback, fallbackQuality, quality))
+            DashManifest.Pick taken = pick != null && (keptCompatible
+                    || (compatible ? beatsFile(pick.video, fallback, fallbackQuality, quality)
+                        : dashTracksBeforeFile(DashManifest.rankedVideos(tracks, allowAv1, quality, false),
+                            fallback, quality) > 0))
                 ? pick : null;
-            // The picture to keep beats the single file, but the manifest's only sound is xHE-AAC,
-            // which apps that take AAC play silent, and a single file is offered. Keep the picture as
-            // it is and take that file's sound, the join the convert path uses but with no transcode
-            // (#242). Only when the two switches are off: with saves other apps can open on, [kept] is
-            // null for such a manifest and the single file is saved whole instead.
-            if (taken != null && fallback != null && taken.audio != null
-                    && DashManifest.bestCompatibleAudio(tracks) == null && DashManifest.hasSound(tracks)) {
-                return new DashChoice(fallback, kept, usual, new DashManifest.Pick(taken.video, null), false, true);
-            }
             return new DashChoice(fallback, kept, usual, taken, false, false);
         }
     }
@@ -1490,7 +1486,7 @@ public final class MediaSave {
     }
 
     /**
-     * Whether [video] suits [quality] better than the single file [fallback] of quality
+     * Whether a compatibility conversion suits [quality] better than the single file [fallback] of quality
      * [fallbackQuality]: at the best quality a larger picture, below it a nearer fit. On a tie the
      * single file wins, one fetch and no join, unless the picture runs smoother than
      * [FILE_FRAME_RATE]: a single file doesn't say its frame rate, and a 60 fps story or reel's
@@ -1509,6 +1505,168 @@ public final class MediaSave {
 
     /** The frame rate a single file is taken to run at, which it never states (#546). */
     static final int FILE_FRAME_RATE = 30;
+
+    /**
+     * Compare an original DASH picture with a progressive file. The latter often states only
+     * dimensions, so an equally sized, fully ranked DASH track must not lose merely because it
+     * needs joining. Keep a known higher bitrate or quality label, and prefer signalled HDR or
+     * higher frame rate. Missing progressive metadata is not evidence that it is better.
+     */
+    static boolean beatsOriginalFile(DashManifest.Track video, Rendition fallback, DownloadQuality quality) {
+        if (fallback == null) return true;
+        int fileQuality = RenditionPicker.qualityOf(fallback);
+        int order = quality.compare(picture(video, quality), fileQuality);
+        if (order != 0) return order < 0;
+        if (quality == DownloadQuality.SMALLEST) {
+            return video.bandwidth > 0 && fallback.bitrate > 0 && video.bandwidth < fallback.bitrate;
+        }
+        if (video.hdr || video.frameRate > FILE_FRAME_RATE) return true;
+        if (quality == DownloadQuality.BEST && video.quality() < fileQuality) return false;
+        if (video.bandwidth > 0 && fallback.bitrate > 0) return video.bandwidth >= fallback.bitrate;
+        return true;
+    }
+
+    /**
+     * The position of the progressive file in the ranked DASH list. Codec preferences can put
+     * a lower-bitrate picture ahead of a higher-bitrate one that beats the progressive file.
+     * Put the file after the last DASH picture that beats it, preserving the DASH ranking.
+     * Use the same rule for the initial choice and retries.
+     */
+    private static int dashTracksBeforeFile(List<DashManifest.Track> ranked, Rendition fallback,
+            DownloadQuality quality) {
+        if (fallback == null) return ranked.size();
+        for (int i = ranked.size() - 1; i >= 0; i--) {
+            if (beatsOriginalFile(ranked.get(i), fallback, quality)) return i + 1;
+        }
+        return 0;
+    }
+
+    /**
+     * Try the selected original picture and sound, then the next eligible candidates in quality
+     * order. A progressive file is tried when it outranks the remaining DASH pictures, rather
+     * than immediately after the first failed join. Bound retries as well as the manifest size:
+     * every unsuccessful join may have fetched two whole files.
+     */
+    private static final int MAX_DASH_ATTEMPTS = 4;
+
+    static Downloader.Result saveOriginalDash(Context application, List<DashManifest.Track> tracks,
+            DashChoice choice, DownloadQuality quality, boolean allowAv1,
+            MediaStoreWriter writer, Downloader.Progress progress) {
+        List<DashManifest.Track> videos = DashManifest.rankedVideos(tracks, allowAv1, quality, false);
+        List<DashManifest.Track> sounds = DashManifest.rankedAudio(tracks, false);
+        Set<String> failedSounds = new HashSet<>();
+        DashManifest.Track best = choice.taken.video;
+        DashManifest.Track bestSound = choice.taken.audio;
+        Rendition fallback = choice.fallback;
+        Downloader.Result last = null;
+        boolean lowStorage = false;
+        boolean triedFile = false;
+        int attempts = 0;
+        int beforeFile = dashTracksBeforeFile(videos, fallback, quality);
+        for (int i = 0; i < videos.size(); i++) {
+            DashManifest.Track video = videos.get(i);
+            if (progress.cancelled()) return Downloader.Result.fail(Downloader.Status.CANCELLED, "cancelled before retry");
+            if (attempts >= MAX_DASH_ATTEMPTS) break;
+            if (fallback != null && !triedFile && i >= beforeFile) {
+                triedFile = true;
+                Downloader.Result single = originalFallback(application, choice, quality, writer, progress, last);
+                if (single.ok()) return single.lower && lowStorage ? single.lowerForStorage() : single;
+                if (!tryAnother(single)) return single;
+                lowStorage |= single.noRoom;
+                last = single;
+            }
+            if (last != null) {
+                info(() -> "retrying the original DASH save with " + video);
+            }
+            Set<String> triedSounds = new HashSet<>();
+            DashManifest.Track sound = nextSound(sounds, failedSounds, triedSounds, null);
+            String soundFrom = null;
+            if (sound == null && bestSound != null) {
+                // Never turn a video with sound into a silent save because its audio URLs failed.
+                if (fallback == null || failedSounds.contains(fallback.url)) break;
+                soundFrom = fallback.url;
+            }
+            boolean triedOtherCodec = false;
+            while (attempts < MAX_DASH_ATTEMPTS) {
+                if (progress.cancelled()) return Downloader.Result.fail(Downloader.Status.CANCELLED, "cancelled before retry");
+                String soundUrl = sound != null ? sound.url : soundFrom;
+                if (soundUrl != null) triedSounds.add(soundUrl);
+                attempts++;
+                Downloader.Result result = DashSave.save(application, video, sound, soundFrom,
+                        false, false, writer, policyFor(application), cap(), progress);
+                if (result.ok()) {
+                    boolean sameSound = bestSound == null || (sound != null
+                            && bestSound.bandwidth == sound.bandwidth && bestSound.codecs.equals(sound.codecs));
+                    return !DashManifest.sameVideoQuality(best, video, quality) || !sameSound
+                            ? lowerSave(result, lowStorage) : result;
+                }
+                if (!tryAnother(result)) return result;
+                lowStorage |= result.noRoom;
+                last = result;
+
+                // A failed audio URL is no reason to give up the best picture. Capacity failures
+                // may still fit beside a smaller picture, so only exclude the URL for other failures.
+                if (result.soundFetchFailed && soundUrl != null) {
+                    if (!result.noRoom && result.status != Downloader.Status.TOO_LARGE) {
+                        failedSounds.add(soundUrl);
+                    }
+                    sound = nextSound(sounds, failedSounds, triedSounds, null);
+                } else if (result.status == Downloader.Status.BUILD_ERROR && sound != null && !triedOtherCodec) {
+                    // A join failure may be a codec problem, rather than a bad address.
+                    triedOtherCodec = true;
+                    sound = nextSound(sounds, failedSounds, triedSounds, sound.codecs);
+                } else {
+                    break;
+                }
+                soundFrom = null;
+                if (sound == null) {
+                    if (fallback == null || failedSounds.contains(fallback.url) || triedSounds.contains(fallback.url)) {
+                        break;
+                    }
+                    soundFrom = fallback.url;
+                }
+                DashManifest.Track nextSound = sound;
+                info(() -> "retrying the original picture with "
+                        + (nextSound == null ? "the progressive file's sound" : nextSound));
+            }
+        }
+        if (fallback != null && !triedFile && !progress.cancelled()) {
+            Downloader.Result single = originalFallback(application, choice, quality, writer, progress, last);
+            return single.ok() && single.lower && lowStorage ? single.lowerForStorage() : single;
+        }
+        return progress.cancelled() ? Downloader.Result.fail(Downloader.Status.CANCELLED, "cancelled before retry")
+                : last != null ? last : Downloader.Result.fail(Downloader.Status.BUILD_ERROR, "nothing to save");
+    }
+
+    /** The next ranked audio URL not already failed or tried with this picture. */
+    private static DashManifest.Track nextSound(List<DashManifest.Track> sounds, Set<String> failed,
+            Set<String> tried, String skipCodec) {
+        for (DashManifest.Track sound : sounds) {
+            if (!failed.contains(sound.url) && !tried.contains(sound.url) && !sound.codecs.equals(skipCodec)) {
+                return sound;
+            }
+        }
+        return null;
+    }
+
+    private static boolean tryAnother(Downloader.Result result) {
+        return result.status != Downloader.Status.CANCELLED
+                && (result.status != Downloader.Status.WRITE_ERROR || result.noRoom || result.cutOff);
+    }
+
+    private static Downloader.Result originalFallback(Context application, DashChoice choice,
+            DownloadQuality quality, MediaStoreWriter writer, Downloader.Progress progress, Downloader.Result failure) {
+        Rendition fallback = choice.fallback;
+        DashManifest.Track best = choice.taken.video;
+        failure(() -> "the DASH save ended with " + failure + ", saving " + describe(fallback)
+                + belowNote(better(Collections.singletonList(best), RenditionPicker.qualityOf(fallback), quality)), null);
+        return saveFile(application, fallback.url, Downloader.Kind.VIDEO, "the DASH save ended with " + failure,
+                Collections.singletonList(best), best, quality, writer, progress);
+    }
+
+    private static Downloader.Result lowerSave(Downloader.Result result, boolean lowStorage) {
+        return lowStorage ? result.lowerForStorage() : result.lower();
+    }
 
     /**
      * The DASH save of [video] and [audio], then the single file [fallback] when that fails. Not
@@ -1663,7 +1821,7 @@ public final class MediaSave {
                 if (result.ok() || cancelled) info(() -> "save finished: " + result);
                 else failure(() -> "save finished: " + result, null);
                 if (result.ok()) {
-                    DownloadHistory.record(application, key, writer, known);
+                    if (!result.lower) DownloadHistory.record(application, key, writer, known);
                     // A photo or a video, after the file is published: take the hidden data out of
                     // a photo, tag it with where it came from, then date it by its post.
                     if (!audio) {

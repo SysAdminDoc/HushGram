@@ -138,10 +138,9 @@ public class SaveQualityTest {
         assertTrue(report, report.contains(DASH_480 + " + audio/mp4 mp4a.40.5"));
         assertTrue(report, report.contains("instead of mp4 (360p), quality setting 480p"));
 
-        // A tie goes to the single file: one fetch, no join.
+        // An equally sized single file with unknown bitrate does not displace a ranked DASH track.
         report = reelSaveAt(DownloadQuality.P720, reel);
-        assertFalse(report, report.contains("DASH manifest"));
-        assertTrue(report, report.contains("saving video mp4 (720p) from 2 candidate(s)"));
+        assertTrue(report, report.contains("from its DASH manifest: video/mp4 avc1.64001f 720x1280 1500kbps 720p"));
         assertTrue(report, report.contains("quality setting 720p"));
 
         // Nothing in the manifest fits 360, and the single 360p file does.

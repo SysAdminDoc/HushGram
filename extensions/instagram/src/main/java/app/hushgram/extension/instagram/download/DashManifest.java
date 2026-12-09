@@ -9,8 +9,10 @@
 package app.hushgram.extension.instagram.download;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -224,112 +226,141 @@ final class DashManifest {
         return tracks;
     }
 
-    /**
-     * The best video track a save can write into an MP4, or {@code null}.
-     *
-     * <p>H.264 and H.265 are always permitted. AV1 is permitted only when [allowAv1] is true: a
-     * story often lists only AV1 tracks, but a device with no AV1 decoder cannot play the file. VP9
-     * in an MP4 is always permitted. {@code MediaMuxer} refuses it, also on Android 17, so
-     * {@link Mp4Join} writes it, and every Android phone decodes VP9. At the same size, the smoother
-     * picture wins when the manifest gives both frame rates, so a 60fps VP9 beats a 30fps H.264 of
-     * one size (#348). After that H.264 is the first choice, because all players can play it, and
-     * VP9 the last, the one format no Android muxer writes.
-     */
+    /** The best supported video track, using the same ranking as retries. */
     static Track bestVideo(List<Track> tracks, boolean allowAv1) {
-        Track best = null;
-
-        for (Track track : tracks) {
-            if (!track.isVideo()) continue;
-
-            int family = videoFamily(track, allowAv1);
-            if (family == 0) continue;
-
-            if (best == null) {
-                best = track;
-                continue;
-            }
-
-            if (track.shortSide() != best.shortSide()) {
-                if (track.shortSide() > best.shortSide()) best = track;
-                continue;
-            }
-
-            if (track.frameRate > 0 && best.frameRate > 0 && track.frameRate != best.frameRate) {
-                if (track.frameRate > best.frameRate) best = track;
-                continue;
-            }
-
-            int bestFamily = videoFamily(best, allowAv1);
-            if (family != bestFamily) {
-                if (family > bestFamily) best = track;
-                continue;
-            }
-
-            if (track.bandwidth > best.bandwidth) best = track;
-        }
-
-        return best;
+        return pickVideo(tracks, allowAv1, DownloadQuality.BEST);
     }
 
     /**
-     * The video track that suits [quality] best, or {@code null}. The best quality is
-     * {@link #bestVideo}, as it always was. Below it, the tracks are held to their labels: the
-     * best one at or under the ceiling, else the nearest above it, and for the smallest file the
-     * lowest. At one quality H.264 still goes first, then the higher bitrate, or the lower one for
-     * the smallest file. A track the phone can't write is never picked, whatever it's labelled.
+     * A ceiling is held to the manifest's labels, while Best uses actual dimensions.
+     * A codec must be supported. Only similarly rated pictures with similar bitrates
+     * are ranked by codec efficiency.
      */
     static Track pickVideo(List<Track> tracks, boolean allowAv1, DownloadQuality quality) {
-        if (quality == null || quality == DownloadQuality.BEST) return bestVideo(tracks, allowAv1);
+        List<Track> ranked = rankedVideos(tracks, allowAv1, quality, false);
+        return ranked.isEmpty() ? null : ranked.get(0);
+    }
 
-        Track best = null;
-
+    /** The candidates in selection order, without repeating a URL on retry. */
+    static List<Track> rankedVideos(List<Track> tracks, boolean allowAv1, DownloadQuality quality,
+            boolean compatible) {
+        DownloadQuality wanted = quality == null ? DownloadQuality.BEST : quality;
+        List<Track> ranked = new ArrayList<>();
         for (Track track : tracks) {
-            if (!track.isVideo()) continue;
-
-            int family = videoFamily(track, allowAv1);
-            if (family == 0) continue;
-
-            if (best == null) {
-                best = track;
-                continue;
-            }
-
-            int order = quality.compare(track.quality(), best.quality());
-            if (order != 0) {
-                if (order < 0) best = track;
-                continue;
-            }
-
-            int bestFamily = videoFamily(best, allowAv1);
-            if (family != bestFamily) {
-                if (family > bestFamily) best = track;
-                continue;
-            }
-
-            boolean smaller = quality == DownloadQuality.SMALLEST;
-            if (smaller ? track.bandwidth < best.bandwidth : track.bandwidth > best.bandwidth) best = track;
+            if (track.isVideo() && supportsVideo(track, allowAv1)
+                    && (!compatible || isCompatibleVideo(track))) ranked.add(track);
         }
-
-        return best;
+        ranked.sort((a, b) -> {
+            int order = comparePicture(a, b, wanted);
+            if (order == 0) order = compareBandwidth(a.bandwidth, b.bandwidth, wanted == DownloadQuality.SMALLEST);
+            return order != 0 ? order : a.url.compareTo(b.url);
+        });
+        if (wanted != DownloadQuality.SMALLEST && !compatible) {
+            preferEfficientCodecs(ranked, wanted);
+        }
+        Set<String> seen = new HashSet<>();
+        ranked.removeIf(track -> !seen.add(track.url));
+        return ranked;
     }
 
     /**
-     * Prefer AAC-LC or HE-AAC sound that gallery players can open, without lowering the video's
-     * resolution. Use another AAC profile only when neither is offered. Stories can list only
-     * xHE-AAC ({@code mp4a.40.42}), so discarding it would lose their sound.
+     * Negative when [a]'s picture is preferred, before comparing bitrates or codecs.
      */
-    static Track bestAudio(List<Track> tracks) {
-        Track compatible = bestCompatibleAudio(tracks);
-        if (compatible != null) return compatible;
-        Track best = null;
+    private static int comparePicture(Track a, Track b, DownloadQuality wanted) {
+        int order = wanted.compare(wanted == DownloadQuality.BEST ? a.shortSide() : a.quality(),
+                wanted == DownloadQuality.BEST ? b.shortSide() : b.quality());
+        if (order != 0) return order;
+        if (wanted == DownloadQuality.SMALLEST) return 0;
 
-        for (Track track : tracks) {
-            if (!track.isAudio()) continue;
-            if (!track.codecs.startsWith("mp4a")) continue;
-            if (best == null || track.bandwidth > best.bandwidth) best = track;
+        order = Integer.compare(b.shortSide(), a.shortSide());
+        if (order != 0) return order;
+        order = Long.compare((long) b.width * b.height, (long) a.width * a.height);
+        if (order != 0) return order;
+        order = Integer.compare(b.frameRate, a.frameRate);
+        if (order != 0) return order;
+        order = Boolean.compare(b.hdr, a.hdr);
+        if (order != 0) return order;
+        return Integer.compare(b.quality(), a.quality());
+    }
+
+    /**
+     * For otherwise equal pictures, treat bitrates within 10% of the highest as close.
+     * Prefer the more efficient codec within that window, without claiming that a bitrate
+     * ratio measures visual quality. Anchor each band to its highest bitrate, not to the
+     * pair being compared: a pairwise tolerance would make sorting non-transitive.
+     * After a band, apply the same rule to the remaining candidates for retries.
+     * Unknown bitrates stay last; Smallest does not use this preference.
+     */
+    private static void preferEfficientCodecs(List<Track> ranked, DownloadQuality quality) {
+        for (int first = 0; first < ranked.size();) {
+            Track highest = ranked.get(first);
+            if (highest.bandwidth <= 0) {
+                first++;
+                continue;
+            }
+            long minimum = highest.bandwidth - highest.bandwidth / 10;
+            int end = first + 1;
+            while (end < ranked.size()
+                    && comparePicture(highest, ranked.get(end), quality) == 0
+                    && ranked.get(end).bandwidth >= minimum) {
+                end++;
+            }
+            ranked.subList(first, end).sort((a, b) -> {
+                int order = Integer.compare(codecPreference(b), codecPreference(a));
+                if (order == 0) order = compareBandwidth(a.bandwidth, b.bandwidth, false);
+                return order != 0 ? order : a.url.compareTo(b.url);
+            });
+            first = end;
         }
+    }
 
-        return best;
+    /** A tie-break for close bitrates, not a fixed codec hierarchy for all tracks. */
+    private static int codecPreference(Track track) {
+        if (track.codecs.startsWith("av01")) return 2;
+        if (track.codecs.startsWith("vp09") || track.codecs.startsWith("hvc1")
+                || track.codecs.startsWith("hev1")) return 1;
+        return 0;
+    }
+
+    /** Whether a retry kept an equally ranked picture, irrespective of its URL. */
+    static boolean sameVideoQuality(Track a, Track b, DownloadQuality quality) {
+        DownloadQuality wanted = quality == null ? DownloadQuality.BEST : quality;
+        return comparePicture(a, b, wanted) == 0
+                && compareBandwidth(a.bandwidth, b.bandwidth, wanted == DownloadQuality.SMALLEST) == 0
+                && (wanted == DownloadQuality.SMALLEST || a.bandwidth <= 0
+                    || codecPreference(a) == codecPreference(b));
+    }
+
+    /** A missing bitrate is unknown, not a zero-byte track. */
+    static int compareBandwidth(long a, long b, boolean smallest) {
+        if ((a > 0) != (b > 0)) return a > 0 ? -1 : 1;
+        return smallest ? Long.compare(a, b) : Long.compare(b, a);
+    }
+
+    /** The highest-bitrate original audio track, without compatibility preferences. */
+    static Track bestAudio(List<Track> tracks) {
+        List<Track> ranked = rankedAudio(tracks, false);
+        return ranked.isEmpty() ? null : ranked.get(0);
+    }
+
+    static boolean isXheAac(String codecs) {
+        return "mp4a.40.42".equals(codecs);
+    }
+
+    static List<Track> rankedAudio(List<Track> tracks, boolean compatible) {
+        List<Track> ranked = new ArrayList<>();
+        for (Track track : tracks) {
+            if (!track.isAudio() || !track.codecs.startsWith("mp4a")) continue;
+            if (!compatible || compatibleAudioRank(track) > 0) ranked.add(track);
+        }
+        ranked.sort((a, b) -> {
+            int order = compatible ? Integer.compare(compatibleAudioRank(b), compatibleAudioRank(a)) : 0;
+            if (order == 0) order = compareBandwidth(a.bandwidth, b.bandwidth, false);
+            return order != 0 ? order : a.url.compareTo(b.url);
+        });
+        Set<String> seen = new HashSet<>();
+        ranked.removeIf(track -> !seen.add(track.url));
+        return ranked;
     }
 
     // ---------------------------------------------------------------- files other apps can open
@@ -471,16 +502,15 @@ final class DashManifest {
     // ---------------------------------------------------------------- internals
 
     /**
-     * A higher number is a better choice: 4 for H.264, 3 for H.265, 2 for AV1, 1 for VP9, 0 for not
-     * used. VP9 counts only in an MP4, the container {@link Mp4Join} copies it from.
+     * Formats the MP4 join can write. VP9 counts only in an MP4, the container
+     * {@link Mp4Join} copies it from.
      */
-    private static int videoFamily(Track track, boolean allowAv1) {
+    private static boolean supportsVideo(Track track, boolean allowAv1) {
         String codecs = track.codecs;
-        if (codecs.startsWith("avc1") || codecs.startsWith("avc3")) return 4;
-        if (codecs.startsWith("hvc1") || codecs.startsWith("hev1")) return 3;
-        if (allowAv1 && codecs.startsWith("av01")) return 2;
-        if (codecs.startsWith("vp09") && track.mime.equals("video/mp4")) return 1;
-        return 0;
+        return codecs.startsWith("avc1") || codecs.startsWith("avc3")
+                || codecs.startsWith("hvc1") || codecs.startsWith("hev1")
+                || (allowAv1 && codecs.startsWith("av01"))
+                || (codecs.startsWith("vp09") && track.mime.equals("video/mp4"));
     }
 
     private static Track track(String setAttributes, boolean setHdr, String attributes, String body) {

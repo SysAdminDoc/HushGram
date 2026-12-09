@@ -120,6 +120,32 @@ public class DownloadHistoryTest {
 
     // ---------------------------------------------------------------- single saves
 
+    @Test public void lowerQualitySavesCanBeRetriedUntilTheRequestedQualitySucceeds() throws Exception {
+        File file = File.createTempFile("history-test", ".mp4", context.getCacheDir());
+        try {
+            Files.write(file.toPath(), body(true));
+            assertNotNull(MediaSave.start(context, true, reel(), (writer, progress) ->
+                    Downloader.publish(file, "video/mp4", writer, progress).lower()));
+            waitForSaves();
+            assertEquals(1, gallery.rows.size());
+            assertEquals(0, DownloadHistory.count(context));
+
+            server.serve("/clip.mp4", "video/mp4", body(true));
+            assertTrue(saveClip());
+            waitForSaves();
+            assertEquals(1, server.hits("/clip.mp4"));
+            assertEquals(2, gallery.rows.size());
+            assertEquals(1, DownloadHistory.count(context));
+
+            assertTrue(saveClip());
+            waitForSaves();
+            assertEquals(ALREADY, ShadowToast.getTextOfLatestToast());
+            assertEquals(1, server.hits("/clip.mp4"));
+        } finally {
+            file.delete();
+        }
+    }
+
     @Test public void aSavedReelIsSkippedUntilItIsAskedForAgainWithinHalfAMinute() throws Exception {
         server.serve("/clip.mp4", "video/mp4", body(true));
 

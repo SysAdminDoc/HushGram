@@ -139,18 +139,18 @@ public class DownloadQualityTest {
         DashManifest.Track vp9At60 = atRate("vp09.00.41.08", 1080, 4_000_000, 60);
         assertSame(vp9At60, DashManifest.bestVideo(Arrays.asList(h264At30, vp9At60), false));
         assertSame(vp9At60, DashManifest.bestVideo(Arrays.asList(vp9At60, h264At30), false));
-        // A bigger picture still wins, and a frame rate only one track states doesn't change the order.
+        // A bigger picture still wins; an unstated rate is not evidence of a smoother picture.
         DashManifest.Track bigger = atRate("avc1.640033", 1440, 9_000_000, 30);
         assertSame(bigger, DashManifest.bestVideo(Arrays.asList(vp9At60, bigger), false));
         DashManifest.Track unstated = atRate("avc1.640028", 1080, 5_000_000, 0);
-        assertSame(unstated, DashManifest.bestVideo(Arrays.asList(vp9At60, unstated), false));
+        assertSame(vp9At60, DashManifest.bestVideo(Arrays.asList(vp9At60, unstated), false));
         // AV1 the phone can't write stays out, however smooth.
         DashManifest.Track av1At60 = atRate("av01.0.08M.08", 1080, 3_000_000, 60);
         assertSame(h264At30, DashManifest.bestVideo(Arrays.asList(h264At30, av1At60), false));
-        // Rates that round alike are one rate, so the family decides.
+        // Rates that round alike are one rate, so the bitrate decides.
         DashManifest.Track h264At2997 = atRate("avc1.640028", 1080, 5_000_000, 30);
         DashManifest.Track vp9At30 = atRate("vp09.00.41.08", 1080, 7_000_000, 30);
-        assertSame(h264At2997, DashManifest.bestVideo(Arrays.asList(vp9At30, h264At2997), false));
+        assertSame(vp9At30, DashManifest.bestVideo(Arrays.asList(vp9At30, h264At2997), false));
     }
 
     @Test
@@ -199,18 +199,18 @@ public class DownloadQualityTest {
     }
 
     /**
-     * At one label, H.264 still beats H.265, and a track the phone can't write is never picked.
-     * Then the higher bitrate, except for the smallest file, which takes the lower.
+     * At one label, the higher bitrate wins without a fixed codec priority. The smallest
+     * setting takes the lower bitrate. Unsupported tracks are never picked.
      */
     @Test
-    public void atOneLabelTheCodecThenTheBitrateDecide() {
+    public void atOneLabelTheBitrateDecides() {
         DashManifest.Track hevc = track("hvc1.1.6.L93.90", 720, 1280, 900_000, 480);
         DashManifest.Track avcHigh = track("avc1.64001f", 720, 1280, 800_000, 480);
         DashManifest.Track avcLow = track("avc1.64001f", 720, 1280, 500_000, 480);
         DashManifest.Track vp9 = track("vp09.00.40.08", 720, 1280, 100_000, 240);
         DashManifest.Track av1 = track("av01.0.05m.08", 720, 1280, 90_000, 240);
         List<DashManifest.Track> tracks = Arrays.asList(hevc, avcHigh, vp9, avcLow, av1);
-        assertSame(avcHigh, DashManifest.pickVideo(tracks, false, DownloadQuality.P480));
+        assertSame(hevc, DashManifest.pickVideo(tracks, false, DownloadQuality.P480));
         assertSame(avcLow, DashManifest.pickVideo(Arrays.asList(hevc, avcHigh, avcLow), false, DownloadQuality.SMALLEST));
         assertSame("the smallest file passed over the VP9 track", vp9,
                 DashManifest.pickVideo(tracks, false, DownloadQuality.SMALLEST));
@@ -221,8 +221,8 @@ public class DownloadQualityTest {
 
     /**
      * A story that comes only in VP9 saves its best VP9 track with its sound: the save writes that
-     * MP4 itself. At one size VP9 comes after every format Android's own muxer writes, so a manifest
-     * that also lists AV1 the phone can write keeps it. With saves other apps can open on, H.264 is
+     * MP4 itself. At one size, bitrate and picture properties decide independently of the muxer.
+     * With saves other apps can open on, H.264 is
      * still the only picture, and a VP9 track outside an MP4 is never picked.
      */
     @Test
@@ -242,11 +242,117 @@ public class DownloadQualityTest {
                 DashManifest.pick(story, true, DownloadQuality.BEST, true));
 
         DashManifest.Track av1 = track("av01.0.08m.08", 1080, 1920, 600_000, 1080);
-        assertSame(av1, DashManifest.bestVideo(Arrays.asList(vp9Best, av1), true));
+        assertSame(vp9Best, DashManifest.bestVideo(Arrays.asList(vp9Best, av1), true));
         assertSame(vp9Best, DashManifest.bestVideo(Arrays.asList(vp9Best, av1), false));
         DashManifest.Track webm = new DashManifest.Track("video/webm", "vp09.00.40.08", 1080, 1920, 711_000,
                 "https://video.xx.fbcdn.net/v/story.webm", 1080);
         assertNull(DashManifest.bestVideo(Collections.singletonList(webm), true));
+    }
+
+    @Test
+    public void hdrAndBitrateAreNotOverruledByAnOlderCodec() {
+        DashManifest.Track sdr = track("avc1.64001f", 720, 1280, 2_000_000, 720);
+        DashManifest.Track hdr = track("av01.0.05m.10", 720, 1280, 1_600_000, 720);
+        DashManifest.Track vp9 = track("vp09.00.31.08", 720, 1280, 3_000_000, 720);
+        assertSame(hdr, DashManifest.bestVideo(Arrays.asList(sdr, hdr, vp9), true));
+        assertSame(vp9, DashManifest.bestVideo(Arrays.asList(sdr, vp9), true));
+        assertSame(sdr, DashManifest.pickCompatibleVideo(Arrays.asList(sdr, hdr, vp9), DownloadQuality.BEST));
+        assertSame(hdr, DashManifest.pickVideo(Arrays.asList(sdr, hdr, vp9), true, DownloadQuality.P720));
+        assertEquals(Arrays.asList(hdr, vp9, sdr),
+                DashManifest.rankedVideos(Arrays.asList(sdr, hdr, vp9, hdr), true, DownloadQuality.BEST, false));
+    }
+
+    @Test
+    public void closeBitratesPreferEfficientCodecs() {
+        DashManifest.Track av1 = track("av01.0.05m.08", 720, 1280, 2_000_000, 720);
+        DashManifest.Track vp9 = track("vp09.00.31.08", 720, 1280, 2_001_000, 720);
+        DashManifest.Track hevc = track("hvc1.1.6.L93", 720, 1280, 2_100_000, 720);
+        DashManifest.Track h264 = track("avc1.64001f", 720, 1280, 2_200_000, 720);
+        List<DashManifest.Track> tracks = Arrays.asList(vp9, h264, av1, hevc);
+        assertEquals(Arrays.asList(av1, hevc, vp9, h264),
+                DashManifest.rankedVideos(tracks, true, DownloadQuality.BEST, false));
+        assertSame(av1, DashManifest.pickVideo(tracks, true, DownloadQuality.P720));
+        assertSame(hevc, DashManifest.bestVideo(tracks, false));
+        assertSame(h264, DashManifest.pickCompatibleVideo(tracks, DownloadQuality.BEST));
+        assertSame(av1, DashManifest.pickVideo(tracks, true, DownloadQuality.SMALLEST));
+        // A more efficient codec isn't a reason to take a bigger file in Smallest.
+        assertSame(vp9, DashManifest.pickVideo(Arrays.asList(
+                track("av01.0.05m.08", 720, 1280, 2_100_000, 720), vp9),
+                true, DownloadQuality.SMALLEST));
+        // The retry must not be recorded as the preferred quality merely because its bitrate rose.
+        assertTrue(!DashManifest.sameVideoQuality(av1, vp9, DownloadQuality.BEST));
+    }
+
+    @Test
+    public void bitrateWindowHasAnInclusiveTenPercentBoundary() {
+        DashManifest.Track vp9 = track("vp09.00.31.08", 720, 1280, 2_000_000, 720);
+        DashManifest.Track onBoundary = track("av01.0.05m.08", 720, 1280, 1_800_000, 720);
+        DashManifest.Track belowBoundary = track("av01.0.05m.08", 720, 1280, 1_799_999, 720);
+        assertSame(onBoundary, DashManifest.bestVideo(Arrays.asList(vp9, onBoundary), true));
+        assertSame(vp9, DashManifest.bestVideo(Arrays.asList(vp9, belowBoundary), true));
+        DashManifest.Track large = track("vp09.00.31.08", 720, 1280, 3_500_000, 720);
+        assertSame(large, DashManifest.bestVideo(Arrays.asList(large, onBoundary), true));
+        // Neither the codec nor the window defeats a known higher bitrate within the same codec.
+        assertSame(onBoundary, DashManifest.bestVideo(Arrays.asList(onBoundary, belowBoundary), true));
+        assertSame(vp9, DashManifest.bestVideo(Arrays.asList(vp9,
+                track("av01.0.05m.08", 720, 1280, 0, 720)), true));
+    }
+
+    @Test
+    public void bitrateWindowIsAnchoredToTheHighestRateRegardlessOfInputOrder() {
+        DashManifest.Track h264 = track("avc1.64001f", 720, 1280, 2_300_000, 720);
+        DashManifest.Track vp9 = track("vp09.00.31.08", 720, 1280, 2_100_000, 720);
+        DashManifest.Track av1 = track("av01.0.05m.08", 720, 1280, 1_900_000, 720);
+        List<DashManifest.Track> expected = Arrays.asList(vp9, h264, av1);
+        // AV1 is close to VP9 but not to H.264. A pairwise fuzzy comparator can cycle.
+        for (List<DashManifest.Track> order : Arrays.asList(
+                Arrays.asList(h264, vp9, av1), Arrays.asList(h264, av1, vp9),
+                Arrays.asList(vp9, h264, av1), Arrays.asList(vp9, av1, h264),
+                Arrays.asList(av1, h264, vp9), Arrays.asList(av1, vp9, h264))) {
+            assertEquals(expected, DashManifest.rankedVideos(order, true, DownloadQuality.BEST, false));
+        }
+    }
+
+    @Test
+    public void aProgressiveFileDoesNotDisplaceThePreferredCodecWhenAnotherDashTrackBeatsIt() {
+        DashManifest.Track av1 = track("av01.0.05m.08", 720, 1280, 1_800_000, 720);
+        DashManifest.Track h264 = track("avc1.64001f", 720, 1280, 2_000_000, 720);
+        MediaSave.Rendition file = new MediaSave.Rendition(HD, 720, 1280, 1_900_000);
+        List<MediaSave.Rendition> files = Collections.singletonList(file);
+        for (DownloadQuality quality : Arrays.asList(DownloadQuality.BEST, DownloadQuality.P720)) {
+            assertTrue(!MediaSave.beatsOriginalFile(av1, file, quality));
+            assertTrue(MediaSave.beatsOriginalFile(h264, file, quality));
+            for (List<DashManifest.Track> tracks : Arrays.asList(Arrays.asList(av1, h264), Arrays.asList(h264, av1))) {
+                assertSame(av1, MediaSave.DashChoice.of(tracks, files, quality, false, true).taken.video);
+                assertSame(h264, MediaSave.DashChoice.of(tracks, files, quality, false, false).taken.video);
+                assertSame(h264, MediaSave.DashChoice.of(tracks, files, quality, true, true).taken.video);
+            }
+        }
+        // A file that genuinely wins against every DASH candidate still comes first.
+        MediaSave.Rendition higher = new MediaSave.Rendition(HD, 720, 1280, 2_100_000);
+        assertNull(MediaSave.DashChoice.of(Arrays.asList(av1, h264), Collections.singletonList(higher),
+                DownloadQuality.BEST, false, true).taken);
+        assertNull(MediaSave.DashChoice.of(Collections.singletonList(av1), files,
+                DownloadQuality.BEST, false, true).taken);
+        assertSame(av1, MediaSave.DashChoice.of(Arrays.asList(av1, h264), files,
+                DownloadQuality.SMALLEST, false, true).taken.video);
+        assertNull(MediaSave.DashChoice.of(Arrays.asList(av1, h264),
+                Collections.singletonList(new MediaSave.Rendition(HD, 720, 1280, 1_700_000)),
+                DownloadQuality.SMALLEST, false, true).taken);
+    }
+
+    @Test
+    public void unsupportedDashTracksCannotKeepAProgressiveFileBehind() {
+        DashManifest.Track av1 = track("av01.0.05m.08", 720, 1280, 2_000_000, 720);
+        DashManifest.Track h264 = track("avc1.64001f", 720, 1280, 1_800_000, 720);
+        List<MediaSave.Rendition> files = Collections.singletonList(
+                new MediaSave.Rendition(HD, 720, 1280, 1_900_000));
+        assertNull(MediaSave.DashChoice.of(Arrays.asList(av1, h264), files,
+                DownloadQuality.BEST, false, false).taken);
+        DashManifest.Track unsupportedAudio = new DashManifest.Track("audio/mp4", "opus", 0, 0,
+                128_000, "https://video.xx.fbcdn.net/v/sound.mp4");
+        assertNull(MediaSave.DashChoice.of(Arrays.asList(av1, h264, unsupportedAudio), files,
+                DownloadQuality.BEST, false, true).taken);
     }
 
     /** A label reads only as three or four digits and a p; anything else leaves the short side. */

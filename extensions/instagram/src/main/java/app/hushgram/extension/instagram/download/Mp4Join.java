@@ -34,8 +34,8 @@ import java.util.List;
  * other codec. Nothing is decoded or encoded.
  *
  * <p>A track can also come from a plain MP4, whose {@code moov} lists every sample in its tables.
- * Instagram's sound comes that way when the manifest offers only xHE-AAC: the sound is taken from
- * the progressive file, which holds a picture track too. The join reads that track's sizes, times,
+ * A compatibility save or a failed original audio join can take sound from a progressive file,
+ * which holds a picture track too. The join reads that track's sizes, times,
  * composition offsets and key frames from its tables, and each of its chunks as a run.
  *
  * <p>The samples go straight from file to file, up to half a second of one track at a time,
