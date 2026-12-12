@@ -11,6 +11,7 @@ import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
+import app.morphe.util.reachingWrites
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -103,7 +104,7 @@ internal fun isSingleTap(method: Method) = method.name == SINGLE_TAP && method.r
  *
  * Each listener's single tap also says where the row's pieces are. The first of the two IDs is read
  * from the comment, that comment from the row, and the row from the listener's own field, each
- * register written that once in the method; the row's Activity field is the one the tap reads to
+ * register reaching the read after it from that one write; the row's Activity field is the one the tap reads to
  * hide the keyboard. Fails naming [patch] before anything changes when any of that isn't so.
  */
 internal fun BytecodePatchContext.findCommentTaps(patch: String): List<CommentTapSite> {
@@ -121,16 +122,20 @@ internal fun BytecodePatchContext.findCommentTaps(patch: String): List<CommentTa
         if (at in tap.jumpTargets()) refuse("$where jumps straight to its reply reason")
         val id = (code[at + 1] as FiveRegisterInstruction).registerE
         val start = tap.jumpTargets().filter { it < at }.maxOrNull() ?: 0
-        val idRead = (start until at).lastOrNull { code[it].writes(id) }?.let { code[it] }
+        val idReadAt = (start until at).lastOrNull { code[it].writes(id) }
+        val idRead = idReadAt?.let { code[it] }
             ?.takeIf { it.opcode == Opcode.IGET_OBJECT && it.field()?.type == STRING }
             ?: refuse("$where doesn't read the comment's ID right before its reply")
         val commentType = idRead.field()!!.definingClass
-        val comment = onlyWrite(code, (idRead as TwoRegisterInstruction).registerB)
+        // 458 reads the second ID into the comment's own register after the first (`LX/0S6Y` on
+        // 386421780), so the comment is the one write reaching the first ID's read, not the only one.
+        val commentAt = onlyReaching(tap, code, (idRead as TwoRegisterInstruction).registerB, idReadAt)
+        val comment = commentAt?.let { code[it] }
             ?.takeIf { it.opcode == Opcode.IGET_OBJECT && it.field()?.type == commentType }
             ?: refuse("$where doesn't read its comment once, from the row")
         val rowType = comment.field()!!.definingClass
         val self = tap.localRegisterCount()
-        val row = onlyWrite(code, (comment as TwoRegisterInstruction).registerB)
+        val row = onlyReaching(tap, code, (comment as TwoRegisterInstruction).registerB, commentAt)?.let { code[it] }
             ?.takeIf {
                 it.opcode == Opcode.IGET_OBJECT && (it as TwoRegisterInstruction).registerB == self &&
                     it.field()?.let { field -> field.definingClass == tap.definingClass && field.type == rowType } == true
@@ -152,9 +157,12 @@ private val sites = java.util.WeakHashMap<BytecodePatchContext, List<CommentTapS
 internal fun BytecodePatchContext.commentTaps(patch: String): List<CommentTapSite> =
     synchronized(sites) { sites.getOrPut(this) { findCommentTaps(patch) } }
 
-/** The one instruction of [code] writing [register], or null when none or several do. */
-private fun onlyWrite(code: List<Instruction>, register: Int): Instruction? =
-    code.filter { it.writes(register) }.singleOrNull()
+/**
+ * The index of the one instruction of [code] whose write of [register] reaches [at] on every path
+ * there, or null when the register can arrive unwritten or from more than one write.
+ */
+private fun onlyReaching(method: Method, code: List<Instruction>, register: Int, at: Int): Int? =
+    reachingWrites(method, code, register, at).singleOrNull()
 
 internal fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 internal fun Instruction.call(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
