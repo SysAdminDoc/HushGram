@@ -74,7 +74,7 @@ public class WebManifestTest {
                 + video(VP9, 1080, 1920, 1_507_000, "w1080", "cdninstagram.com"),
             sound("mp4a.40.5", 76_000, "he", "cdninstagram.com"));
 
-    private static final String WEB_PAIR = "video/mp4 " + VP9 + " 1080x1920 1507kbps + audio/mp4 mp4a.40.42 0x0 84kbps";
+    private static final String WEB_PAIR = "video/mp4 " + VP9 + " 1080x1920 1507kbps + audio/mp4 mp4a.40.5 0x0 76kbps";
 
     private Context context;
     private Boolean av1Before;

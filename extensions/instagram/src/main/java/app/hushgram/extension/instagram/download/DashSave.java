@@ -5,6 +5,8 @@
  *
  * Modified for Hushfacebook (Facebook), 2026.
  * Modified for HushGram (Instagram), 2026.
+ * The ranking of a manifest's pictures, the walk down them when a join fails and the AV1 join retry
+ * are Hiiva's, from PR #1058: https://github.com/SysAdminDoc/HushGram/pull/1058
  */
 package app.hushgram.extension.instagram.download;
 

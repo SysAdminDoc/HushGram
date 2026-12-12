@@ -5,6 +5,8 @@
  *
  * Modified for Hushfacebook (Facebook), 2026.
  * Modified for HushGram (Instagram), 2026.
+ * The ranking of a manifest's pictures, the walk down them when a join fails and the AV1 join retry
+ * are Hiiva's, from PR #1058: https://github.com/SysAdminDoc/HushGram/pull/1058
  */
 package app.hushgram.extension.instagram.download;
 
@@ -387,7 +389,7 @@ public final class MediaSave {
                         saved++;
                         if (result.lower) lower++;
                         if (result.lower && result.lowStorage) lowStorage++;
-                        if (!result.lower) DownloadHistory.record(application, key, writer, page.details);
+                        DownloadHistory.record(application, key, writer, page.details);
                         PhotoScrub.scrub(application, writer);
                         PostMetadata.tag(application, writer, page.details);
                         PostDate.apply(application, writer, page.details);
@@ -1017,11 +1019,12 @@ public final class MediaSave {
 
     /**
      * What the report adds to a DASH save line whose sound is xHE-AAC ({@code mp4a.40.42}).
-     * The original sound is kept unless the person explicitly asks for compatible files.
+     * {@link DashManifest#bestAudio} takes it only when the manifest offers no AAC-LC or HE-AAC, and
+     * some players can't play it.
      */
     private static String soundNote(DashManifest.Track audio) {
-        return audio != null && DashManifest.isXheAac(audio.codecs)
-            ? ", the original sound is xHE-AAC, which some players can't play"
+        return audio != null && DashManifest.isXheAac(audio.codecs.trim())
+            ? ", the sound is xHE-AAC because the manifest offers no AAC-LC or HE-AAC, and some players can't play xHE-AAC"
             : "";
     }
 
@@ -1301,7 +1304,9 @@ public final class MediaSave {
             + av1Note(skipAv1, picks, picture(video, quality), quality)
             + hdrNote(skipHdr, tracks, picture(video, quality), quality));
 
-        Downloader.Result result = compatible
+        // The file's sound under the manifest's picture (#242) is one join with the single file
+        // behind it, as it always was. Every other ordinary save goes down the ranked tracks.
+        Downloader.Result result = compatible || choice.soundFromFile
             ? dashJob(application, video, audio, fallback, quality, choice.converts, instead,
                 choice.soundFromFile).run(writer, progress)
             : saveOriginalDash(application, picks, choice, quality, allowAv1, writer, progress);
@@ -1376,8 +1381,9 @@ public final class MediaSave {
         /** Whether [taken]'s picture is converted to H.264 before the join. */
         final boolean converts;
         /**
-         * Whether a compatibility conversion takes its sound from [fallback] when the manifest
-         * offers no compatible audio.
+         * Whether the picture takes its sound from [fallback], converted ([converts]) or as it is
+         * (#242): the manifest's sound is all xHE-AAC, which apps that take AAC refuse, and the single
+         * file's is the sound a save of it keeps.
          */
         final boolean soundFromFile;
 
@@ -1408,7 +1414,8 @@ public final class MediaSave {
          * it passes is converted to H.264 (#236) when it suits [quality] better than the H.264 pair,
          * or with no such pair, better than the single file. With only xHE-AAC sound, a picture that
          * beats the single file is converted and joined with that file's sound. With both switches
-         * off, the original sound is kept with the original picture.
+         * off, that same join keeps the picture as it is and takes the file's sound, with no
+         * transcode, so a default save of such a reel isn't silent in apps that take AAC (#242).
          */
         static DashChoice of(List<DashManifest.Track> tracks, List<Rendition> renditions, DownloadQuality quality,
                 boolean compatible, boolean allowAv1, Predicate<DashManifest.Track> convertible) {
@@ -1430,6 +1437,15 @@ public final class MediaSave {
                         : dashTracksBeforeFile(DashManifest.rankedVideos(tracks, allowAv1, quality, false),
                             fallback, quality) > 0))
                 ? pick : null;
+            // The picture to keep beats the single file, but the manifest's only sound is xHE-AAC,
+            // which apps that take AAC play silent, and a single file is offered. Keep the picture as
+            // it is and take that file's sound, the join the convert path uses but with no transcode
+            // (#242). Only when the two switches are off: with saves other apps can open on, [kept] is
+            // null for such a manifest and the single file is saved whole instead.
+            if (taken != null && fallback != null && taken.audio != null
+                    && DashManifest.bestCompatibleAudio(tracks) == null && DashManifest.hasSound(tracks)) {
+                return new DashChoice(fallback, kept, usual, new DashManifest.Pick(taken.video, null), false, true);
+            }
             return new DashChoice(fallback, kept, usual, taken, false, false);
         }
     }
@@ -1821,7 +1837,7 @@ public final class MediaSave {
                 if (result.ok() || cancelled) info(() -> "save finished: " + result);
                 else failure(() -> "save finished: " + result, null);
                 if (result.ok()) {
-                    if (!result.lower) DownloadHistory.record(application, key, writer, known);
+                    DownloadHistory.record(application, key, writer, known);
                     // A photo or a video, after the file is published: take the hidden data out of
                     // a photo, tag it with where it came from, then date it by its post.
                     if (!audio) {

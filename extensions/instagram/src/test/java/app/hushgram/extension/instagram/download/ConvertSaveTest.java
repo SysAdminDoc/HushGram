@@ -180,20 +180,16 @@ public class ConvertSaveTest {
         assertFalse(Settings.DOWNLOAD_NO_AV1.get());
         assertFalse(MediaSave.skipsAv1());
         String control = save(false, false, MANIFEST, SD);
-        assertTrue(control, control.contains("saving the video from its DASH manifest: " + AV1_TRACK
-                + " + audio/mp4 mp4a.40.42 0x0 84kbps, instead of mp4 (360p)"
-                + ", the original sound is xHE-AAC, which some players can't play\n"));
+        assertTrue(control, control.contains("saving the video from its DASH manifest: " + FULL_AV1
+                + ", instead of mp4 (360p)\n"));
 
         Settings.DOWNLOAD_NO_AV1.save(true);
         assertTrue(MediaSave.skipsAv1());
         String report = save(false, false, MANIFEST, SD);
-        assertTrue(report, report.contains("saving the video from its DASH manifest: "
-                + H264.substring(0, H264.indexOf(" + "))
-                + " + audio/mp4 mp4a.40.42 0x0 84kbps, instead of mp4 (360p)"
-                + ", the original sound is xHE-AAC, which some players can't play"
-                + ", passing over the manifest's " + AV1_TRACK
+        assertTrue(report, report.contains("saving the video from its DASH manifest: " + H264
+                + ", instead of mp4 (360p), passing over the manifest's " + AV1_TRACK
                 + " as Never save AV1 video is on\n"));
-        assertFalse(report, report.contains("saving the video from its DASH manifest: " + AV1_TRACK));
+        assertFalse(report, report.contains(FULL_AV1));
         assertFalse("a choice isn't a shortfall", report.contains("below the manifest's " + AV1_TRACK));
         // The refused DASH save falls back to the single file, which is below the H.264 the manifest offers.
         assertTrue(report, report.contains("below the manifest's " + H264.substring(0, H264.indexOf(" + "))));
@@ -421,17 +417,19 @@ public class ConvertSaveTest {
     }
 
     /**
-     * With both switches off, the original picture and audio are retained. The progressive
-     * file is only a fallback after the original tracks fail.
+     * #242: the same reel with both switches off. A default save would mux the manifest's only
+     * sound, xHE-AAC, which many gallery apps play silent. The best picture is kept as it is and
+     * joined with the 720p file's AAC sound, no transcode and no new switch. Refused before it
+     * connects here, it falls back to the single file, which carries that same sound anyway.
      */
     @Test
-    public void defaultSavesKeepTheOriginalXheAacSound() throws Exception {
+    public void defaultSavesTakeTheFilesSoundWhenTheManifestsIsOnlyXheAac() throws Exception {
         String xheOnly = manifest(representation(AV1, 1080, 1920, 1_525_000, "1080p", "v1080"),
                 sound("mp4a.40.42", 84_000, "xhe"));
         String report = save(false, false, xheOnly, HD);
         assertTrue(report, report.contains("saving the video from its DASH manifest: video/mp4 " + AV1
-                + " 1080x1920 1525kbps 1080p + audio/mp4 mp4a.40.42 0x0 84kbps, instead of mp4 (720p)"
-                + ", the original sound is xHE-AAC, which some players can't play\n"));
+                + " 1080x1920 1525kbps 1080p + the sound of mp4 (720p), instead of mp4 (720p)"
+                + ", the manifest's sound being only xHE-AAC\n"));
         assertFalse(report, report.contains(CONVERTED));
         assertFalse(report, report.contains(KEPT));
         assertFalse(report, report.contains("in a format other apps can open"));
@@ -440,22 +438,24 @@ public class ConvertSaveTest {
         MediaSave.DashChoice choice = MediaSave.DashChoice.of(DashManifest.parse(xheOnly),
                 SavesForTests.renditions(HD), DownloadQuality.BEST, false, true);
         assertFalse("the picture is kept as it is, not converted", choice.converts);
-        assertFalse(choice.soundFromFile);
-        assertEquals("mp4a.40.42", choice.taken.audio.codecs);
+        assertTrue(choice.soundFromFile);
+        assertNull("the xHE-AAC track isn't joined", choice.taken.audio);
         assertEquals(AV1, choice.taken.video.codecs);
-        assertTrue("a single file is available as fallback", choice.fallback != null);
+        assertTrue("a single file is the sound source", choice.fallback != null);
 
-        // A manifest offering AAC-LC does not force that lower-bitrate audio.
+        // A manifest that offers AAC-LC takes that, not the file's sound and not its xHE-AAC.
         choice = MediaSave.DashChoice.of(DashManifest.parse(MANIFEST), SavesForTests.renditions(SD),
                 DownloadQuality.BEST, false, true);
-        assertFalse(choice.soundFromFile);
-        assertEquals("mp4a.40.42", choice.taken.audio.codecs);
+        assertFalse("the manifest's AAC-LC is used where there is one", choice.soundFromFile);
+        assertEquals("mp4a.40.2", choice.taken.audio.codecs);
 
-        // A 1080p file ties in dimensions; preserve the original tracks.
+        // A 1080p single file only ties in size, which no longer rules the manifest's picture out.
+        // It still takes the file's sound.
         report = save(false, false, xheOnly, FULL);
-        assertFalse(report, report.contains("+ the sound of"));
+        assertTrue(report, report.contains("saving the video from its DASH manifest: video/mp4 " + AV1
+                + " 1080x1920 1525kbps 1080p + the sound of mp4 (1080p), instead of mp4 (1080p)"
+                + ", the manifest's sound being only xHE-AAC\n"));
         assertFalse(report, report.contains(CONVERTED));
-        assertTrue(report, report.contains("saving the video from its DASH manifest:"));
     }
 
     @Test

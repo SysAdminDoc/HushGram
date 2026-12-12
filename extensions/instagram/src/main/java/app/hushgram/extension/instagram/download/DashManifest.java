@@ -5,6 +5,8 @@
  *
  * Modified for Hushfacebook (Facebook), 2026.
  * Modified for HushGram (Instagram), 2026.
+ * The ranking of a manifest's pictures, the walk down them when a join fails and the AV1 join retry
+ * are Hiiva's, from PR #1058: https://github.com/SysAdminDoc/HushGram/pull/1058
  */
 package app.hushgram.extension.instagram.download;
 
@@ -337,7 +339,12 @@ final class DashManifest {
         return smallest ? Long.compare(a, b) : Long.compare(b, a);
     }
 
-    /** The highest-bitrate original audio track, without compatibility preferences. */
+    /**
+     * The sound an ordinary save joins: AAC-LC or HE-AAC that gallery players and chat apps open,
+     * without lowering the video's resolution, and another AAC profile only when neither is
+     * offered. Stories can list only xHE-AAC ({@code mp4a.40.42}), so discarding it would lose
+     * their sound (#14).
+     */
     static Track bestAudio(List<Track> tracks) {
         List<Track> ranked = rankedAudio(tracks, false);
         return ranked.isEmpty() ? null : ranked.get(0);
@@ -347,6 +354,11 @@ final class DashManifest {
         return "mp4a.40.42".equals(codecs);
     }
 
+    /**
+     * The sound tracks in the order a save tries them: AAC-LC, then HE-AAC, then any other AAC
+     * profile, the higher bitrate first within each. [compatible] leaves out the profiles other
+     * apps refuse.
+     */
     static List<Track> rankedAudio(List<Track> tracks, boolean compatible) {
         List<Track> ranked = new ArrayList<>();
         for (Track track : tracks) {
@@ -354,7 +366,7 @@ final class DashManifest {
             if (!compatible || compatibleAudioRank(track) > 0) ranked.add(track);
         }
         ranked.sort((a, b) -> {
-            int order = compatible ? Integer.compare(compatibleAudioRank(b), compatibleAudioRank(a)) : 0;
+            int order = Integer.compare(compatibleAudioRank(b), compatibleAudioRank(a));
             if (order == 0) order = compareBandwidth(a.bandwidth, b.bandwidth, false);
             return order != 0 ? order : a.url.compareTo(b.url);
         });
