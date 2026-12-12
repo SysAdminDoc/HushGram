@@ -83,6 +83,7 @@ class ReelsPipStillsTest {
             val context = PatchContexts.of(FixtureDex.withStringPools(bundle, bindSlice(bundle)) + extension())
             val sites = context.findReelsPipBind("test")
             val label = bundle.name
+            val media = FixtureDex.models(bundle).media
             val stock = sites.bind.implementation!!.instructions.toList()
             assertTrue("$label: the bind loads the tag", stock.any { it.string() == PIP_BIND_TAG })
             assertEquals("$label: the site asks for the reel", Opcode.IF_EQZ, stock[sites.site].opcode)
@@ -91,7 +92,7 @@ class ReelsPipStillsTest {
             assertEquals("$label: the source call reads the reel", sites.reel, source.registerC)
             assertEquals("$label: and the page", sites.index, source.registerD)
             assertTrue("$label: the source comes after the site", sites.source > sites.site)
-            assertEquals("$label: the reel holds Media", "Lcom/instagram/feed/media/Media;", sites.media.type)
+            assertEquals("$label: the reel holds Media", media, sites.media.type)
             assertEquals("$label: the Media is the reel's", sites.reelType, sites.media.definingClass)
 
             context.addReelsPipBind("test", sites)
@@ -128,10 +129,10 @@ class ReelsPipStillsTest {
                     listOf(Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT),
                     size.map { it.opcode },
                 )
-                assertEquals("$label: of a Media", "Lcom/instagram/feed/media/Media;", size[0].reference())
+                assertEquals("$label: of a Media", media, size[0].reference())
                 assertEquals("$label: through its getter", getter.toString(), size[1].reference())
             }
-            assertEquals("$label: the width getter is Media's", "Lcom/instagram/feed/media/Media;", sites.width.definingClass)
+            assertEquals("$label: the width getter is Media's", media, sites.width.definingClass)
             assertTrue("$label: and differs from the height's", sites.width.name != sites.height.name)
             checked++
         }
@@ -258,7 +259,7 @@ class ReelsPipStillsTest {
             .mapNotNull { (it as ReferenceInstruction).reference as? MethodReference }
             .filter { call -> call.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Integer;") }
             .map { it.definingClass }.filter { it !in have && it.startsWith("LX/") }.toSet()
-        return tagged + FixtureDex.classes(bundle, reels + "Lcom/instagram/feed/media/Media;").values
+        return tagged + FixtureDex.classes(bundle, reels + FixtureDex.models(bundle).media).values
     }
 
     /** The classes loading the hash of the window's Next action. */

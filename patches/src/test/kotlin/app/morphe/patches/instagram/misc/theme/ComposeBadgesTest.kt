@@ -56,7 +56,7 @@ class ComposeBadgesTest {
     /** The chip found but no hook in the extension refuses under the patch's name, and no chip at all changes nothing. */
     @Test
     fun withoutTheHookItRefuses() {
-        val bundle = Fixtures.otherBuilds().first()
+        val bundle = Fixtures.oneBuild()
         val failure = assertThrows(PatchException::class.java) { PatchContexts.of(chips(bundle)).tintChipDot() }
         assertTrue(failure.message, failure.message!!.startsWith("Accent color"))
         PatchContexts.of(listOf(ImmutableClassDef.of(ExtensionDex.classDef(ACCENT_THEME)))).tintChipDot()

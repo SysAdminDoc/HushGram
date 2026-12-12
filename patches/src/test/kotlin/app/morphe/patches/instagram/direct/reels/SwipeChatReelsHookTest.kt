@@ -116,7 +116,7 @@ class SwipeChatReelsHookTest {
     @Test
     fun aBuildTheEndFinderCantReadFailsBeforeAnythingChanges() {
         val paging = "$fetcher->page"
-        val shape = "isn't an instance request taking a source and three flags"
+        val shape = "isn't an instance request taking a source, any objects, and three flags"
         val branch = "the first branch in $paging isn't the last flag picking $source->chat, the chat's own reels"
         val cases = listOf(
             pagingClasses(pagings = 0) to "expected one method loading \"$DUAL_PAGING\", found 0",
@@ -218,7 +218,8 @@ class SwipeChatReelsHookTest {
         assertEquals("$what: the flag test", Opcode.IF_EQZ, code[0].opcode)
         assertEquals("$what: the last flag", last, (code[0] as OneRegisterInstruction).registerA)
         assertEquals("$what: the source's copy", Opcode.MOVE_OBJECT_FROM16, code[1].opcode)
-        assertEquals("$what: the source", last - 3, (code[1] as TwoRegisterInstruction).registerB)
+        // The source is the first parameter, p1, with only one-word parameters after it (458 hands an object before the flags).
+        assertEquals("$what: the source", last + 1 - method.parameterTypes.size, (code[1] as TwoRegisterInstruction).registerB)
         assertEquals("$what: the chat check", Opcode.INSTANCE_OF, code[2].opcode)
         assertEquals("$what: the chat's source", chat, code[2].referenceText())
         assertEquals("$what: the hook", STOP, code[4].referenceText())

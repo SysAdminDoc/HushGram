@@ -11,7 +11,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
-import app.morphe.patches.instagram.download.MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.reels.partnership.ReelsPageSites
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -133,6 +133,7 @@ class HideAiLabeledReelsHookTest {
      *   two getters through the same interface off the same Media getter.
      */
     private fun checkBuild(label: String, bundle: File) {
+        val MEDIA = FixtureDex.models(bundle).media
         val media = FixtureDex.classes(bundle, setOf(MEDIA)).values.single()
         val getter = media.methods.single { it.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(it.accessFlags) && it.loads(AI_LABEL_FIELD.hashCode()) }
         val labelType = getter.returnType

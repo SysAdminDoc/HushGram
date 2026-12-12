@@ -59,7 +59,7 @@ class BloksColorsTest {
     /** The resolver found but no hook in the extension refuses under the patch's name, and no resolver at all changes nothing. */
     @Test
     fun withoutTheHooksItRefuses() {
-        val bundle = Fixtures.otherBuilds().first()
+        val bundle = Fixtures.oneBuild()
         val failure = assertThrows(PatchException::class.java) {
             PatchContexts.of(FixtureDex.classesLoading(bundle, BLOKS_COLOR_FAILURE)).swapBloksColors()
         }

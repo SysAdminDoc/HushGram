@@ -438,7 +438,7 @@ internal fun BytecodePatchContext.showReelViewCount(sites: ReelViewCountSites) {
 }
 
 /** A stub's body handing its argument, a Media, to the getter [name] answering [returns]. */
-private fun mediaGetterBody(name: String, returns: String) = """
+private fun BytecodePatchContext.mediaGetterBody(name: String, returns: String) = """
     check-cast p0, $MEDIA
     invoke-virtual { p0 }, $MEDIA->$name()$returns
     move-result-object p0

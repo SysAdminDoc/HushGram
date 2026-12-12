@@ -79,7 +79,7 @@ class RestyleCreditHookTest {
      */
     @Test
     fun theGateIsTheOneTheBylineAsks() {
-        val bundle = Fixtures.otherBuilds().first()
+        val bundle = Fixtures.oneBuild()
         val gates = FixtureDex.classesLoading(bundle, EDITS_GATE_PREFIX)
         val shaped = gates.flatMap { it.methods }.filter { it.isRestyleBylineGate() }
         assertTrue("two gates of the shape: ${shaped.map { it.name }}", shaped.size >= 2)
@@ -89,7 +89,7 @@ class RestyleCreditHookTest {
 
     @Test
     fun anInstanceCheckIsntThePill() {
-        val bundle = Fixtures.otherBuilds().first()
+        val bundle = Fixtures.oneBuild()
         val (restyle, holders) = pillSlice(bundle)
         val found = holders.flatMap { it.methods }.single { it.isRestylePillCheck(restyle) }
         val instance = ImmutableMethod(

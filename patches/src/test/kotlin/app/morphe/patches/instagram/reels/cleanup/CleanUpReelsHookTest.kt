@@ -411,7 +411,7 @@ class CleanUpReelsHookTest {
     fun eachOtherBuildHidesEveryPart() {
         val builds = Fixtures.otherBuilds()
         for (apk in builds) hidesEveryPart(apk, apk.parentFile.name)
-        assertTrue("no other build was read", builds.isNotEmpty())
+        assertEquals("other builds of ${Fixtures.VERSION}", Fixtures.OTHER_BUILDS, builds.size)
     }
 
     private fun hidesEveryPart(bundle: File, label: String) {

@@ -25,6 +25,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import app.morphe.patches.instagram.misc.extension.modelMedia
 
 internal const val HIDDEN_LIKE_COUNTS_PATCH = "Show hidden like counts"
 
@@ -47,7 +48,7 @@ internal const val TREE_CHILD_STUB = "child"
 internal const val TREE_TEXT_STUB = "text"
 
 /** The post model, a kept name. */
-internal const val POST_MODEL = "Lcom/instagram/feed/media/Media;"
+internal val BytecodePatchContext.POST_MODEL: String get() = modelMedia
 
 /**
  * The post's fields the patch goes by. Instagram's data trees key a field by its name's hash, and

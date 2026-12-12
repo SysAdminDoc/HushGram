@@ -72,7 +72,7 @@ class StorySideTapsHookTest {
     @Test
     fun eachOtherBuildGuardsBothTapsToo() {
         val others = Fixtures.otherBuilds()
-        assertTrue("no other build to check", others.isNotEmpty())
+        assertEquals("other builds of ${Fixtures.VERSION}", Fixtures.OTHER_BUILDS, others.size)
         for (base in others) guards(base, base.parentFile.name)
     }
 

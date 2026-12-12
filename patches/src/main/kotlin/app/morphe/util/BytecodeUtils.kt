@@ -420,6 +420,21 @@ fun BytecodePatchContext.superclassChain(type: String, maxDepth: Int = 20): Sequ
     }
 }
 
+/** Whether [type] is [wanted], or extends or implements it, as far as this build's classes say. */
+fun BytecodePatchContext.isA(type: String, wanted: String): Boolean {
+    var seen = setOf<String>()
+    var next = listOf(type)
+    while (next.isNotEmpty()) {
+        if (wanted in next) return true
+        seen = seen + next
+        next = next.flatMap { name ->
+            val classDef = classDefByOrNull(name) ?: return@flatMap emptyList()
+            listOfNotNull(classDef.superclass) + classDef.interfaces
+        }.filter { it !in seen }
+    }
+    return false
+}
+
 /** Whether [type] is [target] or extends it within [maxDepth] superclasses. */
 fun BytecodePatchContext.extendsClass(type: String, target: String, maxDepth: Int = 20): Boolean =
     superclassChain(type, maxDepth).any { it == target }

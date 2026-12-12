@@ -33,6 +33,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 
 /**
  * Don't open reels from chats (#810): the chat's opener asks the extension right after it looks the

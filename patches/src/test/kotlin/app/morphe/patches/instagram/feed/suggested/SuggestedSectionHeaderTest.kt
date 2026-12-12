@@ -127,7 +127,7 @@ class SuggestedSectionHeaderTest {
             hooksTheTitle(apk, apk.parentFile.name)
             checked++
         }
-        assertTrue("no other build", checked > 0)
+        assertEquals("other builds of ${Fixtures.VERSION}", Fixtures.OTHER_BUILDS, checked)
     }
 
     /** The binder, every class its bindView casts to (the section among them) and the extension. */

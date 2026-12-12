@@ -47,6 +47,7 @@ class NativeProfilePostsListTest {
             assertTrue("$name: the tab calls up to its superclass's onResume", original.code().any { it.reference()?.endsWith(";->onResume()V") == true })
 
             // A grid post is bound to the cell class the extension looks for, along with the tap listener that opens the list.
+            val MEDIA = FixtureDex.models(bundle).media
             val binders = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it.toString() == GRID_CELL } }) { method ->
                 val parameters = method.parameterTypes.map(Any::toString)
                 GRID_CELL in parameters && MEDIA in parameters &&
@@ -74,7 +75,7 @@ class NativeProfilePostsListTest {
     }
 
     private companion object {
-        val BUILDS = listOf(386314341, 386314297, 386314340, 386314286)
+        val BUILDS = listOf(386421780)
         const val MEDIA = "Lcom/instagram/feed/media/Media;"
 
         /** The bundles of the builds the patches declare, as the other native tests read them. */

@@ -58,7 +58,7 @@ class HideComposedCommentBoxTest {
     /** Without the host handed a Fragment there's one host left: the find stops, and the warning route answers null. */
     @Test
     fun withoutBothHostsTheFindStops() {
-        val classes = composerClasses(Fixtures.otherBuilds().first())
+        val classes = composerClasses(Fixtures.oneBuild())
         val plan = PatchContexts.of(classes).findComposedCommentBox()
         val without = classes.filter { it.type != plan.checkType }
         val failure = runCatching { PatchContexts.of(without).findComposedCommentBox() }.exceptionOrNull()
@@ -70,7 +70,7 @@ class HideComposedCommentBoxTest {
     /** Without the composable drawing the box there's nothing to put the check in: the find stops. */
     @Test
     fun withoutTheBoxsComposableTheFindStops() {
-        val classes = composerClasses(Fixtures.otherBuilds().first())
+        val classes = composerClasses(Fixtures.oneBuild())
         val plan = PatchContexts.of(classes).findComposedCommentBox()
         val without = classes.filter { it.type != plan.bodyType }
         val failure = runCatching { PatchContexts.of(without).findComposedCommentBox() }.exceptionOrNull()

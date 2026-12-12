@@ -78,7 +78,7 @@ internal fun BytecodePatchContext.findChatReelOpener(read: FlagLoad, collector: 
     val found = methodsCalling(read.type, read.name).filter { caller ->
         val takes = caller.parameterTypes.map(CharSequence::toString)
         AccessFlags.STATIC.isSet(caller.accessFlags) && caller.returnType == "V" && THREAD_KEY in takes && MESSAGE_ID in takes
-    }.mapNotNull { opener -> readOpener(opener, wrapper, message) }
+    }.mapNotNull { opener -> readOpener(opener, wrapper, message, MEDIA) }
     val (opener, parts) = found.singleOrNull()
         ?: refuseShut("expected one chat opener that looks a message up and tests it for a reel, found ${found.size}")
     val where = "${opener.definingClass}->${opener.name}"
@@ -115,7 +115,7 @@ private class OpenerParts(
 )
 
 /** [opener]'s message lookup and reel test, or null when it hasn't both. */
-private fun readOpener(opener: Method, wrapper: String, message: FieldReference): Pair<Method, OpenerParts>? {
+private fun readOpener(opener: Method, wrapper: String, message: FieldReference, media: String): Pair<Method, OpenerParts>? {
     val code = opener.implementation?.instructions?.toList() ?: return null
     val lookup = code.indices.firstOrNull { at ->
         val call = code[at].calledMethod()
@@ -124,7 +124,7 @@ private fun readOpener(opener: Method, wrapper: String, message: FieldReference)
     } ?: return null
     val held = (code[lookup + 1] as OneRegisterInstruction).registerA
 
-    val typed = code.indices.firstNotNullOfOrNull { at -> productRead(code, at, message) } ?: return null
+    val typed = code.indices.firstNotNullOfOrNull { at -> productRead(code, at, message, media) } ?: return null
     val linked = code.indices.firstNotNullOfOrNull { at -> linkRead(code, at, message) } ?: return null
     return opener to OpenerParts(lookup + 2, held, typed.first, typed.second, linked.first, linked.second, linked.third)
 }
@@ -136,7 +136,7 @@ private fun before(from: Int) = (from - 1 downTo maxOf(0, from - 4))
  * When [at] turns a string into a [PRODUCT_TYPE]: the [message]'s [MEDIA] field read just before and
  * the media's string getter that answered that string. Null for anything else.
  */
-private fun productRead(code: List<Instruction>, at: Int, message: FieldReference): Pair<FieldReference, MethodReference>? {
+private fun productRead(code: List<Instruction>, at: Int, message: FieldReference, media: String): Pair<FieldReference, MethodReference>? {
     val call = code[at].calledMethod() ?: return null
     // ProductType's own static up to 456, a helper class's on 457 (01Xk).
     if (code[at].opcode != Opcode.INVOKE_STATIC || !call.takesOnly(TEXT) || call.returnType != PRODUCT_TYPE) {
@@ -144,12 +144,12 @@ private fun productRead(code: List<Instruction>, at: Int, message: FieldReferenc
     }
     val (named, product) = before(at).firstNotNullOfOrNull { near ->
         code[near].calledMethod()?.takeIf {
-            code[near].opcode == Opcode.INVOKE_VIRTUAL && it.definingClass == MEDIA && it.parameterTypes.isEmpty() && it.returnType == TEXT
+            code[near].opcode == Opcode.INVOKE_VIRTUAL && it.definingClass == media && it.parameterTypes.isEmpty() && it.returnType == TEXT
         }?.let { near to it }
     } ?: return null
     val media = before(named).firstNotNullOfOrNull { near ->
         code[near].readField()?.takeIf {
-            code[near].opcode == Opcode.IGET_OBJECT && it.definingClass == message.type && it.type == MEDIA
+            code[near].opcode == Opcode.IGET_OBJECT && it.definingClass == message.type && it.type == media
         }
     } ?: return null
     return media to product

@@ -288,7 +288,7 @@ class BackgroundPlayPatchTest {
             runnables.filter { it.type in made }.count { runnable -> runnable.methods.any { it.name == "run" && it.code().any { call -> call.referenceText() == start } } },
         )
         assertEquals("$label: the same prepared callback with them", found.prepared.name, story.prepared.name)
-        if ("386314341" in label) {
+        if ("386421780" in label) {
             assertEquals(
                 "$label: Instagram's names",
                 listOf("A0b", "A0f", "A0c", "A0e", "A0p", "A0U", "${sites.player}->A0G:LX/06oD;"),

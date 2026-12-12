@@ -32,6 +32,7 @@ import app.morphe.patches.instagram.reels.watchhistory.recordParameters
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import app.morphe.patches.instagram.misc.extension.modelMedia
 
 private const val PATCH = "Hide reels you've seen"
 internal const val SEEN_REELS = "$EXTENSION_PACKAGE/reels/SeenReels;"
@@ -42,7 +43,7 @@ internal const val SEEN_ADDED_FILTER = "$SEEN_REELS->added(Ljava/util/List;Ljava
 private const val OBJECT = "Ljava/lang/Object;"
 private const val STRING = "Ljava/lang/String;"
 private const val LIST = "Ljava/util/List;"
-private const val MEDIA = "Lcom/instagram/feed/media/Media;"
+private val BytecodePatchContext.MEDIA: String get() = modelMedia
 
 /** The parameters, after the batch, of the record of a reel reached: its media id and the id of the blend it came in. */
 internal const val WATCHED_RECORD = "$STRING$STRING"

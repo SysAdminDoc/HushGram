@@ -4,6 +4,7 @@
  */
 package app.morphe.patches.instagram.direct.lock
 
+import app.morphe.patches.instagram.misc.extension.heldGetter
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -39,6 +40,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
+import app.morphe.patches.instagram.misc.extension.modelMedia
 
 /** Posts saved into a locked collection stay out of Saved's other grids while the lock is shut (#678). */
 internal const val LOCKED_ITEMS = "$EXTENSION_PACKAGE/direct/LockedCollectionItems;"
@@ -48,7 +50,7 @@ internal const val READ_COLLECTION = "$LOCKED_ITEMS->read(Ljava/lang/Object;)V"
 internal const val LEAVE_OUT_POST = "$LOCKED_ITEMS->leaveOut(Ljava/lang/Object;Ljava/lang/Object;)I"
 
 internal const val SAVED_COLLECTION_TYPE = "Lcom/instagram/save/model/SavedCollection;"
-internal const val SAVED_GRID_MEDIA = "Lcom/instagram/feed/media/Media;"
+internal val BytecodePatchContext.SAVED_GRID_MEDIA: String get() = modelMedia
 
 /** The keys of a collection's id and name in the JSON Instagram reads collections from. */
 internal const val COLLECTION_ID_KEY = "collection_id"
@@ -204,7 +206,7 @@ internal fun BytecodePatchContext.findSavedSearchResults(): SavedSearchResults {
         classesAccessing(screen.type, field.name, Opcode.IPUT_OBJECT).filter { it.type != screen.type }.flatMap { owner ->
             owner.methods.flatMap { method ->
                 val code = method.implementation?.instructions?.toList().orEmpty()
-                code.indices.filter { code.storesFoundPosts(it, screen.type, field.name) }.map { method to it }
+                code.indices.filter { code.storesFoundPosts(it, screen.type, field.name, SAVED_GRID_MEDIA) }.map { method to it }
             }
         }
     }
@@ -274,7 +276,7 @@ private fun BytecodePatchContext.searchEmptyCheck(code: List<Instruction>, at: I
  * Whether the instruction at [at] puts a List into the field [name] of [screen] and the code right
  * after goes over that List, casting what it gets to a post.
  */
-private fun List<Instruction>.storesFoundPosts(at: Int, screen: String, name: String): Boolean {
+private fun List<Instruction>.storesFoundPosts(at: Int, screen: String, name: String, post: String): Boolean {
     val write = this[at]
     if (write.opcode != Opcode.IPUT_OBJECT) return false
     val field = (write as ReferenceInstruction).reference as FieldReference
@@ -286,7 +288,7 @@ private fun List<Instruction>.storesFoundPosts(at: Int, screen: String, name: St
         it.opcode == Opcode.INVOKE_INTERFACE && call?.name == "iterator" && (it as FiveRegisterInstruction).registerC == posts
     }
     return walk >= 0 && after.drop(walk).any {
-        it.opcode == Opcode.CHECK_CAST && ((it as ReferenceInstruction).reference as TypeReference).type == SAVED_GRID_MEDIA
+        it.opcode == Opcode.CHECK_CAST && ((it as ReferenceInstruction).reference as TypeReference).type == post
     }
 }
 
@@ -325,7 +327,7 @@ internal fun BytecodePatchContext.findSavedReelsBatch(): SavedReelsBatch {
     val reels = reelsRegister(method, code, method.listParameter()!!, at)
         ?: refuseGrid("expected $where to still hold the reels it got in v0 to v15 where it casts Saved's Reels screen")
     val collection = screenClass.fields.single { it.type == SAVED_COLLECTION_TYPE && !AccessFlags.STATIC.isSet(it.accessFlags) }
-    val media = screenClass.reelMediaField()
+    val media = screenClass.reelMediaField(SAVED_GRID_MEDIA)
         ?: refuseGrid("expected Saved's Reels screen ${screenClass.type} to read one kind of reel's post")
     return SavedReelsBatch(method, at, reels, screen, collection, media)
 }
@@ -362,11 +364,11 @@ private fun reelsRegister(method: MutableMethod, code: List<Instruction>, list: 
 }
 
 /** The one field of a class other than this one and Media holding a post, read in this class's methods: a reel's post. */
-private fun ClassDef.reelMediaField(): FieldReference? = methods
+private fun ClassDef.reelMediaField(post: String): FieldReference? = methods
     .flatMap { it.implementation?.instructions?.toList() ?: emptyList() }
     .filter { it.opcode == Opcode.IGET_OBJECT }
     .map { (it as ReferenceInstruction).reference as FieldReference }
-    .filter { it.type == SAVED_GRID_MEDIA && it.definingClass != type && it.definingClass != SAVED_GRID_MEDIA }
+    .filter { it.type == post && it.definingClass != type && it.definingClass != post }
     .distinctBy { it.toString() }
     .singleOrNull()
 
@@ -427,6 +429,7 @@ internal fun BytecodePatchContext.findSavedIn(): MethodReference {
         it.parameterTypes.isEmpty() && it.returnType == "Ljava/util/List;" && !AccessFlags.STATIC.isSet(it.accessFlags) &&
             loadsString(it, SAVED_COLLECTION_IDS_KEY)
     }
+    if (getters.isEmpty()) heldGetter(SAVED_GRID_MEDIA, SAVED_COLLECTION_IDS_KEY, "Ljava/util/List;")?.let { return it }
     return getters.singleOrNull() ?: refuseGrid("expected one getter of a post's collections, found ${getters.size}")
 }
 
@@ -440,7 +443,7 @@ internal fun BytecodePatchContext.findSavedGridRows(): List<SavedGridRows> {
     val sites = classesLoadingString(SAVED_POSTS_FEED).flatMap { owner ->
         val fields = owner.fields.filter { it.type == SAVED_COLLECTION_TYPE && !AccessFlags.STATIC.isSet(it.accessFlags) }
         val field = fields.singleOrNull() ?: return@flatMap emptyList()
-        owner.methods.filter { it.makesRows() != null }.map { found ->
+        owner.methods.filter { it.makesRows(SAVED_GRID_MEDIA) != null }.map { found ->
             val method = mutableClassDefBy(found.definingClass).methods.single { it.sameAs(found) }
             gridSite(method, field)
         }
@@ -455,7 +458,7 @@ internal fun BytecodePatchContext.findSavedGridRows(): List<SavedGridRows> {
  * (456.1's arm64-v8a and x86_64 builds), from the item's field and a null check of what it read. Either
  * way the instruction after the read holds the post's register, and the row maker comes next.
  */
-private fun Method.makesRows(): Int? {
+private fun Method.makesRows(post: String): Int? {
     if (AccessFlags.STATIC.isSet(accessFlags) || returnType != "Ljava/util/List;" ||
         parameterTypes.map(Any::toString) != listOf("Ljava/util/List;")
     ) {
@@ -463,38 +466,38 @@ private fun Method.makesRows(): Int? {
     }
     val code = implementation?.instructions?.toList() ?: return null
     val gets = code.indices.filter { at ->
-        val media = code[at].readsPost(code.getOrNull(at + 1)) ?: return@filter false
-        code.getOrNull(at + 2)?.makesRowOf(definingClass, media) == true
+        val media = code[at].readsPost(code.getOrNull(at + 1), post) ?: return@filter false
+        code.getOrNull(at + 2)?.makesRowOf(definingClass, media, post) == true
     }
     return gets.singleOrNull()
 }
 
 /** The register a post read at this instruction ends up in, when [next] completes it; null for anything else. */
-private fun Instruction.readsPost(next: Instruction?): Int? {
+private fun Instruction.readsPost(next: Instruction?, post: String): Int? {
     val reference = (this as? ReferenceInstruction)?.reference
     return when {
-        opcode == Opcode.INVOKE_VIRTUAL && reference is MethodReference && reference.returnType == SAVED_GRID_MEDIA &&
+        opcode == Opcode.INVOKE_VIRTUAL && reference is MethodReference && reference.returnType == post &&
             reference.parameterTypes.isEmpty() && next?.opcode == Opcode.MOVE_RESULT_OBJECT ->
             (next as OneRegisterInstruction).registerA
-        opcode == Opcode.IGET_OBJECT && reference is FieldReference && reference.type == SAVED_GRID_MEDIA &&
+        opcode == Opcode.IGET_OBJECT && reference is FieldReference && reference.type == post &&
             next?.opcode == Opcode.IF_EQZ && (next as OneRegisterInstruction).registerA == (this as TwoRegisterInstruction).registerA ->
             (this as TwoRegisterInstruction).registerA
         else -> null
     }
 }
 
-private fun Instruction.makesRowOf(owner: String, media: Int): Boolean {
+private fun Instruction.makesRowOf(owner: String, media: Int, post: String): Boolean {
     val call = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return false
     val registers = this as? FiveRegisterInstruction ?: return false
     return opcode == Opcode.INVOKE_DIRECT && call.definingClass == owner &&
-        call.parameterTypes.map(Any::toString) == listOf(SAVED_GRID_MEDIA) &&
+        call.parameterTypes.map(Any::toString) == listOf(post) &&
         registers.registerCount == 2 && registers.registerD == media
 }
 
-private fun gridSite(method: MutableMethod, field: Field): SavedGridRows {
+private fun BytecodePatchContext.gridSite(method: MutableMethod, field: Field): SavedGridRows {
     val where = "${method.definingClass}->${method.name}"
     val code = method.implementation!!.instructions.toList()
-    val get = method.makesRows()!!
+    val get = method.makesRows(SAVED_GRID_MEDIA)!!
     val at = get + 2
     val media = (code[get + 1] as OneRegisterInstruction).registerA
     val screen = (code[at] as FiveRegisterInstruction).registerC
@@ -549,7 +552,7 @@ internal fun hookLockedGrid(targets: LockedGridTargets) {
     targets.bridges.getValue("savedIn").addInstructionsWithLabels(
         0,
         """
-            check-cast p0, $SAVED_GRID_MEDIA
+            check-cast p0, ${targets.savedIn.definingClass}
             invoke-virtual { p0 }, ${targets.savedIn}
             move-result-object p0
             return-object p0

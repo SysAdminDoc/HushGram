@@ -4,6 +4,7 @@
  */
 package app.morphe.patches.instagram.misc.comment
 
+import app.morphe.patches.instagram.misc.extension.heldGetter
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
@@ -135,11 +136,11 @@ internal fun BytecodePatchContext.findCommentPhoto(): CommentPhotoPlan = discove
     if (!gif.matches(hashGetter(pando, "giphy_media_info", GIPHY, classes))) refuse("raw comment's GIF getter reads another field")
     val mediaType = clazz(MEDIA)
     requirePublic(mediaType)
-    val kind = hashGetter(mediaType, "media_type", INTEGER, classes)
-    val mediaGif = hashGetter(mediaType, "giphy_media_info", GIPHY, classes)
+    val kind = modelGetter(mediaType, "media_type", INTEGER, classes)
+    val mediaGif = modelGetter(mediaType, "giphy_media_info", GIPHY, classes)
     // The server leaves media_type out of a comment's own media, so a video is told apart by these.
-    val videoVersions = hashGetter(mediaType, "video_versions", LIST, classes)
-    val videoDuration = hashGetter(mediaType, "video_duration", DOUBLE, classes)
+    val videoVersions = modelGetter(mediaType, "video_versions", LIST, classes)
+    val videoDuration = modelGetter(mediaType, "video_duration", DOUBLE, classes)
     for (getter in listOf(kind, mediaGif, videoVersions, videoDuration)) {
         if (!getter.publicInstance()) refuse("media getter ${getter.name} isn't public")
     }
@@ -184,7 +185,7 @@ private fun BytecodePatchContext.commentAuthor(raw: ClassDef, pando: ClassDef, c
  * classes implement. Save comment photo names its saves with it and Copy comment's Copy username
  * copies its username. Refuses, naming the patch discovering, when it can't be told.
  */
-internal fun commentUserGetter(raw: ClassDef, pando: ClassDef): Method {
+internal fun BytecodePatchContext.commentUserGetter(raw: ClassDef, pando: ClassDef): Method {
     val userKey = "user".hashCode()
     val stored = pando.methods.flatMap { method ->
         val code = method.code()
@@ -300,10 +301,23 @@ private fun Method.loads(literal: Int) = code().any {
  * returns its answer counts when that method holds the hash.
  */
 internal fun hashGetter(type: ClassDef, field: String, returns: String?, classes: Map<String, ClassDef>): Method =
+    hashGetters(type, field, returns, classes).one("$field getter on ${type.type}")
+
+private fun hashGetters(type: ClassDef, field: String, returns: String?, classes: Map<String, ClassDef>): List<Method> =
     type.methods.filter { method -> method.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(method.accessFlags) &&
         (returns == null || method.returnType == returns) &&
         (method.loads(field.hashCode()) || method.outlinedRead(classes)?.loads(field.hashCode()) == true)
-    }.one("$field getter on ${type.type}")
+    }
+
+/**
+ * [hashGetter] for a model that 458 may have moved into a holder object: with no getter holding the
+ * hash, the one [heldGetter] writes for the held field.
+ */
+internal fun BytecodePatchContext.modelGetter(type: ClassDef, field: String, returns: String?, classes: Map<String, ClassDef>): Method {
+    val found = hashGetters(type, field, returns, classes)
+    if (found.isEmpty()) heldGetter(type.type, field, returns)?.let { return it }
+    return found.one("$field getter on ${type.type}")
+}
 
 /** The static method this getter's whole body hands itself to and answers from, when it's in [classes]. */
 private fun Method.outlinedRead(classes: Map<String, ClassDef>): Method? {

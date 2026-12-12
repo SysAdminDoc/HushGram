@@ -91,6 +91,7 @@ class TapFeedVideoToPauseHookTest {
         assertEquals("every 452 build", Fixtures.BUILDS, bundles.size)
         for (apk in bundles) {
             val name = name(apk)
+            val media = FixtureDex.models(apk).media
             val parts = parts(apk)
             for ((read, classesOf) in listOf("copied" to FixtureDex::classes, "as read" to FixtureDex::classesAsRead)) {
                 val what = "$name ($read)"
@@ -406,6 +407,7 @@ class TapFeedVideoToPauseHookTest {
      */
     private fun parts(apk: File): Parts {
         val name = name(apk)
+        val media = FixtureDex.models(apk).media
         val handlers = FixtureDex.classesHolding(apk, FEED_TAP_HANDLER_STRING)
         assertEquals("$name: classes loading the tap handler's string", 1, handlers.size)
         val controllers = FixtureDex.classesHolding(apk, FEED_CONTROLLER_STRING)

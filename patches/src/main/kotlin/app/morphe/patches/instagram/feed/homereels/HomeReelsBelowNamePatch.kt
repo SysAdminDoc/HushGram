@@ -37,6 +37,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction3rc
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import app.morphe.patches.instagram.misc.extension.modelMedia
 
 internal const val HOME_REELS_STATUS = "homeReelsBelowName"
 internal const val BELOW_NAME = "$EXTENSION_PACKAGE/feed/HomeReelHeader;->belowName(Ljava/lang/String;)Z"
@@ -46,7 +47,7 @@ internal const val WHOLE_REEL = "$EXTENSION_PACKAGE/feed/HomeReelHeader;->wholeR
 internal const val NARROWEST_POST = 0x3f4ccccdL
 
 /** The post the media state builder works on, Instagram's own class name. */
-internal const val MEDIA = "Lcom/instagram/feed/media/Media;"
+internal val BytecodePatchContext.MEDIA: String get() = modelMedia
 
 /** What the feed's full-height test compares a post's kind with before anything else: a live video Instagram recommends. */
 internal const val LIVE_IN_FEED = "recommended_live_in_feed"

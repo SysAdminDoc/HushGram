@@ -255,13 +255,13 @@ internal fun BytecodePatchContext.findStoryMentions(): StoryMentionSites {
 }
 
 /** StoryMentions' stubs, which the patch writes once everything is found. */
-internal class StoryMentionStubs(private val stubs: Map<String, MutableMethod>) {
+internal class StoryMentionStubs(private val stubs: Map<String, MutableMethod>, private val mediaType: String, private val userType: String) {
     fun fill(found: StoryMentionSites) {
         write("itemView", "check-cast p0, ${found.page}", "iget-object p0, p0, ${found.page}->${found.view}:$REEL_VIEW_GROUP")
-        write("media", "check-cast p0, $STORY_ITEM", "iget-object p0, p0, $STORY_ITEM->${found.media}:$MEDIA")
-        write("mentions", "check-cast p0, $MEDIA", "invoke-virtual { p0 }, $MEDIA->${found.mentions}()$LIST", "move-result-object p0")
-        write("mentionUser", "check-cast p0, ${found.mention}", "invoke-interface { p0 }, ${found.mention}->${found.mentionUser}()$USER", "move-result-object p0")
-        write("fullName", "check-cast p0, $USER", "invoke-virtual { p0 }, $USER->${found.fullName}()$STRING", "move-result-object p0")
+        write("media", "check-cast p0, $STORY_ITEM", "iget-object p0, p0, $STORY_ITEM->${found.media}:$mediaType")
+        write("mentions", "check-cast p0, $mediaType", "invoke-virtual { p0 }, $mediaType->${found.mentions}()$LIST", "move-result-object p0")
+        write("mentionUser", "check-cast p0, ${found.mention}", "invoke-interface { p0 }, ${found.mention}->${found.mentionUser}()$userType", "move-result-object p0")
+        write("fullName", "check-cast p0, $userType", "invoke-virtual { p0 }, $userType->${found.fullName}()$STRING", "move-result-object p0")
     }
 
     /** Puts [lines] and a return of p0 in front of the stub's own `return null`, which is then never reached. */
@@ -277,7 +277,7 @@ internal fun BytecodePatchContext.storyMentionStubs(): StoryMentionStubs {
         methods.singleOrNull {
             it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;")
         } ?: refuse("$STORY_MENTIONS has no static $name(Object)")
-    })
+    }, MEDIA, USER)
 }
 
 /**

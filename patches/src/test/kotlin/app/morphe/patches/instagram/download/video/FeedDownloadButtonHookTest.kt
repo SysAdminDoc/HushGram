@@ -9,7 +9,7 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
-import app.morphe.patches.instagram.download.MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.share.REPOSTS_FEED_RESTORE
 import app.morphe.patches.instagram.share.REPOSTS_FEED_UFI
 import app.morphe.patches.instagram.share.REPOSTS_UFI_COUNT_ID

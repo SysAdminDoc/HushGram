@@ -100,7 +100,7 @@ internal fun BytecodePatchContext.findInterestQuestion(): InterestQuestion {
     // question's builder is the one that reads a post's question right before the name.
     val candidates = found.filter { (_, code) ->
         code.indices.any { at ->
-            stringLoadedAt(code, at) == HOME_MODULE && at >= 5 && readsQuestion(code[at - 5]) &&
+            stringLoadedAt(code, at) == HOME_MODULE && at >= 5 && readsQuestion(code[at - 5], MEDIA) &&
                 code[at - 4].opcode == Opcode.MOVE_RESULT_OBJECT && code[at - 3].opcode == Opcode.IF_EQZ &&
                 code[at - 2].opcode == Opcode.INVOKE_INTERFACE
         }
@@ -122,7 +122,7 @@ internal fun BytecodePatchContext.findInterestQuestion(): InterestQuestion {
     val module = (code.getOrNull(nameAt - 2) as? ReferenceInstruction)?.reference as? MethodReference
     val questionIn = code.getOrNull(nameAt - 4) as? OneRegisterInstruction
     val checkOn = code.getOrNull(nameAt - 3) as? OneRegisterInstruction
-    if (!readsQuestion(code[nameAt - 5]) || code[nameAt - 4].opcode != Opcode.MOVE_RESULT_OBJECT ||
+    if (!readsQuestion(code[nameAt - 5], MEDIA) || code[nameAt - 4].opcode != Opcode.MOVE_RESULT_OBJECT ||
         code[nameAt - 3].opcode != Opcode.IF_EQZ || questionIn == null || checkOn == null ||
         questionIn.registerA != checkOn.registerA
     ) {
@@ -179,10 +179,10 @@ internal fun BytecodePatchContext.findInterestQuestion(): InterestQuestion {
  * on 456), or from 457 a read off the post's data by the question's key, answering the same kind of
  * data (`LX/0BX4;->CuW(I)` on 386314341).
  */
-private fun readsQuestion(call: Instruction): Boolean {
+private fun readsQuestion(call: Instruction, media: String): Boolean {
     val asked = (call as? ReferenceInstruction)?.reference as? MethodReference ?: return false
     val parameters = asked.parameterTypes.map(CharSequence::toString)
-    return call.opcode == Opcode.INVOKE_VIRTUAL && asked.definingClass == MEDIA && parameters.isEmpty() && asked.returnType.startsWith("L") ||
+    return call.opcode == Opcode.INVOKE_VIRTUAL && asked.definingClass == media && parameters.isEmpty() && asked.returnType.startsWith("L") ||
         call.opcode == Opcode.INVOKE_INTERFACE && parameters == listOf("I") && asked.returnType == asked.definingClass
 }
 

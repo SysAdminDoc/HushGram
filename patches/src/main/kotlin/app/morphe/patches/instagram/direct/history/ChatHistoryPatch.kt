@@ -11,6 +11,8 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.direct.keep.findMessageParser
+import app.morphe.patches.instagram.direct.keep.messageKeyReader
+import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.direct.lock.ChatPauseFingerprint
 import app.morphe.patches.instagram.direct.lock.ChatResumeFingerprint
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -195,7 +197,9 @@ internal fun writeMessageBridges(f: MessageFields, bridges: Map<String, MutableM
  * shared with another key (text, and the type). All of them sit in one public class.
  */
 internal fun BytecodePatchContext.findMessageFields(): MessageFields {
-    val parse = findMessageParser()
+    val parser = findMessageParser()
+    // From 458 the keys the history reads are read by the key reader the builder shares with other messages.
+    val parse = messageKeyReader(parser)?.second?.takeIf { loadsString(it, KEY_ID) } ?: parser
     val code = parse.implementation?.instructions?.toList() ?: refuse("the message parser has no code")
     val address = IntArray(code.size + 1)
     code.forEachIndexed { index, instruction -> address[index + 1] = address[index] + instruction.codeUnits }

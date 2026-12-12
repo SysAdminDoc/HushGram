@@ -269,16 +269,18 @@ internal fun BytecodePatchContext.offerDownloadOnEveryReel() {
     }
     val handler = reelMenuHandler(PATCH)
     val eligible = downloadCheck(PATCH)
-    if (AccessFlags.STATIC.isSet(handler.accessFlags) || handler.parameterTypes.map(Any::toString) != listOf(OPTION) ||
-        handler.returnType != "V"
+    // 458 hands the handler one more object after the option (0AF9.A0g(Option, 0nwp) on 386421780);
+    // the hooks read only p1, the option.
+    if (AccessFlags.STATIC.isSet(handler.accessFlags) || handler.parameterTypes.firstOrNull()?.toString() != OPTION ||
+        handler.parameterTypes.size > 2 || handler.returnType != "V"
     ) {
-        throw PatchException("$PATCH: ${handler.definingClass}->${handler.name}, the menu's handler, doesn't take one option")
+        throw PatchException("$PATCH: ${handler.definingClass}->${handler.name}, the menu's handler, doesn't take the option first")
     }
     val helper = handler.definingClass
     val adder = reelRowAdder(PATCH)
     val builders = loaders.filter { it.calls(eligible) && it.buildsReelMenu(helper, eligible) }
     if (builders.isEmpty()) throw PatchException("$PATCH: no builder of the reel menu adds Download after the download check")
-    val gates = builders.associateWith { it.downloadGates(eligible, handsToRows(it, adder)) }
+    val gates = builders.associateWith { it.downloadGates(eligible, MEDIA, handsToRows(it, adder)) }
     val reduced = reducedMenuList(PATCH)
     val reducedReturns = reduced.optionListReturns()
     val media = mediaRead(helper)
@@ -485,7 +487,7 @@ private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
  * it in for Open in another player alone, when the check's Media argument is in a register the first
  * filter can be handed, apart from the check's answer. Otherwise it gets the plain ones.
  */
-internal fun Method.downloadGates(eligible: Method, rows: Boolean = false): List<Gate> {
+internal fun Method.downloadGates(eligible: Method, media: String, rows: Boolean = false): List<Gate> {
     val code = code()
     val where = "$definingClass->$name"
     val row = code.indices.filter { code[it].opcode == Opcode.SGET_OBJECT && code[it].referenceText() == DOWNLOAD }.singleOrNull()
@@ -493,7 +495,7 @@ internal fun Method.downloadGates(eligible: Method, rows: Boolean = false): List
     val check = code.indices.filter { code[it].calls(eligible) }.singleOrNull()
         ?: throw PatchException("$PATCH: $where doesn't call the download check once")
     if (check > row) throw PatchException("$PATCH: $where calls the download check after adding Download")
-    val media = if (!rows) null else mediaArgument(code, check, eligible)?.takeIf { register ->
+    val media = if (!rows) null else mediaArgument(code, check, eligible, media)?.takeIf { register ->
         val answer = (code.getOrNull(check + 1) as? OneRegisterInstruction)?.registerA
         register <= 15 && answer != null && answer <= 15 && answer != register
     }
@@ -559,7 +561,7 @@ private fun BytecodePatchContext.handsToRows(builder: Method, adder: Method): Bo
  * when nothing writes its register from that call to the check's answer and no jump lands in
  * between, so it still holds the post the check got.
  */
-private fun Method.mediaArgument(code: List<Instruction>, at: Int, eligible: Method): Int? {
+private fun Method.mediaArgument(code: List<Instruction>, at: Int, eligible: Method, media: String): Int? {
     val types = eligible.parameterTypes.map(Any::toString)
     val receiver = if (AccessFlags.STATIC.isSet(eligible.accessFlags)) 0 else 1
     fun argument(index: Int): Int? = when (val call = code[at]) {
@@ -569,8 +571,8 @@ private fun Method.mediaArgument(code: List<Instruction>, at: Int, eligible: Met
         else -> null
     }
     fun slot(index: Int) = receiver + types.take(index).sumOf { if (it == "J" || it == "D") 2 else 1 }
-    if (types.count { it == MEDIA } == 1) return argument(slot(types.indexOf(MEDIA)))
-    if (MEDIA in types) return null
+    if (types.count { it == media } == 1) return argument(slot(types.indexOf(media)))
+    if (media in types) return null
 
     val targets = jumpTargets()
     val made = types.indices.mapNotNull { index ->
@@ -579,7 +581,7 @@ private fun Method.mediaArgument(code: List<Instruction>, at: Int, eligible: Met
         val wrap = code.getOrNull(write - 1) ?: return@mapNotNull null
         val made = (wrap as? ReferenceInstruction)?.reference as? MethodReference
         if (code[write].opcode != Opcode.MOVE_RESULT_OBJECT || wrap.opcode !in STATIC_CALLS || made == null ||
-            made.returnType != types[index] || made.parameterTypes.map(Any::toString) != listOf(MEDIA)
+            made.returnType != types[index] || made.parameterTypes.map(Any::toString) != listOf(media)
         ) {
             return@mapNotNull null
         }

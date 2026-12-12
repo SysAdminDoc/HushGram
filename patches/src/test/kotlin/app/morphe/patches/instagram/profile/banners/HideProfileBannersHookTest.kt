@@ -16,7 +16,7 @@ import app.morphe.patches.instagram.metaai.MUSE_BANNER_EVENTS
 import app.morphe.patches.instagram.metaai.findMuseBannerBuilder
 import app.morphe.patches.instagram.misc.extension.PatchLogCapture
 import app.morphe.patches.instagram.misc.extension.loadsString
-import app.morphe.patches.instagram.profile.friendship.USER
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 import app.morphe.patches.instagram.profile.friendship.VIEW_MODEL
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -258,6 +258,7 @@ class HideProfileBannersHookTest {
     }
 
     private fun linksBuild(bundle: File, label: String) {
+        val USER = FixtureDex.models(bundle).user
         // Some builds load the binder's section name through a string pool.
         val binders = FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, BIND_LINKS))
         val binding = PatchContexts.of(binders)
@@ -298,6 +299,7 @@ class HideProfileBannersHookTest {
      * interfaces and the holder the user sits in on newer builds.
      */
     private fun profileUserClasses(bundle: File, start: Set<String>): Collection<ClassDef> {
+        val USER = FixtureDex.models(bundle).user
         val found = FixtureDex.classes(bundle, start).toMutableMap()
         repeat(3) {
             val wanted = found.values.flatMap { classDef ->

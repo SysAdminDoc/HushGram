@@ -199,7 +199,7 @@ class ExploreShopTilesTest {
             hooksExploresSections(apk, apk.parentFile.name)
             checked++
         }
-        assertTrue("no other build", checked > 0)
+        assertEquals("other builds of ${Fixtures.VERSION}", Fixtures.OTHER_BUILDS, checked)
         assertEquals("the builds besides the declared one", Fixtures.OTHER_BUILDS, checked)
     }
 

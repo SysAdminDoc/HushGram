@@ -9,7 +9,7 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.instagram.FixtureDex
-import app.morphe.patches.instagram.download.MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.feed.ViewIdFixture
 import app.morphe.patches.instagram.misc.comment.GIPHY
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -80,6 +80,7 @@ class HideCommentGifsPatchTest {
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } + Fixtures.otherBuilds()
         assertEquals("every ${Fixtures.VERSION} build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
         for (bundle in bundles) {
+            val MEDIA = FixtureDex.models(bundle).media
             assertEquals("${bundle.name}: ids the build doesn't declare", emptyList<String>(),
                 ViewIdFixture.missing(ViewIdFixture.resourceTable(bundle), listOf("layout_comment_thread_animated_image_picker_button")))
 
@@ -143,6 +144,7 @@ class HideCommentGifsPatchTest {
      * Media, the enum of the box's kinds, whatever reads its constants and the state those read.
      */
     private fun slice(bundle: File): List<ClassDef> {
+        val MEDIA = FixtureDex.models(bundle).media
         val pool = linkedMapOf<String, ClassDef>()
         FixtureDex.classesLoading(bundle, ROW_MISSING_INFO).forEach { pool[it.type] = it }
         val parameters = pool.values.flatMap { it.methods }.flatMap { it.parameterTypes }.map(Any::toString).filter { it.startsWith("L") }.toSet()

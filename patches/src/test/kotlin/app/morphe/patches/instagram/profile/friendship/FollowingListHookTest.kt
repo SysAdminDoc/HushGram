@@ -37,6 +37,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 
 class FollowingListHookTest {
     @Test
@@ -406,6 +407,7 @@ class FollowingListHookTest {
      * get to the list, the row, the status and the account, in three passes over the bundle.
      */
     private fun fixtureClasses(bundle: java.io.File): List<ClassDef> {
+        val USER = FixtureDex.models(bundle).user
         val anchors = listOf(FOLLOW_ROW_STATE, NON_RECIP_FOLLOWERS, FRIENDSHIP_STATUSES, FOLLOW_LIST_ADDED)
         val binders = anchors.flatMap { FixtureDex.classesLoading(bundle, it) }.distinctBy { it.type }
         val wanted = mutableSetOf(USER, USER_SESSION, FOLLOW_LIST_DATA, RELATIONSHIP)

@@ -31,6 +31,9 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as POST_AUTHOR
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA_HELPERS as AUTHOR_LOOKUPS
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 
 /**
  * Find the reel you came from, for a reel in the feed (#795): its author's profile opens from the
@@ -225,6 +228,7 @@ class FeedReelHeaderHookTest {
 
     /** On a real build each tap reads the post's media once, beside the event's User, and only those reads are hooked, once each. */
     private fun builds(bundle: File, label: String): Int {
+        val MEDIA = FixtureDex.models(bundle).media
         val holders = FixtureDex.classesLoading(bundle, FEED_HEADER)
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, holders) + ExtensionDex.classDef(REEL_ORIGIN))
         val taps = context.findFeedHeaderTaps()

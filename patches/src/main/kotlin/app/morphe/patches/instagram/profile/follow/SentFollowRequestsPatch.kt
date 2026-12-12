@@ -15,7 +15,9 @@ import app.morphe.patches.instagram.feed.confirm.staticStub
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
+import app.morphe.patches.instagram.misc.extension.javaName
 import app.morphe.patches.instagram.misc.extension.jumpTargets
+import app.morphe.patches.instagram.misc.extension.modelUser
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.misc.extension.requireParameterIntact
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
@@ -23,6 +25,7 @@ import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.getFreeRegisterProvider
+import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Field
@@ -43,6 +46,8 @@ internal const val SENT_SEEN = "$SENT_REQUESTS->seen(Ljava/lang/Object;Ljava/lan
 internal const val TREE_OF_STUB = "treeOf"
 internal const val FIELD_OF_STUB = "fieldOf"
 internal const val OWNER_OF_STUB = "ownerOf"
+/** The extension's stub naming the full account model, which 458's Redex renamed. */
+internal const val USER_NAME_STUB = "userClass"
 
 private const val SENT_SESSION = "Lcom/instagram/common/session/UserSession;"
 private const val SENT_STRING = "Ljava/lang/String;"
@@ -93,6 +98,8 @@ internal class SentRequestTargets(
     val fieldOf: MutableMethod,
     val ownerOf: MutableMethod,
     val bridges: () -> Unit,
+    val userName: MutableMethod,
+    val userModel: String,
 )
 
 /** A profile header's status method, where its hook goes, and the session's, the account's and the answer's registers there. */
@@ -191,9 +198,11 @@ internal fun BytecodePatchContext.findSentRequests(): SentRequestTargets {
         ?: refuseSent("$SENT_REQUESTS has no static String $FIELD_OF_STUB(Object, int)")
     val ownerOf = stubs.staticStub(OWNER_OF_STUB, listOf(SENT_OBJECT), SENT_STRING, 1)
         ?: refuseSent("$SENT_REQUESTS has no static String $OWNER_OF_STUB(Object)")
+    val userName = stubs.staticStub(USER_NAME_STUB, emptyList(), SENT_STRING, 1)
+        ?: refuseSent("$SENT_REQUESTS has no static String $USER_NAME_STUB()")
     // Pictures come through the account bridges, checked here and written with the rest.
     val bridges = accountBridges(SENT_PATCH)
-    return SentRequestTargets(mutable, user, returns, header, shown, tree, getter, treeOf, fieldOf, ownerOf, bridges)
+    return SentRequestTargets(mutable, user, returns, header, shown, tree, getter, treeOf, fieldOf, ownerOf, bridges, userName, modelUser)
 }
 
 /**
@@ -372,6 +381,8 @@ internal fun sentRequests(found: SentRequestTargets) {
             return-object p0
         """,
     )
+    // The extension tells a full account model by its class name, this build's own.
+    found.userName.returnEarly(javaName(found.userModel))
     found.bridges()
     val status = found.status
     val session = status.parameterRegisterNumber(0)

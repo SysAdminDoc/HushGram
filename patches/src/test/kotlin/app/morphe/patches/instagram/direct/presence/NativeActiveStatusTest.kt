@@ -50,12 +50,17 @@ class NativeActiveStatusTest {
             assertEquals("$name: inside the request only its empty constructor calls it", listOf("$PRESENCE_WRITE_REQUEST-><init>()V"),
                 callers.filter { it.definingClass == PRESENCE_WRITE_REQUEST }.map { it.toString() })
             val writers = callers.filter { it.definingClass != PRESENCE_WRITE_REQUEST }
-            assertEquals("$name: one presence writer builds every request: $writers", 1, writers.map { it.definingClass }.distinct().size)
             assertEquals("$name: the stream's open, update and close each build one", 3, writers.size)
-            val writer = FixtureDex.classes(bundle, setOf(writers.first().definingClass)).values.single()
-            assertTrue("$name: the writer opens the presence stream", writer.methods.any { method ->
-                method.code().any { it.reference()?.startsWith("$PRESENCE_CLIENT->establishStream(") == true }
-            })
+            // Up to 457 the presence writer builds all three. 458 builds one inside a suspend block
+            // (07uH.invokeSuspend on 386421780), so any class besides the writer is one.
+            val writing = FixtureDex.classes(bundle, writers.map { it.definingClass }.toSet()).values
+            val opens = writing.filter { writer ->
+                writer.methods.any { method -> method.code().any { it.reference()?.startsWith("$PRESENCE_CLIENT->establishStream(") == true } }
+            }
+            assertEquals("$name: one presence writer builds the requests and opens the stream: $writers", 1, opens.size)
+            for (other in writing.filter { it.type != opens.single().type }) {
+                assertTrue("$name: ${other.type} builds a request outside the writer: $writers", writers.filter { it.definingClass == other.type }.all { it.name == "invokeSuspend" })
+            }
             checked += name
         }
         for (code in BUILDS) assertTrue("no fixture of build $code among $checked", checked.any { it.contains("-$code") })
@@ -72,6 +77,6 @@ class NativeActiveStatusTest {
 
     private companion object {
         const val PRESENCE_CLIENT = "Lcom/instagram/distribgw/client/presence/IgDgwPresenceClientImpl;"
-        val BUILDS = listOf(386314341, 386314297, 386314340, 386314286)
+        val BUILDS = listOf(386421780)
     }
 }

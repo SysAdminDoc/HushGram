@@ -34,6 +34,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import app.morphe.patches.instagram.misc.extension.modelMedia
 
 private const val FOLLOW_PATCH = "Ask before a follow"
 
@@ -70,7 +71,7 @@ internal const val SKIP_REVIEW = "$FOLLOW_REVIEW->skip(Ljava/lang/Object;)Z"
 private const val CONTEXT = "Landroid/content/Context;"
 private const val ON_CLICK = "Landroid/content/DialogInterface\$OnClickListener;"
 private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
-private const val MEDIA = "Lcom/instagram/feed/media/Media;"
+private val BytecodePatchContext.MEDIA: String get() = modelMedia
 private const val SEARCH_CONTEXT = "Lcom/instagram/search/common/analytics/SearchContext;"
 private const val DOUBLE = "Ljava/lang/Double;"
 private const val STRING = "Ljava/lang/String;"
@@ -461,16 +462,24 @@ internal fun askBeforeFollowTap(found: FollowTapTargets) {
  * The "Review this account before following" sheet's builder: the one static void taking (Context,
  * Follow listener, Cancel listener, session) and two of Instagram's own types, its logger and the
  * about-this-account data. Every place that opens the sheet (a Follow button, a comment's follow,
- * follow requests) calls it with the listener its Follow button runs.
+ * follow requests) calls it with the listener its Follow button runs. 458's Redex dropped the
+ * session, which the builder never read (0I37.A09 on 386421780), so it may be missing.
  */
 internal object ReviewSheetFingerprint : Fingerprint(
     returnType = "V",
-    parameters = listOf(CONTEXT, ON_CLICK, ON_CLICK, USER_SESSION, "L", "L"),
-    custom = { method, _ ->
-        AccessFlags.STATIC.isSet(method.accessFlags) &&
-            method.parameterTypes.drop(4).map(Any::toString).none { it.startsWith("Ljava/") || it.startsWith("Landroid/") }
-    },
+    custom = { method, _ -> AccessFlags.STATIC.isSet(method.accessFlags) && isReviewSheetShape(method.parameterTypes.map(Any::toString)) },
 )
+
+/** (Context, listener, listener, session, object, object), or the same without the session. */
+internal fun isReviewSheetShape(types: List<String>): Boolean {
+    val own = when {
+        types.size == 6 && types[3] == USER_SESSION -> types.drop(4)
+        types.size == 5 -> types.drop(3)
+        else -> return false
+    }
+    return types.take(3) == listOf(CONTEXT, ON_CLICK, ON_CLICK) &&
+        own.all { it.startsWith("L") && !it.startsWith("Ljava/") && !it.startsWith("Landroid/") }
+}
 
 /** Finds the review sheet's builder and checks the hook fits, before anything changes. */
 internal fun BytecodePatchContext.findReviewSheet(): MutableMethod {

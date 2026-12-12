@@ -198,7 +198,8 @@ class HideCommentEmojiRowPatchTest {
             assertEquals("$label: the answer's register", answer, (code[call + 1] as OneRegisterInstruction).registerA)
             assertEquals("$label: the way past the strip", Opcode.IF_NEZ, code[call + 2].opcode)
             assertEquals("$label: what it tests", answer, (code[call + 2] as OneRegisterInstruction).registerA)
-            val list = (code[call - 2] as FiveRegisterInstruction).registerC
+            // 458's composable checks the list with an invoke-interface/range from a high register.
+            val list = code[call - 2].handed().first()
             val strip = (call + 3 until minOf(code.size, call + 27)).firstOrNull { at ->
                 val step = code[at]
                 (step.opcode == Opcode.INVOKE_STATIC || step.opcode == Opcode.INVOKE_STATIC_RANGE) && list in step.handed()

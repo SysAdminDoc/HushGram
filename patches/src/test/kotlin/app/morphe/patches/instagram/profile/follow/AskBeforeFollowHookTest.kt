@@ -55,6 +55,7 @@ class AskBeforeFollowHookTest {
      * model with the classes it extends. The patch then finds and changes the action on its own.
      */
     private fun builds(bundle: File, label: String) {
+        val MEDIA = FixtureDex.models(bundle).media
         val have = LinkedHashMap<String, ClassDef>()
         fun load(types: Set<String>) {
             val wanted = types.filter { it !in have && it.startsWith("L") && !it.startsWith("Ljava/") }.toSet()

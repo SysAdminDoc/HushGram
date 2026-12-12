@@ -100,6 +100,7 @@ val hideCaptionWordReelsPatch = bytecodePatch(
         comments?.let { hideCommentWords(it) }
         search.forEach { filterSearchSections(it) }
         keyword.forEach { filterKeywordResults(it) }
+        if (search.isNotEmpty() || keyword.isNotEmpty()) nameSearchModels()
         enableStatus("captionWordReels")
     }
 }

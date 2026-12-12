@@ -28,6 +28,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import app.morphe.patches.instagram.misc.extension.modelMedia
 
 /*
  * Keep 2x after you let go (#552). On 454's 386014758 the feed's 2x lives in one controller per feed
@@ -78,7 +79,7 @@ private const val LOCK_PATCH = "Hold for 2x on feed videos"
 private const val ATOMIC_BOOLEAN = "Ljava/util/concurrent/atomic/AtomicBoolean;"
 private const val GET_AND_SET = "$ATOMIC_BOOLEAN->getAndSet(Z)Z"
 private const val COMPARE_AND_SET = "$ATOMIC_BOOLEAN->compareAndSet(ZZ)Z"
-private const val FEED_MEDIA = "Lcom/instagram/feed/media/Media;"
+private val BytecodePatchContext.FEED_MEDIA: String get() = modelMedia
 private const val LOOK_STATE_ANY = "Ljava/lang/Object;"
 private const val VIDEO_VIEW = "Landroid/view/View;"
 

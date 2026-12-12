@@ -94,22 +94,66 @@ internal fun BytecodePatchContext.reelsAudioToggle(refuse: (String) -> Nothing):
         ?: refuse("the Reels audio toggle: expected one method of ${pause.definingClass} flipping the session's sound, found ${toggles.size}")
 }
 
-/** Whether [code] flips the session's sound state starting at [at]: factory, ask, xor 1 with the answer, set. */
-private fun flipsSessionSound(code: List<Instruction>, at: Int): Boolean {
-    val factory = code[at].methodReference() ?: return false
-    if (code[at].opcode != Opcode.INVOKE_STATIC || factory.parameterTypes.map(Any::toString) != listOf(USER_SESSION)) return false
+/** Whether [code] flips the session's sound state starting at [at] ([soundFlipAt]). */
+private fun flipsSessionSound(code: List<Instruction>, at: Int): Boolean = soundFlipAt(code, at) != null
+
+/**
+ * A flip of the session's sound state: [factory] the static taking the session and answering its
+ * audio state, [ask] the state's no-argument boolean, [set] its boolean setter handed the opposite,
+ * which [flipped] holds when it's called.
+ */
+internal class SoundFlip(val factory: MethodReference, val ask: MethodReference, val set: MethodReference, val flipped: Int)
+
+/**
+ * The flip of the session's sound state starting at [at], or null: the static taking the session,
+ * the state it answers asked whether sound is on, then the state's boolean setter handed the
+ * opposite. Up to 457 the ask comes right after the static and an xor with 1 makes the opposite.
+ * 458 asks a few steps later and branches instead: a yes jumps straight to the setter with the
+ * register still 0, a no loads 1 first (084h.A1X on 386421780).
+ */
+internal fun soundFlipAt(code: List<Instruction>, at: Int): SoundFlip? {
+    val factory = code[at].methodReference() ?: return null
+    if (code[at].opcode != Opcode.INVOKE_STATIC || factory.parameterTypes.map(Any::toString) != listOf(USER_SESSION)) return null
     val stateType = factory.returnType
-    val asks = code.getOrNull(at + 2)?.methodReference()
-    val answer = code.getOrNull(at + 3) as? OneRegisterInstruction
-    val flip = code.getOrNull(at + 4)
-    val sets = code.getOrNull(at + 5)?.methodReference()
-    return code.getOrNull(at + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT && code[at + 2].opcode == Opcode.INVOKE_VIRTUAL &&
-        asks?.definingClass == stateType && asks.returnType == "Z" && asks.parameterTypes.isEmpty() &&
-        answer != null && code[at + 3].opcode == Opcode.MOVE_RESULT &&
-        flip?.opcode == Opcode.XOR_INT_LIT8 && (flip as NarrowLiteralInstruction).narrowLiteral == 1 &&
-        (flip as TwoRegisterInstruction).registerB == answer.registerA &&
-        code[at + 5].opcode == Opcode.INVOKE_VIRTUAL && sets?.definingClass == stateType && sets.returnType == "V" &&
-        sets.parameterTypes.map(Any::toString).let { it == listOf("Z") || it == listOf("Z", "Z") }
+    if (code.getOrNull(at + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) return null
+    val state = (code[at + 1] as OneRegisterInstruction).registerA
+    val askAt = (at + 2..minOf(code.lastIndex, at + 14)).firstOrNull { index ->
+        code[index].opcode == Opcode.INVOKE_VIRTUAL && (code[index] as FiveRegisterInstruction).registerC == state &&
+            code[index].methodReference()?.let { it.definingClass == stateType && it.returnType == "Z" && it.parameterTypes.isEmpty() } == true
+    } ?: return null
+    if ((at + 2 until askAt).any { code[it].opcode.setsRegister() && (code[it] as? OneRegisterInstruction)?.registerA == state }) return null
+    if (code.getOrNull(askAt + 1)?.opcode != Opcode.MOVE_RESULT) return null
+    val answer = (code[askAt + 1] as OneRegisterInstruction).registerA
+    val next = code.getOrNull(askAt + 2) ?: return null
+    val flipped: Int
+    val setAt: Int
+    if (next.opcode == Opcode.XOR_INT_LIT8 && (next as NarrowLiteralInstruction).narrowLiteral == 1 &&
+        (next as TwoRegisterInstruction).registerB == answer
+    ) {
+        flipped = next.registerA
+        setAt = askAt + 3
+    } else if (next.opcode == Opcode.IF_NEZ && (next as OneRegisterInstruction).registerA == answer &&
+        code.getOrNull(askAt + 3)?.opcode == Opcode.CONST_4 && (code[askAt + 3] as NarrowLiteralInstruction).narrowLiteral == 1
+    ) {
+        // The yes lands on the setter itself, past the 1.
+        val units = code.take(askAt + 4).sumOf { it.codeUnits }
+        val branchAt = code.take(askAt + 2).sumOf { it.codeUnits }
+        if (branchAt + (next as OffsetInstruction).codeOffset != units) return null
+        flipped = (code[askAt + 3] as OneRegisterInstruction).registerA
+        setAt = askAt + 4
+    } else {
+        return null
+    }
+    val set = code.getOrNull(setAt)?.takeIf { it.opcode == Opcode.INVOKE_VIRTUAL } ?: return null
+    val sets = set.methodReference() ?: return null
+    val call = set as FiveRegisterInstruction
+    if (sets.definingClass != stateType || sets.returnType != "V" ||
+        sets.parameterTypes.map(Any::toString).let { it != listOf("Z") && it != listOf("Z", "Z") }
+    ) {
+        return null
+    }
+    if (call.registerC != state || call.registerD != flipped) return null
+    return SoundFlip(factory, code[askAt].methodReference()!!, sets, flipped)
 }
 
 /** The reason the audio button hands the toggle, which the tap hands it too. */
@@ -399,21 +443,9 @@ private fun BytecodePatchContext.findAudioState(run: Method, runCode: List<Instr
     val code = toggle.code()
     val found = mutableListOf<AudioState>()
     for (at in code.indices) {
-        val factory = code[at].methodReference() ?: continue
-        if (code[at].opcode != Opcode.INVOKE_STATIC || factory.parameterTypes.map(Any::toString) != listOf(USER_SESSION)) continue
-        val stateType = factory.returnType
-        val asks = code.getOrNull(at + 2)?.methodReference()
-        val answer = code.getOrNull(at + 3) as? OneRegisterInstruction
-        val flip = code.getOrNull(at + 4)
-        val sets = code.getOrNull(at + 5)?.methodReference()
-        if (code.getOrNull(at + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT || code[at + 2].opcode != Opcode.INVOKE_VIRTUAL ||
-            asks?.definingClass != stateType || asks.returnType != "Z" || asks.parameterTypes.isNotEmpty() ||
-            answer == null || code[at + 3].opcode != Opcode.MOVE_RESULT ||
-            flip?.opcode != Opcode.XOR_INT_LIT8 || (flip as NarrowLiteralInstruction).narrowLiteral != 1 ||
-            (flip as TwoRegisterInstruction).registerB != answer.registerA ||
-            code[at + 5].opcode != Opcode.INVOKE_VIRTUAL || sets?.definingClass != stateType || sets.returnType != "V" ||
-            sets.parameterTypes.map(Any::toString).let { it != listOf("Z") && it != listOf("Z", "Z") }
-        ) continue
+        val flip = soundFlipAt(code, at) ?: continue
+        val factory = flip.factory
+        val asks = flip.ask
         // The session register the static takes was loaded by the nearest write before it: an iget-object of the controller's.
         val sessionRegister = (code[at] as? FiveRegisterInstruction)?.registerC ?: continue
         val load = (at - 1 downTo 0).firstOrNull { (code[it] as? OneRegisterInstruction)?.registerA == sessionRegister } ?: continue

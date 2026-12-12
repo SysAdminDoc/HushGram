@@ -37,6 +37,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
+import app.morphe.patches.instagram.misc.extension.modelMedia
 
 private const val PATCH = "Start feed videos with sound"
 internal const val FEED_SOUND = "$EXTENSION_PACKAGE/feed/FeedSound;"
@@ -46,7 +47,7 @@ internal const val FEED_KEEPS_MUTED = "$FEED_SOUND->keepsMuted()I"
 /** A string only the feed video controller loads, in its volume key handler. */
 internal const val FEED_CONTROLLER_STRING = "feed_video_crash_when_adjusting_volume"
 
-private const val MEDIA = "Lcom/instagram/feed/media/Media;"
+private val BytecodePatchContext.MEDIA: String get() = modelMedia
 private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")

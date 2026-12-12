@@ -17,6 +17,7 @@ import app.morphe.patches.instagram.feed.headerline.branchesOnto
 import app.morphe.patches.instagram.feed.seekbar.COVER_REPORT
 import app.morphe.patches.instagram.feed.sound.FEED_CONTROLLER_STRING
 import app.morphe.patches.instagram.feed.sound.writesReaching
+import app.morphe.patches.instagram.download.reel.rewriteStub
 import app.morphe.patches.instagram.media.taptoplay.findPlayInternal
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -50,6 +51,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import app.morphe.patches.instagram.misc.extension.modelMedia
 
 private const val PATCH = "Tap a feed video to pause it"
 internal const val FEED_TAP_PAUSE = "$EXTENSION_PACKAGE/feed/FeedTapPause;"
@@ -93,7 +95,7 @@ internal const val FEED_PREVIEW = "FEED_PREVIEW"
 /** The reason the feed video controller plays a video with when a tap asks for it. */
 internal const val FEED_START_REASON = "start"
 
-private const val MEDIA = "Lcom/instagram/feed/media/Media;"
+private val BytecodePatchContext.MEDIA: String get() = modelMedia
 private const val VIEW = "Landroid/view/View;"
 private const val OBJECT = "Ljava/lang/Object;"
 private const val STRING = "Ljava/lang/String;"
@@ -441,18 +443,26 @@ internal fun BytecodePatchContext.findFeedTap(): FeedTap {
     val code = tap.code()
 
     // Play: the controller's one static (controller, String, boolean, boolean, boolean), called once.
+    // 458 added a fourth flag, which the tap sets, and calls it as a range (05dF.A06 on 386421780).
+    val playShapes = listOf(listOf(controller, STRING, "Z", "Z", "Z"), listOf(controller, STRING, "Z", "Z", "Z", "Z"))
     val plays = controllerClass.methods.filter {
-        AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" &&
-            it.parameterTypes.map(Any::toString) == listOf(controller, STRING, "Z", "Z", "Z")
+        AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.parameterTypes.map(Any::toString) in playShapes
     }
     val play = plays.singleOrNull() ?: refuse("expected one static play (String, boolean, boolean, boolean) in $controller, found ${plays.size}")
-    val playCalls = code.indices.filter { code[it].opcode == Opcode.INVOKE_STATIC && code[it].methodReference()?.let { call -> play.matches(call) } == true }
+    val playCalls = code.indices.filter {
+        (code[it].opcode == Opcode.INVOKE_STATIC || code[it].opcode == Opcode.INVOKE_STATIC_RANGE) &&
+            code[it].methodReference()?.let { call -> play.matches(call) } == true
+    }
     val playAt = playCalls.singleOrNull() ?: refuse("expected $tapName to play once, found ${playCalls.size}")
-    val playCall = code[playAt] as FiveRegisterInstruction
-    val reasons = writesReaching(tap, playAt, playCall.registerD).map { stringWrittenAt(code, it) }
+    val playArguments = when (val call = code[playAt]) {
+        is FiveRegisterInstruction -> listOf(call.registerC, call.registerD, call.registerE, call.registerF, call.registerG).take(call.registerCount)
+        else -> (call as RegisterRangeInstruction).let { range -> (range.startRegister until range.startRegister + range.registerCount).toList() }
+    }
+    val reasons = writesReaching(tap, playAt, playArguments[1]).map { stringWrittenAt(code, it) }
     if (reasons != listOf(FEED_START_REASON)) refuse("$tapName plays with $reasons, not \"$FEED_START_REASON\"")
-    val flags = listOf(playCall.registerE, playCall.registerF, playCall.registerG).map { constantsReaching(tap, code, playAt, it) }
-    if (flags != listOf(setOf(0), setOf(1), setOf(0))) refuse("$tapName plays with the flags $flags, not false, true, false")
+    val flags = playArguments.drop(2).map { constantsReaching(tap, code, playAt, it) }
+    val tapFlags = listOf(setOf(0), setOf(1), setOf(0), setOf(1)).take(flags.size)
+    if (flags != tapFlags) refuse("$tapName plays with the flags $flags, not $tapFlags")
 
     // Right after, the state learns whether the player was playing, which the player was just asked.
     val player = findPlayInternal(PATCH).definingClass
@@ -879,17 +889,36 @@ internal fun BytecodePatchContext.applyFeedTapPause(found: FeedTap) {
             return-object p0
         """,
     )
-    stub("start").addInstructionsWithLabels(
-        0,
-        """
-            check-cast p0, ${found.controller}
-            const-string p1, "$FEED_START_REASON"
-            const/4 p2, 0x0
-            const/4 p3, 0x1
-            invoke-static { p0, p1, p2, p3, p2 }, ${found.play}
-            return-object p0
-        """,
-    )
+    // The tap's own flags: false, true and false, and from 458 true for the fourth, which needs a range
+    // of six registers the stub's four parameters can't give, so that stub gets locals of its own.
+    if (found.play.parameterTypes.size == 5) {
+        stub("start").addInstructionsWithLabels(
+            0,
+            """
+                check-cast p0, ${found.controller}
+                const-string p1, "$FEED_START_REASON"
+                const/4 p2, 0x0
+                const/4 p3, 0x1
+                invoke-static { p0, p1, p2, p3, p2 }, ${found.play}
+                return-object p0
+            """,
+        )
+    } else {
+        rewriteStub(
+            extension, stub("start"), 6,
+            """
+                check-cast p0, ${found.controller}
+                move-object v0, p0
+                const-string v1, "$FEED_START_REASON"
+                const/4 v2, 0x0
+                const/4 v3, 0x1
+                const/4 v4, 0x0
+                const/4 v5, 0x1
+                invoke-static/range { v0 .. v5 }, ${found.play}
+                return-object p0
+            """,
+        )
+    }
     stub("mark").addInstructionsWithLabels(
         0,
         """

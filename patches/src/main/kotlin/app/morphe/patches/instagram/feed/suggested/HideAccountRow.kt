@@ -104,7 +104,7 @@ internal class HideAccountRow(
                 if-eqz v1, :handle
                 if-ne v0, v1, :handle
                 move-object/from16 v0, p0
-                invoke-static { v0 }, $type->${tap.media.name}($type)$MEDIA
+                invoke-static { v0 }, $type->${tap.media.name}($type)${tap.media.returnType}
                 move-result-object v1
                 iget-object v2, v0, $type->${tap.activity.name}:$FRAGMENT_ACTIVITY
                 invoke-static { v1, v2 }, $HIDE_TAPPED

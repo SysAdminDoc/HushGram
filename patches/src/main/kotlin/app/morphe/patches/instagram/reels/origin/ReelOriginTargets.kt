@@ -30,6 +30,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import app.morphe.patches.instagram.misc.extension.modelMedia
 
 internal const val REEL_ORIGIN = "$EXTENSION_PACKAGE/reels/ReelOrigin;"
 internal const val OPENING = "$REEL_ORIGIN->opening(Ljava/lang/Object;)V"
@@ -37,7 +38,7 @@ internal const val TAB_RESUMED = "$REEL_ORIGIN->reelsTabResumed(Ljava/lang/Objec
 internal const val GRID_RESUMED = "$REEL_ORIGIN->postsGridResumed(Ljava/lang/Object;)V"
 internal const val TILE_BOUND = "$REEL_ORIGIN->postsTileBound(Ljava/lang/Object;Ljava/lang/Object;)V"
 
-internal const val MEDIA = "Lcom/instagram/feed/media/Media;"
+internal val BytecodePatchContext.MEDIA: String get() = modelMedia
 internal const val FRAGMENT = "Landroidx/fragment/app/Fragment;"
 internal const val FRAGMENT_ACTIVITY = "Landroidx/fragment/app/FragmentActivity;"
 internal const val BUNDLE = "Landroid/os/Bundle;"

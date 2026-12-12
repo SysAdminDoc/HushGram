@@ -34,8 +34,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * posts beside the matching one with it, since a row with a hole in it isn't a layout Instagram draws.
  *
  * <p>A section's posts are found by walking its fields: a section holds its layout, the layout its
- * items, and each item Instagram's own {@code com.instagram.feed.media.Media}, a class that keeps its
- * name. The walk follows only Instagram's classes and collections, goes {@link #DEPTH} steps down at
+ * items, and each item Instagram's own post class ({@code com.instagram.feed.media.Media} up to 457,
+ * a name 458's Redex took away, so the patch hands over the build's own). The walk follows only Instagram's classes and collections, goes {@link #DEPTH} steps down at
  * most and looks at {@link #VISITS} objects at most per section, and stops at each post, at users and
  * at the signed-in session.
  *
@@ -47,10 +47,10 @@ public final class CaptionWordSearch {
     /** The diagnostic counter route: the pages seen, and the sections taken out of them. */
     static final String ROUTE = "Caption word search";
 
-    /** The class of Instagram's posts, a name Redex keeps. */
+    /** The class of Instagram's posts as Redex kept it up to 457. 458 renamed it; see {@link #mediaClass()}. */
     static final String MEDIA = "com.instagram.feed.media.Media";
 
-    /** The class of Instagram's users, a name Redex keeps; the walk never goes into one. */
+    /** The class of Instagram's users as Redex kept it up to 457; the walk never goes into one. */
     static final String USER = "com.instagram.user.model.User";
 
     /**
@@ -65,15 +65,25 @@ public final class CaptionWordSearch {
     /** How many objects the walk looks at in one section at most. */
     static final int VISITS = 400;
 
-    /** Instagram's own posts, by their kept class name. */
-    private static final Predicate<Class<?>> POSTS = type -> MEDIA.equals(type.getName());
+    /** Instagram's own posts, by their class name in this build. */
+    private static final Predicate<Class<?>> POSTS = type -> mediaClass().equals(type.getName());
 
     /** Instagram's own classes: Redex's renamed ones in X, and the kept ones under com.instagram, users and the session left out. */
     private static final Predicate<Class<?>> INSTAGRAMS = type -> follows(type.getName());
 
     /** Whether the walk goes into a class of this name. */
     static boolean follows(String name) {
-        return (name.startsWith("X.") || name.startsWith("com.instagram.")) && !USER.equals(name) && !SESSION.equals(name);
+        return (name.startsWith("X.") || name.startsWith("com.instagram.")) && !userClass().equals(name) && !SESSION.equals(name);
+    }
+
+    /** Filled in by the patch: the name of this build's post class. Unpatched, {@link #MEDIA}. */
+    static String mediaClass() {
+        return MEDIA;
+    }
+
+    /** Filled in by the patch: the name of this build's user class. Unpatched, {@link #USER}. */
+    static String userClass() {
+        return USER;
     }
 
     private CaptionWordSearch() {

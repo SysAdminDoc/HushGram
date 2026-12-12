@@ -73,7 +73,7 @@ class HideCallButtonsHookTest {
         FixtureDex.forEach(bundle) { dex ->
             for (classDef in dex.classes) {
                 val binds = classDef.methods.any { method ->
-                    method.parameterTypes.size == 2 && method.parameterTypes[0] == "Landroid/view/View;" &&
+                    method.parameterTypes.size in 2..3 && method.parameterTypes[0] == "Landroid/view/View;" &&
                         method.implementation?.instructions?.any { instruction ->
                             val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
                             reference?.definingClass == PILL && reference.name == "setButtonText"

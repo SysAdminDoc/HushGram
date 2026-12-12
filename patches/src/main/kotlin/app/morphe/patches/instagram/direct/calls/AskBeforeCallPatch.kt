@@ -219,7 +219,9 @@ internal class CallButtonTargets(
  * Finds the two methods of the chat header's binder that fill a button view from its model, before
  * anything changes. The pill one is the only non-static method taking a view and a model that sets
  * a [PILL]'s text and icon. The icon one is the only method of its class taking that view, the same
- * model and a color. The model's kind is the one field of it holding an enum, which has to be the
+ * model and a color. 458 hands each one more int at the end (06Yw.A03(View, 01FW, I) and
+ * A04(View, 01FW, I, I) on 386421780), so the icon one takes the pill one's parameters and the
+ * color. The view and the model stay p1 and p2. The model's kind is the one field of it holding an enum, which has to be the
  * enum that loads both [HEADER_KINDS] names and [BACK_KIND].
  *
  * The back arrow is bound from the header model's left button: the one field of that model's type,
@@ -231,8 +233,8 @@ internal fun BytecodePatchContext.findCallButtons(): CallButtonTargets {
     val binders = classesCalling(PILL, "setButtonText").flatMap { holder ->
         holder.methods.filter { method ->
             method.returnType == "V" && !AccessFlags.STATIC.isSet(method.accessFlags) &&
-                method.parameterTypes.size == 2 && method.parameterTypes[0] == VIEW &&
-                method.parameterTypes[1].startsWith("L") &&
+                method.parameterTypes.map(CharSequence::toString).let { it.size == 2 || it.size == 3 && it[2] == "I" } &&
+                method.parameterTypes[0] == VIEW && method.parameterTypes[1].startsWith("L") &&
                 listOf("setButtonText", "setButtonResource").all { name ->
                     method.implementation?.instructions?.any { instruction ->
                         (instruction as? ReferenceInstruction)?.reference.let { ref ->
@@ -259,7 +261,7 @@ internal fun BytecodePatchContext.findCallButtons(): CallButtonTargets {
 
     val icons = classDefBy(holder).methods.filter { method ->
         method.returnType == "V" && !AccessFlags.STATIC.isSet(method.accessFlags) &&
-            method.parameterTypes.map(CharSequence::toString) == listOf(VIEW, model, "I") &&
+            method.parameterTypes.map(CharSequence::toString) == pillBinder.parameterTypes.map(CharSequence::toString) + "I" &&
             method.implementation?.instructions?.any { instruction ->
                 (instruction as? ReferenceInstruction)?.reference.let { it is FieldReference && it == kind }
             } == true

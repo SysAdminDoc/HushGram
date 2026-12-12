@@ -177,6 +177,7 @@ class FeedSongSoundHookTest {
         assertEquals("every declared build", Fixtures.BUILDS, bundles.size)
         for (apk in bundles) {
             val name = if (apk.extension == "apk") apk.parentFile.name else apk.name
+            val media = FixtureDex.models(apk).media
             val wanted = wanted(apk)
             for ((read, classesOf) in listOf("copied" to FixtureDex::classes, "as read" to FixtureDex::classesAsRead)) {
                 val what = "$name ($read)"

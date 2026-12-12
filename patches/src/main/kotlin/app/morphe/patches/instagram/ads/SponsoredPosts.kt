@@ -7,6 +7,7 @@ package app.morphe.patches.instagram.ads
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patches.instagram.misc.extension.heldGetter
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patches.instagram.feed.filterParsedFeedItems
@@ -80,7 +81,7 @@ internal class SponsoredPosts(
                 const/4 p0, 0x0
                 return p0
                 :post
-                invoke-virtual { p0 }, $MEDIA->${details.name}()${details.returnType}
+                invoke-virtual { p0 }, ${details.definingClass}->${details.name}()${details.returnType}
                 move-result-object p0
                 if-nez p0, :sponsored
                 const/4 p0, 0x0
@@ -113,7 +114,7 @@ internal fun BytecodePatchContext.findSponsoredPosts(): SponsoredPosts {
  * so neither counts. Nor does 454's tracking token read (`Dw6()String` on 386014758), which loads
  * the key only to check it. The extension's stub calls it, so Media and the getter have to be public.
  * A patch other than Hide ads names itself in [patch], so a build that differs stops it under its
- * own name.
+ * own name. 458 has no getter, so there [heldGetter] writes one.
  */
 internal fun BytecodePatchContext.adDetailsGetter(patch: String = PATCH): Method {
     val key = AD_DETAILS.hashCode()
@@ -121,7 +122,7 @@ internal fun BytecodePatchContext.adDetailsGetter(patch: String = PATCH): Method
         method.parameterTypes.isEmpty() && method.returnType.startsWith("L") && method.returnType != "Ljava/lang/String;" &&
             !AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation?.instructions?.any { it.loadsLiteral(key) } == true
     }
-    val getter = getters.singleOrNull() ?: throw PatchException(
+    val getter = getters.singleOrNull() ?: (if (getters.isEmpty()) heldGetter(MEDIA, AD_DETAILS) else null) ?: throw PatchException(
         "$patch: expected one getter on $MEDIA for its ad details ($AD_DETAILS), found " +
             if (getters.isEmpty()) "none" else getters.joinToString { it.name },
     )

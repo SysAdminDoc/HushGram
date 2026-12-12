@@ -139,12 +139,15 @@ class BrowserMenuLinkTest {
         val hooks = code.indices.filter { code[it].calls(BROWSER_LINK) }
         assertEquals(label, 2, hooks.size)
         val (share, copy) = hooks
-        for (hook in hooks) {
+        for ((hook, failureLine) in listOf(share to BROWSER_SHARE_FAILURE, copy to BROWSER_COPY_FAILURE)) {
             val register = (code[hook] as RegisterRangeInstruction).startRegister
             assertEquals(label, 1, (code[hook] as RegisterRangeInstruction).registerCount)
             assertEquals(label, Opcode.MOVE_RESULT_OBJECT, code[hook + 1].opcode)
             assertEquals(label, register, (code[hook + 1] as OneRegisterInstruction).registerA)
-            val fallback = (0 until hook).last { code[it].loads("") }
+            // The address's own fallback is the first empty string after its failure line: 458 loads another
+            // one, a missing module name's, between the share's and its hook.
+            val failure = (0 until hook).lastOrNull { code[it].loads(failureLine) } ?: throw AssertionError("$label: no $failureLine before its hook")
+            val fallback = (failure until hook).first { code[it].loads("") }
             assertEquals("${label}: the empty address's register", register, (code[fallback] as OneRegisterInstruction).registerA)
         }
         assertTrue("${label}: Share's after its failure line", (0 until share).any { code[it].loads(BROWSER_SHARE_FAILURE) })

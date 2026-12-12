@@ -34,6 +34,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction3rc
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import app.morphe.patches.instagram.misc.extension.modelMedia
 
 internal const val HEADER_LINE_STATUS = "feedHeaderLine"
 internal const val HEADER_LINE_KINDS = "$EXTENSION_PACKAGE/feed/HeaderLine;->kinds(Ljava/util/List;)Ljava/util/List;"
@@ -52,7 +53,7 @@ internal const val SPONSORED_LINE = "Sponsored(sponsoredSubtitleUiState="
 internal const val PAID_LINE = "PaidPartnership(paidPartnershipSubtitleUiState="
 
 private const val LIST = "Ljava/util/List;"
-private const val MEDIA = "Lcom/instagram/feed/media/Media;"
+private val BytecodePatchContext.MEDIA: String get() = modelMedia
 
 private fun refuse(detail: String): Nothing = throw PatchException("Hide the line under names: $detail")
 

@@ -4,6 +4,7 @@
  */
 package app.morphe.patches.instagram.reels.fullscreen
 
+import app.morphe.patches.instagram.misc.extension.heldGetter
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -31,6 +32,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.isA
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -45,6 +47,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import app.morphe.patches.instagram.misc.extension.modelMedia
 
 internal const val FILL_HOOK = "$EXTENSION_PACKAGE/reels/ReelFill;->fill(Ljava/lang/Object;F)Z"
 internal const val FIT_HOOK = "$EXTENSION_PACKAGE/reels/ReelFill;->fit()Z"
@@ -67,8 +70,8 @@ private const val CLIPS = "CLIPS"
  * The server flag Instagram's reel item layout, which keeps a reel 9:16 on a wider screen, reads first
  * (0A78.A0p on 456's 386214574). Nothing else loads it.
  */
-// 457 moved it from 456's 0x81120b001a64fe.
-internal const val REEL_INSETS_FLAG = 0x8111e5001a649fL
+// 458 moved it from 457's 0x8111e5001a649f.
+internal const val REEL_INSETS_FLAG = 0x8111aa001a6491L
 
 /** 9:16 as a float's bits, the shape that layout compares the screen's and the item's with. */
 private const val NINE_SIXTEENTHS = 0x3f100000
@@ -77,8 +80,8 @@ private const val NINE_SIXTEENTHS = 0x3f100000
 internal const val STORY_ASPECT_RATIO = "ReelViewerMediaAspectRatioUtil.maybeAdjustLayoutBasedOnAspectRatio"
 
 /** The server flag Instagram's reel crop decision reads, which nothing else loads. */
-// 457 moved it from 456's 0x8413b7000d04e9.
-internal const val REEL_CROP_FLAG = 0x84138d000d04deL
+// 458 moved it from 457's 0x84138d000d04de.
+internal const val REEL_CROP_FLAG = 0x84134f000d04beL
 
 /** Where the viewer was opened from, which the decision takes as a parameter. */
 internal const val REEL_VIEWER_SOURCE = "Lcom/instagram/clips/intf/ClipsViewerSource;"
@@ -182,7 +185,7 @@ internal const val REEL_FILL = "$EXTENSION_PACKAGE/reels/ReelFill;"
 internal const val FIT_VIDEO_HOOK = "$REEL_FILL->fitVideo()Z"
 internal const val FIT_BOX_HOOK = "$REEL_FILL->fitBox([Landroid/view/View;Ljava/lang/Integer;Ljava/lang/Integer;I)V"
 
-private const val POST = "Lcom/instagram/feed/media/Media;"
+private val BytecodePatchContext.POST: String get() = modelMedia
 private const val VIEW_ARRAY = "[Landroid/view/View;"
 private const val LAYOUT_WIDTH = "Landroid/view/ViewGroup\$LayoutParams;->width:I"
 private const val FRAME_GRAVITY = "Landroid/widget/FrameLayout\$LayoutParams;->gravity:I"
@@ -201,7 +204,7 @@ internal data class ReelVideoBox(val gravity: Int, val views: Int, val width: In
  * filled-new-array of [VIEW_ARRAY] after that store makes, ahead of a `FrameLayout.LayoutParams`
  * gravity store.
  */
-internal fun findReelVideoBox(bind: Method): ReelVideoBox {
+internal fun BytecodePatchContext.findReelVideoBox(bind: Method): ReelVideoBox {
     val code = bind.implementation?.instructions?.toList().orEmpty()
     fun refers(at: Int, to: String) = (code[at] as? ReferenceInstruction)?.reference?.toString() == to
     val stores = code.indices.filter { code[it].opcode == Opcode.IPUT && refers(it, LAYOUT_WIDTH) }
@@ -254,7 +257,8 @@ internal fun BytecodePatchContext.findPostSize(size: String, patch: String = FUL
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.isEmpty() &&
             method.returnType == "Ljava/lang/Integer;" && loadsString(method, size)
     }
-    return found.singleOrNull()?.let { ImmutableMethodReference(it.definingClass, it.name, it.parameterTypes, it.returnType) }
+    val getter = found.singleOrNull() ?: (if (found.isEmpty()) heldGetter(POST, size, "Ljava/lang/Integer;") else null)
+    return getter?.let { ImmutableMethodReference(it.definingClass, it.name, it.parameterTypes, it.returnType) }
         ?: throw PatchException("$patch: expected one getter on $POST naming \"$size\", found ${found.size}")
 }
 
@@ -613,29 +617,37 @@ internal data class StoryBinder(val method: Method, val item: Int, val holder: I
 
 /**
  * Finds Instagram's story item binder (#618), 0DfT.A03 on 454: the static method opening
- * [STORY_BIND_MEDIA] that takes a [STORY_REEL_ITEM] and calls the story layout. The immersive catch-up
- * binder opens the same section but takes no story. The holder is the parameter whose class the
- * binder stores the story on.
+ * [STORY_BIND_MEDIA] that takes a [STORY_REEL_ITEM] and stores it on a holder the story layout lays
+ * out (the whole-screen layout's own parameter type, which the hook hands the holder to). The
+ * immersive catch-up binder opens the same section but takes no story. Up to 457 the binder also
+ * called the layout itself; on 458 the story view controller does (0Hit.A03 binds, 0JTk.A04 lays
+ * out on 386421780), so the holder's type is what ties them.
  */
 internal fun BytecodePatchContext.findStoryBinder(layout: StoryLayout): StoryBinder {
-    val owner = layout.full.definingClass
-    val binders = classesLoadingString(STORY_BIND_MEDIA).flatMap { it.methods }.filter { method ->
-        val code = method.implementation?.instructions?.toList().orEmpty()
+    val laidOut = layout.full.parameterTypes.single().toString()
+    // The parameters whose class the method stores a story on.
+    fun storyHolders(method: Method): List<Int> {
+        val types = method.parameterTypes.map(CharSequence::toString)
+        val stores = method.implementation?.instructions?.toList().orEmpty().mapNotNull { instruction ->
+            if (instruction.opcode != Opcode.IPUT_OBJECT) return@mapNotNull null
+            ((instruction as ReferenceInstruction).reference as FieldReference).takeIf { it.type == STORY_REEL_ITEM }?.definingClass
+        }.toSet()
+        return types.indices.filter { types[it] in stores }
+    }
+    val opening = classesLoadingString(STORY_BIND_MEDIA).flatMap { it.methods }.filter { method ->
         AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
             method.parameterTypes.count { it.toString() == STORY_REEL_ITEM } == 1 &&
-            loadsString(method, STORY_BIND_MEDIA) &&
-            code.any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == owner }
+            loadsString(method, STORY_BIND_MEDIA)
     }
-    val binder = binders.singleOrNull()
-        ?: throw PatchException("$FULL_SCREEN_BARS_PATCH: expected one story binder opening \"$STORY_BIND_MEDIA\", found ${binders.size}")
+    val binder = opening.singleOrNull()
+        ?: throw PatchException("$FULL_SCREEN_BARS_PATCH: expected one story binder opening \"$STORY_BIND_MEDIA\", found ${opening.size}")
     val types = binder.parameterTypes.map(CharSequence::toString)
-    val stores = binder.implementation?.instructions?.toList().orEmpty().mapNotNull { instruction ->
-        if (instruction.opcode != Opcode.IPUT_OBJECT) return@mapNotNull null
-        ((instruction as ReferenceInstruction).reference as FieldReference).takeIf { it.type == STORY_REEL_ITEM }?.definingClass
-    }.toSet()
-    val holders = types.indices.filter { types[it] in stores }
+    val holders = storyHolders(binder)
     val holder = holders.singleOrNull()
         ?: throw PatchException("$FULL_SCREEN_BARS_PATCH: the story binder stores its story on ${holders.size} of its parameters, not one")
+    if (!isA(types[holder], laidOut)) {
+        throw PatchException("$FULL_SCREEN_BARS_PATCH: the story binder's holder ${types[holder]} isn't the $laidOut its layout lays out")
+    }
     return StoryBinder(binder, types.indexOf(STORY_REEL_ITEM), holder)
 }
 

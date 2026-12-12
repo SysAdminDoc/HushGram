@@ -53,7 +53,7 @@ class FollowReviewHookTest {
 
     private fun builds(bundle: File, label: String) {
         val sheets = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == ON_CLICK } }) { it.isSheetShape() }
-        assertEquals("$label: one static (Context, listener, listener, session, object, object) void in the app", 1, sheets.size)
+        assertEquals("$label: one static (Context, listener, listener, [session,] object, object) void in the app", 1, sheets.size)
         val stock = sheets.single()
         val stockCode = stock.implementation!!.instructions.toList()
         // scripts/injected-mutation-contracts.txt picks the builder by its shape, this literal and this call.
@@ -73,7 +73,7 @@ class FollowReviewHookTest {
         assertEquals("$label: skip first", SKIP_REVIEW, code[0].referencedOrNull())
         val skip = code[0] as RegisterRangeInstruction
         assertEquals("$label: skip takes one value", 1, skip.registerCount)
-        assertEquals("$label: the Follow listener, the second parameter", stock.implementation!!.registerCount - 6 + 1, skip.startRegister)
+        assertEquals("$label: the Follow listener, the second parameter", stock.implementation!!.registerCount - stock.parameterTypes.size + 1, skip.startRegister)
         assertEquals(label, listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID), code.subList(1, 4).map { it.opcode })
         assertEquals(label, 0, (code[1] as OneRegisterInstruction).registerA)
         assertEquals(label, 0, (code[2] as OneRegisterInstruction).registerA)
@@ -87,9 +87,11 @@ class FollowReviewHookTest {
 
     private fun Method.isSheetShape(): Boolean {
         val types = parameterTypes.map(Any::toString)
-        return AccessFlags.STATIC.isSet(accessFlags) && returnType == "V" && types.size == 6 &&
-            types.subList(0, 4) == listOf("Landroid/content/Context;", ON_CLICK, ON_CLICK, USER_SESSION) &&
-            types.drop(4).all { it.startsWith("L") && !it.startsWith("Ljava/") && !it.startsWith("Landroid/") }
+        // 458's Redex dropped the session the builder never read (0I37.A09 on 386421780).
+        val session = types.size == 6 && types[3] == USER_SESSION
+        return AccessFlags.STATIC.isSet(accessFlags) && returnType == "V" && (session || types.size == 5) &&
+            types.subList(0, 3) == listOf("Landroid/content/Context;", ON_CLICK, ON_CLICK) &&
+            types.takeLast(2).all { it.startsWith("L") && !it.startsWith("Ljava/") && !it.startsWith("Landroid/") }
     }
 
     private fun Instruction.referencedOrNull(): String? = (this as? ReferenceInstruction)?.reference?.toString()

@@ -224,7 +224,7 @@ class CaughtUpCardTitleTest {
             hooksTheTitle(apk, apk.parentFile.name)
             checked++
         }
-        assertTrue("no other build", checked > 0)
+        assertEquals("other builds of ${Fixtures.VERSION}", Fixtures.OTHER_BUILDS, checked)
     }
 
     /** The binder, the classes it names, the classes they name (the card's walk among them) and the extension. */

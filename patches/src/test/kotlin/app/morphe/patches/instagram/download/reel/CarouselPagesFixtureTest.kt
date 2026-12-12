@@ -6,7 +6,8 @@ package app.morphe.patches.instagram.download.reel
 
 import app.morphe.Fixtures
 import app.morphe.patches.instagram.FixtureDex
-import app.morphe.patches.instagram.download.MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
+import app.morphe.patches.instagram.misc.extension.heldFieldIn
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -38,14 +39,22 @@ class CarouselPagesFixtureTest {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } +
             Fixtures.otherBuilds()
-        assertTrue("two builds of the declared version", bundles.size >= 2)
+        assertEquals("every build of ${Fixtures.VERSION}", Fixtures.BUILDS, bundles.size)
         for (bundle in bundles) {
+            val MEDIA = FixtureDex.models(bundle).media
             val name = if (bundle.extension == "apks") bundle.name else bundle.parentFile.name
             val media = FixtureDex.classes(bundle, setOf(MEDIA))[MEDIA] ?: error("$name: no Media class")
             val methods = media.methods.toList()
             val pages = holding(methods, "carousel_media") { it == "Ljava/util/List;" }
-            assertEquals("$name: one carousel_media getter", 1, pages.size)
-            val code = pages.single().implementation!!.instructions.toList()
+            // 458 dropped the getters: Media's refresh builds the pages into the field it holds them in.
+            val held = if (pages.isEmpty()) heldFieldIn(media, "carousel_media") else null
+            val code = if (held != null) {
+                assertEquals("$name: the pages are held as a List", "Ljava/util/List;", held.value.type)
+                held.refresh.implementation!!.instructions.toList().subList(held.keyIndex, held.writeIndex)
+            } else {
+                assertEquals("$name: one carousel_media getter", 1, pages.size)
+                pages.single().implementation!!.instructions.toList()
+            }
             val adds = code.indices.filter { at ->
                 val reference = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
                 code[at].opcode == Opcode.INVOKE_VIRTUAL && reference?.name == "add" && reference.definingClass == "Ljava/util/AbstractCollection;"
@@ -54,14 +63,16 @@ class CarouselPagesFixtureTest {
             adds.forEach { at ->
                 val made = code[at - 2]
                 val reference = (made as? ReferenceInstruction)?.reference as? MethodReference
-                assertEquals("$name: a page is built by a static call", Opcode.INVOKE_STATIC, made.opcode)
+                assertTrue("$name: a page is built by a call", made.opcode in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_VIRTUAL))
                 assertEquals("$name: a page is a Media", MEDIA, reference?.returnType)
                 assertEquals("$name: its result is what's added", Opcode.MOVE_RESULT_OBJECT, code[at - 1].opcode)
             }
             // The page's own video, picture and music: each one getter on the Media class.
-            assertEquals("$name: video_versions", 1, holding(methods, "video_versions") { it == "Ljava/util/List;" }.size)
-            assertEquals("$name: image_versions2", 1, holding(methods, "image_versions2") { it.startsWith("L") }.size)
-            assertEquals("$name: music_metadata", 1, holding(methods, "music_metadata") { it.startsWith("L") && it != "Ljava/lang/String;" }.size)
+            fun one(field: String, returns: (String) -> Boolean) = holding(methods, field, returns).size == 1 ||
+                (held != null && heldFieldIn(media, field)?.value?.type?.let(returns) == true)
+            assertTrue("$name: video_versions", one("video_versions") { it == "Ljava/util/List;" })
+            assertTrue("$name: image_versions2", one("image_versions2") { it.startsWith("L") })
+            assertTrue("$name: music_metadata", one("music_metadata") { it.startsWith("L") && it != "Ljava/lang/String;" })
         }
     }
 }

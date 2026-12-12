@@ -4,6 +4,8 @@
  */
 package app.morphe.patches.instagram.feed.commenttranslate
 
+import app.morphe.patches.instagram.misc.extension.heldField
+import app.morphe.patches.instagram.misc.extension.heldGetter
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -46,6 +48,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import app.morphe.patches.instagram.misc.extension.modelMedia
 
 internal const val AUTO_TRANSLATE_STATUS = "autoTranslateComments"
 
@@ -452,7 +455,7 @@ internal class CaptionFooter(
 internal const val CAPTION_ORIGINAL = "Original"
 private val CAPTION_STATE_NAMES = listOf(CAPTION_ORIGINAL, "Translated", "Loading", "PartiallyTranslated")
 
-private const val MEDIA = "Lcom/instagram/feed/media/Media;"
+private val BytecodePatchContext.MEDIA: String get() = modelMedia
 private const val VIEW = "Landroid/view/View;"
 private const val TEXT_PAINT = "Landroid/text/TextPaint;"
 private const val DRAW = "updateDrawState"
@@ -560,7 +563,25 @@ private fun BytecodePatchContext.captionText(patch: String): Pair<MethodReferenc
         ImmutableMethodReference(MEDIA, getter.name, emptyList(), getter.returnType) to
             ImmutableMethodReference(caption.type, read.name, emptyList(), STRING)
     }
+    if (found.isEmpty()) heldCaptionText()?.let { return it }
     return found.singleOrNull() ?: throw PatchException("$patch: expected one caption getter on $MEDIA, found ${found.size}")
+}
+
+/**
+ * [captionText] on 458, where Media holds its caption: the getter [heldGetter] writes for it, when the
+ * held caption is an interface that the tree class its refresh case asks for implements, and that
+ * interface's read of the text the tree class answers by reading its "text" string.
+ */
+private fun BytecodePatchContext.heldCaptionText(): Pair<MethodReference, MethodReference>? {
+    val held = heldField(MEDIA, "caption") ?: return null
+    val caption = classDefByOrNull(held.value.type)?.takeIf { AccessFlags.INTERFACE.isSet(it.accessFlags) } ?: return null
+    val tree = held.caseTypes.filter { it != caption.type }.mapNotNull { classDefByOrNull(it) }
+        .filter { caption.type in it.interfaces }.distinctBy { it.type }.singleOrNull() ?: return null
+    val read = tree.methods.singleOrNull { it.readsText() } ?: return null
+    caption.methods.singleOrNull { it.name == read.name && it.parameterTypes.isEmpty() && it.returnType == STRING } ?: return null
+    val getter = heldGetter(MEDIA, "caption") ?: return null
+    return ImmutableMethodReference(MEDIA, getter.name, emptyList(), getter.returnType) to
+        ImmutableMethodReference(caption.type, read.name, emptyList(), STRING)
 }
 
 /** Whether this takes nothing and answers its Pando tree's "text" string. */

@@ -9,6 +9,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoading
+import app.morphe.patches.instagram.misc.extension.heldGetter
 import app.morphe.patches.instagram.misc.extension.patchLog
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -20,10 +21,13 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import app.morphe.patches.instagram.misc.extension.isLiveTreeCreate
+import app.morphe.patches.instagram.misc.extension.modelMedia
+import app.morphe.patches.instagram.misc.extension.modelUser
 
 /** Instagram's post, reel or story, which keeps its name. */
-internal const val MEDIA = "Lcom/instagram/feed/media/Media;"
-internal const val USER = "Lcom/instagram/user/model/User;"
+internal val BytecodePatchContext.MEDIA: String get() = modelMedia
+internal val BytecodePatchContext.USER: String get() = modelUser
 internal const val VIDEO_VERSION = "Lcom/instagram/api/schemas/VideoVersionIntf;"
 internal const val PANDO_VIDEO_VERSION = "Lcom/instagram/api/schemas/ImmutablePandoVideoVersion;"
 
@@ -44,7 +48,8 @@ internal const val INSTAGRAM_MEDIA = "$EXTENSION_PACKAGE/download/InstagramMedia
  * Instagram's getter on [type] for the model field [field]: the one method taking nothing and
  * answering [returns] that loads the field's key. Instagram's models read a field from the tree
  * the server sent by the Java hash of its name, so a getter holds that hash as a constant however
- * the release shortened the getter's own name. None, or two, stop the patch naming [patch].
+ * the release shortened the getter's own name. 458 dropped the getters and keeps the fields in a
+ * holder object, so there [heldGetter] writes one. None, or two, stop the patch naming [patch].
  */
 internal fun BytecodePatchContext.pandoGetter(patch: String, type: String, field: String, returns: String): Method {
     val key = field.hashCode()
@@ -52,20 +57,19 @@ internal fun BytecodePatchContext.pandoGetter(patch: String, type: String, field
         method.parameterTypes.isEmpty() && method.returnType == returns && !AccessFlags.STATIC.isSet(method.accessFlags) &&
             method.implementation?.instructions?.any { it.loadsLiteral(key) } == true
     }
+    if (getters.isEmpty()) heldGetter(type, field, returns)?.let { return it }
     return getters.singleOrNull() ?: throw PatchException(
         "$patch: expected one getter on $type answering $returns for $field, found " +
             if (getters.isEmpty()) "none" else getters.joinToString { it.name },
     )
 }
 
-private const val LIVE_TREE_CREATE =
-    "Lcom/instagram/pando/livetree/LiveTreeJNI;->create(Ljava/lang/String;Ljava/lang/String;Lcom/instagram/pando/livetree/SupportedFieldsJNI;)Lcom/instagram/pando/livetree/LiveTreeJNI;"
-
 /**
  * Media's id getter, or null when there isn't exactly one. Up to 456 it kept the name getId(). 457's
  * Redex renamed it, so there it's the public instance getter taking nothing whose whole body answers
  * the String field Media's constructor fills with the id it hands LiveTreeJNI.create (type name, id,
- * fields), as 457's 386314341 does with A0C (read by CZr).
+ * fields), as 457's 386314341 does with A0C (read by CZr). 458 dropped the fields: create takes the
+ * type name and the id.
  */
 internal fun BytecodePatchContext.mediaIdGetter(): Method? {
     val media = classDefByOrNull(MEDIA) ?: return null
@@ -74,7 +78,7 @@ internal fun BytecodePatchContext.mediaIdGetter(): Method? {
     media.methods.filter { it.name == "getId" && gettable(it) }.let { if (it.isNotEmpty()) return it.singleOrNull() }
     val idFields = media.methods.filter { it.name == "<init>" }.mapNotNull { init ->
         val code = init.implementation?.instructions?.toList() ?: return@mapNotNull null
-        val create = code.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == LIVE_TREE_CREATE }
+        val create = code.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.isLiveTreeCreate() == true }
         if (create < 0) return@mapNotNull null
         val id = (code[create] as? FiveRegisterInstruction)?.registerD ?: return@mapNotNull null
         code.drop(create + 1).firstOrNull { step ->
@@ -485,7 +489,8 @@ private fun BytecodePatchContext.holder(patch: String, field: String, returns: S
         method.parameterTypes.isEmpty() && method.returnType.startsWith("L") && !AccessFlags.STATIC.isSet(method.accessFlags) &&
             method.implementation?.instructions?.any { it.loadsLiteral(key) } == true
     }
-    val getter = getters.singleOrNull() ?: throw PatchException(
+    // 458 keeps the metadata in Media's holder object (heldGetter writes the getter there).
+    val getter = getters.singleOrNull() ?: heldGetter(MEDIA, field).takeIf { getters.isEmpty() } ?: throw PatchException(
         "$patch: expected one getter on $MEDIA answering an object for $field, found " +
             if (getters.isEmpty()) "none" else getters.joinToString { it.name },
     )

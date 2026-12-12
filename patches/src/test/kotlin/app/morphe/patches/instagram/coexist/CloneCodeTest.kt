@@ -35,32 +35,34 @@ class CloneCodeTest {
      * The const-string loads of an authority each build has, and the loads of Instagram's package that stay,
      * as each build's plan counts them. 455's builds had between 35 and 38 authority loads and kept 89 or 90
      * package loads; 456.0's had 34, or 37 on the x86 build; 456.1's had 34, or 36 on armeabi-v7a, and all kept 93.
-     * 457's arm64 builds have 36, its armeabi-v7a 34 and its x86_64 37, and all keep 95.
+     * 457's arm64 builds had 36, its armeabi-v7a 34 and its x86_64 37, and all kept 95. 458's arm64 build has 36
+     * and keeps 96.
      */
     private val authorityLoads = mapOf(
-        "386314286" to 37, "386314297" to 36, "386314340" to 34, "386314341" to 36,
+        "386421780" to 36,
     )
     private val keptLoads = mapOf(
-        "386314286" to 95, "386314297" to 95, "386314340" to 95, "386314341" to 95,
+        "386421780" to 96,
     )
 
     /**
      * 455 moved the release and debug list checks 454 made in three places (Ig4aAppComponentFactory among
      * them) into one shared helper, and 456 drops the two checks 455 still made of its own beside it
      * (LX/04Ch;->A09 and A0D on 386113969), so the helper's two (LX/07BL;->A0O and A0c on 386214574) are
-     * the only ones left. 456 also opens one screen of its own fewer from a click.
+     * the only ones left. 456 also opens one screen of its own fewer from a click, and 458 aims one intent
+     * more at the running app than 457 did (12).
      */
     private val uses = mapOf(
-        SelfUse.INLINED to 5, SelfUse.PACKAGE_MANAGER to 7, SelfUse.OWN_INTENT to 11,
+        SelfUse.INLINED to 5, SelfUse.PACKAGE_MANAGER to 7, SelfUse.OWN_INTENT to 12,
         SelfUse.NAME_CHECK to 6, SelfUse.CALLER_CHECK to 3, SelfUse.PROVIDER_OWNER to 4, SelfUse.RELEASE_AND_DEBUG to 2,
         SelfUse.DEX_LOAD_REPORT to 2,
     )
 
     /**
      * The builds whose uses differ from the rest. 456's armeabi-v7a builds opened one screen of their own more
-     * from a click, and 457's armeabi-v7a does too.
+     * from a click, and 457's armeabi-v7a did too; 458's one build counts like the rest.
      */
-    private val usesBy = mapOf("386314340" to mapOf(SelfUse.OWN_INTENT to 12))
+    private val usesBy = emptyMap<String, Map<SelfUse, Int>>()
 
     /**
      * Google Play's uses, a count that differed by build on 455 as R8 kept more or fewer of its helpers in each.
@@ -68,18 +70,17 @@ class CloneCodeTest {
      * 386113969 have no counterpart).
      */
     private val googlePlayUses = mapOf(
-        "386314286" to 5, "386314297" to 5, "386314340" to 5, "386314341" to 5,
+        "386421780" to 5,
     )
 
     /**
      * The share handler's caller check: in BaseShareHandlerActivity or its subclass
      * ClipsMusicShareHandlerActivity, the builds of one version not always agreeing (456.0 and 456.1
-     * had it the other way round from each other). 457's arm64 builds have it in the subclass, its
-     * armeabi-v7a and x86_64 builds in the base class.
+     * had it the other way round from each other). 457's arm64 builds had it in the subclass, its
+     * armeabi-v7a and x86_64 builds in the base class; 458's arm64 build has it in the subclass.
      */
     private val shareHandler = mapOf(
-        "386314286" to "BaseShareHandlerActivity", "386314297" to "ClipsMusicShareHandlerActivity",
-        "386314340" to "BaseShareHandlerActivity", "386314341" to "ClipsMusicShareHandlerActivity",
+        "386421780" to "BaseShareHandlerActivity",
     )
 
     /**
@@ -112,7 +113,7 @@ class CloneCodeTest {
         run {
             val authorities = readCloneManifest(CloneFixtures.manifest(file)).authorities
             val classes = CloneFixtures.classes(file, authorities)
-            if (build == "386314341") {
+            if (build == "386421780") {
                 val withoutAnswer = PatchContexts.of(classes).planClone(clone, authorities)
                 val refusal = assertThrows(PatchException::class.java) { withoutAnswer.requireComplete() }
                 assertTrue(refusal.message, refusal.message!!.contains("OwnPackage.name()"))

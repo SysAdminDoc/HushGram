@@ -180,7 +180,7 @@ internal fun BytecodePatchContext.findVoiceReads(message: String): VoiceReads {
     fun step(after: Int, from: Int, what: String): Int {
         val at = next(after, what) {
             it.opcode == Opcode.INVOKE_STATIC && it.arguments() == listOf(from) && it.call()!!.returnType.startsWith("L") ||
-                what == TREE_STEP && (it.readsTree(from) || it.readsTreeThroughHelper(from))
+                what == TREE_STEP && (it.readsTree(from, MEDIA) || it.readsTreeThroughHelper(from, MEDIA))
         }
         if (code.getOrNull(at + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) refuse("the player doesn't keep $what")
         return at
@@ -188,8 +188,8 @@ internal fun BytecodePatchContext.findVoiceReads(message: String): VoiceReads {
     val mediaHeld = (code[mediaAt] as TwoRegisterInstruction).registerA
     val treeAt = step(mediaAt, mediaHeld, TREE_STEP)
     val tree = when {
-        code[treeAt].readsTree(mediaHeld) -> treeRead(code, mediaAt, treeAt)
-        code[treeAt].readsTreeThroughHelper(mediaHeld) -> helperTreeRead(code, mediaAt, treeAt)
+        code[treeAt].readsTree(mediaHeld, MEDIA) -> treeRead(code, mediaAt, treeAt)
+        code[treeAt].readsTreeThroughHelper(mediaHeld, MEDIA) -> helperTreeRead(code, mediaAt, treeAt)
         else -> null
     }
     val audioAt = step(treeAt + 1, (code[treeAt + 1] as OneRegisterInstruction).registerA, "the media's audio")
@@ -230,9 +230,9 @@ private const val TREE_STEP = "the media's audio model"
 private val SCHEMA_NAME = Regex("[A-Za-z0-9_.-]+")
 
 /** 456's first step: a virtual (String, int) call on the media [from] holds, answering an object. */
-private fun Instruction.readsTree(from: Int): Boolean {
+private fun Instruction.readsTree(from: Int, media: String): Boolean {
     val call = call() ?: return false
-    return opcode == Opcode.INVOKE_VIRTUAL && call.definingClass == MEDIA && call.parameters() == listOf(STRING, "I") &&
+    return opcode == Opcode.INVOKE_VIRTUAL && call.definingClass == media && call.parameters() == listOf(STRING, "I") &&
         call.returnType.startsWith("L") && arguments().firstOrNull() == from
 }
 
@@ -240,9 +240,9 @@ private fun Instruction.readsTree(from: Int): Boolean {
  * 386214575's first step: a static helper handed the media [from] holds first, then the type id and a
  * zero, answering an object (`LX/0066;->A0R(Media;II)LX/0C4S;` on x86_64).
  */
-private fun Instruction.readsTreeThroughHelper(from: Int): Boolean {
+private fun Instruction.readsTreeThroughHelper(from: Int, media: String): Boolean {
     val call = call() ?: return false
-    return opcode == Opcode.INVOKE_STATIC && call.parameters() == listOf(MEDIA, "I", "I") &&
+    return opcode == Opcode.INVOKE_STATIC && call.parameters() == listOf(media, "I", "I") &&
         call.returnType.startsWith("L") && arguments().firstOrNull() == from
 }
 
@@ -270,7 +270,7 @@ private fun BytecodePatchContext.helperTreeRead(code: List<Instruction>, after: 
     val body = helper.code()
     val media = helper.parameterRegisterNumber(0)
     val typeHeld = helper.parameterRegisterNumber(1)
-    val reads = body.indices.filter { body[it].readsTree(media) && body[it].arguments()[2] == typeHeld }
+    val reads = body.indices.filter { body[it].readsTree(media, MEDIA) && body[it].arguments()[2] == typeHeld }
     val read = reads.singleOrNull() ?: refuse("$where reads the media's audio model ${reads.size} times, not once")
     val overwritten = (0 until read).any { index ->
         val written = body[index]

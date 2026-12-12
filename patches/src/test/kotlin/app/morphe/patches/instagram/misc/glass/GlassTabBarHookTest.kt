@@ -239,7 +239,7 @@ class GlassTabBarHookTest {
     @Test
     fun anIdTheBuildDoesntDeclareIsMissing() {
         val wrong = ids.first() + "_hushgram"
-        val table = ViewIdFixture.resourceTable(Fixtures.otherBuilds().first())
+        val table = ViewIdFixture.resourceTable(Fixtures.oneBuild())
         assertEquals(listOf(wrong), ViewIdFixture.missing(table, listOf(ids.first(), wrong)))
     }
 
@@ -248,7 +248,7 @@ class GlassTabBarHookTest {
     fun aPieceOfALongerIdIsMissing() {
         val shadow = ExtensionDex.stringConstant(glass, "TAB_BAR_SHADOW")
         val piece = shadow.dropLast(1)
-        val table = ViewIdFixture.resourceTable(Fixtures.otherBuilds().first())
+        val table = ViewIdFixture.resourceTable(Fixtures.oneBuild())
         assertEquals(listOf(piece), ViewIdFixture.missing(table, listOf(shadow, piece)))
     }
 

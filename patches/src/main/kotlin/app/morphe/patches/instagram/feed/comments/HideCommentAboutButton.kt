@@ -29,6 +29,7 @@ import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.instagram.share.BUTTON_ROLE
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
@@ -49,10 +50,17 @@ internal const val COMMENT_ABOUT_BUTTON_DISCLOSURE =
 /** The comment sheet's view model, a name Redex keeps. */
 internal const val COMMENT_LIST_VIEW_MODEL = "Lcom/instagram/comments/mvvm/viewmodel/CommentListViewModel;"
 
-/** What Meta's Kotlin data classes extend, a name Redex keeps. */
+/** What Meta's Kotlin data classes extended up to 457, a name Redex kept. 458's data classes extend Object. */
 internal const val DATA_CLASS_SUPER = "Lcom/facebook/kotlin/compilerplugins/dataclassgenerate/superclass/DataClassSuper;"
 
 private fun Method.text() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
+
+/** Whether [this] is shaped like one of Meta's Kotlin data classes: see [commentExplanationTypes]. */
+private fun ClassDef.isDataClass(): Boolean {
+    if (superclass != DATA_CLASS_SUPER && superclass != "Ljava/lang/Object;") return false
+    val declared = methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }.map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }.toSet()
+    return declared.containsAll(listOf("equals(Ljava/lang/Object;)Z", "hashCode()I", "toString()Ljava/lang/String;"))
+}
 
 /**
  * The row component that draws the (i), its read of the explanation, and the register it goes into.
@@ -72,7 +80,9 @@ internal class CommentAboutPlan(
 /**
  * The types of what a comment sheet's (i) explains: a data class of two strings, its title and its
  * text, that [COMMENT_LIST_VIEW_MODEL] makes and answers from a method of its own (457's A06, making
- * 0RG7). Empty when the view model is missing or makes no such thing.
+ * 0RG7; 458's A06, making 0RO7). A data class here extends [DATA_CLASS_SUPER] (up to 457) or Object
+ * (458) and declares its own equals, hashCode and toString. Empty when the view model is missing or
+ * makes no such thing.
  */
 internal fun BytecodePatchContext.commentExplanationTypes(): Set<String> {
     val model = classDefByOrNull(COMMENT_LIST_VIEW_MODEL) ?: return emptySet()
@@ -82,7 +92,7 @@ internal fun BytecodePatchContext.commentExplanationTypes(): Set<String> {
         if (!type.startsWith("L") || !made) return@mapNotNullTo null
         val explanation = classDefByOrNull(type) ?: return@mapNotNullTo null
         val fields = explanation.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
-        type.takeIf { explanation.superclass == DATA_CLASS_SUPER && fields.size == 2 && fields.all { it.type == STRING } }
+        type.takeIf { explanation.isDataClass() && fields.size == 2 && fields.all { it.type == STRING } }
     }
 }
 

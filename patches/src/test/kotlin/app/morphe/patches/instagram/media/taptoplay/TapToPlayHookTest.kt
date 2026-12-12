@@ -588,8 +588,10 @@ class TapToPlayHookTest {
         assertTrue("$label: the check returns", returns.isNotEmpty())
         returns.forEach { assertEquals("$label: the check's return at $it", AUTOPLAY_ALLOWED, check[it - 2].referenceText()) }
         assertEquals("$label: touch", TOUCH, after(hooks.touch)[0].referenceText())
-        // `this` is the first register past the locals: the count less the three declared parameters and itself.
-        assertReelTapHooked(after(reelTap.tap), reelTap.decision, reelTap.tap.implementation!!.registerCount - 4, "$label: the Reels tap", context)
+        // `this` is the first register past the locals: the count less the declared parameters and itself
+        // (457's tap took three; how many a build declares moves with Redex).
+        val tapParameters = reelTap.tap.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
+        assertReelTapHooked(after(reelTap.tap), reelTap.decision, reelTap.tap.implementation!!.registerCount - 1 - tapParameters, "$label: the Reels tap", context)
         assertEquals("$label: the state stub", reelTap.state.toString(), filled(context, "stateOf").last())
         assertEquals("$label: the controller stub", "$function0->invoke()$objectType", filled(context, "controllerOf").last())
         // `this` is the first register past the locals: the count less the two declared parameters and itself.

@@ -24,6 +24,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import java.util.BitSet
+import app.morphe.patches.instagram.misc.extension.modelUserCache
 
 internal const val KNOWN = "$FOLLOWING_LIST->known($OBJECT$OBJECT)$OBJECT"
 internal const val ANSWERED = "$FOLLOWING_LIST->answered($OBJECT$OBJECT$OBJECT)V"
@@ -32,7 +33,7 @@ internal const val ANSWERED = "$FOLLOWING_LIST->answered($OBJECT$OBJECT$OBJECT)V
 internal const val NON_RECIP_FOLLOWERS = "non_recip_followers"
 
 /** The cache of accounts Instagram has drawn, which keeps its name. */
-private const val USER_CACHE = "Lcom/instagram/user/model/UserCache;"
+private val BytecodePatchContext.USER_CACHE: String get() = modelUserCache
 
 /** The key of the batch answer's statuses, which its parser loads. */
 internal const val FRIENDSHIP_STATUSES = "friendship_statuses"
@@ -134,7 +135,7 @@ internal fun BytecodePatchContext.findFollowAnswers(): FollowAnswers {
  * Where [method] branches straight to adding a row to a collection when a [USER] it asked has no
  * [RELATIONSHIP]: the `if-eqz` right after the getter's move-result, or null.
  */
-private fun unknownRow(method: Method): Int? {
+private fun BytecodePatchContext.unknownRow(method: Method): Int? {
     val code = method.implementation?.instructions?.toList() ?: return null
     val sites = code.indices.filter { at ->
         val asked = code[at].methodReference()
@@ -274,7 +275,7 @@ private fun BytecodePatchContext.answerSite(classDef: ClassDef, method: Method, 
  * Where 454's parser asks [USER_CACHE] of a session once past [parse], and then the first call
  * answering a [USER] whose result it keeps, or null when it doesn't.
  */
-private fun cacheAsk(code: List<Instruction>, parse: StatusParse): Pair<Int, Int>? {
+private fun BytecodePatchContext.cacheAsk(code: List<Instruction>, parse: StatusParse): Pair<Int, Int>? {
     val asks = (parse.at + 1 until code.size).filter { asksCache(code[it]) }
     val asked = asks.singleOrNull() ?: return null
     val made = (asked + 1 until code.size).firstOrNull { at ->
@@ -284,7 +285,7 @@ private fun cacheAsk(code: List<Instruction>, parse: StatusParse): Pair<Int, Int
 }
 
 /** Whether [instruction] asks [USER_CACHE] of a session. */
-private fun asksCache(instruction: Instruction): Boolean {
+private fun BytecodePatchContext.asksCache(instruction: Instruction): Boolean {
     val called = instruction.methodReference()
     return instruction.opcode == Opcode.INVOKE_STATIC && called?.definingClass == USER_CACHE && called.returnType == USER_CACHE &&
         called.parameterTypes.map(CharSequence::toString) == listOf(USER_SESSION)
@@ -294,7 +295,7 @@ private fun asksCache(instruction: Instruction): Boolean {
  * Where 455's parser hands the status at [parse] once past it, with the session and the account's
  * ID, to an instance lookup answering a [USER] it keeps, or null when it doesn't.
  */
-private fun statusLookup(code: List<Instruction>, parse: StatusParse): Int? = (parse.at + 1 until code.size).filter { at ->
+private fun BytecodePatchContext.statusLookup(code: List<Instruction>, parse: StatusParse): Int? = (parse.at + 1 until code.size).filter { at ->
     val called = code[at].methodReference()
     (code[at].opcode == Opcode.INVOKE_VIRTUAL || code[at].opcode == Opcode.INVOKE_DIRECT) && called != null && called.returnType == USER &&
         called.parameterTypes.map(CharSequence::toString) == listOf(USER_SESSION, parse.followedBy.definingClass, STRING) &&

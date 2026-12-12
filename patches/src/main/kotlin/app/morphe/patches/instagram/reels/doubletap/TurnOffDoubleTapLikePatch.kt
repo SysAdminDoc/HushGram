@@ -18,6 +18,7 @@ import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
+import app.morphe.patches.instagram.misc.extension.modelMedia
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.instagram.misc.settings.settingsPatch
@@ -52,7 +53,7 @@ internal const val FEED_DOUBLE_TAP = "DefaultMediaHolderGestureDetectorDelegateI
 private const val MIN_LIKE_DELEGATES = 3
 
 /** The first two parameters of the feed's double-tap like: the post's view, then the post. */
-private val DOUBLE_TAP_LIKE_STARTS = listOf("Landroid/view/View;", "Lcom/instagram/feed/media/Media;")
+private val BytecodePatchContext.DOUBLE_TAP_LIKE_STARTS: List<String> get() = listOf("Landroid/view/View;", modelMedia)
 
 /**
  * What a comment row's double tap loads. One kind files [FB_COMMENT_DOUBLE_TAP] for a comment that
@@ -140,7 +141,7 @@ internal fun BytecodePatchContext.findDoubleTaps(): DoubleTaps {
     // and each hands a double tap to one shared method that plays the heart and likes. The single
     // photo's delegate is the one with a string to find it by, so the shared method is the one it
     // calls with the post's view and the post.
-    val likeCalls = post.code().mapNotNull { it.likeShapedCall() }.distinctBy { it.text() }
+    val likeCalls = post.code().mapNotNull { it.likeShapedCall(DOUBLE_TAP_LIKE_STARTS) }.distinctBy { it.text() }
     val likeCall = likeCalls.singleOrNull()
         ?: refuse("the feed double tap ${post.definingClass}->${post.name} calls ${likeCalls.size} methods with a view and the post, expected one")
     val like = classDefByOrNull(likeCall.definingClass)?.methods?.singleOrNull { it.text() == likeCall.text() }
@@ -175,7 +176,7 @@ internal fun BytecodePatchContext.findDoubleTaps(): DoubleTaps {
             if (carries(method)) carriers += method
         }
     }
-    val carrierCalls = carriers.map { method -> method.code().mapNotNull { it.likeShapedCall() } }
+    val carrierCalls = carriers.map { method -> method.code().mapNotNull { it.likeShapedCall(DOUBLE_TAP_LIKE_STARTS) } }
     val delegates = carrierCalls.count { calls -> calls.any { it.text() == like.text() } }
     if (delegates < MIN_LIKE_DELEGATES) {
         refuse("the feed's double-tap like ${like.text()} is called by $delegates posts' delegates, expected at least $MIN_LIKE_DELEGATES, so other posts like elsewhere")
@@ -391,9 +392,9 @@ internal fun BytecodePatchContext.isCommentDoubleTap(method: Method): Boolean {
 private fun Instruction.fieldReference(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference
 
 /** A call to a method taking a post's view and the post first and returning nothing, or null. */
-private fun Instruction.likeShapedCall(): MethodReference? =
+private fun Instruction.likeShapedCall(starts: List<String>): MethodReference? =
     ((this as? ReferenceInstruction)?.reference as? MethodReference)?.takeIf { call ->
-        call.returnType == "V" && call.parameterTypes.take(2).map(CharSequence::toString) == DOUBLE_TAP_LIKE_STARTS
+        call.returnType == "V" && call.parameterTypes.take(2).map(CharSequence::toString) == starts
     }
 
 private fun MethodReference.text(): String = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"

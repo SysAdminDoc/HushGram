@@ -36,6 +36,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 
 /**
  * The hooks on each declared build: the one profile opener, the one Reels tab onResume and
@@ -49,6 +50,7 @@ class NativeFindReelOriginTest {
         val bundles = declared() + Fixtures.otherBuilds()
         val checked = mutableListOf<String>()
         for (bundle in bundles) {
+            val MEDIA = FixtureDex.models(bundle).media
             val name = bundle.absolutePath
             val classes = load(bundle) { types -> FixtureDex.classes(bundle, types) }
             val context = PatchContexts.of(classes.values + ExtensionDex.classDef(REEL_ORIGIN) + ExtensionDex.classDef(INSTAGRAM_MEDIA))
@@ -230,6 +232,7 @@ class NativeFindReelOriginTest {
         val bundles = declared()
         assertTrue("no fixture of a declared build", bundles.isNotEmpty())
         for (bundle in bundles) {
+            val MEDIA = FixtureDex.models(bundle).media
             val classes = load(bundle) { types -> FixtureDex.classesAsRead(bundle, types) }
             val context = PatchContexts.of(classes.values + ExtensionDex.classDef(REEL_ORIGIN) + ExtensionDex.classDef(INSTAGRAM_MEDIA))
             val found = context.findReelOriginTargets()
@@ -251,7 +254,7 @@ class NativeFindReelOriginTest {
     }
 
     private companion object {
-        val BUILDS = listOf(386314341, 386314297, 386314340, 386314286)
+        val BUILDS = listOf(386421780)
         /** What the binder of a tile in a profile's Reels grid names the tile's thumbnail view by. */
         const val GRID_THUMB = "thumb_"
         const val SET_TRANSITION_NAME = "Landroid/view/View;->setTransitionName(Ljava/lang/String;)V"
@@ -273,6 +276,7 @@ class NativeFindReelOriginTest {
          * Fragment, and the app's classes the tab's posting method makes.
          */
         fun load(bundle: File, read: (Set<String>) -> Map<String, ClassDef>): Map<String, ClassDef> {
+            val MEDIA = FixtureDex.models(bundle).media
             val supers = HashMap<String, String?>()
             FixtureDex.forEach(bundle) { dex ->
                 for (classDef in dex.classes) supers.putIfAbsent(classDef.type, classDef.superclass)

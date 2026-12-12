@@ -18,13 +18,15 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import app.morphe.patches.instagram.misc.extension.modelMediaHelpers
+import app.morphe.patches.instagram.misc.extension.modelUser
 
 internal const val FEED_OPENING = "$REEL_ORIGIN->openingFromFeed(Ljava/lang/Object;)V"
 
 /** What a feed post's header tap names the profile it opens, the entry point Instagram logs. */
 internal const val FEED_HEADER = "media_username"
-internal const val POST_AUTHOR = "Lcom/instagram/user/model/User;"
-internal const val AUTHOR_LOOKUPS = "Lcom/instagram/feed/media/MediaExtKt;"
+internal val BytecodePatchContext.POST_AUTHOR: String get() = modelUser
+internal val BytecodePatchContext.AUTHOR_LOOKUPS: String get() = modelMediaHelpers
 
 /** A header tap's read of its post's media: the method, the read's index, and the register it reads into. */
 internal class FeedHeaderTap(val type: String, val name: String, val parameters: List<String>, val read: Int, val register: Int)
@@ -145,13 +147,13 @@ internal fun BytecodePatchContext.hookFeedProfileOpen(open: FeedProfileOpen) {
  * Media field. A Media some other call answers isn't a header read. The code is read in order, which
  * these straight runs of Instagram's are.
  */
-private fun headerReads(code: List<Instruction>): List<Pair<Int, Int>> = code.indices.mapNotNull { at ->
-    val call = code[at].lookup()?.takeIf { it.returnType == POST_AUTHOR } ?: return@mapNotNull null
+private fun BytecodePatchContext.headerReads(code: List<Instruction>): List<Pair<Int, Int>> = code.indices.mapNotNull { at ->
+    val call = code[at].lookup(AUTHOR_LOOKUPS)?.takeIf { it.returnType == POST_AUTHOR } ?: return@mapNotNull null
     mediaArgument(code[at], call)?.let { mediaSource(code, at, it) }
 }.distinct()
 
 /** Where the Media in [register], handed on at [at], comes from, as [headerReads] traces it, or null. */
-private tailrec fun mediaSource(code: List<Instruction>, at: Int, register: Int): Pair<Int, Int>? {
+private tailrec fun BytecodePatchContext.mediaSource(code: List<Instruction>, at: Int, register: Int): Pair<Int, Int>? {
     val writer = (at - 1 downTo 0).firstOrNull { code[it].opcode.setsRegister() && code[it].namedRegisters().firstOrNull() == register }
         ?: return null
     val written = code[writer]
@@ -159,19 +161,19 @@ private tailrec fun mediaSource(code: List<Instruction>, at: Int, register: Int)
         return if (((written as ReferenceInstruction).reference as FieldReference).type == MEDIA) writer to register else null
     }
     if (written.opcode != Opcode.MOVE_RESULT_OBJECT || writer == 0) return null
-    val step = code[writer - 1].lookup()?.takeIf { it.returnType == MEDIA } ?: return null
+    val step = code[writer - 1].lookup(AUTHOR_LOOKUPS)?.takeIf { it.returnType == MEDIA } ?: return null
     val handed = mediaArgument(code[writer - 1], step) ?: return null
     return mediaSource(code, writer - 1, handed)
 }
 
 /** A static call to one of MediaExtKt's look-ups, or null. */
-private fun Instruction.lookup(): MethodReference? {
+private fun Instruction.lookup(helpers: String): MethodReference? {
     if (opcode != Opcode.INVOKE_STATIC && opcode != Opcode.INVOKE_STATIC_RANGE) return null
-    return ((this as ReferenceInstruction).reference as? MethodReference)?.takeIf { it.definingClass == AUTHOR_LOOKUPS }
+    return ((this as ReferenceInstruction).reference as? MethodReference)?.takeIf { it.definingClass == helpers }
 }
 
 /** The register [call] hands its one [MEDIA] in, or null when it takes none or several. */
-private fun mediaArgument(instruction: Instruction, call: MethodReference): Int? {
+private fun BytecodePatchContext.mediaArgument(instruction: Instruction, call: MethodReference): Int? {
     val types = call.parameterTypes.map(Any::toString)
     val at = types.indexOf(MEDIA).takeIf { it >= 0 && types.lastIndexOf(MEDIA) == it } ?: return null
     return instruction.namedRegisters().getOrNull(types.take(at).sumOf { if (it == "J" || it == "D") 2 else 1 })

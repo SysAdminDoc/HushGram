@@ -245,10 +245,11 @@ class ShortcutCallsTest {
         }
         val found = callers.flatMap { it.methods }.flatMap { it.instructions() }
             .mapNotNull { it.frameworkCall() }.groupingBy { it }.eachCount()
+        // 458 updates its shortcuts from one place, where 457 had two.
         assertEquals(
             "${label}: shortcut calls in the stock build",
             mapOf("pushDynamicShortcut" to 1, "addDynamicShortcuts" to 3, "setDynamicShortcuts" to 1,
-                "updateShortcuts" to 2, "removeAllDynamicShortcuts" to 3),
+                "updateShortcuts" to 1, "removeAllDynamicShortcuts" to 3),
             found,
         )
         val hosts = SettingsPatchHosts.all()

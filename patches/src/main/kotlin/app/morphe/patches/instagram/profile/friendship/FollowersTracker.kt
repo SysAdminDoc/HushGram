@@ -138,6 +138,7 @@ internal class FollowersStubs(
     private val username: MutableMethod,
     private val followingCount: MutableMethod,
     private val isPrivate: MutableMethod,
+    private val userType: String,
 ) {
     fun fill(found: FollowersParts) {
         // Each way out of a stub answering a Boolean returns on its own (see FriendshipStubs).
@@ -169,8 +170,8 @@ internal class FollowersStubs(
         followerCount.addInstructionsWithLabels(
             0,
             """
-                check-cast p0, $USER
-                invoke-virtual { p0 }, $USER->${found.followerCount}()$INTEGER
+                check-cast p0, $userType
+                invoke-virtual { p0 }, $userType->${found.followerCount}()$INTEGER
                 move-result-object p0
                 return-object p0
             """,
@@ -178,8 +179,8 @@ internal class FollowersStubs(
         username.addInstructionsWithLabels(
             0,
             """
-                check-cast p0, $USER
-                invoke-virtual { p0 }, $USER->${found.username}()$STRING
+                check-cast p0, $userType
+                invoke-virtual { p0 }, $userType->${found.username}()$STRING
                 move-result-object p0
                 return-object p0
             """,
@@ -188,8 +189,8 @@ internal class FollowersStubs(
             followingCount.addInstructionsWithLabels(
                 0,
                 """
-                    check-cast p0, $USER
-                    invoke-virtual { p0 }, $USER->$getter()$INTEGER
+                    check-cast p0, $userType
+                    invoke-virtual { p0 }, $userType->$getter()$INTEGER
                     move-result-object p0
                     return-object p0
                 """,
@@ -199,8 +200,8 @@ internal class FollowersStubs(
             isPrivate.addInstructionsWithLabels(
                 0,
                 """
-                    check-cast p0, $USER
-                    invoke-virtual { p0 }, $USER->$getter()$BOOLEAN
+                    check-cast p0, $userType
+                    invoke-virtual { p0 }, $userType->$getter()$BOOLEAN
                     move-result-object p0
                     return-object p0
                 """,
@@ -217,6 +218,7 @@ internal fun BytecodePatchContext.followersStubs(): FollowersStubs {
     } ?: refuse("$UNFOLLOWERS has no static $returns $name($OBJECT)")
 
     return FollowersStubs(
+        userType = USER,
         listHasMore = stub("listHasMore", "Ljava/lang/Boolean;"),
         listOwner = stub("listOwner", OBJECT),
         followerCount = stub("followerCount", INTEGER),

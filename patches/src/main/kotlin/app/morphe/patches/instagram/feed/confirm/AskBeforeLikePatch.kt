@@ -27,6 +27,7 @@ import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Field
 import com.android.tools.smali.dexlib2.iface.Method
+import app.morphe.patches.instagram.misc.extension.modelMedia
 
 private const val LIKE_PATCH = "Ask before a like"
 
@@ -56,7 +57,7 @@ internal const val COMMENT_LIST_REPOSITORY = "Lcom/instagram/comments/mvvm/data/
  */
 internal const val REEL_LIKE_HANDLER = "LikeActionHandler"
 
-internal const val MEDIA = "Lcom/instagram/feed/media/Media;"
+internal val BytecodePatchContext.MEDIA: String get() = modelMedia
 internal const val FRAGMENT = "Landroidx/fragment/app/Fragment;"
 internal const val GET_CONTEXT = "$FRAGMENT->getContext()Landroid/content/Context;"
 private const val FUNCTION0 = "Lkotlin/jvm/functions/Function0;"
@@ -71,12 +72,12 @@ private const val VIEW = "Landroid/view/View;"
  * callback and an index, which likes or unlikes the post and files "like_media" for a like. A
  * double tap goes through other code.
  */
-internal object LikeButtonFingerprint : Fingerprint(
+private fun BytecodePatchContext.likeButtonFingerprint(): Fingerprint = object : Fingerprint(
     returnType = "V",
     parameters = listOf(MEDIA, "L", "Ljava/lang/String;", FUNCTION0, "I"),
     strings = listOf("like_media"),
     custom = { method, _ -> !AccessFlags.STATIC.isSet(method.accessFlags) && !method.definingClass.startsWith(EXTENSION_ROOT) },
-)
+) {}
 
 /**
  * The Like button under a post, on a reel and beside a comment waits for a question while the switch
@@ -121,7 +122,7 @@ internal class LikeButtonTargets(
  * and nothing jumps to its first instruction.
  */
 internal fun BytecodePatchContext.findLikeButton(): LikeButtonTargets {
-    val handler = uniqueMethod(LIKE_PATCH, "Like button handler filing like_media", LikeButtonFingerprint)
+    val handler = uniqueMethod(LIKE_PATCH, "Like button handler filing like_media", likeButtonFingerprint())
     val owner = classDefByOrNull(handler.definingClass) ?: refuse("${handler.definingClass} isn't in the app")
     if (!AccessFlags.PUBLIC.isSet(owner.accessFlags) || !AccessFlags.PUBLIC.isSet(handler.accessFlags)) {
         refuse("the Like button handler ${handler.definingClass}->${handler.name} isn't public")

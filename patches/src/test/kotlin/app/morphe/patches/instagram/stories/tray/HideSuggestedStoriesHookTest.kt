@@ -309,6 +309,7 @@ class HideSuggestedStoriesHookTest {
     }
 
     private fun builds(bundle: File, label: String) {
+        val USER = FixtureDex.models(bundle).user
         val holders = mutableListOf<ClassDef>()
         FixtureDex.forEach(bundle) { dex ->
             for (classDef in dex.classes) {
@@ -368,7 +369,7 @@ class HideSuggestedStoriesHookTest {
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
                 val read = storedTrayFiltered(bundle, bundle.name)
-                if (version == "457.0.0.55.73") assertEquals("${bundle.name}: the read", "A00", read.site.name)
+                if (version == "458.0.0.58.163") assertEquals("${bundle.name}: the read", "A00", read.site.name)
                 checked += version
             }
         }
@@ -494,7 +495,7 @@ class HideSuggestedStoriesHookTest {
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
                 val found = viewerStepHooked(bundle, bundle.name)
-                if (version == "457.0.0.55.73") {
+                if (version == "458.0.0.58.163") {
                     assertEquals(
                         "${bundle.name}: the step, the list, its read, the reel's model and its check",
                         listOf("$REEL_VIEWER->F6Z", "$REEL_VIEWER->A2G", "DFR", "A0b", "A1K"),

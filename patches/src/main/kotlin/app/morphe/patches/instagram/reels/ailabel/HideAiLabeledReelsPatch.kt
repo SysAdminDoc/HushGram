@@ -12,6 +12,7 @@ import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
+import app.morphe.patches.instagram.misc.extension.heldGetter
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
@@ -111,7 +112,8 @@ internal fun BytecodePatchContext.findAiLabel(): AiLabelSites {
     val getters = media.methods.filter { method ->
         method.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(method.accessFlags) && method.loads(key)
     }
-    val getter = getters.singleOrNull()
+    // 458 keeps the label in Media's holder object (heldGetter writes the getter there).
+    val getter = getters.singleOrNull() ?: heldGetter(MEDIA, AI_LABEL_FIELD).takeIf { getters.isEmpty() }
         ?: refuse("expected one getter on $MEDIA for $AI_LABEL_FIELD, found ${getters.map { it.name }}")
     if (!AccessFlags.PUBLIC.isSet(media.accessFlags) || !AccessFlags.PUBLIC.isSet(getter.accessFlags)) {
         refuse("$MEDIA->${getter.name} isn't public, so the extension can't reach it")

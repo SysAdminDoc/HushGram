@@ -72,7 +72,7 @@ class StoryProgressBarHookTest {
     @Test
     fun anIdTheBuildDoesntDeclareIsMissing() {
         val wrong = bar + "_hushgram"
-        val table = ViewIdFixture.resourceTable(Fixtures.otherBuilds().first())
+        val table = ViewIdFixture.resourceTable(Fixtures.oneBuild())
         assertEquals(listOf(wrong), ViewIdFixture.missing(table, listOf(bar, wrong)))
     }
 

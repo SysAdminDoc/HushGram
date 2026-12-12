@@ -68,7 +68,7 @@ class FollowingStartFixtureTest {
     fun eachOtherBuildStartsOnFollowingToo() {
         val builds = Fixtures.otherBuilds()
         for (apk in builds) startsOnFollowing(apk, apk.parentFile.name)
-        assertTrue("no other build was read", builds.isNotEmpty())
+        assertEquals("other builds of ${Fixtures.VERSION}", Fixtures.OTHER_BUILDS, builds.size)
     }
 
     private fun startsOnFollowing(bundle: File, label: String) {

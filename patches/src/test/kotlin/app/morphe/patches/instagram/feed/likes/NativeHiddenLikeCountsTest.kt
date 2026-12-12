@@ -30,6 +30,7 @@ import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as POST_MODEL
 
 /**
  * Both hooks on each of 450's seven builds: the one method every like row asks, which tests the
@@ -150,7 +151,7 @@ class NativeHiddenLikeCountsTest {
     }
 
     private companion object {
-        val BUILDS = listOf(386314341, 386314297, 386314340, 386314286)
+        val BUILDS = listOf(386421780)
         const val SESSION = "Lcom/instagram/common/session/UserSession;"
         fun isDecide(types: List<String>) =
             types.size in 3..5 && types.first() == SESSION && (

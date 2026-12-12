@@ -482,7 +482,7 @@ internal fun BytecodePatchContext.filterReelsPage(sites: ReelsPageSites, filter:
 }
 
 /** A stub's body that hands its argument, a Media, to [getter] and answers what it reads. */
-private fun getterBody(getter: Method) = """
+private fun BytecodePatchContext.getterBody(getter: Method) = """
     check-cast p0, $MEDIA
     invoke-virtual { p0 }, $MEDIA->${getter.name}()${getter.returnType}
     move-result-object p0

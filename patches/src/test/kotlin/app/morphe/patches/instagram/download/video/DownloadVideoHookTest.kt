@@ -4,6 +4,7 @@
  */
 package app.morphe.patches.instagram.download.video
 
+import app.morphe.patches.instagram.misc.extension.heldFieldIn
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
@@ -15,10 +16,10 @@ import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.download.IMAGE_INFO
 import app.morphe.patches.instagram.download.IMAGE_URL
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
-import app.morphe.patches.instagram.download.MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.download.PANDO_IMAGE_INFO
 import app.morphe.patches.instagram.download.PANDO_VIDEO_VERSION
-import app.morphe.patches.instagram.download.USER
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 import app.morphe.patches.instagram.download.VIDEO_VERSION
 import app.morphe.patches.instagram.download.reel.BLOCK_HELPER_ANCHOR
 import app.morphe.patches.instagram.download.reel.DOWNLOAD
@@ -63,6 +64,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA_HELPERS as MEDIA_EXT
 
 class DownloadVideoHookTest {
     private val helper = "Lfixture/FeedMenu;"
@@ -942,6 +944,9 @@ class DownloadVideoHookTest {
     }
 
     private fun offersDownloadOnEveryVideo(bundle: File, label: String, hide: HideRow = HideRow.NONE) {
+        val MEDIA = FixtureDex.models(bundle).media
+        val MEDIA_EXT = FixtureDex.models(bundle).mediaHelpers
+        val USER = FixtureDex.models(bundle).user
         val types = setOf(MEDIA, USER, VIDEO_VERSION, PANDO_VIDEO_VERSION, IMAGE_INFO, PANDO_IMAGE_INFO, IMAGE_URL, MEDIA_EXT, OPTION)
         val classes = mutableListOf<ClassDef>(ExtensionDex.classDef(INSTAGRAM_MEDIA), ExtensionDex.classDef(FEED_BUTTON.substringBefore("->")))
         if (hide != HideRow.NONE) classes += ExtensionDex.classDef(app.morphe.patches.instagram.feed.suggested.HIDE_ROW)
@@ -958,20 +963,24 @@ class DownloadVideoHookTest {
                 if (classDef.type in anchored) continue
                 val wanted = classDef.type in types || classDef.originalName() == FEED_HELPER_NAME || classDef.methods.any { method ->
                     method.code().any { it.referenceText() == DOWNLOAD } ||
-                        method.isShortMenuList() || method.pageReads().isNotEmpty()
+                        method.isShortMenuList() || method.pageReads(MEDIA, MEDIA_EXT).isNotEmpty()
                 }
                 if (wanted) classes += ImmutableClassDef.of(classDef)
             }
         }
         // The caption's comment type, from Media's getter that holds the key's hash, and its
         // classes, which Copy caption's bridges read.
-        val caption = classes.single { it.type == MEDIA }.methods.single { method ->
+        // 458 holds the caption instead of answering it from a getter, so its type is the held field's.
+        val mediaClass = classes.single { it.type == MEDIA }
+        val captionGetter = mediaClass.methods.singleOrNull { method ->
             method.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType.startsWith("L") &&
                 method.code().any { it is NarrowLiteralInstruction && it.narrowLiteral == "caption".hashCode() }
         }
+        val captionType = captionGetter?.returnType ?: heldFieldIn(mediaClass, "caption")!!.value.type
+        val captionName = captionGetter?.name ?: "hush\$caption"
         FixtureDex.forEach(bundle) { dex ->
             for (classDef in dex.classes) {
-                if ((classDef.type == caption.returnType || caption.returnType in classDef.interfaces) && classes.none { it.type == classDef.type }) {
+                if ((classDef.type == captionType || captionType in classDef.interfaces) && classes.none { it.type == classDef.type }) {
                     classes += ImmutableClassDef.of(classDef)
                 }
             }
@@ -1044,14 +1053,14 @@ class DownloadVideoHookTest {
         // Copy caption reads Media's caption, then the comment's text through its interface,
         // by the name the tree-backed class that holds the text's hash gives the getter.
         val captionRead = context.method(INSTAGRAM_MEDIA, "caption").code()
-        assertEquals("$label: caption", "$MEDIA->${caption.name}()${caption.returnType}", captionRead[1].referenceText())
+        assertEquals("$label: caption", "$MEDIA->$captionName()$captionType", captionRead[1].referenceText())
         val textRead = context.method(INSTAGRAM_MEDIA, "captionText").code()
-        assertEquals("$label: the caption's type", caption.returnType, textRead[0].referenceText())
+        assertEquals("$label: the caption's type", captionType, textRead[0].referenceText())
         assertEquals("$label: through the interface", Opcode.INVOKE_INTERFACE, textRead[1].opcode)
         val textGetter = textRead[1].referenceText()!!
-        assertTrue("$label: $textGetter", textGetter.startsWith("${caption.returnType}->") && textGetter.endsWith("()Ljava/lang/String;"))
-        val tree = classes.filter { caption.returnType in it.interfaces }.single { type ->
-            type.methods.any { "${caption.returnType}->${it.name}()${it.returnType}" == textGetter &&
+        assertTrue("$label: $textGetter", textGetter.startsWith("$captionType->") && textGetter.endsWith("()Ljava/lang/String;"))
+        val tree = classes.filter { captionType in it.interfaces }.single { type ->
+            type.methods.any { "$captionType->${it.name}()${it.returnType}" == textGetter &&
                 it.code().any { instruction -> instruction is NarrowLiteralInstruction && instruction.narrowLiteral == "text".hashCode() } }
         }
         assertTrue("$label: a tree-backed caption", tree.superclass != "Ljava/lang/Object;")
@@ -1172,7 +1181,7 @@ class DownloadVideoHookTest {
         context.addFeedPostRows(page)
 
         val menu = context.classDefBy(page.menuState.definingClass)
-        val code = context.method(menu.type, findMenuHandler(menu).handler.name, listOf(OPTION)).code()
+        val code = context.method(menu.type, context.findMenuHandler(menu).handler.name, listOf(OPTION)).code()
         assertEquals("$label: Block is asked about first", POST_BLOCK_OPTION, code[1].referenceText())
         assertEquals("$label: one Block tap", 1, code.count { it.referenceText() == BLOCK_POST })
         assertEquals("$label: one speed tap", 1, code.count { it.referenceText() == PICK_POST_SPEED })
@@ -1455,7 +1464,7 @@ class DownloadVideoHookTest {
             iget-boolean v1, v0, $state->flagged:Z
             const/4 v9, ${if (flagSkipsRow) "0x1" else "0x0"}
             if-eqz v1, :skip
-            const-wide v6, 0x81030600060b90L
+            const-wide v6, 0x81030300060b78L
             invoke-static { v2, v6, v7 }, $flag
             move-result v1
             if-eqz v1, :skip

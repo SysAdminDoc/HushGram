@@ -23,6 +23,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -45,6 +46,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 
 class HideRepostButtonHookTest {
     @Test
@@ -79,7 +81,7 @@ class HideRepostButtonHookTest {
         assertEquals("A3o", sites.getter)
         assertEquals(listOf(2 to 2, 6 to 3), sites.reads.map { it.at to it.register })
         assertTrue(sites.reads.all { it.type == READER })
-        context.guardRepostGetter(sites.getter)
+        context.guardRepostGetter(sites.getter!!)
         sites.reads.groupBy { Triple(it.type, it.name, it.parameters) }.values.forEach { context.filterRepostReads(it) }
         val feedUfi = context.findFeedUfiSite()
         context.hideFeedUfi(feedUfi)
@@ -278,6 +280,7 @@ class HideRepostButtonHookTest {
      * stores sit in separate methods.
      */
     private fun hidesTheButtonIn(bundle: java.io.File, label: String, reads: Int?, pinned: Boolean = false) {
+        val MEDIA = FixtureDex.models(bundle).media
         val holders = mutableListOf<ClassDef>()
         FixtureDex.forEach(bundle) { dex ->
             for (classDef in dex.classes) {
@@ -296,7 +299,7 @@ class HideRepostButtonHookTest {
         if (reads != null) assertEquals(found, reads, sites.reads.size) else assertTrue(found, sites.reads.isNotEmpty())
         val feedUfi = context.findFeedUfiSite()
         val component = context.findFeedRepostComponent()
-        val hooks = repostHookMethods(state, sites, feedUfi, component)
+        val hooks = context.repostHookMethods(state, sites, feedUfi, component)
         val readsFirst = readsBeforeWrites(state, sites)
         requireSeparateMethods(hooks, readsFirst)
         if (pinned) {
@@ -320,15 +323,27 @@ class HideRepostButtonHookTest {
             .filter { it.target.location.index == feedUfi.insert }
         assertTrue("$label: expected native repost branches converging on Share", branchesToShare.isNotEmpty())
         context.hideFeedState(state)
-        context.guardRepostGetter(sites.getter)
+        context.guardRepostSites(sites)
         val byMethod = sites.reads.groupBy { Triple(it.type, it.name, it.parameters) }
         byMethod.values.forEach { context.filterRepostReads(it) }
         context.hideFeedUfi(feedUfi)
         context.hideFeedComponent(component)
 
-        assertGetterGuarded("$label ${sites.getter}", context.mutableClassDefBy(MEDIA).methods.single {
-            it.name == sites.getter && it.parameterTypes.isEmpty()
-        })
+        val held = sites.held
+        if (held == null) {
+            assertGetterGuarded("$label ${sites.getter}", context.mutableClassDefBy(MEDIA).methods.single {
+                it.name == sites.getter && it.parameterTypes.isEmpty()
+            })
+        } else {
+            // 458 holds the field: the refresh's write of it takes the filter's answer.
+            val refresh = context.mutableClassDefBy(MEDIA).methods.single { it.name == held.refresh.name && it.parameterTypes.size == 2 }
+            val code = refresh.implementation!!.instructions.toList()
+            val write = code.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == held.value.toString() && it.opcode == Opcode.IPUT_OBJECT }
+            assertTrue("$label: the held write", write > 1)
+            assertTrue("$label: the filter before it", code[write - 2].names(REPOSTS_ELIGIBLE))
+            assertEquals("$label: its answer goes in", (code[write] as TwoRegisterInstruction).registerA, (code[write - 1] as OneRegisterInstruction).registerA)
+            assertEquals("$label: one filter in the refresh", 1, code.count { it.names(REPOSTS_ELIGIBLE) })
+        }
         for ((key, reads) in byMethod) {
             val method = context.mutableClassDefBy(key.first).methods.single {
                 it.name == key.second && it.parameterTypes.map(CharSequence::toString) == key.third

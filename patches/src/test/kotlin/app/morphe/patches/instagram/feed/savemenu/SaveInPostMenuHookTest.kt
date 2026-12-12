@@ -8,7 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.instagram.FixtureDex
-import app.morphe.patches.instagram.download.MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.download.reel.DOWNLOAD
 import app.morphe.patches.instagram.download.reel.ELIGIBILITY_PATH
 import app.morphe.patches.instagram.download.reel.OPTION
@@ -64,6 +64,7 @@ class SaveInPostMenuHookTest {
     }
 
     private fun getsTheRow(bundle: File, label: String) {
+        val MEDIA = FixtureDex.models(bundle).media
         val classes = mutableListOf<ClassDef>(ExtensionDex.classDef(SAVE_ROW))
         // The download flow's class, which holds the download check, and the pools it reads.
         classes += anchoredClasses(bundle, ELIGIBILITY_PATH)

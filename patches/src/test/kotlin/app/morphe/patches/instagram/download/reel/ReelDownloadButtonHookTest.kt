@@ -8,7 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.instagram.FixtureDex
-import app.morphe.patches.instagram.download.MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.reels.cleanup.SAVE_BUTTON
 import app.morphe.patches.instagram.reels.cleanup.SAVE_COUNT
 import app.morphe.patches.instagram.reels.cleanup.UFI_ID
@@ -63,11 +63,12 @@ class ReelDownloadButtonHookTest {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } +
             Fixtures.otherBuilds()
-        assertTrue("two builds of the declared version", bundles.size >= 2)
+        assertEquals("every build of ${Fixtures.VERSION}", Fixtures.BUILDS, bundles.size)
         for (bundle in bundles) check(bundle, if (bundle.extension == "apks") bundle.name else bundle.parentFile.name)
     }
 
     private fun check(bundle: File, name: String) {
+        val MEDIA = FixtureDex.models(bundle).media
         // Every class of the build loading the column's id or a name its parts load, with the string
         // pools they ask, so the hook's one-of checks see the whole app.
         val sliced = FixtureDex.classesLoadingAny(bundle, setOf(SAVE_BUTTON, SAVE_COUNT, SHARE_BUTTON, MORE_BUTTON)) { classDef ->

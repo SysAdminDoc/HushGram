@@ -21,6 +21,7 @@ import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
+import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.instagram.reels.doubletap.turnOffDoubleTapLikePatch
@@ -38,8 +39,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import app.morphe.patches.instagram.misc.extension.modelMedia
 
 private const val PATCH = "Block likes, replies and posts in Ghost mode"
 
@@ -94,7 +95,7 @@ internal const val STORY_UNLIKE_TAPPED = "story_unlike_button_tapped"
 internal const val GHOST_QUICK_REACTION = "reply_with_quick_reaction"
 internal const val GHOST_TEXT_REPLY = "reply_with_text_message"
 
-private const val MEDIA = "Lcom/instagram/feed/media/Media;"
+private val BytecodePatchContext.MEDIA: String get() = modelMedia
 private const val REEL_ITEM = "Lcom/instagram/model/reels/ReelItem;"
 private const val ACTIVITY = "Landroid/app/Activity;"
 private const val VIEW = "Landroid/view/View;"
@@ -225,7 +226,7 @@ internal fun BytecodePatchContext.findGhostActions(): GhostActionTargets {
     val storyLike = startHook("newer story viewer's heart", one("newer story viewer's heart", STORY_UNLIKE_TAPPED) { method ->
         !method.isStatic() && method.returnType == "V" && method.parameterTypes.isEmpty() && loadsString(method, STORY_LIKE_FLOW)
     })
-    val steps = storyLike.calls().filter { it.isStoryLikeStep() }.distinctBy { it.key() }
+    val steps = storyLike.calls().filter { it.isStoryLikeStep(MEDIA) }.distinctBy { it.key() }
     val stepCall = steps.singleOrNull() ?: refuse(
         "expected ${storyLike.where()} to hand the like to one (..., Media, action, ..., Integer, int) step, found ${steps.size}",
     )
@@ -234,7 +235,7 @@ internal fun BytecodePatchContext.findGhostActions(): GhostActionTargets {
     val storyHeart = findStoryHeartCase()
 
     val reaction = startHook("quick reaction", one("quick reaction", GHOST_QUICK_REACTION) { true })
-    val sends = reaction.calls().filter { it.isStoryReplySend() }.distinctBy { it.key() }
+    val sends = reaction.calls().filter { it.isStoryReplySend(MEDIA) }.distinctBy { it.key() }
     val send = sends.singleOrNull()
         ?: refuse("expected ${reaction.where()} to hand a quick reaction to one story reply send, found ${sends.size}")
     val typed = classesLoadingString(GHOST_TEXT_REPLY).flatMap { owner ->
@@ -349,7 +350,8 @@ internal fun BytecodePatchContext.findStoryHeartCase(): StoryHeartCase {
     val (owner, listener) = listeners.singleOrNull() ?: refuse("expected one click listener for the $what, found ${listeners.size}")
     val where = "${owner.type}->onClick"
     val code = listener.implementation!!.instructions.toList()
-    val flows = code.indices.filter { code[it].string() == STORY_LIKE_FLOW }
+    // 458 pools the name (0112.A00 in 0oOf.onClick on 386421780), so it's read the way it's loaded.
+    val flows = code.indices.filter { stringLoadedAt(code, it) == STORY_LIKE_FLOW }
     val flow = flows.singleOrNull() ?: refuse("expected $where to load \"$STORY_LIKE_FLOW\" once, found ${flows.size}")
 
     val handOn = (flow + 1 until code.size).firstOrNull { at ->
@@ -461,13 +463,13 @@ private fun BytecodePatchContext.mutable(call: MethodReference): MutableMethod {
 }
 
 /** A story like step: an instance call taking (..., Media, action, ..., Integer, int) and returning nothing. */
-private fun MethodReference.isStoryLikeStep(): Boolean = returnType == "V" && parameterTypes.map(Any::toString).let {
-    it.size == 6 && it[1] == MEDIA && it[2].startsWith("L") && it[4] == INTEGER && it[5] == "I"
+private fun MethodReference.isStoryLikeStep(media: String): Boolean = returnType == "V" && parameterTypes.map(Any::toString).let {
+    it.size == 6 && it[1] == media && it[2].startsWith("L") && it[4] == INTEGER && it[5] == "I"
 }
 
 /** The story reply send: a call starting (UserSession, Media, DirectShareTarget) and returning nothing. */
-private fun MethodReference.isStoryReplySend(): Boolean = returnType == "V" && parameterTypes.map(Any::toString).let {
-    it.size >= 3 && it[0] == USER_SESSION && it[1] == MEDIA && it[2] == DIRECT_SHARE_TARGET
+private fun MethodReference.isStoryReplySend(media: String): Boolean = returnType == "V" && parameterTypes.map(Any::toString).let {
+    it.size >= 3 && it[0] == USER_SESSION && it[1] == media && it[2] == DIRECT_SHARE_TARGET
 }
 
 /** A share link's request handed to the loader: a call taking (Context, LoaderManager, request) and answering an int. */
@@ -489,7 +491,6 @@ private fun Method.creates(type: String): Boolean = implementation?.instructions
 
 private fun Instruction.method(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 
-private fun Instruction.string(): String? = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 
 private fun Instruction.isIntConstant() = opcode in setOf(Opcode.CONST, Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST_HIGH16)
 

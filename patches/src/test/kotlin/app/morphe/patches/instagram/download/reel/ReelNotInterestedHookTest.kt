@@ -121,7 +121,7 @@ class ReelNotInterestedHookTest {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } +
             Fixtures.otherBuilds()
-        assertTrue("two builds of the declared version", bundles.size >= 2)
+        assertEquals("every build of ${Fixtures.VERSION}", Fixtures.BUILDS, bundles.size)
         return bundles.map { bundle -> bundle to if (bundle.extension == "apks") bundle.name else bundle.parentFile.name }
     }
 
@@ -344,7 +344,7 @@ class ReelNotInterestedHookTest {
             .map { (it as? ReferenceInstruction)?.reference?.toString() }
         assertEquals("$name: the block bridge",
             listOf(
-                found.delegate, "Lcom/instagram/user/model/User;", block.instance.toString(), block.activity.toString(), null,
+                found.delegate, FixtureDex.models(bundle).user, block.instance.toString(), block.activity.toString(), null,
                 block.session.toString(), null, null, null, block.open.toString(), null, null,
             ),
             run)

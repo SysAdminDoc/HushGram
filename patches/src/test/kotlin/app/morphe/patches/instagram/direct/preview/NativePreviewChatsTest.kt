@@ -184,7 +184,7 @@ class NativePreviewChatsTest {
         internal fun previewClasses(bundle: File): Map<String, ClassDef> = cached.get(bundle) {
             val classes = markReadClasses(bundle).toMutableMap()
             fun add(found: Collection<ClassDef>) = found.forEach { classes.putIfAbsent(it.type, it) }
-            for (anchor in listOf(DEBUG_LABEL, INBOX_COMPOSER, STORE_SEEN_MISSING, "message_item_dict")) {
+            for (anchor in listOf(DEBUG_LABEL, INBOX_COMPOSER, STORE_SEEN_MISSING, "message_item_dict", "is_sent_by_viewer")) {
                 add(FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, anchor)))
             }
             val stores = FixtureDex.classesLoading(bundle, STORE_SEEN_MISSING)

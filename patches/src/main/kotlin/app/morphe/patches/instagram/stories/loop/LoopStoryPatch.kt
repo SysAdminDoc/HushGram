@@ -45,7 +45,8 @@ private const val STORY_ITEM = "Lcom/instagram/model/reels/ReelItem;"
 // 457 moved it from 456's 0x810f6b00015603, and reads it a second time outside the viewer: its story
 // video bookmarks (06M0, through 0NOA.A00) log "loop" as a reason when the test is on. That read is
 // left to Instagram.
-internal const val STORY_LOOP_FLAG = 0x810f4a00015588L
+// 458 moved it from 457's 0x810f4a00015588.
+internal const val STORY_LOOP_FLAG = 0x810f1700015501L
 
 /**
  * Plays a story again when it ends instead of moving on. In the default selection with its switch

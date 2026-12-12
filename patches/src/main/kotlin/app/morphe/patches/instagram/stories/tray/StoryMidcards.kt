@@ -16,6 +16,8 @@ import app.morphe.patches.instagram.misc.extension.freeLocalsAt
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
+import app.morphe.util.ControlFlow
+import app.morphe.util.RegisterLiveness
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -50,17 +52,34 @@ private val LISTS = setOf(LIST, "Ljava/util/ArrayList;")
 /** What the midcard reel's constructor takes after its first object: 454 added a String after the type. */
 private val REEL_TAKES = setOf(listOf(INTEGER, LIST, LIST), listOf(INTEGER, STRING, LIST, LIST))
 
+/** The lists a midcard built inline is added to, at a position: 458 adds through AbstractList. */
+private val POSITIONAL_LISTS = LISTS + "Ljava/util/AbstractList;"
+
+/** How far a midcard built inline may be from its add, or the branch before it: 458's are 24 and 8 apart. */
+private const val INLINE_REACH = 40
+
+private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
+
+private val BRANCHES = setOf(
+    Opcode.IF_EQ, Opcode.IF_NE, Opcode.IF_LT, Opcode.IF_GE, Opcode.IF_GT, Opcode.IF_LE,
+    Opcode.IF_EQZ, Opcode.IF_NEZ, Opcode.IF_LTZ, Opcode.IF_GEZ, Opcode.IF_GTZ, Opcode.IF_LEZ,
+)
+
+private const val HAS_NEXT = "Ljava/util/Iterator;->hasNext()Z"
+
 /**
  * What [hideStoryMidcards] needs: the static `(Integer)String` naming a midcard type, the reel
  * constructor that takes the type and names the reel with it, the static helpers that build and add
- * such a reel for their caller, and the methods adding a midcard reel to the viewer's list, either
- * building it themselves or through one of those helpers.
+ * such a reel for their caller, the methods adding a midcard reel to the viewer's list, either
+ * building it themselves or through one of those helpers, and the methods that build a midcard and
+ * add it to a list in the middle of other work, answering nothing about it ([inline]).
  */
 internal class StoryMidcards(
     val mapper: MethodReference,
     val reel: MethodReference,
     val helpers: List<MethodReference>,
     val adders: List<MethodSite>,
+    val inline: List<MethodSite> = emptyList(),
 )
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
@@ -76,7 +95,10 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * null for (no card). Some builds move one build into a static void helper taking the type as an
  * Integer and the list, which builds the reel with that type and adds it (the x86 453.0.0.57.79
  * build does it for two midcards, and so does the armeabi-v7a 454.0.0.54.77 one), so the methods calling such a helper that answer the same way
- * are adders too. One of them has to ask [SUGGESTED_USERS_REPOSITORY]. Fails before anything
+ * are adders too. 458.0.0.58.163 builds the Suggested for you page and the Instants card right in
+ * the story viewer's reel setup instead, a build followed by an add to a list at a position, so a
+ * method that isn't an adder or a helper and builds a midcard that way is found too ([inlineMidcards]).
+ * One of the adders or those methods has to ask [SUGGESTED_USERS_REPOSITORY]. Fails before anything
  * changes when any of it isn't so, since that's an update this patch hasn't seen.
  */
 internal fun BytecodePatchContext.findStoryMidcards(): StoryMidcards {
@@ -108,18 +130,28 @@ internal fun BytecodePatchContext.findStoryMidcards(): StoryMidcards {
             classDef.methods.filter { method -> method.helperCalls(listOf(helper.reference())).isNotEmpty() }
         }
     }
-    val adders = (builders + callers).filter { it.addsToAList() }.distinctBy { "${it.definingClass}->${it.name}${it.parameters()}" }
+    val adders = (builders + callers).filter { it.addsToAList() }.distinctBy { it.key() }
     if (adders.isEmpty()) refuse("nothing taking a list builds a midcard with $reelAt")
-    if (adders.none { it.asks(SUGGESTED_USERS_REPOSITORY) }) {
-        refuse("none of the ${adders.size} midcard adder(s) asks $SUGGESTED_USERS_REPOSITORY")
+    val known = (adders + helpers).map { it.key() }.toSet()
+    val inline = builders.filter { it.key() !in known && it.inlineMidcards(reel).isNotEmpty() }.distinctBy { it.key() }
+    val askers = adders + inline
+    if (askers.none { it.asks(SUGGESTED_USERS_REPOSITORY) }) {
+        refuse("none of the ${askers.size} midcard adder(s) asks $SUGGESTED_USERS_REPOSITORY")
     }
     return StoryMidcards(
         mapper.reference(),
         reel.reference(),
         helpers.map { it.reference() },
         adders.map { MethodSite(it.definingClass, it.name, it.parameters()) },
+        inline.map { MethodSite(it.definingClass, it.name, it.parameters()) },
     )
 }
+
+/**
+ * One check for a midcard built inline: put in front of instruction [at], right after the build,
+ * naming the type in [type] and borrowing [free], with [around] the instruction a yes goes on with.
+ */
+private class InlineCheck(val at: Int, val type: Int, val free: Int, val around: Instruction)
 
 /**
  * Right after each midcard build in each adder, or right before each call to a helper that builds
@@ -127,7 +159,8 @@ internal fun BytecodePatchContext.findStoryMidcards(): StoryMidcards {
  * as its id, and asks [STORY_MIDCARD]. A yes answers the adder false or null, what it answers when
  * it has no card, before the reel reaches the list. A no runs on into Instagram's own code. The one
  * local it borrows is one nothing reads afterwards; the type's own register, when that's free after
- * a build, does fine.
+ * a build, does fine. A midcard built inline ([StoryMidcards.inline]) asks the same right after its
+ * build, and a yes goes where Instagram goes on without that card ([aroundInlineMidcard]).
  */
 internal fun BytecodePatchContext.hideStoryMidcards(midcards: StoryMidcards) {
     // Where each check goes, the register holding the type there, and the instruction Instagram goes
@@ -147,6 +180,24 @@ internal fun BytecodePatchContext.hideStoryMidcards(midcards: StoryMidcards) {
                 }
                 Triple(at, method.helperTypeRegister(method.getInstruction(at)), method.getInstruction(at))
             }
+    }
+    // The same for each midcard built inline, with the way around the card, also before any is written.
+    val inlinePlans = midcards.inline.map { site ->
+        val method = mutableClassDefBy(site.type).methods.single {
+            it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters
+        }
+        val where = "${site.type}->${site.name}"
+        val builds = method.inlineMidcards(midcards.reel)
+        if (builds.isEmpty()) refuse("$where no longer builds a midcard and adds it")
+        val entered = method.jumpTargets()
+        method to builds.map { build ->
+            if (build + 1 in entered) refuse("$where jumps to right after its midcard build at $build, so a check there could be skipped")
+            val around = method.aroundInlineMidcard(build, method.reelBuilds(midcards.reel))
+                ?: refuse("$where adds the midcard it builds at $build with no way around it this patch can read")
+            val free = method.freeLocalsAt(PATCH, build + 1, 1, targets = listOf(around), highest = 255).single()
+            val instagram = method.getInstruction(around)
+            InlineCheck(build + 1, method.typeRegister(method.getInstruction(build)), free, instagram)
+        }
     }
     plans.forEach { (method, checks) ->
         val answer = if (method.returnType == "Z") "return" else "return-object"
@@ -168,6 +219,21 @@ internal fun BytecodePatchContext.hideStoryMidcards(midcards: StoryMidcards) {
             )
         }
     }
+    inlinePlans.forEach { (method, checks) ->
+        checks.sortedByDescending { it.at }.forEach { check ->
+            method.addInstructionsWithLabels(
+                check.at,
+                """
+                    invoke-static/range { v${check.type} .. v${check.type} }, ${midcards.mapper}
+                    move-result-object v${check.free}
+                    invoke-static/range { v${check.free} .. v${check.free} }, $STORY_MIDCARD
+                    move-result v${check.free}
+                    if-nez v${check.free}, :around
+                """,
+                ExternalLabel("around", check.around),
+            )
+        }
+    }
 }
 
 /** The indexes of the calls to [reel], the midcard reel's constructor. */
@@ -176,6 +242,94 @@ private fun Method.reelBuilds(reel: MethodReference): List<Int> =
         instruction.opcode.let { it == Opcode.INVOKE_DIRECT || it == Opcode.INVOKE_DIRECT_RANGE } &&
             ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.matches(reel) == true
     }.map { it.index }
+
+/**
+ * The midcard builds that go on to add to a list at a position, within [INLINE_REACH] instructions
+ * along [straightPath] with no other build, return or throw first: the Suggested for you page and
+ * the Instants card 458.0.0.58.163 builds right in the story viewer's reel setup. Rebuilding reels
+ * from their ids adds them at no position, so those builds aren't among them.
+ */
+private fun Method.inlineMidcards(reel: MethodReference): List<Int> {
+    val builds = reelBuilds(reel)
+    if (builds.isEmpty()) return emptyList()
+    val flow = ControlFlow.of(this)
+    return builds.filter { build -> flow.straightPath(build + 1, builds).any { flow.instructions[it].addsAtAPosition() } }
+}
+
+/**
+ * The instructions run from [from] on when every branch falls through and every goto is taken, at
+ * most [INLINE_REACH] of them, stopping before any of [stops] and after a return or a throw.
+ */
+private fun ControlFlow.straightPath(from: Int, stops: Collection<Int>): List<Int> {
+    val path = mutableListOf<Int>()
+    var at = from
+    while (path.size < INLINE_REACH && at < instructions.size && at !in stops && at !in path) {
+        path += at
+        // A branch lists its target first and the next instruction last; a goto lists its target only.
+        at = normal[at].lastOrNull() ?: break
+    }
+    return path
+}
+
+/**
+ * Where Instagram goes on when it doesn't add the midcard built inline at [build]. When the first
+ * goto after the add goes back to an `Iterator.hasNext()` above the build, the card is one of a
+ * loop's (458's Suggested for you page, one per suggestion) and that's the next turn. Otherwise it's
+ * where the branch right before the build goes, when nothing else jumps in between (458's Instants
+ * card, skipped when there are too few). Null when it's neither, or when a register written between
+ * that loop's head or that branch and the build is read on from there: going around the card would
+ * hand it a value Instagram's own way there never does.
+ */
+private fun Method.aroundInlineMidcard(build: Int, builds: Collection<Int>): Int? {
+    val flow = ControlFlow.of(this)
+    val code = flow.instructions
+    val add = flow.straightPath(build + 1, builds).firstOrNull { code[it].addsAtAPosition() } ?: return null
+    val back = flow.straightPath(add + 1, builds).firstOrNull { code[it].opcode in GOTOS }?.let { flow.normal[it].single() }
+    val (from, around) = if (back != null && back < build && code[back].referenceText() == HAS_NEXT) {
+        back to back
+    } else {
+        val guard = flow.branchBefore(build, jumpTargets()) ?: return null
+        val target = flow.normal[guard].first()
+        if (target in guard..add) return null
+        guard to target
+    }
+    val written = (from + 1..build).flatMap { code[it].written() }.toSet()
+    if (RegisterLiveness.of(this).liveInto(around).any { it in written }) return null
+    return around
+}
+
+/**
+ * The conditional branch the code runs straight from into [build], within [INLINE_REACH]
+ * instructions, with nothing in [entered] (where jumps land) after it up to the build. Null otherwise.
+ */
+private fun ControlFlow.branchBefore(build: Int, entered: Set<Int>): Int? {
+    var at = build
+    while (build - at < INLINE_REACH) {
+        if (at in entered) return null
+        at--
+        if (at < 0) return null
+        val instruction = instructions[at]
+        if (instruction.opcode in BRANCHES) return at
+        if (!instruction.opcode.canContinue() || instruction is OffsetInstruction) return null
+    }
+    return null
+}
+
+/** A call adding to a list at a position, `add(int, Object)`. */
+private fun Instruction.addsAtAPosition(): Boolean {
+    val called = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+    return called.name == "add" && called.definingClass in POSITIONAL_LISTS && called.returnType == "V" &&
+        called.parameterTypes.map(CharSequence::toString) == listOf("I", "Ljava/lang/Object;")
+}
+
+/** The registers the instruction writes, both halves of a wide one. */
+private fun Instruction.written(): List<Int> {
+    if (!opcode.setsRegister()) return emptyList()
+    val register = (this as? OneRegisterInstruction)?.registerA ?: return emptyList()
+    return if (opcode.setsWideRegister()) listOf(register, register + 1) else listOf(register)
+}
+
+private fun Instruction.referenceText(): String? = (this as? ReferenceInstruction)?.reference?.toString()
 
 /**
  * A static method taking a list that answers whether it added something, or an object it answers
@@ -274,6 +428,8 @@ private fun MethodReference.matches(other: MethodReference): Boolean =
 
 private fun Method.reference(): MethodReference =
     ImmutableMethodReference(definingClass, name, parameterTypes.map(CharSequence::toString), returnType)
+
+private fun Method.key(): String = "$definingClass->$name${parameters()}"
 
 private fun Method.calls(): List<MethodReference> = readOnly().implementation?.instructions
     ?.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }.orEmpty()

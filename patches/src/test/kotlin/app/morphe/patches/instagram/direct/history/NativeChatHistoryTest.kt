@@ -9,6 +9,7 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.direct.keep.findMessageParser
+import app.morphe.patches.instagram.direct.keep.messageKeyReader
 import app.morphe.patches.instagram.direct.seen.NativeVisualSeenTest.Companion.fixtures
 import app.morphe.patches.instagram.direct.seen.NativeVisualSeenTest.Companion.otherBuilds
 import app.morphe.patches.instagram.direct.seen.visualCode
@@ -38,7 +39,7 @@ class NativeChatHistoryTest {
     private fun check(bundle: File) {
         val name = bundle.parentFile.name
         val base = (
-            FixtureDex.classesLoading(bundle, "message_item_dict") +
+            FixtureDex.classesLoading(bundle, "message_item_dict") + FixtureDex.classesLoading(bundle, "is_sent_by_viewer") +
                 FixtureDex.classesLoading(bundle, "DirectThreadController.onResume") +
                 FixtureDex.classesLoading(bundle, "DirectThreadController.onPause")
             ).distinctBy { it.type }
@@ -46,9 +47,11 @@ class NativeChatHistoryTest {
         for (type in listOf(CHAT_MESSAGES, CHAT_PAGER)) classes[type] = ImmutableClassDef.of(ExtensionDex.classDef(type))
 
         // The classes the parser's stores name join the slice, as the patcher has the whole APK.
-        val parse = PatchContexts.of(classes.values).findMessageParser()
+        val sliced = PatchContexts.of(classes.values)
+        val parse = sliced.findMessageParser()
         val named = mutableSetOf<String>()
-        for (instruction in parse.visualCode()) {
+        // From 458 the keys the history reads are stored by the key reader the builder calls.
+        for (instruction in listOfNotNull(parse, sliced.messageKeyReader(parse)?.second).flatMap { it.visualCode() }) {
             val field = instruction.visualReference() as? FieldReference ?: continue
             if (instruction.opcode == Opcode.IPUT_OBJECT || instruction.opcode == Opcode.IPUT_BOOLEAN) {
                 named += field.definingClass

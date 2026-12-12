@@ -173,8 +173,11 @@ internal fun BytecodePatchContext.addStoryFonts() {
 
     // The import's format takes Instagram's default font's name, so the copy gets the picked
     // file's name in its place: no string ids, and the name as both texts. v3 is still null here.
+    // The mask goes last: v8 up to 457, v9 where 458's copy takes an Integer more.
+    val last = found.copy.parameterTypes.size - 1
+    val nulls = (3 until last).joinToString("\n") { "const/4 v$it, 0x0" }
     replace(
-        stub, 11,
+        stub, last + 3,
         """
             check-cast p0, $STRING
             const-string v0, "$IMPORT_FONT"
@@ -182,13 +185,9 @@ internal fun BytecodePatchContext.addStoryFonts() {
             move-result-object v2
             sget-object v1, ${found.kind}
             const/4 v0, 0x0
-            const/4 v3, 0x0
-            const/4 v4, 0x0
-            const/4 v5, 0x0
-            const/4 v6, 0x0
-            const/4 v7, 0x0
-            const v8, ${found.mask}
-            invoke-static/range { v0 .. v8 }, ${found.copy}
+            $nulls
+            const v$last, ${found.mask}
+            invoke-static/range { v0 .. v$last }, ${found.copy}
             move-result-object v0
             if-eqz p1, :done
             check-cast p1, $STRING
@@ -643,8 +642,9 @@ private data class ImportSite(val named: MethodReference, val copy: MethodRefere
 /**
  * Each place [method] loads [IMPORT_FONT], hands it with a path to a static `(String, String)`
  * making a format, then copies that format with a font kind: a static of the format's own class
- * taking two objects, the format, five strings and a mask, answering a format. The mask is the
- * literal last loaded into the copy's last argument.
+ * taking two objects, the format, five strings and a mask, answering a format. 458's copy takes an
+ * Integer after the format too (0AS5.A01 on 386421780). The mask is the literal last loaded into
+ * the copy's last argument.
  */
 private fun BytecodePatchContext.importSites(method: Method): List<ImportSite> {
     val code = method.code()
@@ -665,19 +665,21 @@ private fun BytecodePatchContext.importSites(method: Method): List<ImportSite> {
         } ?: return@mapNotNull null
         val copy = code[copyAt].call()!!
         val takes = copy.parameterTypes.map(CharSequence::toString)
-        if (takes.size != 9 || takes[2] != format || takes.subList(3, 8).any { it != STRING } || takes[8] != "I" ||
+        val extra = takes.size - 9
+        if (extra !in 0..1 || extra == 1 && takes[3] != "Ljava/lang/Integer;" || takes[2] != format ||
+            takes.subList(3 + extra, 8 + extra).any { it != STRING } || takes.last() != "I" ||
             !takes[0].startsWith("L") || !takes[1].startsWith("L")
         ) {
             return@mapNotNull null
         }
         val arguments = code[copyAt].arguments()
-        if (arguments.size != 9 || arguments[2] != made) return@mapNotNull null
+        if (arguments.size != takes.size || arguments[2] != made) return@mapNotNull null
         val kind = (nameAt + 2 until copyAt).lastOrNull {
             code[it].opcode == Opcode.SGET_OBJECT && (code[it] as OneRegisterInstruction).registerA == arguments[1]
         }?.let { code[it].field() } ?: return@mapNotNull null
         if (!kind.type.startsWith("L")) return@mapNotNull null
         val mask = (nameAt + 2 until copyAt).lastOrNull {
-            code[it] is NarrowLiteralInstruction && (code[it] as OneRegisterInstruction).registerA == arguments[8]
+            code[it] is NarrowLiteralInstruction && (code[it] as OneRegisterInstruction).registerA == arguments.last()
         }?.let { (code[it] as NarrowLiteralInstruction).narrowLiteral } ?: return@mapNotNull null
         // A set bit keeps that field of the format the name made, and the import changes only the kind.
         if (Integer.bitCount(mask.inv() and (Integer.highestOneBit(mask) * 2 - 1)) != 1) return@mapNotNull null

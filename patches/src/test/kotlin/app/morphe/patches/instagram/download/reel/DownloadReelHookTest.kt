@@ -15,7 +15,7 @@ import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.download.IMAGE_INFO
 import app.morphe.patches.instagram.download.IMAGE_URL
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
-import app.morphe.patches.instagram.download.MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.download.MUSIC_CONSUMPTION
 import app.morphe.patches.instagram.download.MUSIC_INFO
 import app.morphe.patches.instagram.download.ORIGINAL_SOUND
@@ -26,7 +26,7 @@ import app.morphe.patches.instagram.download.PANDO_TRACK_DATA
 import app.morphe.patches.instagram.download.PANDO_IMAGE_INFO
 import app.morphe.patches.instagram.download.PANDO_VIDEO_VERSION
 import app.morphe.patches.instagram.download.TRACK_DATA
-import app.morphe.patches.instagram.download.USER
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 import app.morphe.patches.instagram.download.VIDEO_VERSION
 import app.morphe.patches.instagram.download.soundBridges
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -438,6 +438,8 @@ class DownloadReelHookTest {
     }
 
     private fun builds(bundle: File, label: String) {
+        val MEDIA = FixtureDex.models(bundle).media
+        val USER = FixtureDex.models(bundle).user
         val types = setOf(
             MEDIA, USER, VIDEO_VERSION, PANDO_VIDEO_VERSION, IMAGE_INFO, PANDO_IMAGE_INFO, IMAGE_URL, OPTION,
             MUSIC_INFO, PANDO_MUSIC_INFO, TRACK_DATA, PANDO_TRACK_DATA, MUSIC_CONSUMPTION, PANDO_MUSIC_CONSUMPTION,

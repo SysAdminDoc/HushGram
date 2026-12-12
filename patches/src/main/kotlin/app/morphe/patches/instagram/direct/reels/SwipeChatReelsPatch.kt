@@ -60,6 +60,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import app.morphe.patches.instagram.misc.extension.modelMedia
 
 private const val PATCH = "Swipe through a chat's reels"
 internal const val CHAT_REELS = "$EXTENSION_PACKAGE/direct/ChatReels;"
@@ -94,7 +95,7 @@ internal const val LEAVE_OUT_SENT = "$CHAT_REELS->leaveOutSent(Ljava/util/List;L
 internal const val INSERTS_REEL = "$CHAT_REELS->insertsReel(Ljava/lang/Object;Ljava/lang/Object;)I"
 
 /** What a reel item holds. Its id, which the extension keys a sent reel by, is [mediaIdGetter]'s. */
-internal const val MEDIA = "Lcom/instagram/feed/media/Media;"
+internal val BytecodePatchContext.MEDIA: String get() = modelMedia
 
 private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
 private const val STRING = "Ljava/lang/String;"
@@ -112,8 +113,8 @@ internal const val MESSAGE_ID = "Lcom/instagram/model/direct/messageid/MessageId
  * the Reels viewer, and which the chat and the Reels viewer ask too. 455's was 0x8114d60000718c,
  * 454's 0x8114ef00007096, 453's 0x81153c00006fb6 and 452.1's 0x81155f00006ed0.
  */
-// 457 moved it from 456's 0x8114b00000723c.
-internal const val CHAT_REELS_FLAG = 0x81148600007260L
+// 458 moved it from 457's 0x81148600007260.
+internal const val CHAT_REELS_FLAG = 0x811446000072c3L
 
 /**
  * The trace name of the Reels viewer's dual paging request (LX/0Dyz;->A03 on 385914557, LX/0Fit;->A03
@@ -1084,7 +1085,7 @@ private val INTERFACE_CALLS = setOf(Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTER
 /**
  * Finds the viewer's dual paging request and the source of a chat's reels, before anything changes.
  * The request is the one method loading [DUAL_PAGING]: an instance method taking a source and three
- * flags, with a local for the hook's answer and nothing jumping to its first instruction. Its first
+ * flags (458 hands it one more object between them), with a local for the hook's answer and nothing jumping to its first instruction. Its first
  * branch is an `if-eqz` on the last flag that goes to the source's page of the chat's own reels, the
  * one method loading [CHAT_REELS_PATH] or, where a static builder loads it, the page [chatReelsPage]
  * finds calling that builder, in a class that is that source. Falling through asks for the
@@ -1095,10 +1096,11 @@ internal fun BytecodePatchContext.findChatReelsEnd(): ChatReelsEnd {
     val paging = pagings.singleOrNull() ?: refuse("expected one method loading \"$DUAL_PAGING\", found ${pagings.size}")
     val takes = paging.parameterTypes.map(CharSequence::toString)
     val where = "${paging.definingClass}->${paging.name}"
-    if (AccessFlags.STATIC.isSet(paging.accessFlags) || paging.returnType != "V" || takes.size != 4 ||
-        !takes[0].startsWith("L") || takes.drop(1) != listOf("Z", "Z", "Z")
+    if (AccessFlags.STATIC.isSet(paging.accessFlags) || paging.returnType != "V" || takes.size < 4 ||
+        !takes[0].startsWith("L") || takes.takeLast(3) != listOf("Z", "Z", "Z") ||
+        takes.subList(1, takes.size - 3).any { !it.startsWith("L") && !it.startsWith("[") }
     ) {
-        refuse("$where(${takes.joinToString("")})${paging.returnType} isn't an instance request taking a source and three flags")
+        refuse("$where(${takes.joinToString("")})${paging.returnType} isn't an instance request taking a source, any objects, and three flags")
     }
     if (paging.localRegisterCount() < 1) refuse("$where has no local for the answer")
     if (0 in paging.jumpTargets()) refuse("a jump or exception handler enters $where at its first instruction")

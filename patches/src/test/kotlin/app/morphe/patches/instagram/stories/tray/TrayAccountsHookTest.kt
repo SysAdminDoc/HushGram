@@ -65,6 +65,7 @@ class TrayAccountsHookTest {
     }
 
     private fun checkBuild(bundle: File) {
+        val USER = FixtureDex.models(bundle).user
         val label = bundle.parentFile.name.takeIf { bundle.name == "base.apk" } ?: bundle.name
         val context = PatchContexts.of(accountsClasses(bundle))
         val tray = context.findStoryTray(context.findStoryRings().reelClass, WATCHED_STORIES, WATCHED_HIDE)
@@ -126,7 +127,9 @@ class TrayAccountsHookTest {
     /** A User without its account_type getter leaves Hide stories from business and creator accounts out, and changes nothing. */
     @Test
     fun anOwnerWithoutItsAccountTypeLeavesThatSwitchOut() {
-        val classes = accountsClasses(Fixtures.files { it.extension == "apks" }.first())
+        val bundle = Fixtures.files { it.extension == "apks" }.first()
+        val USER = FixtureDex.models(bundle).user
+        val classes = accountsClasses(bundle)
         val trimmed = classes.map { classDef ->
             if (classDef.type != USER) classDef else ImmutableClassDef(
                 classDef.type, classDef.accessFlags, classDef.superclass, classDef.interfaces, classDef.sourceFile,
@@ -151,6 +154,7 @@ class TrayAccountsHookTest {
      * User, and the extension's own.
      */
     private fun accountsClasses(bundle: File): List<ClassDef> {
+        val USER = FixtureDex.models(bundle).user
         val tray = StoryTrayOrderHookTest().trayClasses(bundle)
         val writers = FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, REEL_MUTED_KEY))
         val models = FixtureDex.classes(bundle, setOf(REEL_RESPONSE, TRAY_ITEM_INTF, USER)).values

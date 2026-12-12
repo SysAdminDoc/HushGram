@@ -204,6 +204,7 @@ class AutoTranslateCommentsPatchTest {
         val bundles = bundles()
         assertEquals("every 457 build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
         for (bundle in bundles) {
+            val media = FixtureDex.models(bundle).media
             val loading = FixtureDex.classesLoadingAny(bundle, setOf("PartiallyTranslated"))
             val enums = loading.filter { it.superclass == enumType }.mapTo(HashSet()) { it.type }
             val readers = touching(bundle, enums)

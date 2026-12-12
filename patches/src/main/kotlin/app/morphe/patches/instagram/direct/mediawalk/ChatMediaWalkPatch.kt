@@ -50,6 +50,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import app.morphe.patches.instagram.misc.extension.modelMediaCache
 
 private const val PATCH = "Swipe through a chat's photos and posts"
 internal const val MEDIA_WALK = "$EXTENSION_PACKAGE/direct/ChatMediaWalk;"
@@ -75,7 +76,7 @@ internal const val ATTACHMENT_CAST = "null cannot be cast to non-null type com.i
 internal const val THREAD_ENTRY = "ThreadEntry not found"
 
 /** What Instagram's converter of a shared post's attachment to media asks for its media. */
-internal const val MEDIA_CACHE = "Lcom/instagram/feed/media/MediaCache;"
+internal val BytecodePatchContext.MEDIA_CACHE: String get() = modelMediaCache
 
 private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
 private const val ACTIVITY = "Landroidx/fragment/app/FragmentActivity;"
@@ -222,13 +223,13 @@ private fun BytecodePatchContext.pageCall(viewer: ClassDef): PageCall {
         .flatMap { held ->
             held.methods.filter { method ->
                 !method.isStatic() && AccessFlags.PUBLIC.isSet(method.accessFlags) && method.types().size == 2 &&
-                    method.types()[1] == LONG && method.code().any { step -> isPageCall(step, held.type) }
+                    method.types()[1] == LONG && method.code().any { step -> isPageCall(step, held.type, MEDIA) }
             }.map { held to it }
         }
     val (holder, read) = candidates.singleOrNull()
         ?: refuse("$MEDIA_VIEWER holds no one type with a method building a page: ${candidates.map { it.second.text() }}")
     val code = read.code()
-    val at = code.indexOfFirst { isPageCall(it, holder.type) }
+    val at = code.indexOfFirst { isPageCall(it, holder.type, MEDIA) }
     val call = code[at].called()!!
     val start = (code[at] as RegisterRangeInstruction).startRegister
     val message = read.types()[0]
@@ -276,10 +277,10 @@ private fun BytecodePatchContext.pageCall(viewer: ClassDef): PageCall {
     )
 }
 
-private fun isPageCall(step: Instruction, builder: String): Boolean {
+private fun isPageCall(step: Instruction, builder: String, media: String): Boolean {
     if (step.opcode != Opcode.INVOKE_STATIC_RANGE || (step as RegisterRangeInstruction).registerCount != PAGE_ARGUMENTS) return false
     val call = step.called() ?: return false
-    return call.definingClass == builder && call.parameterTypes.size == PAGE_ARGUMENTS && call.parameterTypes[4].toString() == MEDIA
+    return call.definingClass == builder && call.parameterTypes.size == PAGE_ARGUMENTS && call.parameterTypes[4].toString() == media
 }
 
 /** The attachment a current shared post holds, and Instagram's converter of one to media. */
@@ -763,7 +764,7 @@ private fun stubs(
             move-object v4, v3
             move-object v5, v3
             move-object/from16 v6, p2
-            check-cast v6, $MEDIA
+            check-cast v6, ${itemMedia.type}
             iget-object v7, v0, ${page.kind.text()}
             invoke-static { v6 }, ${page.wrap.text()}
             move-result-object v8

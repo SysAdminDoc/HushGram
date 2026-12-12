@@ -59,7 +59,7 @@ class DspColorsTest {
     /** The color found but no hook in the extension refuses under the patch's name, and no color class at all changes nothing. */
     @Test
     fun withoutTheHooksItRefuses() {
-        val bundle = Fixtures.otherBuilds().first()
+        val bundle = Fixtures.oneBuild()
         val failure = assertThrows(PatchException::class.java) {
             PatchContexts.of(FixtureDex.classes(bundle, setOf(DSP_COLOR)).values.toList()).swapDspColors()
         }

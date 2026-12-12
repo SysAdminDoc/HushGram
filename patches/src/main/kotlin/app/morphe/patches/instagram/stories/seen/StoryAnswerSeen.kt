@@ -14,6 +14,7 @@ import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
+import app.morphe.patches.instagram.misc.extension.modelMedia
 import app.morphe.patches.instagram.misc.extension.parameterRegister
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.misc.extension.requireParameterIntact
@@ -47,9 +48,9 @@ internal const val STORY_TEXT_REPLY = "reply_with_text_message"
 internal const val STORY_SEEN_FLUSH = "STORIES_SEEN_STATE_FLUSH"
 
 /** What a story reply's send starts with: the account, the story, who it goes to and a flag. */
-internal val STORY_REPLY_SHAPE = listOf(
+internal val BytecodePatchContext.STORY_REPLY_SHAPE: List<String> get() = listOf(
     USER_SESSION,
-    "Lcom/instagram/feed/media/Media;",
+    modelMedia,
     "Lcom/instagram/model/direct/DirectShareTarget;",
     "Ljava/lang/Boolean;",
 )
@@ -133,7 +134,7 @@ internal fun BytecodePatchContext.findStoryAnswers(found: StorySeenTargets): Sto
 
     val reaction = methodLoading("story quick reaction", STORY_QUICK_REACTION)
     val sendsTo = reaction.answerCode().filter { it.opcode in ANSWER_STATIC_CALLS }.mapNotNull { it.answerCall() }
-        .filter { it.isStoryReplySend() }.distinctBy { it.answerKey() }
+        .filter { it.isStoryReplySend(STORY_REPLY_SHAPE) }.distinctBy { it.answerKey() }
     val replyCall = sendsTo.singleOrNull() ?: refuseAnswer(
         "expected ${reaction.definingClass}->${reaction.name} to hand a quick reaction to one story reply send, found " +
             if (sendsTo.isEmpty()) "none" else sendsTo.joinToString { it.answerKey() },
@@ -225,9 +226,9 @@ private fun BytecodePatchContext.storyLikeBuilder(): MutableMethod {
 }
 
 /** Whether [this] is shaped like a story reply's send: [STORY_REPLY_SHAPE] first, answering nothing. */
-private fun MethodReference.isStoryReplySend(): Boolean {
+private fun MethodReference.isStoryReplySend(shape: List<String>): Boolean {
     val parameters = parameterTypes.map(Any::toString)
-    return returnType == "V" && parameters.size >= STORY_REPLY_SHAPE.size && parameters.subList(0, STORY_REPLY_SHAPE.size) == STORY_REPLY_SHAPE
+    return returnType == "V" && parameters.size >= shape.size && parameters.subList(0, shape.size) == shape
 }
 
 private fun BytecodePatchContext.storyAnswerStubs(): StoryAnswerStubs {
@@ -286,7 +287,7 @@ internal fun hookStoryAnswers(found: StoryAnswerTargets) {
     found.stubs.storyMediaId.addInstructions(
         0,
         """
-            check-cast p0, ${STORY_REPLY_SHAPE[1]}
+            check-cast p0, ${found.reply.parameterTypes[1]}
             invoke-virtual { p0 }, ${found.mediaId}
             move-result-object p0
             return-object p0

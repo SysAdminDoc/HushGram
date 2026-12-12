@@ -28,7 +28,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
-import app.morphe.patches.instagram.download.USER
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
@@ -94,6 +94,7 @@ class ProfileExtrasHookTest {
     }
 
     private fun hooks(bundle: File, label: String) {
+        val USER = FixtureDex.models(bundle).user
         val base = FixtureDex.classes(bundle, setOf(PROFILE_ACTION_BAR, USER_DETAIL, USER_DETAIL_MODEL)).values
         val callers = FixtureDex.methodsWhere(bundle, { true }) { method ->
             method.definingClass != PROFILE_ACTION_BAR &&
@@ -136,7 +137,7 @@ class ProfileExtrasHookTest {
         assertEquals("$label: the account read starts at the view model", USER_DETAIL_MODEL, read.first())
         val steps = listOfNotNull(site.user.field, site.user.live, site.user.getValue, site.user.holderField).map { it.toString() }
         assertTrue("$label: the account read's steps: $read", read.containsAll(steps))
-        assertEquals("$label: ends at the account", "Lcom/instagram/user/model/User;", read.last())
+        assertEquals("$label: ends at the account", USER, read.last())
 
         // #492: the About this account button. Every build has the call, and the account's id getter even
         // where Redex inlined it into hashCode, so both must be found; the stubs then answer yes, read the
@@ -161,7 +162,7 @@ class ProfileExtrasHookTest {
             // The holders it makes: 386214562's user setter reads its holder's field in the holder's own getter.
             if (step.opcode == Opcode.NEW_INSTANCE) wanted += (step as ReferenceInstruction).reference.toString()
         }
-        wanted += "Lcom/instagram/user/model/User;"
+        wanted += FixtureDex.models(bundle).user
         val found = FixtureDex.classes(bundle, wanted).values
         val above = FixtureDex.classes(bundle, found.flatMap { it.interfaces.map(CharSequence::toString) + listOfNotNull(it.superclass) }.toSet()).values
         val kept = (found + above).flatMap { classDef -> classDef.fields.map { it.type } }.filter { it.startsWith("L") }.toSet()

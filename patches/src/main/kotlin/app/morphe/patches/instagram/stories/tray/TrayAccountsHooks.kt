@@ -25,6 +25,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
+import app.morphe.patches.instagram.misc.extension.modelUser
 
 internal const val TRAY_ACCOUNTS = "$EXTENSION_PACKAGE/stories/TrayAccounts;"
 
@@ -39,7 +40,7 @@ internal const val TRAY_MUTED_STATUS = "trayMuted"
 internal const val TRAY_PAGES_STATUS = "trayPages"
 
 private const val ACCOUNTS_PATCH = "Hide suggested stories"
-private const val ACCOUNTS_USER = "Lcom/instagram/user/model/User;"
+private val BytecodePatchContext.ACCOUNTS_USER: String get() = modelUser
 private const val ACCOUNTS_BOOLEAN = "Ljava/lang/Boolean;"
 private const val ACCOUNTS_OBJECT = "Ljava/lang/Object;"
 

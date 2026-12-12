@@ -438,7 +438,9 @@ private fun BytecodePatchContext.rowsWrite(native: Method, at: Int, starter: Met
     val where = "${writer.definingClass}->${writer.name}"
     if (value == holder) refuse("the write of the inbox's list of chats in $where stores v$value into itself")
     if (value > 15 || holder > 15) refuse("the write of the inbox's list of chats in $where uses v$value and v$holder, past v15")
-    if (value in writer.liveAcrossInjection(at + 1)) refuse("$where reads the inbox's list of chats again after it writes it")
+    if (value in writer.liveAcrossInjection(at + 1) && !onlyInspectedAfter(writer, code, at, value, starter.definingClass)) {
+        refuse("$where reads the inbox's list of chats again after it writes it")
+    }
     val takesReason = starter.parameters().size == 3
     val resumed = unchangedListGuard(writer, code, at + 1, holder, starter.definingClass) ?: (at + 1)
     val callback = if (takesReason) startCallback(code, resumed, holder) else null
@@ -454,8 +456,84 @@ private fun BytecodePatchContext.rowsWrite(native: Method, at: Int, starter: Met
         (next as FiveRegisterInstruction).registerCount == starter.parameters().size && next.registerC == holder &&
         (loaded == null || next.registerD == (loaded as OneRegisterInstruction).registerA) &&
         (callback == null || next.registerE == callback.first)
-    if (!starts) refuse("$where doesn't start the inbox row factory on its holder right after it writes the list of chats")
-    return RowsWrite(ListSite(writer, at, value), holder, reason)
+    if (starts) return RowsWrite(ListSite(writer, at, value), holder, reason)
+    val later = (if (takesReason) laterStartReason(writer, code, at, holder, starter) else null)
+        ?: refuse("$where doesn't start the inbox row factory on its holder right after it writes the list of chats")
+    return RowsWrite(ListSite(writer, at, value), holder, later)
+}
+
+/**
+ * Whether every read of [value] after the write at [at] in [method], up to where it's written again,
+ * only looks at the list to decide whether to draw it again: its size, or a static yes or no of the
+ * holder's class [holderClass] (458's subscriber, 09Ep.accept on 386421780, compares the new drawn
+ * list with the last one drawn, 01ZF.A07(List, List)Z, and with the store's size before it starts
+ * the row factory). With the filter in front of the write, those see the filtered list the holder
+ * keeps.
+ */
+private fun onlyInspectedAfter(method: Method, code: List<Instruction>, at: Int, value: Int, holderClass: String): Boolean {
+    val flow = ControlFlow.of(method)
+    val seen = BooleanArray(code.size)
+    val queue = ArrayDeque(flow.normal[at] + flow.exceptional[at])
+    while (queue.isNotEmpty()) {
+        val index = queue.removeFirst()
+        if (index !in code.indices || seen[index]) continue
+        seen[index] = true
+        val step = code[index]
+        val call = step.visualReference() as? MethodReference
+        val registers = when (step) {
+            is FiveRegisterInstruction -> listOf(step.registerC, step.registerD, step.registerE, step.registerF, step.registerG).take(step.registerCount)
+            is TwoRegisterInstruction -> listOf(step.registerA, step.registerB)
+            is OneRegisterInstruction -> listOf(step.registerA)
+            else -> emptyList()
+        }
+        val writes = step.opcode.setsRegister() && (step as? OneRegisterInstruction)?.registerA == value
+        if (value in registers && !writes) {
+            val inspects = call != null && (
+                (call.name == "size" && call.parameterTypes.isEmpty() && call.returnType == "I" &&
+                    (step as FiveRegisterInstruction).registerCount == 1) ||
+                    (step.opcode == Opcode.INVOKE_STATIC && call.definingClass == holderClass && call.returnType == "Z" &&
+                        call.parameterTypes.all { it.toString() == LIST })
+                )
+            if (!inspects) return false
+        }
+        if (writes) continue
+        queue += flow.normal[index]
+        queue += flow.exceptional[index]
+    }
+    return true
+}
+
+/**
+ * The reason 458's subscriber starts the row factory with, further down than right after the write
+ * at [at]: every call of [starter] reached from the write on [holder], before anything writes it
+ * again, loads its reason with a `const-string` just before (09Ep.accept on 386421780 checks the
+ * drawn list first and then starts it with "thread_list" and a log callback). Null when none is
+ * reached, or they differ.
+ */
+private fun laterStartReason(method: Method, code: List<Instruction>, at: Int, holder: Int, starter: Method): String? {
+    val flow = ControlFlow.of(method)
+    val seen = BooleanArray(code.size)
+    val queue = ArrayDeque(flow.normal[at])
+    val reasons = mutableSetOf<String?>()
+    while (queue.isNotEmpty()) {
+        val index = queue.removeFirst()
+        if (index !in code.indices || seen[index]) continue
+        seen[index] = true
+        val step = code[index]
+        val call = step.visualReference() as? MethodReference
+        if (step.opcode == Opcode.INVOKE_STATIC && call != null && call.definingClass == starter.definingClass && call.name == starter.name &&
+            call.parameterTypes.map(CharSequence::toString) == starter.parameters()
+        ) {
+            val start = step as FiveRegisterInstruction
+            if (start.registerC != holder) return null
+            val loaded = code.getOrNull(index - 1)?.takeIf { it.opcode == Opcode.CONST_STRING && (it as OneRegisterInstruction).registerA == start.registerD }
+            reasons += (loaded?.visualReference() as? StringReference)?.string
+            continue
+        }
+        if (step.opcode.setsRegister() && (step as? OneRegisterInstruction)?.registerA == holder) return null
+        queue += flow.normal[index]
+    }
+    return reasons.singleOrNull()
 }
 
 /**

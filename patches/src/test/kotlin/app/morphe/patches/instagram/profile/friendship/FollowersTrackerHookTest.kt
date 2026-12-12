@@ -29,6 +29,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 
 /** Recent unfollowers (#208): the follow list's pager, its owner and the user's count and username, read with no request. */
 class FollowersTrackerHookTest {
@@ -125,6 +126,7 @@ class FollowersTrackerHookTest {
     }
 
     private fun builds(bundle: File, label: String, declared: Boolean = false) {
+        val USER = FixtureDex.models(bundle).user
         val builders = FixtureDex.classesLoading(bundle, FOLLOW_LIST_ADDED)
         val builderClass = builders.single { classDef -> classDef.methods.any { it.loads(FOLLOW_LIST_ADDED) } }
         val builder = builderClass.methods.single { it.loads(FOLLOW_LIST_ADDED) }

@@ -64,7 +64,7 @@ class FriendsTabFixtureTest {
     fun eachOtherBuildMarksTheFriendsTabOnceToo() {
         val builds = Fixtures.otherBuilds()
         for (apk in builds) marksTheFriendsTab(apk, apk.parentFile.name)
-        assertTrue("no other build was read", builds.isNotEmpty())
+        assertEquals("other builds of ${Fixtures.VERSION}", Fixtures.OTHER_BUILDS, builds.size)
     }
 
     private fun marksTheFriendsTab(bundle: File, label: String) {

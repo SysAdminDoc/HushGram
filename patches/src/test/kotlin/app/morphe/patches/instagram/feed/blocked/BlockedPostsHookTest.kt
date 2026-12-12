@@ -137,7 +137,7 @@ class BlockedPostsHookTest {
         assertTrue("$label: the answer's stock kept in order", kept(stockAnswered, answered))
         assertTrue("$label: the callback reads the account itself", stockAnswered.any { (it.reference() as? FieldReference)?.toString() == site.account })
         assertTrue("$label: the answer is the block going through, which stores the account's new friendship", stockAnswered.any {
-            it.method()?.parameterTypes?.map(Any::toString) == listOf("Lcom/instagram/common/session/UserSession;", "Lcom/instagram/user/model/User;")
+            it.method()?.parameterTypes?.map(Any::toString) == listOf("Lcom/instagram/common/session/UserSession;", FixtureDex.models(bundle).user)
         })
 
         // The id bridge reads an account's id exactly as the removal reads each owner's.

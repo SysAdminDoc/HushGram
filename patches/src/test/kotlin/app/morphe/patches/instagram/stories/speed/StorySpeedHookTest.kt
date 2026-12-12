@@ -10,7 +10,7 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
-import app.morphe.patches.instagram.download.MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.media.taptoplay.REEL_VIEWER_FRAGMENT
 import app.morphe.patches.instagram.media.taptoplay.VIDEO_PLAYER_FIELD
 import app.morphe.patches.instagram.stories.mentions.BIND
@@ -58,7 +58,7 @@ class StorySpeedHookTest {
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
                 val sites = builds(bundle, bundle.name)
-                if (version == "457.0.0.55.73") {
+                if (version == "458.0.0.58.163") {
                     assertEquals(
                         "${bundle.name}: the player, the speed setter and the callback",
                         listOf("LX/0Omk;", "HXv", "Gi1"),
@@ -196,6 +196,7 @@ class StorySpeedHookTest {
      * string pools, their page, the story item and Media, and the extension's stubs.
      */
     private fun classes(bundle: File): List<ClassDef> {
+        val MEDIA = FixtureDex.models(bundle).media
         val models = FixtureDex.classes(bundle, setOf(REEL_VIEWER_FRAGMENT, STORY_ITEM, MEDIA))
         val viewer = models[REEL_VIEWER_FRAGMENT] ?: error("${bundle.name} has no $REEL_VIEWER_FRAGMENT")
         val player = viewer.fields.single { it.name == VIDEO_PLAYER_FIELD }.type

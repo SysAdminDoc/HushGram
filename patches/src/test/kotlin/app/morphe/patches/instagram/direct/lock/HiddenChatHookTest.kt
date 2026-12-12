@@ -88,7 +88,7 @@ class HiddenChatHookTest {
         val bundles = mutableListOf<Pair<String, File>>()
         fixtures { bundles += it.name to it }
         for (bundle in Fixtures.otherBuilds()) bundles += bundle.parentFile.name to bundle
-        assertTrue("no other build", bundles.size > 1)
+        assertEquals("every build of ${Fixtures.VERSION}", Fixtures.BUILDS, bundles.size)
         for ((name, bundle) in bundles) {
             val rows = rowAnchors(bundle)
             assertEquals("$name: ${rows.factories.map { it.signature() }}", 1, rows.factories.size)
@@ -687,7 +687,20 @@ class HiddenChatHookTest {
             val resumed = branchTarget(code, next)
             assertEquals("the guard's second test goes the same way", resumed, branchTarget(code, next + 3))
             next = resumed
+        } else if (code.getOrNull(next)?.opcode == Opcode.IF_EQZ) {
+            // 458 tests whether the list changed and, when it did, jumps to where the starter's
+            // arguments are built; the other way checks more and gets there or returns (09Ep.accept on 386421780).
+            val resumed = branchTarget(code, next)
+            val reason = pastCallback(code, resumed)
+            val start = if (code.getOrNull(reason)?.opcode == Opcode.CONST_STRING) reason + 1 else reason
+            if (code.getOrNull(start)?.opcode == Opcode.INVOKE_STATIC) return reason
         }
+        return pastCallback(code, next)
+    }
+
+    /** Past the callback 454 builds for the starter at [from], if it builds one there. */
+    private fun pastCallback(code: List<Instruction>, from: Int): Int {
+        var next = from
         if (code.getOrNull(next)?.opcode in setOf(Opcode.CONST_4, Opcode.CONST_16) && code.getOrNull(next + 1)?.opcode == Opcode.NEW_INSTANCE) next++
         if (code.getOrNull(next)?.opcode == Opcode.NEW_INSTANCE && code.getOrNull(next + 1)?.opcode == Opcode.INVOKE_DIRECT) next += 2
         return next

@@ -11,9 +11,9 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.download.IMAGE_URL
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
-import app.morphe.patches.instagram.download.MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.download.PROFILE_PICTURE_INFO
-import app.morphe.patches.instagram.download.USER
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 import app.morphe.patches.instagram.download.accountBridges
 import app.morphe.patches.instagram.media.taptoplay.FRAGMENT_ACTIVITY
 import app.morphe.patches.instagram.media.taptoplay.TOUCH as TAP_CLOCK
@@ -441,6 +441,8 @@ class StoryMentionsHookTest {
         assertEquals("the declared build and the others", Fixtures.BUILDS, bundles.size)
         run {
             for (bundle in bundles) {
+                val MEDIA = FixtureDex.models(bundle).media
+                val USER = FixtureDex.models(bundle).user
                 // 452's catch-up binder asks a string pool for the name, so the pool and its askers come too.
                 val binders = FixtureDex.classesLoading(bundle, BIND_MEDIA)
                 val pages = binders.flatMap { it.methods }.flatMap { it.instructions() }

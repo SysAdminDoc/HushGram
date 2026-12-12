@@ -32,6 +32,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as SAVED_GRID_MEDIA
 
 /**
  * Posts saved into a locked collection leave Saved's All and Posts while the lock is shut (#678):
@@ -71,6 +72,7 @@ class LockedCollectionGridHookTest {
     @Test fun otherBuildsLeaveLockedPostsOutOfSavedToo() = otherBuilds { builds(it) }
 
     private fun builds(bundle: File) {
+        val SAVED_GRID_MEDIA = FixtureDex.models(bundle).media
         val label = bundle.parentFile.name + "/" + bundle.name
         // Saved's search gets what it found in a class of its own, which writes the screen's field.
         val searchScreens = FixtureDex.classesLoading(bundle, SAVED_SEARCH_MODULE).map { it.type }.toSet()

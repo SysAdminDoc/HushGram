@@ -68,7 +68,7 @@ class StoryCreditHookTest {
 
     @Test
     fun twoChecksFailThePatch() {
-        val bundle = Fixtures.otherBuilds().first()
+        val bundle = Fixtures.oneBuild()
         val holders = shaped(bundle)
         val check = holders.single { holder -> holder.methods.any { it.isStoryCreditCheck() } }
         val copy = ImmutableClassDef(
@@ -82,7 +82,7 @@ class StoryCreditHookTest {
 
     @Test
     fun aStaticCheckIsntTheOne() {
-        val bundle = Fixtures.otherBuilds().first()
+        val bundle = Fixtures.oneBuild()
         val holders = shaped(bundle)
         val check = holders.single { holder -> holder.methods.any { it.isStoryCreditCheck() } }
         val found = check.methods.single { it.isStoryCreditCheck() }

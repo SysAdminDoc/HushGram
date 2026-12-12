@@ -15,7 +15,7 @@ import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.download.IMAGE_URL
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
 import app.morphe.patches.instagram.download.PROFILE_PICTURE_INFO
-import app.morphe.patches.instagram.download.USER
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 import app.morphe.patches.instagram.download.profilePictureBridges
 import app.morphe.patches.instagram.misc.extension.originalName
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -201,6 +201,7 @@ class SaveProfilePictureHookTest {
         var checked = 0
         run {
             for (bundle in bundles) {
+                val USER = FixtureDex.models(bundle).user
                 val kept = mutableListOf<ClassDef>()
                 FixtureDex.forEach(bundle) { dex ->
                     for (classDef in dex.classes) {
@@ -274,6 +275,7 @@ class SaveProfilePictureHookTest {
         var checked = 0
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
+                val USER = FixtureDex.models(bundle).user
                 val models = FixtureDex.classes(bundle, setOf(USER, PROFILE_PICTURE_INFO, IMAGE_URL))
                 val key = field.hashCode()
                 val user = models.getValue(USER).let { user ->

@@ -36,6 +36,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 
 class FriendshipStatusHookTest {
     @Test
@@ -414,6 +415,7 @@ class FriendshipStatusHookTest {
 
     /** The binder of a bundle's profile name and the classes the label's finder reads from it. */
     private fun profileClasses(bundle: File): List<ClassDef> {
+        val USER = FixtureDex.models(bundle).user
         val binders = FixtureDex.classesHolding(bundle, BIND_FULL_NAME) + FixtureDex.classesHolding(bundle, FOLLOWED_BY)
         val wanted = mutableSetOf(VIEW_MODEL, USER, RELATIONSHIP, USER_SESSION)
         for (method in binders.flatMap { it.methods }.filter { it.loads(BIND_FULL_NAME) }) {

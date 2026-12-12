@@ -109,8 +109,8 @@ val stopHeartbeatPatch = bytecodePatch(
 }
 
 /**
- * The account authenticator's hasFeatures returns the extension's answer when it has one, and Instagram's
- * own null, which never answers, otherwise (#341).
+ * The account authenticator's hasFeatures returns the extension's answer when it has one, and runs
+ * Instagram's own code otherwise: through 457 a null that never answers (#341), on 458 an answer of its own.
  */
 internal fun answerAccountChecks(hasFeatures: MutableMethod) {
     hasFeatures.apply {
@@ -129,7 +129,7 @@ internal fun answerAccountChecks(hasFeatures: MutableMethod) {
 }
 
 /**
- * The prefetch scheduler (static, the job service class its second input) returns before queueing anything
+ * The prefetch scheduler (static, the job service class its next-to-last input) returns before queueing anything
  * when the extension says so, and the extension cancels what it queued earlier for that class. A prefetch job
  * queued before the switch went on ends as soon as it starts, done, with nothing fetched.
  */

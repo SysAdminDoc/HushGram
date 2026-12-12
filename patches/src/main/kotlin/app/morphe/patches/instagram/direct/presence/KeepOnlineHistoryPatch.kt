@@ -27,6 +27,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import app.morphe.patches.instagram.misc.extension.modelUserCache
 
 internal const val ONLINE_HISTORY_PATCH = "Keep online history"
 internal const val ONLINE_HISTORY = "$EXTENSION_PACKAGE/direct/OnlineHistory;"
@@ -41,7 +42,7 @@ internal val PRESENCE_MODEL_KEYS = listOf("user_id", "is_active", "lastActivityA
 internal const val ONLINE_SESSION = "Lcom/instagram/common/session/UserSession;"
 
 /** Instagram's cache of the accounts it has seen, which keeps its name. */
-internal const val USER_CACHE = "Lcom/instagram/user/model/UserCache;"
+internal val BytecodePatchContext.USER_CACHE: String get() = modelUserCache
 
 /**
  * What the cache's get-or-put by Instagram id logs when handed no id, a string only that method
@@ -204,18 +205,18 @@ internal fun BytecodePatchContext.keepOnlineHistory(site: OnlineHistorySite) {
  */
 internal fun BytecodePatchContext.accountById(caches: Iterable<Method>): Method {
     val getOrPut = caches.filter { method -> loadsString(method, USER_CACHE_GET_OR_PUT) }
-    val byIdMap = getOrPut.singleOrNull()?.let { method -> cacheMapsRead(method).firstOrNull() }
+    val byIdMap = getOrPut.singleOrNull()?.let { method -> cacheMapsRead(method, USER_CACHE).firstOrNull() }
         ?: refuse("expected one get-or-put by id on $USER_CACHE reading a map, found ${getOrPut.size}")
     val lookups = caches.filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == USER &&
-            method.parameterTypes.map(Any::toString) == listOf("Ljava/lang/String;") && cacheMapsRead(method) == listOf(byIdMap)
+            method.parameterTypes.map(Any::toString) == listOf("Ljava/lang/String;") && cacheMapsRead(method, USER_CACHE) == listOf(byIdMap)
     }
     return lookups.singleOrNull()
         ?: refuse("expected one account by id on $USER_CACHE reading $byIdMap, found ${lookups.size}")
 }
 
 /** The [USER_CACHE] map fields [method] reads, in order. */
-internal fun cacheMapsRead(method: Method): List<String> = method.implementation?.instructions?.mapNotNull { instruction ->
+internal fun cacheMapsRead(method: Method, cache: String): List<String> = method.implementation?.instructions?.mapNotNull { instruction ->
     val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-    field?.takeIf { instruction.opcode == Opcode.IGET_OBJECT && it.definingClass == USER_CACHE && it.type == CONCURRENT_MAP }?.name
+    field?.takeIf { instruction.opcode == Opcode.IGET_OBJECT && it.definingClass == cache && it.type == CONCURRENT_MAP }?.name
 }.orEmpty()

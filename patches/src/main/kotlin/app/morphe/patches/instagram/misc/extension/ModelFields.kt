@@ -1,0 +1,176 @@
+/*
+ * Copyright 2026 HushGram contributors
+ * https://github.com/SysAdminDoc/HushGram
+ */
+package app.morphe.patches.instagram.misc.extension
+
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.morphe.util.addInstructionsAtControlFlowLabel
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+
+
+private val INSTANCE_WRITES = setOf(
+    Opcode.IPUT, Opcode.IPUT_WIDE, Opcode.IPUT_OBJECT, Opcode.IPUT_BOOLEAN, Opcode.IPUT_BYTE, Opcode.IPUT_CHAR, Opcode.IPUT_SHORT,
+)
+
+/**
+ * Where a model keeps one field from 458 on: [holder] is the model's own field holding the object
+ * the values sit in, [value] that object's field for this one, [keyIndex] the step of [refresh]
+ * that loads the field's hash and [writeIndex] the one that writes it.
+ */
+internal class HeldField(val holder: FieldReference, val value: FieldReference, val refresh: Method, val keyIndex: Int, val writeIndex: Int) {
+    /** The types the case names between its hash and its write: the tree class it asks for, the casts. */
+    val caseTypes: List<String>
+        get() = refresh.implementation!!.instructions.toList().subList(keyIndex, writeIndex)
+            .mapNotNull { ((it as? ReferenceInstruction)?.reference as? TypeReference)?.type }.distinct()
+}
+
+private fun Instruction.literal(): Int? =
+    if (opcode == Opcode.CONST || opcode == Opcode.CONST_16 || opcode == Opcode.CONST_HIGH16 || opcode == Opcode.CONST_4) {
+        (this as NarrowLiteralInstruction).narrowLiteral
+    } else {
+        null
+    }
+
+private fun Instruction.methodRef(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
+private fun Instruction.fieldRef(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference
+private fun Instruction.asksTree(): Boolean = methodRef()?.let { it.definingClass == LIVE_TREE && it.name.endsWith("ByHashCode") } == true
+
+/**
+ * The field [field] of the model [type] as 458 keeps it, or null when the model reads it some other
+ * way. Up to 457 a model answered each field with a getter that read it from the server's tree by
+ * the Java hash of its name. 458 dropped those getters: a static refresh taking the model and an
+ * int array copies the tree into a holder object, one case per field, each asking the model's
+ * LiveTreeJNI for the hash and writing the answer into one of the holder's fields, and Instagram
+ * reads the holder's field straight. This finds the case that asks for the field's hash, the
+ * holder field the case reads off the model just before it, and the case's write into the holder.
+ * Two cases for one hash, or one whose write isn't found, answer null.
+ */
+internal fun BytecodePatchContext.heldField(type: String, field: String): HeldField? =
+    classDefByOrNull(type)?.let { heldFieldIn(it, field) }
+
+/** [heldField] read off the model's class itself, for code that has the class but no patch context. */
+internal fun heldFieldIn(model: ClassDef, field: String): HeldField? =
+    model.methods.filter { it.isRefresh(model.type) }.flatMap { heldCases(model.type, field, it) }.singleOrNull()
+
+private fun Method.isRefresh(type: String) = AccessFlags.STATIC.isSet(accessFlags) && returnType == "V" &&
+    parameterTypes.map(CharSequence::toString) == listOf(type, "[I")
+
+/** Every case of [refresh] that asks the tree for [field]'s hash and writes the answer into the holder. */
+private fun heldCases(type: String, field: String, refresh: Method): List<HeldField> {
+    val key = field.hashCode()
+    val code = refresh.implementation?.instructions?.toList() ?: return emptyList()
+    return code.indices.filter { code[it].literal() == key }.mapNotNull { at ->
+        val keyRegister = (code[at] as OneRegisterInstruction).registerA
+        val ask = (at + 1..minOf(at + 3, code.lastIndex)).firstOrNull { index ->
+            code[index].asksTree() && (code[index] as? FiveRegisterInstruction)?.registerD == keyRegister
+        } ?: return@mapNotNull null
+        val holder = (maxOf(0, at - 4) until at).map { code[it] }.lastOrNull { step ->
+            step.opcode == Opcode.IGET_OBJECT && step.fieldRef()?.let { it.definingClass == type && it.type != LIVE_TREE } == true
+        }?.fieldRef() ?: return@mapNotNull null
+        val write = (ask + 1..code.lastIndex).takeWhile { !code[it].asksTree() }
+            .firstOrNull { index -> code[index].opcode in INSTANCE_WRITES && code[index].fieldRef()?.definingClass == holder.type }
+            ?: return@mapNotNull null
+        HeldField(holder, code[write].fieldRef()!!, refresh, at, write)
+    }
+}
+
+/**
+ * Passes the value the refresh writes into the held [field] of [type] through [call], a static
+ * method taking the field's object type and answering it, so everything that reads the holder
+ * reads what [call] answers. The case is found again in the method as it is now, since other
+ * hooks in the same refresh move its steps. Answers false, changing nothing, when there isn't
+ * exactly one such case or its write isn't of an object.
+ */
+internal fun BytecodePatchContext.filterHeldWrite(type: String, field: String, call: String): Boolean {
+    val refresh = mutableClassDefBy(type).methods.filter { it.isRefresh(type) }
+    val cases = refresh.flatMap { method -> heldCases(type, field, method).map { method to it } }
+    val (method, held) = cases.singleOrNull() ?: return false
+    if (method.implementation!!.instructions.elementAt(held.writeIndex).opcode != Opcode.IPUT_OBJECT) return false
+    val value = (method.implementation!!.instructions.elementAt(held.writeIndex) as TwoRegisterInstruction).registerA
+    method.addInstructionsAtControlFlowLabel(
+        held.writeIndex,
+        listOf("invoke-static/range { v$value .. v$value }, $call", "move-result-object v$value").joinToString("\n"),
+    )
+    return true
+}
+
+/**
+ * Whether [method] asks the model for what [getter] answers: it calls [getter], or, where [getter]
+ * is one [heldGetter] wrote for a 458 held field, it reads that field off the holder straight, as
+ * Instagram's own code does there (06Wz.A0L reads 05uN.A09's A8I, the carousel's pages, on 386421780).
+ */
+internal fun BytecodePatchContext.asksModelField(method: Method, getter: Method): Boolean {
+    val code = method.implementation?.instructions ?: return false
+    if (code.any { step ->
+            (step as? ReferenceInstruction)?.reference.let { it is MethodReference && it.definingClass == getter.definingClass &&
+                it.name == getter.name && it.returnType == getter.returnType && it.parameterTypes.isEmpty() }
+        }
+    ) return true
+    if (!getter.name.startsWith(HELD_GETTER_PREFIX)) return false
+    val held = heldField(getter.definingClass, getter.name.removePrefix(HELD_GETTER_PREFIX)) ?: return false
+    return code.any { step -> (step as? ReferenceInstruction)?.reference.let { it is FieldReference && it == held.value } }
+}
+
+/** What [heldGetter] names its getters with, ahead of the field's name. */
+internal const val HELD_GETTER_PREFIX = "hush\$"
+
+/** The box for a primitive held value, keyed by its type. */
+private val BOXES = mapOf(
+    "Z" to "Ljava/lang/Boolean;", "I" to "Ljava/lang/Integer;", "J" to "Ljava/lang/Long;", "D" to "Ljava/lang/Double;",
+    "F" to "Ljava/lang/Float;",
+)
+
+/**
+ * A public getter on [type] answering [answers] (or the held object's own type when that's null) for the held [field], written the first time a patch
+ * asks for it and reused after that, or null when the model doesn't hold the field ([heldField]) or
+ * holds it as another type. Its body loads the field's hash first, so it reads like the getter 457
+ * had to anything that looks for one by the hash, then reads the holder the way Instagram's own code
+ * does, boxing a primitive into [answers] when that's its box.
+ */
+internal fun BytecodePatchContext.heldGetter(type: String, field: String, answers: String? = null): Method? {
+    val held = heldField(type, field) ?: return null
+    val stored = held.value.type
+    val returns = answers ?: stored.takeIf { it.startsWith("L") || it.startsWith("[") } ?: return null
+    val boxed = BOXES[stored]
+    if (stored != returns && boxed != returns) return null
+    val name = "$HELD_GETTER_PREFIX$field"
+    val owner = mutableClassDefBy(type)
+    owner.methods.firstOrNull { it.name == name && it.parameterTypes.isEmpty() && it.returnType == returns }?.let { return it }
+    val wide = stored == "J" || stored == "D"
+    val read = when {
+        stored.startsWith("L") || stored.startsWith("[") -> "iget-object v0, v0, ${held.value}"
+        stored == "Z" -> "iget-boolean v0, v0, ${held.value}"
+        wide -> "iget-wide v0, v0, ${held.value}"
+        else -> "iget v0, v0, ${held.value}"
+    }
+    val box = if (stored != returns) "invoke-static {${if (wide) "v0, v1" else "v0"}}, $boxed->valueOf($stored)$boxed\nmove-result-object v0" else ""
+    val getter = ImmutableMethod(type, name, emptyList(), returns, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+        null, null, ImmutableMethodImplementation(3, emptyList(), null, null)).toMutable()
+    getter.addInstructions(0, listOf(
+        "const v0, ${field.hashCode()}",
+        "iget-object v0, p0, ${held.holder}",
+        read,
+        box,
+        "return-object v0",
+    ).filter { it.isNotEmpty() }.joinToString("\n"))
+    owner.methods.add(getter)
+    patchLog.fine("model field $field of $type read from ${held.holder.name}.${held.value.name} by $name")
+    return getter
+}

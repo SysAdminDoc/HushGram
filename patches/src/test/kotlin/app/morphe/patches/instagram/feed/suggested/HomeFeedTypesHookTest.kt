@@ -10,8 +10,8 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
-import app.morphe.patches.instagram.download.MEDIA
-import app.morphe.patches.instagram.download.USER
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 import app.morphe.patches.instagram.download.pandoGetter
 import app.morphe.patches.instagram.feed.FeedItemStandIns
 import app.morphe.patches.instagram.feed.FeedItemStandIns.instructions
@@ -268,7 +268,7 @@ class HomeFeedTypesHookTest {
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } }
         val others = Fixtures.otherBuilds()
         assertTrue("no fixture of a declared build", bundles.isNotEmpty())
-        assertTrue("other builds of the declared version were not read", others.isNotEmpty())
+        assertEquals("other builds of ${Fixtures.VERSION}", Fixtures.OTHER_BUILDS, others.size)
         var checked = 0
         for (bundle in bundles + others) {
             val where = "${bundle.parentFile.name}/${bundle.name}"
@@ -654,9 +654,11 @@ class HomeFeedTypesHookTest {
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } }
         val others = Fixtures.otherBuilds()
         assertTrue("no fixture of a declared build", bundles.isNotEmpty())
-        assertTrue("other builds of the declared version were not read", others.isNotEmpty())
+        assertEquals("other builds of ${Fixtures.VERSION}", Fixtures.OTHER_BUILDS, others.size)
         var checked = 0
         for (bundle in bundles + others) {
+            val MEDIA = FixtureDex.models(bundle).media
+            val USER = FixtureDex.models(bundle).user
             val where = "${bundle.parentFile.name}/${bundle.name}"
             val context = PatchContexts.of(FixtureDex.classes(bundle, setOf(MEDIA, USER)).values)
             assertTrue("$where: Media is public", AccessFlags.PUBLIC.isSet(context.classDefBy(MEDIA).accessFlags))

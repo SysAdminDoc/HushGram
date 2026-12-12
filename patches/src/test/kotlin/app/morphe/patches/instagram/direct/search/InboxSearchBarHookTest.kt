@@ -59,7 +59,7 @@ class InboxSearchBarHookTest {
     /** A build without the inbox's diff update fails under this patch's name, before its status goes on. */
     @Test
     fun aBuildWithoutTheInboxFailsUnderItsOwnName() {
-        val classes = HideNotesRowHookTest().fixtureClasses(Fixtures.otherBuilds().first())
+        val classes = HideNotesRowHookTest().fixtureClasses(Fixtures.oneBuild())
             .filterNot { c -> c.methods.any { m -> m.code().any { it.string() == INBOX_DIFF } } }
         val context = PatchContexts.of(classes + ExtensionDex.classDef(SETTINGS_STATUS))
         val failure = assertThrows(PatchException::class.java) { hideInboxSearchPatch.execute(context) }

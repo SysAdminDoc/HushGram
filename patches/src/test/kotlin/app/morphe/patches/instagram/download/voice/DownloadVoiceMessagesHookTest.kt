@@ -275,7 +275,7 @@ class DownloadVoiceMessagesHookTest {
                 val saver = context.mutableClassDefBy(found.saver.method.definingClass).methods.single {
                     it.name == found.saver.method.name && it.parameterTypes == found.saver.method.parameterTypes
                 }
-                if (bundle.name == "instagram-457.0.0.55.73-386314341.apks") {
+                if (bundle.name == "instagram-458.0.0.58.163-386421780.apks") {
                     // Where it lands on 456's declared build, read off the dex by hand.
                     val at = builder.instructions().indexOfFirst { it.referenceText() == OFFER_DIRECT_SAVE }
                     assertEquals(
@@ -296,6 +296,7 @@ class DownloadVoiceMessagesHookTest {
 
     /** Finds and applies everything in [bundle], checks the hooks went in, and hands back the context and what it found. */
     private fun offersSaveIn(bundle: java.io.File, label: String): Triple<BytecodePatchContext, SaveOffer, VoiceMessages> {
+        val FEED_MEDIA = FixtureDex.models(bundle).media
         val holding = listOf(MESSAGE_MENU, SAVE_ACTION, AUDIO_SOURCE, VIEW_MODE_KEY, MEDIA_SAVER)
             .flatMap { FixtureDex.classesHolding(bundle, it) }.distinctBy { it.type }
         // The menu's action singletons too: on 451's 385713073 its Save action asks a string pool

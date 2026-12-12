@@ -50,7 +50,7 @@ class ReelsTopBarFixtureTest {
     fun eachOtherBuildHasTheBarAndItsSource() {
         val builds = Fixtures.otherBuilds()
         for (apk in builds) hasTheBarAndItsSource(apk, apk.parentFile.name)
-        assertTrue("no other build was read", builds.isNotEmpty())
+        assertEquals("other builds of ${Fixtures.VERSION}", Fixtures.OTHER_BUILDS, builds.size)
     }
 
     private fun hasTheBarAndItsSource(bundle: File, label: String) {

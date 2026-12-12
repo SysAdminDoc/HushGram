@@ -292,7 +292,7 @@ class StoryTrayOrderHookTest {
         val reel = reelWrite.substringBefore("->")
         val trayStores = FixtureDex.methodsWhere(bundle, { true }) { method -> isListMethod(method, reel) }.map { it.definingClass }.toSet()
         val identityTypes = FixtureDex.classes(bundle, setOf(reel)).getValue(reel).fields
-            .map { it.type }.filter { it.startsWith("L") } + listOf("Lcom/instagram/user/model/User;", USER_SESSION)
+            .map { it.type }.filter { it.startsWith("L") } + listOf(FixtureDex.models(bundle).user, USER_SESSION)
         val responses = (FixtureDex.classesLoading(bundle, TRAY_RESPONSE_LOG) + FixtureDex.classesLoading(bundle, TRAY_REQUEST_TEXT)).map { it.type }
         val types = (stores.map { it.type } + state + writers.map { it.definingClass } + reelWriters.map { it.definingClass } + trayStores + identityTypes + responses + STORY_VIEWER).toSet()
         return (

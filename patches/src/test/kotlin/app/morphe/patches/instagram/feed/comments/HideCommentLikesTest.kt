@@ -237,7 +237,7 @@ class HideCommentLikesTest {
     /** Without the heart's tag in the row there's nothing to skip: the find stops, and the warning route answers null. */
     @Test
     fun withoutTheActionRowTheFindStops() {
-        val bundle = Fixtures.otherBuilds().first()
+        val bundle = Fixtures.oneBuild()
         val classes = FixtureDex.classesLoading(bundle, COMMENT_MESSAGE_TAG)
         val plan = PatchContexts.of((classes + FixtureDex.classesLoading(bundle, COMMENT_LIKE_TAG)).distinctBy { it.type }).findComposedActionRowLikes()
         val without = classes.filter { it.type != plan.type }

@@ -31,6 +31,7 @@ import app.morphe.patches.instagram.download.reel.newOption
 import app.morphe.patches.instagram.download.reel.optionIcon
 import app.morphe.patches.instagram.download.reel.typesLoadingDownload
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.instagram.misc.extension.asksModelField
 import app.morphe.patches.instagram.misc.extension.classesCallingInto
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
@@ -61,6 +62,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
+import app.morphe.patches.instagram.misc.extension.modelMediaHelpers
 
 private const val PATCH = "Download any video"
 
@@ -117,7 +119,7 @@ private const val FEED_MENU_ITEM_STATE = "feedMenuItemState"
 private const val CAROUSEL_INDEX = "carouselIndex"
 
 /** Instagram's helpers on a Media, a class that keeps its name, among them the one answering a carousel's page. */
-internal const val MEDIA_EXT = "Lcom/instagram/feed/media/MediaExtKt;"
+internal val BytecodePatchContext.MEDIA_EXT: String get() = modelMediaHelpers
 private const val CAROUSEL_FIELD = "carousel_media"
 
 /**
@@ -264,7 +266,7 @@ internal fun BytecodePatchContext.findFeedMenu(): FeedMenu {
         classDef.methods.forEach { method ->
             if (type in loading && method.code().any { it.opcode == Opcode.SGET_OBJECT && it.referenceText() == DOWNLOAD }) loaders += method
             if (method.isShortMenuList()) shortLists += method
-            if (type in paging) pageReads += method.pageReads()
+            if (type in paging) pageReads += method.pageReads(MEDIA, MEDIA_EXT)
         }
     }
     val helper = helpers.singleOrNull() ?: throw PatchException(
@@ -290,7 +292,7 @@ internal fun BytecodePatchContext.findFeedMenu(): FeedMenu {
         "$PATCH: expected one ${others.stateType} field in ${helper.type}, the builder's state, found ${stateFields.size}",
     )
     if (!AccessFlags.PUBLIC.isSet(state.accessFlags)) throw PatchException("$PATCH: ${helper.type}->${state.name}, the builder's state, isn't public")
-    val media = postGetter(helper)
+    val media = postGetter(helper, MEDIA)
     if (!AccessFlags.PUBLIC.isSet(media.accessFlags)) throw PatchException("$PATCH: ${helper.type}->${media.name}, the post's getter, isn't public")
     val row = rowShape(others)
     if (!publicField(others.context, static = false)) {
@@ -373,7 +375,7 @@ internal fun FeedMenu.postBridge(bridge: MutableMethod) {
         0,
         """
             check-cast p0, $type
-            invoke-static { p0 }, $type->${media.name}($type)$MEDIA
+            invoke-static { p0 }, $type->${media.name}($type)${media.returnType}
             move-result-object p0
             return-object p0
         """,
@@ -459,14 +461,14 @@ private fun BytecodePatchContext.publicField(field: FieldReference, static: Bool
 internal class MenuHandler(val handler: Method, val media: Method, val activity: Field)
 
 /** Finds [MenuHandler] in [helper], the class that runs a feed post's menu. */
-internal fun findMenuHandler(helper: ClassDef): MenuHandler {
+internal fun BytecodePatchContext.findMenuHandler(helper: ClassDef): MenuHandler {
     val type = helper.type
     val handlers = helper.methods.filter {
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(OPTION)
     }
     val handler = handlers.singleOrNull()
         ?: throw PatchException("$PATCH: expected one handler of a tapped option in $type, found ${handlers.size}")
-    val media = postGetter(helper)
+    val media = postGetter(helper, MEDIA)
     val activities = helper.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == FRAGMENT_ACTIVITY }
     val activity = activities.singleOrNull()
         ?: throw PatchException("$PATCH: expected one $FRAGMENT_ACTIVITY field in $type, found ${activities.size}")
@@ -474,11 +476,11 @@ internal fun findMenuHandler(helper: ClassDef): MenuHandler {
 }
 
 /** The static getter of [helper] answering the post its menu is for. */
-internal fun postGetter(helper: ClassDef): Method {
+internal fun postGetter(helper: ClassDef, post: String): Method {
     val type = helper.type
     // Two static getters answer the post: one reads it, the other calls that one and throws on null.
     val getters = helper.methods.filter { method ->
-        AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == MEDIA &&
+        AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == post &&
             method.parameterTypes.map(Any::toString) == listOf(type) &&
             method.code().any { (it as? ReferenceInstruction)?.reference.let { field -> field is FieldReference && field.definingClass == type } }
     }
@@ -1028,12 +1030,12 @@ internal class PageRead(val lookup: String, val field: FieldReference?)
  * Every call in [this] to a static method of [MEDIA_EXT] taking a Media and an int and answering a
  * Media, with the int field read into that int just before, if that's where it came from.
  */
-internal fun Method.pageReads(): List<PageRead> {
+internal fun Method.pageReads(media: String, helpers: String): List<PageRead> {
     val code = code()
     return code.indices.mapNotNull { at ->
         val call = code[at].methodReference() ?: return@mapNotNull null
-        if (code[at].opcode !in STATIC_CALLS || call.definingClass != MEDIA_EXT || call.returnType != MEDIA ||
-            call.parameterTypes.map(Any::toString) != listOf(MEDIA, "I")
+        if (code[at].opcode !in STATIC_CALLS || call.definingClass != helpers || call.returnType != media ||
+            call.parameterTypes.map(Any::toString) != listOf(media, "I")
         ) {
             return@mapNotNull null
         }
@@ -1066,7 +1068,7 @@ internal fun BytecodePatchContext.pageIndex(
 ): PageIndex {
     val lookups = classDefBy(MEDIA_EXT).methods.filter {
         AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == MEDIA &&
-            it.parameterTypes.map(Any::toString) == listOf(MEDIA, "I") && it.calls(carousel)
+            it.parameterTypes.map(Any::toString) == listOf(MEDIA, "I") && asksModelField(it, carousel)
     }
     val lookup = lookups.singleOrNull() ?: throw PatchException(
         "$PATCH: expected one method on $MEDIA_EXT answering a carousel's page, found " +

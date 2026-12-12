@@ -26,6 +26,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
+import app.morphe.patches.instagram.misc.extension.modelMedia
 
 private const val SONG_PATCH = "Start feed videos with sound (songs)"
 internal const val FEED_START_SONG_WITH_SOUND = "$FEED_SOUND->startSongWithSound(Ljava/lang/Object;)I"
@@ -33,7 +34,7 @@ internal const val FEED_START_SONG_WITH_SOUND = "$FEED_SOUND->startSongWithSound
 /** A string only the feed's music controller loads, in the reports it files about a song. */
 internal const val FEED_MUSIC_STRING = "FeedMusicController"
 
-private const val SONG_MEDIA = "Lcom/instagram/feed/media/Media;"
+private val BytecodePatchContext.SONG_MEDIA: String get() = modelMedia
 private const val SONG_SESSION = "Lcom/instagram/common/session/UserSession;"
 
 private fun refuseSong(detail: String): Nothing = throw PatchException("$SONG_PATCH: $detail")

@@ -61,27 +61,33 @@ internal fun BytecodePatchContext.findInboxPagerOrSkip(): InboxPager? = try {
  * 09Fp on 386314341). The load-more is the one other class calling that with a constant (a yes, or
  * one of that enum's values) from an instance method taking and answering nothing, its next page
  * (01Lo.EvW, 01c0.EoU), with the isLoading()Z of the load-more interface it implements and one
- * constructor. Fails when any of it isn't so.
+ * constructor. 458's coordinator has three such methods (01PE.A0N and A0j taking the enum, A0O the
+ * inbox's mode), so the load more is the one of them such a page asks (A0j, from 01d1.Eii on
+ * 386421780). Fails when any of it isn't so.
  */
 internal fun BytecodePatchContext.findInboxPager(): InboxPager {
-    val coordinators = classesLoadingString(INBOX_COORDINATOR).mapNotNull { owner ->
-        owner.methods.singleOrNull { method ->
+    val candidates = classesLoadingString(INBOX_COORDINATOR).flatMap { owner ->
+        owner.methods.filter { method ->
             !method.static() && method.returnType == "Z" && method.implementation != null &&
                 method.parameterTypes.map(Any::toString).let { it == listOf("Z") || it.size == 1 && it[0].startsWith("L") }
-        }?.let { owner to it }
+        }.map { owner to it }
     }
-    val (coordinator, load) = coordinators.singleOrNull()
-        ?: refusePages("expected one class loading \"$INBOX_COORDINATOR\" with an instance (Z)Z or (enum)Z load more, found ${coordinators.size}")
-    val takes = load.parameterTypes.map(Any::toString)
-    val pagers = classesCalling(coordinator.type, load.name, takes, "Z").filter { it.type != coordinator.type }.mapNotNull { owner ->
-        val more = owner.methods.singleOrNull { method ->
-            !method.static() && method.parameterTypes.isEmpty() && method.returnType == "V" && method.asksConstant(load)
+    if (candidates.isEmpty()) {
+        refusePages("expected one class loading \"$INBOX_COORDINATOR\" with an instance (Z)Z or (enum)Z load more, found 0")
+    }
+    val asked = candidates.flatMap { (coordinator, load) ->
+        val takes = load.parameterTypes.map(Any::toString)
+        classesCalling(coordinator.type, load.name, takes, "Z").filter { it.type != coordinator.type }.mapNotNull { owner ->
+            val more = owner.methods.singleOrNull { method ->
+                !method.static() && method.parameterTypes.isEmpty() && method.returnType == "V" && method.asksConstant(load)
+            }
+            val loading = owner.methods.any { it.name == "isLoading" && it.parameterTypes.isEmpty() && it.returnType == "Z" && !it.static() }
+            if (more == null || !loading || owner.interfaces.isEmpty()) null else Triple(load, owner, more)
         }
-        val loading = owner.methods.any { it.name == "isLoading" && it.parameterTypes.isEmpty() && it.returnType == "Z" && !it.static() }
-        if (more == null || !loading || owner.interfaces.isEmpty()) null else owner to more
     }
-    val (pager, more) = pagers.singleOrNull()
-        ?: refusePages("expected one load-more asking ${coordinator.type}->${load.name} for the next page, found ${pagers.size}")
+    val (_, pager, more) = asked.singleOrNull() ?: refusePages(
+        "expected one load-more asking ${candidates.joinToString { (owner, load) -> "${owner.type}->${load.name}" }} for the next page, found ${asked.size}",
+    )
     val inits = mutableClassDefBy(pager.type).methods.filter { it.name == "<init>" }
     val init = inits.singleOrNull() ?: refusePages("the inbox's load-more ${pager.type} has ${inits.size} constructors, not one")
     val returns = init.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }.map { it.index }

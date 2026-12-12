@@ -34,7 +34,7 @@ private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
  * smaller gates built on it, each of those ANDing it with its own sub-test that keeps the
  * server's answer.
  *
- * Its companion 0x81064000421ecc is left alone: every reader of it is about where message
+ * Its companion 0x81063800421e68 is left alone: every reader of it is about where message
  * requests go once twinbox is on (an inbox_requests tab, requests_hidden, the requests filter),
  * and the plain twinbox layout is the one where it reads false, which is what Instagram answers
  * an account that isn't in that test.
@@ -43,7 +43,8 @@ private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
  * goes on to the end on a yes, and reads it again only on a no. With the switch on the first read
  * answers yes, so the second can't run. With it off both keep Instagram's answer.
  */
-internal const val INBOX_TABS_FLAG = 0x81064000001ec6L
+// 458 moved it from 457's 0x81064000001ec6.
+internal const val INBOX_TABS_FLAG = 0x81063800001e62L
 
 /**
  * Primary and General tabs (#832). Instagram already draws the tabs for the accounts in its test,

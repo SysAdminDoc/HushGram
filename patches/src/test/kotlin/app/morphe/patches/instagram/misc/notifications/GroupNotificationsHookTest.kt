@@ -212,7 +212,8 @@ class GroupNotificationsHookTest {
         }
         if (pinned) {
             assertEquals("${label}: methods posting by shape", mapOf(untagged to 10, tagged to 8), byShape)
-            assertEquals("${label}: methods cancelling by shape", mapOf(cancelUntagged to 4, cancelTagged to 20), cancelsByShape)
+            // 458 cancels by id alone from five methods, one more than 457.
+            assertEquals("${label}: methods cancelling by shape", mapOf(cancelUntagged to 5, cancelTagged to 20), cancelsByShape)
         } else {
             byShape.forEach { (shape, count) -> assertTrue("${label}: nothing posts as $shape", count > 0) }
             cancelsByShape.forEach { (shape, count) -> assertTrue("${label}: nothing cancels as $shape", count > 0) }

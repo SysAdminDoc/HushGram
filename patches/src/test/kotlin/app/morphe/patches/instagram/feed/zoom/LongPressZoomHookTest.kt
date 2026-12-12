@@ -15,7 +15,7 @@ import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.NeutralNativePath
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
 import app.morphe.patches.instagram.download.PANDO_VIDEO_VERSION
-import app.morphe.patches.instagram.download.USER
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 import app.morphe.patches.instagram.download.VIDEO_VERSION
 import app.morphe.patches.instagram.download.carouselBridge
 import app.morphe.patches.instagram.download.mediaBridges
@@ -151,6 +151,7 @@ class LongPressZoomHookTest {
         assertEquals("every build of the version", Fixtures.BUILDS, bundles.size)
         for (apk in bundles) {
             val name = if (apk.extension == "apk") apk.parentFile.name else apk.name
+            val media = FixtureDex.models(apk).media
             val keeping = mutableMapOf<String, List<String>>()
             FixtureDex.forEach(apk) { dex ->
                 for (c in dex.classes) {
@@ -223,6 +224,8 @@ class LongPressZoomHookTest {
         assertEquals("every build of the version", Fixtures.BUILDS, bundles.size)
         val bridges = listOf("videoVersions", "dashManifest", "versionUrl", "versionWidth", "versionHeight", "carouselMedia")
         for (apk in bundles) {
+            val USER = FixtureDex.models(apk).user
+            val media = FixtureDex.models(apk).media
             val name = if (apk.extension == "apk") apk.parentFile.name else apk.name
             val wanted = setOf(media, USER, VIDEO_VERSION, PANDO_VIDEO_VERSION)
             val classes = FixtureDex.classes(apk, wanted).values + ExtensionDex.classDef(INSTAGRAM_MEDIA)

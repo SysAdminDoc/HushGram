@@ -9,6 +9,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patches.instagram.misc.extension.HeldField
+import app.morphe.patches.instagram.misc.extension.filterHeldWrite
+import app.morphe.patches.instagram.misc.extension.heldField
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.feed.FeedStateWrite
@@ -49,6 +52,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import app.morphe.patches.instagram.misc.extension.modelMedia
 
 private const val PATCH = "Hide the Repost button"
 internal const val HIDE_REPOSTS = "$EXTENSION_PACKAGE/share/RepostButton;->hide()Z"
@@ -68,7 +72,7 @@ internal const val REPOST_COUNT_LABEL = ", shouldShowRepostCount="
 internal const val REPOST_ANIMATE_LABEL = ", shouldAnimateRepostButton="
 
 /** The post model, a kept name. */
-internal const val MEDIA = "Lcom/instagram/feed/media/Media;"
+internal val BytecodePatchContext.MEDIA: String get() = modelMedia
 
 /**
  * The field that says whether a post or reel can be reposted. Its name predates reposts; 449's
@@ -83,9 +87,9 @@ private const val OBJECT = "Ljava/lang/Object;"
 private const val BOUNCY_UFI_BUTTON = "Lcom/instagram/ui/widget/bouncyufibutton/IgBouncyUfiButtonImageView;"
 private const val UFI_COUNT = "Lcom/instagram/common/ui/base/IgTextView;"
 
-/** Feed's inflated repost icon and count in Instagram 457 (`reposts_ufi_icon`, `reposts_ufi_count`; 0x7f0b3636 and 0x7f0b3635 in 456, 0x7f0b362b and 0x7f0b362a in 455, 0x7f0b35ec and 0x7f0b35eb in 454), the same ids in both builds. */
-internal const val REPOSTS_UFI_ICON_ID = 0x7f0b361b
-internal const val REPOSTS_UFI_COUNT_ID = 0x7f0b361a
+/** Feed's inflated repost icon and count in Instagram 458 (`reposts_ufi_icon`, `reposts_ufi_count`; 0x7f0b361b and 0x7f0b361a in 457, 0x7f0b3636 and 0x7f0b3635 in 456, 0x7f0b362b and 0x7f0b362a in 455, 0x7f0b35ec and 0x7f0b35eb in 454). */
+internal const val REPOSTS_UFI_ICON_ID = 0x7f0b3642
+internal const val REPOSTS_UFI_COUNT_ID = 0x7f0b3641
 
 /**
  * The role the component renderer gives the Repost button. Its label is a string resource, and
@@ -123,7 +127,7 @@ val hideRepostButtonPatch = bytecodePatch(
         val hideUfi = prepareFeedUfi(feedUfi)
         val hideComponent = prepareFeedComponent(component)
         hideState()
-        guardRepostGetter(sites.getter)
+        guardRepostSites(sites)
         sites.reads.groupBy { Triple(it.type, it.name, it.parameters) }.values.forEach(::filterRepostReads)
         hideUfi()
         hideComponent()
@@ -140,14 +144,14 @@ internal const val STATE_HOOK = "the action-row state hook"
 internal const val READ_FILTER = "the tree read filter"
 
 /** The methods each of this patch's hooks changes, by hook. */
-internal fun repostHookMethods(
+internal fun BytecodePatchContext.repostHookMethods(
     state: FeedRepostState,
     sites: RepostSites,
     feedUfi: FeedUfiSite,
     component: FeedRepostComponent,
 ): Map<String, Set<String>> = mapOf(
     STATE_HOOK to state.writes.map { methodKey(it.owner, it.name, it.parameters) }.toSet(),
-    "the getter guard" to setOf(methodKey(MEDIA, sites.getter, emptyList())),
+    "the getter guard" to setOf(sites.getter?.let { methodKey(MEDIA, it, emptyList()) } ?: methodKey(MEDIA, sites.held!!.refresh.name, listOf(MEDIA, "[I"))),
     READ_FILTER to sites.reads.map { methodKey(it.type, it.name, it.parameters) }.toSet(),
     "the Feed UFI hook" to setOf(methodKey(feedUfi.type, feedUfi.name, feedUfi.parameters)),
     "the Feed component hook" to setOf(
@@ -196,8 +200,11 @@ internal class RepostRead(
     val expected: Int = -1,
 )
 
-/** The post model's getter of the field, and every tree read of it outside the model. */
-internal class RepostSites(val getter: String, val reads: List<RepostRead>)
+/**
+ * The post model's getter of the field, or from 458 on, where the model holds it instead, and every
+ * tree read of it outside the model.
+ */
+internal class RepostSites(val getter: String?, val reads: List<RepostRead>, val held: HeldField? = null)
 
 /** Feed's already-inflated UFI repost views and the point before the Share button is bound. */
 internal class FeedUfiSite(
@@ -225,9 +232,12 @@ internal fun BytecodePatchContext.findRepostSites(): RepostSites {
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.isEmpty() && method.returnType == BOOLEAN &&
             method.holdsString(REPOSTS_FIELD) && method.holdsHash()
     }
-    val getter = getters.singleOrNull() ?: refuse("expected one getter of $REPOSTS_FIELD in $MEDIA, found ${getters.size}")
-    val implementation = getter.implementation!!
-    if (implementation.registerCount - 1 < 1) refuse("$MEDIA->${getter.name} has no register of its own for the guard")
+    val held = if (getters.isEmpty()) heldField(MEDIA, REPOSTS_FIELD) else null
+    if (held != null && (held.value.type != BOOLEAN || held.refresh.implementation!!.instructions.elementAt(held.writeIndex).opcode != Opcode.IPUT_OBJECT)) {
+        refuse("$MEDIA holds $REPOSTS_FIELD as ${held.value.type}, not a Boolean")
+    }
+    val getter = if (held != null) null else getters.singleOrNull() ?: refuse("expected one getter of $REPOSTS_FIELD in $MEDIA, found ${getters.size}")
+    if (getter != null && getter.implementation!!.registerCount - 1 < 1) refuse("$MEDIA->${getter.name} has no register of its own for the guard")
 
     val reads = mutableListOf<RepostRead>()
     val hashed = classesLoading(REPOSTS_HASH.toLong()).mapTo(HashSet()) { it.type }
@@ -236,7 +246,7 @@ internal fun BytecodePatchContext.findRepostSites(): RepostSites {
         classDef.methods.forEach { method -> reads += method.repostReads(classDef.type) }
     }
     if (reads.isEmpty()) refuse("nothing reads $REPOSTS_FIELD from a post's data tree")
-    return RepostSites(getter.name, reads)
+    return RepostSites(getter?.name, reads, held)
 }
 
 /**
@@ -514,6 +524,16 @@ private fun List<Instruction>.hashLoadedInto(register: Int, at: Int): Boolean {
         return instruction is NarrowLiteralInstruction && instruction.opcode == Opcode.CONST && instruction.narrowLiteral == REPOSTS_HASH
     }
     return false
+}
+
+/**
+ * Guards the post's own answer: the getter up to 457 ([guardRepostGetter]), and from 458 on the
+ * refresh's write of the held field, passed through [REPOSTS_ELIGIBLE] like the tree reads.
+ */
+internal fun BytecodePatchContext.guardRepostSites(sites: RepostSites) {
+    val getter = sites.getter
+    if (getter != null) return guardRepostGetter(getter)
+    if (!filterHeldWrite(MEDIA, REPOSTS_FIELD, REPOSTS_ELIGIBLE)) refuse("the refresh of $MEDIA no longer writes $REPOSTS_FIELD once")
 }
 
 /**

@@ -45,6 +45,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 
 /** Only received reels (#460): the method that registers a chat's messages for the chain asks the extension first. */
 class OnlyReceivedReelsTest {
@@ -681,6 +682,7 @@ class OnlyReceivedReelsTest {
 
     /** The real APK's chat reels test, the method registering a chat's messages for its chain, and the message fields. */
     private fun check(bundle: File) {
+        val MEDIA = FixtureDex.models(bundle).media
         val name = bundle.parentFile.name
         val flag = CHAT_REELS_FLAG
         val classes = mutableMapOf<String, ClassDef>()
@@ -726,7 +728,7 @@ class OnlyReceivedReelsTest {
         classes += FixtureDex.classes(bundle, answers.filter { it.startsWith("L") }.toSet() + MEDIA - classes.keys)
 
         // The message class, as the chat history test reads it.
-        val parserBase = (FixtureDex.classesLoading(bundle, "message_item_dict")).distinctBy { it.type }
+        val parserBase = (FixtureDex.classesLoading(bundle, "message_item_dict") + FixtureDex.classesLoading(bundle, "is_sent_by_viewer")).distinctBy { it.type }
         val parserClasses = FixtureDex.withStringPools(bundle, parserBase).associateBy { it.type }.toMutableMap()
         for ((type, classDef) in parserClasses) classes.putIfAbsent(type, classDef)
         val withParser = PatchContexts.of(parserClasses.values)

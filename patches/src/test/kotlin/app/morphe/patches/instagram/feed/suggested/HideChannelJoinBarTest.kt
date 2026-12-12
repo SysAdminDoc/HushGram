@@ -62,7 +62,7 @@ class HideChannelJoinBarTest {
             hidesTheBar(apk, apk.parentFile.name)
             checked++
         }
-        assertTrue("no other build", checked > 0)
+        assertEquals("other builds of ${Fixtures.VERSION}", Fixtures.OTHER_BUILDS, checked)
     }
 
     /** Without the bar's class, nothing else has its shape, and the find stops. */

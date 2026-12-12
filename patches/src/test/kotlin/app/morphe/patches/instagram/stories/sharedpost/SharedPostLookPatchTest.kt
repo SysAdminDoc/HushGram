@@ -100,7 +100,7 @@ class SharedPostLookPatchTest {
         // among every class that loads the string.
         val sizerShape = listOf(
             "Landroid/content/Context;", "Landroid/graphics/drawable/Drawable;",
-            "Lcom/instagram/common/session/UserSession;", "Lcom/instagram/feed/media/Media;",
+            "Lcom/instagram/common/session/UserSession;", FixtureDex.models(bundle).media,
         )
         val picked = composers.flatMap { c ->
             c.methods.filter { m ->

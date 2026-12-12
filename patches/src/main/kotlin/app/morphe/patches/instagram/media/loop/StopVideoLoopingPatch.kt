@@ -19,6 +19,7 @@ import app.morphe.patches.instagram.media.taptoplay.findReelsLogger
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
+import app.morphe.patches.instagram.misc.extension.freeLocalsAt
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.liveAcrossInjection
 import app.morphe.patches.instagram.misc.extension.loadsString
@@ -185,10 +186,14 @@ internal fun BytecodePatchContext.stopVideoLooping(onReplay: () -> Unit = {}): S
         // Last call first, so an earlier one keeps its index.
         for (index in indices.sortedDescending()) {
             val flag = (target.getInstruction(index) as FiveRegisterInstruction).registerD
+            // A player kept past v15 (458's 069z.A0b keeps it in v29) goes through a free local first.
+            val player = if (self <= 15) self else target.freeLocalsAt(PATCH, index, 1, except = listOf(flag)).single()
+            val handOver = if (player == self) "" else "move-object/from16 v$player, v$self"
             target.addInstructionsAtControlFlowLabel(
                 index,
                 """
-                    invoke-static { v$self, v$flag }, $LOOP
+                    $handOver
+                    invoke-static { v$player, v$flag }, $LOOP
                     move-result v$flag
                 """,
             )
@@ -420,8 +425,9 @@ private fun BytecodePatchContext.loopSetter(loop: LoopSites): Pair<Method, Field
 
 /**
  * Throws unless the call at [index] can take the hook in front of it: the player, the method's
- * first parameter or `this`, still in its own register and in v15 or below, and the flag in a
- * register nothing reads after the call, since the hook's answer stays in it.
+ * first parameter or `this`, still in its own register, in v15 or below or else with a local in v0-v15
+ * free there to hand it over in, and the flag in a register nothing reads after the call, since the
+ * hook's answer stays in it.
  */
 private fun Method.requirePlaceable(index: Int) {
     val call = code()[index] as? FiveRegisterInstruction
@@ -436,7 +442,7 @@ private fun Method.requirePlaceable(index: Int) {
         requireThisIntact(PATCH, listOf(index))
     }
     val self = localRegisterCount()
-    if (self > 15) throw PatchException("$PATCH: $definingClass->$name keeps the player in v$self, past v15")
+    if (self > 15) freeLocalsAt("$PATCH (player in v$self)", index, 1, except = listOf(call.registerD))
     if (call.registerD in liveAcrossInjection(index + 1)) {
         throw PatchException("$PATCH: $definingClass->$name reads the loop flag, v${call.registerD}, after its call at $index")
     }

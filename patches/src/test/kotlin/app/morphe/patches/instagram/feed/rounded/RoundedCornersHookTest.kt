@@ -13,7 +13,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.NeutralNativePath
-import app.morphe.patches.instagram.download.MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.feed.carousel.REBOUND_VIEW_PAGER
 import app.morphe.patches.instagram.feed.zoom.MEDIA_FRAME
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -218,6 +218,7 @@ class RoundedCornersHookTest {
             Fixtures.otherBuilds()
         assertEquals("every build of the version", Fixtures.BUILDS, bundles.size)
         for (apk in bundles) {
+            val MEDIA = FixtureDex.models(apk).media
             val name = if (apk.extension == "apk") apk.parentFile.name else apk.name
             val detecting = mutableSetOf<String>()
             FixtureDex.forEach(apk) { dex ->

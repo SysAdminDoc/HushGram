@@ -13,9 +13,9 @@ import app.morphe.patches.instagram.NeutralNativePath
 import app.morphe.patches.instagram.download.IMAGE_INFO
 import app.morphe.patches.instagram.download.IMAGE_URL
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
-import app.morphe.patches.instagram.download.MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.download.PANDO_IMAGE_INFO
-import app.morphe.patches.instagram.download.USER
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 import app.morphe.patches.instagram.misc.extension.PatchLogCapture
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -327,6 +327,8 @@ class CommentPhotoHookTest {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val checked = mutableSetOf<String>()
         for (version in versions) for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
+            val MEDIA = FixtureDex.models(bundle).media
+            val USER = FixtureDex.models(bundle).user
             val classes = fixtureClasses(bundle)
             val legacy = classes.filter { type -> type.methods.any { COMMENT_LEGACY in it.strings() } }.map { it.type }
             assertTrue("fixture lost the separate legacy surface", legacy.isNotEmpty())
@@ -604,6 +606,7 @@ class CommentPhotoHookTest {
      * and the nested comment media, its parser, the media kind and the native actions beside Copy.
      */
     private fun fixtureClasses(bundle: File): List<ClassDef> {
+        val MEDIA = FixtureDex.models(bundle).media
         val pool = linkedMapOf<String, ClassDef>()
         fun add(types: Collection<ClassDef>) = types.forEach { pool.putIfAbsent(it.type, it) }
         fun load(types: Collection<String>) = add(FixtureDex.classes(bundle, types.toSet() - pool.keys).values)
@@ -699,6 +702,6 @@ class CommentPhotoHookTest {
          * instagram_gif_outline_24 (0x7f082660 in 456.1) and the label loaded beside it in the bar
          * (LX/0qjw;->A00 on 386314341; 0x7f1371a9 in 456.1).
          */
-        val GIF_BUTTONS = mapOf("457.0.0.55.73" to (0x7f080fe4 to 0x7f1372d6))
+        val GIF_BUTTONS = mapOf("458.0.0.58.163" to (0x7f080fe4 to 0x7f1372d6))
     }
 }

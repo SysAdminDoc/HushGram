@@ -53,7 +53,7 @@ class QuickSendSwitchHookTest {
             val context = PatchContexts.of(holders)
             val reads = context.findQuickSendTest()
             assertEquals("$label: one read for each load", loads, reads.size)
-            assertEquals("$label: reads in the long press", 1, reads.count { it.parameters == QUICK_SEND_PRESS && it.returnType == "V" })
+            assertEquals("$label: reads in the long press", 1, reads.count { it.parameters == context.QUICK_SEND_PRESS && it.returnType == "V" })
             context.answerFlagReads(reads, QUICK_SEND_ON)
 
             var answered = 0
@@ -87,9 +87,10 @@ class QuickSendSwitchHookTest {
     @Test
     fun aBuildWithoutTheLongPressLeavesTheSwitchOut() {
         val holders = holders(builds().first())
+        val shape = PatchContexts.of(holders).QUICK_SEND_PRESS
         val press = holders.single { classDef ->
             classDef.methods.any { method ->
-                method.returnType == "V" && method.parameterTypes.map(CharSequence::toString) == QUICK_SEND_PRESS &&
+                method.returnType == "V" && method.parameterTypes.map(CharSequence::toString) == shape &&
                     method.code().any { it.isTest() }
             }
         }
@@ -117,6 +118,8 @@ class QuickSendSwitchHookTest {
         FixtureDex.forEach(build) { dex ->
             for (classDef in dex.classes) if (classDef.methods.any { method -> method.code().any { it.isTest() } }) holders += ImmutableClassDef.of(classDef)
         }
+        // The post model, which the long press takes and 458's Redex renamed.
+        holders += FixtureDex.classes(build, setOf(FixtureDex.models(build).media)).values
         return holders
     }
 

@@ -75,7 +75,7 @@ class ProfileSavedHookTest {
     @Test
     fun anIdTheBuildDoesntDeclareIsMissing() {
         val wrong = ids.first() + "_hushgram"
-        val table = ViewIdFixture.resourceTable(Fixtures.otherBuilds().first())
+        val table = ViewIdFixture.resourceTable(Fixtures.oneBuild())
         assertEquals(listOf(wrong), ViewIdFixture.missing(table, listOf(ids.first(), wrong)))
     }
 

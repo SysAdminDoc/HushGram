@@ -37,6 +37,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as FEED_MEDIA
 
 /**
  * Emoji style: first thing in EmojiCompat's process, the strategy it was handed goes through

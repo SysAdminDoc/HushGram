@@ -10,8 +10,8 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
-import app.morphe.patches.instagram.download.MEDIA
-import app.morphe.patches.instagram.download.USER
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 import app.morphe.patches.instagram.reels.live.REELS_ADD_ITEM
 import app.morphe.patches.instagram.reels.live.REELS_INSERT_TRACE
 import app.morphe.patches.instagram.reels.live.findReelsItemInserts
@@ -198,7 +198,7 @@ class FriendLanePicksFixtureTest {
     fun eachOtherBuildReadsThemToo() {
         val builds = Fixtures.otherBuilds()
         for (apk in builds) readsTheFriends(apk, apk.parentFile.name)
-        assertTrue("no other build was read", builds.isNotEmpty())
+        assertEquals("other builds of ${Fixtures.VERSION}", Fixtures.OTHER_BUILDS, builds.size)
     }
 
     @Test
@@ -218,6 +218,8 @@ class FriendLanePicksFixtureTest {
     }
 
     private fun readsTheFriends(bundle: File, label: String) {
+        val MEDIA = FixtureDex.models(bundle).media
+        val USER = FixtureDex.models(bundle).user
         val context = PatchContexts.of(picksClasses(bundle))
         val reads = context.findFriendPicks()
         context.fillFriendPicks(PAGE, reads)
@@ -271,7 +273,7 @@ class FriendLanePicksFixtureTest {
 
     private fun picksClasses(bundle: File): List<ClassDef> =
         (
-            FixtureDex.classes(bundle, setOf(MEDIA, USER, SOCIAL_CONTEXT_INFO, PANDO_SOCIAL_CONTEXT)).values +
+            FixtureDex.classes(bundle, setOf(FixtureDex.models(bundle).media, FixtureDex.models(bundle).user, SOCIAL_CONTEXT_INFO, PANDO_SOCIAL_CONTEXT)).values +
                 FixtureDex.classesLoading(bundle, FACEPILE_KEY) +
                 ExtensionDex.classDef(FRIEND_LANE_PICKS)
             ).associateBy { it.type }.values.toList()

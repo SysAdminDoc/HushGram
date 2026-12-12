@@ -93,7 +93,7 @@ class ShorterActiveNowHookTest {
      * it, and the class's static initializer sets that long straight from TimeUnit.SECONDS.toMillis(390).
      */
     private fun fieldForm(isFinal: Boolean): List<ClassDef> {
-        val build = Fixtures.otherBuilds().firstOrNull() ?: throw AssertionError("no other build to rewrite")
+        val build = Fixtures.oneBuild()
         val kept = keptFrom(build)
         val text = kept.flatMap { it.methods }.single { it.isPresenceText() }
         val owner = kept.single { it.type == text.definingClass }
@@ -161,7 +161,7 @@ class ShorterActiveNowHookTest {
     }
 
     private fun firstOtherBuild(what: String, form: (ActiveNowTargets) -> Boolean): Pair<List<ClassDef>, ActiveNowTargets> =
-        Fixtures.otherBuilds().asSequence()
+        (Fixtures.otherBuilds().ifEmpty { listOf(Fixtures.oneBuild()) }).asSequence()
             .map { keptFrom(it) }
             .map { kept -> kept to PatchContexts.of(kept + ExtensionDex.classDef(ACTIVE_NOW)).findActiveNow() }
             .firstOrNull { form(it.second) } ?: throw AssertionError("no other build $what")

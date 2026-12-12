@@ -31,6 +31,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import app.morphe.patches.instagram.misc.extension.modelMediaHelpers
 
 private const val PATCH = "Full resolution photos"
 internal const val FULL_RESOLUTION = "$EXTENSION_PACKAGE/feed/FullResolution;"
@@ -42,7 +43,7 @@ private const val CONTEXT = "Landroid/content/Context;"
 internal const val EXTENDED_IMAGE_URL = "Lcom/instagram/model/mediasize/ExtendedImageUrl;"
 
 /** The Kotlin file of Media's helpers. Instagram keeps the name, not the helpers' own. */
-internal const val MEDIA_EXT = "Lcom/instagram/feed/media/MediaExtKt;"
+internal val BytecodePatchContext.MEDIA_EXT: String get() = modelMediaHelpers
 
 /**
  * What the feed's image use case logs when a post's picture has no address. Only the method that

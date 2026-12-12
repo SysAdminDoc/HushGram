@@ -4,6 +4,7 @@
  */
 package app.morphe.patches.instagram.feed.commentgifs
 
+import app.morphe.patches.instagram.misc.comment.modelGetter
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -153,7 +154,7 @@ internal fun BytecodePatchContext.findCommentRow(): CommentRowPlan = discovering
 
     val mediaType = classes[MEDIA] ?: refuse("no class for $MEDIA")
     requirePublic(mediaType)
-    val mediaGif = hashGetter(mediaType, GIF_FIELD, GIPHY, classes)
+    val mediaGif = modelGetter(mediaType, GIF_FIELD, GIPHY, classes)
     if (!AccessFlags.PUBLIC.isSet(mediaGif.accessFlags)) refuse("${mediaGif.text()} isn't public")
 
     val code = builder.code()

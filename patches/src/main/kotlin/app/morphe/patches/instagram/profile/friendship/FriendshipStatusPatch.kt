@@ -13,6 +13,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.instagram.misc.extension.heldGetter
 import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
@@ -41,6 +42,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import app.morphe.patches.instagram.misc.extension.modelUser
 
 internal const val PATCH = "Show if a profile follows you"
 internal const val FRIENDSHIP_STATUS = "$EXTENSION_PACKAGE/profile/FriendshipStatus;"
@@ -52,7 +54,7 @@ internal const val BIND_FULL_NAME = "bindFullName"
 
 /** The profile screen's view model, which keeps the profile's user. Instagram keeps its name. */
 internal const val VIEW_MODEL = "Lcom/instagram/profile/fragment/UserDetailViewModel;"
-internal const val USER = "Lcom/instagram/user/model/User;"
+internal val BytecodePatchContext.USER: String get() = modelUser
 
 /** The signed-in account, whose `getUserId()` keeps its name, so your own profile gets no label. */
 internal const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
@@ -185,7 +187,7 @@ internal fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $de
 /** Where [VIEW_MODEL] keeps the profile's user, found from its own setter. */
 internal fun BytecodePatchContext.findProfileUser(refuse: (String) -> Nothing): ProfileUser {
     val viewModelClass = classDefByOrNull(VIEW_MODEL) ?: refuse("$VIEW_MODEL isn't in this build")
-    viewModelClass.instanceFields(USER).singleOrNull()?.let { return ProfileUser(it, null, null, null, null) }
+    viewModelClass.instanceFields(USER).singleOrNull()?.let { return ProfileUser(it, null, null, null, null, USER) }
     // Up to 456 the setter takes the view model and the user and wraps the user itself; 457's takes the
     // wrapped user first and the view model second (UserDetailViewModel.A02(0Bca, UserDetailViewModel)).
     val setters = viewModelClass.methods.filter {
@@ -220,8 +222,13 @@ internal fun BytecodePatchContext.findProfileUser(refuse: (String) -> Nothing): 
     // 456's armv7 build (386214562) reads the holder's field in a getter the setter calls on the holder
     // it just made (047L.A0B()String, reading 07Nl.A01) instead of in the setter itself.
     val made = setterCode.filter { it.opcode == Opcode.NEW_INSTANCE }.map { (it as ReferenceInstruction).reference.toString() }.toSet()
+    // 458 reads it in a text getter of the holder the setter is handed (0Be3.A0I()String, reading 07v9.A01).
+    val handed = setter.parameterTypes.first().toString().takeIf { it != VIEW_MODEL }
     val getters = setterCode.mapNotNull { instruction ->
-        instruction.methodReference()?.takeIf { instruction.opcode == Opcode.INVOKE_VIRTUAL && it.definingClass in made && it.parameterTypes.isEmpty() }
+        instruction.methodReference()?.takeIf {
+            instruction.opcode == Opcode.INVOKE_VIRTUAL && it.parameterTypes.isEmpty() &&
+                (it.definingClass in made || (it.definingClass == handed && it.returnType == "Ljava/lang/String;"))
+        }
     }.mapNotNull { called ->
         classDefByOrNull(called.definingClass)?.methods?.singleOrNull {
             it.name == called.name && it.parameterTypes.isEmpty() && it.returnType == called.returnType && it.implementation != null
@@ -231,7 +238,7 @@ internal fun BytecodePatchContext.findProfileUser(refuse: (String) -> Nothing): 
         getters.flatMap { getter -> holderReads(getter.implementation!!.instructions.toList(), getter.localRegisterCount()) }
     }.singleOrNull() ?: refuse("$VIEW_MODEL's user setter doesn't read the user's holder")
     val getValue = findLiveValue(live.type) ?: refuse("${live.type} has no getValue()Object")
-    return ProfileUser(null, live, getValue, holderField.definingClass, holderField)
+    return ProfileUser(null, live, getValue, holderField.definingClass, holderField, USER)
 }
 
 /**
@@ -283,6 +290,7 @@ internal class ProfileUser(
     val getValue: MethodReference?,
     val holder: String?,
     val holderField: FieldReference?,
+    private val userType: String,
 ) {
     fun load(destination: String): String {
         if (field != null) return "iget-object $destination, $destination, $field"
@@ -295,7 +303,7 @@ internal class ProfileUser(
             check-cast $destination, $holder
             iget-object $destination, $destination, $holderField
             if-eqz $destination, :none
-            check-cast $destination, $USER
+            check-cast $destination, $userType
         """.trimIndent()
     }
 }
@@ -401,13 +409,14 @@ internal fun BytecodePatchContext.findProfileName(): ProfileName {
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType == BOOLEAN &&
             it.holdsString(FOLLOWED_BY)
     }
-    val followedBy = getters.singleOrNull()
+    // 458 keeps both in the user's holder object (heldGetter writes the getters there).
+    val followedBy = getters.singleOrNull() ?: heldGetter(USER, FOLLOWED_BY, BOOLEAN).takeIf { getters.isEmpty() }
         ?: refuse("expected one getter in $USER answering a Boolean and loading $FOLLOWED_BY, found ${getters.size}")
     val friendships = userClass.methods.filter {
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType == RELATIONSHIP &&
             it.holdsString(FRIENDSHIP_STATUS_KEY)
     }
-    val friendship = friendships.singleOrNull()
+    val friendship = friendships.singleOrNull() ?: heldGetter(USER, FRIENDSHIP_STATUS_KEY, RELATIONSHIP).takeIf { friendships.isEmpty() }
         ?: refuse("expected one getter in $USER answering a $RELATIONSHIP and loading $FRIENDSHIP_STATUS_KEY, found ${friendships.size}")
     val relationshipFollowedBy = relationshipGetters.singleOrNull()
         ?: refuse("expected one $RELATIONSHIP getter asked right after $FOLLOWED_BY is loaded, found $relationshipGetters")
@@ -585,6 +594,7 @@ internal class FriendshipStubs(
     private val viewerId: MutableMethod,
     private val slotView: MutableMethod,
     private val setSlotVisibility: MutableMethod,
+    private val userType: String,
 ) {
     fun fill(found: ProfileName) {
         // Answers an Object, so its ways out may meet at one return.
@@ -604,8 +614,8 @@ internal class FriendshipStubs(
         friendshipFollowedBy.addInstructionsWithLabels(
             0,
             """
-                check-cast p0, $USER
-                invoke-virtual { p0 }, $USER->${found.friendship}()$RELATIONSHIP
+                check-cast p0, $userType
+                invoke-virtual { p0 }, $userType->${found.friendship}()$RELATIONSHIP
                 move-result-object p0
                 if-nez p0, :known
                 const/4 p0, 0x0
@@ -622,8 +632,8 @@ internal class FriendshipStubs(
             friendshipFollowing.addInstructionsWithLabels(
                 0,
                 """
-                    check-cast p0, $USER
-                    invoke-virtual { p0 }, $USER->${found.friendship}()$RELATIONSHIP
+                    check-cast p0, $userType
+                    invoke-virtual { p0 }, $userType->${found.friendship}()$RELATIONSHIP
                     move-result-object p0
                     if-nez p0, :known
                     const/4 p0, 0x0
@@ -639,8 +649,8 @@ internal class FriendshipStubs(
         followedBy.addInstructionsWithLabels(
             0,
             """
-                check-cast p0, $USER
-                invoke-virtual { p0 }, $USER->${found.userFollowedBy}()$BOOLEAN
+                check-cast p0, $userType
+                invoke-virtual { p0 }, $userType->${found.userFollowedBy}()$BOOLEAN
                 move-result-object p0
                 return-object p0
             """,
@@ -648,8 +658,8 @@ internal class FriendshipStubs(
         userId.addInstructionsWithLabels(
             0,
             """
-                check-cast p0, $USER
-                invoke-virtual { p0 }, $USER->${found.userId}()$STRING
+                check-cast p0, $userType
+                invoke-virtual { p0 }, $userType->${found.userId}()$STRING
                 move-result-object p0
                 return-object p0
             """,
@@ -708,8 +718,8 @@ internal class FriendshipStubs(
         }
         val body = """
             |if-eqz p0, :none
-            |check-cast p0, $USER
-            |invoke-virtual { p0 }, $USER->${found.friendship}()$RELATIONSHIP
+            |check-cast p0, $userType
+            |invoke-virtual { p0 }, $userType->${found.friendship}()$RELATIONSHIP
             |move-result-object p0
             |if-eqz p0, :none
             |$keys
@@ -797,6 +807,7 @@ internal fun BytecodePatchContext.friendshipStubs(): FriendshipStubs {
     } ?: refuse("$FRIENDSHIP_STATUS has no static $returns $name(${parameters.joinToString("")})")
 
     return FriendshipStubs(
+        userType = USER,
         extension = extension,
         screenFriendship = stub("screenFriendship", listOf(OBJECT), OBJECT),
         statusFlag = stub("statusFlag", listOf(OBJECT, "I"), BOOLEAN),

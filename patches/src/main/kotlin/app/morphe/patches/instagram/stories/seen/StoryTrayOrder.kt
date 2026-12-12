@@ -25,6 +25,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import app.morphe.patches.instagram.misc.extension.modelUser
 
 internal const val STORY_TRAY_ORDER = "$EXTENSION_PACKAGE/stories/StoryTrayOrder;"
 internal const val TRAY_ORDER = "$STORY_TRAY_ORDER->order(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List;"
@@ -39,7 +40,7 @@ internal const val TRAY_REQUEST_TEXT = "Request{mReason="
 private const val JAVA_LIST = "Ljava/util/List;"
 private const val ARRAY_LIST = "Ljava/util/ArrayList;"
 private const val OBJECT_TYPE = "Ljava/lang/Object;"
-private const val TRAY_USER = "Lcom/instagram/user/model/User;"
+private val BytecodePatchContext.TRAY_USER: String get() = modelUser
 private const val TRAY_STRING = "Ljava/lang/String;"
 private val TRAY_KINDS = setOf("USER_REEL", "EMPTY_STORY_STATE_REEL", "ADS_REEL")
 
@@ -160,8 +161,9 @@ internal fun BytecodePatchContext.userIdGetter(refuse: (String) -> Nothing): Met
 internal fun hashedIdGetters(methods: Iterable<Method>, hash: Method): List<String> {
     fun Instruction.reference() = (this as? ReferenceInstruction)?.reference
     val code = hash.implementation?.instructions?.filter { it.opcode != Opcode.NOP } ?: emptyList()
+    val owners = methods.mapTo(HashSet()) { it.definingClass }
     val called = code.mapNotNull { it.reference() as? MethodReference }
-        .filter { it.definingClass == TRAY_USER && it.parameterTypes.isEmpty() && it.returnType == TRAY_STRING }
+        .filter { it.definingClass in owners && it.parameterTypes.isEmpty() && it.returnType == TRAY_STRING }
         .map { it.name }.distinct()
     if (called.isNotEmpty()) return called
     val hashed = code.indexOfFirst {

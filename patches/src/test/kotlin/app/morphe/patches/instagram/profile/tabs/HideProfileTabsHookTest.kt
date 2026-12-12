@@ -160,6 +160,7 @@ class HideProfileTabsHookTest {
     }
 
     private fun takesTheHook(bundle: File, label: String) {
+        val user = FixtureDex.models(bundle).user
         val holders = FixtureDex.classesLoading(bundle, PROFILE_TAB_KEYS.last())
         val models = FixtureDex.classes(bundle, setOf(user, session)).values
         assertEquals("$label: the user and the session", 2, models.size)

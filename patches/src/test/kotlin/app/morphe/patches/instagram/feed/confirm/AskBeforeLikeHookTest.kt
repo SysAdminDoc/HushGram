@@ -32,6 +32,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 
 /**
  * The Like button's handler asks LikeConfirm.hold first and returns while it holds the tap, and the
@@ -201,8 +202,9 @@ class AskBeforeLikeHookTest {
 
     private fun builds(bundle: File, label: String) {
         val holding = FixtureDex.withStringPools(bundle, FixtureDex.classesHolding(bundle, "like_media"))
+        val media = FixtureDex.models(bundle).media
         val handler = holding.flatMap { it.methods }.single {
-            it.likeShaped() && !AccessFlags.STATIC.isSet(it.accessFlags) &&
+            it.likeShaped(media) && !AccessFlags.STATIC.isSet(it.accessFlags) &&
                 it.implementation?.instructions?.any { instruction -> instruction.referencedOrNull() == "like_media" } == true
         }
         val others = FixtureDex.classes(bundle, setOf(handler.parameterTypes[1].toString(), FRAGMENT)).values
@@ -308,8 +310,8 @@ class AskBeforeLikeHookTest {
 
     private fun Instruction.referenced(): String = referencedOrNull()!!
 
-    private fun Method.likeShaped(): Boolean = returnType == "V" &&
-        parameterTypes.map(Any::toString).let { it.size == 5 && it[0] == MEDIA && it[2] == "Ljava/lang/String;" && it[3] == FUNCTION0 && it[4] == "I" }
+    private fun Method.likeShaped(media: String = MEDIA): Boolean = returnType == "V" &&
+        parameterTypes.map(Any::toString).let { it.size == 5 && it[0] == media && it[2] == "Ljava/lang/String;" && it[3] == FUNCTION0 && it[4] == "I" }
 
     private fun BytecodePatchContext.handlerCode(): List<Instruction>? =
         classDefByOrNull(HANDLER)?.let { mutableClassDefBy(HANDLER).methods.first { it.name == "onLike" }.implementation!!.instructions.toList() }

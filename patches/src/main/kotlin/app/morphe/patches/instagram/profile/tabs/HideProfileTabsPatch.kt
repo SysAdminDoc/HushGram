@@ -27,6 +27,7 @@ import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import app.morphe.patches.instagram.misc.extension.modelUser
 
 private const val PATCH = "Hide profile tabs"
 internal const val PROFILE_TABS = "$EXTENSION_PACKAGE/profile/ProfileTabs;"
@@ -35,7 +36,7 @@ internal const val TABS_HOOK = "$PROFILE_TABS->tabs(Ljava/lang/Object;Ljava/lang
 private const val LIST = "Ljava/util/List;"
 private const val OBJECT = "Ljava/lang/Object;"
 private const val STRING = "Ljava/lang/String;"
-private const val USER = "Lcom/instagram/user/model/User;"
+private val BytecodePatchContext.USER: String get() = modelUser
 
 /** The signed-in account, whose `getUserId()` keeps its name, so your own profile is told apart. */
 private const val SIGNED_IN = "Lcom/instagram/common/session/UserSession;"

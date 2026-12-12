@@ -65,7 +65,7 @@ class SkipCollectionsTrayHookTest {
             builds(base, base.parentFile.name)
             checked++
         }
-        assertTrue("other builds beside the declared one: $checked", checked >= 1)
+        assertEquals("other builds beside the declared one", Fixtures.OTHER_BUILDS, checked)
     }
 
     @Test

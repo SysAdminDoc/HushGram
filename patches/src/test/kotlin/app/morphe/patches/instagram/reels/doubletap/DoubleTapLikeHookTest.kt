@@ -246,7 +246,8 @@ class DoubleTapLikeHookTest {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
                 val posts = FixtureDex.classesHolding(bundle, FEED_DOUBLE_TAP)
                 val post = posts.flatMap { it.methods }.single { method -> method.code().any { it.string() == FEED_DOUBLE_TAP } }
-                val like = post.code().mapNotNull { it.likeShapedCall() }.map { it.text() }.distinct().single()
+                val media = FixtureDex.models(bundle).media
+                val like = post.code().mapNotNull { it.likeShapedCall(media) }.map { it.text() }.distinct().single()
                 // 452 asks a pool for the tip count, so the holders are the classes that load it either way.
                 val messageHolders = FixtureDex.classesLoading(bundle, MESSAGE_TIP_COUNT)
                 val messageContext = PatchContexts.of(FixtureDex.withStringPools(bundle, messageHolders))
@@ -589,10 +590,10 @@ class DoubleTapLikeHookTest {
 
     private fun Instruction.methodText(): String? = ((this as? ReferenceInstruction)?.reference as? MethodReference)?.text()
 
-    private fun Instruction.likeShapedCall(): MethodReference? =
+    private fun Instruction.likeShapedCall(media: String): MethodReference? =
         ((this as? ReferenceInstruction)?.reference as? MethodReference)?.takeIf { call ->
             call.returnType == "V" &&
-                call.parameterTypes.take(2).map(CharSequence::toString) == listOf("Landroid/view/View;", "Lcom/instagram/feed/media/Media;")
+                call.parameterTypes.take(2).map(CharSequence::toString) == listOf("Landroid/view/View;", media)
         }
 
     private fun MethodReference.text(): String = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"

@@ -161,7 +161,7 @@ class ProductTagIndicatorTest {
             hooksTheProductsIndicator(apk, apk.parentFile.name)
             checked++
         }
-        assertTrue("no other build", checked > 0)
+        assertEquals("other builds of ${Fixtures.VERSION}", Fixtures.OTHER_BUILDS, checked)
     }
 
     /**
@@ -198,7 +198,7 @@ class ProductTagIndicatorTest {
         val found = context.findProductTagIndicators()
         found.forEach { it.write(context) }
 
-        if (label == "instagram-457.0.0.55.73-386314341.apks") {
+        if (label == "instagram-458.0.0.58.163-386421780.apks") {
             // Read off the dex by hand: the post's picker and the newer feed model's, one class.
             assertEquals(label, listOf("LX/02Ve;->A09", "LX/02Ve;->A0A"), found.map { "${it.type}->${it.name}" }.sorted())
         }

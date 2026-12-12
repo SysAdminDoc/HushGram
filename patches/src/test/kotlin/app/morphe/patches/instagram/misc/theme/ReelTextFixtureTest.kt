@@ -63,7 +63,7 @@ class ReelTextFixtureTest {
     fun eachOtherBuildTintsThemToo() {
         val builds = Fixtures.otherBuilds()
         for (apk in builds) tintsTheText(apk, apk.parentFile.name)
-        assertTrue("no other build was read", builds.isNotEmpty())
+        assertEquals("other builds of ${Fixtures.VERSION}", Fixtures.OTHER_BUILDS, builds.size)
     }
 
     private fun tintsTheText(bundle: File, label: String) {

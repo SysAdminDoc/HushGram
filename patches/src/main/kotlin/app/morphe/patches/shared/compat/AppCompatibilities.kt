@@ -36,32 +36,26 @@ internal object AppCompatibilities {
     const val META_ROTATED_SIGNER_SHA256 = "3a10c50c18ba937506c2875e9047be74f8fd8b86fae2ff9feaa50a81fcb4c014"
 
     /** The Instagram build every patch here was applied to and read against. */
-    const val INSTAGRAM_TARGET_VERSION = "457.0.0.55.73"
+    const val INSTAGRAM_TARGET_VERSION = "458.0.0.58.163"
 
     /**
      * The version code of the arm64-v8a build of [INSTAGRAM_TARGET_VERSION]: APKMirror's
-     * (arm64-v8a) (480-640dpi) (Android 9.0+) bundle of that release, the highest arm64 code and
-     * the one the fixtures hold.
+     * (arm64-v8a) (640dpi) (Android 9.0+) bundle of that release, the highest arm64 code and the
+     * one the fixtures hold.
      */
-    const val INSTAGRAM_TARGET_VERSION_CODE = 386314341
+    const val INSTAGRAM_TARGET_VERSION_CODE = 386421780
 
     /**
      * Each declared ABI's build of [INSTAGRAM_TARGET_VERSION], with its own version code. Manager
      * is told about every one, so a 32-bit phone is pointed at the armeabi-v7a build rather than
      * the arm64 one, which it can't install (#346).
      *
-     * Instagram ships 457.0.0.55.73 as several builds. The fixture tests read four: arm64 386314297
-     * (480dpi) and 386314341, armeabi-v7a 386314340 and x86_64 386314286. Manager takes one code
-     * per ABI, and each ABI's highest code is declared. APKMirror lists no x86 build of this
-     * version, so none is declared; an x86 device with an arm translator runs the armeabi-v7a build.
+     * APKMirror has one build of 458.0.0.58.163 so far, arm64-v8a 386421780, and the fixture tests
+     * read it. Meta published no armeabi-v7a, x86 or x86_64 build of this version yet, so only
+     * arm64 is declared; an ABI's build joins this map, with its highest code, once Meta publishes it.
      */
-    const val INSTAGRAM_TARGET_VERSION_CODE_ARMEABI_V7A = 386314340
-    const val INSTAGRAM_TARGET_VERSION_CODE_X86_64 = 386314286
-
     val INSTAGRAM_TARGET_VERSION_CODES = mapOf(
         SupportedAbi.ARM64_V8A to INSTAGRAM_TARGET_VERSION_CODE,
-        SupportedAbi.ARMEABI_V7A to INSTAGRAM_TARGET_VERSION_CODE_ARMEABI_V7A,
-        SupportedAbi.X86_64 to INSTAGRAM_TARGET_VERSION_CODE_X86_64,
     )
 
     /** Instagram's own floor, Android 9. */

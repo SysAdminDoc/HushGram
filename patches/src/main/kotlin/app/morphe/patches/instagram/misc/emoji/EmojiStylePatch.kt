@@ -40,6 +40,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import app.morphe.patches.instagram.misc.extension.modelMedia
 
 private const val PATCH = "Emoji style"
 
@@ -103,7 +104,7 @@ internal const val LAYOUT_TEXT = "$EMOJI_FONTS->layoutText(Ljava/lang/CharSequen
 /** What the params IgTextLayoutView's layouts are built from say when one can't be built, in their own build only. */
 internal const val INVALID_LAYOUT = "InvalidTextLayoutCreation"
 
-internal const val FEED_MEDIA = "Lcom/instagram/feed/media/Media;"
+internal val BytecodePatchContext.FEED_MEDIA: String get() = modelMedia
 private const val STATIC_LAYOUT = "Landroid/text/StaticLayout;"
 private const val TEXT_PAINT = "Landroid/text/TextPaint;"
 

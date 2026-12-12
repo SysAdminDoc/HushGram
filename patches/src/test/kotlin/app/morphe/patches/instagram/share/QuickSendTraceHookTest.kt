@@ -74,7 +74,7 @@ class QuickSendTraceHookTest {
                 listOf(stock[checks.update].opcode, stock[checks.update + 1].opcode))
             assertEquals("$where: the feed's flag and branch", listOf(Opcode.IGET_BOOLEAN, Opcode.IF_NEZ),
                 listOf(stock[checks.away].opcode, stock[checks.away + 1].opcode))
-            assertTrue("$where: both before the row test", checks.away < reads.single { it.parameters == QUICK_SEND_PRESS }.moveResult)
+            assertTrue("$where: both before the row test", checks.away < reads.single { it.parameters == context.QUICK_SEND_PRESS }.moveResult)
             val updateLands = stock[stock.targetOf(checks.update + 1)].shape()
             val awayLands = stock[stock.targetOf(checks.away + 1)].shape()
 
@@ -217,6 +217,8 @@ class QuickSendTraceHookTest {
                 if (loads) holders += ImmutableClassDef.of(classDef)
             }
         }
+        // The post model, which the long press takes and 458's Redex renamed.
+        holders += FixtureDex.classes(build, setOf(FixtureDex.models(build).media)).values
         return holders
     }
 

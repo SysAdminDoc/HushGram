@@ -173,11 +173,10 @@ internal fun BytecodePatchContext.tintPrismChipLabels() {
 internal const val EXPLORE_PILL = "$ACCENT_THEME->explorePill(Landroid/view/View;)V"
 
 /**
- * Instagram 457's id/settings_background, the outlined view of the chip with only an icon that leads
- * Explore's chips (its layout is explore_carrera_settings_pill_view_holder), the same in all four 457
- * builds (aapt2).
+ * Instagram 458's id/settings_background, the outlined view of the chip with only an icon that leads
+ * Explore's chips (its layout is explore_carrera_settings_pill_view_holder; aapt2, 0x7f0b3b38 on 457).
  */
-internal const val EXPLORE_SETTINGS_PILL = 0x7f0b3b38
+internal const val EXPLORE_SETTINGS_PILL = 0x7f0b3b80
 
 /** Where Explore's chip list finds its icon chip's outlined view: the move-result at [at] taking it into [view]. */
 internal class ExplorePillFind(val method: MutableMethod, val at: Int, val view: Int)

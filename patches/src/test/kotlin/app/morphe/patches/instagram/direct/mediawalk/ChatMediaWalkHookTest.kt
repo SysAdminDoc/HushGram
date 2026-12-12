@@ -10,7 +10,7 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.NeutralNativePath
-import app.morphe.patches.instagram.direct.reels.MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.direct.reels.MESSAGE_ID
 import app.morphe.patches.instagram.direct.reels.THREAD_KEY
 import app.morphe.patches.instagram.download.mediaIdGetter
@@ -35,6 +35,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA_CACHE as MEDIA_CACHE
 
 /**
  * Swipe through a chat's photos and posts (#350): the viewer's opener takes the chat's pages from the
@@ -75,6 +76,7 @@ class ChatMediaWalkHookTest {
     }
 
     private fun hooks(bundle: File, label: String) {
+        val MEDIA = FixtureDex.models(bundle).media
         val context = PatchContexts.of(load(bundle) + ExtensionDex.classDef(MEDIA_WALK))
         val site = context.findMediaWalk()
 
@@ -234,6 +236,8 @@ class ChatMediaWalkHookTest {
 
     /** Everything the finders walk through, with every class a finder picks among so a second match refuses here too. */
     private fun load(bundle: File): List<ClassDef> {
+        val MEDIA = FixtureDex.models(bundle).media
+        val MEDIA_CACHE = FixtureDex.models(bundle).mediaCache
         val named = FixtureDex.classes(bundle, setOf(MEDIA_VIEWER, REBOUND_VIEW_PAGER, MEDIA))
         val viewer = named.getValue(MEDIA_VIEWER)
         val held = FixtureDex.classes(bundle, viewer.fields.map { it.type }.filter { it.startsWith("L") }.toSet())

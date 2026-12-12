@@ -13,7 +13,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
-import app.morphe.patches.instagram.download.MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -325,6 +325,7 @@ class HideExploreGridHookTest {
         var checked = 0
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
+                val MEDIA = FixtureDex.models(bundle).media
                 val parsers = FixtureDex.classesLoadingAny(bundle, setOf(TALL_REEL_ITEMS, ITEM_AD)) { it.type == MEDIA }
                 val have = parsers.mapTo(HashSet()) { it.type }
                 val made = parsers.filter { it.type != MEDIA }.flatMap { classDef ->

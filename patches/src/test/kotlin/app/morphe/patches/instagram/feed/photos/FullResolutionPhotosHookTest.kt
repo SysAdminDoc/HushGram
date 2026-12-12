@@ -15,7 +15,7 @@ import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.download.IMAGE_INFO
 import app.morphe.patches.instagram.download.IMAGE_URL
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
-import app.morphe.patches.instagram.download.MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.download.PANDO_IMAGE_INFO
 import app.morphe.patches.instagram.download.imageBridges
 import app.morphe.patches.instagram.download.pickerSizesBridge
@@ -41,6 +41,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA_HELPERS as MEDIA_EXT
 
 class FullResolutionPhotosHookTest {
     private val contextType = "Landroid/content/Context;"
@@ -213,6 +214,8 @@ class FullResolutionPhotosHookTest {
     }
 
     private fun pickerBuilds(bundle: File, label: String) {
+        val MEDIA = FixtureDex.models(bundle).media
+        val MEDIA_EXT = FixtureDex.models(bundle).mediaHelpers
         val wanted = setOf(MEDIA_EXT, MEDIA)
         val pool = linkedMapOf<String, ClassDef>()
         FixtureDex.forEach(bundle) { dex ->

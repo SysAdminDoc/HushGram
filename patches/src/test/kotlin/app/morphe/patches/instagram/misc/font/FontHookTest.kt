@@ -290,8 +290,9 @@ class FontHookTest {
             val found = context.findCardTextSites()
 
             val composerTypes = composers.mapTo(HashSet()) { it.type }
+            val media = FixtureDex.models(bundle).media
             fun role(method: Method): String = when {
-                method.definingClass in composerTypes && method.isComposerBuild() -> "the composer's build"
+                method.definingClass in composerTypes && method.isComposerBuild(media) -> "the composer's build"
                 method.definingClass == sticker.type && method.name == "<init>" -> "the sticker's constructor"
                 method.definingClass == sticker.type && method.isTextHelper() -> "the sticker's text helper"
                 else -> "${method.definingClass}->${method.name}"
@@ -312,7 +313,7 @@ class FontHookTest {
             // Media first, among the classes holding the width error) picks its method alone, and the
             // helper rule's (static (Redex class, String, int, int, boolean) answering a Redex class,
             // among the classes holding profilePicBitmap) picks the sticker's alone.
-            val builds = composers.flatMap { c -> c.methods.filter { it.isComposerBuild() } }.map { "${it.definingClass}->${it.name}" }
+            val builds = composers.flatMap { c -> c.methods.filter { it.isComposerBuild(media) } }.map { "${it.definingClass}->${it.name}" }
             assertEquals("$label: the composer rule's method", found.paints.filter { role(it.method) == "the composer's build" }
                 .map { "${it.method.definingClass}->${it.method.name}" }, builds)
             val holders = FixtureDex.classesLoading(bundle, PROFILE_PICTURE)
@@ -349,11 +350,11 @@ class FontHookTest {
     }
 
     /** The shape the composer rule picks its method by. */
-    private fun Method.isComposerBuild(): Boolean {
+    private fun Method.isComposerBuild(media: String): Boolean {
         val parameters = parameterTypes.map(Any::toString)
         return AccessFlags.STATIC.isSet(accessFlags) && returnType.startsWith("LX/") && parameters.size >= 5 &&
             parameters.take(3) == listOf(CONTEXT, DRAWABLE, "Lcom/instagram/common/session/UserSession;") &&
-            parameters[3].startsWith("LX/") && parameters[4] == "Lcom/instagram/feed/media/Media;"
+            parameters[3].startsWith("LX/") && parameters[4] == media
     }
 
     /** The shape the text helper rule picks its method by. */

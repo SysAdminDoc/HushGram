@@ -95,7 +95,7 @@ class ReelScreenSleepHookTest {
     }
 
     private fun firstOtherBuild(): BytecodePatchContext {
-        val build = Fixtures.otherBuilds().firstOrNull() ?: throw AssertionError("no other build to read")
+        val build = Fixtures.oneBuild()
         return PatchContexts.of(keptFrom(build) + ExtensionDex.classDef(REEL_SCREEN_SLEEP))
     }
 

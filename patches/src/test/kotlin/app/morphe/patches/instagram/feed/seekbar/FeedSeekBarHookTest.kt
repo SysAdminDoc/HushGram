@@ -29,6 +29,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as FEED_MEDIA
 
 class FeedSeekBarHookTest {
     /** The call the patch writes into the player is in the FeedSeekBar the bundle ships, public and static. */
@@ -60,7 +61,7 @@ class FeedSeekBarHookTest {
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
                 val sites = builds(bundle, bundle.name)
-                if (version == "457.0.0.55.73") {
+                if (version == "458.0.0.58.163") {
                     assertEquals(
                         "${bundle.name}: the player, its progress callback, the holder's view, the seek, the pause and the play",
                         listOf(
@@ -120,6 +121,7 @@ class FeedSeekBarHookTest {
     @Test
     fun aBuildThePreviewCantReadFailsBeforeAnythingChanges() {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
+        val FEED_MEDIA = FixtureDex.models(bundle).media
         val all = classes(bundle)
         val sites = PatchContexts.of(all).findFeedSeek()
         val builder = PatchContexts.of(all).findFeedSeekSheet(sites).builder.definingClass
@@ -151,6 +153,7 @@ class FeedSeekBarHookTest {
     }
 
     private fun builds(bundle: File, label: String): FeedSeekSites {
+        val FEED_MEDIA = FixtureDex.models(bundle).media
         val classes = classes(bundle)
         val context = PatchContexts.of(classes)
         val sites = context.findFeedSeek()
@@ -160,7 +163,7 @@ class FeedSeekBarHookTest {
         for (key in listOf(SPRITE_URLS, "thumbnail_width", "thumbnail_height", "thumbnails_per_row", "max_thumbnails_per_sprite", "thumbnail_duration")) {
             assertTrue("$label: the map holds $key", context.loadsString(sheet.builder, key))
         }
-        if (label.contains("386314341")) {
+        if (label.contains("386421780")) {
             assertEquals(
                 "$label: the post, its strip and the strip's map",
                 listOf("LX/01CF;->A03:Ljava/lang/Object;", "A2T", "LX/03jJ;", "A02"),
@@ -211,7 +214,7 @@ class FeedSeekBarHookTest {
             scrubber.map { it.definingClass to it.returnType },
         )
         assertEquals("$label: the map is the same builder's", sheet.builder.name, scrubber.last().name)
-        if (label.contains("386314341")) {
+        if (label.contains("386421780")) {
             assertEquals("$label: the reel strip's getters", listOf("A3C", "DP7", "EA4"), scrubber.dropLast(1).map { it.name })
         }
         return sites
@@ -222,6 +225,7 @@ class FeedSeekBarHookTest {
      * extension's stubs.
      */
     private fun classes(bundle: File): List<ClassDef> {
+        val FEED_MEDIA = FixtureDex.models(bundle).media
         val found = mutableListOf<ClassDef>()
         val named = mutableSetOf<String>()
         FixtureDex.forEach(bundle) { dex ->

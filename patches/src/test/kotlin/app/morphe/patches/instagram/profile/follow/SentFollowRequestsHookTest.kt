@@ -11,7 +11,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.download.IMAGE_URL
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
-import app.morphe.patches.instagram.download.USER
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -153,6 +153,7 @@ class SentFollowRequestsHookTest {
      * or on 456 calling the helper's static method that loads them.
      */
     private fun slice(bundle: File): Slice {
+        val USER = FixtureDex.models(bundle).user
         val have = LinkedHashMap<String, ClassDef>()
         fun load(types: Set<String>) {
             val wanted = types.filter { it !in have && it.startsWith("L") && !it.startsWith("Ljava/") }.toSet()
@@ -186,6 +187,7 @@ class SentFollowRequestsHookTest {
     }
 
     private fun builds(bundle: File, label: String) {
+        val USER = FixtureDex.models(bundle).user
         val sliced = slice(bundle)
         val stock = sliced.status
         val context = PatchContexts.of(sliced.classes.values + extension())

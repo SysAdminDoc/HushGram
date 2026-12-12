@@ -18,6 +18,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import app.morphe.patches.instagram.misc.extension.modelUser
 
 private const val BLOCK_PATCH = "Download any reel"
 
@@ -36,7 +37,7 @@ internal const val BLOCK_HELPER_ANCHOR = "comment_deletion_bottom_sheet_upsell"
 private const val BLOCK_CONTEXT = "Landroid/content/Context;"
 private const val BLOCK_ACTIVITY = "Landroidx/fragment/app/FragmentActivity;"
 private const val BLOCK_SESSION = "Lcom/instagram/common/session/UserSession;"
-private const val BLOCK_USER = "Lcom/instagram/user/model/User;"
+private val BytecodePatchContext.BLOCK_USER: String get() = modelUser
 private const val BLOCK_STRING = "Ljava/lang/String;"
 private const val BLOCK_OBJECT = "Ljava/lang/Object;"
 

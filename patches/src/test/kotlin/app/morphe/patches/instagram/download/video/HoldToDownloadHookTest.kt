@@ -14,7 +14,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.NeutralNativePath
-import app.morphe.patches.instagram.download.MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.feed.zoom.LONG_PRESS_ZOOM
 import app.morphe.patches.instagram.feed.zoom.ZOOM_TOUCH
 import app.morphe.patches.instagram.feed.zoom.applyLongPressZoom
@@ -39,6 +39,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA_HELPERS as MEDIA_EXT
 
 /**
  * Hold to download's two calls and four reads: found by structure on stand-ins shaped like 450 and on
@@ -198,6 +199,8 @@ class HoldToDownloadHookTest {
             Fixtures.otherBuilds()
         assertEquals("every 452 build", Fixtures.BUILDS, bundles.size)
         for (apk in bundles) {
+            val MEDIA = FixtureDex.models(apk).media
+            val MEDIA_EXT = FixtureDex.models(apk).mediaHelpers
             val name = if (apk.extension == "apk") apk.parentFile.name else apk.name
             val keeping = mutableMapOf<String, List<String>>()
             val detecting = mutableSetOf<String>()
@@ -221,7 +224,7 @@ class HoldToDownloadHookTest {
                 }
                 if (dex.methodSection.any { it.definingClass == MEDIA_EXT }) {
                     for (c in dex.classes) for (m in c.methods) {
-                        m.pageReads().mapNotNullTo(pageTypes) { read -> read.field?.takeIf { it.type == "I" }?.definingClass }
+                        m.pageReads(MEDIA, MEDIA_EXT).mapNotNullTo(pageTypes) { read -> read.field?.takeIf { it.type == "I" }?.definingClass }
                     }
                 }
             }

@@ -73,7 +73,10 @@ public final class SentRequests {
     static final int USERNAME = "username".hashCode();
     static final int FULL_NAME = "full_name".hashCode();
 
-    /** The full account model, the one whose status Instagram keeps up to date and whose picture can be read. */
+    /**
+     * The full account model, the one whose status Instagram keeps up to date and whose picture can be
+     * read, as Redex kept its name up to 457. 458 renamed it; see {@link #userClass()}.
+     */
     static final String USER_CLASS = "com.instagram.user.model.User";
 
     static final String DIRECTORY = "hushgram-requests";
@@ -160,6 +163,11 @@ public final class SentRequests {
         return null;
     }
 
+    /** Filled in by the patch: the name of this build's full account model. Unpatched, {@link #USER_CLASS}. */
+    static String userClass() {
+        return USER_CLASS;
+    }
+
     /** How the hook reads what it's handed. Tests hand in their own. */
     interface Reads {
         @Nullable String owner(Object session);
@@ -189,7 +197,7 @@ public final class SentRequests {
         }
 
         @Override public boolean user(Object tree) {
-            return USER_CLASS.equals(tree.getClass().getName());
+            return userClass().equals(tree.getClass().getName());
         }
 
         @Override public String picture(Object user) {

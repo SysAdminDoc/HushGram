@@ -493,6 +493,7 @@
         "patches/src/main/kotlin/app/morphe/patches/instagram/misc/extension/PurgeMarkers.kt",
         "patches/src/main/kotlin/app/morphe/patches/instagram/misc/extension/ClassIndex.kt",
         "patches/src/main/kotlin/app/morphe/patches/instagram/misc/extension/StringLoads.kt",
+        "patches/src/main/kotlin/app/morphe/patches/instagram/misc/extension/ModelTypes.kt",
         "scripts/audit-dependencies.ps1",
         "scripts/VerifyGradleWrapper.java",
         "scripts/test-gradle-wrapper.ps1",

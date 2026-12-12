@@ -49,6 +49,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import app.morphe.patches.instagram.misc.extension.modelUser
 
 private const val PATCH = "Hide suggested stories"
 internal const val HIDE_TRAY = "$EXTENSION_PACKAGE/stories/StoriesTray;->hideTray()Z"
@@ -73,8 +74,8 @@ internal const val MUSIC_CARD = "$EXTENSION_PACKAGE/stories/StoriesTray;->musicC
  * 0x810c56000145f8, read by 00bM.A00 on 386113969, and 456 to 0x810c3e000145aa, read by 018d.A00
  * on 386214574.
  */
-// 457 moved it from 456's 0x810c3e000145aa.
-internal const val MUSIC_CARD_FLAG = 0x810c2d00014526L
+// 458 moved it from 457's 0x810c2d00014526.
+internal const val MUSIC_CARD_FLAG = 0x810c0600014474L
 
 /** The name only the music midcard repository's constructor holds, which it gives its base class. */
 internal const val MUSIC_CARD_REPOSITORY = "MusicMidcardRepository"
@@ -540,7 +541,7 @@ internal fun BytecodePatchContext.filterStoredTray(read: TrayCacheRead) {
     )
 }
 
-private const val TRAY_USER = "Lcom/instagram/user/model/User;"
+private val BytecodePatchContext.TRAY_USER: String get() = modelUser
 private const val STORIES_TRAY = "$EXTENSION_PACKAGE/stories/StoriesTray;"
 
 /**

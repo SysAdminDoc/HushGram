@@ -10,7 +10,7 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
-import app.morphe.patches.instagram.download.USER
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -43,6 +43,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import app.morphe.patches.instagram.misc.extension.NAMED_USER_CACHE as USER_CACHE
 
 /**
  * Keep online history (#590): the presence store's merge hands its session and the map of updates
@@ -111,18 +112,20 @@ class KeepOnlineHistoryHookTest {
     }
 
     private fun builds(bundle: File, label: String) {
+        val models = FixtureDex.models(bundle)
+        val USER_CACHE = models.userCache
         val sliced = (FixtureDex.classesLoading(bundle, PRESENCE_MODEL_KEYS.last()) + FixtureDex.classesLoading(bundle, PRESENCE_POLL))
             .distinctBy { it.type }
-        val classes = FixtureDex.withStringPools(bundle, sliced) + FixtureDex.classes(bundle, setOf(USER_CACHE)).values +
+        val classes = FixtureDex.withStringPools(bundle, sliced) + FixtureDex.classes(bundle, setOf(USER_CACHE, models.user)).values +
             ExtensionDex.classDef(ONLINE_HISTORY)
         val context = PatchContexts.of(classes.distinctBy { it.type })
         val site = context.findOnlineHistory()
         assertEquals("$label: the merge takes the store and a map", listOf(site.store, "Ljava/util/Map;"),
             site.merge.parameterTypes.map(Any::toString).take(2))
-        val lookup = assertHooked(context, label, site)
+        val lookup = assertHooked(context, label, site, USER_CACHE, models.user)
         val cache = classes.single { it.type == USER_CACHE }
         val read = cache.methods.single { it.name == lookup && it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/String;") }
-            .code().mapNotNull(::mapRead)
+            .code().mapNotNull { mapRead(it, USER_CACHE) }
         assertEquals("$label: the lookup reads only the map the cache adds accounts to by id", listOf(mapFilledById(cache)), read)
     }
 
@@ -138,14 +141,14 @@ class KeepOnlineHistoryHookTest {
                     it.definingClass == MAPS && it.name == "computeIfAbsent"
                 } == true
             }
-            if (adds < 0) null else code.take(adds).mapNotNull(::mapRead).lastOrNull()
+            if (adds < 0) null else code.take(adds).mapNotNull { mapRead(it, cache.type) }.lastOrNull()
         }.toSet()
         assertEquals("one map fed to computeIfAbsent, found $fed", 1, fed.size)
         return fed.single()
     }
 
-    private fun mapRead(instruction: Instruction): String? = ((instruction as? ReferenceInstruction)?.reference as? FieldReference)
-        ?.takeIf { instruction.opcode == Opcode.IGET_OBJECT && it.definingClass == USER_CACHE && it.type == MAPS }?.name
+    private fun mapRead(instruction: Instruction, cache: String): String? = ((instruction as? ReferenceInstruction)?.reference as? FieldReference)
+        ?.takeIf { instruction.opcode == Opcode.IGET_OBJECT && it.definingClass == cache && it.type == MAPS }?.name
 
     /**
      * The merge hands the store's session and its map to [ONLINE_HISTORY_RECEIVED] in two locals
@@ -153,7 +156,9 @@ class KeepOnlineHistoryHookTest {
      * model and the user bridge asks the session's cache for the account by its Instagram id, whose
      * name this answers.
      */
-    private fun assertHooked(context: BytecodePatchContext, what: String, site: OnlineHistorySite): String {
+    private fun assertHooked(
+        context: BytecodePatchContext, what: String, site: OnlineHistorySite, userCache: String = USER_CACHE, user: String = USER,
+    ): String {
         val stock = site.merge.code().kept()
         val registers = site.merge.implementation!!.registerCount
         context.keepOnlineHistory(site)
@@ -189,11 +194,11 @@ class KeepOnlineHistoryHookTest {
         val cache = (user[1] as ReferenceInstruction).reference.toString()
         assertEquals("$what: asks for the session's cache", Opcode.INVOKE_STATIC, user[1].opcode)
         assertTrue("$what: asks for the session's cache, not $cache",
-            cache.startsWith("$USER_CACHE->") && cache.endsWith("($ONLINE_SESSION)$USER_CACHE"))
+            cache.startsWith("$userCache->") && cache.endsWith("($ONLINE_SESSION)$userCache"))
         val account = (user[3] as ReferenceInstruction).reference.toString()
         assertEquals("$what: then the account by id", Opcode.INVOKE_VIRTUAL, user[3].opcode)
         assertTrue("$what: then the account by its Instagram id, not $account",
-            account.startsWith("$USER_CACHE->") && account.endsWith("(Ljava/lang/String;)$USER"))
+            account.startsWith("$userCache->") && account.endsWith("(Ljava/lang/String;)$user"))
         assertEquals("$what: the cache and the id, one register each", 2, (user[3] as FiveRegisterInstruction).registerCount)
         assertEquals(listOf(Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT), user.subList(4, 6).map { it.opcode })
         return ((user[3] as ReferenceInstruction).reference as MethodReference).name

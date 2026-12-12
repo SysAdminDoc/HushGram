@@ -33,6 +33,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 
 /**
  * Reels on Home below the name (#788): the hook is in the extension, and on every build of 456 the
@@ -60,6 +61,7 @@ class HomeReelsBelowNamePatchTest {
         val moves = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
         var checked = 0
         for (bundle in bundles()) {
+            val MEDIA = FixtureDex.models(bundle).media
             val name = bundle.name
             val builders = FixtureDex.methodsWhere(bundle, { true }) { method ->
                 method.parameterTypes.firstOrNull()?.toString() == MEDIA && method.returnType.startsWith("L") &&

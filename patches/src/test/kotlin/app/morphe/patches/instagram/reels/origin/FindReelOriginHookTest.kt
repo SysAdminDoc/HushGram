@@ -43,6 +43,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 
 class FindReelOriginHookTest {
     // Its switch starts off, so simple mode picks it (DefaultSelectionPolicyTest).

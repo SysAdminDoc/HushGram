@@ -53,12 +53,15 @@ internal const val BG_FETCH_WORK_FAILED = "scheduleJobWithWorkManager() failed: 
  * JobScheduler for a persisted, network-bound run about half an hour on, aimed at the class it's handed,
  * or enqueues the same run with WorkManager, and it logs a failure of each by its own message. Found
  * through the Redex string pool too, since 450's builds pool strings differently from build to build.
+ * The class and the job list come last: 458 put what woke the fetch ahead of them.
  */
 internal fun BytecodePatchContext.findBgFetchScheduler(): MutableMethod {
     val found = classesLoadingString(BG_FETCH_JOB_FAILED).flatMap { owner ->
         owner.methods.filter { method ->
             AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
-                method.parameterTypes.map(Any::toString).let { it.size == 3 && it[0].startsWith("L") && it.drop(1) == SCHEDULER_INPUTS } &&
+                method.parameterTypes.map(Any::toString).let {
+                    it.size in 3..4 && it.takeLast(2) == SCHEDULER_INPUTS && it.dropLast(2).all { input -> input.startsWith("L") }
+                } &&
                 loadsString(method, BG_FETCH_JOB_FAILED) && loadsString(method, BG_FETCH_WORK_FAILED)
         }
     }
@@ -74,7 +77,8 @@ internal const val ACCOUNT_AUTHENTICATOR = "Landroid/accounts/AbstractAccountAut
 /**
  * Instagram's account authenticator's hasFeatures (#341), which returns null without ever answering, so
  * Android's account service stays bound to Instagram until its own timeout. The framework names the method
- * and its inputs, and Instagram has one authenticator, LX/0d3b; on 457's arm64 build.
+ * and its inputs, and Instagram has one authenticator, LX/0d3b; on 457's arm64 build and LX/0e6d; on 458's.
+ * 458's answers by itself (a booleanResult); the extension's answer still comes first.
  */
 internal object AccountFeaturesFingerprint : Fingerprint(
     name = "hasFeatures",

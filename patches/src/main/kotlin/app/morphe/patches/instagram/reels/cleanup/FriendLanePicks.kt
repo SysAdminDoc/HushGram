@@ -22,6 +22,7 @@ import app.morphe.patches.instagram.reels.partnership.filterReelsPage
 import app.morphe.patches.instagram.reels.partnership.isStaticStub
 import app.morphe.patches.instagram.reels.live.ReelsItemInserts
 import app.morphe.patches.instagram.reels.live.filterReelsItemInserts
+import app.morphe.util.isA
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -365,21 +366,6 @@ private fun BytecodePatchContext.appendedAfter(printer: Method, label: String, p
         refuse("$owner's toString doesn't print one of its own fields after $label")
     }
     return field
-}
-
-/** Whether [type] is [wanted], or extends or implements it, as far as this build's classes say. */
-private fun BytecodePatchContext.isA(type: String, wanted: String): Boolean {
-    var seen = setOf<String>()
-    var next = listOf(type)
-    while (next.isNotEmpty()) {
-        if (wanted in next) return true
-        seen = seen + next
-        next = next.flatMap { name ->
-            val classDef = classDefByOrNull(name) ?: return@flatMap emptyList()
-            listOfNotNull(classDef.superclass) + classDef.interfaces
-        }.filter { it !in seen }
-    }
-    return false
 }
 
 /**

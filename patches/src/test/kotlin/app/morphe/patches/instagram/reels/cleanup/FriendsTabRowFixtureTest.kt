@@ -61,7 +61,7 @@ class FriendsTabRowFixtureTest {
     fun eachOtherBuildAsksAtTheNoToo() {
         val builds = Fixtures.otherBuilds()
         for (apk in builds) asksAtTheNo(apk, apk.parentFile.name)
-        assertTrue("no other build was read", builds.isNotEmpty())
+        assertEquals("other builds of ${Fixtures.VERSION}", Fixtures.OTHER_BUILDS, builds.size)
     }
 
     private fun asksAtTheNo(bundle: File, label: String) {

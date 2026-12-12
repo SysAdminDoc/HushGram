@@ -73,7 +73,7 @@ class HideSeenReelsHookTest {
         val bundles = Fixtures.files { bundle -> bundle.extension == "apks" && versions.any { bundle.name.contains("-$it-") } }
         assertTrue("no fixture was checked", bundles.isNotEmpty())
         for (bundle in bundles) {
-            val classes = FixtureDex.classes(bundle, setOf(MEDIA_TYPE)).values.toList() + ExtensionDex.classDef(SEEN_REELS)
+            val classes = FixtureDex.classes(bundle, setOf(FixtureDex.models(bundle).media)).values.toList() + ExtensionDex.classDef(SEEN_REELS)
             PatchContexts.of(classes).requireSeenStubs()
         }
     }

@@ -10,11 +10,15 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.explore.findExploreParser
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
+import app.morphe.patches.instagram.misc.extension.javaName
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
+import app.morphe.patches.instagram.misc.extension.modelMedia
+import app.morphe.patches.instagram.misc.extension.modelUser
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -27,6 +31,8 @@ private const val PATCH = "Hide reels by caption words"
 
 internal const val CAPTION_WORD_SEARCH = "$EXTENSION_PACKAGE/reels/CaptionWordSearch;"
 internal const val SEARCH_SECTIONS = "$CAPTION_WORD_SEARCH->sections(Ljava/util/List;)V"
+/** The extension's stubs naming the post and user classes its walk looks for, which 458's Redex renamed. */
+private val SEARCH_MODEL_STUBS = listOf("mediaClass", "userClass")
 
 /** Keys only the search results grid's parser reads together: its sections, and its paging. */
 internal const val RESULT_SECTIONS = "sections"
@@ -69,6 +75,10 @@ internal fun BytecodePatchContext.findSearchSectionPages(): List<SectionPage> {
     } == true
     if (!hook) {
         patchLog.warning("$PATCH: the extension has no public static $SEARCH_SECTIONS. Also in search does nothing.")
+        return emptyList()
+    }
+    if (!hasSearchModelStubs()) {
+        patchLog.warning("$PATCH: $CAPTION_WORD_SEARCH has no static String ${SEARCH_MODEL_STUBS.joinToString("() or ")}(). Also in search does nothing.")
         return emptyList()
     }
     val pages = mutableListOf<SectionPage>()
@@ -147,6 +157,23 @@ internal fun BytecodePatchContext.filterSearchSections(page: SectionPage) {
     )
 }
 
+/** Whether the extension has both of [SEARCH_MODEL_STUBS], static and answering a String. */
+private fun BytecodePatchContext.hasSearchModelStubs(): Boolean = SEARCH_MODEL_STUBS.all { name ->
+    classDefByOrNull(CAPTION_WORD_SEARCH)?.methods?.any {
+        it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;"
+    } == true
+}
+
+/**
+ * Hands the extension this build's post and user class names, which its walk of a section looks
+ * for and stops at: Media and User kept their names up to 457, and 458's Redex renamed both.
+ */
+internal fun BytecodePatchContext.nameSearchModels() {
+    val stubs = mutableClassDefBy(CAPTION_WORD_SEARCH).methods
+    stubs.single { it.name == SEARCH_MODEL_STUBS[0] && it.parameterTypes.isEmpty() }.returnEarly(javaName(modelMedia))
+    stubs.single { it.name == SEARCH_MODEL_STUBS[1] && it.parameterTypes.isEmpty() }.returnEarly(javaName(modelUser))
+}
+
 /** The method every keyword search page passes through whole: its class and name. */
 internal class KeywordResults(val type: String, val name: String)
 
@@ -160,7 +187,7 @@ internal class KeywordResults(val type: String, val name: String)
  * every block.
  */
 internal fun BytecodePatchContext.findKeywordResults(): List<KeywordResults> {
-    if (classDefByOrNull(CAPTION_WORD_SEARCH)?.methods?.any { it.name == "sections" } != true) return emptyList()
+    if (classDefByOrNull(CAPTION_WORD_SEARCH)?.methods?.any { it.name == "sections" } != true || !hasSearchModelStubs()) return emptyList()
     val found = classesLoadingString(SERP_END).flatMap { classDef ->
         classDef.methods.filter { method ->
             method.implementation != null && AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&

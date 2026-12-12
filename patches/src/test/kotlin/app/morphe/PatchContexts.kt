@@ -9,6 +9,7 @@ package app.morphe
 import app.morphe.patcher.PatcherConfig
 import app.morphe.patcher.PatcherContext
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patches.instagram.FixtureDex
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import java.io.File
@@ -45,7 +46,8 @@ internal object PatchContexts {
             .newInstance(config, metadata)
         val poolType = Class.forName("app.morphe.patcher.util.PatchClasses")
         val progressType = Class.forName("app.morphe.patcher.PatcherProgress")
-        val pool = poolType.getConstructor(Set::class.java, progressType).newInstance(classes.toSet(), null)
+        // A slice of a fixture carries that build's model classes, as its APK does ([FixtureDex.completeSlice]).
+        val pool = poolType.getConstructor(Set::class.java, progressType).newInstance(FixtureDex.completeSlice(classes).toSet(), null)
         BytecodePatchContext::class.java.getMethod("setPatchClasses\$morphe_patcher", poolType).invoke(context, pool)
         BytecodePatchContext::class.java.getMethod("setOpcodes\$morphe_patcher", Opcodes::class.java)
             .invoke(context, Opcodes.getDefault())

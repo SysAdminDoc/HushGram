@@ -45,6 +45,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import app.morphe.patches.instagram.misc.extension.modelMedia
 
 private const val PATCH = "Keep a seek bar on Reels"
 internal const val REEL_SEEK_BAR = "$EXTENSION_PACKAGE/reels/ReelSeekBar;"
@@ -68,8 +69,8 @@ internal const val LISTEN = "$EXTENSION_PACKAGE/reels/ReelSeekTouch;->listen(Lan
  */
 // 451: 0x82091900291476. 452 moved it to 0x82090f00291471, 453 to 0x8208fe00291415 (config index -10, slot -5),
 // 454 to 0x8208d0002913a8, 455 to 0x8208c200291371 and 456 to 0x8208b900291365; same three readers.
-// 457 moved it from 456's 0x8208b900291365.
-internal const val ORGANIC_MIN_SECONDS = 0x8208b100291340L
+// 458 moved it from 457's 0x8208b100291340.
+internal const val ORGANIC_MIN_SECONDS = 0x82089b002912c8L
 internal const val ORGANIC_MIN_SECONDS_READS = 3
 
 /**
@@ -78,8 +79,8 @@ internal const val ORGANIC_MIN_SECONDS_READS = 3
  */
 // 451: 0x8109190010330c. 452 moved it to 0x81090f00103271, 453 to 0x8108fe00103259, 454 to 0x8108d00010323f
 // 455 to 0x8108c2001031f3 and 456 to 0x8108b9001031f3, read by the same seek bar row state.
-// 457 moved it from 456's 0x8108b9001031f3.
-internal const val ORGANIC_LAZY = 0x8108b1001031dcL
+// 458 moved it from 457's 0x8108b1001031dc.
+internal const val ORGANIC_LAZY = 0x81089b0010313bL
 internal const val ORGANIC_LAZY_READS = 1
 
 internal const val PASS_THROUGH = "$REEL_SEEK_BAR->passThrough(I)Z"
@@ -90,10 +91,10 @@ internal const val PASS_THROUGH = "$REEL_SEEK_BAR->passThrough(I)Z"
  * enableUniversalScrubberPassThroughGesture and enableScrubberPassThroughGesture. 456 reads each once, in the
  * builder of that config (on 456's 386214574 LX/0JBj->A01), which also reads [ORGANIC_MIN_SECONDS].
  */
-// 457 moved it from 456's 0x8108b9001431f6.
-internal const val UNIVERSAL_PASS_THROUGH = 0x8108b1001431dfL
-// 457 moved it from 456's 0x8108b9001131f4.
-internal const val ATTACHED_PASS_THROUGH = 0x8108b1001131ddL
+// 458 moved it from 457's 0x8108b1001431df.
+internal const val UNIVERSAL_PASS_THROUGH = 0x81089b0014313eL
+// 458 moved it from 457's 0x8108b1001131dd.
+internal const val ATTACHED_PASS_THROUGH = 0x81089b0011313cL
 
 /**
  * What the check of whether a reel gets the attached bar takes: the session, the reel's length and two
@@ -170,7 +171,7 @@ internal const val HIDDEN_TOUCH_ONLY = "$REEL_SEEK_BAR->hiddenTouchOnly(II)Z"
 
 /** What Instagram reports from the method that works out a post's kind of reel (on 454 LX/087h->A00), photo with music among them. */
 internal const val KIND_OF_REPORT = "MixedMediaTypeExt.toMixedMediaType unsupported carousel type"
-private const val MEDIA = "Lcom/instagram/feed/media/Media;"
+private val BytecodePatchContext.MEDIA: String get() = modelMedia
 private const val STRING = "Ljava/lang/String;"
 
 /**

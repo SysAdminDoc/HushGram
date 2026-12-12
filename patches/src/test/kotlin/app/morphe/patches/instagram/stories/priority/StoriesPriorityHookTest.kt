@@ -9,7 +9,8 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patches.instagram.download.USER
+import app.morphe.patches.instagram.FixtureDex
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 import app.morphe.patches.instagram.stories.seen.StoryTrayOrderHookTest
 import app.morphe.patches.instagram.stories.seen.TRAY_ORDER
 import app.morphe.patches.instagram.stories.seen.TRAY_RESPONDED
@@ -57,6 +58,7 @@ class StoriesPriorityHookTest {
             val bundles = Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } +
                 Fixtures.otherBuilds().filter { it.parentFile.name.contains("-$version-") }
             for (bundle in bundles) {
+                val USER = FixtureDex.models(bundle).user
                 val classes = extended(bundle)
                 for (variant in listOf("priority alone", "sort then priority", "priority then sort")) {
                     val at = "${bundle.name} $variant"
@@ -105,6 +107,7 @@ class StoriesPriorityHookTest {
     @Test
     fun aBuildWithoutTheUserModelFails() = with(trays) {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
+        val USER = FixtureDex.models(bundle).user
         val classes = extended(bundle)
         val trimmed = PatchContexts.of(classes.filter { it.type != USER })
         assertThrows(PatchException::class.java) {
@@ -118,7 +121,7 @@ class StoriesPriorityHookTest {
         (trayClasses(bundle) + ExtensionDex.classDef(STORY_PRIORITY) + userModel(bundle)).map { ImmutableClassDef.of(it) }.distinctBy { it.type }
 
     private fun userModel(bundle: File): List<ClassDef> =
-        app.morphe.patches.instagram.FixtureDex.classes(bundle, setOf(USER)).values.toList()
+        app.morphe.patches.instagram.FixtureDex.classes(bundle, setOf(app.morphe.patches.instagram.FixtureDex.models(bundle).user)).values.toList()
 
     private fun BytecodePatchContext.sort() {
         val rings = findStoryRings()

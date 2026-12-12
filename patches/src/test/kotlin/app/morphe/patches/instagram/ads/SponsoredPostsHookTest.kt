@@ -5,11 +5,12 @@
 package app.morphe.patches.instagram.ads
 
 import app.morphe.ExtensionDex
+import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
-import app.morphe.patches.instagram.download.MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.feed.FeedItemStandIns
 import app.morphe.patches.instagram.feed.FeedItemStandIns.assertFilteredBeforeReturn
 import app.morphe.patches.instagram.feed.FeedItemStandIns.instructions
@@ -150,11 +151,12 @@ class SponsoredPostsHookTest {
     @Test
     fun eachOtherBuildTakesSponsoredPostsOutToo() {
         val others = FeedItemStandIns.otherBuildFixtures()
-        assertTrue("other builds of the declared version were not read", others.isNotEmpty())
+        assertEquals("other builds of ${Fixtures.VERSION}", Fixtures.OTHER_BUILDS, others.size)
         for (fixture in others) builds(fixture, fixture.bundle.parentFile.name)
     }
 
     private fun builds(fixture: FeedItemStandIns.Fixture, label: String) {
+        val media = FixtureDex.models(fixture.bundle).media
         val insert = FixtureDex.withStringPools(fixture.bundle, FixtureDex.classesLoading(fixture.bundle, AD_INJECTOR_STRINGS.first()))
         val context = PatchContexts.of((fixture.classes + insert).distinctBy { it.type } + ExtensionDex.classDef(ADS))
         val helperBefore = fixture.helper.instructions()
@@ -177,7 +179,7 @@ class SponsoredPostsHookTest {
         val code = stub(context).instructions()
         val field = code[1].referenceTo<FieldReference>()
         val getter = code[5].referenceTo<MethodReference>()
-        assertReadsAdDetails(label, stub(context), fixture.itemType, field.name, getter.name)
+        assertReadsAdDetails(label, stub(context), fixture.itemType, field.name, getter.name, media)
 
         // The field is one the item's parser fills with a post, and the getter is Media's public one
         // loading the key's hash and answering an object.
@@ -186,7 +188,7 @@ class SponsoredPostsHookTest {
         }
         val parser = parsers.singleOrNull() ?: error("$label: expected one feed item parser, found ${parsers.size}")
         val filled = parser.instructions().filter { it.opcode == Opcode.IPUT_OBJECT }.map { it.referenceTo<FieldReference>() }
-            .filter { it.definingClass == fixture.itemType && it.type == MEDIA }.map { it.name }
+            .filter { it.definingClass == fixture.itemType && it.type == media }.map { it.name }
         assertTrue("$label: the parser fills ${field.name} among $filled", field.name in filled)
 
         // The parser reads both pivots from a page, and one enum the item keeps its kind in names them.
@@ -196,9 +198,9 @@ class SponsoredPostsHookTest {
             .mapNotNull { field -> fixture.classes.singleOrNull { it.type == field.type && it.superclass == "Ljava/lang/Enum;" } }
             .filter { enum -> AD_UNITS.all { unit -> enum.methods.any { it.name == "<clinit>" && it.holds(unit) } } }
         assertEquals("$label: enums naming the pivots", 1, naming.size)
-        val media = context.mutableClassDefBy(MEDIA)
-        val read = media.methods.single { it.name == getter.name && it.parameterTypes.isEmpty() && it.returnType == getter.returnType }
-        assertTrue("$label: Media is public", AccessFlags.PUBLIC.isSet(media.accessFlags))
+        val model = context.mutableClassDefBy(media)
+        val read = model.methods.single { it.name == getter.name && it.parameterTypes.isEmpty() && it.returnType == getter.returnType }
+        assertTrue("$label: Media is public", AccessFlags.PUBLIC.isSet(model.accessFlags))
         assertTrue("$label: ${read.name} is public", AccessFlags.PUBLIC.isSet(read.accessFlags))
         assertTrue("$label: ${read.name} answers an object", read.returnType.startsWith("L"))
         assertTrue(
@@ -211,7 +213,7 @@ class SponsoredPostsHookTest {
      * The stub's first twelve instructions: the item cast, its post read, 0 for no post, the ad
      * details read, 0 for none and 1 for some, each with its own return.
      */
-    private fun assertReadsAdDetails(what: String, stub: Method, itemType: String, field: String, getter: String) {
+    private fun assertReadsAdDetails(what: String, stub: Method, itemType: String, field: String, getter: String, media: String = MEDIA) {
         val code = stub.instructions()
         assertEquals(
             "$what: the stub's opcodes",
@@ -224,9 +226,9 @@ class SponsoredPostsHookTest {
         )
         assertEquals("$what: the cast", itemType, code[0].referenceTo<TypeReference>().type)
         val post = code[1].referenceTo<FieldReference>()
-        assertEquals("$what: the post field", "$itemType->$field:$MEDIA", "${post.definingClass}->${post.name}:${post.type}")
+        assertEquals("$what: the post field", "$itemType->$field:$media", "${post.definingClass}->${post.name}:${post.type}")
         val read = code[5].referenceTo<MethodReference>()
-        assertEquals("$what: the getter's owner", MEDIA, read.definingClass)
+        assertEquals("$what: the getter's owner", media, read.definingClass)
         assertEquals("$what: the getter", getter, read.name)
         assertTrue("$what: the getter takes nothing", read.parameterTypes.isEmpty())
         assertEquals("$what: no post", 0, (code[3] as NarrowLiteralInstruction).narrowLiteral)

@@ -200,11 +200,11 @@ class ChangeVersionCodeTest {
      * 386215121 and 386215123), whose crash reporter keeps getLongVersionCode's fallback for
      * Android 8: below API 28 it reads versionCode from the same PackageInfo instead. That's Instagram's
      * own code too, one more own read. The declared arm64 build is the .apks bundle, the others are
-     * folders named by version code. On 457 only the armeabi-v7a build, 386314340, has minSdk 26;
-     * the arm64 and x86_64 builds start at 28.
+     * folders named by version code. On 457 only the armeabi-v7a build, 386314340, had minSdk 26;
+     * 458's one build so far is arm64 at 28, so none has it.
      */
     private fun hasPre28Fallback(label: String) =
-        label.substringAfterLast('-') in setOf("386314340")
+        label.substringAfterLast('-') in setOf<String>()
 
     private fun builds(bundle: File, label: String) {
         val code = realVersionCode(label.removeSuffix(".apks").substringAfterLast('-'))

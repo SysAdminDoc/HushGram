@@ -253,14 +253,17 @@ internal object StoryAnswerFixtures {
         val found = LinkedHashMap<String, ClassDef>()
         for (classDef in FixtureDex.classesLoadingAny(bundle, STRINGS)) if (classDef.type !in have) found[classDef.type] = classDef
         val methods = found.values.flatMap { it.methods }
+        // The bundle's own post model: 458's Redex renamed Media.
+        val media = FixtureDex.models(bundle).media
+        val replyShape = listOf(USER_SESSION, media, SHARE_TARGET, "Ljava/lang/Boolean;")
         val senders = methods.flatMap { it.implementation?.instructions?.toList().orEmpty() }
             .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
-            .filter { it.returnType == "V" && it.parameterTypes.map(Any::toString).take(STORY_REPLY_SHAPE.size) == STORY_REPLY_SHAPE }
+            .filter { it.returnType == "V" && it.parameterTypes.map(Any::toString).take(replyShape.size) == replyShape }
             .map { it.definingClass }
         val flushers = methods.filter { it.name == "<init>" && it.parameterTypes.size == 2 && it.parameterTypes[0].toString() == USER_SESSION }
             .map { it.parameterTypes[1].toString() }
         fun unseen(types: Collection<String>) = types.filter { it.startsWith("L") && it !in have && it !in found && it != OBJECT_TYPE }.toSet()
-        var wanted = unseen(senders + flushers + MEDIA_TYPE + found.values.mapNotNull { it.superclass })
+        var wanted = unseen(senders + flushers + media + found.values.mapNotNull { it.superclass })
         repeat(4) {
             if (wanted.isEmpty()) return@repeat
             val loaded = FixtureDex.classes(bundle, wanted)

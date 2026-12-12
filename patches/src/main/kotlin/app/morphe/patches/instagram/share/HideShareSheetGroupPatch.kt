@@ -14,6 +14,8 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
+import app.morphe.patches.instagram.misc.extension.classesReadingType
+import app.morphe.patches.instagram.misc.extension.modelMedia
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.freeLocalsAt
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
@@ -67,7 +69,8 @@ internal const val QUICK_SEND_FETCHED = "$EXTENSION_PACKAGE/share/QuickSend;->fe
  * its apps. The extension answers yes in place of a no while either Hold Share switch is on, and
  * passes Instagram's answer on otherwise.
  */
-internal const val QUICK_SEND_FETCH_FLAG = 0x810f0c00005436L
+// 458 moved it from 457's 0x810f0c00005436.
+internal const val QUICK_SEND_FETCH_FLAG = 0x810eda000053aaL
 
 /**
  * The server test that gives an account the row of people a long press on Share opens (#889). On
@@ -76,8 +79,9 @@ internal const val QUICK_SEND_FETCH_FLAG = 0x810f0c00005436L
  * The test's name is hashed in the app, so it's known only by this id. The long press is the read
  * the finder checks for: an `(Rect, ViewParent, Media, int)V` method.
  */
-internal const val QUICK_SEND_FLAG = 0x2081039400000e7eL
-internal val QUICK_SEND_PRESS = listOf("Landroid/graphics/Rect;", "Landroid/view/ViewParent;", "Lcom/instagram/feed/media/Media;", "I")
+// 458 moved it from 457's 0x2081039400000e7e.
+internal const val QUICK_SEND_FLAG = 0x2081039100000e64L
+internal val BytecodePatchContext.QUICK_SEND_PRESS: List<String> get() = listOf("Landroid/graphics/Rect;", "Landroid/view/ViewParent;", modelMedia, "I")
 
 /** The message the face for a rank throws with past the ranks it knows. Only that constructor loads it. */
 internal const val QUICK_SEND_RANKS = "rank higher than MAX_AVATAR_COUNT"
@@ -113,7 +117,10 @@ internal const val SEARCH_BOX = "Lcom/instagram/igds/components/search/IgdsInlin
 internal const val ACTION_VISIBLE = "setVisibilityOfCustomActionButton"
 internal const val ACTION_ENABLED = "setCustomActionEnabled"
 
-/** The bar under the sheet once you pick people, and the button in it that sends to them as a group. Kept names. */
+/**
+ * The bar under the sheet once you pick people, and the button in it that sends to them as a group.
+ * Kept names up to 457; 458's Redex renamed the bar (see [groupSendComposer]).
+ */
 internal const val COMPOSER = "Lcom/instagram/direct/fragment/sharesheet/view/DirectShareSheetFragmentMessageComposerViewBinder;"
 internal const val GROUP_SEND_BUTTON = "Lcom/instagram/direct/fragment/sharesheet/groupsendbutton/shared/GroupSendButton;"
 internal const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
@@ -251,14 +258,17 @@ internal class GroupSendSites(val show: SheetMethod, val session: Int, val hide:
  * [GROUP_SEND_BUTTON] field, which Instagram calls when the pick no longer gets the button.
  */
 internal fun BytecodePatchContext.findGroupSend(): GroupSendSites {
-    val composer = classDefByOrNull(COMPOSER) ?: refuse("$COMPOSER isn't in this Instagram")
-    val shows = composer.methods.filter { method ->
+    val bar = groupSendComposer()
+    val composer = classDefBy(bar)
+    // 458 inlined the button's own setup into the show, which then only touches the button's fields.
+    val calling = composer.methods.filter { method ->
         method.implementation?.instructions?.any {
             ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == GROUP_SEND_BUTTON
         } == true
     }
-    val show = shows.singleOrNull() ?: refuse("expected one method of $COMPOSER setting up its $GROUP_SEND_BUTTON, found ${shows.size}")
-    val showAt = "$COMPOSER->${show.name}"
+    val shows = calling.ifEmpty { composer.methods.filter { it.reachesInto(GROUP_SEND_BUTTON) } }
+    val show = shows.singleOrNull() ?: refuse("expected one method of $bar setting up its $GROUP_SEND_BUTTON, found ${shows.size}")
+    val showAt = "$bar->${show.name}"
     if (show.isStatic() || show.returnType != "V" || show.parameters().count { it == USER_SESSION } != 1) {
         refuse("$showAt isn't an instance method taking the session once")
     }
@@ -272,9 +282,33 @@ internal fun BytecodePatchContext.findGroupSend(): GroupSendSites {
                 it.opcode == Opcode.IGET_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).type == GROUP_SEND_BUTTON
             } == true
     }
-    val hide = hides.singleOrNull() ?: refuse("expected one method of $COMPOSER hiding its $GROUP_SEND_BUTTON, found ${hides.size}")
-    return GroupSendSites(show.site(COMPOSER), session, hide.site(COMPOSER))
+    val hide = hides.singleOrNull() ?: refuse("expected one method of $bar hiding its $GROUP_SEND_BUTTON, found ${hides.size}")
+    return GroupSendSites(show.site(bar), session, hide.site(bar))
 }
+
+/**
+ * [COMPOSER] where Instagram keeps the name (up to 457). 458's Redex renamed it (LX/0nuI; in
+ * 386421780), so there it's the one class keeping a [GROUP_SEND_BUTTON] in a field of its own, reading
+ * it, and reaching into the button's own methods or fields.
+ */
+internal fun BytecodePatchContext.groupSendComposer(): String {
+    if (classDefByOrNull(COMPOSER) != null) return COMPOSER
+    val bars = classesReadingType(GROUP_SEND_BUTTON).filter { classDef ->
+        classDef.type != GROUP_SEND_BUTTON && classDef.methods.any { it.reachesInto(GROUP_SEND_BUTTON) } &&
+            classDef.fields.any { it.type == GROUP_SEND_BUTTON && !AccessFlags.STATIC.isSet(it.accessFlags) }
+    }
+    return bars.singleOrNull()?.type
+        ?: refuse("expected one class keeping a $GROUP_SEND_BUTTON and setting it up, found ${bars.map { it.type }}")
+}
+
+/** Whether [this] calls a method of [type] or reads or writes one of its fields. */
+private fun Method.reachesInto(type: String): Boolean = implementation?.instructions?.any {
+    when (val reference = (it as? ReferenceInstruction)?.reference) {
+        is MethodReference -> reference.definingClass == type
+        is FieldReference -> reference.definingClass == type
+        else -> false
+    }
+} == true
 
 /**
  * Where the row of round buttons asks for its button names: the builder, and the index and register
@@ -1085,7 +1119,7 @@ internal fun BytecodePatchContext.guardGroupSend(send: GroupSendSites) {
             if-eqz v0, :show
             move-object/from16 v0, p0
             move-object/from16 v1, p${send.session}
-            invoke-virtual { v0, v1 }, $COMPOSER->${send.hide.name}($USER_SESSION)V
+            invoke-virtual { v0, v1 }, ${send.hide.type}->${send.hide.name}($USER_SESSION)V
             return-void
             :show
             nop

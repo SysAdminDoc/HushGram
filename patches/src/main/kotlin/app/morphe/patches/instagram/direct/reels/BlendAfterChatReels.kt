@@ -24,6 +24,7 @@ import app.morphe.patches.instagram.misc.extension.requireParameterIntact
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -140,8 +141,23 @@ internal fun BytecodePatchContext.findBlendAfterChat(chat: String): BlendSites {
     val thread = directRead(BLEND_TEXT)
     val position = directRead(BLEND_NUMBER)
     val positionAt = code.indexOfFirst { it.opcode == Opcode.IGET_OBJECT && it.field() == position }
+    // 458 lays the stand-in out after the method's returns: a chat without its data jumps there, and
+    // it loads the number into the position's register and goes back to where the position is used
+    // (04ZF.A00 on 386421780: 0008.A00 at @1691, then goto @1674).
+    val address = IntArray(code.size + 1)
+    code.forEachIndexed { index, instruction -> address[index + 1] = address[index] + instruction.codeUnits }
+    val positionRegister = (code[positionAt] as TwoRegisterInstruction).registerA
+    val laidOut = code.indices.firstOrNull { at ->
+        code[at].opcode == Opcode.SGET_OBJECT && code[at].field()?.type == BLEND_NUMBER &&
+            (code[at] as OneRegisterInstruction).registerA == positionRegister &&
+            code.getOrNull(at + 1)?.let { back ->
+                back.opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32) &&
+                    address[at + 1] + (back as OffsetInstruction).codeOffset == address[positionAt + 1]
+            } == true
+    }
     val firstPosition = (positionAt + 1 until chatMade).map { code[it] }
         .firstOrNull { it.opcode == Opcode.SGET_OBJECT && it.field()?.type == BLEND_NUMBER }?.field()
+        ?: laidOut?.let { code[it].field() }
         ?: refuseBlend("$where has no number standing in for a chat without a position")
 
     val directs = classDefBy(VIEWER_CONFIG).fields.filter { it.type == DIRECT_DATA && !AccessFlags.STATIC.isSet(it.accessFlags) }

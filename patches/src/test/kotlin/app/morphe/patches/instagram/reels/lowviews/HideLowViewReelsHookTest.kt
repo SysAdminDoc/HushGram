@@ -10,8 +10,8 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
-import app.morphe.patches.instagram.download.MEDIA
-import app.morphe.patches.instagram.download.USER
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 import app.morphe.patches.instagram.feed.likes.LIKE_COUNT_FIELD
 import app.morphe.patches.instagram.profile.friendship.RELATIONSHIP
 import app.morphe.patches.instagram.reels.partnership.ReelsPageSites
@@ -63,6 +63,8 @@ class HideLowViewReelsHookTest {
             Fixtures.otherBuilds()
         var checked = 0
         for (bundle in bundles) {
+            val MEDIA = FixtureDex.models(bundle).media
+            val USER = FixtureDex.models(bundle).user
             val classes = FixtureDex.classes(bundle, setOf(MEDIA, USER, RELATIONSHIP, PANDO_RELATIONSHIP)).values.toList() +
                 ExtensionDex.classDef(LOW_VIEW_REELS)
             val context = PatchContexts.of(classes)
@@ -111,6 +113,8 @@ class HideLowViewReelsHookTest {
     @Test
     fun aBuildWithoutTheExtensionOrAStatusIsRefused() {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
+        val MEDIA = FixtureDex.models(bundle).media
+        val USER = FixtureDex.models(bundle).user
         val classes = FixtureDex.classes(bundle, setOf(MEDIA, USER, RELATIONSHIP, PANDO_RELATIONSHIP)).values.toList()
         val bare = PatchContexts.of(classes)
         val failure = assertThrows(PatchException::class.java) { bare.findLowViewReels() }

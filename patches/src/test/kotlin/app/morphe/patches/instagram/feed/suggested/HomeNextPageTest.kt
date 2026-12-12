@@ -203,7 +203,7 @@ class HomeNextPageTest {
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } }
         val others = Fixtures.otherBuilds()
         assertTrue("no fixture of a declared build", bundles.isNotEmpty())
-        assertTrue("other builds of the declared version were not read", others.isNotEmpty())
+        assertEquals("other builds of ${Fixtures.VERSION}", Fixtures.OTHER_BUILDS, others.size)
         var checked = 0
         for (bundle in bundles + others) {
             val where = "${bundle.parentFile.name}/${bundle.name}"

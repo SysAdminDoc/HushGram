@@ -33,6 +33,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -359,7 +360,9 @@ private fun requireMessageHeld(
 /**
  * The field the message parser stores the buttons under a text in: the first list field of the
  * message's own type or one of its superclasses that a method loading [TEXT_BUTTONS_KEY] stores
- * within [PARSE_REACH] instructions after the key. One field across every such method.
+ * within [PARSE_REACH] instructions after the key, or that a branch there jumps to. 458 keeps one
+ * store per field at the end of its shared key reader and jumps to it (02kp.A00 on 386421780 puts
+ * A1O at @2557). One field across every such method.
  */
 private fun BytecodePatchContext.findTextButtons(messageType: String): FieldReference {
     val owners = mutableSetOf<String>()
@@ -368,10 +371,16 @@ private fun BytecodePatchContext.findTextButtons(messageType: String): FieldRefe
     val fields = classesLoadingString(TEXT_BUTTONS_KEY).flatMap { it.methods }.filter { loadsString(it, TEXT_BUTTONS_KEY) }
         .flatMap { method ->
             val code = method.code()
+            val address = IntArray(code.size + 1)
+            code.forEachIndexed { index, instruction -> address[index + 1] = address[index] + instruction.codeUnits }
+            val atAddress = address.withIndex().associate { (index, units) -> units to index }
+            fun stored(index: Int) = code.getOrNull(index)?.field()?.takeIf {
+                code[index].opcode == Opcode.IPUT_OBJECT && it.type == LIST && it.definingClass in owners
+            }
             code.indices.filter { stringLoadedAt(code, it) == TEXT_BUTTONS_KEY }.mapNotNull { at ->
                 (at + 1 until minOf(at + PARSE_REACH, code.size)).firstNotNullOfOrNull { index ->
-                    code[index].field()?.takeIf {
-                        code[index].opcode == Opcode.IPUT_OBJECT && it.type == LIST && it.definingClass in owners
+                    stored(index) ?: (code[index] as? OffsetInstruction)?.let { branch ->
+                        atAddress[address[index] + branch.codeOffset]?.let(::stored)
                     }
                 }
             }

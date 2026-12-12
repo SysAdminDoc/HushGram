@@ -180,6 +180,7 @@ class BlockGhostActionsHookTest {
      * after the classic heart's trace starts, and Instagram's own code follows.
      */
     private fun builds(bundle: File, label: String) {
+        val MEDIA = FixtureDex.models(bundle).media
         val strings = setOf(POST_DOUBLE_TAP_HINT, STORY_LIKE_FLOW, STORY_LIKE_TAPPED, STORY_UNLIKE_TAPPED,
             GHOST_QUICK_REACTION, GHOST_TEXT_REPLY, COPY_LINK, STORY_SINK, POST_SHARE_FLOW)
         val loading = FixtureDex.classesLoadingAny(bundle, strings)

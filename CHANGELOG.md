@@ -134,6 +134,7 @@ Every HushGram release, newest first.
 
 ### Improvements
 
+* HushGram now patches Instagram 458.0.0.58.163 instead of 457.0.0.55.73. Get APKMirror's (arm64-v8a) (640dpi) (Android 9.0+) bundle, build 386421780.
 * Diagnostics says when a chat with disappearing messages keeps its reel viewer to the one reel you tapped, which Instagram does on purpose there. Reported in #738.
 * HushGram now builds on Morphe patcher 2.9.0, so patching needs Morphe Manager 2.11.0 or newer. Older Managers ask for an update instead of patching. On a computer, use Morphe Desktop 2.7.0 or newer.
 * HushGram's own timers, like the full screen video slider and the feed seek bar, now rest while Instagram is in the background or the screen is off. Downloads and Background play still finish. Diagnostics gets a Background work part. Reported in #890.

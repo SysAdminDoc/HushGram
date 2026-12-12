@@ -11,7 +11,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.NeutralNativePath
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
-import app.morphe.patches.instagram.download.USER
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 import app.morphe.patches.instagram.misc.extension.PatchLogCapture
 import app.morphe.patches.instagram.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -210,6 +210,7 @@ class CopyCommentHookTest {
     }
 
     private fun builds(bundle: File, label: String) {
+        val USER = FixtureDex.models(bundle).user
         val anchors = (FixtureDex.classesHolding(bundle, COMMENT_SELECT) +
             FixtureDex.classesHolding(bundle, JSON_ROOT_FIELD) +
             FixtureDex.classesHolding(bundle, "CopyText") + FixtureDex.classesHolding(bundle, COMMENT_LEGACY))

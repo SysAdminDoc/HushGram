@@ -173,7 +173,8 @@ class StoryAnswerSeenHookTest {
             "$label: the like button's handler names both too and calls the builder, so it was left out",
             handlers.isNotEmpty() && handlers.all { method -> method.answerCode().any { it.answerText() == likeKey } },
         )
-        assertEquals("$label: the reply send's start", STORY_REPLY_SHAPE, found.reply.parameterTypes.map(Any::toString).take(STORY_REPLY_SHAPE.size))
+        val replyShape = listOf(USER_SESSION, FixtureDex.models(bundle).media, "Lcom/instagram/model/direct/DirectShareTarget;", "Ljava/lang/Boolean;")
+        assertEquals("$label: the reply send's start", replyShape, found.reply.parameterTypes.map(Any::toString).take(replyShape.size))
         assertTrue("$label: the reply send names a story", FixtureDex.loads(found.reply, "reel", byType))
         assertEquals("$label: the flush by count", listOf(USER_SESSION, found.flusher), found.viewer.parameterTypes.map(Any::toString))
 

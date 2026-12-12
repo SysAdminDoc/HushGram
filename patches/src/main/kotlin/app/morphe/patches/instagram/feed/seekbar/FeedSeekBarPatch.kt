@@ -15,6 +15,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.IMAGE_INFO
 import app.morphe.patches.instagram.download.PANDO_IMAGE_INFO
 import app.morphe.patches.instagram.download.pandoGetter
+import app.morphe.patches.instagram.download.reel.rewriteStub
 import app.morphe.patches.instagram.download.throughInterface
 import app.morphe.patches.instagram.feed.tabswipe.stopTabSwipingPatch
 import app.morphe.patches.instagram.feed.zoom.GESTURE_DETECTOR
@@ -23,6 +24,7 @@ import app.morphe.patches.instagram.feed.zoom.listenerOf
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
+import app.morphe.patches.instagram.misc.extension.heldGetter
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -42,6 +44,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import app.morphe.patches.instagram.misc.extension.modelMedia
 
 private const val PATCH = "Seek bar on feed videos"
 internal const val FEED_SEEK_BAR = "$EXTENSION_PACKAGE/feed/FeedSeekBar;"
@@ -63,7 +66,7 @@ private const val VIEW = "Landroid/view/View;"
 private const val MOTION_EVENT = "Landroid/view/MotionEvent;"
 private const val MAP = "Ljava/util/Map;"
 private const val INTEGER = "Ljava/lang/Integer;"
-internal const val FEED_MEDIA = "Lcom/instagram/feed/media/Media;"
+internal val BytecodePatchContext.FEED_MEDIA: String get() = modelMedia
 internal const val SPRITESHEET_INFO = "Lcom/instagram/api/schemas/SpritesheetInfo;"
 
 /** A post's picture sizes keep a reel's strip under these, read through the tree-backed class. */
@@ -338,16 +341,17 @@ internal fun BytecodePatchContext.findFeedSeek(): FeedSeekSites {
         .distinctBy(Any::toString)
     val pause = pauses.singleOrNull()
         ?: refuse("expected Instagram's feed scrubber to pause ${player.type} with one (String) call when a drag starts, found ${pauses.size}")
-    val playShape = listOf(player.type, STRING, "Z", "Z", "Z")
+    // 458 added a fourth flag, which the scrubber's own call sets (05dF.A06 on 386421780).
+    val playShapes = listOf(listOf(player.type, STRING, "Z", "Z", "Z"), listOf(player.type, STRING, "Z", "Z", "Z", "Z"))
     val plays = scrubbers.flatMap { it.drag("onStopTrackingTouch") }.filter { it.opcode in STATIC_CALLS }.mapNotNull { it.method() }
-        .filter { it.definingClass == player.type && it.parameterTypes.map(Any::toString) == playShape && it.returnType == "V" }
+        .filter { it.definingClass == player.type && it.parameterTypes.map(Any::toString) in playShapes && it.returnType == "V" }
         .distinctBy(Any::toString)
     val play = plays.singleOrNull()
         ?: refuse("expected Instagram's feed scrubber to play ${player.type} with one static call when a drag lets go, found ${plays.size}")
     player.methods.singleOrNull { it.name == pause.name && it.shape() == "($STRING)V" && AccessFlags.PUBLIC.isSet(it.accessFlags) }
         ?: refuse("${player.type}->${pause.name} isn't public")
     player.methods.singleOrNull {
-        it.name == play.name && it.parameterTypes.map(Any::toString) == playShape && AccessFlags.PUBLIC.isSet(it.accessFlags) &&
+        it.name == play.name && it.parameterTypes.map(Any::toString) == play.parameterTypes.map(Any::toString) && AccessFlags.PUBLIC.isSet(it.accessFlags) &&
             AccessFlags.STATIC.isSet(it.accessFlags)
     } ?: refuse("${player.type}->${play.name} isn't public")
 
@@ -413,7 +417,9 @@ internal fun BytecodePatchContext.findFeedSeekSheet(found: FeedSeekSites): SeekS
     val mediaClass = classDefByOrNull(FEED_MEDIA) ?: refuse("this build has no $FEED_MEDIA")
     mediaClass.requirePublic()
     val getters = mediaClass.methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.shape() == "()$SPRITESHEET_INFO" }
-    val getter = getters.singleOrNull() ?: refuse("expected $FEED_MEDIA to have one getter of its $SPRITESHEET_INFO, found ${getters.size}")
+    // 458 keeps it in Media's holder object as `thumbnails` (heldGetter writes the getter there).
+    val getter = getters.singleOrNull() ?: heldGetter(FEED_MEDIA, "thumbnails", SPRITESHEET_INFO).takeIf { getters.isEmpty() }
+        ?: refuse("expected $FEED_MEDIA to have one getter of its $SPRITESHEET_INFO, found ${getters.size}")
     if (!AccessFlags.PUBLIC.isSet(getter.accessFlags)) refuse("$FEED_MEDIA->${getter.name} isn't public")
 
     val builders = classesLoadingString(SPRITE_URLS).filter { AccessFlags.PUBLIC.isSet(it.accessFlags) }.flatMap { it.methods }.filter {
@@ -591,17 +597,35 @@ internal fun BytecodePatchContext.hookFeedSeek(found: FeedSeekSites) {
             return-object p0
         """,
     )
-    stub("play").addInstructions(
-        0,
-        """
-            check-cast p0, ${found.player}
-            const-string p1, "$SEEK_PLAY_REASON"
-            const/4 p2, 0x1
-            const/4 p3, 0x0
-            invoke-static { p0, p1, p2, p3, p3 }, ${found.play}
-            return-object p0
-        """,
-    )
+    // Instagram's own scrubber plays with true, false and false, and from 458 true for the fourth flag.
+    if (found.play.parameterTypes.size == 5) {
+        stub("play").addInstructions(
+            0,
+            """
+                check-cast p0, ${found.player}
+                const-string p1, "$SEEK_PLAY_REASON"
+                const/4 p2, 0x1
+                const/4 p3, 0x0
+                invoke-static { p0, p1, p2, p3, p3 }, ${found.play}
+                return-object p0
+            """,
+        )
+    } else {
+        rewriteStub(
+            reader, stub("play"), 6,
+            """
+                check-cast p0, ${found.player}
+                move-object v0, p0
+                const-string v1, "$SEEK_PLAY_REASON"
+                const/4 v2, 0x1
+                const/4 v3, 0x0
+                const/4 v4, 0x0
+                const/4 v5, 0x1
+                invoke-static/range { v0 .. v5 }, ${found.play}
+                return-object p0
+            """,
+        )
+    }
 
     mutableClassDefBy(found.player).methods
         .single { it.name == found.progress && it.shape() == "(IIZ)V" && !AccessFlags.STATIC.isSet(it.accessFlags) }

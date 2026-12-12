@@ -30,6 +30,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import app.morphe.patches.instagram.misc.extension.modelMedia
 
 private const val INTERESTED_PATCH = "Three-dot menu items"
 
@@ -59,7 +60,7 @@ internal const val INTERESTED_KEY = "interested"
 internal const val INTERESTED = "$OPTION->INTERESTED:$OPTION"
 internal const val NOT_INTERESTED = "$OPTION->NOT_INTERESTED:$OPTION"
 private const val POST_VIEW = "Landroid/view/View;"
-private const val POST_MEDIA = "Lcom/instagram/feed/media/Media;"
+private val BytecodePatchContext.POST_MEDIA: String get() = modelMedia
 
 private fun Method.text() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 

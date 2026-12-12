@@ -47,7 +47,7 @@ class KeepHdrOnVideoUploadsHookTest {
         assertTrue("$HDR_VIDEOS_HLG is not in the extension: $declared", HDR_VIDEOS_HLG in declared)
     }
 
-    /** On each declared build the hook goes in, on 457 arm64's search `0KCB.A00` after its `const/16 v21 #0x0`, reading p4 (v26). */
+    /** On each declared build the hook goes in, on 458 arm64's search `0MES.A00` after its `const/16 v21 #0x0`, reading p4 (v26). */
     @Test
     fun eachDeclaredBuildHooksTheSearch() {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
@@ -55,9 +55,9 @@ class KeepHdrOnVideoUploadsHookTest {
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
                 val site = hooks(bundle, bundle.name)
-                if (version == "457.0.0.55.73") {
-                    assertEquals("${bundle.name}: the search", "LX/0KCB;->A00", "${site.search.type}->${site.search.name}")
-                    assertEquals("${bundle.name}: its parameters", listOf("LX/0KEg;", "I", "I", "Z", "Z", "Z"), site.search.parameters)
+                if (version == "458.0.0.58.163") {
+                    assertEquals("${bundle.name}: the search", "LX/0MES;->A00", "${site.search.type}->${site.search.name}")
+                    assertEquals("${bundle.name}: its parameters", listOf("LX/0MHO;", "I", "I", "Z", "Z", "Z"), site.search.parameters)
                     assertEquals("${bundle.name}: after the SDR mark, the mark, whether HLG is asked for", listOf(97, 21, 26), listOf(site.markedAt, site.flag, site.wanted))
                 }
                 checked += version
@@ -66,15 +66,11 @@ class KeepHdrOnVideoUploadsHookTest {
         assertEquals("a declared build has no fixture", versions, checked)
     }
 
-    /** The other builds hook the same way; 457's x86_64 build names the search `0KEq.A00`. */
+    /** The other builds hook the same way (457's x86_64 build named the search `0KEq.A00`). */
     @Test
     fun eachOtherBuildHooksItToo() {
         for (base in Fixtures.otherBuilds()) {
-            val site = hooks(base, base.parentFile.name)
-            if (base.parentFile.name == "instagram-457.0.0.55.73-386314286") {
-                assertEquals("${base.parentFile.name}: the search", "LX/0KEq;->A00", "${site.search.type}->${site.search.name}")
-                assertEquals("${base.parentFile.name}: after the SDR mark, the mark, whether HLG is asked for", listOf(97, 21, 26), listOf(site.markedAt, site.flag, site.wanted))
-            }
+            hooks(base, base.parentFile.name)
         }
     }
 

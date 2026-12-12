@@ -37,6 +37,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 
 /** The reply bar under a reel swiped to from a chat asks the extension for that reel's own message (#488). */
 class SwipedReelRepliesTest {

@@ -11,7 +11,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
-import app.morphe.patches.instagram.download.MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.feed.likes.LIKES_HIDDEN_FIELD
 import app.morphe.patches.instagram.misc.extension.PatchLogCapture
 import app.morphe.patches.instagram.reels.lowviews.IG_PLAY_COUNT_FIELD
@@ -231,10 +231,11 @@ class ReelViewCountHookTest {
     fun eachOtherBuildShowsTheViewCount() {
         val builds = Fixtures.otherBuilds()
         for (apk in builds) showsTheViewCount(apk, apk.parentFile.name)
-        assertTrue("no other build was read", builds.isNotEmpty())
+        assertEquals("other builds of ${Fixtures.VERSION}", Fixtures.OTHER_BUILDS, builds.size)
     }
 
     private fun showsTheViewCount(bundle: File, label: String) {
+        val MEDIA = FixtureDex.models(bundle).media
         val sliced = FixtureDex.classesLoading(bundle, UFI_COUNT)
         val slicedTypes = sliced.associateBy { it.type }
         // The comment count's builder, as the contracts find it: the one instance method taking the

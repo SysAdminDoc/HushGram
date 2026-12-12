@@ -9,7 +9,7 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.instagram.FixtureDex
-import app.morphe.patches.instagram.download.USER
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 import app.morphe.patches.instagram.profile.friendship.RELATIONSHIP
 import app.morphe.patches.instagram.reels.lowviews.FOLLOWING_FIELD
 import app.morphe.patches.instagram.reels.lowviews.PANDO_RELATIONSHIP
@@ -63,6 +63,7 @@ class HomeFollowingHookTest {
             Fixtures.otherBuilds()
         assertEquals("the declared build and the others", Fixtures.BUILDS, bundles.size)
         for (bundle in bundles) {
+            val USER = FixtureDex.models(bundle).user
             val where = "${bundle.parentFile.name}/${bundle.name}"
             val context = PatchContexts.of(
                 FixtureDex.classes(bundle, setOf(USER, RELATIONSHIP, PANDO_RELATIONSHIP)).values.toList() +

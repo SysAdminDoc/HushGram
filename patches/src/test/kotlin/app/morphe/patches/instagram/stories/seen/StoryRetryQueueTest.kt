@@ -693,8 +693,8 @@ class StoryRetryQueueTest {
     }
 
     private fun proofInputs(): List<List<ClassDef>> {
-        val declared = Fixtures.files { it.name == "instagram-457.0.0.55.73-386314341.apks" }
-        assertTrue("the authoritative declared 457 build (386314341) is required", declared.isNotEmpty())
+        val declared = Fixtures.files { it.name == "instagram-458.0.0.58.163-386421780.apks" }
+        assertTrue("the authoritative declared 458 build (386421780) is required", declared.isNotEmpty())
         return declared.map { fixtures.keptFixtureClasses(it) } + listOf(fixtures.standIns(), fixtures.standIns(splitQueue = true))
     }
 

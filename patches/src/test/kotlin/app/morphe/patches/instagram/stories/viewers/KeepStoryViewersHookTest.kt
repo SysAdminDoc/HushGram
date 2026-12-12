@@ -10,8 +10,8 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
-import app.morphe.patches.instagram.download.MEDIA
-import app.morphe.patches.instagram.download.USER
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 import app.morphe.patches.instagram.download.mediaIdGetter
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -119,6 +119,8 @@ class KeepStoryViewersHookTest {
     }
 
     private fun builds(bundle: File, label: String) {
+        val MEDIA = FixtureDex.models(bundle).media
+        val USER = FixtureDex.models(bundle).user
         val sliced = listOf(VIEWER_LIST_REQUEST, VIEWERS_FETCHED, VIEWERS_TOTAL, STORY_VIEWER_MODEL)
             .flatMap { FixtureDex.classesLoading(bundle, it) }.distinctBy { it.type }
         val have = sliced.mapTo(HashSet()) { it.type }

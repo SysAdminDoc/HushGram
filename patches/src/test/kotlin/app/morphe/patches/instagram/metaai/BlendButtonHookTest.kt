@@ -65,7 +65,7 @@ class BlendButtonHookTest {
 
     @Test
     fun aBuildWithoutTheAnswerClassFailsThePatch() {
-        val bundle = Fixtures.otherBuilds().first()
+        val bundle = Fixtures.oneBuild()
         val context = PatchContexts.of(shaped(bundle))
         val refusal = assertThrows(PatchException::class.java) { context.findBlendVisibilityCheck() }
         assertTrue(refusal.message.orEmpty(), refusal.message.orEmpty().contains("is missing"))
@@ -73,7 +73,7 @@ class BlendButtonHookTest {
 
     @Test
     fun twoChecksFailThePatch() {
-        val bundle = Fixtures.otherBuilds().first()
+        val bundle = Fixtures.oneBuild()
         val holders = shaped(bundle)
         val check = holders.single { holder -> holder.methods.any { it.isBlendVisibilityCheck() } }
         val copy = ImmutableClassDef(

@@ -72,15 +72,12 @@ public final class Runner extends Instrumentation {
     // extension first in the write request's six-argument constructor.
     private static final String PRESENCE_MODEL = "com.facebook.presence.model.upi.";
     private static final String[] PRESENCE_STATUSES = {"ACTIVE", "IDLE", "OFFLINE", "DISABLED"};
-    // Each 457.0.0.55.73 build's view-once receipt names, found from the handler's endpoint and
+    // Each 458.0.0.58.163 build's view-once receipt names, found from the handler's endpoint and
     // raven_media strings: the build, the visual and voice handlers, their shared method, the
     // visual and voice mutations, the mutation base, its analytics extras and the completion
-    // interface. A set is used only once Instagram's own code agrees with it. 386314297 carries
-    // 386314341's names.
+    // interface. A set is used only once Instagram's own code agrees with it.
     private static final String[][] VISUAL_NAMES = {
-            {"386314341", "X.05tf", "X.05ti", "HCv", "X.0ISZ", "X.0ISU", "X.0ArI", "X.02sx", "X.0XoP"},
-            {"386314340", "X.05uf", "X.05ui", "HDM", "X.0JGy", "X.0JGr", "X.0BJC", "X.02ty", "X.0npc"},
-            {"386314286", "X.05tf", "X.05ti", "HD6", "X.0IXq", "X.0IXZ", "X.0AtI", "X.02sx", "X.0Znj"},
+            {"386421780", "X.05fz", "X.05gc", "HB7", "X.0HPw", "X.0HPv", "X.03G1", "X.05nO", "X.0Tyk"},
     };
     private static final String VISUAL_MUTATION = "send_visual_item_seen_marker";
     private static final String VOICE_MUTATION = "send_voice_item_seen_marker";

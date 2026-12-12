@@ -4,7 +4,7 @@ Bug reports, fixes for a new Instagram build, new patches and pull requests are 
 
 If you open an issue, include:
 
-- the Instagram version and build number you patched (APKMirror shows both, for example 457.0.0.55.73, build 386314341)
+- the Instagram version and build number you patched (APKMirror shows both, for example 458.0.0.58.163, build 386421780)
 - the Morphe Manager version and the HushGram version
 - the patches you selected
 - what you expected and what happened, with steps to get there

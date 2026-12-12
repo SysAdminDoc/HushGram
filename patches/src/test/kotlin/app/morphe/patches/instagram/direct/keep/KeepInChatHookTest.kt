@@ -25,6 +25,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
@@ -231,29 +232,40 @@ class KeepInChatHookTest {
         run {
             for (bundle in bundles) {
                 // 452 asks a string pool for is_sent_by_viewer, so the pool and the classes asking it come too.
-                val kept = (FixtureDex.classesHolding(bundle, "url_expire_at_secs") + FixtureDex.classesLoading(bundle, "is_sent_by_viewer") +
-                    FixtureDex.classesLoading(bundle, MEDIA_ITEM_KEY) + FixtureDex.classes(bundle, setOf(USER_SESSION)).values).toMutableList()
+                // 458 pools one of the media parser's keys, so the pools the kept classes ask come too.
+                val kept = FixtureDex.withStringPools(bundle, (FixtureDex.classesHolding(bundle, "url_expire_at_secs") +
+                    FixtureDex.classesLoading(bundle, "seen_user_ids") + FixtureDex.classesLoading(bundle, "is_sent_by_viewer") +
+                    FixtureDex.classesLoading(bundle, MEDIA_ITEM_KEY) + FixtureDex.classes(bundle, setOf(USER_SESSION)).values)
+                    .distinctBy { it.type }).toMutableList()
                 fun holds(m: Method, key: String) =
                     m.implementation?.instructions?.any { i -> (i as? ReferenceInstruction)?.reference.let { r -> r is StringReference && r.string == key } } == true
                 fun builtBy(parser: (Method) -> Boolean): String? = kept.flatMap { it.methods }.filter(parser)
                     .flatMap { it.implementation?.instructions?.toList().orEmpty() }
                     .firstOrNull { it.opcode == Opcode.NEW_INSTANCE }
                     ?.let { ((it as ReferenceInstruction).reference as TypeReference).type }
+                // From 458 the builder hands is_sent_by_viewer to a static (reader, message, key) call.
+                fun handsKeys(m: Method) = m.implementation?.instructions?.any { i ->
+                    i.opcode == Opcode.INVOKE_STATIC && ((i as ReferenceInstruction).reference as MethodReference).let { r ->
+                        r.returnType == "V" && r.parameterTypes.size == 3 && r.parameterTypes[2].toString() == "Ljava/lang/String;"
+                    }
+                } == true
+                fun isBuilder(m: Method) = m.name == "unsafeParseFromJson" &&
+                    (holds(m, "is_sent_by_viewer") || (holds(m, MEDIA_ITEM_KEY) && holds(m, "raven_media") && handsKeys(m)))
                 // The message class and its superclasses: the sent flag and the sender live in one of them.
                 // And the media class and its superclasses, which must keep Object's equals and hashCode.
                 // On 452 the message is the first parameter of the static call reading each of its keys.
-                val message = builtBy { m -> m.name == "unsafeParseFromJson" && holds(m, "is_sent_by_viewer") }
+                val message = builtBy(::isBuilder)
                     ?: kept.flatMap { it.methods }.firstOrNull { m ->
                         AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == "V" && m.parameterTypes.size == 3 &&
                             holds(m, MEDIA_ITEM_KEY) && holds(m, "raven_media")
                     }?.parameterTypes?.first()?.toString()
                 assertTrue("${bundle.name}: the message class", message != null)
                 val media = builtBy { m ->
-                    m.returnType == "Ljava/lang/Object;" && m.parameterTypes.size == 1 && VISUAL_MEDIA_KEYS.all { holds(m, it) }
+                    m.returnType == "Ljava/lang/Object;" && m.parameterTypes.size == 1 && holds(m, "seen_user_ids") && holds(m, "view_mode")
                 }
                 assertTrue("${bundle.name}: the media class", media != null)
                 // 453's parser leaves the account in its reader, so the reader it casts to and its superclasses come too.
-                val reader = kept.flatMap { it.methods }.firstOrNull { m -> m.name == "unsafeParseFromJson" && holds(m, "is_sent_by_viewer") }
+                val reader = kept.flatMap { it.methods }.firstOrNull(::isBuilder)
                     ?.implementation?.instructions?.firstOrNull { it.opcode == Opcode.CHECK_CAST }
                     ?.let { ((it as ReferenceInstruction).reference as TypeReference).type }
                 for (built in listOf(message, media, reader)) {
@@ -280,7 +292,7 @@ class KeepInChatHookTest {
                 assertMessageHooked(bundle.name, context, sent.parse.definingClass, sent)
                 assertStubs(bundle.name, context, sent)
                 assertSaved(bundle.name, context, parse.definingClass)
-                assertPictureStubs(bundle.name, context, picture, quote)
+                assertPictureStubs(bundle.name, context, picture, quote, FixtureDex.models(bundle).media)
                 assertQuoteHooked(bundle.name, quote)
                 assertEquals("${bundle.name}: the sender field", "Ljava/lang/String;", sent.sender.type)
                 assertEquals("${bundle.name}: the account field", USER_SESSION, sent.session.type)
@@ -339,14 +351,17 @@ class KeepInChatHookTest {
     }
 
     /** linkExpired calls the media's link check, picture reads its picture, quotedMedia reads the quote's two media. */
-    private fun assertPictureStubs(what: String, context: BytecodePatchContext, picture: KeptPicture, quote: QuoteReader) {
+    private fun assertPictureStubs(
+        what: String, context: BytecodePatchContext, picture: KeptPicture, quote: QuoteReader,
+        media: String = "Lcom/instagram/feed/media/Media;",
+    ) {
         val extension = context.mutableClassDefBy(KEEP_IN_CHAT)
         fun body(name: String) = extension.methods.single { it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) }.instructions()
         fun refers(name: String, opcode: Opcode, to: String) = body(name).any { it.opcode == opcode && (it as ReferenceInstruction).reference.toString() == to }
         assertTrue("$what: linkExpired", refers("linkExpired", Opcode.INVOKE_VIRTUAL, "${picture.expired}"))
         assertTrue("$what: linkExpired's cast", refers("linkExpired", Opcode.CHECK_CAST, picture.mediaClass))
         assertTrue("$what: picture", refers("picture", Opcode.IGET_OBJECT, "${picture.picture}"))
-        assertEquals("$what: the picture's type", "Lcom/instagram/feed/media/Media;", picture.picture.type)
+        assertEquals("$what: the picture's type", media, picture.picture.type)
         assertEquals("$what: the quote's media", 2, quote.media.distinct().size)
         for (media in quote.media) assertTrue("$what: quotedMedia reads $media", refers("quotedMedia", Opcode.IGET_OBJECT, "$media"))
         assertTrue("$what: quotedMedia's cast", refers("quotedMedia", Opcode.CHECK_CAST, quote.quoteClass))

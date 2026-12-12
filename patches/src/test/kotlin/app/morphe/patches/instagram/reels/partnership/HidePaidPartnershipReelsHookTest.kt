@@ -12,7 +12,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
-import app.morphe.patches.instagram.download.MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.reels.ailabel.AI_PAGE_FILTER
 import app.morphe.patches.instagram.reels.captionwords.CAPTION_PAGE_FILTER
 import app.morphe.patches.instagram.reels.suggested.TO_CLIPS_ITEM
@@ -280,6 +280,7 @@ class HidePaidPartnershipReelsHookTest {
             Fixtures.otherBuilds()
         var checked = 0
         for (bundle in bundles) {
+            val MEDIA = FixtureDex.models(bundle).media
             val converterClasses = FixtureDex.classesHolding(bundle, TO_CLIPS_ITEM)
             val converterMethod = converterClasses.flatMap { it.methods }.single { method -> method.code().any { it.string() == TO_CLIPS_ITEM } }
             val itemType = converterMethod.returnType

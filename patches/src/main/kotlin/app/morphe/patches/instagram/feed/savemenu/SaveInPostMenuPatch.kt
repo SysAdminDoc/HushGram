@@ -216,7 +216,7 @@ internal class FeedSaveRowHooks(
         savedOf.addInstructions(
             0,
             """
-                check-cast p0, $MEDIA
+                check-cast p0, ${check.lookup.parameterTypes[0]}
                 invoke-static { p0 }, ${check.lookup}
                 move-result-object p0
                 invoke-static { p0 }, ${check.test}

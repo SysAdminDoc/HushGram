@@ -9,8 +9,8 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.instagram.FixtureDex
-import app.morphe.patches.instagram.download.MEDIA
-import app.morphe.patches.instagram.download.USER
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 import app.morphe.patches.instagram.feed.commentgifs.DROPS_COMMENT
 import app.morphe.patches.instagram.feed.commentgifs.HIDING
 import app.morphe.patches.instagram.feed.commentgifs.ROW_MISSING_INFO
@@ -56,6 +56,7 @@ class CaptionWordCommentsTest {
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } + Fixtures.otherBuilds()
         assertEquals("every ${Fixtures.VERSION} build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
         for (bundle in bundles) {
+            val USER = FixtureDex.models(bundle).user
             val classes = slice(bundle)
             for (wordsFirst in listOf(true, false)) {
                 val name = "${bundle.name}, ${if (wordsFirst) "words" else "GIFs"} first"
@@ -100,6 +101,7 @@ class CaptionWordCommentsTest {
      * Media and the one-call helpers the tree's getters go through.
      */
     private fun slice(bundle: File): List<ClassDef> {
+        val MEDIA = FixtureDex.models(bundle).media
         val pool = linkedMapOf<String, ClassDef>()
         FixtureDex.classesLoading(bundle, ROW_MISSING_INFO).forEach { pool[it.type] = it }
         val parameters = pool.values.flatMap { it.methods }.flatMap { it.parameterTypes }.map(Any::toString).filter { it.startsWith("L") }.toSet()

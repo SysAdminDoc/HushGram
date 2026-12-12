@@ -15,6 +15,7 @@ import app.morphe.patches.instagram.download.throughInterface
 import app.morphe.patches.instagram.feed.likes.LIKE_COUNT_FIELD
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.enableStatus
+import app.morphe.patches.instagram.misc.extension.heldGetter
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
@@ -151,7 +152,8 @@ internal fun BytecodePatchContext.findLowViewReels(): LowViewReads {
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType == RELATIONSHIP &&
             it.holdsString(FRIENDSHIP_STATUS_KEY)
     }
-    val friendship = friendships.singleOrNull()
+    // 458 keeps it in the user's holder object (heldGetter writes the getter there).
+    val friendship = friendships.singleOrNull() ?: heldGetter(USER, FRIENDSHIP_STATUS_KEY, RELATIONSHIP).takeIf { friendships.isEmpty() }
         ?: refuse("expected one getter in $USER answering a $RELATIONSHIP and loading $FRIENDSHIP_STATUS_KEY, found ${friendships.size}")
     val following = throughInterface(PATCH, RELATIONSHIP, PANDO_RELATIONSHIP, FOLLOWING_FIELD, BOOLEAN)
         .substringAfter("->").substringBefore("()")
@@ -195,7 +197,7 @@ internal fun BytecodePatchContext.findLowViewReels(): LowViewReads {
 }
 
 /** A stub's body that hands its argument, a Media, to its getter [name] answering [returns], and answers what it reads. */
-private fun getterBody(name: String, returns: String = INTEGER) = """
+private fun BytecodePatchContext.getterBody(name: String, returns: String = INTEGER) = """
     check-cast p0, $MEDIA
     invoke-virtual { p0 }, $MEDIA->$name()$returns
     move-result-object p0

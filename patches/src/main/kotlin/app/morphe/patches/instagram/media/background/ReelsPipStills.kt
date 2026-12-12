@@ -38,6 +38,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import app.morphe.patches.instagram.misc.extension.modelMedia
 
 /** The extension class letting photo and carousel reels into the reels window (#873). */
 internal const val REELS_PIP_STILLS = "$EXTENSION_PACKAGE/media/ReelsPipStills;"
@@ -267,7 +268,7 @@ internal val PIP_NEXT_HASH = "instagram.features.clips.pip.ACTION_NEXT".hashCode
 internal val PIP_PREVIOUS_HASH = "instagram.features.clips.pip.ACTION_PREVIOUS".hashCode()
 
 private const val SIMPLE_VIDEO_LAYOUT = "Lcom/instagram/ui/simplevideolayout/SimpleVideoLayout;"
-private const val FEED_MEDIA = "Lcom/instagram/feed/media/Media;"
+private val BytecodePatchContext.FEED_MEDIA: String get() = modelMedia
 private const val STILLS_OBJECT = "Ljava/lang/Object;"
 
 /**

@@ -19,7 +19,7 @@ import app.morphe.patches.instagram.direct.keep.MEDIA_ITEM_KEY
 import app.morphe.patches.instagram.direct.keep.SENT_BY_VIEWER
 import app.morphe.patches.instagram.direct.keep.VIEW_MODE
 import app.morphe.patches.instagram.direct.keep.VISUAL_MEDIA_KEY
-import app.morphe.patches.instagram.download.MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -95,9 +95,11 @@ class SaveDmMediaHookTest {
         var checked = 0
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
+                val MEDIA = FixtureDex.models(bundle).media
                 val holding = (
                     listOf(MESSAGE_MENU, SAVE_ACTION, "url_expire_at_secs").flatMap { FixtureDex.classesHolding(bundle, it) } +
-                        FixtureDex.classesLoading(bundle, MEDIA_ITEM_KEY)
+                        FixtureDex.classesLoading(bundle, MEDIA_ITEM_KEY) + FixtureDex.classesLoading(bundle, "seen_user_ids") +
+                        FixtureDex.classesLoading(bundle, "is_sent_by_viewer")
                     ).distinctBy { it.type }
                 val actions = holding.flatMap { it.methods }
                     .filter { m -> m.instructions().any { (it.reference() as? StringReference)?.string == MESSAGE_MENU } }

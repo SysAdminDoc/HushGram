@@ -20,6 +20,7 @@ import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.extension.requireThisIntact
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.instagram.reels.tapvolume.reelsAudioToggle
+import app.morphe.patches.instagram.reels.tapvolume.soundFlipAt
 import app.morphe.patches.instagram.stories.autoadvance.STORY_VIEWER
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.readOnly
@@ -27,12 +28,8 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
-import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 
@@ -218,28 +215,8 @@ internal fun BytecodePatchContext.findAudioState(): Triple<MethodReference, Meth
     val code = toggle.code()
     val found = mutableListOf<Triple<MethodReference, MethodReference, MethodReference>>()
     for (at in code.indices) {
-        val factory = code[at].methodReference() ?: continue
-        if (code[at].opcode != Opcode.INVOKE_STATIC || factory.parameterTypes.map(Any::toString) != listOf(USER_SESSION)) continue
-        val stateType = factory.returnType
-        val state = code.getOrNull(at + 1) as? OneRegisterInstruction
-        val asks = code.getOrNull(at + 2)?.methodReference()
-        val answer = code.getOrNull(at + 3) as? OneRegisterInstruction
-        val flip = code.getOrNull(at + 4)
-        val sets = code.getOrNull(at + 5)?.methodReference()
-        val setsCall = code.getOrNull(at + 5) as? FiveRegisterInstruction
-        if (code[at + 1].opcode != Opcode.MOVE_RESULT_OBJECT || code.getOrNull(at + 2)?.opcode != Opcode.INVOKE_VIRTUAL ||
-            asks?.definingClass != stateType || asks.returnType != "Z" || asks.parameterTypes.isNotEmpty() ||
-            answer == null || code[at + 3].opcode != Opcode.MOVE_RESULT ||
-            flip?.opcode != Opcode.XOR_INT_LIT8 || (flip as NarrowLiteralInstruction).narrowLiteral != 1 ||
-            (flip as TwoRegisterInstruction).registerB != answer.registerA ||
-            code.getOrNull(at + 5)?.opcode != Opcode.INVOKE_VIRTUAL || sets?.definingClass != stateType || sets.returnType != "V" ||
-            sets.parameterTypes.map(Any::toString).let { it != listOf("Z") && it != listOf("Z", "Z") } ||
-            setsCall == null || setsCall.registerCount !in 2..3 || state == null || setsCall.registerC != state.registerA ||
-            setsCall.registerD != (flip as TwoRegisterInstruction).registerA
-        ) {
-            continue
-        }
-        found += Triple(factory, asks, sets)
+        val flip = soundFlipAt(code, at) ?: continue
+        found += Triple(flip.factory, flip.ask, flip.set)
     }
     return found.distinctBy { "${it.first}${it.second}${it.third}" }.singleOrNull()
         ?: refuse("expected the audio toggle to flip the account's audio state once, found ${found.size}")
