@@ -11,12 +11,13 @@ import java.util.Properties;
 
 /** Runs from the JDK before either launcher loads any wrapper JAR code. */
 public final class VerifyGradleWrapper {
-    // Independently reviewed at https://gradle.org/release-checksums/ on 2026-10-23, matching the
-    // .sha256 files on services.gradle.org; 9.8.2 keeps 9.8.1's wrapper JAR. 9.8.1 fixed
-    // GHSA-xwqc-3h47-hg64, GHSA-mvvg-497x-hmj8 and GHSA-j5m7-59rp-24f5 (all HIGH, 9.0.0 to 9.8.0).
-    private static final String VERSION = "9.8.2";
-    private static final String JAR_SHA256 = "3b8a25775a69158b5ad2b1d17a80a88dc7b40a352a73eb27d06c612a7ce68e98";
-    private static final String ZIP_SHA256 = "21bd5da2de49b642904077f38c0efdc7778e92b3ed0889392dca61b97e389607";
+    // Independently reviewed on 2026-12-12 against the .sha256 files on services.gradle.org for
+    // 9.9.4 (its wrapper JAR is 9.9.3's). 9.9.1 fixed the critical GHSA-3cfg-jpcr-gfp3 (9.0.0 to 9.9.0), and 9.9.2 fixed
+    // GHSA-7f7r-77ff-fr6f, GHSA-35pj-rg5r-8rpv, GHSA-99wf-vhq9-wm2x and GHSA-4mf6-7pm2-6wm8 (all
+    // HIGH, 9.0.0 to 9.9.1).
+    private static final String VERSION = "9.9.4";
+    private static final String JAR_SHA256 = "621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8";
+    private static final String ZIP_SHA256 = "b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b";
 
     public static void main(String[] args) {
         try {

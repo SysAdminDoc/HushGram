@@ -121,7 +121,10 @@ fun pinBundleTimestamp(bundle: File, epochSeconds: Long, buildIdentity: String) 
         for (name in names) {
             val bytes = contents.getValue(name)
             val entry = ZipEntry(name)
-            entry.time = times.getValue(name)
+            // Every entry takes the manifest's time. Gradle writes the jar's entries at one fixed
+            // time, but the patches plugin (2.2.0 and later) adds META-INF/morphe/patch-classes to
+            // the finished jar stamped with the clock, which would keep the build time in the bundle.
+            entry.time = times.getValue(manifestName)
             entry.method = methods.getValue(name)
             if (entry.method == ZipEntry.STORED) {
                 entry.size = bytes.size.toLong()
@@ -533,8 +536,10 @@ abstract class WriteReleaseSbom : DefaultTask() {
 
         // Written by the plugin itself: the manifest by the jar task, which leaves every library's
         // own out, and classes.dex by buildAndroid. Every library jar has a manifest too, so a
-        // library would otherwise count as carried on the strength of a file that isn't its.
-        val generated = setOf("META-INF/MANIFEST.MF", "classes.dex")
+        // library would otherwise count as carried on the strength of a file that isn't its. The
+        // plugin (2.2.0 and later) also writes META-INF/morphe/patch-classes, the index of patch
+        // classes the patcher loads.
+        val generated = setOf("META-INF/MANIFEST.MF", "classes.dex", "META-INF/morphe/patch-classes")
         val own = ownOutput.files.filter { it.isDirectory }.flatMap { root ->
             root.walkTopDown().filter { it.isFile }.map { it.relativeTo(root).invariantSeparatorsPath }.toList()
         }.toSet()
