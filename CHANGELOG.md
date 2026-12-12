@@ -148,6 +148,7 @@ Every HushGram release, newest first.
 * `Stop the analytics upload alarm` under Battery is now called `Skip the upload wake-up`, and its help says what it really does. It skips the alarm that wakes your phone five minutes later to send usage events. Instagram still sends the same events the next time you use the app.
 * **Tooling:** The release checks no longer run the README patch name test, the mirror link test or the release notes parser copy. They checked docs and tooling, not the patches.
 * **Tooling:** The build runs on Gradle 9.9.4 and the Morphe patches plugin 2.3.0 (now `software.morphe.patches` from the Gradle Plugin Portal), with Guava 33.8.0, Bouncy Castle 1.87, Netty 4.1.141 and Commons Lang 3.22.0. Gradle 9.8.2 was inside GHSA-3cfg-jpcr-gfp3 and four high advisories fixed in 9.9.2.
+* **Tooling:** Morphe Desktop 2.7.0 has its reviewed advisory exceptions. Its Bouncy Castle files are the same ones 2.6.3 carried, so that review moved over to the new JAR.
 * `See-through top bar` now also blurs softly under the top bars of the Messages inbox, Explore and profiles, the way Activity does. Asked for in #1070.
 * Online history rows show the profile picture profile history kept for each account, so the list is easier to scan. Asked for in discussion #966.
 * `Hide AI labels under names` also takes the Translate with AI offer off captions on reels and feed posts. Asked for in #787.
