@@ -1552,10 +1552,11 @@ once-call Lapp/hushgram/extension/instagram/feed/HiddenAccounts;->homeSession(Lj
 start-call Lapp/hushgram/extension/instagram/feed/HiddenAccounts;->homeSession(Ljava/lang/Object;)V in instance (L*;)V holding MainFeedCacheDataSource.start feed_schedule_initial_cache_load
 once-call Lapp/hushgram/extension/instagram/feed/HiddenAccounts;->homeSession(Ljava/lang/Object;)V in instance (L*;)V holding MainFeedCacheDataSource.start feed_schedule_initial_cache_load
 # Keep hidden accounts in Favorites (#601) reads which feed each request for a page of Home is for. Every feed/timeline
-# request, For you, Following and Favorites alike, is built in one static method holding both strings below, which puts
-# the paging source in a map and then copies that map into the request; the map goes to homeRequest right before the
-# copy, branches onto it included. Left out, Favorites leaves hidden accounts' posts out like the other feeds.
-once-call Lapp/hushgram/extension/instagram/feed/HiddenAccounts;->homeRequest(Ljava/util/Map;)V in static (Landroid/content/Context;LX/*;LX/*;Lcom/instagram/common/session/UserSession;LX/*;LX/*;)V pooled holding pagination_source is_feed_eager_refresh
+# request, For you, Following and Favorites alike, is built in one static method holding both strings below. Up to 457
+# it put the paging source in a map and copied that map into the request; 458 gathers no map and adds pagination_source
+# from a helper's String, so that String goes to homeRequestSource right before the add. Left out, Favorites leaves
+# hidden accounts' posts out like the other feeds.
+once-call Lapp/hushgram/extension/instagram/feed/HiddenAccounts;->homeRequestSource(Ljava/lang/Object;)V in static (Landroid/content/Context;LX/*;LX/*;Lcom/instagram/common/session/UserSession;LX/*;LX/*;)V pooled holding pagination_source is_feed_eager_refresh
 # On 454 Favorites' paging source rides in the request config's extra parameters instead, which the same builder reads
 # later; they go to homeRequestExtras right after that read.
 once-call Lapp/hushgram/extension/instagram/feed/HiddenAccounts;->homeRequestExtras(Ljava/util/Map;)V in static (Landroid/content/Context;LX/*;LX/*;Lcom/instagram/common/session/UserSession;LX/*;LX/*;)V pooled holding pagination_source is_feed_eager_refresh
@@ -1740,12 +1741,12 @@ once-call Lapp/hushgram/extension/instagram/stories/StoryHeaderLines;->hide(Ljav
 start-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->restyleByline(Ljava/lang/Object;)Z in instance (Lcom/instagram/common/session/UserSession;Ljava/lang/String;)Z pooled holding EDITS_ Ljava/lang/String;->equals(Ljava/lang/Object;)Z
 once-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->restyleByline(Ljava/lang/Object;)Z in instance (Lcom/instagram/common/session/UserSession;Ljava/lang/String;)Z pooled holding EDITS_ Ljava/lang/String;->equals(Ljava/lang/Object;)Z
 # It asks MetaAi.restylePill() first in the static check a reel's pill row puts the restyle credit
-# pill in by (01Zx.A0D on 386314341, taking the media and the session), which looks for the restyle
+# pill in by (03At.A0O on 386421780, taking the session and then the media), which looks for the restyle
 # tool among the tools the reel was made with and then reads server flag 0x810ab400063d2c. A yes
 # answers false, so the row picks as it would for a reel made without it. Left out, the pill stays;
 # twice or elsewhere, it isn't the guard the patch wrote.
-start-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->restylePill()Z in static (LX/*;Lcom/instagram/common/session/UserSession;)Z holding const:0x810ab400063d2c
-once-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->restylePill()Z in static (LX/*;Lcom/instagram/common/session/UserSession;)Z holding const:0x810ab400063d2c
+start-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->restylePill()Z in static (Lcom/instagram/common/session/UserSession;LX/*;)Z holding const:0x810ab400063d2c
+once-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->restylePill()Z in static (Lcom/instagram/common/session/UserSession;LX/*;)Z holding const:0x810ab400063d2c
 # Hide the Muse button on your profile asks MetaAi.museButton() just inside the Muse item's branch
 # of the static method ProfileActionBar fills its top bar with (09O4.A03 on 385611438), and a yes
 # goes back to the head of its walk of the items. Its only strings are ", " and an empty one,
@@ -2346,13 +2347,14 @@ once-call Lapp/hushgram/extension/instagram/feed/FeedSaveRow;->allow(Ljava/util/
 # test picks Interested or Not interested: the reduced three-dot list (0Ckr.A06 on 457, the one
 # static list of that shape reading both) and the sheet a press on a reel opens (0Ckr.A0B, the one
 # static method taking the press's PointF reading both). The post menu's opener hands the menu flags
-# maker's Interested flag to postOffered right before the maker (01Cy.FLn on 457, the one method
-# taking a View and a Media that names SimplifiedMediaOverflowBottomSheet). Left out, a followed
-# account's reel and the posts Instagram leaves it out of offer no Interested; twice or elsewhere,
-# it isn't the hook the patch wrote.
+# maker's Interested flag to postOffered right before the maker (02Rb.FGe on 386421780, taking a View
+# and a Media; the half naming SimplifiedMediaOverflowBottomSheet moved into the static 03z9.A05 it
+# calls, so the rule finds the opener by that call and the itas-android string it still holds).
+# Left out, a followed account's reel and the posts Instagram leaves it out of offer no Interested;
+# twice or elsewhere, it isn't the hook the patch wrote.
 once-call Lapp/hushgram/extension/instagram/feed/InterestedEverywhere;->reelFollowing(I)Z in static (LX/*;LX/*;LX/*;)Ljava/util/ArrayList; holding Lcom/instagram/feed/media/mediaoption/MediaOption$Option;->INTERESTED:Lcom/instagram/feed/media/mediaoption/MediaOption$Option; Lcom/instagram/feed/media/mediaoption/MediaOption$Option;->NOT_INTERESTED:Lcom/instagram/feed/media/mediaoption/MediaOption$Option;
 once-call Lapp/hushgram/extension/instagram/feed/InterestedEverywhere;->reelFollowing(I)Z in static (Landroid/graphics/PointF;*)V holding Lcom/instagram/feed/media/mediaoption/MediaOption$Option;->INTERESTED:Lcom/instagram/feed/media/mediaoption/MediaOption$Option; Lcom/instagram/feed/media/mediaoption/MediaOption$Option;->NOT_INTERESTED:Lcom/instagram/feed/media/mediaoption/MediaOption$Option;
-once-call Lapp/hushgram/extension/instagram/feed/InterestedEverywhere;->postOffered(I)Z in instance (Landroid/view/View;L*;*)V pooled holding SimplifiedMediaOverflowBottomSheet
+once-call Lapp/hushgram/extension/instagram/feed/InterestedEverywhere;->postOffered(I)Z in instance (Landroid/view/View;L*;*)V calling static LX/*;->*(Landroid/view/View;LX/*;LX/*;LX/*;LX/*;I)V pooled holding itas-android
 # Hide Made with Edits (#570) hands the label kinds list to EditsLabel.labels in the constructor of
 # the feed header's label state, right before it's stored (the one constructor of that 22-value
 # shape storing a List, 01Zp on 454's 386014758). Left out, the Edits label keeps its turn under
