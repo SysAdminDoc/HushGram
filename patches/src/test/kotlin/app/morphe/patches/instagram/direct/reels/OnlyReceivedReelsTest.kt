@@ -958,8 +958,12 @@ class OnlyReceivedReelsTest {
         } catch (failure: PatchException) {
             throw AssertionError("$name: ${failure.message}", failure)
         }
+        // 458 (386421780) gives each ask a String more before its flag: (UserSession, String|Integer, String, Z).
         assertEquals("$name: the viewer's asks", setOf("${session}Ljava/lang/String;Z", "${session}Ljava/lang/Integer;Z"),
-            viewerAsks.map { it.parameterTypes.joinToString("") }.toSet())
+            viewerAsks.map { ask -> ask.parameterTypes.map(CharSequence::toString).let { it.take(2) + it.last() }.joinToString("") }.toSet())
+        assertTrue("$name: an ask takes more than one String past its key", viewerAsks.all { ask ->
+            ask.parameterTypes.map(CharSequence::toString).let { it.drop(2).dropLast(1) in listOf(emptyList(), listOf("Ljava/lang/String;")) }
+        })
         val askStock = viewerAsks.map { ask -> ask.implementation!!.instructions.count { it.opcode != Opcode.NOP } }
         tellViewerChainAsks(viewerAsks)
         for ((ask, before) in viewerAsks.zip(askStock)) {
