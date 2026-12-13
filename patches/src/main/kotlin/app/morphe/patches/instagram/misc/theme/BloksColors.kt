@@ -30,6 +30,9 @@ internal const val BLOKS_COLOR_FAILURE = "Error parsing themed color"
 internal const val BLOKS_DARK_KEY = 0x23
 internal const val BLOKS_LIGHT_KEY = 0x24
 
+/** What a themed color's parse takes: the hex color and the color to fall back to, or from 458 the hex color alone. */
+internal val BLOKS_PARSE_SHAPES = listOf(listOf("Ljava/lang/String;", "I"), listOf("Ljava/lang/String;"))
+
 /** The extension's answers to a Bloks themed color's light and dark colors (#8). */
 internal const val SWAP_BLOKS_LIGHT = "$ACCENT_THEME->bloksLight(I)I"
 internal const val SWAP_BLOKS_DARK = "$ACCENT_THEME->bloksDark(I)I"
@@ -89,13 +92,15 @@ internal fun BytecodePatchContext.findBloksThemedColor(): BloksThemedColor? {
  * The two parses of a themed color in this method: each a static (String, int)I call, its move-result
  * and a return of that register right after, told apart by the key loaded last before the call in the
  * same branch, [BLOKS_DARK_KEY] or [BLOKS_LIGHT_KEY]. Null unless there's one of each and nothing else.
+ * 458 checks the hex color for null and empty in the resolver itself and returns its default there, so
+ * its parse is a static (String)I that takes no default.
  */
 private fun Method.bloksParses(): List<BloksParse>? {
     val code = readOnly().implementation?.instructions?.toList() ?: return null
     val parses = code.indices.mapNotNull { at ->
         val call = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
         if (code[at].opcode != Opcode.INVOKE_STATIC || call == null || call.returnType != "I" ||
-            call.parameterTypes.map(Any::toString) != listOf("Ljava/lang/String;", "I")
+            call.parameterTypes.map(Any::toString) !in BLOKS_PARSE_SHAPES
         ) {
             return@mapNotNull null
         }
