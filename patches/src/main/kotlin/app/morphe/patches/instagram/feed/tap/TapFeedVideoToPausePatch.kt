@@ -42,6 +42,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -339,6 +340,10 @@ private fun BytecodePatchContext.findVideoCover(controller: ClassDef, item: Fiel
  * constant. Each of those has to be there once, in that shape, and every class and member the
  * extension's stubs then name has to be public.
  *
+ * 458 moved that play and that pause out of the tap, into one method of the controller the tap hands
+ * its pause reason and whether to play (see [findPlayOrPause]). The play's flags and its reason are
+ * read there, the pause's reason from the tap's calls, and the state is told right after each call.
+ *
  * On 456 the controller's tap may also hand the playing video over to Reels before it asks the
  * launcher: at most one call, which nothing branches onto, on one of the controller's own fields
  * with the module's name, into a method that tells the controller to stop.
@@ -442,77 +447,99 @@ internal fun BytecodePatchContext.findFeedTap(): FeedTap {
     val tapName = "$controller->${tap.name}"
     val code = tap.code()
 
-    // Play: the controller's one static (controller, String, boolean, boolean, boolean), called once.
-    // 458 added a fourth flag, which the tap sets, and calls it as a range (05dF.A06 on 386421780).
+    // Play: the controller's one static (controller, String, boolean, boolean, boolean), and pause: its one
+    // instance (String). 458 added a fourth flag to the play, which the tap sets (05dF.A06 on 386421780).
     val playShapes = listOf(listOf(controller, STRING, "Z", "Z", "Z"), listOf(controller, STRING, "Z", "Z", "Z", "Z"))
     val plays = controllerClass.methods.filter {
         AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.parameterTypes.map(Any::toString) in playShapes
     }
     val play = plays.singleOrNull() ?: refuse("expected one static play (String, boolean, boolean, boolean) in $controller, found ${plays.size}")
-    val playCalls = code.indices.filter {
-        (code[it].opcode == Opcode.INVOKE_STATIC || code[it].opcode == Opcode.INVOKE_STATIC_RANGE) &&
-            code[it].methodReference()?.let { call -> play.matches(call) } == true
-    }
-    val playAt = playCalls.singleOrNull() ?: refuse("expected $tapName to play once, found ${playCalls.size}")
-    val playArguments = when (val call = code[playAt]) {
-        is FiveRegisterInstruction -> listOf(call.registerC, call.registerD, call.registerE, call.registerF, call.registerG).take(call.registerCount)
-        else -> (call as RegisterRangeInstruction).let { range -> (range.startRegister until range.startRegister + range.registerCount).toList() }
-    }
-    val reasons = writesReaching(tap, playAt, playArguments[1]).map { stringWrittenAt(code, it) }
-    if (reasons != listOf(FEED_START_REASON)) refuse("$tapName plays with $reasons, not \"$FEED_START_REASON\"")
-    val flags = playArguments.drop(2).map { constantsReaching(tap, code, playAt, it) }
-    val tapFlags = listOf(setOf(0), setOf(1), setOf(0), setOf(1)).take(flags.size)
-    if (flags != tapFlags) refuse("$tapName plays with the flags $flags, not $tapFlags")
-
-    // Right after, the state learns whether the player was playing, which the player was just asked.
-    val player = findPlayInternal(PATCH).definingClass
-    val playerClass = classDefBy(player)
-    val marked = code.getOrNull(playAt + 1)
-    val mark = marked?.methodReference()
-    if (marked?.opcode != Opcode.INVOKE_VIRTUAL || mark == null || mark.definingClass != state || mark.returnType != "V" ||
-        mark.parameterTypes.map(Any::toString) != listOf("Z")
-    ) {
-        refuse("$tapName doesn't tell $state whether the video was playing right after it plays")
-    }
-    val playingAsked = writesReaching(tap, playAt + 1, (marked as FiveRegisterInstruction).registerD).singleOrNull()
-        ?.takeIf { it > 0 && code[it].opcode == Opcode.MOVE_RESULT }?.let { code[it - 1] }
-    val isPlaying = playingAsked?.methodReference()
-    if (playingAsked?.opcode != Opcode.INVOKE_VIRTUAL || isPlaying == null || isPlaying.definingClass != player ||
-        isPlaying.returnType != "Z" || isPlaying.parameterTypes.isNotEmpty()
-    ) {
-        refuse("$tapName doesn't ask $player whether it's playing for what it tells $state")
-    }
-    val playerFields = controllerClass.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == player }
-    val playerField = playerFields.singleOrNull() ?: refuse("expected $controller to hold one $player, found ${playerFields.size}")
-
-    // Pause: the controller's one instance (String), called once with one reason: on 450 the name of an
-    // Integer constant, on 451 a string of its own ("tapped" on 385713073).
     val pauses = controllerClass.methods.filter {
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(STRING)
     }
     val pause = pauses.singleOrNull() ?: refuse("expected one pause (String) in $controller, found ${pauses.size}")
-    val pauseCalls = code.indices.filter { code[it].opcode == Opcode.INVOKE_VIRTUAL && code[it].methodReference()?.let { call -> pause.matches(call) } == true }
-    val pauseAt = pauseCalls.singleOrNull() ?: refuse("expected $tapName to pause once, found ${pauseCalls.size}")
-    val reasonWrite = writesReaching(tap, pauseAt, (code[pauseAt] as FiveRegisterInstruction).registerD).singleOrNull()
-    val reasonText = reasonWrite?.let { stringWrittenAt(code, it) }
+    val playCalls = code.indices.filter { code[it].calls(play) }
+    val pauseCalls = code.indices.filter { code[it].opcode == Opcode.INVOKE_VIRTUAL && code[it].calls(pause) }
+
+    // Up to 457 the tap calls each of the two itself, once. On 458 it calls one method of the controller that
+    // does both, and may call it more than once: the tap that plays a paused video again is new there.
+    val both = if (playCalls.isEmpty() && pauseCalls.isEmpty()) findPlayOrPause(controllerClass, play, pause) else null
+    val bothCalls = both?.let { code.indices.filter { at -> code[at].opcode == Opcode.INVOKE_VIRTUAL && code[at].calls(it.method) } }.orEmpty()
+    if (both != null && bothCalls.isEmpty()) refuse("expected $tapName to play once, found 0")
+    val playIn = both?.method ?: tap
+    val playCode = both?.code ?: code
+    val playAt = both?.playAt ?: playCalls.singleOrNull() ?: refuse("expected $tapName to play once, found ${playCalls.size}")
+    val playName = "${playIn.definingClass}->${playIn.name}"
+    val playArguments = when (val call = playCode[playAt]) {
+        is FiveRegisterInstruction -> listOf(call.registerC, call.registerD, call.registerE, call.registerF, call.registerG).take(call.registerCount)
+        else -> (call as RegisterRangeInstruction).let { range -> (range.startRegister until range.startRegister + range.registerCount).toList() }
+    }
+    val reasons = writesReaching(playIn, playAt, playArguments[1]).map { stringWrittenAt(playCode, it) }
+    if (reasons != listOf(FEED_START_REASON)) refuse("$playName plays with $reasons, not \"$FEED_START_REASON\"")
+    val flags = playArguments.drop(2).map { constantsReaching(playIn, playCode, playAt, it) }
+    val tapFlags = listOf(setOf(0), setOf(1), setOf(0), setOf(1)).take(flags.size)
+    if (flags != tapFlags) refuse("$playName plays with the flags $flags, not $tapFlags")
+
+    // Right after, the state learns whether the player was playing, which the player was just asked. Where the
+    // tap calls the one method for both, the state is told after each call, and one of them tells it what the
+    // player answered: the other plays a video the tap already knows is paused.
+    val player = findPlayInternal(PATCH).definingClass
+    val playerClass = classDefBy(player)
+    val markedAt = if (both != null) bothCalls.map { it + 1 } else listOf(playAt + 1)
+    val marks = markedAt.map { at ->
+        val marked = code.getOrNull(at)
+        val told = marked?.methodReference()
+        if (marked?.opcode != Opcode.INVOKE_VIRTUAL || told == null || told.definingClass != state || told.returnType != "V" ||
+            told.parameterTypes.map(Any::toString) != listOf("Z")
+        ) {
+            refuse("$tapName doesn't tell $state whether the video was playing right after it plays")
+        }
+        told
+    }.distinctBy { it.toString() }
+    val mark = marks.singleOrNull() ?: refuse("expected $tapName to tell $state whether the video was playing one way, found ${marks.size}")
+    val asked = markedAt.mapNotNull { at ->
+        val answer = writesReaching(tap, at, (code[at] as FiveRegisterInstruction).registerD).singleOrNull()
+            ?.takeIf { it > 0 && code[it].opcode == Opcode.MOVE_RESULT }?.let { code[it - 1] } ?: return@mapNotNull null
+        val answered = answer.methodReference() ?: return@mapNotNull null
+        answered.takeIf {
+            answer.opcode == Opcode.INVOKE_VIRTUAL && it.definingClass == player && it.returnType == "Z" && it.parameterTypes.isEmpty()
+        }
+    }.distinctBy { it.toString() }
+    val isPlaying = asked.singleOrNull() ?: refuse("$tapName doesn't ask $player whether it's playing for what it tells $state")
+    val playerFields = controllerClass.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == player }
+    val playerField = playerFields.singleOrNull() ?: refuse("expected $controller to hold one $player, found ${playerFields.size}")
+
+    // The pause's one reason: on 450 the name of an Integer constant, from 451 a string of its own ("tapped"
+    // on 385713073). The one method for both pauses with the string it's handed, so there the reason is the
+    // string every call of the tap's hands it.
+    var reasonText: String? = null
     var reasonKey: FieldReference? = null
     var reasonName: MethodReference? = null
-    if (reasonText == null) {
-        val named = reasonWrite?.takeIf { it > 0 && code[it].opcode == Opcode.MOVE_RESULT_OBJECT }?.let { it - 1 }
-        reasonName = named?.let { code[it].methodReference() }
-        if (named == null || reasonName == null || code[named].opcode != Opcode.INVOKE_STATIC || reasonName.returnType != STRING ||
-            reasonName.parameterTypes.map(Any::toString) != listOf(INTEGER)
-        ) {
-            refuse("$tapName doesn't pause with one string or the name of one of Instagram's reasons")
+    if (both != null) {
+        val handed = bothCalls.map { at ->
+            writesReaching(tap, at, (code[at] as FiveRegisterInstruction).registerD).singleOrNull()?.let { stringWrittenAt(code, it) }
+        }.distinct()
+        reasonText = handed.singleOrNull() ?: refuse("$tapName doesn't pause with one string, but with $handed")
+    } else {
+        val pauseAt = pauseCalls.singleOrNull() ?: refuse("expected $tapName to pause once, found ${pauseCalls.size}")
+        val reasonWrite = writesReaching(tap, pauseAt, (code[pauseAt] as FiveRegisterInstruction).registerD).singleOrNull()
+        reasonText = reasonWrite?.let { stringWrittenAt(code, it) }
+        if (reasonText == null) {
+            val named = reasonWrite?.takeIf { it > 0 && code[it].opcode == Opcode.MOVE_RESULT_OBJECT }?.let { it - 1 }
+            reasonName = named?.let { code[it].methodReference() }
+            if (named == null || reasonName == null || code[named].opcode != Opcode.INVOKE_STATIC || reasonName.returnType != STRING ||
+                reasonName.parameterTypes.map(Any::toString) != listOf(INTEGER)
+            ) {
+                refuse("$tapName doesn't pause with one string or the name of one of Instagram's reasons")
+            }
+            val keyed = writesReaching(tap, named, (code[named] as FiveRegisterInstruction).registerC).singleOrNull()
+            reasonKey = keyed?.let { code[it].fieldReference() }
+            if (keyed == null || reasonKey == null || code[keyed].opcode != Opcode.SGET_OBJECT || reasonKey.type != INTEGER) {
+                refuse("$tapName doesn't name its pause reason from one constant")
+            }
         }
-        val keyed = writesReaching(tap, named, (code[named] as FiveRegisterInstruction).registerC).singleOrNull()
-        reasonKey = keyed?.let { code[it].fieldReference() }
-        if (keyed == null || reasonKey == null || code[keyed].opcode != Opcode.SGET_OBJECT || reasonKey.type != INTEGER) {
-            refuse("$tapName doesn't name its pause reason from one constant")
-        }
-    } else if (reasonText == FEED_START_REASON) {
-        refuse("$tapName pauses with the reason it plays with, \"$FEED_START_REASON\"")
     }
+    if (reasonText == FEED_START_REASON) refuse("$tapName pauses with the reason it plays with, \"$FEED_START_REASON\"")
 
     // The post the playing item shows, and the page of the post that was tapped.
     val items = code.indices.mapNotNull { at ->
@@ -535,19 +562,23 @@ internal fun BytecodePatchContext.findFeedTap(): FeedTap {
     val itemClass = classDefByOrNull(itemField.type) ?: refuse("this build has no ${itemField.type}")
     val pages = code.indices.mapNotNull { at ->
         val field = code[at].fieldReference() ?: return@mapNotNull null
-        val looked = code.getOrNull(at + 1) ?: return@mapNotNull null
+        if (code[at].opcode != Opcode.IGET || field.definingClass != state || field.type != "I") return@mapNotNull null
+        // The lookup comes right after the read, or on 458 after moves that keep the page and line the post up
+        // (05dF.A0Q on 386421780).
+        val page = (code[at] as OneRegisterInstruction).registerA
+        val lookedAt = (at + 1..minOf(code.lastIndex, at + 1 + MOVES_FOLLOWED)).firstOrNull { k ->
+            code[k].opcode !in PLAIN_MOVES || (code[k] as OneRegisterInstruction).registerA == page
+        } ?: return@mapNotNull null
+        val looked = code[lookedAt]
         val pager = looked.methodReference() ?: return@mapNotNull null
-        if (code[at].opcode != Opcode.IGET || field.definingClass != state || field.type != "I" || looked.opcode != Opcode.INVOKE_STATIC ||
-            pager.parameterTypes.map(Any::toString) != listOf(OBJECT, "I") || !pager.returnType.startsWith("L") ||
-            (looked as FiveRegisterInstruction).registerD != (code[at] as OneRegisterInstruction).registerA
+        if (looked.opcode != Opcode.INVOKE_STATIC || pager.parameterTypes.map(Any::toString) != listOf(OBJECT, "I") ||
+            !pager.returnType.startsWith("L") || (looked as FiveRegisterInstruction).registerD != page
         ) {
             return@mapNotNull null
         }
         // The post and the state are the tap's own, moved out of their parameters and nothing else.
-        val post = writesReaching(tap, at + 1, (looked as FiveRegisterInstruction).registerC).singleOrNull()
-        val from = writesReaching(tap, at, (code[at] as TwoRegisterInstruction).registerB).singleOrNull()
-        if (post == null || from == null || !code[post].movesFrom(tap.parameterRegisterNumber(0)) ||
-            !code[from].movesFrom(tap.parameterRegisterNumber(3))
+        if (!movedFromParameter(tap, code, lookedAt, (looked as FiveRegisterInstruction).registerC, tap.parameterRegisterNumber(0)) ||
+            !movedFromParameter(tap, code, at, (code[at] as TwoRegisterInstruction).registerB, tap.parameterRegisterNumber(3))
         ) {
             return@mapNotNull null
         }
@@ -757,6 +788,8 @@ private fun fieldReadInto(method: Method, code: List<Instruction>, at: Int, regi
 
 private val ASKS = setOf(Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE, Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE)
 private val OBJECT_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+private val INT_MOVES = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
+private val PLAIN_MOVES = OBJECT_MOVES + INT_MOVES
 private const val MOVES_FOLLOWED = 4
 
 /** The locals each hook borrows first thing in its method, where none holds anything yet. */
@@ -1063,17 +1096,93 @@ internal fun BytecodePatchContext.applyFeedTapPause(found: FeedTap) {
 private fun BytecodePatchContext.stringWrittenAt(code: List<Instruction>, at: Int): String? =
     if (code[at].opcode == Opcode.MOVE_RESULT_OBJECT && at > 0) stringLoadedAt(code, at - 1) else stringLoadedAt(code, at)
 
-/** The values every write that reaches [register] at [at] loads, or an empty set when one of them isn't a plain constant. */
-private fun constantsReaching(method: Method, code: List<Instruction>, at: Int, register: Int): Set<Int> {
-    val writes = writesReaching(method, at, register)
-    if (writes.any { code[it].opcode != Opcode.CONST_4 && code[it].opcode != Opcode.CONST_16 }) return emptySet()
-    return writes.mapTo(sortedSetOf()) { (code[it] as NarrowLiteralInstruction).narrowLiteral }
+/**
+ * The values every write that reaches [register] at [at] loads, or an empty set when one of them isn't a plain
+ * constant. A write that copies another register counts as what that register held there, a few copies deep.
+ */
+private fun constantsReaching(method: Method, code: List<Instruction>, at: Int, register: Int, copies: Int = MOVES_FOLLOWED): Set<Int> {
+    val values = sortedSetOf<Int>()
+    for (write in writesReaching(method, at, register)) {
+        val written = code[write]
+        when (written.opcode) {
+            Opcode.CONST_4, Opcode.CONST_16 -> values += (written as NarrowLiteralInstruction).narrowLiteral
+            in INT_MOVES -> {
+                if (copies == 0) return emptySet()
+                val copied = constantsReaching(method, code, write, (written as TwoRegisterInstruction).registerB, copies - 1)
+                if (copied.isEmpty()) return emptySet()
+                values += copied
+            }
+            else -> return emptySet()
+        }
+    }
+    return values
 }
 
-/** Whether [this] moves an object out of [register] and nothing else. */
-private fun Instruction.movesFrom(register: Int): Boolean =
-    (opcode == Opcode.MOVE_OBJECT || opcode == Opcode.MOVE_OBJECT_FROM16 || opcode == Opcode.MOVE_OBJECT_16) &&
-        (this as TwoRegisterInstruction).registerB == register
+/**
+ * Whether [register] at [at] holds the object the method was handed in [parameter], moved there and nothing else:
+ * one move out of the parameter's register, or a few in a row (458 moves the post twice before it looks its page up).
+ */
+private fun movedFromParameter(method: Method, code: List<Instruction>, at: Int, register: Int, parameter: Int): Boolean {
+    var from = at
+    var into = register
+    repeat(MOVES_FOLLOWED) {
+        val write = writesReaching(method, from, into).singleOrNull() ?: return false
+        if (code[write].opcode !in OBJECT_MOVES) return false
+        into = (code[write] as TwoRegisterInstruction).registerB
+        if (into == parameter) return writesReaching(method, write, parameter).isEmpty()
+        from = write
+    }
+    return false
+}
+
+/** Whether [this] calls [method], by any kind of invoke. */
+private fun Instruction.calls(method: Method): Boolean = methodReference()?.let { method.matches(it) } == true
+
+/** The controller's one [method] for a tap's play and its pause, its [code], and where in it the play is called. */
+private class PlayOrPause(val method: Method, val code: List<Instruction>, val playAt: Int)
+
+/**
+ * 458's one call for a tap's play and its pause (05dF.A0K on 386421780): the controller's one instance (String,
+ * boolean) method calling [play]. It tests its boolean once, and that is its only branch. On a yes it plays and
+ * returns, on a no it hands [pause] its own String, on itself, and returns, and it calls nothing else. Null on a
+ * build with no such method; one that differs in any of that stops the patch.
+ */
+private fun findPlayOrPause(controller: ClassDef, play: Method, pause: Method): PlayOrPause? {
+    val methods = controller.methods.filter { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+            method.parameterTypes.map(Any::toString) == listOf(STRING, "Z") && method.code().any { it.calls(play) }
+    }
+    if (methods.size > 1) refuse("expected one method of ${controller.type} playing or pausing by a flag, found ${methods.size}")
+    val method = methods.singleOrNull() ?: return null
+    val name = "${method.definingClass}->${method.name}"
+    val code = method.code()
+    val reason = method.parameterRegisterNumber(0)
+    val flag = method.parameterRegisterNumber(1)
+    val invokes = code.indices.filter { code[it].methodReference() != null }
+    val playAt = invokes.singleOrNull { code[it].calls(play) }
+    val pauseAt = invokes.singleOrNull { code[it].calls(pause) }
+    if (playAt == null || pauseAt == null || invokes.size != 2) refuse("$name doesn't call the play and the pause once each and nothing else")
+    val paused = code[pauseAt] as? FiveRegisterInstruction
+    if (paused == null || code[pauseAt].opcode != Opcode.INVOKE_VIRTUAL || paused.registerC != reason - 1 || paused.registerD != reason ||
+        writesReaching(method, pauseAt, reason - 1).isNotEmpty() || writesReaching(method, pauseAt, reason).isNotEmpty()
+    ) {
+        refuse("$name doesn't pause itself with the reason it was handed")
+    }
+    val branches = code.indices.filter { code[it] is OffsetInstruction }
+    val test = branches.singleOrNull()?.takeIf {
+        (code[it].opcode == Opcode.IF_EQZ || code[it].opcode == Opcode.IF_NEZ) && (code[it] as OneRegisterInstruction).registerA == flag &&
+            writesReaching(method, it, flag).isEmpty()
+    } ?: refuse("$name doesn't test its flag once and branch nowhere else")
+    val landing = code.indices.single { test in branchesOnto(code, it) }
+    // A test for a no falls through to the play and lands on the pause; a test for a yes is the other way round.
+    val (through, landed) = if (code[test].opcode == Opcode.IF_EQZ) playAt to pauseAt else pauseAt to playAt
+    if (through !in test + 1 until landing || landed < landing || code[landing - 1].opcode != Opcode.RETURN_VOID ||
+        code.last().opcode != Opcode.RETURN_VOID
+    ) {
+        refuse("$name doesn't play on a yes and pause on a no")
+    }
+    return PlayOrPause(method, code, playAt)
+}
 
 private fun ClassDef.isPublic() = AccessFlags.PUBLIC.isSet(accessFlags)
 

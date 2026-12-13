@@ -7,7 +7,9 @@ package app.morphe.patches.instagram.feed.tap
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.NeutralNativePath
 import app.morphe.patches.instagram.feed.sound.FEED_CONTROLLER_STRING
@@ -25,6 +27,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -145,18 +150,19 @@ class TapFeedVideoToPauseHookTest {
                 assertEquals("$what: the hand-off takes the module's name", listOf("Ljava/lang/String;"),
                     handoff!!.call.parameterTypes.map(Any::toString))
                 if (apk.extension == "apks") {
-                    // The declared build's own names, 386314341, the launcher's first, in one list so a
+                    // The declared build's own names, 386421780, the launcher's first, in one list so a
                     // run shows every name that moved. 451 paused with a string of its own, no Integer
-                    // constant named. On 386314341 the player plays through A04 ("start"), tells A0w
-                    // right after and pauses through A0H ("tapped"); Media->A38 answers the ad details.
-                    // The controller's tap A0O hands the video over to Reels through 06nE.A01 (#706).
+                    // constant named. On 386421780 the controller plays through A06 ("start") and pauses
+                    // through A0I, both from A0K, which the tap hands "tapped", and tells A0v right after.
+                    // Media has no getter for the ad details there, so the one the patch writes answers them.
+                    // The controller's tap A0Q hands the video over to Reels through 00c1.A01 (#706).
                     assertEquals("$what: the pause reason", "tapped", found.reasonText)
                     assertEquals(
                         "$what: the names",
                         listOf(
-                            "LX/03f9;", "A00", "A03",
-                            "A07", "A06", "A0A", "A0C", "A0G", "A00", "A0n", "A03", "A00", "A0B", "A04", "A0H", "A0w", "A38",
-                            "A0O", "LX/06nE;", "A01",
+                            "LX/04w0;", "A00", "A03",
+                            "A07", "A06", "A0A", "A0C", "A0I", "A00", "A0o", "A04", "A00", "A0B", "A06", "A0I", "A0v", "hush\$injected",
+                            "A0Q", "LX/00c1;", "A01",
                         ),
                         listOf(
                             found.launcher.definingClass, found.launcher.name, found.launcherSupplier.name,
@@ -377,6 +383,82 @@ class TapFeedVideoToPauseHookTest {
             context.mutableClassDefBy(type).methods.none { m -> m.code().any { it.referenceText() == FEED_SKIPS_HANDOFF } }
         })
         original.assertPreserved("the controller's tap", tap, emptySet())
+    }
+
+    /**
+     * 458 plays and pauses a tapped video through one method of the controller, which the patch reads before it trusts
+     * it. Written out again as the declared build has it, the method is found. Playing on a no, pausing with a reason of
+     * its own or calling anything else stops the patch, and nothing is written.
+     */
+    @Test
+    fun aPlayOrPauseThatDiffersStopsThePatch() {
+        val apk = bundles().first()
+        val parts = parts(apk)
+        val classes = FixtureDex.classes(apk, parts.wanted).values + ExtensionDex.classDef(FEED_PLAYER_READER)
+        val found = PatchContexts.of(classes).findFeedTap()
+        val stock = classes.single { it.type == parts.controller }.methods.single { method ->
+            method.parameterTypes.map(Any::toString) == listOf("Ljava/lang/String;", "Z") &&
+                method.code().any { it.referenceText() == found.play.toString() }
+        }
+        fun with(shape: String) = classes.map { classDef ->
+            if (classDef.type != parts.controller) {
+                classDef
+            } else {
+                ImmutableClassDef(
+                    classDef.type, classDef.accessFlags, classDef.superclass, classDef.interfaces, classDef.sourceFile,
+                    classDef.annotations, classDef.fields,
+                    classDef.methods.map { if (it === stock) playOrPause(stock, "${found.play}", "${found.pause}", shape) else it },
+                )
+            }
+        }
+        val again = PatchContexts.of(with("")).findFeedTap()
+        assertEquals("the same method written out again", listOf("${found.play}", "${found.pause}", "tapped"),
+            listOf("${again.play}", "${again.pause}", again.reasonText))
+        val refusals = listOf(
+            "plays on a no" to "doesn't play on a yes and pause on a no",
+            "a reason of its own" to "doesn't pause itself with the reason it was handed",
+            "calls more" to "doesn't call the play and the pause once each and nothing else",
+        )
+        for ((shape, said) in refusals) {
+            val context = PatchContexts.of(with(shape))
+            val failure = assertThrows(shape, PatchException::class.java) { context.findFeedTap() }
+            val message = failure.message!!
+            assertTrue(message, message.startsWith("Tap a feed video to pause it: ${stock.definingClass}->${stock.name} ") && said in message)
+            assertTrue("$shape: something was written", context.mutableClassDefBy(parts.handler).methods.none { m ->
+                m.code().any { it.referenceText() in listOf(FEED_TAPPED, FEED_PRESSED, FEED_RELEASED, FEED_OPENING) }
+            })
+        }
+    }
+
+    /**
+     * 458's method for a tap's play and its pause, 05dF.A0K on 386421780, written out again in [stock]'s place: a no
+     * hands the reason to [pause], a yes hands [play] the start reason and the tap's four flags. [shape] names what a
+     * case changes.
+     */
+    private fun playOrPause(stock: Method, play: String, pause: String, shape: String): Method {
+        val body = listOfNotNull(
+            "const/4 v2, 0x0",
+            "move-object v0, p0",
+            if (shape == "plays on a no") "if-nez p2, :pause" else "if-eqz p2, :pause",
+            "const-string v1, \"$FEED_START_REASON\"",
+            "const/4 v3, 0x1",
+            "move v4, v2",
+            "move v5, v3",
+            "invoke-static/range {v0 .. v5}, $play",
+            if (shape == "calls more") "invoke-virtual {p0}, Ljava/lang/Object;->hashCode()I" else null,
+            "return-void",
+            ":pause",
+            if (shape == "a reason of its own") "const-string p1, \"scroll\"" else null,
+            "invoke-virtual {p0, p1}, $pause",
+            "return-void",
+        )
+        val method = MutableMethod(
+            ImmutableMethod(
+                stock.definingClass, stock.name, stock.parameters, stock.returnType, stock.accessFlags, null, null,
+                ImmutableMethodImplementation(9, emptyList(), null, null),
+            ),
+        ).apply { addInstructionsWithLabels(0, body.joinToString("\n")) }
+        return ImmutableMethod.of(method)
     }
 
     private class Parts(
