@@ -205,7 +205,8 @@ class KeepInChatHookTest {
         var checked = 0
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
-                val context = PatchContexts.of(FixtureDex.classesHolding(bundle, "url_expire_at_secs"))
+                // 458 pools expiring_media_action_summary, so the pools the parser asks come too.
+                val context = PatchContexts.of(FixtureDex.withStringPools(bundle, FixtureDex.classesHolding(bundle, "url_expire_at_secs")))
                 val (parse, store) = context.findViewModeStore()
                 val (writer, read) = context.findViewModeWrite(parse, store)
                 keepViewModeInChat(parse, store)
@@ -401,22 +402,36 @@ class KeepInChatHookTest {
         }
     }
 
-    /** One call after each of the four stores, on the message's register and the reader's, and no others. */
+    /**
+     * One call after each of the four stores the parser makes itself, on the message's register and
+     * the reader's, and no others. From 458 the builder hands is_sent_by_viewer and user_id to its
+     * shared key reader, so the stores it doesn't make come as one call after its call to that reader.
+     */
     private fun assertMessageHooked(what: String, context: BytecodePatchContext, parser: String, found: SentMessage) {
         val method = context.mutableClassDefBy(parser).methods.single { m ->
             m.instructions().any { (it as? ReferenceInstruction)?.reference?.toString() == MESSAGE_HOOK }
         }
         val code = method.instructions()
         val calls = code.indices.filter { (code[it] as? ReferenceInstruction)?.reference?.toString() == MESSAGE_HOOK }
-        assertEquals("$what: message calls", 4, calls.size)
+        val fields = setOf(found.visual, found.item, found.sent, found.sender).map { "$it" }.toSet()
+        val own = fields.filter { field ->
+            code.any { (it.opcode == Opcode.IPUT_OBJECT || it.opcode == Opcode.IPUT_BOOLEAN) && (it as ReferenceInstruction).reference.toString() == field }
+        }.toSet()
+        val keyReader = context.messageKeyReader(method)?.second
+        val keyReaderCall = keyReader?.let { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+        val expected = if (own == fields) own else own + listOfNotNull(keyReaderCall)
+        assertTrue("$what: the stores the parser doesn't make go to its shared key reader", own == fields || keyReaderCall != null)
+        assertEquals("$what: message calls", expected.size, calls.size)
         val stores = calls.map { (code[it - 1] as ReferenceInstruction).reference.toString() }
-        assertEquals("$what: the stores the calls follow", setOf(found.visual, found.item, found.sent, found.sender).map { "$it" }.toSet(), stores.toSet())
+        assertEquals("$what: the stores the calls follow", expected, stores.toSet())
         for (call in calls) {
             assertEquals("$what: the call", Opcode.INVOKE_STATIC, code[call].opcode)
-            val store = code[call - 1] as TwoRegisterInstruction
+            val before = code[call - 1]
+            // A store's message is its object register; the key reader is handed (reader, message, key).
+            val message = if (before is TwoRegisterInstruction) before.registerB else (before as FiveRegisterInstruction).registerD
             val invoke = code[call] as FiveRegisterInstruction
             assertEquals("$what: the call's registers", 2, invoke.registerCount)
-            assertEquals("$what: the message register", store.registerB, invoke.registerC)
+            assertEquals("$what: the message register", message, invoke.registerC)
             assertEquals("$what: the reader register", found.reader, invoke.registerD)
         }
         // The builder's one parameter, or on 452 the key reader's second (after the message).
