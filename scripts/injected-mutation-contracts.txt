@@ -4670,8 +4670,10 @@ once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->nothingLoa
 # Before the flag the tap tests the ring's state against LIVE (0007.A00, the Integer 0, on 457's
 # 386314341) and shows the picture on a match, so the state and LIVE go through ProfileRingTap.liveRing
 # right before that if-eq. When the look by account finds nothing (a live is held under its broadcast),
-# ProfileRingTap.lookForLive decides whether the store's finder of the account's live (04ol.A0R) takes
-# its turn on the look's register, right before its null test. Left out, a live ring opens the picture.
+# ProfileRingTap.lookForLive decides whether the store's finder of the account's live (04ol.A0R on
+# 457, 04fb.A07 on 458's 386421780) takes its turn on the look's register, right before its null test.
+# On 458 the look writes its answer over the account's id, so the id is copied to a free register in
+# front of the look and the finder reads the copy. Left out, a live ring opens the picture.
 once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->liveRing(Ljava/lang/Integer;Ljava/lang/Integer;)Ljava/lang/Integer; in instance (Landroid/content/Context;Landroid/graphics/RectF;Landroid/view/View;LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function0;)V pooled holding tap_profile_pic user_profile_header const:0x8116c700007c7d
 once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->lookForLive()Z in instance (Landroid/content/Context;Landroid/graphics/RectF;Landroid/view/View;LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function0;)V pooled holding tap_profile_pic user_profile_header const:0x8116c700007c7d
 # A picture that turns between the photo and the avatar sends a tap on the avatar's side to the

@@ -14,7 +14,9 @@ import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesAccessing
 import app.morphe.patches.instagram.misc.extension.freeLocalsAt
 import app.morphe.patches.instagram.misc.extension.jumpTargets
+import app.morphe.patches.instagram.misc.extension.liveAcrossInjection
 import app.morphe.patches.instagram.misc.extension.loadsString
+import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.flags.FlagRead
 import app.morphe.patches.instagram.misc.flags.answerFlagReads
@@ -218,9 +220,21 @@ internal fun BytecodePatchContext.applyLiveRingCheck(read: FlagRead, check: Live
 /**
  * The tap's null test of the story it looked up in the store, at [test] on [reel], with what a
  * second look needs: the session on [session], the account's id on [id], the store's [getter] and
- * the store's [finder] of an account's live.
+ * the store's [finder] of an account's live. When the look's answer lands on the id's own register,
+ * [kept] is a register nothing reads from the look at [lookup] on, which keeps a copy of the id, and
+ * [store] still holds the store at the test.
  */
-internal class LiveFallback(val test: Int, val reel: Int, val id: Int, val session: Int, val getter: MethodReference, val finder: MethodReference)
+internal class LiveFallback(
+    val test: Int,
+    val reel: Int,
+    val id: Int,
+    val session: Int,
+    val getter: MethodReference,
+    val finder: MethodReference,
+    val lookup: Int,
+    val store: Int,
+    val kept: Int?,
+)
 
 /**
  * Finds, around the tap's look in the store from [check], what a second look for the account's live
@@ -228,15 +242,18 @@ internal class LiveFallback(val test: Int, val reel: Int, val id: Int, val sessi
  * account's id, and the store's one other method taking only a String and answering the same story
  * type goes through the store's stories for the newest live of that account (it reads Map.values,
  * compares with String.equals and picks by cmp-long). That's 04ok.A07, 04ol.A0S and 04ol.A0R on
- * 457's 386314341. A live is held under its broadcast, not the account, so the look by id misses it.
- * Null, after the patch log says why.
+ * 457's 386314341, and 04fb.A07, 04fc.A0U and the finder next to it on 458's 386421780. A live is
+ * held under its broadcast, not the account, so the look by id misses it. 458 writes the look's
+ * answer over the id (`invoke-virtual {v0, v2}`, `move-result-object v2`), so there the id needs a
+ * copy from before the look. Null, after the patch log says why.
  */
 internal fun BytecodePatchContext.findLiveFallback(read: FlagRead, check: StoredStoryCheck): LiveFallback? {
     fun skip(why: String): LiveFallback? {
         patchLog.warning("$RING_PATCH: $why. A live ring still opens the picture when the store has no story.")
         return null
     }
-    val code = classDefBy(read.type).methods.single { it.isRead(read) }.implementation?.instructions?.toList().orEmpty()
+    val tap = classDefBy(read.type).methods.single { it.isRead(read) }
+    val code = tap.implementation?.instructions?.toList().orEmpty()
     val at = check.lookup
     if (at < 2) return skip("the look in the store comes first")
     val lookup = code[at] as FiveRegisterInstruction
@@ -255,23 +272,49 @@ internal fun BytecodePatchContext.findLiveFallback(read: FlagRead, check: Stored
         else -> return skip("the store's fetch has no register")
     }
     val reel = (code[at + 1] as OneRegisterInstruction).registerA
-    if (reel > 15 || id > 15 || id == reel || session == reel) return skip("the look's registers don't leave room for a second look")
+    if (reel > 15 || id > 15 || session == reel) return skip("the look's registers don't leave room for a second look")
+    // The copy is written in front of the look and read at the null test, with only the look in between.
+    val kept = if (id != reel) {
+        null
+    } else {
+        val live = tap.liveAcrossInjection(at)
+        (0 until tap.localRegisterCount()).firstOrNull { it !in live && it != store && it != reel && it != session }
+            ?: return skip("the look's answer replaces the account's id, and no register is free to keep a copy")
+    }
     val finders = classDefBy(looked.definingClass).methods.filter { method ->
         method.name != looked.name && method.returnType == looked.returnType && !AccessFlags.STATIC.isSet(method.accessFlags) &&
             method.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;") && method.findsLive()
     }
     val finder = finders.singleOrNull() ?: return skip("${finders.size} finders of a live in the store, not one")
-    return LiveFallback(at + 2, reel, id, session, getter, ImmutableMethodReference(finder.definingClass, finder.name, finder.parameterTypes, finder.returnType))
+    return LiveFallback(
+        at + 2, reel, id, session, getter,
+        ImmutableMethodReference(finder.definingClass, finder.name, finder.parameterTypes, finder.returnType),
+        at, store, kept,
+    )
 }
 
 /**
  * Before the [fallback]'s null test: when the store has no story and [RING_TAP_LOOK_FOR_LIVE_HOOK]
  * says yes (the switch is on), the store's finder of the account's live takes its turn on the same
- * register, so the tap opens the live, or the picture as before when there's none.
+ * register, so the tap opens the live, or the picture as before when there's none. With a kept copy
+ * of the id, the copy is made in front of the look, and the finder is called on the store the look
+ * used, with the copy moved onto the answer's register.
  */
 internal fun BytecodePatchContext.applyLiveFallback(read: FlagRead, fallback: LiveFallback) {
     val method = mutableClassDefBy(read.type).methods.single { it.isRead(read) }
     val reel = fallback.reel
+    val find = if (fallback.kept == null) {
+        """
+            invoke-static/range { v${fallback.session} .. v${fallback.session} }, ${fallback.getter}
+            move-result-object v$reel
+            invoke-virtual { v$reel, v${fallback.id} }, ${fallback.finder}
+        """
+    } else {
+        """
+            move-object/from16 v$reel, v${fallback.kept}
+            invoke-virtual { v${fallback.store}, v$reel }, ${fallback.finder}
+        """
+    }
     method.addInstructionsWithLabels(
         fallback.test,
         """
@@ -279,9 +322,7 @@ internal fun BytecodePatchContext.applyLiveFallback(read: FlagRead, fallback: Li
             invoke-static {}, $RING_TAP_LOOK_FOR_LIVE_HOOK
             move-result v$reel
             if-eqz v$reel, :none
-            invoke-static/range { v${fallback.session} .. v${fallback.session} }, ${fallback.getter}
-            move-result-object v$reel
-            invoke-virtual { v$reel, v${fallback.id} }, ${fallback.finder}
+            $find
             move-result-object v$reel
             goto :have
             :none
@@ -289,6 +330,8 @@ internal fun BytecodePatchContext.applyLiveFallback(read: FlagRead, fallback: Li
         """,
         ExternalLabel("have", method.getInstruction(fallback.test)),
     )
+    // After the test's code, so the test's index still pointed at the stock null test.
+    fallback.kept?.let { method.addInstructionsAtControlFlowLabel(fallback.lookup, "move-object/from16 v$it, v${fallback.id}") }
 }
 
 /** Whether this store method goes through its stories for an account's live: Map.values, String.equals and a cmp-long. */

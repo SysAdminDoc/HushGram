@@ -331,6 +331,18 @@ class ProfileRingTapHookTest {
         assertEquals("$where: the null test shows the picture", picture, targetOf(stockCode, fallback.test))
         assertEquals("$where: the store comes from the same call", fetched.toString(), fallback.getter.toString())
         assertEquals("$where: the account's id", (stockCode[lookup] as FiveRegisterInstruction).registerD, fallback.id)
+        // 458 writes the look's answer over the id, so the second look needs a copy made before the look.
+        assertEquals("$where: the look", lookup, fallback.lookup)
+        assertEquals("$where: the store's register", (stockCode[lookup] as FiveRegisterInstruction).registerC, fallback.store)
+        val kept = fallback.kept
+        assertEquals("$where: a copy of the id exactly when the answer replaces it", fallback.id == fallback.reel, kept != null)
+        if (kept != null) {
+            val locals = stock.implementation!!.registerCount - stock.parameterTypes.sumOf { if (it.toString() in setOf("J", "D")) 2 as Int else 1 } - 1
+            assertTrue("$where: the copy's register v$kept is a local", kept in 0 until locals)
+            assertTrue("$where: and none the second look reads", kept !in setOf(fallback.store, fallback.reel, fallback.session))
+            assertTrue("$where: the look and its null test leave v$kept alone", (lookup..lookup + 2).none { kept in stockCode[it].registerList() })
+        }
+        val copy = if (kept != null) 1 else 0
         val store = extras[looked.definingClass] ?: throw AssertionError("$where: no ${looked.definingClass}")
         val finders = store.methods.filter { method ->
             method.name != looked.name && method.returnType == looked.returnType &&
@@ -347,15 +359,16 @@ class ProfileRingTapHookTest {
         context.applyLiveFallback(read, fallback)
         context.applyRingTap(read)
         context.applyLiveRingCheck(read, live)
-        // Two before the test for LIVE, two after the flag's read, ten before the null test, two after the ask.
+        // Two before the test for LIVE, two after the flag's read, ten before the null test (one of them
+        // in front of the look when the id needs a copy), two after the ask.
         assertLiveLetThrough(where, method, liveTest, live)
         assertAnswered(where, method, result + 2, register)
-        assertLooksForLive(where, method, fallback.test + 4, fallback)
+        assertLooksForLive(where, method, fallback.test + 4 + copy, fallback)
         assertLoaded(where, method, stored.moveResult + 14, stored.register)
         path.assertPreserved(
             where, method,
             setOf(liveTest, liveTest + 1, result + 3, result + 4, stored.moveResult + 15, stored.moveResult + 16) +
-                (fallback.test + 4..fallback.test + 13),
+                (fallback.test + 4 + copy..fallback.test + 13) + (if (kept != null) setOf(lookup + 4) else emptySet()),
         )
     }
 
@@ -378,10 +391,53 @@ class ProfileRingTapHookTest {
     /** A goto of any width as GOTO: the patcher writes the look's jump to Instagram's own null test as goto/16. */
     private fun kind(opcode: Opcode) = if (opcode == Opcode.GOTO_16 || opcode == Opcode.GOTO_32) Opcode.GOTO else opcode
 
-    /** The second look, [at] the null test's old place: ten instructions, then the null test itself. */
+    /**
+     * The second look, [at] the null test's old place: ten instructions, then the null test itself.
+     * With a kept copy of the id it's nine, on the store the look used, and the copy is made right
+     * in front of the look.
+     */
     private fun assertLooksForLive(what: String, method: Method, at: Int, fallback: LiveFallback) {
         val code = method.implementation!!.instructions.toList()
         val reel = fallback.reel
+        val kept = fallback.kept
+        if (kept != null) {
+            assertEquals(
+                "$what: the second look's opcodes",
+                listOf(
+                    Opcode.IF_NEZ, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.MOVE_OBJECT_FROM16,
+                    Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.GOTO, Opcode.CONST_4, Opcode.IF_EQZ,
+                ),
+                (at..at + 9).map { kind(code[it].opcode) },
+            )
+            fun target(index: Int) = (code[index] as BuilderOffsetInstruction).target.location.index
+            assertEquals("$what: a story from the store goes straight to Instagram's null test", at + 9, target(at))
+            assertEquals("$what: the switch off skips to the null register", at + 8, target(at + 3))
+            assertEquals("$what: a live found goes to Instagram's null test", at + 9, target(at + 7))
+            assertEquals("$what: the switch is asked", RING_TAP_LOOK_FOR_LIVE_HOOK, code[at + 1].referenceText())
+            val back = code[at + 4] as TwoRegisterInstruction
+            assertEquals("$what: the kept id comes back on the look's register", listOf(reel, kept), listOf(back.registerA, back.registerB))
+            assertEquals("$what: the store's finder of a live", fallback.finder.toString(), code[at + 5].referenceText())
+            val find = code[at + 5] as FiveRegisterInstruction
+            assertEquals("$what: on the look's store, for the account", listOf(fallback.store, reel), listOf(find.registerC, find.registerD))
+            assertEquals("$what: and only those", 2, find.registerCount)
+            assertEquals("$what: every write is the look's register", listOf(reel, reel, reel, reel),
+                listOf(at + 2, at + 4, at + 6, at + 8).map { registerOf(code[it]) })
+            assertEquals("$what: Instagram's null test on that register", reel, registerOf(code[at + 9]))
+            assertEquals("$what: one look for a live", 1, code.count { it.referenceText() == RING_TAP_LOOK_FOR_LIVE_HOOK })
+            // The look sits three before the second look: the copy, the look, its answer.
+            val copy = code[at - 3]
+            assertEquals("$what: the id is copied right before the look", Opcode.MOVE_OBJECT_FROM16, copy.opcode)
+            assertEquals("$what: from the id's register to the kept one", listOf(kept, fallback.id),
+                listOf((copy as TwoRegisterInstruction).registerA, copy.registerB))
+            val look = code[at - 2] as FiveRegisterInstruction
+            assertEquals("$what: then the look, on the store and the id", listOf(fallback.store, fallback.id), listOf(look.registerC, look.registerD))
+            assertEquals("$what: whose answer replaces the id", fallback.id, registerOf(code[at - 1]))
+            val jumps = code.mapIndexedNotNull { index, instruction ->
+                (instruction as? BuilderOffsetInstruction)?.target?.location?.index?.takeIf { it == at - 2 }?.let { index }
+            }
+            assertEquals("$what: nothing jumps past the copy onto the look", emptyList<Int>(), jumps)
+            return
+        }
         assertEquals(
             "$what: the second look's opcodes",
             listOf(
