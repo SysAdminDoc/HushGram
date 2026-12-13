@@ -26,7 +26,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
-import app.morphe.patches.instagram.misc.extension.modelMedia
 
 private const val SONG_PATCH = "Start feed videos with sound (songs)"
 internal const val FEED_START_SONG_WITH_SOUND = "$FEED_SOUND->startSongWithSound(Ljava/lang/Object;)I"
@@ -34,7 +33,6 @@ internal const val FEED_START_SONG_WITH_SOUND = "$FEED_SOUND->startSongWithSound
 /** A string only the feed's music controller loads, in the reports it files about a song. */
 internal const val FEED_MUSIC_STRING = "FeedMusicController"
 
-private val BytecodePatchContext.SONG_MEDIA: String get() = modelMedia
 private const val SONG_SESSION = "Lcom/instagram/common/session/UserSession;"
 
 private fun refuseSong(detail: String): Nothing = throw PatchException("$SONG_PATCH: $detail")
@@ -58,8 +56,10 @@ internal class FeedSongSite(
 )
 
 /**
- * Instagram 457's feed music controller is a class loading [FEED_MUSIC_STRING] with one static method
- * returning void that takes (Media, x, the controller, float), the post and how much of it shows. That
+ * Instagram's feed music controller is a class loading [FEED_MUSIC_STRING] with one static method
+ * returning void that takes (the post, x, the controller, float), the post and how much of it shows. Up
+ * to 457 the post comes as Media; 458 hands over the tree Media reads from (013y.A04 on 386421780), so
+ * any object there counts and the rest of the shape tells the method apart. That
  * method takes the account audio state through [factory], the one the Reels audio toggle flips, asks it
  * `(Z)Z` with false, which answers the state or false when it was never set, and plays the song only on
  * a true. The call shape is exact: factory, move-result-object, const/4 0, the reader on that state,
@@ -72,7 +72,7 @@ internal fun BytecodePatchContext.findFeedSongSite(factory: MethodReference): Fe
         for (method in owner.methods) {
             val p = method.parameterTypes.map(Any::toString)
             if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "V" || method.implementation == null ||
-                p.size != 4 || p[0] != SONG_MEDIA || p[2] != owner.type || p[3] != "F"
+                p.size != 4 || !p[0].startsWith("L") || p[2] != owner.type || p[3] != "F"
             ) {
                 continue
             }

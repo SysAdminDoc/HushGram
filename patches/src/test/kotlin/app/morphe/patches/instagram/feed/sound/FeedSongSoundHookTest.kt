@@ -44,6 +44,7 @@ import org.junit.Test
 /** The photo song half of Start feed videos with sound (#762). */
 class FeedSongSoundHookTest {
     private val media = "Lcom/instagram/feed/media/Media;"
+    private val tree = "Lfixture/Tree;"
     private val controller = "Lfixture/MusicController;"
     private val userSession = "Lcom/instagram/common/session/UserSession;"
     private val state = "Lfixture/AudioState;"
@@ -137,11 +138,28 @@ class FeedSongSoundHookTest {
     /** A music controller that asks the state some other way, twice, or not at all isn't the one the patch knows. */
     @Test
     fun aSongTestOfAnotherShapeFails() {
-        for ((shape, found) in listOf(Shape.ASKS_TRUE to "found 0", Shape.OTHER_FACTORY to "found 0", Shape.NOT_STATIC to "found 0", Shape.TWICE to "found 2")) {
+        val shapes = listOf(
+            Shape.ASKS_TRUE to "found 0", Shape.OTHER_FACTORY to "found 0", Shape.NOT_STATIC to "found 0", Shape.TWICE to "found 2",
+            Shape.INT_FIRST to "found 0",
+        )
+        for ((shape, found) in shapes) {
             val context = PatchContexts.of(classes(shape = shape))
             val failure = assertThrows(shape.name, PatchException::class.java) { context.findFeedSongSite(factory) }
             assertTrue("$shape: ${failure.message}", failure.message!!.contains(found))
         }
+    }
+
+    /** 458 hands the controller the tree a post is read from in Media's place, and its song test is found all the same. */
+    @Test
+    fun aPostHandedAsItsTreeIsFoundToo() {
+        val stock = PatchContexts.of(classes()).findFeedSongSite(factory)
+        val context = PatchContexts.of(classes(shape = Shape.TREE_POST))
+        val site = context.findFeedSongSite(factory)
+        assertEquals("the post's tree first", tree, site.visible.parameterTypes.first().toString())
+        assertEquals("the same test", stock.index, site.index)
+        assertEquals("of the same answer", stock.answer, site.answer)
+        context.apply { applyFeedSong(site) }
+        assertEquals("the hook goes in once", 1, context.visible().code().count { it.referenceText() == FEED_START_SONG_WITH_SOUND })
     }
 
     /**
@@ -177,7 +195,6 @@ class FeedSongSoundHookTest {
         assertEquals("every declared build", Fixtures.BUILDS, bundles.size)
         for (apk in bundles) {
             val name = if (apk.extension == "apk") apk.parentFile.name else apk.name
-            val media = FixtureDex.models(apk).media
             val wanted = wanted(apk)
             for ((read, classesOf) in listOf("copied" to FixtureDex::classes, "as read" to FixtureDex::classesAsRead)) {
                 val what = "$name ($read)"
@@ -187,7 +204,8 @@ class FeedSongSoundHookTest {
                 val site = context.findFeedSongSite(stateFactory)
                 val owner = site.visible.definingClass
                 val originals = context.mutableClassDefBy(owner).methods.filter { it.implementation != null }.associateWith(::NeutralNativePath)
-                assertEquals("$what: the post's media first", media, site.visible.parameterTypes.first().toString())
+                // Media up to 457, the tree Media reads from on 458 (013y.A04 takes 0Tad on 386421780).
+                assertTrue("$what: the post first", site.visible.parameterTypes.first().toString().startsWith("L"))
                 assertEquals("$what: the controller third", owner, site.visible.parameterTypes[2].toString())
                 assertTrue("$what: the answer fits a const/4", site.answer in 0..15)
                 assertTrue("$what: the borrowed local fits an invoke", site.state in 0..15)
@@ -238,7 +256,9 @@ class FeedSongSoundHookTest {
         return music.map { it.type }.toSet() + toggles.map { it.type } + called.filter { it.startsWith("L") }
     }
 
-    private enum class Shape { PLAIN, ASKS_TRUE, OTHER_FACTORY, NOT_STATIC, TWICE, JUMP_ONTO_TEST, HIGH_ANSWER, CONTROLLER_OVERWRITTEN, NO_FREE_LOCAL }
+    private enum class Shape {
+        PLAIN, ASKS_TRUE, OTHER_FACTORY, NOT_STATIC, TWICE, JUMP_ONTO_TEST, HIGH_ANSWER, CONTROLLER_OVERWRITTEN, NO_FREE_LOCAL, TREE_POST, INT_FIRST,
+    }
 
     /**
      * A small app: a music controller holding the user session, whose static method for a post coming into view
@@ -271,7 +291,13 @@ class FeedSongSoundHookTest {
             Shape.NO_FREE_LOCAL -> 2
             else -> 3
         }
-        val parameters = listOf(media, "Ljava/lang/Object;", controller, "F")
+        // The post: Media up to 457, the tree it reads from on 458. An int there isn't a post at all.
+        val post = when (shape) {
+            Shape.TREE_POST -> tree
+            Shape.INT_FIRST -> "I"
+            else -> media
+        }
+        val parameters = listOf(post, "Ljava/lang/Object;", controller, "F")
         val visible = method(controller, "visible", parameters, "V", locals, static = shape != Shape.NOT_STATIC, body = """
             $copies
             invoke-static { $c, $f }, $controller->shows(${controller}F)Z
@@ -283,11 +309,11 @@ class FeedSongSoundHookTest {
             $ask
             :test
             if-eqz $answer, :muted
-            invoke-static { $m, $c, v1 }, $controller->play(${media}${controller}Z)V
+            invoke-static { $m, $c, v1 }, $controller->play(${post}${controller}Z)V
             :end
             return-void
             :muted
-            invoke-static { $m, $c }, $controller->muted(${media}${controller})V
+            invoke-static { $m, $c }, $controller->muted(${post}${controller})V
             return-void
         """)
         val keys = method(controller, "onKey", emptyList(), "V", 1, body = """
