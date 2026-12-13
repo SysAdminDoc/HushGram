@@ -5184,7 +5184,9 @@ once-call Lapp/hushgram/extension/instagram/feed/LongPressZoom;->press(Landroid/
 # Hold to download (Download any video): the same feed media touch method hands its holder and every
 # touch to HoldDownload.feedTouch, right after Long press to zoom's call when that patch is in, so the
 # zoom's start-call keeps the first place and this one is held to one call there and none elsewhere.
-once-call Lapp/hushgram/extension/instagram/download/HoldDownload;->feedTouch(Ljava/lang/Object;Landroid/view/MotionEvent;)V in instance (Landroid/view/MotionEvent;)Z holding LX/*;->*(L*;LX/*;LX/*;Z)V
+# 458's touch method (04t3.FZX on 386421780) no longer calls a (X, X, X, boolean) helper, so the rule
+# holds the frame it reads and the GestureDetector it feeds.
+once-call Lapp/hushgram/extension/instagram/download/HoldDownload;->feedTouch(Ljava/lang/Object;Landroid/view/MotionEvent;)V in instance (Landroid/view/MotionEvent;)Z holding LX/*;->*:Lcom/instagram/ui/widget/framelayout/MediaFrameLayout; Landroid/view/GestureDetector;->onTouchEvent(Landroid/view/MotionEvent;)Z
 # A video in the feed can sit under a clickable cover of its own (the keep-watching screen a reel preview ends on), which
 # takes the first finger before the touch method above runs. The holder's one constructor, the instance (Context, Media, *,
 # MediaFrameLayout, *, *, int, long, boolean x4) method writing the same GestureDetector field (454 added the second
