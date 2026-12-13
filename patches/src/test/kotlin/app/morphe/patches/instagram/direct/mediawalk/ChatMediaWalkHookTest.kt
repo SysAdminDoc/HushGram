@@ -21,6 +21,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -30,6 +31,19 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction12x
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22c
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -183,7 +197,8 @@ class ChatMediaWalkHookTest {
         }.isNotEmpty()
         val previewing = site.stubs.any { it.name == "previewMedia" }
         assertEquals("$label: the preview stubs are written where the build makes media of an attachment", converts, previewing)
-        assertEquals("$label: every stub is written", if (previewing) STUBS else STUBS - PREVIEW_STUBS, site.stubs.map { it.name }.toSet())
+        assertEquals("$label: an attachment's own page is written where the build makes no media of one", !converts, site.stubs.any { it.name == "attachmentItem" })
+        assertEquals("$label: every stub is written", if (previewing) STUBS - PAGED_STUBS else STUBS - PREVIEW_STUBS, site.stubs.map { it.name }.toSet())
 
         val message = calls("kind").first()
         assertTrue("$label: kind reads the message's own field, by name", calls("kind").last().endsWith("Ljava/lang/Enum;->name()Ljava/lang/String;"))
@@ -239,6 +254,7 @@ class ChatMediaWalkHookTest {
         assertEquals("$label: not the small round page", 0, flags[set[0] - 1])
         assertEquals("$label: the flags run to five", listOf("Z", "Z", "Z", "Z", "Z"), handed.subList(set[0] - 1, set[1] + 1))
         assertTrue("$label: the media goes in as the stub was handed it", shared.any { it.opcode == Opcode.MOVE_OBJECT_FROM16 && (it as TwoRegisterInstruction).registerA == SHARED_ITEM_BASE + handed.indexOf(MEDIA) && it.registerB == 4 })
+        if (!previewing) attachmentPage(bundle, label, stub("attachmentItem").code(), shared, called, attachmentType, MEDIA)
 
         // A shared post's tap reads the delegate's own key, session and lookup, and opens through the delegate's photo opener.
         val delegate = site.tap.definingClass
@@ -255,7 +271,222 @@ class ChatMediaWalkHookTest {
         assertTrue("$label: showPage says where the post sits", shows.any { it.endsWith("-><init>(Landroid/graphics/RectF;F)V") })
         assertTrue("$label: showPage opens in album mode", site.albumMode in shows)
         assertTrue("$label: showPage hands the post alone", shows.any { it == "Ljava/util/Collections;->singletonList(Ljava/lang/Object;)Ljava/util/List;" })
-        assertTrue("$label: stubs fit the frames they use", site.stubs.all { it.name == "sharedItem" || (stub(it.name).implementation?.registerCount ?: 99) <= 12 })
+        assertTrue("$label: stubs fit the frames they use", site.stubs.all { it.name in BUILDER_ROWS || (stub(it.name).implementation?.registerCount ?: 99) <= 12 })
+    }
+
+    /** What a current shared post's page is made of where the build makes no media of an attachment, read off the written stub. */
+    private class PagedParts(val image: MethodReference, val info: MethodReference, val url: FieldReference, val sizes: FieldReference, val imageAt: Int, val infoAt: Int)
+
+    /**
+     * Where the build makes no media of an attachment (458), a current shared post's page is made the way
+     * Instagram's own pager of a chat's media makes it (0AMh.A03 there, an 0Irp the viewer's builder hands
+     * on in 0F7m.A07): the same builder as [shared]'s, nothing that the shared page reads off media, the
+     * attachment's image and its preview's image info in the slots the viewer's own builder fills from
+     * such a page, and every other argument as [shared] hands it.
+     */
+    private fun attachmentPage(bundle: File, label: String, paged: List<Instruction>, shared: List<Instruction>, called: MethodReference, attachment: String, media: String): PagedParts {
+        val handed = called.parameterTypes.map(Any::toString)
+        val call = paged.single { it.opcode == Opcode.INVOKE_STATIC_RANGE } as RegisterRangeInstruction
+        assertEquals("$label: an attachment's page goes through the shared page's builder", called.toString(), (call as ReferenceInstruction).reference.toString())
+        assertEquals("$label: its range starts where the body builds it", SHARED_ITEM_BASE, call.startRegister)
+        assertEquals("$label: the attachment's page asks the message and holds the attachment", listOf(
+            "move-object/from16 a0", "check-cast ${shared[1].referenceText()} a0", "move-object/from16 a4", "check-cast $attachment a4",
+        ), paged.take(ROW_START).map { it.shape().substringBefore(" b") })
+        val rows = rows(paged)
+        val sharedRows = rows(shared)
+        assertEquals("$label: every argument of the attachment's page is filled once, in order", handed.indices.toList(), rows.keys.toList())
+
+        // The image: a static make of the attachment (v4) of a type the builder takes once.
+        val imageAt = rows.keys.single { at -> rows.getValue(at).any { it.opcode == Opcode.INVOKE_STATIC && it.referenceText()!!.contains("($attachment)") } }
+        val imageRow = rows.getValue(imageAt)
+        assertEquals("$label: the image row", listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.MOVE_OBJECT_FROM16), imageRow.map { it.opcode })
+        assertEquals("$label: the image is made of the attachment", listOf(4), registers(imageRow[0]))
+        val image = (imageRow[0] as ReferenceInstruction).reference as MethodReference
+        assertEquals("$label: the image is the slot's type", handed[imageAt], image.returnType)
+        assertEquals("$label: the builder takes one image", 1, handed.count { it == image.returnType })
+
+        // The image info: a static make of the attachment's preview image and another field of it.
+        val infoAt = handed.indexOf(IMAGE_INFO)
+        assertEquals("$label: the builder takes one image info", 1, handed.count { it == IMAGE_INFO })
+        val infoRow = rows.getValue(infoAt)
+        assertEquals("$label: the image info row", listOf(Opcode.IGET_OBJECT, Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.MOVE_OBJECT_FROM16), infoRow.map { it.opcode })
+        val url = (infoRow[0] as ReferenceInstruction).reference as FieldReference
+        val sizes = (infoRow[1] as ReferenceInstruction).reference as FieldReference
+        assertEquals("$label: the preview image is the attachment's", "$attachment:$PREVIEW_IMAGE", "${url.definingClass}:${url.type}")
+        assertEquals("$label: so are the sizes", attachment, sizes.definingClass)
+        assertEquals("$label: both are read off the attachment", listOf(4, 4), infoRow.take(2).map { (it as TwoRegisterInstruction).registerB })
+        val info = (infoRow[2] as ReferenceInstruction).reference as MethodReference
+        assertEquals("$label: the image info is made of the two", listOf(1, 2), registers(infoRow[2]))
+        assertEquals("$label: of an image and an image info", IMAGE_INFO, info.parameterTypes.map(Any::toString).last())
+
+        // No media: everything the shared page reads off its media (v4) is null here, the media and its type among them.
+        val fromMedia = sharedRows.filterValues { row -> row.any { 4 in registers(it) } }.keys
+        assertTrue("$label: the media and its type are the shared page's own: $fromMedia", handed.indexOf(media) in fromMedia && fromMedia.size >= 2)
+        for (at in fromMedia) assertEquals("$label: argument $at is null on an attachment's page", listOf("const/16 a${SHARED_ITEM_BASE + at} #0"), rows.getValue(at).map { it.shape() })
+        assertEquals("$label: the shared page leaves the image and image info empty", listOf("const/16 a${SHARED_ITEM_BASE + imageAt} #0", "const/16 a${SHARED_ITEM_BASE + infoAt} #0"), listOf(imageAt, infoAt).map { sharedRows.getValue(it).single().shape() })
+
+        // The kind: the message's own on the shared page, one constant of that type on the attachment's.
+        val kinds = (handed.indices - fromMedia - imageAt - infoAt).filter { at -> rows.getValue(at).map { it.shape() } != sharedRows.getValue(at).map { it.shape() } }
+        val kindAt = kinds.singleOrNull() ?: error("$label: one argument besides the image, image info and media differs from the shared page's: $kinds")
+        val messageKind = sharedRows.getValue(kindAt).first()
+        assertTrue("$label: the shared page hands the message's own kind there", messageKind.opcode == Opcode.IGET_OBJECT && registers(messageKind) == listOf(0) &&
+            (messageKind as ReferenceInstruction).reference.let { it is FieldReference && it.type == handed[kindAt] })
+        val kindRow = rows.getValue(kindAt)
+        assertEquals("$label: the attachment's page hands a constant there", listOf(Opcode.SGET_OBJECT), kindRow.map { it.opcode })
+        val kind = (kindRow.single() as ReferenceInstruction).reference as FieldReference
+        assertEquals("$label: a constant of the kind's own type", "${handed[kindAt]}:${handed[kindAt]}", "${kind.definingClass}:${kind.type}")
+        for (at in handed.indices - fromMedia - imageAt - infoAt - kindAt) {
+            assertEquals("$label: argument $at is the shared page's", sharedRows.getValue(at).map { it.shape() }, rows.getValue(at).map { it.shape() })
+        }
+
+        // Instagram's own: a pager making a page of the same two makes, and the viewer's builder handing that page's image and image info to those slots.
+        val pagers = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == image.definingClass } }) { method ->
+            val code = method.code()
+            code.any { it.calls(image) } && code.any { it.calls(info) } && code.any { it.opcode == Opcode.NEW_INSTANCE }
+        }
+        val made = pagers.flatMap { method -> method.code().filter { it.opcode == Opcode.NEW_INSTANCE }.map { (it as ReferenceInstruction).reference.toString() } }.toSet()
+        val builder = FixtureDex.classes(bundle, setOf(called.definingClass)).getValue(called.definingClass)
+        val filled = builder.methods.filter { method -> method.parameterTypes.any { it.toString() in made } }.flatMap { method ->
+            val code = method.code()
+            code.indices.filter { code[it].referenceText() == called.toString() }.map { at ->
+                val start = (code[at] as RegisterRangeInstruction).startRegister
+                val read = handed.indices.associateWith { slot -> origin(code, at, start + slot)?.takeIf { it.opcode == Opcode.IGET_OBJECT }?.let { (it as ReferenceInstruction).reference as FieldReference } }
+                    .filterValues { it != null && it.definingClass in made }
+                val slots = read.entries.filter { it.value!!.type == image.returnType }.map { it.key } to read.entries.filter { it.value!!.type == IMAGE_INFO }.map { it.key }
+                slots to origin(code, at, start + kindAt)?.takeIf { it.opcode == Opcode.SGET_OBJECT }?.referenceText()
+            }
+        }.filter { (slots, _) -> slots.first.isNotEmpty() || slots.second.isNotEmpty() }
+        assertEquals("$label: the viewer's builder fills the image and image info slots from the pager's page", listOf(listOf(imageAt) to listOf(infoAt)), filled.map { it.first }.distinct())
+        assertEquals("$label: and pages it as that kind", setOf(kind.toString()), filled.map { it.second }.toSet())
+        return PagedParts(image, info, url, sizes, imageAt, infoAt)
+    }
+
+    /**
+     * A current shared post's page is found one way or the patch refuses: a second pager making the
+     * viewer's page of another make of an attachment, or none at all, leaves it unsure, and it says so
+     * rather than leave the posts out.
+     */
+    @Test
+    fun anAttachmentsPageIsMadeOneWayOrRefused() {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        var checked = 0
+        for (bundle in Fixtures.files { file -> file.extension == "apks" && versions.any { file.name.contains("-$it-") } }) {
+            val MEDIA = FixtureDex.models(bundle).media
+            val classes = load(bundle)
+            val context = PatchContexts.of(classes + ExtensionDex.classDef(MEDIA_WALK))
+            val site = context.findMediaWalk()
+            if (site.stubs.any { it.name == "previewMedia" }) continue
+            context.applyMediaWalk(site)
+            val walk = context.mutableClassDefBy(MEDIA_WALK)
+            fun code(name: String) = walk.methods.single { it.name == name }.code()
+            val shared = code("sharedItem")
+            val called = (shared.single { it.opcode == Opcode.INVOKE_STATIC_RANGE } as ReferenceInstruction).reference as MethodReference
+            val attachment = code("attachment").mapNotNull { it.referenceText() }.last().substringAfterLast(")")
+            val parts = attachmentPage(bundle, bundle.name, code("attachmentItem"), shared, called, attachment, MEDIA)
+
+            // The page type the real pager makes: a type it creates whose maker takes the image and an image info.
+            val pagers = classes.filter { owner -> owner.methods.any { method -> method.code().any { it.referenceText() == parts.image.toString() } } }
+            val pageMakers = classes.flatMap { it.methods }.filter { method ->
+                method.name == "<init>" && method.parameterTypes.map(Any::toString).let { types -> types.count { it == parts.image.returnType } == 1 && types.count { it == IMAGE_INFO } == 1 } &&
+                    pagers.any { owner -> owner.methods.any { pager -> pager.code().any { it.opcode == Opcode.NEW_INSTANCE && it.referenceText() == method.definingClass } } }
+            }
+            val pageMaker = pageMakers.firstOrNull { it.parameterTypes.size <= 4 && it.parameterTypes.none { type -> type.toString() == "J" || type.toString() == "D" } }
+                ?: error("${bundle.name}: no maker of the pager's page to plant a second make with: ${pageMakers.map { it.definingClass }}")
+
+            val second = PatchContexts.of(classes + ExtensionDex.classDef(MEDIA_WALK) + secondPager(attachment, parts, pageMaker))
+            val twice = assertThrows(PatchException::class.java) { second.findMediaWalk() }
+            assertTrue("${bundle.name}: ${twice.message}", twice.message!!.contains("no one page of a shared post's attachment"))
+            assertTrue("${bundle.name}: both makes are named: ${twice.message}", twice.message!!.contains(SECOND_IMAGE) && twice.message!!.contains(parts.image.definingClass))
+
+            // With no method making the image left, the pager's classes otherwise kept for whatever else the finders read.
+            val unmade = classes.map { owner ->
+                if (owner !in pagers) owner else ImmutableClassDef(
+                    owner.type, owner.accessFlags, owner.superclass, owner.interfaces, owner.sourceFile, owner.annotations, owner.fields,
+                    owner.methods.filter { method -> method.code().none { it.referenceText() == parts.image.toString() } },
+                )
+            }
+            val none = PatchContexts.of(unmade + ExtensionDex.classDef(MEDIA_WALK))
+            val missing = assertThrows(PatchException::class.java) { none.findMediaWalk() }
+            assertTrue("${bundle.name}: ${missing.message}", missing.message!!.contains("no one page of a shared post's attachment"))
+            checked++
+        }
+        assertTrue("no declared build pages a shared post from its attachment", checked > 0)
+    }
+
+    /**
+     * A planted pager of one shared post: the page [maker] makes, of another static make of the
+     * [attachment] (in [SECOND_IMAGE]) and the image info the real pager makes of its preview.
+     */
+    private fun secondPager(attachment: String, parts: PagedParts, maker: Method): ClassDef {
+        val types = maker.parameterTypes.map(Any::toString)
+        val handed = types.map { type -> if (type == parts.image.returnType) 1 else if (type == IMAGE_INFO) 2 else 0 }
+        val registers = listOf(3) + handed + List(4 - handed.size) { 0 }
+        val code = listOf(
+            ImmutableInstruction12x(Opcode.MOVE_OBJECT, 0, 4),
+            ImmutableInstruction21c(Opcode.CHECK_CAST, 0, ImmutableTypeReference(attachment)),
+            ImmutableInstruction35c(Opcode.INVOKE_STATIC, 1, 0, 0, 0, 0, 0, ImmutableMethodReference(SECOND_IMAGE, "make", listOf(attachment), parts.image.returnType)),
+            ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1),
+            ImmutableInstruction22c(Opcode.IGET_OBJECT, 2, 0, parts.url),
+            ImmutableInstruction22c(Opcode.IGET_OBJECT, 3, 0, parts.sizes),
+            ImmutableInstruction35c(Opcode.INVOKE_STATIC, 2, 2, 3, 0, 0, 0, parts.info),
+            ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 2),
+            ImmutableInstruction21c(Opcode.NEW_INSTANCE, 3, ImmutableTypeReference(maker.definingClass)),
+            ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
+            ImmutableInstruction35c(Opcode.INVOKE_DIRECT, handed.size + 1, registers[0], registers[1], registers[2], registers[3], registers[4], maker),
+            ImmutableInstruction10x(Opcode.RETURN_VOID),
+        )
+        val access = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
+        return ImmutableClassDef(
+            SECOND_PAGER, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null,
+            listOf(ImmutableMethod(SECOND_PAGER, "page", listOf(ImmutableMethodParameter(attachment, null, null)), "V", access, null, null, ImmutableMethodImplementation(5, code, null, null))),
+        )
+    }
+
+    /** A stub's row of builder arguments: the lines filling each, by its place in the call, past the stub's first [ROW_START]. */
+    private fun rows(code: List<Instruction>): Map<Int, List<Instruction>> {
+        val call = code.indexOfFirst { it.opcode == Opcode.INVOKE_STATIC_RANGE }
+        val rows = LinkedHashMap<Int, List<Instruction>>()
+        var row = mutableListOf<Instruction>()
+        for (step in code.subList(ROW_START, call)) {
+            row += step
+            val written = (step as? OneRegisterInstruction)?.registerA ?: continue
+            if (step.opcode.setsRegister() && written >= SHARED_ITEM_BASE) {
+                assertTrue("argument ${written - SHARED_ITEM_BASE} is filled twice", rows.put(written - SHARED_ITEM_BASE, row) == null)
+                row = mutableListOf()
+            }
+        }
+        return rows
+    }
+
+    /** The registers a call reads, or the one a field read reads its object from. */
+    private fun registers(step: Instruction): List<Int> = when (step) {
+        is FiveRegisterInstruction -> listOf(step.registerC, step.registerD, step.registerE, step.registerF, step.registerG).take(step.registerCount)
+        is RegisterRangeInstruction -> (step.startRegister until step.startRegister + step.registerCount).toList()
+        is TwoRegisterInstruction -> listOf(step.registerB)
+        else -> emptyList()
+    }
+
+    /** Where [register] was written last before [before], past moves, or null when nothing wrote it. */
+    private fun origin(code: List<Instruction>, before: Int, register: Int): Instruction? {
+        var wanted = register
+        for (at in before - 1 downTo 0) {
+            val step = code[at]
+            if (!step.opcode.setsRegister()) continue
+            val written = (step as? OneRegisterInstruction)?.registerA ?: continue
+            if (written != wanted && !(step.opcode.setsWideRegister() && written + 1 == wanted)) continue
+            if (step.opcode in MOVES) wanted = (step as TwoRegisterInstruction).registerB else return step
+        }
+        return null
+    }
+
+    /** An instruction by its mnemonic, what it names, the register it writes, the one it reads after that, the ones it calls with and its literal. */
+    private fun Instruction.shape(): String = buildString {
+        append(opcode.name) // opcode-name-ok: the mnemonic, compared only with other shapes and mnemonics
+        (this@shape as? ReferenceInstruction)?.let { append(' ').append(it.reference) }
+        (this@shape as? OneRegisterInstruction)?.let { append(" a").append(it.registerA) }
+        (this@shape as? TwoRegisterInstruction)?.let { append(" b").append(it.registerB) }
+        (this@shape as? FiveRegisterInstruction)?.let { append(" r").append(registers(this@shape)) }
+        (this@shape as? NarrowLiteralInstruction)?.let { append(" #").append(it.narrowLiteral) }
     }
 
     /** Everything the finders walk through, with every class a finder picks among so a second match refuses here too. */
@@ -293,8 +524,17 @@ class ChatMediaWalkHookTest {
         }.filter { it.startsWith("L") }.toSet()
         val tapReached = FixtureDex.classes(bundle, handedOn)
         val opensShared = FixtureDex.classesLoading(bundle, SHARED_OPEN)
+        // A current shared post's page where the build makes no media of an attachment: every class making a
+        // type the page builder takes whose maker takes an image info (458's pager of a chat's media), and what it reaches.
+        val builderTakes = held.values.flatMap { classDef -> classDef.methods.flatMap { method -> method.parameterTypes.map(Any::toString) } }
+            .filter { it.startsWith("L") }.toSet()
+        val pageTypes = FixtureDex.classes(bundle, builderTakes).values.filter { classDef ->
+            classDef.methods.any { it.name == "<init>" && IMAGE_INFO in it.parameterTypes.map(Any::toString) }
+        }.map { it.type }.toSet()
+        val pagers = FixtureDex.classesCreating(bundle, pageTypes)
+        val pagersReach = FixtureDex.classes(bundle, pagers.flatMap { classDef -> classDef.methods.flatMap { it.typesTouched() } }.toSet())
         val loaded = (named.values + held.values + anchored + reached.values + convertersOwners.values + fromAnchors.values + fieldsOwners.values +
-            tapOwners.values + tapReached.values + opensShared).distinctBy { it.type }
+            tapOwners.values + tapReached.values + opensShared + pagers + pagersReach.values).distinctBy { it.type }
         return FixtureDex.withStringPools(bundle, (loaded + supers(bundle, loaded)).distinctBy { it.type }).distinctBy { it.type }
     }
 
@@ -328,6 +568,11 @@ class ChatMediaWalkHookTest {
 
     private fun Instruction.referenceText(): String? = (this as? ReferenceInstruction)?.reference?.toString()
 
+    private fun Instruction.calls(method: MethodReference): Boolean = ((this as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+        it.name == method.name && it.definingClass == method.definingClass && it.returnType == method.returnType &&
+            it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString)
+    } == true
+
     private fun Instruction.fieldText(): String? = ((this as? ReferenceInstruction)?.reference as? FieldReference)?.toString()
 
     private companion object {
@@ -336,9 +581,22 @@ class ChatMediaWalkHookTest {
         const val TAP_HOOK = 8
         val STUBS = setOf(
             "session", "factory", "messages", "kind", "time", "expiring", "plainItem", "legacyMedia", "attachment",
-            "previewId", "preview", "previewMedia", "sharedItem", "itemMedia", "itemId", "scroll", "forward",
+            "previewId", "preview", "previewMedia", "attachmentItem", "sharedItem", "itemMedia", "itemId", "scroll", "forward",
             "mediaType", "tapSession", "tapKey", "maker", "lookup", "messageId", "showPage",
         )
         val PREVIEW_STUBS = setOf("previewId", "preview", "previewMedia")
+        val PAGED_STUBS = setOf("attachmentItem")
+
+        /** The stubs calling the page builder with a row of its arguments, which takes more than a small frame. */
+        val BUILDER_ROWS = setOf("sharedItem", "attachmentItem")
+
+        /** How many lines a builder row's stub starts with: the message in v0 and what it was handed in v4, each cast. */
+        const val ROW_START = 4
+
+        const val IMAGE_INFO = "Lcom/instagram/model/mediasize/ImageInfo;"
+        const val PREVIEW_IMAGE = "Lcom/instagram/model/mediasize/ExtendedImageUrl;"
+        const val SECOND_PAGER = "Lfixture/SecondPager;"
+        const val SECOND_IMAGE = "Lfixture/SecondImage;"
+        val MOVES = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16, Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
     }
 }

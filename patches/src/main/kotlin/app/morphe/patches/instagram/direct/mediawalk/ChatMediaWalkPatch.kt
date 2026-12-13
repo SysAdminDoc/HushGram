@@ -21,6 +21,7 @@ import app.morphe.patches.instagram.download.pandoGetter
 import app.morphe.patches.instagram.feed.carousel.REBOUND_VIEW_PAGER
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCallingInto
+import app.morphe.patches.instagram.misc.extension.classesCreating
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
@@ -81,6 +82,7 @@ internal val BytecodePatchContext.MEDIA_CACHE: String get() = modelMediaCache
 private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
 private const val ACTIVITY = "Landroidx/fragment/app/FragmentActivity;"
 private const val PREVIEW_IMAGE = "Lcom/instagram/model/mediasize/ExtendedImageUrl;"
+private const val IMAGE_INFO = "Lcom/instagram/model/mediasize/ImageInfo;"
 private const val LIST = "Ljava/util/List;"
 private const val INTEGER = "Ljava/lang/Integer;"
 private const val LONG = "Ljava/lang/Long;"
@@ -446,13 +448,39 @@ private fun BytecodePatchContext.forwarded(
     return full to arguments
 }
 
-/** The attachment a current shared post holds, and what makes media of one, where the build has that. */
-private class SharedPost(val attachment: MethodReference, val preview: SharedPreview?)
+/**
+ * The attachment a current shared post holds, and how a page is made of one: through media made of it
+ * where the build has a converter ([preview]), from the attachment's own image where it doesn't ([paged]).
+ */
+private class SharedPost(val attachment: MethodReference, val preview: SharedPreview?, val paged: AttachmentPage?)
 
 /** Instagram's converter of an attachment to media, and the id and image of the post it previews. */
 private class SharedPreview(val convert: MethodReference, val previewId: FieldReference, val preview: FieldReference)
 
-private fun BytecodePatchContext.sharedPost(message: String): SharedPost {
+/**
+ * A current shared post's page as Instagram's own pager of a chat's media makes it where the build makes
+ * no media of an attachment: [image] makes the attachment's image and [info] the image info of its
+ * preview [url] and [sizes]. The viewer's full builder takes one of each, at [imageAt] and [infoAt], no
+ * media, and the [kind] the viewer's builder pages such a page as, at [kindAt].
+ */
+private class AttachmentPage(
+    val image: MethodReference,
+    val url: FieldReference,
+    val sizes: FieldReference,
+    val info: MethodReference,
+    val kind: FieldReference,
+    val imageAt: Int,
+    val infoAt: Int,
+    val kindAt: Int,
+)
+
+/** One place Instagram makes a [page] of an attachment's image and image info, as [attachmentPage] reads it. */
+private class PagerMake(val page: String, val image: MethodReference, val url: FieldReference, val sizes: FieldReference, val info: MethodReference) {
+    val key get() = "$page ${image.text()} ${url.text()} ${sizes.text()} ${info.text()}"
+}
+
+private fun BytecodePatchContext.sharedPost(page: PageCall): SharedPost {
+    val message = page.message
     val getters = classesLoadingString(ATTACHMENT_CAST).flatMap { it.methods }.filter { method ->
         method.isStatic() && method.types() == listOf(message) && method.returnType.startsWith("L") && method.returnType != STRING &&
             loadsString(method, ATTACHMENT_CAST)
@@ -462,13 +490,13 @@ private fun BytecodePatchContext.sharedPost(message: String): SharedPost {
     fun Method.converts() = isStatic() && returnType == MEDIA && types() == listOf(USER_SESSION, attachment)
     val converters = classesCallingInto(MEDIA_CACHE).flatMap { it.methods }.filter { it.converts() }
     if (converters.isEmpty()) {
-        // 458 (386421780) makes no media of an attachment anywhere: its pager pages a current shared post
-        // from the attachment itself (0AMh.A03 there) and its prefetch reads the attachment's image. So
-        // the walk leaves such posts out there. Any converter at all, though, is one this lost track of.
+        // 458 (386421780) makes no media of an attachment anywhere: its pager of a chat's media pages a
+        // current shared post from the attachment itself (0AMh.A03 there), and the walk makes its page the
+        // same way. Any converter at all, though, is one this lost track of.
         val anywhere = mutableListOf<String>()
         classDefForEach { owner -> owner.methods.filter { it.converts() }.mapTo(anywhere) { it.text() } }
         if (anywhere.isNotEmpty()) refuse("no method making media of an attachment asks the media cache, but $anywhere make it some other way")
-        return SharedPost(getter, null)
+        return SharedPost(getter, null, attachmentPage(page, attachment))
     }
     val converter = converters.singleOrNull() ?: refuse("no one method makes media of an attachment: ${converters.map { it.text() }}")
     val code = converter.code()
@@ -476,7 +504,109 @@ private fun BytecodePatchContext.sharedPost(message: String): SharedPost {
         ?: refuse("${converter.text()} reads no id from the attachment")
     val preview = code.firstOrNull { it.opcode == Opcode.IGET_OBJECT && it.field()?.definingClass == attachment && it.field()?.type == PREVIEW_IMAGE }?.field()
         ?: refuse("${converter.text()} reads no image from the attachment")
-    return SharedPost(getter, SharedPreview(converter, previewId, preview))
+    return SharedPost(getter, SharedPreview(converter, previewId, preview), null)
+}
+
+/**
+ * How Instagram's own pager of a chat's media pages a current shared post where the build makes no media
+ * of an attachment. 458 (386421780) pages it as Pair(null, attachment) in 0AMh.A03 and wraps it in an
+ * 0Irp, made of the image 07Yj.A01 makes of the attachment and the image info 07Yj.A03 makes of the
+ * attachment's preview image and sizes, and the viewer's builder hands that image and image info on to
+ * its full builder with no media and the media kind (0F7m.A07, 06nQ.A19), not the message's own. So
+ * the page is a type a method of the viewer's builder class takes, in a method that calls the full
+ * builder, and whose maker takes an image info; the place that makes one hands its maker a static
+ * method's make of an attachment and a static (ImageUrl, ImageInfo) make of two fields of the same
+ * attachment. Exactly one such make must turn up, the full builder must take one of the image's type
+ * and one image info that the walk's own call leaves empty, and every call of it from a method taking
+ * that page must hand it one and the same kind constant. Anything else refuses.
+ */
+private fun BytecodePatchContext.attachmentPage(page: PageCall, attachment: String): AttachmentPage {
+    val where = page.call.text()
+    val pages = classDefBy(page.builder).methods.filter { method -> method.code().any { it.called()?.text() == where } }
+        .flatMap { it.types() }.distinct()
+        .filter { type -> type.startsWith("L") && classDefByOrNull(type)?.methods?.any { it.name == "<init>" && IMAGE_INFO in it.types() } == true }
+    val made = pages.flatMap { type -> classesCreating(type).flatMap { it.methods }.flatMap { madeOf(it, type, attachment) } }.distinctBy { it.key }
+    val make = made.singleOrNull()
+        ?: refuse("no one page of a shared post's attachment is made for the viewer's builder, among ${pages.size} it takes: ${made.map { it.key }}")
+    val types = page.call.parameterTypes.map(Any::toString)
+    val imageAt = types.indices.singleOrNull { types[it] == make.image.returnType } ?: refuse("$where takes no one ${make.image.returnType}")
+    val infoAt = types.indices.singleOrNull { types[it] == IMAGE_INFO } ?: refuse("$where takes no one $IMAGE_INFO")
+    for (slot in listOf(imageAt, infoAt)) {
+        if (page.arguments[slot] != PageArgument.NOTHING) refuse("$where gets ${page.arguments[slot]} at $slot, where a page of an attachment takes its image")
+    }
+    val kindAt = page.arguments.indices.singleOrNull { page.arguments[it] == PageArgument.KIND } ?: refuse("$where gets no one message kind")
+    val pagings = classDefBy(page.builder).methods.filter { make.page in it.types() }
+    val kinds = pagings.flatMap { method ->
+        val code = method.code()
+        code.indices.filter { code[it].called()?.text() == where }.map { at ->
+            val handed = handedIn(code[at], page.call, instance = false) ?: refuse("${method.text()} calls $where with too few registers")
+            code.getOrNull(originAt(code, at, handed[kindAt]))?.takeIf { it.opcode == Opcode.SGET_OBJECT }?.field()?.takeIf { it.type == types[kindAt] }
+                ?: refuse("${method.text()} hands $where a kind at $kindAt that is no constant")
+        }
+    }.distinctBy { it.text() }
+    val kind = kinds.singleOrNull()
+        ?: refuse("the viewer's builder pages a ${make.page} as no one kind, in ${pagings.size} methods taking one: ${kinds.map { it.text() }}")
+    return AttachmentPage(make.image, make.url, make.sizes, make.info, kind, imageAt, infoAt, kindAt)
+}
+
+/** The registers a call reads, in order. */
+private fun registersOf(step: Instruction): List<Int> = when (step) {
+    is FiveRegisterInstruction -> listOf(step.registerC, step.registerD, step.registerE, step.registerF, step.registerG).take(step.registerCount)
+    is RegisterRangeInstruction -> (step.startRegister until step.startRegister + step.registerCount).toList()
+    else -> emptyList()
+}
+
+/** The register each parameter of [call] is handed in at [step], past the instance when [instance]. */
+private fun handedIn(step: Instruction, call: MethodReference, instance: Boolean): List<Int>? {
+    val registers = registersOf(step)
+    var at = if (instance) 1 else 0
+    return call.parameterTypes.map { type ->
+        val register = registers.getOrNull(at) ?: return null
+        at += if (type.toString() == "J" || type.toString() == "D") 2 else 1
+        register
+    }
+}
+
+private val STATIC_CALLS = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)
+
+/**
+ * Each place in [method] that makes a [page] of an attachment's image and image info: a call of the
+ * page's maker that's handed an image info a static (ImageUrl, ImageInfo) method made of the preview
+ * image and another field of an [attachment], and one other argument a static method made of that same
+ * attachment, of a type the maker takes once.
+ */
+private fun madeOf(method: Method, page: String, attachment: String): List<PagerMake> {
+    val code = method.code()
+    return code.indices.mapNotNull make@{ at ->
+        val step = code[at]
+        val maker = step.called()?.takeIf {
+            (step.opcode == Opcode.INVOKE_DIRECT || step.opcode == Opcode.INVOKE_DIRECT_RANGE) && it.definingClass == page && it.name == "<init>"
+        } ?: return@make null
+        val types = maker.parameterTypes.map(Any::toString)
+        val handed = handedIn(step, maker, instance = true) ?: return@make null
+        val infoAt = types.indices.singleOrNull { types[it] == IMAGE_INFO } ?: return@make null
+        val infoFrom = originAt(code, at, handed[infoAt])
+        val info = code.getOrNull(infoFrom)?.takeIf { it.opcode in STATIC_CALLS }?.called()
+            ?.takeIf { it.parameterTypes.size == 2 && it.parameterTypes[1].toString() == IMAGE_INFO } ?: return@make null
+        val read = handedIn(code[infoFrom], info, instance = false) ?: return@make null
+        fun attachmentField(from: Int) = code.getOrNull(from)?.takeIf { it.opcode == Opcode.IGET_OBJECT }?.field()?.takeIf { it.definingClass == attachment }
+        val urlFrom = originAt(code, infoFrom, read[0])
+        val sizesFrom = originAt(code, infoFrom, read[1])
+        val url = attachmentField(urlFrom)?.takeIf { it.type == PREVIEW_IMAGE } ?: return@make null
+        val sizes = attachmentField(sizesFrom) ?: return@make null
+        // The attachment both fields are read off, which must be one value the method made, as the image's is.
+        val held = originAt(code, urlFrom, (code[urlFrom] as TwoRegisterInstruction).registerB)
+        if (held < 0 || originAt(code, sizesFrom, (code[sizesFrom] as TwoRegisterInstruction).registerB) != held) return@make null
+        val images = types.indices.filter { it != infoAt }.mapNotNull image@{ position ->
+            val from = originAt(code, at, handed[position])
+            val image = code.getOrNull(from)?.takeIf { it.opcode in STATIC_CALLS }?.called()
+                ?.takeIf { it.parameterTypes.map(Any::toString) == listOf(attachment) && it.returnType == types[position] } ?: return@image null
+            val of = handedIn(code[from], image, instance = false)?.single() ?: return@image null
+            image.takeIf { originAt(code, from, of) == held }
+        }
+        val image = images.singleOrNull()?.takeIf { made -> types.count { it == made.returnType } == 1 } ?: return@make null
+        PagerMake(page, image, url, sizes, info)
+    }
 }
 
 /** The store's reader of a chat's messages and how the opener gets the store for a session. */
@@ -675,7 +805,7 @@ internal fun BytecodePatchContext.findMediaWalk(): MediaWalkSite {
     val pagerRegister = (code[pagerWrite] as TwoRegisterInstruction).registerB
 
     val page = pageCall(viewer)
-    val shared = sharedPost(page.message)
+    val shared = sharedPost(page)
     val store = store(open)
 
     val messageClass = classDefBy(page.message)
@@ -725,12 +855,12 @@ internal fun BytecodePatchContext.findMediaWalk(): MediaWalkSite {
     )) requireClassReachable(type)
     for (field in listOf(
         session, activity, page.kind, page.sender, itemMedia, albumMode, tap.session, tap.keyField, tap.messageId,
-    ) + listOfNotNull(shared.preview?.previewId, shared.preview?.preview)) requireReachable(field)
+    ) + listOfNotNull(shared.preview?.previewId, shared.preview?.preview, shared.paged?.url, shared.paged?.sizes, shared.paged?.kind)) requireReachable(field)
     for (method in listOf(
         builderOf, page.read, page.call, page.wrap, page.type, page.time, page.firstText, page.secondText, page.expiring,
         shared.attachment, store.read, store.get, legacy, direction, reverse, mediaType,
         tap.show, tap.rectMaker, tap.keyGet, tap.store, tap.find,
-    ) + listOfNotNull(shared.preview?.convert)) requireReachable(method)
+    ) + listOfNotNull(shared.preview?.convert, shared.paged?.image, shared.paged?.info)) requireReachable(method)
 
     val declared = classDefBy(MEDIA_WALK).methods.map { it.name }.toSet()
     val stubs = stubs(page, shared, store, legacy, direction, directionOf, reverse, session, activity, builderOf, itemMedia, mediaIdCall(PATCH)) +
@@ -911,7 +1041,7 @@ private fun stubs(
             move-result-object v0
             return-object v0
         """),
-    ) + previewStubs(shared.preview, attachment) + listOf(
+    ) + previewStubs(shared.preview, attachment) + listOfNotNull(shared.paged?.let { attachmentItem(page, attachment, it) }) + listOf(
         sharedItem(page, itemMedia),
         WalkStub("itemMedia", 2, """
             check-cast p0, ${page.item}
@@ -947,7 +1077,8 @@ private fun stubs(
 
 /**
  * The bodies reading what an attachment previews and making media of it. With no converter in the
- * build (458), the extension's own bodies stay: no id, no image and no media, so it leaves such a post out.
+ * build (458), the extension's own bodies stay (no id, no image, no media), and [attachmentItem] makes
+ * the post's page instead.
  */
 private fun previewStubs(preview: SharedPreview?, attachment: String): List<WalkStub> = if (preview == null) emptyList() else listOf(
     WalkStub("previewId", 3, """
@@ -975,18 +1106,53 @@ private fun previewStubs(preview: SharedPreview?, attachment: String): List<Walk
  * through the working registers below it, so the stub is the same for a builder of any length: v0 the
  * message, v1 one value at a time, v2 and v3 the time, v4 the media.
  */
-private fun sharedItem(page: PageCall, itemMedia: FieldReference): WalkStub {
+private fun sharedItem(page: PageCall, itemMedia: FieldReference): WalkStub = itemStub("sharedItem", page, itemMedia.type)
+
+/**
+ * The call for a current shared post where the build makes no media of an attachment, as its own pager
+ * of a chat's media makes the page ([attachmentPage]): no media and so no media type, the attachment's
+ * image and the image info of its preview in the full builder's slots for them, the kind the viewer's
+ * builder pages such a page as, and the rest as [sharedItem] hands it. v4 holds the attachment, and v1
+ * and v2 the two fields the image info is made of.
+ */
+private fun attachmentItem(page: PageCall, attachment: String, made: AttachmentPage): WalkStub =
+    itemStub("attachmentItem", page, attachment) { position, argument, register ->
+        when {
+            position == made.imageAt -> listOf("invoke-static { v4 }, ${made.image.text()}", "move-result-object v1", "move-object/from16 $register, v1")
+            position == made.infoAt -> listOf(
+                "iget-object v1, v4, ${made.url.text()}",
+                "iget-object v2, v4, ${made.sizes.text()}",
+                "invoke-static { v1, v2 }, ${made.info.text()}",
+                "move-result-object v1",
+                "move-object/from16 $register, v1",
+            )
+            position == made.kindAt -> listOf("sget-object $register, ${made.kind.text()}")
+            argument == PageArgument.MEDIA || argument == PageArgument.TYPE -> listOf("const/16 $register, 0x0")
+            else -> null
+        }
+    }
+
+/**
+ * A stub [name] taking the builder, a message and what goes in v4, of type [held], and calling the page
+ * builder with what [PageCall.arguments] says for each argument, unless [instead] has its own lines.
+ */
+private fun itemStub(
+    name: String,
+    page: PageCall,
+    held: String,
+    instead: (position: Int, argument: PageArgument, register: String) -> List<String>? = { _, _, _ -> null },
+): WalkStub {
     val first = SHARED_ITEM_BASE
     val last = SHARED_ITEM_BASE + page.arguments.size - 1
     val lines = mutableListOf(
         "move-object/from16 v0, p1",
         "check-cast v0, ${page.message}",
         "move-object/from16 v4, p2",
-        "check-cast v4, ${itemMedia.type}",
+        "check-cast v4, $held",
     )
     page.arguments.forEachIndexed { position, argument ->
         val register = "v${first + position}"
-        lines += when (argument) {
+        lines += instead(position, argument, register) ?: when (argument) {
             PageArgument.NOTHING -> listOf("const/16 $register, 0x0")
             PageArgument.YES -> listOf("const/16 $register, 0x1")
             PageArgument.FALSE_BOX -> listOf("sget-object $register, $BOOLEAN_FALSE")
@@ -1014,7 +1180,7 @@ private fun sharedItem(page: PageCall, itemMedia: FieldReference): WalkStub {
     }
     lines += listOf("invoke-static/range { v$first .. v$last }, ${page.call.text()}", "move-result-object v0", "return-object v0")
     // Its three parameters sit past the row.
-    return WalkStub("sharedItem", last + 1 + 3, lines.joinToString("\n"))
+    return WalkStub(name, last + 1 + 3, lines.joinToString("\n"))
 }
 
 /** [stub] with an empty body of [registers] registers, its parameters among them. */

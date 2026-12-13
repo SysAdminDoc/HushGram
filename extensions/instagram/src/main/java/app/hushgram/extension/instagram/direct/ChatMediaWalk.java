@@ -130,13 +130,23 @@ public final class ChatMediaWalk {
             return page != null ? page : read;
         }
 
+        /**
+         * The old kind of shared post holds its media. The current kind holds an attachment, which a build
+         * either makes media of, or pages from the attachment's own image, as its own pager of a chat's
+         * media does where it makes no media of one (458).
+         */
         @Override @Nullable public Object sharedPage(Object message) {
             Object media = legacyMedia(message);
             if (media == null) {
                 Object attachment = attachment(message);
-                if (attachment == null || previewId(attachment) <= 0L || preview(attachment) == null) {
-                    Logger.printDebug(() -> "Chat media walk: a shared post with no preview, attachment " + (attachment != null));
+                if (attachment == null) {
+                    Logger.printDebug(() -> "Chat media walk: a shared post with no attachment");
                     return null;
+                }
+                if (previewId(attachment) <= 0L || preview(attachment) == null) {
+                    Object page = attachmentItem(factory, message, attachment);
+                    if (page == null) Logger.printDebug(() -> "Chat media walk: a shared post with no preview and no page of its attachment");
+                    return page;
                 }
                 media = previewMedia(session, attachment);
             }
@@ -501,6 +511,14 @@ public final class ChatMediaWalk {
 
     /** Rewritten by the patch: a page for a message and media it doesn't read from the message itself. */
     @Nullable public static Object sharedItem(Object factory, Object message, Object media) {
+        return null;
+    }
+
+    /**
+     * Rewritten by the patch where the build makes no media of an attachment: a page for a message made
+     * of its attachment's own image, with no media, the way Instagram's pager of a chat's media makes one.
+     */
+    @Nullable public static Object attachmentItem(Object factory, Object message, Object attachment) {
         return null;
     }
 
