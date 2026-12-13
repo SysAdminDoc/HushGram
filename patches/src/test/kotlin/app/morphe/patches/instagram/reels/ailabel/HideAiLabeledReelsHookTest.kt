@@ -11,7 +11,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
+import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
 import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
+import app.morphe.patches.instagram.misc.extension.heldFieldIn
 import app.morphe.patches.instagram.reels.partnership.ReelsPageSites
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -21,6 +23,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -135,8 +138,18 @@ class HideAiLabeledReelsHookTest {
     private fun checkBuild(label: String, bundle: File) {
         val MEDIA = FixtureDex.models(bundle).media
         val media = FixtureDex.classes(bundle, setOf(MEDIA)).values.single()
-        val getter = media.methods.single { it.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(it.accessFlags) && it.loads(AI_LABEL_FIELD.hashCode()) }
-        val labelType = getter.returnType
+        val getter = media.methods.singleOrNull { it.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(it.accessFlags) && it.loads(AI_LABEL_FIELD.hashCode()) }
+        // 458 keeps the label in Media's holder object (LX/05xE;->A0B:LX/0tfe; on 386421780) with no
+        // getter: the patch writes one answering the held value's type, and Instagram's own code reads
+        // the holder's field and asks the label's interface for the flag and the text.
+        val held = if (getter == null) heldFieldIn(media, AI_LABEL_FIELD) else null
+        assertTrue("$label: Media neither reads nor holds $AI_LABEL_FIELD", getter != null || held != null)
+        val labelType = getter?.returnType ?: held!!.value.type
+        fun Method.readsLabel() = if (held == null) loads(AI_LABEL_FIELD.hashCode()) else code().any { instruction ->
+            (instruction.reference() as? FieldReference)?.let {
+                it.definingClass == held.value.definingClass && it.name == held.value.name && it.type == held.value.type
+            } == true
+        }
         val implementers = mutableListOf<ClassDef>()
         val interfaces = mutableListOf<ClassDef>()
         val shows = mutableListOf<Method>()
@@ -144,7 +157,7 @@ class HideAiLabeledReelsHookTest {
             for (classDef in dex.classes) {
                 if (classDef.type == labelType) interfaces += ImmutableClassDef.of(classDef)
                 if (labelType in classDef.interfaces) implementers += ImmutableClassDef.of(classDef)
-                classDef.methods.filter { method -> method.code().any { it.method()?.isShowCheck() == true } && method.loads(AI_LABEL_FIELD.hashCode()) }
+                classDef.methods.filter { method -> method.code().any { it.method()?.isShowCheck(held != null) == true } && method.readsLabel() }
                     .forEach { shows += ImmutableMethod.of(it) }
             }
         }
@@ -154,7 +167,7 @@ class HideAiLabeledReelsHookTest {
 
         val sites = context.findAiLabel()
 
-        assertEquals("$label: Media's label getter", getter.name, sites.getter.name)
+        assertEquals("$label: Media's label getter", getter?.name ?: "$HELD_GETTER_PREFIX$AI_LABEL_FIELD", sites.getter.name)
         assertEquals("$label: the label interface", labelType, sites.labelType)
         // 455's arm64 builds ask a Redex pool for the type name (LX/0005;->A00 on 386113969), so the
         // tree is among the classes loading it either way, not only those holding the literal.
@@ -168,11 +181,16 @@ class HideAiLabeledReelsHookTest {
         // label field and handing a flag and a text to the check (LX/00z9;->A0B and A0C on 386214574,
         // where A0B calls it twice).
         assertTrue("$label: Instagram's tests for showing the AI label under a reel", shows.isNotEmpty())
+        // On 458 that's the method reading Media's held label and asking its interface for the two
+        // (LX/0E0N;->A00 on 386421780), with a check answering the label's kind as an Integer.
         val checks = shows.map { method ->
-            for (field in listOf(READS_LABEL_FIELD, LABEL_TEXT_FIELD)) {
-                assertTrue("$label: ${method.definingClass}->${method.name} doesn't read $field", method.loads(field.hashCode()))
+            for ((field, getterName) in listOf(READS_LABEL_FIELD to sites.reads, LABEL_TEXT_FIELD to sites.text)) {
+                val reads = if (held == null) method.loads(field.hashCode()) else method.code().any { instruction ->
+                    instruction.method()?.let { it.definingClass == labelType && it.name == getterName } == true
+                }
+                assertTrue("$label: ${method.definingClass}->${method.name} doesn't read $field", reads)
             }
-            method.code().mapNotNull { it.method() }.filter { it.isShowCheck() }.distinctBy { "${it.definingClass}->${it.name}" }.single()
+            method.code().mapNotNull { it.method() }.filter { it.isShowCheck(held != null) }.distinctBy { "${it.definingClass}->${it.name}" }.single()
         }.distinctBy { "${it.definingClass}->${it.name}" }
         for (check in checks) {
             val body = FixtureDex.classes(bundle, setOf(check.definingClass)).values.single().methods.single {
@@ -194,28 +212,32 @@ class HideAiLabeledReelsHookTest {
 
         val logger = FixtureDex.classesLoading(bundle, "ai_label_type").flatMap { it.methods }.filter { method ->
             val called = method.code().mapNotNull { it.method() }
-            called.any { it.definingClass == MEDIA && it.name == sites.getter.name } &&
+            (if (held == null) called.any { it.definingClass == MEDIA && it.name == sites.getter.name } else method.readsLabel()) &&
                 called.any { it.definingClass == labelType && it.name == sites.reads && it.returnType == BOOLEAN } &&
                 called.any { it.definingClass == labelType && it.name == sites.text && it.returnType == STRING }
         }
         assertTrue("$label: nothing logging ai_label_type reads ${sites.reads} and ${sites.text}", logger.isNotEmpty())
 
         context.fillAiLabelStubs(page(), sites)
-        assertStubsFilled(label, context, ITEM, "post", sites)
+        assertStubsFilled(label, context, ITEM, "post", sites, MEDIA)
     }
 
-    private fun assertStubsFilled(what: String, context: app.morphe.patcher.patch.BytecodePatchContext, item: String, mediaField: String, sites: AiLabelSites) {
+    /** [mediaType] is the Media the stubs cast to: the stand-ins' own, or the build's (LX/05uN; on 458). */
+    private fun assertStubsFilled(
+        what: String, context: app.morphe.patcher.patch.BytecodePatchContext, item: String, mediaField: String, sites: AiLabelSites,
+        mediaType: String = MEDIA,
+    ) {
         val stubs = context.mutableClassDefBy(AI_LABELED_REELS).methods
         fun body(name: String) = stubs.single { it.name == name && it.parameterTypes.map(Any::toString) == listOf(OBJECT) }.code()
             .map { listOfNotNull(it.opcode.name, it.referenceText()).joinToString(" ") }
         assertEquals(
             "$what: media",
-            listOf("instance-of $item", "if-nez", "const/4", "return-object", "check-cast $item", "iget-object $item->$mediaField:$MEDIA", "return-object"),
+            listOf("instance-of $item", "if-nez", "const/4", "return-object", "check-cast $item", "iget-object $item->$mediaField:$mediaType", "return-object"),
             body("media"),
         )
         assertEquals(
             "$what: labelInfo",
-            listOf("check-cast $MEDIA", "invoke-virtual $MEDIA->${sites.getter.name}()${sites.labelType}", "move-result-object", "return-object"),
+            listOf("check-cast $mediaType", "invoke-virtual $mediaType->${sites.getter.name}()${sites.labelType}", "move-result-object", "return-object"),
             body("labelInfo"),
         )
         assertEquals(
@@ -238,8 +260,13 @@ class HideAiLabeledReelsHookTest {
 
     private fun Instruction.method() = reference() as? MethodReference
 
-    /** Instagram's check for a positive AI label: (session, the label's flag, its text, two switches) to a yes or no. */
-    private fun MethodReference.isShowCheck() = returnType == "Z" && parameterTypes.map(Any::toString) == listOf(SESSION, BOOLEAN, STRING, "Z", "Z")
+    /**
+     * Instagram's check for a positive AI label: (session, the label's flag, its text, two switches) to a yes or no, or on
+     * 458 ([kinds]) also to the label's kind as an Integer (LX/03Dk;->A01 on 386421780), which asks the same two first.
+     */
+    private fun MethodReference.isShowCheck(kinds: Boolean = false) =
+        (returnType == "Z" || kinds && returnType == "Ljava/lang/Integer;") &&
+            parameterTypes.map(Any::toString) == listOf(SESSION, BOOLEAN, STRING, "Z", "Z")
 
     private fun Instruction.string() = (reference() as? StringReference)?.string
 
