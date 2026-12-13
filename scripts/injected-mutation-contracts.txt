@@ -5230,11 +5230,12 @@ once-call Lapp/hushgram/extension/instagram/stories/StoryUploadQuality;->uploadS
 shared-call Lapp/hushgram/extension/instagram/stories/StoryUploadQuality;->frameRate(Ljava/lang/Object;I)I in instance (*)V pooled holding transcode_dimension should_expand_to_transcode_dimension
 # Its Video resolution choice (#37) hands StoryUploadQuality.resolution the width Instagram's width step
 # (0Wot.A00 on 454) was asked for, 1080, 1440 or 0, with the upload's share type, read just before it.
-# Left out, Video resolution does nothing.
-once-call Lapp/hushgram/extension/instagram/stories/StoryUploadQuality;->resolution(Ljava/lang/Object;I)I in static (Landroid/content/Context;Lcom/instagram/common/session/UserSession;LX/*;IZZZZ)LX/*; calling instance LX/*;->*()Lcom/instagram/pendingmedia/model/constants/ShareType; holding const:0x438 const:0x5a0
+# Left out, Video resolution does nothing. The step was static up to 457; 458's is a method of an
+# object with no fields (0XEQ.A00), which the ingestion step calls on an instance.
+once-call Lapp/hushgram/extension/instagram/stories/StoryUploadQuality;->resolution(Ljava/lang/Object;I)I in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;LX/*;IZZZZ)LX/*; calling instance LX/*;->*()Lcom/instagram/pendingmedia/model/constants/ShareType; holding const:0x438 const:0x5a0
 # 2160p (#37) goes past the 1440 that step knows, so StoryUploadQuality.renderWidth takes the width its
 # cap (0MiN.A00 on 454) answered, with the clip's width, right after the cap. Left out, 2160p uploads at 1440.
-once-call Lapp/hushgram/extension/instagram/stories/StoryUploadQuality;->renderWidth(II)I in static (Landroid/content/Context;Lcom/instagram/common/session/UserSession;LX/*;IZZZZ)LX/*; calling static LX/*;->*(Landroid/content/Context;IZZZ)I holding const:0x438 const:0x5a0
+once-call Lapp/hushgram/extension/instagram/stories/StoryUploadQuality;->renderWidth(II)I in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;LX/*;IZZZZ)LX/*; calling static LX/*;->*(Landroid/content/Context;IZZZ)I holding const:0x438 const:0x5a0
 # Its Photo quality choice (#37) hands StoryUploadQuality.photoQuality the JPEG quality first in the photo's
 # save (0Lp0.A04 on 386214574), the one ()Z method of the class whose every Bitmap.compress reads its
 # quality field, and writes the answer back to that field. 456's factory (0Lp0.A01) names the picture

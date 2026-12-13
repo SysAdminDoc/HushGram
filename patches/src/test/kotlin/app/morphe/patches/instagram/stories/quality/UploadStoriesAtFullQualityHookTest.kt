@@ -215,6 +215,22 @@ class UploadStoriesAtFullQualityHookTest {
         assertEquals("the call", Opcode.INVOKE_INTERFACE, method.code()[3].opcode)
     }
 
+    /** 458's width step is a method of an object: it's still found, and the hook reads the upload and the width a register further on. */
+    @Test
+    fun aWidthStepCalledOnAnObjectIsHookedWhereItsParametersArrive() {
+        val context = PatchContexts.of(widthClasses(onInstance = true))
+        val step = context.findWidthStep()
+        context.raiseWidth(step)
+        assertEquals("the step", widths to "A00", step.method.definingClass to step.method.name)
+        val method = context.mutableClassDefBy(widths).methods.single { it.name == "A00" }
+        assertTrue("the step is an instance method", !AccessFlags.STATIC.isSet(method.accessFlags))
+        assertWidthHooked("on an object", method, step)
+        assertCapHooked("on an object", method)
+        // this, the context and the session come before the upload.
+        val parameters = method.implementation!!.registerCount - method.parameterTypes.size - 1
+        assertEquals("the upload after this, the context and the session", parameters + 3, (method.code()[1] as TwoRegisterInstruction).registerB)
+    }
+
     /** A width step the patch can't read fails at patch time, saying what it found. */
     @Test
     fun aWidthStepThePatchCantReadFails() {
@@ -793,10 +809,14 @@ class UploadStoriesAtFullQualityHookTest {
         calls: Boolean = true,
         interfaceUpload: Boolean = false,
         cap: WidthCapShape = WidthCapShape.CALLED,
+        onInstance: Boolean = false,
     ): List<ClassDef> {
         val static = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
         val parameters = listOf("Landroid/content/Context;", "Lcom/instagram/common/session/UserSession;", upload, "I", "Z", "Z", "Z", "Z")
-        val capCall = "invoke-static {p0, v1, v2, v2, v2}, $widths->A01(Landroid/content/Context;IZZZ)I"
+        // 458's step is a method of an object, so each parameter arrives one register further on.
+        val context = if (onInstance) "p1" else "p0"
+        val asked = if (onInstance) "p4" else "p3"
+        val capCall = "invoke-static {$context, v1, v2, v2, v2}, $widths->A01(Landroid/content/Context;IZZZ)I"
         val capped = when (cap) {
             WidthCapShape.CALLED -> "$capCall\n move-result v0"
             WidthCapShape.NONE -> ""
@@ -804,7 +824,7 @@ class UploadStoriesAtFullQualityHookTest {
             WidthCapShape.OVER_SOURCE -> "$capCall\n move-result v1"
         }
         val widthStep = method(
-            widths, "A00", parameters, "Ljava/lang/Object;", 3, static,
+            widths, "A00", parameters, "Ljava/lang/Object;", 3, if (onInstance) AccessFlags.PUBLIC.value or AccessFlags.FINAL.value else static,
             """
                 const/4 v1, 0x0
                 const/4 v2, 0x0
@@ -812,7 +832,7 @@ class UploadStoriesAtFullQualityHookTest {
                 move-result v0
                 mul-int/lit8 v0, v0, 0x10
                 const/16 v0, $WIDTH_1080
-                move/from16 v1, p3
+                move/from16 v1, $asked
                 if-eq v1, v0, :done
                 const/16 v0, $second
                 :done
@@ -822,9 +842,13 @@ class UploadStoriesAtFullQualityHookTest {
                 return-object v2
             """,
         )
-        val call = "invoke-static/range {v0 .. v7}, $widths->A00(${parameters.joinToString("")})Ljava/lang/Object;"
+        val call = if (onInstance) {
+            "invoke-virtual/range {v8 .. v16}, $widths->A00(${parameters.joinToString("")})Ljava/lang/Object;"
+        } else {
+            "invoke-static/range {v0 .. v7}, $widths->A00(${parameters.joinToString("")})Ljava/lang/Object;"
+        }
         val ingestion = method(
-            VIDEO_INGESTION_STEP, "A01", emptyList(), "V", 8, static,
+            VIDEO_INGESTION_STEP, "A01", emptyList(), "V", 17, static,
             """
                 const/4 v0, 0x0
                 const/4 v1, 0x0

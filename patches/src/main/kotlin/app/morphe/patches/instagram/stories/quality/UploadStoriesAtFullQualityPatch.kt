@@ -342,20 +342,23 @@ internal class WidthStep(val method: MethodReference, val shareType: MethodRefer
 internal class WidthCap(val at: Int, val width: Int, val source: Int)
 
 /**
- * The width step: the one static method [VIDEO_INGESTION_STEP] calls that takes the context, the session,
+ * The width step: the one method [VIDEO_INGESTION_STEP] calls that takes the context, the session,
  * an upload, an int and four booleans, loads both widths it knows ([WIDTH_1080] and [WIDTH_1440]), caps
  * the width after that ([widthCap]), and whose upload class has one instance getter for its [SHARE_TYPE].
+ * It was static up to 457. 458 made it a method of an object with no fields (0XEQ.A00), so a call
+ * on an instance counts too, and [raiseWidth] names the parameters from where they arrive.
  */
 internal fun BytecodePatchContext.findWidthStep(): WidthStep {
     val step = classDefByOrNull(VIDEO_INGESTION_STEP) ?: refuse("$VIDEO_INGESTION_STEP isn't in this build")
     val calls = step.methods.flatMap { method ->
         method.implementation?.instructions?.toList().orEmpty()
-            .filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
+            .filter { it.opcode in WIDTH_STEP_CALLS }
             .mapNotNull { (it as ReferenceInstruction).reference as? MethodReference }
     }.filter { it.isWidthStepShape() }.distinctBy { "${it.definingClass}->${it.name}" }
     val call = calls.singleOrNull() ?: refuse("expected one width step called from $VIDEO_INGESTION_STEP, found ${calls.size}")
     val where = "${call.definingClass}->${call.name}"
-    val method = classDefBy(call.definingClass).methods.single { it.sameAs(call) }
+    val method = classDefByOrNull(call.definingClass)?.methods?.singleOrNull { it.sameAs(call) && it.implementation != null }
+        ?: refuse("$where, the width step $VIDEO_INGESTION_STEP calls, has no code of its own in this build")
     val literals = method.implementation?.instructions?.toList().orEmpty().mapNotNull { (it as? NarrowLiteralInstruction)?.narrowLiteral }
     if (WIDTH_1080 !in literals || WIDTH_1440 !in literals) refuse("$where doesn't load both $WIDTH_1080 and $WIDTH_1440")
     method.widthCap(where)
@@ -385,6 +388,9 @@ private fun BytecodePatchContext.shareTypeGetters(upload: ClassDef): List<Method
     }
     return names.map { ImmutableMethodReference(upload.type, it, emptyList(), SHARE_TYPE) }
 }
+
+/** How the ingestion step can call the width step: statically up to 457, on an instance from 458. */
+private val WIDTH_STEP_CALLS = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE, Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE)
 
 private fun MethodReference.isWidthStepShape(): Boolean {
     val types = parameterTypes.map(CharSequence::toString)
@@ -422,6 +428,8 @@ private fun MethodReference.isWidthCapShape() =
  * First thing in the width step, swaps the width it was asked for with [RESOLUTION_HOOK]'s answer, a
  * null upload asking with a null share type, so every width step starts the hook afresh. Right after
  * the width cap, hands [RENDER_WIDTH_HOOK] the cap's answer and the clip's width and takes its answer.
+ * The upload and the width are the third and fourth parameters, which arrive one register further
+ * on when the step is an instance method.
  */
 internal fun BytecodePatchContext.raiseWidth(step: WidthStep) {
     val method = mutableClassDefBy(step.method.definingClass).methods.single { it.sameAs(step.method) }
@@ -437,19 +445,22 @@ internal fun BytecodePatchContext.raiseWidth(step: WidthStep) {
         """,
     )
     val invoke = if (step.onInterface) "invoke-interface" else "invoke-virtual"
+    val first = if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1
+    val upload = "p${first + 2}"
+    val asked = "p${first + 3}"
     method.addInstructionsWithLabels(
         0,
         """
             const/4 v0, 0x0
-            move-object/from16 v1, p2
+            move-object/from16 v1, $upload
             if-eqz v1, :ask
             $invoke { v1 }, ${step.shareType.definingClass}->${step.shareType.name}()$SHARE_TYPE
             move-result-object v0
             :ask
-            move/from16 v1, p3
+            move/from16 v1, $asked
             invoke-static { v0, v1 }, $RESOLUTION_HOOK
             move-result v0
-            move/from16 p3, v0
+            move/from16 $asked, v0
         """,
     )
 }
