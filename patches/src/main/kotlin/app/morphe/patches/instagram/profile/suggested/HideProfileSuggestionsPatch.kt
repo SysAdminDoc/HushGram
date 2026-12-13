@@ -176,6 +176,8 @@ internal class ProfileSuggestionSites(
     val standalone: Int,
     val standaloneRegister: Int,
     val standaloneField: String,
+    /** The instruction after the add of the standalone row, where the list goes on without it. */
+    val past: Int,
 )
 
 /**
@@ -187,7 +189,8 @@ internal class ProfileSuggestionSites(
  *   boolean, which sets the button up. Nothing may jump to the instruction after either of them.
  * - In the header binder's class, the one [BUILD_ROWS] reading the field its row type enum's setup
  *   stores [STANDALONE_CHAINING] in, read once and handed straight to the call that adds a row by
- *   its int type. Nothing after that call may read the register the type was read into.
+ *   its int type, or sent there by a goto when the list's last rows share that call (458). Nothing
+ *   after that call may read the register the type was read into.
  */
 internal fun BytecodePatchContext.findProfileSuggestions(): ProfileSuggestionSites {
     val actions = uniqueMethod(PATCH, "profile action row holding \"$NO_SUGGESTED_BINDER\"", ProfileActionsFingerprint)
@@ -246,7 +249,11 @@ internal fun BytecodePatchContext.findProfileSuggestions(): ProfileSuggestionSit
         ?: refuse("expected one read of $standaloneField in ${header.type}->$BUILD_ROWS, found ${readers.size}")
     val rowCode = rows.instructions()
     val register = (rowCode[standalone] as OneRegisterInstruction).registerA
-    val typeRead = rowCode.getOrNull(standalone + 1)
+    // Up to 457 the type's int was read and the row added right after the read. 458 keeps one read
+    // and add for the rows that can close the list, and the standalone row's read goes there with
+    // a goto, its register as it was.
+    val join = if (rowCode.getOrNull(standalone + 1)?.opcode in ROW_GOTOS) ControlFlow.of(rows).normal[standalone + 1].single() else standalone + 1
+    val typeRead = rowCode.getOrNull(join)
     val typeField = typeRead?.fieldReference()
     if (typeRead?.opcode != Opcode.IGET || typeField?.definingClass != setup.definingClass || typeField.type != "I" ||
         (typeRead as TwoRegisterInstruction).registerB != register
@@ -254,21 +261,21 @@ internal fun BytecodePatchContext.findProfileSuggestions(): ProfileSuggestionSit
         refuse("${header.type}->$BUILD_ROWS doesn't read the row type's int right after reading $standaloneField")
     }
     val typeRegister = typeRead.registerA
-    val add = rowCode.getOrNull(standalone + 2)
+    val add = rowCode.getOrNull(join + 1)
     val added = add?.methodReference()
     if (add == null || add.opcode !in INVOKES || added?.returnType != "V" ||
         added.parameterTypes.map(CharSequence::toString) != listOf("I") || add.argumentRegisters().lastOrNull() != typeRegister
     ) {
         refuse("${header.type}->$BUILD_ROWS doesn't add a row by the standalone row's type right after reading it")
     }
-    if (standalone + 3 !in rowCode.indices) refuse("${header.type}->$BUILD_ROWS ends at the standalone row")
-    if (rows.readsAfter(standalone + 2, register).isNotEmpty()) {
+    if (join + 2 !in rowCode.indices) refuse("${header.type}->$BUILD_ROWS ends at the standalone row")
+    if (rows.readsAfter(join + 1, register).isNotEmpty()) {
         refuse("${header.type}->$BUILD_ROWS reads v$register after adding the standalone row")
     }
 
     return ProfileSuggestionSites(
         actions.key(), showFlag, showRegister, buttonSetup, buttonRegister,
-        rows.key(), standalone, register, standaloneField,
+        rows.key(), standalone, register, standaloneField, join + 2,
     )
 }
 
@@ -305,7 +312,7 @@ internal fun BytecodePatchContext.hideProfileSuggestions(sites: ProfileSuggestio
     val rows = mutable(sites.rows)
     val register = sites.standaloneRegister
     rows.replaceInstruction(sites.standalone, "invoke-static { }, $KEEP_STANDALONE_ROW")
-    val past = rows.getInstruction(sites.standalone + 3)
+    val past = rows.getInstruction(sites.past)
     rows.addInstructionsWithLabels(
         sites.standalone + 1,
         """
@@ -324,6 +331,8 @@ private fun BytecodePatchContext.mutable(key: MethodKey): MutableMethod =
     mutableClassDefBy(key.type).methods.single { it.name == key.name && it.parameterTypes.map(CharSequence::toString) == key.parameters }
 
 private val LITERALS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)
+
+private val ROW_GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 
 private val INVOKES = setOf(
     Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE, Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE,

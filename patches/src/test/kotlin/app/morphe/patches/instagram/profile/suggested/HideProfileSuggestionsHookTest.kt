@@ -23,6 +23,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
@@ -89,6 +90,27 @@ class HideProfileSuggestionsHookTest {
         assertEquals("the question skips to what came after the add", Opcode.RETURN_VOID, code[rows.targetOf(keep + 2)].opcode)
     }
 
+    /**
+     * 458 keeps one type read and add for the rows that can close the list, and the standalone row's
+     * read goes back to it with a goto. The question takes the read's place all the same, and a no
+     * skips to what follows that shared add.
+     */
+    @Test
+    fun aStandaloneRowAddedByASharedTailIsAskedToo() {
+        val context = PatchContexts.of(classes(sharedTail = true))
+
+        context.hide()
+
+        val rows = context.method(header, BUILD_ROWS)
+        assertStandaloneAsked("the shared tail", rows, register = 1)
+        val code = rows.code()
+        val keep = code.indexOfFirst { it.referenceText() == KEEP_STANDALONE_ROW }
+        assertEquals("the branch to the standalone row lands on the question", keep, rows.targetOf(1))
+        assertEquals("the read still goes back to the shared type read", 4, rows.targetOf(keep + 4))
+        assertEquals("the question skips to what came after the add", Opcode.RETURN_VOID, code[rows.targetOf(keep + 2)].opcode)
+        assertEquals("the bio row's read and the shared add stay as they were", listOf(Opcode.SGET_OBJECT, Opcode.IGET, Opcode.INVOKE_INTERFACE, Opcode.RETURN_VOID), code.subList(3, 7).map { it.opcode })
+    }
+
     /** A build the patch can't read fails at patch time, saying what it found, before anything is written. */
     @Test
     fun aBuildThePatchCantReadFailsBeforeAnythingChanges() {
@@ -118,6 +140,9 @@ class HideProfileSuggestionsHookTest {
             classes(typeRead = "iget v0, v1, Lfixture/OtherRow;->type:I") to "doesn't read the row type's int right after",
             classes(between = "const/4 v0, 0x1") to "doesn't add a row by the standalone row's type right after reading it",
             classes(readAfterAdd = true) to "reads v1 after adding the standalone row",
+            classes(sharedTail = true, typeRead = "iget-boolean v0, v1, $row->shown:Z") to "doesn't read the row type's int right after",
+            classes(sharedTail = true, between = "const/4 v0, 0x1") to "doesn't add a row by the standalone row's type right after reading it",
+            classes(sharedTail = true, readAfterAdd = true) to "reads v1 after adding the standalone row",
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
@@ -200,18 +225,21 @@ class HideProfileSuggestionsHookTest {
         assertEquals("$what: the answer's register", register, (code[keep + 1] as OneRegisterInstruction).registerA)
         assertEquals("$what: the skip", Opcode.IF_EQZ, code[keep + 2].opcode)
         assertEquals("$what: the skip's register", register, (code[keep + 2] as OneRegisterInstruction).registerA)
-        assertEquals("$what: the skip lands after the add", keep + 6, rows.targetOf(keep + 2))
         assertEquals("$what: the read it replaced", Opcode.SGET_OBJECT, code[keep + 3].opcode)
         val field = code[keep + 3].reference() as FieldReference
         assertEquals("$what: the read's register", register, (code[keep + 3] as OneRegisterInstruction).registerA)
-        assertEquals("$what: the type read", Opcode.IGET, code[keep + 4].opcode)
-        assertEquals("$what: the type's class", field.type, (code[keep + 4].reference() as FieldReference).definingClass)
-        val add = code[keep + 5].reference() as MethodReference
+        // 458 sends the read to the type read and the add its last rows share; before, they came next.
+        val join = if (code[keep + 4].opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)) rows.targetOf(keep + 4) else keep + 4
+        assertEquals("$what: the type read", Opcode.IGET, code[join].opcode)
+        assertEquals("$what: the type's class", field.type, (code[join].reference() as FieldReference).definingClass)
+        assertEquals("$what: the type is read off the row", register, (code[join] as TwoRegisterInstruction).registerB)
+        val add = code[join + 1].reference() as MethodReference
         assertEquals("$what: the add", listOf("I"), add.parameterTypes.map(CharSequence::toString))
+        assertEquals("$what: the skip lands after the add", join + 2, rows.targetOf(keep + 2))
         val targets = rows.jumpTargets()
         assertTrue("$what: nothing lands on the question", keep in targets)
         assertFalse("$what: a jump lands between the question and the read", (keep + 1..keep + 3).any { it in targets })
-        assertTrue("$what: the join on the type read moved", keep + 4 in targets)
+        assertTrue("$what: the join on the type read moved", join in targets)
     }
 
     private fun BytecodePatchContext.hide() = hideProfileSuggestions(findProfileSuggestions())
@@ -244,6 +272,7 @@ class HideProfileSuggestionsHookTest {
         typeRead: String = "iget v0, v1, $row->type:I",
         between: String = "",
         readAfterAdd: Boolean = false,
+        sharedTail: Boolean = false,
     ): List<ClassDef> {
         val flagType = if (flagOpcode == "iget-boolean") "Z" else "I"
         val flagReads = (0 until flags).joinToString("\n") { i ->
@@ -317,15 +346,7 @@ class HideProfileSuggestionsHookTest {
                 """)
             }
             if (copy == 0) {
-                methods += method(type, BUILD_ROWS, listOf(rowList, "Ljava/lang/Object;", "Ljava/lang/Object;"), "V", 2, body = """
-                    if-eqz p2, :bio
-                    if-eqz p3, :standalone
-                    goto :end
-                    :bio
-                    sget-object v1, $row->bio:$row
-                    goto :join
-                    :standalone
-                    sget-object v1, $row->${if (standaloneReads == 0) "bio" else "standalone"}:$row
+                val readAndAdd = """
                     :join
                     $typeRead
                     $between
@@ -333,7 +354,35 @@ class HideProfileSuggestionsHookTest {
                     ${if (readAfterAdd) "invoke-interface { p1, v1 }, $rowList->keep(Ljava/lang/Object;)V" else ""}
                     :end
                     return-void
-                """)
+                """
+                val standaloneRead = "sget-object v1, $row->${if (standaloneReads == 0) "bio" else "standalone"}:$row"
+                // 458's shape: the bio row falls into the read and add, and the standalone row goes back to them.
+                val body = if (sharedTail) {
+                    """
+                    if-eqz p2, :bio
+                    if-eqz p3, :standalone
+                    goto :end
+                    :bio
+                    sget-object v1, $row->bio:$row
+                    $readAndAdd
+                    :standalone
+                    $standaloneRead
+                    goto :join
+                    """
+                } else {
+                    """
+                    if-eqz p2, :bio
+                    if-eqz p3, :standalone
+                    goto :end
+                    :bio
+                    sget-object v1, $row->bio:$row
+                    goto :join
+                    :standalone
+                    $standaloneRead
+                    $readAndAdd
+                    """
+                }
+                methods += method(type, BUILD_ROWS, listOf(rowList, "Ljava/lang/Object;", "Ljava/lang/Object;"), "V", 2, body = body)
                 if (standaloneReads > 1) {
                     methods += method(type, BUILD_ROWS, listOf(rowList), "V", 1, body = """
                         sget-object v0, $row->standalone:$row
