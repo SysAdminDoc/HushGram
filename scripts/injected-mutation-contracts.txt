@@ -3295,8 +3295,9 @@ once-call Lapp/hushgram/extension/instagram/share/ShareButton;->hideInReels()Z i
 # checks on the 449 fixture that it lands right after the read.
 # On 455 the inset read is a static (Activity, int, int, int) int (07nv.A02 on 386113969).
 # 456 reads it in the insets listener again (02vX.FJ6 on 386214574), and 457 in the static
-# (Activity, int, int, int) int again, as 455 did (07rh.A00 on 386314341).
-once-call Lapp/hushgram/extension/instagram/misc/BottomSpace;->navigationBarHeight(I)I in static (Landroid/app/Activity;III)I holding WindowInsetsManager
+# (Activity, int, int, int) int again, as 455 did (07rh.A00 on 386314341). 458 is back in the listener
+# (03pL.F6m on 386421780).
+once-call Lapp/hushgram/extension/instagram/misc/BottomSpace;->navigationBarHeight(I)I in instance (Landroid/view/View;LX/*;)LX/*; holding WindowInsetsManager
 # Phone layout on big screens (#478) hands PhoneLayout.width the width first thing in the window
 # width class factory (01qk.A00 on 453, the one static int-to-enum method loading 600 and 840), and
 # PhoneLayout.foldable what hasSystemFeature answered in the big screen helper's hinge check
