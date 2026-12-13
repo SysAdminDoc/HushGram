@@ -539,6 +539,12 @@ final class ReelsCategory {
                             + "or a tap, swipes through the reels you saved there instead of ones Instagram picks, "
                             + "and stops at the last one.")));
         }
+        if (build.contains(PatchFamily.LIKED_REELS_SWIPE)) {
+            reels.add(toggle(context, Settings.SWIPE_LIKED_REELS, L10n.t("Swipe through liked reels"),
+                    L10n.t("A reel you open from Likes swipes through the reels you liked, in the order Likes "
+                            + "shows them, instead of ones Instagram picks, and stops at the last one it has "
+                            + "loaded.")));
+        }
         if (build.contains(PatchFamily.SWIPE_TO_PROFILE)) {
             reels.add(toggle(context, Settings.REEL_SWIPE_TO_PROFILE, L10n.t("Swipe left to open the profile"),
                     L10n.t("A left swipe on a reel opens the creator's profile, like Instagram used to. Tap "

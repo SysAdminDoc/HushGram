@@ -332,7 +332,7 @@ private fun BytecodePatchContext.collectionFields(): Pair<String, String> {
  * of that write and the register it wrote, or -1 and the register still holding it from the start
  * (a parameter). A straight walk back, which the callers check against the shape they expect.
  */
-private fun origin(code: List<Instruction>, at: Int, register: Int): Pair<Int, Int> {
+internal fun origin(code: List<Instruction>, at: Int, register: Int): Pair<Int, Int> {
     var held = register
     for (index in at - 1 downTo 0) {
         val instruction = code[index]
@@ -349,19 +349,25 @@ private fun origin(code: List<Instruction>, at: Int, register: Int): Pair<Int, I
 /**
  * Reads which of [builder]'s fields becomes which field of the viewer's config: the builder's build
  * method hands every field to [VIEWER_CONFIG]'s constructor, which keeps each parameter in a field
- * its toString prints after a label.
+ * its toString prints after a label. Anything not so goes to [fail], this patch's refusal unless a
+ * caller names its own (Swipe through liked reels reads the same builder).
  */
-private class ConfigReads(private val context: BytecodePatchContext, private val builder: String) {
-    private val config = context.classDefByOrNull(VIEWER_CONFIG) ?: refuse("$VIEWER_CONFIG isn't in this build")
+internal class ConfigReads(
+    private val context: BytecodePatchContext,
+    private val builder: String,
+    private val fail: (String) -> Nothing = ::refuse,
+) {
+    private val config = context.classDefByOrNull(VIEWER_CONFIG) ?: fail("$VIEWER_CONFIG isn't in this build")
     private val build = context.classDefByOrNull(builder)!!.methods.filter {
         it.parameterTypes.isEmpty() && it.returnType == VIEWER_CONFIG && !isStatic(it.accessFlags) && it.implementation != null
-    }.singleOrNull() ?: refuse("$builder doesn't have one method building a $VIEWER_CONFIG")
+    }.singleOrNull() ?: fail("$builder doesn't have one method building a $VIEWER_CONFIG")
     private val buildCode = build.code()
+    private val buildTargets by lazy { build.jumpTargets() }
     private val make = buildCode.indices.filter { at ->
         val made = buildCode[at].call()
         (buildCode[at].opcode == Opcode.INVOKE_DIRECT || buildCode[at].opcode == Opcode.INVOKE_DIRECT_RANGE) &&
             made?.definingClass == VIEWER_CONFIG && made.name == "<init>"
-    }.singleOrNull() ?: refuse("$builder->${build.name} doesn't make its $VIEWER_CONFIG once")
+    }.singleOrNull() ?: fail("$builder->${build.name} doesn't make its $VIEWER_CONFIG once")
     private val constructor: Method = buildCode[make].call()!!.let { made ->
         config.methods.single { it.name == "<init>" && it.parameterTypes.map(Any::toString) == made.parameterTypes.map(Any::toString) }
     }
@@ -369,24 +375,29 @@ private class ConfigReads(private val context: BytecodePatchContext, private val
     private val self = constructor.localRegisterCount()
     private val text = config.methods.singleOrNull {
         it.name == "toString" && it.parameterTypes.isEmpty() && it.returnType == TEXT && !isStatic(it.accessFlags)
-    } ?: refuse("$VIEWER_CONFIG has no toString of its own")
+    } ?: fail("$VIEWER_CONFIG has no toString of its own")
     private val textCode = text.code()
 
     /** The builder field of [type] that becomes the config field printed after [label]. */
     fun builderField(label: String, type: String): String {
         val printed = printedField(label)
         val puts = constructorCode.indices.filter { constructorCode[it].opcode in FIELD_WRITES && "${constructorCode[it].field()}" == printed }
-        val put = puts.singleOrNull() ?: refuse("$VIEWER_CONFIG's constructor keeps $printed ${puts.size} times, not once")
+        val put = puts.singleOrNull() ?: fail("$VIEWER_CONFIG's constructor keeps $printed ${puts.size} times, not once")
         val (written, parameter) = origin(constructorCode, put, (constructorCode[put] as TwoRegisterInstruction).registerA)
-        if (written >= 0 || parameter <= self) refuse("$VIEWER_CONFIG keeps $printed from something other than a parameter")
+        if (written >= 0 || parameter <= self) fail("$VIEWER_CONFIG keeps $printed from something other than a parameter")
         val handed = buildCode[make].arguments().getOrNull(parameter - self)
-            ?: refuse("$builder->${build.name} hands $VIEWER_CONFIG fewer arguments than its parameters")
-        val writes = (0 until make).count { buildCode[it].writes(handed) }
-        if (writes != 1) refuse("$builder->${build.name} writes v$handed, which it hands on as $printed, $writes times, not once")
+            ?: fail("$builder->${build.name} hands $VIEWER_CONFIG fewer arguments than its parameters")
+        // Redex reuses a register for something else before filling it for the call (458's build hands
+        // its reel list on through v25, an earlier boolean), so with more than one write the last
+        // counts only when nothing jumps in between it and the call.
+        val writes = (0 until make).filter { buildCode[it].writes(handed) }
+        if (writes.isEmpty() || writes.size > 1 && buildTargets.any { it in writes.last() + 1..make }) {
+            fail("$builder->${build.name} writes v$handed, which it hands on as $printed, ${writes.size} times, not once on the way to the call")
+        }
         val (read, _) = origin(buildCode, make, handed)
         val field = buildCode.getOrNull(read)?.takeIf { it.opcode in FIELD_READS }?.field()
         if (field == null || field.definingClass != builder || field.type != type) {
-            refuse("$builder->${build.name} doesn't hand $VIEWER_CONFIG one of its own $type fields as $printed")
+            fail("$builder->${build.name} doesn't hand $VIEWER_CONFIG one of its own $type fields as $printed")
         }
         return "$field"
     }
@@ -397,21 +408,21 @@ private class ConfigReads(private val context: BytecodePatchContext, private val
             context.pooledString((textCode[at] as ReferenceInstruction).reference as MethodReference, number) == label
         }.mapNotNull { (at, _) -> (at + 1).takeIf { textCode.getOrNull(it)?.opcode == Opcode.MOVE_RESULT_OBJECT } }
         val loads = textCode.indices.filter { ((textCode[it] as? ReferenceInstruction)?.reference as? StringReference)?.string == label } + pooled
-        val load = loads.singleOrNull() ?: refuse("$VIEWER_CONFIG->toString names \"$label\" ${loads.size} times, not once")
+        val load = loads.singleOrNull() ?: fail("$VIEWER_CONFIG->toString names \"$label\" ${loads.size} times, not once")
         val labelRegister = (textCode[load] as OneRegisterInstruction).registerA
         val appends = (load + 1 until textCode.size).filter { at ->
             textCode[at].opcode == Opcode.INVOKE_VIRTUAL && textCode[at].call()?.let { it.definingClass == "Ljava/lang/StringBuilder;" && it.name == "append" } == true
         }
         val labelAppend = appends.getOrNull(0)?.takeIf { (textCode[it] as FiveRegisterInstruction).registerD == labelRegister }
-            ?: refuse("$VIEWER_CONFIG->toString doesn't append \"$label\" right after loading it")
-        val valueAppend = appends.getOrNull(1) ?: refuse("$VIEWER_CONFIG->toString appends nothing after \"$label\"")
+            ?: fail("$VIEWER_CONFIG->toString doesn't append \"$label\" right after loading it")
+        val valueAppend = appends.getOrNull(1) ?: fail("$VIEWER_CONFIG->toString appends nothing after \"$label\"")
         if ((labelAppend + 1 until valueAppend).any { at -> textCode[at].opcode.let { it == Opcode.GOTO || it == Opcode.GOTO_16 || it == Opcode.GOTO_32 } }) {
-            refuse("$VIEWER_CONFIG->toString jumps between \"$label\" and its value")
+            fail("$VIEWER_CONFIG->toString jumps between \"$label\" and its value")
         }
         val (read, _) = origin(textCode, valueAppend, (textCode[valueAppend] as FiveRegisterInstruction).registerD)
         val field = textCode.getOrNull(read)?.takeIf { it.opcode in FIELD_READS || it.opcode == Opcode.IGET_WIDE }?.field()
         if (field == null || field.definingClass != VIEWER_CONFIG) {
-            refuse("$VIEWER_CONFIG->toString doesn't print one of its own fields after \"$label\"")
+            fail("$VIEWER_CONFIG->toString doesn't print one of its own fields after \"$label\"")
         }
         return "$field"
     }

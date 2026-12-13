@@ -161,6 +161,7 @@ import app.morphe.patches.instagram.reels.profiletabbar.reelProfileTabBarPatch
 import app.morphe.patches.instagram.reels.linktabbar.reelLinkTabBarPatch
 import app.morphe.patches.instagram.reels.swipeprofile.swipeToProfilePatch
 import app.morphe.patches.instagram.reels.savedswipe.swipeSavedReelsPatch
+import app.morphe.patches.instagram.reels.likedswipe.swipeLikedReelsPatch
 import app.morphe.patches.instagram.reels.seekbar.reelSeekBarPatch
 import app.morphe.patches.instagram.reels.links.openReelLinksPatch
 import app.morphe.patches.instagram.reels.abovecomments.reelAboveCommentsPatch
@@ -364,6 +365,7 @@ class DefaultCatalogTest {
         stopHeartbeatPatch,
         stopReelsScrollingPatch,
         swipeSavedReelsPatch,
+        swipeLikedReelsPatch,
         stopStoryAutoAdvancePatch,
         stopSwipeToCreatePatch,
         stopTabSwipingPatch,
@@ -465,7 +467,7 @@ class DefaultCatalogTest {
     }
 
     @Test fun initiallyNeutralControlsAreAvailableInSimpleMode() {
-        assertEquals(193, neutral.size)
+        assertEquals(194, neutral.size)
         neutral.forEach { assertEquals(it.name, true, it.default) }
     }
 
@@ -477,7 +479,7 @@ class DefaultCatalogTest {
     @Test fun generatedCatalogMatchesAllReviewedDeclarations() {
         val all = prior + neutral + optIn
         val declarations = all.associate { it.name!! to it.default }
-        assertEquals("every named patch needs one reviewed decision", 216, all.size)
+        assertEquals("every named patch needs one reviewed decision", 217, all.size)
         assertEquals("the review must not name a patch twice", all.size, declarations.size)
         val file = File("patches-list.json").takeIf(File::isFile) ?: File("../patches-list.json")
         val rows = JsonParser.parseString(file.readText()).asJsonObject.getAsJsonArray("patches")

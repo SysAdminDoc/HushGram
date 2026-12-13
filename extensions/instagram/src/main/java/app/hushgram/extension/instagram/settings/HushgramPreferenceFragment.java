@@ -1003,6 +1003,10 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 if (Settings.SWIPE_SAVED_REELS.key.equals(key)) {
                     aliases.append(' ').append(L10n.t("Saved")).append(" saved collection collections bookmark");
                 }
+                // Instagram's Likes page sits in Your activity (#1143).
+                if (Settings.SWIPE_LIKED_REELS.key.equals(key)) {
+                    aliases.append(' ').append(L10n.t("Likes")).append(" liked likes like heart activity");
+                }
                 // Instagram's Saved page is the bookmark, and it holds the collections (discussion #988).
                 if (Settings.SAVED_TAB_TARGET.key.equals(key)) {
                     aliases.append(' ').append(L10n.t("Saved")).append(" saved collection collections bookmark bookmarks");

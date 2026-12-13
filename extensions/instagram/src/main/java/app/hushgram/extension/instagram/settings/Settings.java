@@ -5899,6 +5899,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_swipe_saved_reels", FALSE);
 
     /**
+     * A reel opened from Your activity > Likes opens in the viewer Instagram pages a fixed list of
+     * reels with, on that reel, with the reels the Likes grid has loaded after it in the grid's order,
+     * so swipes go through them and stop at the last one (#1143,
+     * {@link app.hushgram.extension.instagram.reels.LikedReels}). Photos and carousels open as before.
+     * Read as each reel is opened, so it needs no restart. Off to start.
+     */
+    public static final BooleanSetting SWIPE_LIKED_REELS =
+            new BooleanSetting("hushgram_swipe_liked_reels", FALSE);
+
+    /**
      * A left swipe on a reel opens its creator's profile ({@link app.hushgram.extension.instagram.reels.SwipeToProfile}),
      * as older Instagram builds did. The swipe setup reads it once to build the profile panel, so a
      * change takes a restart. Off to start.

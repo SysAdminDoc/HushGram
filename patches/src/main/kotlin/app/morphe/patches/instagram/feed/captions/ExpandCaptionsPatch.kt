@@ -39,7 +39,7 @@ val expandCaptionsPatch = bytecodePatch(
         "before \"more\", and can take the hashtags out of captions. Stories stay as they are. Starts off. " +
         "Turn them on in HushGram settings > Feed and Reels.",
 ) {
-    category("Interaction")
+    category("Comments")
     dependsOn(settingsPatch, instagramExtensionPatch)
     compatibleWith(*AppCompatibilities.instagram())
 

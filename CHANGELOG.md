@@ -6,6 +6,7 @@ Every HushGram release, newest first.
 
 ### Features
 
+* `Swipe through liked reels` is new under Reels. A reel opened from Likes swipes through the reels there in order, skipping photos and carousels, and stops at the end. Starts off. `Expand captions` moved to Comments. Asked for in #1143.
 * `No menu on a long press` is new under Reels. Holding a reel no longer opens Instagram's menu, and holding its edge still plays it at 2x. Starts off. Asked for in #187.
 * `Keep the tab bar on Search reels` is new under Reels. A reel you open from Search or Explore keeps the tab bar under it, with the seek bar above the bar. Starts off. Asked for in #385.
 * `Jump a profile's posts to a date` works on a profile's Reels tab too. The reels scroll down to the first one from the day you pick or earlier, marked with its date. Asked for in #1007.

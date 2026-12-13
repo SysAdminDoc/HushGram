@@ -878,6 +878,10 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean likedReelsSwipe() {
+        return false;
+    }
+
     public static boolean swipeToProfile() {
         return false;
     }

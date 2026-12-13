@@ -80,6 +80,8 @@ final class MetaSees {
             Settings.PROFILE_GRID_JUMP,
             Settings.PROFILE_REEL_SORT,
             Settings.CALL_BLOCK_DECLINE,
+            // Reels asked for under another screen's name: liked reels as the list a tagged ad opens (#1143).
+            Settings.SWIPE_LIKED_REELS,
             // Server test answers faked, so Instagram asks for features this account isn't given.
             Settings.INBOX_TABS,
             Settings.SPLIT_NOTES_ROW,

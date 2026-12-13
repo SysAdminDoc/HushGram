@@ -3578,6 +3578,10 @@ Holding the left or right third plays at 2x. Holding the middle pauses the story
 Swipe through saved reels	저장한 릴스 넘겨보기
 # context: Settings > Reels: summary of Swipe through saved reels (#983); Watch more reels is the button Instagram shows on a reel in the feed (the same label as in Hide Watch more reels), and a collection is one of Instagram's saved collections
 A reel you open in Reels from your saved posts or a collection, with Watch more reels or a tap, swipes through the reels you saved there instead of ones Instagram picks, and stops at the last one.	저장한 게시물이나 컬렉션에서 더 많은 릴스 보기 또는 탭으로 릴스를 열면 Instagram이 고른 릴스 대신 그곳에 저장한 릴스를 넘겨보고 마지막 릴스에서 멈춥니다.
+# context: Settings > Reels: title of the switch that makes a reel opened from Your activity > Likes swipe through the reels liked there, in the order Likes shows them (#1143); liked reels are the ones on Instagram's Likes page
+Swipe through liked reels	좋아요한 릴스 넘겨보기
+# context: Settings > Reels: summary of Swipe through liked reels (#1143); Likes is Instagram's page in Your activity with the posts and reels you liked (use its label in your language, the same as the Likes row), and loaded means the reels Likes has shown so far as you scroll
+A reel you open from Likes swipes through the reels you liked, in the order Likes shows them, instead of ones Instagram picks, and stops at the last one it has loaded.	좋아요에서 릴스를 열면 Instagram이 고른 릴스 대신 좋아요한 릴스를 좋아요에 표시된 순서대로 넘겨보고 마지막으로 불러온 릴스에서 멈춥니다.
 # context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens Instagram's Saved page (your saved posts and reels). Saved is Instagram's own page name, use its label in your language; matches the Open Favorites with a tab long press row
 Open Saved with a tab long press	탭을 길게 탭하여 저장됨 열기
 # context: Summary of the Open Saved with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your saved posts and reels instead
