@@ -2682,13 +2682,14 @@ once-call Lapp/hushgram/extension/instagram/stories/StorySeen;->toSend(Ljava/lan
 # the store's owner taking a String and an Object that calls the claim, an instance (String)Z. The
 # selection returns the original while off or paused, a marked-only batch, or null to return from
 # the step to the loop. Stock request results and the story bridge stay unchanged.
-once-call Lapp/hushgram/extension/instagram/stories/StorySeen;->toRetry(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in instance (Ljava/lang/String;Ljava/lang/Object;)V calling instance LX/*;->*(Ljava/lang/String;)Z class-holding null\scannot\sbe\scast\sto\snon-null\stype\sT\sof\scom.instagram.store.PendingActionStore
+# 458's owner (018M on 386421780) asks a string pool for the cast message.
+once-call Lapp/hushgram/extension/instagram/stories/StorySeen;->toRetry(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in instance (Ljava/lang/String;Ljava/lang/Object;)V calling instance LX/*;->*(Ljava/lang/String;)Z pooled class-holding null\scannot\sbe\scast\sto\snon-null\stype\sT\sof\scom.instagram.store.PendingActionStore
 # The route rule checks the emitted branch opcodes, operands and targets. Null does no native
 # ownership operation, allocation or removal. Other stores use the native claim and builder,
 # and the selected local reaches that builder. Source proofs on original449 also require the
 # owned maps, every builder caller, claim literals, monitor and disk cleanup key dataflow, and on
 # 456 that the step's one caller is the store owner's synchronized loop.
-retry-call Lapp/hushgram/extension/instagram/stories/StorySeen;->toRetry(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in instance (Ljava/lang/String;Ljava/lang/Object;)V calling instance LX/*;->*(Ljava/lang/String;)Z class-holding null\scannot\sbe\scast\sto\snon-null\stype\sT\sof\scom.instagram.store.PendingActionStore
+retry-call Lapp/hushgram/extension/instagram/stories/StorySeen;->toRetry(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in instance (Ljava/lang/String;Ljava/lang/Object;)V calling instance LX/*;->*(Ljava/lang/String;)Z pooled class-holding null\scannot\sbe\scast\sto\snon-null\stype\sT\sof\scom.instagram.store.PendingActionStore
 # Its second switch hands each story on screen to StorySeenButton first thing in the story item
 # binder's toolbar bind (014T.A03 on 451's 385713073; 451 has no header binder, and the media bind
 # and item bind that called it call only this one), the one static method holding its trace section,
