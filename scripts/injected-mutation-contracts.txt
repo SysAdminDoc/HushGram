@@ -3113,10 +3113,11 @@ once-call Lapp/hushgram/extension/instagram/misc/AccentRings;->composeColors([I)
 # in GradientSpinner.setInactiveColour(int), which the view's constructor calls with its theme's
 # seen gray and a few screens with a gray of their own (#187). setErrorColour has the same shape and
 # calls, so the rules also hold the setter by the inactive paint it gives the shader, A0V on every
-# 457 build. Left out, a seen story's ring stays gray with the accent rings on; anywhere else, it
+# 457 build; 458 builds the shader in a static helper taking the color (0Gyq.A00 on 386421780), the
+# call the rules hold. Left out, a seen story's ring stays gray with the accent rings on; anywhere else, it
 # isn't the setter the patch means. AccentRingsHookTest checks every build.
-start-call Lapp/hushgram/extension/instagram/misc/AccentRings;->seen(I)I in instance (I)V holding Lcom/instagram/ui/widget/gradientspinner/GradientSpinner;->A0V:Landroid/graphics/Paint; Landroid/graphics/BitmapShader;-><init>(Landroid/graphics/Bitmap;Landroid/graphics/Shader$TileMode;Landroid/graphics/Shader$TileMode;)V
-once-call Lapp/hushgram/extension/instagram/misc/AccentRings;->seen(I)I in instance (I)V holding Lcom/instagram/ui/widget/gradientspinner/GradientSpinner;->A0V:Landroid/graphics/Paint; Landroid/graphics/BitmapShader;-><init>(Landroid/graphics/Bitmap;Landroid/graphics/Shader$TileMode;Landroid/graphics/Shader$TileMode;)V
+start-call Lapp/hushgram/extension/instagram/misc/AccentRings;->seen(I)I in instance (I)V holding Lcom/instagram/ui/widget/gradientspinner/GradientSpinner;->A0V:Landroid/graphics/Paint; LX/*;->*(I)Landroid/graphics/BitmapShader;
+once-call Lapp/hushgram/extension/instagram/misc/AccentRings;->seen(I)I in instance (I)V holding Lcom/instagram/ui/widget/gradientspinner/GradientSpinner;->A0V:Landroid/graphics/Paint; LX/*;->*(I)Landroid/graphics/BitmapShader;
 # The chat list's rows draw a seen story's ring themselves, a border in a gray they read from
 # Compose's palette, so the setter never sees it. That read goes to AccentRings.composeSeen right
 # after it (#187), in each of the two rows naming their ring avatar_story_ring that make an unseen
