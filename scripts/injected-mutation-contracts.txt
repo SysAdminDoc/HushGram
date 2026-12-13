@@ -2382,9 +2382,11 @@ once-call Lapp/hushgram/extension/instagram/feed/FeedSaveRow;->allow(Ljava/util/
 # maker's Interested flag to postOffered right before the maker (02Rb.FGe on 386421780, taking a View
 # and a Media; the half naming SimplifiedMediaOverflowBottomSheet moved into the static 03z9.A05 it
 # calls, so the rule finds the opener by that call and the itas-android string it still holds).
-# Left out, a followed account's reel and the posts Instagram leaves it out of offer no Interested;
-# twice or elsewhere, it isn't the hook the patch wrote.
-once-call Lapp/hushgram/extension/instagram/feed/InterestedEverywhere;->reelFollowing(I)Z in static (LX/*;LX/*;LX/*;)Ljava/util/ArrayList; holding Lcom/instagram/feed/media/mediaoption/MediaOption$Option;->INTERESTED:Lcom/instagram/feed/media/mediaoption/MediaOption$Option; Lcom/instagram/feed/media/mediaoption/MediaOption$Option;->NOT_INTERESTED:Lcom/instagram/feed/media/mediaoption/MediaOption$Option;
+# On 458 the reduced list is an instance method taking two Redex objects (0AEb.A07 on 386421780),
+# and the press sheet (0AEb.A0C) reads the menu's option remapper between its follow test and the
+# Interested read. Left out, a followed account's reel and the posts Instagram leaves it out of
+# offer no Interested; twice or elsewhere, it isn't the hook the patch wrote.
+once-call Lapp/hushgram/extension/instagram/feed/InterestedEverywhere;->reelFollowing(I)Z in instance (LX/*;LX/*;)Ljava/util/ArrayList; holding Lcom/instagram/feed/media/mediaoption/MediaOption$Option;->INTERESTED:Lcom/instagram/feed/media/mediaoption/MediaOption$Option; Lcom/instagram/feed/media/mediaoption/MediaOption$Option;->NOT_INTERESTED:Lcom/instagram/feed/media/mediaoption/MediaOption$Option;
 once-call Lapp/hushgram/extension/instagram/feed/InterestedEverywhere;->reelFollowing(I)Z in static (Landroid/graphics/PointF;*)V holding Lcom/instagram/feed/media/mediaoption/MediaOption$Option;->INTERESTED:Lcom/instagram/feed/media/mediaoption/MediaOption$Option; Lcom/instagram/feed/media/mediaoption/MediaOption$Option;->NOT_INTERESTED:Lcom/instagram/feed/media/mediaoption/MediaOption$Option;
 once-call Lapp/hushgram/extension/instagram/feed/InterestedEverywhere;->postOffered(I)Z in instance (Landroid/view/View;L*;*)V calling static LX/*;->*(Landroid/view/View;LX/*;LX/*;LX/*;LX/*;I)V pooled holding itas-android
 # Hide Made with Edits (#570) hands the label kinds list to EditsLabel.labels in the constructor of

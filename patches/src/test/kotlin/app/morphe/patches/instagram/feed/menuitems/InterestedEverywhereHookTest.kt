@@ -103,6 +103,22 @@ class InterestedEverywhereHookTest {
         refuses("method opening $POST_SHEET for a view and a post, found 0", context(sheetInAHelper = true, helperOpeners = 0))
     }
 
+    /**
+     * 458's press sheet (0AEb.A0C on 386421780) reads the menu's option remapper between its follow
+     * test and Interested; the test still asks, right before it.
+     */
+    @Test
+    fun aRemapperReadBetweenTheTestAndInterestedStillAsks() {
+        val context = context(remapBeforeInterested = true)
+        val plan = context.findInterested()
+        val reel = plan.reels.single()
+        assertEquals("the reel test", Triple(reelMenu, "A06", 5), Triple(reel.type, reel.name, reel.at))
+        assertEquals("the equals answer's register", 1, reel.register)
+        val stock = context.code(reel)
+        context.offerInterested(plan)
+        assertReelAsks("fixture", context.code(reel), stock, reel)
+    }
+
     /** Two reel menus testing the follow state, as 457's three-dot list and press sheet do, each ask. */
     @Test
     fun everyReelMenuTestingTheFollowAsks() {
@@ -154,7 +170,8 @@ class InterestedEverywhereHookTest {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         var count = 0
         for (version in versions) for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
-            builds(bundle)
+            // The three-dot list and the sheet a press on a reel opens (0AEb.A07 and 0AEb.A0C on 386421780).
+            builds(bundle, reels = 2)
             count++
         }
         assertTrue("no fixture of a declared build", count > 0)
@@ -168,9 +185,10 @@ class InterestedEverywhereHookTest {
     /**
      * The classes reading Interested, the ones loading the post menu's key or sheet (pools included)
      * and the ones making the flags that key reads: some reel menus test the follow state, one maker
-     * writes the flag from its parameters, one opener calls it, and each is hooked there.
+     * writes the flag from its parameters, one opener calls it, and each is hooked there. [reels], when
+     * given, is how many reel menus the build has.
      */
-    private fun builds(bundle: File) {
+    private fun builds(bundle: File, reels: Int? = null) {
         val name = bundle.parentFile.name + "/" + bundle.name
         val readers = mutableListOf<ClassDef>()
         FixtureDex.forEach(bundle) { dex ->
@@ -210,6 +228,7 @@ class InterestedEverywhereHookTest {
         }
         assertEquals("$name: the opener is handed a view and a post first", forPost, plan.post.parameters.take(2))
         assertTrue("$name: a reel menu", plan.reels.isNotEmpty())
+        if (reels != null) assertEquals("$name: reel menus, ${plan.reels.map { "${it.type}->${it.name}" }}", reels, plan.reels.size)
         val reelStock = plan.reels.map { context.code(it) }
         val postStock = context.code(plan.post)
         context.offerInterested(plan)
@@ -231,7 +250,9 @@ class InterestedEverywhereHookTest {
         assertEquals("$what: then the test of the answer", Opcode.IF_NEZ to hook.register, test.opcode to (test as OneRegisterInstruction).registerA)
         val lands = (test as BuilderOffsetInstruction).target.location.index
         assertEquals("$what: still landing on Not interested", NOT_INTERESTED, text(code[lands]))
-        assertEquals("$what: Interested right after", INTERESTED, text(code[hook.at + 3]))
+        // 458's press sheet reads the option remapper first.
+        val interested = if (code[hook.at + 3].opcode == Opcode.IGET_OBJECT) hook.at + 4 else hook.at + 3
+        assertEquals("$what: Interested right after", INTERESTED, text(code[interested]))
         assertKept(what, code, stock, hook)
     }
 
@@ -285,7 +306,9 @@ class InterestedEverywhereHookTest {
      * from three strings and the booleans, A03 from the first; a second maker (06rD.A00) writes a
      * constant. The opener (01Cy.FLn) loads the sheet's name and calls the factory with a range.
      * With [sheetInAHelper] it's shaped like 458 instead: a static helper loads the name, [helperOpeners]
-     * methods handed a view and a post first call it, and so does one handed neither.
+     * methods handed a view and a post first call it, and so does one handed neither. With
+     * [remapBeforeInterested] the reel menu reads an option remapper off its second parameter between
+     * the test and Interested, as 458's press sheet does.
      */
     private fun context(
         reels: Int = 1,
@@ -300,6 +323,7 @@ class InterestedEverywhereHookTest {
         jumpOntoTheCall: Boolean = false,
         sheetInAHelper: Boolean = false,
         helperOpeners: Int = 1,
+        remapBeforeInterested: Boolean = false,
     ): BytecodePatchContext {
         val classes = mutableListOf<ClassDef>()
         repeat(reels) { index ->
@@ -316,6 +340,7 @@ class InterestedEverywhereHookTest {
                 appendLine("move-result v1")
                 if (jumpOntoTheReelTest) appendLine(":test")
                 appendLine(if (testLandsOnNotInterested) "if-nez v1, :not" else "if-nez v1, :end")
+                if (remapBeforeInterested) appendLine("iget-object v2, p1, Lfixture/Remapper;->A0M:Lfixture/Remapper;")
                 appendLine("sget-object v2, $INTERESTED")
                 appendLine("invoke-virtual {v0, v2}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z")
                 appendLine(":not")

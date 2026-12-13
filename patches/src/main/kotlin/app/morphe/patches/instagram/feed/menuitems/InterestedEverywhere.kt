@@ -25,6 +25,7 @@ import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -89,13 +90,14 @@ private fun readsInterested(method: Method) =
  * Where [method] tests whether you follow a reel's account right before adding Interested (457's
  * three-dot list 0Ckr.A06 and the sheet 0Ckr.A0B, which takes the press's point): Object.equals, its
  * move-result, an if-nez on it landing on the read of Not interested, and the read of Interested
- * right after. Answers each such if-nez's index.
+ * right after. 458's sheet (0AEb.A0C on 386421780) reads the menu's option remapper (one
+ * iget-object) between the test and that read, so one such read may come first. Answers each such
+ * if-nez's index.
  */
 internal fun followTestsIn(method: Method): List<Int> {
     val code = method.code()
     val candidates = (2 until code.size - 1).filter { at ->
-        code[at].opcode == Opcode.IF_NEZ && code[at + 1].opcode == Opcode.SGET_OBJECT &&
-            code[at + 1].reference()?.toString() == INTERESTED
+        code[at].opcode == Opcode.IF_NEZ && readsInterestedAfter(code, at)
     }
     if (candidates.isEmpty()) return emptyList()
     val flow = try {
@@ -114,6 +116,13 @@ internal fun followTestsIn(method: Method): List<Int> {
             asked?.name == "equals" && asked.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;") &&
             lands?.opcode == Opcode.SGET_OBJECT && lands.reference()?.toString() == NOT_INTERESTED
     }
+}
+
+/** Whether the instruction after [at], or the one after a single iget-object there, reads [INTERESTED]. */
+private fun readsInterestedAfter(code: List<Instruction>, at: Int): Boolean {
+    val next = if (code.getOrNull(at + 1)?.opcode == Opcode.IGET_OBJECT) at + 2 else at + 1
+    val read = code.getOrNull(next) ?: return false
+    return read.opcode == Opcode.SGET_OBJECT && read.reference()?.toString() == INTERESTED
 }
 
 /**
@@ -164,7 +173,7 @@ private fun Method.branchTargets(): Set<Int> = try {
 
 /**
  * Finds every hook before anything changes. The reel menus are the methods testing whether you
- * follow the account right before adding Interested ([followTestsIn]), once each; 457 has two, the
+ * follow the account right before adding Interested ([followTestsIn]), once each; 457 and 458 have two, the
  * three-dot list and the sheet a press on a reel opens, and each gets its own hook. The post menu's flags are
  * made by the one static method answering the class of [interestedFlag] that writes a parameter of
  * its own to it, and the one method opening [POST_SHEET] for a view and a post calls that maker once;
