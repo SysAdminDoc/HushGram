@@ -24,6 +24,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -99,6 +100,26 @@ class RestyleCreditHookTest {
         assertTrue("an instance method of the shape isn't the check", !instance.isRestylePillCheck(restyle))
     }
 
+    /** 457 handed the check the media and then the session, 458 the session first, so it counts in either place. */
+    @Test
+    fun theSessionCountsInEitherPlace() {
+        val bundle = Fixtures.oneBuild()
+        val (restyle, holders) = pillSlice(bundle)
+        val found = holders.flatMap { it.methods }.single { it.isRestylePillCheck(restyle) }
+        val session = RESTYLE_GATE_PARAMETERS[0]
+        val other = found.parameterTypes.map(CharSequence::toString).single { it != session }
+
+        fun taking(vararg types: String) = ImmutableMethod(
+            found.definingClass, found.name, types.map { ImmutableMethodParameter(it, null, null) }, found.returnType, found.accessFlags,
+            found.annotations, found.hiddenApiRestrictions, found.implementation,
+        )
+        assertTrue("the session first", taking(session, other).isRestylePillCheck(restyle))
+        assertTrue("the session second", taking(other, session).isRestylePillCheck(restyle))
+        assertTrue("no session isn't the check", !taking(other, other).isRestylePillCheck(restyle))
+        assertTrue("two sessions aren't the check", !taking(session, session).isRestylePillCheck(restyle))
+        assertTrue("a third parameter isn't the check", !taking(session, other, other).isRestylePillCheck(restyle))
+    }
+
     private fun builds(bundle: File, label: String) {
         gateBuilds(bundle, label)
         pillBuilds(bundle, label)
@@ -137,7 +158,8 @@ class RestyleCreditHookTest {
         val (restyle, holders) = pillSlice(bundle)
         val patch = PatchContexts.of(holders)
         val found = patch.findRestylePillCheck()
-        assertEquals("$label: the session second", RESTYLE_GATE_PARAMETERS[0], found.parameters[1])
+        assertEquals("$label: two parameters", 2, found.parameters.size)
+        assertEquals("$label: one of them the session", 1, found.parameters.count { it == RESTYLE_GATE_PARAMETERS[0] })
         val stock = holders.single { it.type == found.type }.methods.single {
             it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters
         }

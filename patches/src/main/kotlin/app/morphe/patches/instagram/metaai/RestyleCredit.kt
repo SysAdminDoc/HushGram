@@ -89,8 +89,9 @@ internal fun Method.isRestyleBylineGate(): Boolean {
  * with and then asks a server flag. It reads no other constant of that enum, which tells it from
  * the checks for Meta AI's other tools. Three enums load the name on 457 (the creation tools, an
  * editor tool list and a table that keeps it as a value), so every enum with a constant built as
- * [RESTYLE_TOOL] is read. Fails unless exactly one static method of that shape reads such a
- * constant and nothing else of its enum.
+ * [RESTYLE_TOOL] is read. 458 hands the check the session first (03At.A0O on 386421780), so the
+ * session counts in either place. Fails unless exactly one static method of that shape reads such
+ * a constant and nothing else of its enum.
  */
 internal fun BytecodePatchContext.findRestylePillCheck(): RestyleCreditCheck {
     val restyle = classesLoadingString(RESTYLE_TOOL).filter { tool ->
@@ -104,18 +105,18 @@ internal fun BytecodePatchContext.findRestylePillCheck(): RestyleCreditCheck {
     val matches = Fingerprint(returnType = "Z", custom = { method, _ -> method.isRestylePillCheck(restyle) })
         .matchAllOrNull().orEmpty().map { it.originalMethod }
     val check = matches.singleOrNull()
-        ?: throw PatchException("Hide Meta AI: ${matches.size} static checks read only $RESTYLE_TOOL of ${restyle.keys.joinToString()} for a reel's pill (media, session), not one")
+        ?: throw PatchException("Hide Meta AI: ${matches.size} static checks read only $RESTYLE_TOOL of ${restyle.keys.joinToString()} for a reel's pill (its media and the session), not one")
     return RestyleCreditCheck(check.definingClass, check.name, check.parameterTypes.map(CharSequence::toString))
 }
 
 /**
- * A static method taking two parameters, the session second, answering a boolean, that reads one
- * of [restyle]'s enums only for the constant named with it (enum type to field name).
+ * A static method taking two parameters, one of them the session, answering a boolean, that reads
+ * one of [restyle]'s enums only for the constant named with it (enum type to field name).
  */
 internal fun Method.isRestylePillCheck(restyle: Map<String, String>): Boolean {
     if (!AccessFlags.STATIC.isSet(accessFlags) || returnType != "Z") return false
     val parameters = parameterTypes.map(CharSequence::toString)
-    if (parameters.size != 2 || parameters[1] != RESTYLE_GATE_PARAMETERS[0]) return false
+    if (parameters.size != 2 || parameters.count { it == RESTYLE_GATE_PARAMETERS[0] } != 1) return false
     val code = implementation?.instructions?.toList() ?: return false
     val read = code.mapNotNull { instruction ->
         if (instruction.opcode != Opcode.SGET_OBJECT) return@mapNotNull null
