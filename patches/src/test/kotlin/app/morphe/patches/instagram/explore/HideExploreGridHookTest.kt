@@ -292,6 +292,29 @@ class HideExploreGridHookTest {
     }
 
     /**
+     * #985: 458 reads the content's keys in a static method beside the parser, which makes the
+     * content and hands it over, and stores each list where its loop ends, after the other keys'
+     * code. The items are found there, through the item parser the key's own code asks.
+     */
+    @Test
+    fun aContentReadBesideItsParserIsFoundToo() {
+        val context = PatchContexts.of(items(reader = "beside", otherItemParsers = 2))
+        val found = context.findExploreItems()
+        assertEquals(CONTENT, found.content)
+        assertEquals("A0D", found.items.name)
+        assertEquals("A0B", found.adSlot.name)
+        assertEquals(ITEM, found.item)
+        assertEquals("A09", found.media.name)
+        val write = context.exploreItemBridges(PATCH_NAME)
+        assertNotNull("the item bridges weren't found", write)
+        write!!()
+        assertEquals(
+            listOf("check-cast $CONTENT", "iget-object $CONTENT->A0D:Ljava/util/List;", "return-object"),
+            context.bridge(EXPLORE_MODEL, "items").take(3),
+        )
+    }
+
+    /**
      * #985: a build whose items can't be told exactly leaves every bridge as built, so the rest of
      * the patch goes in and Hide wide videos in Explore takes out whole sections only.
      */
@@ -305,6 +328,8 @@ class HideExploreGridHookTest {
             "no original_width getter" to items(widthGetter = false),
             "two content parsers" to items(contentParsers = 2),
             "the content parser asks two item parsers" to items(otherItemParsers = 1, othersAsked = true),
+            "a key reader its parser never calls" to items(reader = "uncalled"),
+            "a key reader storing a list made before the key" to items(reader = "another list"),
         )
         for ((case, classes) in cases) {
             val context = PatchContexts.of(classes)
@@ -464,6 +489,10 @@ class HideExploreGridHookTest {
          * items into a List, each through the item parser, and a tall reel's items into another; an
          * item parser that makes the item and reads an ad's post and then the post into two Media
          * fields; the content with [adSlots] Integers; Media's getters; and the extension's bridges.
+         * With a [reader] the content's keys are read as on 458, in a static method beside the parser
+         * that stores each list after the other keys' code: "beside" as the build has it, "uncalled"
+         * when the parser never hands it the content, "another list" when it stores one made before
+         * the key.
          */
         fun items(
             adSlots: Int = 1,
@@ -473,6 +502,7 @@ class HideExploreGridHookTest {
             contentParsers: Int = 1,
             otherItemParsers: Int = 0,
             othersAsked: Boolean = false,
+            reader: String = "",
         ): List<ClassDef> {
             val public = AccessFlags.PUBLIC.value
             val final = AccessFlags.FINAL.value
@@ -509,9 +539,49 @@ class HideExploreGridHookTest {
                 listOf(if (itemsReadByParser) "sget-object v0, $ITEM_PARSER->A00:$ITEM_PARSER" else "const/4 v0, 0x0") +
                     (if (othersAsked) otherParsers.map { "sget-object v0, $it->A00:$it" } else emptyList())
                 ).joinToString("\n                        ")
+            fun besideParser(type: String) = ImmutableClassDef(
+                type, public or final, "Ljava/lang/Object;", null, null, null, null,
+                listOf(
+                    code(
+                        type, "parse", listOf(JSON), "Ljava/lang/Object;", public or final, 6,
+                        listOf(
+                            "new-instance v2, $CONTENT",
+                            "invoke-direct { v2 }, $CONTENT-><init>()V",
+                            "const/4 v0, 0x0",
+                            if (reader == "uncalled") "nop" else "invoke-static { v2, p1, v0 }, $type->read($CONTENT${JSON}Ljava/lang/String;)V",
+                            "return-object v2",
+                        ).joinToString("\n"),
+                    ),
+                    code(
+                        type, "read", listOf(CONTENT, JSON, "Ljava/lang/String;"), "V", public or AccessFlags.STATIC.value, 7,
+                        listOf(
+                            if (reader == "another list") "new-instance v3, Ljava/util/ArrayList;" else "nop",
+                            "const-string v0, \"$GRID_ITEMS\"",
+                            if (reader == "another list") "nop" else "new-instance v3, Ljava/util/ArrayList;",
+                            "invoke-direct { v3 }, Ljava/util/ArrayList;-><init>()V",
+                            asks,
+                            "if-eqz v0, :items",
+                            "return-void",
+                            "const-string v0, \"$TALL_REEL_ITEMS\"",
+                            "new-instance v3, Ljava/util/ArrayList;",
+                            "invoke-direct { v3 }, Ljava/util/ArrayList;-><init>()V",
+                            "if-eqz v0, :tall",
+                            "return-void",
+                            ":tall",
+                            "iput-object v3, p0, $CONTENT->A0F:Ljava/util/List;",
+                            "return-void",
+                            ":items",
+                            "iput-object v3, p0, $CONTENT->A0D:Ljava/util/List;",
+                            "return-void",
+                        ).joinToString("\n"),
+                    ),
+                ),
+            )
             val contentParsersFound = (1..contentParsers).map { n ->
+                val type = if (n == 1) CONTENT_PARSER else CONTENT_PARSER.replace(";", "$n;")
+                if (reader.isNotEmpty()) return@map besideParser(type)
                 parser(
-                    if (n == 1) CONTENT_PARSER else CONTENT_PARSER.replace(";", "$n;"),
+                    type,
                     """
                         new-instance v2, $CONTENT
                         invoke-direct { v2 }, $CONTENT-><init>()V
