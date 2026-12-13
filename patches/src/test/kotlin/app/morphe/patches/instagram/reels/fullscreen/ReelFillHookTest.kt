@@ -10,6 +10,8 @@ import app.morphe.PatchContexts
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.NeutralNativePath
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
+import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
+import app.morphe.patches.instagram.misc.extension.heldFieldIn
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -119,10 +121,13 @@ class ReelFillHookTest {
         val copied = (store - 1 downTo 0).first { (before[it] as? OneRegisterInstruction)?.registerA == stored }
         assertEquals("$label: the video's width copied in", Opcode.MOVE_FROM16, before[copied].opcode)
         val width = (before[copied] as TwoRegisterInstruction).registerB
-        fun getter(size: String) = posts.single().methods.single {
+        // 458 keeps the sizes in Media's holder with no getter naming them, so the patch writes Media one for each.
+        fun getter(size: String): String = posts.single().methods.singleOrNull {
             !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/Integer;" &&
                 it.code().firstOrNull()?.string() == size
-        }.toReference().toString()
+        }?.toReference()?.toString() ?: "$POST_TYPE->$HELD_GETTER_PREFIX$size()Ljava/lang/Integer;".also {
+            assertTrue("$label: Media names $size in a getter or holds it", heldFieldIn(posts.single(), size) != null)
+        }
         val postWidth = getter("original_width")
         val postHeight = getter("original_height")
         val self = bind.implementation!!.registerCount - 1 - bind.parameterTypes.size
