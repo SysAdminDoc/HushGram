@@ -70,11 +70,14 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * fresh at a start, show Favorites in place of Following. Where Home is one feed the picker
  * switches in place (457 on some accounts), there's no such page: {@link #savedFeedWins} marks each
  * request for the top of Home, and the saved feed that request reads next ({@link #saved}) answers
- * Favorites in place of Following, so Home asks for Favorites' posts, while {@link #keepLogo} has
- * the logo stand in for Following's name. Instagram makes its first such request while it starts,
- * before its first screen, so that screen coming up doesn't start over (#643). A feed picked at the
- * top of Home since the start holds until the next one ({@link #picked}): Following picked switches
- * back, and Favorites picked while Home is on it keeps the start.
+ * Favorites in place of Following, so Home asks for Favorites' posts. Instagram makes its first such
+ * request while it starts, before its first screen, so that screen coming up doesn't start over
+ * (#643). The feed picker made at the start reads the saved feed the same way ({@link #limitPicker}
+ * marks that read), so its check and the name at the top of Home say Favorites, as a Favorites
+ * pick does; where the picker has no Favorites, {@link #keepLogo} has the logo stand in for
+ * Following's name. A feed picked at the top of Home since the start holds until the next one
+ * ({@link #picked}): Following picked switches back, and Favorites picked while Home is on it keeps
+ * the start.
  *
  * <p>A fourth switch works without the first: an account whose For you holds only suggested posts
  * is moved to Following ({@link ForYouFallback}), and {@link #flag}, {@link #saved} and
@@ -95,6 +98,9 @@ public final class FollowingFeed {
 
     /** What's counted each time a request for the top of Home asks for Favorites in place of Following at a start (#643). */
     static final String FAVORITES_ASKED = "Home's request asked for Favorites at the start";
+
+    /** What's counted each time Home's feed picker, made at a start, puts its check on Favorites (#643). */
+    static final String FAVORITES_PICKER = "Home's feed picker started on Favorites";
 
     /**
      * The picker's feeds that aren't only accounts you follow: For you, and the plain Home feed
@@ -162,6 +168,15 @@ public final class FollowingFeed {
      */
     private static final ThreadLocal<Boolean> ASKING_FOR_FAVORITES = new ThreadLocal<>();
 
+    /**
+     * Set by {@link #limitPicker} on the thread making Home's feed picker, when the saved feed the
+     * picker reads next, to put its check on, is to answer Favorites. {@link #saved} takes it off.
+     */
+    private static final ThreadLocal<Boolean> PICKER_ON_FAVORITES = new ThreadLocal<>();
+
+    /** Whether the feed picker made last has its check on Favorites, with no feed picked since (#643). */
+    private static volatile boolean pickerOnFavorites;
+
     private static volatile boolean loggedEarlierPick;
 
     private static volatile boolean loggedFlag;
@@ -172,6 +187,7 @@ public final class FollowingFeed {
     private static volatile boolean loggedSource;
     private static volatile boolean loggedFavorites;
     private static volatile boolean loggedFavoritesAsked;
+    private static volatile boolean loggedPickerFavorites;
 
     /** The parameter naming the feed a request for Home's posts is for. */
     static final String SOURCE_PARAM = "pagination_source";
@@ -237,8 +253,9 @@ public final class FollowingFeed {
      * show Instagram's logo with its arrow instead, or 2 when the logo is already up, so nothing is
      * shown again: Home asks for the name on every scroll step past the top, and showing the logo
      * again starts its fade over each time. That happens while the logo switch is on, or while
-     * Start Home on Favorites has Home's request on Favorites under the picker's Following (#643),
-     * and [titleView] sits in Home's header, with or without Start Home on Following. Answers 0 for
+     * Start Home on Favorites has Home's request on Favorites and the picker's check stayed on
+     * Following, having no Favorites (#643), and [titleView] sits in Home's header, with or without
+     * Start Home on Following. With the check on Favorites the name is Favorites' and shows. Answers 0 for
      * any other title view, the switch off, HushGram paused, the settings not read yet or anything
      * thrown, and the name is shown as Instagram has it. The log says what Home's header shows each
      * time that changes. Never throws, and never waits for the settings.
@@ -248,7 +265,7 @@ public final class FollowingFeed {
             HookStatus.invoked(FamilyNames.FOLLOWING_FEED);
             if (!(titleView instanceof View) || !Utils.settingsReady()) return 0;
             if (!underBar((View) titleView, HOME_BAR)) return 0;
-            boolean logo = Settings.LOGO_ON_FOLLOWING.get() || onFavoritesSinceStart();
+            boolean logo = Settings.LOGO_ON_FOLLOWING.get() || (onFavoritesSinceStart() && !pickerOnFavorites);
             noteHeader(logo, arrow != 0, name);
             if (!logo) return 0;
             HookStatus.counted(FamilyNames.FOLLOWING_FEED, LOGO_KEPT);
@@ -290,15 +307,43 @@ public final class FollowingFeed {
      * signed-in account was moved to Following ({@link ForYouFallback}), whose picks this notes so
      * a picked feed keeps winning. Otherwise, or when anything goes wrong, answers the name. A read
      * by a request for the top of Home that {@link #savedFeedWins} marked gets Favorites in place of
-     * Following while Start Home on Favorites decides the start (#643). Notes the answer for
-     * {@link #shownFeed}. Never throws.
+     * Following while Start Home on Favorites decides the start (#643), and so does the read the feed
+     * picker {@link #limitPicker} marked puts its check by. Notes the answer for {@link #shownFeed}.
+     * Never throws.
      */
     public static String saved(String name) {
         String answer = answerSaved(name);
-        if (Boolean.TRUE.equals(ASKING_FOR_FAVORITES.get())) answer = favoritesForHome(answer);
+        if (Boolean.TRUE.equals(ASKING_FOR_FAVORITES.get())) {
+            answer = favoritesForHome(answer);
+        } else if (Boolean.TRUE.equals(PICKER_ON_FAVORITES.get())) {
+            answer = favoritesForPicker(answer);
+        }
         ASKING_FOR_FAVORITES.remove();
+        PICKER_ON_FAVORITES.remove();
         savedAnswer = answer;
         return answer;
+    }
+
+    /**
+     * The saved feed Home's feed picker puts its check by while Start Home on Favorites decides the
+     * start: Favorites in place of [answer] when that's Following, so the check and the name at the
+     * top of Home match the Favorites Home shows (#643). [answer] otherwise, or when anything goes
+     * wrong. Never throws.
+     */
+    private static String favoritesForPicker(String answer) {
+        try {
+            if (!FOLLOWING.equals(answer) || !favoritesStart()) return answer;
+            pickerOnFavorites = true;
+            HookStatus.counted(FamilyNames.FOLLOWING_FEED, FAVORITES_PICKER);
+            if (!loggedPickerFavorites) {
+                loggedPickerFavorites = true;
+                Logger.printDebug(() -> "Following feed: Home's feed picker starts with Favorites checked");
+            }
+            return FAVORITES;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FOLLOWING_FEED, "Favorites picker", failure);
+            return answer;
+        }
     }
 
     /**
@@ -381,6 +426,7 @@ public final class FollowingFeed {
         if (FAVORITES.equals(asked) && onFavoritesSinceStart()) return feed;
         pickedSinceStart = asked;
         homeOnFavorites = false;
+        pickerOnFavorites = false;
         if (FOLLOWING.equals(asked)) leaveFavorites(feed);
         if (!PLAIN_HOME.equals(asked)) return feed;
         try {
@@ -561,14 +607,21 @@ public final class FollowingFeed {
     }
 
     /**
-     * Injected just before Instagram freezes the list of feeds Home's picker offers. While the
-     * second switch is on, takes For you out of it, unless that would leave the picker empty. Leaves
-     * the list as it was otherwise, or when anything goes wrong. Never throws.
+     * Injected just before Instagram freezes the list of feeds Home's picker offers, right before
+     * the picker reads the saved feed to put its check by. While the second switch is on, takes For
+     * you out of it, unless that would leave the picker empty. Leaves the list as it was otherwise,
+     * or when anything goes wrong. While Start Home on Favorites decides the start and the list has
+     * Favorites, marks the read that follows, so {@link #saved} answers Favorites to it (#643).
+     * Never throws.
      */
     public static void limitPicker(List<?> feeds) {
+        PICKER_ON_FAVORITES.remove();
         try {
             HookStatus.invoked(FamilyNames.FOLLOWING_FEED);
-            if (feeds == null || !Utils.settingsReady() || !Settings.ONLY_FOLLOWING.get()) return;
+            if (feeds == null || !Utils.settingsReady()) return;
+            pickerOnFavorites = false;
+            if (favoritesStart() && offers(feeds, FAVORITES)) PICKER_ON_FAVORITES.set(Boolean.TRUE);
+            if (!Settings.ONLY_FOLLOWING.get()) return;
             int others = 0;
             for (Object feed : feeds) {
                 if (!FOR_YOU.contains(feedName(feed))) others++;
@@ -584,6 +637,14 @@ public final class FollowingFeed {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FOLLOWING_FEED, "feed picker", failure);
         }
+    }
+
+    /** Whether one of the picker's [feeds] stands for the feed called [name]. */
+    private static boolean offers(List<?> feeds, String name) throws IllegalAccessException {
+        for (Object feed : feeds) {
+            if (name.equals(feedName(feed))) return true;
+        }
+        return false;
     }
 
     /**
@@ -640,7 +701,9 @@ public final class FollowingFeed {
         savedAnswer = null;
         favoritesPage = new WeakReference<>(null);
         homeOnFavorites = false;
+        pickerOnFavorites = false;
         ASKING_FOR_FAVORITES.remove();
+        PICKER_ON_FAVORITES.remove();
     }
 
     /** Keeps {@link #front} to the activity between its resume and its pause, and counts Instagram's starts. */

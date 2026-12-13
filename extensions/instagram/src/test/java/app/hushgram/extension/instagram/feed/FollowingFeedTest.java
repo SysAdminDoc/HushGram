@@ -444,6 +444,63 @@ public class FollowingFeedTest {
         }
     }
 
+    /**
+     * Home's feed picker made as 458's FeedPickerStateManager makes it: its list handed to the hook
+     * before it's frozen, then the saved feed read, and the item of that name checked, the first one
+     * when none has it. Answers the checked feed's name.
+     */
+    private static String pickerChecks(String savedName, Feed... offered) {
+        List<Item> items = picker(offered);
+        FollowingFeed.limitPicker(items);
+        String saved = FollowingFeed.saved(savedName);
+        for (Item item : items) {
+            if (item.type.name().equals(saved)) return item.type.name();
+        }
+        return items.get(0).type.name();
+    }
+
+    /**
+     * #643 on 458 (phone pass 13): Start Home on Favorites showed Favorites' posts, but the feed
+     * picker, made from the saved feed, had its check on Following and the logo stood in for
+     * Following's name at the top of Home. The picker made at a start now checks Favorites, and the
+     * name at the top is Favorites', as a Favorites pick shows. Home's own reads keep Following, a
+     * picker without Favorites keeps Following under the logo, Following picked takes the check
+     * back, and the next start checks Favorites again.
+     */
+    @Test
+    public void favoritesStartPutsThePickersCheckAndHomesNameOnFavorites() {
+        Settings.START_ON_FOLLOWING.save(false);
+        Settings.START_ON_FAVORITES.save(true);
+        HookStatus.clear();
+        assertEquals("the request made while Instagram starts", "FAVORITES", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
+        assertEquals("Home's own read", "FOLLOWING", start("BLENDED_FOR_YOU"));
+        assertEquals("the picker's check", "FAVORITES",
+                pickerChecks("BLENDED_FOR_YOU", Feed.BLENDED_FOR_YOU, Feed.FOLLOWING, Feed.FAVORITES));
+        assertTrue(status(), status().contains("Home's feed picker started on Favorites 1"));
+        assertEquals("Favorites' name at the top of Home", 0, FollowingFeed.keepLogo(titleInHomeHeader(), 1, "Favorites"));
+        assertEquals("Home's own reads after it", "FOLLOWING", FollowingFeed.saved("BLENDED_FOR_YOU"));
+        assertEquals("pulled to refresh", "FAVORITES", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
+        assertEquals(FollowingFeed.FAVORITES, FeedSuggestions.homeFeed());
+
+        assertEquals("a picker without Favorites", "FOLLOWING",
+                pickerChecks("BLENDED_FOR_YOU", Feed.BLENDED_FOR_YOU, Feed.FOLLOWING));
+        assertEquals("the logo in place of Following's name", 1, logo(titleInHomeHeader()));
+
+        assertEquals(Feed.FOLLOWING, FollowingFeed.picked(Feed.FOLLOWING));
+        assertEquals("Following picked", "FOLLOWING",
+                pickerChecks("FOLLOWING", Feed.BLENDED_FOR_YOU, Feed.FOLLOWING, Feed.FAVORITES));
+        assertEquals("Following's own name", 0, logo(titleInHomeHeader()));
+        assertEquals("FOLLOWING", homeRequest("FOLLOWING", new HashMap<>()));
+
+        close();
+        assertEquals("FOLLOWING", start("FOLLOWING"));
+        assertEquals("the next start", "FAVORITES",
+                pickerChecks("FOLLOWING", Feed.BLENDED_FOR_YOU, Feed.FOLLOWING, Feed.FAVORITES));
+        assertEquals(0, FollowingFeed.keepLogo(titleInHomeHeader(), 1, "Favorites"));
+        Settings.LOGO_ON_FOLLOWING.save(true);
+        assertEquals("the logo switch still keeps the logo", 1, FollowingFeed.keepLogo(titleInHomeHeader(), 1, "Favorites"));
+    }
+
     /** Whether a log line ends with [text]. */
     private static boolean saidLast(String text) {
         for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
