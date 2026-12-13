@@ -384,7 +384,7 @@ class HidePaidPartnershipReelsHookTest {
             }
 
             val values = sourceValues(FixtureDex.classes(bundle, setOf(VIEWER_SOURCE)).values.single())
-            // The lane enum: the enum besides the viewer's sources whose setup names a lane FRIENDLY_COMMENTS.
+            // The lane enum: the enum besides the viewer's sources whose setup names the lane LANE_NAME.
             val lane = loadersOf(LANE_NAME).single { method ->
                 method.name == "<clinit>" && method.definingClass != VIEWER_SOURCE
             }
@@ -405,8 +405,11 @@ class HidePaidPartnershipReelsHookTest {
             // 453's builds don't all offer the same lanes (some have no blend lane), so the list may name
             // a lane this build doesn't offer, as long as it's one of the viewer's sources here.
             assertEquals("${bundle.name}: the Reels tab's module names", lanes + container, tabModules.intersect(lanes + container))
+            // An extra is a viewer's source, or on 458, which renamed the social debug lane's source to
+            // reserved_social_debug, a module name the build still tests a viewer's name against (0Jk4.A00).
             for (extra in tabModules - lanes - container) {
-                assertTrue("${bundle.name}: $extra is a viewer's source", extra.removePrefix("clips_viewer_") in values.values)
+                assertTrue("${bundle.name}: $extra is a viewer's source",
+                    extra.removePrefix("clips_viewer_") in values.values || loadersOf(extra).isNotEmpty())
             }
             for (chosen in listOf(
                 "clips_profile", "self_clips_profile", "serp_top_clips_unit", "audio_page", "feed_hashtag",
@@ -881,8 +884,11 @@ class HidePaidPartnershipReelsHookTest {
     private fun Method.loads(value: Int): Boolean = code().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == value }
 
     private companion object {
-        /** A lane's name, which only the lane enum's static setup loads exactly. */
-        const val LANE_NAME = "FRIENDLY_COMMENTS"
+        /**
+         * A lane's name, which only the lane enum's static setup loads exactly. 458 dropped the
+         * FRIENDLY_COMMENTS lane this used to name; the closed captions lane is in 457 and 458 (088m on 386421780).
+         */
+        const val LANE_NAME = "TRANSLATED_CLOSED_CAPTIONS"
 
         /** The connected tab's module name, which the Reels tab's container getter answers among For you's. */
         const val CONNECTED_MODULE = "clips_viewer_clips_connected"
