@@ -1289,9 +1289,10 @@ once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->stopCached(Ljava/
 # on 453's 385914557, #390), the one method of the opener's class handed the tapped view and the
 # message, which holds the sparse viewer's reply subtype and the media id check. Its slow branch
 # loads before the viewer opens, so each tap meanwhile opens another. Left out, the viewers stack
-# and Back has to close each one; twice or elsewhere, some other tap gets dropped.
-start-call Lapp/hushgram/extension/instagram/direct/ChatReels;->open(Ljava/lang/Object;Landroid/view/View;)Z in instance (Landroid/graphics/RectF;Landroid/view/View;*)V holding sparse_media_viewer_reply_thread_subtype Must\spass\seither\smediaId\sor\smediaCode
-once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->open(Ljava/lang/Object;Landroid/view/View;)Z in instance (Landroid/graphics/RectF;Landroid/view/View;*)V holding sparse_media_viewer_reply_thread_subtype Must\spass\seither\smediaId\sor\smediaCode
+# and Back has to close each one; twice or elsewhere, some other tap gets dropped. 458's opener
+# (0Jmg.Ez7 on 386421780) asks the string pool 0J74 for the reply subtype.
+start-call Lapp/hushgram/extension/instagram/direct/ChatReels;->open(Ljava/lang/Object;Landroid/view/View;)Z in instance (Landroid/graphics/RectF;Landroid/view/View;*)V pooled holding sparse_media_viewer_reply_thread_subtype Must\spass\seither\smediaId\sor\smediaCode
+once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->open(Ljava/lang/Object;Landroid/view/View;)Z in instance (Landroid/graphics/RectF;Landroid/view/View;*)V pooled holding sparse_media_viewer_reply_thread_subtype Must\spass\seither\smediaId\sor\smediaCode
 # Don't open reels from chats (#810) asks ChatReels.mayOpen in the opener of media shared in a chat
 # (0aoY.A01 on 456's 386214574), the static one handed the chat and the message, right after it looks
 # the message's wrapper up by its id and before its own reel test reads the media's product type and
