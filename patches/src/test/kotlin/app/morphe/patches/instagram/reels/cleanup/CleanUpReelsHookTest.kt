@@ -445,6 +445,17 @@ class CleanUpReelsHookTest {
         more += classesLoading(INFO_OVERLAY).flatMap { it.methods }.flatMap { it.instructions() }
             .filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
             .map { ((it as ReferenceInstruction).reference as MethodReference).definingClass }
+        // And the reply bar controllers' superclasses, which hold no marker. On 458 the class both
+        // controllers extend keeps the direct one's show, which the Spotlight one overrides (0SWv.A1O
+        // under 0SXG and 0jF1 on 386421780).
+        val replyBarMarkers = listOf(DIRECT_REPLY_BAR_CREATED, DIRECT_REPLY_BAR_SHOW, SPOTLIGHT_REPLY_BAR_SHOW)
+        var parents = sliced.filter { classDef -> classDef.methods.any { method -> replyBarMarkers.any { method.holds(it) } } }
+            .mapNotNull { it.superclass }.filter { it.startsWith("LX/") && it !in slicedTypes }.toSet()
+        while (parents.isNotEmpty()) {
+            more += parents
+            parents = FixtureDex.classes(bundle, parents).values.mapNotNull { it.superclass }
+                .filter { it.startsWith("LX/") && it !in slicedTypes && it !in more }.toSet()
+        }
         val first = FixtureDex.withStringPools(
             bundle, sliced + FixtureDex.classes(bundle, more - slicedTypes.keys).values.map { ImmutableClassDef.of(it) } +
                 ImmutableClassDef.of(ExtensionDex.classDef(DECLUTTER)),
@@ -674,11 +685,23 @@ class CleanUpReelsHookTest {
         assertHolder(DIRECT_REPLY_BAR_SHOW, replyShow)
         assertHolder(DIRECT_REPLY_BAR_CREATED, replyCreated)
         // 456.1's armeabi-v7a purged those markers and overrides the Spotlight bar's show in the controller,
-        // so there the show is the controller's own method of the same name and parameters.
+        // so there the show is the controller's own method of the same name and parameters. 458 keeps the
+        // direct one's in the class both controllers extend, and the Spotlight one's overrides it.
+        fun parentsOf(type: String) = generateSequence(classes.singleOrNull { it.type == type }?.superclass) { parent ->
+            classes.singleOrNull { it.type == parent }?.superclass
+        }.toList()
+        val spotlightShows = holders(SPOTLIGHT_REPLY_BAR_SHOW)
         if (holders(DIRECT_REPLY_BAR_SHOW).isEmpty() && replyShow.definingClass == replyCreated.definingClass) {
-            holders(SPOTLIGHT_REPLY_BAR_SHOW).forEach {
+            spotlightShows.forEach {
                 assertEquals("$label: the controller's override of the Spotlight bar's show",
                     signature(it).substringAfter("->"), signature(replyShow).substringAfter("->"))
+            }
+        } else if (holders(DIRECT_REPLY_BAR_SHOW).isEmpty() && spotlightShows.isNotEmpty() && spotlightShows.none { signature(it) == signature(replyShow) }) {
+            assertTrue("$label: the show is in a class the controller extends", replyShow.definingClass in parentsOf(replyCreated.definingClass))
+            spotlightShows.forEach {
+                assertEquals("$label: the Spotlight bar's show overrides the direct one's",
+                    signature(it).substringAfter("->"), signature(replyShow).substringAfter("->"))
+                assertTrue("$label: from a class extending the direct one's", replyShow.definingClass in parentsOf(it.definingClass))
             }
         } else if (holders(DIRECT_REPLY_BAR_SHOW).isEmpty()) {
             assertHolder(SPOTLIGHT_REPLY_BAR_SHOW, replyShow)

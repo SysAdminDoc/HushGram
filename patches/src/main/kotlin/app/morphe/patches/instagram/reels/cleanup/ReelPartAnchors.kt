@@ -262,15 +262,25 @@ internal class ReelPartFinder(private val context: BytecodePatchContext) {
     /**
      * The direct reply bar's show or hide, when Redex purged its marker: the controller's own override
      * of the Spotlight reply bar's [spotlight] method when it has one (456.1's armeabi-v7a build), or
-     * else the Spotlight's, which Redex merged with the direct one's into the class both extend.
+     * else the Spotlight's, which Redex merged with the direct one's into the class both extend. On
+     * 458 the merge went the other way: the class both extend holds the direct one's, cast to the
+     * direct controller, and the Spotlight controller overrides it with its own, marker and all. So
+     * the direct one's is the first body of that name and shape from the controller up, as long as
+     * the Spotlight's is that method or overrides it.
      */
     private fun directReplyBarOverride(spotlight: List<Method>): List<Method> {
         val controller = holding(DIRECT_REPLY_BAR_CREATED).definingClass
+        fun chain(type: String) = generateSequence(context.classDefByOrNull(type)) { it.superclass?.let(context::classDefByOrNull) }
         return spotlight.map { merged ->
-            context.classDefByOrNull(controller)?.methods?.firstOrNull {
-                it.name == merged.name && it.returnType == merged.returnType && it.implementation != null &&
-                    it.parameterTypes.map(Any::toString) == merged.parameterTypes.map(Any::toString)
-            } ?: merged
+            val own = chain(controller).firstNotNullOfOrNull { owner ->
+                owner.methods.firstOrNull {
+                    it.name == merged.name && it.returnType == merged.returnType && it.implementation != null &&
+                        !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                        it.parameterTypes.map(Any::toString) == merged.parameterTypes.map(Any::toString)
+                }
+            }
+            own?.takeIf { found -> chain(merged.definingClass).any { it.type == found.definingClass } || found.definingClass == controller }
+                ?: merged
         }
     }
 
