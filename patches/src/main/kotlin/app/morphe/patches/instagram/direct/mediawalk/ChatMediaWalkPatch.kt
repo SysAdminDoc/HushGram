@@ -90,7 +90,7 @@ private const val RECT = "Landroid/graphics/RectF;"
 private const val VIEW = "Landroid/view/View;"
 private const val CONTEXT = "Landroid/content/Context;"
 
-/** How many arguments the page builder's full call takes, and where Instagram's flags at its end start. */
+/** How many arguments the page builder's call takes up to 457, and where Instagram's flags at its end start. */
 private const val PAGE_ARGUMENTS = 20
 private const val FIRST_FIXED_FLAG = 15
 
@@ -99,6 +99,18 @@ private const val FIRST_FIXED_FLAG = 15
  * since the first of its flags makes a small round page with no header.
  */
 private val PAGE_FLAGS = listOf(0, 1, 0, 0, 1)
+
+/** The plain reader's own five, which say where the flags sit in a builder that takes more than them. */
+private val PLAIN_FLAGS = listOf(1, 0, 0, 1, 1)
+
+private val CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)
+private const val BOOLEAN_FALSE = "Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;"
+
+/** What the shared post's stub hands the page builder for one argument. */
+internal enum class PageArgument { BUILDER, NOTHING, YES, FALSE_BOX, MEDIA, KIND, TYPE, TIME, SENDER, FIRST_TEXT, SECOND_TEXT }
+
+/** The registers the shared post's stub keeps ahead of the builder's arguments: the message, two to work in, a wide pair's half and the media. */
+internal const val SHARED_ITEM_BASE = 5
 
 /** One of the extension's stubs: what its body becomes, and the registers that needs, its parameters among them. */
 internal class WalkStub(val name: String, val registers: Int, val body: String)
@@ -195,13 +207,17 @@ private fun albumModeIn(open: Method, mode: Int): FieldReference {
     return value.field()!!
 }
 
-/** What the page builder's full call is given, read from the method Instagram taps go through. */
+/**
+ * What the page builder's call is given, read from the plain reader of a message's page: [call] is
+ * the builder a shared post's page is made through, and [arguments] what the stub hands it, in order.
+ */
 private class PageCall(
     val builder: String,
     val message: String,
     val item: String,
     val read: Method,
     val call: MethodReference,
+    val arguments: List<PageArgument>,
     val kind: FieldReference,
     val wrap: MethodReference,
     val type: MethodReference,
@@ -214,8 +230,16 @@ private class PageCall(
 
 /**
  * The page builder is the type the viewer holds with a public method taking a message and a Long and
- * calling its own builder of a page, with media as its fifth argument. A shared post gets a page by
- * that same call with the post's media, so what each argument is comes from this method's code.
+ * calling its own builder of a page with the message's media. A shared post gets a page by a call of
+ * that kind with the post's media, so what each argument is comes from this method's code: after the
+ * media come the message's kind, the media's type, the boxed time, the Long the reader was handed,
+ * the sender and two texts, and further on the message's own answer to whether it expires.
+ *
+ * Up to 457 that call takes all [PAGE_ARGUMENTS], the five flags at its end among them, and the stub
+ * makes the same call with a tap's flags. 458's Redex cut the call down to what the readers hand it
+ * (386421780: eleven arguments, the last one flag): the rest, four of the flags with them, are
+ * constants in the callee, which only hands everything on to the full builder. There the stub calls
+ * that full builder, with what the callee would have handed it and a tap's flags (see [forwarded]).
  */
 private fun BytecodePatchContext.pageCall(viewer: ClassDef): PageCall {
     val candidates = viewer.fields.map { it.type }.filter { it.startsWith("L") }.distinct()
@@ -223,68 +247,210 @@ private fun BytecodePatchContext.pageCall(viewer: ClassDef): PageCall {
         .flatMap { held ->
             held.methods.filter { method ->
                 !method.isStatic() && AccessFlags.PUBLIC.isSet(method.accessFlags) && method.types().size == 2 &&
-                    method.types()[1] == LONG && method.code().any { step -> isPageCall(step, held.type, MEDIA) }
+                    method.types()[1] == LONG && method.code().count { step -> isPageCall(step, held.type, method.returnType, MEDIA) } == 1
             }.map { held to it }
         }
     val (holder, read) = candidates.singleOrNull()
         ?: refuse("$MEDIA_VIEWER holds no one type with a method building a page: ${candidates.map { it.second.text() }}")
     val code = read.code()
-    val at = code.indexOfFirst { isPageCall(it, holder.type, MEDIA) }
+    val at = code.indexOfFirst { isPageCall(it, holder.type, read.returnType, MEDIA) }
     val call = code[at].called()!!
     val start = (code[at] as RegisterRangeInstruction).startRegister
     val message = read.types()[0]
     val types = call.parameterTypes.map(Any::toString)
+    val media = types.indexOf(MEDIA)
+    if (types[0] != holder.type) refuse("${read.name}: the builder's call doesn't start with the builder")
+    if (types.size < media + 9) refuse("${read.name}: the builder's call takes too little after the media: $types")
     fun what(position: Int) = code.getOrNull(originAt(code, at, start + position))
     fun fieldAt(position: Int, wanted: String): FieldReference =
         what(position)?.field()?.takeIf { it.type == wanted } ?: refuse("${read.name}: argument $position isn't a field of type $wanted")
     fun callOn(position: Int, wanted: String): MethodReference =
         what(position)?.called()?.takeIf { it.definingClass == message && it.parameterTypes.isEmpty() && it.returnType == wanted }
             ?: refuse("${read.name}: argument $position isn't the message's own ()$wanted")
-    fun literal(position: Int): Int =
-        (what(position) as? NarrowLiteralInstruction)?.narrowLiteral ?: refuse("${read.name}: argument $position isn't a constant")
+    fun constant(position: Int): Int? =
+        what(position)?.takeIf { it.opcode in CONSTANTS }?.let { (it as NarrowLiteralInstruction).narrowLiteral }
 
-    for (position in listOf(1, 2, 3, 12, 13)) {
-        if (literal(position) != 0) refuse("${read.name}: argument $position isn't null")
-    }
-    val flags = types.subList(FIRST_FIXED_FLAG, PAGE_ARGUMENTS)
-    if (flags.any { it != "Z" }) refuse("${read.name}: the builder's last arguments aren't its flags: $flags")
-    val typeAt = originAt(code, at, start + 6)
-    val typeCall = code.getOrNull(typeAt)?.called()?.takeIf { it.parameterTypes.size == 1 && it.returnType == types[6] }
-        ?: refuse("${read.name}: argument 6 isn't made from one value")
+    val typeAt = originAt(code, at, start + media + 2)
+    val typeCall = code.getOrNull(typeAt)?.called()?.takeIf { it.parameterTypes.size == 1 && it.returnType == types[media + 2] }
+        ?: refuse("${read.name}: argument ${media + 2} isn't made from one value")
     val wrap = code.getOrNull(originAt(code, typeAt, firstArgument(code[typeAt])))?.called()
         ?.takeIf { it.parameterTypes.map(Any::toString) == listOf(MEDIA) }
-        ?: refuse("${read.name}: argument 6 isn't read from the media")
-    val boxAt = originAt(code, at, start + 7)
+        ?: refuse("${read.name}: argument ${media + 2} isn't read from the media")
+    val boxAt = originAt(code, at, start + media + 3)
     code.getOrNull(boxAt)?.called()?.takeIf { it.definingClass == LONG && it.name == "valueOf" }
-        ?: refuse("${read.name}: argument 7 isn't a boxed time")
+        ?: refuse("${read.name}: argument ${media + 3} isn't a boxed time")
     val time = code.getOrNull(originAt(code, boxAt, firstArgument(code[boxAt])))?.called()
         ?.takeIf { it.definingClass == message && it.parameterTypes.isEmpty() && it.returnType == "J" }
-        ?: refuse("${read.name}: argument 7 isn't the message's own time")
+        ?: refuse("${read.name}: argument ${media + 3} isn't the message's own time")
+    if (types[media + 4] != LONG || originAt(code, at, start + media + 4) != -1) {
+        refuse("${read.name}: argument ${media + 4} isn't the Long the reader was handed")
+    }
+    val kind = fieldAt(media + 1, types[media + 1])
+    val sender = fieldAt(media + 5, STRING)
+    val firstText = callOn(media + 6, STRING)
+    val secondText = callOn(media + 7, STRING)
+    val expiringAt = (media + 8 until types.size).filter { position ->
+        types[position] == "Z" && what(position)?.called()?.let { it.definingClass == message && it.parameterTypes.isEmpty() } == true
+    }.singleOrNull() ?: refuse("${read.name}: no one argument past the texts is the message's own ()Z")
+    val expiring = callOn(expiringAt, "Z")
+
+    // What the stub hands each argument of the reader's own call: its own values where the reader has the message's, nothing elsewhere.
+    val own = MutableList(types.size) { PageArgument.NOTHING }
+    own[0] = PageArgument.BUILDER
+    own[media] = PageArgument.MEDIA
+    own[media + 1] = PageArgument.KIND
+    own[media + 2] = PageArgument.TYPE
+    own[media + 3] = PageArgument.TIME
+    own[media + 5] = PageArgument.SENDER
+    own[media + 6] = PageArgument.FIRST_TEXT
+    own[media + 7] = PageArgument.SECOND_TEXT
+
+    val whole = types.size == PAGE_ARGUMENTS && media == 4 && expiringAt == FIRST_FIXED_FLAG - 1
+    val (built, arguments) = if (whole) {
+        for (position in listOf(1, 2, 3, 12, 13)) {
+            if (constant(position) != 0) refuse("${read.name}: argument $position isn't null")
+        }
+        val flags = types.subList(FIRST_FIXED_FLAG, PAGE_ARGUMENTS)
+        if (flags.any { it != "Z" }) refuse("${read.name}: the builder's last arguments aren't its flags: $flags")
+        PAGE_FLAGS.forEachIndexed { flag, value -> own[FIRST_FIXED_FLAG + flag] = if (value == 1) PageArgument.YES else PageArgument.NOTHING }
+        call to own.toList()
+    } else {
+        // The reader's own constants, which the callee hands on among its own: the one flag it still takes.
+        forwarded(holder, call, own, types.indices.map { constant(it) }, expiringAt)
+    }
     return PageCall(
         builder = holder.type,
         message = message,
         item = read.returnType,
         read = read,
-        call = call,
-        kind = fieldAt(5, types[5]),
+        call = built,
+        arguments = arguments,
+        kind = kind,
         wrap = wrap,
         type = typeCall,
         time = time,
-        sender = fieldAt(9, STRING),
-        firstText = callOn(10, STRING),
-        secondText = callOn(11, STRING),
-        expiring = callOn(14, "Z"),
+        sender = sender,
+        firstText = firstText,
+        secondText = secondText,
+        expiring = expiring,
     )
 }
 
-private fun isPageCall(step: Instruction, builder: String, media: String): Boolean {
-    if (step.opcode != Opcode.INVOKE_STATIC_RANGE || (step as RegisterRangeInstruction).registerCount != PAGE_ARGUMENTS) return false
+/** A call of [builder]'s own static maker of a [page] that takes [media] once, in the form with a range of registers. */
+private fun isPageCall(step: Instruction, builder: String, page: String, media: String): Boolean {
+    if (step.opcode != Opcode.INVOKE_STATIC_RANGE) return false
     val call = step.called() ?: return false
-    return call.definingClass == builder && call.parameterTypes.size == PAGE_ARGUMENTS && call.parameterTypes[4].toString() == media
+    val types = call.parameterTypes.map(Any::toString)
+    return call.definingClass == builder && call.returnType == page && types.count { it == media } == 1 &&
+        types.none { it == "J" || it == "D" } && (step as RegisterRangeInstruction).registerCount == types.size
 }
 
-/** The attachment a current shared post holds, and Instagram's converter of one to media. */
-private class SharedPost(val attachment: MethodReference, val convert: MethodReference, val previewId: FieldReference, val preview: FieldReference)
+/** What a register of a method that only hands its arguments on holds: one of its parameters, a small constant, or Boolean.FALSE. */
+private sealed class Handed {
+    class Parameter(val position: Int) : Handed()
+    class Constant(val value: Int) : Handed()
+    object FalseBox : Handed()
+}
+
+/**
+ * The full builder behind [cut], the cut-down call 458's readers make, and what the stub hands it.
+ * [cut] must do nothing but hand on: constants, Boolean.FALSE and moves, one call of another static
+ * maker of the same class and page, and a return of what that gave. Each argument of that call is
+ * then one of [cut]'s own parameters, for which the stub hands what [own] says, or a constant, which
+ * the stub hands as it stands.
+ *
+ * The five flags are found by the one the reader still hands over, its last argument: with the
+ * constants before it they must read [PLAIN_FLAGS], the plain reader's five up to 457, and they get
+ * [PAGE_FLAGS] instead. The message's answer on expiring sits ahead of them and gets nothing, since a
+ * walk leaves expiring messages out.
+ */
+private fun BytecodePatchContext.forwarded(
+    holder: ClassDef,
+    cut: MethodReference,
+    own: List<PageArgument>,
+    handed: List<Int?>,
+    expiringAt: Int,
+): Pair<MethodReference, List<PageArgument>> {
+    val where = cut.text()
+    val method = holder.methods.singleOrNull {
+        it.name == cut.name && it.returnType == cut.returnType && it.types() == cut.parameterTypes.map(Any::toString)
+    } ?: refuse("$where isn't on its class")
+    if (!method.isStatic()) refuse("$where isn't static")
+    if (method.jumpTargets().isNotEmpty()) refuse("$where branches, so it does more than hand its arguments on")
+    val code = method.code()
+    val callAt = code.indexOfFirst { it.opcode == Opcode.INVOKE_STATIC_RANGE }
+    if (callAt < 0) refuse("$where calls no builder with a range of registers")
+    val full = code[callAt].called()!!
+    val fullTypes = full.parameterTypes.map(Any::toString)
+    if (full.definingClass != holder.type || full.returnType != cut.returnType || fullTypes.any { it == "J" || it == "D" } ||
+        (code[callAt] as RegisterRangeInstruction).registerCount != fullTypes.size ||
+        code.drop(callAt + 1).map { it.opcode } != listOf(Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT)
+    ) {
+        refuse("$where doesn't end in one call of its class's full builder and a return of its page")
+    }
+
+    val state = HashMap<Int, Handed>()
+    val locals = method.localRegisterCount()
+    own.indices.forEach { state[locals + it] = Handed.Parameter(it) }
+    for (step in code.take(callAt)) {
+        val into = (step as? OneRegisterInstruction)?.registerA
+        val value: Handed? = when (step.opcode) {
+            in CONSTANTS -> Handed.Constant((step as NarrowLiteralInstruction).narrowLiteral)
+            Opcode.SGET_OBJECT -> if (step.field()?.text() == BOOLEAN_FALSE) Handed.FalseBox else null
+            Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16, Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16 ->
+                state[(step as TwoRegisterInstruction).registerB]
+            else -> null
+        }
+        if (into == null || value == null) refuse("$where does more than hand its arguments on at ${code.indexOf(step)}")
+        state[into] = value
+    }
+    val start = (code[callAt] as RegisterRangeInstruction).startRegister
+    val given = fullTypes.indices.map { state[start + it] ?: refuse("$where hands ${full.name} an argument $it it never set") }
+
+    fun landing(position: Int): Int = given.indices.singleOrNull { (given[it] as? Handed.Parameter)?.position == position }
+        ?: refuse("$where hands its argument $position on to no one place")
+    if (cut.parameterTypes.last().toString() != "Z") refuse("$where doesn't end in a flag")
+    val lastFlag = landing(own.lastIndex)
+    val firstFlag = lastFlag - PAGE_FLAGS.lastIndex
+    if (firstFlag < 0 || (firstFlag..lastFlag).any { fullTypes[it] != "Z" }) {
+        refuse("$where hands on no run of five flags ending in its own last argument")
+    }
+    val plain = (firstFlag..lastFlag).map { position ->
+        when (val value = given[position]) {
+            is Handed.Constant -> value.value
+            is Handed.Parameter -> handed[value.position]
+            is Handed.FalseBox -> null
+        }
+    }
+    if (plain != PLAIN_FLAGS) refuse("$where gives a plain page the flags $plain, not $PLAIN_FLAGS, so which flag is which isn't told")
+    val expiring = landing(expiringAt)
+    if (fullTypes[expiring] != "Z" || expiring >= firstFlag) refuse("$where hands the message's expiring on past its flags")
+
+    val arguments = given.mapIndexed { position, value ->
+        when {
+            position in firstFlag..lastFlag -> if (PAGE_FLAGS[position - firstFlag] == 1) PageArgument.YES else PageArgument.NOTHING
+            value is Handed.Parameter -> own[value.position]
+            value is Handed.FalseBox && fullTypes[position] == "Ljava/lang/Boolean;" -> PageArgument.FALSE_BOX
+            value is Handed.Constant && value.value == 0 -> PageArgument.NOTHING
+            value is Handed.Constant && value.value == 1 && fullTypes[position] in listOf("Z", "I") -> PageArgument.YES
+            else -> refuse("$where hands argument $position of ${full.name} something the stub can't")
+        }
+    }
+    for (wanted in listOf(
+        PageArgument.BUILDER, PageArgument.MEDIA, PageArgument.KIND, PageArgument.TYPE, PageArgument.TIME,
+        PageArgument.SENDER, PageArgument.FIRST_TEXT, PageArgument.SECOND_TEXT,
+    )) {
+        val times = arguments.count { it == wanted }
+        if (times != 1) refuse("$where hands the ${wanted.name.lowercase()} on $times times")
+    }
+    return full to arguments
+}
+
+/** The attachment a current shared post holds, and what makes media of one, where the build has that. */
+private class SharedPost(val attachment: MethodReference, val preview: SharedPreview?)
+
+/** Instagram's converter of an attachment to media, and the id and image of the post it previews. */
+private class SharedPreview(val convert: MethodReference, val previewId: FieldReference, val preview: FieldReference)
 
 private fun BytecodePatchContext.sharedPost(message: String): SharedPost {
     val getters = classesLoadingString(ATTACHMENT_CAST).flatMap { it.methods }.filter { method ->
@@ -293,8 +459,16 @@ private fun BytecodePatchContext.sharedPost(message: String): SharedPost {
     }
     val getter = getters.singleOrNull() ?: refuse("no one method reads a message's attachment: ${getters.map { it.text() }}")
     val attachment = getter.returnType
-    val converters = classesCallingInto(MEDIA_CACHE).flatMap { it.methods }.filter { method ->
-        method.isStatic() && method.returnType == MEDIA && method.types() == listOf(USER_SESSION, attachment)
+    fun Method.converts() = isStatic() && returnType == MEDIA && types() == listOf(USER_SESSION, attachment)
+    val converters = classesCallingInto(MEDIA_CACHE).flatMap { it.methods }.filter { it.converts() }
+    if (converters.isEmpty()) {
+        // 458 (386421780) makes no media of an attachment anywhere: its pager pages a current shared post
+        // from the attachment itself (0AMh.A03 there) and its prefetch reads the attachment's image. So
+        // the walk leaves such posts out there. Any converter at all, though, is one this lost track of.
+        val anywhere = mutableListOf<String>()
+        classDefForEach { owner -> owner.methods.filter { it.converts() }.mapTo(anywhere) { it.text() } }
+        if (anywhere.isNotEmpty()) refuse("no method making media of an attachment asks the media cache, but $anywhere make it some other way")
+        return SharedPost(getter, null)
     }
     val converter = converters.singleOrNull() ?: refuse("no one method makes media of an attachment: ${converters.map { it.text() }}")
     val code = converter.code()
@@ -302,7 +476,7 @@ private fun BytecodePatchContext.sharedPost(message: String): SharedPost {
         ?: refuse("${converter.text()} reads no id from the attachment")
     val preview = code.firstOrNull { it.opcode == Opcode.IGET_OBJECT && it.field()?.definingClass == attachment && it.field()?.type == PREVIEW_IMAGE }?.field()
         ?: refuse("${converter.text()} reads no image from the attachment")
-    return SharedPost(getter, converter, previewId, preview)
+    return SharedPost(getter, SharedPreview(converter, previewId, preview))
 }
 
 /** The store's reader of a chat's messages and how the opener gets the store for a session. */
@@ -550,13 +724,13 @@ internal fun BytecodePatchContext.findMediaWalk(): MediaWalkSite {
         tap.show.definingClass, tap.rectMaker.definingClass, tap.keyGet.definingClass, tap.store.definingClass, tap.find.definingClass, MESSAGE_ID,
     )) requireClassReachable(type)
     for (field in listOf(
-        session, activity, page.kind, page.sender, shared.previewId, shared.preview, itemMedia, albumMode, tap.session, tap.keyField, tap.messageId,
-    )) requireReachable(field)
+        session, activity, page.kind, page.sender, itemMedia, albumMode, tap.session, tap.keyField, tap.messageId,
+    ) + listOfNotNull(shared.preview?.previewId, shared.preview?.preview)) requireReachable(field)
     for (method in listOf(
         builderOf, page.read, page.call, page.wrap, page.type, page.time, page.firstText, page.secondText, page.expiring,
-        shared.attachment, shared.convert, store.read, store.get, legacy, direction, reverse, mediaType,
+        shared.attachment, store.read, store.get, legacy, direction, reverse, mediaType,
         tap.show, tap.rectMaker, tap.keyGet, tap.store, tap.find,
-    )) requireReachable(method)
+    ) + listOfNotNull(shared.preview?.convert)) requireReachable(method)
 
     val declared = classDefBy(MEDIA_WALK).methods.map { it.name }.toSet()
     val stubs = stubs(page, shared, store, legacy, direction, directionOf, reverse, session, activity, builderOf, itemMedia, mediaIdCall(PATCH)) +
@@ -737,61 +911,8 @@ private fun stubs(
             move-result-object v0
             return-object v0
         """),
-        WalkStub("previewId", 3, """
-            check-cast p0, $attachment
-            iget-wide v0, p0, ${shared.previewId.text()}
-            return-wide v0
-        """),
-        WalkStub("preview", 2, """
-            check-cast p0, $attachment
-            iget-object v0, p0, ${shared.preview.text()}
-            return-object v0
-        """),
-        WalkStub("previewMedia", 3, """
-            check-cast p0, $USER_SESSION
-            check-cast p1, $attachment
-            invoke-static { p0, p1 }, ${shared.convert.text()}
-            move-result-object v0
-            return-object v0
-        """),
-        // The call a tap makes for media that isn't the message's own to read: no expiry, since a walk leaves those out.
-        WalkStub("sharedItem", 25, """
-            move-object/from16 v0, p1
-            check-cast v0, $message
-            move-object/from16 v2, p0
-            check-cast v2, $builder
-            const/4 v3, 0x0
-            move-object v4, v3
-            move-object v5, v3
-            move-object/from16 v6, p2
-            check-cast v6, ${itemMedia.type}
-            iget-object v7, v0, ${page.kind.text()}
-            invoke-static { v6 }, ${page.wrap.text()}
-            move-result-object v8
-            invoke-static { v8 }, ${page.type.text()}
-            move-result-object v8
-            invoke-virtual { v0 }, ${page.time.text()}
-            move-result-wide v10
-            invoke-static { v10, v11 }, Ljava/lang/Long;->valueOf(J)$LONG
-            move-result-object v9
-            move-object v10, v3
-            iget-object v11, v0, ${page.sender.text()}
-            invoke-virtual { v0 }, ${page.firstText.text()}
-            move-result-object v12
-            invoke-virtual { v0 }, ${page.secondText.text()}
-            move-result-object v13
-            move-object v14, v3
-            move-object v15, v3
-            const/16 v16, 0x0
-            const/16 v17, ${PAGE_FLAGS[0]}
-            const/16 v18, ${PAGE_FLAGS[1]}
-            const/16 v19, ${PAGE_FLAGS[2]}
-            const/16 v20, ${PAGE_FLAGS[3]}
-            const/16 v21, ${PAGE_FLAGS[4]}
-            invoke-static/range { v2 .. v21 }, ${page.call.text()}
-            move-result-object v0
-            return-object v0
-        """),
+    ) + previewStubs(shared.preview, attachment) + listOf(
+        sharedItem(page, itemMedia),
         WalkStub("itemMedia", 2, """
             check-cast p0, ${page.item}
             iget-object v0, p0, ${itemMedia.text()}
@@ -822,6 +943,78 @@ private fun stubs(
             return-void
         """),
     )
+}
+
+/**
+ * The bodies reading what an attachment previews and making media of it. With no converter in the
+ * build (458), the extension's own bodies stay: no id, no image and no media, so it leaves such a post out.
+ */
+private fun previewStubs(preview: SharedPreview?, attachment: String): List<WalkStub> = if (preview == null) emptyList() else listOf(
+    WalkStub("previewId", 3, """
+        check-cast p0, $attachment
+        iget-wide v0, p0, ${preview.previewId.text()}
+        return-wide v0
+    """),
+    WalkStub("preview", 2, """
+        check-cast p0, $attachment
+        iget-object v0, p0, ${preview.preview.text()}
+        return-object v0
+    """),
+    WalkStub("previewMedia", 3, """
+        check-cast p0, $USER_SESSION
+        check-cast p1, $attachment
+        invoke-static { p0, p1 }, ${preview.convert.text()}
+        move-result-object v0
+        return-object v0
+    """),
+)
+
+/**
+ * The call a tap makes for media that isn't the message's own to read: no expiry, since a walk leaves
+ * those out. The builder's arguments go in a row of registers from [SHARED_ITEM_BASE] on, each filled
+ * through the working registers below it, so the stub is the same for a builder of any length: v0 the
+ * message, v1 one value at a time, v2 and v3 the time, v4 the media.
+ */
+private fun sharedItem(page: PageCall, itemMedia: FieldReference): WalkStub {
+    val first = SHARED_ITEM_BASE
+    val last = SHARED_ITEM_BASE + page.arguments.size - 1
+    val lines = mutableListOf(
+        "move-object/from16 v0, p1",
+        "check-cast v0, ${page.message}",
+        "move-object/from16 v4, p2",
+        "check-cast v4, ${itemMedia.type}",
+    )
+    page.arguments.forEachIndexed { position, argument ->
+        val register = "v${first + position}"
+        lines += when (argument) {
+            PageArgument.NOTHING -> listOf("const/16 $register, 0x0")
+            PageArgument.YES -> listOf("const/16 $register, 0x1")
+            PageArgument.FALSE_BOX -> listOf("sget-object $register, $BOOLEAN_FALSE")
+            PageArgument.MEDIA -> listOf("move-object/from16 $register, v4")
+            PageArgument.BUILDER -> listOf("move-object/from16 v1, p0", "check-cast v1, ${page.builder}", "move-object/from16 $register, v1")
+            PageArgument.KIND -> listOf("iget-object v1, v0, ${page.kind.text()}", "move-object/from16 $register, v1")
+            PageArgument.SENDER -> listOf("iget-object v1, v0, ${page.sender.text()}", "move-object/from16 $register, v1")
+            PageArgument.TYPE -> listOf(
+                "invoke-static { v4 }, ${page.wrap.text()}",
+                "move-result-object v1",
+                "invoke-static { v1 }, ${page.type.text()}",
+                "move-result-object v1",
+                "move-object/from16 $register, v1",
+            )
+            PageArgument.TIME -> listOf(
+                "invoke-virtual { v0 }, ${page.time.text()}",
+                "move-result-wide v2",
+                "invoke-static { v2, v3 }, Ljava/lang/Long;->valueOf(J)$LONG",
+                "move-result-object v1",
+                "move-object/from16 $register, v1",
+            )
+            PageArgument.FIRST_TEXT -> listOf("invoke-virtual { v0 }, ${page.firstText.text()}", "move-result-object v1", "move-object/from16 $register, v1")
+            PageArgument.SECOND_TEXT -> listOf("invoke-virtual { v0 }, ${page.secondText.text()}", "move-result-object v1", "move-object/from16 $register, v1")
+        }
+    }
+    lines += listOf("invoke-static/range { v$first .. v$last }, ${page.call.text()}", "move-result-object v0", "return-object v0")
+    // Its three parameters sit past the row.
+    return WalkStub("sharedItem", last + 1 + 3, lines.joinToString("\n"))
 }
 
 /** [stub] with an empty body of [registers] registers, its parameters among them. */

@@ -174,7 +174,16 @@ class ChatMediaWalkHookTest {
             assertEquals("$label: ${written.name}'s registers", written.registers, body.implementation!!.registerCount)
             assertTrue("$label: ${written.name} ends in a return", body.code().last().opcode.let { it == Opcode.RETURN_OBJECT || it == Opcode.RETURN || it == Opcode.RETURN_WIDE || it == Opcode.RETURN_VOID })
         }
-        assertEquals("$label: every stub is written", STUBS, site.stubs.map { it.name }.toSet())
+        // A post's preview is read and made into media only where the build has a converter of an
+        // attachment to media; 458 has none, and pages a current shared post from the attachment itself.
+        val attachmentType = calls("attachment").last().substringAfterLast(")")
+        val converts = FixtureDex.methodsWhere(bundle, { true }) { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == MEDIA &&
+                method.parameterTypes.map(Any::toString) == listOf("Lcom/instagram/common/session/UserSession;", attachmentType)
+        }.isNotEmpty()
+        val previewing = site.stubs.any { it.name == "previewMedia" }
+        assertEquals("$label: the preview stubs are written where the build makes media of an attachment", converts, previewing)
+        assertEquals("$label: every stub is written", if (previewing) STUBS else STUBS - PREVIEW_STUBS, site.stubs.map { it.name }.toSet())
 
         val message = calls("kind").first()
         assertTrue("$label: kind reads the message's own field, by name", calls("kind").last().endsWith("Ljava/lang/Enum;->name()Ljava/lang/String;"))
@@ -186,9 +195,11 @@ class ChatMediaWalkHookTest {
         assertTrue("$label: plainItem takes a message and a Long", plain.contains("(${message}Ljava/lang/Long;)"))
         assertTrue("$label: legacyMedia reads media", calls("legacyMedia").last().endsWith("()$MEDIA"))
         assertTrue("$label: attachment is static on the message", calls("attachment").last().contains("(${message})"))
-        assertTrue("$label: previewId is a long", calls("previewId").last().endsWith(":J"))
-        assertTrue("$label: preview is an image", calls("preview").last().endsWith(":Lcom/instagram/model/mediasize/ExtendedImageUrl;"))
-        assertTrue("$label: previewMedia makes media of an attachment", calls("previewMedia").last().endsWith(")$MEDIA"))
+        if (previewing) {
+            assertTrue("$label: previewId is a long", calls("previewId").last().endsWith(":J"))
+            assertTrue("$label: preview is an image", calls("preview").last().endsWith(":Lcom/instagram/model/mediasize/ExtendedImageUrl;"))
+            assertTrue("$label: previewMedia makes media of an attachment", calls("previewMedia").last().endsWith(")$MEDIA"))
+        }
         assertTrue("$label: messages asks for the unsorted list", stub("messages").code().any { it.opcode == Opcode.CONST_4 && (it as NarrowLiteralInstruction).narrowLiteral == 0 })
         assertTrue("$label: messages reads the store", calls("messages").last().endsWith("($THREAD_KEY" + "Z)Ljava/util/List;"))
         assertEquals("$label: the viewer's session", 1, calls("session").count { it.endsWith(":Lcom/instagram/common/session/UserSession;") })
@@ -200,21 +211,34 @@ class ChatMediaWalkHookTest {
         assertEquals("$label: forward asks for false", listOf(0), stub("forward").code().filter { it.opcode == Opcode.CONST_4 }.map { (it as NarrowLiteralInstruction).narrowLiteral })
         assertTrue("$label: itemMedia reads the page's media", calls("itemMedia").last().endsWith(":$MEDIA"))
 
-        // The shared post's page: the same builder the plain page goes through, in the same argument order.
+        // The shared post's page: a builder of the class the plain page goes through, handed the media once and a tap's flags.
         val shared = stub("sharedItem").code()
         val call = shared.single { it.opcode == Opcode.INVOKE_STATIC_RANGE } as RegisterRangeInstruction
-        assertEquals("$label: every argument", 20, call.registerCount)
-        assertEquals("$label: the range starts where the body builds it", 2, call.startRegister)
         val called = (call as ReferenceInstruction).reference as MethodReference
-        assertEquals("$label: the fifth argument is media", MEDIA, called.parameterTypes[4].toString())
+        val handed = called.parameterTypes.map { it.toString() }
+        assertEquals("$label: every argument", handed.size, call.registerCount)
+        assertEquals("$label: the range starts where the body builds it", SHARED_ITEM_BASE, call.startRegister)
+        assertEquals("$label: the stub's frame holds the row and its own three arguments", SHARED_ITEM_BASE + handed.size + 3, stub("sharedItem").implementation!!.registerCount)
+        assertEquals("$label: the builder goes first", plain.substringBefore("->"), handed[0])
+        assertEquals("$label: the builder is its class's own", plain.substringBefore("->"), called.definingClass)
+        assertEquals("$label: media goes in once", 1, handed.count { it == MEDIA })
         assertEquals("$label: the page", called.returnType, plain.substringAfterLast(")"))
-        val flags = (18..21).map { register ->
-            shared.filterIsInstance<OneRegisterInstruction>().last { it.registerA == register && it is NarrowLiteralInstruction }
-                .let { (it as NarrowLiteralInstruction).narrowLiteral }
+        val builder = context.classDefBy(called.definingClass).methods.single {
+            it.name == called.name && it.parameterTypes.map(Any::toString) == handed && it.returnType == called.returnType
         }
-        val round = shared.filterIsInstance<OneRegisterInstruction>().last { it.registerA == 17 && it is NarrowLiteralInstruction }
-        assertEquals("$label: not the small round page", 0, (round as NarrowLiteralInstruction).narrowLiteral)
-        assertEquals("$label: the flags of a page a tap makes", listOf(1, 0, 0, 1), flags)
+        assertTrue("$label: the builder can be called from the extension", AccessFlags.PUBLIC.isSet(builder.accessFlags) && AccessFlags.STATIC.isSet(builder.accessFlags))
+        // Every register of the row is written once, and each flag with a constant.
+        val written = shared.take(shared.indexOf(call)).filterIsInstance<OneRegisterInstruction>().filter { it.registerA >= SHARED_ITEM_BASE }
+        assertEquals("$label: the row is filled in order, once each", handed.indices.map { SHARED_ITEM_BASE + it }, written.map { it.registerA })
+        val flags = handed.indices.filter { handed[it] == "Z" }.associateWith { (written[it] as? NarrowLiteralInstruction)?.narrowLiteral }
+        assertTrue("$label: every flag is a constant: $flags", flags.values.none { it == null })
+        // A tap's five are no, yes, no, no, yes: the first would make the small round page with no header.
+        val set = flags.filterValues { it == 1 }.keys.sorted()
+        assertEquals("$label: the flags of a page a tap makes: $flags", 2, set.size)
+        assertEquals("$label: the two set flags are three apart", set[0] + 3, set[1])
+        assertEquals("$label: not the small round page", 0, flags[set[0] - 1])
+        assertEquals("$label: the flags run to five", listOf("Z", "Z", "Z", "Z", "Z"), handed.subList(set[0] - 1, set[1] + 1))
+        assertTrue("$label: the media goes in as the stub was handed it", shared.any { it.opcode == Opcode.MOVE_OBJECT_FROM16 && (it as TwoRegisterInstruction).registerA == SHARED_ITEM_BASE + handed.indexOf(MEDIA) && it.registerB == 4 })
 
         // A shared post's tap reads the delegate's own key, session and lookup, and opens through the delegate's photo opener.
         val delegate = site.tap.definingClass
@@ -231,7 +255,7 @@ class ChatMediaWalkHookTest {
         assertTrue("$label: showPage says where the post sits", shows.any { it.endsWith("-><init>(Landroid/graphics/RectF;F)V") })
         assertTrue("$label: showPage opens in album mode", site.albumMode in shows)
         assertTrue("$label: showPage hands the post alone", shows.any { it == "Ljava/util/Collections;->singletonList(Ljava/lang/Object;)Ljava/util/List;" })
-        assertTrue("$label: stubs fit the frames they use", site.stubs.all { (stub(it.name).implementation?.registerCount ?: 99) <= 25 })
+        assertTrue("$label: stubs fit the frames they use", site.stubs.all { it.name == "sharedItem" || (stub(it.name).implementation?.registerCount ?: 99) <= 12 })
     }
 
     /** Everything the finders walk through, with every class a finder picks among so a second match refuses here too. */
@@ -315,5 +339,6 @@ class ChatMediaWalkHookTest {
             "previewId", "preview", "previewMedia", "sharedItem", "itemMedia", "itemId", "scroll", "forward",
             "mediaType", "tapSession", "tapKey", "maker", "lookup", "messageId", "showPage",
         )
+        val PREVIEW_STUBS = setOf("previewId", "preview", "previewMedia")
     }
 }
