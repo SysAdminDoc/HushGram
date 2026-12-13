@@ -432,6 +432,7 @@ class ReelTapAndVolumeHookTest {
             volumeClasses(toggles = 0) to "the Reels audio toggle: expected one method of $volumeController flipping the session's sound, found 0",
             volumeClasses(flipsByTwo = true) to "the Reels audio toggle: expected one method of $volumeController flipping the session's sound, found 0",
             volumeClasses(stateReachable = false) to "can't reach the audio state from its own class",
+            volumeClasses(resolved = true, resolverJoined = true) to "expected the audio toggle to read Reels sound state once, found 0",
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
@@ -506,6 +507,8 @@ class ReelTapAndVolumeHookTest {
                         site.audio.controllerField, player.currentList, player.listCast, player.indexOf, player.holderAt,
                         site.audio.controllerField, player.factoryField, player.playerFor,
                     ).map { it.toString() } +
+                        // 458 hands the factory's player to the controller's resolver before reading its state.
+                        (player.resolve?.let { listOf(site.audio.controllerField, player.resolverField, it).map { step -> step.toString() } } ?: emptyList()) +
                         // 457's player has no state call: the hook casts it to its one implementation and reads the state there.
                         (player.stateOf?.let { listOf(it.toString()) }
                             ?: ((if (player.statePath.firstOrNull()?.type != null) emptyList() else listOf(player.playerType)) +
@@ -604,6 +607,56 @@ class ReelTapAndVolumeHookTest {
             read.mapNotNull { it.referenceText() },
         )
         assertEquals("every step that can be null falls back", 7, read.count { it.opcode == Opcode.IF_EQZ })
+    }
+
+    /**
+     * Instagram 458: the toggle hands the factory's player to the controller's resolver and reads the
+     * state off its answer, and flips the flag with a branch over a 1 instead of an xor. The volume
+     * hook and the sound stub resolve the player the same way before they read its state.
+     */
+    @Test
+    fun aPlayerTheControllerResolvesFirstIsResolvedBeforeItsStateIsRead() {
+        val context = PatchContexts.of(volumeClasses(resumes = 1, resolved = true) + bridges())
+
+        var volume: VolumeSite? = null
+        context.apply {
+            volume = findVolumeSite()
+            val site = findSpeakerSite(tapSite(), volume!!)
+            applyKeepMuted(volume!!)
+            applySpeaker(site!!)
+        }
+
+        val player = volume!!.audio.player
+        assertEquals("$volumeController->resolver:$vResolver", player.resolverField.toString())
+        assertEquals("$vResolver->resolve($vPlayer)$vPlayer", player.resolve.toString())
+        assertEquals("the factory makes the player, not the resolver", "$vFactory->make($vHolder)$vPlayer", player.playerFor.toString())
+        val code = context.volumeRun().code()
+        val ask = code.indexOfFirst { it.referenceText() == KEEP_MUTED }
+        assertEquals(
+            "the resolved player's state first, then the session's",
+            listOf(
+                "$runnable->ctl:$volumeController", "$volumeController->list()$vList", "$vList->pos()I", "$vList->at(I)$vHolder",
+                "$runnable->ctl:$volumeController", "$volumeController->factory:$vFactory", "$vFactory->make($vHolder)$vPlayer",
+                "$runnable->ctl:$volumeController", "$volumeController->resolver:$vResolver", "$vResolver->resolve($vPlayer)$vPlayer",
+                vPlayerImpl, "$vPlayerImpl->audio:$vPState", "$vPState->flag:Z",
+                "$runnable->ctl:$volumeController", "$volumeController->session:$userSession",
+                "$audioState->of($userSession)$audioState", "$audioState->isOn()Z", "$runnable->A00:I",
+            ),
+            code.subList(volume!!.index, ask).mapNotNull { it.referenceText() },
+        )
+        val read = context.mutableClassDefBy(REEL_TAP_AND_VOLUME).methods.single { it.name == AUDIO_ON_STUB }.code()
+        assertEquals(
+            "the sound stub resolves the player too",
+            listOf(
+                volumeController, "$volumeController->list()$vList", "$vList->pos()I", "$vList->at(I)$vHolder",
+                "$volumeController->factory:$vFactory", "$vFactory->make($vHolder)$vPlayer",
+                "$volumeController->resolver:$vResolver", "$vResolver->resolve($vPlayer)$vPlayer", vPlayerImpl, "$vPlayerImpl->audio:$vPState",
+                "$vPState->flag:Z", "$volumeController->session:$userSession", "$audioState->of($userSession)$audioState",
+                "$audioState->isOn()Z",
+            ),
+            read.mapNotNull { it.referenceText() },
+        )
+        assertEquals("the resolver and its answer can be null too", 9, read.count { it.opcode == Opcode.IF_EQZ })
     }
 
     /**
@@ -819,6 +872,7 @@ class ReelTapAndVolumeHookTest {
     private val vPlayer = "Lfixture/VPlayer;"
     private val vPState = "Lfixture/VPState;"
     private val vPlayerImpl = "Lfixture/VPlayerImpl;"
+    private val vResolver = "Lfixture/VResolver;"
 
     /**
      * The runnable: it traces its own marker, adjusts the stream volume with an int it reads from its own field, and
@@ -847,7 +901,15 @@ class ReelTapAndVolumeHookTest {
         heldState: Boolean = false,
         resumeJumpedTo: Boolean = false,
         controllerPublic: Boolean = true,
+        /**
+         * 458: the toggle hands the factory's player to the controller's resolver on its own branch, reads the
+         * state off the answer's implementation, and flips the flag with a branch over a 1 instead of an xor.
+         */
+        resolved: Boolean = false,
+        /** Something else jumps to the resolver's branch too, so the player it takes isn't one call's answer. */
+        resolverJoined: Boolean = false,
     ): List<ClassDef> {
+        val held = heldState || resolved
         // 454's toggle asks its list (an interface) for the current holder instead of a position and the holder there.
         // Other 454 builds keep the position, but the controller answers the list as an interface the toggle casts back.
         val holder = if (holderAsked) {
@@ -882,7 +944,45 @@ class ReelTapAndVolumeHookTest {
         }
         val methods = (0 until runs).map { run(if (it == 0) "run" else "runAgain") }
         val kept = if (runs == 0) listOf(method(runnable, "run", emptyList(), "V", 0, body = "return-void")) else methods
-        val toggle = { name: String ->
+        val resolvedToggle = { name: String ->
+            method(volumeController, name, listOf("I"), "V", 9, body = """
+                const-string v0, "toggleAudio"
+                invoke-static { v0 }, $trace
+                ${if (resolverJoined) "if-nez p1, :player" else ""}
+                invoke-virtual { p0 }, $volumeController->list()$vList
+                move-result-object v1
+                $holder
+                move-result-object v5
+                if-eqz v5, :noplayer
+                iget-object v0, p0, $volumeController->factory:$vFactory
+                invoke-virtual { v0, v5 }, $vFactory->make($vHolder)$vPlayer
+                move-result-object v6
+                const/4 v4, 0x0
+                if-nez v6, :player
+                :noplayer
+                iget-object v1, p0, $volumeController->session:$userSession
+                invoke-static { v1 }, $state->of($userSession)$state
+                move-result-object v2
+                invoke-virtual { v2 }, $state->isOn()Z
+                move-result v3
+                xor-int/lit8 v4, v3, 0x1
+                invoke-virtual { v2, v4 }, $state->set(Z)V
+                return-void
+                :player
+                iget-object v0, p0, $volumeController->resolver:$vResolver
+                invoke-virtual { v0, v6 }, $vResolver->resolve($vPlayer)$vPlayer
+                move-result-object v0
+                check-cast v0, $vPlayerImpl
+                iget-object v7, v0, $vPlayerImpl->audio:$vPState
+                iget-boolean v3, v7, $vPState->flag:Z
+                if-nez v3, :on
+                const/4 v4, 0x1
+                :on
+                iput-boolean v4, v7, $vPState->flag:Z
+                return-void
+            """)
+        }
+        val toggle = if (resolved) resolvedToggle else { name: String ->
             method(volumeController, name, listOf("I"), "V", 9, body = """
                 const-string v0, "toggleAudio"
                 invoke-static { v0 }, $trace
@@ -936,7 +1036,7 @@ class ReelTapAndVolumeHookTest {
             classDef(
                 volumeController,
                 controllerMethods + (if (toggles == 0) emptyList() else listOf(pub("list", volumeController, if (listCast) vListIntf else vList, emptyList()))),
-                fields = listOf("session" to userSession, "factory" to vFactory),
+                fields = listOf("session" to userSession, "factory" to vFactory) + if (resolved) listOf("resolver" to vResolver) else emptyList(),
                 public = controllerPublic,
             ),
             classDef(state, stateMethods, public = stateReachable),
@@ -948,9 +1048,10 @@ class ReelTapAndVolumeHookTest {
             classDef(vHolder, emptyList()),
             classDef(vListIntf, emptyList(), isInterface = true),
             classDef(vFactory, listOf(pub("make", vFactory, vPlayer, listOf(vHolder)))),
-            if (heldState) classDef(vPlayer, emptyList(), isInterface = true) else classDef(vPlayer, listOf(pub("state", vPlayer, vPState, emptyList()))),
+            if (held) classDef(vPlayer, emptyList(), isInterface = true) else classDef(vPlayer, listOf(pub("state", vPlayer, vPState, emptyList()))),
             classDef(vPState, emptyList(), fields = listOf("flag" to "Z")),
-        ) + (if (heldState) listOf(classDef(vPlayerImpl, emptyList(), fields = listOf("audio" to vPState))) else emptyList()) + if (resumeOwner == volumeController || resumes == 0) emptyList() else listOf(classDef(resumeOwner, resumeMethods))
+        ) + (if (held) listOf(classDef(vPlayerImpl, emptyList(), fields = listOf("audio" to vPState))) else emptyList()) +
+            (if (resolved) listOf(classDef(vResolver, listOf(pub("resolve", vResolver, vPlayer, listOf(vPlayer))))) else emptyList()) + if (resumeOwner == volumeController || resumes == 0) emptyList() else listOf(classDef(resumeOwner, resumeMethods))
     }
 
     private fun method(
