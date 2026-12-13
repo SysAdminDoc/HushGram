@@ -8,10 +8,12 @@ package app.morphe.patches.instagram.media.quality
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
@@ -24,6 +26,9 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 internal const val PATCH = "Default playback quality"
 
@@ -65,13 +70,18 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 /**
  * What [findQualityAnchors] found, for [applyQualityAnchors] to change.
  *
+ * @property setter the name of the evaluator's custom-quality (String)V setter: its own, or the
+ *           one [applyQualityAnchors] writes when [trackId] isn't null
+ * @property trackId a track's id field, found only where the evaluator has no setter of its own
+ *           (458) and the patch has to write one
  * @property firstChoice the evaluator's choice of a track, and [hookAt] the index right after its
  *           one write of [formats], where [evaluatorRegister] holds the evaluator it wrote to
  * @property parameters the registers the choice's parameters arrive in, the evaluator first
  */
 internal class QualityAnchors(
     val evaluator: ClassDef,
-    val setter: Method,
+    val setter: String,
+    val trackId: FieldReference?,
     val formats: FieldReference,
     val labelOf: MethodReference,
     val label: FieldReference,
@@ -85,7 +95,9 @@ internal class QualityAnchors(
 /**
  * The DASH format evaluator, its custom-quality setter, its tracks, how the setter reads a track's
  * label and where it keeps the track it found, and the one place its choice of a track first keeps
- * its tracks. Changes nothing.
+ * its tracks. Where the Hero method calls no setter and does that work itself (458), the same
+ * things are read from the Hero method, with the track's id field the setter to write needs.
+ * Changes nothing.
  */
 internal fun BytecodePatchContext.findQualityAnchors(): QualityAnchors {
     val holding = classDefByStrings(SET_CUSTOM_QUALITY, StringComparisonType.EQUALS)
@@ -94,26 +106,44 @@ internal fun BytecodePatchContext.findQualityAnchors(): QualityAnchors {
     val hero = holding.singleOrNull()
         ?: refuse("expected one method holding \"$SET_CUSTOM_QUALITY\", found ${holding.size}")
     val calls = customQualityCalls(hero)
+    if (calls.size > 1) refuse("expected one (String)V call in the method holding \"$SET_CUSTOM_QUALITY\", found ${calls.size}")
     val call = calls.singleOrNull()
-        ?: refuse("expected one (String)V call in the method holding \"$SET_CUSTOM_QUALITY\", found ${calls.size}")
-    val evaluator = classDefByOrNull(call.definingClass) ?: refuse("this build has no ${call.definingClass}")
+    // With no setter to call (458), the Hero method does the setter's work on the evaluator itself.
+    val evaluatorType = call?.definingClass ?: tracksOwners(hero).let { owners ->
+        owners.singleOrNull() ?: refuse(
+            "expected one (String)V call in the method holding \"$SET_CUSTOM_QUALITY\", found 0, " +
+                "and that method reads the tracks of ${owners.size} classes itself, not one evaluator's",
+        )
+    }
+    val evaluator = classDefByOrNull(evaluatorType) ?: refuse("this build has no $evaluatorType")
     if (!takesAbrConfiguration(evaluator)) refuse("${evaluator.type}'s constructor takes no $ABR_CONFIGURATION")
 
-    val setter = evaluator.methods.singleOrNull {
-        it.name == call.name && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf(STRING)
-    } ?: refuse("${evaluator.type} has no ${call.name}(String)V")
-    if (AccessFlags.STATIC.isSet(setter.accessFlags)) refuse("${evaluator.type}->${setter.name} is static")
+    val setter = if (call == null) {
+        null
+    } else {
+        evaluator.methods.singleOrNull {
+            it.name == call.name && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf(STRING)
+        } ?: refuse("${evaluator.type} has no ${call.name}(String)V")
+    }
+    if (setter != null && AccessFlags.STATIC.isSet(setter.accessFlags)) refuse("${evaluator.type}->${setter.name} is static")
+    if (setter == null && evaluator.methods.any { it.name == SYNTHESIZED_SETTER }) refuse("${evaluator.type} already has a $SYNTHESIZED_SETTER")
 
-    val formatsFields = formatsFields(setter)
+    // Whichever does the setter's work: the setter, or the Hero method.
+    val sets = setter ?: hero
+    val setting = "${sets.definingClass}->${sets.name}"
+    val formatsFields = formatsFields(sets, evaluator.type)
     val formats = formatsFields.singleOrNull()
-        ?: refuse("expected ${evaluator.type}->${setter.name} to read one array of tracks, found ${formatsFields.size}")
+        ?: refuse("expected $setting to read one array of tracks, found ${formatsFields.size}")
     val format = formats.type.removePrefix("[")
-    val labels = labelReads(setter, format).distinctBy { it.toString() }
+    val labels = labelReads(sets, format).distinctBy { it.toString() }
     val (labelOf, label) = labels.singleOrNull()
-        ?: refuse("expected ${evaluator.type}->${setter.name} to read a track's label one way, found ${labels.size}")
-    val kept = customTrackFields(setter)
+        ?: refuse("expected $setting to read a track's label one way, found ${labels.size}")
+    val kept = customTrackFields(sets, evaluator.type)
     val customTrack = kept.singleOrNull()
-        ?: refuse("expected ${evaluator.type}->${setter.name} to keep a track's id in one String field, found ${kept.size}")
+        ?: refuse("expected $setting to keep a track's id in one String field, found ${kept.size}")
+    val trackId = if (setter != null) null else trackIdFields(sets, format, customTrack).let { ids ->
+        ids.singleOrNull() ?: refuse("expected $setting to keep one String field of a track $format as its id, found ${ids.size}")
+    }
 
     val writes = formatsWrites(evaluator, formats)
     val (firstChoice, write) = writes.singleOrNull()
@@ -145,7 +175,7 @@ internal fun BytecodePatchContext.findQualityAnchors(): QualityAnchors {
     listOf(evaluator, formatClass, labelClass, infoClass).distinctBy { it.type }.forEach {
         if (!AccessFlags.PUBLIC.isSet(it.accessFlags)) refuse("${it.type} isn't public, so the extension can't reach it")
     }
-    val members = listOf(
+    val members = listOfNotNull(
         formats.toString() to evaluator.fields.singleOrNull { it.name == formats.name && it.type == formats.type }?.accessFlags,
         customTrack.toString() to evaluator.fields.singleOrNull { it.name == customTrack.name && it.type == STRING }?.accessFlags,
         label.toString() to infoClass.fields.singleOrNull { it.name == label.name && it.type == label.type }?.accessFlags,
@@ -153,10 +183,15 @@ internal fun BytecodePatchContext.findQualityAnchors(): QualityAnchors {
             it.name == labelOf.name && it.returnType == labelOf.returnType &&
                 it.parameterTypes.map(CharSequence::toString) == listOf(format)
         }?.accessFlags,
-        "${evaluator.type}->${setter.name}" to setter.accessFlags,
+        setter?.let { "${evaluator.type}->${it.name}" to it.accessFlags },
     )
     members.forEach { (name, flags) ->
         if (flags == null || !AccessFlags.PUBLIC.isSet(flags)) refuse("$name isn't public, so the extension can't reach it")
+    }
+    // The setter the patch writes runs in the evaluator, which reads a track's id as the Hero method does.
+    if (trackId != null) {
+        val idFlags = classDefByOrNull(trackId.definingClass)?.fields?.singleOrNull { it.name == trackId.name && it.type == STRING }?.accessFlags
+        if (idFlags == null || !AccessFlags.PUBLIC.isSet(idFlags)) refuse("$trackId isn't public, so the evaluator's setter can't read it")
     }
 
     val reader = classDefByOrNull(QUALITY_READER) ?: refuse("the extension has no $QUALITY_READER")
@@ -177,7 +212,9 @@ internal fun BytecodePatchContext.findQualityAnchors(): QualityAnchors {
         } ?: refuse("the extension has no $hook")
     }
 
-    return QualityAnchors(evaluator, setter, formats, labelOf, label, customTrack, firstChoice, write + 1, evaluatorRegister, parameters)
+    return QualityAnchors(
+        evaluator, setter?.name ?: SYNTHESIZED_SETTER, trackId, formats, labelOf, label, customTrack, firstChoice, write + 1, evaluatorRegister, parameters,
+    )
 }
 
 private fun ClassDef.stub(name: String, parameters: List<String>, answer: String): Method? = methods.singleOrNull {
@@ -199,7 +236,54 @@ internal fun BytecodePatchContext.applyQualityAnchors(anchors: QualityAnchors) {
     val choice = mutable(anchors.firstChoice)
     choice.addInstructions(anchors.hookAt, "invoke-static/range { v$register .. v$register }, $FIRST_CHOICE")
     choice.addInstructions(0, "invoke-static/range { v${anchors.parameters.first} .. v${anchors.parameters.last} }, $EACH_CHOICE")
+    anchors.trackId?.let { writeSetter(anchors, it) }
     fillStubs(anchors)
+}
+
+/**
+ * Writes the custom-quality setter onto an evaluator that has none (458, whose Hero method does the
+ * work itself), as 457's evaluator had it: a null label keeps no track, a label keeps the id of the
+ * first track carrying it, or no track when none does, and an evaluator with no tracks yet is left
+ * as it is. Six locals, all its own.
+ */
+private fun BytecodePatchContext.writeSetter(anchors: QualityAnchors, trackId: FieldReference) {
+    val owner = mutableClassDefBy(anchors.evaluator.type)
+    owner.methods.add(
+        ImmutableMethod(
+            owner.type, anchors.setter, listOf(ImmutableMethodParameter(STRING, null, null)), "V",
+            AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
+            ImmutableMethodImplementation(8, emptyList(), null, null),
+        ).toMutable().apply {
+            addInstructionsWithLabels(
+                0,
+                """
+                    const/4 v5, 0x0
+                    if-eqz p1, :keep
+                    iget-object v4, p0, ${anchors.formats}
+                    if-eqz v4, :done
+                    array-length v3, v4
+                    const/4 v2, 0x0
+                    :next
+                    if-ge v2, v3, :keep
+                    aget-object v1, v4, v2
+                    invoke-static { v1 }, ${anchors.labelOf}
+                    move-result-object v0
+                    iget-object v0, v0, ${anchors.label}
+                    invoke-virtual { p1, v0 }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+                    move-result v0
+                    if-nez v0, :found
+                    add-int/lit8 v2, v2, 0x1
+                    goto :next
+                    :found
+                    iget-object v5, v1, $trackId
+                    :keep
+                    iput-object v5, p0, ${anchors.customTrack}
+                    :done
+                    return-void
+                """,
+            )
+        },
+    )
 }
 
 /** Fills the extension's stubs. Each works in its parameter registers, cast to Instagram's own type. */
@@ -238,7 +322,7 @@ private fun BytecodePatchContext.fillStubs(anchors: QualityAnchors) {
         0,
         """
             check-cast p0, $evaluator
-            invoke-virtual { p0, p1 }, $evaluator->${anchors.setter.name}(Ljava/lang/String;)V
+            invoke-virtual { p0, p1 }, $evaluator->${anchors.setter}(Ljava/lang/String;)V
             return-void
         """,
     )

@@ -23,6 +23,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
@@ -48,7 +49,9 @@ import java.io.File
  * label and the one String field it keeps the found track's id in; and the one place the evaluator's
  * choice of a track keeps its tracks, once. Then the patch itself: the extension told right after
  * that write with the evaluator it wrote to, a branch landing after the write still skipping it,
- * and each stub reading or calling what it stands for. On stand-ins shaped like 449's, and on every
+ * and each stub reading or calling what it stands for. 458's Hero method calls no setter and does
+ * that work itself, so there the same anchors come from the Hero method and the patch writes the
+ * setter onto the evaluator. On stand-ins shaped like 449's and 458's, and on every
  * Instagram build the bundle declares, read from HUSHGRAM_FIXTURE_DIR.
  */
 class DefaultPlaybackQualityTest {
@@ -142,6 +145,54 @@ class DefaultPlaybackQualityTest {
     }
 
     /**
+     * 458's shape: the evaluator has no setter and the Hero method does its work. The anchors come
+     * from the Hero method, the patch writes the setter back onto the evaluator, the stub calls it,
+     * and both hooks go into the choice as they do with a setter.
+     */
+    @Test
+    fun aSetterFoldedIntoTheHeroMethodIsWrittenBackOntoTheEvaluator() {
+        val context = PatchContexts.of(classes(Shape(inlinedSetter = true)) + ExtensionDex.classDef(SETTINGS_STATUS))
+        defaultPlaybackQualityPatch.execute(context)
+
+        val written = context.classDefBy(evaluator).methods.single { it.name == SYNTHESIZED_SETTER }
+        assertWrittenSetter("stand-in", written, "$evaluator->A0J:$tracks", "$info->A00($format)$info", "$info->A0A:$string", "$format->A0Y:$string", "$evaluator->A0I:$string")
+        assertEquals(listOf(evaluator, "$evaluator->$SYNTHESIZED_SETTER($string)V"), filled(context, SETTER_STUB))
+        assertEquals(listOf(evaluator, "$evaluator->A0I:$string"), filled(context, CUSTOM_TRACK_STUB))
+        assertEquals(listOf(evaluator, "$evaluator->A0J:$tracks"), filled(context, FORMATS_STUB))
+        assertEquals(listOf(format, "$info->A00($format)$info", "$info->A0A:$string"), filled(context, LABEL_STUB))
+
+        val choice = context.method(evaluator, "BHS").code()
+        assertEquals("the hook on every choice first", EACH_CHOICE, choice[0].referenceText())
+        val write = choice.indexOfFirst { it.opcode == Opcode.IPUT_OBJECT && it.referenceText() == "$evaluator->A0J:$tracks" }
+        assertEquals("the hook right after the write", FIRST_CHOICE, choice[write + 1].referenceText())
+        assertEquals("the Hero method is left as it was", classes(Shape(inlinedSetter = true)).single { it.type == hero }.methods.single().code().map { it.opcode },
+            context.method(hero, "A11").code().map { it.opcode })
+        val status = context.method(SETTINGS_STATUS, "defaultPlaybackQuality").code()
+        assertEquals("SettingsStatus.defaultPlaybackQuality() isn't switched on", 1, (status.first() as NarrowLiteralInstruction).narrowLiteral)
+    }
+
+    /** A Hero method doing the setter's work that the patch can't read fails the same way, before anything is written. */
+    @Test
+    fun aHeroMethodThePatchCantReadFailsBeforeAnythingChanges() {
+        val cases = listOf(
+            Shape(callsSetter = false) to "found 0, and that method reads the tracks of 0 classes itself",
+            Shape(inlinedSetter = true, abrConfiguration = false) to "takes no $ABR_CONFIGURATION",
+            Shape(inlinedSetter = true, secondArray = true) to "$hero->A11 to read one array of tracks, found 2",
+            Shape(inlinedSetter = true, secondKeep = true) to "$hero->A11 to keep a track's id in one String field, found 2",
+            Shape(inlinedSetter = true, idFromTrack = false) to "to keep one String field of a track $format as its id, found 0",
+            Shape(inlinedSetter = true, publicId = false) to "$format->A0Y:$string isn't public",
+            Shape(inlinedSetter = true, publicKept = false) to "$evaluator->A0I:$string isn't public",
+            Shape(inlinedSetter = true, secondWrite = true) to "in one place, found 2",
+        )
+        for ((shape, expected) in cases) {
+            val context = PatchContexts.of(classes(shape) + ExtensionDex.classDef(SETTINGS_STATUS))
+            val failure = assertThrows(PatchException::class.java) { defaultPlaybackQualityPatch.execute(context) }
+            assertTrue("$shape: ${failure.message}", failure.message!!.startsWith(PATCH) && failure.message!!.contains(expected))
+            assertUntouched(context)
+        }
+    }
+
+    /**
      * In each declared build: the anchors are each found once, the evaluator's setter is called only
      * by the Hero player's method, the tracks are written only by the choice and the kept id only by
      * the setter, anywhere in the APK. Then the patch goes in on those classes as it does on the
@@ -171,34 +222,46 @@ class DefaultPlaybackQualityTest {
         val holders = FixtureDex.classesHolding(bundle, SET_CUSTOM_QUALITY)
         val holding = holders.flatMap { it.methods }.filter { holdsString(it, SET_CUSTOM_QUALITY) }
         assertEquals("$name: methods holding \"$SET_CUSTOM_QUALITY\"", 1, holding.size)
-        val call = customQualityCalls(holding.single()).single()
-        val evaluatorClass = FixtureDex.classes(bundle, setOf(call.definingClass)).values.single()
-        val setter = evaluatorClass.methods.single { it.name == call.name && it.parameterTypes.map(Any::toString) == listOf(string) }
-        val formatsField = formatsFields(setter).single()
+        val heroMethod = holding.single()
+        val call = customQualityCalls(heroMethod).singleOrNull()
+        // 458 has no setter: the Hero method does its work on the evaluator whose tracks it reads.
+        val evaluatorType = call?.definingClass ?: tracksOwners(heroMethod).single()
+        val evaluatorClass = FixtureDex.classes(bundle, setOf(evaluatorType)).values.single()
+        val setter = call?.let { called -> evaluatorClass.methods.single { it.name == called.name && it.parameterTypes.map(Any::toString) == listOf(string) } }
+        val sets = setter ?: heroMethod
+        val formatsField = formatsFields(sets, evaluatorType).single()
         val formatType = formatsField.type.removePrefix("[")
-        val (labelOf, label) = labelReads(setter, formatType).single()
+        val (labelOf, label) = labelReads(sets, formatType).single()
         val classes = (holders + evaluatorClass + FixtureDex.classes(bundle, setOf(formatType, labelOf.definingClass, label.definingClass)).values +
             ExtensionDex.classDef(QUALITY_CHOICE) + ExtensionDex.classDef(QUALITY_READER) + ExtensionDex.classDef(SETTINGS_STATUS))
             .distinctBy { it.type }
         val context = PatchContexts.of(classes)
         val anchors = context.findQualityAnchors()
-        assertEquals("$name: the evaluator", call.definingClass, anchors.evaluator.type)
+        assertEquals("$name: the evaluator", evaluatorType, anchors.evaluator.type)
         assertTrue("$name: the evaluator isn't built with an $ABR_CONFIGURATION", takesAbrConfiguration(anchors.evaluator))
+        assertEquals("$name: a track's id is found only where the setter has to be written", setter == null, anchors.trackId != null)
+        if ("386421780" in name) {
+            assertEquals("$name: 458's anchors, read from its Hero method",
+                listOf("LX/06pr;", "LX/06pr;->A0O:[LX/07aH;", "LX/07aH;->A0Y:$string", "LX/06pr;->A0N:$string", SYNTHESIZED_SETTER),
+                listOf(anchors.evaluator.type, anchors.formats.toString(), anchors.trackId.toString(), anchors.customTrack.toString(), anchors.setter))
+        }
 
         // Only the Hero player's method calls the setter, so Instagram has no menu of its
         // own that picks a quality; only the choice writes the tracks; only the setter
-        // keeps a track.
-        val callers = FixtureDex.methodsWhere(bundle, dexFilter = { dex ->
-            dex.methodSection.any { it.definingClass == anchors.evaluator.type && it.name == setter.name }
-        }) { method -> method.code().any { (it.reference() as? MethodReference)?.let { c -> c.definingClass == anchors.evaluator.type && c.name == setter.name } == true } }
-        assertEquals("$name: callers of ${setter.name}", setOf("${holding.single().definingClass}->${holding.single().name}"),
-            callers.map { "${it.definingClass}->${it.name}" }.toSet())
+        // keeps a track, or the Hero method where it does the setter's work.
+        if (setter != null) {
+            val callers = FixtureDex.methodsWhere(bundle, dexFilter = { dex ->
+                dex.methodSection.any { it.definingClass == anchors.evaluator.type && it.name == setter.name }
+            }) { method -> method.code().any { (it.reference() as? MethodReference)?.let { c -> c.definingClass == anchors.evaluator.type && c.name == setter.name } == true } }
+            assertEquals("$name: callers of ${setter.name}", setOf("${heroMethod.definingClass}->${heroMethod.name}"),
+                callers.map { "${it.definingClass}->${it.name}" }.toSet())
+        }
         fun writers(field: FieldReference) = FixtureDex.methodsWhere(bundle, dexFilter = { dex ->
             dex.fieldSection.any { it.definingClass == field.definingClass && it.name == field.name }
         }) { method -> method.code().any { it.opcode == Opcode.IPUT_OBJECT && it.referenceText() == field.toString() } }
             .map { "${it.definingClass}->${it.name}" }.toSet()
         assertEquals("$name: writers of ${anchors.formats.name}", setOf("${anchors.evaluator.type}->${anchors.firstChoice.name}"), writers(anchors.formats))
-        assertEquals("$name: writers of ${anchors.customTrack.name}", setOf("${anchors.evaluator.type}->${setter.name}"), writers(anchors.customTrack))
+        assertEquals("$name: writers of ${anchors.customTrack.name}", setOf("${sets.definingClass}->${sets.name}"), writers(anchors.customTrack))
 
         defaultPlaybackQualityPatch.execute(context)
 
@@ -227,7 +290,41 @@ class DefaultPlaybackQualityTest {
         assertEquals("$name: the kept track stub", listOf(anchors.evaluator.type, anchors.customTrack.toString()), filled(context, CUSTOM_TRACK_STUB))
         assertEquals("$name: the tracks stub", listOf(anchors.evaluator.type, anchors.formats.toString()), filled(context, FORMATS_STUB))
         assertEquals("$name: the label stub", listOf(formatType, labelOf.toString(), label.toString()), filled(context, LABEL_STUB))
-        assertEquals("$name: the setter stub", listOf(anchors.evaluator.type, "${anchors.evaluator.type}->${setter.name}($string)V"), filled(context, SETTER_STUB))
+        val setterName = setter?.name ?: SYNTHESIZED_SETTER
+        assertEquals("$name: the setter stub", listOf(anchors.evaluator.type, "${anchors.evaluator.type}->$setterName($string)V"), filled(context, SETTER_STUB))
+        val written = context.classDefBy(anchors.evaluator.type).methods.filter { it.name == SYNTHESIZED_SETTER }
+        assertEquals("$name: a setter is written only onto an evaluator with none", if (setter == null) 1 else 0, written.size)
+        written.forEach {
+            assertWrittenSetter(name, it, anchors.formats.toString(), labelOf.toString(), label.toString(), anchors.trackId.toString(), anchors.customTrack.toString())
+        }
+    }
+
+    /**
+     * The setter the patch writes onto an evaluator with none, as 457's evaluator had it: what it
+     * names, in order, and where each branch lands. A null label and a label no track carries reach
+     * the write with no id, a match reads the track's id and falls into the write, and an evaluator
+     * with no tracks yet reaches the return without writing.
+     */
+    private fun assertWrittenSetter(what: String, setter: Method, formats: String, labelOf: String, label: String, trackId: String, customTrack: String) {
+        assertEquals("$what: the written setter takes a label", listOf(string), setter.parameterTypes.map(Any::toString))
+        assertTrue("$what: the written setter is a public instance method",
+            AccessFlags.PUBLIC.isSet(setter.accessFlags) && !AccessFlags.STATIC.isSet(setter.accessFlags))
+        val code = setter.code()
+        assertEquals("$what: what the written setter names",
+            listOf(formats, labelOf, label, "$string->equals($objectType)Z", trackId, customTrack), code.mapNotNull { it.referenceText() })
+        val write = code.indexOfFirst { it.opcode == Opcode.IPUT_OBJECT }
+        val id = code.indexOfFirst { it.referenceText() == trackId }
+        val loop = code.indexOfFirst { it.opcode == Opcode.IF_GE }
+        assertEquals("$what: the id is read right before the write", write - 1, id)
+        assertEquals("$what: the return right after the write", Opcode.RETURN_VOID, code[write + 1].opcode)
+        assertEquals("$what: the last instruction is the return", write + 1, code.lastIndex)
+        val kept = (code[write] as TwoRegisterInstruction).registerA
+        assertEquals("$what: the id goes to the register written", kept, (code[id] as TwoRegisterInstruction).registerA)
+        assertEquals("$what: it starts with no id", listOf(kept, 0),
+            listOf((code[0] as OneRegisterInstruction).registerA, (code[0] as NarrowLiteralInstruction).narrowLiteral))
+        val branches = code.indices.filter { code[it] is OffsetInstruction }.map { code[it].opcode to code.target(it) }
+        assertEquals("$what: where the written setter's branches land",
+            listOf(Opcode.IF_EQZ to write, Opcode.IF_EQZ to write + 1, Opcode.IF_GE to write, Opcode.IF_NEZ to id, Opcode.GOTO to loop), branches)
     }
 
     private fun assertUntouched(context: BytecodePatchContext) {
@@ -235,6 +332,7 @@ class DefaultPlaybackQualityTest {
             owner.methods.forEach { method ->
                 assertTrue("$evaluator->${method.name} changed", method.code().none { it.referenceText() == FIRST_CHOICE || it.referenceText() == EACH_CHOICE })
             }
+            assertTrue("a setter was written onto $evaluator", owner.methods.none { it.name == SYNTHESIZED_SETTER })
         }
         val reader = context.classDefBy(QUALITY_READER)
         val original = ExtensionDex.classDef(QUALITY_READER)
@@ -298,19 +396,61 @@ class DefaultPlaybackQualityTest {
         val publicKept: Boolean = true,
         val publicInfo: Boolean = true,
         val choiceTakes: Boolean = true,
+        /** 458: the evaluator has no setter, and the Hero method looks the label up on the evaluator itself. */
+        val inlinedSetter: Boolean = false,
+        val idFromTrack: Boolean = true,
+        val publicId: Boolean = true,
+        val callsSetter: Boolean = true,
     )
+
+    /**
+     * 458's Hero method: the setter's work done on the evaluator it reads, seven locals. An
+     * evaluator with no tracks yet is left alone, as the setter left it.
+     */
+    private fun inlinedHero(shape: Shape): Method = method(hero, "A11", listOf(string), "V", 9, static = false, body = """
+        const-string v1, "$SET_CUSTOM_QUALITY"
+        invoke-virtual { p0 }, $hero->BsG()$evaluator
+        move-result-object v6
+        if-eqz v6, :done
+        const/4 v5, 0x0
+        if-eqz p1, :store
+        iget-object v0, v6, $evaluator->A0J:$tracks
+        ${if (shape.secondArray) "iget-object v0, v6, $evaluator->A0K:$tracks" else ""}
+        if-eqz v0, :done
+        array-length v3, v0
+        const/4 v2, 0x0
+        :loop
+        if-ge v2, v3, :store
+        aget-object v1, v0, v2
+        invoke-static { v1 }, $info->A00($format)$info
+        move-result-object v4
+        iget-object v4, v4, $info->A0A:$string
+        invoke-virtual { p1, v4 }, $string->equals($objectType)Z
+        move-result v4
+        if-eqz v4, :next
+        ${if (shape.idFromTrack) "iget-object v5, v1, $format->A0Y:$string" else "const/4 v5, 0x0"}
+        goto :store
+        :next
+        add-int/lit8 v2, v2, 0x1
+        goto :loop
+        :store
+        iput-object v5, v6, $evaluator->A0I:$string
+        ${if (shape.secondKeep) "iput-object v5, v6, $evaluator->A0L:$string" else ""}
+        :done
+        return-void
+    """)
 
     private fun classes(shape: Shape = Shape()): List<ClassDef> {
         val heroClass = classDef(
             hero,
             listOf(
                 // The Hero player's setCustomQualityInternal: (String)V, two locals.
-                method(hero, "A11", listOf(string), "V", 4, static = false, body = """
+                if (shape.inlinedSetter) inlinedHero(shape) else method(hero, "A11", listOf(string), "V", 4, static = false, body = """
                     ${if (shape.heroString) "const-string v1, \"$SET_CUSTOM_QUALITY\"" else "const-string v1, \"HeroServicePlayer.other\""}
                     invoke-virtual { p0 }, $hero->BsG()$evaluator
                     move-result-object v0
                     if-eqz v0, :done
-                    invoke-virtual { v0, p1 }, $evaluator->A05($string)V
+                    ${if (shape.callsSetter) "invoke-virtual { v0, p1 }, $evaluator->A05($string)V" else ""}
                     ${if (shape.secondSetterCall) "invoke-virtual { v0, p1 }, $evaluator->A06($string)V" else ""}
                     :done
                     return-void
@@ -327,8 +467,8 @@ class DefaultPlaybackQualityTest {
                     return-void
                 """).withFlags(AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value),
                 // The custom-quality setter: looks the label up among the tracks and keeps the
-                // matching track's id, or null. Six locals.
-                method(evaluator, "A05", listOf(string), "V", 8, static = false, body = """
+                // matching track's id, or null. Six locals. 458's evaluator has none.
+                if (shape.inlinedSetter) null else method(evaluator, "A05", listOf(string), "V", 8, static = false, body = """
                     const/4 v5, 0x0
                     if-eqz p1, :store
                     iget-object v0, p0, $evaluator->A0J:$tracks
@@ -388,7 +528,7 @@ class DefaultPlaybackQualityTest {
         )
         val formatClass = classDef(
             format, emptyList(),
-            listOf(ImmutableField(format, "A0Y", string, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, null)),
+            listOf(ImmutableField(format, "A0Y", string, (if (shape.publicId) AccessFlags.PUBLIC.value else AccessFlags.PRIVATE.value) or AccessFlags.FINAL.value, null, null, null)),
         )
         val infoClass = classDef(
             info,
