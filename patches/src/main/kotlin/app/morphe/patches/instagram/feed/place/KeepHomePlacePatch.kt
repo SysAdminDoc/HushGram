@@ -13,6 +13,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.instagram.feed.sound.writesReaching
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.freeLocalsAt
@@ -182,9 +183,11 @@ internal class HomePlaceSite(
  * - Nothing jumps to the call, so the hook goes in front of it and every path still passes through it.
  * - It logs its answer once, with a `(Integer, Long)V` call on its own class or, on 455, a static
  *   `(logger, Integer, Long)V` on the logger's (`LX/00N4;->A07` on 386113969), after the minimum check.
- * - The first `if-ne` after that compares the answer, unchanged since, with a register that only one
- *   `sget-object` of an Integer writes, earlier on: Instagram's "nothing to do" value. 455 copies
- *   that value from a high register right before the compare, and the copy is followed back to it.
+ * - The first `if-ne` after that compares the answer, unchanged since, with a register holding one
+ *   `sget-object` of an Integer both there and right after the log: Instagram's "nothing to do"
+ *   value. 458 uses that register for other things first (`LX/0074;->A0f` reads a config through
+ *   v11 on 386421780), so only the writes that can still be in it count. 455 copies the value from
+ *   a high register right before the compare, and the copy is followed back to it.
  * - Nothing jumps to the instruction after the log call. A value past v15 is copied to a local
  *   nothing reads afterwards, so the hook can hand both over without a range call.
  */
@@ -232,11 +235,10 @@ internal fun BytecodePatchContext.findHomePlaceSite(): HomePlaceSite {
     }
     val none = (copy as? TwoRegisterInstruction)?.registerB ?: other
     if ((log + 1 until compare).any { code[it].writes(answer) }) refuse("$where changes its answer between the log and the compare")
-    val noneWrites = code.indices.filter { code[it].writes(none) }
-    val noneSet = noneWrites.singleOrNull()
+    val noneWrites = listOf(log + 1, compare).map { writesReaching(check, it, none) }.distinct()
+    noneWrites.singleOrNull()?.singleOrNull()
         ?.takeIf { code[it].opcode == Opcode.SGET_OBJECT && ((code[it] as ReferenceInstruction).reference as FieldReference).type == INTEGER }
-        ?: refuse("$where doesn't hold its \"nothing to do\" value in a register only one Integer sget-object writes")
-    if (noneSet > log) refuse("$where loads its \"nothing to do\" value after logging its answer")
+        ?: refuse("$where doesn't hold its \"nothing to do\" value, one Integer sget-object, where it logs and compares its answer")
     if (log + 1 in targets) refuse("something in $where jumps past the log of its answer")
     val high = listOf(answer, none).filter { it > 15 }
     val spare = (if (high.isEmpty()) emptyList() else check.freeLocalsAt(PATCH, log + 1, high.size, except = listOf(answer, none))).iterator()

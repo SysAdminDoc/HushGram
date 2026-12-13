@@ -285,6 +285,18 @@ class KeepHomePlaceHookTest {
         assertEquals(listOf(7, 6), code[site.settled + 2].arguments())
     }
 
+    /** 458 uses the "nothing to do" register for something else first. Only what's still in it counts. */
+    @Test
+    fun aRegisterUsedForSomethingElseFirstStillHoldsNothingToDo() {
+        val context = PatchContexts.of(classes(decision = "none reused first"))
+        val site = context.findHomePlaceSite()
+        assertEquals(6, site.none)
+        context.keepHomePlace(site)
+        val code = context.check().code()
+        assertEquals(RELOAD, code[site.settled + 2].referenceText())
+        assertEquals(listOf(7, 6), code[site.settled + 2].arguments())
+    }
+
     /** A build the patch can't read fails at patch time, saying what it found, and the check is left alone. */
     @Test
     fun aBuildThePatchCantReadFailsBeforeAnythingChanges() {
@@ -300,9 +312,9 @@ class KeepHomePlaceHookTest {
             classes(decision = "log first") to "logs its answer before its minimum time away call",
             classes(decision = "no compare") to "never compares its answer after logging it",
             classes(decision = "answer changed") to "changes its answer between the log and the compare",
-            classes(decision = "none written twice") to "in a register only one Integer sget-object writes",
-            classes(decision = "none not an Integer") to "in a register only one Integer sget-object writes",
-            classes(decision = "none after log") to "loads its \"nothing to do\" value after logging its answer",
+            classes(decision = "none written twice") to "one Integer sget-object, where it logs and compares its answer",
+            classes(decision = "none not an Integer") to "one Integer sget-object, where it logs and compares its answer",
+            classes(decision = "none after log") to "one Integer sget-object, where it logs and compares its answer",
             classes(decision = "jump past log") to "jumps past the log of its answer",
         )
         for ((classes, expected) in cases) {
@@ -374,8 +386,10 @@ class KeepHomePlaceHookTest {
         val body = """
             $strings
             $setup
-            ${if (decision == "none written twice") "const/4 v6, 0x0" else ""}
+            ${if (decision in setOf("none written twice", "none reused first")) "const/4 v6, 0x0" else ""}
+            ${if (decision == "none written twice") "if-eqz v0, :loaded" else ""}
             ${if (decision == "none after log") "" else none}
+            ${if (decision == "none written twice") ":loaded\nnop" else ""}
             ${if (decision == "log first") "$answer\n$log" else ""}
             ${if (jumpToCall) "if-eqz v0, :call" else ""}
             ${if (jumpToCall) ":call" else ""}
