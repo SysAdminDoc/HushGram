@@ -126,7 +126,9 @@ class BlendAfterChatReelsTest {
         assertEquals("$label: the Blend's register takes the chat's source", Opcode.MOVE_OBJECT_FROM16, swap.opcode)
         assertEquals("$label: into the Blend's register", found.blend, (swap as OneRegisterInstruction).registerA)
         assertEquals("$label: Instagram's own code follows", before[found.after].opcode, code[made + 8].opcode)
-        assertEquals("$label: only the hook was added", before.size + 22, code.size)
+        // A payload's alignment nop comes and goes as code is added ahead of it, so nops aren't counted,
+        // the hook's own landing nop included: 21 of its 22 instructions.
+        assertEquals("$label: only the hook was added", before.count { it.opcode != Opcode.NOP } + 21, code.count { it.opcode != Opcode.NOP })
         assertTrue("$label: scratch registers fit a 4-bit form", found.scratch.all { it <= 15 } && found.blend !in found.scratch)
     }
 
