@@ -6,7 +6,7 @@ Every HushGram release, newest first.
 
 ### Features
 
-* `Swipe through liked reels` is new under Reels. A reel opened from Likes swipes through the reels there in order, skipping photos and carousels, and stops at the end. Starts off. In Manager's Expert mode, `Expand captions` moved to the Comments group. Its switches stay on the Feed and Reels pages. Asked for in #1143.
+* `Swipe through liked reels` is new under Reels. A reel opened from Likes swipes through the reels in order, skipping photos and carousels, and stops at the end. Starts off. In Manager's Expert mode, `Expand captions` moved to Comments. Asked for in #1143.
 * `No menu on a long press` is new under Reels. Holding a reel no longer opens Instagram's menu, and holding its edge still plays it at 2x. Starts off. Asked for in #187.
 * `Keep the tab bar on Search reels` is new under Reels. A reel you open from Search or Explore keeps the tab bar under it, with the seek bar above the bar. Starts off. Asked for in #385.
 * `Jump a profile's posts to a date` works on a profile's Reels tab too. The reels scroll down to the first one from the day you pick or earlier, marked with its date. Asked for in #1007.
@@ -34,7 +34,7 @@ Every HushGram release, newest first.
 * `Only these profiles` is new under Profiles. With usernames on it, `Keep profile history` keeps only those profiles. Leave it empty to keep every profile you open. Asked for in #966.
 * `Stop feed downloads after you leave` is new under Battery. It keeps Instagram from queueing a feed download each time you leave the app, and the feed still loads when you open it. Starts off. Asked for in #341.
 * `Hide wide videos in Explore` is new under Explore. It keeps the wide, sideways video sections out of the Explore grid. Starts off. Asked for in #985.
-* `Swipe through saved reels` is new under Reels. A reel opened from Saved or a collection swipes only through the reels saved there and stops at the last one. Starts off. In Manager's Expert mode, `Hide captions` moved to the Comments group to make room. Its switches stay on the Feed and Reels pages. Asked for in #983.
+* `Swipe through saved reels` is new under Reels. A reel opened from Saved or a collection swipes only through the reels saved there and stops at the last one. Starts off. In Manager's Expert mode, `Hide captions` moved to Comments. Asked for in #983.
 * `What to hide under names` is new under `Hide the line under names` on Feed and Reels. Pick the song, place, suggestions or other labels. What you leave stays put. It replaces `Keep the place`. Asked for in #771.
 * `Hide hashtags in captions` is new under Feed and under Reels. It takes the #tags out of captions, leaving mentions and links. Copying or sharing still gives the whole caption. Starts off. Asked for in #771.
 * `Endless carousel` is new under Feed, below the other carousel switches. A swipe past a carousel post's last photo or video goes back to the first, and back from the first goes to the last. Starts off. Asked for in #1009.
