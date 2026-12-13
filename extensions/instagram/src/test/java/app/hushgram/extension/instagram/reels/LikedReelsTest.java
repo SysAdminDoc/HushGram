@@ -5,6 +5,7 @@
 package app.hushgram.extension.instagram.reels;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
@@ -141,6 +142,44 @@ public class LikedReelsTest {
         }
     }
 
+    /** A Bloks function's minified name, as 458 keeps it in a call: one number. */
+    private static final class Minified {
+        final int id;
+
+        Minified(int id) {
+            this.id = id;
+        }
+    }
+
+    /** A Bloks call as 458 keeps it: where it sits in the tile's code, its function and its arguments. */
+    private static final class Lispy {
+        final int at;
+        final Object function;
+        final List<Object> arguments;
+
+        Lispy(int at, int function, Object... arguments) {
+            this.at = at;
+            this.function = new Minified(function);
+            this.arguments = Arrays.asList(arguments);
+        }
+    }
+
+    /** A Bloks struct, its fields in an array. */
+    private static final class Struct {
+        final Object[] fields;
+
+        Struct(Object... fields) {
+            this.fields = fields;
+        }
+    }
+
+    /** The functions a Likes tile's tap action calls in Your activity on 458: the reel opens are 0pJy's and 0pKD's. */
+    private static final int TAKE_LAST = 0x1c07;
+    private static final int LOG_TAP = 0x2b91;
+    private static final int OPEN_REEL = 0x52f3;
+    private static final int OPEN_REEL_ITEM = 0x5b15;
+    private static final int OPEN_POST = 0x3e0a;
+
     /** A list's adapter, as a Bloks collection keeps the items it binds. */
     private static final class Items {
         final Map<String, Object> extras = new HashMap<>();
@@ -207,6 +246,25 @@ public class LikedReelsTest {
             grid.tiles.add(tile);
         }
         return new Screen(reel(PINNED), grid);
+    }
+
+    private static boolean isReel(String id) {
+        return !id.equals(PHOTO) && !id.equals(VIDEO) && !id.equals(CAROUSEL);
+    }
+
+    /**
+     * Likes as Your activity's own open reads it on 458: each tile's tap action logs the tap with the
+     * item's id, then opens the item, a reel by its id alone and anything else with a post's open.
+     */
+    private static Screen activityLikes(String... ids) {
+        Grid grid = new Grid();
+        for (int i = 0; i < ids.length; i++) {
+            int at = 100 + 7 * i;
+            Lispy log = new Lispy(at + 1, LOG_TAP, "likes_grid_item_tap", ids[i]);
+            Lispy item = isReel(ids[i]) ? new Lispy(at + 2, OPEN_REEL, ids[i], Boolean.TRUE) : new Lispy(at + 2, OPEN_POST, ids[i], "likes");
+            grid.tiles.add(tile(new Lispy(at, TAKE_LAST, log, item), ids[i]));
+        }
+        return new Screen(null, grid);
     }
 
     private static Object open(String tapped, Object context) {
@@ -288,6 +346,78 @@ public class LikedReelsTest {
             grid.tiles.add(tile("(bk.action.ig.OpenMedia, \"" + item[0] + "\", \"" + item[1] + "\")", item[0]));
         }
         assertPages(open(R2, new Screen(null, grid)), R2, R2, R3);
+    }
+
+    /**
+     * Your activity's own open hands Instagram only the reel's id, with no "clips" beside it: the reels
+     * are the ids in a call to the same function as the tapped one's, and the call every tile makes to
+     * log the tap, which holds the photos' and carousels' ids too, is left out.
+     */
+    @Test
+    public void yourActivitysOwnOpenPagesTheReelsByTheirCall() {
+        assertPages(open(R2, activityLikes(R1, PHOTO, R2, CAROUSEL, R3)), R2, R2, R3);
+        assertPages(open(R1, activityLikes(R1, PHOTO, R2, CAROUSEL, R3)), R1, R1, R2, R3);
+        assertEquals(2, counted(LikedReels.OPENED));
+        assertEquals(0, counted(LikedReels.FELL_BACK));
+
+        LikedGrid.Found found = LikedGrid.read(Collections.singletonList(activityLikes(PHOTO, R1, VIDEO, R2)), R1);
+        assertNotNull(found);
+        assertEquals(Arrays.asList(R1, R2), found.ids);
+        assertEquals(Screen.class.getName() + ", 2 up, by its call", found.where);
+    }
+
+    /** 0pKD's open takes the reel in a struct of wrapped values, five steps above the id. */
+    @Test
+    public void aReelOpenTakingAStructIsRead() {
+        Grid grid = new Grid();
+        String[] ids = {R1, PHOTO, R2, VIDEO, R3};
+        for (int i = 0; i < ids.length; i++) {
+            Struct item = new Struct(new Literal(ids[i]), new Literal("likes"));
+            grid.tiles.add(tile(new Lispy(40 + 3 * i, isReel(ids[i]) ? OPEN_REEL_ITEM : OPEN_POST, item), ids[i]));
+        }
+        Screen screen = new Screen(null, grid);
+        assertPages(open(R2, screen), R2, R2, R3);
+        LikedGrid.Found found = LikedGrid.read(Collections.singletonList(screen), R1);
+        assertNotNull(found);
+        assertEquals(Screen.class.getName() + ", 5 up, by its call", found.where);
+    }
+
+    /**
+     * With one reel among photos, the reel's own open finds it alone and only the logging call reads
+     * more, photos included, so Instagram's viewer opens rather than paging photos.
+     */
+    @Test
+    public void aLoneReelBesideACallEveryTileMakesKeepsInstagramsViewer() {
+        Builder builder = new Builder(R2, null);
+        assertSame(builder, LikedReels.opened(builder, null, activityLikes(PHOTO, R2, CAROUSEL, VIDEO)));
+        assertEquals(1, counted(LikedReels.FELL_BACK));
+        assertEquals(0, counted(LikedReels.OPENED));
+    }
+
+    /** The debug log of a read that found nothing says where it looked and which calls it passed, never an id. */
+    @Test
+    public void whatAReadMissedNamesThePlacesAndCallsButNoIds() {
+        List<Object> roots = Collections.singletonList(activityLikes(PHOTO, R2, CAROUSEL));
+        LikedGrid grid = new LikedGrid(R2, LikedGrid.NODES, LikedGrid.MILLIS);
+        assertNull(grid.find(roots));
+        String why = grid.missed(roots);
+        assertTrue(why, why.startsWith("looked in 1 place: " + Screen.class.getName() + "; read "));
+        assertTrue(why, why.contains("; 2 places hold the id; "));
+        assertTrue(why, why.contains(" .onTap " + Lispy.class.getName() + "(function=" + Minified.class.getName() + "{id=" + TAKE_LAST + "})"));
+        assertTrue(why, why.contains(Lispy.class.getName() + "(function=" + Minified.class.getName() + "{id=21235}) .arguments ArrayList [0] the id"));
+        assertTrue(why, why.contains("; read 3 ids at " + Screen.class.getName() + ", 2 up, by its call"));
+        assertTrue(why, why.contains("; read 1 id at " + Screen.class.getName() + ", 2 up, by its call"));
+        assertFalse(why, why.contains("3612"));
+    }
+
+    /** A reel opened from another Your activity screen, such as Comments, opens as before and isn't counted. */
+    @Test
+    public void aReelFromAnotherYourActivityScreenOpensAsBefore() {
+        LikedReels.screensWith(builder -> 1);
+        Builder builder = new Builder(R2, null);
+        assertSame(builder, LikedReels.opened(builder, null, activityLikes(R1, R2, R3)));
+        assertEquals(0, counted(LikedReels.OPENED));
+        assertEquals(0, counted(LikedReels.FELL_BACK));
     }
 
     @Test

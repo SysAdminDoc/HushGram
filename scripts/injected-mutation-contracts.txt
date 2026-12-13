@@ -5917,9 +5917,13 @@ start-call Lapp/hushgram/extension/instagram/reels/SavedReels;->opening(Ljava/la
 once-call Lapp/hushgram/extension/instagram/reels/SavedReels;->opening(Ljava/lang/Object;)V in instance (Landroidx/fragment/app/Fragment;*Lcom/instagram/clips/intf/ClipsViewerSource;*)LX/*; pooled holding homecoming_all homecoming_friends
 once-call Lapp/hushgram/extension/instagram/reels/SavedReels;->opened(Ljava/lang/Object;)Ljava/lang/Object; in instance (Landroidx/fragment/app/Fragment;*Lcom/instagram/clips/intf/ClipsViewerSource;*)LX/*; sites returns pooled holding homecoming_all homecoming_friends
 # Swipe through liked reels has LikedReels.opened() answer in place of the viewer's builder right
-# before the Likes grid's open builds it, with the activity and the Bloks context, so a reel opened
-# from Likes can come back as a list viewer over the reels Likes loaded (#1143). On 458 that's
-# 0OtG.A00, the method loading clips, photo_thumbnail and video_thumbnail that builds a Reels viewer
-# config. Left out, a liked reel swipes into reels Instagram picks; twice or elsewhere, it isn't
-# the hook the patch wrote.
+# before each of Instagram's opens of a reel from Likes builds it, with the activity and the Bloks
+# context, so a reel opened from Likes can come back as a list viewer over the reels Likes loaded
+# (#1143). On 458 the first is the Likes grid's Bloks open, 0OtG.A00, the method loading clips,
+# photo_thumbnail and video_thumbnail that builds a Reels viewer config. The second is Your
+# activity's own open, the one the S22's Likes ran: 0GDx.A09, the fetch's callback loading
+# "openActivityCenterMediaReel got empty items for mediaId=", which reads its Bloks context from its
+# own field again just before the call. Left out of either, a liked reel opened that way swipes into
+# reels Instagram picks; twice or elsewhere, it isn't the hook the patch wrote.
 once-call Lapp/hushgram/extension/instagram/reels/LikedReels;->opened(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in instance (*)Ljava/lang/Object; calling instance LX/*;->*()Lcom/instagram/clips/intf/ClipsViewerConfig; pooled holding clips photo_thumbnail video_thumbnail
+once-call Lapp/hushgram/extension/instagram/reels/LikedReels;->opened(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in instance (Ljava/lang/Object;)V calling instance LX/*;->*()Lcom/instagram/clips/intf/ClipsViewerConfig; pooled holding openActivityCenterMediaReel\sgot\sempty\sitems\sfor\smediaId=
