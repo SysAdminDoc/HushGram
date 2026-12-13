@@ -991,9 +991,11 @@ no-call Landroid/view/SurfaceControl$Transaction;->setExtendedRangeBrightness(La
 # of a server option ends in (09x7.Bam on 452), in the class whose String read holds the marker
 # below, so SDR super white on HDR content, the reel super white option 452 and later read, and Ultra
 # HDR always on read as off (#85). Left out, those options keep the server's values; twice or
-# elsewhere, it isn't the hook the patch wrote.
-start-call Lapp/hushgram/extension/instagram/media/HdrBoost;->optionOff(JJ)Z in instance (L*;JZ)Z class-holding __fbt_null__
-once-call Lapp/hushgram/extension/instagram/media/HdrBoost;->optionOff(JJ)Z in instance (L*;JZ)Z class-holding __fbt_null__
+# elsewhere, it isn't the hook the patch wrote. 458 holds the marker in a second reader wrapped around
+# the first (02jh around 029K on 386421780), whose read of the same shape hands itself on, so the rule
+# names the first by its call of its own (JZZ)Z read of the stored value, which the wrapper never makes.
+start-call Lapp/hushgram/extension/instagram/media/HdrBoost;->optionOff(JJ)Z in instance (L*;JZ)Z calling instance LX/*;->*(JZZ)Z class-holding __fbt_null__
+once-call Lapp/hushgram/extension/instagram/media/HdrBoost;->optionOff(JJ)Z in instance (L*;JZ)Z calling instance LX/*;->*(JZZ)Z class-holding __fbt_null__
 # Keep HDR on photo uploads (#532) hands HdrPhotos.ultraHdr Instagram's answer to whether photos keep
 # Ultra HDR right before the one return of the check, the static (UserSession)Z reading the two server
 # flags below, which ThumbnailPreviewFragment.onResume asks too. The final renderer's flag for gain

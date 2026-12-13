@@ -121,9 +121,9 @@ class TurnOffHdrOptionsHookTest {
         ),
     )
 
-    private fun method(name: String, parameters: List<String>, returnType: String, registers: Int, code: List<Instruction>) =
+    private fun method(name: String, parameters: List<String>, returnType: String, registers: Int, code: List<Instruction>, owner: String = reader) =
         ImmutableMethod(
-            reader, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returnType, AccessFlags.PUBLIC.value, null, null,
+            owner, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returnType, AccessFlags.PUBLIC.value, null, null,
             ImmutableMethodImplementation(registers, code, null, null),
         )
 
@@ -132,22 +132,50 @@ class TurnOffHdrOptionsHookTest {
      * and the boolean read taking that type, the specifier in v4 and v5 and the default in v6, which
      * it answers. A boolean read of another first type sits beside it and stays.
      */
-    private fun optionReader(): ClassDef = ImmutableClassDef(
-        reader, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null,
+    private fun optionReader(type: String = reader): ClassDef = ImmutableClassDef(
+        type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null,
         listOf(
-            method(
-                "name", listOf(params, "Ljava/lang/String;", "J"), "Ljava/lang/String;", 6,
-                listOf(
-                    ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(OPTION_READER_MARKER)),
-                    ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
-                ),
-            ),
-            method("read", listOf(params, "J", "Z"), "Z", 7, readBody()),
-            method("readOther", listOf("Lfixture/Other;", "J", "Z"), "Z", 7, readBody()),
+            markerRead(type),
+            method("read", listOf(params, "J", "Z"), "Z", 7, readBody(), type),
+            method("readOther", listOf("Lfixture/Other;", "J", "Z"), "Z", 7, readBody(), type),
         ),
     )
 
+    private fun markerRead(owner: String) = method(
+        "name", listOf(params, "Ljava/lang/String;", "J"), "Ljava/lang/String;", 6,
+        listOf(
+            ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(OPTION_READER_MARKER)),
+            ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
+        ),
+        owner,
+    )
+
     private fun readBody() = listOf(ImmutableInstruction12x(Opcode.MOVE, 0, 6), ImmutableInstruction11x(Opcode.RETURN, 0))
+
+    private val wrapper = "Lfixture/WrappingReader;"
+
+    /**
+     * 458's second reader by the marker, wrapped around the first: a String read of its own holds
+     * the marker, and its boolean read hands the read on through the readers' shared interface.
+     */
+    private fun wrappingReader(): ClassDef = ImmutableClassDef(
+        wrapper, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null,
+        listOf(
+            markerRead(wrapper),
+            method(
+                "read", listOf(params, "J", "Z"), "Z", 7,
+                listOf(
+                    ImmutableInstruction35c(
+                        Opcode.INVOKE_INTERFACE, 5, 2, 3, 4, 5, 6,
+                        ImmutableMethodReference("Lfixture/Readers;", "read", listOf(params, "J", "Z"), "Z"),
+                    ),
+                    ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
+                    ImmutableInstruction11x(Opcode.RETURN, 0),
+                ),
+                wrapper,
+            ),
+        ),
+    )
 
     @Test
     fun theTableGivesEachOptionsPlace() {
@@ -188,6 +216,34 @@ class TurnOffHdrOptionsHookTest {
         assertEquals("answers no", 0, (code[4] as NarrowLiteralInstruction).narrowLiteral)
         val other = context.mutableClassDefBy(reader).methods.single { it.name == "readOther" }.instructions()
         assertEquals("a read of another type stays", listOf(Opcode.MOVE, Opcode.RETURN), other.map { it.opcode })
+    }
+
+    /** A reader wrapped around the first hands its read on, so the hook goes into the read every read ends in, and only there. */
+    @Test
+    fun aWrappingReadersReadIsLeftAlone() {
+        val context = PatchContexts.of(listOf(table(), wrappingReader(), optionReader()))
+
+        val read = context.holdHdrOptionsOff()
+
+        assertEquals(reader, read?.definingClass)
+        assertEquals("read", read?.name)
+        val hooked = context.mutableClassDefBy(reader).methods.single { it.name == "read" }.instructions()
+        assertEquals(OPTION_OFF, (hooked[1] as ReferenceInstruction).reference.toString())
+        val wrapped = context.mutableClassDefBy(wrapper).methods.single { it.name == "read" }.instructions()
+        assertEquals("the wrapper's read stays", listOf(Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT, Opcode.RETURN), wrapped.map { it.opcode })
+    }
+
+    /** Two reads that each answer for themselves can't be told apart, so neither changes. */
+    @Test
+    fun twoReadsAnsweringForThemselvesChangeNothing() {
+        val second = "Lfixture/SecondReader;"
+        val context = PatchContexts.of(listOf(table(), optionReader(), optionReader(second)))
+
+        assertNull(context.holdHdrOptionsOff())
+
+        for (type in listOf(reader, second)) {
+            assertEquals(listOf(Opcode.MOVE, Opcode.RETURN), context.mutableClassDefBy(type).methods.single { it.name == "read" }.instructions().map { it.opcode })
+        }
     }
 
     /** Without the table or the read the rest of the patch still works, so the hold steps aside. */

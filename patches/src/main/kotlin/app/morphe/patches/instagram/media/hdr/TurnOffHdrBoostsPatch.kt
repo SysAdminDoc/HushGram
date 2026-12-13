@@ -221,7 +221,8 @@ private fun ClassDef.listedIds(method: Method, helpers: Boolean): List<Int> {
  * Puts HdrBoost in front of Instagram's boolean option read, the one every Java read of a server
  * switch ends in, so the [HDR_OPTIONS] read as off while the switch is on (#85). A UserSession's
  * own reads (MobileConfigUnsafeContext's BbW) end there too. The read sits in the class holding
- * [OPTION_READER_MARKER] and takes that class's reader type, the specifier and the default. Answers
+ * [OPTION_READER_MARKER] and takes that class's reader type, the specifier and the default. Where
+ * two classes hold the marker (458), the read is the one that doesn't hand itself to another reader. Answers
  * the read it changed, or null when the table or the read can't be found, which leaves the rest of
  * the patch working and says so in the log.
  */
@@ -241,7 +242,10 @@ internal fun BytecodePatchContext.holdHdrOptionsOff(): MutableMethod? {
                 parameters.size == 3 && parameters[0] in readerTypes && parameters[1] == "J" && parameters[2] == "Z"
         }
     }
-    val read = reads.singleOrNull() ?: run {
+    // 458 holds the marker in a second reader too, one wrapped around the first: it looks the
+    // specifier's slot up for an older stored table and hands the read on, so every read still ends
+    // in the first.
+    val read = (reads.singleOrNull() ?: reads.filterNot { it.handsItsReadOn() }.singleOrNull()) ?: run {
         patchLog.warning("$PATCH: found ${reads.size} boolean option reads by \"$OPTION_READER_MARKER\", so Instagram's HDR options keep their values.")
         return null
     }
@@ -265,6 +269,19 @@ internal fun BytecodePatchContext.holdHdrOptionsOff(): MutableMethod? {
         ExternalLabel("instagram", method.getInstruction(0)),
     )
     return method
+}
+
+/**
+ * Whether this read is a wrapping reader's: it calls a read of its own name and shape on another
+ * type, the reader it wraps.
+ */
+private fun Method.handsItsReadOn(): Boolean {
+    val shape = parameterTypes.map { it.toString() }
+    return readOnly().implementation?.instructions?.any { instruction ->
+        val called = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        called != null && called.definingClass != definingClass && called.name == name && called.returnType == returnType &&
+            called.parameterTypes.map { it.toString() } == shape
+    } == true
 }
 
 /**
