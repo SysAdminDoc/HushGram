@@ -6,6 +6,7 @@
  */
 package app.morphe
 
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.PatcherConfig
 import app.morphe.patcher.PatcherContext
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -27,9 +28,16 @@ import java.io.File
  * A fingerprint finds its classes through the patcher's one current run, not through a context it's
  * handed, so the newest context from [of] is what every fingerprint searches. A test holding two
  * contexts calls [use] before going back to the older one.
+ *
+ * Each new context also ends the last one's run the way the patcher does once it compiles a run's
+ * dex: every fingerprint lets go of the method it last matched. Without that a fingerprint, a static
+ * object, keeps that method and the fixture build behind it, so an area's test JVM piles up one
+ * build per class that patched one until it runs out of heap (the 0.0.25 pre-gate's direct and
+ * download areas, with a fork every 10 classes).
  */
 internal object PatchContexts {
     fun of(classes: Collection<ClassDef>): BytecodePatchContext {
+        clearFingerprints()
         val work = File(System.getProperty("java.io.tmpdir"), "hushgram-patch-context")
         val config = PatcherConfig(apkFile = File(work, "none.apk"), temporaryFilesPath = work)
         val metadataType = Class.forName("app.morphe.patcher.PackageMetadata")
@@ -53,6 +61,15 @@ internal object PatchContexts {
             .invoke(context, Opcodes.getDefault())
         use(context)
         return context
+    }
+
+    /**
+     * Patcher 2.9.0's `Fingerprint.clearFingerprints()`, which its Patcher calls once a run's dex is
+     * compiled. The companion holding it is internal to the patcher, so it's reached by its JVM name.
+     */
+    private fun clearFingerprints() {
+        val companion = Fingerprint::class.java.getDeclaredField("Companion").apply { isAccessible = true }.get(null)
+        companion.javaClass.getDeclaredMethod("clearFingerprints").apply { isAccessible = true }.invoke(companion)
     }
 
     /**
