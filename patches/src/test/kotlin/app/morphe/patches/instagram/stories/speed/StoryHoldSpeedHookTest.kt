@@ -64,10 +64,10 @@ class StoryHoldSpeedHookTest {
     }
 
     /**
-     * On 457.0.0.55.73 the hold handler is 067p.Fsx, pausing the viewer for long_pressed only when the
-     * viewer's A1Y finds its pager on the controller's page, and reading the story's kind (ReelItem.A1I)
-     * before its scrubber, and its finger-up is 067p.Ge9. The story's MediaType is ReelItem.A0J, a
-     * switch on A1I: a posted story (kind 1) answers its media's type, kinds 4 to 6 LIVE (#967).
+     * On 458.0.0.58.163 the hold handler is 050Q.FoR, pausing the viewer for long_pressed only when the
+     * viewer's A1W finds its pager on the controller's page, and reading the story's kind (ReelItem.A1H)
+     * before its scrubber, and its finger-up is 050Q.Gay. The story's MediaType is ReelItem.A0J, a
+     * switch on A1H: a posted story (kind 1) answers its media's type, kinds 4 to 6 LIVE (#967).
      */
     @Test
     fun theDeclaredBuildFindsTheHoldAndTheFingerUp() {
@@ -79,7 +79,7 @@ class StoryHoldSpeedHookTest {
                 if (version == "458.0.0.58.163") {
                     assertEquals(
                         "${bundle.name}: the delegate, the hold, the finger-up, the kind, the media type and the check",
-                        listOf("LX/067p;", "Fsx", "Ge9", "$STORY_ITEM->A1I", "$STORY_ITEM->A0J", "A1Y"),
+                        listOf("LX/050Q;", "FoR", "Gay", "$STORY_ITEM->A1H", "$STORY_ITEM->A0J", "A1W"),
                         listOf(sites.pressClass, sites.press, sites.release, sites.typeField.short(),
                             "${sites.mediaType.definingClass}->${sites.mediaType.name}", sites.guard),
                     )

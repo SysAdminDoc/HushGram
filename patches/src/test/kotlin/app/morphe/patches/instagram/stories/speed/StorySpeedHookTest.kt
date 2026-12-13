@@ -47,8 +47,8 @@ class StorySpeedHookTest {
     }
 
     /**
-     * On 456.0.0.53.78's arm64 build the patch finds the player's speed setter (Hcd on 0Nok) and the
-     * viewer's callback for a story's video starting (GnS), puts the hook in front of its return,
+     * On 458.0.0.58.163's arm64 build the patch finds the player's speed setter (HWg on 0RWm) and the
+     * viewer's callback for a story's video starting (Gex), puts the hook in front of its return,
      * fills every stub and tells the extension after each binder's put.
      */
     @Test
@@ -61,10 +61,10 @@ class StorySpeedHookTest {
                 if (version == "458.0.0.58.163") {
                     assertEquals(
                         "${bundle.name}: the player, the speed setter and the callback",
-                        listOf("LX/0Omk;", "HXv", "Gi1"),
+                        listOf("LX/0RWm;", "HWg", "Gex"),
                         listOf(sites.playerInterface, sites.setter, sites.playing),
                     )
-                    assertEquals("${bundle.name}: the binders", 2, sites.pages.binds.size)
+                    assertEquals("${bundle.name}: the one binder", 1, sites.pages.binds.size)
                 }
                 checked += version
             }
