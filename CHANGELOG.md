@@ -15,7 +15,7 @@ Every HushGram release, newest first.
 * `Items in the three-dot menus` under Feed can leave Copy username, Copy text and Show the whole story out of a story's menu too. Report and Mute are the only rows of Instagram's own there it can tell apart. Asked for in #1017.
 * `Save chat photos and videos` is new under Downloads. Holding a photo or video in a chat shows Save. One sent to be viewed once or replayed never gets it. Starts off. Thanks to @jizzy002 for PR #1040.
 * `Liquid glass` gains `Stretch between tabs`, `Glass buttons on Home's header`, `Glass share and comments sheets`, `Soft fade under glass top bars` and frosted edges for Home, Search, reels and stories. All start off. Asked for in #912.
-* `Keep the reel above other sheets` is new under Reels, below `Move comments up to the reel`. Likes, Share and the More menu open part way up, like comments, and the reel keeps playing above Likes and Share. Starts off. Asked for in #939.
+* `Keep the reel above other sheets` is new under Reels, part of `Control the reel above comments`. Likes, Share and the More menu open part way up like comments, with the reel playing above Likes and Share. Starts off (#939).
 * `Gap above the gesture line` is a new slider under `Seek bar right above the gesture line`. It lifts the reel's seek bar off the gesture line by as much as you set. Asked for in #956.
 * `Dim the like animation too` is new under Reels, below `Dim stories too`. The double tap heart, or your own picture, stays as faded as the buttons while `Burn-in guard` dims them. Starts off. Asked for in #937.
 * `Hide Instagram's countdown` is new under Feed. A feed video that shows the seek bar's time stops showing Instagram's countdown in the corner too. Starts off. Asked for in #788.

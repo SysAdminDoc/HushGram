@@ -12,6 +12,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.download.reel.rewriteStub
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
+import app.morphe.patches.instagram.misc.extension.classesReadingType
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.patchLog
@@ -39,6 +40,7 @@ internal const val CHROME_HIDING = "$REEL_ABOVE_SHEETS->chromeHiding(Ljava/lang/
 internal const val LIKES_OPENING = "$REEL_ABOVE_SHEETS->likesOpening(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V"
 internal const val MORE_OPENING = "$REEL_ABOVE_SHEETS->moreOpening(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V"
 internal const val MORE_SHEET_TOP = "$REEL_ABOVE_SHEETS->moreSheetTop(Ljava/lang/Object;I)I"
+internal const val MORE_GROWING = "$REEL_ABOVE_SHEETS->moreGrowing(Ljava/lang/Object;D)D"
 internal const val SHARE_STARTING = "$REEL_ABOVE_SHEETS->shareStarting(Ljava/lang/Object;)V"
 internal const val SHARE_ROUTE = "$REEL_ABOVE_SHEETS->shareRoute(I)I"
 internal const val SHARE_OPENING = "$REEL_ABOVE_SHEETS->shareOpening(Ljava/lang/Object;Ljava/lang/Object;)V"
@@ -149,10 +151,18 @@ internal class SheetCap(val sizedField: FieldReference, val halfField: FieldRefe
 internal class MorePause(val check: SheetCall, val top: Int)
 
 /**
+ * A sheet container's call moving the More menu's sheet to a share of the screen: the hook goes in
+ * front of it in [call], handed the menu and the share, held in [share] and the register after it,
+ * which the hook's answer takes the place of.
+ */
+internal class MoreGrowth(val call: SheetCall, val share: Int)
+
+/**
  * The More menu's hook, in front of the clips viewer's More helper's show of a menu, handed the menu,
  * the context and the helper. The helper keeps the viewer's buttons in [helperChrome], and the menu
- * its builder in [menuBuilder]. [cap] is what the menu's sheet is sized by, and [pause] the menu's
- * listener's pause, null where it doesn't fit.
+ * its builder in [menuBuilder]. [cap] is what the menu's sheet is sized by, [pause] the menu's
+ * listener's pause, null where it doesn't fit, and [growth] the calls moving the menu's sheet to fit
+ * its rows, empty where they don't.
  */
 internal class MoreSites(
     val show: SheetCall,
@@ -162,6 +172,7 @@ internal class MoreSites(
     val menuBuilder: FieldReference,
     val cap: SheetCap,
     val pause: MorePause?,
+    val growth: List<MoreGrowth>,
 )
 
 /** Every place Keep the reel above other sheets goes in, each sheet's null where it doesn't fit. */
@@ -209,6 +220,17 @@ internal class ReelAboveSheetsSites(
  * answers a builder share other than the one the sheet opens to. The extension clears the flag, sets
  * the Boolean and puts the whole screen in that share, so the menu opens part way and drags up to all
  * of it: its rows don't scroll inside a sheet stopped lower (#1060).
+ *
+ * After it shows, the menu moves its sheet with the sheet container's one virtual (D)V call: up to
+ * fit its rows once they're laid out, and back to that share after it swaps its rows and puts them
+ * back. On 458 the menu is a class extending the one the helper's method calls the show on, which
+ * that method gets from a call answering it, and those moves are in that class and in a runnable
+ * keeping it in a field. Each container (D)V call in the classes extending the menu that way and in
+ * the classes reading a field of one gets the menu and the share's register pair, and the extension's
+ * answer takes the share's place, the opening height at most for a menu that opened under the reel.
+ * The menu there is the method's `this` or parameter of that class, which nothing on the way to the
+ * call writes, or a register every way into the call last loads from a field of that class. Where a
+ * call doesn't fit, the menu still opens part way and grows as Instagram has it.
  *
  * The helper's method calling the menu's show also makes the menu's sheet listener, the one type it
  * puts on the sheet container that keeps the helper in a field. The listener's class, or Redex's
@@ -266,7 +288,30 @@ internal fun BytecodePatchContext.reelAboveSheets(sites: ReelAboveSheetsSites) {
         }
     }
     sites.more?.pause?.let { morePauseHook(it) }
+    sites.more?.growth?.let { moreGrowthHooks(it) }
     fillSheetStubs(pins, sites.likes?.fragment, sites.share, sites.more)
+}
+
+/** The menu and the share through the extension right before each call moving the More menu's sheet, the share taking the answer. */
+private fun BytecodePatchContext.moreGrowthHooks(growth: List<MoreGrowth>) {
+    growth.groupBy { it.call.method.text() }.forEach { (_, inMethod) ->
+        val owner = inMethod.first().call.method
+        val method = mutable(owner)
+        inMethod.sortedByDescending { it.call.at }.forEach { site ->
+            val call = site.call
+            if (method.code().getOrNull(call.at)?.methodReference()?.text() != call.called) {
+                return@forEach patchLog.warning("$SHEETS_SWITCH: ${call.called} moved in ${owner.text()}, so the More menu grows there as Instagram has it")
+            }
+            val invoke = if (call.range) "invoke-static/range" else "invoke-static"
+            method.addInstructionsAtControlFlowLabel(
+                call.at,
+                """
+                    $invoke ${call.registers}, $MORE_GROWING
+                    move-result-wide v${site.share}
+                """,
+            )
+        }
+    }
 }
 
 /** The sheet's top through the extension right before the More listener's pause check, which takes its answer. */
@@ -645,7 +690,89 @@ private fun BytecodePatchContext.moreSites(pins: SheetPins): MoreSites {
     }
     val cap = sheetCap(pins)
     val pause = soft("the More menu's playback") { morePause(pins, helper.type, method) }
-    return MoreSites(method.hookCall(show, method.code()[show].registers() + register), helper.type, chrome, menu, keeps(menu, pins.builder)!!, cap, pause)
+    val growth = soft("the More menu's height") { moreGrowth(pins, menu, method) }.orEmpty()
+    return MoreSites(method.hookCall(show, method.code()[show].registers() + register), helper.type, chrome, menu, keeps(menu, pins.builder)!!, cap, pause, growth)
+}
+
+/**
+ * The calls moving the More menu's sheet: each virtual (D)V call on the sheet container in the
+ * classes extending [menu] that [show] gets the menu from, and in the classes reading a field of one.
+ */
+private fun BytecodePatchContext.moreGrowth(pins: SheetPins, menu: String, show: Method): List<MoreGrowth> {
+    val container = pins.containerOf.returnType
+    val kinds = show.code().mapNotNull { it.methodReference()?.returnType }.distinct()
+        .filter { type -> classDefByOrNull(type)?.superclass == menu }
+    if (kinds.isEmpty()) stop("expected ${show.text()} to get the menu from a call answering a class extending $menu")
+    val owners = kinds.flatMap { kind -> listOfNotNull(classDefByOrNull(kind)) + classesReadingType(kind) }.distinctBy { it.type }
+    val growth = owners.flatMap { owner ->
+        owner.methods.filter { it.implementation != null }.flatMap { method ->
+            val code = method.code()
+            code.indices.filter { at ->
+                val called = code[at].methodReference()
+                called != null && code[at].opcode in VIRTUAL && called.definingClass == container && called.returnType == "V" &&
+                    called.parameterTypes.map(Any::toString) == listOf("D")
+            }.map { at -> method.growthAt(at, kinds) }
+        }
+    }
+    if (growth.isEmpty()) stop("expected the menu's ${kinds.joinToString()} to move its sheet with a (D)V call of the sheet container $container")
+    return growth
+}
+
+/** The hook for the container's (D)V call at [at]: the menu, one of [kinds], and the share's register pair. */
+private fun Method.growthAt(at: Int, kinds: List<String>): MoreGrowth {
+    val registers = code()[at].registers()
+    if (registers.size != 3 || registers[2] != registers[1] + 1) stop("expected ${text()} to hand the sheet container's (D)V call at $at a register pair, found $registers")
+    val share = registers[1]
+    val menus = menuRegisters(at, kinds)
+    val menu = menus.singleOrNull() ?: stop("expected one register to hold the menu at the sheet container's (D)V call at $at in ${text()}, found $menus")
+    return MoreGrowth(hookCall(at, listOf(menu, share, share + 1)), share)
+}
+
+/**
+ * The registers holding a [kinds] at [at]: `this` or a parameter of one, which nothing on any way
+ * into [at] writes, or a register every way into [at] last writes by reading a field of one or a
+ * cast to one.
+ */
+private fun Method.menuRegisters(at: Int, kinds: List<String>): List<Int> {
+    val static = AccessFlags.STATIC.isSet(accessFlags)
+    val types = (if (static) emptyList() else listOf(definingClass)) + parameterTypes.map(Any::toString)
+    val sizes = types.map { if (it == "J" || it == "D") 2 else 1 }
+    val first = (implementation ?: return emptyList()).registerCount - sizes.sum()
+    val parameters = types.indices.filter { types[it] in kinds }.map { first + sizes.take(it).sum() }
+        .filter { !writtenOnTheWay(it, at) }
+    val loaded = code().filter { it.loadsKind(kinds) }.map { (it as OneRegisterInstruction).registerA }.distinct()
+        .filter { it !in parameters && loadedOnEveryWay(it, at, kinds) }
+    return parameters + loaded
+}
+
+/** Whether this instruction puts a [kinds] in its register: an iget-object of a field of one, or a cast to one. */
+private fun Instruction.loadsKind(kinds: List<String>): Boolean = when (opcode) {
+    Opcode.IGET_OBJECT -> fieldReference()?.type in kinds
+    Opcode.CHECK_CAST -> ((this as ReferenceInstruction).reference as TypeReference).type in kinds
+    else -> false
+}
+
+/** Whether every way from the method's start into [at] last writes [register] with an instruction putting a [kinds] in it. */
+private fun Method.loadedOnEveryWay(register: Int, at: Int, kinds: List<String>): Boolean {
+    val flow = ControlFlow.of(this)
+    val into = Array(flow.instructions.size) { mutableListOf<Int>() }
+    flow.instructions.indices.forEach { from -> (flow.normal[from] + flow.exceptional[from]).forEach { into[it] += from } }
+    if (into[at].isEmpty()) return false
+    val seen = BooleanArray(flow.instructions.size)
+    val queue = ArrayDeque(into[at])
+    while (queue.isNotEmpty()) {
+        val from = queue.removeFirst()
+        if (seen[from]) continue
+        seen[from] = true
+        val instruction = flow.instructions[from]
+        if (instruction.writesRegister(register)) {
+            if (instruction.loadsKind(kinds) && (instruction as OneRegisterInstruction).registerA == register) continue
+            return false
+        }
+        if (from == 0) return false
+        queue.addAll(into[from])
+    }
+    return true
 }
 
 /**

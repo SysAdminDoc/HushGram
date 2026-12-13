@@ -43,7 +43,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *   right before the helper shows the menu ({@link #moreOpening}). The menu's builder is also set to
  *   a half sheet sized by the screen that can still be dragged up to all of it ({@link #MORE_MAX}):
  *   the menu's rows don't scroll inside a sheet stopped part way, so a cap at the comments' height
- *   left a long menu's last rows out of reach (#1060). The menu's sheet listener, which pauses the reel when a sheet's top passes a fifth of the screen, hands this
+ *   left a long menu's last rows out of reach (#1060). Once its rows are laid out, the menu moves its
+ *   sheet up to fit them, and the patch hands this class each share it moves to ({@link #moreGrowing}),
+ *   which keeps it at {@link #HEIGHT}. The menu's sheet listener, which pauses the reel when a sheet's top passes a fifth of the screen, hands this
  *   class the sheet's top first ({@link #moreSheetTop}), so the reel keeps playing above the menu.</li>
  *   <li>Share: the Reels share opener keeps the buttons. It opens the sheet one of two ways, chosen
  *   by one check: as a bottom sheet of its own, the way Likes and plays opens, or pushed onto the
@@ -217,6 +219,10 @@ public final class ReelAboveSheets {
     @Nullable
     private static WeakReference<Object> pinnedMore;
 
+    /** The More menu that opened under the reel last, while it's the latest menu shown. */
+    @Nullable
+    private static WeakReference<Object> pinnedMenu;
+
     private ReelAboveSheets() {
     }
 
@@ -335,6 +341,7 @@ public final class ReelAboveSheets {
         try {
             HookStatus.invoked(FAMILY);
             pinnedMore = null;
+            pinnedMenu = null;
             if (menu == null || helper == null || !on()) return;
             Pins pins = access;
             Object chrome = pins.moreChrome(helper);
@@ -342,6 +349,7 @@ public final class ReelAboveSheets {
             if (builder != null && pin(pins, builder, activityOf(context), chrome)) {
                 pins.cap(builder, MORE_MAX);
                 pinnedMore = new WeakReference<>(helper);
+                pinnedMenu = new WeakReference<>(menu);
                 HookStatus.bound(FAMILY, "more menu");
                 HookStatus.counted(FAMILY, MORE);
                 Logger.printDebug(() -> "Reel above sheets: the more menu opens under the reel");
@@ -372,6 +380,25 @@ public final class ReelAboveSheets {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "more menu playback", failure);
             return top;
+        }
+    }
+
+    /**
+     * The hook, on the share of the screen the More [menu] moves its sheet to after it shows: once its
+     * rows are laid out, to fit them, and back to that height after its rows are swapped and put back.
+     * The [share] as Instagram has it, or {@link #HEIGHT} at most while the switch is on and the menu
+     * is the latest one opened under the reel, so a long menu stays part way up instead of covering
+     * the reel. A drag still takes it up to {@link #MORE_MAX} (#1060). Never throws.
+     */
+    public static double moreGrowing(@Nullable Object menu, double share) {
+        try {
+            HookStatus.invoked(FAMILY);
+            if (menu == null || share <= HEIGHT || !on()) return share;
+            WeakReference<Object> last = pinnedMenu;
+            return last != null && last.get() == menu ? HEIGHT : share;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "more menu height", failure);
+            return share;
         }
     }
 
@@ -483,12 +510,13 @@ public final class ReelAboveSheets {
         return Utils.settingsReady() && Settings.REEL_ABOVE_SHEETS.get();
     }
 
-    /** For tests: forgets the hidden buttons, the share opener and the pinned More helper, and puts the patch's stubs back. */
+    /** For tests: forgets the hidden buttons, the share opener and the pinned More helper and menu, and puts the patch's stubs back. */
     static void forget() {
         hidden = null;
         hiddenAt = 0;
         sharing = null;
         pinnedMore = null;
+        pinnedMenu = null;
         access = PATCHED;
     }
 }

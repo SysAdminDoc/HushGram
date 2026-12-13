@@ -254,6 +254,21 @@ public class ReelAboveSheetsTest {
     }
 
     @Test
+    public void aMoreMenuOpenedUnderTheReelGrowsNoHigherThanItOpens() {
+        assertEquals("no menu yet", 0.9, ReelAboveSheets.moreGrowing(pins.menu, 0.9), 0.0);
+        openMore();
+        assertEquals("a long menu fitting its rows", ReelAboveSheets.HEIGHT, ReelAboveSheets.moreGrowing(pins.menu, 0.9), 0.0);
+        assertEquals("the whole screen", ReelAboveSheets.HEIGHT, ReelAboveSheets.moreGrowing(pins.menu, 1.0), 0.0);
+        assertEquals("a short menu keeps its height", 0.4, ReelAboveSheets.moreGrowing(pins.menu, 0.4), 0.0);
+        assertEquals("put back to none", 0.0, ReelAboveSheets.moreGrowing(pins.menu, 0.0), 0.0);
+        assertEquals("another menu", 0.9, ReelAboveSheets.moreGrowing(new Object(), 0.9), 0.0);
+        assertEquals("no menu", 0.9, ReelAboveSheets.moreGrowing(null, 0.9), 0.0);
+
+        ReelAboveSheets.moreOpening(pins.menu, activity, new Object());
+        assertEquals("the latest menu didn't open under the reel", 0.9, ReelAboveSheets.moreGrowing(pins.menu, 0.9), 0.0);
+    }
+
+    @Test
     public void aMoreMenuWithItsOwnListenerKeepsItAndTheViewersGoesOnTheContainer() {
         pins.own = new Object();
         ReelAboveSheets.moreOpening(pins.menu, new ContextWrapper(new ContextWrapper(activity)), pins.helper);
@@ -378,6 +393,7 @@ public class ReelAboveSheetsTest {
         openMore();
         Settings.REEL_ABOVE_SHEETS.save(false);
         assertEquals("a menu opened under the reel before the switch went off", 120, ReelAboveSheets.moreSheetTop(pins.helper, 120));
+        assertEquals("it grows as Instagram has it", 0.9, ReelAboveSheets.moreGrowing(pins.menu, 0.9), 0.0);
     }
 
     @Test
@@ -391,6 +407,7 @@ public class ReelAboveSheetsTest {
             assertEquals(reason.name(), 1, openShare(1));
             assertTrue(reason.name(), pins.calls.isEmpty());
             assertEquals(reason.name(), 120, ReelAboveSheets.moreSheetTop(pins.helper, 120));
+            assertEquals(reason.name(), 0.9, ReelAboveSheets.moreGrowing(pins.menu, 0.9), 0.0);
             PauseForTests.resume();
         }
         openLikes(pins.likesList);

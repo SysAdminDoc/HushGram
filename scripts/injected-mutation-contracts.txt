@@ -3030,6 +3030,14 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->moreOpening(
 # pauses the reel while the top is in the top fifth of the screen, and the check takes the answer.
 # Left out, a More menu reaching that high pauses the reel as before.
 once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->moreSheetTop(Ljava/lang/Object;I)I in instance (II)V calling static LX/*;->*(Landroid/content/Context;LX/*;LX/*;I)V pooled class-holding itas-android clipsItemState
+# The More menu (0by5 on 386421780, extending the menu class 0gEc the helper shows) moves its sheet
+# with the sheet container's one (D)V call (03rH.A0Y): up to fit its rows (0by5.A01), back to that
+# height after it puts its rows back (0by5.A02), and from a runnable keeping it (0lZm.run). The menu
+# and the share go through the extension right before each, the share taking the answer, so a menu
+# opened under the reel stays part way up. Left out, a long menu grows to cover the reel as before.
+once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->moreGrowing(Ljava/lang/Object;D)D in static (Landroidx/recyclerview/widget/RecyclerView;LX/*;Z)V calling instance LX/*;->*(D)V holding Landroidx/recyclerview/widget/RecyclerView;->computeVerticalScrollRange()I
+once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->moreGrowing(Ljava/lang/Object;D)D in static (LX/*;)V calling instance LX/*;->*(D)V holding Landroid/view/View;->removeCallbacks(Ljava/lang/Runnable;)Z Landroidx/fragment/app/Fragment;->mView:Landroid/view/View;
+once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->moreGrowing(Ljava/lang/Object;D)D in instance ()V calling instance LX/*;->*(D)V holding Landroid/view/View;->findFocus()Landroid/view/View; Landroid/view/View$MeasureSpec;->makeMeasureSpec(II)I
 # The Reels share opener (0Cni.A01 on 386314286), the one method loading the media-pinned Share sheet's
 # argument, hands the extension itself first, has the answer of its check choosing the bottom sheet
 # route go through ReelAboveSheets.shareRoute before its branch, and hands the extension the built sheet
