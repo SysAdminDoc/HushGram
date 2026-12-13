@@ -16,6 +16,7 @@ import app.morphe.patches.instagram.misc.theme.hookReturns
 import app.morphe.patches.instagram.misc.theme.isViewCreated
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Field
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
@@ -93,14 +94,24 @@ internal fun BytecodePatchContext.findAudioPageSite(): AudioPageSite {
 }
 
 /**
- * The song's String field its parse fills from [name]: in the song's own methods, the field an
- * iput-object writes within a few instructions of loading [name]'s key, the String.hashCode() of
+ * The classes whose methods parse a song: the song's own, and those of its static fields. Up to 457
+ * the song parsed itself. 458 moved the parse onto its companion (LX/05NZ; there), which the song
+ * keeps in a static field.
+ */
+internal fun BytecodePatchContext.songParsers(model: ClassDef): List<ClassDef> = listOf(model) + model.fields
+    .filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.type != MUSIC_ASSET_MODEL }
+    .mapNotNull { classDefByOrNull(it.type) }
+    .distinctBy { it.type }
+
+/**
+ * The song's String field its parse fills from [name]: in the methods of [songParsers], the field
+ * an iput-object writes within a few instructions of loading [name]'s key, the String.hashCode() of
  * it, which the parse reads the value by. Exactly one, and public.
  */
 private fun BytecodePatchContext.parsedSongField(name: String): FieldReference {
     val key = name.hashCode()
     val model = classDefByOrNull(MUSIC_ASSET_MODEL) ?: refuseSongPage("there's no $MUSIC_ASSET_MODEL")
-    val written = model.methods.flatMap { method ->
+    val written = songParsers(model).flatMap { it.methods }.flatMap { method ->
         val instructions = method.implementation?.instructions?.toList().orEmpty()
         instructions.indices.filter { instructions[it].loadsSongKey(key) }.mapNotNull { at ->
             instructions.subList(at + 1, minOf(instructions.size, at + 5))

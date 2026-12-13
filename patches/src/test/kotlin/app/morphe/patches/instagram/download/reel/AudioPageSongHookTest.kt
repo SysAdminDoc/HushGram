@@ -10,6 +10,7 @@ import app.morphe.PatchContexts
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.misc.theme.isViewCreated
 import app.morphe.patches.shared.compat.AppCompatibilities
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -39,16 +40,23 @@ class AudioPageSongHookTest {
         assertEquals("every build is read: ${bundles.map { it.parent }}", Fixtures.BUILDS, bundles.size)
         for (bundle in bundles) {
             val what = if (bundle.extension == "apks") bundle.name else bundle.parentFile.name
-            val sliced = (FixtureDex.classesLoading(bundle, AUDIO_PAGE_MODULE) + FixtureDex.classes(bundle, setOf(MUSIC_ASSET_MODEL)).values)
+            // The song, and what its static fields hold: 458 parses a song in its companion.
+            val song = FixtureDex.classes(bundle, setOf(MUSIC_ASSET_MODEL)).values
+            val kept = song.flatMap { it.fields }.filter { AccessFlags.STATIC.isSet(it.accessFlags) }.map { it.type }.toSet()
+            val sliced = (FixtureDex.classesLoading(bundle, AUDIO_PAGE_MODULE) + song + FixtureDex.classes(bundle, kept - MUSIC_ASSET_MODEL).values)
                 .distinctBy { it.type }
             val classes = FixtureDex.withStringPools(bundle, sliced)
             val model = classes.single { it.type == MUSIC_ASSET_MODEL }
             val context = PatchContexts.of(classes + ExtensionDex.classDef(AUDIO_PAGE_SONG))
+            val parsers = context.songParsers(model)
+            assertEquals("$what: the song parses itself, or its one companion does", model.type, parsers.first().type)
+            assertTrue("$what: ${parsers.map { it.type }}", parsers.size <= 2)
 
             val site = context.findAudioPageSite()
             assertEquals("$what: the page's song", MUSIC_ASSET_MODEL, site.song.type)
             for ((field, key) in listOf(site.url to "progressive_download_url", site.title to "title", site.artist to "display_artist")) {
-                assertTrue("$what: ${field.name} isn't read by $key", model.readsInto(key, field))
+                assertEquals("$what: ${field.name} is the song's", MUSIC_ASSET_MODEL, field.definingClass)
+                assertTrue("$what: ${field.name} isn't read by $key", parsers.any { it.readsInto(key, field) })
             }
             assertEquals("$what: three different fields", 3, setOf(site.url.name, site.title.name, site.artist.name).size)
 
