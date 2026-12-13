@@ -504,7 +504,8 @@ public final class FollowingFeed {
 
     /**
      * Injected where Instagram asks whether a request for the top of Home is still without a
-     * source, with that answer and the request's parameters, so far: a yes has the feed you last
+     * source, with that answer and the source so far (458 hands it over by itself, earlier builds
+     * in the request's parameters): a yes has the feed you last
      * picked ({@link #saved}) set its source. Instagram gives some accounts a source of its own there
      * first, a mixed feed, so the picker showed Following over posts from accounts you don't follow
      * after each start (#952). Answers yes then too while either switch keeps Home to Following, or
@@ -513,14 +514,14 @@ public final class FollowingFeed {
      * While Start Home on Favorites decides the start, a yes also marks this request, so the saved
      * feed it reads next answers Favorites (#643). Never throws.
      */
-    public static boolean savedFeedWins(@Nullable Map<?, ?> params, int empty) {
+    public static boolean savedFeedWins(@Nullable Object params, int empty) {
         boolean wins = sourceWins(params, empty);
         ASKING_FOR_FAVORITES.set(wins && favoritesStart());
         return wins;
     }
 
     /** {@link #savedFeedWins}'s answer. Never throws. */
-    private static boolean sourceWins(@Nullable Map<?, ?> params, int empty) {
+    private static boolean sourceWins(@Nullable Object params, int empty) {
         if (empty != 0) return true;
         try {
             HookStatus.invoked(FamilyNames.FOLLOWING_FEED);
@@ -529,7 +530,7 @@ public final class FollowingFeed {
             HookStatus.counted(FamilyNames.FOLLOWING_FEED, SOURCE_REPLACED);
             if (!loggedSource) {
                 loggedSource = true;
-                Object source = params == null ? null : params.get(SOURCE_PARAM);
+                Object source = params instanceof Map ? ((Map<?, ?>) params).get(SOURCE_PARAM) : params;
                 Logger.printDebug(() -> "Following feed: the picked feed's source takes the place of " + source);
             }
             return true;

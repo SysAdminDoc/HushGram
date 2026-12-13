@@ -526,6 +526,10 @@ public class FollowingFeedTest {
             Settings.ONLY_FOLLOWING.save(true);
             assertTrue("Only accounts you follow", FollowingFeed.savedFeedWins(mixed, 0));
             assertTrue("no parameters", FollowingFeed.savedFeedWins(null, 0));
+            // 458 hands the source over by itself.
+            assertTrue("a source by itself", FollowingFeed.savedFeedWins("homecoming", 0));
+            Settings.ONLY_FOLLOWING.resetToDefault();
+            assertFalse("a source by itself, both off", FollowingFeed.savedFeedWins("homecoming", 0));
         } finally {
             Settings.ONLY_FOLLOWING.resetToDefault();
             Settings.START_ON_FOLLOWING.save(true);

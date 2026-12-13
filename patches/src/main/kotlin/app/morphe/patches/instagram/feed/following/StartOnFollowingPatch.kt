@@ -7,6 +7,8 @@ package app.morphe.patches.instagram.feed.following
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -19,12 +21,14 @@ import app.morphe.patches.instagram.misc.extension.freeLocalsAt
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
+import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.flags.FlagRead
 import app.morphe.patches.instagram.misc.flags.answerFlagReads
 import app.morphe.patches.instagram.misc.flags.findFlagReads
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -33,9 +37,12 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
@@ -45,16 +52,13 @@ internal const val SAVED_FEED = "$EXTENSION_PACKAGE/feed/FollowingFeed;->saved(L
 internal const val LIMIT_PICKER = "$EXTENSION_PACKAGE/feed/FollowingFeed;->limitPicker(Ljava/util/List;)V"
 internal const val KEEP_LOGO = "$EXTENSION_PACKAGE/feed/FollowingFeed;->keepLogo(Ljava/lang/Object;ILjava/lang/String;)I"
 internal const val PICKED_FEED = "$EXTENSION_PACKAGE/feed/FollowingFeed;->picked(Ljava/lang/Object;)Ljava/lang/Object;"
-internal const val SAVED_FEED_WINS = "$EXTENSION_PACKAGE/feed/FollowingFeed;->savedFeedWins(Ljava/util/Map;I)Z"
+internal const val SAVED_FEED_WINS = "$EXTENSION_PACKAGE/feed/FollowingFeed;->savedFeedWins(Ljava/lang/Object;I)Z"
 
 /** The parameter a request for Home's posts names its feed with. */
 internal const val SOURCE_PARAM = "pagination_source"
 
 /** How far after the source check the remembered feed flag is read. */
 internal const val SOURCE_CHECK_REACH = 10
-
-/** The map types a request's parameters are asked through. */
-private val MAP_TYPES = setOf("Ljava/util/Map;", "Ljava/util/AbstractMap;", "Ljava/util/HashMap;", "Ljava/util/LinkedHashMap;")
 
 /** The picker's For you feed type. The enum loading it is the feed types Home switches between. */
 internal const val FOR_YOU_FEED = "BLENDED_FOR_YOU"
@@ -198,22 +202,30 @@ internal fun BytecodePatchContext.defaultSavedFeed(saved: SavedFeedReturn) {
     )
 }
 
-/** Where a request for the top of Home asks if it has no source yet: the method, the answer's index and register, and the parameters' register. */
-internal class HomeSourceCheck(
-    val type: String,
-    val name: String,
-    val parameters: List<String>,
-    val answerAt: Int,
-    val answer: Int,
-    val params: Int,
+/** The method that settles the source of a request for Home's posts: its class, name and parameters. */
+internal class HomeSourceCheck(val type: String, val name: String, val parameters: List<String>)
+
+/**
+ * Where [HomeSourceCheck]'s method asks if the request has no source yet: the index of its null test
+ * of the source and the source's register, the index past the tests of the request's kind that
+ * follow, where the flag's read starts, and, after the flag, the test of the saved feed, the read
+ * of its source into the answer and the return it runs into.
+ */
+internal class HomeSourceSite(
+    val testAt: Int,
+    val source: Int,
+    val flagAt: Int,
+    val noneAt: Int,
+    val readAt: Int,
+    val exitAt: Int,
 )
 
 /**
- * Finds the one method that loads [SOURCE_PARAM] and [REMEMBERED_FEED_FLAG]: it builds the
- * parameters of a request for Home's posts and gives the remembered feed's source only while they
- * hold none yet (#952). In it, the one Map isEmpty() answer that's tested and then followed, within
- * [SOURCE_CHECK_REACH] instructions, by the flag. Fails when any of it isn't there exactly once, when
- * something jumps to the test or when a register passes v15, since that's an update the patch hasn't seen.
+ * Finds the one method that loads [SOURCE_PARAM] and [REMEMBERED_FEED_FLAG]: it settles the source
+ * of a request for Home's posts and gives the remembered feed's source only while there's none yet
+ * (#952). On 458's 386421780 that's LX/03ca->A00, which the request's builder and the check for a
+ * changed source both ask. Fails when it isn't there once or [homeSourceSite] can't read it, since
+ * that's an update the patch hasn't seen.
  */
 internal fun BytecodePatchContext.findHomeSourceCheck(): HomeSourceCheck {
     val builders = mutableListOf<Pair<String, Method>>()
@@ -227,52 +239,137 @@ internal fun BytecodePatchContext.findHomeSourceCheck(): HomeSourceCheck {
     }
     val (type, builder) = builders.singleOrNull()
         ?: refuse("expected one method loading $SOURCE_PARAM and the remembered feed flag, found ${builders.size}")
-    val code = builder.readOnly().implementation!!.instructions.toList()
-    val where = "$type->${builder.name}"
-    val checks = homeSourceChecks(code)
-    val at = checks.singleOrNull() ?: refuse("$where tests ${checks.size} parameter maps for a source before the flag, expected one")
-    val answer = (code[at + 1] as OneRegisterInstruction).registerA
-    val params = (code[at] as FiveRegisterInstruction).registerC
-    if (answer > 15 || params > 15) refuse("$where holds the source check in v$params and v$answer, past v15")
-    if (builder.jumpTargets().contains(at + 2)) refuse("something in $where jumps to its source check")
-    return HomeSourceCheck(type, builder.name, builder.parameterTypes.map(CharSequence::toString), at + 2, answer, params)
+    val site = homeSourceSite(builder.readOnly())
+    builder.readOnly().freeLocalsAt(PATCH, site.testAt, 1, targets = listOf(site.flagAt))
+    return HomeSourceCheck(type, builder.name, builder.parameterTypes.map(CharSequence::toString))
 }
 
 /**
- * Where in [code] a Map's isEmpty() answer goes to a move-result and an if-eqz on it, with
- * [REMEMBERED_FEED_FLAG] loaded within [SOURCE_CHECK_REACH] instructions after: the index of each call.
+ * Reads the source check out of [method], which answers the source it was handed, a String
+ * parameter, from one register. Before the flag it tests that source for null once, leaving for a
+ * return when there is one, then tests its boolean parameters the same way (the request pages on,
+ * or isn't one for the top of Home), and reads [REMEMBERED_FEED_FLAG] within [SOURCE_CHECK_REACH]
+ * instructions. After the flag it looks the saved feed up, answers null without one, and otherwise
+ * reads that feed's source into the answer right before the return. Fails when any of it isn't so.
  */
-internal fun homeSourceChecks(code: List<Instruction>): List<Int> = code.indices.filter { at ->
-    val called = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
-    val result = code.getOrNull(at + 1)
-    val test = code.getOrNull(at + 2)
-    called != null && called.name == "isEmpty" && called.parameterTypes.isEmpty() && called.returnType == "Z" &&
-        called.definingClass in MAP_TYPES && result?.opcode == Opcode.MOVE_RESULT && test?.opcode == Opcode.IF_EQZ &&
-        (test as OneRegisterInstruction).registerA == (result as OneRegisterInstruction).registerA &&
-        (at + 3..minOf(at + 2 + SOURCE_CHECK_REACH, code.lastIndex)).any {
-            code[it].opcode == Opcode.CONST_WIDE && (code[it] as WideLiteralInstruction).wideLiteral == REMEMBERED_FEED_FLAG
-        }
+internal fun homeSourceSite(method: Method): HomeSourceSite {
+    val where = "${method.definingClass}->${method.name}"
+    val code = method.implementation?.instructions?.toList() ?: refuse("$where has no code")
+    val flow = ControlFlow.of(method)
+    fun landing(at: Int) = flow.normal[at].firstOrNull()
+    val parameters = method.parameterTypes.map(CharSequence::toString)
+    fun registersOf(type: String) = parameters.indices.filter { parameters[it] == type }.map { method.parameterRegisterNumber(it) }
+    val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
+    val source = returns.map { (code[it] as OneRegisterInstruction).registerA }.distinct().singleOrNull()
+        ?.takeIf { it in registersOf(STRING) }
+        ?: refuse("$where doesn't answer the source it was handed from its own register")
+    if (source > 15) refuse("$where holds the source in v$source, past v15")
+    val flags = code.indices.filter {
+        code[it].opcode == Opcode.CONST_WIDE && (code[it] as WideLiteralInstruction).wideLiteral == REMEMBERED_FEED_FLAG
+    }
+    val flag = flags.singleOrNull() ?: refuse("$where loads the remembered feed flag ${flags.size} times, expected once")
+
+    val tests = (0 until flag).filter {
+        code[it].opcode == Opcode.IF_NEZ && (code[it] as OneRegisterInstruction).registerA == source && landing(it) in returns
+    }
+    val testAt = tests.singleOrNull() ?: refuse("$where tests ${tests.size} sources for null before the flag, expected one")
+    val exitAt = landing(testAt)!!
+    val kinds = registersOf("Z")
+    var flagAt = testAt + 1
+    while (flagAt < flag && (code[flagAt].opcode == Opcode.IF_EQZ || code[flagAt].opcode == Opcode.IF_NEZ) &&
+        (code[flagAt] as OneRegisterInstruction).registerA in kinds && landing(flagAt) == exitAt
+    ) {
+        flagAt++
+    }
+    if (flag - flagAt > SOURCE_CHECK_REACH || (flagAt until flag).any { code[it] is OffsetInstruction }) {
+        refuse("$where doesn't read the remembered feed flag right after its source test")
+    }
+
+    val writes = (flag until code.size).filter { code[it].writes(source) }
+    val reads = writes.filter {
+        code[it].opcode == Opcode.IGET_OBJECT && ((code[it] as ReferenceInstruction).reference as FieldReference).type == STRING
+    }
+    val readAt = reads.singleOrNull() ?: refuse("$where reads ${reads.size} saved feeds' sources into its answer, expected one")
+    val saved = (code[readAt] as TwoRegisterInstruction).registerB
+    val noneAt = readAt - 1
+    val none = code[noneAt].takeIf { it.opcode == Opcode.IF_EQZ && (it as OneRegisterInstruction).registerA == saved }
+        ?.let { landing(noneAt) }
+        ?: refuse("$where doesn't test the saved feed right before reading its source")
+    val nulled = code[none].opcode == Opcode.CONST_4 && (code[none] as NarrowLiteralInstruction).narrowLiteral == 0 &&
+        code[none].writes(source) && none + 1 in returns
+    if (!nulled || writes.toSet() != setOf(readAt, none)) refuse("$where doesn't answer null alone when there's no saved feed")
+    if (readAt + 1 != exitAt) refuse("$where doesn't return the saved feed's source right after reading it")
+    if (readAt in method.jumpTargets()) refuse("something in $where jumps to its read of the saved feed's source")
+    return HomeSourceSite(testAt, source, flagAt, noneAt, readAt, exitAt)
+}
+
+private fun Instruction.writes(register: Int): Boolean {
+    val written = (this as? OneRegisterInstruction)?.registerA ?: return false
+    return opcode.setsRegister() && (written == register || opcode.setsWideRegister() && written + 1 == register)
 }
 
 /**
  * Has [SAVED_FEED_WINS] answer the source check, so the remembered feed's source takes the place
  * of one Instagram put in first while Home is kept to Following. The check is found again first,
- * since answering the flag reads in the same method can move it.
+ * since answering the flag reads in the same method moves it.
+ *
+ * In front of the null test, for a request the tests after it let through, the extension is handed
+ * the source and whether there's none, and a yes goes on to the flag's read with the source still
+ * in place. The read of the saved feed's source then goes through the saved feed's own register,
+ * and a saved feed that's missing or has no source leaves for the return, so the source so far is
+ * answered, as it was while the request's parameters were a map. With no source to begin with
+ * that's the null Instagram answered there.
  */
 internal fun BytecodePatchContext.keepSavedFeedSource(check: HomeSourceCheck) {
     val method = mutableClassDefBy(check.type).methods.single {
         it.name == check.name && it.parameterTypes.map(CharSequence::toString) == check.parameters
     }
-    val at = homeSourceChecks(method.implementation!!.instructions.toList()).singleOrNull()
-        ?: refuse("${check.type}->${check.name} no longer holds one source check")
-    if (method.jumpTargets().contains(at + 2)) refuse("something in ${check.type}->${check.name} jumps to its source check")
-    method.addInstructions(
-        at + 2,
+    val site = homeSourceSite(method)
+    val scratch = method.freeLocalsAt(PATCH, site.testAt, 1, targets = listOf(site.flagAt)).single()
+    val source = site.source
+    val test = method.getInstruction(site.testAt)
+    val flag = method.getInstruction(site.flagAt)
+    val exit = ExternalLabel("exit", method.getInstruction(site.exitAt))
+    val kinds = (site.testAt + 1 until site.flagAt).map { at ->
+        val kind = method.getInstruction(at)
+        "${if (kind.opcode == Opcode.IF_EQZ) "if-eqz" else "if-nez"} v${(kind as OneRegisterInstruction).registerA}, :stock"
+    }
+    val read = method.getInstruction(site.readAt)
+    val saved = (read as TwoRegisterInstruction).registerB
+    val field = (read as ReferenceInstruction).reference as FieldReference
+
+    // Later indexes first, so the earlier ones hold.
+    method.replaceInstruction(site.readAt, "move-object v$source, v$saved")
+    method.addInstructionsWithLabels(
+        site.readAt,
         """
-            invoke-static { v${check.params}, v${check.answer} }, $SAVED_FEED_WINS
-            move-result v${check.answer}
+            iget-object v$saved, v$saved, ${field.definingClass}->${field.name}:${field.type}
+            if-eqz v$saved, :exit
         """,
+        exit,
     )
+    method.addInstructionsWithLabels(site.noneAt, "if-eqz v$saved, :exit", exit)
+    // What jumps to the null test has to reach the hook first, and the copied tests skip to the null
+    // test itself. Moving the test's labels onto a placeholder keeps the test where "stock" finds it,
+    // and dropping the placeholder hands its labels to the hook's first line.
+    method.addInstructionsAtControlFlowLabel(site.testAt, "nop")
+    method.addInstructionsWithLabels(
+        site.testAt + 1,
+        (
+            kinds + listOf(
+                "const/4 v$scratch, 0x1",
+                "if-eqz v$source, :ask",
+                "const/4 v$scratch, 0x0",
+                ":ask",
+                "invoke-static { v$source, v$scratch }, $SAVED_FEED_WINS",
+                "move-result v$scratch",
+                "if-nez v$scratch, :flag",
+            )
+            ).joinToString("\n"),
+        ExternalLabel("stock", test),
+        ExternalLabel("flag", flag),
+    )
+    method.removeInstruction(site.testAt)
 }
 
 /** Where the picker freezes its list of feeds: the method, the call's index and the list's register. */
