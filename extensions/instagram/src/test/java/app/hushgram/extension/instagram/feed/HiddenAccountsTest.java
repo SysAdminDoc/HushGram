@@ -216,6 +216,41 @@ public class HiddenAccountsTest {
     }
 
     /**
+     * 458's builder hands the paging source over by itself, not in a map: Favorites' still keeps a
+     * hidden account's post, and Following's, none at all or something that isn't text leaves it out.
+     */
+    @Test
+    public void aSourceHandedOverByItselfCountsTheSame() {
+        signIn("1");
+        HiddenAccounts.add("nasa");
+        Settings.HIDDEN_IN_FAVORITES.save(true);
+
+        HiddenAccounts.homeRequestSource(HiddenAccounts.FAVORITES);
+        HiddenAccounts.homeRequestExtras(new LinkedHashMap<String, String>());
+        Item kept = new Item("nasa");
+        assertSame(kept, home(kept));
+
+        HiddenAccounts.homeRequestSource(HiddenAccounts.FOLLOWING_SOURCE);
+        assertNull("Following leaves it out", home(new Item("nasa")));
+
+        HiddenAccounts.homeRequestSource(HiddenAccounts.FAVORITES);
+        HiddenAccounts.homeRequestSource(null);
+        assertNull("no source reads as For you's", home(new Item("nasa")));
+
+        HiddenAccounts.homeRequestSource(HiddenAccounts.FAVORITES);
+        HiddenAccounts.homeRequestSource(7);
+        assertNull("and so does one that isn't text", home(new Item("nasa")));
+
+        HiddenAccounts.homeRequestSource(null);
+        Map<String, String> extras = new LinkedHashMap<>();
+        extras.put(HiddenAccounts.PAGINATION_SOURCE, HiddenAccounts.FAVORITES);
+        HiddenAccounts.homeRequestExtras(extras);
+        Item fromExtras = new Item("nasa");
+        assertSame("the extras still say Favorites after it", fromExtras, home(fromExtras));
+        assertFalse(String.join("\n", HookStatus.report()).contains("threw"));
+    }
+
+    /**
      * #1056: Keep hidden accounts' reels leaves a hidden account's reels and videos in Home and still
      * takes its photos and carousels out, and Keep hidden accounts' photos and carousels does the
      * opposite. Off, every post of theirs goes whatever its kind, and a kind neither switch names, or

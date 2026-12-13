@@ -21,6 +21,7 @@ import app.morphe.patches.instagram.feed.home.findHomeFeedReads
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.enableStatus
+import app.morphe.patches.instagram.misc.extension.heldGetter
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
@@ -406,9 +407,11 @@ internal fun BytecodePatchContext.homeFollowingOrWarn(): HomeFollowing? = try {
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType == RELATIONSHIP &&
             it.holdsString(FRIENDSHIP_STATUS_KEY)
     }
-    val friendship = friendships.singleOrNull() ?: throw PatchException(
-        "$PATCH: expected one getter in $USER answering a $RELATIONSHIP and loading $FRIENDSHIP_STATUS_KEY, found ${friendships.size}",
-    )
+    // 458's User keeps the status in the object its tree is copied into, with no getter of its own.
+    val friendship = friendships.singleOrNull() ?: (if (friendships.isEmpty()) heldGetter(USER, FRIENDSHIP_STATUS_KEY, RELATIONSHIP) else null)
+        ?: throw PatchException(
+            "$PATCH: expected one getter in $USER answering a $RELATIONSHIP and loading $FRIENDSHIP_STATUS_KEY, found ${friendships.size}",
+        )
     if (!AccessFlags.PUBLIC.isSet(friendship.accessFlags)) throw PatchException("$PATCH: ${friendship.definingClass}->${friendship.name} isn't public")
     val relationship = classDefByOrNull(RELATIONSHIP) ?: throw PatchException("$PATCH: $RELATIONSHIP isn't in this build")
     if (!AccessFlags.PUBLIC.isSet(relationship.accessFlags)) throw PatchException("$PATCH: $RELATIONSHIP isn't public")

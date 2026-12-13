@@ -617,6 +617,7 @@ class HomeFeedTypesHookTest {
     fun eachDeclaredBuildFindsThePostAndItsType() {
         for (fixture in FeedItemStandIns.fixtures()) {
             val name = fixture.bundle.name
+            val MEDIA = FixtureDex.models(fixture.bundle).media
             val context = PatchContexts.of(fixture.classes)
 
             val post = context.itemPost(fixture.itemType)

@@ -157,6 +157,20 @@ public final class HiddenAccounts {
     }
 
     /**
+     * Injected in its place on builds whose request builder gets the paging source worked out as one
+     * value and adds it to the request by itself (458), right before that add: the value is the
+     * source, and none for For you. Instagram leaves a missing source out of the request, so anything
+     * that isn't text reads as none here too. Never throws.
+     */
+    public static void homeRequestSource(@Nullable Object source) {
+        try {
+            lastSource = source instanceof String ? (String) source : null;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FEED_SUGGESTIONS, "home request source", failure);
+        }
+    }
+
+    /**
      * Injected in the same builder after {@link #homeRequest}, where it reads the request's extra
      * parameters. On 454 that's where Favorites' paging source rides when Home is on Favorites, so
      * a source found here wins over none in the parameters. The request's source is settled then,

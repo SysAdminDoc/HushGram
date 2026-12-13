@@ -100,8 +100,7 @@ internal fun BytecodePatchContext.findInterestQuestion(): InterestQuestion {
     // question's builder is the one that reads a post's question right before the name.
     val candidates = found.filter { (_, code) ->
         code.indices.any { at ->
-            stringLoadedAt(code, at) == HOME_MODULE && at >= 5 && readsQuestion(code[at - 5], MEDIA) &&
-                code[at - 4].opcode == Opcode.MOVE_RESULT_OBJECT && code[at - 3].opcode == Opcode.IF_EQZ &&
+            stringLoadedAt(code, at) == HOME_MODULE && checksQuestion(code, at, MEDIA) &&
                 code[at - 2].opcode == Opcode.INVOKE_INTERFACE
         }
     }
@@ -118,16 +117,9 @@ internal fun BytecodePatchContext.findInterestQuestion(): InterestQuestion {
     val named = code.indices.filter { stringLoadedAt(code, it) == HOME_MODULE }
     val nameAt = named.singleOrNull() ?: refuse("$where loads $HOME_MODULE ${named.size} times, expected once")
     if (nameAt < 5) refuse("$where reads $HOME_MODULE before it could check a post's question")
-    // post.<question>() -> move-result -> if-eqz (no question) -> module.getModuleName() -> move-result -> "feed_timeline"
+    // the question's check, ending in if-eqz (no question) -> module.getModuleName() -> move-result -> "feed_timeline"
     val module = (code.getOrNull(nameAt - 2) as? ReferenceInstruction)?.reference as? MethodReference
-    val questionIn = code.getOrNull(nameAt - 4) as? OneRegisterInstruction
-    val checkOn = code.getOrNull(nameAt - 3) as? OneRegisterInstruction
-    if (!readsQuestion(code[nameAt - 5], MEDIA) || code[nameAt - 4].opcode != Opcode.MOVE_RESULT_OBJECT ||
-        code[nameAt - 3].opcode != Opcode.IF_EQZ || questionIn == null || checkOn == null ||
-        questionIn.registerA != checkOn.registerA
-    ) {
-        refuse("$where doesn't check a post's question before it reads the feed's module")
-    }
+    if (!checksQuestion(code, nameAt, MEDIA)) refuse("$where doesn't check a post's question before it reads the feed's module")
     if (code[nameAt - 2].opcode != Opcode.INVOKE_INTERFACE || module?.returnType != STRING || module.parameterTypes.isNotEmpty() ||
         code[nameAt - 1].opcode != Opcode.MOVE_RESULT_OBJECT
     ) {
@@ -185,6 +177,39 @@ private fun readsQuestion(call: Instruction, media: String): Boolean {
     return call.opcode == Opcode.INVOKE_VIRTUAL && asked.definingClass == media && parameters.isEmpty() && asked.returnType.startsWith("L") ||
         call.opcode == Opcode.INVOKE_INTERFACE && parameters == listOf("I") && asked.returnType == asked.definingClass
 }
+
+/**
+ * Whether the builder leaves when a post has no question, right before the module name loaded at
+ * [nameAt]. Up to 457 that's the read, its answer and an if-eqz on the answer. 458 keeps the answer in
+ * a wrapper it also stores for next time, and checks the wrapper: the read, an if-eqz on the answer
+ * that goes past the wrapper, the wrapper made around the answer, the store, then the if-eqz on the
+ * wrapper (`LX/00p9;->buildRowViewTypes` on 386421780, where a question stored earlier goes straight
+ * to the module name).
+ */
+private fun checksQuestion(code: List<Instruction>, nameAt: Int, media: String): Boolean {
+    val check = code.getOrNull(nameAt - 3)?.takeIf { it.opcode == Opcode.IF_EQZ } ?: return false
+    val question = (check as OneRegisterInstruction).registerA
+    fun answerAt(at: Int) = code[at].takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT }?.let { (it as OneRegisterInstruction).registerA }
+    if (nameAt >= 5 && readsQuestion(code[nameAt - 5], media) && answerAt(nameAt - 4) == question) return true
+    if (nameAt < 9 || !readsQuestion(code[nameAt - 9], media)) return false
+    val answer = answerAt(nameAt - 8) ?: return false
+    val none = code[nameAt - 7]
+    val wrapper = code[nameAt - 6]
+    val wraps = code[nameAt - 5]
+    val store = code[nameAt - 4]
+    if (none.opcode != Opcode.IF_EQZ || (none as OneRegisterInstruction).registerA != answer) return false
+    val addresses = code.runningFold(0) { at, instruction -> at + instruction.codeUnits }
+    if (addresses.indexOf(addresses[nameAt - 7] + (none as OffsetInstruction).codeOffset) != nameAt - 4) return false
+    if (wrapper.opcode != Opcode.NEW_INSTANCE || (wrapper as OneRegisterInstruction).registerA != question) return false
+    val wrapped = wraps.questionRegisters()
+    if (wraps.opcode != Opcode.INVOKE_DIRECT || wrapped.firstOrNull() != question || answer !in wrapped.drop(1)) return false
+    val stores = (store as? ReferenceInstruction)?.reference as? MethodReference
+    return store.opcode == Opcode.INVOKE_INTERFACE && stores?.returnType == "V" && question in store.questionRegisters().drop(1)
+}
+
+/** The registers a call names, in order, or none for a call by range. */
+private fun Instruction.questionRegisters(): List<Int> = (this as? FiveRegisterInstruction)
+    ?.let { listOf(it.registerC, it.registerD, it.registerE, it.registerF, it.registerG).take(it.registerCount) }.orEmpty()
 
 /**
  * Finds the other place the question's row goes in (#131): the feed item binder group, which Home
