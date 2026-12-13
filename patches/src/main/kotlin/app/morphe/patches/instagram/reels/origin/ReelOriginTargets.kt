@@ -69,7 +69,8 @@ internal const val POSTS_TILE = "profile_grid_item_"
 /**
  * What the patch writes into: the profile opener and the reel's media field it reads, the Reels
  * tab's onResume, for photo reels the posts grid's, and the step that writes the trial reel bridge,
- * each of the last two when it can be told.
+ * each of the last two when it can be told. Up to 457 the opener's argument holds the media itself.
+ * 458's holds the reel's item, [item], and [media] is that item's field.
  */
 internal class ReelOriginTargets(
     val openProfile: Method,
@@ -77,6 +78,7 @@ internal class ReelOriginTargets(
     val tabResume: Method,
     val photoReels: PhotoReelTargets?,
     val writeTrial: (() -> Unit)?,
+    val item: Field? = null,
 )
 
 /**
@@ -113,15 +115,27 @@ internal fun BytecodePatchContext.findReelOriginTargets(): ReelOriginTargets {
     if (0 in open.jumpTargets()) refuse("a jump or exception handler enters $opener at its first instruction")
     if (open.localRegisterCount() < 1) refuse("$opener has no local register for the hook")
     if (0 in RegisterLiveness.of(open).liveInto(0)) refuse("$opener reads v0 before writing it")
-    val media = classDefByOrNull(destination)?.fields
-        ?.filter { it.type == MEDIA && !AccessFlags.STATIC.isSet(it.accessFlags) }
-        ?.singleOrNull() ?: refuse("$destination doesn't hold exactly one $MEDIA")
+    val held = classDefByOrNull(destination)?.fields?.filter { !AccessFlags.STATIC.isSet(it.accessFlags) } ?: emptyList()
+    val own = held.filter { it.type == MEDIA }
+    // 458's argument holds the reel's item in place of its media, and the item holds the media
+    // (0Oba.A01 is the item 0050, whose A0g is the Media, on 386421780).
+    val through = if (own.isEmpty()) held.mapNotNull { item -> onlyMediaOf(item.type)?.let { item to it } } else emptyList()
+    val (item, media) = when {
+        own.size == 1 -> null to own.single()
+        through.size == 1 -> through.single()
+        else -> refuse("$destination doesn't hold exactly one $MEDIA")
+    }
+    val read = item ?: media
     if (open.implementation!!.instructions.none { instruction ->
             instruction.opcode == Opcode.IGET_OBJECT &&
                 ((instruction as ReferenceInstruction).reference as FieldReference).let {
-                    it.definingClass == destination && it.name == media.name && it.type == MEDIA
+                    it.definingClass == destination && it.name == read.name && it.type == read.type
                 }
-        }) refuse("$opener doesn't read $destination->${media.name}")
+        }) refuse("$opener doesn't read $destination->${read.name}")
+    // The opener reads its argument's own field, so it can. The item's media it doesn't read itself.
+    if (item != null && (!AccessFlags.PUBLIC.isSet(media.accessFlags) || classDefByOrNull(item.type)?.let { AccessFlags.PUBLIC.isSet(it.accessFlags) } != true)) {
+        refuse("${item.type}->${media.name} isn't a public field of a public class, so the opener can't read it")
+    }
     mediaIdGetter() ?: refuse("$MEDIA has no public id getter answering a String")
 
     val creates = classesLoadingString(USER_KEY).flatMap { it.methods }.filter {
@@ -157,8 +171,12 @@ internal fun BytecodePatchContext.findReelOriginTargets(): ReelOriginTargets {
                 AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags)
         } ?: refuse("extension has no public static $name(Ljava/lang/Object;)V")
     }
-    return ReelOriginTargets(open, media, resume, findPhotoReelTargets(), findTrialBridge())
+    return ReelOriginTargets(open, media, resume, findPhotoReelTargets(), findTrialBridge(), item)
 }
+
+/** The one instance Media field [type] declares, or null when it's not in the app or holds none or several. */
+private fun BytecodePatchContext.onlyMediaOf(type: String): Field? =
+    classDefByOrNull(type)?.fields?.filter { it.type == MEDIA && !AccessFlags.STATIC.isSet(it.accessFlags) }?.singleOrNull()
 
 /**
  * Media's one getter of `is_active_trial`, which the extension reads to skip a trial reel, one that

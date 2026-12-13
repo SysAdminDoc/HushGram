@@ -83,6 +83,26 @@ class FindReelOriginHookTest {
     }
 
     /**
+     * 458's opener is handed the reel's item in place of its media, and the item holds the media. The
+     * hook reads the item, then its media, and hands over null for no item.
+     */
+    @Test fun anArgumentHoldingTheReelsItemIsReadThroughIt() {
+        val input = ReelOriginFixture.throughItem()
+        val context = PatchContexts.of(input)
+        val open = input.single { it.type == ReelOriginFixture.OPENER }.methods.single { it.name == "A03" }.code()
+        context.hookReelOrigin()
+
+        assertOpenHook(context.mutableClassDefBy(ReelOriginFixture.OPENER).methods.single { it.name == "A03" }, open,
+            "${ReelOriginFixture.REEL_ITEM}->A0g:$MEDIA", "${ReelOriginFixture.DESTINATION}->A01:${ReelOriginFixture.REEL_ITEM}")
+    }
+    @Test fun anOpenerNotReadingTheReelsItemIsRefused() = refuses("LX/07FC;->A03 doesn't read ${ReelOriginFixture.DESTINATION}->A01",
+        ReelOriginFixture.throughItem(reads = "A03"))
+    @Test fun anItemKeepingItsMediaPrivateIsRefused() = refuses("${ReelOriginFixture.REEL_ITEM}->A0g isn't a public field of a public class",
+        ReelOriginFixture.throughItem(mediaFlags = AccessFlags.PRIVATE.value))
+    @Test fun anItemWithTwoMediaIsRefused() = refuses("${ReelOriginFixture.DESTINATION} doesn't hold exactly one $MEDIA",
+        ReelOriginFixture.throughItem(media = 2))
+
+    /**
      * A trial reel isn't on its poster's profile, so the extension skips it by Media's one getter of
      * `is_active_trial` (#225). Without one, or with two, every hook still goes in and the trial stub
      * stays as it was, after the patch log says why, once.
@@ -324,23 +344,36 @@ class FindReelOriginHookTest {
     companion object {
         /**
          * The opener reads its argument's media into v0 and hands it to the extension, three plain
-         * instructions in front, and then Instagram's [original] code runs as it was.
+         * instructions in front, and then Instagram's [original] code runs as it was. 458's argument
+         * holds the reel's [item], which holds the media: the item is read first and no item skips
+         * the media's read, five instructions. Payload alignment nops are left out of the count.
          */
-        internal fun assertOpenHook(method: Method, original: List<Instruction>, media: String) {
+        internal fun assertOpenHook(method: Method, original: List<Instruction>, media: String, item: String? = null) {
             val code = method.code()
             val argument = method.implementation!!.registerCount - 1
+            val added = if (item == null) 3 else 5
             assertEquals(1, code.count { it.reference() == OPENING })
             assertEquals(Opcode.MOVE_OBJECT_FROM16, code[0].opcode)
             assertEquals("the argument goes into v0", listOf(0, argument), code[0].namedRegisters())
-            assertEquals(Opcode.IGET_OBJECT, code[1].opcode)
-            assertEquals(media, code[1].reference())
-            assertEquals("v0's media is read into v0", listOf(0, 0), code[1].namedRegisters())
-            assertEquals(Opcode.INVOKE_STATIC_RANGE, code[2].opcode)
-            assertEquals(OPENING, code[2].reference())
-            assertEquals("the hook reads only v0", listOf(0), code[2].namedRegisters())
-            assertEquals("three instructions come in front, nothing else", original.size + 3, code.size)
-            assertEquals(original.map { Triple(it.opcode, it.reference(), it.namedRegisters()) },
-                code.drop(3).map { Triple(it.opcode, it.reference(), it.namedRegisters()) })
+            if (item != null) {
+                assertEquals(Opcode.IGET_OBJECT, code[1].opcode)
+                assertEquals(item, code[1].reference())
+                assertEquals("v0's item is read into v0", listOf(0, 0), code[1].namedRegisters())
+                assertEquals(Opcode.IF_EQZ, code[2].opcode)
+                assertEquals("no item skips its media's read", listOf(0), code[2].namedRegisters())
+                assertEquals("to the call", 4, (code[2] as OffsetInstruction).codeOffset)
+            }
+            assertEquals(Opcode.IGET_OBJECT, code[added - 2].opcode)
+            assertEquals(media, code[added - 2].reference())
+            assertEquals("v0's media is read into v0", listOf(0, 0), code[added - 2].namedRegisters())
+            assertEquals(Opcode.INVOKE_STATIC_RANGE, code[added - 1].opcode)
+            assertEquals(OPENING, code[added - 1].reference())
+            assertEquals("the hook reads only v0", listOf(0), code[added - 1].namedRegisters())
+            val stock = original.filter { it.opcode != Opcode.NOP }
+            val rest = code.drop(added).filter { it.opcode != Opcode.NOP }
+            assertEquals("$added instructions come in front, nothing else", stock.size, rest.size)
+            assertEquals(stock.map { Triple(it.opcode, it.reference(), it.namedRegisters()) },
+                rest.map { Triple(it.opcode, it.reference(), it.namedRegisters()) })
         }
 
         /** The tab goes to the extension's [hook] first, in its own register, and then Instagram's [original] onResume runs as it was. */
@@ -490,6 +523,22 @@ internal object ReelOriginFixture {
     fun destination(media: Int = 1): ClassDef = clazz(DESTINATION, OBJECT, emptyList(),
         listOf(field(DESTINATION, "A01", "LX/011g;", AccessFlags.PUBLIC.value)) +
             (0 until media).map { field(DESTINATION, "A0${3 + it}", MEDIA, AccessFlags.PUBLIC.value) })
+
+    /** The reel's item 458's opener is handed in place of its media, the type of the destination's other field. */
+    const val REEL_ITEM = "LX/011g;"
+
+    /**
+     * [classes] in 458's shape: the destination holds no media of its own, its other field is the
+     * reel's item, a class with [media] Media fields, and the opener reads the destination's [reads].
+     */
+    fun throughItem(mediaFlags: Int = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, reads: String = "A01", media: Int = 1): List<ClassDef> =
+        classes().map {
+            when (it.type) {
+                DESTINATION -> destination(media = 0)
+                OPENER -> opener(reads = reads)
+                else -> it
+            }
+        } + clazz(REEL_ITEM, OBJECT, emptyList(), (0 until media).map { field(REEL_ITEM, "A0${"gh"[it]}", MEDIA, mediaFlags) })
 
     /**
      * Media with its getId and [typeGetters] getters loading `media_type`'s key, as 451's A6N does,

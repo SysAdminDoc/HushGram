@@ -64,14 +64,30 @@ internal fun BytecodePatchContext.hookReelOrigin() {
     val writeMediaId = mediaIdBridge(REEL_ORIGIN_PATCH)
     writeMediaId()
     val media = targets.media
-    mutable(targets.openProfile).addInstructions(
-        0,
-        """
-            move-object/from16 v0, p1
-            iget-object v0, v0, ${media.definingClass}->${media.name}:${media.type}
-            invoke-static/range { v0 .. v0 }, $OPENING
-        """,
-    )
+    val item = targets.item
+    if (item == null) {
+        mutable(targets.openProfile).addInstructions(
+            0,
+            """
+                move-object/from16 v0, p1
+                iget-object v0, v0, ${media.definingClass}->${media.name}:${media.type}
+                invoke-static/range { v0 .. v0 }, $OPENING
+            """,
+        )
+    } else {
+        // 458: the argument holds the reel's item, which holds the media. No item hands over null.
+        mutable(targets.openProfile).addInstructionsWithLabels(
+            0,
+            """
+                move-object/from16 v0, p1
+                iget-object v0, v0, ${item.definingClass}->${item.name}:${item.type}
+                if-eqz v0, :held
+                iget-object v0, v0, ${media.definingClass}->${media.name}:${media.type}
+                :held
+                invoke-static/range { v0 .. v0 }, $OPENING
+            """,
+        )
+    }
     mutable(targets.tabResume).addInstructions(0, "invoke-static/range { p0 .. p0 }, $TAB_RESUMED")
     targets.writeTrial?.invoke()
     targets.photoReels?.let { photos ->
