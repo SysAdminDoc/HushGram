@@ -11,6 +11,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.MethodHandleType
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -200,6 +201,12 @@ class StoryRetryOwnershipTest {
     val found = PatchContexts.of(classes).findStorySeen()
     val owner = classes.single { it.type == found.queue!!.owner }
     val run = owner.sweep(found.queue!!)
+    if (run.copiesItsKeys()) {
+        // 458 asserts the iterator inline: the assertion's own call, handed the owner with the marker.
+        val marker = run.implementation!!.instructions.toList()[13].namedRegisters().single()
+        refused(changed(classes, run, 14, "invoke-static { p0, v$marker }, ${run.call(14)}"))
+        return
+    }
     val at = found.queue!!.sweepAt(7)
     refused(changed(classes, run, at, "invoke-static { p0 }, ${run.call(at)}"))
     }
@@ -207,7 +214,10 @@ class StoryRetryOwnershipTest {
     private fun assertionInitializationCannotRunBeforeSelectionCheck(classes: List<ClassDef>) {
     val found = PatchContexts.of(classes).findStorySeen()
     val owner = classes.single { it.type == found.queue!!.owner }
-    val assertions = classes.single { it.type == owner.sweep(found.queue!!).call(found.queue!!.sweepAt(7)).definingClass }
+    val run = owner.sweep(found.queue!!)
+    // The iterator's assertion, or on 458, which inlines it, the key check whose calls it copies.
+    val check = if (run.copiesItsKeys()) run.call(23) else run.call(found.queue!!.sweepAt(7))
+    val assertions = classes.single { it.type == check.definingClass }
     val initialize = storyQueueMethod(assertions.type, "<clinit>", emptyList(), "V", 0, """
         invoke-static { }, Lfixture/QueueState;->clearPending()V
         return-void
@@ -265,6 +275,9 @@ class StoryRetryOwnershipTest {
 
     /** [index] of the whole loop through 455, one earlier in 456's loop, which locks its receiver without a copy. */
     private fun StoryRetryQueue.sweepAt(index: Int) = if (parameters.isEmpty()) index else index - 1
+
+    /** 458's loop (018M.A0O on 386421780) copies the keys itself, the patch's own test: a field read at 2. */
+    private fun Method.copiesItsKeys() = implementation!!.instructions.toList().getOrNull(2)?.opcode == Opcode.IGET_OBJECT
 
     /** The claim the hook goes before, in the loop or in 456's outlined step. */
     private fun ClassDef.claim(queue: StoryRetryQueue): Method {

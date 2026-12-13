@@ -462,13 +462,16 @@ class StoryRetryQueueTest {
         val queue = found.queue!!
         val claimKey = owner.hooked(queue).code()[queue.beforeClaim].reference()
         val claim = owner.methods.single { it.toString() == claimKey }
-        val lookupKey = owner.sweep(queue).code()[queue.sweepAt(15)].reference()
+        val sweep = owner.sweep(queue)
+        // 458's loop looks the key up at 25, past its inline key copy and iterator assertion.
+        val lookupKey = sweep.code()[if (sweep.copiesItsKeys()) 25 else queue.sweepAt(15)].reference()
         val lookup = owner.methods.single { it.toString() == lookupKey }
         refused(changed(classes, claim, 7, ImmutableInstruction21t(Opcode.IF_NEZ, claim.parameterRegisterNumber(0),
             (claim.code()[7] as OffsetInstruction).codeOffset)), "ownership registers at 7")
         refused(changed(classes, lookup, 5, ImmutableInstruction21t(Opcode.IF_NEZ, lookup.parameterRegisterNumber(0),
             (lookup.code()[5] as OffsetInstruction).codeOffset)), "ownership registers at 5")
-        refused(changed(classes, claim, 17, "const/4 v${claim.code()[17].namedRegisters().single()}, 0x0"), "native literal at 17")
+        val success = claim.claimAt(17)
+        refused(changed(classes, claim, success, "const/4 v${claim.code()[success].namedRegisters().single()}, 0x0"), "native literal at $success")
         refused(changed(classes, claim, 0, "const/4 v${claim.code()[0].namedRegisters().single()}, 0x1"), "native literal at 0")
     }
 
@@ -494,13 +497,30 @@ class StoryRetryQueueTest {
         val found = PatchContexts.of(classes).findStorySeen()
         val owner = classes.single { it.type == found.queue!!.owner }
         val queue = found.queue!!
-        val snapshot = owner.methods.single { it.toString() == owner.sweep(queue).code()[queue.sweepAt(3)].reference() }
-        val lock = snapshot.code()[0].namedRegisters().first()
-        val collection = snapshot.code()[4].namedRegisters().single()
-        refused(changedAll(classes, snapshot,
-            5 to "new-instance v$lock, Ljava/util/ArrayList;",
-            6 to "invoke-direct { v$lock, v$collection }, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V",
-            8 to "return-object v$lock"), "overwrites its monitor")
+        val sweep = owner.sweep(queue)
+        if (sweep.copiesItsKeys()) {
+            // 458 copies the keys under the lock in the loop itself, so the copy goes into the lock's
+            // register there, and the marker of its inline assertion over the owner the loop holds.
+            val code = sweep.code()
+            val lock = code[3].namedRegisters().single()
+            val keys = code[6].namedRegisters().single()
+            refused(changedAll(classes, sweep,
+                7 to "new-instance v$lock, Ljava/util/ArrayList;",
+                8 to "invoke-direct { v$lock, v$keys }, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V",
+                10 to "invoke-virtual { v$lock }, ${code[10].reference()}"), "snapshot aliases its lock or the collection it copies")
+            val iterator = code[11].namedRegisters().single()
+            refused(changedAll(classes, sweep,
+                13 to "const-string p0, \"INVOKE_RETURN\"",
+                14 to "invoke-static { v$iterator, p0 }, ${code[14].reference()}"), "overwrites its monitor")
+        } else {
+            val snapshot = owner.methods.single { it.toString() == sweep.code()[queue.sweepAt(3)].reference() }
+            val lock = snapshot.code()[0].namedRegisters().first()
+            val collection = snapshot.code()[4].namedRegisters().single()
+            refused(changedAll(classes, snapshot,
+                5 to "new-instance v$lock, Ljava/util/ArrayList;",
+                6 to "invoke-direct { v$lock, v$collection }, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V",
+                8 to "return-object v$lock"), "overwrites its monitor")
+        }
         val claim = owner.methods.single { it.toString() == owner.hooked(queue).code()[queue.beforeClaim].reference() }
         val pending = claim.code()[4].namedRegisters().first()
         val flight = claim.code()[10].reference()
@@ -508,7 +528,7 @@ class StoryRetryQueueTest {
         val removed = claim.code()[12].namedRegisters().single()
         refused(changedAll(classes, claim,
             10 to "iget-object v$pending, p0, $flight",
-            15 to "invoke-interface { v$pending, v$key, v$removed }, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
+            claim.claimAt(15) to "invoke-interface { v$pending, v$key, v$removed }, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
             "claim aliases its live ownership registers")
     }
 
@@ -541,9 +561,11 @@ class StoryRetryQueueTest {
         val queue = found.queue!!
         val owner = owner(classes, found)
         val sweep = owner.sweep(queue)
+        // hasNext's result and the iterator: 458's loop has them at 19 and 11, after its inline copy and assertion.
+        val (hasNext, iterator) = if (sweep.copiesItsKeys()) 19 to 11 else queue.sweepAt(9) to queue.sweepAt(6)
         for ((run, result, register) in listOf(
             Triple(owner.hooked(queue), queue.beforeClaim + 1, queue.batch),
-            Triple(sweep, queue.sweepAt(9), sweep.code()[queue.sweepAt(6)].namedRegisters().single()),
+            Triple(sweep, hasNext, sweep.code()[iterator].namedRegisters().single()),
         )) {
             val branch = result + 1
             val alias = changed(classes, run, result, ImmutableInstruction11x(Opcode.MOVE_RESULT, register))
@@ -723,6 +745,16 @@ class StoryRetryQueueTest {
 
     /** [index] of the whole loop through 455, one earlier in 456's loop, which locks its receiver without a copy. */
     private fun StoryRetryQueue.sweepAt(index: Int) = if (parameters.isEmpty()) index else index - 1
+
+    /** 458's loop (018M.A0O on 386421780) copies the keys itself, the patch's own test: a field read at 2. */
+    private fun Method.copiesItsKeys() = code().getOrNull(2)?.opcode == Opcode.IGET_OBJECT
+
+    /**
+     * The claim's [index] in 457's layout, in this build's: 458 (018M.A0J on 386421780) asks a string
+     * pool for the store's marker, a number, the call and its result, so past 13 every line moves by two.
+     */
+    private fun Method.claimAt(index: Int) =
+        if (index > 13 && code()[13].opcode !in setOf(Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO)) index + 2 else index
     private fun Method.proof() = code().map { listOf(it.opcode, it.reference(), it.namedRegisters(),
         (it as? NarrowLiteralInstruction)?.narrowLiteral, (it as? OffsetInstruction)?.codeOffset) }
     private fun Instruction.reference(): String? = (this as? ReferenceInstruction)?.reference?.toString()
