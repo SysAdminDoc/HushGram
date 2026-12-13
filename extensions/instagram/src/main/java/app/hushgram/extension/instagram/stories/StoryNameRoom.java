@@ -48,10 +48,20 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * Each goes back once the box would hold the name with it, so a header doesn't switch back and
  * forth. Instagram's own buttons and the Speed button's text keep their size. Nothing here hides a
  * button. Never throws.
+ *
+ * <p>Since 453 Instagram can draw the name and the time as one Compose row ({@link #COMPOSE_ROW}),
+ * as 457 and 458 do on the S22, with no name view to measure. That row is as wide as what it says
+ * until the box holds it to the box's own width, and then Compose cuts the name, so a row filling
+ * its box asks for more than the box has, and any other row for its own width. Reading only the
+ * name view, the room asked for was 0, and on the S22 the pill kept "@1 mention" while the name
+ * went to "..." on each video story, where the Speed button's 1x takes its place in the row.
  */
 final class StoryNameRoom {
     /** The header's box holding the name and the time, under the name Instagram's resources give it. */
     static final String TEXT = "reel_viewer_text_container";
+
+    /** The Compose row in that box holding the name and the time, where Instagram draws them with Compose. */
+    static final String COMPOSE_ROW = "reel_viewer_title_row_compose";
 
     /** How wide the text box has to be, in dp, before HushGram's buttons take their full boxes. */
     static final int ROOM_DP = 200;
@@ -214,7 +224,7 @@ final class StoryNameRoom {
     private static int need(LinearLayout row, View text) {
         int id = StoryMentions.titleId(text.getContext());
         View found = id == 0 || !(text instanceof ViewGroup) ? null : text.findViewById(id);
-        if (!(found instanceof TextView) || found.getVisibility() != View.VISIBLE) return 0;
+        if (!(found instanceof TextView) || found.getVisibility() != View.VISIBLE) return composeNeed(text);
         TextView title = (TextView) found;
         CharSequence name = title.getText();
         if (name == null || name.length() == 0) return 0;
@@ -258,6 +268,28 @@ final class StoryNameRoom {
         return seen != null && seen.name.equals(key) ? Math.max(wanted, seen.need) : wanted;
     }
 
+    /**
+     * How wide [text] has to be for the name in its Compose row to show whole, or 0 with no such
+     * row. The row wraps what it says, so one as wide as the box allows has its name cut, and asks
+     * for a pixel more than the box has. Any other row asks for its own width.
+     */
+    private static int composeNeed(View text) {
+        if (!(text instanceof ViewGroup)) return 0;
+        int id = IDS.resolve(text.getResources(), Utils.resourcePackage(text.getContext()), COMPOSE_ROW, false);
+        View compose = id == 0 ? null : text.findViewById(id);
+        if (compose == null || compose.getVisibility() != View.VISIBLE || compose.getWidth() <= 0) return 0;
+        int wanted = compose.getWidth();
+        View at = compose;
+        while (at != text) {
+            wanted += margins(at);
+            ViewParent up = at.getParent();
+            if (!(up instanceof View)) return 0;
+            at = (View) up;
+            wanted += at.getPaddingLeft() + at.getPaddingRight();
+        }
+        return wanted >= text.getWidth() ? text.getWidth() + 1 : wanted;
+    }
+
     /** How wide [view] asks to be: a text's whole line, or what it measured. */
     private static int wants(View view) {
         if (view instanceof TextView) {
@@ -289,6 +321,11 @@ final class StoryNameRoom {
     @VisibleForTesting
     static void putIdForTests(Context context, int id) {
         IDS.putForTests(Utils.resourcePackage(context), TEXT, id);
+    }
+
+    @VisibleForTesting
+    static void putComposeIdForTests(Context context, int id) {
+        IDS.putForTests(Utils.resourcePackage(context), COMPOSE_ROW, id);
     }
 
     @VisibleForTesting

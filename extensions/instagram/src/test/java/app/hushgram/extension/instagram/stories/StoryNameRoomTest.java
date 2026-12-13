@@ -10,8 +10,10 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.content.Context;
 import android.graphics.Typeface;
 import android.os.Looper;
+import android.text.Layout;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.View;
@@ -339,5 +341,147 @@ public class StoryNameRoomTest {
         mentions();
         assertEquals("the whole label comes back", "@1 mention", pill());
         assertWhole("ana again");
+    }
+
+    /**
+     * 458's name row: a Compose view with no name view in it, as wide as the name and the time it
+     * draws until its box holds it to the box's own width, when Compose cuts the name.
+     */
+    private static final class ComposeRow extends View {
+        private final int natural;
+        private final int tall;
+
+        ComposeRow(Context context, int natural, int tall) {
+            super(context);
+            this.natural = natural;
+            this.tall = tall;
+        }
+
+        @Override
+        protected void onMeasure(int widthSpec, int heightSpec) {
+            int size = MeasureSpec.getSize(widthSpec);
+            int mode = MeasureSpec.getMode(widthSpec);
+            int width = mode == MeasureSpec.EXACTLY ? size : mode == MeasureSpec.AT_MOST ? Math.min(natural, size) : natural;
+            setMeasuredDimension(width, resolveSize(tall, heightSpec));
+        }
+
+        /** True while the box holds the row narrower than its name and time, so the name shows cut. */
+        boolean cut() {
+            return getWidth() < natural;
+        }
+    }
+
+    private ComposeRow composeRow;
+
+    /**
+     * A story's header as p13e showed it on the S22 (#1052), with 458's Compose name row: the
+     * picture, the name and the time drawn by Compose, then "@1 mention" in the top bar, Mark as
+     * seen, Download and Instagram's menu. The Speed button's 1x comes in later, once a video plays.
+     */
+    private void composeHeader(int natural) {
+        int textId = View.generateViewId();
+        int composeId = View.generateViewId();
+        int rowId = View.generateViewId();
+        StoryNameRoom.resetForTests();
+        StoryMentions.resetForTests();
+        StoryNameRoom.putIdForTests(activity, textId);
+        StoryNameRoom.putComposeIdForTests(activity, composeId);
+        StoryMentions.headerIdForTests = textId;
+        // Instagram has an id for the name, but no view in a Compose header carries it.
+        StoryMentions.titleIdForTests = View.generateViewId();
+        StoryMentions.topBarIdForTests = rowId;
+
+        header = new LinearLayout(activity);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams picture = new LinearLayout.LayoutParams(dp(32), dp(32));
+        picture.setMarginEnd(dp(8));
+        header.addView(new View(activity), picture);
+
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setId(textId);
+        composeRow = new ComposeRow(activity, natural, dp(17));
+        composeRow.setId(composeId);
+        box.addView(composeRow, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        text = box;
+        header.addView(box, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setId(rowId);
+        menu = new ImageView(activity);
+        row.addView(menu, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        header.addView(row, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(48)));
+
+        FrameLayout root = new FrameLayout(activity);
+        root.addView(header, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(56)));
+        activity.setContentView(root, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        settle();
+
+        seen = icon();
+        download = icon();
+        Settings.STORY_MENTIONS_LOOK.save(StoryMentionsLook.TOP_BAR);
+        mentions();
+    }
+
+    /** The Speed button's 1x coming into the row once the header was fitted, as a video story starts. */
+    private TextView speed() {
+        TextView speed = words("1x", true);
+        StoryDownloadButton.insert(row, speed);
+        settle();
+        settle();
+        return speed;
+    }
+
+    private StoryMentions.Pill pillView() {
+        for (int i = 0; i < row.getChildCount(); i++) {
+            if (row.getChildAt(i) instanceof StoryMentions.Pill) return (StoryMentions.Pill) row.getChildAt(i);
+        }
+        throw new AssertionError("no pill in the top bar");
+    }
+
+    /**
+     * p13e (#1052): on the S22's video stories, with 458's Compose name row, the 1x came into the row
+     * after the header was first fitted and the name went to "..." beside "@1 mention", which never
+     * gave way. The pill now says "@1" there and the name shows whole, and when the next story has no
+     * 1x the whole label comes back.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = S22)
+    public void onTheS22TheComposeNameGetsRoomWhenTheSpeedButtonComesIn() {
+        // A short name first, to see how wide the box is beside "@1 mention" and 1x, and what "@1" gives back.
+        composeHeader(dp(40));
+        speed();
+        assertEquals("a short name keeps the whole label", "@1 mention", pill());
+        assertFalse(composeRow.cut());
+        int besideLong = text.getWidth();
+        StoryMentions.Pill label = pillView();
+        int givesBack = label.getWidth() - (int) Math.ceil(Layout.getDesiredWidth(label.shortLabel(), label.getPaint()))
+                - label.getCompoundPaddingLeft() - label.getCompoundPaddingRight();
+        assertTrue("\"@1\" gives room back: " + givesBack, givesBack > dp(8));
+
+        // A name that fits until 1x comes in, and fits again beside "@1".
+        composeHeader(besideLong + givesBack / 2);
+        assertEquals("before 1x the name fits beside the whole label", "@1 mention", pill());
+        assertFalse("before 1x the name shows whole", composeRow.cut());
+
+        TextView speed = speed();
+        assertEquals("the pill says less", "@1", pill());
+        assertFalse("the name shows whole: " + composeRow.getWidth() + " px of " + text.getWidth(), composeRow.cut());
+        assertEquals("the buttons are narrow", dp(32), seen.getWidth());
+        assertEquals(dp(32), download.getWidth());
+        assertEquals("the 1x keeps its box", dp(48), speed.getWidth());
+
+        settle();
+        assertEquals("it stays short rather than switching back and forth", "@1", pill());
+        assertFalse(composeRow.cut());
+
+        // The next story is a photo, so the 1x goes.
+        speed.setVisibility(View.GONE);
+        settle();
+        settle();
+        assertEquals("the whole label comes back", "@1 mention", pill());
+        assertFalse(composeRow.cut());
     }
 }
