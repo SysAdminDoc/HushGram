@@ -114,8 +114,9 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * What the patch changes and what it fills the extension's stubs from.
  *
  * The title's [render] makes its column at instruction [columnAt], with the column's list of parts
- * in register [list] and the local [scratch] free for the hook. The title's subtitle [maker] reads
- * the state to show at [stateAt], into [stateRegister]. The
+ * in register [list] and the local [scratch] free for the hook. When [list] is past v15, where the
+ * hook's call can't name it, [listScratch] is a second free local the hook copies it into. The
+ * title's subtitle [maker] reads the state to show at [stateAt], into [stateRegister]. The
  * [subtitle] it makes keeps the viewer's config in [config] and the session in [session], and its
  * [pick] takes the [state] as parameter [stateParameter] and the colors as [colorsParameter].
  * [iconText] is the plain subtitle text, made by a constructor taking [iconTextTakes]. The reel's
@@ -144,6 +145,7 @@ internal class ReelTimeSites(
     val item: Field,
     val media: Field,
     val takenAt: Method,
+    val listScratch: Int? = null,
 )
 
 /**
@@ -185,7 +187,11 @@ internal fun BytecodePatchContext.findReelTime(): ReelTimeSites {
     if (AccessFlags.STATIC.isSet(render.accessFlags)) refuse("${render.describe()} is static")
     val (columnAt, list) = column(render)
     render.requireThisIntact("$PATCH: the Reels title", listOf(columnAt))
-    val scratch = render.freeLocalsAt("$PATCH: the Reels title", columnAt, 1, except = listOf(list)).single()
+    // 458 makes the column with a range call, its parts past v15 (v17 on 386421780), where the hook's
+    // call can't name them: the list is copied into a second free local first.
+    val borrowed = render.freeLocalsAt("$PATCH: the Reels title", columnAt, if (list > 15) 2 else 1, except = listOf(list))
+    val scratch = borrowed.first()
+    val listScratch = borrowed.getOrNull(1)
 
     val renderCode = render.code()
     val makers = titleClass.methods.filter { method ->
@@ -327,7 +333,7 @@ internal fun BytecodePatchContext.findReelTime(): ReelTimeSites {
 
     return ReelTimeSites(
         title, render, columnAt, list, scratch, maker, stateAt, stateRegister, state, subtitle, config, session,
-        pick, stateParameter, colorsParameter, iconText, iconTextTakes, reel, item, media, takenAt,
+        pick, stateParameter, colorsParameter, iconText, iconTextTakes, reel, item, media, takenAt, listScratch,
     )
 }
 
@@ -342,7 +348,8 @@ private val STUBS = listOf(
  * Where [render] makes the column it answers, and the register holding the column's list of parts
  * there. The title has one return, of the object the instruction before it has just constructed,
  * and that constructor takes one List, the parts. Nothing may jump to the constructor's call, or
- * code put in front of it would be skipped, and the list has to be in a register a call can name.
+ * code put in front of it would be skipped. The list's register may be past v15, as 458's range
+ * call has it, and the hook copies it low then.
  */
 private fun column(render: Method): Pair<Int, Int> {
     val where = render.describe()
@@ -362,7 +369,6 @@ private fun column(render: Method): Pair<Int, Int> {
         ?: refuse("expected the column $where makes to take one list of parts, found $taken")
     val list = registers.getOrNull(1 + taken.take(slot).sumOf { it.width() })
         ?: refuse("$where makes its column with fewer registers than its constructor takes")
-    if (list > 15) refuse("$where keeps the column's parts in v$list, past what the hook's call can name")
     if (made in render.jumpTargets()) refuse("a jump enters $where where it makes its column, so the hook there would be skipped")
     return made to list
 }
@@ -481,11 +487,13 @@ internal fun BytecodePatchContext.showReelTime(sites: ReelTimeSites) {
         ExternalLabel("instagram", pick.getInstruction(0)),
     )
 
+    val parts = sites.listScratch ?: sites.list
     mutable(sites.render).addInstructions(
         sites.columnAt,
         """
             move-object/from16 v${sites.scratch}, p0
-            invoke-static { v${sites.scratch}, v${sites.list} }, $ADD_TIME_LINE
+            ${if (sites.listScratch != null) "move-object/from16 v$parts, v${sites.list}" else ""}
+            invoke-static { v${sites.scratch}, v$parts }, $ADD_TIME_LINE
         """,
     )
 }
