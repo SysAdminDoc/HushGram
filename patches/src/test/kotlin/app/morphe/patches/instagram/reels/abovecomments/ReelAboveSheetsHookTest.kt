@@ -256,10 +256,14 @@ class ReelAboveSheetsHookTest {
         val handed = newMore[moreOpened].registers()
         assertEquals("$name: with the menu and the context", newMore[moreOpened + 1].registers(), handed.take(2))
         assertEquals("$name: and the helper", listOf(parameterRegister(more.show.method, more.helper)), handed.drop(2))
-        val helperClass = classes.single { it.type == more.helper }
-        assertTrue("$name: the helper loads the long press menu's tag", helperClass.methods.any { method ->
-            method.code().any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == LONG_PRESS_MENU }
+        // The tag is the helper's own up to 457, and on 458 a lambda's the helper makes, which calls back into it.
+        val tagged = classes.flatMap { it.methods }.filter { method -> !method.isStringPool() && method.code().any { it.loadsTheTag() } }
+        assertTrue("$name: something loads the long press menu's tag", tagged.isNotEmpty())
+        assertTrue("$name: the helper loads the long press menu's tag, or the method loading it calls the helper", tagged.all { method ->
+            method.definingClass == more.helper || method.code().any { it.methodRef()?.definingClass == more.helper }
         })
+        assertEquals("$name: the helper keeps the viewer's buttons", more.helper, more.helperChrome.definingClass)
+        assertEquals(pins.chrome, more.helperChrome.type)
 
         // The More menu's listener: the helper and the sheet's top through the extension right before
         // its pause check, which returns next, and the extension's answer in the top's place.
@@ -351,7 +355,8 @@ class ReelAboveSheetsHookTest {
 
     /**
      * The classes the patch reads: those loading its four strings, with their pools, the types their
-     * code reaches, the types the sheet presenter's code reaches (the built sheet and the viewer's
+     * code reaches, the types the More helper reaches where a lambda it makes loads the long press
+     * menu's tag for it, the types the sheet presenter's code reaches (the built sheet and the viewer's
      * buttons), those classes' fields' types (the viewer the buttons keep), the answers of those
      * classes' static getters taking themselves (the viewer's media-pinned helper), and the extension.
      * Only the default build's are kept between tests, so one build's classes are in the heap at a time
@@ -368,6 +373,13 @@ class ReelAboveSheetsHookTest {
             return types.mapNotNull { have[it] }
         }
         val reached = add(have.values.flatMap { it.reached() }.toSet())
+        // Where a lambda loads the long press menu's tag (458), the class making that lambda and
+        // called from it is the More helper, which reaches the menu and its listener.
+        val taggers = have.values.flatMap { it.methods }.filter { method -> !method.isStringPool() && method.code().any { it.loadsTheTag() } }
+        val lambdas = taggers.map { it.definingClass }.toSet()
+        val makers = taggers.flatMap { it.code() }.mapNotNull { it.methodRef()?.definingClass }.toSet().mapNotNull { have[it] }
+            .filter { it.type !in lambdas && it.makesOneOf(lambdas) }
+        add(makers.flatMap { it.reached() }.toSet())
         val presenters = reached.filter { classDef ->
             classDef.methods.any { it.returnType == "V" && it.parameterTypes.map(Any::toString) == PRESENTER_SHAPE }
         }
@@ -392,6 +404,10 @@ class ReelAboveSheetsHookTest {
         }
     }.filter { it.startsWith("L") }.toSet()
 
+    private fun ClassDef.makesOneOf(types: Set<String>): Boolean = methods.flatMap { it.code() }.any {
+        it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type in types
+    }
+
     private fun BytecodePatchContext.code(method: Method): List<Instruction> =
         mutableClassDefBy(method.definingClass).methods.single { it.sameAs(method) }.code()
 
@@ -411,6 +427,12 @@ class ReelAboveSheetsHookTest {
     }
 
     private fun Instruction.methodRef(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
+
+    private fun Instruction.loadsTheTag(): Boolean = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string == LONG_PRESS_MENU
+
+    /** A string pool's lookup, which holds every pooled string and isn't anyone's use of one. */
+    private fun Method.isStringPool(): Boolean =
+        AccessFlags.STATIC.isSet(accessFlags) && returnType == "Ljava/lang/String;" && parameterTypes.map(Any::toString) == listOf("I")
 
     private fun Instruction.fieldRef(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference
 

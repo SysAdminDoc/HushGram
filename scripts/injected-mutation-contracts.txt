@@ -2953,11 +2953,13 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelAboveComments;->sheetSeen(
 # twice or elsewhere, it isn't the hook the patch wrote.
 once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->chromeHiding(Ljava/lang/Object;)V in instance (Landroid/view/View;Landroidx/fragment/app/Fragment;Ljava/lang/CharSequence;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function0;Z)V holding const:0x3f2e147b
 once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->likesOpening(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V in instance (Landroid/view/View;Landroidx/fragment/app/Fragment;Ljava/lang/CharSequence;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function0;Z)V holding const:0x3f2e147b
-# The clips viewer's More helper (0Cly on 386314286), the one class loading the long press menu's tag,
-# hands the extension the menu, the context and itself right before its one static method answering a
-# menu (0Cly.A03 there) shows the menu. The reel's "..." button, its long press and its reduced menu all
-# go through there. Left out, the More menu opens full height as before.
-once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->moreOpening(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V in static (LX/*;LX/*;LX/*;)LX/*; calling instance LX/*;->*(Landroid/content/Context;)V pooled class-holding ClipsLongPressOverflowBottomSheet
+# The clips viewer's More helper (0Cly on 386314286, 0AF9 on 386421780) hands the extension the menu,
+# the context and itself right before its one static method answering a menu (A03 on both) shows the
+# menu. The reel's "..." button, its long press and its reduced menu all go through there. The helper
+# loads its own name on every build. The long press menu's tag, which the patch starts from, is the
+# helper's up to 457 and on 458 a lambda's the helper makes (0KXj), so the rule can't name it. Left
+# out, the More menu opens full height as before.
+once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->moreOpening(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V in static (LX/*;LX/*;LX/*;)LX/*; calling instance LX/*;->*(Landroid/content/Context;)V pooled class-holding ClipsOrganicMoreOptionsHelper
 # The More menu's sheet listener (0Qcp on 386314286, its code merged into 0HUH.G7m) hands the
 # extension the helper and the sheet's top right before its one static check (0Rej.A00 there), which
 # pauses the reel while the top is in the top fifth of the screen, and the check takes the answer.

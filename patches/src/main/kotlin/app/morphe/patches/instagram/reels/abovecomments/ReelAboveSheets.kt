@@ -52,7 +52,7 @@ internal const val LIKES_ARGUMENT = "LikesListFragment.SHOW_SECONDARY_CTA"
 /** The argument the media-pinned Share sheet is opened with. The Reels share opener loads it in its media-pinned block. */
 internal const val SHARE_ARGUMENT = "DirectShareSheetConstants.sync_carousel_index_with_media_state"
 
-/** The long press menu's tag. The clips viewer's More helper, which shows the reel's More menus, loads it. */
+/** The long press menu's tag. The clips viewer's More helper, which shows the reel's More menus, loads it, or the lambda it makes for the long press does. */
 internal const val LONG_PRESS_MENU = "ClipsLongPressOverflowBottomSheet"
 
 /** The comments sheet's factory's name. Its class builds the comments sheet, media-pinned over a reel. */
@@ -191,7 +191,9 @@ internal class ReelAboveSheetsSites(
  * extension right before the show. The opener keeps the viewer's buttons in its one field of their
  * type.
  *
- * The clips viewer's More helper is the one class loading [LONG_PRESS_MENU]. Every More menu of a
+ * The clips viewer's More helper is the one class loading [LONG_PRESS_MENU] up to 457. On 458 the
+ * tag is loaded by a lambda the helper makes for the long press, and the helper is the one class
+ * that lambda calls which keeps the viewer's buttons and shows a menu it answers. Every More menu of a
  * reel, the "..." button's, the long press's and the reduced one, goes through the one method of the
  * helper answering a menu that keeps a bottom sheet builder in one field, which shows it with the
  * menu's (Context)V call, building and showing the menu's sheet. (The helper's other sheets are shown
@@ -626,20 +628,14 @@ private fun madeType(code: List<Instruction>, at: Int, register: Int): String? {
 // ---------------------------------------------------------------------------------------- the More menu
 
 private fun BytecodePatchContext.moreSites(pins: SheetPins): MoreSites {
-    val helpers = classesLoadingString(LONG_PRESS_MENU).filter { classDef ->
+    val loaders = classesLoadingString(LONG_PRESS_MENU).filter { classDef ->
         classDef.methods.any { it.implementation != null && loadsString(it, LONG_PRESS_MENU) }
     }
-    val helper = helpers.singleOrNull() ?: stop("expected one class loading \"$LONG_PRESS_MENU\", the clips viewer's More helper, found ${helpers.size}")
+    val loader = loaders.singleOrNull() ?: stop("expected one class loading \"$LONG_PRESS_MENU\", the clips viewer's More helper, found ${loaders.size}")
+    // Up to 457 the helper loads the tag itself. 458 moved its long press into a lambda it makes, which calls back into it.
+    val helper = if (keeps(loader.type, pins.chrome) != null) loader else moreHelperCalledBy(loader, pins)
     val chrome = keeps(helper.type, pins.chrome) ?: stop("expected the More helper ${helper.type} to keep the viewer's buttons ${pins.chrome} in one field")
-    // The helper shows other sheets the same way, but only the More menu from the method answering it.
-    val shows = helper.methods.filter { it.implementation != null }.flatMap { method ->
-        val code = method.code()
-        code.indices.filter { at ->
-            val called = code[at].methodReference()
-            called != null && code[at].opcode in VIRTUAL && called.returnType == "V" && called.definingClass == method.returnType &&
-                called.parameterTypes.map(Any::toString) == listOf(CONTEXT) && keeps(called.definingClass, pins.builder) != null
-        }.map { method to it }
-    }
+    val shows = menuShows(helper, pins)
     val (method, show) = shows.singleOrNull() ?: stop("expected the More helper ${helper.type} to show one menu it answers, keeping a builder, found ${shows.size}")
     val menu = method.code()[show].methodReference()!!.definingClass
     val register = method.parameterRegister(helper.type)
@@ -650,6 +646,36 @@ private fun BytecodePatchContext.moreSites(pins: SheetPins): MoreSites {
     val cap = sheetCap(pins)
     val pause = soft("the More menu's playback") { morePause(pins, helper.type, method) }
     return MoreSites(method.hookCall(show, method.code()[show].registers() + register), helper.type, chrome, menu, keeps(menu, pins.builder)!!, cap, pause)
+}
+
+/**
+ * Where [helper] shows a menu it answers: each virtual (Context)V call on its own method's return
+ * type, a class keeping the bottom sheet builder. The helper shows other sheets the same way, but
+ * only the More menu from the method answering it.
+ */
+private fun BytecodePatchContext.menuShows(helper: ClassDef, pins: SheetPins): List<Pair<Method, Int>> =
+    helper.methods.filter { it.implementation != null }.flatMap { method ->
+        val code = method.code()
+        code.indices.filter { at ->
+            val called = code[at].methodReference()
+            called != null && code[at].opcode in VIRTUAL && called.returnType == "V" && called.definingClass == method.returnType &&
+                called.parameterTypes.map(Any::toString) == listOf(CONTEXT) && keeps(called.definingClass, pins.builder) != null
+        }.map { method to it }
+    }
+
+/**
+ * The More helper behind [loader], a lambda's class loading the long press menu's tag: the one class
+ * its methods loading the tag call that keeps the viewer's buttons in one field and shows a menu it
+ * answers. The viewer keeps the buttons too and is called there, but shows no menu.
+ */
+private fun BytecodePatchContext.moreHelperCalledBy(loader: ClassDef, pins: SheetPins): ClassDef {
+    val called = loader.methods.filter { it.implementation != null && loadsString(it, LONG_PRESS_MENU) }
+        .flatMap { it.code() }.mapNotNull { it.methodReference()?.definingClass }.distinct()
+        .filter { it != loader.type && keeps(it, pins.chrome) != null }
+        .mapNotNull { classDefByOrNull(it) }
+        .filter { menuShows(it, pins).isNotEmpty() }
+    return called.singleOrNull()
+        ?: stop("expected ${loader.type}, loading \"$LONG_PRESS_MENU\", to keep the viewer's buttons ${pins.chrome} in one field or to call one More helper that does, found ${called.size}")
 }
 
 /** The builder's fields the bottom sheet fragment the built sheet keeps sizes the sheet by. */
