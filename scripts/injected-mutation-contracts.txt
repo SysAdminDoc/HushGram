@@ -4102,7 +4102,8 @@ once-call Lapp/hushgram/extension/instagram/reels/CaptionWordReels;->page(Ljava/
 # has_more_reels and rank_token (0P4J.unsafeParseFromJson on 456's 386214574). Both fill their
 # sections through the same section reader. CaptionWordSearchHookTest checks every site on every build.
 once-call Lapp/hushgram/extension/instagram/reels/CaptionWordSearch;->sections(Ljava/util/List;)V in instance (LX/*;)Ljava/lang/Object; holding sectional_items session_paging_token
-once-call Lapp/hushgram/extension/instagram/reels/CaptionWordSearch;->sections(Ljava/util/List;)V in instance (LX/*;)Ljava/lang/Object; holding sections has_more_reels rank_token
+# 458's parser (0m9R on 386421780) reads has_more and reels_max_id in place of has_more_reels.
+once-call Lapp/hushgram/extension/instagram/reels/CaptionWordSearch;->sections(Ljava/util/List;)V in instance (LX/*;)Ljava/lang/Object; holding sections reels_max_id rank_token
 # A keyword search's For you grid comes over GraphQL and skips that parser, and its row builder
 # makes one block at a time, so the hook sits first thing in the one static (List)V loading
 # end_of_serp_recommendation, which the first page, the next ones and the cached one hand their
