@@ -64,6 +64,7 @@ class HideLiveReelsHookTest {
     private val useCase = "Lfixture/LivePreviewUseCase;"
     private val otherUseCase = "Lfixture/OtherUseCase;"
     private val part = "Lfixture/LivePart;"
+    private val partBase = "Lfixture/TreePart;"
     private val tree = "Lfixture/Tree;"
     private val fallback = "Lfixture/Fallback;"
     private val fallback1 = "Lfixture/Fallback1;"
@@ -150,6 +151,24 @@ class HideLiveReelsHookTest {
         assertStubFilled("the helper stand-in", context, item, live)
     }
 
+    /**
+     * 458's shape: the part keeps its tree in its superclass, and the state names the field by that
+     * class. The check is still found, and the stub reads the tree off the part by the same name.
+     */
+    @Test
+    fun aTreeThePartsSuperclassHoldsIsRead() {
+        val context = PatchContexts.of(classes(helperRead = true, treeInherited = true))
+
+        val live = context.findLivePreviewKey(item)
+        context.fillLivePreview(item, live)
+
+        assertEquals(part, live.check.part)
+        assertEquals("$partBase->tree:$tree", live.check.tree.toString())
+        assertEquals("$reads->read($tree${function1}I)$objectType", live.check.read.toString())
+        assertEquals(8, live.check.fallbackCase)
+        assertStubFilled("the inherited-tree stand-in", context, item, live)
+    }
+
     /** A build the patch can't read fails at patch time, saying what it found, before anything is written. */
     @Test
     fun aBuildThePatchCantReadFailsBeforeAnythingChanges() {
@@ -166,6 +185,7 @@ class HideLiveReelsHookTest {
             classes(checks = false) to "doesn't check the part part answers for a String it reads with a fallback",
             classes(caseMerged = true) to "doesn't check the part part answers for a String it reads with a fallback",
             classes(treePublic = false) to "$part->tree:$tree isn't a public field the extension can read",
+            classes(helperRead = true, treeInherited = true, treePublic = false) to "$partBase->tree:$tree isn't a public field the extension can read",
             classes(fallbackPublic = false) to "$fallback-><init>(${objectType}I)V isn't a public constructor the extension can call",
             classes(fallbackImplements = false) to "$fallback isn't a $function0",
             classes(helperRead = true, fallbackPublic = false) to "$fallback1-><init>(I)V isn't a public constructor the extension can call",
@@ -826,11 +846,20 @@ class HideLiveReelsHookTest {
         caseMerged: Boolean = false,
         helperRead: Boolean = false,
         helperStatic: Boolean = true,
+        treeInherited: Boolean = false,
     ): List<ClassDef> {
+        // 458's part keeps its tree in its superclass, and the state names the field by that class.
+        val treeOwner = if (treeInherited) partBase else part
+        val treeField = ImmutableField(
+            treeOwner, "tree", tree, (if (treePublic) AccessFlags.PUBLIC.value else AccessFlags.PRIVATE.value) or AccessFlags.FINAL.value, null, null, null,
+        )
         val partClass = ImmutableClassDef(
-            part, AccessFlags.PUBLIC.value or AccessFlags.ABSTRACT.value, objectType, null, null, null,
-            listOf(ImmutableField(part, "tree", tree, (if (treePublic) AccessFlags.PUBLIC.value else AccessFlags.PRIVATE.value) or AccessFlags.FINAL.value, null, null, null)),
+            part, AccessFlags.PUBLIC.value or AccessFlags.ABSTRACT.value, if (treeInherited) partBase else objectType, null, null, null,
+            if (treeInherited) emptyList() else listOf(treeField),
             null,
+        )
+        val partBaseClass = ImmutableClassDef(
+            partBase, AccessFlags.PUBLIC.value or AccessFlags.ABSTRACT.value, objectType, null, null, null, listOf(treeField), null,
         )
         val treeClass = ImmutableClassDef(
             tree, AccessFlags.PUBLIC.value or AccessFlags.INTERFACE.value or AccessFlags.ABSTRACT.value,
@@ -893,7 +922,7 @@ class HideLiveReelsHookTest {
                 // tree, a fallback built from the case alone and the broadcast's id, the answer cast to a String.
                 appendLine("check-cast v1, $part")
                 appendLine("if-eqz v1, :none")
-                appendLine("iget-object v2, v1, $part->tree:$tree")
+                appendLine("iget-object v2, v1, $treeOwner->tree:$tree")
                 appendLine("const/16 v0, 0x8")
                 appendLine("new-instance v3, $fallback1")
                 appendLine("invoke-direct { v3, v0 }, $fallback1-><init>(I)V")
@@ -907,7 +936,7 @@ class HideLiveReelsHookTest {
                 // with a fallback built from the part, the answer cast to a String.
                 appendLine("check-cast v1, $part")
                 appendLine("if-eqz v1, :none")
-                appendLine("iget-object v2, v1, $part->tree:$tree")
+                appendLine("iget-object v2, v1, $treeOwner->tree:$tree")
                 val case = if (caseFirst || caseMerged) "v4" else "v0"
                 if (case == "v0") appendLine("const/16 v0, 0x31")
                 appendLine("new-instance v3, $fallback")
@@ -935,6 +964,7 @@ class HideLiveReelsHookTest {
         })))
         val useCaseClasses = listOf(useCase, otherUseCase).take(states).map(::useCaseClass)
         return listOf(itemClass, keyInterfaceClass, keyClass, holderClass, otherClass, partClass, treeClass, fallbackClass, fallback1Class, readsClass) +
+            (if (treeInherited) listOf(partBaseClass) else emptyList()) +
             useCaseClasses + if (extension) listOf(ExtensionDex.classDef(LIVE_REELS)) else emptyList()
     }
 

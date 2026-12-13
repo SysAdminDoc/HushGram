@@ -30,6 +30,7 @@ import app.morphe.patches.instagram.reels.partnership.filterReelsPage
 import app.morphe.patches.instagram.reels.partnership.findReelsPage
 import app.morphe.patches.instagram.reels.partnership.isStaticStub
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.isA
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -218,7 +219,7 @@ internal fun BytecodePatchContext.findLivePreviewKey(itemType: String): LivePrev
  * the fallback's case at the top of the method, well before the lookup (386014759), and a register
  * written again, or reached by a jump, holds nothing this can know. [targets] are the jumped-to indexes.
  */
-private fun liveCheck(code: List<Instruction>, targets: Set<Int>, call: Int): LiveCheck? {
+private fun BytecodePatchContext.liveCheck(code: List<Instruction>, targets: Set<Int>, call: Int): LiveCheck? {
     val result = code.getOrNull(call + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } ?: return null
     val part = (result as OneRegisterInstruction).registerA
     val cast = code.getOrNull(call + 2)?.takeIf { it.opcode == Opcode.CHECK_CAST } ?: return null
@@ -242,7 +243,8 @@ private fun liveCheck(code: List<Instruction>, targets: Set<Int>, call: Int): Li
             Opcode.IGET_OBJECT -> {
                 val read = instruction as TwoRegisterInstruction
                 val field = (instruction as ReferenceInstruction).reference as? FieldReference
-                if (tree == null && read.registerB == part && field?.definingClass == partType) {
+                // 458 names the tree by the part's superclass, which declares it (07vU.A01 for 0ERl on 386421780).
+                if (tree == null && read.registerB == part && field != null && isA(partType, field.definingClass)) {
                     tree = field
                     treeAt = read.registerA
                 }
@@ -315,10 +317,12 @@ private fun trackLiterals(literals: MutableMap<Int, Int>, instruction: Instructi
 /** Refuses a [check] whose part, tree field, tree read or fallback the extension's stub couldn't reach. */
 private fun BytecodePatchContext.requireReachable(check: LiveCheck) {
     val part = classDefByOrNull(check.part) ?: refuse("${check.part} isn't a class of the app")
-    val tree = part.fields.firstOrNull { it.name == check.tree.name && it.type == check.tree.type }
+    // The class that declares the tree: the part up to 457, the part's superclass on 458.
+    val owner = classDefByOrNull(check.tree.definingClass) ?: refuse("${check.tree.definingClass} isn't a class of the app")
+    val tree = owner.fields.firstOrNull { it.name == check.tree.name && it.type == check.tree.type }
         ?: refuse("${check.tree} isn't in the app")
-    if (!AccessFlags.PUBLIC.isSet(part.accessFlags) || !AccessFlags.PUBLIC.isSet(tree.accessFlags) ||
-        AccessFlags.STATIC.isSet(tree.accessFlags)
+    if (!AccessFlags.PUBLIC.isSet(part.accessFlags) || !AccessFlags.PUBLIC.isSet(owner.accessFlags) ||
+        !AccessFlags.PUBLIC.isSet(tree.accessFlags) || AccessFlags.STATIC.isSet(tree.accessFlags)
     ) refuse("${check.tree} isn't a public field the extension can read")
     val readParameters = check.read.parameterTypes.map(Any::toString)
     if (check.throughHelper) {
