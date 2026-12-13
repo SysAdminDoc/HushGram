@@ -232,6 +232,7 @@ public class StoryNameRoomTest {
         int titleId = View.generateViewId();
         int rowId = View.generateViewId();
         StoryNameRoom.resetForTests();
+        StoryMentions.resetForTests();
         StoryNameRoom.putIdForTests(activity, textId);
         StoryMentions.headerIdForTests = textId;
         StoryMentions.titleIdForTests = titleId;
@@ -298,6 +299,34 @@ public class StoryNameRoomTest {
     }
 
     /**
+     * A name this font draws too wide for its line beside "@1 mention" but narrow enough beside "@1",
+     * as the S22 drew theeconomist (#1052). A test JVM draws with the fonts of whichever SDK its first
+     * native graphics class started, so a name taken from the report fits beside "@1 mention" in one
+     * run and not in another (the 0.0.25 pre-gate's whole runtime suite). This one is made to the width.
+     */
+    private String nameBetweenTheLabels() {
+        String letters = "theeconomistweeklyeditionnewsdeskteam";
+        s22Header(letters);
+        assertEquals("a name this long needs the short label", "@1", pill());
+        int room = title.getWidth();
+        StoryMentions.Pill label = pillView();
+        float givesBack = Layout.getDesiredWidth(label.topBarLabel, label.getPaint())
+                - Layout.getDesiredWidth(label.shortLabel(), label.getPaint());
+        assertTrue("\"@1\" gives room back: " + givesBack, givesBack > dp(12));
+
+        float target = room - givesBack / 2;
+        StringBuilder name = new StringBuilder();
+        for (int i = 0; i < letters.length(); i++) {
+            if (Layout.getDesiredWidth(name.toString() + letters.charAt(i), title.getPaint()) > target) break;
+            name.append(letters.charAt(i));
+        }
+        float width = Layout.getDesiredWidth(name, title.getPaint());
+        assertTrue("\"" + name + "\" is cut beside \"@1 mention\": " + width + " of " + (room - givesBack),
+                width > room - givesBack + dp(2));
+        return name.toString();
+    }
+
+    /**
      * p13b (#1052): on the S22, with "@1 mention" beside Mark as seen, Download and 1x, theeconomist
      * showed as "theecon..." and google as a dot or three, with the buttons already narrow. Now the
      * pill says "@1" once narrow buttons aren't enough, and the name shows whole.
@@ -306,7 +335,7 @@ public class StoryNameRoomTest {
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = S22)
     public void onTheS22TheLongPillGivesWaySoTheNameShowsWhole() {
-        s22Header("theeconomist");
+        s22Header(nameBetweenTheLabels());
 
         assertWhole("the name shows whole");
         assertEquals("the pill says less", "@1", pill());
@@ -327,11 +356,12 @@ public class StoryNameRoomTest {
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = S22)
     public void aNameWithRoomKeepsTheLongPill() {
+        String longer = nameBetweenTheLabels();
         s22Header("ana");
         assertEquals("@1 mention", pill());
         assertWhole("ana fits beside it");
 
-        title.setText("theeconomist");
+        title.setText(longer);
         settle();
         settle();
         assertEquals("@1", pill());
