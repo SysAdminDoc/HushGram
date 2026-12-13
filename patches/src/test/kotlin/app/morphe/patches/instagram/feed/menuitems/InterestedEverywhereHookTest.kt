@@ -22,6 +22,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -48,6 +49,7 @@ class InterestedEverywhereHookTest {
     private val factory = "Lfixture/Factory;"
     private val defaults = "Lfixture/Defaults;"
     private val postMenu = "Lfixture/PostMenu;"
+    private val sheet = "Lfixture/Sheet;"
     private val final = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
     private val static = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
     private val makerTakes = listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;", "Z", "Z")
@@ -78,6 +80,27 @@ class InterestedEverywhereHookTest {
         context.offerInterested(plan)
         assertReelAsks("fixture", context.code(reel), reelStock, reel)
         assertPostAsks("fixture", context.code(plan.post), postStock, plan)
+    }
+
+    /**
+     * 458 leaves building the sheet to a static helper that loads its name and takes more than the view
+     * and the post (03z9.A05, called from 02Rb.FGe on 386421780). The opener is the method handed a view
+     * and a post first that calls the helper; a caller handed neither (0Skb.invokeSuspend) isn't one, and
+     * two such openers refuse.
+     */
+    @Test
+    fun anOpenerThatLeavesTheSheetToAHelperAsksToo() {
+        val context = context(sheetInAHelper = true)
+        val plan = context.findInterested()
+        assertEquals("the call of the maker", Triple(postMenu, "FLn", 6), Triple(plan.post.type, plan.post.name, plan.post.at))
+        assertEquals("the maker's first boolean, past three strings", 4, plan.post.register)
+        assertEquals("$factory->A01", plan.maker)
+        val postStock = context.code(plan.post)
+        context.offerInterested(plan)
+        assertPostAsks("fixture", context.code(plan.post), postStock, plan)
+
+        refuses("method opening $POST_SHEET for a view and a post, found 2", context(sheetInAHelper = true, helperOpeners = 2))
+        refuses("method opening $POST_SHEET for a view and a post, found 0", context(sheetInAHelper = true, helperOpeners = 0))
     }
 
     /** Two reel menus testing the follow state, as 457's three-dot list and press sheet do, each ask. */
@@ -167,13 +190,25 @@ class InterestedEverywhereHookTest {
         } catch (failure: PatchException) {
             throw AssertionError("$name: ${failure.message}", failure)
         }
-        val classes = (readers + loading + FixtureDex.classesCreating(bundle, setOf(flagType))).distinctBy { it.type }
+        // 458's opener leaves the sheet to a helper, so the methods handed a view and a post first that call
+        // into a class loading the sheet's name come too, with the post model that tells them apart.
+        val media = FixtureDex.models(bundle).media
+        val forPost = listOf("Landroid/view/View;", media)
+        val sheetOwners = FixtureDex.classesLoading(bundle, POST_SHEET).map { it.type }.toSet()
+        val callers = FixtureDex.methodsWhere(bundle, { dex -> dex.methodSection.any { it.definingClass in sheetOwners } }) { method ->
+            method.parameterTypes.map(Any::toString).take(2) == forPost && method.implementation?.instructions?.any { call ->
+                ((call as? ReferenceInstruction)?.reference as? MethodReference)?.let { it.definingClass in sheetOwners } == true
+            } == true
+        }
+        val classes = (readers + loading + FixtureDex.classesCreating(bundle, setOf(flagType)) +
+            FixtureDex.classes(bundle, callers.map { it.definingClass }.toSet() + media).values).distinctBy { it.type }
         val context = PatchContexts.of(classes)
         val plan = try {
             context.findInterested()
         } catch (failure: PatchException) {
             throw AssertionError("$name: ${failure.message}", failure)
         }
+        assertEquals("$name: the opener is handed a view and a post first", forPost, plan.post.parameters.take(2))
         assertTrue("$name: a reel menu", plan.reels.isNotEmpty())
         val reelStock = plan.reels.map { context.code(it) }
         val postStock = context.code(plan.post)
@@ -249,6 +284,8 @@ class InterestedEverywhereHookTest {
      * (0Clj.A01) test the flags' A03 right before "interested". The factory (0U9Q.A01) makes the flags
      * from three strings and the booleans, A03 from the first; a second maker (06rD.A00) writes a
      * constant. The opener (01Cy.FLn) loads the sheet's name and calls the factory with a range.
+     * With [sheetInAHelper] it's shaped like 458 instead: a static helper loads the name, [helperOpeners]
+     * methods handed a view and a post first call it, and so does one handed neither.
      */
     private fun context(
         reels: Int = 1,
@@ -261,6 +298,8 @@ class InterestedEverywhereHookTest {
         makerCalls: Int = 1,
         rangeCall: Boolean = true,
         jumpOntoTheCall: Boolean = false,
+        sheetInAHelper: Boolean = false,
+        helperOpeners: Int = 1,
     ): BytecodePatchContext {
         val classes = mutableListOf<ClassDef>()
         repeat(reels) { index ->
@@ -316,8 +355,11 @@ class InterestedEverywhereHookTest {
             "new-instance v0, $flags\nconst/4 v1, 0x0\niput-boolean v1, v0, $flags->A03:Z\nreturn-object v0")))
         val call = if (rangeCall) "invoke-static/range {v1 .. v5}, $factory->A01(${makerTakes.joinToString("")})$flags"
         else "invoke-static {v1, v2, v3, v4, v5}, $factory->A01(${makerTakes.joinToString("")})$flags"
+        val view = "Landroid/view/View;"
+        val post = "Lcom/instagram/feed/media/Media;"
+        val openSheet = "$sheet->A05($view" + "Ljava/lang/Object;$post)V"
         val openerBody = buildString {
-            appendLine(if (openerLoadsTheSheet) "const-string v0, \"$POST_SHEET\"" else "const-string v0, \"MediaOverflowBottomSheet\"")
+            appendLine(if (openerLoadsTheSheet && !sheetInAHelper) "const-string v0, \"$POST_SHEET\"" else "const-string v0, \"MediaOverflowBottomSheet\"")
             appendLine("const-string v1, \"a\"")
             appendLine("const-string v2, \"b\"")
             appendLine("const-string v3, \"c\"")
@@ -329,10 +371,21 @@ class InterestedEverywhereHookTest {
                 appendLine(call)
                 appendLine("move-result-object v1")
             }
+            if (sheetInAHelper && helperOpeners > 0) appendLine("invoke-static {p1, p3, p2}, $openSheet")
             appendLine("return-void")
         }
-        classes += classDef(postMenu, listOf(method(postMenu, "FLn",
-            listOf("Landroid/view/View;", "Lcom/instagram/feed/media/Media;", "Ljava/lang/Object;", "I"), "V", 6, final, openerBody)))
+        val openerTakes = listOf(view, post, "Ljava/lang/Object;", "I")
+        classes += classDef(postMenu, listOf(method(postMenu, "FLn", openerTakes, "V", 6, final, openerBody)))
+        if (sheetInAHelper) {
+            classes += classDef(sheet, listOf(method(sheet, "A05", listOf(view, "Ljava/lang/Object;", post), "V", 1, static,
+                "const-string v0, \"$POST_SHEET\"\nreturn-void")))
+            classes += classDef("Lfixture/Later;", listOf(method("Lfixture/Later;", "invokeSuspend", listOf("Ljava/lang/Object;"), "V", 1, final,
+                "const/4 v0, 0x0\ninvoke-static {v0, p1, v0}, $openSheet\nreturn-void")))
+            if (helperOpeners > 1) {
+                classes += classDef("Lfixture/OtherMenu;", listOf(method("Lfixture/OtherMenu;", "FLn", openerTakes, "V", 1, final,
+                    "invoke-static {p1, p3, p2}, $openSheet\nreturn-void")))
+            }
+        }
         return PatchContexts.of(classes)
     }
 
