@@ -486,7 +486,6 @@ public class BadDexFixture {
             "no-call Landroid/content/pm/PackageManager;->setComponentEnabledSetting(Landroid/content/ComponentName;II)V outside Lapp/hushgram/extension/",
             "no-call Landroid/content/pm/PackageManager;->setComponentEnabledSettings(Ljava/util/List;)V outside Lapp/hushgram/extension/",
             "no-call Lapp/hushgram/extension/instagram/reels/ReelClearMode;->entered(Ljava/lang/Object;Ljava/lang/Object;)V outside Lapp/hushgram/extension/",
-            "no-call Lapp/hushgram/extension/instagram/reels/ReelClearMode;->scrubber(II)Z outside Lapp/hushgram/extension/",
             "no-call Lapp/hushgram/extension/instagram/explore/SearchSuggestions;->hideSection()Z outside Lapp/hushgram/extension/",
             "no-call Lcom/facebook/mobileconfig/troubleshooting/MobileConfigOverridesWriterHolder;->importOverridesFromUser(Ljava/lang/String;)Ljava/lang/String; outside Lcom/facebook/mobileconfig/",
             "no-call Lcom/facebook/mobileconfig/MobileConfigOverridesTableHolder;->reload()V outside Lcom/facebook/mobileconfig/",
@@ -642,8 +641,8 @@ public class BadDexFixture {
             new OverrideCall(OVERRIDE_TABLE, "updateOverrideForDouble", "V", "update-double", "J", "D"));
 
     /**
-     * A static extension method only the extension may call (clear mode's entered() and scrubber(),
-     * search's hideSection()): its owner, name, answer and what it takes. The good build calls each
+     * A static extension method only the extension may call (clear mode's entered(), search's
+     * hideSection()): its owner, name, answer and what it takes. The good build calls each
      * from inside the extension, the way the extension's own wrapper does, and its bad build
      * "bad-extension-only-[caseName]-called" adds one host method calling it.
      */
@@ -663,7 +662,6 @@ public class BadDexFixture {
 
     private static final List<ExtensionOnlyCall> EXTENSION_ONLY_CALLS = Arrays.asList(
             new ExtensionOnlyCall(REEL_CLEAR_MODE, "entered", "V", "clear-mode-entered", OBJECT, OBJECT),
-            new ExtensionOnlyCall(REEL_CLEAR_MODE, "scrubber", "Z", "clear-mode-scrubber", "I", "I"),
             new ExtensionOnlyCall(SEARCH_SUGGESTIONS, "hideSection", "Z", "search-hide-section"));
 
     private static final ImmutableTypeReference STRING_TYPE = new ImmutableTypeReference("Ljava/lang/String;");

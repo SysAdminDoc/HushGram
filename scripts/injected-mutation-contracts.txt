@@ -785,11 +785,14 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelClearMode;->chrome(Ljava/l
 # The setup is the one reading these three of the viewer's Kotlin function fields (0Bf1.A09 on
 # 386314341; 456's 08PD.A07 read A43, A4C, A4Z and A0K).
 once-call Lapp/hushgram/extension/instagram/reels/ReelClearMode;->ready(Ljava/lang/Object;)V in instance (LX/*;)V holding LX/*;->A46:Lkotlin/jvm/functions/Function1; LX/*;->A4F:Lkotlin/jvm/functions/Function1; LX/*;->A4d:Lkotlin/jvm/functions/Function3;
-# So no host method calls entered(): only the extension's wrapper does. 456 draws the seek bar row
-# inside the reel's render, with no method of its own to ask scrubber() in (#277), so a long reel in
-# clear mode keeps its seek bar there, the patch says so, and no host method calls scrubber() either.
+# So no host method calls entered(): only the extension's wrapper does.
 no-call Lapp/hushgram/extension/instagram/reels/ReelClearMode;->entered(Ljava/lang/Object;Ljava/lang/Object;)V outside Lapp/hushgram/extension/
-no-call Lapp/hushgram/extension/instagram/reels/ReelClearMode;->scrubber(II)Z outside Lapp/hushgram/extension/
+# 456 draws the seek bar row inside the reel's render, with no render of the row's own to ask
+# scrubber() in (#277). 458's reel render builds the row through the row's own static builder, the
+# one static method loading the row's transition key (0Jv9.A00 on 386421780), which asks scrubber()
+# once, right before it adds the scrubber to the row; left out, a long reel in clear mode keeps its
+# seek bar. No other method of Instagram's calls it.
+once-call Lapp/hushgram/extension/instagram/reels/ReelClearMode;->scrubber(II)Z in static (*)LX/*; pooled holding trans_key_scrubber
 # The stubs: enter runs the handler's action with the reason, reelId calls the reel's getId, and
 # setChrome calls the reel holder's alpha setter, so each has to leave the extension before it
 # returns. turnOnAction and setTurnOnAction read and write the action field and call nothing, so no

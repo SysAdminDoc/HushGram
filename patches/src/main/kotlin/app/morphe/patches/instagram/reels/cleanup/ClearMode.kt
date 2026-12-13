@@ -122,6 +122,9 @@ internal const val REEL_SCROLL_STATE_TRACE = "ClipsViewerViewPagerListener.onScr
 /** What the handler's turn-on action is on 456, where its callers run it themselves. */
 internal const val FUNCTION1 = "Lkotlin/jvm/functions/Function1;"
 
+/** The transition key the seek bar row is built under, which its builder loads on a build with no render for the row (458). */
+internal const val SCRUBBER_ROW_TRANSITION = "trans_key_scrubber"
+
 private const val OBJECT = "Ljava/lang/Object;"
 private const val STRING = "Ljava/lang/String;"
 
@@ -149,7 +152,10 @@ private const val STRING = "Ljava/lang/String;"
  * 456 has no turn-on method: each caller reads the handler's action and runs it itself. There the
  * enter stub runs the action the same way, the action's two stubs let the extension wrap it once the
  * setup has set it, and the wrapper tells the extension after each turn-on, where the turn-on's hook
- * would have. 456 also draws the seek bar row inside the reel's render, so the scrubber's hook stays out.
+ * would have. 456 also draws the seek bar row inside the reel's render, with no test of the row's
+ * own to hook. 458's reel render builds the row through a function of the row's, which adds the
+ * scrubber to the row once it's called, so there the extension is asked in front of that add with
+ * the reel state's clear mode flag, and a no leaves the scrubber out of the row.
  *
  * Everything is found by Instagram's own markers, or on 456 by the strings it keeps, and checked
  * before anything changes, so a build that differs stops the patch saying what it couldn't find,
@@ -212,7 +218,7 @@ internal class ClearModeHooks(
     val item: String,
     /**
      * The seek bar row's hook, or null on a build that draws the row inside the reel's own render
-     * (456), which leaves the scrubber showing in clear mode.
+     * (456), which leaves the scrubber showing in clear mode unless [scrubberAdd] finds the row's builder.
      */
     val row: ClearModeRow?,
     /** The reel holder's chrome alpha setter, the index after it read the alpha it holds, and the register that alpha is in. */
@@ -232,11 +238,16 @@ internal class ClearModeHooks(
      * How many instructions the turn-on, the turn-off, the viewer's turn-on, the row, the chrome
      * setter, the scroll state change, the viewer's setup and the exit button's render had when
      * their places were found, leaving out the turn-on, the turn-off and the row where there are
-     * none, then each method of [inlined]'s runs.
+     * none, then each method of [inlined]'s runs, then [scrubberAdd]'s builder.
      */
     val lengths: List<Int>,
     /** The handler's turn-off where its callers run its action themselves, or null where it has its own. */
     val inlined: InlinedTurnOff? = null,
+    /**
+     * The seek bar row's builder and its add of the scrubber, where the build draws the row from a
+     * function the reel's render calls (458) and so has no [row], or null. Its length comes last in [lengths].
+     */
+    val scrubberAdd: ClearModeScrubberAdd? = null,
 )
 
 /**
@@ -276,6 +287,22 @@ internal class ClearModeRow(
     val rowState: String,
     val reelState: String,
     val flag: String,
+)
+
+/**
+ * The seek bar row's builder, the index of its add of the scrubber to the row's list, the register
+ * its row state came in, and the two locals the hook borrows there, one for the clear mode flag and
+ * the answer, one to walk to the flag in. Then the row state's field holding the reel's state, and
+ * the reel state's clear mode flag.
+ */
+internal class ClearModeScrubberAdd(
+    val method: Method,
+    val add: Int,
+    val rowState: Int,
+    val flag: Int,
+    val scratch: Int,
+    val reelState: String,
+    val flagField: String,
 )
 
 /**
@@ -424,7 +451,8 @@ private fun BytecodePatchContext.findClearModeByMarkers(holders: Set<String>): C
  * pager once. The reel holder is the class the viewer's turn-on tells the page's tag by, the pager
  * listener's two methods load their own traces, and the exit button is the class holding the reel,
  * its state and the handler whose render reads the state's clear mode flag. The seek bar row has no
- * method of its own here, so the scrubber stays out of it. 457's armeabi-v7a also inlines the
+ * render of its own here, so the scrubber's hook goes in the row's builder where [findScrubberAdd]
+ * finds one (458), and stays out with a warning where it doesn't. 457's armeabi-v7a also inlines the
  * turn-off into its callers, which read the turn-off action off the handler and run it with one of
  * the reason's constants and the reel, so each of those runs gets the turn-off's hook.
  */
@@ -472,10 +500,10 @@ private fun BytecodePatchContext.findClearModeByAnchors(): ClearModeHooks {
     val button = anchoredButton(anchors)
     val exit = exitButton(button, item, "reading the reel state's clear mode flag")
 
-    patchLog.warning("$KEEP: this build draws the seek bar row inside the reel's render, so the scrubber shows in clear mode on long reels")
+    val scrubberAdd = scrubberAddWhereItFits(item)
 
     val runs = inlined?.runs.orEmpty().map { it.method }
-    val every = (listOfNotNull(dismiss, enabled, paged, button, chrome, scrolled, setup) + runs).map { it.describe() }
+    val every = (listOfNotNull(dismiss, enabled, paged, button, chrome, scrolled, setup, scrubberAdd?.method) + runs).map { it.describe() }
     if (every.toSet().size != every.size) stop("two hooks would go in one method: $every")
 
     return ClearModeHooks(
@@ -485,8 +513,120 @@ private fun BytecodePatchContext.findClearModeByAnchors(): ClearModeHooks {
         chrome, hold, alpha,
         scrolled, settle, pager, scrollState,
         setup, ready, readyHandler,
-        (listOfNotNull(dismiss, enabled, chrome, scrolled, setup, button) + runs).map { it.body().size },
+        (listOfNotNull(dismiss, enabled, chrome, scrolled, setup, button) + runs + listOfNotNull(scrubberAdd?.method)).map { it.body().size },
         inlined,
+        scrubberAdd,
+    )
+}
+
+/**
+ * [findScrubberAdd], or null with a warning where the build has no builder for the seek bar row or
+ * its builder differs. Keep clear mode on still goes in, and a long reel in clear mode keeps its
+ * seek bar.
+ */
+private fun BytecodePatchContext.scrubberAddWhereItFits(item: String): ClearModeScrubberAdd? {
+    val found = try {
+        findScrubberAdd(item)
+    } catch (unfit: PatchException) {
+        patchLog.warning("${unfit.message}, so the scrubber shows in clear mode on long reels")
+        return null
+    }
+    if (found == null) {
+        patchLog.warning("$KEEP: this build draws the seek bar row inside the reel's render, so the scrubber shows in clear mode on long reels")
+    }
+    return found
+}
+
+/**
+ * The seek bar row's builder on a build that draws the row from a function of the row's own, which
+ * the reel's render calls (458's 0Jv9.A00): the one static method loading the row's transition key
+ * that takes the reel [item] and the row's state, the one class among its parameters holding a reel
+ * state, and answers a component. It makes one component from the row's state, the scrubber, and
+ * adds it to the row's list in a straight line after making it. The hook goes in front of that add,
+ * where a no jumps past it and leaves the row empty, as the rows Instagram keeps the scrubber's
+ * place with under the same key are. Null where no method has that shape.
+ */
+internal fun BytecodePatchContext.findScrubberAdd(item: String): ClearModeScrubberAdd? {
+    val flagged = reelStateNames()
+    fun rowStates(method: Method) = method.parameterTypes.map(Any::toString).withIndex().filter { (_, type) ->
+        classDefByOrNull(type)?.instanceFields?.any { it.type in flagged } == true
+    }
+    val builders = classesLoadingString(SCRUBBER_ROW_TRANSITION).flatMap { it.methods }.filter { method ->
+        method.isStatic() && method.implementation != null && method.returnType.startsWith("L") &&
+            item in method.parameterTypes.map(Any::toString) && rowStates(method).isNotEmpty() &&
+            loadsString(method, SCRUBBER_ROW_TRANSITION)
+    }
+    if (builders.isEmpty()) return null
+    val builder = builders.singleOrNull()
+        ?: stop("${builders.size} static methods build a row under \"$SCRUBBER_ROW_TRANSITION\" from the reel and a row state, expected one")
+    val states = rowStates(builder)
+    val (parameter, rowState) = states.singleOrNull()
+        ?: stop("${builder.describe()} takes ${states.size} classes holding a reel state, expected the row's state alone")
+    val reelStates = classDefBy(rowState).instanceFields.filter { it.type in flagged }
+    val reelState = reelStates.singleOrNull() ?: stop("the row state $rowState holds ${reelStates.size} reel states, expected one")
+    val flag = clearModeFlag(flagged.getValue(reelState.type))
+    listOf(reelState, flag).forEach { field ->
+        if (!readableFrom(field, builder.definingClass)) stop("the seek bar row's builder ${builder.definingClass} can't read ${field.describe()}")
+    }
+
+    // The scrubber: the one component the builder makes from the row's state.
+    val code = builder.body()
+    val made = code.indices.filter { at ->
+        val built = (code[at] as? ReferenceInstruction)?.reference as? TypeReference
+        code[at].opcode == Opcode.NEW_INSTANCE && built != null &&
+            classDefByOrNull(built.type)?.methods?.any { constructor ->
+                constructor.name == "<init>" && rowState in constructor.parameterTypes.map(Any::toString)
+            } == true
+    }
+    val scrubber = made.singleOrNull() ?: stop("${builder.describe()} makes ${made.size} components from the row's state, expected the scrubber alone")
+    val component = (code[scrubber] as OneRegisterInstruction).registerA
+
+    // Its add to the row's list: the first call after it handing that register to a list.
+    val add = (scrubber + 1 until code.size).firstOrNull { at ->
+        val call = code[at].methodReference()
+        val registers = (code[at] as? FiveRegisterInstruction)?.takeIf { it.registerCount == 2 }
+        (code[at].opcode == Opcode.INVOKE_VIRTUAL || code[at].opcode == Opcode.INVOKE_INTERFACE) && registers?.registerD == component &&
+            call?.name == "add" && call.returnType == "Z" && call.parameterTypes.map(Any::toString) == listOf(OBJECT)
+    } ?: stop("${builder.describe()} adds the scrubber to no list")
+    val targets = builder.jumpTargets()
+    val straight = (scrubber + 1..add).none { it in targets } &&
+        (scrubber until add).none { code[it] is OffsetInstruction || code[it].opcode in RETURNS || code[it].opcode in THROWS } &&
+        (scrubber + 1 until add).none { code[it].writes(component) }
+    if (!straight) stop("${builder.describe()} doesn't add the scrubber in a straight line after making it")
+    if (add + 1 >= code.size) stop("${builder.describe()} ends at its add of the scrubber")
+    if (code[add + 1].opcode == Opcode.MOVE_RESULT) stop("${builder.describe()} reads what its add of the scrubber answers")
+    builder.requireParameterIntact(KEEP, parameter, listOf(add))
+    val (flagLocal, scratch) = builder.freeLocalsAt(KEEP, add, 2, targets = listOf(add + 1))
+    return ClearModeScrubberAdd(
+        builder, add, builder.parameterRegisterNumber(parameter), flagLocal, scratch, reelState.describe(), flag.describe(),
+    )
+}
+
+/**
+ * Puts the seek bar's hook in front of the add [add] names, in the row's builder. The builder has
+ * decided to draw by the time it adds the scrubber, so the hook is asked with a yes and the reel's
+ * clear mode flag, and a no jumps past the add. The flag starts as off and is read through a second
+ * local, so a row or reel state that isn't there leaves it off.
+ */
+internal fun MutableMethod.askBeforeScrubberAdd(add: ClearModeScrubberAdd) {
+    val flag = add.flag
+    val walk = add.scratch
+    addInstructionsWithLabels(
+        add.add,
+        """
+            const/4 v$flag, 0x0
+            move-object/from16 v$walk, v${add.rowState}
+            if-eqz v$walk, :ask
+            iget-object v$walk, v$walk, ${add.reelState}
+            if-eqz v$walk, :ask
+            iget-boolean v$flag, v$walk, ${add.flagField}
+            :ask
+            const/4 v$walk, 0x1
+            invoke-static { v$walk, v$flag }, $CLEAR_MODE_SCRUBBER
+            move-result v$flag
+            if-eqz v$flag, :hidden
+        """,
+        ExternalLabel("hidden", getInstruction(add.add + 1)),
     )
 }
 
@@ -1078,7 +1218,9 @@ private val THROWS = setOf(Opcode.THROW)
  * scroll state change's, the setup's and the buzz check go in by the index the find phase read,
  * which holds only while each method is as long as it was, so one that changed in between stops
  * the patch before any hook is in. A build without the handler's turn-on or the row's own render
- * (456) gets neither of those hooks. A build whose callers run the turn-off action themselves (457's
+ * (456) gets neither of those hooks. A build with a builder for the row (458) gets the scrubber's
+ * hook in front of the builder's add of the scrubber, in two locals nothing reads from there on,
+ * and its no jumps to the instruction after the add. A build whose callers run the turn-off action themselves (457's
  * armeabi-v7a) gets the turn-off's hook right after each run, with a plain insert as well, so a
  * missing action's branch lands past it, and a copy of the handler right before the action's read
  * where that read writes over it.
@@ -1094,7 +1236,8 @@ internal fun BytecodePatchContext.applyClearMode(found: ClearModeHooks) {
     val setup = changing(found.setup)
     val button = changing(found.button)
     val runs = found.inlined?.runs.orEmpty().map { it to changing(it.method) }
-    val changed = listOfNotNull(enable, dismiss, enabled, row, chrome, scrolled, setup, button) + runs.map { it.second }
+    val builder = found.scrubberAdd?.let { changing(it.method) }
+    val changed = listOfNotNull(enable, dismiss, enabled, row, chrome, scrolled, setup, button) + runs.map { it.second } + listOfNotNull(builder)
     if (changed.size != found.lengths.size) stop("found ${found.lengths.size} methods to change but has ${changed.size}")
     changed.forEachIndexed { at, method ->
         if (method.body().size != found.lengths[at]) stop("${method.describe()} changed after its hook's place was found")
@@ -1163,6 +1306,7 @@ internal fun BytecodePatchContext.applyClearMode(found: ClearModeHooks) {
             """,
         )
     }
+    found.scrubberAdd?.let { add -> builder?.askBeforeScrubberAdd(add) }
     // The holder, the alpha asked for and the one held go in, and what comes back is what Instagram
     // compares and stores.
     chrome.addInstructions(

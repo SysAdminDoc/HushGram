@@ -27,6 +27,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -546,7 +547,7 @@ class ClearModeHookTest {
             // 456 drops all nine markers, and on every build the handler's turn-on is inlined into its
             // callers (386214574's LX/09HX;->A03, LX/0PHO;->A0E and LX/09Ip;->A0A read the handler's
             // action and run it themselves), so everything is found by the strings it keeps.
-            assertTrue("$label: only 456 drops clear mode's markers", label.contains("-457.0.0.55.73-"))
+            assertTrue("$label: only 456 and later drop clear mode's markers", label.contains("-458.0.0.58.163-"))
             anchoredBuild(bundle, label, declared)
             return
         }
@@ -730,7 +731,19 @@ class ClearModeHookTest {
             .filter { call -> call.returnType == "V" && call.parameterTypes.map(Any::toString).lastOrNull() == "Z" }
             .flatMap { call -> listOf(call.definingClass) + call.parameterTypes.map(Any::toString) }
             .filterTo(HashSet()) { it.startsWith("LX/") }
-        val sliced = (loading + near + touching + FixtureDex.classes(bundle, types + pinchReaders + pinchWrites).values).distinctBy { it.type }
+        // The seek bar row's builder (458): the static methods loading the row's transition key, what
+        // they take, the row's state among it, and what they make, the scrubber among it.
+        val rowBuilders = FixtureDex.classesLoading(bundle, SCRUBBER_ROW_TRANSITION)
+        val rowBuildersByType = rowBuilders.associateBy { it.type }
+        val rowBuilderMethods = rowBuilders.flatMap { it.methods }.filter {
+            AccessFlags.STATIC.isSet(it.accessFlags) && FixtureDex.loads(it, SCRUBBER_ROW_TRANSITION, rowBuildersByType)
+        }
+        assertTrue("$name: no static method loads the seek bar row's key", rowBuilderMethods.isNotEmpty())
+        val rowTypes = rowBuilderMethods.flatMap { method ->
+            method.parameterTypes.map(Any::toString) + method.code().filter { it.opcode == Opcode.NEW_INSTANCE }.mapNotNull { it.type() }
+        }.filterTo(HashSet()) { it.startsWith("LX/") }
+        val sliced = (loading + near + touching + rowBuilders + FixtureDex.classes(bundle, types + pinchReaders + pinchWrites + rowTypes).values)
+            .distinctBy { it.type }
         val classes = FixtureDex.withStringPools(bundle, sliced).distinctBy { it.type } +
             ExtensionDex.classDef(CLEAR_MODE) + ExtensionDex.classDef(MUTE_ICON_TYPE) + ExtensionDex.classDef(REEL_PINCH_CLEAR_MODE)
         val context = PatchContexts.of(classes.distinctBy { it.type })
@@ -740,6 +753,14 @@ class ClearModeHookTest {
         val pinch = context.findPinchClearMode(found)
         assertNull("$name: there's a turn-on to hook", found.enable)
         assertNull("$name: there's a seek bar row to hook", found.row)
+        // 458 builds the row through the row's own static builder, and the hook goes in there.
+        val scrubberAdd = found.scrubberAdd ?: throw AssertionError("$name: the seek bar row's builder wasn't found")
+        val rowBuilder = scrubberAdd.method
+        assertTrue(
+            "$name: the row's builder isn't a static method loading the row's key",
+            rowBuilderMethods.any { it.definingClass == rowBuilder.definingClass && it.name == rowBuilder.name },
+        )
+        val stockRowBuilder = rowBuilder.code()
         assertEquals("$name: the reason is the one naming the swipe away", reasonType, found.reason)
         val handlerType = found.handler
         val itemType = found.item
@@ -768,12 +789,16 @@ class ClearModeHookTest {
             handlerType, itemType, actionName,
         )
 
-        // Neither the turn-on's hook nor the seek bar row's goes anywhere.
-        for (hook in listOf(CLEAR_MODE_ENTERED, CLEAR_MODE_SCRUBBER)) {
-            val calling = classes.map { it.type }.distinct().flatMap { type -> context.classDefBy(type).methods.toList() }
-                .filter { method -> method.code().any { it.referenceText() == hook } }
-            assertTrue("$name: $hook went into ${calling.map { it.name }}", calling.isEmpty())
-        }
+        // The turn-on's hook goes nowhere, and the seek bar's goes into the row's builder alone.
+        val patched = classes.map { it.type }.distinct().flatMap { type -> context.classDefBy(type).methods.toList() }
+        val entering = patched.filter { method -> method.code().any { it.referenceText() == CLEAR_MODE_ENTERED } }
+        assertTrue("$name: $CLEAR_MODE_ENTERED went into ${entering.map { it.name }}", entering.isEmpty())
+        val asking = patched.filter { method -> method.code().any { it.referenceText() == CLEAR_MODE_SCRUBBER } }
+        assertEquals(
+            "$name: the methods asking about the seek bar",
+            listOf("${rowBuilder.definingClass}->${rowBuilder.name}"), asking.map { "${it.definingClass}->${it.name}" },
+        )
+        scrubberAddHook(name, scrubberAdd, stockRowBuilder, context.now(rowBuilder), stateType)
 
         // The stubs run the action the handler's callers run, and read and write it for the extension.
         val enter = context.method(CLEAR_MODE, CLEAR_MODE_ENTER_STUB)
@@ -1233,6 +1258,62 @@ class ClearModeHookTest {
         assertEquals("$name: then tells the extension", CLEAR_MODE_LEFT, leave[4].referenceText())
         assertEquals("$name: with the handler, the reel and the reason", listOf(1, 2, 3), leave[4].registers())
         assertEquals("$name: no action skips both", 5, leave.target(2))
+    }
+
+    /**
+     * 458's seek bar row builder, right in front of its add of the scrubber: the flag starts off, the
+     * row state the builder took is walked to the reel state's clear mode flag in a second local, a
+     * missing row or reel state going straight to the ask, the hook is asked with a yes and that flag,
+     * and a no jumps to the instruction after the add. The rest of the builder is as it was.
+     */
+    private fun scrubberAddHook(name: String, add: ClearModeScrubberAdd, stock: List<Instruction>, now: List<Instruction>, stateType: String) {
+        val where = "$name: ${add.method.definingClass}->${add.method.name}"
+        assertEquals("$where: asks once", 1, now.count { it.referenceText() == CLEAR_MODE_SCRUBBER })
+        val start = now.indexOfFirst { it.referenceText() == CLEAR_MODE_SCRUBBER } - 7
+        assertTrue("$where: the ask comes too early", start >= 0)
+        assertEquals(
+            "$where: the hook's code",
+            listOf(
+                Opcode.CONST_4, Opcode.MOVE_OBJECT_FROM16, Opcode.IF_EQZ, Opcode.IGET_OBJECT, Opcode.IF_EQZ, Opcode.IGET_BOOLEAN,
+                Opcode.CONST_4, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ,
+            ),
+            now.subList(start, start + 10).map { it.opcode },
+        )
+        val flag = add.flag
+        val walk = add.scratch
+        assertTrue("$where: the hook's locals fit its call", flag in 0..15 && walk in 0..15 && flag != walk)
+        assertEquals("$where: the flag starts off", flag, (now[start] as OneRegisterInstruction).registerA)
+        assertEquals("$where: the flag starts off", 0, (now[start] as NarrowLiteralInstruction).narrowLiteral)
+        val copy = now[start + 1] as TwoRegisterInstruction
+        assertEquals("$where: the row state is copied to the walk", listOf(walk, add.rowState), listOf(copy.registerA, copy.registerB))
+        val words = add.method.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
+        val registerCount = add.method.implementation!!.registerCount
+        assertTrue("$where: the row state is one of the builder's parameters", add.rowState in registerCount - words until registerCount)
+        val held = now[start + 3] as TwoRegisterInstruction
+        assertEquals("$where: the reel state is read off the row state", add.reelState, now[start + 3].referenceText())
+        assertEquals("$where: the reel state is the one naming clear mode", stateType, add.reelState.substringAfter(":"))
+        assertEquals("$where: in the walk", listOf(walk, walk), listOf(held.registerA, held.registerB))
+        val read = now[start + 5] as TwoRegisterInstruction
+        assertEquals("$where: the flag is the reel state's", add.flagField, now[start + 5].referenceText())
+        assertEquals("$where: the flag's read", listOf(flag, walk), listOf(read.registerA, read.registerB))
+        for (check in listOf(start + 2, start + 4)) {
+            assertEquals("$where: a missing state checks its own walk", walk, (now[check] as OneRegisterInstruction).registerA)
+            assertEquals("$where: a missing state asks with the flag off", start + 6, now.target(check))
+        }
+        assertEquals("$where: the ask is told the row draws", walk, (now[start + 6] as OneRegisterInstruction).registerA)
+        assertEquals("$where: the ask is told the row draws", 1, (now[start + 6] as NarrowLiteralInstruction).narrowLiteral)
+        assertCall("$where: the ask", now[start + 7], CLEAR_MODE_SCRUBBER, listOf(walk, flag))
+        assertEquals("$where: the answer", flag, (now[start + 8] as OneRegisterInstruction).registerA)
+        assertEquals("$where: the answer decides", flag, (now[start + 9] as OneRegisterInstruction).registerA)
+        val added = start + 10
+        assertEquals("$where: the add of the scrubber follows", stock[add.add].referenceText(), now[added].referenceText())
+        assertEquals("$where: the add of the scrubber follows", stock[add.add].registers(), now[added].registers())
+        assertEquals("$where: a no skips the add alone", added + 1, now.target(start + 9))
+        fun kinds(code: List<Instruction>) = code.filter { it.opcode != Opcode.NOP }.map { instruction ->
+            if (instruction.opcode == Opcode.GOTO_16 || instruction.opcode == Opcode.GOTO_32) Opcode.GOTO else instruction.opcode
+        }
+        assertEquals("$where: the rest is as it was", kinds(stock), kinds(now.take(start) + now.drop(added)))
+        assertEquals("$where: the hook goes in front of the add", kinds(stock.take(add.add)), kinds(now.take(start)))
     }
 
     /** [method]'s code as the context has it now. */
