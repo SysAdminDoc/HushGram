@@ -347,6 +347,19 @@ class HideThreadsButtonHookTest {
         assertBannerHooked("the stand-in", context, site, before)
     }
 
+    /** 458 adds the chip in a private method of the row's builder, taking the session, the row's data and the list. */
+    @Test
+    fun aThreadsChipAddedByTheBuildersOwnMethodIsSkippedToo() {
+        val context = PatchContexts.of(bannerClasses(ownMethod = true) + ExtensionDex.classDef(THREADS_BUTTON))
+        val site = context.findThreadsBanner()
+        assertEquals("the session, the row's data and the list", listOf(USER_SESSION, "Ljava/lang/Object;", "Ljava/util/List;"), site.parameters)
+        val before = context.adder(site).code().map { it.describe() }
+
+        context.hideThreadsBanner(site)
+
+        assertBannerHooked("the builder's own method", context, site, before)
+    }
+
     /** A chip or an adder the patch can't place fails at patch time, saying what it found. */
     @Test
     fun aThreadsChipThePatchCantPlaceFails() {
@@ -411,11 +424,12 @@ class HideThreadsButtonHookTest {
     private val banners = "Lfixture/Banners;"
 
     /** A chip whose constructor loads its two events, and the static method that makes one and adds it to the list. */
-    private fun bannerClasses(adders: Int = 1, impression: Boolean = true, session: String = USER_SESSION): List<ClassDef> {
+    private fun bannerClasses(adders: Int = 1, impression: Boolean = true, session: String = USER_SESSION, ownMethod: Boolean = false): List<ClassDef> {
         val events = "const-string v0, \"$BANNER_TAP\"" + if (impression) "\nconst-string v0, \"$BANNER_IMPRESSION\"" else ""
         val init = method(chip, "<init>", emptyList(), "V", 1, body = "$events\ninvoke-direct { p0 }, Ljava/lang/Object;-><init>()V\nreturn-void")
+        val takes = listOfNotNull(session, "Ljava/lang/Object;".takeIf { !ownMethod }, "Ljava/lang/Object;", "Ljava/util/List;")
         val adds = (0 until adders).map { index ->
-            method(banners, "A0$index", listOf(session, "Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/util/List;"), "V", 1, static = true, body = """
+            method(banners, "A0$index", takes, "V", 1, static = !ownMethod, body = """
                 new-instance v0, $chip
                 invoke-direct { v0 }, $chip-><init>()V
                 invoke-interface { p3, v0 }, Ljava/util/List;->add(Ljava/lang/Object;)Z
@@ -853,9 +867,13 @@ class HideThreadsButtonHookTest {
         else -> emptyList()
     }
 
-    /** An instruction as text: its opcode, registers, literal and reference, enough to see a change. */
+    /**
+     * An instruction as text: its opcode, registers, literal and reference, enough to see a change.
+     * A goto reads as one whatever its width, since a hook can push a branch past a plain goto's
+     * reach and dexlib2 widens it (458's `LX/0Ctz;->A00`).
+     */
     private fun Instruction.describe(): String = buildString {
-        append(opcode.name)
+        append((if (opcode == Opcode.GOTO_16 || opcode == Opcode.GOTO_32) Opcode.GOTO else opcode).name)
         if (this@describe is OneRegisterInstruction) append(" v$registerA")
         if (this@describe is TwoRegisterInstruction) append(" v$registerB")
         append(arguments().joinToString(prefix = " {", postfix = "}") { "v$it" })

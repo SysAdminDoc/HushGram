@@ -3933,9 +3933,12 @@ once-call Lapp/hushgram/extension/instagram/profile/ThreadsButton;->buttons(Ljav
 # chip to the row of chips under a profile's bio (0EcW.A0G on 451, the one of its shape holding the
 # chip's "itas-android" link source and adding it to the list), and returns before the chip is made
 # when it says so. Left out or later, the chip stays; twice or elsewhere, it isn't the hook the patch
-# wrote. HideThreadsButtonHookTest checks on every 452 fixture that it lands first.
-start-call Lapp/hushgram/extension/instagram/profile/ThreadsButton;->hideBanner()Z in static (Lcom/instagram/common/session/UserSession;L*;L*;Ljava/util/List;)V holding itas-android Ljava/util/List;->add(Ljava/lang/Object;)Z
-once-call Lapp/hushgram/extension/instagram/profile/ThreadsButton;->hideBanner()Z in static (Lcom/instagram/common/session/UserSession;L*;L*;Ljava/util/List;)V holding itas-android Ljava/util/List;->add(Ljava/lang/Object;)Z
+# wrote. HideThreadsButtonHookTest checks on every 452 fixture that it lands first. 458 made the
+# method an instance method of the row's builder taking the other three (0CjA.A0C on 386421780). Its
+# sibling A0D adds another "itas-android" chip of the same shape, so the rule also holds the literal
+# the Threads chip's link is typed by (-0x3591d439; A0D's is -0x3b288a01).
+start-call Lapp/hushgram/extension/instagram/profile/ThreadsButton;->hideBanner()Z in instance (Lcom/instagram/common/session/UserSession;L*;Ljava/util/List;)V holding itas-android Ljava/util/List;->add(Ljava/lang/Object;)Z const:0xca6e2bc7
+once-call Lapp/hushgram/extension/instagram/profile/ThreadsButton;->hideBanner()Z in instance (Lcom/instagram/common/session/UserSession;L*;Ljava/util/List;)V holding itas-android Ljava/util/List;->add(Ljava/lang/Object;)Z const:0xca6e2bc7
 # The same patch hands ShareProfileButton.button each button of the row under a profile's bio, with
 # its model, right before the method building it hands it back: the text buttons' builder (0EoQ.A01
 # on 451, holding their "generic" pool tag and setting the button's icon padding) and Share
