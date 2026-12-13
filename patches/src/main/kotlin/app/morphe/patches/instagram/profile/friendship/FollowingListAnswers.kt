@@ -6,7 +6,9 @@ package app.morphe.patches.instagram.profile.friendship
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patches.instagram.misc.extension.HeldField
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
+import app.morphe.patches.instagram.misc.extension.heldField
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
@@ -21,6 +23,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import java.util.BitSet
@@ -75,8 +78,9 @@ private fun Site(classDef: ClassDef, method: Method) =
 
 /**
  * Finds the two places, before anything changes:
- * - the one method loading [NON_RECIP_FOLLOWERS] that asks a [USER] for its [RELATIONSHIP] and,
- *   when there's none, goes straight to adding the row to a collection: the rows to ask about. The
+ * - the one method loading [NON_RECIP_FOLLOWERS] that asks a [USER] for its [RELATIONSHIP] (from 458
+ *   it reads the one the account holds straight, `LX/0kah;->invoke` on 386421780) and, when
+ *   there's none, goes straight to adding the row to a collection: the rows to ask about. The
  *   list is the one register there written once, before everything else, from a field whose class
  *   keeps one [FOLLOW_LIST_DATA] and one [USER_SESSION];
  * - the one method loading [FRIENDSHIP_STATUSES] that hands each status to a static field parser
@@ -102,13 +106,14 @@ internal fun BytecodePatchContext.findFollowAnswers(): FollowAnswers {
         }
     }
 
-    val pages = fetches.mapNotNull { (classDef, method) -> unknownRow(method)?.let { Triple(classDef, method, it) } }
+    val held = heldField(USER, FRIENDSHIP_STATUS_KEY)?.takeIf { it.value.type == RELATIONSHIP }
+    val pages = fetches.mapNotNull { (classDef, method) -> unknownRow(method, held)?.let { Triple(classDef, method, it) } }
     val (fetchClass, fetch, known) = pages.singleOrNull()
         ?: refuse("expected one method loading $NON_RECIP_FOLLOWERS to ask about rows with no $RELATIONSHIP, found ${pages.size}")
     val fetchWhere = "${fetchClass.type}->${fetch.name}"
     val fetchCode = fetch.implementation!!.instructions.toList()
     val friendship = (fetchCode[known] as OneRegisterInstruction).registerA
-    val friendshipType = fetchCode[known - 2].methodReference()!!.returnType
+    val friendshipType = RELATIONSHIP
     if (known in fetch.jumpTargets()) refuse("$fetchWhere has no place right after asking for a row's $RELATIONSHIP that only that leads to")
     val holder = listHolder(fetchClass, fetch, known)
     if (maxOf(friendship, holder.register) > 15) refuse("$fetchWhere keeps the row's $RELATIONSHIP or the list past v15")
@@ -133,11 +138,13 @@ internal fun BytecodePatchContext.findFollowAnswers(): FollowAnswers {
 
 /**
  * Where [method] branches straight to adding a row to a collection when a [USER] it asked has no
- * [RELATIONSHIP]: the `if-eqz` right after the getter's move-result, or null.
+ * [RELATIONSHIP]: the `if-eqz` right after the getter's move-result, or null. From 458 the account
+ * keeps it in the [held] field, which the fetch reads off the account's holder straight, and the
+ * `if-eqz` comes right after that read.
  */
-private fun BytecodePatchContext.unknownRow(method: Method): Int? {
+private fun BytecodePatchContext.unknownRow(method: Method, held: HeldField?): Int? {
     val code = method.implementation?.instructions?.toList() ?: return null
-    val sites = code.indices.filter { at ->
+    val asked = code.indices.filter { at ->
         val asked = code[at].methodReference()
         val kept = code.getOrNull(at + 1) as? OneRegisterInstruction
         val branch = code.getOrNull(at + 2)
@@ -145,8 +152,18 @@ private fun BytecodePatchContext.unknownRow(method: Method): Int? {
             kept != null && code[at + 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
             branch?.opcode == Opcode.IF_EQZ && (branch as OneRegisterInstruction).registerA == kept.registerA &&
             addsAt(method, code, at + 2)
-    }
-    return sites.singleOrNull()?.let { it + 2 }
+    }.map { it + 2 }
+    val read = if (held == null) emptyList() else code.indices.filter { at ->
+        val holder = code.getOrNull(at - 1)
+        val branch = code.getOrNull(at + 1)
+        code[at].opcode == Opcode.IGET_OBJECT && code[at].fieldReference() == held.value &&
+            holder != null && holder.opcode == Opcode.IGET_OBJECT && holder.fieldReference() == held.holder &&
+            (holder as TwoRegisterInstruction).registerA == (code[at] as TwoRegisterInstruction).registerB &&
+            branch?.opcode == Opcode.IF_EQZ &&
+            (branch as OneRegisterInstruction).registerA == (code[at] as TwoRegisterInstruction).registerA &&
+            addsAt(method, code, at + 1)
+    }.map { it + 1 }
+    return (asked + read).singleOrNull()
 }
 
 /** Whether the branch at [at] goes to a collection's `add(Object)`. */
@@ -351,7 +368,7 @@ internal fun Method.holdsAt(register: Int, write: Int?, at: Int): Boolean {
 /**
  * Puts the two hooks in:
  * - where the page fetch branches on a row's cached friendship, [KNOWN] on it and the list, the
- *   answer cast back to the getter's type;
+ *   answer cast back to [RELATIONSHIP];
  * - right after the parser's check that the account is cached, [ANSWERED] on the account, its
  *   status and the session.
  */

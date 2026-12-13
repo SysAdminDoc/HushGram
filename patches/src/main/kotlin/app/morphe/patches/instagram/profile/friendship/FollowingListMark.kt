@@ -15,18 +15,22 @@ import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.misc.extension.requireParameterIntact
 import app.morphe.patches.instagram.misc.extension.requireThisIntact
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
+import app.morphe.util.ControlFlow
 import app.morphe.util.namedRegisters
+import app.morphe.util.reachingWrites
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import java.util.BitSet
 
 internal const val FOLLOWING_LIST = "$EXTENSION_PACKAGE/profile/FollowingList;"
 internal const val FOLLOWING_ROW = "$FOLLOWING_LIST->row(Ljava/lang/Object;ILandroid/view/View;Ljava/lang/Object;)V"
@@ -61,8 +65,11 @@ internal class FollowRow(
     val type: String,
     val name: String,
     val parameters: List<String>,
-    /** The instruction right after the call that fills the row in, where the hook goes. */
-    val at: Int,
+    /**
+     * The instruction right after each call that fills a row in, where a hook goes. 458 fills a row
+     * with a checkbox and a plain one on two ways through the binder, so there's one for each.
+     */
+    val at: List<Int>,
     /** The row's view holder, which the binder takes from the row's tag, and its name line. */
     val holder: String,
     val subtitle: FieldReference,
@@ -78,14 +85,15 @@ internal class FollowRow(
 /**
  * Finds the one method outside the extension that loads [FOLLOW_ROW_STATE], the follow list's
  * `bindView(int, View, Object, Object)`, and in it:
- * - the row state's class, from the first cast after that string;
- * - the view holder's class, from the one cast of the row view's `getTag()`;
- * - the call that fills the row in, the first static call after the string taking a [USER], the row
- *   state and the holder. The hook goes right after it, where no jump lands;
+ * - the row state's class, the one class its last parameter is cast to;
+ * - the view holder's class, the one class each `getTag()` of the row's view is cast to;
+ * - the calls that fill a row in, every static call taking a [USER], the row state and the holder.
+ *   Up to 457 there's one. 458's binder (`LX/0Ytu;` on 386421780) fills a row with a checkbox and a
+ *   plain one on two ways through, each with a call of its own. A hook goes right after each, where
+ *   no jump lands, and no way through the binder passes two of them;
  * - one cast of the third parameter to [USER], so the hook's account is a user.
  *
- * In the call it finds the name line: the one TextView field of the holder that's read and straight
- * away given the result of a [USER] getter loading one of [NAME_KEYS].
+ * In each call it finds the name line ([nameLine]), the same one for all of them.
  *
  * The binder's one field whose class keeps one [FOLLOW_LIST_DATA] is the list config, and that
  * class's one enum field whose class initializer names [FOLLOWING_KIND] the kind of list. The
@@ -98,9 +106,9 @@ internal class FollowRow(
  */
 internal fun BytecodePatchContext.findFollowRow(): FollowRow {
     val binders = mutableListOf<Pair<ClassDef, Method>>()
-    val holders = classesHolding(FOLLOW_ROW_STATE).mapTo(HashSet()) { it.type }
+    val loaders = classesHolding(FOLLOW_ROW_STATE).mapTo(HashSet()) { it.type }
     classDefForEach { classDef ->
-        if (classDef.type !in holders || classDef.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
+        if (classDef.type !in loaders || classDef.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
         classDef.methods.filter { it.holdsString(FOLLOW_ROW_STATE) }.forEach { binders += classDef to it }
     }
     val (binderClass, binder) = binders.singleOrNull()
@@ -113,44 +121,61 @@ internal fun BytecodePatchContext.findFollowRow(): FollowRow {
     val code = binder.implementation!!.instructions.toList()
     val view = binder.parameterRegisterNumber(1)
     val item = binder.parameterRegisterNumber(2)
+    val state = binder.parameterRegisterNumber(3)
 
-    val named = code.indexOfFirst { it.loadsString(FOLLOW_ROW_STATE) }
-    val rowState = (named + 1 until code.size).firstOrNull { code[it].opcode == Opcode.CHECK_CAST }
-        ?.let { code[it].castType() }
-        ?: refuse("$where doesn't cast the row state after loading its name")
+    val states = code.indices.filter { at ->
+        code[at].opcode == Opcode.CHECK_CAST && binder.holdsParameter(code, at, (code[at] as OneRegisterInstruction).registerA, state)
+    }.mapNotNull { code[it].castType() }.distinct()
+    val rowState = states.singleOrNull() ?: refuse("expected $where to cast its row state to one class, found $states")
 
     val tags = code.indices.filter { at ->
         val called = code[at].methodReference()
         code[at].opcode == Opcode.INVOKE_VIRTUAL && called?.name == "getTag" && called.parameterTypes.isEmpty() &&
-            called.returnType == OBJECT && code[at].namedRegisters().singleOrNull()?.let { holdsParameter(code, at, it, view) } == true
+            called.returnType == OBJECT && code[at].namedRegisters().singleOrNull()?.let { binder.holdsParameter(code, at, it, view) } == true
     }
-    val tag = tags.singleOrNull() ?: refuse("expected $where to ask the row's view for its tag once, found ${tags.size}")
-    val tagged = (code.getOrNull(tag + 1) as? OneRegisterInstruction)?.takeIf { code[tag + 1].opcode == Opcode.MOVE_RESULT_OBJECT }
-        ?.registerA ?: refuse("$where drops the row's tag")
-    val holder = (tag + 2 until code.size).firstOrNull {
-        code[it].opcode == Opcode.CHECK_CAST && (code[it] as OneRegisterInstruction).registerA == tagged
-    }?.let { code[it].castType() } ?: refuse("$where doesn't cast the row's tag to its view holder")
+    if (tags.isEmpty()) refuse("$where never asks the row's view for its tag")
+    val holders = tags.map { tag ->
+        val tagged = (code.getOrNull(tag + 1) as? OneRegisterInstruction)?.takeIf { code[tag + 1].opcode == Opcode.MOVE_RESULT_OBJECT }
+            ?.registerA ?: refuse("$where drops the row's tag")
+        val cast = (tag + 2 until code.size).firstOrNull {
+            code[it].opcode == Opcode.CHECK_CAST && (code[it] as OneRegisterInstruction).registerA == tagged
+        }?.takeIf { reachingWrites(binder, code, tagged, it) == setOf(tag + 1) }
+            ?: refuse("$where doesn't cast the row's tag to its view holder")
+        code[cast].castType() ?: refuse("$where doesn't cast the row's tag to its view holder")
+    }.distinct()
+    val holder = holders.singleOrNull() ?: refuse("expected $where to cast the row's tag to one view holder, found $holders")
 
-    val call = (named + 1 until code.size).firstOrNull { at ->
+    val calls = code.indices.filter { at ->
         val called = code[at].methodReference()
         (code[at].opcode == Opcode.INVOKE_STATIC || code[at].opcode == Opcode.INVOKE_STATIC_RANGE) && called != null &&
             called.parameterTypes.map(CharSequence::toString).containsAll(listOf(USER, rowState, holder))
-    } ?: refuse("$where doesn't hand a $USER, its $rowState and its $holder to a static call")
-    // A call answering something is followed by its move-result, which the hook mustn't split off.
-    val fills = code[call].methodReference()!!.returnType
-    if (fills != "V") refuse("$where fills the row in with a call answering $fills, not void")
-    val at = call + 1
-    if (at >= code.size || at in binder.jumpTargets()) {
-        refuse("$where has no place right after the call filling the row in that only that call leads to")
     }
+    if (calls.isEmpty()) refuse("$where doesn't hand a $USER, its $rowState and its $holder to a static call")
+    val jumped = binder.jumpTargets()
+    for (call in calls) {
+        // A call answering something is followed by its move-result, which the hook mustn't split off.
+        val fills = code[call].methodReference()!!.returnType
+        if (fills != "V") refuse("$where fills the row in with a call answering $fills, not void")
+        if (call + 1 >= code.size || call + 1 in jumped) {
+            refuse("$where has no place right after the call filling the row in that only that call leads to")
+        }
+    }
+    // The hook marks a row once, so no way through the binder may pass two of the calls.
+    val flow = ControlFlow.of(binder)
+    if (calls.any { first -> calls.any { it != first && flow.leadsOn(first, it) } }) {
+        refuse("$where fills a row in twice on one way through it")
+    }
+    val at = calls.map { it + 1 }
 
     val users = code.indices.filter { code[it].opcode == Opcode.CHECK_CAST && code[it].castType() == USER }
     val user = users.singleOrNull() ?: refuse("expected $where to cast one value to $USER, found ${users.size}")
-    if (user > call || !holdsParameter(code, user, (code[user] as OneRegisterInstruction).registerA, item)) {
+    if (calls.any { user > it } || !binder.holdsParameter(code, user, (code[user] as OneRegisterInstruction).registerA, item)) {
         refuse("$where doesn't cast the row's item to $USER before filling the row in")
     }
 
-    val subtitle = nameLine(code[call].methodReference()!!, holder)
+    val subtitles = calls.map { nameLine(code[it].methodReference()!!, rowState, holder) }.distinctBy { it.toString() }
+    val subtitle = subtitles.singleOrNull()
+        ?: refuse("expected $where to fill the same name line in on every way through it, found $subtitles")
 
     val configs = binderClass.publicInstanceFields().mapNotNull { field ->
         classDefByOrNull(field.type)?.instanceFields(FOLLOW_LIST_DATA)?.singleOrNull()?.let { field to it }
@@ -190,8 +215,8 @@ internal fun BytecodePatchContext.findFollowRow(): FollowRow {
     }
 
     // The hook reads this, the position, the row's view and its item where it goes.
-    binder.requireThisIntact(PATCH, listOf(at))
-    (0..2).forEach { binder.requireParameterIntact(PATCH, it, listOf(at)) }
+    binder.requireThisIntact(PATCH, at)
+    (0..2).forEach { binder.requireParameterIntact(PATCH, it, at) }
 
     return FollowRow(
         binderClass.type, binder.name, binder.parameterTypes.map(CharSequence::toString), at, holder, subtitle,
@@ -200,22 +225,38 @@ internal fun BytecodePatchContext.findFollowRow(): FollowRow {
 }
 
 /**
- * The holder's name line in [called], the static call filling a row in: the one TextView field of
- * [holder] it reads and straight away gives the text a [USER] getter loading one of [NAME_KEYS]
- * answered last.
+ * The holder's name line in [called], a static call filling a row in: the one TextView field of
+ * [holder] it reads and straight away gives a user's name ([nameLines]). 458's plain row is filled
+ * by a call that hands the row on to the checkbox row's, which writes the name line (`LX/0bmQ;->A01`
+ * to `A02` on 386421780), so a filler writing none itself is followed into the static calls of its
+ * own class it hands a [USER], the [rowState] and the holder.
  */
-private fun BytecodePatchContext.nameLine(called: MethodReference, holder: String): FieldReference {
+private fun BytecodePatchContext.nameLine(called: MethodReference, rowState: String, holder: String): FieldReference {
     val where = "${called.definingClass}->${called.name}"
-    val method = classDefByOrNull(called.definingClass)?.methods?.singleOrNull {
-        it.name == called.name && it.parameterTypes.map(CharSequence::toString) == called.parameterTypes.map(CharSequence::toString) &&
-            it.returnType == called.returnType
-    } ?: refuse("$where, which fills a follow list's row in, isn't in this build")
+    val method = builtMethod(called) ?: refuse("$where, which fills a follow list's row in, isn't in this build")
+    val code = method.implementation?.instructions?.toList() ?: refuse("$where has no body")
+    val fields = nameLines(method, holder).ifEmpty {
+        code.filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }.mapNotNull { it.methodReference() }
+            .filter { handed ->
+                handed.definingClass == called.definingClass && handed.toString() != called.toString() &&
+                    handed.parameterTypes.map(CharSequence::toString).containsAll(listOf(USER, rowState, holder))
+            }.distinctBy { it.toString() }.mapNotNull { builtMethod(it) }.flatMap { nameLines(it, holder) }.distinctBy { it.toString() }
+    }
+    return fields.singleOrNull()
+        ?: refuse("expected $where to give one $holder TextView a user's name, found ${fields.size}")
+}
+
+/**
+ * The TextView fields of [holder] that [method] reads and straight away gives a user's name: a text
+ * every write of which reaching there keeps a read of one of [NAME_KEYS] ([readsName]).
+ */
+private fun BytecodePatchContext.nameLines(method: Method, holder: String): List<FieldReference> {
+    val code = method.implementation?.instructions?.toList() ?: return emptyList()
     val userClass = classDefByOrNull(USER) ?: refuse("$USER isn't in this build")
     val nameGetters = userClass.methods.filter { getter ->
         getter.parameterTypes.isEmpty() && getter.returnType == STRING && NAME_KEYS.any { getter.holdsString(it) }
     }.map { it.name }.toSet()
-    val code = method.implementation?.instructions?.toList() ?: refuse("$where has no body")
-    val fields = code.indices.mapNotNull { at ->
+    return code.indices.mapNotNull { at ->
         val read = code[at].fieldReference()
         if (code[at].opcode != Opcode.IGET_OBJECT || read?.definingClass != holder || read.type != TEXT_VIEW) return@mapNotNull null
         val line = (code[at] as TwoRegisterInstruction).registerA
@@ -223,13 +264,76 @@ private fun BytecodePatchContext.nameLine(called: MethodReference, holder: Strin
         if (set.name != "setText" || set.parameterTypes.map(CharSequence::toString) != listOf("Ljava/lang/CharSequence;")) return@mapNotNull null
         val (target, text) = code[at + 1].namedRegisters().takeIf { it.size == 2 } ?: return@mapNotNull null
         if (target != line) return@mapNotNull null
-        val written = (at - 1 downTo 0).firstOrNull { code[it].writes(text) } ?: return@mapNotNull null
-        if (code[written].opcode != Opcode.MOVE_RESULT_OBJECT) return@mapNotNull null
-        val got = code.getOrNull(written - 1)?.methodReference() ?: return@mapNotNull null
-        if (got.definingClass == USER && got.parameterTypes.isEmpty() && got.returnType == STRING && got.name in nameGetters) read else null
+        val written = reachingWrites(method, code, text, at + 1)
+        if (written.isNotEmpty() && written.all { readsName(method, code, it, nameGetters) }) read else null
     }.distinctBy { it.toString() }
-    return fields.singleOrNull()
-        ?: refuse("expected $where to give one $holder TextView a user's name, found ${fields.size}")
+}
+
+/**
+ * Whether the write at [write] keeps a user's name: the answer of a [USER] getter loading one of
+ * [NAME_KEYS], as up to 457, or from 458 of a tree's `(I)String` handed the Java hash of one of
+ * them, asked straight or through a static helper that takes the tree and only does that
+ * (`LX/0222;->A0l` on 386421780).
+ */
+private fun BytecodePatchContext.readsName(method: Method, code: List<Instruction>, write: Int, nameGetters: Set<String>): Boolean {
+    if (code[write].opcode != Opcode.MOVE_RESULT_OBJECT || write == 0) return false
+    val call = code[write - 1]
+    val got = call.methodReference() ?: return false
+    if (got.returnType != STRING) return false
+    if (got.definingClass == USER && got.parameterTypes.isEmpty() && got.name in nameGetters) return true
+    if (asksNameByHash(method, code, write - 1)) return true
+    if (call.opcode != Opcode.INVOKE_STATIC || got.parameterTypes.size != 1) return false
+    val helper = builtMethod(got) ?: return false
+    val body = helper.implementation?.instructions?.toList() ?: return false
+    val ask = body.indices.singleOrNull { body[it].methodReference() != null } ?: return false
+    val kept = body.getOrNull(ask + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } as? OneRegisterInstruction ?: return false
+    val answered = body.getOrNull(ask + 2)?.takeIf { it.opcode == Opcode.RETURN_OBJECT } as? OneRegisterInstruction ?: return false
+    return asksNameByHash(helper, body, ask) && answered.registerA == kept.registerA
+}
+
+/**
+ * Whether the call at [at] asks an object for a `(I)String` handing it the Java hash of one of
+ * [NAME_KEYS], whichever way the hash got to the call.
+ */
+private fun asksNameByHash(method: Method, code: List<Instruction>, at: Int): Boolean {
+    val call = code[at]
+    val asked = call.methodReference() ?: return false
+    if (call.opcode != Opcode.INVOKE_INTERFACE && call.opcode != Opcode.INVOKE_VIRTUAL) return false
+    if (asked.returnType != STRING || asked.parameterTypes.map(CharSequence::toString) != listOf("I")) return false
+    val key = call.namedRegisters().takeIf { it.size == 2 }?.get(1) ?: return false
+    val loads = reachingWrites(method, code, key, at)
+    return loads.isNotEmpty() && loads.all { load ->
+        val loaded = code[load]
+        loaded is NarrowLiteralInstruction && loaded.opcode in KEY_LOADS && loaded.narrowLiteral in NAME_HASHES
+    }
+}
+
+private val KEY_LOADS = setOf(Opcode.CONST, Opcode.CONST_16, Opcode.CONST_HIGH16, Opcode.CONST_4)
+
+private val NAME_HASHES = NAME_KEYS.map { it.hashCode() }.toSet()
+
+/** The method [called] names, as this build has it, or null. */
+private fun BytecodePatchContext.builtMethod(called: MethodReference): Method? {
+    val parameters = called.parameterTypes.map(CharSequence::toString)
+    return classDefByOrNull(called.definingClass)?.methods?.singleOrNull {
+        it.name == called.name && it.parameterTypes.map(CharSequence::toString) == parameters && it.returnType == called.returnType
+    }
+}
+
+/** Whether some way on from the instruction at [from] gets to the one at [to]. */
+private fun ControlFlow.leadsOn(from: Int, to: Int): Boolean {
+    val seen = BitSet()
+    val pending = ArrayDeque<Int>()
+    fun visit(next: List<Int>) = next.forEach { if (!seen[it]) { seen.set(it); pending += it } }
+    visit(normal[from])
+    visit(exceptional[from])
+    while (pending.isNotEmpty()) {
+        val index = pending.removeFirst()
+        if (index == to) return true
+        visit(normal[index])
+        visit(exceptional[index])
+    }
+    return false
 }
 
 /**
@@ -254,14 +358,18 @@ private fun BytecodePatchContext.ownerCheckedAt(code: List<Instruction>, index: 
 }
 
 /**
- * Whether [register] holds the parameter in register [parameter] at [at]: it's that register, or
- * the last instruction before [at] writing it moved the parameter there.
+ * Whether [register] holds the parameter in register [parameter] at [at]: it's that register and
+ * nothing wrote it on a way there, or every write of it that reaches [at] moved the parameter in
+ * while it still held what the method was handed. 458's binder branches between the moves and the
+ * reads, so the last write in the code's order says nothing.
  */
-private fun holdsParameter(code: List<Instruction>, at: Int, register: Int, parameter: Int): Boolean {
-    if (register == parameter) return true
-    val written = (at - 1 downTo 0).firstOrNull { code[it].writes(register) } ?: return false
-    val move = code[written]
-    return move.opcode in MOVES && (move as TwoRegisterInstruction).registerB == parameter
+private fun Method.holdsParameter(code: List<Instruction>, at: Int, register: Int, parameter: Int): Boolean {
+    if (register == parameter) return holdsAt(parameter, null, at)
+    val writes = reachingWrites(this, code, register, at)
+    return writes.isNotEmpty() && writes.all { write ->
+        val move = code[write]
+        move.opcode in MOVES && (move as TwoRegisterInstruction).registerB == parameter && holdsAt(parameter, null, write)
+    }
 }
 
 private val MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
@@ -279,15 +387,16 @@ private fun ClassDef.publicInstanceFields() = fields.filter {
 }
 
 /**
- * Right after the row binder fills a row in, hands the binder, the row's position, its view and its
- * item to [FOLLOWING_ROW]: a range call on `this` and the first three parameters, which sit side by
- * side in their own registers, so no local is borrowed.
+ * Right after each place the row binder fills a row in, hands the binder, the row's position, its
+ * view and its item to [FOLLOWING_ROW]: a range call on `this` and the first three parameters, which
+ * sit side by side in their own registers, so no local is borrowed. The last place goes first, so
+ * the ones ahead of it stay where they were found.
  */
 internal fun BytecodePatchContext.markFollowRow(found: FollowRow) {
     val method = mutableClassDefBy(found.type).methods.single {
         it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters
     }
-    method.addInstructions(found.at, "invoke-static/range { p0 .. p3 }, $FOLLOWING_ROW")
+    for (at in found.at.sortedDescending()) method.addInstructions(at, "invoke-static/range { p0 .. p3 }, $FOLLOWING_ROW")
 }
 
 /** The Following list's stubs, found before anything changes, and the step that fills them. */

@@ -3690,8 +3690,10 @@ once-call Lapp/hushgram/extension/instagram/profile/FriendshipStatus;->inPlaceOf
 # static call fills the row in (0CRR.bindView on 449, the one method loading Kotlin's message for
 # its FollowRowState cast below). The hook is called once there and nowhere else. Left out, your
 # Following list gets no marks; twice or elsewhere, it isn't the hook the patch wrote.
-# FollowingListHookTest checks on the 449 fixture that it lands right after the call.
-once-call Lapp/hushgram/extension/instagram/profile/FollowingList;->row(Ljava/lang/Object;ILandroid/view/View;Ljava/lang/Object;)V in instance (ILandroid/view/View;Ljava/lang/Object;Ljava/lang/Object;)V holding null\scannot\sbe\scast\sto\snon-null\stype\scom.instagram.user.userlist.adapter.FollowRowState
+# FollowingListHookTest checks on the 449 fixture that it lands right after the call. 458's binder
+# (0Ytu.bindView on 386421780) fills a row with a checkbox and a plain one on two ways through, each
+# with a call of its own (0bmQ.A02 and A01), so the hook goes in right after each: two sites.
+once-call Lapp/hushgram/extension/instagram/profile/FollowingList;->row(Ljava/lang/Object;ILandroid/view/View;Ljava/lang/Object;)V in instance (ILandroid/view/View;Ljava/lang/Object;Ljava/lang/Object;)V sites 2 holding null\scannot\sbe\scast\sto\snon-null\stype\scom.instagram.user.userlist.adapter.FollowRowState
 # A row is marked only on the server's answer (#40), so the same switch has the follow list's page
 # fetch ask about every row of your own Following list rather than only the ones its cache knows
 # nothing about (0dtp.invoke on 450, the one ()Object method loading non_recip_followers, whose

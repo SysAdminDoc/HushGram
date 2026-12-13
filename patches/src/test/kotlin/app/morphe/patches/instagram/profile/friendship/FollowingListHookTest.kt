@@ -22,6 +22,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -388,7 +389,8 @@ class FollowingListHookTest {
         val method = context.mutableClassDefBy(found.type).methods.single {
             it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters
         }
-        assertHooked("$label ${found.type}->${found.name}", method)
+        assertTrue("$label: a place filling a row in", found.at.isNotEmpty())
+        assertHooked("$label ${found.type}->${found.name}", method, found.at.size, FixtureDex.models(bundle).user)
         assertAsked(label, context, answers)
 
         val order = context.findFollowOrder(found)
@@ -483,29 +485,31 @@ class FollowingListHookTest {
     }
 
     /**
-     * The hook once: a range call on `this` and the next three registers, the binder's own `this`,
-     * position, view and item, right after the static call that fills the row in with a user. No
-     * branch lands on it, so every row the binder fills in runs it.
+     * The hook [count] times, once per call filling a row in: a range call on `this` and the next
+     * three registers, the binder's own `this`, position, view and item, right after a static call
+     * that fills the row in with a user ([user], the build's own type for one). No branch lands on
+     * one, so every row the binder fills in runs one.
      */
-    private fun assertHooked(what: String, method: Method) {
+    private fun assertHooked(what: String, method: Method, count: Int = 1, user: String = USER) {
         val code = method.implementation!!.instructions.toList()
         val locals = method.implementation!!.registerCount - method.parameterTypes.size - 1
         val calls = code.withIndex().filter { (it.value as? ReferenceInstruction)?.reference?.toString() == FOLLOWING_ROW }
-        assertEquals("$what: calls of the hook", 1, calls.size)
-        val (at, call) = calls.single()
-        val range = call as RegisterRangeInstruction
-        assertEquals("$what: the hook takes this and three parameters", 4, range.registerCount)
-        assertEquals("$what: starting at this", locals, range.startRegister)
-
-        val filled = (code[at - 1] as ReferenceInstruction).reference as MethodReference
-        assertTrue("$what: a static call fills the row in right before", code[at - 1].opcode in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE))
-        assertTrue("$what: with a user", USER in filled.parameterTypes.map(CharSequence::toString))
-
+        assertEquals("$what: calls of the hook", count, calls.size)
         val addresses = code.runningFold(0) { address, instruction -> address + instruction.codeUnits }
-        for ((index, instruction) in code.withIndex()) {
-            if (instruction !is OffsetInstruction) continue
-            val target = addresses[index] + instruction.codeOffset
-            assertTrue("$what: the branch at $index lands on the hook", target != addresses[at])
+        for ((at, call) in calls) {
+            val range = call as RegisterRangeInstruction
+            assertEquals("$what: the hook takes this and three parameters", 4, range.registerCount)
+            assertEquals("$what: starting at this", locals, range.startRegister)
+
+            val filled = (code[at - 1] as ReferenceInstruction).reference as MethodReference
+            assertTrue("$what: a static call fills the row in right before", code[at - 1].opcode in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE))
+            assertTrue("$what: with a user", user in filled.parameterTypes.map(CharSequence::toString))
+
+            for ((index, instruction) in code.withIndex()) {
+                if (instruction !is OffsetInstruction) continue
+                val target = addresses[index] + instruction.codeOffset
+                assertTrue("$what: the branch at $index lands on the hook", target != addresses[at])
+            }
         }
     }
 
@@ -531,8 +535,17 @@ class FollowingListHookTest {
 
         val fetch = code(found.fetch)
         val known = fetch.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == KNOWN }
-        assertEquals("$what: right after the getter's answer", Opcode.MOVE_RESULT_OBJECT, fetch[known - 1].opcode)
-        assertEquals("$what: asked of the getter", RELATIONSHIP, (fetch[known - 2] as ReferenceInstruction).reference.let { (it as MethodReference).returnType })
+        if (fetch[known - 1].opcode == Opcode.IGET_OBJECT) {
+            // 458 reads the one the account holds straight (LX/0kah;->invoke on 386421780): its holder, then the field.
+            val value = (fetch[known - 1] as ReferenceInstruction).reference as FieldReference
+            assertEquals("$what: right after reading the account's friendship", RELATIONSHIP, value.type)
+            assertEquals("$what: off the account's holder", Opcode.IGET_OBJECT, fetch[known - 2].opcode)
+            assertEquals("$what: the holder read right before", (fetch[known - 2] as TwoRegisterInstruction).registerA,
+                (fetch[known - 1] as TwoRegisterInstruction).registerB)
+        } else {
+            assertEquals("$what: right after the getter's answer", Opcode.MOVE_RESULT_OBJECT, fetch[known - 1].opcode)
+            assertEquals("$what: asked of the getter", RELATIONSHIP, (fetch[known - 2] as ReferenceInstruction).reference.let { (it as MethodReference).returnType })
+        }
         assertEquals("$what: kept", Opcode.MOVE_RESULT_OBJECT, fetch[known + 1].opcode)
         assertEquals("$what: cast back", Opcode.CHECK_CAST, fetch[known + 2].opcode)
         assertEquals("$what: and branched on", Opcode.IF_EQZ, fetch[known + 3].opcode)
