@@ -63,7 +63,8 @@ Mark a chat seen when you react	Tepki verdiğinde sohbeti görüldü olarak işa
 Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	Instagram'ın kendi ayarlarındaki gibi sade satırlar, anahtarlar ve renkler, Instagram nasılsa koyu ya da açık. Açıkken Siyah ve Açık ayarlar sayfasının yerini alır.
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	Bir sohbette bir mesaja tepki vermen, karşı tarafın o mesaja kadar okuduğunu görmesini sağlar. Sonrasında yazdıkları onlar için görülmemiş kalır.
 No messages found to save.	Kaydedilecek mesaj yok.
-Pick a wait from 1 to 72 hours. Locked, nothing here changes until you ask to unlock and the wait is over.	1 ile 72 saat arasında bir bekleme seç. Kilitliyken, kilidi açmayı isteyip bekleme bitene kadar burada hiçbir şey değişmez.
+# context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and HushGram PIN in its list (discussion #1085)
+Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, nothing here changes until you unlock these settings.	1 ile 72 saat arasında bir bekleme, telefon kilidi ya da HushGram PIN'i seç. Kilitliyken, bu ayarların kilidini açana kadar burada hiçbir şey değişmez.
 Ask to unlock	Kilidi açmayı iste
 Reels from chats are off	Sohbetlerdeki reels kapalı
 Reels on Home below the name	Ana sayfadaki reels videoları ismin altında

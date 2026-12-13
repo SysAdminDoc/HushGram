@@ -63,7 +63,8 @@ Mark a chat seen when you react	Chat als gesehen markieren, wenn du reagierst
 Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	Schlichte Zeilen, Schalter und Farben wie in Instagrams eigenen Einstellungen, dunkel oder hell wie Instagram. Ersetzt die Schwarze und die Helle Einstellungsseite, solange sie an ist.
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	Wenn du in einem Chat auf eine Nachricht reagierst, sieht die andere Person, dass du bis zu dieser Nachricht gelesen hast. Was sie danach gesendet hat, bleibt für sie ungesehen.
 No messages found to save.	Keine Nachrichten zum Speichern.
-Pick a wait from 1 to 72 hours. Locked, nothing here changes until you ask to unlock and the wait is over.	Wähle eine Wartezeit von 1 bis 72 Stunden. Gesperrt ändert sich hier nichts, bis du das Entsperren anforderst und die Wartezeit vorbei ist.
+# context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and HushGram PIN in its list (discussion #1085)
+Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, nothing here changes until you unlock these settings.	Wähle eine Wartezeit von 1 bis 72 Stunden, deine Handy-Sperre oder eine HushGram-PIN. Gesperrt ändert sich hier nichts, bis du diese Einstellungen entsperrst.
 Ask to unlock	Entsperren anfordern
 Reels from chats are off	Reels aus Chats sind aus
 Reels on Home below the name	Reels auf der Startseite unter dem Namen

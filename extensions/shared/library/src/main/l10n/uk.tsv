@@ -1759,7 +1759,8 @@ Pick a picture to show at the top of Home, in place of Instagram's logo or your 
 Pick a picture, GIF or short video from your phone to show behind the messages in every chat.	Виберіть зображення, GIF або коротке відео з телефона для показу за повідомленнями в кожному чаті.
 Pick a picture, GIF or short video just for %1$s. It shows there in place of the one for every chat.	Виберіть зображення, GIF або коротке відео лише для %1$s. Воно відображатиметься там замість спільного фону для всіх чатів.
 Pick a picture, frame it and add it to your home screen as a shortcut to Instagram.	Виберіть зображення, оформіть його в рамку й додайте на головний екран як ярлик для Instagram.
-Pick a wait from 1 to 72 hours. Locked, nothing here changes until you ask to unlock and the wait is over.	Виберіть очікування від 1 до 72 годин. Коли заблоковано, тут нічого не змінюється, доки ви не попросите розблокувати й не мине час очікування.
+# context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and HushGram PIN in its list (discussion #1085)
+Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, nothing here changes until you unlock these settings.	Виберіть очікування від 1 до 72 годин, блокування телефона або PIN-код HushGram. Коли заблоковано, тут нічого не змінюється, доки ви не розблокуєте ці налаштування.
 Pick an animation. Until you do, the heart stays Instagram's.	Виберіть анімацію. Доки не виберете, серце залишається стандартним.
 Pick buttons at the top of a chat to put in one three-dot menu, in your own order. Right now they all stay on the bar.	Виберіть кнопки у верхній панелі чату, щоб перенести їх до одного меню з трьома крапками у власному порядку. Зараз усі вони залишаються на панелі.
 Pick friends	Вибрати друзів

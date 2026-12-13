@@ -63,7 +63,8 @@ Mark a chat seen when you react	Tandai obrolan sudah dilihat saat kamu bereaksi
 Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	Baris, sakelar, dan warna polos seperti pengaturan Instagram sendiri, gelap atau terang mengikuti Instagram. Menggantikan Halaman pengaturan hitam dan Halaman pengaturan terang selama aktif.
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	Saat kamu bereaksi pada pesan di obrolan, orang lain melihat bahwa kamu sudah membaca sampai pesan itu. Pesan yang mereka kirim setelahnya tetap belum terlihat oleh mereka.
 No messages found to save.	Tidak ada pesan untuk disimpan.
-Pick a wait from 1 to 72 hours. Locked, nothing here changes until you ask to unlock and the wait is over.	Pilih waktu tunggu 1 sampai 72 jam. Saat terkunci, tidak ada yang berubah di sini sampai kamu meminta buka kunci dan waktu tunggunya selesai.
+# context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and HushGram PIN in its list (discussion #1085)
+Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, nothing here changes until you unlock these settings.	Pilih waktu tunggu 1 sampai 72 jam, kunci ponsel, atau PIN HushGram. Saat terkunci, tidak ada yang berubah di sini sampai kamu membuka kunci pengaturan ini.
 Ask to unlock	Minta buka kunci
 Reels from chats are off	Reel dari chat dimatikan
 Reels on Home below the name	Reel di Beranda di bawah nama

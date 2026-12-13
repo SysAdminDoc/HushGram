@@ -64,7 +64,8 @@ Mark a chat seen when you react	반응하면 채팅을 읽음으로 표시
 Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	Instagram 자체 설정처럼 단순한 행, 스위치, 색상을 사용하며 Instagram에 맞춰 어둡거나 밝게 표시됩니다. 켜져 있는 동안 검은색 설정 페이지와 밝은 설정 페이지 대신 사용됩니다.
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	채팅에서 메시지에 반응하면 상대가 그 메시지까지 읽었다는 것을 볼 수 있습니다. 그 뒤에 보낸 메시지는 상대에게 읽지 않은 상태로 남습니다.
 No messages found to save.	저장할 메시지가 없어요.
-Pick a wait from 1 to 72 hours. Locked, nothing here changes until you ask to unlock and the wait is over.	1~72시간 중 대기 시간을 고르세요. 잠기면 잠금 해제를 요청하고 대기 시간이 끝날 때까지 여기서 아무것도 바뀌지 않습니다.
+# context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and HushGram PIN in its list (discussion #1085)
+Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, nothing here changes until you unlock these settings.	1~72시간 대기, 휴대폰 잠금, HushGram PIN 중에서 고르세요. 잠기면 이 설정의 잠금을 해제할 때까지 여기서 아무것도 바뀌지 않습니다.
 Ask to unlock	잠금 해제 요청
 Reels from chats are off	채팅의 릴스가 꺼져 있습니다
 Reels on Home below the name	홈의 릴스를 이름 아래에 표시

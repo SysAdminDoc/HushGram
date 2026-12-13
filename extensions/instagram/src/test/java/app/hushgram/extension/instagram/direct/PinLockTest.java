@@ -168,6 +168,32 @@ public class PinLockTest {
         assertFalse(PinLock.matches(PIN));
     }
 
+    /** Set a PIN and Forgot PIN never mark a window secure, theirs or Instagram's (discussion #1085). */
+    @Test
+    public void noPinFormMarksAWindowSecure() {
+        Activity activity = MessagesLockTest.focused().get();
+        PinLock.promptNew(activity, saved -> { });
+        AlertDialog form = latest();
+        assertFalse("Set a PIN is marked secure", secure(form.getWindow()));
+        type(form, PinLock.FIELD_TAG, "55556");
+        type(form, PinLock.CONFIRM_TAG, "55556");
+        click(form, DialogInterface.BUTTON_POSITIVE);
+        assertFalse(form.isShowing());
+        assertFalse("Instagram's window is marked secure after Set a PIN", secure(activity.getWindow()));
+
+        MessagesLock.confirmHiddenThen(activity, () -> { });
+        AlertDialog ask = latest();
+        assertFalse("Enter your PIN is marked secure", secure(ask.getWindow()));
+        click(ask, DialogInterface.BUTTON_NEUTRAL);
+        AlertDialog forgot = latest();
+        assertNotSame(ask, forgot);
+        assertFalse("Forgot PIN? is marked secure", secure(forgot.getWindow()));
+        click(forgot, DialogInterface.BUTTON_NEGATIVE);
+        click(ask, DialogInterface.BUTTON_NEGATIVE);
+        assertFalse(ask.isShowing());
+        assertFalse("Instagram's window is marked secure after the ask", secure(activity.getWindow()));
+    }
+
     @Test
     public void cancellingTheNewPinChangesNothing() {
         Activity activity = MessagesLockTest.focused().get();
@@ -284,7 +310,7 @@ public class PinLockTest {
     }
 
     @Test
-    public void theDialogIsMaskedNumericNoAutofillAndSecure() {
+    public void theDialogIsMaskedNumericNoAutofillAndCapturable() {
         Activity activity = MessagesLockTest.focused().get();
         MessagesLock.confirmHiddenThen(activity, () -> { });
         AlertDialog dialog = latest();
@@ -294,8 +320,10 @@ public class PinLockTest {
         assertEquals(InputType.TYPE_CLASS_NUMBER, type & InputType.TYPE_MASK_CLASS);
         assertEquals(InputType.TYPE_NUMBER_VARIATION_PASSWORD, type & InputType.TYPE_MASK_VARIATION);
         assertEquals(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS, field.getImportantForAutofill());
-        assertTrue("window not secure",
-                (dialog.getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) != 0);
+        // The masked digits are the protection. A secure PIN window left every Instagram
+        // screenshot black until a restart on a Galaxy S22 (discussion #1085).
+        assertFalse("the PIN dialog is marked secure", secure(dialog.getWindow()));
+        assertFalse("Instagram's own window is marked secure", secure(activity.getWindow()));
         field.setText("123456789");
         assertEquals("at most 8 digits", "12345678", field.getText().toString());
 
@@ -652,6 +680,10 @@ public class PinLockTest {
         assertNotNull("no dialog is up", dialog);
         assertTrue("the latest dialog is gone", dialog.isShowing());
         return dialog;
+    }
+
+    private static boolean secure(android.view.Window window) {
+        return (window.getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) != 0;
     }
 
     private static EditText field(AlertDialog dialog, String tag) {

@@ -250,6 +250,47 @@ public class SettingsLockPageTest {
         }
     }
 
+    /**
+     * The phone pass's path (discussion #1085): off, the row names every way it opens; HushGram PIN with
+     * no PIN yet sets one, locks, unlocks and turns off, and no window along the way is marked secure,
+     * so Instagram's screenshots stay whole after it.
+     */
+    @Test public void settingAPinFromTheRowLeavesEveryWindowCapturable() {
+        try (ActivityController<Activity> host = Robolectric.buildActivity(Activity.class).setup().visible()) {
+            HushgramPreferenceFragment page = DownloadSettingsTest.pageIn(host);
+            Preference lock = lockRow(page);
+            assertEquals("Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, nothing here "
+                    + "changes until you unlock these settings.", String.valueOf(lock.getSummary()));
+            tap(lock);
+            pick(latest().getListView(), 6);
+            AlertDialog form = latest();
+            assertFalse("Set a PIN is marked secure", secure(form.getWindow()));
+            ((EditText) form.getWindow().getDecorView().findViewWithTag("hushgram_pin_field")).setText("4821");
+            ((EditText) form.getWindow().getDecorView().findViewWithTag("hushgram_pin_confirm")).setText("4821");
+            form.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            ShadowLooper.idleMainLooper();
+            assertFalse(form.isShowing());
+            assertEquals(State.LOCKED, SettingsLock.state());
+            assertFalse("Instagram's window is marked secure after Set a PIN", secure(host.get().getWindow()));
+
+            tap(lock);
+            AlertDialog ask = latest();
+            assertFalse("Enter your PIN is marked secure", secure(ask.getWindow()));
+            ((EditText) ask.getWindow().getDecorView().findViewWithTag("hushgram_pin_field")).setText("4821");
+            ask.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            ShadowLooper.idleMainLooper();
+            assertEquals(State.OPEN, SettingsLock.state());
+            tap(lock);
+            pick(latest().getListView(), 7);
+            assertEquals(State.OFF, SettingsLock.state());
+            assertFalse("Instagram's window is marked secure after the lock", secure(host.get().getWindow()));
+        }
+    }
+
+    private static boolean secure(android.view.Window window) {
+        return (window.getAttributes().flags & android.view.WindowManager.LayoutParams.FLAG_SECURE) != 0;
+    }
+
     /** With Phone lock picked on a phone with no screen lock, a tap starts the 24 hour wait instead. */
     @Test public void thePhoneLockChoiceWithNoScreenLockStartsTheFallbackWait() {
         try (ActivityController<Activity> host = Robolectric.buildActivity(Activity.class).setup().visible()) {

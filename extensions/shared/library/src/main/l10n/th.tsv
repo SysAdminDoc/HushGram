@@ -64,7 +64,8 @@ Mark a chat seen when you react	ทำเครื่องหมายว่า
 Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	แถว สวิตช์ และสีเรียบๆ แบบการตั้งค่าของ Instagram เอง มืดหรือสว่างตาม Instagram ใช้แทนหน้าการตั้งค่าสีดำและหน้าการตั้งค่าสีสว่างขณะที่เปิดอยู่
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	การแสดงความรู้สึกต่อข้อความในแชทจะทำให้อีกฝ่ายเห็นว่าคุณได้อ่านถึงข้อความนั้นแล้ว ส่วนข้อความที่พวกเขาส่งมาหลังจากนั้นจะยังคงไม่ขึ้นว่าอ่านแล้วสำหรับพวกเขา
 No messages found to save.	ไม่พบข้อความที่จะบันทึก
-Pick a wait from 1 to 72 hours. Locked, nothing here changes until you ask to unlock and the wait is over.	เลือกระยะเวลารอตั้งแต่ 1 ถึง 72 ชั่วโมง เมื่อล็อกแล้ว จะไม่สามารถเปลี่ยนสิ่งใดที่นี่ได้จนกว่าคุณจะขอปลดล็อกและระยะเวลารอสิ้นสุดลง
+# context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and HushGram PIN in its list (discussion #1085)
+Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, nothing here changes until you unlock these settings.	เลือกระยะเวลารอตั้งแต่ 1 ถึง 72 ชั่วโมง การล็อกโทรศัพท์ หรือ PIN ของ HushGram เมื่อล็อกแล้ว จะไม่สามารถเปลี่ยนสิ่งใดที่นี่ได้จนกว่าคุณจะปลดล็อกการตั้งค่าเหล่านี้
 Ask to unlock	ขอปลดล็อก
 Reels from chats are off	ปิดรีลส์จากแชทอยู่
 Reels on Home below the name	รีลส์ในหน้าหลักอยู่ใต้ชื่อ

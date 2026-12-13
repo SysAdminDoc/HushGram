@@ -3119,8 +3119,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 break;
             default:
                 row.setTitle(L10n.t("Lock these settings"));
-                row.setSummary(L10n.t("Pick a wait from 1 to 72 hours. Locked, nothing here changes until you "
-                        + "ask to unlock and the wait is over."));
+                row.setSummary(L10n.t("Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, "
+                        + "nothing here changes until you unlock these settings."));
         }
         // Ask to unlock acts at once. Otherwise a tap opens a choice: the waits, or stopping one.
         row.actsAtOnce = state == SettingsLock.State.LOCKED;

@@ -68,7 +68,8 @@ Mark a chat seen when you react	回应时将聊天标示为已读
 Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	与 Instagram 自身设置相同的简洁列、开关和颜色，随 Instagram 显示深色或浅色。开启时取代黑色设置页面和浅色设置页面。
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	在聊天中对消息发送心情回应后，对方会看到你已读到该条消息。之后传来的内容，对方仍看不到已读。
 No messages found to save.	没有可保存的消息。
-Pick a wait from 1 to 72 hours. Locked, nothing here changes until you ask to unlock and the wait is over.	选择 1 至 72 小时的等待时间。锁定后，必须提出解锁申请并等待时间结束，才能变更此处的设置。
+# context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and HushGram PIN in its list (discussion #1085)
+Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, nothing here changes until you unlock these settings.	选择 1 至 72 小时的等待时间、手机锁定或 HushGram PIN 码。锁定后，必须先解锁这些设置，才能变更此处的设置。
 Ask to unlock	请求解锁
 Reels from chats are off	聊天中的 Reels 已关闭
 Reels on Home below the name	首页的 Reels 显示在名称下方

@@ -156,6 +156,7 @@ Every HushGram release, newest first.
 * With `Hide people until you search` on, a light drag on the shorter share sheet springs back instead of closing it. With the search cleared and the keyboard still up, the buttons sit just above the keyboard. Reported in #1074.
 * `Show hidden like counts` reaches the "Liked by" line and the like count under a post again on Instagram 458, which reads a post's hidden flag in two new ways there.
 * `Interested on every post and reel` adds Interested back to the menu a long press on a reel opens, for accounts you follow. Instagram 458 slipped a step between the follow check and that row.
+* After a HushGram PIN prompt, screenshots of Instagram no longer come out black until Instagram restarts. The prompt itself can be captured now, with its digits still hidden. Reported in discussion #1085.
 
 ### Improvements
 

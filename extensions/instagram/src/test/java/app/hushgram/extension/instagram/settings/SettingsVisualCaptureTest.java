@@ -618,8 +618,8 @@ public class SettingsVisualCaptureTest {
     private void captureConstrainedPin(AlertDialog shown, String name) throws Exception {
         assertNotNull(shown);
         assertTrue(shown.isShowing());
-        assertTrue("Capturing never weakens the real PIN window", (shown.getWindow().getAttributes().flags
-                & WindowManager.LayoutParams.FLAG_SECURE) != 0);
+        assertFalse("A PIN window never blacks out Instagram's screenshots (discussion #1085)",
+                (shown.getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) != 0);
         assertEquals(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE,
                 shown.getWindow().getAttributes().softInputMode & WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST);
         ViewGroup root = (ViewGroup) shown.getWindow().getDecorView();
@@ -831,10 +831,10 @@ public class SettingsVisualCaptureTest {
         }
     }
 
-    private void captureRuntimeDialog(Dialog shown, String name, boolean secure, boolean rtl) throws Exception {
+    private void captureRuntimeDialog(Dialog shown, String name, boolean pin, boolean rtl) throws Exception {
         assertNotNull("The production dialog must open: " + name, shown);
         assertTrue(shown.isShowing());
-        if (secure) assertTrue("PIN windows must stay protected from screenshots",
+        if (pin) assertFalse("A PIN window never blacks out Instagram's screenshots (discussion #1085)",
                 (shown.getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) != 0);
         View root = shown.getWindow().getDecorView();
         layRuntime(root, true, rtl);

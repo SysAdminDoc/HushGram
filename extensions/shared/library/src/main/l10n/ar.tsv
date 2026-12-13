@@ -1594,7 +1594,8 @@ Photos and videos sent as view once or replayable stay in the chat so you can op
 Pick a message first.	اختر رسالة أولاً.
 Pick a picture to show at the top of Home, in place of Instagram's logo or your text.	اختر صورة لتظهر أعلى الرئيسية بدلاً من شعار Instagram أو نصك.
 Pick a picture, frame it and add it to your home screen as a shortcut to Instagram.	اختر صورة، وضع لها إطاراً وأضفها إلى شاشة هاتفك كاختصار لـ Instagram.
-Pick a wait from 1 to 72 hours. Locked, nothing here changes until you ask to unlock and the wait is over.	اختر مدة انتظار من 1 إلى 72 ساعة. عندما تكون مقفلاً لا يتغير شيء هنا حتى تطلب فتح القفل وتنتهي مدة الانتظار.
+# context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and HushGram PIN in its list (discussion #1085)
+Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, nothing here changes until you unlock these settings.	اختر مدة انتظار من 1 إلى 72 ساعة، أو قفل هاتفك، أو رمز PIN لـHushGram. عندما تكون مقفلة لا يتغير شيء هنا حتى تفتح قفل هذه الإعدادات.
 Pick an animation. Until you do, the heart stays Instagram's.	اختر حركة. وإلى أن تفعل، تبقى القلوب كما في Instagram.
 Pick friends	اختر الأصدقاء
 Pick the playback quality with a tab long press	اختر جودة التشغيل بالضغط مطولاً على التبويب

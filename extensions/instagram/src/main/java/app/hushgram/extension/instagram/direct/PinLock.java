@@ -296,7 +296,7 @@ public final class PinLock {
                 .setNeutralButton(L10n.t("Forgot PIN?"), null)
                 .setNegativeButton(L10n.t("Cancel"), null)
                 .create();
-        secure(dialog, true);
+        keyboard(dialog, true);
         dialog.setCanceledOnTouchOutside(false);
         // Only this dialog owns the countdown. Dismissal, including a turn or activity teardown,
         // drops its callback and clears the digits before reporting a cancelled ask.
@@ -405,7 +405,7 @@ public final class PinLock {
                 .setPositiveButton(L10n.t("Open app info"), null)
                 .setNegativeButton(L10n.t("Cancel"), null)
                 .create();
-        secure(dialog, false);
+        keyboard(dialog, false);
         dialog.setOnShowListener(d -> dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v -> {
             try {
                 activity.startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -465,7 +465,7 @@ public final class PinLock {
                 .setPositiveButton(L10n.t("Save"), null)
                 .setNegativeButton(L10n.t("Cancel"), null)
                 .create();
-        secure(dialog, true);
+        keyboard(dialog, true);
         dialog.setCanceledOnTouchOutside(false);
         dialog.setOnCancelListener(d -> {
             if (!finished[0]) {
@@ -555,9 +555,13 @@ public final class PinLock {
                 : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert);
     }
 
-    /** The window can't be captured or shown in the recent apps picture while the digits are typed. */
-    private static void secure(AlertDialog dialog, boolean input) {
-        dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+    /**
+     * The keyboard comes up with a form and stays down under an explanation, and the dialog shrinks
+     * above it. No window here is marked secure (FLAG_SECURE): the digits are masked already, and on
+     * a Galaxy S22 a secure PIN dialog left every screenshot of Instagram black, every screen and
+     * after it closed, until Instagram was restarted (discussion #1085).
+     */
+    private static void keyboard(AlertDialog dialog, boolean input) {
         dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                 | (input ? WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
                 : WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN));
