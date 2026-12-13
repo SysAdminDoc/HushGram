@@ -34,6 +34,7 @@ import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.instagram.settings.SettingsStatus;
 import app.hushgram.extension.shared.L10n;
+import app.hushgram.extension.shared.ResourceIdCache;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 
@@ -78,6 +79,11 @@ public final class StopLooping {
 
     /** The replay button's size, in dp. */
     static final int REPLAY_SIZE = 64;
+
+    /** The Reels viewer's own frame, holding every reel and the overlay Instagram lays over each. */
+    static final String REELS_VIEWER = "clips_viewer_container";
+
+    private static final ResourceIdCache ids = new ResourceIdCache();
 
     /** How near its end, in milliseconds, a video counts as stopped on its last frame. */
     static final int END_MS = 1000;
@@ -311,13 +317,23 @@ public final class StopLooping {
             count = 0;
         }
 
-        /** The frame nearest above [video] to put the button in, or null. */
+        /**
+         * The frame to put the button in, or null. On a reel it's the Reels viewer's own frame: Instagram
+         * 458 lays an overlay over each reel that takes every tap on it for its pause, and draws its play
+         * and mute icons over anything under it, so a button in the reel's own frame never got a tap.
+         * Elsewhere it's the frame nearest above [video].
+         */
         @Nullable
         private static FrameLayout host(View video) {
+            int viewer = ids.resolve(video.getResources(), Utils.resourcePackage(video.getContext()), REELS_VIEWER, false);
+            FrameLayout nearest = null;
             for (ViewParent parent = video.getParent(); parent != null; parent = parent.getParent()) {
-                if (parent instanceof FrameLayout) return (FrameLayout) parent;
+                if (!(parent instanceof FrameLayout)) continue;
+                FrameLayout frame = (FrameLayout) parent;
+                if (viewer != 0 && frame.getId() == viewer) return frame;
+                if (nearest == null) nearest = frame;
             }
-            return null;
+            return nearest;
         }
 
         private static boolean onScreen(View video) {
@@ -390,7 +406,14 @@ public final class StopLooping {
             }
             FrameLayout host = (FrameLayout) getParent();
             bounds.set(0, 0, shown.getWidth(), shown.getHeight());
-            host.offsetDescendantRectToMyCoords(shown, bounds);
+            try {
+                host.offsetDescendantRectToMyCoords(shown, bounds);
+            } catch (IllegalArgumentException moved) {
+                // The video went under another frame, which this button isn't in.
+                if (Replay.buttons.get(held) == this) Replay.remove(held);
+                else drop();
+                return;
+            }
             int size = getLayoutParams().width;
             float x = bounds.centerX() - size / 2f, y = bounds.centerY() - size / 2f;
             if (getTranslationX() != x) setTranslationX(x);
@@ -551,11 +574,17 @@ public final class StopLooping {
         return Utils.settingsReady() && Settings.STOP_VIDEO_LOOPING.get();
     }
 
-    /** Forgets the players, the loops and the replay buttons. For tests. */
+    /** Forgets the players, the loops, the replay buttons and the viewer's id. For tests. */
     static void forget() {
         players.clear();
         looping.clear();
         Replay.clear();
+        ids.clear();
         access = PATCHED;
+    }
+
+    /** The id the Reels viewer's frame has in a test. */
+    static void viewerIdForTests(Context context, int id) {
+        ids.putForTests(Utils.resourcePackage(context), REELS_VIEWER, id);
     }
 }

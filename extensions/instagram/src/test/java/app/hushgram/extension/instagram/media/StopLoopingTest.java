@@ -12,6 +12,8 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.os.SystemClock;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -52,6 +54,9 @@ import app.hushgram.extension.shared.settings.PauseForTests;
 @Config(sdk = {28, 37})
 public class StopLoopingTest {
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
+
+    /** The id the Reels viewer's frame has in these tests. */
+    private static final int VIEWER_ID = 0x7f0b0c8a;
 
     private final Object player = new Object();
     private ActivityController<Activity> controller;
@@ -391,6 +396,68 @@ public class StopLoopingTest {
         assertNull(StopLooping.Replay.of(player));
         assertEquals("off the screen", 1, frame.getChildCount());
         assertTrue(String.join("\n", HookStatus.report()).contains(StopLooping.REPLAYED));
+    }
+
+    /**
+     * On a reel the button goes in the Reels viewer's own frame, above the overlay Instagram 458 lays
+     * over each reel, which takes every tap on it for its pause: a tap on the button replays the reel
+     * and Instagram's overlay never sees it.
+     */
+    @Test
+    public void onAReelATapReachesTheButtonAboveInstagramsOverlay() {
+        controller = Robolectric.buildActivity(Activity.class).setup();
+        Activity activity = controller.get();
+        FrameLayout viewer = new FrameLayout(activity);
+        viewer.setId(VIEWER_ID);
+        StopLooping.viewerIdForTests(activity, VIEWER_ID);
+        FrameLayout reel = new FrameLayout(activity);
+        FrameLayout videoFrame = new FrameLayout(activity);
+        View video = new View(activity);
+        videoFrame.addView(video, filling());
+        reel.addView(videoFrame, filling());
+        int[] overlayTouches = {0};
+        View overlay = new View(activity);
+        overlay.setOnTouchListener((touched, event) -> {
+            overlayTouches[0]++;
+            return true;
+        });
+        reel.addView(overlay, filling());
+        viewer.addView(reel, filling());
+        activity.setContentView(viewer, filling());
+        ShadowLooper.idleMainLooper();
+        assertTrue("the reel is laid out", video.isAttachedToWindow() && video.getWidth() > 0);
+        Players players = endedOnScreen(video);
+        StopLooping.playedToEnd(player);
+        ShadowLooper.idleMainLooper();
+        View button = StopLooping.Replay.of(player);
+        assertNotNull(button);
+        float x = button.getTranslationX() + size(button) / 2f, y = button.getTranslationY() + size(button) / 2f;
+
+        tap(viewer, x, y);
+        ShadowLooper.idleMainLooper();
+
+        assertEquals("the tap replayed the reel", List.of(player), players.restarted);
+        assertEquals("Instagram's overlay never saw it", 0, overlayTouches[0]);
+        assertNull(StopLooping.Replay.of(player));
+        assertEquals("the viewer's frame held the button", 1, viewer.getChildCount());
+    }
+
+    private static FrameLayout.LayoutParams filling() {
+        return new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+    }
+
+    /** A finger down and up at [x], [y] in [root], handed through the views the way Android hands a tap. */
+    private static void tap(ViewGroup root, float x, float y) {
+        long now = SystemClock.uptimeMillis();
+        MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, y, 0);
+        MotionEvent up = MotionEvent.obtain(now, now + 50, MotionEvent.ACTION_UP, x, y, 0);
+        try {
+            root.dispatchTouchEvent(down);
+            root.dispatchTouchEvent(up);
+        } finally {
+            down.recycle();
+            up.recycle();
+        }
     }
 
     /** The player starting a video again, from anywhere, takes its button away. */
