@@ -6,6 +6,7 @@ package app.hushgram.extension.instagram.share;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
@@ -19,6 +20,9 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -29,8 +33,10 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 
+import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
+import app.hushgram.extension.shared.diagnostics.HookStatus;
 
 /** When Hide group buttons on the share sheet leaves the group buttons out. */
 @RunWith(RobolectricTestRunner.class)
@@ -48,6 +54,7 @@ public class ShareSheetTest {
         Settings.HIDE_SHARE_SHEET_SEARCH.resetToDefault();
         Settings.HIDE_SHARE_SHEET_PEOPLE.resetToDefault();
         Settings.SHARE_SHEET_PEOPLE_AFTER_SEARCH.resetToDefault();
+        ShareSheet.sheetWithBridges();
     }
 
     /**
@@ -330,6 +337,155 @@ public class ShareSheetTest {
         sheet.lay(200, 1500, 1800);
         assertEquals(View.VISIBLE, list.getVisibility());
         assertEquals(0f, sheet.buttons.getTranslationY(), 0f);
+    }
+
+    /**
+     * With the buttons drawn up under the search bar, the sheet kept its height, black from the
+     * buttons to the bottom of the screen (#1074). Once its container asks about the sheet, each
+     * height the sheet answers is held to its top down to the bottom of the buttons, and the sheet is
+     * sent to fit them. A search that shows the people sends it back to its own height, and clearing
+     * the search fits it again.
+     */
+    @Test
+    public void theSheetFitsTheSearchBarAndTheButtons() {
+        Settings.HIDE_SHARE_SHEET_PEOPLE.save(true);
+        List<Object> sent = new ArrayList<>();
+        Object fragment = new Object();
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup().visible();
+        try {
+            Activity activity = controller.get();
+            Sheet sheet = new Sheet();
+            ShareSheet.sheetWith(asked -> asked == fragment ? sheet : null, sent::add, field -> false);
+            EditText field = new EditText(activity);
+            ShareSheet.people(sheet.frame.getChildAt(0), bar(field));
+            show(activity, sheet);
+            long fitted = HookStatus.count(FamilyNames.SHARE_SHEET, ShareSheet.FITTED);
+            long restored = HookStatus.count(FamilyNames.SHARE_SHEET, ShareSheet.RESTORED);
+            sheet.lay(200, 1500, 1800);
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(-1300f, sheet.buttons.getTranslationY(), 0f);
+            assertTrue("not sent before its container asks about it", sent.isEmpty());
+
+            // The people's frame starts 200 px down and the buttons are 300 px tall: 500 of the sheet's 1800 px.
+            float fits = 500f / 1800f;
+            assertEquals("the height it opens at", fits, ShareSheet.sheetShare(fragment, 0.66f), 0.0001f);
+            assertEquals("the height it stretches to", fits, ShareSheet.sheetShare(fragment, 1f), 0.0001f);
+            assertEquals("a smaller height of Instagram's stays", 0.1f, ShareSheet.sheetShare(fragment, 0.1f), 0f);
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("sent once to fit the buttons", 1, sent.size());
+            assertSame(fragment, sent.get(0));
+            assertEquals(fitted + 1, HookStatus.count(FamilyNames.SHARE_SHEET, ShareSheet.FITTED));
+
+            field.setText("a");
+            assertEquals("its own height while a search shows the people", 1f, ShareSheet.sheetShare(fragment, 1f), 0f);
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("sent back to its own height", 2, sent.size());
+            assertEquals(restored + 1, HookStatus.count(FamilyNames.SHARE_SHEET, ShareSheet.RESTORED));
+
+            field.setText("");
+            assertEquals(fits, ShareSheet.sheetShare(fragment, 1f), 0.0001f);
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("fitted again once the search is cleared", 3, sent.size());
+
+            // Laid out again the same, it isn't sent again.
+            sheet.lay(200, 1500, 1800);
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(3, sent.size());
+        } finally {
+            controller.pause().stop().destroy();
+        }
+    }
+
+    /**
+     * The keyboard opens when the search bar takes focus, and the sheet then needs its own height for
+     * the people a search brings, so the sheet gets it back before the next frame and fits the buttons
+     * again once the keyboard closes with the search still empty (#1074).
+     */
+    @Test
+    public void theKeyboardGivesTheSheetItsOwnHeight() {
+        Settings.HIDE_SHARE_SHEET_PEOPLE.save(true);
+        List<Object> sent = new ArrayList<>();
+        Object fragment = new Object();
+        boolean[] keyboard = {false};
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup().visible();
+        try {
+            Activity activity = controller.get();
+            Sheet sheet = new Sheet();
+            ShareSheet.sheetWith(asked -> sheet, sent::add, field -> keyboard[0]);
+            ShareSheet.people(sheet.frame.getChildAt(0), bar(new EditText(activity)));
+            show(activity, sheet);
+            sheet.lay(200, 1500, 1800);
+            float fits = 500f / 1800f;
+            assertEquals(fits, ShareSheet.sheetShare(fragment, 1f), 0.0001f);
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(1, sent.size());
+
+            keyboard[0] = true;
+            assertEquals("its own height with the keyboard open", 1f, ShareSheet.sheetShare(fragment, 1f), 0f);
+            sheet.getViewTreeObserver().dispatchOnPreDraw();
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("sent back to its own height before the next frame", 2, sent.size());
+
+            keyboard[0] = false;
+            sheet.getViewTreeObserver().dispatchOnPreDraw();
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("fitted again once the keyboard closes", 3, sent.size());
+            assertEquals(fits, ShareSheet.sheetShare(fragment, 1f), 0.0001f);
+        } finally {
+            controller.pause().stop().destroy();
+        }
+    }
+
+    /**
+     * Only a sheet whose people this hid answers less, so comments, likes and Instagram's other sheets
+     * keep their heights, and so does this one while its frame shows the loading shimmer, with the
+     * switch off, or before the settings are ready. A sheet its container never asked about is never
+     * sent anywhere (#1074).
+     */
+    @Test
+    public void otherSheetsKeepTheirHeight() {
+        Settings.HIDE_SHARE_SHEET_PEOPLE.save(true);
+        List<Object> sent = new ArrayList<>();
+        Object fragment = new Object();
+        Object comments = new Object();
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup().visible();
+        try {
+            Activity activity = controller.get();
+            Sheet sheet = new Sheet();
+            FrameLayout commentsView = new FrameLayout(activity);
+            commentsView.layout(0, 0, 1080, 1800);
+            ShareSheet.sheetWith(asked -> asked == fragment ? sheet : asked == comments ? commentsView : null, sent::add, field -> false);
+            View loading = new View(activity);
+            sheet.frame.addView(loading);
+            ShareSheet.people(sheet.frame.getChildAt(0), bar(new EditText(activity)));
+            show(activity, sheet);
+            sheet.lay(200, 1500, 1800);
+
+            assertEquals("a sheet whose people this never hid", 0.5f, ShareSheet.sheetShare(comments, 0.5f), 0f);
+            assertEquals("a sheet with no view", 0.5f, ShareSheet.sheetShare(new Object(), 0.5f), 0f);
+            assertEquals(0.5f, ShareSheet.sheetShare(null, 0.5f), 0f);
+            assertEquals("while the shimmer shows", 0.66f, ShareSheet.sheetShare(fragment, 0.66f), 0f);
+            shadowOf(Looper.getMainLooper()).idle();
+            assertTrue(sent.isEmpty());
+
+            loading.setVisibility(View.GONE);
+            sheet.lay(200, 1500, 1801);
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("fitted once the shimmer goes", 1, sent.size());
+
+            Settings.HIDE_SHARE_SHEET_PEOPLE.save(false);
+            assertEquals("its own height with the switch off", 0.66f, ShareSheet.sheetShare(fragment, 0.66f), 0f);
+        } finally {
+            controller.pause().stop().destroy();
+        }
+    }
+
+    /** Puts [sheet] on [activity]'s screen at 1080 by 1800 px, whatever the size of the screen. */
+    private static void show(Activity activity, Sheet sheet) {
+        FrameLayout host = new FrameLayout(activity);
+        host.addView(sheet, new FrameLayout.LayoutParams(1080, 1800));
+        activity.setContentView(host);
+        shadowOf(Looper.getMainLooper()).idle();
     }
 
     /**

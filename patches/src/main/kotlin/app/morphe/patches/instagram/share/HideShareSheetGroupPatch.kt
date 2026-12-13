@@ -163,6 +163,7 @@ val hideShareSheetGroupPatch = bytecodePatch(
         val quickSendKept = findQuickSendKeptOrWarn()
         val quickSendChecks = quickSendTest?.let { findQuickSendChecksOrWarn(it) }
         val quickSendFetch = findQuickSendFetchOrWarn()
+        val heights = findSheetHeightsOrWarn()
         // The reveals first: where the build sits inside a method, they follow it there.
         guardGroupAction(sheet.reveals)
         guardGroupButton(sheet)
@@ -170,7 +171,11 @@ val hideShareSheetGroupPatch = bytecodePatch(
         actions?.let { filterActionList(it) }
         search?.let {
             // The people's hook goes in first, so the search box's lands between it and the write it follows.
-            findPeopleOrWarn(it)?.let { people -> hookPeople(people) }
+            findPeopleOrWarn(it)?.let { people ->
+                hookPeople(people)
+                // The sheet fits the buttons only where the people go.
+                heights?.let { found -> hookSheetHeights(found) }
+            }
             hookSearchBox(it)
         }
         quickSend?.let { askQuickSendPeople(it) }
