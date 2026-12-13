@@ -2151,8 +2151,9 @@ shared-call Lapp/hushgram/extension/instagram/download/ReelDownload;->offerRow(I
 shared-call Lapp/hushgram/extension/instagram/download/ReelDownload;->offer(I)Z holding android_purge_26_q3_ClipsOrganicMediaItemViewMoreOptionsController_addNonAuthorSpecificRows
 shared-call Lapp/hushgram/extension/instagram/download/ReelDownload;->withholdRow(I)Z in static (Landroid/view/View;LX/*;LX/*;L*;LX/*;ZZZ)V holding ClipsOrganicMediaItemViewMoreOptionsController remix_original_prefetch
 shared-call Lapp/hushgram/extension/instagram/download/ReelDownload;->withhold(I)Z holding android_purge_26_q3_ClipsOrganicMediaItemViewMoreOptionsController_addNonAuthorSpecificRows
-once-call Lapp/hushgram/extension/instagram/download/ReelDownload;->save(Ljava/lang/Object;Ljava/lang/Object;Landroid/app/Activity;)Z in instance (Lcom/instagram/feed/media/mediaoption/MediaOption$Option;)V holding android_purge_26_q3_ClipsOrganicMoreOptionsHelper_handleEditingTools
-once-call Lapp/hushgram/extension/instagram/download/ReelDownload;->ours(Ljava/lang/Object;)Z in instance (Lcom/instagram/feed/media/mediaoption/MediaOption$Option;)V holding android_purge_26_q3_ClipsOrganicMoreOptionsHelper_handleEditingTools
+# 458's handler takes the option, then another object (0AF9.A0g on 386421780).
+once-call Lapp/hushgram/extension/instagram/download/ReelDownload;->save(Ljava/lang/Object;Ljava/lang/Object;Landroid/app/Activity;)Z in instance (Lcom/instagram/feed/media/mediaoption/MediaOption$Option;*)V holding android_purge_26_q3_ClipsOrganicMoreOptionsHelper_handleEditingTools
+once-call Lapp/hushgram/extension/instagram/download/ReelDownload;->ours(Ljava/lang/Object;)Z in instance (Lcom/instagram/feed/media/mediaoption/MediaOption$Option;*)V holding android_purge_26_q3_ClipsOrganicMoreOptionsHelper_handleEditingTools
 once-call Lapp/hushgram/extension/instagram/download/ReelDownload;->rows(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z in instance (Landroid/content/Context;Lcom/instagram/feed/media/mediaoption/MediaOption$Option;LX/*;LX/*;Ljava/lang/Integer;Ljava/lang/String;)V holding not_interested
 # Don't suggest in the reel menu (#1077): the same handler asks asked() first, the same adder hands
 # Not interested to row() first, and where the sheet after Not interested is built pick() is asked
@@ -2167,7 +2168,8 @@ once-call Lapp/hushgram/extension/instagram/download/ReelDontSuggest;->pick(Ljav
 # The reduced reel menu, a short list of options that never had Download, hands its list to addTo()
 # where it returns. It returns once on 449, so one call, and addTo() is called nowhere else. 457 made
 # the list static, taking a part of the post's tree, the sheet's state and the helper (0Ckr.A06).
-once-call Lapp/hushgram/extension/instagram/download/ReelDownload;->addTo(Ljava/util/List;Ljava/lang/Object;)V in static (LX/*;LX/*;LX/*;)Ljava/util/ArrayList; holding Lcom/instagram/feed/media/mediaoption/MediaOption$Option;->SHOP_SIMILAR:Lcom/instagram/feed/media/mediaoption/MediaOption$Option;
+# 458 makes it a private instance method taking two of Instagram's objects (0AEb.A07 on 386421780).
+once-call Lapp/hushgram/extension/instagram/download/ReelDownload;->addTo(Ljava/util/List;Ljava/lang/Object;)V in instance (LX/*;LX/*;)Ljava/util/ArrayList; holding Lcom/instagram/feed/media/mediaoption/MediaOption$Option;->SHOP_SIMILAR:Lcom/instagram/feed/media/mediaoption/MediaOption$Option;
 # The Download button beside a reel (#178) asks ReelDownloadButton.on() right after Save's count
 # joins the column, in the column's render, and with it on hands the column, its color filter and
 # Save's size and margin to litho(), then adds what it answers. The render puts Save in one of two
