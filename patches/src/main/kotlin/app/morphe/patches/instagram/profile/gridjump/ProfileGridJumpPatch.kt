@@ -148,6 +148,8 @@ internal fun BytecodePatchContext.findGridJump(): GridJumpSite {
     val screen = classDefByOrNull(USER_DETAIL) ?: refuse("this Instagram build has no $USER_DETAIL")
     val loads = screen.methods.filter { it.asksForTabPosts() }
     val load = loads.singleOrNull() ?: refuse("expected one method of $USER_DETAIL asking for a tab's posts, found ${loads.size}")
+    val (screenFlags, loadFlags) = (load.parameterTypes.size - 1) to (rest.entry.parameterTypes.size - 3)
+    if (screenFlags != loadFlags) refuse("$USER_DETAIL asks for a tab's posts with $screenFlags flags and the load takes $loadFlags")
     val tab = classDefByOrNull(PROFILE_MEDIA_TAB) ?: refuse("this Instagram build has no $PROFILE_MEDIA_TAB")
     val feedType = load.parameterTypes.first().toString()
     val feeds = tab.fields.filter { it.type == feedType && it.isOpenField() }
@@ -244,12 +246,15 @@ private fun BytecodePatchContext.findGridJumpRest(): GridJumpRest {
     }
     val tabType = fetchTakes[1]
 
+    // Up to 457 the load took two flags, pull and first page. 458 added a third after them, which only
+    // another tab's branch reads, so the hook's p4 and p5 are still the two the fetch takes.
     val entries = host.methods.filter { method ->
         val takes = method.parameterTypes.map { it.toString() }
-        method.returnType == "V" && !AccessFlags.STATIC.isSet(method.accessFlags) && takes.size == 5 &&
-            takes[0] == tabType && takes[1].startsWith("L") && takes.drop(2) == listOf("I", "Z", "Z")
+        method.returnType == "V" && !AccessFlags.STATIC.isSet(method.accessFlags) && takes.size in 5..6 &&
+            takes[0] == tabType && takes[1].startsWith("L") && takes[2] == "I" && takes.drop(3).all { it == "Z" }
     }
-    val entry = entries.singleOrNull() ?: refuse("expected one load of $tabType, a user, a count and two flags in ${host.type}, found ${entries.size}")
+    val entry = entries.singleOrNull()
+        ?: refuse("expected one load of $tabType, a user, a count and two or three flags in ${host.type}, found ${entries.size}")
     if (0 in entry.jumpTargets()) refuse("a jump enters the load at its first instruction")
     val implementation = entry.implementation ?: refuse("the load has no body")
     if (implementation.registerCount - entry.parameterTypes.size - 1 < ENTRY_LOCALS) refuse("the load has fewer than $ENTRY_LOCALS locals for the hook")
@@ -362,7 +367,10 @@ internal fun BytecodePatchContext.applyGridJump(site: GridJumpSite) {
     val fill = binder.profileBarFills().single()
     binder.addInstructions(fill.at + 1, "invoke-static/range { v${fill.right} .. v${fill.right} }, $JUMP_BOUND")
 
+    // Pull and first page both on. 458's third flag stays off, as Instagram's tab switch leaves it;
+    // the tab is read by then, so its register holds that false.
     val load = site.load
+    val third = load.parameterTypes.size == 4
     mutableClassDefBy(GRID_JUMP).methods.single { it.isReloadStub() }.addInstructions(
         0,
         """
@@ -371,7 +379,8 @@ internal fun BytecodePatchContext.applyGridJump(site: GridJumpSite) {
             iget-object p2, p1, ${site.screen.spelled()}
             iget-object p1, p0, ${site.feed.spelled()}
             const/4 p3, 0x1
-            invoke-virtual { p2, p1, p3, p3 }, ${load.definingClass}->${load.name}(${load.parameterTypes.joinToString("")})V
+            ${if (third) "const/4 p0, 0x0" else ""}
+            invoke-virtual { p2, p1, p3, p3${if (third) ", p0" else ""} }, ${load.definingClass}->${load.name}(${load.parameterTypes.joinToString("")})V
         """,
     )
 }
@@ -387,15 +396,19 @@ private fun BytecodePatchContext.screenFieldOf(type: String): Field? {
 private fun Method.isReloadStub(): Boolean =
     name == JUMP_RELOAD && returnType == "V" && AccessFlags.STATIC.isSet(accessFlags) && parameterTypes.map { it.toString() } == List(4) { OBJECT }
 
-/** The screen's call for a tab's posts: (tab, pull, first page), ending in the feed's load with a count and those two. */
+/**
+ * The screen's call for a tab's posts: (tab, pull, first page), and from 458 a third flag, ending in
+ * the feed's load with a count and as many flags.
+ */
 private fun Method.asksForTabPosts(): Boolean {
     val parameters = parameterTypes.map { it.toString() }
     if (returnType != "V" || !AccessFlags.PUBLIC.isSet(accessFlags) || AccessFlags.STATIC.isSet(accessFlags)) return false
-    if (parameters.size != 3 || !parameters[0].startsWith("L") || parameters[1] != "Z" || parameters[2] != "Z") return false
+    if (parameters.size !in 3..4 || !parameters[0].startsWith("L") || parameters.drop(1).any { it != "Z" }) return false
+    val ending = listOf("I") + parameters.drop(1)
     return implementation?.instructions?.any { step ->
         val call = (step as? ReferenceInstruction)?.reference as? MethodReference
         (step.opcode == Opcode.INVOKE_INTERFACE || step.opcode == Opcode.INVOKE_INTERFACE_RANGE) && call != null && call.returnType == "V" &&
-            call.parameterTypes.map { it.toString() }.takeLast(3) == listOf("I", "Z", "Z")
+            call.parameterTypes.map { it.toString() }.takeLast(ending.size) == ending
     } == true
 }
 

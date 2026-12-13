@@ -29,6 +29,8 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -150,7 +152,12 @@ class ProfileGridJumpHookTest {
             listOf("Lcom/instagram/common/session/UserSession;", "Ljava/lang/String;", "Ljava/lang/String;"),
             rest.request.parameterTypes.map { it.toString() },
         )
-        assertEquals("$label: the load takes a count and two flags", listOf("I", "Z", "Z"), rest.entry.parameterTypes.drop(2).map { it.toString() })
+        // Pull and first page up to 457, and a third flag after them from 458. The screen's call passes as many.
+        val flags = rest.entry.parameterTypes.drop(3).map { it.toString() }
+        assertEquals("$label: the load takes a count", "I", rest.entry.parameterTypes[2].toString())
+        assertTrue("$label: then two or three flags, not $flags", flags.size in 2..3 && flags.all { it == "Z" })
+        assertEquals("$label: the screen's call takes the feed and as many flags", flags, site.load.parameterTypes.drop(1).map { it.toString() })
+        assertEquals("$label: the fetch takes the first two", listOf("Z", "Z"), rest.fetch.parameterTypes.drop(2).map { it.toString() })
         assertEquals("$label: the fetch is the load's own", rest.entry.definingClass, rest.fetch.definingClass)
 
         val entry = { context.mutableClassDefBy(rest.entry.definingClass).methods.single { it.name == rest.entry.name && it.parameterTypes == rest.entry.parameterTypes } }
@@ -239,6 +246,13 @@ class ProfileGridJumpHookTest {
             ),
             calls,
         )
+        // Pull and first page share the register holding 1, and a third flag gets one holding 0.
+        val reload = stub.code().first { it.opcode == Opcode.INVOKE_VIRTUAL } as FiveRegisterInstruction
+        val handed = listOf(reload.registerC, reload.registerD, reload.registerE, reload.registerF, reload.registerG).take(reload.registerCount)
+        val constants = stub.code().filter { it.opcode == Opcode.CONST_4 }
+            .associate { (it as OneRegisterInstruction).registerA to (it as NarrowLiteralInstruction).narrowLiteral }
+        assertEquals("$label: the reload hands the screen its feed and a value for each flag", 2 + flags.size, handed.size)
+        assertEquals("$label: pull and first page on, any flag after them off", listOf(1, 1, 0).take(flags.size), handed.drop(2).map { constants[it] })
         assertEquals("$label: the reload's on the profile screen", USER_DETAIL, site.load.definingClass)
         assertEquals("$label: the stub still ends in its own return", Opcode.RETURN_VOID, stub.code().last().opcode)
         assertTrue("$label: the stub's registers fit four bits", (stub.implementation?.registerCount ?: 99) <= 16)

@@ -4711,7 +4711,7 @@ once-call Lapp/hushgram/extension/instagram/download/ProfileExtras;->bound(Landr
 # hook the patch wrote. ProfileGridJumpHookTest checks where they land.
 once-call Lapp/hushgram/extension/instagram/profile/GridJump;->resumed(Ljava/lang/Object;)V in instance ()V calling instance LX/*;->onResume()V class-holding ProfileMediaTabFragment.profile_tab_identifier
 once-call Lapp/hushgram/extension/instagram/profile/GridJump;->bound(Landroid/view/View;)V in instance (Lcom/instagram/common/session/UserSession;Landroid/app/Activity;LX/*;LX/*;Landroid/content/Context;Lkotlin/jvm/functions/Function1;)V holding userSession activity Lcom/instagram/profile/actionbar/ProfileActionBar;->A06:Lcom/instagram/common/ui/base/IgLinearLayout;
-once-call Lapp/hushgram/extension/instagram/profile/GridJump;->restMaxId(Ljava/lang/Object;Ljava/lang/String;ILjava/lang/String;I)Ljava/lang/String; in instance (LX/*;LX/*;IZZ)V holding LX/*;->*(Lcom/instagram/common/session/UserSession;Ljava/lang/String;Ljava/lang/String;)LX/*;
+once-call Lapp/hushgram/extension/instagram/profile/GridJump;->restMaxId(Ljava/lang/Object;Ljava/lang/String;ILjava/lang/String;I)Ljava/lang/String; in instance (LX/*;LX/*;IZZZ)V holding LX/*;->*(Lcom/instagram/common/session/UserSession;Ljava/lang/String;Ljava/lang/String;)LX/*;
 once-call Lapp/hushgram/extension/instagram/profile/GridJump;->restPath(Ljava/lang/String;)Ljava/lang/String; in static (Lcom/instagram/common/session/UserSession;Ljava/lang/String;Ljava/lang/String;)LX/*; pooled holding usertags/%s/feed/
 # On a profile's Reels tab (#1007) it tells GridJump which Reels tab is up, right after that tab's super
 # onResume (ClipsProfileTabFragment, 0B0f on 457, the one onResume loading the string below), behind Find
