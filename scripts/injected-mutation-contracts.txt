@@ -4472,7 +4472,9 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelOrigin;->openingFromFeed(L
 # twice or elsewhere, it isn't the hook the patch wrote. BlurReelBarsHookTest checks on all seven 450
 # builds that it lands once, right after the store.
 # 456 drops the marker; the setup is picked by the handler log it writes (06ZV.A0R on 386214574).
-once-call Lapp/hushgram/extension/instagram/reels/ReelBlurBars;->pager(Ljava/lang/Object;)V in static (Landroid/os/BaseBundle;Landroid/view/View;*)V holding ClipsViewerFragment.onViewCreated:threadsTiruHandler
+# 458 moves the pager's setup out of the handler's method into its own (07OO.A0j on 386421780), the
+# one holding the setup's trace name again.
+once-call Lapp/hushgram/extension/instagram/reels/ReelBlurBars;->pager(Ljava/lang/Object;)V in static (Landroid/os/BaseBundle;Landroid/view/View;*)V holding ClipsViewerFragment.onViewCreated:viewPagerSetup
 # Change version code sends Instagram's reads of its own version code through VersionCode.read. The
 # start-up check of the installed code against the one built into the dex, and the constructor that
 # logs "Error getting app version code.", each read it once, picked by the text they load. Left out,
