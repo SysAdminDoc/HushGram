@@ -135,15 +135,16 @@ class KeepStoryViewersHookTest {
         assertTrue("$label: the viewers are a list", site.viewers.endsWith(":Ljava/util/List;"))
         assertTrue("$label: the total is an int", site.total.endsWith(":I"))
         assertTrue("$label: the story id is text", site.story.endsWith(":$TEXT"))
-        assertHooked(context, label, site)
+        assertHooked(context, label, site, MEDIA, USER)
     }
 
     /**
      * The success method's first instruction hands its own two parameter registers to
      * [STORY_VIEWERS_LISTED], the rest following unchanged, and each bridge casts to the class it
-     * reads and reads the field or asks the getter.
+     * reads and reads the field or asks the getter. [media] and [user] are the post and account
+     * classes: the stand-ins' Media and User, or the build's own (LX/05uN; and LX/05lX; on 458).
      */
-    private fun assertHooked(context: BytecodePatchContext, what: String, site: StoryViewersSite) {
+    private fun assertHooked(context: BytecodePatchContext, what: String, site: StoryViewersSite, media: String = MEDIA, user: String = USER) {
         val stock = site.success.code().kept()
         val registers = site.success.implementation!!.registerCount
         context.keepStoryViewers(site)
@@ -171,10 +172,10 @@ class KeepStoryViewersHookTest {
         bridge("listMedia", site.answer, Opcode.IGET_OBJECT, site.media)
         bridge("viewerUser", site.viewer, Opcode.IGET_OBJECT, site.account)
         bridge("listStory", site.callback, Opcode.IGET_OBJECT, site.story)
-        bridge("mediaId", MEDIA, Opcode.INVOKE_VIRTUAL, "${context.mediaIdGetter()}")
+        bridge("mediaId", media, Opcode.INVOKE_VIRTUAL, "${context.mediaIdGetter()}")
         for (name in listOf("userId", "username", "takenAt")) {
             val body = stubs.single { it.name == name }.code()
-            val cast = if (name == "takenAt") MEDIA else USER
+            val cast = if (name == "takenAt") media else user
             assertEquals("$what: $name casts to $cast", cast, (body[0] as ReferenceInstruction).reference.toString())
             assertEquals("$what: $name asks a getter", Opcode.INVOKE_VIRTUAL, body[1].opcode)
             val getter = (body[1] as ReferenceInstruction).reference.toString()

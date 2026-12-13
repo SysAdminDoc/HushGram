@@ -198,7 +198,7 @@ class StoryAnswerSeenHookTest {
         assertEquals("$label: one call of each hook", 3, calls.size)
         assertStubsFilled(
             context, found.flusher, "${found.flusher}->${found.flush}()V",
-            "${found.likeSession.definingClass}->${found.likeSession.name}()$USER_SESSION", found.mediaId,
+            "${found.likeSession.definingClass}->${found.likeSession.name}()$USER_SESSION", found.mediaId, FixtureDex.models(bundle).media,
         )
     }
 
@@ -266,11 +266,14 @@ class StoryAnswerSeenHookTest {
         }
     }
 
-    private fun assertStubsFilled(context: BytecodePatchContext, flusher: String, flush: String, likeSession: String, mediaId: String) {
+    /** [mediaType] is the story's post class: the stand-ins' Media, or the build's own (LX/05uN; on 458). */
+    private fun assertStubsFilled(
+        context: BytecodePatchContext, flusher: String, flush: String, likeSession: String, mediaId: String, mediaType: String = MEDIA_TYPE,
+    ) {
         for ((stub, wanted) in listOf(
             "flush" to listOf(flusher, flush),
             "likeSession" to listOf(likeSession.substringBefore("->"), likeSession),
-            "storyMediaId" to listOf(MEDIA_TYPE, mediaId),
+            "storyMediaId" to listOf(mediaType, mediaId),
         )) {
             val code = context.mutableClassDefBy(STORY_ANSWER_SEEN).methods.single { it.name == stub }.answerCode()
             val reads = code.mapNotNull { it.answerText() }
