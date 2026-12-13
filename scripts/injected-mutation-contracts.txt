@@ -5180,9 +5180,11 @@ once-call Lapp/hushgram/extension/instagram/download/Vp9Video;->hardwareAv1(Ljav
 # which the Reels screen reads too, and by making no findViewById call, which the Reels screen
 # makes. The flag id and the trigger's field name are pinned 456 data, the same on its builds (the trigger was A1L on 455; the flag
 # id was 0x811097000d5c2c on 454 and 0x8110da000d5bec through 453). Left out, the sheet
-# stays gray; twice or elsewhere, it isn't the hook the patch wrote.
+# stays gray; twice or elsewhere, it isn't the hook the patch wrote. On 458 the drag method (FBL on
+# 386421780) wraps its sizes in an 0EF0 and hands them to FBM, which paints the container, so the
+# repaint rule holds that call, the method's one return.
 once-call Lapp/hushgram/extension/instagram/misc/CommentsSheet;->paint(Ljava/lang/Object;Ljava/lang/Object;)V in instance (Landroid/content/Context;Landroidx/fragment/app/Fragment;I)V sites 2 holding BottomSheetFragment
-once-call Lapp/hushgram/extension/instagram/misc/CommentsSheet;->repaint(Ljava/lang/Object;)V in instance (II)V calling instance LX/*;->*(II)V sites 2 holding Lcom/instagram/igds/components/bottomsheet/BottomSheetFragment;->bottomSheetContainer:Landroid/view/ViewGroup; Landroid/graphics/PorterDuff$Mode;->SRC_IN:Landroid/graphics/PorterDuff$Mode;
+once-call Lapp/hushgram/extension/instagram/misc/CommentsSheet;->repaint(Ljava/lang/Object;)V in instance (II)V holding Lcom/instagram/igds/components/bottomsheet/BottomSheetFragment;->FBM(LX/*;)V
 # On 455 the base screen asks a string pool for comment_sheet_prefix_ on some builds (0Tt3 on
 # 386113969), so these rules count a pool's answers.
 start-call Lapp/hushgram/extension/instagram/misc/CommentsSheet;->contentShown(Ljava/lang/Object;Ljava/lang/Object;)V in instance (Landroid/view/View;Landroid/os/Bundle;)V pooled holding comment_sheet_prefix_
