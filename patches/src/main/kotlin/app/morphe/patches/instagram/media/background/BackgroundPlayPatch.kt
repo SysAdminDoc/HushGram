@@ -202,7 +202,7 @@ internal class BackgroundPlaySites(
  * The story viewer's own player ([type]), which drives the same engine as IgVideoPlayerImpl but
  * none of its methods: [pause] (String) and [resume] (String, boolean), [start], its static
  * (player, String, boolean, boolean) start, the volume setter [setVolume] (float, int), [engine],
- * its engine field, and [playing], the two engine fields and the no-argument boolean its pause
+ * its engine field, and [playing], the engine fields (none from 458) and the no-argument boolean its pause
  * reads to know whether the video plays. [prepared] is the callback the engine calls once the
  * video is ready, and [parked] the Runnable field it keeps the start in while the player is paused,
  * which the resume runs.
@@ -308,7 +308,7 @@ internal fun BytecodePatchContext.findBackgroundPlaySites(): BackgroundPlaySites
  * method, its resume the one (String, boolean) loading [FRAGMENT_RESUMED], its start the one static
  * (player, String, boolean, boolean) loading [RESUME] and calling an engine (String, boolean)
  * method, and its volume setter the one (float, int) calling an engine (float) method. Whether it
- * plays is the engine field, two fields and a no-argument boolean its pause reads in a row. Its
+ * plays is the engine field, up to two fields and a no-argument boolean its pause reads in a row. Its
  * prepared callback is the one instance (engine) method that keeps a new runnable whose run()
  * calls the start in a Runnable field of the player, and runs it from there ([parkedStart]).
  */
@@ -408,28 +408,35 @@ private fun Method.insideTry(index: Int): Boolean {
 
 /**
  * The fields and the call the story player's [pause] reads in a row to know whether the video
- * plays: [engine], a field of [engineType], a field of that field's type, and a no-argument
- * boolean of the last one's type, each on what the one before read. Every such read must agree.
+ * plays, starting from [engine], a field of [engineType]: up to two fields, each read off what the
+ * one before read, then a no-argument boolean of the last one's type. Up to 457 the pause walks two
+ * of the engine's fields itself, and from 458 it asks the engine, which walks them. The longest
+ * walk the pause makes is the one taken, and every read that long must agree.
  */
 private fun storyPlaying(pause: Method, engine: String, engineType: String): List<String> {
     val code = pause.code().filter { it.opcode != Opcode.IF_EQZ && it.opcode != Opcode.IF_NEZ }
-    val chains = code.indices.mapNotNull { at ->
+    fun walks(fields: Int) = code.indices.mapNotNull { at ->
         val read = code[at] as? TwoRegisterInstruction ?: return@mapNotNull null
         if (code[at].opcode != Opcode.IGET_OBJECT || code[at].fieldKey() != engine) return@mapNotNull null
-        val first = code.getOrNull(at + 1)?.takeIf { it.opcode == Opcode.IGET_OBJECT } as? TwoRegisterInstruction ?: return@mapNotNull null
-        val second = code.getOrNull(at + 2)?.takeIf { it.opcode == Opcode.IGET_OBJECT } as? TwoRegisterInstruction ?: return@mapNotNull null
-        val ask = code.getOrNull(at + 3)?.takeIf { it.opcode == Opcode.INVOKE_VIRTUAL } as? FiveRegisterInstruction ?: return@mapNotNull null
-        val outer = first.fieldReference() ?: return@mapNotNull null
-        val inner = second.fieldReference() ?: return@mapNotNull null
+        var holder = read.registerA
+        var holderType = engineType
+        val walked = mutableListOf<String>()
+        for (step in 1..fields) {
+            val next = code.getOrNull(at + step)?.takeIf { it.opcode == Opcode.IGET_OBJECT } as? TwoRegisterInstruction ?: return@mapNotNull null
+            val field = next.fieldReference() ?: return@mapNotNull null
+            if (next.registerB != holder || field.definingClass != holderType) return@mapNotNull null
+            holder = next.registerA
+            holderType = field.type
+            walked += field.key()
+        }
+        val ask = code.getOrNull(at + fields + 1)?.takeIf { it.opcode == Opcode.INVOKE_VIRTUAL } as? FiveRegisterInstruction ?: return@mapNotNull null
         val call = ask.methodReference() ?: return@mapNotNull null
-        val linked = first.registerB == read.registerA && second.registerB == first.registerA && ask.registerC == second.registerA
-        if (!linked || outer.definingClass != engineType || inner.definingClass != outer.type || call.definingClass != inner.type ||
-            call.parameterTypes.isNotEmpty() || call.returnType != "Z"
-        ) {
+        if (ask.registerC != holder || call.definingClass != holderType || call.parameterTypes.isNotEmpty() || call.returnType != "Z") {
             return@mapNotNull null
         }
-        listOf(outer.key(), inner.key(), call.key())
+        walked + call.key()
     }.distinct()
+    val chains = (2 downTo 0).map { walks(it) }.firstOrNull { it.isNotEmpty() } ?: emptyList()
     return chains.singleOrNull()
         ?: throw PatchException("$PATCH: expected the story pause ${pause.key()} to ask its engine one way whether it plays, found ${chains.size}: $chains")
 }
@@ -471,7 +478,8 @@ internal fun BytecodePatchContext.keepPlayingInBackground(sites: BackgroundPlayS
     tellPrepared(story)
 
     val player = sites.player
-    val (outer, inner, asked) = story.playing
+    val asked = story.playing.last()
+    val walk = story.playing.dropLast(1).joinToString("\n") { "iget-object p0, p0, $it\nif-eqz p0, :no" }
     fillStub(
         BACKGROUND_PLAY, "playing", "Z", 2,
         """
@@ -487,10 +495,7 @@ internal fun BytecodePatchContext.keepPlayingInBackground(sites: BackgroundPlayS
             check-cast p0, ${story.type}
             iget-object p0, p0, ${story.engine}
             if-eqz p0, :no
-            iget-object p0, p0, $outer
-            if-eqz p0, :no
-            iget-object p0, p0, $inner
-            if-eqz p0, :no
+            $walk
             invoke-virtual { p0 }, $asked
             move-result v0
             return v0

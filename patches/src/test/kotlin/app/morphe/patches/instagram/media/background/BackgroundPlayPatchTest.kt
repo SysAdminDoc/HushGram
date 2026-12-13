@@ -209,6 +209,20 @@ class BackgroundPlayPatchTest {
         assertEquals(Opcode.RETURN_OBJECT, context.method(BACKGROUND_PLAY, "engine").code().last().opcode)
     }
 
+    /** 458's story pause asks the engine itself whether it plays, and the stub asks it the same way. */
+    @Test
+    fun aStoryPauseAskingTheEngineItselfIsAskedTheSameWay() {
+        val context = PatchContexts.of(classes(Variant(engineAnswers = true)))
+        val sites = context.findBackgroundPlaySites()
+        assertEquals(listOf("$groot->A0w()Z"), sites.story.playing)
+        context.keepPlayingInBackground(sites)
+
+        assertEquals(
+            listOf(player, player, "$player->A0o()Z", story, story, "$story->A0E:$groot", "$groot->A0w()Z"),
+            context.references("playing"),
+        )
+    }
+
     /** Each shape the patch can't work with stops it before anything changes, saying what's missing. */
     @Test
     fun refusesAndChangesNothing() {
@@ -280,7 +294,7 @@ class BackgroundPlayPatchTest {
         val sites = context.findBackgroundPlaySites()
         val story = sites.story
         assertEquals("$label: the player", players.single().type, sites.player)
-        assertEquals("$label: the engine's classes", 3, engine.size)
+        assertEquals("$label: the engine's classes", found.playing.map { it.substringBefore("->") }.toSet().size, engine.size)
         val start = "${story.start.definingClass}->${story.start.name}(${story.start.parameterTypes.joinToString("")})${story.start.returnType}"
         assertEquals(
             "$label: one runnable the prepared callback makes starts the story",
@@ -291,15 +305,15 @@ class BackgroundPlayPatchTest {
         if ("386421780" in label) {
             assertEquals(
                 "$label: Instagram's names",
-                listOf("A0b", "A0f", "A0c", "A0e", "A0p", "A0U", "${sites.player}->A0G:LX/06oD;"),
+                listOf("A0c", "A0g", "A0d", "A0f", "A0q", "A0U", "${sites.player}->A0G:LX/06B8;"),
                 listOf(sites.pause.name, sites.stop.name, sites.release.name, sites.play.name, sites.isPlaying.name, sites.setVolume.name, sites.engine),
             )
             assertEquals(
                 "$label: the story player's names",
                 listOf(
-                    "LX/0Izr;", "GoV", "H8h", "A0A", "A0K", "LX/0Izr;->A0E:LX/06oD;",
-                    "LX/06oD;->A08:LX/06qM;", "LX/06qM;->A0A:LX/06qU;", "LX/06qU;->A0i()Z",
-                    "G8y", "LX/0Izr;->A0M:Ljava/lang/Runnable;",
+                    "LX/0IyR;", "Glp", "H6f", "A0A", "A0L", "LX/0IyR;->A0G:LX/06B8;",
+                    "LX/06B8;->A0w()Z",
+                    "G4r", "LX/0IyR;->A0P:Ljava/lang/Runnable;",
                 ),
                 listOf(story.type, story.pause.name, story.resume.name, story.start.name, story.setVolume.name, story.engine) +
                     story.playing + listOf(story.prepared.name, story.parked),
@@ -345,6 +359,8 @@ class BackgroundPlayPatchTest {
         val parkedStarts: Boolean = true,
         /** Whether the class of the runnable the prepared callback keeps is among the classes patched. */
         val knownStart: Boolean = true,
+        /** Whether the story pause asks the engine itself whether it plays, as 458's does, instead of walking its fields. */
+        val engineAnswers: Boolean = false,
     )
 
     private fun classes(v: Variant = Variant()): List<ClassDef> {
@@ -430,7 +446,7 @@ class BackgroundPlayPatchTest {
             classDef(player, methods, fields),
             classDef(activity, if (v.leaveHint) listOf(leave) else emptyList(), superclass = "Landroid/app/Activity;"),
             ExtensionDex.classDef(BACKGROUND_PLAY),
-        ) + engineClasses(v) + if (!v.story) emptyList() else if (v.knownStart) listOf(storyPlayer(), storyStart(v)) else listOf(storyPlayer())
+        ) + engineClasses(v) + if (!v.story) emptyList() else if (v.knownStart) listOf(storyPlayer(v), storyStart(v)) else listOf(storyPlayer(v))
     }
 
     /**
@@ -438,15 +454,18 @@ class BackgroundPlayPatchTest {
      * synchronized and asks the engine's state whether the video plays before pausing the engine, its
      * resume starts it again through the static start, and its volume setter sets the engine's.
      */
-    private fun storyPlayer(): ClassDef {
+    private fun storyPlayer(v: Variant = Variant()): ClassDef {
+        val walk = if (v.engineAnswers) "" else "iget-object v0, v0, $groot->A07:$state"
+        val walkOn = if (v.engineAnswers) "" else "iget-object v0, v0, $state->A0A:$clock"
+        val asks = if (v.engineAnswers) "$groot->A0w()Z" else "$clock->A0a()Z"
         val pause = method("Ggb", listOf(string), "V", 3, owner = story, body = """
             monitor-enter p0
             const-string v0, "$FRAGMENT_PAUSED"
             iget-object v0, p0, $story->A0E:$groot
             if-eqz v0, :done
-            iget-object v0, v0, $groot->A07:$state
-            iget-object v0, v0, $state->A0A:$clock
-            invoke-virtual { v0 }, $clock->A0a()Z
+            $walk
+            $walkOn
+            invoke-virtual { v0 }, $asks
             move-result v0
             if-eqz v0, :done
             iget-object v0, p0, $story->A0E:$groot
@@ -537,8 +556,16 @@ class BackgroundPlayPatchTest {
             const/4 v0, 0x1
             return v0
         """)
+        // 458's engine answers whether it plays itself, walking the same two fields.
+        val answers = method("A0w", emptyList(), "Z", 2, owner = groot, body = """
+            iget-object v0, p0, $groot->A07:$state
+            iget-object v0, v0, $state->A0A:$clock
+            invoke-virtual { v0 }, $clock->A0a()Z
+            move-result v0
+            return v0
+        """)
         return listOf(
-            classDef(groot, emptyList(), listOf(ImmutableField(groot, "A07", state, PUBLIC, null, null, null))),
+            classDef(groot, if (v.engineAnswers) listOf(answers) else emptyList(), listOf(ImmutableField(groot, "A07", state, PUBLIC, null, null, null))),
             classDef(state, emptyList(), listOf(ImmutableField(state, "A0A", clock, PUBLIC, null, null, null))),
             classDef(clock, listOf(plays)),
         )
