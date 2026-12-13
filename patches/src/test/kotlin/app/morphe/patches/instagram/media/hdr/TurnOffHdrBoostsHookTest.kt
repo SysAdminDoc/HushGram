@@ -290,15 +290,17 @@ class TurnOffHdrBoostsHookTest {
     }
 
     /**
-     * The declared build asks for headroom from one SurfaceView method, one transaction method and
-     * two window methods, sets a window's color mode from six and an extended range brightness from
-     * one, the layer it draws some videos on (#85), and reads the screen's HDR/SDR ratio from six:
-     * that layer's setup and its ratio listener, the AV1 decoder's synthetic HDR back-off and three
-     * capability checks. That layer sets its dataspace from one method. The screen's HDR support is
-     * checked with isHdr from four methods (two Dolby Vision checks of the video player, the device
-     * capability list and a display report), the HDR types of its capabilities from ten and of its
-     * mode from five, and whether it reports an HDR/SDR ratio from seven, the reel super white gate
-     * among them (#85). One class holds the HDR recording helper's marker, and three of its methods
+     * The declared build (458) asks for headroom from one SurfaceView method, one transaction method
+     * and four window methods, sets a window's color mode from eight and an extended range brightness
+     * from three, on the layer it draws some videos on (#85), and reads the screen's HDR/SDR ratio
+     * from eleven: that layer's setup and its ratio listeners, the AV1 decoder's synthetic HDR
+     * back-off and the capability checks among them. That layer sets its dataspace from three. The
+     * screen's HDR support is checked with isHdr from four methods (two Dolby Vision checks of the
+     * video player, the device capability list and a display report), the HDR types of its
+     * capabilities from ten and of its mode from five, and whether it reports an HDR/SDR ratio from
+     * nine, the reel super white gate among them (#85). 457 had two window methods asking for
+     * headroom, six setting a color mode, eight reading the ratio and eight asking whether it's
+     * there. One class holds the HDR recording helper's marker, and three of its methods
      * check the screen: those six checks stay, and every other call goes to its stand-in on the same
      * registers, with the instruction count unchanged, and none is left.
      */
@@ -338,8 +340,8 @@ class TurnOffHdrBoostsHookTest {
         assertEquals(
             "$label: methods making each call",
             mapOf(
-                surface to 1, transaction to 1, windowHeadroom to 2, colorMode to 6, extendedRange to 3, screenRatio to 8,
-                dataSpace to 3, isHdr to 4, hdrTypes to 10, modeHdrTypes to 5, ratioAvailable to 8,
+                surface to 1, transaction to 1, windowHeadroom to 4, colorMode to 8, extendedRange to 3, screenRatio to 11,
+                dataSpace to 3, isHdr to 4, hdrTypes to 10, modeHdrTypes to 5, ratioAvailable to 9,
             ),
             byCall,
         )

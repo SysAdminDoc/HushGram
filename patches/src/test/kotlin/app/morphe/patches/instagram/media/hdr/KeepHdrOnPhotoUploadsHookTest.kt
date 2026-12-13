@@ -49,7 +49,7 @@ class KeepHdrOnPhotoUploadsHookTest {
         }
     }
 
-    /** On each declared build all three go in, on 457's check `0RjC.A00`, renderer `0UGd.H39` and save step `0D3E.A05`. */
+    /** On each declared build all three go in, on 458's check `0T0J.A00`, renderer `0VtQ.H0u` and save step `0D49.A05`. */
     @Test
     fun eachDeclaredBuildHooksAllThree() {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
@@ -60,9 +60,9 @@ class KeepHdrOnPhotoUploadsHookTest {
                 if (version == "458.0.0.58.163") {
                     assertEquals("${bundle.name}: the check", "LX/0T0J;->A00", "${sites.gate.type}->${sites.gate.name}")
                     assertEquals("${bundle.name}: its return", 17 to 3, sites.gateReturn to sites.gateRegister)
-                    assertEquals("${bundle.name}: the renderer", "LX/0UGd;->H39", "${sites.renderer.type}->${sites.renderer.name}")
-                    assertEquals("${bundle.name}: the color flag's branch", 177 to 9, sites.colorBranch to sites.colorRegister)
-                    assertEquals("${bundle.name}: the save step", "LX/0D3E;->A05", "${sites.save.type}->${sites.save.name}")
+                    assertEquals("${bundle.name}: the renderer", "LX/0VtQ;->H0u", "${sites.renderer.type}->${sites.renderer.name}")
+                    assertEquals("${bundle.name}: the color flag's branch", 177 to 0, sites.colorBranch to sites.colorRegister)
+                    assertEquals("${bundle.name}: the save step", "LX/0D49;->A05", "${sites.save.type}->${sites.save.name}")
                     assertEquals("${bundle.name}: after the JPEG write", 102, sites.savedAt)
                     assertEquals("${bundle.name}: picture, path, answer", listOf(2, 5, 0), listOf(sites.picture, sites.path, sites.written))
                 }

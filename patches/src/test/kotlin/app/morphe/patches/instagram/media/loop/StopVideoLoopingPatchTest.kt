@@ -270,11 +270,12 @@ class StopVideoLoopingPatchTest {
     }
 
     /**
-     * In each declared build the engine's setLooping is found and IgVideoPlayerImpl calls it twice,
-     * in playInternal and in its setter, and both calls get the hook.
+     * In each declared build the engine's setLooping is found and IgVideoPlayerImpl calls it three
+     * times, in playInternal, in its setter and where it takes a new engine, and every call gets the
+     * hook.
      */
     @Test
-    fun eachDeclaredBuildHooksBothCalls() {
+    fun eachDeclaredBuildHooksEveryCall() {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val checked = mutableSetOf<String>()
         for (version in versions) {
@@ -288,7 +289,7 @@ class StopVideoLoopingPatchTest {
 
     /** The same on every other build of the version. */
     @Test
-    fun eachOtherBuildHooksBothCallsToo() {
+    fun eachOtherBuildHooksEveryCallToo() {
         for (base in Fixtures.otherBuilds()) builds(base, base.parentFile.name)
     }
 
@@ -319,10 +320,12 @@ class StopVideoLoopingPatchTest {
         val context = PatchContexts.of(classes)
         val sites = context.findLoopSites()
         assertEquals("$label: the player", players.single().type, sites.player)
-        assertEquals("$label: the methods calling setLooping", 2, sites.sites.size)
-        assertEquals("$label: once each", listOf(1, 1), sites.sites.map { it.second.size })
-        assertTrue("$label: one is static, playInternal", sites.sites.any { AccessFlags.STATIC.isSet(it.first.accessFlags) })
-        assertTrue("$label: one is the setter", sites.sites.any { !AccessFlags.STATIC.isSet(it.first.accessFlags) && it.first.parameterTypes.map(Any::toString) == listOf("Z") })
+        // playInternal, the setter, and the step 458 added, which takes the engine it is handed and sets the kept flag on it.
+        assertEquals("$label: the methods calling setLooping", 3, sites.sites.size)
+        assertEquals("$label: once each", listOf(1, 1, 1), sites.sites.map { it.second.size })
+        assertEquals("$label: one is static, playInternal", 1, sites.sites.count { AccessFlags.STATIC.isSet(it.first.accessFlags) })
+        val setters = sites.sites.map { it.first }.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.map(Any::toString) == listOf("Z") }
+        assertEquals("$label: one is the setter", 1, setters.size)
 
         assertNull("$label", context.stopVideoLooping())
         var hooks = 0
@@ -337,14 +340,14 @@ class StopVideoLoopingPatchTest {
                 assertEquals("$label ${method.name}: with the answer", flag, code[index + 2].registers()[1])
             }
         }
-        assertEquals("$label: hooks", 2, hooks)
+        assertEquals("$label: hooks", 3, hooks)
 
         val videoId = context.method(STOP_LOOPING, "videoId").code().mapNotNull { it.referenceText() }
         assertEquals("$label: videoId reads three fields from the player on", 5, videoId.size)
         assertTrue("$label: from the player's own field, $videoId", videoId[2].startsWith("${sites.player}->"))
         assertTrue("$label: ending on a String, $videoId", videoId[4].endsWith(":Ljava/lang/String;"))
         val reloop = context.method(STOP_LOOPING, "reloop").code().mapNotNull { it.referenceText() }
-        val setter = sites.sites.single { !AccessFlags.STATIC.isSet(it.first.accessFlags) }.first
+        val setter = setters.single()
         assertEquals("$label: reloop calls the setter", "${sites.player}->${setter.name}(Z)V", reloop.last())
         assertTrue("$label: with the player's own flag, $reloop", reloop[2].startsWith("${sites.player}->") && reloop[2].endsWith(":Z"))
 
