@@ -7,7 +7,11 @@ package app.hushgram.extension.instagram.share;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
 
+import android.app.Activity;
+import android.graphics.Color;
+import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewStub;
@@ -20,8 +24,10 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
 
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
@@ -222,6 +228,97 @@ public class ShareSheetTest {
         loading.setVisibility(View.GONE);
         sheet.lay(200, 1500, 1801);
         assertEquals(-1300f, sheet.buttons.getTranslationY(), 0f);
+    }
+
+    /**
+     * 458's frame also holds a stub, its loading overlay (gone, with a background of its own) and its
+     * loading shimmer inside a wrapper that stays visible once the shimmer goes. That wrapper kept the
+     * buttons down on the phone, leaving the band (#1074). A group showing nothing counts as nothing,
+     * and the shimmer or the overlay showing still keeps the buttons down.
+     */
+    @Test
+    public void theButtonsMoveUpPastTheShimmersEmptyWrapper() {
+        Settings.HIDE_SHARE_SHEET_PEOPLE.save(true);
+        Sheet sheet = new Sheet();
+        View list = sheet.frame.getChildAt(0);
+        sheet.frame.addView(new ViewStub(RuntimeEnvironment.getApplication()));
+        FrameLayout shimmer = new FrameLayout(RuntimeEnvironment.getApplication());
+        shimmer.addView(new View(RuntimeEnvironment.getApplication()));
+        shimmer.setVisibility(View.GONE);
+        LinearLayout wrapper = new LinearLayout(RuntimeEnvironment.getApplication());
+        wrapper.addView(shimmer);
+        sheet.frame.addView(wrapper);
+        FrameLayout overlay = new FrameLayout(RuntimeEnvironment.getApplication());
+        overlay.setBackgroundColor(Color.BLACK);
+        overlay.setVisibility(View.GONE);
+        sheet.frame.addView(overlay);
+        ShareSheet.people(list, bar(new EditText(RuntimeEnvironment.getApplication())));
+        sheet.lay(200, 1500, 1800);
+        assertEquals(View.GONE, list.getVisibility());
+        assertEquals("up past the shimmer's empty wrapper", -1300f, sheet.buttons.getTranslationY(), 0f);
+
+        shimmer.setVisibility(View.VISIBLE);
+        sheet.lay(200, 1500, 1801);
+        assertEquals("down while the shimmer shows", 0f, sheet.buttons.getTranslationY(), 0f);
+
+        shimmer.setVisibility(View.GONE);
+        overlay.setVisibility(View.VISIBLE);
+        sheet.lay(200, 1500, 1800);
+        assertEquals("down while the loading overlay shows, empty but painted", 0f, sheet.buttons.getTranslationY(), 0f);
+
+        overlay.setVisibility(View.GONE);
+        sheet.lay(200, 1500, 1801);
+        assertEquals(-1300f, sheet.buttons.getTranslationY(), 0f);
+    }
+
+    /**
+     * 458's sheet moves the buttons itself as it slides, to keep them on the screen, which put them
+     * back over the band (#1074). While they're up they go up again before the next frame, and once a
+     * search shows the people they go back to where Instagram last put them. A sheet that's gone
+     * leaves the window's frames alone.
+     */
+    @Test
+    public void theButtonsStayUpWhenTheSheetMovesThem() {
+        Settings.HIDE_SHARE_SHEET_PEOPLE.save(true);
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup().visible();
+        try {
+            Activity activity = controller.get();
+            Sheet sheet = new Sheet();
+            View list = sheet.frame.getChildAt(0);
+            EditText field = new EditText(activity);
+            ShareSheet.people(list, bar(field));
+            activity.setContentView(sheet);
+            shadowOf(Looper.getMainLooper()).idle();
+            sheet.lay(200, 1500, 1800);
+            assertEquals(-1300f, sheet.buttons.getTranslationY(), 0f);
+
+            sheet.buttons.setTranslationY(-600f);
+            sheet.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals("up again before the frame", -1300f, sheet.buttons.getTranslationY(), 0f);
+            sheet.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals(-1300f, sheet.buttons.getTranslationY(), 0f);
+
+            field.setText("a");
+            assertEquals(View.VISIBLE, list.getVisibility());
+            assertEquals("back where the sheet put them, not to 0", -600f, sheet.buttons.getTranslationY(), 0f);
+            sheet.buttons.setTranslationY(-650f);
+            sheet.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals("the sheet's own while you search", -650f, sheet.buttons.getTranslationY(), 0f);
+
+            field.setText("");
+            assertEquals(-1300f, sheet.buttons.getTranslationY(), 0f);
+            field.setText("b");
+            assertEquals(-650f, sheet.buttons.getTranslationY(), 0f);
+
+            field.setText("");
+            View decor = activity.getWindow().getDecorView();
+            activity.setContentView(new View(activity));
+            sheet.buttons.setTranslationY(-700f);
+            decor.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals("a closed sheet is left alone", -700f, sheet.buttons.getTranslationY(), 0f);
+        } finally {
+            controller.pause().stop().destroy();
+        }
     }
 
     /** With Hide people until you search off, the people and the buttons stay where Instagram puts them (#1074). */

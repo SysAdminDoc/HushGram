@@ -9,6 +9,7 @@ import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.EditText;
 
 import androidx.annotation.Nullable;
@@ -145,7 +146,11 @@ public final class ShareSheet {
             PeopleUntilSearch keeper = new PeopleUntilSearch(list, field);
             field.addTextChangedListener(keeper);
             list.addOnLayoutChangeListener(keeper);
-            if (keeper.body != null) keeper.body.addOnLayoutChangeListener(keeper);
+            if (keeper.body != null) {
+                keeper.body.addOnLayoutChangeListener(keeper);
+                keeper.body.addOnAttachStateChangeListener(keeper);
+                if (keeper.body.isAttachedToWindow()) keeper.body.getViewTreeObserver().addOnPreDrawListener(keeper);
+            }
             keeper.settle();
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.SHARE_SHEET, "people", failure);
@@ -177,8 +182,16 @@ public final class ShareSheet {
      * the list hidden and the frame shows nothing else (the sheet's loading shimmer, its no-one-found
      * note), the buttons are drawn up to where the frame starts, again at each layout of the sheet's
      * body, and put back once the list shows. Taps follow them there.
+     *
+     * <p>On 458 that never happened. The frame also holds the loading shimmer's wrapper, which stays
+     * visible with the shimmer gone, so a child that's visible but holds nothing visible and draws no
+     * background of its own now counts as showing nothing. And the sheet moves the buttons itself as
+     * it slides, to keep them on the screen, which put them back over the band. So while the buttons
+     * are up this draws them up again before each frame Instagram moved them in, and putting them back
+     * leaves them where Instagram last put them, not at 0.
      */
-    private static final class PeopleUntilSearch implements TextWatcher, View.OnLayoutChangeListener {
+    private static final class PeopleUntilSearch implements TextWatcher, View.OnLayoutChangeListener,
+            ViewTreeObserver.OnPreDrawListener, View.OnAttachStateChangeListener {
         private final View list;
         private final EditText field;
         /** The frame holding the list, and the sheet's body holding the frame and the buttons, or null. */
@@ -188,6 +201,9 @@ public final class ShareSheet {
         private boolean searched;
         /** The buttons this drew up, or null while it has none up. */
         @Nullable private View lifted;
+        /** Where this drew [lifted] to, and where Instagram had last put them. */
+        private float mine;
+        private float stock;
 
         PeopleUntilSearch(View list, EditText field) {
             this.list = list;
@@ -215,22 +231,36 @@ public final class ShareSheet {
         /** Draws the buttons up into the hidden list's room, or puts them back, as {@link PeopleUntilSearch} says. */
         private void lift() {
             View buttons = hid && frame != null && body != null && showsNothing(frame) ? buttons(frame, body) : null;
-            if (lifted != null && lifted != buttons) {
-                lifted.setTranslationY(0);
+            float up = buttons == null ? 0 : -Math.max(0, buttons.getTop() - frame.getTop());
+            if (lifted != null && (lifted != buttons || up == 0)) {
+                // Back where Instagram last put them, unless it has moved them since.
+                if (lifted.getTranslationY() == mine) lifted.setTranslationY(stock);
                 lifted = null;
             }
-            if (buttons == null) return;
-            float up = -Math.max(0, buttons.getTop() - frame.getTop());
+            if (buttons == null || up == 0) return;
+            if (lifted == null || buttons.getTranslationY() != mine) stock = buttons.getTranslationY();
+            lifted = buttons;
+            mine = up;
             if (buttons.getTranslationY() != up) buttons.setTranslationY(up);
-            lifted = up == 0 ? null : buttons;
         }
 
-        /** Whether nothing in [frame] shows: the list is hidden and no other child of the sheet's is visible. */
+        /** Whether nothing in [frame] shows: the list is hidden and nothing else of the sheet's in it draws. */
         private static boolean showsNothing(ViewGroup frame) {
             for (int i = 0; i < frame.getChildCount(); i++) {
-                if (frame.getChildAt(i).getVisibility() == View.VISIBLE) return false;
+                if (shows(frame.getChildAt(i))) return false;
             }
             return true;
+        }
+
+        /** Whether [view] draws something: it's visible and a plain view, or a group with a background or a child that shows. */
+        private static boolean shows(View view) {
+            if (view.getVisibility() != View.VISIBLE) return false;
+            if (!(view instanceof ViewGroup) || view.getBackground() != null) return true;
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (shows(group.getChildAt(i))) return true;
+            }
+            return false;
         }
 
         /** The visible view of [body] nearest under [frame], the row of buttons the frame reaches down to, or null. */
@@ -271,6 +301,28 @@ public final class ShareSheet {
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.SHARE_SHEET, "people", failure);
             }
+        }
+
+        /** Draws the buttons up again when Instagram moved them since the last frame, as the sheet slides. */
+        @Override
+        public boolean onPreDraw() {
+            try {
+                if (lifted != null) lift();
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.SHARE_SHEET, "people", failure);
+            }
+            return true;
+        }
+
+        @Override
+        public void onViewAttachedToWindow(View view) {
+            view.getViewTreeObserver().addOnPreDrawListener(this);
+        }
+
+        /** The window's observer outlives the sheet, so this leaves it with the sheet. */
+        @Override
+        public void onViewDetachedFromWindow(View view) {
+            view.getViewTreeObserver().removeOnPreDrawListener(this);
         }
     }
 
