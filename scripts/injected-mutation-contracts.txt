@@ -1254,8 +1254,9 @@ once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->chain(I)Z in inst
 # Stop after the chat's reels asks ChatReels.stop at the start of the Reels viewer's dual paging
 # request (0Dyx.A03 on 453's 385914285, 0Fit.A03 on 385914282, #390), the one method holding its
 # trace name, for the stock side of a chat's source. Left out, a chat's reels go on to suggested
-# reels with the switch on; twice or elsewhere, some other paging ends early.
-once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->stop()Z in instance (L*;ZZZ)V holding AbstractPaginatingClipsItemsFetcher.makeDualPaginationRequest
+# reels with the switch on; twice or elsewhere, some other paging ends early. 458's request (0D57.A03
+# on 386421780) takes two of the fetcher's models ahead of its booleans.
+once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->stop()Z in instance (*ZZZ)V holding AbstractPaginatingClipsItemsFetcher.makeDualPaginationRequest
 # It asks again first in the Reels viewer's request for more reels past the ones it was handed
 # (02HP.A1R on 453's 385914285, #390), the one method loading active_section_on_start, for a viewer
 # opened from a chat, which goes to Instagram's prefetched suggestions without paging at all. Left
