@@ -174,7 +174,6 @@ internal fun BytecodePatchContext.findStorySpeed(): StorySpeedSites {
     callback.requireParameterIntact(PATCH, 1, returns)
 
     val pages = findStoryPages(PATCH)
-    val adDetails = adDetailsGetter(PATCH)
     val closed = listOfNotNull(
         STORY_ITEM.takeUnless { AccessFlags.PUBLIC.isSet(classDefBy(STORY_ITEM).accessFlags) },
         MEDIA.takeUnless { AccessFlags.PUBLIC.isSet(classDefBy(MEDIA).accessFlags) },
@@ -186,6 +185,8 @@ internal fun BytecodePatchContext.findStorySpeed(): StorySpeedSites {
         reader.methods.singleOrNull { it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) && it.shape() == shape }
             ?: refuse("$STORY_SPEED_READER has no static $name$shape")
     }
+    // Last, since on 458 Media holds its ad details and this writes Media a getter for them.
+    val adDetails = adDetailsGetter(PATCH)
     return StorySpeedSites(
         viewer.type, where, setter, callback.name, callback.parameters(), pages, adDetails.name, adDetails.returnType,
     )
