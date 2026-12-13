@@ -29,7 +29,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as FEED_MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA
 
 class FeedSeekBarHookTest {
     /** The call the patch writes into the player is in the FeedSeekBar the bundle ships, public and static. */
@@ -51,8 +51,8 @@ class FeedSeekBarHookTest {
      * The patch finds the feed's player and its progress callback, the holder's view and the
      * controller's seek (the one a SeekBar listener's onStopTrackingTouch makes), and the player's
      * pause and play that listener makes around the seek (#472), fills every stub and hands the
-     * callback to the extension first thing. Each build has its own names; on 457.0.0.55.73's arm64
-     * build 386314341 the post is read from LX/01CF;->A03.
+     * callback to the extension first thing. Each build has its own names; on 458.0.0.58.163's arm64
+     * build 386421780 the post is read from LX/04PO;->A03.
      */
     @Test
     fun eachDeclaredBuildFindsTheSeekAndHooksThePlayer() {
@@ -65,8 +65,8 @@ class FeedSeekBarHookTest {
                     assertEquals(
                         "${bundle.name}: the player, its progress callback, the holder's view, the seek, the pause and the play",
                         listOf(
-                            "LX/06mS;", "GAV", "LX/09tm;->CND()Landroid/view/View;", "LX/06n0;->A0V(IZ)V",
-                            "LX/06mS;->A0H(Ljava/lang/String;)V", "LX/06mS;->A04(LX/06mS;Ljava/lang/String;ZZZ)V",
+                            "LX/05dF;", "G6S", "LX/06W3;->CEA()Landroid/view/View;", "LX/069z;->A0V(IZ)V",
+                            "LX/05dF;->A0I(Ljava/lang/String;)V", "LX/05dF;->A06(LX/05dF;Ljava/lang/String;ZZZZ)V",
                         ),
                         listOf(
                             sites.player, sites.progress, sites.view.toString(), sites.seek.toString(),
@@ -117,7 +117,12 @@ class FeedSeekBarHookTest {
         }
     }
 
-    /** A build without the post class or the strip's map builder stops at the look, before the patch writes anything. */
+    /**
+     * A build without the post class or the strip's map builder stops at the look, before the patch writes
+     * anything. The post class goes from a hand-cut copy of the slice, since a fixture's own slice gets
+     * its build's models back; with no model loading its schema's name, the callback's cast to the
+     * renamed post is no Media's.
+     */
     @Test
     fun aBuildThePreviewCantReadFailsBeforeAnythingChanges() {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
@@ -125,8 +130,12 @@ class FeedSeekBarHookTest {
         val all = classes(bundle)
         val sites = PatchContexts.of(all).findFeedSeek()
         val builder = PatchContexts.of(all).findFeedSeekSheet(sites).builder.definingClass
+        val handCut = all.filter { it.type != FEED_MEDIA }.map {
+            ImmutableClassDef(it.type, it.accessFlags, it.superclass, it.interfaces, it.sourceFile, it.annotations, it.fields, it.methods)
+        }
+        val noPost = if (FEED_MEDIA == NAMED_MEDIA) "this build has no $FEED_MEDIA" else "it casts to a Media, found 0"
         val cases = listOf(
-            all.filter { it.type != FEED_MEDIA } to "this build has no $FEED_MEDIA",
+            handCut to noPost,
             all.filter { it.type != builder } to "turning a $SPRITESHEET_INFO into a map, found 0",
         )
         for ((classes, expected) in cases) {
@@ -166,7 +175,7 @@ class FeedSeekBarHookTest {
         if (label.contains("386421780")) {
             assertEquals(
                 "$label: the post, its strip and the strip's map",
-                listOf("LX/01CF;->A03:Ljava/lang/Object;", "A2T", "LX/03jJ;", "A02"),
+                listOf("LX/04PO;->A03:Ljava/lang/Object;", "hush\$thumbnails", "LX/09la;", "A02"),
                 listOf(sheet.media.toString(), sheet.getter.name, sheet.builder.definingClass, sheet.builder.name),
             )
         }
@@ -215,7 +224,8 @@ class FeedSeekBarHookTest {
         )
         assertEquals("$label: the map is the same builder's", sheet.builder.name, scrubber.last().name)
         if (label.contains("386421780")) {
-            assertEquals("$label: the reel strip's getters", listOf("A3C", "DP7", "EA4"), scrubber.dropLast(1).map { it.name })
+            // 458 keeps image_versions2 in Media's holder, so the first is the getter heldGetter writes.
+            assertEquals("$label: the reel strip's getters", listOf("hush\$image_versions2", "DHM", "E2z"), scrubber.dropLast(1).map { it.name })
         }
         return sites
     }

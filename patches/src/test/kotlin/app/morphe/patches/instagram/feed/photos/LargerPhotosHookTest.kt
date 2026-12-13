@@ -264,7 +264,13 @@ class LargerPhotosHookTest {
         assertEquals("$label: methods reporting", 1, written.count { m -> m.code().any { it.referenceText() == SCREEN } })
         val decoding = written.filter { m -> m.code().any { it.referenceText() == SAMPLE_SIZE } }
         assertEquals("$label: methods decoding to fit", decodes.size, decoding.size)
-        assertTrue("$label: setUrlInternal doesn't decode to fit", decoding.any { m -> m.code().any { it.string() == "IgImageView.setUrlInternal" } })
+        // 458's setUrlInternal leaves the read to the view's own methods it calls (A00 and setUrlInternalWithVito on 386421780).
+        val setUrl = holders.single { it.type == IG_IMAGE_VIEW }.methods.single { m -> m.code().any { it.string() == "IgImageView.setUrlInternal" } }
+        val called = setUrl.code().mapNotNull { it.reference() as? MethodReference }.filter { it.definingClass == IG_IMAGE_VIEW }
+            .map { it.name to it.parameterTypes.map(CharSequence::toString) }.toSet()
+        assertTrue("$label: setUrlInternal doesn't decode to fit", decoding.any { m ->
+            m.code().any { it.string() == "IgImageView.setUrlInternal" } || (m.name to m.parameterTypes.map(CharSequence::toString)) in called
+        })
         for (method in decoding) assertDecodeHooked("$label ${method.name}", method)
     }
 

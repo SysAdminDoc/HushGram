@@ -30,7 +30,7 @@ import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as POST_MODEL
+import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
 
 /**
  * Both hooks on each of 450's seven builds: the one method every like row asks, which tests the
@@ -119,9 +119,14 @@ class NativeHiddenLikeCountsTest {
                     }
                 }
             }
+            // 458 keeps the two fields in a holder object, so the patch adds a getter for each to the post model.
+            val written = context.mutableClassDefBy(context.POST_MODEL).methods.filter { it.name.startsWith(HELD_GETTER_PREFIX) }
+            assertTrue("$name: only the two fields' getters are written, ${written.map { it.name }}",
+                written.map { it.name }.toSet() - setOf(HELD_GETTER_PREFIX + LIKES_HIDDEN_FIELD, HELD_GETTER_PREFIX + LIKE_COUNT_FIELD) ==
+                    emptySet<String>())
             for (type in classes.keys) {
                 assertEquals("$name: $type changed past the two hooks", before[type],
-                    snapshot(context.mutableClassDefBy(type).methods.filter { it.toString() !in hooked }))
+                    snapshot(context.mutableClassDefBy(type).methods.filter { it.toString() !in hooked && it !in written }))
             }
             checked += name
         }
@@ -174,10 +179,11 @@ class NativeHiddenLikeCountsTest {
         fun nativeClasses(bundle: File): Map<String, ClassDef> = cached.get(bundle) {
             val found = mutableMapOf<String, ClassDef>()
             val asked = mutableSetOf<String>()
+            val post = FixtureDex.models(bundle).media
             FixtureDex.forEach(bundle) { dex ->
                 for (classDef in dex.classes) {
                     if (classDef.type in found) continue
-                    if (classDef.type != POST_MODEL && classDef.methods.none { it.loadsAKey() }) continue
+                    if (classDef.type != post && classDef.methods.none { it.loadsAKey() }) continue
                     found[classDef.type] = ImmutableClassDef.of(classDef)
                     for (method in classDef.methods) {
                         for (instruction in method.code()) {

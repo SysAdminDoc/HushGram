@@ -7,6 +7,7 @@ package app.morphe.patches.instagram.feed.savemenu
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -20,6 +21,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
@@ -122,8 +124,9 @@ class LikesRowHookTest {
 
         val found = context.findLikesRows()
         assertTrue("$label: a likes row is found", found.methods.isNotEmpty())
+        // On 458 the row's render hands its text to a static method of its own class, which holds the tag.
         assertTrue("$label: the likes row with Instagram's test tag is among ${found.methods.map { it.definingClass }}",
-            found.methods.any { method -> method.code().any { it.loadedString() == LIKES_TEST_TAG } })
+            found.methods.any { method -> method.holdsTag() || method.ownCalls(context).any { it.holdsTag() } })
         val returns = found.methods.associateWith { method -> method.code().count { it.opcode == Opcode.RETURN_OBJECT } }
 
         found.write()
@@ -152,6 +155,17 @@ class LikesRowHookTest {
     private fun Method.code(): List<Instruction> = implementation?.instructions?.toList() ?: emptyList()
 
     private fun Instruction.calls(reference: String) = (this as? ReferenceInstruction)?.reference?.toString() == reference
+
+    private fun Method.holdsTag() = code().any { it.loadedString() == LIKES_TEST_TAG }
+
+    /** The methods of this method's own class that it calls. */
+    private fun Method.ownCalls(context: BytecodePatchContext): List<Method> {
+        val called = code().mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+            .filter { it.definingClass == definingClass }
+            .map { it.name to it.parameterTypes.map(CharSequence::toString) }.toSet()
+        return context.mutableClassDefBy(definingClass).methods
+            .filter { (it.name to it.parameterTypes.map(CharSequence::toString)) in called }
+    }
 
     private fun Instruction.loadedString() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
         ?.takeIf { opcode == Opcode.CONST_STRING || opcode == Opcode.CONST_STRING_JUMBO }

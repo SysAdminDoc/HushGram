@@ -10,6 +10,7 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.misc.extension.SETTINGS_STATUS
+import app.morphe.patches.instagram.misc.extension.heldFieldIn
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -209,10 +210,11 @@ class AutoTranslateCommentsPatchTest {
             val enums = loading.filter { it.superclass == enumType }.mapTo(HashSet()) { it.type }
             val readers = touching(bundle, enums)
             val post = FixtureDex.classes(bundle, setOf(media)).values
+            // 458 has no caption getter: the refresh's case for it names the caption's interface and its tree class.
             val named = post.flatMap { it.methods }.filter { it.parameterTypes.isEmpty() }.flatMap { method ->
                 val types = method.implementation?.instructions?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? TypeReference)?.type }.orEmpty()
                 if (types.isEmpty()) emptyList() else types + method.returnType
-            }.toSet()
+            }.toSet() + post.mapNotNull { heldFieldIn(it, "caption") }.flatMap { it.caseTypes + it.value.type }
             val holders = readers.filter { reader -> reader.fields.any { it.type in enums } && reader.fields.any { it.type == media } }
             val classes = FixtureDex.withStringPools(bundle, loading + readers + post + FixtureDex.classes(bundle, named).values +
                 superclasses(bundle, holders.mapNotNull { it.superclass }.toSet())) +

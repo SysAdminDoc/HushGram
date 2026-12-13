@@ -25,6 +25,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -198,11 +199,20 @@ class HideCommentEmojiRowPatchTest {
             assertEquals("$label: the answer's register", answer, (code[call + 1] as OneRegisterInstruction).registerA)
             assertEquals("$label: the way past the strip", Opcode.IF_NEZ, code[call + 2].opcode)
             assertEquals("$label: what it tests", answer, (code[call + 2] as OneRegisterInstruction).registerA)
-            // 458's composable checks the list with an invoke-interface/range from a high register.
-            val list = code[call - 2].handed().first()
-            val strip = (call + 3 until minOf(code.size, call + 27)).firstOrNull { at ->
+            // 458's composable checks the list with an invoke-interface/range from a high register, then
+            // moves it to a low one for the strip's call (0Dj9.A00 on 386421780: v39, then v1).
+            val lists = mutableSetOf(code[call - 2].handed().first())
+            var strip: Int? = null
+            for (at in call + 3 until minOf(code.size, call + 27)) {
                 val step = code[at]
-                (step.opcode == Opcode.INVOKE_STATIC || step.opcode == Opcode.INVOKE_STATIC_RANGE) && list in step.handed()
+                if ((step.opcode == Opcode.INVOKE_STATIC || step.opcode == Opcode.INVOKE_STATIC_RANGE) && step.handed().any { it in lists }) {
+                    strip = at
+                    break
+                }
+                if (step.opcode == Opcode.MOVE_OBJECT || step.opcode == Opcode.MOVE_OBJECT_FROM16 || step.opcode == Opcode.MOVE_OBJECT_16) {
+                    val move = step as TwoRegisterInstruction
+                    if (move.registerB in lists) lists += move.registerA else lists -= move.registerA
+                }
             }
             assertTrue("$label: the list it checks goes to the strip's call", strip != null)
             val targets = composed.jumpTargets()

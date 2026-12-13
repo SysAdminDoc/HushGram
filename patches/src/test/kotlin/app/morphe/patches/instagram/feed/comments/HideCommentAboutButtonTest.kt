@@ -73,7 +73,8 @@ class HideCommentAboutButtonTest {
     fun aRowItCantReadRefusesAndTheRestGoesIn() {
         refuses("makes no data class of two strings", context(viewModel = false))
         refuses("makes no data class of two strings", context(fields = 3))
-        refuses("makes no data class of two strings", context(superclass = "Ljava/lang/Object;"))
+        refuses("makes no data class of two strings", context(superclass = "Lfixture/SomeBase;"))
+        refuses("makes no data class of two strings", context(dataClass = false))
         refuses("found 0", context(rows = 0))
         refuses("found 2", context(rows = 2))
         refuses("found 0", context(buttonRole = false))
@@ -82,6 +83,12 @@ class HideCommentAboutButtonTest {
         val empty = PatchContexts.of(emptyList<ClassDef>())
         assertThrows(PatchException::class.java) { empty.findCommentAbout() }
         assertNull(empty.findCommentAboutOrWarn())
+    }
+
+    /** 458's data classes extend Object, so one of those is the explanation too. */
+    @Test
+    fun aDataClassExtendingObjectIsTheExplanationToo() {
+        assertEquals(explanation, context(superclass = "Ljava/lang/Object;").findCommentAbout().explanation)
     }
 
     /** A row changed between the find and the hook refuses rather than hooking something else. */
@@ -354,6 +361,7 @@ class HideCommentAboutButtonTest {
         viewModel: Boolean = true,
         writeBetween: Boolean = false,
         jumpOntoTheHook: Boolean = false,
+        dataClass: Boolean = true,
     ): BytecodePatchContext {
         val classes = mutableListOf<ClassDef>()
         repeat(rows) { index ->
@@ -382,8 +390,14 @@ class HideCommentAboutButtonTest {
                 ),
             )
         }
+        // A Kotlin data class declares its own equals, hashCode and toString.
+        val dataMethods = if (!dataClass) emptyList() else listOf(
+            method(explanation, "equals", listOf("Ljava/lang/Object;"), "Z", 1, final, "const/4 v0, 0x0\nreturn v0"),
+            method(explanation, "hashCode", emptyList(), "I", 1, final, "const/4 v0, 0x0\nreturn v0"),
+            method(explanation, "toString", emptyList(), "Ljava/lang/String;", 1, final, "const-string v0, \"\"\nreturn-object v0"),
+        )
         classes += classDef(
-            explanation, emptyList(),
+            explanation, dataMethods,
             List(fields) { ImmutableField(explanation, "A0$it", "Ljava/lang/String;", AccessFlags.PUBLIC.value, null, null, null) },
             superclass,
         )

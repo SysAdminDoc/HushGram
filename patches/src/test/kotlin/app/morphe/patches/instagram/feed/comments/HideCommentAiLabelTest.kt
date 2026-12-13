@@ -108,7 +108,8 @@ class HideCommentAiLabelTest {
     /** The classes loading the name tag, pools included: one name line reads the label once, and it's hooked there. */
     private fun builds(bundle: File) {
         val name = bundle.parentFile.name + "/" + bundle.name
-        val context = PatchContexts.of(FixtureDex.classesLoading(bundle, COMMENT_USERNAME_TAG))
+        // 458 pools the time tag in a class of its own, so the slice carries every pool the line asks.
+        val context = PatchContexts.of(FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, COMMENT_USERNAME_TAG)))
         val plan = try {
             context.findCommentAiLabel()
         } catch (failure: PatchException) {

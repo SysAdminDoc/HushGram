@@ -16,6 +16,7 @@ import app.morphe.patches.instagram.download.IMAGE_INFO
 import app.morphe.patches.instagram.download.IMAGE_URL
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
 import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
+import app.morphe.patches.instagram.misc.extension.asksModelField
 import app.morphe.patches.instagram.download.PANDO_IMAGE_INFO
 import app.morphe.patches.instagram.download.imageBridges
 import app.morphe.patches.instagram.download.pickerSizesBridge
@@ -169,6 +170,9 @@ class FullResolutionPhotosHookTest {
                 }
             }
         }
+        // 458 renamed the post and its helpers: the slice carries them, as the APK does.
+        val models = FixtureDex.models(bundle)
+        holders += FixtureDex.classes(bundle, setOf(models.media, models.mediaHelpers)).values.filter { model -> holders.none { it.type == model.type } }
         val context = PatchContexts.of(holders)
 
         val site = context.findFullResolution()
@@ -179,9 +183,9 @@ class FullResolutionPhotosHookTest {
         }
         // The middle value is the session on 451 and an image address on 452.
         assertEquals("$label: the context first", parameters.first(), site.parameters.first())
-        assertEquals("$label: the post last", parameters.last(), site.parameters.last())
+        assertEquals("$label: the post last", models.media, site.parameters.last())
         assertEquals("$label: three values", parameters.size, site.parameters.size)
-        assertHooked(label, method, site.media, site.size)
+        assertHooked(label, method, site.media, site.size, models.mediaHelpers, models.media)
         val written = holders.map { it.type }.distinct().flatMap { context.mutableClassDefBy(it).methods }
             .filter { written -> written.code().any { it.referenceText() == PHOTO } }
         assertEquals("$label: methods hooked", 1, written.size)
@@ -234,7 +238,7 @@ class FullResolutionPhotosHookTest {
         else pool.getValue(MEDIA_EXT).method(site.forScreen).code().mapNotNull { it.call() }
             .single { it.definingClass == MEDIA_EXT && it.returnType == EXTENDED_IMAGE_URL }
         val picker = pool.getValue(MEDIA_EXT).method(forWidth).code().mapNotNull { it.call() }
-        val onPost = picker.single { it.definingClass == MEDIA && it.returnType == IMAGE_INFO }
+        val onPost = picker.singleOrNull { it.definingClass == MEDIA && it.returnType == IMAGE_INFO }
         val read = picker.single { it.definingClass == MEDIA_EXT && it.returnType == IMAGE_INFO }
         val choose = picker.single { it.returnType == EXTENDED_IMAGE_URL && it.parameterTypes.firstOrNull()?.toString() == IMAGE_INFO }
         pool.putAll(FixtureDex.classes(bundle, setOf(choose.definingClass)))
@@ -255,7 +259,15 @@ class FullResolutionPhotosHookTest {
             assertEquals("$what: $name calls", call.toString(), code[1].call().toString())
         }
         assertEquals("$what: the helper found", read.toString(), helper.toString())
-        assertReads("imageVersions", MEDIA, onPost)
+        if (onPost != null) {
+            assertReads("imageVersions", MEDIA, onPost)
+        } else {
+            // 458's picker reads the sizes Media holds straight off its holder, and the bridge asks the getter written over that field.
+            val asked = bridge("imageVersions")[1].call()!!
+            assertEquals("$what: imageVersions casts to", MEDIA, (bridge("imageVersions")[0].reference() as TypeReference).type)
+            val getter = context.classDefBy(MEDIA).methods.single { it.name == asked.name && it.parameterTypes.isEmpty() && it.returnType == IMAGE_INFO }
+            assertTrue("$what: the picker reads what ${getter.name} answers", context.asksModelField(pool.getValue(MEDIA_EXT).method(forWidth), getter))
+        }
         assertReads("pickerImageVersions", MEDIA, read)
         assertReads("imageCandidates", IMAGE_INFO, candidates)
         val listed = pool.getValue(PANDO_IMAGE_INFO).methods.single { it.name == candidates.name && it.parameterTypes.isEmpty() }
@@ -292,21 +304,22 @@ class FullResolutionPhotosHookTest {
     /**
      * Once in the method: the static call to Media's helpers taking a Context and the post, the
      * move-result keeping the size, then the hook with the post and the size, its answer back in
-     * the size's register and the cast to a size. Nothing jumps onto the hook.
+     * the size's register and the cast to a size. Nothing jumps onto the hook. [helpers] and [post]
+     * are the build's own names for Media's helpers and Media, renamed on 458.
      */
-    private fun assertHooked(what: String, method: MutableMethod, media: Int, size: Int) {
+    private fun assertHooked(what: String, method: MutableMethod, media: Int, size: Int, helpers: String = MEDIA_EXT, post: String = MEDIA) {
         val code = method.code()
         assertEquals("$what: hooks", 1, code.count { it.referenceText() == PHOTO })
         val hook = code.indexOfFirst { it.referenceText() == PHOTO }
         val pick = code[hook - 2]
         val picked = (pick as ReferenceInstruction).reference as MethodReference
-        assertEquals("$what: what comes before", MEDIA_EXT, picked.definingClass)
+        assertEquals("$what: what comes before", helpers, picked.definingClass)
         val handed = picked.parameterTypes.map(CharSequence::toString)
         // 451 hands the Context and the post. 452 inlines that and hands the post and a width.
-        assertTrue("$what: what it's handed: $handed", handed == listOf(contextType, MEDIA) || handed == listOf(MEDIA, "I"))
+        assertTrue("$what: what it's handed: $handed", handed == listOf(contextType, post) || handed == listOf(post, "I"))
         assertEquals("$what: what it answers", EXTENDED_IMAGE_URL, picked.returnType)
         assertEquals("$what: the post handed to the pick", media,
-            if (handed.first() == MEDIA) (pick as FiveRegisterInstruction).registerC else (pick as FiveRegisterInstruction).registerD)
+            if (handed.first() == post) (pick as FiveRegisterInstruction).registerC else (pick as FiveRegisterInstruction).registerD)
         assertEquals("$what: the kept size", Opcode.MOVE_RESULT_OBJECT, code[hook - 1].opcode)
         assertEquals("$what: the kept size's register", size, (code[hook - 1] as OneRegisterInstruction).registerA)
         assertEquals("$what: the call", Opcode.INVOKE_STATIC, code[hook].opcode)
