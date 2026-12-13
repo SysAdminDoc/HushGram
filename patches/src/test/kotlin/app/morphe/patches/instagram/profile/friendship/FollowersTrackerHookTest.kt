@@ -106,6 +106,35 @@ class FollowersTrackerHookTest {
     @Test
     fun noFollowerCountFailsTheParts() = assertRefused(standIns(countKey = "following_count"), FOLLOWER_COUNT)
 
+    /**
+     * Shaped as on 458: the builder keeps no owner, only the session and the list's data, and the
+     * stub looks the owner up the way the list's config does.
+     */
+    @Test
+    fun aBuilderWithoutTheOwnerLooksItUpAsItsConfigDoes() {
+        val context = PatchContexts.of(standIns(ownerField = false, lookups = 1))
+        val found = context.findFollowersParts(order())
+        assertEquals(null, found.owner)
+        val lookup = found.ownerLookup!!
+        assertEquals("$BUILDER->session:$USER_SESSION", lookup.session.toString())
+        assertEquals("$BUILDER->data:$FOLLOW_LIST_DATA", lookup.data.toString())
+        assertEquals("$FOLLOW_LIST_DATA->ownerId0:$STRING", lookup.id.toString())
+        assertEquals("$CACHE->forSession($USER_SESSION)$CACHE", lookup.cache.toString())
+        assertEquals("$CACHE->byId($STRING)$USER", lookup.byId.toString())
+
+        context.followersStubs().fill(found)
+        val stub = context.mutableClassDefBy(UNFOLLOWERS).methods.single { it.name == "listOwner" }
+        val reads = stub.implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
+        val wanted = listOf(lookup.data, lookup.id, lookup.session, lookup.cache, lookup.byId).map { it.toString() }
+        assertTrue("$reads", reads.containsAll(wanted))
+    }
+
+    @Test
+    fun twoLookupsOfTheOwnerFailTheParts() = assertRefused(standIns(ownerField = false, lookups = 2), "found 2")
+
+    @Test
+    fun aBuilderKeepingNeitherOwnerNorLookupFailsTheParts() = assertRefused(standIns(ownerField = false, lookups = 0), "found 0")
+
     /** On each declared build the parts are found in the row builder's own class, and the stubs fill. */
     @Test
     fun eachDeclaredBuildFindsThePager() {
@@ -130,7 +159,8 @@ class FollowersTrackerHookTest {
         val builders = FixtureDex.classesLoading(bundle, FOLLOW_LIST_ADDED)
         val builderClass = builders.single { classDef -> classDef.methods.any { it.loads(FOLLOW_LIST_ADDED) } }
         val builder = builderClass.methods.single { it.loads(FOLLOW_LIST_ADDED) }
-        val wanted = builderClass.fields.map { it.type }.filter { it.startsWith("L") }.toSet() + USER
+        val wanted = builderClass.fields.map { it.type }.filter { it.startsWith("L") }.toSet() + USER + FixtureDex.models(bundle).userCache +
+            FOLLOW_LIST_DATA
         val classes = (listOf(builderClass) + FixtureDex.classes(bundle, wanted).values + ExtensionDex.classDef(UNFOLLOWERS))
             .map { ImmutableClassDef.of(it) }.distinctBy { it.type }
         val context = PatchContexts.of(classes)
@@ -142,7 +172,16 @@ class FollowersTrackerHookTest {
         assertTrue("$label: the pager is an interface", AccessFlags.INTERFACE.isSet(pager.accessFlags))
         assertTrue("$label: it declares what's asked", pager.methods.any { it.name == found.hasMore && it.returnType == "Z" })
         assertNotEquals("$label: whether there's more, not whether it's loading", IS_LOADING, found.hasMore)
-        assertEquals("$label: the owner", USER, found.owner.type)
+        val lookup = found.ownerLookup
+        if (found.owner != null) {
+            assertEquals("$label: the owner", USER, found.owner!!.type)
+        } else {
+            assertTrue("$label: the owner is kept or looked up", lookup != null)
+            assertEquals("$label: the owner looked up", USER, lookup!!.byId.returnType)
+            assertEquals("$label: the builder's session", builderClass.type, lookup.session.definingClass)
+            assertEquals("$label: the builder's list data", builderClass.type, lookup.data.definingClass)
+            assertEquals("$label: the owner's id", FOLLOW_LIST_DATA, lookup.id.definingClass)
+        }
         if (declared) {
             assertTrue("$label: the following count (#847)", found.followingCount != null)
             assertTrue("$label: whether it's private (#847)", found.isPrivate != null)
@@ -164,6 +203,8 @@ class FollowersTrackerHookTest {
     private companion object {
         const val BUILDER = "Lfixture/ListBuilder;"
         const val PAGER = "Lfixture/Pager;"
+        const val CONFIG = "Lfixture/ListConfig;"
+        const val CACHE = "Lfixture/Accounts;"
 
         fun order() = FollowOrder(BUILDER, "build", listOf("Z", "Z"), 0, 0, 0, ImmutableFieldReference(BUILDER, "binder", OBJECT))
 
@@ -174,6 +215,7 @@ class FollowersTrackerHookTest {
             ownerField: Boolean = true,
             countKey: String = FOLLOWER_COUNT,
             extras: Boolean = true,
+            lookups: Int? = null,
         ): List<ClassDef> {
             val build = method(
                 BUILDER, "build", listOf("Z", "Z"), "V", 4,
@@ -196,7 +238,11 @@ class FollowersTrackerHookTest {
                 field(BUILDER, "users", "Ljava/util/List;"),
                 field(BUILDER, "pager", PAGER),
                 if (ownerField) field(BUILDER, "owner", USER) else null,
-            )
+            ) + if (lookups == null) {
+                emptyList()
+            } else {
+                listOf(field(BUILDER, "session", USER_SESSION), field(BUILDER, "data", FOLLOW_LIST_DATA), field(BUILDER, "config", CONFIG))
+            }
             return listOf(
                 ImmutableClassDef(BUILDER, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, OBJECT, null, null, null, fields, listOf(build)),
                 ImmutableClassDef(
@@ -213,6 +259,47 @@ class FollowersTrackerHookTest {
                         },
                 ),
                 ExtensionDex.classDef(UNFOLLOWERS),
+            ) + if (lookups == null) emptyList() else lookupStandIns(lookups)
+        }
+
+        /**
+         * The list's config, its data and the accounts cache, shaped as on 458: each of [count]
+         * methods of the config looks an account up by another of the data's ids, as
+         * `LX/0ReH;->A05` does on 386421780.
+         */
+        private fun lookupStandIns(count: Int): List<ClassDef> {
+            val public = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
+            val looks = (0 until count).map { index ->
+                method(
+                    CONFIG, "owns$index", emptyList(), "Z", 3,
+                    """
+                        iget-object v0, p0, $CONFIG->data:$FOLLOW_LIST_DATA
+                        iget-object v1, p0, $CONFIG->session:$USER_SESSION
+                        invoke-static { v1 }, $CACHE->forSession($USER_SESSION)$CACHE
+                        move-result-object v1
+                        iget-object v0, v0, $FOLLOW_LIST_DATA->ownerId$index:$STRING
+                        invoke-virtual { v1, v0 }, $CACHE->byId($STRING)$USER
+                        move-result-object v0
+                        const/4 v0, 0x0
+                        return v0
+                    """,
+                    static = false,
+                )
+            }
+            val cacheMethods = listOf(
+                method(CACHE, "forSession", listOf(USER_SESSION), CACHE, 2, "const/4 v0, 0x0\nreturn-object v0"),
+                method(CACHE, "byId", listOf(STRING), USER, 3, "const/4 v0, 0x0\nreturn-object v0", static = false),
+            )
+            return listOf(
+                ImmutableClassDef(
+                    CONFIG, public, OBJECT, null, null, null,
+                    listOf(field(CONFIG, "data", FOLLOW_LIST_DATA), field(CONFIG, "session", USER_SESSION)), looks,
+                ),
+                ImmutableClassDef(
+                    FOLLOW_LIST_DATA, public, OBJECT, null, null, null,
+                    (0 until maxOf(count, 1)).map { field(FOLLOW_LIST_DATA, "ownerId$it", STRING) }, null,
+                ),
+                ImmutableClassDef(CACHE, public, OBJECT, null, null, null, null, cacheMethods),
             )
         }
 
