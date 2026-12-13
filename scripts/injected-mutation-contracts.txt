@@ -397,7 +397,8 @@ once-call Lapp/hushgram/extension/instagram/stories/LiveSeenButton;->bind(Landro
 # it stores it (06Oo's unsafeParseFromJson on 450, storing 04h5.A0A). The voice message parser (04q2
 # on 450) reads the first four keys too, so seen_user_ids picks the photo and video one. Left out,
 # view once media still vanishes after it's opened; twice or elsewhere, it isn't the hook.
-once-call Lapp/hushgram/extension/instagram/direct/KeepInChat;->viewMode(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/String; in (L*;)Ljava/lang/Object; holding view_mode seen_count url_expire_at_secs expiring_media_action_summary seen_user_ids
+# 458 asks a string pool for expiring_media_action_summary, in the parser and the writer alike.
+once-call Lapp/hushgram/extension/instagram/direct/KeepInChat;->viewMode(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/String; in (L*;)Ljava/lang/Object; pooled holding view_mode seen_count url_expire_at_secs expiring_media_action_summary seen_user_ids
 # It also calls KeepInChat.messageRead() with the message and the reader after each of the four
 # stores that tell it whether to leave a media you sent alone: the message's visual_media, its
 # message_item_dict, its is_sent_by_viewer and its user_id. On 452 that's the static per key reader
@@ -406,15 +407,18 @@ once-call Lapp/hushgram/extension/instagram/direct/KeepInChat;->viewMode(Ljava/l
 # the signed-in account, and a user_id matching its userId is how Instagram itself tells a message
 # you sent: the live copy of a view once photo you've just sent doesn't say is_sent_by_viewer (#114).
 # The reply preview's parser holds the media keys but not is_sent_by_viewer. Left out, a view once
-# photo you sent shows as an empty bubble; elsewhere or not four times, it isn't the hook.
-once-call Lapp/hushgram/extension/instagram/direct/KeepInChat;->messageRead(Ljava/lang/Object;Ljava/lang/Object;)V in instance (LX/*;)Ljava/lang/Object; sites 4 pooled holding visual_media message_item_dict is_sent_by_viewer user_id raven_media
+# photo you sent shows as an empty bubble; elsewhere or not four times, it isn't the hook. 458's
+# parser (02iF.unsafeParseFromJson on 386421780) hands is_sent_by_viewer and user_id to its shared
+# key reader 02kp.A00(reader, message, key), so it calls once after that call instead of after those
+# two stores: three times, the rule holding the reader's call in their place.
+once-call Lapp/hushgram/extension/instagram/direct/KeepInChat;->messageRead(Ljava/lang/Object;Ljava/lang/Object;)V in instance (LX/*;)Ljava/lang/Object; sites 3 pooled holding visual_media message_item_dict raven_media LX/*;->*(LX/*;LX/*;Ljava/lang/String;)V
 # And it hands the view mode the media writer reads (06Oo.A00 on 450, the static (writer, media)
 # beside the media parser, which IGDAppModelSerialization's cache write reaches through the message
 # writer) to KeepInChat.storedViewMode() with its media, so the cache gets the mode the server sent
 # rather than the "permanent" Keep in chat put in its place. Left out, a rewritten mode is saved and
 # a message read back from the cache can't be told apart from a real Keep in chat one; twice or
 # elsewhere, it isn't the hook.
-once-call Lapp/hushgram/extension/instagram/direct/KeepInChat;->storedViewMode(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/String; in static (L*;L*;)V holding view_mode seen_count url_expire_at_secs expiring_media_action_summary seen_user_ids
+once-call Lapp/hushgram/extension/instagram/direct/KeepInChat;->storedViewMode(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/String; in static (L*;L*;)V pooled holding view_mode seen_count url_expire_at_secs expiring_media_action_summary seen_user_ids
 # And every reply's quote of a message passes through KeepInChat.quoteRead() as its reader returns
 # it (01t5.A00 on 457, the static call the message parser makes after "replied_to_message", which
 # parses the quote, then works out its times with Long.parseLong and TimeUnit.toMillis under a lock),
