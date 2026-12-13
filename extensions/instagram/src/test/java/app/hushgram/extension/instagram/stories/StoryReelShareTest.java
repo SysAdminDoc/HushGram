@@ -17,8 +17,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
-import androidx.annotation.Nullable;
-
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -72,7 +70,7 @@ public class StoryReelShareTest {
             return fragment;
         }
 
-        @Override public boolean isStoryViewer(@Nullable Object of) {
+        @Override public boolean isStoryViewer(Object of) {
             return story && of != null;
         }
     }

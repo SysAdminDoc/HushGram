@@ -847,7 +847,11 @@ public class StoryControlsOffTest {
         frame();
         assertEquals("the switch going off puts it back", 0f, header.getTranslationY(), 0f);
         assertFalse(StoryButtonsRoom.OPENINGS.preDraw(activity, true));
-        assertFalse("and it stops looking for copies", ViewWatcher.joined(activity, StoryButtonsRoom.OPENINGS));
+        assertTrue("Keep story buttons below the story, on by default, places a copy too",
+                ViewWatcher.joined(activity, StoryButtonsRoom.OPENINGS));
+        Settings.KEEP_STORY_BUTTONS_BELOW.save(false);
+        assertFalse(StoryButtonsRoom.OPENINGS.preDraw(activity, true));
+        assertFalse("and with both off it stops looking for copies", ViewWatcher.joined(activity, StoryButtonsRoom.OPENINGS));
     }
 
     @Test
