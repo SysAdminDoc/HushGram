@@ -185,6 +185,25 @@ class OnlyReceivedReelsTest {
         assertEquals("the message's answer", Opcode.RETURN_OBJECT, bridge[2].opcode)
     }
 
+    /** 458's lookup loads a constant ahead of its read of the chain's list (05WN.A0J on 386421780), and is read the same. */
+    @Test
+    fun aLookupLoadingAConstantAheadOfItsListIsReadToo() {
+        val context = chainContext(lookupBody = "const/4 v4, 0x1\n$lookupCode")
+        val collector = context.findReelCollector(context.findChatReels(), fields)
+        val found = context.findChainLookup(context.findChainFilter(chain, collector), collector)
+        assertEquals("$chain->entries:Ljava/util/List;", "${found.entries}")
+        assertEquals("the list's register", 0, found.list)
+        context.readChainLookups(found)
+        val code = found.lookup.implementation!!.instructions.toList()
+        val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
+        assertEquals("the returns", listOf(19, 21), returns)
+        for (at in returns) {
+            assertEquals("$at: read right before", CHAIN_LOOKED, code[at - 1].text())
+            val hands = code[at - 1] as FiveRegisterInstruction
+            assertEquals("$at: the answer and the list", listOf((code[at] as OneRegisterInstruction).registerA, found.list), listOf(hands.registerC, hands.registerD))
+        }
+    }
+
     @Test
     fun aChainItCantReadFailsBeforeAnythingChanges() {
         val filterWhere = "$chain->filter"
@@ -233,7 +252,8 @@ class OnlyReceivedReelsTest {
         val lookupCases = listOf(
             chainContext(lookups = 0) to "expected one lookup of $chain's reels asking its filter, found 0",
             chainContext(lookups = 2) to "expected one lookup of $chain's reels asking its filter, found 2",
-            chainContext(lookupBody = "const/4 v4, 0x0\n$lookupCode") to "$lookupWhere doesn't read the chain's list of messages first",
+            chainContext(lookupBody = "invoke-static {}, Lfixture/Other;->touch()V\n$lookupCode") to "$lookupWhere doesn't read the chain's list of messages first",
+            chainContext(lookupBody = "const/4 v0, 0x0\n$lookupCode") to "$lookupWhere writes over its read of the chain's list",
             chainContext(lookupBody = lookupCode.swap("iget-object v0, p0,", "iget-object v0, v1,")) to
                 "$lookupWhere doesn't read the chain's list of messages first",
             chainContext(lookupBody = lookupCode.swap("move-result-object v2\nreturn-object v2", "move-result-object v2\nconst/4 v0, 0x0\nreturn-object v2")) to
@@ -903,7 +923,9 @@ class OnlyReceivedReelsTest {
         assertEquals("$name: the lookup reads the chain's list", rebuild.definingClass, lookup.entries.definingClass)
         assertEquals("$name: an entry's message", "Ljava/lang/Object;", lookup.message.type)
         val lookupStock = lookup.lookup.implementation!!.instructions.toList()
-        assertEquals("$name: the list is the lookup's first read", lookup.list, (lookupStock[0] as TwoRegisterInstruction).registerA)
+        // 458's lookup loads a constant ahead of the read (05WN.A0J on 386421780).
+        val firstRead = lookupStock.first { it.opcode !in setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST) }
+        assertEquals("$name: the list is the lookup's first read", lookup.list, (firstRead as TwoRegisterInstruction).registerA)
         context.readChainLookups(lookup)
         val looked = lookup.lookup.implementation!!.instructions.toList()
         val lookReturns = looked.indices.filter { looked[it].opcode == Opcode.RETURN_OBJECT }

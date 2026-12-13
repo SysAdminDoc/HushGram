@@ -668,6 +668,9 @@ internal fun BytecodePatchContext.keepSentReelsOutOfTheChain(found: ChainFilter)
     )
 }
 
+/** The loads of a small constant a method may start with ahead of its first read. */
+private val LOOKUP_CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)
+
 /**
  * The chain's lookup of its reels (LX/07Go;->A0E on 457's 386314341), which the chat viewer's sync
  * and the opener ask: the chain's list of the chat's registered messages it reads first into [list],
@@ -697,7 +700,9 @@ internal fun BytecodePatchContext.findChainLookup(found: ChainFilter, collector:
     val lookup = lookups.singleOrNull() ?: refuse("expected one lookup of $chain's reels asking its filter, found ${lookups.size}")
     val where = "$chain->${lookup.name}"
     val code = lookup.implementation!!.instructions.toList()
-    val first = code.firstOrNull()
+    // 458's lookup loads a constant ahead of the read (05WN.A0J on 386421780), which changes nothing the read or the hook sees.
+    val firstAt = code.indexOfFirst { it.opcode !in LOOKUP_CONSTANTS }
+    val first = code.getOrNull(firstAt)
     val entries = (first as? ReferenceInstruction)?.reference as? FieldReference
     if (first?.opcode != Opcode.IGET_OBJECT || entries == null || entries.definingClass != chain || entries.type != LIST ||
         (first as TwoRegisterInstruction).registerB != lookup.localRegisterCount()
@@ -706,7 +711,7 @@ internal fun BytecodePatchContext.findChainLookup(found: ChainFilter, collector:
     }
     // An iget-object's registers are four-bit, so the list sits where the hook's call reaches.
     val list = (first as TwoRegisterInstruction).registerA
-    if ((1 until code.size).any { code[it].writes(list) }) refuse("$where writes over its read of the chain's list")
+    if (code.indices.any { it != firstAt && code[it].writes(list) }) refuse("$where writes over its read of the chain's list")
     val message = code.indices.firstNotNullOfOrNull { at ->
         val read = code[at]
         val field = (read as? ReferenceInstruction)?.reference as? FieldReference
