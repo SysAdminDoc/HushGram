@@ -85,12 +85,26 @@ internal fun tracesNoteCard(method: Method): Boolean = method.implementation?.in
 } == true
 
 /**
- * Where the note card has its fill in one register on every path, and that register, or null.
- * The fill is the one register more than one color read is moved into: the color the card is
- * handed, or else the theme's. A note's own theme color lands there too. The hook goes after the
- * last write to it that comes before its first read, where the paths meet.
+ * Where the note card's hook goes ([at]), the register holding its fill there on every path, and
+ * the registers holding a copy of it there ([copies]).
  */
-internal fun noteCardFill(code: List<Instruction>): Pair<Int, Int>? {
+internal class NoteCardFill(val at: Int, val fill: Int, val copies: List<Int>)
+
+private fun Instruction.writesWide(register: Int) =
+    (opcode in WIDE_MOVES || opcode == Opcode.MOVE_RESULT_WIDE) && (this as OneRegisterInstruction).registerA == register
+
+/**
+ * Where the note card has its fill in one register on every path, or null. The fill is the one
+ * register more than one color read is moved into: the color the card is handed, or else the
+ * theme's. A note's own theme color lands there too. The hook goes after the last write to it that
+ * comes before its first read, where the paths meet.
+ *
+ * From 458 Redex moves each color into a second register right beside the fill (p10 beside p12 in
+ * `LX/0BX4;->A0C` on 386421780), where 457 copied the fill over later. The hook goes after those
+ * copies too, and they take the hooked fill again. A write of the fill without the same copies
+ * returns null, since the copies wouldn't hold the fill where the paths meet.
+ */
+internal fun noteCardFill(code: List<Instruction>): NoteCardFill? {
     val moved = code.indices.filter { at ->
         val read = code[at]
         val move = code.getOrNull(at + 1) ?: return@filter false
@@ -100,11 +114,20 @@ internal fun noteCardFill(code: List<Instruction>): Pair<Int, Int>? {
     val fill = moved.groupingBy { it }.eachCount().filterValues { it > 1 }.keys.singleOrNull() ?: return null
     val read = code.indexOfFirst { it.opcode in WIDE_MOVES && (it as TwoRegisterInstruction).registerB == fill }
     if (read < 0) return null
-    val write = (0 until read).lastOrNull { at ->
-        (code[at].opcode in WIDE_MOVES || code[at].opcode == Opcode.MOVE_RESULT_WIDE) &&
-            (code[at] as OneRegisterInstruction).registerA == fill
-    } ?: return null
-    return write + 1 to fill
+    val write = (0 until read).lastOrNull { code[it].writesWide(fill) } ?: return null
+    /** The registers the wide moves right after the fill's move at [at] copy that move's color into. */
+    fun copiesAfter(at: Int): List<Int> {
+        if (code[at].opcode !in WIDE_MOVES) return emptyList()
+        val source = (code[at] as TwoRegisterInstruction).registerB
+        return (at + 1 until code.size).asSequence().map { code[it] }
+            .takeWhile { it.opcode in WIDE_MOVES && (it as TwoRegisterInstruction).registerB == source }
+            .map { (it as OneRegisterInstruction).registerA }
+            .takeWhile { it !in fill - 1..fill + 1 && it !in source - 1..source + 1 }
+            .toList()
+    }
+    val copies = copiesAfter(write)
+    if (code.indices.filter { code[it].writesWide(fill) }.any { copiesAfter(it) != copies }) return null
+    return NoteCardFill(write + 1 + copies.size, fill, copies)
 }
 
 /**
@@ -125,17 +148,21 @@ internal fun BytecodePatchContext.blackenNoteCards() {
     }
     val (type, card) = cards.singleOrNull()
         ?: throw PatchException("$NOTE_PATCH: expected one note card on the inbox's notes row, found ${cards.size}")
-    val (at, fill) = noteCardFill(card.implementation!!.instructions.toList())
+    val found = noteCardFill(card.implementation!!.instructions.toList())
         ?: throw PatchException("$NOTE_PATCH: the inbox's note card no longer picks its fill in one register")
     val method = mutableClassDefBy(type).methods.single {
         it.name == card.name && it.returnType == card.returnType &&
             it.parameterTypes.map(Any::toString) == card.parameterTypes.map(Any::toString)
     }
+    val fill = found.fill
+    // The copies Redex keeps beside the fill take the hooked fill again (458).
+    val copies = found.copies.joinToString("\n") { "move-wide/16 v$it, v$fill" }
     method.addInstructionsAtControlFlowLabel(
-        at,
+        found.at,
         """
             invoke-static/range { v$fill .. v${fill + 1} }, $NOTE_CARD
             move-result-wide v$fill
+            $copies
         """,
     )
 }
