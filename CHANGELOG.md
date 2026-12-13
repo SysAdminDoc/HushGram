@@ -135,7 +135,7 @@ Every HushGram release, newest first.
 * Fix a tap off the pause button not opening the video full screen when `Show the pause button first` and `Taps on feed videos stay in the feed` are both on. Reported in #706.
 * Fix `Hide Meta AI in the share sheet` leaving a blank in the share sheet's app row. Reported in #899.
 * Fix `Ask before a follow` on reels, where the next tap on Follow after Cancel did nothing. It asks every time now. Reported in #1069.
-* With `Reel buttons in a row` on, the row stays beside the name on reels that show more lines under it, like the song or the post time, and as the caption opens and closes. Its counts no longer cover the end of the post time. Reported in #955.
+* With `Reel buttons in a row` on, the row stays beside the name on reels with lines under it, like the song or the post time, without covering them, and as the caption opens and closes. Reported in #955.
 * With `Keep 2x after you let go` on, the first hold on the next feed video keeps 2x again. It used to take a second hold once a kept video had scrolled away. Reported in #552.
 * The story editor no longer sits a status bar too high after you pick a gallery photo with `See-through status bar` or one of the Full screen switches on. Reported in #1087.
 * A bold font file you import, like SF Pro Text Bold, no longer looks rough. Android was thickening its letters a second time. Reported in #1088.
