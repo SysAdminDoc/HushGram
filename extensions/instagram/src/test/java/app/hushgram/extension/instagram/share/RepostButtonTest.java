@@ -87,6 +87,24 @@ public class RepostButtonTest {
         assertFalse(RepostButton.eligibleMatch(0, null));
     }
 
+    /** 458's outlined compares: with TRUE, and with a boolean the helper boxes. */
+    @Test
+    public void theOutlinedComparesReadFalseWhileOnAndInstagramsAnswerOtherwise() {
+        assertFalse(RepostButton.eligibleTrue(1));
+        assertFalse(RepostButton.eligibleTrue(0));
+        assertFalse(RepostButton.eligibleIs(1, 1));
+        assertTrue(RepostButton.eligibleIs(0, 0));
+        assertTrue(RepostButton.eligibleIs(1, 0));
+
+        Settings.HIDE_REPOST_BUTTON.save(false);
+        assertTrue(RepostButton.eligibleTrue(1));
+        assertFalse(RepostButton.eligibleTrue(0));
+        assertTrue("2 is a yes too", RepostButton.eligibleTrue(2));
+        assertTrue(RepostButton.eligibleIs(1, 1));
+        assertFalse(RepostButton.eligibleIs(0, 1));
+        assertTrue(RepostButton.eligibleIs(1, 0));
+    }
+
     /** The Feed UFI binder gets a last pass because its state can be built before settings are ready. */
     @Test
     public void withTheSwitchOnTheFeedUfiRepostViewsHide() {

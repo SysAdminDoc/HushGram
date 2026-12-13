@@ -46,6 +46,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -58,6 +59,8 @@ private const val PATCH = "Hide the Repost button"
 internal const val HIDE_REPOSTS = "$EXTENSION_PACKAGE/share/RepostButton;->hide()Z"
 internal const val REPOSTS_ELIGIBLE = "$EXTENSION_PACKAGE/share/RepostButton;->eligible(Ljava/lang/Boolean;)Ljava/lang/Boolean;"
 internal const val REPOSTS_ELIGIBLE_MATCH = "$EXTENSION_PACKAGE/share/RepostButton;->eligibleMatch(ILjava/lang/Object;)Z"
+internal const val REPOSTS_ELIGIBLE_TRUE = "$EXTENSION_PACKAGE/share/RepostButton;->eligibleTrue(I)Z"
+internal const val REPOSTS_ELIGIBLE_IS = "$EXTENSION_PACKAGE/share/RepostButton;->eligibleIs(II)Z"
 internal const val REPOSTS_FEED_UFI = "$EXTENSION_PACKAGE/share/RepostButton;->feedUfi(Landroid/view/View;Landroid/view/View;)V"
 internal const val REPOSTS_FEED_COMPONENT = "$EXTENSION_PACKAGE/share/RepostButton;->feedComponent()Z"
 internal const val REPOSTS_FEED_RESTORE = "$EXTENSION_PACKAGE/share/RepostButton;->restoreFeedUfi(Landroid/view/View;Landroid/view/View;)V"
@@ -84,6 +87,8 @@ internal val REPOSTS_HASH = REPOSTS_FIELD.hashCode()
 
 private const val BOOLEAN = "Ljava/lang/Boolean;"
 private const val OBJECT = "Ljava/lang/Object;"
+private const val BOX_BOOLEAN = "$BOOLEAN->valueOf(Z)$BOOLEAN"
+private val CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)
 private const val BOUNCY_UFI_BUTTON = "Lcom/instagram/ui/widget/bouncyufibutton/IgBouncyUfiButtonImageView;"
 private const val UFI_COUNT = "Lcom/instagram/common/ui/base/IgTextView;"
 
@@ -189,7 +194,9 @@ internal fun requireSeparateMethods(hooks: Map<String, Set<String>>, readsFirst:
 /**
  * A read of the field from a post's data tree: where its move-result is and the register it fills.
  * 451 keeps the Boolean, and 452 compares it in place: a static helper answers whether the tree's
- * value equals the Boolean in register [expected], and [register] holds that answer.
+ * value equals the Boolean in register [expected], and [register] holds that answer. 458 adds two
+ * helpers of its own, one comparing with TRUE and one with a boolean it's handed, in [expected]:
+ * [filter] is the extension call their answer goes through.
  */
 internal class RepostRead(
     val type: String,
@@ -198,6 +205,7 @@ internal class RepostRead(
     val at: Int,
     val register: Int,
     val expected: Int = -1,
+    val filter: String? = null,
 )
 
 /**
@@ -221,7 +229,8 @@ internal class FeedUfiSite(
  * Finds [MEDIA]'s one getter of [REPOSTS_FIELD]: an instance method taking nothing, answering a
  * Boolean, that loads the field's name and its hash and has a register to spare. Then every read
  * of the field from a data tree elsewhere: an interface call taking an int and answering a Boolean,
- * handed [REPOSTS_HASH] loaded just before it, its answer moved straight out. The model's own other
+ * handed [REPOSTS_HASH] loaded just before it, its answer moved straight out, or a static helper
+ * doing that read and comparing it ([comparedRead], [outlinedCompare]). The model's own other
  * reads copy the field between its forms and are left alone. Fails when the getter isn't there,
  * there's more than one, or no button reads the field, since that's an update this patch hasn't
  * seen.
@@ -243,7 +252,7 @@ internal fun BytecodePatchContext.findRepostSites(): RepostSites {
     val hashed = classesLoading(REPOSTS_HASH.toLong()).mapTo(HashSet()) { it.type }
     classDefForEach { classDef ->
         if (classDef.type !in hashed || classDef.type.startsWith(EXTENSION_ROOT) || classDef.type == MEDIA) return@classDefForEach
-        classDef.methods.forEach { method -> reads += method.repostReads(classDef.type) }
+        classDef.methods.forEach { method -> reads += method.repostReads(classDef.type) { outlinedCompare(it) } }
     }
     if (reads.isEmpty()) refuse("nothing reads $REPOSTS_FIELD from a post's data tree")
     return RepostSites(getter?.name, reads, held)
@@ -473,12 +482,20 @@ private fun List<Instruction>.indexOfFirstBouncyReadAfter(start: Int, skipped: F
     return -1
 }
 
-private fun Method.repostReads(type: String): List<RepostRead> {
+/** This method's reads of the field from a data tree; [outlined] says what a static helper compares, see [outlinedCompare]. */
+private fun Method.repostReads(type: String, outlined: (MethodReference) -> String?): List<RepostRead> {
     val code = implementation?.instructions?.toList() ?: return emptyList()
     val reads = mutableListOf<RepostRead>()
     for ((at, instruction) in code.withIndex()) {
         if (instruction.opcode == Opcode.INVOKE_STATIC) {
-            comparedRead(code, at)?.let { reads += RepostRead(type, name, parameterTypes.map(CharSequence::toString), at + 1, it.first, it.second) }
+            val compared = comparedRead(code, at)
+            if (compared != null) {
+                reads += RepostRead(type, name, parameterTypes.map(CharSequence::toString), at + 1, compared.first, compared.second)
+                continue
+            }
+            outlinedRead(code, at, type, outlined)?.let { (register, expected, filter) ->
+                reads += RepostRead(type, name, parameterTypes.map(CharSequence::toString), at + 1, register, expected, filter)
+            }
             continue
         }
         if (instruction.opcode != Opcode.INVOKE_INTERFACE && instruction.opcode != Opcode.INVOKE_INTERFACE_RANGE) continue
@@ -512,6 +529,80 @@ private fun comparedRead(code: List<Instruction>, at: Int): Pair<Int, Int>? {
     val result = code.getOrNull(at + 1)
     if (result?.opcode != Opcode.MOVE_RESULT) return null
     return (result as OneRegisterInstruction).registerA to call.registerD
+}
+
+/**
+ * 458's outlined compare of a tree value: a static call handing a tree, [REPOSTS_HASH] and, for one
+ * of its two helpers, a boolean to a helper [outlined] knows, the answer kept by the next
+ * instruction. Answers the answer's register, the boolean's (-1 when there's none) and the
+ * extension call the answer goes through, or null for any other call.
+ */
+private fun Method.outlinedRead(
+    code: List<Instruction>,
+    at: Int,
+    type: String,
+    outlined: (MethodReference) -> String?,
+): Triple<Int, Int, String>? {
+    val call = code[at] as? FiveRegisterInstruction ?: return null
+    val called = (call as ReferenceInstruction).reference as MethodReference
+    if (call.registerCount != called.parameterTypes.size || call.registerCount < 2 || !code.hashLoadedInto(call.registerD, at)) return null
+    val filter = outlined(called) ?: return null
+    val result = code.getOrNull(at + 1)
+    if (result?.opcode != Opcode.MOVE_RESULT) refuse("$type->$name reads $REPOSTS_FIELD through $called and drops the answer")
+    val answer = (result as OneRegisterInstruction).registerA
+    val expected = if (call.registerCount == 3) call.registerE else -1
+    if (answer == expected) refuse("$type->$name keeps the answer of $called over the boolean it compared with")
+    return Triple(answer, expected, filter)
+}
+
+/**
+ * What one of 458's outlined helpers compares a tree's Boolean with, read from its body. Handed the
+ * tree and the int it asks the tree for, with no branch it boxes TRUE (a const 1) or the boolean
+ * it's handed third, and answers whether that box equals the tree's answer. Answers the extension
+ * call the helper's answer goes through, [REPOSTS_ELIGIBLE_TRUE] or [REPOSTS_ELIGIBLE_IS], or null
+ * for any other method.
+ */
+private fun BytecodePatchContext.outlinedCompare(called: MethodReference): String? {
+    val parameters = called.parameterTypes.map(CharSequence::toString)
+    if (called.returnType != "Z" || parameters.size !in 2..3 || !parameters[0].startsWith("L") || parameters[1] != "I") return null
+    if (parameters.size == 3 && parameters[2] != "Z") return null
+    val helper = classDefByOrNull(called.definingClass)?.methods?.singleOrNull {
+        AccessFlags.STATIC.isSet(it.accessFlags) && it.name == called.name && it.returnType == "Z" &&
+            it.parameterTypes.map(CharSequence::toString) == parameters
+    } ?: return null
+    val implementation = helper.implementation ?: return null
+    val code = implementation.instructions.toList()
+    if (code.any { it is OffsetInstruction }) return null
+    val tree = implementation.registerCount - parameters.size
+    fun calledAt(at: Int) = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
+    fun resultAt(at: Int) = code.getOrNull(at + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT || it.opcode == Opcode.MOVE_RESULT }
+        ?.let { (it as OneRegisterInstruction).registerA }
+
+    val reads = code.indices.filter { at ->
+        val call = code[at] as? FiveRegisterInstruction
+        code[at].opcode == Opcode.INVOKE_INTERFACE && call!!.registerCount == 2 && call.registerC == tree && call.registerD == tree + 1 &&
+            calledAt(at)!!.let { it.returnType == BOOLEAN && it.parameterTypes.map(CharSequence::toString) == listOf("I") }
+    }
+    val read = reads.singleOrNull()?.let(::resultAt) ?: return null
+    val box = code.indices.singleOrNull { calledAt(it)?.toString() == BOX_BOOLEAN } ?: return null
+    val boxed = (code[box] as FiveRegisterInstruction).registerC
+    if (parameters.size == 2) {
+        val set = code.getOrNull(box - 1) as? NarrowLiteralInstruction ?: return null
+        if (set.opcode !in CONSTANTS || (set as OneRegisterInstruction).registerA != boxed || set.narrowLiteral != 1) return null
+    } else {
+        val flag = tree + 2
+        if (boxed != flag || code.subList(0, box).any { it is OneRegisterInstruction && it.registerA == flag && it.opcode.setsRegister() }) return null
+    }
+    val boxResult = resultAt(box) ?: return null
+    val equals = code.indices.singleOrNull {
+        calledAt(it)?.let { m -> m.name == "equals" && m.returnType == "Z" && m.parameterTypes.map(CharSequence::toString) == listOf(OBJECT) } == true
+    } ?: return null
+    val compared = (code[equals] as FiveRegisterInstruction).let { setOf(it.registerC, it.registerD) }
+    if (compared != setOf(read, boxResult)) return null
+    val answer = resultAt(equals) ?: return null
+    val last = code.last()
+    if (last.opcode != Opcode.RETURN || (last as OneRegisterInstruction).registerA != answer) return null
+    return if (parameters.size == 2) REPOSTS_ELIGIBLE_TRUE else REPOSTS_ELIGIBLE_IS
 }
 
 /** Whether [REPOSTS_HASH] is loaded into [register] within [HASH_REACH] instructions before [at], and nothing else writes it between. */
@@ -568,6 +659,20 @@ internal fun BytecodePatchContext.filterRepostReads(reads: List<RepostRead>) {
         it.name == first.name && it.parameterTypes.map(CharSequence::toString) == first.parameters
     }
     for (read in reads.sortedByDescending { it.at }) {
+        val filter = read.filter
+        if (filter != null) {
+            // 458's outlined compares: the answer, then the boolean it was compared with when there's one.
+            val handed = if (read.expected < 0) {
+                "invoke-static/range { v${read.register} .. v${read.register} }"
+            } else {
+                if (read.register > 15 || read.expected > 15) {
+                    refuse("${first.type}->${first.name} compares the tree read with v${read.expected} into v${read.register}, past what a plain invoke can name")
+                }
+                "invoke-static { v${read.register}, v${read.expected} }"
+            }
+            method.addInstructions(read.at + 1, "$handed, $filter\nmove-result v${read.register}")
+            continue
+        }
         if (read.expected >= 0) {
             if (read.register > 15 || read.expected > 15) {
                 refuse("${first.type}->${first.name} compares the tree read in v${read.expected} and v${read.register}, past what a plain invoke can name")

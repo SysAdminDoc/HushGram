@@ -66,6 +66,23 @@ public final class RepostButton {
         return hidden("data tree") ? Boolean.FALSE.equals(expected) : matched != 0;
     }
 
+    /**
+     * Injected where Instagram 458 asks a helper whether a data tree's value is TRUE: no while the
+     * switch is on, as if the tree had answered FALSE, and the helper's answer otherwise.
+     */
+    public static boolean eligibleTrue(int matched) {
+        return !hidden("data tree") && matched != 0;
+    }
+
+    /**
+     * Injected where Instagram 458 asks a helper whether a data tree's value equals a boolean it
+     * boxes: while the switch is on, whether that boolean is false, as if the tree had answered
+     * FALSE, and the helper's answer otherwise. Both come as ints, non-zero for yes.
+     */
+    public static boolean eligibleIs(int matched, int expected) {
+        return hidden("data tree") ? expected == 0 : matched != 0;
+    }
+
     /** The component-backed Feed renderer checks current settings before mounting either view. */
     public static boolean feedComponent() {
         return hidden("feed component");
