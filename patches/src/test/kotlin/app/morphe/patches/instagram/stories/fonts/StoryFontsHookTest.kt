@@ -343,12 +343,14 @@ class StoryFontsHookTest {
         }
         val session = "Lcom/instagram/common/session/UserSession;"
         val context0 = "Landroid/content/Context;"
+        // The build's User: com.instagram.user.model.User up to 457, LX/05lX; on 458.
+        val user = FixtureDex.models(bundle).user
         assertEquals(label, mapOf(
             "stickerText in ($context0${session}LX/*;)LX/*;" to 4,
             "stickerText in ($context0${session}LX/*;$string)LX/*;" to 2,
             "stickerText in ($context0$session$string${string}FI)LX/*;" to 6,
             "stickerFace in <init>($context0${session}LX/*;[IIIII)V" to 1,
-            "stickerFace in <init>(${context0}Lcom/instagram/user/model/User;Ljava/lang/Integer;$string${string}I)V" to 2,
+            "stickerFace in <init>(${context0}${user}Ljava/lang/Integer;$string${string}I)V".replace(redex, "LX/*;") to 2,
         ), hooked)
 
         val faced = found.faces.map { it.method.toString() }.distinct()
@@ -357,7 +359,7 @@ class StoryFontsHookTest {
         val sweep = "Landroid/graphics/SweepGradient;-><init>(FF[I[F)V"
         val rules = listOf(
             Regex(Regex.escape("$context0$session") + "LX/[^;]+;" + Regex.escape("[IIIII")) to listOf(setTypeface, xfermode, locale),
-            Regex(Regex.escape("${context0}Lcom/instagram/user/model/User;Ljava/lang/Integer;$string${string}I")) to listOf(setTypeface, sweep),
+            Regex(Regex.escape("${context0}${user}Ljava/lang/Integer;$string${string}I")) to listOf(setTypeface, sweep),
         )
         for ((shape, holding) in rules) {
             val type = holding[1].substringBefore("->")
@@ -453,13 +455,15 @@ class StoryFontsHookTest {
 
     /**
      * After the copy the stub clears both string ids and writes the name it's handed to both texts,
-     * and those four fields can be written from the extension.
+     * and those four fields can be written from the extension. The name is the stub's second
+     * parameter, whose register follows the copy's parameter count (v10 up to 457, v11 on 458).
      */
     private fun assertNamesTheFile(context: BytecodePatchContext, stub: List<Instruction>, labels: List<String>, label: String) {
         val writes = stub.filter { it.opcode == Opcode.IPUT_OBJECT }
         assertEquals("$label: the label fields written", labels, writes.map { it.field().toString() })
         val written = writes.map { (it as TwoRegisterInstruction).registerA }
-        assertEquals("$label: null ids, the name handed in for both texts", listOf(3, 3, 10, 10), written)
+        val name = context.mutableClassDefBy(STORY_FONTS).methods.single { it.name == IMPORTED_FONT }.parameterRegisterNumber(1)
+        assertEquals("$label: null ids, the name handed in for both texts", listOf(3, 3, name, name), written)
         val fields = context.mutableClassDefBy(labels.first().substringBefore("->")).fields
         for (field in labels) {
             val declared = fields.single { "${it.definingClass}->${it.name}:${it.type}" == field }
