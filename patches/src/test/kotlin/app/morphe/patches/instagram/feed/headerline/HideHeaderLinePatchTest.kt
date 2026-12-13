@@ -178,17 +178,25 @@ class HideHeaderLinePatchTest {
             val stock = context.method(site).code()
 
             // The site is Instagram's own count against 2, read from the stock code. 456.1's armeabi-v7a
-            // build moves the 2 in from a high register between the count and the compare.
+            // build moves the 2 in from a high register between the count and the compare, and 458
+            // sets up the state's arguments there (LX/02Sy;->A01 on 386421780), so moves are stepped over.
             val compared = (stock[site.at] as TwoRegisterInstruction).registerB
-            val moved = stock[site.at - 1].opcode in setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16) &&
-                (stock[site.at - 1] as TwoRegisterInstruction).registerA == compared
-            val size = stock[site.at - if (moved) 3 else 2]
+            val moves = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16, Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+            var counted = site.at - 1
+            var limit = compared
+            while (stock[counted].opcode in moves) {
+                val move = stock[counted] as TwoRegisterInstruction
+                if (move.registerA == limit) limit = move.registerB
+                assertTrue("${bundle.name}: a move keeps the count and the list", move.registerA != site.count && move.registerA != site.list)
+                counted--
+            }
+            assertEquals("${bundle.name}: the count's result", Opcode.MOVE_RESULT, stock[counted].opcode)
+            val size = stock[counted - 1]
             assertEquals("${bundle.name}: the count", "Ljava/util/List;->size()I", (size.reference() as MethodReference).let { "${it.definingClass}->${it.name}()${it.returnType}" })
             assertEquals("${bundle.name}: of the kinds list", site.list, (size as Instruction35c).registerC)
             assertEquals("${bundle.name}: compared", Opcode.IF_LT, stock[site.at].opcode)
             assertEquals("${bundle.name}: the count is what's compared", site.count, (stock[site.at] as TwoRegisterInstruction).registerA)
-            val limit = if (moved) (stock[site.at - 1] as TwoRegisterInstruction).registerB else compared
-            val set = (site.at - (if (moved) 2 else 1) downTo 0).first { stock[it].opcode.setsRegister() && (stock[it] as? OneRegisterInstruction)?.registerA == limit }
+            val set = (counted - 2 downTo 0).first { stock[it].opcode.setsRegister() && (stock[it] as? OneRegisterInstruction)?.registerA == limit }
             assertEquals("${bundle.name}: against 2", 2, (stock[set] as NarrowLiteralInstruction).narrowLiteral)
             assertTrue("${bundle.name}: nothing branches onto the count's compare", branchesOnto(stock, site.at).isEmpty())
 
