@@ -288,6 +288,18 @@ public class MetaSeesTest {
         assertNull(page.getPreferenceScreen().findPreference(HushgramPreferenceFragment.META_PAGE_KEY));
     }
 
+    /**
+     * Each switch that changes the screen size Instagram is told (LargerPhotos' three: larger photos,
+     * full size covers, and full size saves while photo downloads are on) carries the mark. Save
+     * photos at full size reported a 2560 screen with no mark until 2026-12-12 (#500).
+     */
+    @Test public void everySwitchThatChangesTheReportedScreenIsMarked() {
+        for (BooleanSetting setting : new BooleanSetting[] {
+                Settings.ASK_FOR_LARGER_PHOTOS, Settings.FULL_SIZE_COVERS, Settings.SAVE_PHOTOS_AT_FULL_SIZE}) {
+            assertTrue(setting.key, MetaSees.KEYS.contains(setting.key));
+        }
+    }
+
     @Test public void everyMarkedKeyIsASwitch() {
         for (String key : MetaSees.KEYS) {
             assertTrue(key, Setting.getSettingFromPath(key) instanceof BooleanSetting);

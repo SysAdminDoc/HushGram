@@ -72,6 +72,7 @@ final class MetaSees {
             Settings.SPOOF_LOCATION,
             Settings.ASK_FOR_LARGER_PHOTOS,
             Settings.FULL_SIZE_COVERS,
+            Settings.SAVE_PHOTOS_AT_FULL_SIZE,
             Settings.ASK_FOR_VP9,
             // Requests nobody tapped for: translations, follow checks, dated and sorted pages, declines.
             Settings.AUTO_TRANSLATE_COMMENTS,
