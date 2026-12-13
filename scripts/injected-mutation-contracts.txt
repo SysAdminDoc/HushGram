@@ -1092,7 +1092,9 @@ once-call Lapp/hushgram/extension/instagram/stories/StoryTime;->relativeHeader(I
 # name: the main viewer's static binder and the catch-up viewer's instance bridge, which asks a
 # string pool for it on 452. Left out, no story gets its mentions pill.
 shared-call Lapp/hushgram/extension/instagram/stories/StoryMentions;->bind(Ljava/lang/Object;Ljava/lang/Object;)V in static (*)V holding ReelViewerItemBinder.bindMedia
-shared-call Lapp/hushgram/extension/instagram/stories/StoryMentions;->bind(Ljava/lang/Object;Ljava/lang/Object;)V in instance (L*;L*;)V pooled holding ReelViewerItemBinder.bindMedia
+# 458 has no catch-up bridge naming the binder: only the static binder (0Hit.A03 on 386421780) holds
+# the trace name, so both binder hooks' bridge rules are left out there.
+except 386421780 shared-call Lapp/hushgram/extension/instagram/stories/StoryMentions;->bind(Ljava/lang/Object;Ljava/lang/Object;)V in instance (L*;L*;)V pooled holding ReelViewerItemBinder.bindMedia
 # The story viewer takes every touch on a story before the header sees it, so a tap on the pill is
 # caught in IgFragmentActivity.dispatchTouchEvent, first or right after Tap to play's TapClock. Left
 # out, the pill shows but tapping it does nothing (#125).
@@ -1101,7 +1103,7 @@ once-call Lapp/hushgram/extension/instagram/stories/StoryMentions;->touch(Landro
 # after the same item binder puts the story into the page, in both binders, so a page showing a new
 # story drops the old story's button. Left out, a photo can keep the last video's button.
 shared-call Lapp/hushgram/extension/instagram/stories/StorySpeed;->bound(Ljava/lang/Object;Ljava/lang/Object;)V in static (*)V holding ReelViewerItemBinder.bindMedia
-shared-call Lapp/hushgram/extension/instagram/stories/StorySpeed;->bound(Ljava/lang/Object;Ljava/lang/Object;)V in instance (L*;L*;)V pooled holding ReelViewerItemBinder.bindMedia
+except 386421780 shared-call Lapp/hushgram/extension/instagram/stories/StorySpeed;->bound(Ljava/lang/Object;Ljava/lang/Object;)V in instance (L*;L*;)V pooled holding ReelViewerItemBinder.bindMedia
 # It also calls StorySpeed.playing() with the viewer, the story and its video holder before the
 # return of the viewer's video start callback, the one method calling the mVideoPlayer field's
 # (float) setter. On 453.0.0.57.79 that's ReelViewerFragment.GZ0, with a single return-void that
