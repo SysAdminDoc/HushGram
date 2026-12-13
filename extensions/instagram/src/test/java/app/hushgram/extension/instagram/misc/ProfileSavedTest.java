@@ -17,6 +17,7 @@ import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Looper;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 
@@ -229,6 +230,10 @@ public class ProfileSavedTest {
      * The row kept for a profile's tabs is keyed weakly on them, and it mustn't hold them itself: a
      * row that did kept every profile screen ever looked at, activity and all, for as long as
      * Instagram ran.
+     *
+     * <p>Android 17's window manager keeps the last list of windows it reported until its main
+     * thread reports the next one, so the closed screen's window stays in that list until the main
+     * looper runs, as it would on a phone.
      */
     @Test
     public void aKeptRowLetsTheProfileScreenGoWhenItCloses() throws Exception {
@@ -237,6 +242,7 @@ public class ProfileSavedTest {
             WeakReference<?>[] held = shownThenClosed(before);
             for (int attempt = 0; attempt < 100 && (held[0].get() != null || held[1].get() != null
                     || ProfileSaved.rememberedForTests() != before); attempt++) {
+                shadowOf(Looper.getMainLooper()).idle();
                 System.gc();
                 Thread.sleep(5);
             }
