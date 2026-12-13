@@ -21,9 +21,13 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction31i
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -124,19 +128,37 @@ class TrayAccountsHookTest {
         assertEquals("the account type reader still matched", 1, moved.status(TRAY_PAGES_STATUS))
     }
 
-    /** A User without its account_type getter leaves Hide stories from business and creator accounts out, and changes nothing. */
+    /**
+     * A User without its account_type getter leaves Hide stories from business and creator accounts out, and changes nothing.
+     * 458 has no getter and keeps the field in a holder its refresh fills, so there the refresh asks for another key instead.
+     */
     @Test
     fun anOwnerWithoutItsAccountTypeLeavesThatSwitchOut() {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val USER = FixtureDex.models(bundle).user
         val classes = accountsClasses(bundle)
+        val accountType = "account_type".hashCode()
+        fun Method.withoutAccountType(): Method {
+            val code = implementation ?: return this
+            if (code.instructions.none { it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).narrowLiteral == accountType }) return this
+            val asked = code.instructions.map { instruction ->
+                if (instruction.opcode == Opcode.CONST && (instruction as NarrowLiteralInstruction).narrowLiteral == accountType) {
+                    ImmutableInstruction31i(Opcode.CONST, (instruction as OneRegisterInstruction).registerA, accountType + 1)
+                } else instruction
+            }
+            return ImmutableMethod(definingClass, name, parameters, returnType, accessFlags, annotations, hiddenApiRestrictions,
+                ImmutableMethodImplementation(code.registerCount, asked, code.tryBlocks, code.debugItems))
+        }
         val trimmed = classes.map { classDef ->
             if (classDef.type != USER) classDef else ImmutableClassDef(
                 classDef.type, classDef.accessFlags, classDef.superclass, classDef.interfaces, classDef.sourceFile,
                 classDef.annotations, classDef.fields,
-                classDef.methods.filterNot { it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/Integer;" },
+                classDef.methods.filterNot { it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/Integer;" }.map { it.withoutAccountType() },
             )
         }
+        assertTrue("$USER still keeps account_type", trimmed.single { it.type == USER }.methods.none { method ->
+            method.implementation?.instructions?.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == accountType } == true
+        })
         val moved = PatchContexts.of(trimmed)
         val tray = moved.findStoryTray(moved.findStoryRings().reelClass, WATCHED_STORIES, WATCHED_HIDE)
         assertThrows(PatchException::class.java) { moved.findReelOwnerType(tray) }
