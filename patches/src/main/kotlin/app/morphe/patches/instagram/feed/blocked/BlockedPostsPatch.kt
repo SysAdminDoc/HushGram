@@ -33,6 +33,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -267,16 +268,14 @@ private fun BytecodePatchContext.idReadOf(removal: Method): IdRead {
 /**
  * The callbacks [caller] hands the request [builder] makes: the request's one-object call right after
  * the builder's answer names the callbacks' base, and each class [caller] gets from a static call or
- * makes that extends that base is one.
+ * makes that extends that base is one. 458 makes that call in a helper, see [helperCallbackBase].
  */
 private fun BytecodePatchContext.callbacksOf(caller: Method, builder: String): List<String> {
     val code = caller.code()
     val bases = code.indices.filter { code[it].methodReference()?.text() == builder }.mapNotNull { at ->
         val request = (code.getOrNull(at + 1) as? OneRegisterInstruction)?.takeIf { code[at + 1].opcode == Opcode.MOVE_RESULT_OBJECT }?.registerA
             ?: return@mapNotNull null
-        code.drop(at + 2).firstOrNull { it.opcode == Opcode.INVOKE_VIRTUAL && it.registers().firstOrNull() == request }
-            ?.methodReference()?.takeIf { it.returnType == "V" && it.parameterTypes.size == 1 }
-            ?.parameterTypes?.single()?.toString()
+        callbackBaseAfter(code, at + 2, request)
     }.toSet()
     val made = code.mapNotNull { instruction ->
         when (instruction.opcode) {
@@ -286,6 +285,46 @@ private fun BytecodePatchContext.callbacksOf(caller: Method, builder: String): L
         }
     }.toSet()
     return made.filter { type -> classDefByOrNull(type)?.superclass in bases }
+}
+
+/**
+ * The callbacks' base the request in [request] is handed its callback as, from [from] on in [code]: the
+ * parameter of the first one-object call made on the request, or of the one a helper it's handed to makes.
+ */
+private fun BytecodePatchContext.callbackBaseAfter(code: List<Instruction>, from: Int, request: Int): String? {
+    for (at in from until code.size) {
+        val call = code[at]
+        val called = call.methodReference() ?: continue
+        val registers = call.registers()
+        if (call.opcode == Opcode.INVOKE_VIRTUAL && registers.firstOrNull() == request) {
+            return called.parameterTypes.singleOrNull()?.toString()?.takeIf { called.returnType == "V" }
+        }
+        if (call.opcode == Opcode.INVOKE_STATIC && registers.count { it == request } == 1) {
+            helperCallbackBase(called, registers.indexOf(request))?.let { return it }
+        }
+    }
+    return null
+}
+
+/**
+ * 458 moved the request's callback call and its scheduling into a static helper taking the callback and
+ * the request (0248.A1H on 386421780). The callbacks' base such a helper names, for the request it's
+ * handed as argument [requestAt]: the parameter of the one-object call it makes on that request with the
+ * other argument, before either register changes. Null for anything else.
+ */
+internal fun BytecodePatchContext.helperCallbackBase(called: MethodReference, requestAt: Int): String? {
+    val types = called.parameterTypes.map(Any::toString)
+    if (called.returnType != "V" || types.size != 2 || requestAt !in 0..1 || types.any { !it.startsWith("L") }) return null
+    val helper = classDefByOrNull(called.definingClass)?.methods?.singleOrNull { it.reference() == called.text() && it.isStatic() }
+        ?: return null
+    val body = helper.code()
+    val first = (helper.implementation ?: return null).registerCount - 2
+    val request = first + requestAt
+    val callback = first + (1 - requestAt)
+    val setAt = body.indexOfFirst { it.opcode == Opcode.INVOKE_VIRTUAL && it.registers() == listOf(request, callback) }
+    if (setAt < 0 || body.take(setAt).any { it.writes(request) || it.writes(callback) || it is OffsetInstruction }) return null
+    val set = body[setAt].methodReference() ?: return null
+    return set.parameterTypes.singleOrNull()?.toString()?.takeIf { set.returnType == "V" && it == types[1 - requestAt] }
 }
 
 /** [type] is [ancestor] or extends it. */
