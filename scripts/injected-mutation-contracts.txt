@@ -5782,7 +5782,8 @@ once-call Lapp/hushgram/extension/instagram/direct/ChatButtonLinks;->picked(Land
 # post's Reels viewer is built by, and has SavedReels.opened() answer right before each of its
 # returns, where a viewer opened from the saved feed comes back as the Saved reels tab's (#983).
 # Not first, the fragment's register is already written over; left out at a return, a reel from
-# All posts or a collection still swipes into reels Instagram picks.
-start-call Lapp/hushgram/extension/instagram/reels/SavedReels;->opening(Ljava/lang/Object;)V in static (Landroidx/fragment/app/Fragment;*Lcom/instagram/clips/intf/ClipsViewerSource;*)LX/*; pooled holding homecoming_all homecoming_friends
-once-call Lapp/hushgram/extension/instagram/reels/SavedReels;->opening(Ljava/lang/Object;)V in static (Landroidx/fragment/app/Fragment;*Lcom/instagram/clips/intf/ClipsViewerSource;*)LX/*; pooled holding homecoming_all homecoming_friends
-once-call Lapp/hushgram/extension/instagram/reels/SavedReels;->opened(Ljava/lang/Object;)Ljava/lang/Object; in static (Landroidx/fragment/app/Fragment;*Lcom/instagram/clips/intf/ClipsViewerSource;*)LX/*; sites returns pooled holding homecoming_all homecoming_friends
+# All posts or a collection still swipes into reels Instagram picks. The factory was static up to
+# 457; 458's is a method of a single shared object (0nzB.A02), the fragment still its first parameter.
+start-call Lapp/hushgram/extension/instagram/reels/SavedReels;->opening(Ljava/lang/Object;)V in instance (Landroidx/fragment/app/Fragment;*Lcom/instagram/clips/intf/ClipsViewerSource;*)LX/*; pooled holding homecoming_all homecoming_friends
+once-call Lapp/hushgram/extension/instagram/reels/SavedReels;->opening(Ljava/lang/Object;)V in instance (Landroidx/fragment/app/Fragment;*Lcom/instagram/clips/intf/ClipsViewerSource;*)LX/*; pooled holding homecoming_all homecoming_friends
+once-call Lapp/hushgram/extension/instagram/reels/SavedReels;->opened(Ljava/lang/Object;)Ljava/lang/Object; in instance (Landroidx/fragment/app/Fragment;*Lcom/instagram/clips/intf/ClipsViewerSource;*)LX/*; sites returns pooled holding homecoming_all homecoming_friends

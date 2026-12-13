@@ -68,7 +68,7 @@ class SwipeSavedReelsHookTest {
     fun aBuildWithoutTheFactoryFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(listOf(ImmutableClassDef.of(ExtensionDex.classDef(SAVED_REELS))))
         val failure = assertThrows(PatchException::class.java) { context.findSavedReelsOpen() }
-        assertTrue(failure.message, failure.message!!.contains("0 static methods take a fragment and a viewer source"))
+        assertTrue(failure.message, failure.message!!.contains("0 methods take a fragment first and a viewer source"))
     }
 
     @Test
@@ -96,9 +96,8 @@ class SwipeSavedReelsHookTest {
      */
     private fun opens(bundle: File, label: String) {
         val loading = FixtureDex.classesLoading(bundle, FACTORY_MODULE)
-        val answers = loading.flatMap { it.methods }.filter {
-            AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.firstOrNull()?.toString() == fragment
-        }.map { it.returnType }.toSet()
+        val answers = loading.flatMap { it.methods }.filter { it.parameterTypes.firstOrNull()?.toString() == fragment }
+            .map { it.returnType }.filter { it.startsWith("L") }.toSet()
         val named = FixtureDex.classes(bundle, answers + setOf(VIEWER_CONFIG, VIEWER_SOURCE, fragment, SAVED_FEED_CONFIG, SAVED_COLLECTION))
         val kinds = named.getValue(SAVED_COLLECTION).methods.filter { it.name == "<init>" }
             .mapNotNull { it.parameterTypes.firstOrNull()?.toString() }.toSet()
@@ -107,11 +106,10 @@ class SwipeSavedReelsHookTest {
 
         val found = context.findSavedReelsOpen()
         val factory = found.factory
-        assertTrue("$label: the factory is static", AccessFlags.STATIC.isSet(factory.accessFlags))
         assertEquals("$label: handed a fragment first", fragment, factory.parameterTypes.first().toString())
         assertEquals("$label: answers the builder", found.builder, factory.returnType)
         val words = factory.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
-        assertEquals("$label: the fragment is the first parameter", factory.implementation!!.registerCount - words, found.fragment)
+        assertEquals("$label: the fragment is the first parameter, after this when there's one", factory.implementation!!.registerCount - words, found.fragment)
 
         val stock = factory.implementation!!.instructions.toList()
         val stockReturns = stock.indices.filter { stock[it].opcode == Opcode.RETURN_OBJECT }
@@ -175,12 +173,12 @@ class SwipeSavedReelsHookTest {
         assertTrue("$label: the fragment's arguments", found.arguments.startsWith("$fragment->") && found.arguments.endsWith(bundleType))
         if ("386421780" in label) {
             val builder = found.builder
-            assertEquals("LX/0Mdx;->A00", "${found.factory.definingClass}->${found.factory.name}")
-            assertEquals(listOf("$builder->A3k:$VIEWER_SOURCE", "$builder->A3l:$session", "$builder->A1n:Ljava/lang/String;"),
+            assertEquals("LX/0nzB;->A02", "${found.factory.definingClass}->${found.factory.name}")
+            assertEquals(listOf("$builder->A3k:$VIEWER_SOURCE", "$builder->A3l:$session", "$builder->A1o:Ljava/lang/String;"),
                 listOf(found.source, found.session, found.module))
-            assertEquals(listOf("$builder->A1m:Ljava/lang/String;", "$builder->A1l:Ljava/lang/String;", "$builder->A0U:Ljava/lang/Boolean;", "$builder->A35:Z"),
+            assertEquals(listOf("$builder->A1n:Ljava/lang/String;", "$builder->A1m:Ljava/lang/String;", "$builder->A0U:Ljava/lang/Boolean;", "$builder->A35:Z"),
                 listOf(found.mediaId, found.assetId, found.assetEnabled, found.pullToRefresh))
-            assertEquals("$VIEWER_SOURCE->A0m:$VIEWER_SOURCE", found.savedTab)
+            assertEquals("$VIEWER_SOURCE->A0l:$VIEWER_SOURCE", found.savedTab)
             assertEquals("$SAVED_FEED_CONFIG->A00:$SAVED_COLLECTION", found.feedCollection)
             assertEquals("$SAVED_COLLECTION->A0I:Ljava/lang/String;", found.collectionId)
             assertTrue(found.collectionType, found.collectionType.startsWith("$SAVED_COLLECTION->A08:"))

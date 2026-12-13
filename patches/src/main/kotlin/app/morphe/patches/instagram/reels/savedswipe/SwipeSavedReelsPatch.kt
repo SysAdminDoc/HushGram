@@ -159,9 +159,10 @@ private fun isPublic(flags: Int) = AccessFlags.PUBLIC.isSet(flags)
 private fun isStatic(flags: Int) = AccessFlags.STATIC.isSet(flags)
 
 /**
- * Finds [SavedReelsOpen] before anything changes. The factory is the one static method loading
+ * Finds [SavedReelsOpen] before anything changes. The factory is the one method loading
  * [FACTORY_MODULE] that takes a fragment first and a [VIEWER_SOURCE], and answers a builder made from
- * a source and a session that builds the viewer's [VIEWER_CONFIG]. The builder's fields the saved
+ * a source and a session that builds the viewer's [VIEWER_CONFIG]. It's static up to 457 and a
+ * method of a singleton from 458, where the fragment comes after `this`. The builder's fields the saved
  * viewer sets are the ones its build hands the config's constructor for the fields the config's
  * toString prints after [MEDIA_ID_LABEL], [ASSET_ID_LABEL], [ASSET_ENABLED_LABEL] and
  * [PULL_TO_REFRESH_LABEL]. Everything the extension's bridges touch is public. Fails when any of it
@@ -169,13 +170,13 @@ private fun isStatic(flags: Int) = AccessFlags.STATIC.isSet(flags)
  */
 internal fun BytecodePatchContext.findSavedReelsOpen(): SavedReelsOpen {
     val factories = classesLoadingString(FACTORY_MODULE).flatMap { it.methods }.filter { method ->
-        isStatic(method.accessFlags) && method.implementation != null &&
+        method.implementation != null &&
             method.parameterTypes.firstOrNull()?.toString() == FRAGMENT &&
             method.parameterTypes.any { it.toString() == VIEWER_SOURCE } &&
             isViewerBuilder(method.returnType) && loadsString(method, FACTORY_MODULE)
     }
     val factory = factories.singleOrNull()
-        ?: refuse("${factories.size} static methods take a fragment and a viewer source, load \"$FACTORY_MODULE\" and answer a Reels viewer's builder, not one")
+        ?: refuse("${factories.size} methods take a fragment first and a viewer source, load \"$FACTORY_MODULE\" and answer a Reels viewer's builder, not one")
     val where = "${factory.definingClass}->${factory.name}"
     val builder = factory.returnType
     val builderClass = classDefByOrNull(builder)!!
@@ -267,7 +268,7 @@ internal fun BytecodePatchContext.findSavedReelsOpen(): SavedReelsOpen {
 
     return SavedReelsOpen(
         factory = factory,
-        fragment = factory.localRegisterCount(),
+        fragment = factory.localRegisterCount() + if (isStatic(factory.accessFlags)) 0 else 1,
         returns = returns,
         builder = builder,
         source = source,
