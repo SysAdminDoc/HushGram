@@ -290,7 +290,8 @@ internal fun BytecodePatchContext.captionBridges(
         method.parameterTypes.isEmpty() && method.returnType.startsWith("L") && !AccessFlags.STATIC.isSet(method.accessFlags) &&
             method.implementation?.instructions?.any { it.loadsLiteral(key) } == true
     }
-    val caption = captions.singleOrNull() ?: throw PatchException(
+    // 458 keeps the caption in Media's holder (heldField), with no getter holding the key's hash.
+    val caption = captions.singleOrNull() ?: heldGetter(MEDIA, "caption").takeIf { captions.isEmpty() } ?: throw PatchException(
         "$patch: expected one getter on $MEDIA for caption, found " +
             if (captions.isEmpty()) "none" else captions.joinToString { it.name },
     )
