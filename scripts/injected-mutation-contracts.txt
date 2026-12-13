@@ -746,7 +746,8 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelsFollowingStart;->lane(Lja
 # The handler's turn-off, its one instance (reel, reason) method, hands left() the handler, the reel and
 # the reason once, after the action it runs. It's the one such method calling a two-argument invoke on
 # one of Instagram's classes, in the class holding these four ints (0CLm.A01 on 386214574).
-except 386314340 once-call Lapp/hushgram/extension/instagram/reels/ReelClearMode;->left(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V in instance (LX/*;LX/*;)V calling instance LX/*;->invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; class-holding const:0x10e895f0 const:0x4b6e619a const:0x4f8387b8 const:0x14e06b
+# 458's class (0ELk, A01 on 386421780) keeps three of the four, so the rule holds those three.
+except 386314340 once-call Lapp/hushgram/extension/instagram/reels/ReelClearMode;->left(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V in instance (LX/*;LX/*;)V calling instance LX/*;->invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; class-holding const:0x4b6e619a const:0x4f8387b8 const:0x14e06b
 # 457's armeabi-v7a (386314340) has no turn-off method: its handler (0GFo) keeps the action in A04, and
 # the four places turning clear mode off read it and run it themselves. Each hands left() the handler,
 # the reel and the reason once, right after its run. These four rules are that build's alone, so they
@@ -793,7 +794,9 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelClearMode;->chrome(Ljava/l
 # once right after, and the extension wraps the action so entered() hears each turn-on after it runs.
 # The setup is the one reading these three of the viewer's Kotlin function fields (0Bf1.A09 on
 # 386314341; 456's 08PD.A07 read A43, A4C, A4Z and A0K).
-once-call Lapp/hushgram/extension/instagram/reels/ReelClearMode;->ready(Ljava/lang/Object;)V in instance (LX/*;)V holding LX/*;->A46:Lkotlin/jvm/functions/Function1; LX/*;->A4F:Lkotlin/jvm/functions/Function1; LX/*;->A4d:Lkotlin/jvm/functions/Function3;
+# 458 renamed the three fields (09HJ.A09 on 386421780 reads A47, A4H and A4g; 457's 0Bf1.A09 read
+# A46, A4F and A4d).
+once-call Lapp/hushgram/extension/instagram/reels/ReelClearMode;->ready(Ljava/lang/Object;)V in instance (LX/*;)V holding LX/*;->A47:Lkotlin/jvm/functions/Function1; LX/*;->A4H:Lkotlin/jvm/functions/Function1; LX/*;->A4g:Lkotlin/jvm/functions/Function3;
 # So no host method calls entered(): only the extension's wrapper does.
 no-call Lapp/hushgram/extension/instagram/reels/ReelClearMode;->entered(Ljava/lang/Object;Ljava/lang/Object;)V outside Lapp/hushgram/extension/
 # 456 draws the seek bar row inside the reel's render, with no render of the row's own to ask
