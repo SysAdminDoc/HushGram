@@ -47,6 +47,7 @@ internal const val SEARCH_TAKEN_AT = "taken_at"
 internal const val RESULTS_SESSION = "Lcom/instagram/common/session/UserSession;"
 internal const val RESULTS_SEARCH_CONTEXT = "Lcom/instagram/search/common/analytics/SearchContext;"
 private const val LIST = "Ljava/util/List;"
+private const val ITERATOR = "Ljava/util/Iterator;"
 
 /** A string the class holding the For you tab's list loads: the surface name of a search's top results. */
 internal const val TOP_SERP = "top_serp"
@@ -118,7 +119,8 @@ private val STORES = setOf(
  * Finds the one instance method loading [END_OF_SERP_RECOMMENDATION] that answers a list and takes
  * [RESULTS_SESSION] first and a [RESULTS_SEARCH_CONTEXT]: the builder making the tiles of a results
  * page's grid unit. It copies the unit's posts into a new list in one loop (next, a cast to the
- * unit's item, that item's post, add), then walks that list to make the tiles; the filter goes
+ * unit's item, that item's post, add; 458 has one static do the first three), then walks that list
+ * to make the tiles; the filter goes
  * right before the walk asks the list for its iterator, where nothing jumps. Then a post's taken_at
  * the way Instagram reads it elsewhere: the one method loading the field's hash that hands a post to
  * a static for its tree and asks the tree for the hash's optional long. Everything the stub calls
@@ -139,7 +141,7 @@ internal fun BytecodePatchContext.findSearchDates(): SearchDateSites {
     val where = "${builder.definingClass}->${builder.name}"
     val code = builder.implementation!!.instructions.toList()
 
-    val copies = code.indices.mapNotNull { at -> code.copiedPost(at) }
+    val copies = code.indices.mapNotNull { at -> copiedPost(code, at) }
     val (copyAt, post, list) = copies.singleOrNull()
         ?: refuse("expected $where to copy one grid unit's posts into a list, found ${copies.size}")
     val walks = (copyAt + 1 until code.size).filter { at ->
@@ -566,10 +568,26 @@ private fun Method.tilePostReads(post: String): List<FieldReference> {
 
 /**
  * At [at], the copy step of a loop moving a grid unit's posts into a list: a cast of the item to
- * its class, that item's one getter for its post, the post's move into a register and its add to the
- * list. Answers the cast's index, the post's class and the list's register.
+ * its class and that item's one getter for its post, or from 458 one static call doing both off the
+ * loop's iterator ([outlinedPostRead]), then the post's move into a register and its add to the
+ * list. Answers the step's index, the post's class and the list's register.
  */
-private fun List<Instruction>.copiedPost(at: Int): Triple<Int, String, Int>? {
+private fun BytecodePatchContext.copiedPost(code: List<Instruction>, at: Int): Triple<Int, String, Int>? {
+    val (readAt, postType) = code.castPostRead(at) ?: outlinedPostRead(code, at) ?: return null
+    val moved = code.getOrNull(readAt + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } ?: return null
+    val post = (moved as OneRegisterInstruction).registerA
+    val add = code.getOrNull(readAt + 2)?.takeIf { it.opcode in ADDS } ?: return null
+    val added = add.calledMethod() ?: return null
+    if (added.name != "add" || added.parameterTypes.map(CharSequence::toString) != listOf("Ljava/lang/Object;") || added.returnType != "Z") return null
+    if ((add as FiveRegisterInstruction).registerCount != 2 || add.registerD != post) return null
+    return Triple(at, postType, add.registerC)
+}
+
+/**
+ * A cast of a register to an item's class at [at], then that item's getter for its post asked of
+ * the register: the getter's index and the post's class.
+ */
+private fun List<Instruction>.castPostRead(at: Int): Pair<Int, String>? {
     val cast = getOrNull(at)?.takeIf { it.opcode == Opcode.CHECK_CAST } ?: return null
     val item = (cast as OneRegisterInstruction).registerA
     val itemType = ((cast as ReferenceInstruction).reference as TypeReference).type
@@ -577,13 +595,30 @@ private fun List<Instruction>.copiedPost(at: Int): Triple<Int, String, Int>? {
     val called = getter.calledMethod() ?: return null
     if (called.definingClass != itemType || called.parameterTypes.isNotEmpty() || !called.returnType.startsWith("L")) return null
     if ((getter as FiveRegisterInstruction).registerCount != 1 || getter.registerC != item) return null
-    val moved = getOrNull(at + 2)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } ?: return null
-    val post = (moved as OneRegisterInstruction).registerA
-    val add = getOrNull(at + 3)?.takeIf { it.opcode in ADDS } ?: return null
-    val added = add.calledMethod() ?: return null
-    if (added.name != "add" || added.parameterTypes.map(CharSequence::toString) != listOf("Ljava/lang/Object;") || added.returnType != "Z") return null
-    if ((add as FiveRegisterInstruction).registerCount != 2 || add.registerD != post) return null
-    return Triple(at, called.returnType, add.registerC)
+    return at + 1 to called.returnType
+}
+
+/**
+ * A static call at [at] taking the loop's iterator and answering a post, which Redex made of the
+ * loops' own steps (LX/0I5c->A00 on 458's 386421780): its whole body is the iterator's next, the
+ * cast to the item's class, that item's getter for its post and the post's return. Answers the
+ * call's index and the post's class.
+ */
+private fun BytecodePatchContext.outlinedPostRead(code: List<Instruction>, at: Int): Pair<Int, String>? {
+    val called = code.getOrNull(at)?.takeIf { it.opcode == Opcode.INVOKE_STATIC }?.calledMethod() ?: return null
+    if (called.parameterTypes.map(CharSequence::toString) != listOf(ITERATOR) || !called.returnType.isModelClass()) return null
+    val helper = classDefByOrNull(called.definingClass)?.methods?.singleOrNull {
+        it.name == called.name && AccessFlags.STATIC.isSet(it.accessFlags) && it.sameDateShape(called)
+    } ?: return null
+    val body = helper.implementation?.instructions?.toList() ?: return null
+    if (body.size != 6) return null
+    val next = body[0].takeIf { it.opcode == Opcode.INVOKE_INTERFACE }?.calledMethod() ?: return null
+    if (next.definingClass != ITERATOR || next.name != "next" || body[1].opcode != Opcode.MOVE_RESULT_OBJECT) return null
+    val (getterAt, post) = body.castPostRead(2) ?: return null
+    if ((body[2] as OneRegisterInstruction).registerA != (body[1] as OneRegisterInstruction).registerA) return null
+    val answer = body[getterAt + 1].takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } ?: return null
+    if (body[5].opcode != Opcode.RETURN_OBJECT || (body[5] as OneRegisterInstruction).registerA != (answer as OneRegisterInstruction).registerA) return null
+    return (at to post).takeIf { post == called.returnType }
 }
 
 /**

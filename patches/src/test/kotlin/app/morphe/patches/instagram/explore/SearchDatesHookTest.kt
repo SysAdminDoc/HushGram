@@ -243,6 +243,29 @@ class SearchDatesHookTest {
         assertStubFilled("stand-in", context, sites)
     }
 
+    /**
+     * 458 has one static do the loop's next, its cast and the read of an item's post. The copy is
+     * found through it, and the filter still goes in right before the walk.
+     */
+    @Test
+    fun aCopyThroughOneCallIsFoundToo() {
+        val stock = classes(oneCall = "outlined")
+        val context = PatchContexts.of(stock)
+        val before = stock.single { it.type == grid }.methods.single().code()
+
+        val sites = context.findSearchDates()
+        context.filterSearchDates(sites)
+
+        assertEquals("the walk", STAND_IN_WALK - 3, sites.at)
+        assertEquals("the copied list", 1, sites.list)
+        assertEquals("the post", post, sites.post)
+        val hooked = context.mutableClassDefBy(grid).methods.single()
+        assertListHandedOver("one call", hooked, sites)
+        val kept = hooked.code().filterIndexed { at, _ -> at != sites.at }
+        assertEquals("Instagram's builder around the hook", before.map { it.kind() }, kept.map { it.kind() })
+        assertStubFilled("one call", context, sites)
+    }
+
     /** Hooked after another hook moved the builder's code, it refuses rather than land somewhere else. */
     @Test
     fun aBuilderChangedAfterTheFindIsRefused() {
@@ -268,6 +291,7 @@ class SearchDatesHookTest {
             classes(builders = 2) to "expected one results grid builder loading $END_OF_SERP_RECOMMENDATION, found 2",
             classes(copies = 0) to "expected $where to copy one grid unit's posts into a list, found 0",
             classes(copies = 2) to "expected $where to copy one grid unit's posts into a list, found 2",
+            classes(oneCall = "another register") to "expected $where to copy one grid unit's posts into a list, found 0",
             classes(walks = false) to "$where never walks the list of posts it copied",
             classes(listOverwritten = true) to "$where puts something else in the list's register before its walk",
             classes(walkJumpedTo = true) to "something in $where jumps to the walk of its posts",
@@ -571,7 +595,8 @@ class SearchDatesHookTest {
      * search context, copies a grid unit's items' posts into a new list in one loop and then walks
      * that list for the tiles, a public post class, a public static handing a post its tree, the
      * tree's public interface with its read of an optional long by a key's hash, a method reading a
-     * post's taken_at that way, plus the extension's reader.
+     * post's taken_at that way, plus the extension's reader. With [oneCall] the loop is 458's, where
+     * one static of the item's class does the next, the cast and the read of the post.
      */
     private fun classes(
         builders: Int = 1,
@@ -584,11 +609,22 @@ class SearchDatesHookTest {
         treesPublic: Boolean = true,
         treeInterface: Boolean = true,
         reader: Boolean = true,
+        oneCall: String = "",
     ): List<ClassDef> {
+        val next = listOf(
+            "invoke-interface {v2}, Ljava/util/Iterator;->next()Ljava/lang/Object;",
+            "move-result-object v3",
+        )
         val copy = if (copies == 0) {
-            listOf("invoke-interface {v1, v3}, Ljava/util/List;->add(Ljava/lang/Object;)Z")
-        } else {
+            next + listOf("invoke-interface {v1, v3}, Ljava/util/List;->add(Ljava/lang/Object;)Z")
+        } else if (oneCall.isNotEmpty()) {
             listOf(
+                "invoke-static {v2}, $item->A01(Ljava/util/Iterator;)$post",
+                "move-result-object v3",
+                "invoke-interface {v1, v3}, Ljava/util/List;->add(Ljava/lang/Object;)Z",
+            )
+        } else {
+            next + listOf(
                 "check-cast v3, $item",
                 "invoke-virtual {v3}, $item->A00()$post",
                 "move-result-object v3",
@@ -622,8 +658,6 @@ class SearchDatesHookTest {
             "invoke-interface {v2}, Ljava/util/Iterator;->hasNext()Z",
             "move-result v3",
             "if-eqz v3, :walk",
-            "invoke-interface {v2}, Ljava/util/Iterator;->next()Ljava/lang/Object;",
-            "move-result-object v3",
         ) + copy + listOf(
             "goto :copy",
             ":walk",
@@ -642,6 +676,15 @@ class SearchDatesHookTest {
             ":done",
             "return-object v4",
         )
+        // 458's static doing the loop's steps for it, or one casting the iterator instead of what it handed over.
+        val itemsPost = listOf(
+            "invoke-interface {p0}, Ljava/util/Iterator;->next()Ljava/lang/Object;",
+            "move-result-object ${if (oneCall == "another register") "v0" else "p0"}",
+            "check-cast p0, $item",
+            "invoke-virtual {p0}, $item->A00()$post",
+            "move-result-object p0",
+            "return-object p0",
+        ).joinToString("\n")
         val builder = { owner: String -> method(owner, "A02", builderParameters, "Ljava/util/List;", 5, instance, body.joinToString("\n")) }
         val read = { call: String, owner: String ->
             """
@@ -673,7 +716,13 @@ class SearchDatesHookTest {
         return listOfNotNull(
             if (builders > 0) classDef(grid, listOf(builder(grid))) else null,
             if (builders > 1) classDef(otherGrid, listOf(builder(otherGrid))) else null,
-            classDef(item, listOf(method(item, "A00", emptyList(), post, 1, instance, "const/4 v0, 0x0\nreturn-object v0"))),
+            classDef(
+                item,
+                listOfNotNull(
+                    method(item, "A00", emptyList(), post, 1, instance, "const/4 v0, 0x0\nreturn-object v0"),
+                    if (oneCall.isEmpty()) null else method(item, "A01", listOf("Ljava/util/Iterator;"), post, 1, static, itemsPost),
+                ),
+            ),
             classDef(post, emptyList(), flags = if (postPublic) instance else AccessFlags.FINAL.value),
             classDef(trees, treeStatics, flags = if (treesPublic) instance else AccessFlags.FINAL.value),
             classDef(tree, listOf(abstractRead(tree)), flags = treeFlags),
@@ -701,6 +750,11 @@ class SearchDatesHookTest {
             }
         }
         val named = HashSet<String>()
+        // 458's builder has one static of the item's class read each post off the loop's iterator.
+        for (call in loading.flatMap { it.methods }.flatMap { it.code() }) {
+            val handed = call.takeIf { it.opcode == Opcode.INVOKE_STATIC }?.reference() as? MethodReference ?: continue
+            if (handed.parameterTypes.map(CharSequence::toString) == listOf("Ljava/util/Iterator;")) named += handed.definingClass
+        }
         for (method in (loading + reading).flatMap { it.methods }) {
             val code = method.code()
             for (at in code.indices) {
