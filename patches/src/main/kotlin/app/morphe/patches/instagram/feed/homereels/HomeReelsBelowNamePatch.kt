@@ -260,7 +260,8 @@ internal class PostShapeSite(
  * The one instance method taking the [MEDIA] first and returning an object that loads [NARROWEST_POST]
  * and calls a private (float, float, int, boolean) float method of its own class, the clamp. It builds
  * the state once, with a constructor taking two floats: the media's own shape, then the shape shown.
- * The shown one comes out of the float field of a (boolean, float) holder, read once and moved on to
+ * The shown one comes out of the float field of a (boolean, float) holder, whose constructor takes the
+ * two in either order, read once and moved on to
  * the register the constructor takes it from. It asks the analytics host one module name.
  */
 internal fun BytecodePatchContext.findPostShape(): PostShapeSite {
@@ -286,9 +287,11 @@ internal fun BytecodePatchContext.findPostShape(): PostShapeSite {
     val own = start + 1 + types.take(floats[0]).sumOf { it.width() }
     val kept = start + 1 + types.take(floats[1]).sumOf { it.width() }
 
+    // The holder's constructor takes (boolean, float) up to 457 and (float, boolean) on 458.
     val holders = code.mapNotNull { call ->
         call.call()?.takeIf { called ->
-            call.opcode == Opcode.INVOKE_DIRECT && called.name == "<init>" && called.parameterTypes.map { it.toString() } == listOf("Z", "F")
+            call.opcode == Opcode.INVOKE_DIRECT && called.name == "<init>" &&
+                called.parameterTypes.map { it.toString() }.let { it == listOf("Z", "F") || it == listOf("F", "Z") }
         }?.definingClass
     }.toSet()
     val reads = code.indices.filter { at ->
