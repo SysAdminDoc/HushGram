@@ -78,11 +78,12 @@ internal const val FEED_FOOTER = "CoalescedFooterUseCase#getUiState"
 internal const val FEED_LABEL = "LabelBelowCommentUseCase#getUiState"
 
 /**
- * The Compose trace key of the comment header (author, time and badges), CommentAuthorHeader in
+ * The Compose trace keys of the comment header (author, time and badges), CommentAuthorHeader in
  * CommentAuthorHeader.kt (`LX/036q;->A00` on 386214574). 456 dropped the trace name this patch knew
- * it by; the key is the one 455 had.
+ * it by; the first key is the one 455 to 457 had. 458's header takes one more flag and its key
+ * moved with that (`LX/0DZr;->A00` on 386421780), the second.
  */
-internal const val COMMENT_HEADER_KEY = 0xf9c68cf7.toInt()
+internal val COMMENT_HEADER_KEYS = listOf(0xf9c68cf7.toInt(), 0x7c18d253)
 
 /** The test tag of a comment row's time, in the row's render. */
 internal const val COMMENT_ROW_TIME = "row_comment_textview_time_ago"
@@ -160,7 +161,7 @@ internal class PostTimes(
  *  - the relative formatter, the class of the one core method [RelativeTimeFingerprint] finds;
  *  - the feed: the one method loading [FEED_FOOTER] that calls the formatter, and the one loading
  *    [FEED_LABEL] that does, the same method on 453, whose calls are taken once;
- *  - the comment header: the one method loading [COMMENT_HEADER_KEY]. Up to 451
+ *  - the comment header: the one method loading one of [COMMENT_HEADER_KEYS]. Up to 451
  *    it called the formatter itself. From 452 its callers hand it the time's formatting as a
  *    lambda, so the calls are the formatter's static resources overload in the classes those
  *    callers create, themselves or through a static method that only makes one and returns it
@@ -208,10 +209,13 @@ internal fun BytecodePatchContext.findPostTimes(): PostTimes {
         one("feed footer builder loading \"$FEED_FOOTER\"", FEED_FOOTER) +
             one("feed label builder loading \"$FEED_LABEL\"", FEED_LABEL)
         ).distinctBy { Triple(it.method.definingClass, it.method.name + it.method.parameterTypes + it.method.returnType, it.index) }
-    val headers = classesLoading(COMMENT_HEADER_KEY.toLong()).filterNot { it.type.startsWith(EXTENSION_ROOT) }
-        .flatMap { it.methods }.filter { it.loadsTraceKey(COMMENT_HEADER_KEY) }
-    val headerMethod = headers.singleOrNull()
-        ?: refuse("expected one comment header loading its trace key 0x${Integer.toHexString(COMMENT_HEADER_KEY)}, found ${headers.size}")
+    val headers = COMMENT_HEADER_KEYS.flatMap { key ->
+        classesLoading(key.toLong()).filterNot { it.type.startsWith(EXTENSION_ROOT) }.flatMap { it.methods }.filter { it.loadsTraceKey(key) }
+    }
+    val headerMethod = headers.singleOrNull() ?: refuse(
+        "expected one comment header loading its trace key " +
+            "${COMMENT_HEADER_KEYS.joinToString(" or ") { "0x${Integer.toHexString(it)}" }}, found ${headers.size}",
+    )
     val header = headerMethod.formatterCalls().ifEmpty {
         val callers = classesCalling(headerMethod.definingClass, headerMethod.name).flatMap { it.methods }.filter { it.calls(headerMethod) }
         val created = callers.flatMap { caller ->

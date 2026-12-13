@@ -339,7 +339,7 @@ class ShowPostTimeHookTest {
     private fun Method.isPool() = AccessFlags.STATIC.isSet(accessFlags) && returnType == STRING && parameterTypes.map(CharSequence::toString) == listOf("I")
     /** How many boxed Long instance fields the class keeps. */
     private fun Method.loadsHeaderKey() = code().any {
-        !it.opcode.setsWideRegister() && (it as? NarrowLiteralInstruction)?.narrowLiteral == COMMENT_HEADER_KEY
+        !it.opcode.setsWideRegister() && (it as? NarrowLiteralInstruction)?.narrowLiteral in COMMENT_HEADER_KEYS
     }
 
     private fun ClassDef.times() = fields.count { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == LONG_BOX }
@@ -364,7 +364,7 @@ class ShowPostTimeHookTest {
         const val FUNCTION = "Lkotlin/jvm/functions/Function1;"
         const val ROW = "Lfixture/CommentRow;"
         const val ROW_TIME = "Lfixture/CommentRowTime;"
-        val HEADER_TRACE = ImmutableInstruction31i(Opcode.CONST, 0, COMMENT_HEADER_KEY)
+        val HEADER_TRACE = ImmutableInstruction31i(Opcode.CONST, 0, COMMENT_HEADER_KEYS.first())
         val PUBLIC_FINAL = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
         val PUBLIC_STATIC = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
         val ROW_FIELD = ImmutableFieldReference(ROW, "time", LONG_BOX)
