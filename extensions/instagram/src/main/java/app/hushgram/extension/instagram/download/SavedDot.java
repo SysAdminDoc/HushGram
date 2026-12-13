@@ -16,6 +16,13 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
@@ -26,6 +33,13 @@ import app.hushgram.extension.shared.Utils;
  * saved remembers a save of that reel ({@link DownloadHistory#remembersAny}). It draws the icon it
  * wraps as it is, tint included, and the dot over it in its own green, so a tint Instagram gives the
  * icon never colors the dot.
+ *
+ * <p>With the switches on the icon is wrapped whether or not the reel was saved, and the dot is a
+ * flag on the wrapper. Instagram composes a reel's column once and keeps it, so an icon picked
+ * when the column was made stayed plain for a reel saved while it was on screen, and for every
+ * column made before the list of saves had been read (#792). Each wrapper still alive is looked up
+ * again when a save is written down or forgotten, the list is cleared, or its first read finishes
+ * ({@link #listChanged}), and redraws when its answer changed.
  */
 final class SavedDot extends Drawable implements Drawable.Callback {
     /** The dot's green, and the dark ring around it that keeps it visible over a light video. */
@@ -41,10 +55,28 @@ final class SavedDot extends Drawable implements Drawable.Callback {
     private final float ring;
     private final Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-    SavedDot(Drawable icon, float density) {
+    /**
+     * What a save of this icon's media is kept under: Instagram's id of the media with page 0, then
+     * each page of a carousel by its own id and its number counted from 1, the way a save keys them.
+     */
+    private final String[] ids;
+    private final int[] pages;
+
+    /** Whether the dot is drawn. Written under this wrapper's own lock, by {@link #look}. */
+    private volatile boolean dotted;
+
+    /** The wrappers made and not yet collected, held weakly, under their own lock. */
+    private static final Set<SavedDot> LIVE = Collections.newSetFromMap(new WeakHashMap<>());
+
+    /** Set from when {@link #listChanged} asks for a second look until that look runs. */
+    private static final AtomicBoolean LOOKING = new AtomicBoolean();
+
+    private SavedDot(Drawable icon, float density, String[] ids, int[] pages) {
         this.icon = icon;
         this.radius = RADIUS_DP * density;
         this.ring = RING_DP * density;
+        this.ids = ids;
+        this.pages = pages;
         icon.setCallback(this);
     }
 
@@ -53,20 +85,123 @@ final class SavedDot extends Drawable implements Drawable.Callback {
         return Utils.settingsReady() && Settings.DOWNLOAD_SAVED_MARK.get() && Settings.DOWNLOAD_SKIP_SAVED.get();
     }
 
-    /**
-     * [icon] with the dot when [wanted] and the media with Instagram's id [mediaId] was saved before,
-     * else [icon] itself. Never throws.
-     */
+    /** Whether the dot shows on this icon now. */
+    boolean dotted() {
+        return dotted;
+    }
+
+    /** {@link #mark(Context, Drawable, String, List)} for media that isn't a carousel. */
     static Drawable mark(Context context, Drawable icon, @Nullable String mediaId) {
+        return mark(context, icon, mediaId, null);
+    }
+
+    /**
+     * [icon] wrapped when [wanted], with the dot when the media with Instagram's id [mediaId] was
+     * saved before, or any page of its carousel, whose own ids [pageIds] lists in order. Else [icon]
+     * itself. The wrapper takes or drops the dot later as the list of saves changes. Never throws.
+     */
+    static Drawable mark(Context context, Drawable icon, @Nullable String mediaId, @Nullable List<String> pageIds) {
         try {
-            if (icon == null || context == null || mediaId == null || !wanted()) return icon;
+            if (icon == null || context == null || mediaId == null || mediaId.isEmpty() || !wanted()) return icon;
             Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
-            DownloadHistory.Mark found = DownloadHistory.mark(application, mediaId, 0);
-            noted(application, mediaId, found);
-            if (found != DownloadHistory.Mark.SAVED) return icon;
-            return new SavedDot(icon, context.getResources().getDisplayMetrics().density);
+            int count = pageIds == null ? 0 : pageIds.size();
+            List<String> ids = new ArrayList<>(count + 1);
+            List<Integer> pages = new ArrayList<>(count + 1);
+            ids.add(mediaId);
+            pages.add(0);
+            for (int index = 0; index < count; index++) {
+                String id = pageIds.get(index);
+                if (id == null || id.isEmpty()) continue;
+                ids.add(id);
+                pages.add(index + 1);
+            }
+            int[] numbers = new int[pages.size()];
+            for (int index = 0; index < numbers.length; index++) numbers[index] = pages.get(index);
+            SavedDot marked = new SavedDot(icon, context.getResources().getDisplayMetrics().density,
+                    ids.toArray(new String[0]), numbers);
+            // On the list before its first look, so a save written down between the two is never missed.
+            synchronized (LIVE) {
+                LIVE.add(marked);
+            }
+            noted(application, mediaId, marked.look(application));
+            return marked;
         } catch (Throwable failure) {
             return icon;
+        }
+    }
+
+    /**
+     * Asks the list about this icon's media and keeps the answer as the dot. Under the wrapper's own
+     * lock, so of two looks the one that asked the list last is the one whose answer stays. Answers
+     * what the list said, for the first id that was saved or the first that couldn't be answered.
+     */
+    private DownloadHistory.Mark look(Context application) {
+        synchronized (this) {
+            DownloadHistory.Mark found = DownloadHistory.Mark.NOT_SAVED;
+            for (int index = 0; index < ids.length; index++) {
+                found = DownloadHistory.mark(application, ids[index], pages[index]);
+                if (found != DownloadHistory.Mark.NOT_SAVED) break;
+            }
+            dotted = found == DownloadHistory.Mark.SAVED && wanted();
+            return found;
+        }
+    }
+
+    /**
+     * The list of saves changed, or its first read finished: every wrapper still alive is looked up
+     * again on the main thread, once for any number of calls before that look runs. Called on the
+     * thread that changed the list, a save's own included, and never waits on it. Never throws.
+     */
+    static void listChanged(Context application) {
+        try {
+            if (application == null) return;
+            synchronized (LIVE) {
+                if (LIVE.isEmpty()) return;
+            }
+            if (!LOOKING.compareAndSet(false, true)) return;
+            Utils.runOnMainThread(() -> {
+                LOOKING.set(false);
+                lookAgain(application);
+            });
+        } catch (Throwable failure) {
+            LOOKING.set(false);
+        }
+    }
+
+    /**
+     * Gives each wrapper still alive the answer the list has for it now and redraws the ones it
+     * changed. On the main thread, where they're drawn. Answers how many changed.
+     */
+    static int lookAgain(Context application) {
+        List<SavedDot> live;
+        synchronized (LIVE) {
+            live = new ArrayList<>(LIVE);
+        }
+        int changed = 0;
+        for (SavedDot marked : live) {
+            if (marked == null) continue;
+            boolean before = marked.dotted;
+            marked.look(application);
+            if (marked.dotted == before) continue;
+            marked.invalidateSelf();
+            changed++;
+        }
+        if (changed > 0) {
+            final int flipped = changed;
+            Logger.printDebug(() -> "Saved dot: " + flipped + (flipped == 1 ? " icon" : " icons") + " on screen changed");
+        }
+        return changed;
+    }
+
+    /** Lets go of every wrapper, as a fresh start has none. */
+    static void forgetForTests() {
+        synchronized (LIVE) {
+            LIVE.clear();
+        }
+        LOOKING.set(false);
+        synchronized (SavedDot.class) {
+            lastMedia = null;
+            lastFound = null;
         }
     }
 
@@ -93,6 +228,7 @@ final class SavedDot extends Drawable implements Drawable.Callback {
     @Override
     public void draw(@NonNull Canvas canvas) {
         icon.draw(canvas);
+        if (!dotted) return;
         Rect box = getBounds();
         if (box.isEmpty()) return;
         boolean rtl = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;

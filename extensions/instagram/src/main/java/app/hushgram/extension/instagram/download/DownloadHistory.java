@@ -32,6 +32,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -334,6 +335,22 @@ public final class DownloadHistory {
             if (lines + 1 > 2 * MAX_ENTRIES) rewrite(application);
             else append(application, line(key, entry));
         }
+        told(application);
+    }
+
+    /**
+     * Hears that the list changed or was first read, with the application: a Download icon on screen
+     * takes or drops its dot then (#792). Called on the thread that changed it, so it mustn't wait
+     * on anything. Tests swap it.
+     */
+    static volatile Consumer<Context> changed = SavedDot::listChanged;
+
+    private static void told(Context application) {
+        try {
+            changed.accept(application);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "download history listener", failure);
+        }
     }
 
     /**
@@ -343,21 +360,25 @@ public final class DownloadHistory {
     public static boolean clear(Context context) {
         if (context == null) return false;
         Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
-        synchronized (LOCK) {
-            try {
-                File file = file(application);
-                ENTRIES.clear();
-                AGAIN.clear();
-                lines = 0;
-                loadedFrom = file;
-                readFrom = file;
-                File work = new File(file.getParentFile(), FILE + ".tmp");
-                if (work.exists() && !work.delete()) return false;
-                return !file.exists() || file.delete();
-            } catch (Throwable failure) {
-                HookStatus.threw(FAMILY, "download history clear", failure);
-                return false;
+        try {
+            synchronized (LOCK) {
+                try {
+                    File file = file(application);
+                    ENTRIES.clear();
+                    AGAIN.clear();
+                    lines = 0;
+                    loadedFrom = file;
+                    readFrom = file;
+                    File work = new File(file.getParentFile(), FILE + ".tmp");
+                    if (work.exists() && !work.delete()) return false;
+                    return !file.exists() || file.delete();
+                } catch (Throwable failure) {
+                    HookStatus.threw(FAMILY, "download history clear", failure);
+                    return false;
+                }
             }
+        } finally {
+            told(application);
         }
     }
 
@@ -482,6 +503,8 @@ public final class DownloadHistory {
         }
         accounts = DownloadHistory::accountInFront;
         background = Utils::runOnBackgroundThread;
+        changed = SavedDot::listChanged;
+        SavedDot.forgetForTests();
     }
 
     // ---------------------------------------------------------------- the gallery
@@ -540,6 +563,7 @@ public final class DownloadHistory {
                 HookStatus.threw(FAMILY, "download history forget", failure);
             }
         }
+        told(application);
     }
 
     /**
@@ -571,6 +595,8 @@ public final class DownloadHistory {
             }
         } finally {
             readFrom = file;
+            // An icon drawn before this read finished was told the list wasn't read yet (#792).
+            told(application);
         }
     }
 

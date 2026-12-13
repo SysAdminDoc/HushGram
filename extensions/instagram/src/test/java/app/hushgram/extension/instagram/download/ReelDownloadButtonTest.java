@@ -10,18 +10,24 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.Resources;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.ColorFilter;
+import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.Drawable;
+import android.os.Looper;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -150,6 +156,7 @@ public class ReelDownloadButtonTest {
         final Set<Object> covers = new HashSet<>();
         final Set<Object> sounds = new HashSet<>();
         final Set<Object> songs = new HashSet<>();
+        final Map<Object, List<String>> pageIds = new HashMap<>();
         Runnable video;
         Runnable photo;
         List<String> labels;
@@ -203,6 +210,10 @@ public class ReelDownloadButtonTest {
 
         @Override public String mediaId(Object media) {
             return String.valueOf(media);
+        }
+
+        @Override public List<String> pageIds(Object media) {
+            return pageIds.get(media);
         }
     }
 
@@ -327,12 +338,13 @@ public class ReelDownloadButtonTest {
             ColorFilter instagrams = new PorterDuffColorFilter(0xFF262626, PorterDuff.Mode.SRC_IN);
             assertSame(bridge.made, ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "3456_12")), instagrams, 120, 30));
             assertTrue("the reel saved before gets the dot, its <pk>_<owner> id read as the pk a save keeps",
-                    bridge.drawable instanceof SavedDot);
+                    dotted(bridge.drawable));
             assertTrue(((SavedDot) bridge.drawable).icon instanceof FeedDownloadButton.Glyph);
             assertSame("Instagram's tint still reaches the icon under it", instagrams, bridge.drawable.getColorFilter());
 
             ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "7890")), null, 120, 30);
-            assertFalse("a reel never saved has none", bridge.drawable instanceof SavedDot);
+            assertFalse("a reel never saved has none", dotted(bridge.drawable));
+            assertTrue("its icon is wrapped all the same, to take the dot when it's saved", bridge.drawable instanceof SavedDot);
 
             Settings.DOWNLOAD_SAVED_MARK.save(false);
             ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "3456")), null, 120, 30);
@@ -373,7 +385,7 @@ public class ReelDownloadButtonTest {
             Settings.DOWNLOAD_SKIP_SAVED.save(true);
             Settings.DOWNLOAD_SAVED_MARK.save(true);
             ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "3456_12")), null, 120, 30);
-            assertFalse("not saved yet", bridge.drawable instanceof SavedDot);
+            assertFalse("not saved yet", dotted(bridge.drawable));
             assertEquals("the list is asked for off the main thread", 1, waiting.size());
 
             // The save, as MediaSave runs it on its own thread: its check reads the list, then it's written down.
@@ -383,13 +395,13 @@ public class ReelDownloadButtonTest {
             DownloadHistory.release(key);
 
             ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "3456_12")), null, 120, 30);
-            assertTrue("the dot on the next draw while that read still waits", bridge.drawable instanceof SavedDot);
+            assertTrue("the dot on the next draw while that read still waits", dotted(bridge.drawable));
             ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "7890")), null, 120, 30);
-            assertFalse("none beside it", bridge.drawable instanceof SavedDot);
+            assertFalse("none beside it", dotted(bridge.drawable));
 
             for (Runnable read : new ArrayList<>(waiting)) read.run();
             ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "3456_12")), null, 120, 30);
-            assertTrue("and once it has run", bridge.drawable instanceof SavedDot);
+            assertTrue("and once it has run", dotted(bridge.drawable));
 
             List<String> lines = new ArrayList<>();
             for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
@@ -402,6 +414,170 @@ public class ReelDownloadButtonTest {
                     "Saved dot: saved before, the list holds 1 save"), lines);
         } finally {
             BaseSettings.DEBUG.resetToDefault();
+            Settings.DOWNLOAD_SAVED_MARK.resetToDefault();
+            Settings.DOWNLOAD_SKIP_SAVED.resetToDefault();
+            DownloadHistory.clear(application);
+            DownloadHistory.forgetForTests();
+        }
+    }
+
+    /** Whether [drawable] is the Download icon with its green dot showing. */
+    private static boolean dotted(Drawable drawable) {
+        return drawable instanceof SavedDot && ((SavedDot) drawable).dotted();
+    }
+
+    /** Counts the redraws a drawable asks its host for. */
+    private static final class Redraws implements Drawable.Callback {
+        int count;
+
+        @Override public void invalidateDrawable(Drawable who) {
+            count++;
+        }
+
+        @Override public void scheduleDrawable(Drawable who, Runnable what, long when) {
+        }
+
+        @Override public void unscheduleDrawable(Drawable who, Runnable what) {
+        }
+    }
+
+    /** Counts the green dots drawn on it. */
+    private static final class Dots extends Canvas {
+        int green;
+
+        Dots() {
+            super(Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888));
+        }
+
+        @Override public void drawCircle(float x, float y, float radius, Paint paint) {
+            if (paint.getColor() == SavedDot.GREEN) green++;
+            super.drawCircle(x, y, radius, paint);
+        }
+    }
+
+    private static int greenDots(Drawable drawable) {
+        Dots canvas = new Dots();
+        drawable.setBounds(0, 0, 48, 48);
+        drawable.draw(canvas);
+        return canvas.green;
+    }
+
+    /**
+     * #792: Instagram composes a reel's column once and keeps it, so the icon made before the reel
+     * was saved has to take the dot itself when the save is written down, with no new column, and
+     * drop it when the list is cleared.
+     */
+    @Test
+    public void theIconOnScreenTakesTheDotWhenItsReelIsSaved() throws Exception {
+        Context application = activity.getApplicationContext();
+        DownloadHistory.clear(application);
+        DownloadHistory.forgetForTests();
+        try {
+            Settings.DOWNLOAD_SKIP_SAVED.save(true);
+            Settings.DOWNLOAD_SAVED_MARK.save(true);
+            assertEquals("the empty list is read", 0, DownloadHistory.count(application));
+
+            ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "3456_12")), null, 120, 30);
+            Drawable shown = bridge.drawable;
+            ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "7890")), null, 120, 30);
+            Drawable beside = bridge.drawable;
+            assertFalse("not saved yet", dotted(shown));
+            assertEquals("so no dot is drawn", 0, greenDots(shown));
+            Redraws redraws = new Redraws();
+            shown.setCallback(redraws);
+            Redraws others = new Redraws();
+            beside.setCallback(others);
+
+            String key = DownloadHistory.key(DownloadHistory.owner(), PostDetails.of("3456"), DownloadHistory.Kind.VIDEO);
+            DownloadHistory.remember(application, key, "file:///saved.mp4", null, null);
+            assertFalse("the save's own thread only asks for a look on the main thread", dotted(shown));
+            shadowOf(Looper.getMainLooper()).idle();
+            assertTrue("the icon already on screen takes the dot", dotted(shown));
+            assertEquals("and asks to be drawn again, once", 1, redraws.count);
+            assertEquals("with the dot", 1, greenDots(shown));
+            assertFalse("the reel beside it stays plain", dotted(beside));
+            assertEquals(0, others.count);
+
+            assertTrue(DownloadHistory.clear(application));
+            shadowOf(Looper.getMainLooper()).idle();
+            assertFalse("clearing the list takes the dot off again", dotted(shown));
+            assertEquals(2, redraws.count);
+            assertEquals(0, greenDots(shown));
+        } finally {
+            Settings.DOWNLOAD_SAVED_MARK.resetToDefault();
+            Settings.DOWNLOAD_SKIP_SAVED.resetToDefault();
+            DownloadHistory.clear(application);
+            DownloadHistory.forgetForTests();
+        }
+    }
+
+    /**
+     * #792: after a fresh start the list of saves is still in its file when the first reels draw, so
+     * their icons are told it isn't read yet. The same icons take their dots when that read finishes.
+     */
+    @Test
+    public void anIconDrawnBeforeTheListWasReadTakesItsDotOnceItIs() throws Exception {
+        Context application = activity.getApplicationContext();
+        DownloadHistory.clear(application);
+        DownloadHistory.forgetForTests();
+        try {
+            Settings.DOWNLOAD_SKIP_SAVED.save(true);
+            Settings.DOWNLOAD_SAVED_MARK.save(true);
+            String key = DownloadHistory.key(DownloadHistory.owner(), PostDetails.of("3456"), DownloadHistory.Kind.VIDEO);
+            DownloadHistory.remember(application, key, "file:///saved.mp4", null, null);
+            // A fresh start: the save is in the file and nothing in memory.
+            DownloadHistory.forgetForTests();
+            List<Runnable> waiting = new ArrayList<>();
+            DownloadHistory.background = waiting::add;
+
+            ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "3456_12")), null, 120, 30);
+            Drawable shown = bridge.drawable;
+            ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "7890")), null, 120, 30);
+            Drawable beside = bridge.drawable;
+            Redraws redraws = new Redraws();
+            shown.setCallback(redraws);
+            assertFalse("the list isn't read yet, so the first draw has no dot", dotted(shown));
+            assertEquals("one read asked for, off the main thread", 1, waiting.size());
+
+            for (Runnable read : new ArrayList<>(waiting)) read.run();
+            shadowOf(Looper.getMainLooper()).idle();
+            assertTrue("the same icon takes its dot when the read finishes", dotted(shown));
+            assertEquals(1, redraws.count);
+            assertFalse("and a reel never saved still has none", dotted(beside));
+        } finally {
+            Settings.DOWNLOAD_SAVED_MARK.resetToDefault();
+            Settings.DOWNLOAD_SKIP_SAVED.resetToDefault();
+            DownloadHistory.clear(application);
+            DownloadHistory.forgetForTests();
+        }
+    }
+
+    /**
+     * #792: a carousel's pages are saved under their own ids and page numbers, never the post's, so
+     * the icon beside a carousel takes the dot from any page of it that was saved.
+     */
+    @Test
+    public void aCarouselTakesTheDotFromAnyPageSaved() throws Exception {
+        Context application = activity.getApplicationContext();
+        DownloadHistory.clear(application);
+        DownloadHistory.forgetForTests();
+        try {
+            Settings.DOWNLOAD_SKIP_SAVED.save(true);
+            Settings.DOWNLOAD_SAVED_MARK.save(true);
+            recorder.pageIds.put("5000_12", Arrays.asList("5001_12", null, "5003_12"));
+            recorder.pageIds.put("6000_12", Arrays.asList("6001_12", "5003_12"));
+            DownloadHistory.remember(application, DownloadHistory.key(DownloadHistory.owner(),
+                    PostDetails.of("5003").onPage(3), DownloadHistory.Kind.PHOTO), "file:///page3.jpg", null, null);
+
+            ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "5000_12")), null, 120, 30);
+            assertTrue("its third page was saved", dotted(bridge.drawable));
+            ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "6000_12")), null, 120, 30);
+            assertFalse("the same id as another post's second page is another save", dotted(bridge.drawable));
+
+            recorder.pageIds.put("7000_12", null);
+            ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "7000_12")), null, 120, 30);
+            assertFalse("a reel with no pages asks about itself alone", dotted(bridge.drawable));
+        } finally {
             Settings.DOWNLOAD_SAVED_MARK.resetToDefault();
             Settings.DOWNLOAD_SKIP_SAVED.resetToDefault();
             DownloadHistory.clear(application);

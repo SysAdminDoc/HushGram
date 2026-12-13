@@ -185,6 +185,15 @@ public final class ReelDownloadButton {
         default String mediaId(Object media) {
             return null;
         }
+
+        /**
+         * The own ids of [media]'s carousel pages, in order, with null for a page that has none, or
+         * null when [media] isn't a carousel. A page's save is kept under its own id and its number.
+         */
+        @Nullable
+        default List<String> pageIds(Object media) {
+            return null;
+        }
     }
 
     static Actions actions = new Actions() {
@@ -194,6 +203,14 @@ public final class ReelDownloadButton {
 
         @Override public String mediaId(Object media) {
             return InstagramMedia.mediaId(media);
+        }
+
+        @Override public List<String> pageIds(Object media) {
+            List<?> pages = InstagramMedia.carouselMedia(media);
+            if (pages == null || pages.isEmpty()) return null;
+            List<String> ids = new ArrayList<>(pages.size());
+            for (Object page : pages) ids.add(page == null ? null : InstagramMedia.mediaId(page));
+            return ids;
         }
 
         @Override public boolean music(Object media) {
@@ -347,8 +364,10 @@ public final class ReelDownloadButton {
             if (media == null || !actions.savable(media)) return null;
             Context context = Utils.getContext();
             Drawable drawable = context == null ? null : drawable(context, filter instanceof ColorFilter ? (ColorFilter) filter : null);
-            // A green dot on it when something of this reel was saved before (#792).
-            if (drawable != null && SavedDot.wanted()) drawable = SavedDot.mark(context, drawable, actions.mediaId(media));
+            // A green dot on it when something of this reel was saved before, or is saved while it shows (#792).
+            if (drawable != null && SavedDot.wanted()) {
+                drawable = SavedDot.mark(context, drawable, actions.mediaId(media), pageIds(media));
+            }
             long under = aboveMore && drawable != null ? underAboveMore(column, context, margin) : margin;
             Object icon = drawable == null ? null
                     : ReelColumnFit.heldIcon(drawable, FeedDownloadButton.description(context), new Click(column),
@@ -364,6 +383,16 @@ public final class ReelDownloadButton {
             return icon;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel download button", failure);
+            return null;
+        }
+    }
+
+    /** A carousel's page ids for the dot, or null when they can't be read: the icon goes in either way. */
+    @Nullable
+    private static List<String> pageIds(Object media) {
+        try {
+            return actions.pageIds(media);
+        } catch (Throwable unreadable) {
             return null;
         }
     }
