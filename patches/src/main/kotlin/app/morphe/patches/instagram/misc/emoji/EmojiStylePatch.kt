@@ -538,7 +538,8 @@ internal class CaptionText(val method: MutableMethod, val at: Int, val text: Int
  * The params those layouts are built from are the class of the one method loading [INVALID_LAYOUT],
  * an instance method making a StaticLayout of a CharSequence. The caption layouts are the methods
  * taking a post ([FEED_MEDIA]) and answering a Layout that read the params' paint and build a
- * StaticLayout with [CAPTION_LAYOUT], once each; every declared build has three. The hook goes right
+ * StaticLayout with [CAPTION_LAYOUT], once each: three up to 457, two on 458, which merged the two
+ * search caption layouts into one (`LX/02f5;->A01` on 386421780). The hook goes right
  * before that constructor, where nothing jumps, the text's register fits move-result-object, and
  * nothing reads the register after the constructor, so only the layout gets the hook's answer. A
  * build without the params is left out like a text view it lacks.

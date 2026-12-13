@@ -451,7 +451,15 @@ class EmojiStyleHookTest {
             Triple(found, found.method.parameterRegisterNumber(found.text), found.method.instructions().first().opcode) to parameters
         }
         val captions = context.findCaptionTexts()
-        assertEquals("${label}: the caption layouts", 3, captions.size)
+        // Every method taking a post and answering a Layout that builds a caption's StaticLayout: three
+        // up to 457, two on 458, which merged 457's two search caption layouts into one (02f5.A01).
+        val media = FixtureDex.models(bundle).media
+        val captionMethods = staticLayouts.filter { method ->
+            media in method.parameterTypes.map(Any::toString) &&
+                (method.returnType == "Landroid/text/Layout;" || method.returnType == "Landroid/text/StaticLayout;")
+        }.map { "${it.definingClass}->${it.name}" }.sorted()
+        assertTrue("${label}: no caption layout", captionMethods.isNotEmpty())
+        assertEquals("${label}: the caption layouts", captionMethods, captions.map { "${it.method.definingClass}->${it.method.name}" }.sorted())
         val captionSites = captions.map { found ->
             Triple(found, found.method.parameterTypes.map(Any::toString), found.method.instructions()[found.at - 1].opcode)
         }
