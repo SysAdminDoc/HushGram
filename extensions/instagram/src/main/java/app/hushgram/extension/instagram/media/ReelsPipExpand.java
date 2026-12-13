@@ -37,7 +37,11 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * a few times in the first {@link #LAST_CHECK_MS} while Instagram settles.
  *
  * <p>A video paused in the window, from its Pause button or for another app's sound, stays paused,
- * and so does the reel when you pause it yourself in the first moments back ({@link #paused}). A
+ * and so does the reel when you pause it yourself in the first moments back ({@link #paused}).
+ * Instagram 458 plays the reel on by itself after Expand, paused in the window or not: its viewer
+ * lets its player go as the window opens and starts one again once full screen, so no reel waits
+ * behind the window ({@link #COUNT_NONE}). With the window's video paused, whatever plays once the
+ * screen is full screen again is paused at the same checks ({@link #stayPaused}). A
  * window closed with its X never comes back full screen, so nothing plays then. After the window's
  * Previous or Next went to another reel ({@link #moved}), Instagram scrolls the viewer to it, and the
  * player behind is the old reel's, so nothing plays either.
@@ -55,12 +59,15 @@ public final class ReelsPipExpand {
     static final String HOOK = "reels window expand";
     static final String COUNT_PLAYED = "reels played on as the window opened full screen";
     static final String COUNT_NONE = "no reel behind the window to play on";
+    static final String COUNT_KEPT_PAUSED = "reels kept paused as the window opened full screen";
 
     private static final Object LOCK = new Object();
     /** The reel behind the window, waiting to play on, and which expand it's for. */
     @Nullable
     private static WeakReference<Object> behind;
     private static int expand;
+    /** Whether the window's video was paused as it went, so what plays once full screen is paused. */
+    private static boolean keepPaused;
     /** Whether the window went to another reel or page since it opened. */
     private static boolean moved;
     /** Players Instagram let go since they last started. */
@@ -120,12 +127,21 @@ public final class ReelsPipExpand {
                 wasMoved = moved;
                 moved = false;
                 behind = null;
+                keepPaused = false;
                 which = ++expand;
             }
             if (!on()) return;
             HookStatus.invoked(FamilyNames.BACKGROUND_PLAY);
             if (!windowPlaying(player)) {
+                synchronized (LOCK) {
+                    if (which != expand) return;
+                    keepPaused = true;
+                }
                 Logger.printDebug(() -> "ReelsPipExpand: the window's video was paused, the reel stays paused");
+                for (int i = 0; i < CHECKS_MS.length; i++) {
+                    boolean last = i == CHECKS_MS.length - 1;
+                    Utils.runOnMainThreadDelayed(() -> stayPaused(which, last), CHECKS_MS[i]);
+                }
                 return;
             }
             if (wasMoved) {
@@ -161,6 +177,7 @@ public final class ReelsPipExpand {
         synchronized (LOCK) {
             moved = false;
             behind = null;
+            keepPaused = false;
             expand++;
         }
     }
@@ -212,6 +229,36 @@ public final class ReelsPipExpand {
     }
 
     /**
+     * After a window paused as it went: pauses what Instagram plays on once its screen shows full
+     * screen again, at each check, since Instagram 458 starts the viewer's reel by itself.
+     */
+    private static void stayPaused(int which, boolean last) {
+        try {
+            synchronized (LOCK) {
+                if (which != expand || !keepPaused) return;
+                if (last) keepPaused = false;
+            }
+            if (!on()) return;
+            Activity screen = BackgroundPlay.resumedNow();
+            if (screen == null || inPictureInPicture(screen)) {
+                if (last) Logger.printDebug(() -> "ReelsPipExpand: Instagram didn't come back full screen");
+                return;
+            }
+            for (Object player : BackgroundPlay.recentPlayers()) {
+                synchronized (LOCK) {
+                    if (released.contains(player)) continue;
+                }
+                if (!BackgroundPlay.playingNow(player)) continue;
+                BackgroundPlay.pauseUnderSettings(player);
+                HookStatus.counted(FamilyNames.BACKGROUND_PLAY, COUNT_KEPT_PAUSED);
+                Logger.printInfo(() -> "ReelsPipExpand: paused the reel Instagram played on, as the window's video was paused");
+            }
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.BACKGROUND_PLAY, HOOK, t);
+        }
+    }
+
+    /**
      * Whether the window's video plays as it goes: it plays now, or Instagram paused it in the moment
      * before, for no reason of yours. Pause in the window shows Play then.
      */
@@ -252,6 +299,7 @@ public final class ReelsPipExpand {
             behind = null;
             expand++;
             moved = false;
+            keepPaused = false;
             released.clear();
             lastPaused = null;
             lastPauseReason = null;

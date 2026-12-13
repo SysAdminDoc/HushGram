@@ -42,6 +42,9 @@ import app.hushgram.extension.shared.settings.PauseForTests;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {28, 37})
 public class ReelsPipExpandTest {
+    /** {@link ReelsPipExpand#COUNT_KEPT_PAUSED}, written out so the test also builds against older code. */
+    private static final String KEPT_PAUSED = "reels kept paused as the window opened full screen";
+
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
 
     private final Object reel = new Object();
@@ -121,6 +124,74 @@ public class ReelsPipExpandTest {
 
         assertFalse(players.isPlaying(reel));
         assertTrue(players.played.isEmpty());
+    }
+
+    /**
+     * Instagram 458 plays the reel on by itself after Expand: one paused in the window is paused
+     * again once the screen is full screen.
+     */
+    @Test
+    public void aPauseInTheWindowHoldsWhenInstagramPlaysOn() {
+        intoTheWindow();
+        ReelsPipButtons.pauseTapped();
+
+        backFullScreen();
+        players.start(reel);
+        idleFor(ReelsPipExpand.LAST_CHECK_MS);
+
+        assertFalse("the pause holds", players.isPlaying(reel));
+        assertTrue(players.paused.contains(reel));
+        assertTrue(players.played.isEmpty());
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(KEPT_PAUSED + " 1"));
+    }
+
+    /**
+     * 458's viewer lets its player go as the window opens and starts another a moment after Expand:
+     * that one is paused too, at a later check.
+     */
+    @Test
+    public void aPauseInTheWindowHoldsOnTheViewersNewPlayer() {
+        intoTheWindow();
+        BackgroundPlay.releasing(reel, "fragment_destroyed");
+        ReelsPipButtons.pauseTapped();
+
+        backFullScreen();
+        idleFor(ReelsPipExpand.CHECKS_MS[0]);
+        Object again = new Object();
+        players.start(again);
+        idleFor(ReelsPipExpand.LAST_CHECK_MS);
+
+        assertFalse("the pause holds", players.isPlaying(again));
+        assertTrue(players.paused.contains(again));
+    }
+
+    /** With the window's video playing, Instagram 458 playing the reel on is left as it is. */
+    @Test
+    public void instagramPlayingOnAfterAPlayingWindowIsLeftAlone() {
+        intoTheWindow();
+
+        backFullScreen();
+        players.start(reel);
+        idleFor(ReelsPipExpand.LAST_CHECK_MS);
+
+        assertTrue(players.isPlaying(reel));
+        assertFalse(players.paused.contains(reel));
+    }
+
+    /** Off, a pause in the window leaves Instagram's own play after Expand alone. */
+    @Test
+    public void offLeavesInstagramsPlayAfterAPausedWindow() {
+        Settings.REELS_PIP_KEEP_PLAYING.resetToDefault();
+        intoTheWindow();
+        ReelsPipButtons.pauseTapped();
+
+        backFullScreen();
+        players.start(reel);
+        idleFor(ReelsPipExpand.LAST_CHECK_MS);
+
+        assertTrue(players.isPlaying(reel));
+        assertFalse(players.paused.contains(reel));
     }
 
     /** A window paused for another app's sound stays paused too. */
@@ -246,11 +317,20 @@ public class ReelsPipExpandTest {
 
     /** The window's expand arrow: Instagram lets the window's player go and resumes its screen. */
     private void expand() {
+        backFullScreen();
+        idleFor(ReelsPipExpand.LAST_CHECK_MS);
+    }
+
+    /**
+     * The expand arrow's release and resume, with no time passing yet. Forgets the pauses so far,
+     * so a test reads only the ones after Expand.
+     */
+    private void backFullScreen() {
+        players.paused.clear();
         BackgroundPlay.releasing(window, ReelsPipExpand.EXIT_REASON);
         players.stop(window);
         screen.pip = false;
         controller.resume();
-        idleFor(ReelsPipExpand.LAST_CHECK_MS);
     }
 
     private static void idleFor(long ms) {
