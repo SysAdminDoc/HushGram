@@ -14,7 +14,9 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import app.morphe.patches.instagram.direct.seen.requireOrigin
 import app.morphe.patches.instagram.download.USER
 import app.morphe.patches.instagram.download.profilePictureBridges
+import app.morphe.patches.instagram.misc.comment.writes
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
 import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.loadsString
@@ -45,6 +47,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 internal const val PROFILE_PICTURE_PATCH = "Save profile picture"
 internal const val PROFILE_PICTURE = "$EXTENSION_PACKAGE/download/ProfilePicture;"
@@ -137,12 +140,40 @@ private fun refuse(why: String): Nothing = throw PatchException("$PROFILE_PICTUR
  * hold the profile's account and the context the sheet is shown with. [free] are two locals
  * nothing reads after [index].
  */
-internal class AccountSource(val field: FieldReference?, val getter: MethodReference?) {
+internal class AccountSource(val field: FieldReference?, val getter: MethodReference?, val chain: AccountChain? = null) {
     fun load(destination: Int, owner: Int): String = if (field != null) {
         "iget-object v$destination, v$owner, $field"
     } else {
-        "invoke-static { v$owner }, $getter\n                move-result-object v$destination"
+        "invoke-static { v$owner }, ${getter ?: chain!!.getter}\n                move-result-object v$destination"
     }
+}
+
+/** The name of the account getter [applyProfileMenus] writes onto a helper that reads its account inline. */
+internal const val ACCOUNT_GETTER = "${HELD_GETTER_PREFIX}account"
+
+/** How far back from a call the reads feeding it are looked for. 458's are within eight steps. */
+private const val ACCOUNT_WINDOW = 12
+
+/**
+ * How a helper that keeps no account reads one, from 458 on. Up to 457 the helper had a static getter
+ * that took the tree out of its profile holder and turned it into an account with the session's
+ * accounts cache. 458 folded that getter into each of its callers: [holder] is the helper's field with
+ * the profile's holder, [tree] the holder's field with the server's tree, [session] the helper's
+ * session, [cache] the static call answering the session's accounts cache and [converter] the static
+ * call turning the tree, the cache and a flag into [user], the account. The patch writes the getter
+ * back, named [ACCOUNT_GETTER], and calls it as it calls 457's.
+ */
+internal class AccountChain(
+    val helper: String,
+    val user: String,
+    val holder: FieldReference,
+    val tree: FieldReference,
+    val session: FieldReference,
+    val cache: MethodReference,
+    val converter: MethodReference,
+) {
+    val getter: String get() = "$helper->$ACCOUNT_GETTER($helper)$user"
+    val parts: List<String> get() = listOf(holder, tree, session, cache, converter).map { it.toString() }
 }
 
 internal class ProfileMenuSite(
@@ -262,6 +293,7 @@ internal fun BytecodePatchContext.findProfileMenus(): ProfileMenus {
         }
         val user = users.singleOrNull()?.let { AccountSource(it, null) }
             ?: getters.singleOrNull()?.let { AccountSource(null, it) }
+            ?: (if (users.isEmpty() && getters.isEmpty()) inlineAccount(helper, name) else null)?.let { AccountSource(null, null, it) }
             ?: refuse("expected one account field or static getter on the \"$name\" helper, found ${users.size} fields and ${getters.size} getters")
         val free = method.freeLocalsAt(PROFILE_PICTURE_PATCH, index, 2)
         ProfileMenuSite(name, index, sheet, owner, user, context, free)
@@ -282,6 +314,98 @@ internal fun BytecodePatchContext.findProfileMenus(): ProfileMenus {
     fieldsStub()
     val popup = findProfilePopup(method, code, targets, sites.single { it.name == PROFILE_MENUS[1] })
     return ProfileMenus(method, sites, popup, sheetType!!, adder)
+}
+
+/**
+ * The one way [helper]'s own methods turn the tree in a holder the helper keeps into an account, or
+ * null when none of them does. Two different ways stop the patch: which one is the profile's can't
+ * be told.
+ */
+private fun BytecodePatchContext.inlineAccount(helper: ClassDef, name: String): AccountChain? {
+    val chains = helper.methods.flatMap { method ->
+        val code = method.code()
+        if (code.isEmpty()) return@flatMap emptyList()
+        val targets = method.jumpTargets()
+        code.indices.mapNotNull { at -> accountChainAt(helper.type, code, targets, at) }
+    }.distinctBy { it.parts }
+    if (chains.size > 1) {
+        refuse("the \"$name\" helper reads an account ${chains.size} ways: ${chains.joinToString(" and ") { it.parts.joinToString() }}")
+    }
+    return chains.singleOrNull()
+}
+
+/**
+ * The [AccountChain] the call at [at] ends, or null when it isn't one: a static call answering the
+ * account from a tree, a cache and a flag, the tree read off a holder that was read off the helper,
+ * and the cache answered by a static call handed a field read off the same helper. Each read is the
+ * register's last write before its use, with nothing jumping in between.
+ */
+private fun BytecodePatchContext.accountChainAt(helper: String, code: List<Instruction>, targets: Set<Int>, at: Int): AccountChain? {
+    val converter = code[at].call() ?: return null
+    val takes = converter.parameters()
+    val handed = code[at].arguments()
+    if (code[at].opcode != Opcode.INVOKE_STATIC || converter.returnType != USER || takes.size != 3 || handed.size != 3 ||
+        !takes[0].startsWith("L") || !takes[1].startsWith("L") || takes[2] != "Z"
+    ) return null
+    fun written(before: Int, register: Int): Int? {
+        var index = before
+        while (index > 0 && before - index < ACCOUNT_WINDOW) {
+            if (index in targets) return null
+            index--
+            if (code[index].writes(register)) return index
+        }
+        return null
+    }
+    // A field read's index, when that's what last wrote [register] before [before].
+    fun readInto(before: Int, register: Int): Int? = written(before, register)?.takeIf { code[it].opcode == Opcode.IGET_OBJECT }
+    fun from(index: Int) = (code[index] as TwoRegisterInstruction).registerB
+
+    val treeAt = readInto(at, handed[0]) ?: return null
+    val tree = code[treeAt].field() ?: return null
+    val holderAt = readInto(treeAt, from(treeAt)) ?: return null
+    val holder = code[holderAt].field() ?: return null
+    if (tree.type != takes[0] || holder.definingClass != helper) return null
+
+    val result = written(at, handed[1]) ?: return null
+    val asked = code.getOrNull(result - 1) ?: return null
+    val cache = asked.call()
+    if (code[result].opcode != Opcode.MOVE_RESULT_OBJECT || result in targets || asked.opcode != Opcode.INVOKE_STATIC || cache == null ||
+        cache.parameters().size != 1 || cache.returnType != takes[1] || asked.arguments().size != 1
+    ) return null
+    val sessionAt = readInto(result - 1, asked.arguments().single()) ?: return null
+    val session = code[sessionAt].field() ?: return null
+    if (session.definingClass != helper || session.type != cache.parameters().single() || from(sessionAt) != from(holderAt)) return null
+    return AccountChain(helper, USER, holder, tree, session, cache, converter)
+}
+
+/**
+ * Writes the getter 457's helper had onto a 458 helper that reads its account inline: the tree out
+ * of the profile's holder, the session's accounts cache and false for the flag, as 457's getter
+ * passed, handed to Instagram's own call.
+ */
+private fun BytecodePatchContext.writeAccountGetter(chain: AccountChain) {
+    val owner = mutableClassDefBy(chain.helper)
+    if (owner.methods.any { it.name == ACCOUNT_GETTER }) return
+    val getter = ImmutableMethod(
+        chain.helper, ACCOUNT_GETTER, listOf(ImmutableMethodParameter(chain.helper, null, null)), chain.user,
+        AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value, null, null,
+        ImmutableMethodImplementation(4, emptyList(), null, null),
+    ).toMutable()
+    getter.addInstructions(
+        0,
+        """
+            iget-object v0, p0, ${chain.holder}
+            iget-object v0, v0, ${chain.tree}
+            iget-object v1, p0, ${chain.session}
+            invoke-static { v1 }, ${chain.cache}
+            move-result-object v1
+            const/4 v2, 0x0
+            invoke-static { v0, v1, v2 }, ${chain.converter}
+            move-result-object v0
+            return-object v0
+        """.trimIndent(),
+    )
+    owner.methods.add(getter)
 }
 
 /**
@@ -485,6 +609,7 @@ internal fun BytecodePatchContext.applyProfileMenus(menus: ProfileMenus) {
         const-string v0, "${menus.popup.layout()}"
         return-object v0
     """)
+    menus.sites.mapNotNull { it.user.chain }.forEach { writeAccountGetter(it) }
     // From the end, so an earlier site's index still holds when a later one's code goes in.
     val popup = menus.popup
     val places = menus.sites.map { it.index to it }.plus(popup.index to null).sortedByDescending { it.first }
