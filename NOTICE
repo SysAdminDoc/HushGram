@@ -124,6 +124,19 @@ the voice message menu hook onto a check both patches share.
 https://github.com/SysAdminDoc/HushGram/pull/1040
 https://github.com/jizzy002
 
+Download quality on DASH saves
+------------------------------
+
+Hiiva reworked how a video save picks its tracks in PR #1058: a manifest's
+pictures are ranked (HDR, frame rate, bitrate, then the more efficient
+codec), a failed join tries the next picture before the single file, the
+single file is tried where it ranks, and an AV1 pair the phone's own writer
+can't join is joined by the MP4 writer. An ordinary save keeps AAC-LC or
+HE-AAC sound first and takes the single file's sound when the manifest
+offers only xHE-AAC, as it did before the pull request.
+https://github.com/SysAdminDoc/HushGram/pull/1058
+https://github.com/Hiiva
+
 Carried third-party libraries
 ----------------------------
 

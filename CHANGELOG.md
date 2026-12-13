@@ -60,6 +60,14 @@ Every HushGram release, newest first.
 * `Replay button at the end`, under `Stop videos looping`, shows a round replay button over a video that stopped at its last frame. Asked for in #1071.
 * `Don't suggest in the reel menu` adds Don't suggest posts from this account above Not interested in a reel's menu, and answers Instagram's follow-up question for you. Asked for in #1077.
 * `Lock these settings` can open with your fingerprint, face or phone lock, or a HushGram PIN, instead of after a wait. Without a screen lock or PIN it waits 24 hours. The wait stays the default. Asked for in discussion #1085.
+* `Scrub through stories` is new under Stories, below `Seek bar on stories`. Slide along the bottom of someone's stories to move between them, the way highlights already work. Starts off. Asked for in #1000.
+* `Likes in the profile menu` is new under Profiles. It puts Likes at the top of the screen the three lines on your profile open, so the posts and reels you liked are one tap away. Starts off. Asked for in #1030.
+* `Tap a shared reel to pause` is new under Stories, below `Tap the middle to pause`. A tap on a reel shared in a story pauses the story, and another tap plays it. Watch full reel still works. Starts off. Asked for in #1067.
+* `Highlight cover and details` is new under Stories. On a highlight, hold the Download button to open its cover full screen and save it, with how many stories it holds and when it was made. Starts off. Asked for in #1035.
+* `Reset all settings` is new on the backup page. It puts every setting back to how HushGram comes, with Undo. Your locks, fonts and pictures stay. Asked for in #1091.
+* `Keep people after a search` is new below `Hide people until you search`. Once you search on a share sheet, its people stay until you close it, so the ones you ticked don't vanish when the search clears. Starts off. Asked for in #1074.
+* `Settings Meta can see` is a new page on the main settings screen. It lists every switch marked with the red ! in one place, each with the category it lives in. Asked for in #1094.
+* `Space above the tab bar` is a new slider under Reels. A reel, its caption and its buttons end that far above the tab bar. It starts at 0, which changes nothing. Asked for in #1092.
 
 ### Bug Fixes
 
@@ -131,6 +139,19 @@ Every HushGram release, newest first.
 * With `Keep 2x after you let go` on, the first hold on the next feed video keeps 2x again. It used to take a second hold once a kept video had scrolled away. Reported in #552.
 * The story editor no longer sits a status bar too high after you pick a gallery photo with `See-through status bar` or one of the Full screen switches on. Reported in #1087.
 * A bold font file you import, like SF Pro Text Bold, no longer looks rough. Android was thickening its letters a second time. Reported in #1088.
+* `Save photos at full size` now shows the red ! like `Ask for larger photos` does, since turning it on tells Instagram this phone has a bigger screen than it has. It had no mark before. Reported in #500.
+* In Russian and Ukrainian, a count like 21 no longer shows the line meant for exactly one, and Ukrainian gets the right word for 2 to 4 on eight more counted lines ("3 сповіщення"). Thanks to MANCrimSon for the translations in #978.
+* A video save now picks the best picture the post really has. HDR comes first, then frame rate, then bitrate, and the more efficient codec wins between two close ones. Thanks to @Hiiva for PR #1058.
+* When the best picture can't be fetched or joined, the save tries the next one (up to four) before settling for the smaller single file, which was often 720p. AV1 pictures the phone can't join get joined a second way. Thanks to @Hiiva for PR #1058.
+* `Mark what you've saved` puts the green dot on a reel's Download icon as soon as the save finishes, and on the first reels after a restart. A carousel takes the dot when any of its pages was saved. Reported in #792.
+* With `A story ring opens the story` on, a tap on a live ring opens the live, even before the profile has finished loading. Reported in #823.
+* With `A story ring opens the story` on, a profile picture that turns between the photo and the avatar opens the story from its avatar side too. About three taps in five used to miss it. Reported in #823.
+* With `Stories fill the screen` on and three-button navigation, a story shown whole starts below its header instead of under the name and progress bar. Reported in #1076 and #618.
+* With `Hide the reply box on stories` on, a story's card takes the room the hidden box leaves. On a short phone it used to shrink. Reported in #1076.
+* With `Move story controls off the story` on, a story opened from its ring has its header up from the first frame. It used to sit over the story for a moment and then jump. Reported in #948.
+* `Endless carousel` slides one page when it wraps. It used to run back across every page in between, with a blank frame on the way. Reported in #1009.
+* Restoring a settings file puts the settings the file leaves out back to their defaults, in one save with one Undo. They used to keep whatever you'd changed since. Reported in #1091.
+* With `Hide people until you search` on, the share sheet no longer leaves an empty band above Copy link and the other buttons. Reported in #1074.
 
 ### Improvements
 
@@ -145,9 +166,9 @@ Every HushGram release, newest first.
 * The speed on the Reels speed button is bigger and uses Instagram's own rounded font, so it's easier to read. Asked for in #990.
 * The view count on reels shows the number alone, without the small play triangle in front of it. Asked for in #990.
 * HushGram's settings now come in Russian and Ukrainian, thanks to MANCrimSon in #978. Pick either one under `Settings language`, or let it follow Instagram's language.
-* `Stop the analytics upload alarm` under Battery is now called `Skip the upload wake-up`, and its help says what it really does. It skips the alarm that wakes your phone five minutes later to send usage events. Instagram still sends the same events the next time you use the app.
+* `Stop the analytics upload alarm` under Battery is now `Skip the upload wake-up`. It skips the alarm that wakes your phone five minutes later to send usage events. Instagram still sends them the next time you use the app.
 * **Tooling:** The release checks no longer run the README patch name test, the mirror link test or the release notes parser copy. They checked docs and tooling, not the patches.
-* **Tooling:** The build runs on Gradle 9.9.4 and the Morphe patches plugin 2.3.0 (now `software.morphe.patches` from the Gradle Plugin Portal), with Guava 33.8.0, Bouncy Castle 1.87, Netty 4.1.141 and Commons Lang 3.22.0. Gradle 9.8.2 was inside GHSA-3cfg-jpcr-gfp3 and four high advisories fixed in 9.9.2.
+* **Tooling:** Built on Gradle 9.9.4 and the Morphe patches plugin 2.3.0 (now `software.morphe.patches` from the Gradle Plugin Portal), with Guava 33.8.0, Bouncy Castle 1.87, Netty 4.1.141 and Commons Lang 3.22.0. Gradle 9.8.2 had GHSA-3cfg-jpcr-gfp3 and four high advisories.
 * **Tooling:** Morphe Desktop 2.7.0 has its reviewed advisory exceptions. Its Bouncy Castle files are the same ones 2.6.3 carried, so that review moved over to the new JAR.
 * `See-through top bar` now also blurs softly under the top bars of the Messages inbox, Explore and profiles, the way Activity does. Asked for in #1070.
 * Online history rows show the profile picture profile history kept for each account, so the list is easier to scan. Asked for in discussion #966.
