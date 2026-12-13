@@ -3180,8 +3180,11 @@ on 386314341 once-call Lapp/hushgram/extension/instagram/stories/StoryRing;->com
 # format cannot express. The same fixture test checks every incoming branch at the view hide
 # and the component's single early guard; its only string, android.widget.Button, is shared
 # by unrelated renderers and cannot safely select this one.
-start-call Lapp/hushgram/extension/instagram/share/RepostButton;->hide()Z in instance ()Ljava/lang/Boolean; holding enable_media_notes_production
-once-call Lapp/hushgram/extension/instagram/share/RepostButton;->hide()Z in instance ()Ljava/lang/Boolean; holding enable_media_notes_production
+# 458 (386421780) has no getter of the field: the post holds it, its refresh (05uN.A07) writes it, and
+# the patch passes that write through RepostButton.eligible in place of asking RepostButton.hide.
+# HideRepostButtonHookTest checks the write on that build.
+except 386421780 start-call Lapp/hushgram/extension/instagram/share/RepostButton;->hide()Z in instance ()Ljava/lang/Boolean; holding enable_media_notes_production
+except 386421780 once-call Lapp/hushgram/extension/instagram/share/RepostButton;->hide()Z in instance ()Ljava/lang/Boolean; holding enable_media_notes_production
 shared-call Lapp/hushgram/extension/instagram/share/RepostButton;->eligible(Ljava/lang/Boolean;)Ljava/lang/Boolean; in instance (LX/*;LX/*;LX/*;LX/*;LX/*;)LX/*; holding cta_extension_tap_on_ufi
 # 456 drops the clips buttons' marker and their other strings are shared, so their call rests on
 # the fixture tests.
