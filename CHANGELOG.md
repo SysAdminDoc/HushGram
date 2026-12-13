@@ -141,7 +141,7 @@ Every HushGram release, newest first.
 * The story editor no longer sits a status bar too high after you pick a gallery photo with `See-through status bar` or one of the Full screen switches on. Reported in #1087.
 * A bold font file you import, like SF Pro Text Bold, no longer looks rough. Android was thickening its letters a second time. Reported in #1088.
 * `Save photos at full size` now shows the red ! like `Ask for larger photos` does, since turning it on tells Instagram this phone has a bigger screen than it has. It had no mark before. Reported in #500.
-* In Russian and Ukrainian, a count like 21 no longer shows the line meant for exactly one, and Ukrainian gets the right word for 2 to 4 on eight more counted lines ("3 сповіщення"). Thanks to MANCrimSon for the translations in #978.
+* In Russian and Ukrainian, a count like 21 no longer shows the line meant for exactly one, and Ukrainian gets the right word for 2 to 4 on nine more counted lines ("3 сповіщення", "3 акаунти"). Thanks to MANCrimSon for the translations in #978.
 * A video save now picks the best picture the post really has. HDR comes first, then frame rate, then bitrate, and the more efficient codec wins between two close ones. Thanks to @Hiiva for PR #1058.
 * When the best picture can't be fetched or joined, the save tries the next one (up to four) before settling for the smaller single file, which was often 720p. AV1 pictures the phone can't join get joined a second way. Thanks to @Hiiva for PR #1058.
 * `Mark what you've saved` puts the green dot on a reel's Download icon as soon as the save finishes, and on the first reels after a restart. A carousel takes the dot when any of its pages was saved. Reported in #792.

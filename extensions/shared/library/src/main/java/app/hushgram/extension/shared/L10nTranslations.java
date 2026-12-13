@@ -62614,11 +62614,11 @@ public final class L10nTranslations {
             table.put("%1$d MB",
                     "%1$d \u041c\u0411");
             table.put("%1$d account",
-                    "%1$d \u043e\u0431\u043b\u0456\u043a\u043e\u0432\u0438\u0439 \u0437\u0430\u043f\u0438\u0441");
+                    "%1$d \u0430\u043a\u0430\u0443\u043d\u0442");
             table.put("%1$d accounts",
-                    "%1$d \u043e\u0431\u043b\u0456\u043a\u043e\u0432\u0438\u0445 \u0437\u0430\u043f\u0438\u0441\u0456\u0432");
-            table.put("%1$d accounts|few",
                     "%1$d \u0430\u043a\u0430\u0443\u043d\u0442\u0430");
+            table.put("%1$d accounts|few",
+                    "%1$d \u0430\u043a\u0430\u0443\u043d\u0442\u0438");
             table.put("%1$d accounts|many",
                     "%1$d \u0430\u043a\u0430\u0443\u043d\u0442\u0456\u0432");
             table.put("%1$d dp",

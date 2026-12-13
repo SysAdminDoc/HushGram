@@ -1,9 +1,9 @@
 # Ukrainian for HushGram, contributed by MANCrimSon in PR #978: the English key, a tab, the translation. One row per string.
 # After editing, run python scripts/gen-l10n.py from the repository root.
 %1$d MB	%1$d МБ
-%1$d account	%1$d обліковий запис
-%1$d accounts	%1$d облікових записів
-%1$d accounts|few	%1$d акаунта
+%1$d account	%1$d акаунт
+%1$d accounts	%1$d акаунта
+%1$d accounts|few	%1$d акаунти
 %1$d accounts|many	%1$d акаунтів
 %1$d dp	%1$d dp
 %1$d hidden in the last 24 hours, %2$d in all	%1$d приховано за останні 24 години, усього %2$d
