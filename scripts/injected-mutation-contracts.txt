@@ -2902,7 +2902,8 @@ shared-call Lapp/hushgram/extension/instagram/reels/ReelsTab;->tab(Ljava/lang/Ob
 # restored stack can land on a Home the bar doesn't have. HideHomeTabHookTest checks on every
 # fixture build that each lands where it should.
 shared-call Lapp/hushgram/extension/instagram/reels/ReelsTab;->root(Ljava/lang/Object;)Ljava/lang/Object; in instance (Lcom/instagram/common/session/UserSession;)LX/*; calling static LX/*;->*(Lcom/instagram/common/session/UserSession;)LX/*; sites 2 class-holding default LX/*;->A0C:LX/*;
-shared-call Lapp/hushgram/extension/instagram/reels/ReelsTab;->root(Ljava/lang/Object;)Ljava/lang/Object; in instance (Landroid/content/Intent;Landroid/os/Bundle;Landroidx/fragment/app/FragmentActivity;Lcom/instagram/common/session/UserSession;LX/*;LX/*;Ljava/util/List;)V holding NavigationController.BUNDLE_KEY_BACK_STACK MainActivityAccountHelper.STARTUP_TAB
+# 458's constructor also takes a Function1 (01kX.<init> on 386421780).
+shared-call Lapp/hushgram/extension/instagram/reels/ReelsTab;->root(Ljava/lang/Object;)Ljava/lang/Object; in instance (Landroid/content/Intent;Landroid/os/Bundle;Landroidx/fragment/app/FragmentActivity;Lcom/instagram/common/session/UserSession;LX/*;LX/*;Ljava/util/List;*)V holding NavigationController.BUNDLE_KEY_BACK_STACK MainActivityAccountHelper.STARTUP_TAB
 shared-call Lapp/hushgram/extension/instagram/reels/ReelsTab;->root(Ljava/lang/Object;)Ljava/lang/Object; in instance (LX/*;LX/*;ZZ)V sites 2 holding NavigationController.pushTabFragment
 #
 # Keep the reel speed hands the extension each speed first thing in the Reels player controller's
