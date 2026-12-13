@@ -232,7 +232,8 @@ internal class ProfilePanel(
  * without the new tab bar, and only when its server says so. Everything here is checked against
  * something else that reads it, and has to be public, since the extension's stubs read it.
  *
- * - The panel switch is the container's one (boolean, float) method saying [CENTER_PANEL].
+ * - The panel switch is the container's one method taking a boolean and a float and saying
+ *   [CENTER_PANEL]. The boolean comes first up to 457 and second from 458 (A04(FZ)V on 386421780).
  * - The gate is the one call in the container's onInterceptTouchEvent taking only the session and
  *   answering a boolean whose move-result the panel switch takes, straight after, as its boolean.
  * - A panel's on flag is the boolean field the touch check reads last before the gate.
@@ -256,12 +257,14 @@ internal fun BytecodePatchContext.findProfilePanel(): ProfilePanel {
     requirePublic(container)
 
     val toggles = container.methods.filter {
-        it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Z", "F") && it.loads(CENTER_PANEL)
+        it.returnType == "V" && it.parameterTypes.map(CharSequence::toString).sorted() == listOf("F", "Z") && it.loads(CENTER_PANEL)
     }
     val toggleMethod = toggles.singleOrNull()
-        ?: refuse("expected one (boolean, float) method of $SWIPE_CONTAINER saying \"$CENTER_PANEL\", found ${toggles.size}")
+        ?: refuse("expected one method of $SWIPE_CONTAINER taking a boolean and a float and saying \"$CENTER_PANEL\", found ${toggles.size}")
     requirePublicInstance(toggleMethod)
     val toggle = ImmutableMethodReference(toggleMethod.definingClass, toggleMethod.name, toggleMethod.parameterTypes, "V")
+    // The switch's boolean comes first up to 457 and second from 458, so its register in a call is read from the order.
+    val booleanFirst = toggle.booleanFirst()
 
     val touch = container.methods.singleOrNull {
         it.name == "onInterceptTouchEvent" && it.returnType == "Z" &&
@@ -272,7 +275,8 @@ internal fun BytecodePatchContext.findProfilePanel(): ProfilePanel {
         val result = code.getOrNull(at + 1) as? OneRegisterInstruction
         val handed = code.getOrNull(at + 2)
         code[at].isSessionGate() && result?.opcode == Opcode.MOVE_RESULT && handed?.opcode == Opcode.INVOKE_VIRTUAL &&
-            handed.called()?.matches(toggle) == true && (handed as FiveRegisterInstruction).registerD == result.registerA
+            handed.called()?.matches(toggle) == true &&
+            (handed as FiveRegisterInstruction).let { if (booleanFirst) it.registerD else it.registerE } == result.registerA
     }
     val gate = gates.singleOrNull()
         ?: refuse("expected $SWIPE_CONTAINER's onInterceptTouchEvent to hand the panel switch one session gate's answer, found ${gates.size}")
@@ -449,11 +453,14 @@ internal fun BytecodePatchContext.hookProfilePanel(found: ProfilePanel) {
             check-cast p0, $SWIPE_CONTAINER
             check-cast p1, ${found.position.definingClass}
             iget p1, p1, ${found.position}
-            invoke-virtual { p0, p2, p1 }, ${found.toggle}
+            invoke-virtual { p0, ${if (found.toggle.booleanFirst()) "p2, p1" else "p1, p2"} }, ${found.toggle}
             return-void
         """,
     )
 }
+
+/** Whether the panel switch takes its boolean ahead of its float (457's A05(ZF)V) or after it (458's A04(FZ)V). */
+internal fun MethodReference.booleanFirst(): Boolean = parameterTypes.first().toString() == "Z"
 
 /**
  * Where the tab host builds the container's panels. On 452: the host's setUpSwipeNavigationController

@@ -4338,11 +4338,12 @@ once-call Lapp/hushgram/extension/instagram/reels/SwipeToProfile;->tabChanged(Lj
 # each event, which holds that pager once a swipe has gone left by the touch slop. Left out, the
 # container gives a swipe left to a pager and never slides the profile in, or a held pager costs the
 # swipe right to Home; twice or elsewhere, it isn't the hook the patch wrote. SwipeToProfileHookTest
-# checks on the 452 fixtures where all three land.
-once-call Lapp/hushgram/extension/instagram/reels/SwipeToProfile;->childScrolls(Landroid/view/View;IIIII)Z in instance (Landroid/view/MotionEvent;)Z calling instance Lcom/instagram/ui/swipenavigation/container/SwipeNavigationContainer;->*(ZF)V class-holding No\ssupport\sfor\sdisabling\scenter\spanel
-sole-call Lapp/hushgram/extension/instagram/reels/SwipeToProfile;->pagerInput(Ljava/lang/Object;I)V replacing Landroidx/viewpager2/widget/ViewPager2;->setUserInputEnabled(Z)V in instance (Landroid/view/MotionEvent;)Z calling instance Lcom/instagram/ui/swipenavigation/container/SwipeNavigationContainer;->*(ZF)V class-holding No\ssupport\sfor\sdisabling\scenter\spanel
-start-call Lapp/hushgram/extension/instagram/reels/SwipeToProfile;->touched(Landroid/view/View;Landroid/view/MotionEvent;)V in instance (Landroid/view/MotionEvent;)Z calling instance Lcom/instagram/ui/swipenavigation/container/SwipeNavigationContainer;->*(ZF)V class-holding No\ssupport\sfor\sdisabling\scenter\spanel
-once-call Lapp/hushgram/extension/instagram/reels/SwipeToProfile;->touched(Landroid/view/View;Landroid/view/MotionEvent;)V in instance (Landroid/view/MotionEvent;)Z calling instance Lcom/instagram/ui/swipenavigation/container/SwipeNavigationContainer;->*(ZF)V class-holding No\ssupport\sfor\sdisabling\scenter\spanel
+# checks on the 452 fixtures where all three land. The container switch the touch check calls takes its
+# boolean second from 458 ((FZ)V, A04 on 386421780), first up to 457.
+once-call Lapp/hushgram/extension/instagram/reels/SwipeToProfile;->childScrolls(Landroid/view/View;IIIII)Z in instance (Landroid/view/MotionEvent;)Z calling instance Lcom/instagram/ui/swipenavigation/container/SwipeNavigationContainer;->*(FZ)V class-holding No\ssupport\sfor\sdisabling\scenter\spanel
+sole-call Lapp/hushgram/extension/instagram/reels/SwipeToProfile;->pagerInput(Ljava/lang/Object;I)V replacing Landroidx/viewpager2/widget/ViewPager2;->setUserInputEnabled(Z)V in instance (Landroid/view/MotionEvent;)Z calling instance Lcom/instagram/ui/swipenavigation/container/SwipeNavigationContainer;->*(FZ)V class-holding No\ssupport\sfor\sdisabling\scenter\spanel
+start-call Lapp/hushgram/extension/instagram/reels/SwipeToProfile;->touched(Landroid/view/View;Landroid/view/MotionEvent;)V in instance (Landroid/view/MotionEvent;)Z calling instance Lcom/instagram/ui/swipenavigation/container/SwipeNavigationContainer;->*(FZ)V class-holding No\ssupport\sfor\sdisabling\scenter\spanel
+once-call Lapp/hushgram/extension/instagram/reels/SwipeToProfile;->touched(Landroid/view/View;Landroid/view/MotionEvent;)V in instance (Landroid/view/MotionEvent;)Z calling instance Lcom/instagram/ui/swipenavigation/container/SwipeNavigationContainer;->*(FZ)V class-holding No\ssupport\sfor\sdisabling\scenter\spanel
 # Once the panel has slid in, Instagram opens the profile in a screen of its own (ModalActivity) with
 # no swipe back, so the profile (UserDetailFragment) hands itself to SwipeToProfile.profileResumed
 # first in its onResume and to SwipeToProfile.profilePaused first in its onPause, and every screen's
