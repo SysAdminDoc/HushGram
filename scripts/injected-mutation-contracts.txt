@@ -84,8 +84,9 @@ once-call Lapp/hushgram/extension/instagram/direct/NotesRow;->sections([Ljava/la
 # elsewhere, it isn't the hook the patch wrote. NativeNotesMapTest checks where it lands.
 # 456 dropped the tray's trace name; the method is the one of that shape loading its Compose trace
 # key 0xc1b4a3f7 (LX/0P93;->A01 on 386214574), the key 455 had too. It's a shared-call since 456,
-# where no rule can pick the first-run tip's call (below).
-shared-call Lapp/hushgram/extension/instagram/direct/NotesRow;->mapShown(I)I in static (LX/*;LX/*;IZZZ)LX/*; holding const:0xc1b4a3f7
+# where no rule can pick the first-run tip's call (below). On 458 (0D1g.A02 on 386421780) the tray
+# takes three models, an int and five booleans, and returns nothing.
+shared-call Lapp/hushgram/extension/instagram/direct/NotesRow;->mapShown(I)I in static (LX/*;LX/*;LX/*;IZZZZZ)V holding const:0xc1b4a3f7
 # The row built from views asks the same thing, and so does the first-run tip pointing at the bubble.
 # The tip's collector holds no string of its own and sits in a coroutine emit Redex merges with other
 # collectors: 453's held musicRowView from a merged neighbor, which 454 moved to another emit. On 454
