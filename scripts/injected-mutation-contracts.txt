@@ -896,7 +896,9 @@ once-call Lapp/hushgram/extension/instagram/feed/HomeTopBar;->slideBy(Ljava/util
 # out, a reel on Home keeps its name and menu on top of the video with the switch on. 457's feed test
 # (02oX.A0E on 386314341) leaves itas-android to a helper and loads only the live kind.
 once-call Lapp/hushgram/extension/instagram/feed/HomeReelHeader;->belowName(Ljava/lang/String;)Z in instance (LX/*;Ljava/lang/String;)Z pooled holding recommended_live_in_feed
-once-call Lapp/hushgram/extension/instagram/feed/HomeReelHeader;->belowName(Ljava/lang/String;)Z in instance (LX/*;)Z holding const:0x712d1c64 Landroid/content/res/Resources;->getDimensionPixelSize(I)I
+# 458's check (01yQ.A0A on 386421780) reads a lazy flag in place of config 0x712d1c64, so the rule
+# holds the size read and the (X, int, int) test it hands the size to.
+once-call Lapp/hushgram/extension/instagram/feed/HomeReelHeader;->belowName(Ljava/lang/String;)Z in instance (LX/*;)Z holding Landroid/content/res/Resources;->getDimensionPixelSize(I)I LX/*;->*(LX/*;II)Z
 # The same patch hands the shape Home's media state builder shows a post's media at to
 # HomeReelHeader.wholeReel, with the media's own shape and the feed's module name, before the builder
 # moves it on to the state's constructor (00Z5.A02 on 456: the instance (Media, ...) method loading 4:5
