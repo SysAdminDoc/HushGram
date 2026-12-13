@@ -40,6 +40,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -480,8 +481,10 @@ private fun onlyInspectedAfter(method: Method, code: List<Instruction>, at: Int,
         seen[index] = true
         val step = code[index]
         val call = step.visualReference() as? MethodReference
+        // A range call reads its registers too.
         val registers = when (step) {
             is FiveRegisterInstruction -> listOf(step.registerC, step.registerD, step.registerE, step.registerF, step.registerG).take(step.registerCount)
+            is RegisterRangeInstruction -> (step.startRegister until step.startRegister + step.registerCount).toList()
             is TwoRegisterInstruction -> listOf(step.registerA, step.registerB)
             is OneRegisterInstruction -> listOf(step.registerA)
             else -> emptyList()
@@ -489,8 +492,7 @@ private fun onlyInspectedAfter(method: Method, code: List<Instruction>, at: Int,
         val writes = step.opcode.setsRegister() && (step as? OneRegisterInstruction)?.registerA == value
         if (value in registers && !writes) {
             val inspects = call != null && (
-                (call.name == "size" && call.parameterTypes.isEmpty() && call.returnType == "I" &&
-                    (step as FiveRegisterInstruction).registerCount == 1) ||
+                (call.name == "size" && call.parameterTypes.isEmpty() && call.returnType == "I" && registers.size == 1) ||
                     (step.opcode == Opcode.INVOKE_STATIC && call.definingClass == holderClass && call.returnType == "Z" &&
                         call.parameterTypes.all { it.toString() == LIST })
                 )

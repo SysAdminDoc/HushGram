@@ -148,7 +148,8 @@ class HiddenChatHookTest {
     /**
      * The filter's answer replaces the list in the register the write stores, so the writer must not
      * read that register again after the write. A writer that does is refused before anything
-     * changes, whichever of the writes it is.
+     * changes, whichever of the writes it is. Asking its size is only a look (458's subscriber does
+     * that before it redraws), so the read here asks something else.
      */
     @Test
     fun aWriterThatReadsTheListAgainAfterTheWriteFailsThePatch() = fixtures { bundle ->
@@ -158,15 +159,16 @@ class HiddenChatHookTest {
             val context = PatchContexts.of(summaryClasses(bundle).values)
             val writer = context.mutableClassDefBy(native.definingClass).methods.single { it.signature() == native.signature() }
             val value = (writer.visualCode()[at] as TwoRegisterInstruction).registerA
-            writer.addInstructions(at + 1, "invoke-interface/range { v$value .. v$value }, Ljava/util/List;->size()I")
+            writer.addInstructions(at + 1, "invoke-interface/range { v$value .. v$value }, Ljava/util/List;->isEmpty()Z")
             val refusal = assertThrows(PatchException::class.java) { context.findHiddenChatTargets() }
             assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains("reads the inbox's list of chats again after it writes it"))
         }
     }
 
     /**
-     * A write the starter doesn't follow straight away may not be a list the inbox draws, so it's
-     * refused, whichever of the writes it is.
+     * A write the starter doesn't follow may not be a list the inbox draws, so it's refused,
+     * whichever of the writes it is. From 458 the starter may come further down, after a look at the
+     * list, so here the writer returns right after the write.
      */
     @Test
     fun aWriteNotFollowedByTheStarterFailsThePatch() = fixtures { bundle ->
@@ -175,7 +177,7 @@ class HiddenChatHookTest {
         for ((native, at) in writes) {
             val context = PatchContexts.of(summaryClasses(bundle).values)
             val writer = context.mutableClassDefBy(native.definingClass).methods.single { it.signature() == native.signature() }
-            writer.addInstructions(at + 1, "nop")
+            writer.addInstructions(at + 1, "return-void")
             val refusal = assertThrows(PatchException::class.java) { context.findHiddenChatTargets() }
             assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains("doesn't start the inbox row factory on its holder right after"))
         }
