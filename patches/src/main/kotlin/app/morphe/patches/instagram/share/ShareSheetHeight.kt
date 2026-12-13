@@ -14,6 +14,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -27,6 +28,7 @@ internal const val SHEET_HEIGHT_TYPE = "$EXTENSION_PACKAGE/share/ShareSheet;"
 internal const val SHEET_SHARE = "$SHEET_HEIGHT_TYPE->sheetShare(Ljava/lang/Object;F)F"
 internal const val SHEET_VIEW_BRIDGE = "sheetView"
 internal const val EXPAND_SHEET_BRIDGE = "expandSheet"
+internal const val SETTLE_SHEET_BRIDGE = "settleSheet"
 
 private const val HEIGHT_VIEW = "Landroid/view/View;"
 private const val HEIGHT_ACTIVITY = "Landroid/app/Activity;"
@@ -38,18 +40,34 @@ private const val HEIGHT_ACTIVITY = "Landroid/app/Activity;"
  * takes as the whole, and three methods each answering a share of that height (on 458 the height it
  * opens at, the height it stretches to and one more), [shares], the sheet's own answers. [expand] is
  * the sheet's static method that sends it to the height it stretches to, which the sheet itself
- * calls when its search bar takes focus.
+ * calls when its search bar takes focus, and [settle] what sends it to the height it opens at.
  */
-internal class SheetHeights(val face: String, val view: String, val shares: List<SheetMethod>, val expand: String)
+internal class SheetHeights(
+    val face: String,
+    val view: String,
+    val shares: List<SheetMethod>,
+    val expand: String,
+    val settle: SheetSettle,
+)
+
+/**
+ * How the sheet sends itself to the height it opens at, as it does when its top is tapped while it's
+ * stretched: [activity] answers the sheet's activity, [container] is the static method answering
+ * the sheet container for it, and the container's [settle] takes [reason], the constant [expand]
+ * hands the container too, and true for a slide. On 458 Fragment.getActivity, 03rH.A00, 03rH.A0o
+ * and 0Tt6.A0F, INTERACTION_TAP. Each is a full reference.
+ */
+internal class SheetSettle(val activity: String, val container: String, val reason: String, val settle: String)
 
 /**
  * Finds [SheetHeights] in [SHARE_SHEET]: exactly one interface it implements declaring one
  * `()View` method and three methods taking one object of a single type and answering a float; the
  * sheet's own body for each of the three, where the hook may read `this` at every return (nothing
  * writes it, no return sits in a try block, and `this` and each returned register sit where a plain
- * call reaches them); and exactly one public static method of the sheet's, taking the sheet and
- * returning nothing, that hands an activity to a static method answering the sheet container and
- * then calls that container with one constant. Fails otherwise.
+ * call reaches them); exactly one public static method of the sheet's, taking the sheet and
+ * returning nothing, that hands its activity to a static method answering the sheet container and
+ * then calls that container with one constant; and exactly one method of that container the sheet
+ * calls with the constant's type and a boolean. Fails otherwise.
  */
 internal fun BytecodePatchContext.findSheetHeights(): SheetHeights {
     val sheet = classDefByOrNull(SHARE_SHEET) ?: refuseHeight("$SHARE_SHEET isn't in this Instagram")
@@ -76,7 +94,8 @@ internal fun BytecodePatchContext.findSheetHeights(): SheetHeights {
         checkShare(answer)
         SheetMethod(SHARE_SHEET, answer.name, answer.heightParameters())
     }
-    return SheetHeights(face.type, view.name, shares, findExpand(sheet))
+    val expand = findExpand(sheet)
+    return SheetHeights(face.type, view.name, shares, expand.name, findSettle(sheet, expand))
 }
 
 /** Where the sheet's height is asked, or null with a warning, so the people still go and the rest still goes in. */
@@ -91,7 +110,8 @@ internal fun BytecodePatchContext.findSheetHeightsOrWarn(): SheetHeights? = try 
  * Hands each of the sheet's three answers to [SHEET_SHARE] right before it returns, with the sheet,
  * which answers it again; the extension keeps Instagram's answer unless it's hiding the people and
  * the sheet needs less. Then writes the bridges reading the sheet's view and sending it to the
- * height it stretches to.
+ * height it stretches to or the one it opens at, each doing nothing when the sheet has no activity
+ * or container.
  */
 internal fun BytecodePatchContext.hookSheetHeights(heights: SheetHeights) {
     val sheet = mutableClassDefBy(SHARE_SHEET)
@@ -133,6 +153,24 @@ internal fun BytecodePatchContext.hookSheetHeights(heights: SheetHeights) {
             return-void
         """,
     )
+    val settle = heights.settle
+    rewriteStub(
+        bridges, stub(SETTLE_SHEET_BRIDGE, "V"), 3,
+        """
+            check-cast p0, $SHARE_SHEET
+            invoke-virtual { p0 }, ${settle.activity}
+            move-result-object v0
+            if-eqz v0, :none
+            invoke-static { v0 }, ${settle.container}
+            move-result-object v0
+            if-eqz v0, :none
+            sget-object v1, ${settle.reason}
+            const/4 v2, 0x1
+            invoke-virtual { v0, v1, v2 }, ${settle.settle}
+            :none
+            return-void
+        """,
+    )
 }
 
 /**
@@ -166,14 +204,57 @@ private fun checkShare(method: Method) {
  * and nothing else: on 458 A0S, sending the sheet to the height it stretches to, which the sheet's
  * search bar calls when it takes focus.
  */
-private fun findExpand(sheet: ClassDef): String {
+private fun findExpand(sheet: ClassDef): Method {
     val found = sheet.methods.filter { method ->
         AccessFlags.STATIC.isSet(method.accessFlags) && AccessFlags.PUBLIC.isSet(method.accessFlags) &&
             method.heightParameters() == listOf(SHARE_SHEET) && method.returnType == "V" && method.expandsSheet()
     }
-    return found.singleOrNull()?.name
+    return found.singleOrNull()
         ?: refuseHeight("$SHARE_SHEET has ${found.size} static methods sending it to its full height, expected one")
 }
+
+/**
+ * Reads [SheetSettle] off [expand] and the rest of the sheet: the one call [expand] makes before it
+ * finds the container, which must ask the sheet itself for its activity and take nothing else; the
+ * container's finder and the constant [expand] hands the container; and the one method of that
+ * container the sheet calls with the constant's type and a boolean, answering nothing (on 458 A0o,
+ * which the sheet calls when its top is tapped while it's stretched). Fails otherwise.
+ */
+private fun findSettle(sheet: ClassDef, expand: Method): SheetSettle {
+    val implementation = expand.implementation!!
+    val code = implementation.instructions.toList()
+    val find = code.indexOfFirst {
+        it.opcode == Opcode.INVOKE_STATIC && it.heightCall()?.parameterTypes?.map(Any::toString) == listOf(HEIGHT_ACTIVITY)
+    }
+    val finder = code[find].heightCall()!!
+    val activity = code.subList(0, find).filter { it.heightCall() != null }.singleOrNull()?.takeIf { it.opcode == Opcode.INVOKE_VIRTUAL }
+    val asked = activity?.heightCall()
+    val askedOf = (activity as? FiveRegisterInstruction)?.takeIf { it.registerCount == 1 }?.registerC
+    if (asked == null || askedOf != implementation.registerCount - 1 || !asked.returnType.startsWith("L")) {
+        refuseHeight("$SHARE_SHEET->${expand.name} doesn't ask the sheet alone for its activity")
+    }
+    val call = code.indexOfLast { it.heightCall()?.definingClass == finder.returnType }
+    val reason = ((code[call - 1] as ReferenceInstruction).reference as FieldReference)
+    val settles = sheet.methods.flatMap { method ->
+        method.implementation?.instructions?.toList().orEmpty().mapNotNull { instruction ->
+            instruction.heightCall()?.takeIf {
+                instruction.opcode == Opcode.INVOKE_VIRTUAL && it.definingClass == finder.returnType && it.returnType == "V" &&
+                    it.parameterTypes.map(Any::toString) == listOf(reason.type, "Z")
+            }?.let(::heightMethod)
+        }
+    }.distinct()
+    val settle = settles.singleOrNull()
+        ?: refuseHeight("$SHARE_SHEET calls ${settles.size} methods of ${finder.returnType} sending it to its opening height, expected one")
+    return SheetSettle(
+        heightMethod(asked),
+        heightMethod(finder),
+        "${reason.definingClass}->${reason.name}:${reason.type}",
+        settle,
+    )
+}
+
+private fun heightMethod(reference: MethodReference) =
+    "${reference.definingClass}->${reference.name}(${reference.parameterTypes.joinToString("")})${reference.returnType}"
 
 /** Whether the method finds the sheet's container from an activity and calls it with one constant read from a static field. */
 private fun Method.expandsSheet(): Boolean {

@@ -20,6 +20,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
@@ -39,16 +40,22 @@ import java.io.File
  * Hide people until you search fits the share sheet to the search bar and the buttons while the
  * people are hidden (#1074): each of the sheet's three answers to its container's height questions
  * goes through the extension on its way out, and the bridges read the sheet's view and send it to
- * the height it stretches to. Only the share sheet's own answers, so no other sheet changes.
+ * the height it stretches to or the one it opens at, where a light drag springs back. Only the
+ * share sheet's own answers, so no other sheet changes.
  */
 class ShareSheetHeightHookTest {
-    /** The hook and both bridges are in the ShareSheet the bundle ships, public and static. */
+    /** The hook and the three bridges are in the ShareSheet the bundle ships, public and static. */
     @Test
     fun theHookAndBridgesAreInTheExtension() {
         val declared = ExtensionDex.classDef(SHEET_HEIGHT_TYPE).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        for (wanted in listOf(SHEET_SHARE.substringAfter("->"), "$SHEET_VIEW_BRIDGE(Ljava/lang/Object;)$VIEW", "$EXPAND_SHEET_BRIDGE(Ljava/lang/Object;)V")) {
+        val bridges = listOf(
+            "$SHEET_VIEW_BRIDGE(Ljava/lang/Object;)$VIEW",
+            "$EXPAND_SHEET_BRIDGE(Ljava/lang/Object;)V",
+            "$SETTLE_SHEET_BRIDGE(Ljava/lang/Object;)V",
+        )
+        for (wanted in listOf(SHEET_SHARE.substringAfter("->")) + bridges) {
             assertTrue("$wanted is not in the extension: $declared", wanted in declared)
         }
     }
@@ -56,7 +63,8 @@ class ShareSheetHeightHookTest {
     /**
      * Shaped like 458's sheet: each return of its three answers hands the answer and the sheet to the
      * extension and returns what it says, a branch onto a return landing on the hook, and the bridges
-     * read the view through the interface and call the static method that stretches the sheet.
+     * read the view through the interface, call the static method that stretches the sheet, and send
+     * it to its opening height the way a tap on its top does.
      */
     @Test
     fun eachAnswerGoesThroughTheExtension() {
@@ -66,6 +74,10 @@ class ShareSheetHeightHookTest {
         assertEquals("Dez", heights.view)
         assertEquals(setOf("EGn", "EuU", "Exw"), heights.shares.map { it.name }.toSet())
         assertEquals("A0S", heights.expand)
+        assertEquals("$FRAGMENT->getActivity()$FRAGMENT_ACTIVITY", heights.settle.activity)
+        assertEquals("$CONTAINER->A00($ACTIVITY)$CONTAINER", heights.settle.container)
+        assertEquals("$REASON->A0F:$REASON", heights.settle.reason)
+        assertEquals("$CONTAINER->A0o(${REASON}Z)V", heights.settle.settle)
         val stock = classes().single { it.type == SHARE_SHEET }.methods.associate { it.name to it.visible() }
 
         context.hookSheetHeights(heights)
@@ -99,9 +111,24 @@ class ShareSheetHeightHookTest {
     }
 
     /**
+     * Without the one container call sending the sheet to its opening height, a fitted sheet would
+     * close on a light drag again, so none or two of them leave the height alone.
+     */
+    @Test
+    fun noSettleOrTwoLeaveTheHeight() {
+        assertLeft(classes(settles = 0))
+        assertLeft(classes(settles = 2))
+    }
+
+    /** The settle bridge asks the sheet itself for its activity, as the stretch does, never another object. */
+    @Test
+    fun aStretchAskingAnotherForTheActivityLeavesTheHeight() = assertLeft(classes(asksOther = true))
+
+    /**
      * On each declared build the sheet's height questions are found and each answer hooked. On 458's
      * 386421780 that's LX/0mdF;, the view Dez and the answers EGn (the height it opens at), EuU (the
-     * height it stretches to) and Exw, and the stretch is A0S, which the search bar's focus calls.
+     * height it stretches to) and Exw, the stretch is A0S, which the search bar's focus calls, and the
+     * settle is the container's A0o with INTERACTION_TAP, which a tap on the sheet's top calls.
      */
     @Test
     fun eachDeclaredBuildFitsTheSheet() {
@@ -131,6 +158,10 @@ class ShareSheetHeightHookTest {
             assertEquals("$label: the view", "Dez", heights.view)
             assertEquals("$label: the answers", setOf("EGn", "EuU", "Exw"), heights.shares.map { it.name }.toSet())
             assertEquals("$label: the stretch", "A0S", heights.expand)
+            assertEquals("$label: the activity", "$FRAGMENT->getActivity()$FRAGMENT_ACTIVITY", heights.settle.activity)
+            assertEquals("$label: the container", "LX/03rH;->A00($ACTIVITY)LX/03rH;", heights.settle.container)
+            assertEquals("$label: the reason", "LX/0Tt6;->A0F:LX/0Tt6;", heights.settle.reason)
+            assertEquals("$label: the settle", "LX/03rH;->A0o(LX/0Tt6;Z)V", heights.settle.settle)
         }
         val stock = heights.shares.associate { share ->
             share.name to sheet.methods.single { it.name == share.name && it.parameterTypes.map(CharSequence::toString) == share.parameters }.visible()
@@ -196,6 +227,40 @@ class ShareSheetHeightHookTest {
             ),
             texts(EXPAND_SHEET_BRIDGE),
         )
+        val settle = heights.settle
+        assertEquals(
+            "$what: the settle bridge",
+            listOf(
+                Opcode.CHECK_CAST to SHARE_SHEET,
+                Opcode.INVOKE_VIRTUAL to settle.activity,
+                Opcode.MOVE_RESULT_OBJECT to null,
+                Opcode.IF_EQZ to null,
+                Opcode.INVOKE_STATIC to settle.container,
+                Opcode.MOVE_RESULT_OBJECT to null,
+                Opcode.IF_EQZ to null,
+                Opcode.SGET_OBJECT to settle.reason,
+                Opcode.CONST_4 to null,
+                Opcode.INVOKE_VIRTUAL to settle.settle,
+                Opcode.RETURN_VOID to null,
+            ),
+            texts(SETTLE_SHEET_BRIDGE),
+        )
+        val bridge = bridges.single { it.name == SETTLE_SHEET_BRIDGE }
+        val code = bridge.visible()
+        val sheet = bridge.implementation!!.registerCount - 1
+        assertEquals("$what: the sheet is the bridge's one parameter", 3, sheet)
+        assertEquals("$what: the activity of the sheet", listOf(sheet), code[1].registers())
+        assertEquals("$what: the container of the activity", listOf(0), code[4].registers())
+        for (branch in listOf(3, 6)) {
+            assertEquals("$what: no activity or container skips to the return", code.lastIndex, (code[branch] as BuilderOffsetInstruction).target.location.index)
+        }
+        assertEquals("$what: true for a slide", 1, (code[8] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals("$what: the container, the reason and the slide", listOf(0, 1, 2), code[9].registers())
+    }
+
+    private fun Instruction.registers(): List<Int> {
+        this as FiveRegisterInstruction
+        return listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
     }
 
     private fun BytecodePatchContext.sheetMethod(name: String): Method =
@@ -215,6 +280,8 @@ class ShareSheetHeightHookTest {
         const val CONTAINER = "Lfixture/Container;"
         const val REASON = "Lfixture/Reason;"
         const val FRAGMENT = "Landroidx/fragment/app/Fragment;"
+        const val FRAGMENT_ACTIVITY = "Landroidx/fragment/app/FragmentActivity;"
+        const val ACTIVITY = "Landroid/app/Activity;"
 
         val INSTANCE = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
         val STATIC = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value
@@ -230,6 +297,30 @@ class ShareSheetHeightHookTest {
             method.addInstructionsWithLabels(0, body.trimIndent())
             return ImmutableMethod.of(method)
         }
+
+        /**
+         * Shaped like 458's FQA, the tap on the sheet's top: a stretched sheet goes back to its
+         * opening height through the container's [settle], anything else asks for the stretch.
+         */
+        fun tapped(settle: String) = """
+            invoke-virtual {p0}, $FRAGMENT->getActivity()$FRAGMENT_ACTIVITY
+            move-result-object v0
+            if-eqz v0, :done
+            invoke-static {v0}, $CONTAINER->A00($ACTIVITY)$CONTAINER
+            move-result-object v2
+            if-eqz v2, :done
+            invoke-virtual {v2}, $CONTAINER->A10()Z
+            move-result v0
+            if-eqz v0, :stretch
+            const/4 v1, 0x1
+            sget-object v0, $REASON->A0F:$REASON
+            invoke-virtual {v2, v0, v1}, $CONTAINER->$settle(${REASON}Z)V
+            :done
+            return-void
+            :stretch
+            invoke-static {p0}, $SHARE_SHEET->A0S($SHARE_SHEET)V
+            return-void
+        """
 
         /** An interface asking for a view and three shares of a height, with two questions of other shapes. */
         fun face(type: String) = ImmutableClassDef(
@@ -247,20 +338,23 @@ class ShareSheetHeightHookTest {
         /**
          * Shaped like 458's share sheet: the view, the height it opens at (zero without a session, a
          * branch onto its return), the height it stretches to, a third answer asked of a helper, the
-         * static method stretching it through the activity's container, and another static method
-         * reaching the container without a constant. Each variant breaks one thing.
+         * static method stretching it through the activity's container, another static method
+         * reaching the container without a constant, and the tap on its top, which sends a stretched
+         * sheet back to its opening height. Each variant breaks one thing.
          */
         fun classes(
             secondFace: Boolean = false,
             writesThis: Boolean = false,
             tryReturn: Boolean = false,
             stretches: Int = 1,
+            settles: Int = 1,
+            asksOther: Boolean = false,
         ): List<ClassDef> {
             val stretched = """
-                invoke-virtual {p0}, $FRAGMENT->getActivity()Landroidx/fragment/app/FragmentActivity;
+                invoke-virtual {${if (asksOther) "v0" else "p0"}}, $FRAGMENT->getActivity()$FRAGMENT_ACTIVITY
                 move-result-object v0
                 if-eqz v0, :done
-                invoke-static {v0}, $CONTAINER->A00(Landroid/app/Activity;)$CONTAINER
+                invoke-static {v0}, $CONTAINER->A00($ACTIVITY)$CONTAINER
                 move-result-object p0
                 if-eqz p0, :done
                 sget-object v0, $REASON->A0F:$REASON
@@ -329,7 +423,8 @@ class ShareSheetHeightHookTest {
                     """,
                     STATIC,
                 ),
-            ) + (0 until stretches).map { method(if (it == 0) "A0S" else "A0R", parameters(SHARE_SHEET), "V", 2, stretched, STATIC) }
+            ) + (0 until stretches).map { method(if (it == 0) "A0S" else "A0R", parameters(SHARE_SHEET), "V", 2, stretched, STATIC) } +
+                (0 until settles).map { method(if (it == 0) "FQA" else "FQB", emptyList(), "V", 4, tapped(if (it == 0) "A0o" else "A0p")) }
             val faces = listOfNotNull(FACE, OTHER_FACE.takeIf { secondFace })
             return listOf(
                 ImmutableClassDef(SHARE_SHEET, INSTANCE, "Ljava/lang/Object;", faces, null, null, null, methods),

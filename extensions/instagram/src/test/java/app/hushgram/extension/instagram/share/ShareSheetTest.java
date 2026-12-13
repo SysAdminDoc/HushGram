@@ -342,20 +342,21 @@ public class ShareSheetTest {
     /**
      * With the buttons drawn up under the search bar, the sheet kept its height, black from the
      * buttons to the bottom of the screen (#1074). Once its container asks about the sheet, each
-     * height the sheet answers is held to its top down to the bottom of the buttons, and the sheet is
-     * sent to fit them. A search that shows the people sends it back to its own height, and clearing
-     * the search fits it again.
+     * height the sheet answers is its top down to the bottom of the buttons, and the sheet is sent to
+     * the height it opens at to fit them, where a light drag down springs back. A search that shows
+     * the people sends it to its own stretched height, and clearing the search fits it again.
      */
     @Test
     public void theSheetFitsTheSearchBarAndTheButtons() {
         Settings.HIDE_SHARE_SHEET_PEOPLE.save(true);
-        List<Object> sent = new ArrayList<>();
+        List<Object> settled = new ArrayList<>();
+        List<Object> expanded = new ArrayList<>();
         Object fragment = new Object();
         ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup().visible();
         try {
             Activity activity = controller.get();
             Sheet sheet = new Sheet();
-            ShareSheet.sheetWith(asked -> asked == fragment ? sheet : null, sent::add, field -> false);
+            ShareSheet.sheetWith(asked -> asked == fragment ? sheet : null, expanded::add, settled::add, (field, root) -> 0);
             EditText field = new EditText(activity);
             ShareSheet.people(sheet.frame.getChildAt(0), bar(field));
             show(activity, sheet);
@@ -364,73 +365,131 @@ public class ShareSheetTest {
             sheet.lay(200, 1500, 1800);
             shadowOf(Looper.getMainLooper()).idle();
             assertEquals(-1300f, sheet.buttons.getTranslationY(), 0f);
-            assertTrue("not sent before its container asks about it", sent.isEmpty());
+            assertTrue("not sent before its container asks about it", settled.isEmpty() && expanded.isEmpty());
 
             // The people's frame starts 200 px down and the buttons are 300 px tall: 500 of the sheet's 1800 px.
             float fits = 500f / 1800f;
             assertEquals("the height it opens at", fits, ShareSheet.sheetShare(fragment, 0.66f), 0.0001f);
             assertEquals("the height it stretches to", fits, ShareSheet.sheetShare(fragment, 1f), 0.0001f);
-            assertEquals("a smaller height of Instagram's stays", 0.1f, ShareSheet.sheetShare(fragment, 0.1f), 0f);
+            assertEquals("a smaller height of Instagram's comes up to the buttons", fits, ShareSheet.sheetShare(fragment, 0.1f), 0.0001f);
+            assertEquals("no height stays none", 0f, ShareSheet.sheetShare(fragment, 0f), 0f);
             shadowOf(Looper.getMainLooper()).idle();
-            assertEquals("sent once to fit the buttons", 1, sent.size());
-            assertSame(fragment, sent.get(0));
+            assertEquals("sent once to the height it opens at", 1, settled.size());
+            assertSame(fragment, settled.get(0));
+            assertTrue("never to its stretched height while it's fitted", expanded.isEmpty());
             assertEquals(fitted + 1, HookStatus.count(FamilyNames.SHARE_SHEET, ShareSheet.FITTED));
 
             field.setText("a");
             assertEquals("its own height while a search shows the people", 1f, ShareSheet.sheetShare(fragment, 1f), 0f);
             shadowOf(Looper.getMainLooper()).idle();
-            assertEquals("sent back to its own height", 2, sent.size());
+            assertEquals("sent to its own stretched height", 1, expanded.size());
+            assertSame(fragment, expanded.get(0));
+            assertEquals(1, settled.size());
             assertEquals(restored + 1, HookStatus.count(FamilyNames.SHARE_SHEET, ShareSheet.RESTORED));
 
             field.setText("");
             assertEquals(fits, ShareSheet.sheetShare(fragment, 1f), 0.0001f);
             shadowOf(Looper.getMainLooper()).idle();
-            assertEquals("fitted again once the search is cleared", 3, sent.size());
+            assertEquals("fitted again once the search is cleared", 2, settled.size());
 
             // Laid out again the same, it isn't sent again.
             sheet.lay(200, 1500, 1800);
             shadowOf(Looper.getMainLooper()).idle();
-            assertEquals(3, sent.size());
+            assertEquals(2, settled.size());
+            assertEquals(1, expanded.size());
         } finally {
             controller.pause().stop().destroy();
         }
     }
 
     /**
-     * The keyboard opens when the search bar takes focus, and the sheet then needs its own height for
-     * the people a search brings, so the sheet gets it back before the next frame and fits the buttons
-     * again once the keyboard closes with the search still empty (#1074).
+     * With the search empty and the keyboard open, the sheet kept its own height, an empty panel down
+     * to the keyboard (#1074). What the keyboard covers at the sheet's bottom now counts in what the
+     * sheet needs, so the search bar and the buttons sit just above the keyboard, even where that's
+     * taller than the height Instagram opens it at. Typing still gives the sheet its own height,
+     * clearing the search fits it above the keyboard again, and once the keyboard closes it fits the
+     * buttons alone. A keyboard whose reach can't be read leaves the sheet its own height.
      */
     @Test
-    public void theKeyboardGivesTheSheetItsOwnHeight() {
+    public void theSheetFitsAboveTheKeyboard() {
         Settings.HIDE_SHARE_SHEET_PEOPLE.save(true);
-        List<Object> sent = new ArrayList<>();
+        List<Object> settled = new ArrayList<>();
+        List<Object> expanded = new ArrayList<>();
         Object fragment = new Object();
-        boolean[] keyboard = {false};
+        int[] keyboard = {0};
         ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup().visible();
         try {
             Activity activity = controller.get();
             Sheet sheet = new Sheet();
-            ShareSheet.sheetWith(asked -> sheet, sent::add, field -> keyboard[0]);
-            ShareSheet.people(sheet.frame.getChildAt(0), bar(new EditText(activity)));
+            EditText field = new EditText(activity);
+            ShareSheet.sheetWith(asked -> sheet, expanded::add, settled::add, (asked, root) -> {
+                assertSame("the sheet's own search field", field, asked);
+                assertSame("measured over the sheet's view", sheet, root);
+                return keyboard[0];
+            });
+            ShareSheet.people(sheet.frame.getChildAt(0), bar(field));
             show(activity, sheet);
             sheet.lay(200, 1500, 1800);
-            float fits = 500f / 1800f;
-            assertEquals(fits, ShareSheet.sheetShare(fragment, 1f), 0.0001f);
+            assertEquals(500f / 1800f, ShareSheet.sheetShare(fragment, 1f), 0.0001f);
             shadowOf(Looper.getMainLooper()).idle();
-            assertEquals(1, sent.size());
+            assertEquals(1, settled.size());
 
-            keyboard[0] = true;
-            assertEquals("its own height with the keyboard open", 1f, ShareSheet.sheetShare(fragment, 1f), 0f);
+            // The keyboard opens over the sheet's bottom 700 px.
+            keyboard[0] = 700;
             sheet.getViewTreeObserver().dispatchOnPreDraw();
             shadowOf(Looper.getMainLooper()).idle();
-            assertEquals("sent back to its own height before the next frame", 2, sent.size());
+            assertEquals("fitted again before the next frame", 2, settled.size());
+            float above = 1200f / 1800f;
+            assertEquals("above the keyboard, past the height it opens at", above, ShareSheet.sheetShare(fragment, 0.66f), 0.0001f);
+            assertEquals(above, ShareSheet.sheetShare(fragment, 1f), 0.0001f);
+            assertTrue(expanded.isEmpty());
 
-            keyboard[0] = false;
+            field.setText("a");
+            assertEquals("its own height while a search shows the people", 1f, ShareSheet.sheetShare(fragment, 1f), 0f);
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(1, expanded.size());
+
+            field.setText("");
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("fitted above the keyboard once the search is cleared", 3, settled.size());
+            assertEquals(above, ShareSheet.sheetShare(fragment, 1f), 0.0001f);
+
+            keyboard[0] = 0;
             sheet.getViewTreeObserver().dispatchOnPreDraw();
             shadowOf(Looper.getMainLooper()).idle();
-            assertEquals("fitted again once the keyboard closes", 3, sent.size());
-            assertEquals(fits, ShareSheet.sheetShare(fragment, 1f), 0.0001f);
+            assertEquals("fitted to the buttons once the keyboard closes", 4, settled.size());
+            assertEquals(500f / 1800f, ShareSheet.sheetShare(fragment, 1f), 0.0001f);
+
+            keyboard[0] = -1;
+            sheet.getViewTreeObserver().dispatchOnPreDraw();
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("its own height with a keyboard it can't measure", 2, expanded.size());
+            assertEquals(1f, ShareSheet.sheetShare(fragment, 1f), 0f);
+            assertEquals(4, settled.size());
+        } finally {
+            controller.pause().stop().destroy();
+        }
+    }
+
+    /**
+     * The keyboard's reach is measured from where the sheet's view is laid out, so a sheet the
+     * container slid down to show less of it still counts every px the keyboard covers (#1074).
+     */
+    @Test
+    public void theKeyboardIsMeasuredFromWhereTheSheetIsLaidOut() {
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup().visible();
+        try {
+            Activity activity = controller.get();
+            Sheet sheet = new Sheet();
+            show(activity, sheet);
+            sheet.lay(200, 1500, 1800);
+            int[] at = new int[2];
+            sheet.getLocationInWindow(at);
+            int bottom = at[1] + 1800;
+            assertEquals(700, ShareSheet.covered(sheet, bottom - 700));
+            sheet.setTranslationY(1300f);
+            assertEquals("the slide doesn't count", 700, ShareSheet.covered(sheet, bottom - 700));
+            assertEquals("a keyboard below the sheet covers none of it", 0, ShareSheet.covered(sheet, bottom + 50));
         } finally {
             controller.pause().stop().destroy();
         }
@@ -454,7 +513,7 @@ public class ShareSheetTest {
             Sheet sheet = new Sheet();
             FrameLayout commentsView = new FrameLayout(activity);
             commentsView.layout(0, 0, 1080, 1800);
-            ShareSheet.sheetWith(asked -> asked == fragment ? sheet : asked == comments ? commentsView : null, sent::add, field -> false);
+            ShareSheet.sheetWith(asked -> asked == fragment ? sheet : asked == comments ? commentsView : null, sent::add, sent::add, (field, root) -> 0);
             View loading = new View(activity);
             sheet.frame.addView(loading);
             ShareSheet.people(sheet.frame.getChildAt(0), bar(new EditText(activity)));

@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.function.Predicate;
+import java.util.function.ToIntBiFunction;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
@@ -56,10 +56,14 @@ public final class ShareSheet {
     /** The people's keepers of the sheets made so far, newest last, so {@link #sheetShare} finds a sheet's own. */
     private static final List<WeakReference<PeopleUntilSearch>> KEEPERS = new ArrayList<>();
 
-    /** How the sheet's view is read, the sheet sent to its stretched height and an open keyboard told: the bridges, or a test's. */
+    /**
+     * How the sheet's view is read, the sheet sent to its stretched height or to the height it opens
+     * at, and the keyboard measured over the sheet: the bridges, or a test's.
+     */
     private static volatile Function<Object, View> views = ShareSheet::sheetView;
     private static volatile Consumer<Object> expanders = ShareSheet::expandSheet;
-    private static volatile Predicate<EditText> keyboards = ShareSheet::keyboardUp;
+    private static volatile Consumer<Object> settlers = ShareSheet::settleSheet;
+    private static volatile ToIntBiFunction<EditText, View> keyboards = ShareSheet::keyboardOver;
 
     private ShareSheet() {
     }
@@ -198,14 +202,15 @@ public final class ShareSheet {
     }
 
     /**
-     * Answers the share of its container's height the share sheet gives [share] for, or less while Hide
-     * people until you search has the people hidden (#1074). The sheet's container asks the sheet for
-     * each height it may take as a share of the sheet's view, and the patch hands each answer here
-     * with the sheet. With the people hidden, the search bar empty, the frame they leave showing
-     * nothing and no keyboard open, the sheet needs only its top down to the bottom of the buttons
-     * {@link PeopleUntilSearch} drew up under the search bar, so each height is held to that share.
-     * Instagram's own answer otherwise, and for a sheet whose people this never hid, so comments,
-     * likes and the other sheets keep theirs. Never throws.
+     * Answers the share of its container's height the share sheet gives [share] for, or the share it
+     * fits in while Hide people until you search has the people hidden (#1074). The sheet's container
+     * asks the sheet for each height it may take as a share of the sheet's view, and the patch hands
+     * each answer here with the sheet. With the people hidden, the search bar empty and the frame
+     * they leave showing nothing, the sheet needs only its top down to the bottom of the buttons
+     * {@link PeopleUntilSearch} drew up under the search bar, plus whatever the keyboard covers at
+     * the sheet's bottom while it's open, so each height of the sheet's is that share. Instagram's own
+     * answer otherwise (and its zero, for no height at all), and for a sheet whose people this never
+     * hid, so comments, likes and the other sheets keep theirs. Never throws.
      */
     public static float sheetShare(Object sheet, float share) {
         try {
@@ -217,7 +222,7 @@ public final class ShareSheet {
             if (keeper == null) return share;
             keeper.asked(sheet, root);
             int needs = keeper.needs(root);
-            return needs > 0 ? Math.min(share, (float) needs / root.getHeight()) : share;
+            return needs > 0 && share > 0 ? Math.min(1f, (float) needs / root.getHeight()) : share;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.SHARE_SHEET, "sheet height", failure);
             return share;
@@ -257,6 +262,32 @@ public final class ShareSheet {
         return insets == null || insets.isVisible(WindowInsets.Type.ime());
     }
 
+    /**
+     * How many px at the bottom of [root], where it's laid out, the keyboard covers while it's open for
+     * [field]: 0 with it closed, and -1 when it's open but how far up it reaches can't be read (before
+     * Android 11, where Instagram's window doesn't make room for the keyboard). Read from the
+     * keyboard's share of the window from Android 11.
+     */
+    private static int keyboardOver(EditText field, View root) {
+        if (!keyboardUp(field)) return 0;
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return -1;
+        View window = root.getRootView();
+        WindowInsets insets = window.getRootWindowInsets();
+        if (insets == null) return -1;
+        return covered(root, window.getHeight() - insets.getInsets(WindowInsets.Type.ime()).bottom);
+    }
+
+    /**
+     * How many px at the bottom of [root] sit below [top], a height in [root]'s window: from where
+     * [root] is laid out, so not counting how far the sheet slid it down. 0 when none do.
+     */
+    static int covered(View root, int top) {
+        int[] at = new int[2];
+        root.getLocationInWindow(at);
+        int bottom = at[1] - Math.round(root.getTranslationY()) + root.getHeight();
+        return Math.max(0, bottom - top);
+    }
+
     /** The share sheet's view, whose height its container shares out. The patch writes it. */
     public static View sheetView(Object sheet) {
         return null;
@@ -266,16 +297,30 @@ public final class ShareSheet {
     public static void expandSheet(Object sheet) {
     }
 
-    /** Reads the sheet's view with [views], sends it on with [expanders] and tells the keyboard with [keyboards], for tests. */
-    static void sheetWith(Function<Object, View> views, Consumer<Object> expanders, Predicate<EditText> keyboards) {
+    /**
+     * Sends the share sheet to the height it opens at, as a tap on its top does while it's stretched.
+     * There a light drag down springs back and the sheet closes only below half its height, where a
+     * stretched sheet closes from any drag that leaves it short of its stretched height. The patch
+     * writes it.
+     */
+    public static void settleSheet(Object sheet) {
+    }
+
+    /**
+     * Reads the sheet's view with [views], sends it to its stretched height with [expanders] and to
+     * the height it opens at with [settlers], and measures the keyboard with [keyboards], for tests.
+     */
+    static void sheetWith(Function<Object, View> views, Consumer<Object> expanders, Consumer<Object> settlers,
+                          ToIntBiFunction<EditText, View> keyboards) {
         ShareSheet.views = views;
         ShareSheet.expanders = expanders;
+        ShareSheet.settlers = settlers;
         ShareSheet.keyboards = keyboards;
     }
 
     /** Puts the bridges back after {@link #sheetWith}. */
     static void sheetWithBridges() {
-        sheetWith(ShareSheet::sheetView, ShareSheet::expandSheet, ShareSheet::keyboardUp);
+        sheetWith(ShareSheet::sheetView, ShareSheet::expandSheet, ShareSheet::settleSheet, ShareSheet::keyboardOver);
     }
 
     /**
@@ -301,10 +346,17 @@ public final class ShareSheet {
      *
      * <p>With the buttons up, the sheet still kept its height, black from the buttons to the bottom of
      * the screen. So once the sheet's container has asked {@link #sheetShare} about this sheet, which
-     * tells this the sheet and its view, each change in what the sheet needs (the buttons up with no
-     * keyboard open, or not) sends the sheet to the height it stretches to, as its search bar does when
-     * it takes focus. {@link #sheetShare} holds that height to the buttons while they're up, and leaves
-     * it full once a search shows the people or the keyboard opens.
+     * tells this the sheet and its view, each change in what the sheet needs sends it on: to the height
+     * it opens at while the buttons are up, which {@link #sheetShare} makes the height of the search
+     * bar and the buttons, and to the height it stretches to, its own, once a search shows the people.
+     * Not to its stretched height while it's fitted: there Instagram closed the short sheet on a light
+     * drag down, where at the height it opens at a light drag springs back and only a drag below half
+     * its height, or a quick swipe down, closes it.
+     *
+     * <p>With the keyboard open and the search empty, the sheet kept its own height too, empty down
+     * to the keyboard, so the keyboard counts in what the sheet needs: what it covers at the sheet's
+     * bottom comes on top of the search bar and the buttons, which then sit just above it. Where how
+     * far up the keyboard reaches can't be read, the sheet keeps its own height while it's open.
      */
     private static final class PeopleUntilSearch implements TextWatcher, View.OnLayoutChangeListener,
             ViewTreeObserver.OnPreDrawListener, View.OnAttachStateChangeListener {
@@ -377,21 +429,23 @@ public final class ShareSheet {
         /**
          * The height in px the sheet needs while the people are hidden: from the top of [root] down to
          * the bottom of the buttons drawn up to the frame's top, the buttons' own bottom padding being
-         * the margin Instagram leaves under them. 0 while the people show, the frame shows something
-         * or the keyboard is open.
+         * the margin Instagram leaves under them, plus what the keyboard covers at [root]'s bottom
+         * while it's open. 0 while the people show, the frame shows something, or the keyboard is
+         * open and how far up it reaches can't be read.
          */
         int needs(View root) {
-            if (!hid || frame == null || body == null || !showsNothing(frame) || keyboards.test(field)) return 0;
+            if (!hid || frame == null || body == null || !showsNothing(frame)) return 0;
+            int keyboard = keyboards.applyAsInt(field, root);
             View buttons = buttons(frame, body);
             int top = topIn(frame, root);
-            return buttons == null || top < 0 ? 0 : top + buttons.getHeight();
+            return keyboard < 0 || buttons == null || top < 0 ? 0 : top + buttons.getHeight() + keyboard;
         }
 
         /**
-         * Sends the sheet to the height it stretches to when what it needs changed since it was last
-         * sent, so it shrinks to the buttons or gets its own height back. Only once its container has
-         * asked about it, so a sheet shown some other way is left alone. Sent after this frame, outside
-         * the layout or the text change that found it.
+         * Sends the sheet on when what it needs changed since it was last sent: to the height it opens
+         * at to fit the buttons, or to the height it stretches to for its own. Only once its container
+         * has asked about it, so a sheet shown some other way is left alone. Sent after this frame,
+         * outside the layout or the text change that found it.
          */
         private void fit() {
             Object sheet = this.sheet == null ? null : this.sheet.get();
@@ -401,12 +455,15 @@ public final class ShareSheet {
             if (needs == told) return;
             told = needs;
             HookStatus.counted(FamilyNames.SHARE_SHEET, needs > 0 ? FITTED : RESTORED);
+            int keyboard = needs > 0 ? keyboards.applyAsInt(field, root) : 0;
             Logger.printDebug(() -> needs > 0
                     ? "Share sheet: fitted the sheet to the search bar and the buttons, " + needs + " px of " + root.getHeight()
+                            + (keyboard > 0 ? ", " + keyboard + " px of them under the keyboard" : "")
                     : "Share sheet: gave the sheet its own height back");
+            Consumer<Object> sender = needs > 0 ? settlers : expanders;
             root.post(() -> {
                 try {
-                    expanders.accept(sheet);
+                    sender.accept(sheet);
                 } catch (Throwable failure) {
                     HookStatus.threw(FamilyNames.SHARE_SHEET, "sheet height", failure);
                 }
@@ -474,7 +531,7 @@ public final class ShareSheet {
 
         /**
          * Draws the buttons up again when Instagram moved them since the last frame, as the sheet
-         * slides, and fits the sheet again once the keyboard opens or closes.
+         * slides, and fits the sheet again once the keyboard opens, closes or changes its height.
          */
         @Override
         public boolean onPreDraw() {
