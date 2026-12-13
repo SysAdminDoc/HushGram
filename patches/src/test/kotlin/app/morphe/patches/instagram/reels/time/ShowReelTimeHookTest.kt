@@ -10,6 +10,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
 import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.misc.extension.markers
 import app.morphe.patches.instagram.reels.suggested.TO_CLIPS_ITEM
@@ -622,9 +623,9 @@ class ShowReelTimeHookTest {
         /**
          * The media stub answers the post of the title's reel, null for anything else and for a title
          * with no reel or item. The time stub calls the post's getter, and the component stub calls
-         * the maker the patch added with the flag off.
+         * the maker the patch added with the flag off. [mediaType] is the build's Media, renamed on 458.
          */
-        internal fun assertStubsFilled(what: String, context: BytecodePatchContext, sites: ReelTimeSites) {
+        internal fun assertStubsFilled(what: String, context: BytecodePatchContext, sites: ReelTimeSites, mediaType: String = MEDIA) {
             val methods = context.mutableClassDefBy(REEL_POST_TIME).methods
             val reel = sites.reel.type
             val item = sites.item.type
@@ -636,7 +637,7 @@ class ShowReelTimeHookTest {
                     "instance-of ${sites.title}", "if-nez", "const/4", "return-object", "check-cast ${sites.title}",
                     "iget-object ${sites.title}->${sites.reel.name}:$reel", "if-eqz",
                     "iget-object $reel->${sites.item.name}:$item", "if-eqz",
-                    "iget-object $item->${sites.media.name}:$MEDIA", "return-object",
+                    "iget-object $item->${sites.media.name}:$mediaType", "return-object",
                 ),
                 media.code().map { it.text() },
             )
@@ -649,7 +650,7 @@ class ShowReelTimeHookTest {
             assertEquals("$what: the time stub's registers", 1, takenAt.implementation!!.registerCount)
             assertEquals(
                 "$what: the time stub",
-                listOf("check-cast $MEDIA", "invoke-virtual $MEDIA->${sites.takenAt.name}()$LONG", "move-result-object", "return-object"),
+                listOf("check-cast $mediaType", "invoke-virtual $mediaType->${sites.takenAt.name}()$LONG", "move-result-object", "return-object"),
                 takenAt.code().map { it.text() },
             )
             val component = methods.single { it.toString() == COMPONENT_STUB }
@@ -673,17 +674,20 @@ class ShowReelTimeHookTest {
         internal fun assertNothingElseChanged(what: String, before: Map<String, List<Pair<String, ReelTimeCode>>>, context: BytecodePatchContext, sites: ReelTimeSites) {
             val changed = setOf(sites.render.toString(), sites.pick.toString(), MEDIA_STUB, TAKEN_AT_STUB, COMPONENT_STUB)
             val added = "${sites.title}->$TIME_LINE_MAKER(Z${sites.state})${sites.subtitle}"
+            // 458 keeps taken_at in Media's holder, so the patch writes Media the getter the stub calls.
+            val written = sites.takenAt.takeIf { it.name.startsWith(HELD_GETTER_PREFIX) }?.toString()
             for ((type, methods) in before) {
                 val after = snapshot(context.mutableClassDefBy(type).methods)
+                val gained = setOfNotNull(added.takeIf { type == sites.title }, written.takeIf { type == sites.takenAt.definingClass })
                 assertEquals(
                     "$what: $type's methods",
-                    methods.map { it.first }.toSet() + if (type == sites.title) setOf(added) else emptySet(),
+                    methods.map { it.first }.toSet() + gained,
                     after.map { it.first }.toSet(),
                 )
                 assertEquals(
                     "$what: $type changed",
                     methods.filter { it.first !in changed }.toMap(),
-                    after.filter { it.first !in changed && it.first != added }.toMap(),
+                    after.filter { it.first !in changed && it.first !in gained }.toMap(),
                 )
             }
         }

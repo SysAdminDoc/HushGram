@@ -66,7 +66,7 @@ class NativeShowReelTimeTest {
             assertRenderHook(name, titleMethods.single { it.toString() == render.toString() }, render.code(), sites)
             assertTimeLineMaker(name, titleMethods.filter { it.name == TIME_LINE_MAKER }, maker, sites)
             assertPickHook(name, context.mutableClassDefBy(sites.subtitle).methods.single { it.toString() == pick.toString() }, pick.code(), sites)
-            assertStubsFilled(name, context, sites)
+            assertStubsFilled(name, context, sites, MEDIA)
             assertEquals("$name: the line is a subtitle state", listOf(sites.state), context.mutableClassDefBy(REEL_TIME_LINE).interfaces.toList())
             assertNothingElseChanged(name, before, context, sites)
 
@@ -102,7 +102,7 @@ class NativeShowReelTimeTest {
             assertRenderHook(name, titleMethods.single { it.toString() == sites.render.toString() }, render, sites)
             assertTimeLineMaker(name, titleMethods.filter { it.name == TIME_LINE_MAKER }, sites.maker, sites)
             assertPickHook(name, context.mutableClassDefBy(sites.subtitle).methods.single { it.toString() == sites.pick.toString() }, pick, sites)
-            assertStubsFilled(name, context, sites)
+            assertStubsFilled(name, context, sites, FixtureDex.models(bundle).media)
         }
     }
 

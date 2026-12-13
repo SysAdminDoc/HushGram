@@ -7,9 +7,11 @@ package app.morphe.patches.instagram.reels.origin
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
 import app.morphe.patches.instagram.download.mediaIdGetter
+import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.reels.origin.FindReelOriginHookTest.Companion.assertGridHook
 import app.morphe.patches.instagram.reels.origin.FindReelOriginHookTest.Companion.assertOpenHook
@@ -36,7 +38,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 
 /**
  * The hooks on each declared build: the one profile opener, the one Reels tab onResume and
@@ -90,18 +91,27 @@ class NativeFindReelOriginTest {
             assertTileHook(context.mutableClassDefBy(tileBind.definingClass).methods.single { it.toString() == tileBind.toString() },
                 tileBind.code(), itemMedia.single())
             val stubs = context.mutableClassDefBy(INSTAGRAM_MEDIA).methods
-            assertBridge(name, classes, stubs.single { it.name == "mediaType" }, "media_type", "Ljava/lang/Integer;")
+            assertBridge(name, context, MEDIA, stubs.single { it.name == "mediaType" }, "media_type", "Ljava/lang/Integer;")
             // A trial reel, kept off its poster's profile, is told by is_active_trial and not looked for.
             // 457 dropped the field, so there the stub keeps its null and every reel is looked for.
             val trial = stubs.single { it.name == "activeTrial" }
-            if (knowsTrials(classes)) {
-                assertBridge(name, classes, trial, "is_active_trial", "Ljava/lang/Boolean;")
+            if (knowsTrials(classes, MEDIA)) {
+                assertBridge(name, context, MEDIA, trial, "is_active_trial", "Ljava/lang/Boolean;")
             } else {
                 assertEquals("$name: the trial stub keeps its null", listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT), trial.code().map { it.opcode })
             }
+            // 458 keeps media_type in Media's holder, so the patch writes Media the getter its bridge calls,
+            // and that getter is all Media gains.
+            val bridged = listOf(stubs.single { it.name == "mediaType" }, trial).mapNotNull { stub ->
+                stub.code().firstNotNullOfOrNull { instruction ->
+                    ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.takeIf { it.definingClass == MEDIA }?.toString()
+                }
+            }
+            val written = context.mutableClassDefBy(MEDIA).methods.map { it.toString() } - classes.getValue(MEDIA).methods.map { it.toString() }.toSet()
+            assertEquals("$name: the getters written on Media", bridged.filter { "->$HELD_GETTER_PREFIX" in it }.toSet(), written.toSet())
             for (classDef in classes.values) {
                 assertEquals("$name: ${classDef.type} changed", snapshot(classDef.methods.filter { it.toString() !in hooked }),
-                    snapshot(context.mutableClassDefBy(classDef.type).methods.filter { it.toString() !in hooked }))
+                    snapshot(context.mutableClassDefBy(classDef.type).methods.filter { it.toString() !in hooked && it.toString() !in written }))
             }
 
             // Instagram names each tile of a profile's Reels grid by its reel as it binds it, in the
@@ -115,16 +125,19 @@ class NativeFindReelOriginTest {
         for (code in BUILDS) assertTrue("no fixture of build $code among $checked", checked.any { it.contains("-$code") })
     }
 
-    /** A Media bridge casts to Media and calls its one getter answering [returns] that loads [field]'s key. */
-    private fun assertBridge(name: String, classes: Map<String, ClassDef>, bridge: Method, field: String, returns: String) {
+    /**
+     * A Media bridge casts to the build's Media, [media], and calls its one getter answering [returns]
+     * that loads [field]'s key. On 458 that's a getter the patch wrote, so it's read off the patched class.
+     */
+    private fun assertBridge(name: String, context: BytecodePatchContext, media: String, bridge: Method, field: String, returns: String) {
         val code = bridge.code()
         assertEquals("$name: the bridge's code", listOf(Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT),
             code.take(4).map { it.opcode })
-        assertEquals("$name: casts to Media", MEDIA, code[0].reference())
+        assertEquals("$name: casts to Media", media, code[0].reference())
         val call = (code[1] as ReferenceInstruction).reference as MethodReference
-        assertEquals("$name: calls Media", MEDIA, call.definingClass)
+        assertEquals("$name: calls Media", media, call.definingClass)
         assertEquals("$name: answers $returns", returns, call.returnType)
-        val getter = classes.getValue(MEDIA).methods.single { it.name == call.name && it.parameterTypes.isEmpty() && it.returnType == call.returnType }
+        val getter = context.mutableClassDefBy(media).methods.single { it.name == call.name && it.parameterTypes.isEmpty() && it.returnType == call.returnType }
         assertTrue("$name: ${call.name} loads $field's key",
             getter.code().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == field.hashCode() })
     }
@@ -136,7 +149,7 @@ class NativeFindReelOriginTest {
      * method in the app answering the state that sets its name.
      */
     private fun assertTilesNamedByTheReelsId(name: String, bundle: File, classes: Map<String, ClassDef>, bind: Method, getter: Method) {
-        val idReads = idPath(name, classes, getter)
+        val idReads = idPath(name, classes, FixtureDex.models(bundle).media, getter)
 
         val bindCode = bind.code()
         val naming = bindCode.indexOfFirst { it.reference() == SET_TRANSITION_NAME }
@@ -166,11 +179,11 @@ class NativeFindReelOriginTest {
      * getter reads them itself. 457's getter reads a copy Media's constructor takes from that holder's
      * id, and the constructor keeps the holder too, in Media's one field of its type.
      */
-    private fun idPath(name: String, classes: Map<String, ClassDef>, getter: Method): List<String?> {
+    private fun idPath(name: String, classes: Map<String, ClassDef>, media: String, getter: Method): List<String?> {
         val reads = getter.code().filter { it.opcode == Opcode.IGET_OBJECT }.map { it.reference() }
         if (reads.size == 2) return reads
         assertEquals("$name: ${getter.name} reads its holder then the id, or a copy of the id", 1, reads.size)
-        val copies = classes.getValue(MEDIA).methods.filter { it.name == "<init>" }.mapNotNull { init ->
+        val copies = classes.getValue(media).methods.filter { it.name == "<init>" }.mapNotNull { init ->
             val code = init.code()
             val stored = code.indices.singleOrNull { code[it].opcode == Opcode.IPUT_OBJECT && code[it].reference() == reads.single() }
             stored?.let { writer(code, it, code[it].namedRegisters()[0]) }?.takeIf { code[it].opcode == Opcode.IGET_OBJECT }
@@ -178,13 +191,13 @@ class NativeFindReelOriginTest {
         }.distinctBy { it.toString() }
         assertEquals("$name: Media's constructors copy the id from one holder field", 1, copies.size)
         val id = copies.single()
-        val holders = classes.getValue(MEDIA).fields.filter { it.type == id.definingClass && !AccessFlags.STATIC.isSet(it.accessFlags) }
+        val holders = classes.getValue(media).fields.filter { it.type == id.definingClass && !AccessFlags.STATIC.isSet(it.accessFlags) }
         assertEquals("$name: Media keeps one ${id.definingClass}", 1, holders.size)
-        return listOf("$MEDIA->${holders.single().name}:${id.definingClass}", id.toString())
+        return listOf("$media->${holders.single().name}:${id.definingClass}", id.toString())
     }
 
-    /** Whether Media still reads `is_active_trial`, which 457 dropped. */
-    private fun knowsTrials(classes: Map<String, ClassDef>) = classes.getValue(MEDIA).methods.any { method ->
+    /** Whether the build's Media, [media], still reads `is_active_trial`, which 457 dropped. */
+    private fun knowsTrials(classes: Map<String, ClassDef>, media: String) = classes.getValue(media).methods.any { method ->
         method.code().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == "is_active_trial".hashCode() }
     }
 
@@ -241,7 +254,7 @@ class NativeFindReelOriginTest {
             val context = PatchContexts.of(classes.values + ExtensionDex.classDef(REEL_ORIGIN) + ExtensionDex.classDef(INSTAGRAM_MEDIA))
             val found = context.findReelOriginTargets()
             assertNotNull("${bundle.name}: a photo reel's posts grid is found", found.photoReels)
-            assertEquals("${bundle.name}: Media's trial getter is found where Media has one", knowsTrials(classes), found.writeTrial != null)
+            assertEquals("${bundle.name}: Media's trial getter is found where Media has one", knowsTrials(classes, MEDIA), found.writeTrial != null)
             val open = found.openProfile.code()
             val resume = found.tabResume.code()
             val tile = found.photoReels!!.tileBind
