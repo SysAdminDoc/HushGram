@@ -894,10 +894,10 @@ once-call Lapp/hushgram/extension/instagram/feed/HomeTopBar;->slideBy(Ljava/util
 # itas-android), right where its live video branch ends, and the row maker's tall test (0069.A09,
 # the instance (object) boolean asking the full-height config and a dimension), first thing. Left
 # out, a reel on Home keeps its name and menu on top of the video with the switch on. 457's feed test
-# (02oX.A0E on 386314341) leaves itas-android to a helper and loads only the live kind.
+# (02oX.A0E on 386314341) leaves itas-android to a helper and loads only the live kind. 458's tall
+# test reads the config through a lazy value and hands the dimension to a (row, int, int) boolean
+# helper (01yQ.A0A on 386421780), so the rule finds it by that call.
 once-call Lapp/hushgram/extension/instagram/feed/HomeReelHeader;->belowName(Ljava/lang/String;)Z in instance (LX/*;Ljava/lang/String;)Z pooled holding recommended_live_in_feed
-# 458's check (01yQ.A0A on 386421780) reads a lazy flag in place of config 0x712d1c64, so the rule
-# holds the size read and the (X, int, int) test it hands the size to.
 once-call Lapp/hushgram/extension/instagram/feed/HomeReelHeader;->belowName(Ljava/lang/String;)Z in instance (LX/*;)Z holding Landroid/content/res/Resources;->getDimensionPixelSize(I)I LX/*;->*(LX/*;II)Z
 # The same patch hands the shape Home's media state builder shows a post's media at to
 # HomeReelHeader.wholeReel, with the media's own shape and the feed's module name, before the builder
@@ -1837,8 +1837,12 @@ once-call Lapp/hushgram/extension/instagram/explore/SearchSuggestions;->items(Lj
 # declared builds.
 # 456 drops the header unit's name; both load the upsell unit's key and their shapes tell them apart
 # (0D2j.invoke and 0Rm0.A00 on 386214574).
-start-call Lapp/hushgram/extension/instagram/explore/SearchRecommendations;->units(Ljava/lang/Object;)Ljava/lang/Object; in instance (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; pooled holding ig_top_serp_upsell_unit
-once-call Lapp/hushgram/extension/instagram/explore/SearchRecommendations;->units(Ljava/lang/Object;)Ljava/lang/Object; in instance (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; pooled holding ig_top_serp_upsell_unit
+# 458 merges two more bodies into the lambda behind a test of its kind, and two of the three cast the
+# units to a list after it, so there the units go through the filter right before each of those two
+# casts instead of first (0Vtj.invoke on 386421780).
+except 386421780 start-call Lapp/hushgram/extension/instagram/explore/SearchRecommendations;->units(Ljava/lang/Object;)Ljava/lang/Object; in instance (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; pooled holding ig_top_serp_upsell_unit
+except 386421780 once-call Lapp/hushgram/extension/instagram/explore/SearchRecommendations;->units(Ljava/lang/Object;)Ljava/lang/Object; in instance (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; pooled holding ig_top_serp_upsell_unit
+on 386421780 once-call Lapp/hushgram/extension/instagram/explore/SearchRecommendations;->units(Ljava/lang/Object;)Ljava/lang/Object; in instance (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; sites 2 pooled holding ig_top_serp_upsell_unit
 start-call Lapp/hushgram/extension/instagram/explore/SearchRecommendations;->units(Ljava/lang/Object;)Ljava/lang/Object; in static (*Ljava/util/List;*)L*; pooled holding ig_top_serp_upsell_unit
 once-call Lapp/hushgram/extension/instagram/explore/SearchRecommendations;->units(Ljava/lang/Object;)Ljava/lang/Object; in static (*Ljava/util/List;*)L*; pooled holding ig_top_serp_upsell_unit
 # The same switch asks SearchRecommendations.lastPage(Object) first thing in a results page's own
@@ -1863,9 +1867,10 @@ once-call Lapp/hushgram/extension/instagram/explore/SearchDates;->keep(Ljava/uti
 # sections (a row of the grid, of accounts, of audio, of tags) by one static of its view model, so
 # the switch also hands SearchDates.keepSections(List) the sections right before that builder
 # answers them and answers what it keeps: the static taking a section, the view model and three
-# lists that loads top_serp and search_longform_hero (457's LX/0I0w;->A0F on 386314286). The grid
-# and its cells are both read off that answer. Left out, the For you tab shows every date.
-once-call Lapp/hushgram/extension/instagram/explore/SearchDates;->keepSections(Ljava/util/List;)Ljava/util/List; in static (LX/*;LX/*;Ljava/util/List;Ljava/util/List;Ljava/util/List;Z)Ljava/util/List; pooled holding top_serp search_longform_hero
+# lists that loads top_serp and search_longform_hero (457's LX/0I0w;->A0F on 386314286). 458 hands
+# it a set after the three lists (LX/0G0v;->A0I on 386421780). The grid and its cells are both read
+# off that answer. Left out, the For you tab shows every date.
+once-call Lapp/hushgram/extension/instagram/explore/SearchDates;->keepSections(Ljava/util/List;)Ljava/util/List; in static (LX/*;LX/*;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Set;Z)Ljava/util/List; pooled holding top_serp search_longform_hero
 # Its sixth, Date button on search results (#898), hands the results screen's top bar to
 # SearchDateButton.configure first thing in the screen's bar set up, the one instance method taking
 # the bar that loads serpActionBarConfigurator for its unset error and turns the search box's icon
@@ -1918,9 +1923,11 @@ once-call Lapp/hushgram/extension/instagram/explore/ExploreShopping;->page(Ljava
 # of the products and the branch to the PRODUCTS constant, the only places in the app that answer it.
 # On 456 there are two in one class: the post's, the one instance method taking a session and two
 # posts that holds the itas-android schema name, and the newer feed model's, taking a session and
-# four of the model's parts, which holds it too.
-once-call Lapp/hushgram/extension/instagram/feed/ProductTags;->indicator(I)I in instance (Lcom/instagram/common/session/UserSession;L*;L*;)LX/*; holding itas-android
-once-call Lapp/hushgram/extension/instagram/feed/ProductTags;->indicator(I)I in instance (Lcom/instagram/common/session/UserSession;LX/*;LX/*;LX/*;LX/*;)LX/*; holding itas-android
+# four of the model's parts, which holds it too. 458 leaves one method answering it, taking a session,
+# two posts and two lambdas, in a class holding the schema name, and it reaches PRODUCTS behind two
+# static checks, so it asks twice there (03p7.A0F on 386421780); the newer model's method is gone.
+once-call Lapp/hushgram/extension/instagram/feed/ProductTags;->indicator(I)I in instance (Lcom/instagram/common/session/UserSession;LX/*;LX/*;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)LX/*; sites 2 class-holding itas-android
+except 386421780 once-call Lapp/hushgram/extension/instagram/feed/ProductTags;->indicator(I)I in instance (Lcom/instagram/common/session/UserSession;LX/*;LX/*;LX/*;LX/*;)LX/*; holding itas-android
 #
 # Hide 'Are you interested?' bubbles asks FeedInterest once in Home's row builder, where its two
 # module checks meet and the question's row is about to be added, and a yes goes on to the builder's
@@ -1953,12 +1960,14 @@ once-call Lapp/hushgram/extension/instagram/feed/FeedInterest;->reelsControl(Lja
 # title setup, holding "feed_title_with_chevron" and "logo_with_chevron", and the picker's list
 # build, holding "FeedPickerStateManager", read the For you flag once each. The list build is a
 # static taking its holder and an int on most builds, and the lambda's invoke() itself on the
-# armeabi-v7a 453.0.0.57.79, so its rules take any parameters.
+# armeabi-v7a 453.0.0.57.79, so its rules take any parameters. On 458 the parameter builder no
+# longer reads the flag itself: the static it asks for the pagination source does (session, String,
+# two flags, answering the source; 03ca.A00 on 386421780).
 # StartOnFollowingHookTest checks all fifteen reads on the fixture.
 once-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->saved(Ljava/lang/String;)Ljava/lang/String; in instance ()Ljava/lang/String; class-holding last_selected_feed_type
 shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in instance ()Ljava/lang/String; class-holding last_selected_feed_type
 shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in instance (Landroid/os/Bundle;)V holding MainFeedFragment.onCreate launched_in_tab
-shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in (Landroid/content/Context;L*;L*;Lcom/instagram/common/session/UserSession;L*;L*;)V holding pagination_source homecoming_all
+shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in static (Lcom/instagram/common/session/UserSession;Ljava/lang/String;ZZ)Ljava/lang/String; holding pagination_source
 shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in instance (Z)V holding feed_title_with_chevron logo_with_chevron
 shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in (*)Ljava/lang/Object; holding FeedPickerStateManager feedPickerStateManager
 # Its second switch hands the picker's list of feeds to limitPicker just before the same list build
@@ -2033,8 +2042,10 @@ once-call Lapp/hushgram/extension/instagram/feed/LargerPhotos;->screen([Ljava/la
 # LargerPhotos.sampleSize() the view, the picture and the largest sample size it may decode at, right
 # after reading that size, in both of its picture setters: the one holding its setUrlInternal line
 # and the one holding the two Vito lines. Left out, the stutter is back.
-# On 455 both binders take their arguments in a new order, ending with a PointF.
-once-call Lapp/hushgram/extension/instagram/feed/LargerPhotos;->sampleSize(Landroid/view/View;Ljava/lang/Object;I)I in instance (LX/*;Lcom/instagram/common/typedurl/ImageUrl;LX/*;ZLX/*;ZLX/*;ZLandroid/graphics/PointF;)V holding IgImageView.setUrlInternal
+# On 455 both binders take their arguments in a new order, ending with a PointF. On 458 the
+# setUrlInternal one leaves reading that size to the (ImageUrl, boolean, boolean) helper it calls,
+# so the hook sits there (IgImageView.A00 on 386421780).
+once-call Lapp/hushgram/extension/instagram/feed/LargerPhotos;->sampleSize(Landroid/view/View;Ljava/lang/Object;I)I in instance (Lcom/instagram/common/typedurl/ImageUrl;ZZ)LX/*; class-holding IgImageView.setUrlInternal
 once-call Lapp/hushgram/extension/instagram/feed/LargerPhotos;->sampleSize(Landroid/view/View;Ljava/lang/Object;I)I in instance (LX/*;Lcom/instagram/common/typedurl/ImageUrl;LX/*;ZZLX/*;LX/*;ZZLandroid/graphics/PointF;)V holding Vito\ssame\simage\sloaded Vito\smanually\strigger\slistener
 once-call Lapp/hushgram/extension/instagram/feed/FullResolution;->photo(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;L*;)L*; holding instagram.features.feed.ui.rows.image.FeedImageUseCase#getImageSource()\sCould\snot\sgenerate\simageUrl\sfor\smediaId=\s
 #
@@ -2396,10 +2407,12 @@ once-call Lapp/hushgram/extension/instagram/feed/InterestedEverywhere;->postOffe
 once-call Lapp/hushgram/extension/instagram/feed/EditsLabel;->labels(Ljava/util/List;)Ljava/util/List; in instance (L*;LX/*;LX/*;LX/*;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZZZZZZ)V class-holding LX/*;->*:Ljava/util/List;
 # Hide the line under names (#771) hands the feed header builder's label kinds list to
 # HeaderLine.kinds right where it counts them against 2 (00V3's A06 on 456's 386214575, an
-# instance method on every build, the one method taking a Media that loads
-# MediaHeaderInvalidUiState), then counts the answer. Left out, the song and the place keep
-# sliding under the author; twice or elsewhere, it isn't the hook the patch wrote.
-once-call Lapp/hushgram/extension/instagram/feed/HeaderLine;->kinds(Ljava/util/List;)Ljava/util/List; in instance (Landroid/content/Context;L*;*)L*; pooled holding MediaHeaderInvalidUiState
+# instance method on every build before 458, the one method taking a Media that loads
+# MediaHeaderInvalidUiState), then counts the answer. 458 makes the builder static and moves that
+# string into the method it calls (02Sy.A01 calling 02Sy.A02 on 386421780), so its class holds it.
+# Left out, the song and the place keep sliding under the author; twice or elsewhere, it isn't the
+# hook the patch wrote.
+once-call Lapp/hushgram/extension/instagram/feed/HeaderLine;->kinds(Ljava/util/List;)Ljava/util/List; in static (Landroid/content/Context;L*;*)L*; pooled class-holding MediaHeaderInvalidUiState
 # The same patch hands a reel's line to HeaderLine.reelLine first thing in the constructor of the
 # reel author row's props (0Amu's on 456's 386214534, the line its fifth value), past Sponsored and
 # Paid partnership. Left out, the song and the place keep sliding under a reel's author; twice or
@@ -3827,11 +3840,12 @@ once-call Lapp/hushgram/extension/instagram/comment/AutoTranslate;->shown(Ljava/
 start-call Lapp/hushgram/extension/instagram/comment/AutoTranslate;->shown(Ljava/lang/Object;)V in instance (LX/*;)LX/*; holding const:0x3d226120
 once-call Lapp/hushgram/extension/instagram/comment/AutoTranslate;->shown(Ljava/lang/Object;)V in instance (LX/*;)LX/*; holding const:0x3d226120
 # The See translation link under a feed post's caption (06Es on 386314341, 06Ek on 386314286, 06Pw
-# on 386314340) gets an updateDrawState of its own that hands the link to the same hook first, then
-# draws it as its superclass does. The link's class loads its font's name and builds the event its
-# tap posts. Left out, a feed caption isn't translated with the switch on.
-start-call Lapp/hushgram/extension/instagram/comment/AutoTranslate;->shown(Ljava/lang/Object;)V in instance (Landroid/text/TextPaint;)V pooled class-holding sans-serif-medium LX/*;-><init>(L*;LX/*;LX/*;Ljava/lang/String;Ljava/lang/String;Z)V
-once-call Lapp/hushgram/extension/instagram/comment/AutoTranslate;->shown(Ljava/lang/Object;)V in instance (Landroid/text/TextPaint;)V pooled class-holding sans-serif-medium LX/*;-><init>(L*;LX/*;LX/*;Ljava/lang/String;Ljava/lang/String;Z)V
+# on 386314340, 05RS on 386421780) gets an updateDrawState of its own that hands the link to the same
+# hook first, then draws it as its superclass does. The link's class loads its font's name and builds
+# the event its tap posts (all three of that event's objects are Redex classes on 458). Left out, a feed
+# caption isn't translated with the switch on.
+start-call Lapp/hushgram/extension/instagram/comment/AutoTranslate;->shown(Ljava/lang/Object;)V in instance (Landroid/text/TextPaint;)V pooled class-holding sans-serif-medium LX/*;-><init>(LX/*;LX/*;LX/*;Ljava/lang/String;Ljava/lang/String;Z)V
+once-call Lapp/hushgram/extension/instagram/comment/AutoTranslate;->shown(Ljava/lang/Object;)V in instance (Landroid/text/TextPaint;)V pooled class-holding sans-serif-medium LX/*;-><init>(LX/*;LX/*;LX/*;Ljava/lang/String;Ljava/lang/String;Z)V
 
 # Hide suggested people on profiles hands the action row's show flag for its inline row of
 # suggestions to ProfileSuggestions right after the read, and the person-plus button to it right
@@ -4502,8 +4516,9 @@ once-call Lapp/hushgram/extension/instagram/feed/LikeAnimation;->allow(I)Z in in
 once-call Lapp/hushgram/extension/instagram/feed/LikeAnimation;->allow(I)Z in instance (LX/*;)LX/*; holding custom_likes_animation like_heart
 once-call Lapp/hushgram/extension/instagram/feed/LikeAnimation;->allow(I)Z in instance (LX/*;)LX/*; holding like_custom_likes like_heart
 once-call Lapp/hushgram/extension/instagram/feed/LikeAnimation;->allow(I)Z in instance (L*;LX/*;Ljava/lang/String;Lkotlin/jvm/functions/Function0;I)V holding like_from_ufi ufi_like_clicked
-# On 455 the decider throws a plain RuntimeException where 454 built a NoWhenBranchMatchedException.
-once-call Lapp/hushgram/extension/instagram/feed/LikeAnimation;->allow(I)Z in static (Lcom/instagram/common/session/UserSession;LX/*;Ljava/lang/Integer;)Z sites 2 holding Ljava/lang/RuntimeException;-><init>()V LX/*;->*(Lcom/instagram/common/session/UserSession;)Z
+# On 455 the decider throws a plain RuntimeException where 454 built a NoWhenBranchMatchedException; 458
+# gets its NoWhenBranchMatchedException from an outlined helper again (0Ojc.A00 on 386421780).
+once-call Lapp/hushgram/extension/instagram/feed/LikeAnimation;->allow(I)Z in static (Lcom/instagram/common/session/UserSession;LX/*;Ljava/lang/Integer;)Z sites 2 holding LX/*;->*()Lkotlin/NoWhenBranchMatchedException; LX/*;->*(Lcom/instagram/common/session/UserSession;)Z
 # A picture of yours in the heart's place (#937): the like factory (02j5.A00 on 457, the static method taking a
 # context and the animation that builds the heart and sizes it with setBounds) hands each heart it builds to
 # LikePicture.made right before each of its returns, so the picture covers those hearts and no other drawable of
@@ -5122,8 +5137,9 @@ sole-call Lapp/hushgram/extension/instagram/reels/FastPlayLabel;->lockToast(Land
 # Hide Instagram Plus prompts hands each answer of Instagram's Plus offer check to PlusUpsell.offer
 # right before its three returns (002K.A02 on 454's 386014758, the check every Plus card, menu row and
 # viewer list diamond asks first) (#559). Left out, a return answers yes with the switch on; anywhere
-# else, it isn't the filter the patch wrote. Some builds may pool the strings (pooled).
-once-call Lapp/hushgram/extension/instagram/ads/PlusUpsell;->offer(I)Z in static (Lcom/instagram/common/session/UserSession;LX/*;Ljava/lang/Boolean;Lkotlin/jvm/functions/Function0;)Z sites 3 pooled holding eligibility_decision server_unavailable
+# else, it isn't the filter the patch wrote. Some builds may pool the strings (pooled). 458's check
+# has two returns (08aE.A01 on 386421780), so the filter sits there twice.
+once-call Lapp/hushgram/extension/instagram/ads/PlusUpsell;->offer(I)Z in static (Lcom/instagram/common/session/UserSession;LX/*;Ljava/lang/Boolean;Lkotlin/jvm/functions/Function0;)Z sites 2 pooled holding eligibility_decision server_unavailable
 # It also asks PlusUpsell.hide first where Meta's newer, cached Plus offer is built, the one static
 # method taking a snapshot in the resolver class that loads the fetch query (MetaSubsEntrypoint-
 # ExperienceResolver.A00 on 454's 386014758), and hands back no offer on a yes (#559). Left out,
@@ -5188,9 +5204,10 @@ once-call Lapp/hushgram/extension/instagram/feed/FeedSound;->audioStateChanging(
 # Long press to zoom (#63): the feed media touch helper hands every touch on a post's frame to the
 # extension first, in its one instance (MotionEvent) boolean method, the one of that shape reading
 # the helper's GestureDetector field. Left out, the zoom never learns where the finger went down;
-# twice or elsewhere, it isn't the call the patch wrote.
-start-call Lapp/hushgram/extension/instagram/feed/LongPressZoom;->touch(Landroid/view/MotionEvent;)V in instance (Landroid/view/MotionEvent;)Z holding LX/*;->*(L*;LX/*;LX/*;Z)V
-once-call Lapp/hushgram/extension/instagram/feed/LongPressZoom;->touch(Landroid/view/MotionEvent;)V in instance (Landroid/view/MotionEvent;)Z holding LX/*;->*(L*;LX/*;LX/*;Z)V
+# twice or elsewhere, it isn't the call the patch wrote. The (object, object, object, boolean) call it
+# holds takes three Redex classes on 458 (386421780).
+start-call Lapp/hushgram/extension/instagram/feed/LongPressZoom;->touch(Landroid/view/MotionEvent;)V in instance (Landroid/view/MotionEvent;)Z holding LX/*;->*(LX/*;LX/*;LX/*;Z)V
+once-call Lapp/hushgram/extension/instagram/feed/LongPressZoom;->touch(Landroid/view/MotionEvent;)V in instance (Landroid/view/MotionEvent;)Z holding LX/*;->*(LX/*;LX/*;LX/*;Z)V
 # Its gesture listener's long press, the one instance (float, float) void method writing the
 # helper's press time, asks once whether the zoom takes the press. Field names are pinned 450 data.
 once-call Lapp/hushgram/extension/instagram/feed/LongPressZoom;->press(Landroid/view/View;Ljava/lang/Object;)I in instance (FF)V holding LX/*;->*(IIFFZ)V
@@ -5538,9 +5555,10 @@ once-call Lapp/hushgram/extension/instagram/feed/FeedHoldSpeed;->speedReset(Ljav
 # the hook the patch wrote. It's the one such method reading the account back as a User through a
 # static (object, object, flag) call: on the armeabi-v7a build (386314340) Redex merged a business
 # profile's callbacks into one switch method (LX/0C0F;->A0F) holding the same two calls without it.
+# On 458 the account it reads back is a Redex class, so both calls name it as one (0GEU.A0A on 386421780).
 once-call Lapp/hushgram/extension/instagram/feed/BlockedPosts;->feed(Ljava/lang/Object;)V in instance (*)V pooled holding MainFeedAdapter:init
-start-call Lapp/hushgram/extension/instagram/feed/BlockedPosts;->blocked(Ljava/lang/Object;)V in instance (Ljava/lang/Object;)V calling static LX/*;->*(LX/*;LX/*;Z)L*; holding LX/*;->*(LX/*;L*;Ljava/lang/String;)V LX/*;->*(Lcom/instagram/common/session/UserSession;L*;)V
-once-call Lapp/hushgram/extension/instagram/feed/BlockedPosts;->blocked(Ljava/lang/Object;)V in instance (Ljava/lang/Object;)V calling static LX/*;->*(LX/*;LX/*;Z)L*; holding LX/*;->*(LX/*;L*;Ljava/lang/String;)V LX/*;->*(Lcom/instagram/common/session/UserSession;L*;)V
+start-call Lapp/hushgram/extension/instagram/feed/BlockedPosts;->blocked(Ljava/lang/Object;)V in instance (Ljava/lang/Object;)V calling static LX/*;->*(LX/*;LX/*;Z)L*; holding LX/*;->*(LX/*;LX/*;Ljava/lang/String;)V LX/*;->*(Lcom/instagram/common/session/UserSession;LX/*;)V
+once-call Lapp/hushgram/extension/instagram/feed/BlockedPosts;->blocked(Ljava/lang/Object;)V in instance (Ljava/lang/Object;)V calling static LX/*;->*(LX/*;LX/*;Z)L*; holding LX/*;->*(LX/*;LX/*;Ljava/lang/String;)V LX/*;->*(Lcom/instagram/common/session/UserSession;LX/*;)V
 # Skip the message after you block someone (#888): the message Instagram shows once a block is sent
 # asks BlockedPosts.skipsMessage first thing, with its kind, in the one static (Context, listener,
 # List, int) method that loads its icon, builds its text from the accounts and the kind, and loads a
@@ -5645,8 +5663,9 @@ once-call Lapp/hushgram/extension/instagram/feed/CommentEmojiRow;->hidesRow(I)Z 
 # 457 can draw the same strip with Compose (#850): the composable handed that List checks isEmpty
 # and calls the strip only when it isn't, and the hook answers that check too. It is the one method
 # loading the two group keys below on all four 457 builds (0Dgg.A00 on 386314341, 0Dj5.A00 on
-# 386314286, 0Dxv.A00 on 386314340); left out, a Compose sheet keeps the strip.
-once-call Lapp/hushgram/extension/instagram/feed/CommentEmojiRow;->hidesRow(I)Z in static (*IIIZZZ)V holding const:0xbce8260f const:0x4b900793
+# 386314286, 0Dxv.A00 on 386314340); left out, a Compose sheet keeps the strip. 458 renames both
+# group keys; the composable is still the one method loading the new pair (0Dj9.A00 on 386421780).
+once-call Lapp/hushgram/extension/instagram/feed/CommentEmojiRow;->hidesRow(I)Z in static (*IIIZZZ)V holding const:0xb1e59441 const:0xb8aee58
 # Hide GIFs in comments (#511) asks CommentGifs before the comment row builder does anything, the one
 # method loading both keys below (LX/0JCn.A00 on 454's 386014758): hiding, then dropsComment with the
 # raw comment's GIF, its media's GIF and its words, answering null for no row. keptGif takes the GIF the
@@ -5743,9 +5762,9 @@ once-call Lapp/hushgram/extension/instagram/feed/FeedFollowButton;->showSubscrib
 # that constructor into the method making the setting (0HPM.A02 makes 08CB on 386014758), so the
 # rollout's name left the class; its check (08CB.A01, 09OO.A01 on 386014757) is picked by the two
 # Reels reposts grid modules it compares. On 455 the check takes the post first and the session
-# second (0AH7.A01 on 386113969). Left out, the bubbles stay with the switch on; twice or
-# elsewhere, it isn't the hook the patch wrote.
-once-call Lapp/hushgram/extension/instagram/feed/ActivityBubbles;->hide(I)Z in static (L*;Lcom/instagram/common/session/UserSession;Ljava/lang/String;)Z sites 2 pooled holding clips_viewer_reposts_grid clips_viewer_self_reposts_grid
+# second (0AH7.A01 on 386113969); 458 puts the session first again (0HAs.A01 on 386421780). Left
+# out, the bubbles stay with the switch on; twice or elsewhere, it isn't the hook the patch wrote.
+once-call Lapp/hushgram/extension/instagram/feed/ActivityBubbles;->hide(I)Z in static (Lcom/instagram/common/session/UserSession;L*;Ljava/lang/String;)Z sites 2 pooled holding clips_viewer_reposts_grid clips_viewer_self_reposts_grid
 once-call Lapp/hushgram/extension/instagram/feed/ActivityBubbles;->hide(I)Z in (L*;Lcom/instagram/common/session/UserSession;L*;L*;IZZZZZ)L*; pooled holding feed_timeline_fan_club feed_contextual_chain
 once-call Lapp/hushgram/extension/instagram/feed/ActivityBubbles;->hide(I)Z in (L*;L*;Lcom/instagram/common/session/UserSession;L*;L*;I)L*; pooled holding clips_viewer itas-android
 # Chat history tools (#246) hands ChatPager.opened to the chat screen's onResume and ChatPager.closed
@@ -5782,10 +5801,11 @@ start-call Lapp/hushgram/extension/instagram/settings/StoryViewerSearch;->row(La
 # Don't send feed view history (#664). The two static methods that add feed_view_info to a Home request
 # (feed/timeline/), one taking the context, two objects and the session and the other the context, one
 # object and the session (03aR.A01 and 0Ago.A00 on 455), each hand the record they read for it to
-# FeedViewInfo.held right before testing it for null. Left out, the posts you looked at still go to
-# Instagram; twice or elsewhere, it isn't the hook the patch wrote. Some builds may pool the name (pooled).
+# FeedViewInfo.held right before testing it for null. On 458 the second takes one object fewer after
+# the session (0Kju.A00 on 386421780). Left out, the posts you looked at still go to Instagram; twice
+# or elsewhere, it isn't the hook the patch wrote. Some builds may pool the name (pooled).
 once-call Lapp/hushgram/extension/instagram/feed/FeedViewInfo;->held(Ljava/lang/Object;)Ljava/lang/Object; in static (Landroid/content/Context;L*;L*;Lcom/instagram/common/session/UserSession;L*;L*;)V pooled holding feed_view_info
-once-call Lapp/hushgram/extension/instagram/feed/FeedViewInfo;->held(Ljava/lang/Object;)Ljava/lang/Object; in static (Landroid/content/Context;L*;Lcom/instagram/common/session/UserSession;L*;L*;)V pooled holding feed_view_info
+once-call Lapp/hushgram/extension/instagram/feed/FeedViewInfo;->held(Ljava/lang/Object;)Ljava/lang/Object; in static (Landroid/content/Context;L*;Lcom/instagram/common/session/UserSession;L*;)V pooled holding feed_view_info
 # Hide captions leaves a caption out at its render (#395, #680). The feed caption's render, the one
 # method holding the caption's tag and its expand animation, asks HideCaptions.hideFeedCaption first.
 # Each of the reel caption's two renders, the looks Instagram picks between (one joins the caption's
