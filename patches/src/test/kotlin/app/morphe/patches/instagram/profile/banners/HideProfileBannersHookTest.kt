@@ -167,6 +167,28 @@ class HideProfileBannersHookTest {
         assertEquals("Edit featured's ordering is left alone", 5, patch.mutableClassDefBy(header).methods.single { it.name == "featured" }.code().size)
     }
 
+    /**
+     * 458's wrapper takes a boolean after the list, worked out between making the header's data and
+     * the wrapping, in the register that held the profile's user ID. The filter goes in right after
+     * the header's data is made, where the ID is still there.
+     */
+    @Test
+    fun aRowWrappedWithAFlagIsFilteredRightAfterItsHeader() {
+        val patch = PatchContexts.of(classes(flagged = true))
+        val found = patch.findMuseBannerBuilder()
+        val kind = patch.findBannerKind(found)
+        val wrapped = patch.findBannerRow(found)
+        val before = patch.mutableClassDefBy(header).methods.single { it.name == "row" }.code()
+        assertEquals("$rowHeader-><init>($OBJECT_TYPE$string)V", before[wrapped.at - 1].referenceText())
+        assertEquals("the flag's first step comes next", Opcode.CONST_4, before[wrapped.at].opcode)
+        assertEquals("the profile's ID", 3, wrapped.profileId)
+
+        patch.hideProfileBanners(kind, wrapped)
+
+        val after = patch.mutableClassDefBy(header).methods.single { it.name == "row" }.code()
+        assertFiltered("with a flag", wrapped, before, after)
+    }
+
     /** A builder that calls the common class's constructor itself is followed straight to the field. */
     @Test
     fun aBuilderCallingTheCommonConstructorIsFollowedToo() {
@@ -182,6 +204,8 @@ class HideProfileBannersHookTest {
             "no enum kind" to classes(kindFromEnum = false),
             "private banners" to classes(publicBase = false),
             "no session" to classes(session = false),
+            "the list replaced before the wrapping" to classes(flagged = true, listReplaced = true),
+            "a way to the wrapping around the header" to classes(flagged = true, jumpAround = true),
         )
         for ((case, classes) in refusals) {
             val patch = PatchContexts.of(classes)
@@ -290,7 +314,7 @@ class HideProfileBannersHookTest {
             it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters
         }.code()
         assertLinksFiltered(label, found, before, after)
-        assertLinksStubsFilled(patch, found)
+        assertLinksStubsFilled(patch, found, USER)
     }
 
     /**
@@ -352,10 +376,10 @@ class HideProfileBannersHookTest {
     }
 
     /** The profile stub walks from the header through the view model to the user's ID getter, the viewer stub asks the session. */
-    private fun assertLinksStubsFilled(patch: BytecodePatchContext, found: ProfileLinks) {
+    private fun assertLinksStubsFilled(patch: BytecodePatchContext, found: ProfileLinks, user: String = USER) {
         val stubs = patch.mutableClassDefBy(PROFILE_BANNERS).methods
         for ((name, kept, asked) in listOf(
-            Triple(LINKS_PROFILE_ID_STUB, found.viewModel, "$USER->${found.userId}()$string"),
+            Triple(LINKS_PROFILE_ID_STUB, found.viewModel, "$user->${found.userId}()$string"),
             Triple(LINKS_VIEWER_ID_STUB, found.session, "$BANNER_SESSION->getUserId()$string"),
         )) {
             val code = stubs.single { it.name == name }.code()
@@ -381,7 +405,8 @@ class HideProfileBannersHookTest {
         assertEquals("$what: list, profile ID, session", listOf(wrapped.list, wrapped.profileId, scratch), arguments)
         assertEquals("$what: answer", Opcode.MOVE_RESULT_OBJECT, after[at + 2].opcode)
         assertEquals("$what: into the list's register", wrapped.list, (after[at + 2] as OneRegisterInstruction).registerA)
-        assertEquals("$what: then the wrapping", Opcode.NEW_INSTANCE, after[at + 3].opcode)
+        assertEquals("$what: after the header's data is made", Opcode.INVOKE_DIRECT, after[at - 1].opcode)
+        assertEquals("$what: then Instagram's own code", before[at].opcode, after[at + 3].opcode)
         assertEquals("$what: one filter", 1, after.count { it.referenceText() == FILTER_BANNERS })
         val stock = before.filter { it.opcode != Opcode.NOP }.map { it.kind() }
         val patched = (after.take(at) + after.drop(at + 3)).filter { it.opcode != Opcode.NOP }.map { it.kind() }
@@ -419,6 +444,9 @@ class HideProfileBannersHookTest {
         registers: Int = 8,
         session: Boolean = true,
         direct: Boolean = false,
+        flagged: Boolean = false,
+        listReplaced: Boolean = false,
+        jumpAround: Boolean = false,
     ): List<ClassDef> {
         val static = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
         val constructor = AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value
@@ -447,7 +475,19 @@ class HideProfileBannersHookTest {
         } else {
             "const/4 v1, 0x0"
         }
-        val ending = if (wrapped) {
+        val ending = if (flagged) {
+            // Shaped like 458's 0CjA.A02 on 386421780: the flag is worked out where the profile's ID was.
+            """
+                const/4 v3, 0x0
+                ${if (listReplaced) "move-object p2, v0" else "nop"}
+                if-eqz p1, :wrap
+                const/4 v3, 0x1
+                :wrap
+                new-instance v1, $row
+                invoke-direct { v1, v2, p2, v3 }, $row-><init>($rowHeader${list}Z)V
+                return-object v1
+            """
+        } else if (wrapped) {
             """
                 new-instance v1, $row
                 invoke-direct { v1, v2, p2 }, $row-><init>($rowHeader$list)V
@@ -463,6 +503,7 @@ class HideProfileBannersHookTest {
             if-eqz v0, :skip
             invoke-interface { p2, v0 }, $list->add($OBJECT_TYPE)Z
             :skip
+            ${if (jumpAround) "if-eqz p2, :wrap" else "nop"}
             $sessionRead
             const-string v3, "2002"
             new-instance v2, $rowHeader

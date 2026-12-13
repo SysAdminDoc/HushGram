@@ -33,6 +33,7 @@ import app.morphe.patches.instagram.profile.friendship.findProfileUser
 import app.morphe.patches.instagram.profile.friendship.instanceFields
 import app.morphe.patches.instagram.stories.seen.hashedIdGetters
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.ControlFlow
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -81,9 +82,9 @@ internal class BannerKind(val base: String, val field: String) {
 }
 
 /**
- * Where the row of banners under a profile's bio is wrapped for the header: the method, the index of
- * the wrapper's new-instance, and the registers holding the list, the profile's user ID, and the
- * object whose [session] field is the signed-in session.
+ * Where the row of banners under a profile's bio is wrapped for the header: the method, the index
+ * right after the header's data is made, where the filter goes in, and the registers holding the
+ * list, the profile's user ID, and the object whose [session] field is the signed-in session.
  */
 internal class BannerRow(
     val type: String,
@@ -247,13 +248,19 @@ private fun BytecodePatchContext.fieldTaking(owner: String, parameters: List<Str
  * The profile header's row of banners comes from one static method that also adds the Muse banner
  * through [findMuseBannerBuilder], and that answers its one result by wrapping the list in a new
  * object whose constructor takes the header's data and the list: `new-instance`, then
- * `<init>(header, List)`, then `return-object`. The header's data is made just before, and its
+ * `<init>(header, List)`, then `return-object`. The header's data is made before that, and its
  * constructor takes one string, the profile's user ID. Of the methods calling the Muse builder, only
  * the row's builder has that ending (the other ordering of the list answers a bare ArrayList, and
  * Edit featured answers nothing).
  *
- * The signed-in session is the last [BANNER_SESSION] the method reads from a field before the
- * wrapping, from an object nothing replaces on the way there.
+ * Up to 457 the wrapping came right after the header's data. 458 hands the wrapper a third argument,
+ * a boolean it works out in between (`LX/0Cjg;-><init>(LX/0Cjf;Ljava/util/List;Z)V` in 0CjA.A02 on
+ * 386421780), reusing the register of the profile's user ID on the way. So the filter goes in right
+ * after the header's data is made, where every build still holds the ID, and nothing between there
+ * and the wrapping may replace the list or be reached from elsewhere.
+ *
+ * The signed-in session is the last [BANNER_SESSION] the method reads from a field before that
+ * place, from an object nothing replaces on the way there.
  *
  * Fails unless exactly one such method exists and its registers fit the hook, since that's an
  * update this patch hasn't seen.
@@ -280,6 +287,14 @@ internal fun BytecodePatchContext.findBannerRow(muse: MuseBannerBuilder): Banner
     if (method.jumpTargets().any { it in read + 1..at }) {
         refuse("${method.definingClass}->${method.name} jumps in between reading the session and the row")
     }
+    val wrapAt = code.indexOfLast { it.opcode == Opcode.RETURN_OBJECT } - 1
+    val flow = ControlFlow.of(method)
+    val around = code.indices.filter { from ->
+        from !in at..wrapAt && (flow.normal[from] + flow.exceptional[from]).any { it in at + 1..wrapAt + 1 }
+    }
+    if (around.isNotEmpty()) {
+        refuse("${method.definingClass}->${method.name} reaches the row's wrapping from instruction(s) ${around.joinToString()}, around the place the header's data is made")
+    }
     for ((what, register) in listOf("list" to list, "profile ID" to profileId, "session holder" to holder)) {
         if (register > 15) refuse("${method.definingClass}->${method.name} keeps the row's $what in v$register, past v15")
     }
@@ -297,8 +312,10 @@ internal fun BytecodePatchContext.findBannerRow(muse: MuseBannerBuilder): Banner
 }
 
 /**
- * The index of the wrapper's new-instance and the registers of the list and the profile's user ID,
- * when [method] ends as the row's builder does, or null.
+ * The index right after the header's data is made and the registers of the list and the profile's
+ * user ID, when [method] ends as the row's builder does, or null. The wrapper takes the header's
+ * data and the list, and from 458 a boolean after them; nothing between making the header's data and
+ * the wrapping writes the list's register or the header's.
  */
 private fun rowEnding(method: Method): Triple<Int, Int, Int>? {
     if (!method.returnType.startsWith("L") || method.returnType.startsWith("Ljava/")) return null
@@ -309,29 +326,32 @@ private fun rowEnding(method: Method): Triple<Int, Int, Int>? {
     val wrapper = wrap.methodReference() ?: return null
     val takes = wrapper.parameterTypes.map(CharSequence::toString)
     if (wrap.opcode != Opcode.INVOKE_DIRECT || wrapper.name != INIT || wrapper.definingClass != method.returnType) return null
-    if (takes.size != 2 || takes[1] != LIST || !takes[0].startsWith("L")) return null
-    val (row, header, list) = wrap.arguments().takeIf { it.size == 3 } ?: return null
+    if (takes.size !in 2..3 || takes[1] != LIST || !takes[0].startsWith("L") || takes.getOrElse(2) { "Z" } != "Z") return null
+    val (row, header, list) = wrap.arguments().takeIf { it.size == takes.size + 1 } ?: return null
     if ((code[returned] as OneRegisterInstruction).registerA != row) return null
     val made = code[returned - 2]
     if (made.opcode != Opcode.NEW_INSTANCE || (made as OneRegisterInstruction).registerA != row ||
         ((made as ReferenceInstruction).reference as TypeReference).type != method.returnType
     ) return null
-    val built = code[returned - 3]
-    val headerInit = built.methodReference() ?: return null
-    if (built.opcode != Opcode.INVOKE_DIRECT || headerInit.name != INIT || headerInit.definingClass != takes[0]) return null
+    val builtAt = (returned - 3 downTo 0).firstOrNull { at ->
+        val init = code[at].methodReference()
+        code[at].opcode == Opcode.INVOKE_DIRECT && init != null && init.name == INIT && init.definingClass == takes[0] &&
+            code[at].arguments().firstOrNull() == header
+    } ?: return null
+    if ((builtAt + 1 until returned - 2).any { code[it].writes(header) || code[it].writes(list) }) return null
+    val built = code[builtAt]
     val arguments = built.arguments()
-    if (arguments.firstOrNull() != header) return null
-    val parameters = headerInit.parameterTypes.map(CharSequence::toString)
+    val parameters = built.methodReference()!!.parameterTypes.map(CharSequence::toString)
     val strings = parameters.indices.filter { parameters[it] == STRING }
     val id = strings.singleOrNull() ?: return null
     val profileId = arguments.getOrNull(1 + parameters.take(id).slots()) ?: return null
     if (profileId == list || profileId == row || list == row) return null
-    return Triple(returned - 2, list, profileId)
+    return Triple(builtAt + 1, list, profileId)
 }
 
 /**
  * Fills the extension's two stubs, the banner's kind from [kind] and the user ID from the session,
- * and hands the row's list to [FILTER_BANNERS] just before it's wrapped, with the profile's user ID
+ * and hands the row's list to [FILTER_BANNERS] right after the header's data is made, with the profile's user ID
  * and the session read again from where the method read it. The list the extension answers is the
  * one wrapped. One free local below v16 carries the session.
  */
