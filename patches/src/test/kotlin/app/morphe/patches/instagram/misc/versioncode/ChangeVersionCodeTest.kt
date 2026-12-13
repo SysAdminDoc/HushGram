@@ -256,11 +256,13 @@ class ChangeVersionCodeTest {
         // 457 reads it in two more: an int read in 0q6z.A01, and a long one in 0q7a.A01 (on 386314341).
         // 457's armeabi-v7a keeps the pre-28 fallback beside both of its long reads (LX/01a8;->GqM
         // and LX/0fIg;->A00 on 386314340), so its count matches the arm64 builds' with two fewer longs.
+        // 458 adds one more long read: a timed one between two clock reads in LX/0T3S;->invoke (on 386421780),
+        // beside the crash reporter's (LX/01cn;->GnL), the prewarmer's two (LX/0Yfl;->run) and 457's (LX/0YHB;->A01).
         val all = prepared.reads.map { "${it.method.definingClass}->${it.method.name}${if (it.long) " (long)" else ""}" }
-        assertEquals("own reads: $all", 21, prepared.reads.size)
+        assertEquals("own reads: $all", 22, prepared.reads.size)
         val longReads = prepared.reads.filter { it.long }
         val where = longReads.map { "${it.method.definingClass}->${it.method.name}" }
-        assertEquals("own long reads: $where", if (fallback) 2 else 4, longReads.size)
+        assertEquals("own long reads: $where", if (fallback) 2 else 5, longReads.size)
         val beside = longReads.associateWith { long -> prepared.reads.filter { !it.long && it.method == long.method } }
             .filterValues { it.isNotEmpty() }
         if (fallback) {
