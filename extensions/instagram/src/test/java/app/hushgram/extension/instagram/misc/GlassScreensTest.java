@@ -217,6 +217,62 @@ public class GlassScreensTest {
     }
 
     /**
+     * #966 on 458: the heart opens Activity with the tab bar hidden, the list in the pager and Instagram's top bar laid
+     * over it in the same parent, as a phone dump shows. With its switch on the pager gets the top band alone, starting
+     * under that bar, counted once; there's no tab bar to frost round, so no band at the foot. It comes off once the
+     * list goes and with the switch.
+     */
+    @Test
+    @Config(qualifiers = "w1080dp-h2000dp")
+    public void activityOpenedWithTheTabBarHiddenGetsTheTopBandUnderInstagramsBar() {
+        FrameLayout parent = new FrameLayout(activity);
+        FrameLayout pager = new FrameLayout(activity);
+        View list = new View(activity);
+        list.setId(ACTIVITY_PAGE_ID);
+        FrameLayout.LayoutParams under = new FrameLayout.LayoutParams(MATCH, MATCH);
+        under.topMargin = 157;
+        pager.addView(list, under);
+        View tabBar = new View(activity);
+        tabBar.setId(TAB_BAR_ID);
+        tabBar.setVisibility(View.GONE);
+        FrameLayout.LayoutParams foot = new FrameLayout.LayoutParams(MATCH, 150);
+        foot.gravity = android.view.Gravity.BOTTOM;
+        View actionBar = new View(activity);
+        actionBar.setId(ACTION_BAR_ID);
+        parent.addView(pager, new FrameLayout.LayoutParams(MATCH, MATCH));
+        parent.addView(tabBar, foot);
+        parent.addView(actionBar, new FrameLayout.LayoutParams(MATCH, 158));
+        root.addView(parent, new FrameLayout.LayoutParams(MATCH, MATCH));
+        layout();
+        assertTrue("the list counts as on screen", GlassScreens.onScreen(list));
+
+        GlassScreens.check(decor());
+        assertNull("off", GlassScreens.bandsForTests());
+        Settings.GLASS_ACTIVITY_EDGES.save(true);
+        GlassScreens.check(decor());
+        GlassScreens.Bands bands = GlassScreens.bandsForTests();
+        assertNotNull("on with no tab bar", bands);
+        assertSame("on the pager under the bar", pager, GlassScreens.bandsHostForTests());
+        assertEquals("the top band starts under Instagram's bar", 158, bands.topFrom);
+        assertTrue(bands.topTo > bands.topFrom);
+        assertEquals("no band at the foot", bands.bottomFrom, bands.bottomTo);
+        GlassScreens.check(decor());
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(GlassScreens.COUNT_ACTIVITY_BAND + " 1"));
+
+        list.setVisibility(View.GONE);
+        GlassScreens.check(decor());
+        assertNull("Activity's list gone", GlassScreens.bandsForTests());
+        list.setVisibility(View.VISIBLE);
+        layout();
+        GlassScreens.check(decor());
+        assertNotNull(GlassScreens.bandsForTests());
+        Settings.GLASS_ACTIVITY_EDGES.save(false);
+        GlassScreens.check(decor());
+        assertNull("the switch off", GlassScreens.bandsForTests());
+    }
+
+    /**
      * #1070: with See-through top bar on, the Messages inbox, Explore and a profile get the frosted top band alone,
      * starting under their own bar, counted once each time it goes there. It comes off with the switch, while paused,
      * and with no such bar on screen; Frosted edges on Home and Search alone leaves the inbox be.

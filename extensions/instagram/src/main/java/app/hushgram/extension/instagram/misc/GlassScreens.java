@@ -78,7 +78,8 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  *       ({@link GlassTabBar#drawLeavingOutSurfaces}), with videos left out. Search's box takes a glass pill.</li>
  *   <li>Frosted edges on Activity (#966): the same bands on Activity, the screen the heart opens, the top one
  *       just under its bar. On a phone that bar is Instagram's own top bar over every pushed screen, on a tablet
- *       the one Activity draws itself; Activity's list is told apart by the box Instagram puts it in.</li>
+ *       the one Activity draws itself; Activity's list is told apart by the box Instagram puts it in. On 458 the
+ *       heart opens Activity with the tab bar hidden, so the top band goes on alone, under Instagram's top bar.</li>
  *   <li>Frosted edges under the Messages inbox's, Explore's and a profile's top bars (#1070), with See-through top
  *       bar on: those bars sit above their lists, so there's nothing under them to blur, and the list blurs softly
  *       instead just under the bar as it scrolls up to it, the top band alone.</li>
@@ -651,6 +652,18 @@ public final class GlassScreens {
         }
         View bar = GlassTabBar.find(decor, GlassTabBar.TAB_BAR);
         View screen = bar == null || !bar.isShown() ? null : screenUnder(bar);
+        boolean pushed = false;
+        if (screen == null && activity && activityShown(decor)) {
+            // 458 opens Activity from the heart with the tab bar hidden, Instagram's top bar laid over the pager
+            // holding the list: the band goes on that pager under the bar, the top one alone (#966).
+            View top = activityTopBar(decor);
+            View under = top == null ? null : screenUnder(top);
+            if (under != null && firstOnScreen(under, ACTIVITY_PAGE) != null) {
+                bar = top;
+                screen = under;
+                pushed = true;
+            }
+        }
         boolean onPage = activity && screen != null && activityShown(decor);
         boolean edges = !onPage && screens && screen != null && onHomeOrSearch(decor);
         int underTopBar = !onPage && !edges && tops && screen != null ? topBarBandStart(decor, screen) : -1;
@@ -664,7 +677,7 @@ public final class GlassScreens {
         int height = screen.getHeight();
         int topFrom = onPage ? activityBandStart(decor, screen) : edges ? topBandStart(decor, screen) : underTopBar;
         int topTo = topFrom < 0 ? -1 : topFrom + Math.round(SCREEN_TOP_DP * density);
-        int bottom = onPage || edges ? Math.min(Math.round(SCREEN_BOTTOM_DP * density) + barRoom(bar, screen), height / 2) : 0;
+        int bottom = (onPage && !pushed) || edges ? Math.min(Math.round(SCREEN_BOTTOM_DP * density) + barRoom(bar, screen), height / 2) : 0;
         if (bandsHost.get() != screen || bandsBar.get() != bar || bands == null) {
             takeBandsOff();
             bands = new Bands(night(screen));
@@ -702,11 +715,18 @@ public final class GlassScreens {
 
     /** Where the frosted top band starts on [screen] over Activity: under the first of its bars on screen, or -1. */
     static int activityBandStart(View decor, View screen) {
+        View bar = activityTopBar(decor);
+        return bar == null ? -1 : bottomOn(bar, screen);
+    }
+
+    /** The first of Activity's bars on screen, or null. */
+    @Nullable
+    static View activityTopBar(View decor) {
         for (String name : ACTIVITY_BARS) {
             View bar = firstOnScreen(decor, name);
-            if (bar != null) return bottomOn(bar, screen);
+            if (bar != null) return bar;
         }
-        return -1;
+        return null;
     }
 
     /**
