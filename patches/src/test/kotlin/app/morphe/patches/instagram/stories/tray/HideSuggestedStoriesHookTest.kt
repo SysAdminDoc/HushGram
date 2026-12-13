@@ -397,9 +397,13 @@ class HideSuggestedStoriesHookTest {
 
         val entries = storedEntryTypes(all.single { it.type == TRAY_CACHE })
         assertEquals("the store's one kind of entry", 1, entries.size)
-        assertTrue("the entry is in the slice", all.any { it.type == entries.single() })
+        val entry = all.single { it.type == entries.single() }
+        // The extension reads the item from the entry's one field typed as an item or as what items answer to.
+        assertEquals("the entry's item fields", 1, entry.fields.count {
+            !AccessFlags.STATIC.isSet(it.accessFlags) && it.type in setOf(TRAY_ITEM, TRAY_ITEM_INTF)
+        })
         val cases = listOf(
-            all.filter { it.type !in entries } to "holds no $TRAY_ITEM fields",
+            all.filter { it.type !in entries } to "holds no fields of $TRAY_ITEM or $TRAY_ITEM_INTF",
             all.filter { it.type != TRAY_CACHE } to "there's no $TRAY_CACHE",
         )
         for ((classes, expected) in cases) {
@@ -440,10 +444,15 @@ class HideSuggestedStoriesHookTest {
         return (FixtureDex.withStringPools(bundle, found) + ExtensionDex.classDef(STORIES_TRAY)).distinctBy { it.type }
     }
 
-    /** The classes [cache] builds from a tray item and a time, the way the patch finds them. */
+    /**
+     * The classes [cache] builds from a tray item and a time, the way the patch finds them. The item
+     * is typed as the class up to 457 and as the interface items answer to on 458.
+     */
     private fun storedEntryTypes(cache: ClassDef): Set<String> = cache.methods.flatMap { method ->
         method.code().mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
-            .filter { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf(TRAY_ITEM, "J") }
+            .filter { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString).let { taken ->
+                taken == listOf(TRAY_ITEM, "J") || taken == listOf(TRAY_ITEM_INTF, "J")
+            } }
             .map { it.definingClass }
     }.toSet()
 
@@ -483,9 +492,9 @@ class HideSuggestedStoriesHookTest {
     }
 
     /**
-     * On 457.0.0.55.73 the story viewer's next-page step is ReelViewerFragment.F6Z: it reads the next
-     * reel from its list (A2G's DFR) and, when that's missing or a suggested account's with no stories
-     * (01bQ.A0b's A1K), closes with next_reel_suggested_user_forward. The ask lands where both checks
+     * On 458.0.0.58.163 the story viewer's next-page step is ReelViewerFragment.F13: it reads the next
+     * reel from its list (A2H's D7X) and, when that's missing or a suggested account's with no stories
+     * (06hU.A0b's A1K), closes with next_reel_suggested_user_forward. The ask lands where both checks
      * jump, and an index back goes on through Instagram's own step to that reel (#991).
      */
     @Test
@@ -498,7 +507,7 @@ class HideSuggestedStoriesHookTest {
                 if (version == "458.0.0.58.163") {
                     assertEquals(
                         "${bundle.name}: the step, the list, its read, the reel's model and its check",
-                        listOf("$REEL_VIEWER->F6Z", "$REEL_VIEWER->A2G", "DFR", "A0b", "A1K"),
+                        listOf("$REEL_VIEWER->F13", "$REEL_VIEWER->A2H", "D7X", "A0b", "A1K"),
                         listOf("${found.site.type}->${found.site.name}", "${found.list.definingClass}->${found.list.name}",
                             found.reelAt.name, found.model.name, found.empty.name),
                     )

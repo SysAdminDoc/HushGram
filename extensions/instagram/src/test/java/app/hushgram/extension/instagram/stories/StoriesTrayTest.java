@@ -16,6 +16,7 @@ import java.util.Collections;
 import java.util.List;
 
 import com.instagram.model.reels.ReelResponseItem;
+import com.instagram.model.reels.ReelResponseItemIntf;
 import org.junit.After;
 import org.junit.Rule;
 import org.junit.Test;
@@ -197,6 +198,36 @@ public class StoriesTrayTest {
         Object other = new Object();
         StoredEntry suggested = new StoredEntry(ReelType.SUGGESTED_USER);
         assertEquals(Arrays.asList(empty, other), StoriesTray.stored(Arrays.asList(empty, other, suggested)));
+    }
+
+    /** One entry as 458's store keeps it: the item typed by the interface every tray item answers to. */
+    static final class TypedByInterfaceEntry {
+        final long fetched = 1L;
+        final ReelResponseItemIntf item;
+
+        TypedByInterfaceEntry(ReelResponseItemIntf item) {
+            this.item = item;
+        }
+    }
+
+    /** A tray item of some other class answering to the interface, which keeps no reel type to read. */
+    static final class OtherTrayItem implements ReelResponseItemIntf {
+    }
+
+    /**
+     * 458's store types an entry's item by the interface, and its stored tray loses the same items.
+     * An item of a class the filter can't read a kind from stays, as does an entry with no item.
+     */
+    @Test
+    public void aStoredEntryTypedByTheItemsInterfaceIsReadToo() {
+        TypedByInterfaceEntry followed = new TypedByInterfaceEntry(new ReelResponseItem(ReelType.USER_REEL));
+        TypedByInterfaceEntry suggested = new TypedByInterfaceEntry(new ReelResponseItem(ReelType.SUGGESTED_USER));
+        TypedByInterfaceEntry other = new TypedByInterfaceEntry(new OtherTrayItem());
+        TypedByInterfaceEntry empty = new TypedByInterfaceEntry(null);
+        StoredEntry older = new StoredEntry(ReelType.SUGGESTED_USER);
+
+        assertEquals(Arrays.asList(followed, other, empty),
+                StoriesTray.stored(Arrays.asList(followed, suggested, other, empty, older)));
     }
 
     /** Some other enum a tray item also carries. */

@@ -183,6 +183,9 @@ public final class StoriesTray {
     /** The class of a tray item, which the stored tray keeps one of in each entry. */
     static final String STORED_ITEM = "com.instagram.model.reels.ReelResponseItem";
 
+    /** What every tray item answers to, which Instagram 458's stored tray types its entry's item by. */
+    static final String STORED_ITEM_INTF = "com.instagram.model.reels.ReelResponseItemIntf";
+
     /** The stored tray's entry class, and its field holding the item (null when it has none). */
     private static final class StoredEntry {
         final Class<?> type;
@@ -316,8 +319,8 @@ public final class StoriesTray {
     }
 
     /**
-     * The tray item a stored [entry] keeps, read from its one instance field of the item's class,
-     * [entry] itself when it is an item, or null for anything else.
+     * The tray item a stored [entry] keeps, read from its one instance field of the item's class or
+     * of the interface items answer to, [entry] itself when it is an item, or null for anything else.
      */
     static Object storedItem(Object entry) throws IllegalAccessException {
         if (entry == null) return null;
@@ -331,11 +334,16 @@ public final class StoriesTray {
         return known.item == null ? null : known.item.get(entry);
     }
 
-    /** [type]'s one instance field of the item's class, made readable, or null when it has none or more than one. */
+    /**
+     * [type]'s one instance field typed as the item's class (up to 457) or as the interface items
+     * answer to (458), made readable, or null when it has none or more than one.
+     */
     private static Field itemField(Class<?> type) {
         List<Field> found = new ArrayList<>();
         for (Field field : type.getDeclaredFields()) {
-            if (!Modifier.isStatic(field.getModifiers()) && field.getType().getName().equals(STORED_ITEM)) found.add(field);
+            if (Modifier.isStatic(field.getModifiers())) continue;
+            String held = field.getType().getName();
+            if (held.equals(STORED_ITEM) || held.equals(STORED_ITEM_INTF)) found.add(field);
         }
         if (found.size() != 1) {
             HookStatus.missingMember(FamilyNames.STORIES_TRAY, "field", type.getName(), "stored tray item");
