@@ -22,6 +22,7 @@ import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.RelativeLayout;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -42,9 +43,11 @@ import org.robolectric.util.ReflectionHelpers;
 import app.hushgram.extension.instagram.misc.GlassTabBar;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
+import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.HushgramPause;
 import app.hushgram.extension.shared.settings.PauseForTests;
+import instagram.features.clips.viewer.actionbar.ClipsViewerActionBar;
 
 /** Full screen Reels and Home: the bars hide on the screens the switches name and come back when they're left. */
 @RunWith(RobolectricTestRunner.class)
@@ -55,7 +58,7 @@ public class FullScreenBarsTest {
 
     private static final int VIEWER = 7101, BAR = 7102, REELS_TAB = 7103, HOME_TAB = 7104, OTHER_TAB = 7105,
             INBOX = 7106, CHAT = 7107, TOP_BAR = 7108, SHEET_HOLDER = 7109, SHEET_CONTENT = 7110, INBOX_BAR = 7111,
-            STORY = 7112, SEARCH_TAB = 7113, PROFILE_TAB = 7114;
+            STORY = 7112, SEARCH_TAB = 7113, PROFILE_TAB = 7114, TITLES = 7115;
 
     /** The window's own size: a view is only on screen as far as the window goes. */
     private int W, H;
@@ -860,6 +863,86 @@ public class FullScreenBarsTest {
             FullScreenBars.registeredForTests(false);
             FullScreenBars.resetHeightsForTests(null);
         }
+    }
+
+    /**
+     * Discussion #1078 on 458: the Reels top bar is a RelativeLayout that centers the Reels and Friends titles in its
+     * whole height, padding and all, so with the bar lowered below the clock the titles rode half as far as the + and
+     * the filter. They go the rest of the way by the bar's own title offset, half the padding rounded up, set once, and
+     * the offset goes back with the padding. Titles laid out from the bar's top follow the padding by themselves.
+     */
+    @Test public void theReelsTitlesStayLevelWithTheButtonsOfATopBarLoweredBelowTheClock() {
+        FullScreenBars.idForTests("clips_viewer_action_bar_title_container", TITLES);
+        FullScreenBars.resetHeightsForTests((listener, status, nav) -> { });
+        FullScreenBars.registeredForTests(true);
+        HookStatus.clear();
+        try {
+            showViewer(W, H);
+            ClipsViewerActionBar top = new ClipsViewerActionBar(activity);
+            View plus = new View(activity);
+            RelativeLayout.LayoutParams start = new RelativeLayout.LayoutParams(40, ViewGroup.LayoutParams.MATCH_PARENT);
+            start.addRule(RelativeLayout.ALIGN_PARENT_START);
+            top.addView(plus, start);
+            View titles = new View(activity);
+            titles.setId(TITLES);
+            RelativeLayout.LayoutParams centered = new RelativeLayout.LayoutParams(200, ViewGroup.LayoutParams.MATCH_PARENT);
+            centered.addRule(RelativeLayout.CENTER_IN_PARENT);
+            top.addView(titles, centered);
+            top.titles(titles);
+            ((ViewGroup) viewer).addView(top, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 56));
+            relayout();
+            assertEquals("level as Instagram lays them out", plus.getTop(), shownTop(titles));
+            // The clock reaches 31 pixels past the bar's top, an odd count, so half of it rounds.
+            int status = ReelsBarCutout.layoutTop(top, activity.getWindow().getDecorView()) + 31;
+            FullScreenBars.nowResumed(activity);
+            heights(status, 63);
+            Settings.SEE_THROUGH_STATUS_BAR_REELS.save(true);
+            FullScreenBars.Session session = watch();
+            relayout();
+            assertTrue(session.runsBehindNow());
+            assertEquals(31, top.getPaddingTop());
+            assertEquals(87, top.getLayoutParams().height);
+            assertEquals("the + below the clock", 31, plus.getTop());
+            assertEquals("the titles keep their height", 56, titles.getHeight());
+            assertEquals("the titles on the +'s row", plus.getTop(), shownTop(titles));
+            assertEquals("half the padding, rounded up", 16, top.titleOffset());
+            String report = HookStatus.report().toString();
+            assertTrue(report, report.contains("Reels titles moved down with their top bar 1"));
+
+            relayout();
+            session.evaluate();
+            relayout();
+            assertEquals("set once, not at each look", 1, top.titleOffsetsSet());
+            assertEquals(plus.getTop(), shownTop(titles));
+
+            Settings.SEE_THROUGH_STATUS_BAR_REELS.save(false);
+            session.evaluate();
+            relayout();
+            assertEquals(0, top.getPaddingTop());
+            assertEquals("the bar's own offset back", 0, top.titleOffset());
+            assertEquals(0f, titles.getTranslationY(), 0f);
+            assertEquals(plus.getTop(), shownTop(titles));
+
+            // Titles laid out from the bar's top, as in the bar Instagram builds in code.
+            RelativeLayout.LayoutParams fromTop = new RelativeLayout.LayoutParams(200, ViewGroup.LayoutParams.MATCH_PARENT);
+            fromTop.addRule(RelativeLayout.ALIGN_PARENT_TOP);
+            titles.setLayoutParams(fromTop);
+            Settings.SEE_THROUGH_STATUS_BAR_REELS.save(true);
+            session.evaluate();
+            relayout();
+            assertEquals(31, top.getPaddingTop());
+            assertEquals("they follow the padding", plus.getTop(), shownTop(titles));
+            assertEquals("no offset for them", 0, top.titleOffset());
+            assertEquals(2, top.titleOffsetsSet());
+        } finally {
+            FullScreenBars.registeredForTests(false);
+            FullScreenBars.resetHeightsForTests(null);
+        }
+    }
+
+    /** Where [view] shows below its parent's top: laid out, then moved by its translation. */
+    private static int shownTop(View view) {
+        return view.getTop() + Math.round(view.getTranslationY());
     }
 
     /**

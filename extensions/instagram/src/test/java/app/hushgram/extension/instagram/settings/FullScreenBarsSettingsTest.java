@@ -377,8 +377,9 @@ public class FullScreenBarsSettingsTest {
 
     /**
      * Discussion #1078: See-through status bar on Reels sits right under Hide the cover before a reel plays with only
-     * this patch in the build, starts off, needs no other switch and no restart, is backed up, leaves Bars to hide
-     * asleep, since it hides no bar, and answers off while paused.
+     * this patch in the build, starts off, needs no other switch, offers Restart now when flipped (the Reels viewer
+     * built with every switch off hears the status bar's height only once), is backed up, leaves Bars to hide asleep,
+     * since it hides no bar, and answers off while paused.
      */
     @Test public void seeThroughStatusBarOnReelsSitsUnderHideTheCoverAndStartsOff() throws Exception {
         open(EnumSet.of(PatchFamily.FULL_SCREEN_BARS));
@@ -400,7 +401,7 @@ public class FullScreenBarsSettingsTest {
         assertTrue(PatchFamily.FULL_SCREEN_BARS.switches.contains(Settings.SEE_THROUGH_STATUS_BAR_REELS));
         assertFalse(Settings.SEE_THROUGH_STATUS_BAR_REELS.defaultValue);
         assertFalse(Settings.SEE_THROUGH_STATUS_BAR_REELS.get());
-        assertFalse("read as the screen changes", Settings.SEE_THROUGH_STATUS_BAR_REELS.rebootApp);
+        assertTrue("offers Restart now", Settings.SEE_THROUGH_STATUS_BAR_REELS.rebootApp);
         assertTrue("needs no other switch", Settings.SEE_THROUGH_STATUS_BAR_REELS.isAvailable());
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SEE_THROUGH_STATUS_BAR_REELS.key));
 

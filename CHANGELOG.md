@@ -157,6 +157,7 @@ Every HushGram release, newest first.
 * `Show hidden like counts` reaches the "Liked by" line and the like count under a post again on Instagram 458, which reads a post's hidden flag in two new ways there.
 * `Interested on every post and reel` adds Interested back to the menu a long press on a reel opens, for accounts you follow. Instagram 458 slipped a step between the follow check and that row.
 * After a HushGram PIN prompt, screenshots of Instagram no longer come out black until Instagram restarts. The prompt itself can be captured now, with its digits still hidden. Reported in discussion #1085.
+* On a phone with a punch hole camera, `Full screen Reels` keeps the Reels and Friends tabs level with the + and filter buttons. They used to ride higher than the buttons.
 
 ### Improvements
 

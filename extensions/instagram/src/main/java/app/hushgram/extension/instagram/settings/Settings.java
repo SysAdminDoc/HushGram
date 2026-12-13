@@ -2727,10 +2727,13 @@ public class Settings extends BaseSettings {
     /**
      * The same on Reels (discussion #1078): a reel runs up behind the clock under a soft dark shade that keeps
      * the clock readable, with the Reels top bar moved below it. Full screen Reels hides the bar instead, so it
-     * wins while on. Read as the screen changes, so no restart. Off to start.
+     * wins while on. Off to start. Flipping it offers Restart now: the Reels viewer hears the status bar's
+     * height once, as it's built, and HushGram can only tell it a new one later while a Full screen or
+     * See-through switch was already on when it was built, so turned on from all off it showed nothing until
+     * Instagram restarted (S22, 458).
      */
     public static final BooleanSetting SEE_THROUGH_STATUS_BAR_REELS =
-            new BooleanSetting("hushgram_see_through_status_bar_reels", FALSE);
+            new BooleanSetting("hushgram_see_through_status_bar_reels", FALSE, true);
 
     /**
      * Space above the tab bar (#1092): how many dp a reel and its name, caption, buttons and seek bar keep above the
