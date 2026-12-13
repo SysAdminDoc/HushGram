@@ -50,20 +50,21 @@ internal const val RESTING_SPEED = "$FEED_POST_ROWS->restingSpeed(Ljava/lang/Obj
 private const val MENU_SESSION = "Lcom/instagram/common/session/UserSession;"
 private const val FUNCTION_ZERO = "Lkotlin/jvm/functions/Function0;"
 private const val FUNCTION_INVOKE = "$FUNCTION_ZERO->invoke()Ljava/lang/Object;"
+private const val OBJECT = "Ljava/lang/Object;"
 
 /**
  * What Playback speed in a feed post's menu needs of Instagram's hold for 2x. Its controller's
  * [made] constructor is where the extension learns of it. The controller's [function] answers the
- * feed's player manager, of type [manager], whose [playing] says which post it has loaded, read
- * from the record in [loaded], which the manager makes anew for each playback. The manager's
+ * feed's player manager, of type [manager], which keeps a record of what it has loaded in [loaded]
+ * and makes it anew for each playback. The record's [post] says which post that is. The manager's
  * [player] holds [inner], and [setSpeed] on that is the call [reset], the end of a hold, makes.
  */
 internal class FeedPlayerSite(
     val made: Method,
     val function: FieldReference,
     val manager: String,
-    val playing: MethodReference,
     val loaded: FieldReference,
+    val post: FieldReference,
     val player: FieldReference,
     val inner: FieldReference,
     val setSpeed: MethodReference,
@@ -102,6 +103,12 @@ private fun BytecodePatchContext.reachable(call: MethodReference): Boolean {
  * loading [SPEED_RESET_TAG]. It asks the controller's function for the manager, casts it, and goes
  * through two fields to the `(F)V` that puts the speed back. Answers null, having logged why, when
  * anything is missing or the extension couldn't reach it, so the row just isn't offered.
+ *
+ * Which post the manager has loaded comes from its one public getter of a post, which reads the
+ * manager's record and then the record's post, an Object field of the record's class or one above
+ * it. Up to 457 a static twin of that getter answered the record's post outright and the extension
+ * called it. 458 wrote the twin out wherever it was called (05dF.A04, then 04PO.A03 on 386421780), so
+ * the extension's bridge reads the same two fields.
  */
 internal fun BytecodePatchContext.findFeedPlayer(): FeedPlayerSite? {
     val row = "Playback speed"
@@ -148,20 +155,30 @@ internal fun BytecodePatchContext.findFeedPlayer(): FeedPlayerSite? {
     }
 
     val managerClass = classDefByOrNull(manager) ?: return leftOut(row, "$manager is missing")
-    val playing = managerClass.methods.filter {
-        AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags) && it.returnType == MEDIA &&
-            it.parameterTypes.map(Any::toString) == listOf(manager)
-    }.singleOrNull() ?: return leftOut(row, "expected one public getter of the post $manager has loaded")
-    val loaded = playing.code().firstOrNull { it.opcode == Opcode.IGET_OBJECT && it.field?.definingClass == manager }?.field
-        ?: return leftOut(row, "$manager's getter reads no record of what's loaded")
+    val getters = managerClass.methods.filter {
+        !AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags) && it.returnType == MEDIA &&
+            it.parameterTypes.isEmpty()
+    }
+    val getter = getters.singleOrNull()
+        ?: return leftOut(row, "expected one public getter of the post $manager has loaded, found ${getters.size}")
+    val read = getter.code().filter { it.opcode == Opcode.IGET_OBJECT }.mapNotNull { it.field }
+    val records = read.filter { it.definingClass == manager && it.toString() != player.toString() }.distinctBy { it.toString() }
+    val loaded = records.singleOrNull()
+        ?: return leftOut(row, "expected $manager's getter to read one record of what's loaded, found ${records.size}")
+    val above = generateSequence(loaded.type) { classDefByOrNull(it)?.superclass }.toSet()
+    val posts = read.filter { it.definingClass in above && it.type == OBJECT }.distinctBy { it.toString() }
+    val post = posts.singleOrNull()
+        ?: return leftOut(row, "expected $manager's getter to read the post off one field of ${loaded.type}, found ${posts.size}")
     val made = controller.methods.singleOrNull { it.name == "<init>" }
         ?: return leftOut(row, "expected one constructor of ${controller.type}")
     if (made.code().count { it.opcode == Opcode.RETURN_VOID } != 1) return leftOut(row, "expected ${controller.type}'s constructor to return once")
 
-    if (!managerClass.isPublic || !reachable(function) || !reachable(loaded) || !reachable(player) || !reachable(inner) || !reachable(setSpeed)) {
+    if (!managerClass.isPublic || !reachable(function) || !reachable(loaded) || !reachable(post) || !reachable(player) ||
+        !reachable(inner) || !reachable(setSpeed)
+    ) {
         return leftOut(row, "the extension can't reach the feed's player")
     }
-    return FeedPlayerSite(made, function, manager, playing, loaded, player, inner, setSpeed, reset)
+    return FeedPlayerSite(made, function, manager, loaded, post, player, inner, setSpeed, reset)
 }
 
 /**
@@ -268,12 +285,20 @@ internal fun BytecodePatchContext.addFeedPostRows(page: PageIndex) {
                 return-object p0
             """,
         )
+        // The record's post when it's a post, and null for no record or anything else it holds.
         rewriteStub(
-            rows, stub("mediaRun"), 0,
+            rows, stub("mediaRun"), 1,
             """
                 check-cast p0, ${player.manager}
-                invoke-static { p0 }, ${player.playing}
-                move-result-object p0
+                iget-object p0, p0, ${player.loaded}
+                if-eqz p0, :none
+                iget-object p0, p0, ${player.post}
+                instance-of v0, p0, $MEDIA
+                if-nez v0, :post
+                const/4 p0, 0x0
+                :post
+                return-object p0
+                :none
                 return-object p0
             """,
         )

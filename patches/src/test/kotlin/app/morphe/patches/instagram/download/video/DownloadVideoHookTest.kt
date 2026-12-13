@@ -183,7 +183,11 @@ class DownloadVideoHookTest {
             references("blockRun"),
         )
         assertEquals(listOf(feedSpeed, "$feedSpeed->function:$functionZero", "$functionZero->invoke()Ljava/lang/Object;"), references("managerRun"))
-        assertEquals(listOf(feedManager, "$feedManager->A00($feedManager)$MEDIA"), references("mediaRun"))
+        assertEquals(
+            "the record's post, and only when it's a post",
+            listOf(feedManager, "$feedManager->playback:$feedRecord", "$feedRecordBase->post:Ljava/lang/Object;", MEDIA),
+            references("mediaRun"),
+        )
         assertEquals(listOf(feedManager, "$feedManager->player:$feedPlayer", "$feedPlayer->engine:$feedEngine"), references("playerRun"))
         assertEquals(listOf(feedEngine, "$feedEngine->A0U(F)V"), references("speedRun"))
         assertEquals(listOf(feedManager, "$feedManager->playback:$feedRecord"), references("playbackRun"))
@@ -209,6 +213,27 @@ class DownloadVideoHookTest {
         neither.addFeedPostRows(neither.offerDownloadOnEveryVideo())
         assertEquals("no sheet, no Block", 0, blockReady(neither))
         assertEquals("the rest of the handler is still there", 1, neither.method(helper, "A09").code().count { it.referenceText() == SAVE_VIDEO })
+    }
+
+    /**
+     * Which post the feed's player has loaded is read the way the manager's own getter reads it: the manager's record,
+     * then the record's post. A manager whose getter is missing, is one of two, reads two records or reads no post off
+     * its record leaves Playback speed out, and the hold for 2x stays as it was.
+     */
+    @Test
+    fun aManagerThatDoesntSayWhatItLoadedLeavesPlaybackSpeedOut() {
+        for (loaded in listOf("no getter", "two getters", "two records", "no post")) {
+            val context = PatchContexts.of(postRowClasses(loaded = loaded))
+            assertEquals("$loaded: no feed player", null, context.findFeedPlayer())
+            val before = context.method(feedSpeed, "A01").code().map { it.opcode to it.referenceText() }
+
+            context.addFeedPostRows(context.offerDownloadOnEveryVideo())
+
+            assertTrue("$loaded: no Playback speed", context.method(FEED_POST_ROWS, "managerRun").code().none { it.opcode == Opcode.CHECK_CAST })
+            assertTrue("$loaded: nothing reads a post", context.method(FEED_POST_ROWS, "mediaRun").code().none { it.opcode == Opcode.IGET_OBJECT })
+            assertEquals("$loaded: the hold is untouched", before, context.method(feedSpeed, "A01").code().map { it.opcode to it.referenceText() })
+            assertEquals("$loaded: Block still works", 1, blockReady(context))
+        }
     }
 
     /** The end of a hold for 2x asks the extension what speed to go back to, so a picked speed survives the hold. */
@@ -1150,7 +1175,7 @@ class DownloadVideoHookTest {
         val bridges = context.classDefBy(INSTAGRAM_MEDIA).methods.filter { it.name in videoBridges }
         assertEquals("$label: the video bridges", videoBridges.size, bridges.size)
         bridges.forEach { assertEquals("$label: ${it.name}", Opcode.CHECK_CAST, it.code().first().opcode) }
-        assertFeedPostRows(context, page, label)
+        assertFeedPostRows(context, page, label, USER)
     }
 
     /** What Block and Playback speed reach: the block sheet's helper, the end of a hold for 2x and what it reads. */
@@ -1171,10 +1196,18 @@ class DownloadVideoHookTest {
                 }
             }
         load(bundle, classes, reads)
+        // The manager's getter of the post it has loaded reads its record, and the post off a class above it.
+        val media = FixtureDex.models(bundle).media
+        val named = reads.toSet()
+        val loaded = classes.filter { it.type in named }.flatMap { it.methods }
+            .filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == media && it.parameterTypes.isEmpty() }
+            .flatMap { it.code() }.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+            .flatMap { listOf(it.definingClass, it.type) }
+        load(bundle, classes, loaded)
     }
 
-    /** In each build both rows of the feed menu find everything they need, so neither is left out. */
-    private fun assertFeedPostRows(context: BytecodePatchContext, page: PageIndex, label: String) {
+    /** In each build both rows of the feed menu find everything they need, so neither is left out; [user] is the build's User. */
+    private fun assertFeedPostRows(context: BytecodePatchContext, page: PageIndex, label: String, user: String) {
         val player = assertNotNullSite("$label: the feed's player", context.findFeedPlayer())
         assertEquals("$label: the setter is the player's", player.inner.type, player.setSpeed.definingClass)
 
@@ -1187,13 +1220,16 @@ class DownloadVideoHookTest {
         assertEquals("$label: one speed tap", 1, code.count { it.referenceText() == PICK_POST_SPEED })
         assertEquals("$label: Block can open", 1, blockReady(context))
         val opens = context.method(FEED_POST_ROWS, "blockRun").code().single { it.opcode == Opcode.INVOKE_VIRTUAL_RANGE }
-        assertTrue("$label: ${opens.referenceText()}", opens.referenceText()!!.endsWith("$session${USER}Ljava/lang/String;Ljava/lang/String;)V"))
+        assertTrue("$label: ${opens.referenceText()}", opens.referenceText()!!.endsWith("$session${user}Ljava/lang/String;Ljava/lang/String;)V"))
         assertEquals("$label: the speed's setter", player.setSpeed.toString(),
             context.method(FEED_POST_ROWS, "speedRun").code().firstNotNullOf { call -> call.referenceText()?.takeIf { "->" in it } })
         val made = context.method(player.made.definingClass, "<init>").code()
         assertEquals("$label: the controller is reported as it's finished", FEED_PLAYER_MADE, made[made.size - 2].referenceText())
         assertEquals("$label: the record of what's loaded", player.loaded.toString(),
             context.method(FEED_POST_ROWS, "playbackRun").code().firstNotNullOf { read -> read.referenceText()?.takeIf { "->" in it } })
+        assertEquals("$label: the post comes off that record", listOf(player.manager, player.loaded.toString(), player.post.toString()),
+            context.method(FEED_POST_ROWS, "mediaRun").code().mapNotNull { it.referenceText() }.take(3))
+        assertTrue("$label: the record keeps the post as an object", player.post.type == "Ljava/lang/Object;" && player.post.definingClass != player.manager)
         val ended = context.method(player.reset.definingClass, player.reset.name, player.reset.parameterTypes.map(Any::toString)).code()
         val set = ended.indexOfFirst { it.referenceText() == player.setSpeed.toString() }
         assertEquals("$label: the end of a hold asks what speed to go back to", RESTING_SPEED, ended[set - 2].referenceText())
@@ -1714,12 +1750,19 @@ class DownloadVideoHookTest {
     private val feedPlayer = "Lfixture/FeedPlayer;"
     private val feedEngine = "Lfixture/FeedEngine;"
     private val feedRecord = "Lfixture/FeedRecord;"
+    private val feedRecordBase = "Lfixture/FeedRecordBase;"
     private val functionZero = "Lkotlin/jvm/functions/Function0;"
 
     /** The menu's classes, the extension's rows, and what each row needs of Instagram. */
-    private fun postRowClasses(menuSession: Boolean = true, sheet: Boolean = true, player: Boolean = true, beforeSet: String = ""): List<ClassDef> =
+    private fun postRowClasses(
+        menuSession: Boolean = true,
+        sheet: Boolean = true,
+        player: Boolean = true,
+        beforeSet: String = "",
+        loaded: String = "",
+    ): List<ClassDef> =
         classes(menuSession = menuSession) + ExtensionDex.classDef(FEED_POST_ROWS) +
-            (if (sheet) listOf(blockSheetClass()) else emptyList()) + (if (player) feedPlayerClasses(beforeSet) else emptyList())
+            (if (sheet) listOf(blockSheetClass()) else emptyList()) + (if (player) feedPlayerClasses(beforeSet, loaded) else emptyList())
 
     /** Instagram's block sheet helper: its one instance, and the method that opens the sheet. */
     private fun blockSheetClass(): ClassDef = classDef(
@@ -1736,10 +1779,30 @@ class DownloadVideoHookTest {
     )
 
     /**
-     * The hold for 2x: its controller, which asks a function for the manager, and the player that takes the speed.
-     * [beforeSet] goes in right ahead of the call that sets it.
+     * The manager's own getter of the post it has loaded, as 458 has it (05dF.A0A on 386421780): it reads the player, the
+     * record, and the record's post off the record's base class. [loaded] names what a case changes.
      */
-    private fun feedPlayerClasses(beforeSet: String = ""): List<ClassDef> = listOf(
+    private fun loadedGetters(loaded: String): List<Method> {
+        fun getter(name: String) = method(feedManager, name, emptyList(), MEDIA, 3, static = false, body = listOfNotNull(
+            "iget-object v0, p0, $feedManager->player:$feedPlayer",
+            "iget-object v0, p0, $feedManager->playback:$feedRecord",
+            if (loaded == "two records") "iget-object v1, p0, $feedManager->next:$feedRecord" else null,
+            if (loaded == "no post") null else "iget-object v0, v0, $feedRecordBase->post:Ljava/lang/Object;",
+            "const/4 v0, 0x0",
+            "return-object v0",
+        ).joinToString("\n"))
+        return when (loaded) {
+            "no getter" -> emptyList()
+            "two getters" -> listOf(getter("A0A"), getter("A0B"))
+            else -> listOf(getter("A0A"))
+        }
+    }
+
+    /**
+     * The hold for 2x: its controller, which asks a function for the manager, and the player that takes the speed.
+     * [beforeSet] goes in right ahead of the call that sets it, and [loaded] is for [loadedGetters].
+     */
+    private fun feedPlayerClasses(beforeSet: String = "", loaded: String = ""): List<ClassDef> = listOf(
         classDef(
             feedSpeed,
             listOf(
@@ -1770,13 +1833,11 @@ class DownloadVideoHookTest {
         ),
         classDef(
             feedManager,
-            listOf(method(feedManager, "A00", listOf(feedManager), MEDIA, 2, static = true, body = """
-                iget-object v0, p0, $feedManager->playback:$feedRecord
-                const/4 v0, 0x0
-                return-object v0
-            """)),
-            listOf(field(feedManager, "player", feedPlayer), field(feedManager, "playback", feedRecord)),
+            loadedGetters(loaded),
+            listOf(field(feedManager, "player", feedPlayer), field(feedManager, "playback", feedRecord), field(feedManager, "next", feedRecord)),
         ),
+        ImmutableClassDef(feedRecord, AccessFlags.PUBLIC.value, feedRecordBase, null, null, null, emptyList<ImmutableField>(), emptyList<Method>()),
+        classDef(feedRecordBase, emptyList(), listOf(field(feedRecordBase, "post", "Ljava/lang/Object;"))),
         classDef(feedPlayer, emptyList(), listOf(field(feedPlayer, "engine", feedEngine))),
         classDef(feedEngine, listOf(method(feedEngine, "A0U", listOf("F"), "V", 2, static = false, body = "return-void"))),
     )
