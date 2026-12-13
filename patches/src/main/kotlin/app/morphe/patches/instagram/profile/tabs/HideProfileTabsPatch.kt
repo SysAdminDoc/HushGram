@@ -13,6 +13,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
+import app.morphe.patches.instagram.misc.extension.freeLocalsAt
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
@@ -81,8 +82,9 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 
 /**
  * Where the hook goes: the builder of a profile's tab keys and its one return, the registers
- * holding the builder, the user and the list there, the builder's field keeping the signed-in
- * session and the user's getter of its ID.
+ * holding the builder, the user and the list there, a free local for each of those past v15 (a
+ * call names v15 at most, so the hook copies them down first), the builder's field keeping the
+ * signed-in session and the user's getter of its ID.
  */
 internal class TabListSite(
     val type: String,
@@ -92,6 +94,7 @@ internal class TabListSite(
     val register: Int,
     val self: Int,
     val user: Int,
+    val scratch: List<Int>,
     val session: String,
     val userId: String,
 )
@@ -127,8 +130,10 @@ internal fun BytecodePatchContext.findTabList(): TabListSite {
     builder.requireParameterIntact(PATCH, 0, listOf(at))
     val self = builder.localRegisterCount()
     val user = builder.parameterRegisterNumber(0)
-    val wide = listOf(self, user, register).filter { it > 15 }
-    if (wide.isNotEmpty()) refuse("$where keeps the hook's ${wide.joinToString { "v$it" }} past v15, which its call can't name")
+    // 458's builder keeps nineteen registers, which puts this and the user past v15, where a call
+    // can't name them. Each one up there is copied to a local nothing reads at the return.
+    val read = listOf(self, user, register)
+    val scratch = builder.freeLocalsAt(PATCH, at, read.count { it > 15 }, except = read)
 
     // The extension reads the session off the builder, so the class and the field are public.
     val sessions = holder.fields.filter { it.type == SIGNED_IN && !AccessFlags.STATIC.isSet(it.accessFlags) }
@@ -160,13 +165,13 @@ internal fun BytecodePatchContext.findTabList(): TabListSite {
 
     return TabListSite(
         builder.definingClass, builder.name, builder.parameterTypes.map(CharSequence::toString), at, register,
-        self, user, "${holder.type}->${session.name}:$SIGNED_IN", "$USER->$idGetter()$STRING",
+        self, user, scratch, "${holder.type}->${session.name}:$SIGNED_IN", "$USER->$idGetter()$STRING",
     )
 }
 
 /**
  * Hands the builder, the user and the list to [TABS_HOOK] right before the builder returns the
- * list, and returns what comes back. Writes the two readers the hook tells your own profile with:
+ * list, copying any of them kept past v15 to a free local first, and returns what comes back. Writes the two readers the hook tells your own profile with:
  * the profile's ID and the signed-in account's.
  */
 internal fun BytecodePatchContext.hideProfileTabs(site: TabListSite) {
@@ -181,13 +186,20 @@ internal fun BytecodePatchContext.hideProfileTabs(site: TabListSite) {
     val builder = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters
     }
-    val v = site.register
+    val scratch = site.scratch.iterator()
+    val moves = StringBuilder()
+    fun pass(register: Int): Int {
+        if (register <= 15) return register
+        val to = scratch.next()
+        moves.append("move-object${if (register > 255) "/16" else "/from16"} v$to, v$register\n")
+        return to
+    }
+    val self = pass(site.self)
+    val user = pass(site.user)
+    val list = pass(site.register)
     builder.addInstructions(
         site.returns,
-        """
-            invoke-static { v${site.self}, v${site.user}, v$v }, $TABS_HOOK
-            move-result-object v$v
-        """,
+        "${moves}invoke-static { v$self, v$user, v$list }, $TABS_HOOK\nmove-result-object v${site.register}",
     )
     profileId.addInstructions(
         0,

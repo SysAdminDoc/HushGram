@@ -21,6 +21,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
@@ -80,6 +81,37 @@ class HideProfileTabsHookTest {
         assertReadersWritten(context, "$user->getId()$string", "$owner->session:$session")
     }
 
+    /**
+     * 458's builder keeps nineteen registers, so this and the user are past v15, where a call can't
+     * name them. Each is copied to a local nothing reads at the return, and the call names the copies.
+     */
+    @Test
+    fun aBuilderAndUserPastV15AreCopiedDownForTheCall() {
+        val context = PatchContexts.of(models() + builder(registers = 20) + ExtensionDex.classDef(PROFILE_TABS))
+        val before = context.mutableClassDefBy(owner).methods.single { it.name == "build" }.code().map { it.shape() }
+        val site = context.findTabList()
+        // Eighteen locals, so this is v18 and the user v19. The list is in v0, which is all the return reads.
+        assertEquals("this, the user, the list", listOf(18, 19, 0), listOf(site.self, site.user, site.register))
+        assertEquals("the free locals", listOf(1, 2), site.scratch)
+
+        context.hideProfileTabs(site)
+
+        val after = context.mutableClassDefBy(owner).methods.single { it.name == "build" }.code()
+        val at = after.indexOfFirst { it.reference() == TABS_HOOK }
+        assertEquals(before.size + 4, after.size)
+        assertEquals(
+            listOf(Opcode.MOVE_OBJECT_FROM16 to (1 to 18), Opcode.MOVE_OBJECT_FROM16 to (2 to 19)),
+            after.subList(at - 2, at).map { it.opcode to ((it as TwoRegisterInstruction).registerA to it.registerB) },
+        )
+        val call = after[at] as FiveRegisterInstruction
+        assertEquals(Opcode.INVOKE_STATIC, after[at].opcode)
+        assertEquals("builder, user, list", listOf(1, 2, 0), listOf(call.registerC, call.registerD, call.registerE))
+        assertEquals(Opcode.MOVE_RESULT_OBJECT, after[at + 1].opcode)
+        assertEquals(0, (after[at + 1] as OneRegisterInstruction).registerA)
+        assertEquals(Opcode.RETURN_OBJECT, after[at + 2].opcode)
+        assertEquals("everything else stays as it was", before, after.filterIndexed { i, _ -> i !in at - 2..at + 1 }.map { it.shape() })
+    }
+
     /** 454 inlines the ID getter into hashCode(), so the getter is the one whose code hashCode runs before hashing. */
     @Test
     fun anInlinedIdGetterIsFoundByItsCode() {
@@ -100,7 +132,6 @@ class HideProfileTabsHookTest {
             listOf(builder(static = true)) to "is static, so it keeps no signed-in session",
             listOf(builder(overwrite = "p0")) to "writes over this",
             listOf(builder(overwrite = "p1")) to "writes over parameter 0",
-            listOf(builder(registers = 20)) to "past v15",
             listOf(builder(sessions = 0)) to "to keep one $session, found 0",
             listOf(builder(sessions = 2)) to "to keep one $session, found 2",
             listOf(builder(publicSession = false)) to "isn't public, so the extension can't read the session",
@@ -182,21 +213,30 @@ class HideProfileTabsHookTest {
         val at = after.indexOfFirst { it.reference() == TABS_HOOK }
         val call = after[at] as FiveRegisterInstruction
         assertEquals("$label: a call naming each register", Opcode.INVOKE_STATIC, after[at].opcode)
-        assertEquals("$label: builder, user, list", listOf(site.self, site.user, site.register), listOf(call.registerC, call.registerD, call.registerE))
+        // A register past v15 reaches the call through a local copied from it right before.
+        val read = listOf(site.self, site.user, site.register)
+        val wide = read.filter { it > 15 }
+        assertEquals("$label: one free local per register past v15", wide.size, site.scratch.size)
+        val copies = after.subList(at - wide.size, at)
+        assertEquals("$label: the copies", wide.map { Opcode.MOVE_OBJECT_FROM16 to it }, copies.map { it.opcode to (it as TwoRegisterInstruction).registerB })
+        val passed = copies.associate { (it as TwoRegisterInstruction).registerB to it.registerA }
+        assertTrue("$label: each copy has its own local a call can name: $passed", passed.values.all { it <= 15 && it !in read } && passed.values.distinct().size == passed.size)
+        assertEquals("$label: builder, user, list", read.map { passed[it] ?: it }, listOf(call.registerC, call.registerD, call.registerE))
+        assertEquals("$label: the list comes back where it was", site.register, (after[at + 1] as OneRegisterInstruction).registerA)
         assertEquals("$label: the hook is in front of the return", Opcode.RETURN_OBJECT, after[at + 2].opcode)
         assertEquals("$label: one return", 1, after.count { it.opcode == Opcode.RETURN_OBJECT })
-        assertEquals("$label: the rest is untouched", before, after.filterIndexed { i, _ -> i != at && i != at + 1 }.map { it.shape() })
+        assertEquals("$label: the rest is untouched", before, after.filterIndexed { i, _ -> i !in at - wide.size..at + 1 }.map { it.shape() })
         assertTrue("$label: the session is the builder's own", site.session.startsWith("${site.type}->"))
-        assertReadersWritten(context, site.userId, site.session)
+        assertReadersWritten(context, site.userId, site.session, user)
     }
 
-    /** The readers ask the user for [userId] and read the session through [sessionField]. */
-    private fun assertReadersWritten(context: BytecodePatchContext, userId: String, sessionField: String) {
+    /** The readers cast to the user [model], ask it for [userId] and read the session through [sessionField]. */
+    private fun assertReadersWritten(context: BytecodePatchContext, userId: String, sessionField: String, model: String = user) {
         val extension = context.mutableClassDefBy(PROFILE_TABS)
         fun reader(name: String) = extension.methods.single { it.name == name && it.parameterTypes.size == 1 }.code()
         val profile = reader("profileId")
         assertEquals(Opcode.CHECK_CAST, profile.first().opcode)
-        assertEquals(user, profile.first().reference())
+        assertEquals(model, profile.first().reference())
         assertTrue("profileId asks $userId: ${profile.map { it.shape() }}", profile.any { it.opcode == Opcode.INVOKE_VIRTUAL && it.reference() == userId })
         val viewer = reader("viewerId")
         assertTrue("viewerId reads $sessionField: ${viewer.map { it.shape() }}", viewer.any { it.opcode == Opcode.IGET_OBJECT && it.reference() == sessionField })
