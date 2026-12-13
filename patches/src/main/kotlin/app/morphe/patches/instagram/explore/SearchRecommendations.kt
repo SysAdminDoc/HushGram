@@ -9,17 +9,19 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.feed.back.enumConstantName
+import app.morphe.patches.instagram.feed.sound.writesReaching
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
+import app.morphe.util.ControlFlow
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.cloneMutable
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -71,7 +73,8 @@ private val COPIES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode
  * Instagram's check of a results unit for [END_OF_SERP_RECOMMENDATION] (as a smali reference), the
  * unit's class, the getter of its kind and the [HEADER_KIND] constant (both smali references), and
  * the two builders of the results page it's asked in: a lambda handed the list of units as its
- * second argument, and a static builder taking the list as its one list parameter. Then a page of
+ * second argument, with each place it casts that argument to a list and the register it's in there
+ * ([lambdaCasts]), and a static builder taking the list as its one list parameter. Then a page of
  * results: its class, the name of its `()Z` answer to whether more pages come after it, and the
  * field holding its units (a smali reference).
  */
@@ -81,7 +84,7 @@ internal class SearchRecommendationSites(
     val kindGetter: String,
     val headerKind: String,
     val lambdaType: String,
-    val lambdaRegister: Int,
+    val lambdaCasts: List<Pair<Int, Int>>,
     val builderType: String,
     val builderName: String,
     val builderParameters: List<String>,
@@ -97,7 +100,10 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * Finds the one static check taking one unit and answering a boolean that loads
  * [END_OF_SERP_RECOMMENDATION], then every method outside its class asking it. Two of them build
  * the results page out of the list of units: the merged lambda whose `invoke` casts its second
- * argument to a list before its first branch, and the static method with one list parameter. Other
+ * argument to a list before it asks the check, and the static method with one list parameter. Up to
+ * 457 the cast came before the lambda's first branch. 458 merges two more bodies into the class
+ * behind a `$t` test (`LX/0Vtj;->invoke` on 386421780), two of the three taking the units, so
+ * every such cast is a site and no path may reach the check around them all. Other
  * askers (a timing logger on 454) take no list and are left alone. One more, the static reducer
  * that hands back the results state it's given, reads a fetched page's units from one list field
  * and asks the page whether more pages come after it, in a final `()Z` method of the page's class.
@@ -160,7 +166,10 @@ internal fun BytecodePatchContext.findSearchRecommendations(): SearchRecommendat
     val lambdas = askers.filter { it.name == LAMBDA_INVOKE && it.shapeText() == LAMBDA_SHAPE }
     val lambda = lambdas.singleOrNull()
         ?: refuse("expected one lambda asking $where, found ${lambdas.size}")
-    if (!lambda.castsToListFirst(1)) refuse("${lambda.definingClass}->invoke doesn't cast its second argument to a list first")
+    val lambdaCasts = lambda.listCastsOf(1)
+    if (lambdaCasts.isEmpty() || lambda.asksAround(check, lambdaCasts.map { it.first })) {
+        refuse("${lambda.definingClass}->invoke doesn't cast its second argument to a list before it asks $where")
+    }
     val builders = askers.filter {
         AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.count { type -> type.toString() == UNITS_LIST } == 1
     }
@@ -196,14 +205,14 @@ internal fun BytecodePatchContext.findSearchRecommendations(): SearchRecommendat
     if (registers < 2) refuse("$question has no register of its own")
     if (registers > 16) refuse("$question keeps this past v15")
 
-    for (method in listOf(lambda, builder, more)) {
+    for (method in listOf(builder, more)) {
         if (0 in method.jumpTargets()) refuse("something in ${method.definingClass}->${method.name} jumps back to its start")
     }
 
     val builderParameters = builder.parameterTypes.map(CharSequence::toString)
     return SearchRecommendationSites(
         "$where($unitType)Z", unitType, kindRead.toString(), "${kind.type}->${header.name}:${kind.type}",
-        lambda.definingClass, lambda.parameterRegisterNumber(1),
+        lambda.definingClass, lambdaCasts,
         builder.definingClass, builder.name, builderParameters, builder.parameterRegisterNumber(builderParameters.indexOf(UNITS_LIST)),
         pageType, more.name, unitField.toString(),
     )
@@ -211,10 +220,11 @@ internal fun BytecodePatchContext.findSearchRecommendations(): SearchRecommendat
 
 /**
  * Fills [SEARCH_RECOMMENDATION_READER]'s stubs with Instagram's check and a test of the unit's kind
- * against [HEADER_KIND], each asked only of a unit of its class, and starts both builders by passing
- * their list of units through [RECOMMENDATION_UNITS], which hands back the list without the You may
- * also like units and their title while the switch is on. The builder's parameter is a list, so the
- * answer is cast back to one; the lambda's is an object already. The page's answer to whether more
+ * against [HEADER_KIND], each asked only of a unit of its class, and passes both builders' list of
+ * units through [RECOMMENDATION_UNITS], which hands back the list without the You may also like
+ * units and their title while the switch is on: first thing in the static builder, whose parameter
+ * is a list, so the answer is cast back to one, and in the lambda right before each of its own casts
+ * of the argument to a list, later ones first so the earlier indexes hold. The page's answer to whether more
  * pages come after it starts by asking [LAST_PAGE] about its units, and answers no when told to.
  */
 internal fun BytecodePatchContext.hideSearchRecommendations(sites: SearchRecommendationSites) {
@@ -257,13 +267,15 @@ internal fun BytecodePatchContext.hideSearchRecommendations(sites: SearchRecomme
     )
 
     val lambda = mutableClassDefBy(sites.lambdaType).methods.single { it.name == LAMBDA_INVOKE && it.shapeText() == LAMBDA_SHAPE }
-    lambda.addInstructions(
-        0,
-        """
-            invoke-static/range { v${sites.lambdaRegister} .. v${sites.lambdaRegister} }, $RECOMMENDATION_UNITS
-            move-result-object v${sites.lambdaRegister}
-        """,
-    )
+    for ((at, register) in sites.lambdaCasts.sortedByDescending { it.first }) {
+        lambda.addInstructionsAtControlFlowLabel(
+            at,
+            """
+                invoke-static/range { v$register .. v$register }, $RECOMMENDATION_UNITS
+                move-result-object v$register
+            """,
+        )
+    }
 
     val builder = mutableClassDefBy(sites.builderType).methods.single {
         it.name == sites.builderName && it.parameterTypes.map(CharSequence::toString) == sites.builderParameters
@@ -306,31 +318,41 @@ private fun MethodReference.sameAs(other: MethodReference): Boolean =
         parameterTypes.map(CharSequence::toString) == other.parameterTypes.map(CharSequence::toString)
 
 /**
- * Whether declared parameter [index] is copied to a register and cast to a list there before the
- * code's first branch, goto, switch, return or throw: so every path through the method takes it
- * as the list of units.
+ * Each place the method casts declared parameter [index] to a list, with the register it's in: a
+ * `check-cast` to List of the parameter's own register while nothing has written it, or of a
+ * register whose one write that can still be in it is a copy of the untouched parameter.
  */
-private fun Method.castsToListFirst(index: Int): Boolean {
-    val copies = mutableSetOf(parameterRegisterNumber(index))
-    for (instruction in implementation?.instructions?.toList().orEmpty()) {
-        if (instruction is OffsetInstruction || !instruction.opcode.canContinue()) return false
-        when (instruction.opcode) {
-            in COPIES -> {
-                val copy = instruction as TwoRegisterInstruction
-                if (copy.registerB in copies) copies += copy.registerA else copies -= copy.registerA
-            }
-            Opcode.CHECK_CAST -> {
-                val register = (instruction as OneRegisterInstruction).registerA
-                val type = ((instruction as ReferenceInstruction).reference as TypeReference).type
-                if (register in copies && type == UNITS_LIST) return true
-            }
-            else -> if (instruction.opcode.setsRegister()) {
-                (instruction as? OneRegisterInstruction)?.registerA?.let { written ->
-                    copies -= written
-                    if (instruction.opcode.setsWideRegister()) copies -= written + 1
-                }
-            }
+private fun Method.listCastsOf(index: Int): List<Pair<Int, Int>> {
+    val code = implementation?.instructions?.toList().orEmpty()
+    val parameter = parameterRegisterNumber(index)
+    fun untouched(at: Int) = writesReaching(this, at, parameter).isEmpty()
+    return code.indices.mapNotNull { at ->
+        val cast = code[at]
+        if (cast.opcode != Opcode.CHECK_CAST || ((cast as ReferenceInstruction).reference as TypeReference).type != UNITS_LIST) {
+            return@mapNotNull null
         }
+        val register = (cast as OneRegisterInstruction).registerA
+        val holds = if (register == parameter) untouched(at) else {
+            val copy = writesReaching(this, at, register).singleOrNull()
+            copy != null && code[copy].opcode in COPIES && (code[copy] as TwoRegisterInstruction).registerB == parameter && untouched(copy)
+        }
+        if (holds) at to register else null
+    }
+}
+
+/** Whether some path from the method's start reaches a call of [check] without passing one of [casts]. */
+private fun Method.asksAround(check: MethodReference, casts: List<Int>): Boolean {
+    val flow = ControlFlow.of(this)
+    val code = flow.instructions
+    val seen = mutableSetOf<Int>()
+    val pending = ArrayDeque(listOf(0))
+    while (pending.isNotEmpty()) {
+        val at = pending.removeFirst()
+        if (at in casts || !seen.add(at)) continue
+        val asked = code[at].opcode == Opcode.INVOKE_STATIC || code[at].opcode == Opcode.INVOKE_STATIC_RANGE
+        if (asked && ((code[at] as ReferenceInstruction).reference as? MethodReference)?.sameAs(check) == true) return true
+        pending.addAll(flow.normal[at])
+        pending.addAll(flow.exceptional[at])
     }
     return false
 }

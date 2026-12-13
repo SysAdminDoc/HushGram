@@ -99,8 +99,8 @@ class HideSearchRecommendationsHookTest {
         assertEquals("the unit's kind", kindGetter, sites.kindGetter)
         assertEquals("the title kind", headerKind, sites.headerKind)
         val hookedLambda = context.mutableClassDefBy(lambda).methods.single()
-        assertListFiltered("stand-in lambda", hookedLambda, hookedLambda.implementation!!.registerCount - 1, castBack = false)
-        assertEquals("Instagram's lambda after the filter", lambdaBefore.map { it.opcode }, hookedLambda.code().drop(2).map { it.opcode })
+        assertEquals("the lambda's one cast of its units, on the copy", listOf(1 to 0), sites.lambdaCasts)
+        assertLambdaFiltered("stand-in lambda", lambdaBefore, hookedLambda, sites)
         val hookedBuilder = context.mutableClassDefBy(page).methods.single()
         assertListFiltered("stand-in builder", hookedBuilder, hookedBuilder.implementation!!.registerCount - 2, castBack = true)
         assertEquals("Instagram's builder after the filter", builderBefore.map { it.opcode }, hookedBuilder.code().drop(3).map { it.opcode })
@@ -117,6 +117,28 @@ class HideSearchRecommendationsHookTest {
         assertHeaderStubFilled("stand-in", context.headerStub(), sites)
     }
 
+    /**
+     * 458 merges the results lambda with others behind a test of which one it is, and two of the
+     * bodies cast the units to a list. Each cast gets the filter, and a branch that landed on a
+     * cast lands on its filter.
+     */
+    @Test
+    fun aMergedLambdaIsFilteredAtEachOfItsCasts() {
+        val stock = classes(lambdaShape = "merged")
+        val context = PatchContexts.of(stock)
+        val lambdaBefore = stock.single { it.type == lambda }.methods.single().code()
+        val sites = context.findSearchRecommendations()
+        assertEquals("both bodies' casts, on the copy", listOf(2 to 0, 10 to 0), sites.lambdaCasts)
+        context.hideSearchRecommendations(sites)
+        val hooked = context.mutableClassDefBy(lambda).methods.single()
+        assertLambdaFiltered("merged lambda", lambdaBefore, hooked, sites)
+        val code = hooked.code()
+        val units = code.runningFold(0) { sum, instruction -> sum + instruction.codeUnits }
+        val branch = code.indexOfFirst { it.opcode == Opcode.IF_EQZ }
+        val landing = units.indexOf(units[branch] + (code[branch] as OffsetInstruction).codeOffset)
+        assertEquals("the second body starts with its filter", RECOMMENDATION_UNITS, code[landing].referenceText())
+    }
+
     /** A build the patch can't read fails at patch time, saying what it found, before anything is written. */
     @Test
     fun aBuildThePatchCantReadFailsBeforeAnythingChanges() {
@@ -129,7 +151,9 @@ class HideSearchRecommendationsHookTest {
             classes(header = false) to "expected one $HEADER_KIND kind in $kind, found 0",
             classes(reader = false) to "the extension has no $SEARCH_RECOMMENDATION_READER",
             classes(lambdas = 0) to "expected one lambda asking $where, found 0",
-            classes(lambdaBranchesFirst = true) to "$lambda->invoke doesn't cast its second argument to a list first",
+            classes(lambdaShape = "asks around") to "$lambda->invoke doesn't cast its second argument to a list before it asks $where",
+            classes(lambdaShape = "no cast") to "$lambda->invoke doesn't cast its second argument to a list before it asks $where",
+            classes(lambdaShape = "another value") to "$lambda->invoke doesn't cast its second argument to a list before it asks $where",
             classes(builders = 0) to "expected one static builder taking a list and asking $where, found 0",
             classes(builders = 2) to "expected one static builder taking a list and asking $where, found 2",
             classes(loopsToStart = true) to "something in $page->A00 jumps back to its start",
@@ -176,7 +200,10 @@ class HideSearchRecommendationsHookTest {
             val hookedLambda = context.mutableClassDefBy(sites.lambdaType).methods.single {
                 it.name == LAMBDA_INVOKE && "(${it.parameterTypes.joinToString("")})${it.returnType}" == LAMBDA_SHAPE
             }
-            assertListFiltered(bundle.name, hookedLambda, hookedLambda.implementation!!.registerCount - 1, castBack = false)
+            val stockLambda = classes.single { it.type == sites.lambdaType }.methods.single {
+                it.name == LAMBDA_INVOKE && "(${it.parameterTypes.joinToString("")})${it.returnType}" == LAMBDA_SHAPE
+            }.code()
+            assertLambdaFiltered(bundle.name, stockLambda, hookedLambda, sites)
             val hookedBuilder = context.mutableClassDefBy(sites.builderType).methods.single {
                 it.name == sites.builderName && it.parameterTypes.map(CharSequence::toString) == sites.builderParameters
             }
@@ -224,6 +251,35 @@ class HideSearchRecommendationsHookTest {
     }
 
     /** First thing: the list's register handed to the extension, its answer put back in it, and for a list parameter cast back to one. */
+    /**
+     * Each of the lambda's casts of its units to a list is right behind the filter, on the cast's
+     * register, and Instagram's own code is all still there around them.
+     */
+    private fun assertLambdaFiltered(what: String, stock: List<Instruction>, method: Method, sites: SearchRecommendationSites) {
+        val code = method.code()
+        assertTrue("$what: the lambda casts its units", sites.lambdaCasts.isNotEmpty())
+        val hooks = mutableSetOf<Int>()
+        for ((order, site) in sites.lambdaCasts.sortedBy { it.first }.withIndex()) {
+            val (at, register) = site
+            val hook = at + 2 * order
+            hooks += listOf(hook, hook + 1)
+            assertEquals("$what: Instagram's cast", Opcode.CHECK_CAST, stock[at].opcode)
+            assertEquals("$what: the call", Opcode.INVOKE_STATIC_RANGE, code[hook].opcode)
+            assertEquals("$what: the hook", RECOMMENDATION_UNITS, code[hook].referenceText())
+            assertEquals("$what: the list", register, (code[hook] as RegisterRangeInstruction).startRegister)
+            assertEquals("$what: one register", 1, (code[hook] as RegisterRangeInstruction).registerCount)
+            assertEquals("$what: the answer", Opcode.MOVE_RESULT_OBJECT, code[hook + 1].opcode)
+            assertEquals("$what: back in the list's register", register, (code[hook + 1] as OneRegisterInstruction).registerA)
+            assertEquals("$what: then Instagram's cast", Opcode.CHECK_CAST, code[hook + 2].opcode)
+            assertEquals("$what: of that register", register, (code[hook + 2] as OneRegisterInstruction).registerA)
+            assertEquals("$what: to a list", "Ljava/util/List;", (code[hook + 2].reference() as TypeReference).type)
+        }
+        assertEquals("$what: hooks", sites.lambdaCasts.size, code.count { it.referenceText() == RECOMMENDATION_UNITS })
+        fun kinds(body: List<Instruction>) = body.map { it.opcode }.filter { it != Opcode.NOP }
+            .map { if (it == Opcode.GOTO_16 || it == Opcode.GOTO_32) Opcode.GOTO else it }
+        assertEquals("$what: Instagram's lambda around the filter", kinds(stock), kinds(code.filterIndexed { at, _ -> at !in hooks }))
+    }
+
     private fun assertListFiltered(what: String, method: Method, list: Int, castBack: Boolean) {
         val code = method.code()
         assertEquals("$what: the call", Opcode.INVOKE_STATIC_RANGE, code[0].opcode)
@@ -282,7 +338,7 @@ class HideSearchRecommendationsHookTest {
         header: Boolean = true,
         reader: Boolean = true,
         lambdas: Int = 1,
-        lambdaBranchesFirst: Boolean = false,
+        lambdaShape: String = "",
         builders: Int = 1,
         loopsToStart: Boolean = false,
         reducers: Int = 1,
@@ -346,14 +402,17 @@ class HideSearchRecommendationsHookTest {
             lambda, LAMBDA_INVOKE, listOf("Ljava/lang/Object;", "Ljava/lang/Object;"), "Ljava/lang/Object;", 2,
             AccessFlags.PUBLIC.value or AccessFlags.BRIDGE.value or AccessFlags.SYNTHETIC.value,
             listOfNotNull(
-                if (lambdaBranchesFirst) "if-eqz p1, :done" else null,
-                "move-object v0, p2",
-                "check-cast v0, Ljava/util/List;",
+                if (lambdaShape == "another value") "move-object v0, p1" else "move-object v0, p2",
+                if (lambdaShape in setOf("merged", "asks around")) "if-eqz p1, :other" else null,
+                if (lambdaShape == "no cast") null else "check-cast v0, Ljava/util/List;",
+                if (lambdaShape == "asks around") ":other" else null,
                 "const/4 v1, 0x0",
                 "invoke-interface {v0, v1}, Ljava/util/List;->get(I)Ljava/lang/Object;",
                 asks,
-                ":done",
                 "return-object p1",
+                if (lambdaShape == "merged") ":other" else null,
+                if (lambdaShape == "merged") "check-cast v0, Ljava/util/List;" else null,
+                if (lambdaShape == "merged") "return-object p1" else null,
             ).joinToString("\n"),
         )
         val builder = { owner: String ->
