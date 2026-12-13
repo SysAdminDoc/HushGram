@@ -4424,7 +4424,9 @@ once-call Lapp/hushgram/extension/instagram/reels/SwipeToProfile;->closesProfile
 # 386214574, the one onResume loading the string below). 456 dropped the purge markers both were found
 # by. Left out, the switch does nothing. Twice or elsewhere, it isn't the hook the patch wrote.
 # NativeFindReelOriginTest checks on every 456 build where each lands.
-start-call Lapp/hushgram/extension/instagram/reels/ReelOrigin;->opening(Ljava/lang/Object;)V in instance (L*;)Z pooled holding open_profile_page profile_short_drama
+# 458's opener takes the reel item, not its media (0EBE.A02 on 386421780), so the patch reads the media
+# off the item first, behind a null test, and opening() is asked once right after: not first there.
+except 386421780 start-call Lapp/hushgram/extension/instagram/reels/ReelOrigin;->opening(Ljava/lang/Object;)V in instance (L*;)Z pooled holding open_profile_page profile_short_drama
 once-call Lapp/hushgram/extension/instagram/reels/ReelOrigin;->opening(Ljava/lang/Object;)V in instance (L*;)Z pooled holding open_profile_page profile_short_drama
 start-call Lapp/hushgram/extension/instagram/reels/ReelOrigin;->reelsTabResumed(Ljava/lang/Object;)V in instance ()V pooled holding ClipsProfileTabFragment.onResume
 once-call Lapp/hushgram/extension/instagram/reels/ReelOrigin;->reelsTabResumed(Ljava/lang/Object;)V in instance ()V pooled holding ClipsProfileTabFragment.onResume
