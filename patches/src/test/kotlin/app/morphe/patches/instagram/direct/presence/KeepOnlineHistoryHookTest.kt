@@ -157,7 +157,7 @@ class KeepOnlineHistoryHookTest {
      * name this answers.
      */
     private fun assertHooked(
-        context: BytecodePatchContext, what: String, site: OnlineHistorySite, userCache: String = USER_CACHE, user: String = USER,
+        context: BytecodePatchContext, what: String, site: OnlineHistorySite, userCache: String = USER_CACHE, userType: String = USER,
     ): String {
         val stock = site.merge.code().kept()
         val registers = site.merge.implementation!!.registerCount
@@ -198,7 +198,7 @@ class KeepOnlineHistoryHookTest {
         val account = (user[3] as ReferenceInstruction).reference.toString()
         assertEquals("$what: then the account by id", Opcode.INVOKE_VIRTUAL, user[3].opcode)
         assertTrue("$what: then the account by its Instagram id, not $account",
-            account.startsWith("$userCache->") && account.endsWith("(Ljava/lang/String;)$user"))
+            account.startsWith("$userCache->") && account.endsWith("(Ljava/lang/String;)$userType"))
         assertEquals("$what: the cache and the id, one register each", 2, (user[3] as FiveRegisterInstruction).registerCount)
         assertEquals(listOf(Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT), user.subList(4, 6).map { it.opcode })
         return ((user[3] as ReferenceInstruction).reference as MethodReference).name
