@@ -13,6 +13,7 @@ import app.morphe.patches.instagram.NeutralNativePath
 import app.morphe.patches.instagram.download.IMAGE_INFO
 import app.morphe.patches.instagram.download.IMAGE_URL
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
+import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
 import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.download.PANDO_IMAGE_INFO
 import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
@@ -342,10 +343,11 @@ class CommentPhotoHookTest {
                 assertEquals("media_type 1 is a photo", 1, plan.photo)
                 assertEquals(MEDIA, plan.kind.definingClass)
                 // A video is told apart by these when media_type is missing: each getter names its own field.
-                val media = classes.single { it.type == MEDIA }
+                // 458 keeps both in Media's holder, so the patch writes a getter named for each.
+                val media = patch.mutableClassDefBy(MEDIA)
                 for ((getter, field) in listOf(plan.videoVersions to "video_versions", plan.videoDuration to "video_duration")) {
                     val body = media.methods.single { it.name == getter.name && it.parameterTypes.isEmpty() && it.returnType == getter.returnType }
-                    assertTrue("${bundle.name}: $field getter", field in body.strings() &&
+                    assertTrue("${bundle.name}: $field getter", (field in body.strings() || body.name == HELD_GETTER_PREFIX + field) &&
                         body.code().any { it is NarrowLiteralInstruction && it.narrowLiteral == field.hashCode() })
                 }
                 assertEquals(listOf("Ljava/util/List;", "Ljava/lang/Double;"), listOf(plan.videoVersions, plan.videoDuration).map { it.returnType })
@@ -385,7 +387,7 @@ class CommentPhotoHookTest {
                     plan.surface.keeping != null)
                 patch.applyCommentPhoto(plan)
                 if (families == "photo+copy") patch.applyCommentMenu(patch.findCommentMenu())
-                assertPhotoWiring(patch, plan)
+                assertPhotoWiring(patch, plan, MEDIA)
                 CommentWorld.assertKeptRaw(patch, plan.surface, classes, "${bundle.name} $families")
                 val hook = stockRenderer.code().indexOfFirst { it.call()?.toString() == COMMENT_HOOK }
                 original.assertPreserved("${bundle.name} $families", stockRenderer, (hook - 3..hook + 1).toSet())
@@ -396,7 +398,8 @@ class CommentPhotoHookTest {
         assertEquals("declared build has no fixture", versions, checked)
     }
 
-    private fun assertPhotoWiring(patch: BytecodePatchContext, plan: CommentPhotoPlan) {
+    /** [media] is the build's Media, renamed on 458. */
+    private fun assertPhotoWiring(patch: BytecodePatchContext, plan: CommentPhotoPlan, media: String = MEDIA) {
         val surface = plan.surface
         val renderer = renderer(patch, surface).code()
         assertEquals(1, renderer.count { it.call()?.toString() == COMMENT_HOOK })
@@ -418,12 +421,12 @@ class CommentPhotoHookTest {
                 "kind" to plan.kind, "mediaGif" to plan.mediaGif, "videoVersions" to plan.videoVersions,
                 "videoDuration" to plan.videoDuration)) {
             val code = read(name)
-            val invoke = if (getter.definingClass == MEDIA) Opcode.INVOKE_VIRTUAL else Opcode.INVOKE_INTERFACE
+            val invoke = if (getter.definingClass == media) Opcode.INVOKE_VIRTUAL else Opcode.INVOKE_INTERFACE
             assertEquals(name, listOf(Opcode.CHECK_CAST, invoke, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT), code.map { it.opcode })
             assertEquals(name, getter.definingClass, (code[0].reference() as TypeReference).type)
             assertEquals(name, getter.toString(), code[1].call().toString())
         }
-        assertEquals(listOf(surface.raw, surface.raw, plan.media.definingClass, MEDIA, MEDIA, MEDIA, MEDIA),
+        assertEquals(listOf(surface.raw, surface.raw, plan.media.definingClass, media, media, media, media),
             listOf(plan.gif, plan.info, plan.media, plan.kind, plan.mediaGif, plan.videoVersions, plan.videoDuration)
                 .map { it.definingClass })
         // The author and time read only once they were found; otherwise the stubs answer null.
@@ -657,8 +660,9 @@ class CommentPhotoHookTest {
             .map { it.returnType }.distinct().single()
         scan { info in it.interfaces }
         val infoModels = pool.values.filter { info in it.interfaces }.map { it.type }.toSet()
-        scan { type -> type.methods.any { method -> method.name == "unsafeParseFromJson" &&
-            method.code().any { it.call()?.let { call -> call.name == "<init>" && call.definingClass in infoModels } == true } } }
+        // 458 inlines the parsed model's constructor into its parser, which keeps only the allocation.
+        scan { type -> type.methods.any { method -> method.name == "unsafeParseFromJson" && method.code().any {
+            it.opcode == Opcode.NEW_INSTANCE && (it.reference() as? TypeReference)?.type in infoModels } } }
         // Instagram's native actions beside Copy, and the pool their names come from.
         val family = pool.values.single { type -> type.methods.any { it.name == "toString" && "CopyText" in it.strings() } }.superclass!!
         scan { it.superclass == family }
@@ -702,6 +706,6 @@ class CommentPhotoHookTest {
          * instagram_gif_outline_24 (0x7f082660 in 456.1) and the label loaded beside it in the bar
          * (LX/0qjw;->A00 on 386314341; 0x7f1371a9 in 456.1).
          */
-        val GIF_BUTTONS = mapOf("458.0.0.58.163" to (0x7f080fe4 to 0x7f1372d6))
+        val GIF_BUTTONS = mapOf("458.0.0.58.163" to (0x7f0810df to 0x7f137575))
     }
 }

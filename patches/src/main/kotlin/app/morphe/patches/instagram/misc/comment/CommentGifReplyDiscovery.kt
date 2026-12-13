@@ -37,10 +37,11 @@ internal const val GIF_REPLY_SELECTING = "$COMMENT_GIF_REPLY->selecting($OBJECT$
 internal const val REPLY_BAR ="com.instagram.quicksnap.viewer.compose.QuickSnapReplyBar ("
 /**
  * The keys the quick reply bar's Compose trace starts with, logged without [REPLY_BAR]. A key stays put
- * only while the bar's signature does: 456 logs 0x90a9935e (`LX/0rcv;->A00` on 386214574), and 457's
- * bar, which takes three more parameters, logs 0xdaec6b12 (`LX/0qjw;->A00` on 386314341).
+ * only while the bar's signature does: 456 logs 0x90a9935e (`LX/0rcv;->A00` on 386214574), 457's
+ * bar, which takes three more parameters, logs 0xdaec6b12 (`LX/0qjw;->A00` on 386314341), and 458's,
+ * taking two more booleans, logs 0x9061fdca (`LX/0ydw;->A00` on 386421780).
  */
-internal val REPLY_BAR_TRACE_KEYS = listOf(0x90a9935e.toInt(), 0xdaec6b12.toInt())
+internal val REPLY_BAR_TRACE_KEYS = listOf(0x90a9935e.toInt(), 0xdaec6b12.toInt(), 0x9061fdca.toInt())
 private const val ACTIVITY = "Landroid/app/Activity;"
 
 /** Whether [method] starts the quick reply bar's Compose trace with one of [REPLY_BAR_TRACE_KEYS], as 456's and 457's bars do. */

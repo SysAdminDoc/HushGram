@@ -231,8 +231,10 @@ class CopyCommentHookTest {
         assertEquals("fixture raw interfaces: ${raws.map { it.type }}", 1, raws.size)
         val raw = raws.single().type
         val parts = mutableListOf<ClassDef>()
+        val parents = mutableMapOf<String, String>()
         FixtureDex.forEach(bundle) { dex ->
             dex.classes.forEach { type ->
+                type.superclass?.let { parents[type.type] = it }
                 if (raw in type.interfaces || type.methods.any { method ->
                         method.returnType == selected || method.parameters().let {
                             it.size == 5 && it[1] == selected && it[3] == LIST && it[4] == "F"
@@ -240,7 +242,9 @@ class CopyCommentHookTest {
                     }) parts += ImmutableClassDef.of(type)
             }
         }
-        val values = parts.filter { raw in it.interfaces && it.superclass != "Lcom/facebook/pando/TreeJNI;" }.map { it.type }.toSet()
+        // The tree class's superclasses up to Pando's tree: four of them on 458 (LX/01QW; on 386421780).
+        fun chain(type: ClassDef) = generateSequence(type.superclass) { parents[it] }.take(16).toList()
+        val values = parts.filter { raw in it.interfaces && "Lcom/facebook/pando/TreeJNI;" !in chain(it) }.map { it.type }.toSet()
         FixtureDex.forEach(bundle) { dex ->
             dex.classes.forEach { type ->
                 if (type.methods.any { method -> method.name == "unsafeParseFromJson" && "text" in method.strings() &&
@@ -251,6 +255,7 @@ class CopyCommentHookTest {
         }
         val core = (anchors + model + interfaces + raws + makers + parts).distinctBy { it.type }
         val dependencies = core.mapNotNull { it.superclass }.toMutableSet()
+        parts.filter { raw in it.interfaces }.forEach { dependencies += chain(it) }
         for (type in core) for (method in type.methods) for (instruction in method.code()) {
             when (val reference = instruction.reference()) {
                 is MethodReference -> {

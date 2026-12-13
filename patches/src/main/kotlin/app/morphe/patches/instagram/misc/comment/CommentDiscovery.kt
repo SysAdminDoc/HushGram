@@ -196,7 +196,9 @@ private fun BytecodePatchContext.findCommentSurface(classes: Map<String, ClassDe
     }.one("comment's tree-backed model")
 
     val builder = clazz(select.definingClass).methods.filter { COMMENT_ROWS in it.strings() }.one("comment row builder")
-    if (builder.returnType != "Ljava/util/ArrayList;" || !select.code().any { it.call()?.matches(builder) == true }) {
+    // 458's builder answers a List: one more step may copy its ArrayList to put a row in
+    // (`CommentListViewModel->A0F` ending in `LX/0nzd;->A03` on 386421780).
+    if (builder.returnType !in setOf("Ljava/util/ArrayList;", LIST) || !select.code().any { it.call()?.matches(builder) == true }) {
         refuse("selection no longer calls the native row builder")
     }
     val rowConstructor = builder.code().mapNotNull { it.call() }.filter {
@@ -748,6 +750,9 @@ internal fun constructorField(method: Method, resultAt: Int?, type: String, clas
                               what: String = "original text"): FieldReference {
     val code = method.code()
     val origins = textOrigins(method, resultAt = resultAt, incoming = incoming)
+    if (code.none { it.call()?.let { call -> call.definingClass == type && call.name == "<init>" } == true } && method.allocates(type)) {
+        return inlinedConstructorField(method, origins, type, classes, allowAbsent, valueType, what)
+    }
     val candidates = code.indices.flatMap { at ->
         val call = code[at].call()
         val state = origins.before[at]
@@ -794,6 +799,54 @@ internal fun constructorField(method: Method, resultAt: Int?, type: String, clas
             code[index].opcode == Opcode.IPUT_OBJECT &&
             (returned.before[index]?.get((code[index] as TwoRegisterInstruction).registerB)?.and(RECEIVER) ?: 0) != 0 }) {
         refuse("the returned model's $what field is overwritten")
+    }
+    return field
+}
+
+/** Whether [this] allocates a [type], with the model's own constructor or one Redex inlined here. */
+internal fun Method.allocates(type: String) =
+    code().any { it.opcode == Opcode.NEW_INSTANCE && (it.reference() as? TypeReference)?.type == type }
+
+/**
+ * [constructorField]'s proof where Redex inlined the model's constructor into [method] (458's
+ * media_comment_info parser, `LX/0Edb;` on 386421780): the model is allocated, a superclass's
+ * constructor runs on it, and the method stores the fields itself before it returns the model.
+ * Every store of the field on that model takes the read, and no path returns the model around one.
+ */
+private fun inlinedConstructorField(method: Method, origins: TextOrigins, type: String, classes: Map<String, ClassDef>,
+                                    allowAbsent: Boolean, valueType: String, what: String): FieldReference {
+    val code = method.code()
+    val supers = generateSequence(classes[type]?.superclass) { classes[it]?.superclass }.take(16).toSet()
+    val allocation = code.indices.filter { code[it].opcode == Opcode.NEW_INSTANCE &&
+        (code[it].reference() as? TypeReference)?.type == type }.one("$what model allocation")
+    val made = textOrigins(method, fieldAt = allocation)
+    val constructorAt = code.indices.filter { at ->
+        code[at].call()?.let { it.name == "<init>" && it.definingClass in supers } == true &&
+            made.before[at]?.get(code[at].arguments().first()) == ORIGINAL
+    }.one("inlined $what model constructor")
+    val returned = returnedConstruction(method, constructorAt, type)
+    fun model(at: Int) = returned.before[at]?.get((code[at] as TwoRegisterInstruction).registerB) ?: 0
+    fun value(at: Int) = origins.before[at]?.get((code[at] as TwoRegisterInstruction).registerA) ?: UNKNOWN
+    val writes = code.indices.filter { code[it].opcode == Opcode.IPUT_OBJECT && model(it) and RECEIVER != 0 &&
+        code[it].field()?.let { field -> field.definingClass == type && field.type == valueType } == true }
+    val field = writes.filter { value(it) and ORIGINAL != 0 }.map { code[it].field()!! }.distinctBy { it.toString() }
+        .one("$what field")
+    val stores = writes.filter { code[it].field()?.toString() == field.toString() }.toSet()
+    val allowed = ORIGINAL or if (allowAbsent) ABSENT else 0
+    if (stores.any { model(it) != RECEIVER || value(it) and allowed.inv() != 0 }) {
+        refuse("a path bypasses or replaces the $what read")
+    }
+    val pending = java.util.ArrayDeque<Int>().apply { addAll(returned.flow.normal[constructorAt]) }
+    val seen = mutableSetOf<Int>()
+    while (pending.isNotEmpty()) {
+        val at = pending.removeFirst()
+        if (!seen.add(at)) continue
+        if (code[at].opcode == Opcode.RETURN_OBJECT &&
+            returned.before[at]?.get((code[at] as OneRegisterInstruction).registerA) == RECEIVER) {
+            refuse("a path returns the model around the $what assignment")
+        }
+        pending.addAll(returned.flow.exceptional[at])
+        if (at !in stores) pending.addAll(returned.flow.normal[at])
     }
     return field
 }

@@ -105,7 +105,7 @@ internal fun BytecodePatchContext.findCommentPhoto(): CommentPhotoPlan = discove
     val infoTree = infoModels.filter { treeBacked(it, classes) }.one("tree-backed $COMMENT_MEDIA_KEY model")
     val infoParser = methodsBesideString("media", classes).filter { method -> method.name == "unsafeParseFromJson" &&
         method.returnType in setOf(OBJECT, infoParsed.type) && "media" in method.strings() &&
-        method.code().any { it.call()?.let { call -> call.name == "<init>" && call.definingClass == infoParsed.type } == true }
+        method.allocates(infoParsed.type)
     }.toList().one("$COMMENT_MEDIA_KEY parser")
     val commentRead = parserKeyedRead(commentParser, COMMENT_MEDIA_KEY, classes, jsonApi(parserInput(commentParser)),
         valueParser = infoParser.definingClass)
