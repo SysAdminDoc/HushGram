@@ -543,10 +543,24 @@ public final class StoryMentions {
         @Nullable LinearLayout header;
         /** The header's row while the pill sits under it, so the pill can stay close to what shows there. */
         @Nullable View underRow;
+        /** In the top bar, the label the look asks for: "@1 mention", or "@1" for the short look. */
+        @Nullable String topBarLabel;
+        /** In the top bar, the label gave way to "@1" so the name beside it shows whole (#1052). */
+        boolean shortForName;
         private boolean moving;
 
         Pill(Context context) {
             super(context);
+        }
+
+        /** What the pill says in the top bar now: its look's label, or "@1" while the name needs the room. */
+        String topBarText() {
+            return shortForName || topBarLabel == null ? shortLabel() : topBarLabel;
+        }
+
+        /** The short look's label, "@1". */
+        String shortLabel() {
+            return topBarLabel(StoryMentionsLook.TOP_BAR_SHORT, "", people.size());
         }
 
         @Override
@@ -712,7 +726,10 @@ public final class StoryMentions {
             }
             String text = label(context, people.size());
             pill.people = people;
-            pill.setText(bar != null ? topBarLabel(look, text, people.size()) : text);
+            pill.topBarLabel = bar != null ? topBarLabel(look, text, people.size()) : null;
+            pill.setText(bar != null ? pill.topBarText() : text);
+            // Beside the buttons the pill can crowd the name out, so the top bar gives way when it does (#1052).
+            if (bar != null) StoryNameRoom.watch(bar);
             pill.setTextColor(textColor());
             pill.setContentDescription(L10n.f(context, "%1$s, see who this story mentions", text));
             pill.setVisibility(View.VISIBLE);
@@ -974,7 +991,7 @@ public final class StoryMentions {
     }
 
     /** The name's id, looked up once like the header's. */
-    private static int titleId(Context context) {
+    static int titleId(Context context) {
         if (titleIdForTests != 0) return titleIdForTests;
         if (titleId == -1) titleId = context.getResources().getIdentifier(TITLE, "id", Utils.resourcePackage(context));
         return titleId;

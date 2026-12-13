@@ -114,7 +114,7 @@ Every HushGram release, newest first.
 * `Font` now reaches the card a post or reel makes when you share it to your story, its caption and account name included. Reported in #1032.
 * `Glass top bar in chats` keeps its glass when you pull a chat past its newest or oldest message. The header used to turn dark and stay that way. Reported in #1051.
 * With `Keep in chat` on, a view once photo whose link ran out, or one quoted in a reply, shows Instagram's own view once bubble instead of a blank box. Reported in #1041.
-* The name on a story no longer shrinks to a dot or three with several story header buttons on. On a narrow screen HushGram's buttons take less room so the name fits. Reported in #1052.
+* The name on a story no longer shrinks to a dot or three with several story header buttons on. When the name would be cut, HushGram's buttons take less room and the mentions pill says "@1". Reported in #1052.
 * A story no longer stays paused after a pinch with `Keep stories playing while zooming` on. It plays on once your fingers lift. Reported in #1012.
 * Fix the reel's three-dot menu stopping short of its last rows with Keep the reel above other sheets on. It now drags up to the whole screen. Reported in #1060.
 * Fix Hold Share showing the share sheet's apps in place of people on some accounts. The row now fetches the people to send to, the way Instagram's own row does. Reported in #889.
