@@ -432,21 +432,29 @@ class FriendshipStatusHookTest {
     /**
      * The classes the screen answer's finder reads in [bundle]: the profile fragment and its view
      * model, every class with a method asking the fragment for something and loading the friendship
-     * status's key (the options sheet among them), then in rounds what those name: the answers the
+     * status's or followed_by's key (the options sheet among them), then in rounds what those name:
+     * the classes those methods make (458's sheet wraps the fragment in a model), the answers the
      * fragment's getters cast to and the classes they extend, the view model's fields and the trees
      * the answers keep, with the string pools they ask.
      */
     private fun screenClasses(bundle: File): List<ClassDef> {
         val found = mutableMapOf<String, ClassDef>()
         val callers = mutableSetOf<String>()
-        val key = FRIENDSHIP_STATUS_KEY.hashCode()
+        val keys = setOf(FRIENDSHIP_STATUS_KEY.hashCode(), FOLLOWED_BY.hashCode())
+        // 458's sheet asks a model it wraps the fragment in for the status, so only followed_by's key is in it.
+        val made = mutableSetOf<String>()
         FixtureDex.forEach(bundle) { dex ->
             for (classDef in dex.classes) {
-                val asks = classDef.methods.any { method ->
-                    val code = method.implementation?.instructions ?: return@any false
-                    code.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == key && it.opcode == Opcode.CONST } &&
+                val asks = classDef.methods.filter { method ->
+                    val code = method.implementation?.instructions ?: return@filter false
+                    code.any { instruction ->
+                        instruction.opcode == Opcode.CONST && (instruction as NarrowLiteralInstruction).narrowLiteral in keys
+                    } &&
                         code.any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == PROFILE_FRAGMENT }
-                }
+                }.onEach { method ->
+                    method.implementation!!.instructions.filter { it.opcode == Opcode.NEW_INSTANCE }
+                        .mapTo(made) { (it as ReferenceInstruction).reference.toString() }
+                }.isNotEmpty()
                 if (asks) callers += classDef.type
                 if (asks || classDef.type == PROFILE_FRAGMENT || classDef.type == VIEW_MODEL) {
                     found.putIfAbsent(classDef.type, ImmutableClassDef.of(classDef))
@@ -460,7 +468,7 @@ class FriendshipStatusHookTest {
                         method.parameterTypes.isEmpty() && method.implementation?.instructions?.firstOrNull()
                             ?.let { ((it as? ReferenceInstruction)?.reference as? FieldReference)?.type == VIEW_MODEL } == true
                     }.map { it.returnType }
-                    classDef.type in callers -> emptyList()
+                    classDef.type in callers -> made.toList()
                     else -> listOfNotNull(classDef.superclass) + classDef.fields.map { it.type }
                 }
             }.filter { it.startsWith("L") && it !in found }.toSet()

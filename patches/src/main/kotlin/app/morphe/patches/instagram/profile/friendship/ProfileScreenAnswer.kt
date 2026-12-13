@@ -175,7 +175,8 @@ private fun BytecodePatchContext.sheetReads(method: Method, getter: AnswerGetter
             return@mapNotNull null
         }
         val client = clientIn(code, at, retyped[1]) ?: return@mapNotNull null
-        val subtree = keyedCalls(code, FRIENDSHIP_STATUS_KEY, tree.type, tree.type).singleOrNull() ?: return@mapNotNull null
+        val subtree = keyedCalls(code, FRIENDSHIP_STATUS_KEY, tree.type, tree.type)
+            .ifEmpty { wrappedSubtrees(method, code, read + 4, tree.type) }.singleOrNull() ?: return@mapNotNull null
         val flag = keyedCalls(code, FOLLOWED_BY, tree.type, BOOLEAN_OBJECT).singleOrNull() ?: return@mapNotNull null
         ScreenAnswer(
             getter.answer, "${getter.answer.type}->${getter.value.name}()$OBJECT", tree.definingClass, tree,
@@ -211,6 +212,67 @@ private fun BytecodePatchContext.clientIn(code: List<Instruction>, before: Int, 
     }
     // Written into the stub as a smali string, so only plain names.
     return client?.takeIf { it.isNotEmpty() && it.all { char -> char.isLetterOrDigit() || char in "-_." } }
+}
+
+/**
+ * From 458 the sheet doesn't ask the typed fragment for the friendship status's tree itself: it
+ * wraps the fragment in a model (a `new-instance` whose constructor takes the typed fragment, still
+ * unchanged, after the typing call at [retypeAt]), and a no-argument getter of that model asks the
+ * tree it keeps for the subtree under the friendship status's hash (`LX/0Euf;->A0G` on 386421780
+ * loads the hash at its top, tries the tree's cache, then asks it). The distinct calls on [tree]
+ * answering a tree that the model's getters make on a tree read off `this`, handed a register the
+ * hash was last loaded into, from the getters [method] itself calls on that model (458's sheet also
+ * types a second fragment by another constant and wraps it in `LX/0Euh;`, whose status getter it
+ * never asks); empty when the fragment isn't wrapped.
+ */
+private fun BytecodePatchContext.wrappedSubtrees(method: Method, code: List<Instruction>, retypeAt: Int, tree: String): Set<String> {
+    if (method.implementation == null) return emptySet()
+    val typed = (code.getOrNull(retypeAt + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } as? OneRegisterInstruction)?.registerA
+        ?: return emptySet()
+    val models = LinkedHashSet<String>()
+    for (at in retypeAt + 2 until code.size) {
+        val init = code[at].methodReference()
+        if (code[at].opcode == Opcode.INVOKE_DIRECT && init?.name == "<init>" && typed in code[at].namedRegisters().drop(1)) {
+            val instance = code[at].namedRegisters().first()
+            val made = (at - 1 downTo retypeAt + 2).firstOrNull { back ->
+                (code[back] as? OneRegisterInstruction)?.registerA == instance && code[back].opcode.setsRegister()
+            }
+            if (made != null && code[made].opcode == Opcode.NEW_INSTANCE) models += (code[made] as ReferenceInstruction).reference.toString()
+        }
+        if (code[at].opcode.setsRegister() && (code[at] as? OneRegisterInstruction)?.registerA == typed) break
+    }
+    val key = FRIENDSHIP_STATUS_KEY.hashCode()
+    val asked = code.mapNotNullTo(HashSet()) { instruction ->
+        instruction.methodReference()?.takeIf { instruction.opcode == Opcode.INVOKE_VIRTUAL && it.parameterTypes.isEmpty() }
+            ?.let { "${it.definingClass}->${it.name}" }
+    }
+    return models.flatMapTo(LinkedHashSet()) { model ->
+        classDefByOrNull(model)?.methods?.toList().orEmpty().flatMap { getter ->
+            val body = getter.implementation?.instructions?.toList()
+            if (AccessFlags.STATIC.isSet(getter.accessFlags) || getter.parameterTypes.isNotEmpty() || body == null ||
+                "$model->${getter.name}" !in asked
+            ) {
+                return@flatMap emptyList()
+            }
+            val self = getter.implementation!!.registerCount - 1
+            body.indices.mapNotNull { at ->
+                val called = body[at].methodReference()
+                val handed = body[at].namedRegisters()
+                if (body[at].opcode != Opcode.INVOKE_INTERFACE || called == null || !called.isTreeCall(tree, "I") || handed.size != 2) {
+                    return@mapNotNull null
+                }
+                fun lastWrite(register: Int) = (at - 1 downTo 0).firstOrNull { back ->
+                    body[back].opcode.setsRegister() && (body[back] as? OneRegisterInstruction)?.registerA == register
+                }?.let { body[it] }
+                val hash = lastWrite(handed[1])
+                val source = lastWrite(handed[0])
+                val keyed = hash is NarrowLiteralInstruction && hash.opcode in CONSTANTS && hash.narrowLiteral == key
+                val onThis = source != null && source.opcode == Opcode.IGET_OBJECT && source.fieldReference()?.type == tree &&
+                    (source as TwoRegisterInstruction).registerB == self
+                if (keyed && onThis) called.toString() else null
+            }
+        }
+    }
 }
 
 /**
