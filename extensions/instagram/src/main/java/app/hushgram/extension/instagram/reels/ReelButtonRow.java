@@ -50,9 +50,9 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  *
  * <p>Before each frame the row is placed again: right-aligned where the column's buttons end, and
  * centered on the name's row (the name, its picture and Follow, not the lines under them), drawn
- * smaller (never under {@link #SMALLEST}) when it would reach the name, and never reaching down into
- * the lines under the name. A row that still doesn't fit goes on its own line just above the author's
- * row. The
+ * smaller (never under {@link #SMALLEST}) when it would reach the name, and never reaching lower than
+ * the name itself, since the lines under the name start right under it, beside its picture on
+ * Instagram 458. A row that still doesn't fit goes on its own line just above the author's row. The
  * stand-ins fade with everything between the column and the page, so clear mode and Burn-in guard
  * fade them as they did the column, and one faded out takes no touches. Reading the place each
  * frame keeps the row with the author's row when the tab bar hides or comes back. Off or paused,
@@ -462,6 +462,7 @@ public final class ReelButtonRow {
             float nameRight = name[2];
             float nameTop = name[1];
             float nameBottom = name[3];
+            float textBottom = name[4];
             // Follow, or what else shows after the name on its row inside the author's column.
             nameRight = after(author, nameTop, nameBottom, nameRight, 0);
             if (author.getParent() instanceof ViewGroup) {
@@ -524,9 +525,11 @@ public final class ReelButtonRow {
             float top;
             if (beside) {
                 top = (nameTop + nameBottom - tall * scale) / 2f;
-                // Lines under the name's row (the audio, who follows them, the post time) can reach under
-                // the row, and only some are views, so the row ends where the name's row does (#955).
-                if (blockBottom > nameBottom + 1f) top = Math.min(top, nameBottom - tall * scale);
+                // Lines under the name (the audio, who follows them, the post time) start right under the
+                // name: beside its picture on Instagram 458, so a row ending with the picture drew the
+                // counts over the time. Only some lines are views, so the row ends where the name does
+                // whenever the author's view reaches lower (#955).
+                if (blockBottom > textBottom + 1f) top = Math.min(top, textBottom - tall * scale);
             } else {
                 top = Math.min(nameTop, blockTop) - gap - tall * scale;
             }
@@ -566,17 +569,19 @@ public final class ReelButtonRow {
 
         /**
          * The author's name's row in the page, as left, top, right and bottom (#955): the name, and the
-         * picture beside it. The author view is a column with a line under the name for the audio, who
-         * follows them and the post time, and those lines made it as wide as the longest one and as
-         * tall as all of them, so on those reels the row was centered among the lines or put above
-         * them. The whole author view when the name isn't in it or doesn't show.
+         * picture beside it. Then the bottom of the name alone, where the lines under it start. The
+         * author view is a column with a line under the name for the audio, who follows them and the
+         * post time, and those lines made it as wide as the longest one and as tall as all of them, so
+         * on those reels the row was centered among the lines or put above them. The whole author view
+         * when the name isn't in it or doesn't show.
          */
         private float[] nameRow(float[] block) {
-            float[] whole = {block[0], block[1], block[0] + author.getWidth(), block[1] + author.getHeight()};
+            float bottom = block[1] + author.getHeight();
+            float[] whole = {block[0], block[1], block[0] + author.getWidth(), bottom, bottom};
             View name = shownView(author, nameId);
             float[] at = name == null ? null : placeIn(name, page);
             if (at == null) return whole;
-            float[] row = {at[0], at[1], at[0] + name.getWidth(), at[1] + name.getHeight()};
+            float[] row = {at[0], at[1], at[0] + name.getWidth(), at[1] + name.getHeight(), at[1] + name.getHeight()};
             View photo = shownView(author, photoId);
             float[] pic = photo == null ? null : placeIn(photo, page);
             if (pic != null && pic[1] < row[3] && pic[1] + photo.getHeight() > row[1]) {

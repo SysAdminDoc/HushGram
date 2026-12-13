@@ -491,6 +491,9 @@ public class ReelButtonRowTest {
     private static final int PHOTO = 64;
     private static final int NAME_AT = 76;
     private static final int NAME_ONLY = 160;
+    /** Where the name starts down the column, and how tall it is. */
+    private static final int NAME_DOWN = 12;
+    private static final int NAME_ROW = 40;
     private static final int FOLLOW_AT = 248;
     private static final int FOLLOW_WIDE = 72;
     private static final int LINE_TALL = 32;
@@ -511,8 +514,8 @@ public class ReelButtonRowTest {
         column.setId(authorId);
         column.setClickable(true);
         inColumn(column, photoId, 0, 0, PHOTO, PHOTO).setClickable(true);
-        inColumn(column, nameId, NAME_AT, 12, NAME_ONLY, 40).setClickable(true);
-        if (follow) inColumn(column, View.NO_ID, FOLLOW_AT, 12, FOLLOW_WIDE, 40).setClickable(true);
+        inColumn(column, nameId, NAME_AT, NAME_DOWN, NAME_ONLY, NAME_ROW).setClickable(true);
+        if (follow) inColumn(column, View.NO_ID, FOLLOW_AT, NAME_DOWN, FOLLOW_WIDE, NAME_ROW).setClickable(true);
         for (int i = 0; i < lines && lineViews; i++) {
             inColumn(column, View.NO_ID, 0, PHOTO + LINE_GAP + i * (LINE_TALL + LINE_GAP), lineWide, LINE_TALL).setClickable(true);
         }
@@ -543,9 +546,14 @@ public class ReelButtonRowTest {
     /**
      * Asserts the row is beside the name's row of a column whose top is [top]: a gap after what ends
      * the row at [rowEnd], drawn as small as that room needs, ending where the column's buttons end,
-     * and reaching no lower than the name's row.
+     * and reaching no lower than the name itself.
      */
     private void assertBesideTheName(String what, float top, float rowEnd) {
+        assertBesideTheName(what, top, rowEnd, top + NAME_DOWN + NAME_ROW);
+    }
+
+    /** {@link #assertBesideTheName(String, float, float)} for a name ending at [nameEnd] in the page. */
+    private void assertBesideTheName(String what, float top, float rowEnd, float nameEnd) {
         float scale = Math.min(1f, (BUTTONS_END - rowEnd - gap) / rowWide());
         assertTrue(what + ": room beside the name's row", scale >= ReelButtonRow.SMALLEST);
         ReelButtonRow.Button first = standIn(like);
@@ -554,9 +562,65 @@ public class ReelButtonRowTest {
         assertEquals(what + ": ends where the buttons end", BUTTONS_END, drawnLeft(standIn(more)) + BUTTON * scale, EPSILON);
         float rowTall = (BUTTON + COUNT) * scale;
         float centered = top + PHOTO / 2f - rowTall / 2f;
-        assertEquals(what + ": on the name's row, ending no lower than it",
-                Math.min(centered, top + PHOTO - rowTall), drawnTop(first), EPSILON);
-        assertTrue(what + ": clear of the first line under the name", drawnTop(first) + rowTall <= top + PHOTO + EPSILON);
+        assertEquals(what + ": on the name's row, ending no lower than the name",
+                Math.min(centered, nameEnd - rowTall), drawnTop(first), EPSILON);
+        assertTrue(what + ": clear of the first line under the name", drawnTop(first) + rowTall <= nameEnd + EPSILON);
+    }
+
+    /**
+     * Puts Instagram 458's author column in the name's place: the picture, and beside it the name
+     * with the post time right under it, [lineWide] wide, a view of its own when [lineView], else
+     * drawn by the column. The picture is the column's tallest part. Answers the column.
+     */
+    private FrameLayout authorColumn458(int lineWide, boolean lineView) {
+        info.removeView(author);
+        afterName.setVisibility(View.GONE);
+        info.getLayoutParams().height = ViewGroup.LayoutParams.WRAP_CONTENT;
+        FrameLayout column = new FrameLayout(activity);
+        column.setId(authorId);
+        column.setClickable(true);
+        inColumn(column, photoId, 0, 0, PHOTO, PHOTO).setClickable(true);
+        inColumn(column, nameId, NAME_AT, NAME_458_DOWN, NAME_ONLY, LINE_458).setClickable(true);
+        if (lineView) inColumn(column, View.NO_ID, NAME_AT, NAME_458_DOWN + LINE_458, lineWide, LINE_458).setClickable(true);
+        FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(NAME_AT + Math.max(NAME_ONLY, lineWide), PHOTO,
+                Gravity.BOTTOM | Gravity.START);
+        at.leftMargin = NAME_LEFT;
+        info.addView(column, at);
+        layout();
+        return column;
+    }
+
+    /** On Instagram 458 the name starts this far down beside the picture, and it and each line are this tall. */
+    private static final int NAME_458_DOWN = 4;
+    private static final int LINE_458 = 28;
+
+    /**
+     * #955 on Instagram 458: the post time sits right under the name, beside the picture, and reaches
+     * further right than the name. The row ended with the picture, so the counts drew over the end of
+     * the time. It ends where the name does, above the time.
+     */
+    @Test
+    public void theTimeBesideThePictureStaysClearOfTheRow() {
+        authorColumn458(300, true);
+        on();
+        settle();
+
+        float top = COLUMN_BOTTOM - PHOTO;
+        float timeTop = top + NAME_458_DOWN + LINE_458;
+        assertBesideTheName("time line as a view", top, NAME_LEFT + NAME_AT + NAME_ONLY, timeTop);
+        float rowTall = (BUTTON + COUNT) * standIn(like).getScaleX();
+        assertTrue("the counts end above the time", drawnTop(standIn(like)) + rowTall <= timeTop + EPSILON);
+    }
+
+    /** #955 on Instagram 458: the same with the time drawn by the column itself, with no view of its own. */
+    @Test
+    public void aDrawnTimeBesideThePictureStaysClearOfTheRow() {
+        authorColumn458(300, false);
+        on();
+        settle();
+
+        float top = COLUMN_BOTTOM - PHOTO;
+        assertBesideTheName("drawn time line", top, NAME_LEFT + NAME_AT + NAME_ONLY, top + NAME_458_DOWN + LINE_458);
     }
 
     /**
