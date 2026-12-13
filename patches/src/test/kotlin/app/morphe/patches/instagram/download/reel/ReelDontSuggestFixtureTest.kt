@@ -11,6 +11,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.misc.extension.SETTINGS_STATUS
+import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -25,6 +26,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -120,6 +123,14 @@ class ReelDontSuggestFixtureTest {
         assertTrue("$what: the dict's getter of its answers", found.options.startsWith("$DEMOTION_DICT->") && found.options.endsWith("()Ljava/util/List;"))
         val show = stock[found.show] as FiveRegisterInstruction
         assertEquals("$what: the show takes the sheet", put.registerB, show.registerD)
+        // The sheet is built by the method listing its answers, or by the one that method has open it.
+        val builders = classes.flatMap { it.methods }.filter { m ->
+            m.code().any { (it as? ReferenceInstruction)?.reference.let { r -> r is StringReference && r.string == FOLLOW_UP_MARKER } }
+        }
+        val built = "${found.method.definingClass}->${found.method.name}("
+        assertTrue("$what: built where the answers are listed, or where that method has the sheet opened", builders.any { m ->
+            "${m.definingClass}->${m.name}(" == built || m.code().any { it.opensASheet() && it.referenceText()!!.startsWith(built) }
+        })
         val handlerStock = sites.handler.code()
         val adderStock = sites.adder.code()
 
@@ -151,7 +162,8 @@ class ReelDontSuggestFixtureTest {
         // The handler: our row runs on as Not interested.
         val menu = context.mutable(sites.handler)
         val handler = menu.implementation!!.instructions.toList()
-        val option = menu.implementation!!.registerCount - 1
+        // The option is the handler's first parameter: its only one up to 457, ahead of another on 458.
+        val option = menu.parameterRegisterNumber(0)
         assertEquals("$what: the option first", listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ,
             Opcode.SGET_OBJECT, Opcode.MOVE_OBJECT_FROM16), handler.take(6).map { it.opcode })
         assertEquals("$what: from the option's register", option, (handler[0] as TwoRegisterInstruction).registerB)
@@ -209,8 +221,11 @@ class ReelDontSuggestFixtureTest {
      * the menu's options, their string pools, and the extension's ReelDontSuggest and SettingsStatus.
      */
     private fun slice(bundle: File): List<ClassDef> {
-        val sheets = FixtureDex.classesLoading(bundle, FOLLOW_UP_MARKER)
-        assertTrue("${bundle.name}: a class loading $FOLLOW_UP_MARKER", sheets.isNotEmpty())
+        val listing = FixtureDex.classesLoading(bundle, FOLLOW_UP_MARKER)
+        assertTrue("${bundle.name}: a class loading $FOLLOW_UP_MARKER", listing.isNotEmpty())
+        val openers = listing.flatMap { it.methods }.flatMap { it.code() }.filter { it.opensASheet() }
+            .map { ((it as ReferenceInstruction).reference as MethodReference).definingClass }.toSet()
+        val sheets = listing + FixtureDex.classes(bundle, openers - listing.map { it.type }.toSet()).values
         val menu = anchoredClasses(bundle, EDITING_TOOLS_QUERY)
         val have = (sheets + menu).map { it.type }.toSet()
         val listeners = sheets.flatMap { it.methods }.flatMap { it.code() }.filter { it.opcode == Opcode.IPUT_OBJECT }
@@ -227,6 +242,14 @@ class ReelDontSuggestFixtureTest {
 
     private fun Method.code(): List<Instruction> = implementation?.instructions?.toList() ?: emptyList()
     private fun Instruction.referenceText(): String? = (this as? ReferenceInstruction)?.reference?.toString()
+
+    /** A call on an object that takes an Activity and the sheet's dict and answers nothing: how 458's builder has its sheet opened. */
+    private fun Instruction.opensASheet(): Boolean {
+        if (opcode != Opcode.INVOKE_VIRTUAL && opcode != Opcode.INVOKE_VIRTUAL_RANGE) return false
+        val called = (this as ReferenceInstruction).reference as? MethodReference ?: return false
+        val taken = called.parameterTypes.map(Any::toString)
+        return called.returnType == "V" && "Landroid/app/Activity;" in taken && DEMOTION_DICT in taken
+    }
     private fun Opcode.kind(): Opcode = if (this == Opcode.GOTO_16 || this == Opcode.GOTO_32) Opcode.GOTO else this
 
     private companion object {
