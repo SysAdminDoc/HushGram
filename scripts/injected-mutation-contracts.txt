@@ -2065,7 +2065,8 @@ once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->stored(Ljava/u
 # story viewer's two reads of the tray in its reload right after the read.
 start-call Lapp/hushgram/extension/instagram/stories/WatchedStories;->hide(Ljava/lang/Object;Ljava/util/List;)Ljava/util/List; in static (L*;Ljava/util/List;)V pooled class-holding MainFeedReelTrayController.refreshStoriesTrayAdapter
 once-call Lapp/hushgram/extension/instagram/stories/WatchedStories;->hide(Ljava/lang/Object;Ljava/util/List;)Ljava/util/List; in static (L*;Ljava/util/List;)V pooled class-holding MainFeedReelTrayController.refreshStoriesTrayAdapter
-once-call Lapp/hushgram/extension/instagram/stories/WatchedStories;->hide(Ljava/lang/Object;Ljava/util/List;)Ljava/util/List; in static (L*;Linstagram/features/stories/fragment/ReelViewerFragment;Z)V sites 2 pooled holding argSelectedReelIds
+# 458's reload takes a second boolean (ReelViewerFragment.A10 on 386421780).
+once-call Lapp/hushgram/extension/instagram/stories/WatchedStories;->hide(Ljava/lang/Object;Ljava/util/List;)Ljava/util/List; in static (L*;Linstagram/features/stories/fragment/ReelViewerFragment;Z*)V sites 2 pooled holding argSelectedReelIds
 # It also asks midcard(String) right after the type of a midcard reel is turned into its id, in each
 # static method that builds a reel with the (Object, Integer, List, List) constructor and takes the
 # viewer's list: nine on 452, told apart by their shape and one call each (Redex's class names are
