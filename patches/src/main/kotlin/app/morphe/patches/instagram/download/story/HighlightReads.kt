@@ -5,13 +5,17 @@
 package app.morphe.patches.instagram.download.story
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.throughInterface
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.patchLog
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Field
 
 /** The extension's stubs Highlight cover and details reads a highlight through (#1035). */
 internal const val STORY_HIGHLIGHT_READER = "$EXTENSION_PACKAGE/stories/StoryHighlightReader;"
@@ -33,16 +37,26 @@ private const val HIGHLIGHT_LONG = "Ljava/lang/Long;"
 
 /**
  * One stub of [STORY_HIGHLIGHT_READER]: its [name] and what it answers, and the read its body makes
- * on its argument cast to [receiver].
+ * on its argument cast to [receiver]. A read through fields is one {@code iget-object} a line.
  */
 internal class HighlightRead(val name: String, val returns: String, val receiver: String, val read: String) {
-    /** The stub's body, which uses its parameter register alone and goes in ahead of the stub's own return. */
+    /** Whether the read walks more than one field, so a holder in between can be null. */
+    val walks: Boolean get() = read.lines().size > 1
+
+    /**
+     * The stub's body, which uses its parameter register alone and goes in ahead of the stub's own
+     * return. A walk leaves for [HIGHLIGHT_NONE], that return, when a holder on the way is null.
+     */
     fun body(): String = when {
-        read.startsWith("iget-object") -> "check-cast p0, $receiver\n$read\nreturn-object p0"
+        read.startsWith("iget-object") ->
+            "check-cast p0, $receiver\n${read.lines().joinToString("\nif-eqz p0, :$HIGHLIGHT_NONE\n")}\nreturn-object p0"
         returns == "I" -> "check-cast p0, $receiver\n$read\nmove-result p0\nreturn p0"
         else -> "check-cast p0, $receiver\n$read\nmove-result-object p0\nreturn-object p0"
     }
 }
+
+/** The label a walk's null test leaves for: the stub's own code, which answers null. */
+internal const val HIGHLIGHT_NONE = "none"
 
 /**
  * The step that fills [STORY_HIGHLIGHT_READER] for Highlight cover and details (#1035), or null on
@@ -58,27 +72,57 @@ internal fun BytecodePatchContext.findHighlightReads(reelClass: String): (() -> 
 }
 
 /**
- * Everything Highlight cover and details reads, found before anything changes: the one field of
- * [reelClass], the viewer's model of the reel on screen, holding what Instagram sent for the reel,
- * then the cover, its two sizes, and the count and dates, each read through the interface Instagram
- * declares it on by the name its tree-backed class gives the getter. Answers the step that writes
- * the stubs.
+ * The fields from [reelClass], the viewer's model of the reel on screen, to what Instagram sent for
+ * that reel. The model holds the reel and the reel holds the response (458: LX/06hU;->A0b, then
+ * LX/04fi;->A0T), so the walk is two fields. A model holding the
+ * response itself is read in one. The story the model holds has a response field of its own, which
+ * is that story's and not the reel's, so it's never walked.
+ */
+internal fun BytecodePatchContext.highlightResponsePath(reelClass: String): List<Field> {
+    fun responsesOf(type: String): List<Field> =
+        classDefByOrNull(type)?.fields?.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == HIGHLIGHT_RESPONSE } ?: emptyList()
+    val own = responsesOf(reelClass)
+    val path = when (own.size) {
+        1 -> own
+        0 -> {
+            val reels = classDefBy(reelClass).fields.filter {
+                !AccessFlags.STATIC.isSet(it.accessFlags) && it.type != REEL_ITEM && it.type != reelClass && responsesOf(it.type).isNotEmpty()
+            }
+            val reel = reels.singleOrNull() ?: throw PatchException(
+                "$HIGHLIGHT_PATCH: expected one $HIGHLIGHT_RESPONSE field in $reelClass, the viewer's model of a reel, " +
+                    "or one reel there holding it, found ${reels.size} such reels",
+            )
+            val held = responsesOf(reel.type)
+            listOf(reel, held.singleOrNull() ?: throw PatchException("$HIGHLIGHT_PATCH: expected one $HIGHLIGHT_RESPONSE field in ${reel.type}, found ${held.size}"))
+        }
+        else -> throw PatchException("$HIGHLIGHT_PATCH: expected one $HIGHLIGHT_RESPONSE field in $reelClass, the viewer's model of a reel, found ${own.size}")
+    }
+    for (field in path) {
+        if (!AccessFlags.PUBLIC.isSet(field.accessFlags)) {
+            throw PatchException("$HIGHLIGHT_PATCH: ${field.definingClass}->${field.name} isn't public, so the extension can't read it")
+        }
+    }
+    return path
+}
+
+/**
+ * Everything Highlight cover and details reads, found before anything changes: the walk from
+ * [reelClass], the viewer's model of the reel on screen, to what Instagram sent for the reel
+ * ([highlightResponsePath]), then the cover, its two sizes, and the count and dates, each read
+ * through the interface Instagram declares it on by the name its tree-backed class gives the
+ * getter. Answers the step that writes the stubs.
  */
 internal fun BytecodePatchContext.highlightReads(reelClass: String): () -> Unit {
-    val fields = classDefBy(reelClass).fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == HIGHLIGHT_RESPONSE }
-    val field = fields.singleOrNull()
-        ?: throw PatchException("$HIGHLIGHT_PATCH: expected one $HIGHLIGHT_RESPONSE field in $reelClass, the viewer's model of a reel, found ${fields.size}")
-    if (!AccessFlags.PUBLIC.isSet(field.accessFlags)) {
-        throw PatchException("$HIGHLIGHT_PATCH: $reelClass->${field.name} isn't public, so the extension can't read it")
-    }
-    // The extension names the first four; the tree-backed classes only give the getters their names.
-    listOf(reelClass, HIGHLIGHT_RESPONSE, HIGHLIGHT_COVER, HIGHLIGHT_COVER_SIZE, PANDO_HIGHLIGHT_RESPONSE, PANDO_HIGHLIGHT_COVER)
-        .forEachIndexed { at, type ->
-            val found = classDefByOrNull(type) ?: throw PatchException("$HIGHLIGHT_PATCH: $type isn't in this build")
-            if (at < 4 && !AccessFlags.PUBLIC.isSet(found.accessFlags)) {
-                throw PatchException("$HIGHLIGHT_PATCH: $type isn't public, so the extension can't reach it")
-            }
+    val path = highlightResponsePath(reelClass)
+    // The extension's stubs name the classes walked and the first three interfaces; the tree-backed
+    // classes only give the getters their names.
+    val named = path.map { it.definingClass } + listOf(HIGHLIGHT_RESPONSE, HIGHLIGHT_COVER, HIGHLIGHT_COVER_SIZE)
+    (named + listOf(PANDO_HIGHLIGHT_RESPONSE, PANDO_HIGHLIGHT_COVER)).forEachIndexed { at, type ->
+        val found = classDefByOrNull(type) ?: throw PatchException("$HIGHLIGHT_PATCH: $type isn't in this build")
+        if (at < named.size && !AccessFlags.PUBLIC.isSet(found.accessFlags)) {
+            throw PatchException("$HIGHLIGHT_PATCH: $type isn't public, so the extension can't reach it")
         }
+    }
     val size = classDefBy(HIGHLIGHT_COVER_SIZE)
     if (!AccessFlags.INTERFACE.isSet(size.accessFlags)) throw PatchException("$HIGHLIGHT_PATCH: $HIGHLIGHT_COVER_SIZE is no longer an interface")
     fun kept(name: String, returns: String): String {
@@ -92,7 +136,10 @@ internal fun BytecodePatchContext.highlightReads(reelClass: String): () -> Unit 
     fun cover(field: String) = throughInterface(HIGHLIGHT_PATCH, HIGHLIGHT_COVER, PANDO_HIGHLIGHT_COVER, field, HIGHLIGHT_COVER_SIZE)
 
     val reads = listOf(
-        HighlightRead("response", HIGHLIGHT_OBJECT, reelClass, "iget-object p0, p0, $reelClass->${field.name}:$HIGHLIGHT_RESPONSE"),
+        HighlightRead(
+            "response", HIGHLIGHT_OBJECT, reelClass,
+            path.joinToString("\n") { "iget-object p0, p0, ${it.definingClass}->${it.name}:${it.type}" },
+        ),
         HighlightRead("cover", HIGHLIGHT_OBJECT, HIGHLIGHT_RESPONSE, response("cover_media", HIGHLIGHT_COVER)),
         HighlightRead("croppedCover", HIGHLIGHT_OBJECT, HIGHLIGHT_COVER, cover("cropped_image_version")),
         HighlightRead("fullCover", HIGHLIGHT_OBJECT, HIGHLIGHT_COVER, cover("full_image_version")),
@@ -114,7 +161,13 @@ internal fun BytecodePatchContext.highlightReads(reelClass: String): () -> Unit 
     return {
         stubs.forEach { (read, stub) ->
             if (stub.implementation!!.instructions.first().opcode == Opcode.CHECK_CAST) return@forEach
-            stub.addInstructions(0, read.body())
+            if (read.walks) {
+                // Nothing else reaches the stub's own code once the body is in front of it, and that
+                // code answers null without reading the parameter.
+                stub.addInstructionsWithLabels(0, read.body(), ExternalLabel(HIGHLIGHT_NONE, stub.getInstruction(0)))
+            } else {
+                stub.addInstructions(0, read.body())
+            }
         }
     }
 }
