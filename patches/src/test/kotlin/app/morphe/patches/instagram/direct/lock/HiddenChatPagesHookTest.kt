@@ -90,7 +90,9 @@ class HiddenChatPagesHookTest {
     @Test
     fun aBuildItCantReadRefusesAndTheLockGoesOn() {
         refuses("expected one class loading \"$INBOX_COORDINATOR\"", context(coordinators = 0))
-        refuses("expected one class loading \"$INBOX_COORDINATOR\"", context(coordinators = 2))
+        // From 458 several classes log the coordinator's name (01PE, 01PI, 01PJ, 01WZ and 0KkW on
+        // 386421780), so a second one no load-more asks is passed over.
+        assertEquals("$pager->more()V", context(coordinators = 2).findInboxPager().more)
         refuses("expected one load-more asking $coordinator->load", context(pagers = 0))
         refuses("expected one load-more asking $coordinator->load", context(pagers = 2))
         refuses("expected one load-more asking $coordinator->load", context(yes = false))
