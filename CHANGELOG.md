@@ -152,6 +152,7 @@ Every HushGram release, newest first.
 * `Endless carousel` slides one page when it wraps. It used to run back across every page in between, with a blank frame on the way. Reported in #1009.
 * Restoring a settings file puts the settings the file leaves out back to their defaults, in one save with one Undo. They used to keep whatever you'd changed since. Reported in #1091.
 * With `Hide people until you search` on, the share sheet no longer leaves an empty band above Copy link and the other buttons. Reported in #1074.
+* `Show hidden like counts` reaches the "Liked by" line and the like count under a post again on Instagram 458, which reads a post's hidden flag in two new ways there.
 
 ### Improvements
 

@@ -123,6 +123,52 @@ class ShowHiddenLikeCountsHookTest {
         }
     }
 
+    /** 458's like row binder (03Ok.A01) asks the decider 74 instructions after its read, and is a row all the same. */
+    @Test fun aRowAskingTheDeciderFarAfterItsReadIsHooked() {
+        val input = LikeFixture.classes() + LikeFixture.binder()
+        val context = PatchContexts.of(input)
+        val anchors = context.findHiddenLikeCounts()
+        assertEquals(4, anchors.rows.size)
+        val row = anchors.rows.single { it.method.definingClass == LikeFixture.BINDER }
+        assertEquals("the kept answer, the tree and the flag", listOf(2, 3, 1), listOf(row.at, row.tree, row.flag))
+        val original = LikeFixture.binder().methods.single().code()
+        context.applyHiddenLikeCounts(anchors)
+        assertRowHook(context.mutableClassDefBy(LikeFixture.BINDER).methods.single(), original, row.at, row.tree, row.flag)
+    }
+
+    /** A decider call 100 instructions past the read is too far to be that read's answer. */
+    @Test fun aDeciderCallOutOfReachIsNoRow() {
+        assertEquals(3, PatchContexts.of(LikeFixture.classes() + LikeFixture.binder(gap = 100)).findHiddenLikeCounts().rows.size)
+    }
+
+    /**
+     * 458's like count model (0D7V.A01): the read moved into a static (tree, int, boolean) helper
+     * given the key and true (001N.A1Y), the answer a boolean, which the hook boxes for the extension.
+     */
+    @Test fun aFlagReadOutlinedIntoAKeyFirstHelperIsBoxedForTheExtension() {
+        val input = LikeFixture.classes() + LikeFixture.countModel() + LikeFixture.outlined()
+        val context = PatchContexts.of(input)
+        val anchors = context.findHiddenLikeCounts()
+        assertEquals(4, anchors.rows.size)
+        val row = anchors.rows.single { it.method.definingClass == LikeFixture.COUNT_MODEL }
+        assertEquals("the kept answer, the tree, the boolean and the free local", listOf(7, 4, 3, 0), listOf(row.at, row.tree, row.flag, row.box))
+        val original = LikeFixture.countModel().methods.single().code()
+        context.applyHiddenLikeCounts(anchors)
+        assertBoxedRowHook(context.mutableClassDefBy(LikeFixture.COUNT_MODEL).methods.single(), original, row.at, row.tree, row.flag, row.box!!)
+        assertEquals("the helper is Instagram's to keep", snapshot(LikeFixture.outlined().methods),
+            snapshot(context.mutableClassDefBy(LikeFixture.OUTLINED).methods))
+    }
+
+    /** The key-first helper given false, or doing more than the read, doesn't answer the flag. */
+    @Test fun aKeyFirstHelperGivenFalseOrDoingMoreIsNoRow() {
+        for (input in listOf(
+            LikeFixture.classes() + LikeFixture.countModel(comparand = 0) + LikeFixture.outlined(),
+            LikeFixture.classes() + LikeFixture.countModel() + LikeFixture.outlined(more = true),
+        )) {
+            assertEquals(3, PatchContexts.of(input).findHiddenLikeCounts().rows.size)
+        }
+    }
+
     /** A key register written twice is no proof of which key the read uses, so the read is not a row. */
     @Test fun aKeyRegisterWrittenAgainIsNotAFlagRead() {
         val anchors = PatchContexts.of(LikeFixture.classes() + LikeFixture.facepile(rewritten = true)).findHiddenLikeCounts()
@@ -281,6 +327,9 @@ internal object LikeFixture {
     const val FACEPILE = "Lfixture/LikeFacepile;"
     const val BANNER = "Lfixture/LikeBanner;"
     const val HELPERS = "Lfixture/LikeHelpers;"
+    const val BINDER = "Lfixture/LikeBinder;"
+    const val COUNT_MODEL = "Lfixture/LikeCountModel;"
+    const val OUTLINED = "Lfixture/Outlined;"
     private const val HOLDER = "Lfixture/Holder;"
     private const val SELF = "Lfixture/Self;"
     private const val OBJECT = "Ljava/lang/Object;"
@@ -417,6 +466,65 @@ internal object LikeFixture {
             ImmutableInstruction35c(Opcode.INVOKE_INTERFACE, 2, 0, 2, 0, 0, 0, flagRead),
             ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
             ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 1, 0, 0, 0, 0, ImmutableMethodReference(OBJECT, "equals", listOf(OBJECT), "Z")),
+            ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
+            ImmutableInstruction11x(Opcode.RETURN, 0),
+        ), AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)))
+    }
+
+    /**
+     * 458's like row binder (03Ok.A01): the tree in p0 (v3), the flag read at instruction 1 and kept in
+     * v1 at 2, then other work until the decider call sits [gap] instructions past the read.
+     */
+    fun binder(gap: Int = 74): ClassDef {
+        val code = mutableListOf<Instruction>(
+            ImmutableInstruction31i(Opcode.CONST, 0, LIKES_HIDDEN_KEY),
+            ImmutableInstruction35c(Opcode.INVOKE_INTERFACE, 2, 3, 0, 0, 0, 0, flagRead),
+            ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1),
+            ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 1, 0, 0, 0, 0, ImmutableMethodReference(BOOLEAN, "booleanValue", emptyList(), "Z")),
+            ImmutableInstruction11x(Opcode.MOVE_RESULT, 1),
+        )
+        while (code.size < 1 + gap) code += ImmutableInstruction11n(Opcode.CONST_4, 2, 0)
+        code += listOf(
+            ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 4, 2, 4, 5, 1, 0, ImmutableMethodReference(DECIDER, "A06", DECIDE, "Z")),
+            ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
+            ImmutableInstruction11x(Opcode.RETURN, 0),
+        )
+        return clazz(BINDER, listOf(method(BINDER, "binder", listOf(TREE, SESSION, STRING), "Z", 6, code,
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)))
+    }
+
+    /**
+     * 458's like count model (0D7V.A01): [comparand] loaded into v1 once at the top, the key into v0,
+     * the tree (p0, v4) handed to [OUTLINED]'s A1Y with both, its boolean kept in v3 at instruction 7,
+     * then the decider.
+     */
+    fun countModel(comparand: Int = 1): ClassDef = clazz(COUNT_MODEL, listOf(method(COUNT_MODEL, "model", listOf(TREE, SESSION, STRING), "Z", 7, listOf(
+        ImmutableInstruction11n(Opcode.CONST_4, 1, comparand),
+        ImmutableInstruction11n(Opcode.CONST_4, 2, 0),
+        ImmutableInstruction11n(Opcode.CONST_4, 2, 1),
+        ImmutableInstruction11n(Opcode.CONST_4, 2, 2),
+        ImmutableInstruction11n(Opcode.CONST_4, 2, 3),
+        ImmutableInstruction31i(Opcode.CONST, 0, LIKES_HIDDEN_KEY),
+        ImmutableInstruction35c(Opcode.INVOKE_STATIC, 3, 4, 0, 1, 0, 0, ImmutableMethodReference(OUTLINED, "A1Y", listOf(TREE, "I", "Z"), "Z")),
+        ImmutableInstruction11x(Opcode.MOVE_RESULT, 3),
+        ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 4, 4, 5, 6, 3, 0, ImmutableMethodReference(DECIDER, "A06", DECIDE, "Z")),
+        ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
+        ImmutableInstruction11x(Opcode.RETURN, 0),
+    ), AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)))
+
+    /**
+     * 458's 001N.A1Y: reads its int's key off the tree, boxes its boolean and answers whether that
+     * equals the read. [more] makes it read the key twice.
+     */
+    fun outlined(more: Boolean = false): ClassDef {
+        val read = listOf(
+            ImmutableInstruction35c(Opcode.INVOKE_INTERFACE, 2, 0, 1, 0, 0, 0, flagRead),
+            ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1),
+        )
+        return clazz(OUTLINED, listOf(method(OUTLINED, "A1Y", listOf(TREE, "I", "Z"), "Z", 3, (if (more) read else emptyList()) + read + listOf(
+            ImmutableInstruction35c(Opcode.INVOKE_STATIC, 1, 2, 0, 0, 0, 0, ImmutableMethodReference(BOOLEAN, "valueOf", listOf("Z"), BOOLEAN)),
+            ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
+            ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 0, 1, 0, 0, 0, ImmutableMethodReference(OBJECT, "equals", listOf(OBJECT), "Z")),
             ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
             ImmutableInstruction11x(Opcode.RETURN, 0),
         ), AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)))

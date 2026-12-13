@@ -69,8 +69,11 @@ private const val BOOLEAN = "Ljava/lang/Boolean;"
 private const val INTEGER = "Ljava/lang/Integer;"
 private const val OBJECT = "Ljava/lang/Object;"
 
-/** How many instructions past a read of the flag a like row asks the decider, at most. */
-private const val READER_REACH = 40
+/**
+ * How many instructions past a read of the flag a like row asks the decider, at most. 458's like
+ * row binder (03Ok.A01 on 386421780) asks it 74 instructions after its read.
+ */
+private const val READER_REACH = 100
 
 /** Fewer like rows than this asking one decider and it isn't the method every row asks. 450 has six. */
 private const val FEWEST_READERS = 3
@@ -104,8 +107,9 @@ internal class HiddenLikeCountAnchors(
 /**
  * A like row's read of a post's flag: [method] reads it by an interface call on the data tree in
  * register [tree], and keeps the answer, a Boolean, in register [flag] at instruction [at]. Where
- * Redex moved the read into a static helper comparing it with Boolean.TRUE (457's armeabi-v7a), the
- * answer is a boolean, and the hook boxes it into [box], a local nothing reads afterwards, first.
+ * Redex moved the read into a static helper comparing it with true (457's armeabi-v7a, 458's like
+ * count model), the answer is a boolean, and the hook boxes it into [box], a local nothing reads
+ * afterwards, first.
  */
 internal class RowRead(val method: Method, val at: Int, val tree: Int, val flag: Int, val box: Int? = null)
 
@@ -116,9 +120,10 @@ internal const val BOX_BOOLEAN = "Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Bool
  * Finds both anchors and proves what the hooks rely on, before any change.
  *
  * The decider: the like rows read the flag off a post's data tree by its key, an interface call
- * answering a Boolean (or, on 457's armeabi-v7a banner row, a static helper doing only that read and
- * comparing it with Boolean.TRUE), and within a few instructions hand it to an instance or static method taking
- * the session, the poster's id and the flag and answering whether to hide the count. On 450 it
+ * answering a Boolean (or, on 457's armeabi-v7a banner row and 458's like count model, a static
+ * helper doing only that read and comparing it with true), and within [READER_REACH] instructions
+ * hand it to an instance or static method taking the session, the poster's id and the flag and
+ * answering whether to hide the count. On 450 it
  * answers hidden at once when the flag is set, and otherwise asks whether the post is yours and
  * whether you hid like counts on everything. Fails when fewer than [FEWEST_READERS] rows ask one, when
  * rows ask more than one, or when its first instruction isn't a test of the flag that goes straight
@@ -337,52 +342,96 @@ private fun List<Instruction>.readsFlag(at: Int): Boolean {
 }
 
 /**
- * The helper when instruction [at] hands a post's data, Boolean.TRUE and the flag's key to a static
- * `(tree, Object, int)Z` call whose answer the instruction after it keeps, the way 457's armeabi-v7a
- * reads the banner row's flag through 0124.A0m. Whether the helper really reads the flag is
- * [outlinedFlagRead]'s to say.
+ * The helper when instruction [at] hands a post's data, the flag's key and true to a static helper
+ * whose answer the instruction after it keeps: a `(tree, Object, int)Z` call given Boolean.TRUE, the
+ * way 457's armeabi-v7a reads the banner row's flag through 0124.A0m, or a `(tree, int, boolean)Z`
+ * call given a 1, the way 458 reads the like count model's flag through 001N.A1Y. Whether the
+ * helper really reads the flag is [outlinedFlagRead]'s to say.
  */
 private fun List<Instruction>.outlinedFlagCall(at: Int): MethodReference? {
     val call = this[at]
     if (call.opcode != Opcode.INVOKE_STATIC) return null
     val called = (call as ReferenceInstruction).reference as? MethodReference ?: return null
-    if (!called.isOutlinedFlagShaped()) return null
+    val keyFirst = called.outlinedKeyFirst() ?: return null
     val arguments = call as FiveRegisterInstruction
-    if (arguments.registerCount != 3 || constantIn(arguments.registerE, at, 3) != LIKES_HIDDEN_KEY) return null
-    if (!holdsTrue(arguments.registerD, at) || getOrNull(at + 1)?.opcode != Opcode.MOVE_RESULT) return null
-    return called
+    if (arguments.registerCount != 3 || getOrNull(at + 1)?.opcode != Opcode.MOVE_RESULT) return null
+    val asksTrue = if (keyFirst) {
+        constantIn(arguments.registerD, at, 3) == LIKES_HIDDEN_KEY && constantIn(arguments.registerE, at, 3) == 1
+    } else {
+        constantIn(arguments.registerE, at, 3) == LIKES_HIDDEN_KEY && holdsTrue(arguments.registerD, at)
+    }
+    return called.takeIf { asksTrue }
 }
 
-private fun MethodReference.isOutlinedFlagShaped(): Boolean {
+/**
+ * Whether this is shaped like an outlined flag read: true for 458's `(tree, int, boolean)Z`, false
+ * for 457's `(tree, Object, int)Z`, null for anything else.
+ */
+private fun MethodReference.outlinedKeyFirst(): Boolean? {
     val types = parameterTypes.map(CharSequence::toString)
-    return returnType == "Z" && types.size == 3 && types[0].startsWith("L") && types[1] == OBJECT && types[2] == "I"
+    if (returnType != "Z" || types.size != 3 || !types[0].startsWith("L")) return null
+    return when (types.drop(1)) {
+        listOf("I", "Z") -> true
+        listOf(OBJECT, "I") -> false
+        else -> null
+    }
 }
 
 /**
  * The interface read [helper] makes when it does nothing but read its int's key off its first
- * parameter with an interface call answering a Boolean and answer whether its second parameter
- * equals that, or null when it is anything else.
+ * parameter with an interface call answering a Boolean and answer whether its other parameter
+ * equals that (a Boolean as is, or a boolean boxed with `Boolean.valueOf` first), or null when it
+ * is anything else.
  */
 private fun BytecodePatchContext.outlinedFlagRead(helper: MethodReference): MethodReference? {
-    if (!helper.isOutlinedFlagShaped()) return null
+    val keyFirst = helper.outlinedKeyFirst() ?: return null
     val method = classDefByOrNull(helper.definingClass)?.methods?.singleOrNull { it.key() == helper.key() } ?: return null
     val registers = method.implementation?.registerCount ?: return null
     if (!AccessFlags.STATIC.isSet(method.accessFlags)) return null
     val tree = registers - 3
     val code = method.code().filter { it.opcode != Opcode.NOP }
-    if (code.map { it.opcode } != listOf(Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.RETURN)) {
+    return if (keyFirst) code.unboxedFlagRead(tree) else code.boxedFlagRead(tree)
+}
+
+/** 457's helper body: read the key in `tree + 2`, answer whether the Boolean in `tree + 1` equals it. */
+private fun List<Instruction>.boxedFlagRead(tree: Int): MethodReference? {
+    if (map { it.opcode } != listOf(Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.RETURN)) {
         return null
     }
-    val read = code[0] as FiveRegisterInstruction
+    val read = this[0] as FiveRegisterInstruction
     val called = (read as ReferenceInstruction).reference as MethodReference
     if (read.registerCount != 2 || read.registerC != tree || read.registerD != tree + 2 || called.returnType != BOOLEAN) return null
-    val answer = (code[1] as OneRegisterInstruction).registerA
-    val equals = code[2] as FiveRegisterInstruction
-    val compared = (equals as ReferenceInstruction).reference as MethodReference
-    if (compared.name != "equals" || compared.parameterTypes.map(CharSequence::toString) != listOf(OBJECT) || compared.returnType != "Z") return null
-    if (equals.registerCount != 2 || equals.registerC != tree + 1 || equals.registerD != answer) return null
-    val result = (code[3] as OneRegisterInstruction).registerA
-    return called.takeIf { (code[4] as OneRegisterInstruction).registerA == result }
+    val answer = (this[1] as OneRegisterInstruction).registerA
+    if (!this[2].comparesBoxed(tree + 1, answer)) return null
+    val result = (this[3] as OneRegisterInstruction).registerA
+    return called.takeIf { (this[4] as OneRegisterInstruction).registerA == result }
+}
+
+/** 458's helper body: read the key in `tree + 1`, box the boolean in `tree + 2`, answer whether that equals the read. */
+private fun List<Instruction>.unboxedFlagRead(tree: Int): MethodReference? {
+    val shape = listOf(
+        Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT,
+        Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.RETURN,
+    )
+    if (map { it.opcode } != shape) return null
+    val read = this[0] as FiveRegisterInstruction
+    val called = (read as ReferenceInstruction).reference as MethodReference
+    if (read.registerCount != 2 || read.registerC != tree || read.registerD != tree + 1 || called.returnType != BOOLEAN) return null
+    val answer = (this[1] as OneRegisterInstruction).registerA
+    val boxing = this[2] as FiveRegisterInstruction
+    if ((boxing as ReferenceInstruction).reference.toString() != BOX_BOOLEAN || boxing.registerCount != 1 || boxing.registerC != tree + 2) return null
+    val box = (this[3] as OneRegisterInstruction).registerA
+    if (box == answer || !this[4].comparesBoxed(box, answer)) return null
+    val result = (this[5] as OneRegisterInstruction).registerA
+    return called.takeIf { (this[6] as OneRegisterInstruction).registerA == result }
+}
+
+/** Whether this is `expected.equals(answer)`, an `equals(Object)Z` call on register [expected] given [answer]. */
+private fun Instruction.comparesBoxed(expected: Int, answer: Int): Boolean {
+    val equals = this as? FiveRegisterInstruction ?: return false
+    val compared = (this as ReferenceInstruction).reference as? MethodReference ?: return false
+    if (compared.name != "equals" || compared.parameterTypes.map(CharSequence::toString) != listOf(OBJECT) || compared.returnType != "Z") return false
+    return equals.registerCount == 2 && equals.registerC == expected && equals.registerD == answer
 }
 
 /**

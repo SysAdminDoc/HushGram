@@ -72,12 +72,12 @@ class NativeHiddenLikeCountsTest {
             for (row in anchors.rows) {
                 val rowCode = row.method.code()
                 if (row.box != null) {
-                    // 457's armeabi-v7a banner row reads through a static helper answering a boolean.
+                    // 457's armeabi-v7a banner row and 458's like count model read through a static helper answering a boolean.
                     assertEquals("$name: ${row.method} keeps the boolean", Opcode.MOVE_RESULT, rowCode[row.at].opcode)
                     val helper = rowCode[row.at - 1].methodReference()
                     assertEquals("$name: ${row.method} asks a static helper", Opcode.INVOKE_STATIC, rowCode[row.at - 1].opcode)
-                    assertEquals("$name: $helper takes the tree, an object and the key", listOf("Ljava/lang/Object;", "I"),
-                        helper.parameterTypes.drop(1).map(Any::toString))
+                    assertTrue("$name: $helper takes the tree, then an object and the key or the key and a boolean",
+                        helper.parameterTypes.drop(1).map(Any::toString) in OUTLINED_TAILS)
                     assertTrue("$name: ${row.method}'s box is a local", row.box!! < row.method.implementation!!.registerCount - row.method.parameterTypes.size)
                     continue
                 }
@@ -87,6 +87,18 @@ class NativeHiddenLikeCountsTest {
             }
 
             val rowMethods = anchors.rows.map { it.method.toString() }.toSet()
+            val build = BUILD_ROWS.keys.firstOrNull { name.contains("-$it") }
+            if (build != null) {
+                // Every method loading the flag's key and asking the decider somewhere after it is a row,
+                // however far after the read it asks (74 instructions in 458's 03Ok.A01) and however it reads.
+                val asking = classes.values.filter { it.type != context.POST_MODEL }.flatMap { it.methods }.filter { method ->
+                    val body = method.code()
+                    val load = body.indexOfFirst { it.opcode in CONSTS && (it as NarrowLiteralInstruction).narrowLiteral == LIKES_HIDDEN_KEY }
+                    load >= 0 && body.drop(load + 1).any { (it as? ReferenceInstruction)?.reference?.toString() == anchors.decider.toString() }
+                }.map { it.toString() }.toSet()
+                assertEquals("$name: the rows are the methods reading the flag and asking the decider", asking, rowMethods)
+                assertEquals("$name: rows", BUILD_ROWS.getValue(build), rowMethods.size)
+            }
             val hooked = setOf(anchors.decider.toString(), anchors.counter.toString()) + rowMethods
             val decider = anchors.decider.code()
             val counter = anchors.counter.code()
@@ -157,6 +169,16 @@ class NativeHiddenLikeCountsTest {
 
     private companion object {
         val BUILDS = listOf(386421780)
+
+        /**
+         * How many methods load the flag's key and ask the decider after it, by build, counted in the
+         * build's own dex: on 386421780, 0D7V.A01, 03hD.A0M, 06cN.A02, 02w0.A00, 02w0.A02, 03Ok.A01,
+         * 03Ok.A08, 03Ok.A09, 03i0.A00, 0Cny.A02 and 0OMi.A00.
+         */
+        val BUILD_ROWS = mapOf(386421780 to 11)
+
+        /** What an outlined flag read takes after the tree: 457's (Object, int) or 458's (int, boolean). */
+        val OUTLINED_TAILS = listOf(listOf("Ljava/lang/Object;", "I"), listOf("I", "Z"))
         const val SESSION = "Lcom/instagram/common/session/UserSession;"
         fun isDecide(types: List<String>) =
             types.size in 3..5 && types.first() == SESSION && (
@@ -189,9 +211,10 @@ class NativeHiddenLikeCountsTest {
                         for (instruction in method.code()) {
                             val called = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: continue
                             if (called.returnType == "Z" && isDecide(called.parameterTypes.map(Any::toString))) asked += called.definingClass
-                            // 457's armeabi-v7a reads the banner row's flag through a static (tree, Object, int)Z helper.
+                            // 457's armeabi-v7a reads the banner row's flag through a static (tree, Object, int)Z
+                            // helper, 458 the like count model's through a (tree, int, boolean)Z one.
                             if (instruction.opcode == Opcode.INVOKE_STATIC && called.returnType == "Z" &&
-                                called.parameterTypes.drop(1).map(Any::toString) == listOf("Ljava/lang/Object;", "I")
+                                called.parameterTypes.size == 3 && called.parameterTypes.drop(1).map(Any::toString) in OUTLINED_TAILS
                             ) {
                                 asked += called.definingClass
                             }
