@@ -365,7 +365,7 @@ class HidePaidPartnershipReelsHookTest {
             assertHookAtJoin(bundle.name, hooked.single(), sites, pageName)
             assertEquals("${bundle.name}: the field the fetcher fills from getModuleName", moduleFieldOf(fetch, callbackClass, providers), sites.moduleField)
             assertEquals("${bundle.name}: the item", itemType, sites.itemType)
-            assertStubsFilled(bundle.name, context, itemType, sites.mediaField, sites.partnershipGetter.name, sites.boostedGetter.name)
+            assertStubsFilled(bundle.name, context, itemType, sites.mediaField, sites.partnershipGetter.name, sites.boostedGetter.name, MEDIA)
             assertTrue("${bundle.name}: the partnership getter's field", sites.partnershipGetter.loads(PAID_PARTNERSHIP_FIELD.hashCode()))
             assertTrue("${bundle.name}: the boost getter's field", sites.boostedGetter.loads(BOOSTED_STATUS_FIELD.hashCode()))
 
@@ -554,8 +554,14 @@ class HidePaidPartnershipReelsHookTest {
         return values
     }
 
-    /** The media stub answers the item's post for an item, null otherwise, and the two getter stubs read the post's fields. */
-    private fun assertStubsFilled(what: String, context: BytecodePatchContext, itemType: String, field: String, partnership: String, boosted: String) {
+    /**
+     * The media stub answers the item's post for an item, null otherwise, and the two getter stubs read the post's fields.
+     * [mediaType] is the post's class: the stand-ins' Media, or the build's own (LX/05uN; on 458).
+     */
+    private fun assertStubsFilled(
+        what: String, context: BytecodePatchContext, itemType: String, field: String, partnership: String, boosted: String,
+        mediaType: String = MEDIA,
+    ) {
         val methods = context.mutableClassDefBy(PAID_PARTNERSHIP_REELS).methods
         val media = methods.single { it.name == "media" }
         assertEquals("$what: the media stub's registers", 2, media.implementation!!.registerCount)
@@ -563,7 +569,7 @@ class HidePaidPartnershipReelsHookTest {
             "$what: the media stub",
             listOf(
                 "instance-of $itemType", "if-nez", "const/4", "return-object", "check-cast $itemType",
-                "iget-object $itemType->$field:$MEDIA", "return-object",
+                "iget-object $itemType->$field:$mediaType", "return-object",
             ),
             media.code().map { listOfNotNull(it.opcode.name, it.referenceText()).joinToString(" ") },
         )
@@ -575,7 +581,7 @@ class HidePaidPartnershipReelsHookTest {
             assertEquals("$what: the $stub stub's registers", 1, method.implementation!!.registerCount)
             assertEquals(
                 "$what: the $stub stub",
-                listOf("check-cast $MEDIA", "invoke-virtual $MEDIA->$getter()$returns", "move-result-object", "return-object"),
+                listOf("check-cast $mediaType", "invoke-virtual $mediaType->$getter()$returns", "move-result-object", "return-object"),
                 method.code().map { listOfNotNull(it.opcode.name, it.referenceText()).joinToString(" ") },
             )
         }

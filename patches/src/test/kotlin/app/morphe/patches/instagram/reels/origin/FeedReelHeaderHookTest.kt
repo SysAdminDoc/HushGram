@@ -178,7 +178,7 @@ class FeedReelHeaderHookTest {
                     val method = context.mutableClassDefBy(open.type).methods.single { it.name == open.name && it.parameterTypes.map(Any::toString) == open.parameters }
                     val before = method.code()
                     context.hookFeedProfileOpen(open)
-                    assertOpenHooked("${bundle.name}: ${open.type}->${open.name}", before, method)
+                    assertOpenHooked("${bundle.name}: ${open.type}->${open.name}", before, method, FixtureDex.models(bundle).media)
                 }
                 checked += version
             }
@@ -186,14 +186,18 @@ class FeedReelHeaderHookTest {
         assertEquals("a declared build has no fixture", versions, checked)
     }
 
-    /** The call comes first, hands over only the Media parameter's register, and Instagram's own code follows it unchanged. */
-    private fun assertOpenHooked(label: String, before: List<Instruction>, method: Method) {
+    /**
+     * The call comes first, hands over only the Media parameter's register, and Instagram's own code follows it unchanged.
+     * [mediaType] is the post's class: the stand-ins' Media, or the build's own (LX/05uN; on 458).
+     */
+    private fun assertOpenHooked(label: String, before: List<Instruction>, method: Method, mediaType: String = MEDIA) {
         val after = method.code()
         val call = after.first()
         assertEquals("$label: the call", Opcode.INVOKE_STATIC_RANGE, call.opcode)
         assertEquals("$label: the hook", FEED_OPENING, call.referenceText())
         val types = method.parameterTypes.map(Any::toString)
-        val media = types.indexOf(MEDIA)
+        val media = types.indexOf(mediaType)
+        assertTrue("$label: takes $mediaType", media >= 0)
         val first = method.implementation!!.registerCount - (if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1) -
             types.sumOf { if (it == "J" || it == "D") 2 else 1 }
         val expected = first + (if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1) + types.take(media).sumOf { if (it == "J" || it == "D") 2 else 1 }
