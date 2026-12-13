@@ -174,24 +174,30 @@ class ReelDontSuggestFixtureTest {
         assertEquals("$what: to the handler's own code", handlerStock.first().opcode, handler[6].opcode)
         assertEquals("$what: kept", handlerStock.size + 6, handler.size)
 
-        // The adder: Not interested gets our row first.
+        // The adder: Not interested, as SEE_FEWER or as NOT_INTERESTED, gets our row first.
         val rows = context.mutable(sites.adder)
         val adder = rows.implementation!!.instructions.toList()
         val registers = rows.implementation!!.registerCount
         val self = registers - 7
-        assertEquals("$what: the row first", listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.SGET_OBJECT, Opcode.IF_NE,
-            Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_FROM16,
-            Opcode.INVOKE_STATIC_RANGE), adder.take(8).map { it.opcode })
+        assertEquals("$what: the row first", listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.SGET_OBJECT, Opcode.IF_EQ,
+            Opcode.SGET_OBJECT, Opcode.IF_NE, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_FROM16,
+            Opcode.MOVE_OBJECT_FROM16, Opcode.INVOKE_STATIC_RANGE), adder.take(10).map { it.opcode })
         assertEquals("$what: the option", self + 2, (adder[0] as TwoRegisterInstruction).registerB)
         assertEquals("$what: against Not interested", "$OPTION->$SEE_FEWER:$OPTION", adder[1].referenceText())
+        assertEquals("$what: which goes to the row", 5, (adder[2] as BuilderOffsetInstruction).target.location.index)
+        assertEquals("$what: and against Not interested as the redesigned menu names it", NOT_INTERESTED_FIELD, adder[3].referenceText())
         assertEquals("$what: the menu, the context, the sheet and the row's state",
-            listOf(self, self + 1, self + 3, self + 4), (3..6).map { (adder[it] as TwoRegisterInstruction).registerB })
-        assertEquals("$what: in order", listOf(0, 1, 2, 3), (3..6).map { (adder[it] as OneRegisterInstruction).registerA })
-        assertEquals("$what: to row()", DONT_SUGGEST_ROW, adder[7].referenceText())
-        assertEquals("$what: as a range", listOf(0, 4), (adder[7] as RegisterRangeInstruction).let { listOf(it.startRegister, it.registerCount) })
-        assertEquals("$what: then the adder's own code", 8, (adder[2] as BuilderOffsetInstruction).target.location.index)
-        assertEquals("$what: kept", adderStock.size + 8, adder.size)
-        assertEquals("$what: kept from there", adderStock.first().opcode, adder[8].opcode)
+            listOf(self, self + 1, self + 3, self + 4), (5..8).map { (adder[it] as TwoRegisterInstruction).registerB })
+        assertEquals("$what: in order", listOf(0, 1, 2, 3), (5..8).map { (adder[it] as OneRegisterInstruction).registerA })
+        assertEquals("$what: to row()", DONT_SUGGEST_ROW, adder[9].referenceText())
+        assertEquals("$what: as a range", listOf(0, 4), (adder[9] as RegisterRangeInstruction).let { listOf(it.startRegister, it.registerCount) })
+        assertEquals("$what: then the adder's own code", 10, (adder[4] as BuilderOffsetInstruction).target.location.index)
+        assertEquals("$what: kept", adderStock.size + 10, adder.size)
+        assertEquals("$what: kept from there", adderStock.first().opcode, adder[10].opcode)
+        for (option in listOf("$OPTION->$SEE_FEWER:$OPTION", NOT_INTERESTED_FIELD)) {
+            assertTrue("$what: $option gets the row", reachesRow(adder, self + 2, option))
+        }
+        assertTrue("$what: Download doesn't", !reachesRow(adder, self + 2, DOWNLOAD))
 
         // The stubs.
         val stubs = context.mutableClassDefBy(REEL_DONT_SUGGEST).methods
@@ -210,6 +216,64 @@ class ReelDontSuggestFixtureTest {
         assertEquals("$label followUpChoose calls the pick handler", found.handler, choose[3].referenceText())
     }
 
+    /**
+     * 458's redesigned reel menu (#1077), the one with About this reel on top, lists its rows from the
+     * reduced list, which names Not interested NOT_INTERESTED and never SEE_FEWER. Its Not interested
+     * gets our row all the same.
+     */
+    @Test
+    fun theRedesignedMenusNotInterestedGetsTheRow() {
+        val context = PatchContexts.of(DECLARED)
+        val listed = context.reducedMenuList("Don't suggest in the reel menu").code().mapNotNull { it.referenceText() }
+        assertTrue("the redesigned menu lists NOT_INTERESTED: $listed", NOT_INTERESTED_FIELD in listed)
+        assertTrue("and no SEE_FEWER", "$OPTION->$SEE_FEWER:$OPTION" !in listed)
+
+        val sites = context.findDontSuggestSites()
+        context.addDontSuggestWhereItFits()
+        val rows = context.mutable(sites.adder)
+        val option = rows.implementation!!.registerCount - 5
+        assertTrue("NOT_INTERESTED gets the row", reachesRow(rows.implementation!!.instructions.toList(), option, NOT_INTERESTED_FIELD))
+    }
+
+    /**
+     * Whether the adder's [code], run from its start with the option [field] in its option's
+     * register [option], calls row() before anything other than moves, loads of an option and
+     * comparisons, where Instagram's own code starts.
+     */
+    private fun reachesRow(code: List<Instruction>, option: Int, field: String): Boolean {
+        val held = mutableMapOf(option to field)
+        var at = 0
+        while (at < code.size) {
+            val instruction = code[at]
+            when (instruction.opcode) {
+                Opcode.MOVE_OBJECT_FROM16 -> {
+                    val move = instruction as TwoRegisterInstruction
+                    val value = held[move.registerB]
+                    if (value == null) {
+                        held.remove(move.registerA)
+                    } else {
+                        held[move.registerA] = value
+                    }
+                }
+                Opcode.SGET_OBJECT -> {
+                    held[(instruction as OneRegisterInstruction).registerA] = instruction.referenceText()!!
+                }
+                Opcode.IF_EQ, Opcode.IF_NE -> {
+                    val compared = instruction as TwoRegisterInstruction
+                    val same = held[compared.registerA] != null && held[compared.registerA] == held[compared.registerB]
+                    if (same == (instruction.opcode == Opcode.IF_EQ)) {
+                        at = (instruction as BuilderOffsetInstruction).target.location.index
+                        continue
+                    }
+                }
+                Opcode.INVOKE_STATIC_RANGE -> return instruction.referenceText() == DONT_SUGGEST_ROW
+                else -> return false
+            }
+            at++
+        }
+        return false
+    }
+
     /** What SettingsStatus.reelDontSuggest() answers: 1 once the patch turned it on, else 0. */
     private fun statusAnswer(context: BytecodePatchContext): Int {
         val code = context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == REEL_DONT_SUGGEST_STATUS }.code()
@@ -218,7 +282,7 @@ class ReelDontSuggestFixtureTest {
 
     /**
      * The classes loading the sheet's marker, the types its fields put take, the reel menu's helper,
-     * the menu's options, their string pools, and the extension's ReelDontSuggest and SettingsStatus.
+     * the class listing the reduced menu, the menu's options, their string pools, and the extension's ReelDontSuggest and SettingsStatus.
      */
     private fun slice(bundle: File): List<ClassDef> {
         val listing = FixtureDex.classesLoading(bundle, FOLLOW_UP_MARKER)
@@ -226,7 +290,7 @@ class ReelDontSuggestFixtureTest {
         val openers = listing.flatMap { it.methods }.flatMap { it.code() }.filter { it.opensASheet() }
             .map { ((it as ReferenceInstruction).reference as MethodReference).definingClass }.toSet()
         val sheets = listing + FixtureDex.classes(bundle, openers - listing.map { it.type }.toSet()).values
-        val menu = anchoredClasses(bundle, EDITING_TOOLS_QUERY)
+        val menu = anchoredClasses(bundle, EDITING_TOOLS_QUERY, REDUCED_SHEET)
         val have = (sheets + menu).map { it.type }.toSet()
         val listeners = sheets.flatMap { it.methods }.flatMap { it.code() }.filter { it.opcode == Opcode.IPUT_OBJECT }
             .map { ((it as ReferenceInstruction).reference as FieldReference).type }.filter { it.startsWith("L") }.toSet()
@@ -253,6 +317,9 @@ class ReelDontSuggestFixtureTest {
     private fun Opcode.kind(): Opcode = if (this == Opcode.GOTO_16 || this == Opcode.GOTO_32) Opcode.GOTO else this
 
     private companion object {
+        /** Not interested as 458's redesigned reel menu names it. */
+        const val NOT_INTERESTED_FIELD = "$OPTION->NOT_INTERESTED:$OPTION"
+
         /** The declared bundle's slice, read once for the tests that only need one build. */
         val DECLARED: List<ClassDef> by lazy {
             val bundle = Fixtures.files { it.extension == "apks" && it.name.contains("-${Fixtures.VERSION}-") }.first()

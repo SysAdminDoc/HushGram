@@ -68,6 +68,13 @@ private const val ACTIVITY = "Landroid/app/Activity;"
 private const val FRAGMENT = "Landroidx/fragment/app/Fragment;"
 private const val SEE_FEWER_OPTION = "$OPTION->$SEE_FEWER:$OPTION"
 
+/**
+ * Not interested as 458's redesigned reel menu names it: that menu lists its rows from the reduced
+ * list (0AEb.A07 on 386421780), which holds NOT_INTERESTED, where the older menu used [SEE_FEWER].
+ */
+internal const val NOT_INTERESTED_NAME = "NOT_INTERESTED"
+private const val NOT_INTERESTED_OPTION = "$OPTION->$NOT_INTERESTED_NAME:$OPTION"
+
 private const val WHAT = "Download any reel, Don't suggest in the reel menu"
 
 /**
@@ -219,7 +226,9 @@ internal fun BytecodePatchContext.findDontSuggestSites(): DontSuggestSites {
     }
     requireStatusMethod(REEL_DONT_SUGGEST_STATUS)
     val option = classDefByOrNull(OPTION) ?: refuse("the menu's options $OPTION are missing")
-    if (option.fields.none { it.name == SEE_FEWER && it.type == OPTION }) refuse("$OPTION has no $SEE_FEWER")
+    for (name in listOf(SEE_FEWER, NOT_INTERESTED_NAME)) {
+        if (option.fields.none { it.name == name && it.type == OPTION }) refuse("$OPTION has no $name")
+    }
 
     val sheet = findFollowUpSheet()
     val handler = reelMenuHandler(WHAT)
@@ -230,7 +239,8 @@ internal fun BytecodePatchContext.findDontSuggestSites(): DontSuggestSites {
 
 /**
  * Writes Don't suggest in the reel menu. The adder of one row adds our row first when it's handed
- * Not interested ([DONT_SUGGEST_ROW]), so the row sits right above it. The handler asks
+ * Not interested ([DONT_SUGGEST_ROW]), as [SEE_FEWER] or as [NOT_INTERESTED_NAME], which 458's
+ * redesigned menu uses, so the row sits right above it. The handler asks
  * [DONT_SUGGEST_ASKED] first thing and, for our row, runs on with Not interested in its option's
  * register, Download's ordinal our option carries never reaching Instagram's own branches. Right
  * after the sheet after Not interested is handed its pick handler, [DONT_SUGGEST_PICK] may answer
@@ -258,7 +268,10 @@ internal fun BytecodePatchContext.addDontSuggest(sites: DontSuggestSites) {
         """
             move-object/from16 v0, p2
             sget-object v1, $SEE_FEWER_OPTION
+            if-eq v0, v1, :ours
+            sget-object v1, $NOT_INTERESTED_OPTION
             if-ne v0, v1, :add
+            :ours
             move-object/from16 v0, p0
             move-object/from16 v1, p1
             move-object/from16 v2, p3
@@ -268,6 +281,7 @@ internal fun BytecodePatchContext.addDontSuggest(sites: DontSuggestSites) {
         ExternalLabel("add", rows.getInstruction(0)),
     )
 
+    // A tap on our row runs as SEE_FEWER, which 458's handler takes down the same branch as NOT_INTERESTED.
     val menu = mutable(sites.handler)
     menu.requireLocals(WHAT, 1)
     menu.addInstructionsWithLabels(
