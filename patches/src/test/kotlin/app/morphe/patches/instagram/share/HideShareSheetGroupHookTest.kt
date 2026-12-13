@@ -17,10 +17,13 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -32,6 +35,7 @@ import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstructio
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21t
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22c
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
@@ -63,12 +67,86 @@ class HideShareSheetGroupHookTest {
         val sites = context.findShareSheet()
         assertEquals("A0N", sites.build.name)
         assertEquals(listOf("A0D"), sites.reveals.map { it.method.name })
-        context.guardGroupButton(sites.build)
+        assertNull("a build of its own", sites.inline)
         context.guardGroupAction(sites.reveals)
+        context.guardGroupButton(sites)
 
         val methods = context.mutableClassDefBy(SHARE_SHEET).methods
         assertBuildGuarded("stand-in", methods.single { it.name == sites.build.name })
         assertRevealGuarded("stand-in", methods.single { it.name == "A0D" }, 1)
+    }
+
+    /**
+     * 458 builds the button inside onViewCreated and keeps it in a keeper of its own: the guard goes
+     * in front of the stub's inflate, and a yes jumps to where the method carries on with no button,
+     * so the reveal after it still runs and is guarded too.
+     */
+    @Test
+    fun aBuildInsideAMethodIsGuardedInFrontOfItsInflate() {
+        val context = PatchContexts.of(inlineClasses())
+
+        val sites = context.findShareSheet()
+        assertEquals("onViewCreated", sites.build.name)
+        val inline = sites.inline!!
+        assertEquals("the inflate", 3, inline.at)
+        assertEquals("the keeper's register", 4, inline.keeper)
+        assertEquals("the keeper's search box", KEEPER_BOX.toString(), inline.box)
+        assertEquals("two locals nothing reads on", listOf(0, 1), inline.free)
+        assertEquals(listOf("onViewCreated"), sites.reveals.map { it.method.name })
+        context.guardGroupAction(sites.reveals)
+        context.guardGroupButton(sites)
+
+        val method = context.mutableClassDefBy(SHARE_SHEET).methods.single { it.name == "onViewCreated" }
+        assertInlineBuildGuarded("stand-in", method, inline)
+        assertRevealGuarded("stand-in", method, 1)
+    }
+
+    /** A keeper holding two search boxes doesn't say which one the button sits beside. */
+    @Test
+    fun aKeeperWithTwoSearchBoxesFailsThePatch() {
+        val context = PatchContexts.of(inlineClasses(keeperBoxes = 2))
+        val refused = assertThrows(PatchException::class.java) { context.findShareSheet() }
+        assertTrue(refused.message, refused.message!!.contains("in 0 places"))
+    }
+
+    /** Two stubs kept beside a search box: which is New group isn't told. */
+    @Test
+    fun aSecondInlineBuildFailsThePatch() {
+        val context = PatchContexts.of(inlineClasses(secondBuild = true))
+        val refused = assertThrows(PatchException::class.java) { context.findShareSheet() }
+        assertTrue(refused.message, refused.message!!.contains("in 2 places"))
+    }
+
+    /** Without the null test after the keep there's no telling where the method carries on with no button. */
+    @Test
+    fun anInlineBuildNeverTestedFailsThePatch() {
+        val context = PatchContexts.of(inlineClasses(testsBuilt = false))
+        val refused = assertThrows(PatchException::class.java) { context.findShareSheet() }
+        assertTrue(refused.message, refused.message!!.contains("doesn't test the button it builds"))
+    }
+
+    /** A jump landing on the inflate would go around a guard put in front of it. */
+    @Test
+    fun anInlineBuildJumpedIntoFailsThePatch() {
+        val context = PatchContexts.of(inlineClasses(jumpsIn = true))
+        val refused = assertThrows(PatchException::class.java) { context.findShareSheet() }
+        assertTrue(refused.message, refused.message!!.contains("is jumped into"))
+    }
+
+    /** A yes jumps past the build, so a reveal standing before it would be one the jump never reaches. */
+    @Test
+    fun aRevealAheadOfTheInlineBuildFailsThePatch() {
+        val context = PatchContexts.of(inlineClasses(revealFirst = true))
+        val refused = assertThrows(PatchException::class.java) { context.findShareSheet() }
+        assertTrue(refused.message, refused.message!!.contains("before it builds the button"))
+    }
+
+    /** With no reveal testing the keeper's button, the search box's action could still come back. */
+    @Test
+    fun anInlineBuildWithNoRevealFailsThePatch() {
+        val context = PatchContexts.of(inlineClasses(reveals = false))
+        val refused = assertThrows(PatchException::class.java) { context.findShareSheet() }
+        assertTrue(refused.message, refused.message!!.contains("found none"))
     }
 
     /**
@@ -217,11 +295,40 @@ class HideShareSheetGroupHookTest {
 
         val send = context.findGroupSend()
         assertEquals("A02", send.show.name)
-        assertEquals("A00", send.hide.name)
+        assertEquals("A00", send.hide?.name)
         assertEquals(3, send.session)
         context.guardGroupSend(send)
 
-        assertGroupSendGuarded("stand-in", context.mutableClassDefBy(COMPOSER).methods.single { it.name == "A02" }, "A00")
+        assertGroupSendGuarded("stand-in", context.mutableClassDefBy(COMPOSER).methods.single { it.name == "A02" }, send)
+    }
+
+    /** With no hide (458), a yes reads the button the show reads, through the bar's views and their cast, and sets it gone. */
+    @Test
+    fun aBarWithNoHidePutsAwayTheButtonItShows() {
+        val context = PatchContexts.of(composerKeepingViews())
+
+        val send = context.findGroupSend()
+        assertNull(send.hide)
+        val shown = send.shown!!
+        assertEquals(COMPOSER_VIEWS.toString(), shown.keeper)
+        assertEquals(HOLDER, shown.views)
+        assertEquals(SHOWN.toString(), shown.button)
+        context.guardGroupSend(send)
+
+        assertGroupSendGuarded("stand-in", context.mutableClassDefBy(COMPOSER).methods.single { it.name == "A02" }, send)
+    }
+
+    /** A show reading two buttons leaves the guard no way to tell which one it puts up. */
+    @Test
+    fun aBarWithNoHideReadingTwoButtonsFailsThePatch() {
+        val context = PatchContexts.of(composerKeepingViews(twoButtons = true))
+        assertThrows(PatchException::class.java) { context.findGroupSend() }
+    }
+
+    @Test
+    fun aBarWithNoHideNotReachingTheButtonsViewsFailsThePatch() {
+        val context = PatchContexts.of(composerKeepingViews(casts = false))
+        assertThrows(PatchException::class.java) { context.findGroupSend() }
     }
 
     @Test
@@ -230,7 +337,7 @@ class HideShareSheetGroupHookTest {
         assertThrows(PatchException::class.java) { context.findGroupSend() }
     }
 
-    /** Without the hide, a yes would leave the button as it was rather than put it away. */
+    /** Without the hide or a way to the button from the bar, a yes would leave the button as it was rather than put it away. */
     @Test
     fun noGroupSendHideFailsThePatch() {
         val context = PatchContexts.of(composerClasses(hides = false))
@@ -252,7 +359,8 @@ class HideShareSheetGroupHookTest {
     /**
      * In each declared build the share sheet's build and reveals, and the bar's send-as-group show,
      * are found and guarded. On 451's 385713073 they're A0L, the reveal copied into onActivityResult
-     * and onViewCreated, and the bar's show.
+     * and onViewCreated, and the bar's show. On 458's 386421780 the build and its one reveal are both
+     * inside onViewCreated, the button in a keeper of its own, and the bar has lost its name.
      */
     @Test
     fun eachDeclaredBuildGuardsTheNewGroupButton() {
@@ -274,9 +382,17 @@ class HideShareSheetGroupHookTest {
 
     private fun builds(bundle: File, label: String) {
         val holders = mutableListOf<ClassDef>()
+        // The sheet, the search box and the bar by name, whatever keeps a search box or a
+        // send-as-group button in a field (458's keeper of the New group button, and the bar's
+        // views), and whatever reads such a button or reaches into it (458's renamed bar).
         FixtureDex.forEach(bundle) { dex ->
             for (classDef in dex.classes) {
-                if (classDef.type in listOf(SHARE_SHEET, SEARCH_BOX, COMPOSER)) holders += ImmutableClassDef.of(classDef)
+                if (classDef.type in listOf(SHARE_SHEET, SEARCH_BOX, COMPOSER) ||
+                    classDef.fields.any { it.type == SEARCH_BOX || it.type == GROUP_SEND_BUTTON } ||
+                    classDef.methods.any { it.touchesGroupSendButton() }
+                ) {
+                    holders += ImmutableClassDef.of(classDef)
+                }
             }
         }
         val context = PatchContexts.of(holders)
@@ -285,15 +401,20 @@ class HideShareSheetGroupHookTest {
         val send = context.findGroupSend()
         val search = context.findSearchBox()
         val people = context.findPeople(search)
-        context.guardGroupButton(sites.build)
         context.guardGroupAction(sites.reveals)
+        context.guardGroupButton(sites)
         context.guardGroupSend(send)
         context.hookPeople(people)
         context.hookSearchBox(search)
 
         fun method(site: SheetMethod) = context.mutableClassDefBy(site.type).methods
             .single { it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters }
-        assertBuildGuarded("${label} ${sites.build.name}", method(sites.build))
+        val inline = sites.inline
+        if (inline == null) {
+            assertBuildGuarded("${label} ${sites.build.name}", method(sites.build))
+        } else {
+            assertInlineBuildGuarded("${label} ${sites.build.name}", method(sites.build), inline)
+        }
         assertTrue("$label: no reveal", sites.reveals.isNotEmpty())
         sites.reveals.groupBy { it.method.name to it.method.parameters }.forEach { (_, inMethod) ->
             val reveal = inMethod.first().method
@@ -301,7 +422,7 @@ class HideShareSheetGroupHookTest {
         }
         val guarded = context.mutableClassDefBy(SHARE_SHEET).methods.sumOf { m -> m.implementation!!.instructions.count { it.names(HIDE_GROUP_ACTION) } }
         assertEquals("$label: one guard per reveal and none elsewhere", sites.reveals.size, guarded)
-        assertGroupSendGuarded("${label} ${send.show.name}", method(send.show), send.hide.name)
+        assertGroupSendGuarded("${label} ${send.show.name}", method(send.show), send)
         assertSearchBoxHooked("$label ${search.method.name}", method(search.method))
         val handed = context.mutableClassDefBy(SHARE_SHEET).methods.sumOf { m -> m.implementation!!.instructions.count { it.names(HIDE_SEARCH_BOX) } }
         assertEquals("$label: one search box hook and none elsewhere", 1, handed)
@@ -376,6 +497,57 @@ class HideShareSheetGroupHookTest {
     }
 
     /**
+     * In front of the stub's inflate, where [inline] found it: the extension call and its test,
+     * then on a yes the keeper's search box read into the answer's register, its layout into a
+     * second one, the full width written through the first, the box read again and the layout set
+     * back, and a jump to where the method's own null test of the built button goes. A no lands on
+     * the guard's last instruction, with the inflate, its result and the keep right behind it.
+     */
+    private fun assertInlineBuildGuarded(what: String, method: Method, inline: InlineBuild) {
+        val code = method.implementation!!.instructions.toList()
+        val hooks = code.indices.filter { code[it].names(HIDE_GROUP_BUTTON) }
+        assertEquals("$what: hooks", 1, hooks.size)
+        val hook = hooks.single()
+        // On 458 the search box's hook (one call) and the people hook (a read and a call) go into the same
+        // onViewCreated ahead of the inflate after this guard does, and move it on by their size.
+        val movedBy = code.take(hook).count { it.names(HIDE_SEARCH_BOX) } + 2 * code.take(hook).count { it.names(HIDE_PEOPLE) }
+        assertEquals("$what: where the inflate was", inline.at + movedBy, hook)
+        assertEquals("$what: the answer", Opcode.MOVE_RESULT, code[hook + 1].opcode)
+        val answer = (code[hook + 1] as OneRegisterInstruction).registerA
+        assertEquals("$what: the test", Opcode.IF_EQZ, code[hook + 2].opcode)
+        assertEquals("$what: the tested register", answer, (code[hook + 2] as OneRegisterInstruction).registerA)
+        for (read in listOf(hook + 3, hook + 10)) {
+            assertEquals("$what: the box's read", Opcode.IGET_OBJECT, code[read].opcode)
+            assertTrue("$what: the keeper's box", code[read].names(inline.box))
+            assertEquals("$what: off the keeper", listOf(answer, inline.keeper), (code[read] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
+        }
+        assertTrue("$what: its params", code[hook + 5].names("Landroid/view/View;->getLayoutParams()Landroid/view/ViewGroup\$LayoutParams;"))
+        assertEquals("$what: the params' register", Opcode.MOVE_RESULT_OBJECT, code[hook + 6].opcode)
+        val layout = (code[hook + 6] as OneRegisterInstruction).registerA
+        assertEquals("$what: the borrowed locals", inline.free, listOf(answer, layout))
+        assertTrue("$what: three registers apart", setOf(answer, layout, inline.keeper).size == 3)
+        assertEquals("$what: full width", Opcode.CONST_4, code[hook + 8].opcode)
+        assertEquals("$what: full width", -1, (code[hook + 8] as NarrowLiteralInstruction).narrowLiteral)
+        assertTrue("$what: the width", code[hook + 9].names("Landroid/view/ViewGroup\$LayoutParams;->width:I"))
+        assertEquals("$what: the width's registers", listOf(answer, layout), (code[hook + 9] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
+        assertTrue("$what: set back", code[hook + 11].names("Landroid/view/View;->setLayoutParams(Landroid/view/ViewGroup\$LayoutParams;)V"))
+        assertEquals("$what: the box and its params", listOf(answer, layout), (code[hook + 11] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) })
+        assertTrue("$what: the jump away", code[hook + 12].opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32))
+        assertEquals("$what: the guard's end", Opcode.NOP, code[hook + 13].opcode)
+        val inflate = hook + 14
+        assertTrue("$what: the inflate behind the guard", code[inflate].names("$VIEW_STUB->inflate()$VIEW"))
+        assertEquals("$what: its result", Opcode.MOVE_RESULT_OBJECT, code[inflate + 1].opcode)
+        assertEquals("$what: the keep", Opcode.IPUT_OBJECT, code[inflate + 2].opcode)
+        assertEquals("$what: into the keeper", inline.keeper, (code[inflate + 2] as TwoRegisterInstruction).registerB)
+        assertEquals("$what: a no goes on to build", hook + 13, (code[hook + 2] as BuilderOffsetInstruction).target.location.index)
+        val none = (code[inflate + 3] as BuilderOffsetInstruction).target.location.index
+        assertTrue("$what: no button is past the build", none > inflate + 3)
+        for (jump in listOf(hook + 4, hook + 7, hook + 12)) {
+            assertEquals("$what: a yes goes where no button does", none, (code[jump] as BuilderOffsetInstruction).target.location.index)
+        }
+    }
+
+    /**
      * Right after each of the method's [sites] calls showing the search box's action: the extension
      * call and its test, then on a yes false into the answer's register, and the same box's action
      * hidden and turned off with it; one guard per site. A no jumps to the instruction right after
@@ -407,20 +579,47 @@ class HideShareSheetGroupHookTest {
         }
     }
 
-    /** The method opens with the extension call and its test, then on a yes calls the hide with this and the session and returns; one call in all. */
-    private fun assertGroupSendGuarded(what: String, method: Method, hide: String) {
+    /**
+     * The method opens with the extension call and its test, then on a yes calls the hide with this
+     * and the session, or with no hide reads the shown button through the bar's views and sets it
+     * gone, and returns; one call in all, and a no skips past the return.
+     */
+    private fun assertGroupSendGuarded(what: String, method: Method, send: GroupSendSites) {
         val code = method.implementation!!.instructions.toList()
         assertEquals("$what: hooks", 1, code.count { it.names(HIDE_GROUP_SEND) })
         assertEquals("$what: the call", HIDE_GROUP_SEND, (code[0] as ReferenceInstruction).reference.toString())
         assertEquals("$what: the answer", Opcode.MOVE_RESULT, code[1].opcode)
         assertEquals("$what: the test", Opcode.IF_EQZ, code[2].opcode)
         assertEquals("$what: this", Opcode.MOVE_OBJECT_FROM16, code[3].opcode)
-        assertEquals("$what: the session", Opcode.MOVE_OBJECT_FROM16, code[4].opcode)
-        assertEquals("$what: the hide", "$COMPOSER->$hide($USER_SESSION)V", (code[5] as ReferenceInstruction).reference.toString())
-        assertEquals("$what: the early return", Opcode.RETURN_VOID, code[6].opcode)
+        val hide = send.hide
+        val back = if (hide != null) {
+            assertEquals("$what: the session", Opcode.MOVE_OBJECT_FROM16, code[4].opcode)
+            assertEquals("$what: the hide", "${hide.type}->${hide.name}($USER_SESSION)V", (code[5] as ReferenceInstruction).reference.toString())
+            6
+        } else {
+            val shown = send.shown!!
+            assertEquals("$what: the views", shown.keeper, (code[4] as ReferenceInstruction).reference.toString())
+            assertEquals("$what: their cast", shown.views, (code[5] as ReferenceInstruction).reference.toString())
+            assertEquals("$what: the button", shown.button, (code[6] as ReferenceInstruction).reference.toString())
+            assertEquals("$what: gone", 8, (code[7] as NarrowLiteralInstruction).narrowLiteral)
+            assertEquals("$what: set", "Landroid/view/View;->setVisibility(I)V", (code[8] as ReferenceInstruction).reference.toString())
+            assertEquals("$what: on the button", (code[6] as TwoRegisterInstruction).registerA, (code[8] as FiveRegisterInstruction).registerC)
+            9
+        }
+        assertEquals("$what: the early return", Opcode.RETURN_VOID, code[back].opcode)
+        assertTrue("$what: a no skips the return", (code[2] as BuilderOffsetInstruction).target.location.index == back + 1)
     }
 
     private fun Instruction.names(reference: String) = (this as? ReferenceInstruction)?.reference?.toString() == reference
+
+    /** Whether the method reads a send-as-group button or calls or reads one of its own members. */
+    private fun Method.touchesGroupSendButton() = implementation?.instructions?.any {
+        when (val reference = (it as? ReferenceInstruction)?.reference) {
+            is FieldReference -> reference.type == GROUP_SEND_BUTTON || reference.definingClass == GROUP_SEND_BUTTON
+            is MethodReference -> reference.definingClass == GROUP_SEND_BUTTON
+            else -> false
+        }
+    } == true
 
     private companion object {
         const val VIEW = "Landroid/view/View;"
@@ -434,6 +633,11 @@ class HideShareSheetGroupHookTest {
         val LIST = ImmutableFieldReference(SHARE_SHEET, PEOPLE_LIST, PEOPLE_LIST_TYPE)
 
         const val HOLDER = "Lfixture/ComposerViews;"
+
+        /** 458's keeper of the New group button, with the button's view and the search box beside it. */
+        const val KEEPER = "Lfixture/GroupButtonKeeper;"
+        val KEEPER_BUTTON = ImmutableFieldReference(KEEPER, "A03", VIEW)
+        val KEEPER_BOX = ImmutableFieldReference(KEEPER, "A05", SEARCH_BOX)
 
         fun parameters(vararg types: String) = types.map { ImmutableMethodParameter(it, null, null) }
 
@@ -533,6 +737,70 @@ class HideShareSheetGroupHookTest {
         }
 
         /**
+         * Shaped like 458's share sheet: no button field and no build method. onViewCreated, in nine
+         * registers with this in v6, reads the button's keeper into v4 and the stub into v3, inflates
+         * the stub, keeps the view in the keeper and tests it for null, and where there's no button
+         * shows the action of the keeper's search box.
+         */
+        fun inlineClasses(
+            keeperBoxes: Int = 1,
+            secondBuild: Boolean = false,
+            testsBuilt: Boolean = true,
+            jumpsIn: Boolean = false,
+            reveals: Boolean = true,
+            revealFirst: Boolean = false,
+        ): List<ClassDef> {
+            val self = 6
+            val keeper = ImmutableFieldReference(SHARE_SHEET, "A1u", KEEPER)
+            val stub = ImmutableFieldReference(SHARE_SHEET, "A1v", VIEW_STUB)
+            val shown = ImmutableMethodReference(SEARCH_BOX, if (reveals) ACTION_VISIBLE else ACTION_ENABLED, listOf("Z"), "V")
+            // A reveal of its own ahead of the build: the keeper, its button tested, and the box's action shown.
+            val ahead = listOf(
+                ImmutableInstruction22c(Opcode.IGET_OBJECT, 4, self, keeper),
+                ImmutableInstruction22c(Opcode.IGET_OBJECT, 2, 4, KEEPER_BUTTON),
+                ImmutableInstruction21t(Opcode.IF_NEZ, 2, 8),
+                ImmutableInstruction22c(Opcode.IGET_OBJECT, 3, 4, KEEPER_BOX),
+                ImmutableInstruction11n(Opcode.CONST_4, 2, 1),
+                ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 3, 2, 0, 0, 0, ImmutableMethodReference(SEARCH_BOX, ACTION_VISIBLE, listOf("Z"), "V")),
+            )
+            val created = listOf(
+                ImmutableInstruction22c(Opcode.IGET_OBJECT, 4, self, keeper),
+                ImmutableInstruction22c(Opcode.IGET_OBJECT, 3, self, stub),
+                // No stub, no button: on to where the sheet carries on without one. Or, jumping in, onto the inflate.
+                ImmutableInstruction21t(Opcode.IF_EQZ, 3, if (jumpsIn) 2 else 13),
+                ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 3, 0, 0, 0, 0, ImmutableMethodReference(VIEW_STUB, "inflate", null, VIEW)),
+                ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 2),
+                ImmutableInstruction22c(Opcode.IPUT_OBJECT, 2, 4, KEEPER_BUTTON),
+                if (testsBuilt) ImmutableInstruction21t(Opcode.IF_EQZ, 2, 5) else ImmutableInstruction22c(Opcode.IGET_OBJECT, 5, 4, KEEPER_BOX),
+                ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 2, 0, 0, 0, 0, ImmutableMethodReference(VIEW, "getLayoutParams", null, "Landroid/view/ViewGroup\$LayoutParams;")),
+                // No button: the keeper's is read and tested, and the search box shows its action instead.
+                ImmutableInstruction22c(Opcode.IGET_OBJECT, 2, 4, KEEPER_BUTTON),
+                ImmutableInstruction21t(Opcode.IF_EQZ, 2, 3),
+                ImmutableInstruction10x(Opcode.RETURN_VOID),
+                ImmutableInstruction22c(Opcode.IGET_OBJECT, 3, 4, KEEPER_BOX),
+                ImmutableInstruction21t(Opcode.IF_EQZ, 3, 6),
+                ImmutableInstruction11n(Opcode.CONST_4, 2, 1),
+                ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 3, 2, 0, 0, 0, shown),
+                ImmutableInstruction10x(Opcode.RETURN_VOID),
+            )
+            val methods = listOfNotNull(
+                method("onViewCreated", parameters(VIEW, "Landroid/os/Bundle;"), 9, (if (revealFirst) ahead else emptyList()) + created),
+                if (secondBuild) method("A0X", parameters(VIEW, "Landroid/os/Bundle;"), 9, created) else null,
+            )
+            val fields = listOf(
+                ImmutableField(SHARE_SHEET, STICKY_SEARCH_BOX, SEARCH_BOX, AccessFlags.PUBLIC.value, null, null, null),
+                ImmutableField(SHARE_SHEET, keeper.name, KEEPER, AccessFlags.PUBLIC.value, null, null, null),
+                ImmutableField(SHARE_SHEET, stub.name, VIEW_STUB, AccessFlags.PUBLIC.value, null, null, null),
+            )
+            val kept = listOf(ImmutableField(KEEPER, KEEPER_BUTTON.name, VIEW, AccessFlags.PUBLIC.value, null, null, null)) +
+                (0 until keeperBoxes).map { ImmutableField(KEEPER, if (it == 0) KEEPER_BOX.name else "A0$it", SEARCH_BOX, AccessFlags.PUBLIC.value, null, null, null) }
+            return sheetClasses().filter { it.type == SEARCH_BOX } + listOf(
+                ImmutableClassDef(SHARE_SHEET, INSTANCE, "Ljava/lang/Object;", null, null, null, fields, methods),
+                ImmutableClassDef(KEEPER, INSTANCE, "Ljava/lang/Object;", null, null, null, kept, emptyList()),
+            )
+        }
+
+        /**
          * Shaped like 449's message bar binder: A02(List, boolean, UserSession) in 21 registers, setting
          * up the send-as-group button and showing it, and A00(UserSession) reading that button to hide it.
          */
@@ -543,6 +811,33 @@ class HideShareSheetGroupHookTest {
                 ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 0, 0, 0, 0, 0, ImmutableMethodReference(GROUP_SEND_BUTTON, "A00", null, "V")),
                 ImmutableInstruction10x(Opcode.RETURN_VOID),
             )
+            return composerWith(show, secondShow, hides, showTakesSession)
+        }
+
+        /**
+         * Shaped like 458's bar (LX/0nuI; on 386421780): no hide of its own, and a show reading its
+         * views from its own field, casting them to the class keeping the button, and reading the
+         * button's own fields. With [twoButtons] it reads a second button field as well.
+         */
+        fun composerKeepingViews(twoButtons: Boolean = false, casts: Boolean = true): List<ClassDef> {
+            val show = listOfNotNull(
+                ImmutableInstruction22x(Opcode.MOVE_OBJECT_FROM16, 1, 17),
+                ImmutableInstruction22c(Opcode.IGET_OBJECT, 3, 1, COMPOSER_VIEWS),
+                if (casts) ImmutableInstruction21c(Opcode.CHECK_CAST, 3, ImmutableTypeReference(HOLDER)) else null,
+                ImmutableInstruction22c(Opcode.IGET_OBJECT, 6, 3, SHOWN),
+                if (twoButtons) ImmutableInstruction22c(Opcode.IGET_OBJECT, 7, 3, ImmutableFieldReference(HOLDER, "A04", GROUP_SEND_BUTTON)) else null,
+                ImmutableInstruction22c(Opcode.IGET_OBJECT, 0, 6, ImmutableFieldReference(GROUP_SEND_BUTTON, "A02", VIEW)),
+                ImmutableInstruction10x(Opcode.RETURN_VOID),
+            )
+            return composerWith(show, secondShow = false, hides = false, showTakesSession = true)
+        }
+
+        /** 458's bar keeps its views as their base class and casts them where it reads the button. */
+        val COMPOSER_VIEWS = ImmutableFieldReference(COMPOSER, "A0A", "Lfixture/ComposerViewsBase;")
+        val SHOWN = ImmutableFieldReference(HOLDER, "A05", GROUP_SEND_BUTTON)
+
+        private fun composerWith(show: List<Instruction>, secondShow: Boolean, hides: Boolean, showTakesSession: Boolean): List<ClassDef> {
+            val button = ImmutableFieldReference(HOLDER, "A04", GROUP_SEND_BUTTON)
             val hide = listOf(
                 ImmutableInstruction22c(Opcode.IGET_OBJECT, 0, 2, button),
                 ImmutableInstruction10x(Opcode.RETURN_VOID),

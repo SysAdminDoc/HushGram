@@ -3019,13 +3019,16 @@ shared-call Lapp/hushgram/extension/instagram/misc/ExternalBrowser;->redirect(La
 # method of its shape reading the binder's views field. That field's name and type are obfuscated,
 # but the binder loads no string at all. Left out, a button comes back; twice or elsewhere, it isn't
 # the guard the patch wrote. HideShareSheetGroupHookTest checks on each 452 fixture that all of them
-# land where they should.
-start-call Lapp/hushgram/extension/instagram/share/ShareSheet;->hideGroupButton()Z in instance (Landroid/view/ViewStub;ZZ)V holding Linstagram/features/direct/fragment/sharesheet/DirectShareSheetFragment;->createGroupButton:Landroid/view/View;
-once-call Lapp/hushgram/extension/instagram/share/ShareSheet;->hideGroupButton()Z in instance (Landroid/view/ViewStub;ZZ)V holding Linstagram/features/direct/fragment/sharesheet/DirectShareSheetFragment;->createGroupButton:Landroid/view/View;
-once-call Lapp/hushgram/extension/instagram/share/ShareSheet;->hideGroupAction()Z in instance (IILandroid/content/Intent;)V holding Linstagram/features/direct/fragment/sharesheet/DirectShareSheetFragment;->createGroupButton:Landroid/view/View;
-once-call Lapp/hushgram/extension/instagram/share/ShareSheet;->hideGroupAction()Z in instance (Landroid/view/View;Landroid/os/Bundle;)V holding Linstagram/features/direct/fragment/sharesheet/DirectShareSheetFragment;->createGroupButton:Landroid/view/View;
-start-call Lapp/hushgram/extension/instagram/share/ShareSheet;->hideGroupSend()Z in instance (Ljava/util/List;ZLcom/instagram/common/session/UserSession;)V holding Landroid/view/ViewGroup$LayoutParams;->width:I
-once-call Lapp/hushgram/extension/instagram/share/ShareSheet;->hideGroupSend()Z in instance (Ljava/util/List;ZLcom/instagram/common/session/UserSession;)V holding Landroid/view/ViewGroup$LayoutParams;->width:I
+# land where they should. 458 (386421780) has no createGroupButton field and no build of its own:
+# onViewCreated, the one method of its shape loading the trace name below, inflates the button's stub
+# and keeps the view in a keeper of its own, and holds the one reveal. The patch asks in front of that
+# inflate and right after the reveal, so onViewCreated gets one call of each and no other method any.
+# 458's bar (LX/0nuI; there) sets the send-as-group button up in its show itself, so the show is
+# the one method of its shape setting an image's drawable (setTags is the other of that shape).
+once-call Lapp/hushgram/extension/instagram/share/ShareSheet;->hideGroupButton()Z in instance (Landroid/view/View;Landroid/os/Bundle;)V holding DirectShareSheetFragment.createGroupButtonSetup
+once-call Lapp/hushgram/extension/instagram/share/ShareSheet;->hideGroupAction()Z in instance (Landroid/view/View;Landroid/os/Bundle;)V holding DirectShareSheetFragment.createGroupButtonSetup
+start-call Lapp/hushgram/extension/instagram/share/ShareSheet;->hideGroupSend()Z in instance (Ljava/util/List;ZLcom/instagram/common/session/UserSession;)V holding Landroid/widget/ImageView;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
+once-call Lapp/hushgram/extension/instagram/share/ShareSheet;->hideGroupSend()Z in instance (Ljava/util/List;ZLcom/instagram/common/session/UserSession;)V holding Landroid/widget/ImageView;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
 # More people when you hold Share asks QuickSend.people for each four the row a long press on Share
 # opens keeps: once in the method filling the row from the share sheet's list, the one instance
 # (*)V method loading add_content_note, right before its take of the first four; once in the row's

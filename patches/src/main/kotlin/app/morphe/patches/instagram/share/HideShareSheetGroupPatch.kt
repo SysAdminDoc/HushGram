@@ -32,6 +32,8 @@ import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -43,6 +45,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val PATCH = "Hide group buttons on the share sheet"
 internal const val HIDE_GROUP_BUTTON = "$EXTENSION_PACKAGE/share/ShareSheet;->hideGroupButton()Z"
@@ -117,6 +120,9 @@ internal const val SEARCH_BOX = "Lcom/instagram/igds/components/search/IgdsInlin
 internal const val ACTION_VISIBLE = "setVisibilityOfCustomActionButton"
 internal const val ACTION_ENABLED = "setCustomActionEnabled"
 
+/** The sheet's own field for its search box, as an instruction names it. */
+private const val STICKY_BOX = "$SHARE_SHEET->$STICKY_SEARCH_BOX:$SEARCH_BOX"
+
 /**
  * The bar under the sheet once you pick people, and the button in it that sends to them as a group.
  * Kept names up to 457; 458's Redex renamed the bar (see [groupSendComposer]).
@@ -157,8 +163,9 @@ val hideShareSheetGroupPatch = bytecodePatch(
         val quickSendKept = findQuickSendKeptOrWarn()
         val quickSendChecks = quickSendTest?.let { findQuickSendChecksOrWarn(it) }
         val quickSendFetch = findQuickSendFetchOrWarn()
-        guardGroupButton(sheet.build)
+        // The reveals first: where the build sits inside a method, they follow it there.
         guardGroupAction(sheet.reveals)
+        guardGroupButton(sheet)
         guardGroupSend(send)
         actions?.let { filterActionList(it) }
         search?.let {
@@ -186,20 +193,30 @@ internal class SheetMethod(val type: String, val name: String, val parameters: L
  */
 internal class RevealSite(val method: SheetMethod, val at: Int, val box: Int, val free: Int)
 
-/** Where the share sheet builds its New group button from a stub, and where it reveals the button. */
-internal class ShareSheetSites(val build: SheetMethod, val reveals: List<RevealSite>)
+/**
+ * Where 458 builds the New group button in the middle of [ShareSheetSites.build]: the index of the
+ * stub's inflate, the register the button's keeper is in there, the keeper's search box field, and
+ * the two locals the guard may borrow.
+ */
+internal class InlineBuild(val at: Int, val keeper: Int, val box: String, val free: List<Int>)
 
 /**
- * Finds the share sheet's New group methods by the [GROUP_BUTTON] field. The build is the one
- * method writing it: it inflates a stub it takes and keeps what comes out. The reveals are where a
- * method reading it shows, when there's no button, the search box's action with [ACTION_VISIBLE]
- * instead: on 450 one method of its own, which 451's 385713073 copies into onActivityResult and
- * onViewCreated. Checks the search box field and both setters the guard calls are there. Fails when
- * any of that isn't so, since that's an update this patch hasn't seen.
+ * Where the share sheet builds its New group button from a stub, and where it reveals the button.
+ * Up to 457 the build is a method of its own; from 458 it's [inline], a part of [build].
+ */
+internal class ShareSheetSites(val build: SheetMethod, val reveals: List<RevealSite>, val inline: InlineBuild? = null)
+
+/**
+ * Finds the share sheet's New group build and reveals. Up to 457 the sheet keeps the button in its
+ * own [GROUP_BUTTON] field. The build is the one method writing it: it inflates a stub it takes and
+ * keeps what comes out. The reveals are where a method reading it shows, when there's no button, the
+ * search box's action with [ACTION_VISIBLE] instead: on 450 one method of its own, which 451's
+ * 385713073 copies into onActivityResult and onViewCreated. 458 has no such field (see
+ * [findInlineBuild]). Checks the search box field and both setters the guard calls are there. Fails
+ * when any of that isn't so, since that's an update this patch hasn't seen.
  */
 internal fun BytecodePatchContext.findShareSheet(): ShareSheetSites {
     val sheet = classDefByOrNull(SHARE_SHEET) ?: refuse("$SHARE_SHEET isn't in this Instagram")
-    if (sheet.fields.none { it.name == GROUP_BUTTON && it.type == VIEW }) refuse("$SHARE_SHEET keeps no $GROUP_BUTTON view")
     if (sheet.fields.none { it.name == STICKY_SEARCH_BOX && it.type == SEARCH_BOX && !AccessFlags.STATIC.isSet(it.accessFlags) }) {
         refuse("$SHARE_SHEET keeps no $STICKY_SEARCH_BOX")
     }
@@ -210,7 +227,9 @@ internal fun BytecodePatchContext.findShareSheet(): ShareSheetSites {
                 AccessFlags.PUBLIC.isSet(it.accessFlags) && !AccessFlags.STATIC.isSet(it.accessFlags)
         } ?: refuse("$SEARCH_BOX has no public $setter(Z)V")
     }
+    if (sheet.fields.none { it.name == GROUP_BUTTON && it.type == VIEW }) return findInlineBuild(sheet)
 
+    val button = "$SHARE_SHEET->$GROUP_BUTTON:$VIEW"
     val builds = sheet.methods.filter { it.touchesGroupButton(Opcode.IPUT_OBJECT) }
     val build = builds.singleOrNull() ?: refuse("$SHARE_SHEET keeps its $GROUP_BUTTON in ${builds.size} methods, expected one")
     val buildAt = "$SHARE_SHEET->${build.name}"
@@ -223,24 +242,84 @@ internal fun BytecodePatchContext.findShareSheet(): ShareSheetSites {
     // this sits just past the locals, and the guard reads a field of it, which reaches v15 at most.
     if (build.locals() > 15) refuse("$buildAt keeps this past v15, out of reach of a field read")
 
-    val reveals = sheet.methods.filter { it.testsGroupButton() }.flatMap { method -> revealsIn(method) }
+    val reveals = sheet.methods.filter { it.testsForNull(button) }.flatMap { method -> revealsIn(method, setOf(STICKY_BOX)) }
     if (reveals.isEmpty()) refuse("expected a method of $SHARE_SHEET revealing its $GROUP_BUTTON or the search box's action, found none")
 
     return ShareSheetSites(build.site(SHARE_SHEET), reveals)
 }
 
 /**
- * The calls in [method] showing the search box's action: each [ACTION_VISIBLE] on a register last
- * written by a read of [STICKY_SEARCH_BOX], in a register an invoke can name, with a local free
- * after the call for the guard's answer.
+ * 458's share sheet (386421780) has no [GROUP_BUTTON] field and no build method. The button lives in
+ * a keeper of its own (LX/0JME; there), a class holding the button's view beside the one search box
+ * it sits next to, and onViewCreated builds it in passing: it inflates the stub, keeps what comes out
+ * in the keeper's view field and tests it for null. That test's jump is where the sheet carries on
+ * with no button, and the one reveal follows it, showing the action of the keeper's search box.
+ *
+ * The build is the one place in the sheet's methods where a stub's inflated view goes straight into
+ * a view field of another class that keeps exactly one [SEARCH_BOX]. Fails unless there is exactly
+ * one, the null test follows it, nothing jumps into those four instructions, and the reveal comes
+ * after it. The keep is a plain field write, so the keeper's register is one a field read reaches.
  */
-private fun revealsIn(method: Method): List<RevealSite> {
+private fun BytecodePatchContext.findInlineBuild(sheet: ClassDef): ShareSheetSites {
+    class Found(val method: Method, val at: Int, val button: FieldReference, val box: String)
+
+    val found = sheet.methods.flatMap { method ->
+        val code = method.implementation?.instructions?.toList() ?: return@flatMap emptyList<Found>()
+        code.indices.filter { code[it].calls(VIEW_STUB, "inflate") }.mapNotNull { at ->
+            val result = code.getOrNull(at + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } as? OneRegisterInstruction
+                ?: return@mapNotNull null
+            val kept = code.getOrNull(at + 2)?.takeIf { it.opcode == Opcode.IPUT_OBJECT } ?: return@mapNotNull null
+            if ((kept as TwoRegisterInstruction).registerA != result.registerA) return@mapNotNull null
+            val field = (kept as ReferenceInstruction).reference as FieldReference
+            if (field.type != VIEW || field.definingClass == SHARE_SHEET) return@mapNotNull null
+            val boxes = classDefByOrNull(field.definingClass)?.fields
+                ?.filter { it.type == SEARCH_BOX && !AccessFlags.STATIC.isSet(it.accessFlags) } ?: return@mapNotNull null
+            val box = boxes.singleOrNull() ?: return@mapNotNull null
+            Found(method, at, field, "${field.definingClass}->${box.name}:$SEARCH_BOX")
+        }
+    }
+    val build = found.singleOrNull() ?: refuse(
+        "$SHARE_SHEET keeps no $GROUP_BUTTON view, and keeps a stub's view beside a search box in ${found.size} places, expected one",
+    )
+    val method = build.method
+    val where = "$SHARE_SHEET->${method.name}"
+    val code = method.implementation!!.instructions.toList()
+    val at = build.at
+    val button = (code[at + 1] as OneRegisterInstruction).registerA
+    val keeper = (code[at + 2] as TwoRegisterInstruction).registerB
+    val test = code.getOrNull(at + 3)
+    if (test?.opcode != Opcode.IF_EQZ || (test as OneRegisterInstruction).registerA != button) {
+        refuse("$where doesn't test the button it builds at instruction $at for null right after keeping it")
+    }
+    val targets = method.jumpTargets()
+    if ((at..at + 3).any { it in targets }) refuse("$where is jumped into where it builds the button at instruction $at")
+    val none = ControlFlow.of(method).normal[at + 3].filter { it != at + 4 }.singleOrNull()
+        ?: refuse("$where goes one way from its test of the button at instruction ${at + 3}")
+    val stub = (code[at] as FiveRegisterInstruction).registerC
+    val free = method.freeLocalsAt(PATCH, at, 2, targets = listOf(none), except = listOf(keeper, stub))
+
+    val boxes = setOf(STICKY_BOX, build.box)
+    val reveals = sheet.methods.filter { it.testsForNull(build.button.toString()) }.flatMap { revealsIn(it, boxes) }
+    if (reveals.isEmpty()) refuse("expected a method of $SHARE_SHEET showing the search box's action where ${build.button} is empty, found none")
+    val site = method.site(SHARE_SHEET)
+    reveals.filter { it.method.name == site.name && it.method.parameters == site.parameters && it.at <= at }.forEach {
+        refuse("$where shows the search box's action at instruction ${it.at}, before it builds the button at $at")
+    }
+    return ShareSheetSites(site, reveals, InlineBuild(at, keeper, build.box, free))
+}
+
+/**
+ * The calls in [method] showing the search box's action: each [ACTION_VISIBLE] on a register last
+ * written by a read of one of [boxes], the fields the box is kept in, in a register an invoke can
+ * name, with a local free after the call for the guard's answer.
+ */
+private fun revealsIn(method: Method, boxes: Set<String>): List<RevealSite> {
     val code = method.implementation!!.instructions.toList()
     return code.indices.filter { code[it].calls(SEARCH_BOX, ACTION_VISIBLE) }.mapNotNull { at ->
         val box = (code[at] as FiveRegisterInstruction).registerC
         val read = (at - 1 downTo 0).firstOrNull { code[it].writes(box) } ?: return@mapNotNull null
         val field = (code[read].takeIf { it.opcode == Opcode.IGET_OBJECT } as? ReferenceInstruction)?.reference as? FieldReference
-        if (field?.definingClass != SHARE_SHEET || field.name != STICKY_SEARCH_BOX) return@mapNotNull null
+        if (field == null || field.toString() !in boxes) return@mapNotNull null
         val where = "$SHARE_SHEET->${method.name}"
         if (box > 15) refuse("$where keeps the search box past v15 at instruction $at, out of reach of the guard's calls")
         val free = method.freeLocalsAt(PATCH, at + 1, 1, except = listOf(box)).single()
@@ -248,14 +327,27 @@ private fun revealsIn(method: Method): List<RevealSite> {
     }
 }
 
-/** Where the bar under the sheet shows its send-as-group button, the session's parameter register there, and where it hides the button. */
-internal class GroupSendSites(val show: SheetMethod, val session: Int, val hide: SheetMethod)
+/**
+ * The button a show with no hide of its own puts up: [keeper], the bar's field holding its views,
+ * [views], the class the show casts that field's value to, and [button], the views' field it reads.
+ */
+internal class ShownButton(val keeper: String, val views: String, val button: String)
+
+/**
+ * Where the bar under the sheet shows its send-as-group button, the session's parameter register
+ * there, and where it hides the button: its [hide] method up to 457, or on 458, which has none,
+ * the [shown] button the guard puts away itself.
+ */
+internal class GroupSendSites(val show: SheetMethod, val session: Int, val hide: SheetMethod?, val shown: ShownButton? = null)
 
 /**
  * Finds [COMPOSER]'s two send-as-group methods. The show is the one method calling a method of
  * [GROUP_SEND_BUTTON], which sets the button up for the people picked and makes it visible; it
  * takes the session. The hide is the one other method taking just the session and reading a
- * [GROUP_SEND_BUTTON] field, which Instagram calls when the pick no longer gets the button.
+ * [GROUP_SEND_BUTTON] field, which Instagram calls when the pick no longer gets the button. 458
+ * (386421780) has no such method: its callers put the button away themselves (as
+ * DirectShareSheetFragment.A0g does), so there the guard hides the one button the show reads (see
+ * [shownButton]).
  */
 internal fun BytecodePatchContext.findGroupSend(): GroupSendSites {
     val bar = groupSendComposer()
@@ -282,23 +374,50 @@ internal fun BytecodePatchContext.findGroupSend(): GroupSendSites {
                 it.opcode == Opcode.IGET_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).type == GROUP_SEND_BUTTON
             } == true
     }
-    val hide = hides.singleOrNull() ?: refuse("expected one method of $bar hiding its $GROUP_SEND_BUTTON, found ${hides.size}")
+    if (hides.size > 1) refuse("expected one method of $bar hiding its $GROUP_SEND_BUTTON, found ${hides.size}")
+    val hide = hides.singleOrNull() ?: return GroupSendSites(show.site(bar), session, null, shownButton(bar, show))
     return GroupSendSites(show.site(bar), session, hide.site(bar))
 }
 
 /**
+ * The one [GROUP_SEND_BUTTON] field a show with no hide reads, and how it reaches the views keeping
+ * it: a field of the bar read and cast to the views' class right away (LX/0nuI;->A0A:LX/0kVy; cast
+ * to LX/0iLZ;, whose A05 it reads, on 386421780), or a field of the bar already of that class. Fails
+ * unless it reads one such button and reaches its views one way, since the guard can only put away
+ * a button it knows how to reach.
+ */
+private fun shownButton(bar: String, show: Method): ShownButton {
+    val showAt = "$bar->${show.name}"
+    val code = show.implementation!!.instructions.toList()
+    fun Instruction.field() = (this as? ReferenceInstruction)?.reference as? FieldReference
+    val buttons = code.filter { it.opcode == Opcode.IGET_OBJECT }.mapNotNull { it.field() }.filter { it.type == GROUP_SEND_BUTTON }
+    val button = buttons.distinctBy { it.toString() }.singleOrNull()
+        ?: refuse("$bar has no method hiding its $GROUP_SEND_BUTTON, and $showAt reads ${buttons.distinctBy { it.toString() }.size} of them, expected one")
+    val views = button.definingClass
+    val keepers = code.indices.mapNotNull { at ->
+        val read = code[at].takeIf { it.opcode == Opcode.IGET_OBJECT }?.field()?.takeIf { it.definingClass == bar } ?: return@mapNotNull null
+        if (read.type == views) return@mapNotNull read.toString()
+        val cast = code.getOrNull(at + 1)?.takeIf { it.opcode == Opcode.CHECK_CAST } ?: return@mapNotNull null
+        val castTo = ((cast as ReferenceInstruction).reference as TypeReference).type
+        read.toString().takeIf { castTo == views && (cast as OneRegisterInstruction).registerA == (code[at] as TwoRegisterInstruction).registerA }
+    }.distinct()
+    val keeper = keepers.singleOrNull() ?: refuse("$showAt reaches its $views through ${keepers.size} fields of $bar, expected one")
+    return ShownButton(keeper, views, button.toString())
+}
+
+/**
  * [COMPOSER] where Instagram keeps the name (up to 457). 458's Redex renamed it (LX/0nuI; in
- * 386421780), so there it's the one class keeping a [GROUP_SEND_BUTTON] in a field of its own, reading
- * it, and reaching into the button's own methods or fields.
+ * 386421780), so there it's the one class reading a [GROUP_SEND_BUTTON] field and reaching into the
+ * button's own methods or fields. It keeps the button in a class of views of its own (LX/0iLZ;
+ * there), which only holds it.
  */
 internal fun BytecodePatchContext.groupSendComposer(): String {
     if (classDefByOrNull(COMPOSER) != null) return COMPOSER
     val bars = classesReadingType(GROUP_SEND_BUTTON).filter { classDef ->
-        classDef.type != GROUP_SEND_BUTTON && classDef.methods.any { it.reachesInto(GROUP_SEND_BUTTON) } &&
-            classDef.fields.any { it.type == GROUP_SEND_BUTTON && !AccessFlags.STATIC.isSet(it.accessFlags) }
+        classDef.type != GROUP_SEND_BUTTON && classDef.methods.any { it.reachesInto(GROUP_SEND_BUTTON) }
     }
     return bars.singleOrNull()?.type
-        ?: refuse("expected one class keeping a $GROUP_SEND_BUTTON and setting it up, found ${bars.map { it.type }}")
+        ?: refuse("expected one class reading a $GROUP_SEND_BUTTON and setting it up, found ${bars.map { it.type }}")
 }
 
 /** Whether [this] calls a method of [type] or reads or writes one of its fields. */
@@ -1052,9 +1171,43 @@ private fun Instruction.isFourInto(register: Int) = opcode == Opcode.CONST_4 &&
  * Asks [HIDE_GROUP_BUTTON] first thing in the build, and on a yes returns before the stub is
  * inflated, so it takes no room. Beside a button of its own the search box is a small square, so it
  * gets the full width first, as Instagram gives it where New group sits inside the box instead.
+ *
+ * Where the build sits inside a method (458), the guard goes in front of the stub's inflate and a
+ * yes jumps to where that method carries on with no button, the target of its own null test three
+ * instructions on. It reads the search box off the button's keeper, twice, so two borrowed locals
+ * do: the answer's register takes the box, then the width, then the box again.
  */
-internal fun BytecodePatchContext.guardGroupButton(build: SheetMethod) {
-    mutableMethod(build).addInstructions(
+internal fun BytecodePatchContext.guardGroupButton(sheet: ShareSheetSites) {
+    val method = mutableMethod(sheet.build)
+    val inline = sheet.inline
+    if (inline != null) {
+        val (answer, layout) = inline.free
+        val none = method.getInstruction<BuilderOffsetInstruction>(inline.at + 3).target.location.instruction
+            ?: refuse("${sheet.build.type}->${sheet.build.name} tests the button it builds against the method's end")
+        method.addInstructionsWithLabels(
+            inline.at,
+            """
+                invoke-static { }, $HIDE_GROUP_BUTTON
+                move-result v$answer
+                if-eqz v$answer, :build
+                iget-object v$answer, v${inline.keeper}, ${inline.box}
+                if-eqz v$answer, :none
+                invoke-virtual { v$answer }, $VIEW->getLayoutParams()$LAYOUT_PARAMS
+                move-result-object v$layout
+                if-eqz v$layout, :none
+                const/4 v$answer, -0x1
+                iput v$answer, v$layout, $LAYOUT_PARAMS->width:I
+                iget-object v$answer, v${inline.keeper}, ${inline.box}
+                invoke-virtual { v$answer, v$layout }, $VIEW->setLayoutParams($LAYOUT_PARAMS)V
+                goto/16 :none
+                :build
+                nop
+            """,
+            ExternalLabel("none", none),
+        )
+        return
+    }
+    method.addInstructions(
         0,
         """
             invoke-static { }, $HIDE_GROUP_BUTTON
@@ -1107,10 +1260,28 @@ internal fun BytecodePatchContext.guardGroupAction(reveals: List<RevealSite>) {
 
 /**
  * Asks [HIDE_GROUP_SEND] first thing in the show, and on a yes calls the hide with the same session
- * and returns, so the button is put away rather than left as it was. The registers are moved low
- * first, since the show's parameters sit past v15 where a plain invoke can't reach them.
+ * and returns, so the button is put away rather than left as it was. On 458 it reads the button
+ * through the bar's views and sets it gone instead. The registers are moved low first, since the
+ * show's parameters sit past v15 where a plain invoke can't reach them.
  */
 internal fun BytecodePatchContext.guardGroupSend(send: GroupSendSites) {
+    val hide = send.hide
+    // With no hide to call (458), a yes puts away the one button the show would put up, as its callers do.
+    val putAway = if (hide != null) {
+        """
+            move-object/from16 v1, p${send.session}
+            invoke-virtual { v0, v1 }, ${hide.type}->${hide.name}($USER_SESSION)V
+        """
+    } else {
+        val shown = send.shown ?: refuse("${send.show.type}->${send.show.name} has no hide and no button to put away")
+        """
+            iget-object v0, v0, ${shown.keeper}
+            check-cast v0, ${shown.views}
+            iget-object v0, v0, ${shown.button}
+            const/16 v1, 0x8
+            invoke-virtual { v0, v1 }, Landroid/view/View;->setVisibility(I)V
+        """
+    }
     mutableMethod(send.show).addInstructions(
         0,
         """
@@ -1118,8 +1289,7 @@ internal fun BytecodePatchContext.guardGroupSend(send: GroupSendSites) {
             move-result v0
             if-eqz v0, :show
             move-object/from16 v0, p0
-            move-object/from16 v1, p${send.session}
-            invoke-virtual { v0, v1 }, ${send.hide.type}->${send.hide.name}($USER_SESSION)V
+            $putAway
             return-void
             :show
             nop
@@ -1149,13 +1319,12 @@ private fun Method.touchesGroupButton(opcode: Opcode) = implementation?.instruct
     }
 } == true
 
-/** Whether the method reads [GROUP_BUTTON] and tests it for null right away, as a reveal does. */
-private fun Method.testsGroupButton(): Boolean {
+/** Whether the method reads [button], the field the New group button is kept in, and tests it for null right away, as a reveal does. */
+private fun Method.testsForNull(button: String): Boolean {
     val code = implementation?.instructions?.toList() ?: return false
     return code.indices.any { at ->
-        code[at].opcode == Opcode.IGET_OBJECT && ((code[at] as ReferenceInstruction).reference as FieldReference).let { field ->
-            field.definingClass == SHARE_SHEET && field.name == GROUP_BUTTON && field.type == VIEW
-        } && code.getOrNull(at + 1)?.let {
+        code[at].opcode == Opcode.IGET_OBJECT && (code[at] as ReferenceInstruction).reference.toString() == button &&
+            code.getOrNull(at + 1)?.let {
             (it.opcode == Opcode.IF_EQZ || it.opcode == Opcode.IF_NEZ) &&
                 (it as OneRegisterInstruction).registerA == (code[at] as TwoRegisterInstruction).registerA
         } == true
