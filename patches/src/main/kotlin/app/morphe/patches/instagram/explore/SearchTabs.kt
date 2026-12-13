@@ -37,6 +37,10 @@ internal const val ACCOUNTS_TAB = "USERS"
 
 private const val LIST = "Ljava/util/List;"
 private const val OBJECT = "Ljava/lang/Object;"
+private const val VIEW_PAGER = "Landroidx/viewpager/widget/ViewPager;"
+
+/** The pager's own read of the page it shows, a name Redex keeps since the support library's callers use it. */
+private const val CURRENT_ITEM = "$VIEW_PAGER->getCurrentItem()I"
 
 /**
  * Where the screen has just read the tab to start on from its arguments: [index] is the instruction
@@ -47,8 +51,9 @@ internal class StartTabSite(val index: Int, val tabRegister: Int, val holderRegi
 
 /**
  * The search results screen's set-up method, each place in it that has just read the tab to start
- * on from its arguments, and the holder's list of tab kinds and its method turning a kind into a
- * tab's number.
+ * on from its arguments, the holder's list of tab kinds and its method turning a kind into a tab's
+ * number, and the holder's tab controller with the call showing a tab (a tap on the tab bar makes
+ * it) and its read of the pager.
  */
 internal class SearchTabSites(
     val type: String,
@@ -57,6 +62,9 @@ internal class SearchTabSites(
     val sites: List<StartTabSite>,
     val kinds: FieldReference,
     val index: MethodReference,
+    val controller: FieldReference,
+    val select: MethodReference,
+    val pager: MethodReference,
 )
 
 /**
@@ -96,12 +104,16 @@ internal fun BytecodePatchContext.findSearchTabs(): SearchTabSites {
         val target = code[call].tabCall()!!
         if (field.type != target.definingClass) refuseTabs("$where reads its tab controller off ${field.type}, not ${target.definingClass}")
         if (tab > 15 || holder > 15) refuseTabs("$where keeps the tab or its holder in v$tab or v$holder, past v15")
-        Triple(StartTabSite(at, tab, holder), field.definingClass, target.toString())
+        Triple(StartTabSite(at, tab, holder), field, target)
     }
-    val holder = calls.map { it.second }.distinct().singleOrNull() ?: refuseTabs("$where reads its tabs off more than one holder")
-    if (calls.map { it.third }.distinct().size != 1) refuseTabs("$where starts its tabs through more than one call")
+    val holder = calls.map { it.second.definingClass }.distinct().singleOrNull() ?: refuseTabs("$where reads its tabs off more than one holder")
+    val controller = calls.map { it.second }.distinctBy { it.toString() }.singleOrNull() ?: refuseTabs("$where reads more than one tab controller")
+    val select = calls.map { it.third }.distinctBy { it.toString() }.singleOrNull() ?: refuseTabs("$where starts its tabs through more than one call")
     val holderClass = classDefByOrNull(holder) ?: refuseTabs("this build has no $holder")
     if (!AccessFlags.PUBLIC.isSet(holderClass.accessFlags)) refuseTabs("the tab holder $holder isn't public")
+    val controllerField = holderClass.fields.singleOrNull { it.name == controller.name && it.type == controller.type }
+    if (controllerField == null || !AccessFlags.PUBLIC.isSet(controllerField.accessFlags)) refuseTabs("the tab controller ${controller.name} of $holder isn't public")
+    val pager = tabPager(select)
 
     val counters = holderClass.methods.filter { candidate ->
         !AccessFlags.STATIC.isSet(candidate.accessFlags) && AccessFlags.PUBLIC.isSet(candidate.accessFlags) &&
@@ -120,14 +132,49 @@ internal fun BytecodePatchContext.findSearchTabs(): SearchTabSites {
     return SearchTabSites(
         method.definingClass, method.name, method.parameterTypes.map(Any::toString), calls.map { it.first }, kinds,
         ImmutableMethodReference(counter.definingClass, counter.name, counter.parameterTypes, counter.returnType),
+        controller, select, pager,
     )
+}
+
+/**
+ * The tab controller's read of its pager: the one method without parameters answering a ViewPager
+ * that [select], the controller's call showing a tab, reads it through. 457's HTt and 458's HSb both
+ * read it through A0L before setting the pager's item. Both have to be public for the reader to call.
+ */
+private fun BytecodePatchContext.tabPager(select: MethodReference): MethodReference {
+    val owner = classDefByOrNull(select.definingClass) ?: refuseTabs("this build has no ${select.definingClass}")
+    if (!AccessFlags.PUBLIC.isSet(owner.accessFlags)) refuseTabs("the tab controller ${owner.type} isn't public")
+    val shows = owner.methods.singleOrNull {
+        it.name == select.name && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf("I")
+    } ?: refuseTabs("${owner.type} doesn't declare ${select.name}")
+    if (!AccessFlags.PUBLIC.isSet(shows.accessFlags) || AccessFlags.STATIC.isSet(shows.accessFlags)) {
+        refuseTabs("${owner.type}->${select.name} isn't a public instance method")
+    }
+    val reads = shows.tabCode().mapNotNull { instruction ->
+        instruction.tabCall()?.takeIf {
+            instruction.opcode == Opcode.INVOKE_VIRTUAL && it.parameterTypes.isEmpty() && it.returnType == VIEW_PAGER
+        }
+    }.distinctBy { it.toString() }
+    val read = reads.singleOrNull() ?: refuseTabs("${owner.type}->${select.name} reads ${reads.size} pagers")
+    val readOwner = classDefByOrNull(read.definingClass) ?: refuseTabs("this build has no ${read.definingClass}")
+    val getter = readOwner.methods.singleOrNull { it.name == read.name && it.parameterTypes.isEmpty() && it.returnType == VIEW_PAGER }
+    if (getter == null || !AccessFlags.PUBLIC.isSet(getter.accessFlags) || !AccessFlags.PUBLIC.isSet(readOwner.accessFlags)) {
+        refuseTabs("${read.definingClass}->${read.name} isn't public")
+    }
+    val pagerClass = classDefByOrNull(VIEW_PAGER) ?: refuseTabs("this build has no $VIEW_PAGER")
+    val current = pagerClass.methods.singleOrNull { it.name == "getCurrentItem" && it.parameterTypes.isEmpty() && it.returnType == "I" }
+    if (current == null || !AccessFlags.PUBLIC.isSet(current.accessFlags)) refuseTabs("$VIEW_PAGER has no public getCurrentItem")
+    return ImmutableMethodReference(read.definingClass, read.name, emptyList(), VIEW_PAGER)
 }
 
 /**
  * Hands the tab each read starts the search results on to [START_TAB] with the tab's holder, right
  * after the read, and starts on the tab it answers. Instagram's branches onto the controller's read
  * (the tab you left the screen on, or no arguments) still land past the hook. Fills the reader's
- * stubs with the holder's list of tab kinds and its own kind-to-number method.
+ * stubs with the holder's list of tab kinds and its own kind-to-number method, the controller's
+ * pager, and its call showing a tab. The extension shows Accounts through that call once the pager
+ * has laid out its pages: started on it, 458 told the screen it was on a tab whose page didn't exist
+ * yet and crashed (#1079).
  */
 internal fun BytecodePatchContext.openAccountsFirst(found: SearchTabSites) {
     val method = mutableClassDefBy(found.type).methods.single {
@@ -165,6 +212,38 @@ internal fun BytecodePatchContext.openAccountsFirst(found: SearchTabSites) {
             invoke-virtual { p0, p1 }, ${found.index}
             move-result p0
             return p0
+        """,
+    )
+    val holder = found.controller.definingClass
+    stub("pager", OBJECT, OBJECT).addInstructions(
+        0,
+        """
+            check-cast p0, $holder
+            iget-object p0, p0, $holder->${found.controller.name}:${found.controller.type}
+            invoke-virtual { p0 }, ${found.pager}
+            move-result-object p0
+            return-object p0
+        """,
+    )
+    stub("current", "I", OBJECT).addInstructions(
+        0,
+        """
+            check-cast p0, $holder
+            iget-object p0, p0, $holder->${found.controller.name}:${found.controller.type}
+            invoke-virtual { p0 }, ${found.pager}
+            move-result-object p0
+            invoke-virtual { p0 }, $CURRENT_ITEM
+            move-result p0
+            return p0
+        """,
+    )
+    stub("select", "V", OBJECT, "I").addInstructions(
+        0,
+        """
+            check-cast p0, $holder
+            iget-object p0, p0, $holder->${found.controller.name}:${found.controller.type}
+            invoke-virtual { p0, p1 }, ${found.select}
+            return-void
         """,
     )
 }

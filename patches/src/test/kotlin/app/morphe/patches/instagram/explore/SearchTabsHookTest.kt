@@ -36,11 +36,17 @@ import java.io.File
  * Open Accounts first in search results (#1079), a switch of Hide the Explore grid: the tab the
  * search results screen read from its arguments handed to the extension right after the read, the
  * screen's way back to the tab you left it on landing past the hook, and the reader filled with the
- * holder's list of tab kinds and its own kind-to-place read.
+ * holder's list of tab kinds, its own kind-to-place read, the tab controller's pager and the page it
+ * shows, and the controller's call showing a tab, which the extension makes once the pager is laid
+ * out.
  */
 class SearchTabsHookTest {
     private companion object {
         val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
+        const val VIEW_PAGER = "Landroidx/viewpager/widget/ViewPager;"
+
+        /** The reader's stubs the patch fills. */
+        val STUBS = setOf("kinds", "index", "pager", "current", "select")
 
         /** Each bundle's slice, read once for every test here. */
         val SLICES = HashMap<String, List<ClassDef>>()
@@ -57,6 +63,9 @@ class SearchTabsHookTest {
             .associate { it.name to "(${it.parameterTypes.joinToString("")})${it.returnType}" }
         assertEquals("kinds", "(Ljava/lang/Object;)Ljava/util/List;", stubs["kinds"])
         assertEquals("index", "(Ljava/lang/Object;Ljava/lang/Object;)I", stubs["index"])
+        assertEquals("pager", "(Ljava/lang/Object;)Ljava/lang/Object;", stubs["pager"])
+        assertEquals("current", "(Ljava/lang/Object;)I", stubs["current"])
+        assertEquals("select", "(Ljava/lang/Object;I)V", stubs["select"])
     }
 
     /**
@@ -88,6 +97,11 @@ class SearchTabsHookTest {
             assertEquals("$name: a tab's place", "I", found.index.returnType)
             val kind = classes.single { it.type == found.index.parameterTypes.single().toString() }
             assertEquals("$name: the tab kinds are an enum", "Ljava/lang/Enum;", kind.superclass)
+            assertEquals("$name: the controller is the holder's", found.kinds.definingClass, found.controller.definingClass)
+            assertEquals("$name: the controller's call showing a tab", found.controller.type, found.select.definingClass)
+            assertEquals("$name: it takes the tab", listOf("I"), found.select.parameterTypes.map(Any::toString))
+            assertEquals("$name: the pager read", VIEW_PAGER, found.pager.returnType)
+            assertTrue("$name: no parameters for the pager read", found.pager.parameterTypes.isEmpty())
 
             val sites = found.sites.sortedBy { it.index }
             for (site in sites) {
@@ -156,7 +170,22 @@ class SearchTabsHookTest {
             context.mutableClassDefBy(type).methods.any { m -> m.code().any { it.reference()?.toString() == START_TAB } }
         }
         assertTrue("nothing calls the hook: $written", written.isEmpty())
-        val stubs = context.mutableClassDefBy(SEARCH_TAB_READER).methods.filter { it.name == "kinds" || it.name == "index" }
+        val stubs = context.mutableClassDefBy(SEARCH_TAB_READER).methods.filter { it.name in STUBS }
+        assertEquals("every stub", STUBS, stubs.map { it.name }.toSet())
+        assertTrue("the stubs stay stubs", stubs.all { stub -> stub.code().none { it.opcode == Opcode.CHECK_CAST } })
+    }
+
+    /** A build whose pager can't be asked for the page it shows is refused, so the extension never shows Accounts half-read. */
+    @Test
+    fun aBuildWithNoPagerReadStaysOff() {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        val bundle = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } }.first()
+        val without = slice(bundle).filter { it.type != VIEW_PAGER }
+        val context = PatchContexts.of(without)
+        val refused = assertThrows(PatchException::class.java) { context.findSearchTabs() }
+        assertTrue(refused.message, refused.message!!.contains(VIEW_PAGER))
+        assertNull(context.searchTabsStep())
+        val stubs = context.mutableClassDefBy(SEARCH_TAB_READER).methods.filter { it.name in STUBS }
         assertTrue("the stubs stay stubs", stubs.all { stub -> stub.code().none { it.opcode == Opcode.CHECK_CAST } })
     }
 
@@ -175,11 +204,46 @@ class SearchTabsHookTest {
         assertEquals("$name: index casts to the holder", found.index.definingClass, (index[0].reference() as TypeReference).type)
         assertEquals("$name: and to the kind", found.index.parameterTypes.single().toString(), (index[1].reference() as TypeReference).type)
         assertEquals("$name: index asks the holder", found.index.toString(), index[2].reference().toString())
+
+        val holder = found.controller.definingClass
+        val pager = reader.single { it.name == "pager" }.code()
+        assertEquals(
+            "$name: pager",
+            listOf(Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT),
+            pager.take(5).map { it.opcode },
+        )
+        assertEquals("$name: pager casts to the holder", holder, (pager[0].reference() as TypeReference).type)
+        assertEquals("$name: pager reads the controller", found.controller.toString(), pager[1].reference().toString())
+        assertEquals("$name: and asks it for its pager", found.pager.toString(), pager[2].reference().toString())
+        val current = reader.single { it.name == "current" }.code()
+        assertEquals(
+            "$name: current",
+            listOf(
+                Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT,
+                Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.RETURN,
+            ),
+            current.take(7).map { it.opcode },
+        )
+        assertEquals("$name: current reads the controller", found.controller.toString(), current[1].reference().toString())
+        assertEquals("$name: and its pager", found.pager.toString(), current[2].reference().toString())
+        assertEquals("$name: and the page it shows", "$VIEW_PAGER->getCurrentItem()I", current[4].reference().toString())
+        val select = reader.single { it.name == "select" }.code()
+        assertEquals(
+            "$name: select",
+            listOf(Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID),
+            select.take(4).map { it.opcode },
+        )
+        assertEquals("$name: select casts to the holder", holder, (select[0].reference() as TypeReference).type)
+        assertEquals("$name: select reads the controller", found.controller.toString(), select[1].reference().toString())
+        assertEquals("$name: and shows the tab the way the set-up does", found.select.toString(), select[2].reference().toString())
+        val call = select[2] as FiveRegisterInstruction
+        assertEquals("$name: on the controller, with the tab", 2, call.registerCount)
     }
 
     /**
      * The bundle's classes the patch reads: the ones loading the argument's name (pools included),
-     * the classes their reads of it read a field off, the kinds those classes turn into a number
+     * the classes their reads of it read a field off, the classes they hand an int to with nothing
+     * back (the tab controller among them) and the pager, the kinds the holders turn into a number
      * (pools included, since the Accounts tab's name can be pooled), and the extension's reader.
      */
     private fun slice(bundle: File): List<ClassDef> = SLICES.getOrPut(bundle.path) {
@@ -190,12 +254,18 @@ class SearchTabsHookTest {
         }
         val holderTypes = readers.flatMap { it.code() }.filter { it.opcode == Opcode.IGET_OBJECT }
             .map { (it.reference() as FieldReference).definingClass }.filterTo(HashSet()) { it !in have }
-        val holders = FixtureDex.classes(bundle, holderTypes).values.toList()
-        have += holders.map { it.type }
+        val controllerTypes = readers.flatMap { it.code() }.filter { it.opcode == Opcode.INVOKE_VIRTUAL }
+            .mapNotNull { it.reference() as? MethodReference }
+            .filter { it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf("I") }
+            .mapTo(HashSet()) { it.definingClass }.apply { add(VIEW_PAGER) }
+            .filterTo(HashSet()) { it !in have && it !in holderTypes }
+        val found = FixtureDex.classes(bundle, holderTypes + controllerTypes)
+        val holders = found.filterKeys { it in holderTypes }.values.toList()
+        have += found.keys
         val kindTypes = holders.flatMap { it.methods }.filter { it.returnType == "I" && it.parameterTypes.size == 1 }
             .map { it.parameterTypes.single().toString() }.filterTo(HashSet()) { it.startsWith("L") && it !in have }
         val kinds = FixtureDex.withStringPools(bundle, FixtureDex.classes(bundle, kindTypes).values).filter { have.add(it.type) }
-        loading + holders + kinds + ExtensionDex.classDef(SEARCH_TAB_READER)
+        loading + found.values + kinds + ExtensionDex.classDef(SEARCH_TAB_READER)
     }
 
     /** Every branch in [code] as where it is and the instruction it lands on, by place. */
