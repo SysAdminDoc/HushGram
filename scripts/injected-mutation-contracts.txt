@@ -1396,7 +1396,8 @@ once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->replyInfo(Ljava/l
 # (0F8a.GAN) beside the Spotlight bar's, which holds the markers alone, and its select holds no string.
 # On every 456.1 build the select is the one method of its shape that calls the controller's static
 # A0H right after the hint update, a name Redex keeps on all five, so that call picks it.
-next-call Lapp/hushgram/extension/instagram/direct/ChatReelsNotice;->page(Ljava/lang/Object;I)V after LX/*;->*(I)V in instance (II)V holding LX/*;->A0H(LX/*;)V LX/*;->*(I)V
+# 458 renames that static A0L (0SWv.Fzj calls 0SXG.A0L on 386421780), the name the rule holds now.
+next-call Lapp/hushgram/extension/instagram/direct/ChatReelsNotice;->page(Ljava/lang/Object;I)V after LX/*;->*(I)V in instance (II)V holding LX/*;->A0L(LX/*;)V LX/*;->*(I)V
 # Stop after the chat's reels answers every read of the viewer config's refresh permission (A3G on
 # 453's 385914557, #390) through ChatReels.refresh: twice in the Reels tab adapter's fragment for a
 # position (0Idq.A00), once in the pager setup holding its trace name (01WS.A0j), the refresh
