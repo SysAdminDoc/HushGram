@@ -12,6 +12,8 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.direct.history.MessageFields
 import app.morphe.patches.instagram.direct.seen.visualCode
 import app.morphe.patches.instagram.media.resume.PRODUCT_TYPE
+import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
+import app.morphe.patches.instagram.misc.extension.LIVE_TREE
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -52,6 +54,9 @@ class ChatReelsShutTest {
     private val links = "Lfixture/Links;"
     private val chains = "Lfixture/Chains;"
     private val chain = "Lfixture/Chain;"
+    private val values = "Lfixture/Values;"
+    /** The server's name for a post's product type, which 458's media keeps a field by. */
+    private val productField = "product_type"
     private val string = "Ljava/lang/String;"
     private val final = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
     private val static = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value
@@ -149,6 +154,29 @@ class ChatReelsShutTest {
     }
 
     /**
+     * 458's media has no getters: its opener reads the product type name off the object the media
+     * holds its values in, so the bridge reads it through a getter written onto the media for the field
+     * the media's refresh fills from the server's "product_type".
+     */
+    @Test
+    fun aProductTypeHeldBesideTheMediaIsReadThroughAWrittenGetter() {
+        val context = context(heldProduct = true)
+        val found = context.findChatReelOpener(context.findChatReels(), collector())
+        val written = "$HELD_GETTER_PREFIX$productField"
+        assertEquals("$message->media:$MEDIA", "${found.media}")
+        assertEquals("$MEDIA->$written()$string", "${found.product}")
+        context.keepChatReelsShut(found)
+
+        val getter = context.mutableClassDefBy(MEDIA).methods.single { it.name == written }
+        assertTrue("the extension can call it", AccessFlags.PUBLIC.isSet(getter.accessFlags) && !AccessFlags.STATIC.isSet(getter.accessFlags))
+        assertEquals("it reads what the opener reads", listOf("$MEDIA->values:$values", "$values->product:$string"),
+            getter.visualCode().mapNotNull { it.text() })
+        val product = context.mutableClassDefBy(CHAT_REELS).methods.single { it.name == "sharedProduct" }.visualCode()
+        assertEquals(listOf("${found.message}", "${found.media}", "${found.product}"), product.mapNotNull { it.text() }.drop(1))
+        assertEquals("asked of the media", Opcode.INVOKE_VIRTUAL, product.single { it.text() == "${found.product}" }.opcode)
+    }
+
+    /**
      * The opener hands its read of whether the chat's chain was rebuilt for a tap to the extension
      * before its own test, so a tap on a reel you sent that's out of the chain rebuilds it (#979).
      */
@@ -209,6 +237,8 @@ class ChatReelsShutTest {
             context(publicLink = false) to "$card->link can't be read from the extension",
             context(publicFirst = false) to "$cards->first can't be read from the extension",
             context(objectFirst = true, castFirst = false) to none,
+            context(heldProduct = true, heldElsewhere = true) to
+                "$opener->open reads a reel's product type from values.product, not where $MEDIA keeps its $productField",
         )
         for ((context, expected) in cases) {
             PatchContexts.use(context)
@@ -253,8 +283,10 @@ class ChatReelsShutTest {
         chainReads: Int = 1,
         chainJumped: Boolean = false,
         chainSetsOther: Boolean = false,
+        heldProduct: Boolean = false,
+        heldElsewhere: Boolean = false,
     ) = PatchContexts.of(classes(lookup, product, link, reels, openers, entered, publicLink, publicFirst, objectFirst, castFirst,
-        chainReads, chainJumped, chainSetsOther) + ImmutableClassDef.of(ExtensionDex.classDef(CHAT_REELS)))
+        chainReads, chainJumped, chainSetsOther, heldProduct, heldElsewhere) + ImmutableClassDef.of(ExtensionDex.classDef(CHAT_REELS)))
 
     /**
      * Shaped like 457's opener reading its chain's rebuilt flag (07Go.A0F): a static call answers the
@@ -279,6 +311,10 @@ class ChatReelsShutTest {
      * [objectFirst] makes the first card's pick answer Object, as 456.1's arm64-v8a and x86_64 builds'
      * shared helper does, and [castFirst] casts its answer to the card before the link is read.
      * [chainReads] is how many times the opener reads its chain's rebuilt flag ([chainRead]).
+     * [heldProduct] is 458's media, which has no getters: the opener reads the product type name off
+     * the object the media holds its values in (0Jmg.A01 reads 05uN.A09's A7e on 386421780), and the
+     * media's refresh copies it there from the server's tree. [heldElsewhere] has that refresh keep
+     * the name in another field than the one the opener reads.
      */
     private fun classes(
         lookup: Boolean,
@@ -294,8 +330,15 @@ class ChatReelsShutTest {
         chainReads: Int,
         chainJumped: Boolean,
         chainSetsOther: Boolean,
+        heldProduct: Boolean,
+        heldElsewhere: Boolean,
     ): List<ClassDef> {
         val picked = if (objectFirst) "Ljava/lang/Object;" else card
+        val named = if (heldProduct) {
+            "iget-object v2, v2, $MEDIA->values:$values\niget-object v2, v2, $values->product:$string"
+        } else {
+            "invoke-virtual {v2}, $MEDIA->productName()$string\nmove-result-object v2"
+        }
         val test = method(
             gates, "chain", listOf(session), "Z", 3, final,
             """
@@ -332,8 +375,7 @@ class ChatReelsShutTest {
             if-eqz v1, :out
             iget-object v2, v1, $message->media:$MEDIA
             if-eqz v2, :cards
-            invoke-virtual {v2}, $MEDIA->productName()$string
-            move-result-object v2
+            $named
             if-eqz v2, :cards
             invoke-static {v2}, $links->productType($string)${if (product) PRODUCT_TYPE else "Ljava/lang/Object;"}
             move-result-object v2
@@ -365,12 +407,33 @@ class ChatReelsShutTest {
         )
         val linkFlags = if (publicLink) final else AccessFlags.PRIVATE.value or AccessFlags.FINAL.value
         val firstFlags = if (publicFirst) static else AccessFlags.PRIVATE.value or AccessFlags.STATIC.value
+        val refresh = method(
+            MEDIA, "refresh", listOf(MEDIA, "[I"), "V", 3, static,
+            """
+                iget-object v2, p0, $MEDIA->values:$values
+                iget-object v1, p0, $MEDIA->tree:$LIVE_TREE
+                const v0, ${productField.hashCode()}
+                invoke-virtual {v1, v0}, $LIVE_TREE->getOptionalStringValueByHashCode(I)$string
+                move-result-object v0
+                iput-object v0, v2, $values->${if (heldElsewhere) "other" else "product"}:$string
+                return-void
+            """.trimIndent(),
+        )
+        val mediaClass = if (heldProduct) {
+            classDef(MEDIA, listOf(refresh), listOf(ImmutableField(MEDIA, "values", values, final, null, null, null),
+                ImmutableField(MEDIA, "tree", LIVE_TREE, final, null, null, null)))
+        } else {
+            classDef(MEDIA, listOf(method(MEDIA, "productName", emptyList(), string, 1, final, "const/4 v0, 0x0\nreturn-object v0")))
+        }
+        val valuesClass = classDef(values, emptyList(), listOf(ImmutableField(values, "product", string, AccessFlags.PUBLIC.value, null, null, null),
+            ImmutableField(values, "other", string, AccessFlags.PUBLIC.value, null, null, null)))
         return listOf(
             classDef(gates, listOf(test)),
             classDef(opener, opening),
             classDef(wrapper, emptyList(), listOf(ImmutableField(wrapper, "message", message, final, null, null, null))),
             messageClass,
-            classDef(MEDIA, listOf(method(MEDIA, "productName", emptyList(), string, 1, final, "const/4 v0, 0x0\nreturn-object v0"))),
+            mediaClass,
+            valuesClass,
             classDef(cards, listOf(method(cards, "first", listOf("Ljava/util/List;"), picked, 1, firstFlags, "const/4 v0, 0x0\nreturn-object v0"))),
             classDef(card, emptyList(), listOf(ImmutableField(card, "link", string, linkFlags, null, null, null))),
         )
