@@ -28,6 +28,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -92,8 +93,10 @@ class FriendLanePicksFixtureTest {
             }
             assertTrue("$label: the lookup reads the viewer on screen", lookup.code().any { it.fieldText() == pages.current.toString() })
 
-            // Instagram's own trigger runs the same load when you near the end.
+            // Instagram's own trigger runs the same load when you near the end. 458 purged its marker, so
+            // there it's found by the shape it has had since: LX/0oo2;->A01 on 386421780.
             val trigger = classes.flatMap { it.methods }.filter { method -> method.code().any { it.stringText() == TRIGGER } }
+                .ifEmpty { unmarkedTriggers(bundle, pages.registry, pages.context) }
             if (trigger.isNotEmpty()) witnessed++
             for (method in trigger) {
                 val code = method.code()
@@ -239,21 +242,33 @@ class FriendLanePicksFixtureTest {
         val getter = model.methods.single { it.name == faces.name && it.parameterTypes.isEmpty() }
         val field = getter.code().filter { it.opcode == Opcode.IGET_OBJECT }
             .map { (it as ReferenceInstruction).reference as FieldReference }.single()
-        val filler = model.methods.single { method ->
-            method.parameterTypes.size == 1 && method.returnType == "Ljava/util/List;" &&
-                method.code().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == FACEPILE_KEY.hashCode() }
+        fun Instruction.loadsFaces() = (this as? NarrowLiteralInstruction)?.narrowLiteral == FACEPILE_KEY.hashCode()
+        val filler = model.methods.singleOrNull { method ->
+            method.parameterTypes.size == 1 && method.returnType == "Ljava/util/List;" && method.code().any { it.loadsFaces() }
         }
-        val fills = model.methods.flatMap { method ->
-            method.code().zipWithNext().zipWithNext().mapNotNull { (first, third) ->
-                val call = (first.first as? ReferenceInstruction)?.reference as? MethodReference
-                val put = (third.second as? ReferenceInstruction)?.reference as? FieldReference
-                if (call?.name == filler.name && call.definingClass == filler.definingClass &&
-                    third.second.opcode == Opcode.IPUT_OBJECT
-                ) {
-                    put?.name
-                } else {
-                    null
+        val fills = if (filler != null) {
+            model.methods.flatMap { method ->
+                method.code().zipWithNext().zipWithNext().mapNotNull { (first, third) ->
+                    val call = (first.first as? ReferenceInstruction)?.reference as? MethodReference
+                    val put = (third.second as? ReferenceInstruction)?.reference as? FieldReference
+                    if (call?.name == filler.name && call.definingClass == filler.definingClass &&
+                        third.second.opcode == Opcode.IPUT_OBJECT
+                    ) {
+                        put?.name
+                    } else {
+                        null
+                    }
                 }
+            }
+        } else {
+            // 458 builds the faces in the model's fill step itself (A1f(LX/06de;)V on 386421780): the
+            // first list it writes after asking for their key is the field.
+            model.methods.filter { method -> method.code().any { it.loadsFaces() } }.map { method ->
+                val code = method.code()
+                code.drop(code.indexOfFirst { it.loadsFaces() }).first { instruction ->
+                    instruction.opcode == Opcode.IPUT_OBJECT &&
+                        ((instruction as ReferenceInstruction).reference as FieldReference).type == "Ljava/util/List;"
+                }.let { ((it as ReferenceInstruction).reference as FieldReference).name }
             }
         }
         assertEquals("$label: the getter reads the field its filler's answer goes into", listOf(field.name), fills)
@@ -266,9 +281,12 @@ class FriendLanePicksFixtureTest {
             .single { it.definingClass == type }
     }
 
-    /** Whether [this], a getter on [type], holds the hash of [field] as a constant. */
+    /**
+     * Whether [this], a getter on [type], holds the hash of [field] as a constant. Read off the patched class, since on 458
+     * Media holds social_context and top_likers and the getter is one the patch wrote.
+     */
     private fun MethodReference.loads(context: BytecodePatchContext, type: String, field: String): Boolean =
-        context.classDefBy(type).methods.single { it.name == name && it.parameterTypes.isEmpty() && it.returnType == returnType }
+        context.mutableClassDefBy(type).methods.single { it.name == name && it.parameterTypes.isEmpty() && it.returnType == returnType }
             .code().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == field.hashCode() }
 
     private fun picksClasses(bundle: File): List<ClassDef> =
@@ -285,6 +303,30 @@ class FriendLanePicksFixtureTest {
     private fun Instruction.methodText() = ((this as? ReferenceInstruction)?.reference as? MethodReference)?.toString()
 
     private fun Instruction.stringText() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
+
+    /**
+     * Instagram's trigger for the next page in [bundle] when no method holds its marker: a static method of its own class
+     * taking it and two ints, which asks [registry] for the [viewer] by session twice (once for how near the end the next
+     * page starts, once for the load it then runs).
+     */
+    private fun unmarkedTriggers(bundle: File, registry: String, viewer: String): List<Method> {
+        val found = mutableListOf<Method>()
+        FixtureDex.forEach(bundle) { dex ->
+            for (classDef in dex.classes) {
+                for (method in classDef.methods) {
+                    if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "V") continue
+                    if (method.parameterTypes.map(Any::toString) != listOf(classDef.type, "I", "I")) continue
+                    val asks = method.code().count { instruction ->
+                        ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                            it.definingClass == registry && it.returnType == viewer && it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/String;")
+                        } == true
+                    }
+                    if (asks == 2) found += ImmutableMethod.of(method)
+                }
+            }
+        }
+        return found
+    }
 
     /** The viewer context's type among [classes]: the one whose toString prints its label. */
     private fun contextType(classes: List<ClassDef>): String =
