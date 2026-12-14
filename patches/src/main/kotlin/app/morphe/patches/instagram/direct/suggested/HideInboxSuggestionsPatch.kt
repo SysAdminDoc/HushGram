@@ -256,10 +256,24 @@ internal fun BytecodePatchContext.findSearchSections(sort: UnitsSite): SectionsS
     val equals = (call - 1 downTo 0).firstOrNull { code[it].methodReference()?.toString() == STRING_EQUALS }
         ?: refuse("$where compares no section's name before calling $sortCall")
     val name = code[equals].firstRegister() ?: refuse("$where calls equals on no register")
-    val gets = (0 until equals).filter { at ->
-        code[at].isListCall("get", "(I)Ljava/lang/Object;") &&
-            (code.getOrNull(at + 1) as? OneRegisterInstruction)?.let { it.opcode == Opcode.MOVE_RESULT_OBJECT && it.registerA == name } == true
+    val flow = ControlFlow.of(method)
+    val into = Array(code.size) { mutableListOf<Int>() }
+    code.indices.forEach { from -> (flow.normal[from] + flow.exceptional[from]).forEach { into[it] += from } }
+    // The writes of the name that reach equals, walking back from it past the name's own check-cast:
+    // 459's v7a and x86 builds take other lists' items into the same register further up.
+    val writers = HashSet<Int>()
+    val walked = HashSet<Int>()
+    val pending = ArrayDeque(into[equals])
+    while (pending.isNotEmpty()) {
+        val at = pending.removeFirst()
+        if (!walked.add(at)) continue
+        val writes = code[at].opcode.setsRegister() && (code[at] as? OneRegisterInstruction)?.registerA == name
+        if (writes && code[at].opcode != Opcode.CHECK_CAST) writers += at else pending.addAll(into[at])
     }
+    val gets = writers.map { it - 1 }.filter { at ->
+        at >= 0 && code[at].isListCall("get", "(I)Ljava/lang/Object;") && code[at + 1].opcode == Opcode.MOVE_RESULT_OBJECT
+    }
+    if (gets.size != writers.size) refuse("$where sets the section's name v$name other than out of a list before comparing it")
     val get = gets.singleOrNull() ?: refuse("expected $where to take the section's name v$name out of a list once, found ${gets.size}")
     val list = code[get].firstRegister()!!
     // The walk's first size(): the nearest one of the list before the get that follows its counters.
@@ -270,9 +284,6 @@ internal fun BytecodePatchContext.findSearchSections(sort: UnitsSite): SectionsS
     var at = size
     while (at > 0 && code[at - 1].opcode in COUNTER_SETS && (code[at - 1] as OneRegisterInstruction).registerA != list) at--
     if (at == size) refuse("$where sets its counters in the sections' register v$list")
-    val flow = ControlFlow.of(method)
-    val into = Array(code.size) { mutableListOf<Int>() }
-    code.indices.forEach { from -> (flow.normal[from] + flow.exceptional[from]).forEach { into[it] += from } }
     if (into[at].any { it >= at }) refuse("$where jumps back to instruction $at, where the hook would go")
     for (next in at + 1..size) {
         val stray = into[next].filter { it != next - 1 && it <= size }
