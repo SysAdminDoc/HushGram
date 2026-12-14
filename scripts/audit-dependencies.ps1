@@ -53,8 +53,10 @@ foreach ($finding in $findings) {
     }
 }
 $shippedFindings = @($findings | Where-Object { @($_.Graphs | Where-Object { $_.StartsWith('shipped ') }).Count })
-$shippedExceptions = @(Read-AdvisoryExceptions -Path (Join-Path $PSScriptRoot 'advisory-exceptions.txt'))
-$toolExceptions = @(Read-AdvisoryExceptions -Path (Join-Path $PSScriptRoot 'dependency-advisory-exceptions.txt') -Scoped)
+# The exception lists are reviewed with the source they excuse, so they come from the audited tree, like
+# its license ledger. Read from this script's own folder, a fixture tree was held to the repository's list.
+$shippedExceptions = @(Read-AdvisoryExceptions -Path (Join-Path $Root 'scripts/advisory-exceptions.txt'))
+$toolExceptions = @(Read-AdvisoryExceptions -Path (Join-Path $Root 'scripts/dependency-advisory-exceptions.txt') -Scoped)
 $verdicts = [ordered]@{ shipped = Test-AdvisoryFindings -Findings $shippedFindings -Exceptions $shippedExceptions }
 foreach ($scope in @('settings-plugin', 'project-plugin', 'build', 'test', 'host-contract', 'tooling-distribution') +
         @(if ($desktop) { 'external-desktop' })) {

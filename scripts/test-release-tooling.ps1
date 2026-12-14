@@ -1829,6 +1829,12 @@ try {
     New-Item -ItemType Directory -Path (Join-Path $inputRoot 'gradle/wrapper') -Force | Out-Null
     Copy-Item -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) 'gradle/wrapper/gradle-wrapper.properties') `
         -Destination (Join-Path $inputRoot 'gradle/wrapper/gradle-wrapper.properties')
+    # The audit reads the exception lists of the tree it audits. This tree accepts nothing.
+    $boundToolExceptions = Join-Path $inputRoot 'scripts/dependency-advisory-exceptions.txt'
+    New-Item -ItemType Directory -Path (Split-Path -Parent $boundToolExceptions) -Force | Out-Null
+    foreach ($list in @((Join-Path $inputRoot 'scripts/advisory-exceptions.txt'), $boundToolExceptions)) {
+        Set-Content -LiteralPath $list -Encoding UTF8 -Value '# Fixture: no advisory is accepted.'
+    }
     Invoke-FixtureGit -Root $inputRoot -Arguments @('init', '--quiet') | Out-Null
     Invoke-FixtureGit -Root $inputRoot -Arguments @('add', '-A') | Out-Null
     $boundBundle = Join-Path $inputRoot 'patches-9.9.9.mpp'
@@ -1910,6 +1916,28 @@ try {
     $reportJson = Get-Content -LiteralPath $boundReportPath -Raw
     Assert-True ((Read-CurrentDependencyAdvisoryReport -Path $boundReportPath -Subject $subject).valid) `
         'The actual audit did not produce a bound current report.'
+    # The audited tree's own list decides: a build-scope exception nothing reports any more is refused
+    # there, whatever the repository's list holds. Rebound so the refusal is the exception's, not the inputs'.
+    $boundListBytes = [IO.File]::ReadAllBytes($boundToolExceptions)
+    $boundGraphBytes = [IO.File]::ReadAllBytes($boundGraphPath)
+    $boundSbomBytes = [IO.File]::ReadAllBytes($boundSbomPath)
+    $boundReportBytes = [IO.File]::ReadAllBytes($boundReportPath)
+    try {
+        Add-Content -LiteralPath $boundToolExceptions -Encoding UTF8 -Value (
+            "build GHSA-fixture-gone com.example:gone $([datetime]::Today.AddDays(30).ToString('yyyy-MM-dd')) $why")
+        $staleGraph = $graphJson | ConvertFrom-Json
+        $staleGraph.inputs = Get-DependencyAuditInputs -Root $inputRoot
+        $staleGraph | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $boundGraphPath -Encoding UTF8
+        New-TestSbom -Path $boundSbomPath -Bundle $boundBundle -InputRoot $inputRoot -LicenseLedger $boundLicenseLedger
+        Assert-Throws { & (Join-Path $PSScriptRoot 'audit-dependencies.ps1') -Root $inputRoot -GraphPath $boundGraphPath `
+                -SbomPath $boundSbomPath -OutputPath $boundReportPath 6>$null } '*no longer reports*GHSA-fixture-gone for com.example:gone*' `
+            "The audit didn't hold the audited tree to its own exception list."
+    } finally {
+        [IO.File]::WriteAllBytes($boundToolExceptions, $boundListBytes)
+        [IO.File]::WriteAllBytes($boundGraphPath, $boundGraphBytes)
+        [IO.File]::WriteAllBytes($boundSbomPath, $boundSbomBytes)
+        [IO.File]::WriteAllBytes($boundReportPath, $boundReportBytes)
+    }
     $licensedSbomBytes = [IO.File]::ReadAllBytes($boundSbomPath)
     $certifiedReportHash = Get-Sha256Hex -Path $boundReportPath
     foreach ($case in @(
@@ -3051,6 +3079,12 @@ try {
         $bugFormRelative, '.gitignore', 'sources/instagram-sources.json', 'NOTICE', 'provenance.json',
         'sources/carried-library-licenses.json', 'scripts/canonical-build-inputs.txt')
     foreach ($relative in $releaseFiles) { Copy-PreReleaseFile $relative $releaseRepo }
+    # The audit reads the exception lists of the tree it audits. This tree accepts nothing.
+    $releaseExceptionLists = @('scripts/advisory-exceptions.txt', 'scripts/dependency-advisory-exceptions.txt')
+    foreach ($list in $releaseExceptionLists) {
+        Set-Content -LiteralPath (Join-Path $releaseRepo $list) -Encoding UTF8 -Value '# Fixture: no advisory is accepted.'
+    }
+    $releaseFiles += $releaseExceptionLists
     $releaseLicenseLedger = Join-Path $releaseRepo 'sources/carried-library-licenses.json'
     $licenseFixtures = Get-Content -LiteralPath $releaseLicenseLedger -Raw | ConvertFrom-Json
     # Stand-in artifact records let the advisory failure tests reach OSV. These hashes belong to
