@@ -25,7 +25,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The code half on every build of Instagram 457.0.0.55.73. Each build names its own package by the same
+ * The code half on every build of Instagram 459.0.0.47.68. Each build names its own package by the same
  * uses, Redex's names aside, and every use that means the running app moves while the rest stay.
  */
 class CloneCodeTest {
@@ -35,14 +35,20 @@ class CloneCodeTest {
      * The const-string loads of an authority each build has, and the loads of Instagram's package that stay,
      * as each build's plan counts them. 455's builds had between 35 and 38 authority loads and kept 89 or 90
      * package loads; 456.0's had 34, or 37 on the x86 build; 456.1's had 34, or 36 on armeabi-v7a, and all kept 93.
-     * 457's arm64 builds had 36, its armeabi-v7a 34 and its x86_64 37, and all kept 95. 458's arm64 build has 36
-     * and keeps 96.
+     * 457's arm64 builds had 36, its armeabi-v7a 34 and its x86_64 37, and all kept 95. 458's arm64 build had 36
+     * and kept 96. 459's arm64 build loads 30 (its other nine come from string pools), its armeabi-v7a and x86
+     * builds 33, as the dex's const-string loads of the manifest's authorities count them; the arm64 build keeps
+     * 95 package loads and the other two 96, since only arm64 moves the link launcher's fallback (see [usesBy]).
      */
     private val authorityLoads = mapOf(
-        "386513489" to 36,
+        "386513489" to 30,
+        "386513438" to 33,
+        "386513440" to 33,
     )
     private val keptLoads = mapOf(
-        "386513489" to 96,
+        "386513489" to 95,
+        "386513438" to 96,
+        "386513440" to 96,
     )
 
     /**
@@ -50,19 +56,29 @@ class CloneCodeTest {
      * them) into one shared helper, and 456 drops the two checks 455 still made of its own beside it
      * (LX/04Ch;->A09 and A0D on 386113969), so the helper's two (LX/07BL;->A0O and A0c on 386214574) are
      * the only ones left. 456 also opens one screen of its own fewer from a click, and 458 aims one intent
-     * more at the running app than 457 did (12).
+     * more at the running app than 457 did (12). 459 inlines the helper's check twice more (LX/04CK;->A06 and
+     * A09 on 386513489, beside the helper's LX/08m3;->A0P and A0e), compares the application's package with
+     * the release and debug names in one more place (LX/08w4;->invoke), and moves the chat link opener's
+     * setPackage into a static of its own (LX/02o6;->A01), so it counts 13 intents.
      */
     private val uses = mapOf(
-        SelfUse.INLINED to 5, SelfUse.PACKAGE_MANAGER to 7, SelfUse.OWN_INTENT to 12,
-        SelfUse.NAME_CHECK to 6, SelfUse.CALLER_CHECK to 3, SelfUse.PROVIDER_OWNER to 4, SelfUse.RELEASE_AND_DEBUG to 2,
+        SelfUse.INLINED to 5, SelfUse.PACKAGE_MANAGER to 7, SelfUse.OWN_INTENT to 13,
+        SelfUse.NAME_CHECK to 7, SelfUse.CALLER_CHECK to 3, SelfUse.PROVIDER_OWNER to 4, SelfUse.RELEASE_AND_DEBUG to 4,
         SelfUse.DEX_LOAD_REPORT to 2,
     )
 
     /**
      * The builds whose uses differ from the rest. 456's armeabi-v7a builds opened one screen of their own more
-     * from a click, and 457's armeabi-v7a did too; 458's one build counts like the rest.
+     * from a click, and 457's armeabi-v7a did too. 459's armeabi-v7a does again (LX/0FFe;->onClick sets
+     * com.instagram.share.ADD_TO_REEL_MUSIC on Instagram's package, a string no other build holds). 459's arm64
+     * build hands the deeplink launcher's fallback target (LX/0Sri;->A01) to an outlined mapper
+     * (LX/0urB;->A00), so only the intent it opens reads it; the armeabi-v7a and x86 builds compare it inline
+     * with Meta's package names, and a load that is also compared with a value this can't trace stays.
      */
-    private val usesBy = emptyMap<String, Map<SelfUse, Int>>()
+    private val usesBy = mapOf(
+        "386513489" to mapOf(SelfUse.OWN_INTENT to 14),
+        "386513438" to mapOf(SelfUse.OWN_INTENT to 14),
+    )
 
     /**
      * Google Play's uses, a count that differed by build on 455 as R8 kept more or fewer of its helpers in each.
@@ -71,16 +87,21 @@ class CloneCodeTest {
      */
     private val googlePlayUses = mapOf(
         "386513489" to 5,
+        "386513438" to 5,
+        "386513440" to 5,
     )
 
     /**
      * The share handler's caller check: in BaseShareHandlerActivity or its subclass
      * ClipsMusicShareHandlerActivity, the builds of one version not always agreeing (456.0 and 456.1
      * had it the other way round from each other). 457's arm64 builds had it in the subclass, its
-     * armeabi-v7a and x86_64 builds in the base class; 458's arm64 build has it in the subclass.
+     * armeabi-v7a and x86_64 builds in the base class; 458's arm64 build had it in the subclass, and all three
+     * of 459's builds have it in the base class.
      */
     private val shareHandler = mapOf(
         "386513489" to "BaseShareHandlerActivity",
+        "386513438" to "BaseShareHandlerActivity",
+        "386513440" to "BaseShareHandlerActivity",
     )
 
     /**
