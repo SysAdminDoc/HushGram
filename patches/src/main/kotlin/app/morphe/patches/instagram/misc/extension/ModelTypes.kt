@@ -68,7 +68,18 @@ internal val BytecodePatchContext.modelMediaHelpers: String get() = models().med
 /** Whether [reference] is the live tree's create, whatever its parameters in this build. */
 internal fun MethodReference.isLiveTreeCreate() = definingClass == LIVE_TREE && name == "create"
 
-internal class ModelTypes(private val context: BytecodePatchContext) {
+internal class ModelTypes(found: BytecodePatchContext) {
+    /**
+     * Held weakly: [resolved] is keyed on the context, so a value holding it would keep every
+     * patch context, with all its classes, for as long as the process runs. Each property is read
+     * through its context's [models], so the context is still there whenever one is worked out.
+     * The constructor's parameter has another name on purpose: a lazy block naming it would keep
+     * it until that block runs, and a run that never asks for a model never runs its block.
+     */
+    private val owner = java.lang.ref.WeakReference(found)
+    private val context: BytecodePatchContext
+        get() = checkNotNull(owner.get()) { "the patch context these models were found in is gone" }
+
     val media: String by lazy { context.model(NAMED_MEDIA, "XDTMediaDict") }
     val user: String by lazy { context.model(NAMED_USER, "XDTUserDict") }
     val userCache: String by lazy {

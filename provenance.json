@@ -832,6 +832,7 @@
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/settings/SettingPicturesTest.java",
         "patches/src/test/kotlin/app/morphe/patches/instagram/DetachedCopy.kt",
         "patches/src/test/kotlin/app/morphe/patches/instagram/DetachedCopyTest.kt",
+        "patches/src/test/kotlin/app/morphe/patches/instagram/misc/extension/ModelTypesTest.kt",
         "scripts/gen-readme-patches.py"
       ],
       "origin": "original",
