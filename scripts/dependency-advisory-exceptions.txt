@@ -60,3 +60,10 @@ external-desktop GHSA-qp49-qgx5-5m26 org.bouncycastle:bcprov-jdk18on 2027-01-14 
 external-desktop GHSA-c3fc-8qff-9hwx org.bouncycastle:bcprov-jdk18on 2027-01-14 jar-sha256=7d6a28a58bd772f80646f6c4aa3bf5fae7836ded0702705750a5bd5d6144b583 The reviewed CLI opens no LDAP certificate store. LDAPStoreHelper and X509LDAPCertStoreSpi are not selected by its BKS and RSA signing path.
 external-desktop GHSA-wg6q-6289-32hp org.bouncycastle:bcpkix-jdk18on 2027-01-14 jar-sha256=7d6a28a58bd772f80646f6c4aa3bf5fae7836ded0702705750a5bd5d6144b583 CompositeVerifier is absent from this JAR. The reviewed CLI does not verify signatures through BC operator classes.
 external-desktop GHSA-p93r-85wp-75v3 org.bouncycastle:bcprov-jdk18on 2027-01-14 jar-sha256=7d6a28a58bd772f80646f6c4aa3bf5fae7836ded0702705750a5bd5d6144b583 FrodoKEM is reached only by decapsulating a FrodoKEM encapsulation. The reviewed CLI signs with RSA and a trusted BKS key and runs no KEM.
+#
+# HttpClient 4.5.6, reviewed 2026-12-14: it is only on Android Lint's tool classpath (the androidLintTool
+# graphs of :extensions:instagram, :extensions:shared and :extensions:shared:library), pulled in by
+# lint 32.5.3 through sdklib, sdk-common, manifest-merger and httpmime. CVE-2020-13956 is a request
+# URI with a malformed authority sent to the wrong host. Lint reads this repository's own sources and
+# makes no request with a URI from outside the build, and no HttpClient class ships in the bundle.
+build GHSA-7r82-7xv7-xcpj org.apache.httpcomponents:httpclient 2027-03-13 Only Android Lint's tool classpath carries it, through sdklib and sdk-common. Lint checks this repository's own sources and never hands HttpClient a URI from outside the build.
