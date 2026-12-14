@@ -156,7 +156,7 @@ internal fun BytecodePatchContext.repostHookMethods(
     component: FeedRepostComponent,
 ): Map<String, Set<String>> = mapOf(
     STATE_HOOK to state.writes.map { methodKey(it.owner, it.name, it.parameters) }.toSet(),
-    "the getter guard" to setOf(sites.getter?.let { methodKey(MEDIA, it, emptyList()) } ?: methodKey(MEDIA, sites.held!!.refresh.name, listOf(MEDIA, "[I"))),
+    "the getter guard" to setOf(sites.getter?.let { methodKey(MEDIA, it, emptyList()) } ?: sites.held!!.refresh.let { methodKey(MEDIA, it.name, it.parameterTypes.map(CharSequence::toString)) }),
     READ_FILTER to sites.reads.map { methodKey(it.type, it.name, it.parameters) }.toSet(),
     "the Feed UFI hook" to setOf(methodKey(feedUfi.type, feedUfi.name, feedUfi.parameters)),
     "the Feed component hook" to setOf(

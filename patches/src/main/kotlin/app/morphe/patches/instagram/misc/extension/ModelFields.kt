@@ -67,10 +67,38 @@ internal fun BytecodePatchContext.heldField(type: String, field: String): HeldFi
 
 /** [heldField] read off the model's class itself, for code that has the class but no patch context. */
 internal fun heldFieldIn(model: ClassDef, field: String): HeldField? =
-    model.methods.filter { it.isRefresh(model.type) }.flatMap { heldCases(model.type, field, it) }.singleOrNull()
+    refreshMethods(model.type, model.methods).flatMap { heldCases(model.type, field, it) }.singleOrNull()
 
 private fun Method.isRefresh(type: String) = AccessFlags.STATIC.isSet(accessFlags) && returnType == "V" &&
     parameterTypes.map(CharSequence::toString) == listOf(type, "[I")
+
+private fun Method.isRefreshPart(type: String) = AccessFlags.STATIC.isSet(accessFlags) && returnType == "V" &&
+    parameterTypes.map(CharSequence::toString) == listOf(type, "I")
+
+/**
+ * The model's refresh and the parts it hands cases to. 459's arm64 build keeps every case in the
+ * refresh itself (06ym.A05 on 386513489), while its armeabi-v7a and x86 builds split the switch:
+ * the refresh (08hd.A0O on 386513438, 06zq.A0M on 386513440) hands the cases it doesn't hold to a
+ * static part taking the model and the field's hash (08hd.A0F), which passes what it doesn't hold
+ * on to the next (A0G, A0H, A0I). Only the parts the refresh reaches that way count, in the order
+ * they're reached.
+ */
+private fun <M : Method> refreshMethods(type: String, methods: Iterable<M>): List<M> {
+    val parts = methods.filter { it.isRefreshPart(type) }.associateBy { it.name }
+    val found = methods.filter { it.isRefresh(type) }.toMutableList()
+    var at = 0
+    while (at < found.size) {
+        found[at++].implementation?.instructions?.forEach { step ->
+            val call = step.methodRef() ?: return@forEach
+            if (step.opcode != Opcode.INVOKE_STATIC && step.opcode != Opcode.INVOKE_STATIC_RANGE) return@forEach
+            if (call.definingClass != type || call.returnType != "V") return@forEach
+            if (call.parameterTypes.map(CharSequence::toString) != listOf(type, "I")) return@forEach
+            val part = parts[call.name] ?: return@forEach
+            if (found.none { it.name == part.name }) found += part
+        }
+    }
+    return found
+}
 
 /** Every case of [refresh] that asks the tree for [field]'s hash and writes the answer into the holder. */
 private fun heldCases(type: String, field: String, refresh: Method): List<HeldField> {
@@ -99,7 +127,7 @@ private fun heldCases(type: String, field: String, refresh: Method): List<HeldFi
  * exactly one such case or its write isn't of an object.
  */
 internal fun BytecodePatchContext.filterHeldWrite(type: String, field: String, call: String): Boolean {
-    val refresh = mutableClassDefBy(type).methods.filter { it.isRefresh(type) }
+    val refresh = refreshMethods(type, mutableClassDefBy(type).methods)
     val cases = refresh.flatMap { method -> heldCases(type, field, method).map { method to it } }
     val (method, held) = cases.singleOrNull() ?: return false
     if (method.implementation!!.instructions.elementAt(held.writeIndex).opcode != Opcode.IPUT_OBJECT) return false
