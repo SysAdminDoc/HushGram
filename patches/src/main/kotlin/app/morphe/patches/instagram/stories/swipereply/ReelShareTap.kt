@@ -64,13 +64,19 @@ private const val SHARED_REEL_WEAK = "Ljava/lang/ref/WeakReference;"
  * controller, and a yes jumps to that return. Instagram's Watch full reel button has a listener of
  * its own, so it still opens the reel.
  *
+ * 459 moved that call out of the tap into a private helper of the controller's (0704.A02, taking
+ * View, ReelItem, x, String, float, float, on 386513489), which loads [REEL_SHARE_MARK] too. The tap
+ * hands the reel on to it in one direct call, and so does the controller's newer sticker tap (Exg),
+ * with the same source. When the tap has no listener call of its own, the guard goes in front of the
+ * helper's, so a tap down either path asks.
+ *
  * The extension reaches the story viewer through StoryReelShareReader's stubs, which the patch fills:
  * the fragment the controller keeps in its one WeakReference field (A0D, ReelViewerFragment while a
  * story shows), and an instance-of check for [STORY_VIEWER].
  */
 
 /**
- * Where the guard goes: in [type]'s tap [name] taking [parameters], right before the listener call
+ * Where the guard goes: in [type]'s tap, or the helper the tap hands the reel on to, [name] taking [parameters], right before the listener call
  * at [call], with the controller in [holder] and [free], a local nothing reads after the call, for the
  * answer. [viewer] is the controller's WeakReference field.
  */
@@ -108,8 +114,14 @@ internal fun BytecodePatchContext.findReelShareTap(): ReelShareSite? {
     }
     val tap = taps.singleOrNull()
         ?: return skip("expected one sticker tap, an instance (View, object, Interactive, boolean)V method loading \"$REEL_SHARE_MARK\", found ${taps.size}")
-    val where = "${tap.definingClass}->${tap.name}"
-    val code = tap.sharedReelCode()
+    val opener = if (tap.sharedReelCode().any { it.opensSharedReel() }) tap else {
+        val helpers = helpersOpeningSharedReels(tap)
+        helpers.singleOrNull() ?: return skip(
+            "expected ${tap.definingClass}->${tap.name} to hand a shared reel to its listener, or on to one helper of its class that does, found ${helpers.size} such helpers",
+        )
+    }
+    val where = "${opener.definingClass}->${opener.name}"
+    val code = opener.sharedReelCode()
     val opens = code.indices.filter { code[it].opensSharedReel() }
     val call = opens.singleOrNull() ?: return skip("expected $where to hand a shared reel to its listener once, found ${opens.size}")
     val receiver = code[call].firstRegister()
@@ -117,24 +129,42 @@ internal fun BytecodePatchContext.findReelShareTap(): ReelShareSite? {
         ?: return skip("$where never sets the listener it asks")
     val field = (code[read] as? ReferenceInstruction)?.reference as? FieldReference
     val listener = (code[call] as ReferenceInstruction).reference as MethodReference
-    if (code[read].opcode != Opcode.IGET_OBJECT || field?.definingClass != tap.definingClass || field.type != listener.definingClass) {
+    if (code[read].opcode != Opcode.IGET_OBJECT || field?.definingClass != opener.definingClass || field.type != listener.definingClass) {
         return skip("$where doesn't read its listener from a field of its own right before the call")
     }
     val holder = (code[read] as TwoRegisterInstruction).registerB
     if ((read + 1 until call).any { code[it].writesSharedReelRegister(holder) }) return skip("$where changes the controller's register before the call")
     if (code.getOrNull(call + 1)?.opcode != Opcode.RETURN_VOID) return skip("$where doesn't return right after the call")
-    if (call in tap.jumpTargets()) return skip("a branch in $where lands on the call, where the guard goes")
-    val weak = classDefByOrNull(tap.definingClass)?.fields?.toList().orEmpty().filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == SHARED_REEL_WEAK }
-    val viewer = weak.singleOrNull() ?: return skip("expected ${tap.definingClass} to keep one WeakReference, found ${weak.size}")
+    if (call in opener.jumpTargets()) return skip("a branch in $where lands on the call, where the guard goes")
+    val weak = classDefByOrNull(opener.definingClass)?.fields?.toList().orEmpty().filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == SHARED_REEL_WEAK }
+    val viewer = weak.singleOrNull() ?: return skip("expected ${opener.definingClass} to keep one WeakReference, found ${weak.size}")
     val free = try {
-        tap.freeLocalsAt(SHARED_REEL, call, 1, targets = listOf(call + 1), highest = 255, except = listOf(holder)).single()
+        opener.freeLocalsAt(SHARED_REEL, call, 1, targets = listOf(call + 1), highest = 255, except = listOf(holder)).single()
     } catch (crowded: PatchException) {
         return skip(crowded.message ?: "no free register in $where")
     }
     return ReelShareSite(
-        tap.definingClass, tap.name, tap.parameterTypes.map(CharSequence::toString), call, holder, free,
+        opener.definingClass, opener.name, opener.parameterTypes.map(CharSequence::toString), call, holder, free,
         "${viewer.definingClass}->${viewer.name}:${viewer.type}",
     )
+}
+
+/**
+ * The controller's own instance methods [tap] hands on to in a direct call that hand a shared reel to a
+ * listener themselves (0704.A02(View, ReelItem, x, String, float, float) on 386513489).
+ */
+private fun BytecodePatchContext.helpersOpeningSharedReels(tap: Method): List<Method> {
+    val called = tap.sharedReelCode()
+        .filter { it.opcode == Opcode.INVOKE_DIRECT || it.opcode == Opcode.INVOKE_DIRECT_RANGE }
+        .mapNotNull { (it as ReferenceInstruction).reference as? MethodReference }
+        .filter { it.definingClass == tap.definingClass && it.name != "<init>" }
+        .map { "${it.name}(${it.parameterTypes.joinToString("") { type -> type.toString() }})${it.returnType}" }
+        .toSet()
+    val methods = classDefByOrNull(tap.definingClass)?.methods?.toList() ?: emptyList()
+    return methods.filter { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && "${method.name}${method.sharedReelShape()}" in called &&
+            method.sharedReelCode().any { it.opensSharedReel() }
+    }
 }
 
 /**
