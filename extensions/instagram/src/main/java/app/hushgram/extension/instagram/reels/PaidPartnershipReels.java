@@ -67,7 +67,7 @@ public final class PaidPartnershipReels {
     /**
      * The module names of the Reels tab's viewer, the only pages this filters: "clips_viewer_" and
      * the source of each lane the tab offers (For you, Following, Nearby, Friends, Trending, Shop,
-     * the ads lane and Instagram's in-house test lanes), and the name For you takes in Instagram's
+     * Series, the ads lane and Instagram's in-house test lanes), and the name For you takes in Instagram's
      * homecoming test. Instagram picks every reel in those. Any other name is a viewer the user
      * opened on a reel or a place they chose.
      */
@@ -79,6 +79,7 @@ public final class PaidPartnershipReels {
         "clips_viewer_friends_lane",
         "clips_viewer_trending_only",
         "clips_viewer_clips_shop_lane",
+        "clips_viewer_clips_series_lane",
         "clips_viewer_clips_ads_only",
         "clips_viewer_social_debug",
         "clips_viewer_clips_voice_translation_dogfooding",
