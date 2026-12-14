@@ -313,17 +313,27 @@ private class Proof(private val context: BytecodePatchContext, private val ownPa
         else -> null
     }
 
-    /** Whether every PackageInfo [register] can hold at [at] is Instagram's own. */
+    /**
+     * Whether every PackageInfo [register] can hold at [at] is Instagram's own or null, and one of
+     * them is Instagram's own. A null never answers a code, so a null set where Instagram has no
+     * PackageManager doesn't make the read another app's (459's hero_sw_aac_fallback read in
+     * LX/0yiZ;->A00 on 386513438 sets its PackageInfo register to null on that path).
+     */
     fun ownPackageInfo(flow: Flow, register: Int, at: Int, moves: Int): Boolean {
         val writers = flow.writers(register, at)
         if (writers.entry || writers.at.isEmpty()) return false
+        val nulls = writers.at.filter { index ->
+            val instruction = flow.code[index]
+            instruction.opcode in NULLS && (instruction as NarrowLiteralInstruction).narrowLiteral == 0
+        }
+        if (nulls.size == writers.at.size) return false
         return writers.at.all { index ->
             val instruction = flow.code[index]
             when (instruction.opcode) {
                 Opcode.MOVE_RESULT_OBJECT -> index > 0 && ownPackageInfoCall(flow, index - 1)
                 in MOVES -> moves < MAX_MOVES &&
                     ownPackageInfo(flow, (instruction as TwoRegisterInstruction).registerB, index, moves + 1)
-                else -> false
+                else -> index in nulls
             }
         }
     }
