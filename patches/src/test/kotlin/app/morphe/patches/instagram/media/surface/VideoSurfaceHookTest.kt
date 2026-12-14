@@ -18,6 +18,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
@@ -58,16 +59,37 @@ class VideoSurfaceHookTest {
     }
 
     /**
+     * 459's choice also takes the player's demand for a TextureView, and a SurfaceView yes leaves a set demand
+     * to Instagram's own code, which answers no to it.
+     */
+    @Test
+    fun aChoiceTakingTheTextureDemandLeavesASetDemandToInstagram() {
+        val context = PatchContexts.of(listOf(choice("Lfixture/Choice;", demand = true), choice("Lfixture/Plain;", sdk = false)))
+        assertEquals("Lfixture/Choice;", context.findSurfaceChoice()?.definingClass)
+        val before = context.findSurfaceChoice()!!.code()
+        val hooked = context.keepVideoOnTexture()!!
+        val code = hooked.code()
+        asksWithTheModule(hooked, "stand-in", 0)
+        asksWithTheModule(hooked, "stand-in", 5)
+        assertEquals("the demand is tested after the SurfaceView answer", Opcode.IF_NEZ, code[8].opcode)
+        assertEquals("the demand is p2", hooked.implementation!!.registerCount - 1, (code[8] as OneRegisterInstruction).registerA)
+        assertEquals("a set demand goes on to Instagram's own choice", 11, code[8].target())
+        assertEquals("no SurfaceView asked goes there too", 11, code[7].target())
+        assertEquals("a SurfaceView is yes", 1, (code[9] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals("Instagram's own choice follows", before.map { it.opcode }, code.drop(11).map { it.opcode })
+    }
+
+    /**
      * The hook hands the extension the choice's String parameter, the module name of the screen asking, so a
      * chat's reel viewer can be told from the rest (#1029) and a reel or feed video from the rest (#868): one
-     * register, the method's last, which is p1 of a static (UserSession, String).
+     * register, p1 of a static (UserSession, String) or (UserSession, String, Z), each parameter one register.
      */
     private fun asksWithTheModule(hooked: Method, label: String, at: Int) {
         val call = hooked.code()[at]
         assertEquals("$label: the call takes a range", Opcode.INVOKE_STATIC_RANGE, call.opcode)
         val range = call as RegisterRangeInstruction
         assertEquals("$label: one argument", 1, range.registerCount)
-        assertEquals("$label: the module name", hooked.implementation!!.registerCount - 1, range.startRegister)
+        assertEquals("$label: the module name", hooked.implementation!!.registerCount - hooked.parameterTypes.size + 1, range.startRegister)
     }
 
     @Test
@@ -129,23 +151,34 @@ class VideoSurfaceHookTest {
         asksWithTheModule(hooked, label, 5)
         assertEquals("$label: that answer", Opcode.MOVE_RESULT, code[6].opcode)
         assertEquals("$label: that answer is tested", Opcode.IF_EQZ, code[7].opcode)
-        assertEquals("$label: a SurfaceView is yes", 1, (code[8] as NarrowLiteralInstruction).narrowLiteral)
-        assertEquals("$label: and returns too", Opcode.RETURN, code[9].opcode)
-        assertEquals("$label: no SurfaceView asked goes on to Instagram's own choice", 10, code[7].target())
-        assertEquals("$label: Instagram's own choice follows", before.map { it.opcode }, code.drop(10).map { it.opcode })
+        // 459's choice takes the player's demand for a TextureView as p2 (LX/04Nh;->A02 on 386513489).
+        val demand = hooked.parameterTypes.size == 3
+        val yes = if (demand) 9 else 8
+        if (demand) {
+            assertEquals("$label: the TextureView demand is tested", Opcode.IF_NEZ, code[8].opcode)
+            assertEquals("$label: the demand is p2", hooked.implementation!!.registerCount - 1, (code[8] as OneRegisterInstruction).registerA)
+            assertEquals("$label: a set demand goes on to Instagram's own choice", yes + 2, code[8].target())
+        }
+        assertEquals("$label: a SurfaceView is yes", 1, (code[yes] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals("$label: and returns too", Opcode.RETURN, code[yes + 1].opcode)
+        assertEquals("$label: no SurfaceView asked goes on to Instagram's own choice", yes + 2, code[7].target())
+        assertEquals("$label: Instagram's own choice follows", before.map { it.opcode }, code.drop(yes + 2).map { it.opcode })
     }
 
     /** Where a branch the hook wrote lands, as an index into the method's code. */
     private fun Instruction.target(): Int = (this as BuilderOffsetInstruction).target.location.index
 
-    /** The classes with a static (UserSession, String)Z reading the phone model, the choice where the marker is gone. */
+    /**
+     * The classes with a static (UserSession, String)Z or (UserSession, String, Z)Z reading the phone model, the
+     * choice where the marker is gone.
+     */
     private fun modelReaders(bundle: File): List<ClassDef> {
         val readers = mutableListOf<ClassDef>()
         FixtureDex.forEach(bundle) { dex ->
             for (classDef in dex.classes) {
                 val reads = classDef.methods.any { method ->
                     AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" &&
-                        method.parameterTypes.map { it.toString() } == listOf(USER_SESSION, "Ljava/lang/String;") &&
+                        method.parameterTypes.map { it.toString() }.let { it == CHOICE || it == CHOICE + "Z" } &&
                         method.code().any { (it as? ReferenceInstruction)?.reference?.toString() == "Landroid/os/Build;->MODEL:Ljava/lang/String;" }
                 }
                 if (reads) readers += ImmutableClassDef.of(classDef)
@@ -154,13 +187,24 @@ class VideoSurfaceHookTest {
         return readers
     }
 
-    /** A stand-in choice, a (UserSession, String)Z reading what's asked of it and answering no. */
-    private fun choice(type: String, marker: Boolean = false, model: Boolean = true, sdk: Boolean = true, static: Boolean = true): ClassDef {
+    /**
+     * A stand-in choice, a (UserSession, String)Z, or with [demand] a (UserSession, String, Z)Z, reading what's
+     * asked of it and answering no.
+     */
+    private fun choice(
+        type: String,
+        marker: Boolean = false,
+        model: Boolean = true,
+        sdk: Boolean = true,
+        static: Boolean = true,
+        demand: Boolean = false,
+    ): ClassDef {
         val flags = AccessFlags.PUBLIC.value or if (static) AccessFlags.STATIC.value else 0
+        val parameters = if (demand) CHOICE + "Z" else CHOICE
         val method = MutableMethod(
             ImmutableMethod(
-                type, "A00", listOf(USER_SESSION, "Ljava/lang/String;").map { ImmutableMethodParameter(it, null, null) }, "Z", flags, null, null,
-                ImmutableMethodImplementation(if (static) 4 else 5, emptyList(), null, null),
+                type, "A00", parameters.map { ImmutableMethodParameter(it, null, null) }, "Z", flags, null, null,
+                ImmutableMethodImplementation(2 + parameters.size + if (static) 0 else 1, emptyList(), null, null),
             ),
         )
         method.addInstructions(
@@ -178,6 +222,7 @@ class VideoSurfaceHookTest {
 
     private companion object {
         const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
+        val CHOICE = listOf(USER_SESSION, "Ljava/lang/String;")
     }
 
     /** The code without the alignment nops dexlib2 adds or drops around a payload. */
