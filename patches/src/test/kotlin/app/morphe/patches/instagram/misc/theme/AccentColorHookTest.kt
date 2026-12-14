@@ -147,7 +147,10 @@ class AccentColorHookTest {
             "an inlined fallback resolver resolving its fallback" to listOf(loader(), themes(inlinedFallback = true, inlinedAttribute = "p2"), colors(), fallback(), extension()),
             "an inlined fallback resolver answering no fallback" to listOf(loader(), themes(inlinedFallback = true, inlinedReturn = "v0"), colors(), fallback(), extension()),
             "one fallback read" to listOf(loader(), themes(), colors(), extension()),
-            "three fallback reads" to listOf(loader(), themes(), colors(), fallback(), fallback(type = "Lfixture/MoreFallback;"), extension()),
+            "three fallback reads elsewhere" to listOf(loader(), themes(), colors(), fallback(), fallback(type = "Lfixture/MoreFallback;"),
+                fallback(type = "Lfixture/EvenMoreFallback;"), extension()),
+            "two fallback reads elsewhere that aren't copies" to listOf(loader(), themes(), colors(), fallback(),
+                fallback(type = "Lfixture/MoreFallback;", constFirst = true), extension()),
             "a fallback read passing another fallback" to listOf(loader(), themes(), colors(), fallback(fallbackColor = "v0"), extension()),
             "no value read" to listOf(loader(), themes(valueRead = false), colors(), fallback(), extension()),
             "a value read answering another field" to listOf(loader(), themes(valueField = "resourceId"), colors(), fallback(), extension()),
@@ -157,6 +160,22 @@ class AccentColorHookTest {
             val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).findAccentReads() }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Accent color:"))
         }
+    }
+
+    /**
+     * 459's 386513438 keeps two copies of the fallback read outside the fallback resolver's class, the
+     * same code in two classes (0C1b.A0B and 0AtC.A00): both are swapped with the one beside it.
+     */
+    @Test
+    fun twoCopiesOfTheFallbackReadElsewhereAreBothSwapped() {
+        val more = "Lfixture/MoreFallback;"
+        val context = PatchContexts.of(listOf(loader(), themes(), colors(), fallback(), fallback(type = more), resources(), extension()))
+        val found = context.findAccentReads()
+        assertEquals(setOf("$THEMES->A0c", "$FALLBACK->A05", "$more->A05"), found.fallbackReads.map { "${it.definingClass}->${it.name}" }.toSet())
+        context.swapAccentColors()
+        assertColorSwapped("fallback stand-in with a check first", context.method(THEMES, "A0c", FALLBACK_SHAPE))
+        assertColorSwapped("fallback stand-in", context.method(FALLBACK, "A05", FALLBACK_SHAPE))
+        assertColorSwapped("its copy", context.method(more, "A05", FALLBACK_SHAPE))
     }
 
     /** A refusal comes before any change: the loader keeps every instruction it had. */
@@ -228,7 +247,9 @@ class AccentColorHookTest {
         assertTrue("$label: the color reads, $colorReads", colorReads.size in 1..2)
         for ((type, name) in colorReads) assertColorSwapped("$label $type->$name", context.method(type, name))
         assertReadsShareTheResolver(label, context, colorReads)
-        assertEquals("$label: the fallback reads", 2, fallbackReads.size)
+        // One beside the fallback resolver and one elsewhere; 386513438 keeps two copies of the one
+        // elsewhere (0C1b.A0B and 0AtC.A00 beside 00vP.A0W; 386513489 has 00TQ.A0V and 0C2D.A02).
+        assertEquals("$label: the fallback reads, $fallbackReads", if (label.contains("386513438")) 3 else 2, fallbackReads.size)
         for ((type, name) in fallbackReads) assertColorSwapped("$label $type->$name", context.method(type, name, FALLBACK_SHAPE))
         assertValueSwapped("$label ${valueRead.first}->${valueRead.second}", context.method(valueRead.first, valueRead.second))
         val resolver = (context.method(colorReads[0].first, colorReads[0].second).code()
@@ -897,11 +918,12 @@ class AccentColorHookTest {
         )
 
         /** The fallback read with nothing before its call, or one passing [fallbackColor] in place of its own. */
-        fun fallback(type: String = FALLBACK, fallbackColor: String = "p2"): ClassDef = classOf(
+        fun fallback(type: String = FALLBACK, fallbackColor: String = "p2", constFirst: Boolean = false): ClassDef = classOf(
             type,
             static(
                 type, "A05", "I", 4,
                 """
+                    ${if (constFirst) "const/4 v0, 0x0" else ""}
                     invoke-static { p0, p1, $fallbackColor }, $THEMES->A0d(${CONTEXT}II)I
                     move-result v0
                     invoke-virtual { p0, v0 }, $CONTEXT->getColor(I)I
