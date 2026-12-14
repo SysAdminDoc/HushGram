@@ -3593,7 +3593,7 @@ once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->savedFilter(Landr
 # the bookmark stub's id (the one SavedHome.hideExploreSaved is asked in). Accent color hands the
 # bookmark to AccentTheme.searchSaved right after the store. Left out, the bookmark stays white with
 # Icons in the accent color on (#187). BarIconsTest checks every build.
-once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->searchSaved(Landroid/widget/ImageView;)V in instance (Landroidx/fragment/app/Fragment;Landroidx/fragment/app/FragmentActivity;Lcom/instagram/common/session/UserSession;LX/*;LX/*;LX/*;Z)V holding const:0x7f0b1666
+once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->searchSaved(Landroid/widget/ImageView;)V in instance (Landroidx/fragment/app/Fragment;Landroidx/fragment/app/FragmentActivity;Lcom/instagram/common/session/UserSession;LX/*;LX/*;LX/*;Z)V holding const:0x7f0b165b
 # A profile's Tagged tab isn't a profile tab view: the tab maker throwing the ToastingBadge cast
 # message (0Bux.Apx on 386314286, taking the parent, a name and the selected color) makes its tint
 # from the theme's gray and that color with a static (int x6) ColorStateList call and lays it on the
@@ -4969,7 +4969,7 @@ single-call Lapp/hushgram/extension/instagram/misc/Heartbeat;->skipLeavePrefetch
 # right before it reads the field holding the bookmark, skipping the make-and-keep when it answers
 # yes. Left out, Saved keeps its Reels tab or the Search tab keeps its Saved with the switch on.
 once-call Lapp/hushgram/extension/instagram/misc/SavedHome;->tabs(Ljava/util/List;)V in instance ()Ljava/util/ArrayList; sites returns pooled holding REELS COLLECTIONS ALL
-once-call Lapp/hushgram/extension/instagram/misc/SavedHome;->hideExploreSaved()I in instance (Landroidx/fragment/app/Fragment;Landroidx/fragment/app/FragmentActivity;Lcom/instagram/common/session/UserSession;LX/*;LX/*;LX/*;Z)V holding const:0x7f0b1666
+once-call Lapp/hushgram/extension/instagram/misc/SavedHome;->hideExploreSaved()I in instance (Landroidx/fragment/app/Fragment;Landroidx/fragment/app/FragmentActivity;Lcom/instagram/common/session/UserSession;LX/*;LX/*;LX/*;Z)V holding const:0x7f0b165b
 # Hide New message button and suggestions (#762) hands NewMessageButton.bind each button either inbox
 # top bar binds and what it's bound to: first thing in IgdsActionBar's binder, ahead of the ghost
 # call, and in the older bar's binder (01tS.A0e on 456's 386214574, the one instance (View, built
