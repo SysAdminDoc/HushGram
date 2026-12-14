@@ -83,6 +83,7 @@ Every HushGram release, newest first.
 * `See-through top bar` now also blurs softly under the top bars of the Messages inbox, Explore and profiles, the way Activity does. Asked for in #1070.
 * Online history rows show the profile picture profile history kept for each account, so the list is easier to scan. Asked for in discussion #966.
 * `Hide AI labels under names` also takes the Translate with AI offer off captions on reels and feed posts. Asked for in #787.
+* **Tooling:** The core patch tests now run first, and the area test runs follow even when a core test fails, so one failing area can't hide a core failure.
 
 ## 0.0.25 (2026-12-13)
 
