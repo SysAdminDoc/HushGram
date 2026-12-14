@@ -2029,7 +2029,8 @@ once-call Lapp/hushgram/extension/instagram/feed/SwipeToCreate;->enabled()I in i
 # only one holding its log line for a photo with no address, trailing space and all. It's called
 # once there and nowhere else. Left out, photos load at Instagram's size; twice or elsewhere, it
 # isn't the hook the patch wrote. FullResolutionPhotosHookTest checks where it lands and what it's
-# handed.
+# handed. 459's 386513438 and 386513440 move the log line into a static beside it (02BK.A00 beside
+# 02BK.A01), so the method is named by its class.
 # Its Ask for larger photos switch passes the width Instagram's size picker is asked for through
 # LargerPhotos.wanted() first thing, in the one static picker taking a mode, the sizes and a width
 # (on 455 it hands them on to a picker taking two width functions, 00VP.A02 calling 00VQ.A00 on
@@ -2049,7 +2050,7 @@ once-call Lapp/hushgram/extension/instagram/feed/LargerPhotos;->screen([Ljava/la
 # so the hook sits there (IgImageView.A00 on 386421780).
 once-call Lapp/hushgram/extension/instagram/feed/LargerPhotos;->sampleSize(Landroid/view/View;Ljava/lang/Object;I)I in instance (Lcom/instagram/common/typedurl/ImageUrl;ZZ)LX/*; class-holding IgImageView.setUrlInternal
 once-call Lapp/hushgram/extension/instagram/feed/LargerPhotos;->sampleSize(Landroid/view/View;Ljava/lang/Object;I)I in instance (LX/*;Lcom/instagram/common/typedurl/ImageUrl;LX/*;ZZLX/*;LX/*;ZZLandroid/graphics/PointF;)V holding Vito\ssame\simage\sloaded Vito\smanually\strigger\slistener
-once-call Lapp/hushgram/extension/instagram/feed/FullResolution;->photo(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;L*;)L*; holding instagram.features.feed.ui.rows.image.FeedImageUseCase#getImageSource()\sCould\snot\sgenerate\simageUrl\sfor\smediaId=\s
+once-call Lapp/hushgram/extension/instagram/feed/FullResolution;->photo(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;L*;)L*; class-holding instagram.features.feed.ui.rows.image.FeedImageUseCase#getImageSource()\sCould\snot\sgenerate\simageUrl\sfor\smediaId=\s
 #
 # Hide suggested stories asks hideTray() first thing in Home's story tray row build, the one method
 # holding "MainFeedStoryTrayBinderGroup.buildRowViewTypes", and keepTrayOutOfOverlay() first thing

@@ -235,15 +235,26 @@ class FullResolutionPhotosHookTest {
         val site = PatchContexts.of(pool.values).findFullResolution()
         // 452 inlines the helper for a screen, so the pick is the helper for a width.
         val forWidth = if (site.forScreen.parameterTypes.map(Any::toString) == listOf(MEDIA, "I")) site.forScreen
-        else pool.getValue(MEDIA_EXT).method(site.forScreen).code().mapNotNull { it.call() }
-            .single { it.definingClass == MEDIA_EXT && it.returnType == EXTENDED_IMAGE_URL }
-        val picker = pool.getValue(MEDIA_EXT).method(forWidth).code().mapNotNull { it.call() }
+        else pool.getValue(MEDIA_EXT).method(site.forScreen, label).code().mapNotNull { it.call() }
+            .one("$label: ${site.forScreen}'s ask for a width") { it.definingClass == MEDIA_EXT && it.returnType == EXTENDED_IMAGE_URL }
+        val picker = pool.getValue(MEDIA_EXT).method(forWidth, label).code().mapNotNull { it.call() }
         val onPost = picker.singleOrNull { it.definingClass == MEDIA && it.returnType == IMAGE_INFO }
-        val read = picker.single { it.definingClass == MEDIA_EXT && it.returnType == IMAGE_INFO }
-        val choose = picker.single { it.returnType == EXTENDED_IMAGE_URL && it.parameterTypes.firstOrNull()?.toString() == IMAGE_INFO }
-        pool.putAll(FixtureDex.classes(bundle, setOf(choose.definingClass)))
-        val candidates = pool.getValue(choose.definingClass).method(choose).code().mapNotNull { it.call() }
-            .single { it.definingClass == IMAGE_INFO && it.returnType == "Ljava/util/List;" }
+        val read = picker.one("$label: $forWidth's read of the sizes") { it.definingClass == MEDIA_EXT && it.returnType == IMAGE_INFO }
+        val choose = picker.one("$label: $forWidth's pick") { it.returnType == EXTENDED_IMAGE_URL && it.parameterTypes.firstOrNull()?.toString() == IMAGE_INFO }
+        fun calls(method: MethodReference): List<MethodReference> {
+            pool.putAll(FixtureDex.classes(bundle, setOf(method.definingClass)))
+            return pool.getValue(method.definingClass).method(method, label).code().mapNotNull { it.call() }
+        }
+        fun MethodReference.readsCandidates() = definingClass == IMAGE_INFO && returnType == "Ljava/util/List;"
+        val chosen = calls(choose)
+        // 459's pick hands the sizes on to a static that reads their candidates (LX/09ia;->A02 on 386513489).
+        val candidates = if (chosen.any { it.readsCandidates() }) chosen.one("$label: $choose's candidates") { it.readsCandidates() }
+        else {
+            val handedTo = chosen.one("$label: $choose's hand-over of the sizes") {
+                it.returnType == EXTENDED_IMAGE_URL && it.parameterTypes.firstOrNull()?.toString() == IMAGE_INFO
+            }
+            calls(handedTo).one("$label: $handedTo's candidates") { it.readsCandidates() }
+        }
         val context = PatchContexts.of(pool.values + ExtensionDex.classDef(INSTAGRAM_MEDIA))
 
         val helper = context.findPickerSizes(context.findFullResolution())
@@ -265,12 +276,16 @@ class FullResolutionPhotosHookTest {
             // 458's picker reads the sizes Media holds straight off its holder, and the bridge asks the getter written over that field.
             val asked = bridge("imageVersions")[1].call()!!
             assertEquals("$what: imageVersions casts to", MEDIA, (bridge("imageVersions")[0].reference() as TypeReference).type)
-            val getter = context.classDefBy(MEDIA).methods.single { it.name == asked.name && it.parameterTypes.isEmpty() && it.returnType == IMAGE_INFO }
-            assertTrue("$what: the picker reads what ${getter.name} answers", context.asksModelField(pool.getValue(MEDIA_EXT).method(forWidth), getter))
+            val getter = context.classDefBy(MEDIA).methods.toList().one("$what: Media's getter $asked") {
+                it.name == asked.name && it.parameterTypes.isEmpty() && it.returnType == IMAGE_INFO
+            }
+            assertTrue("$what: the picker reads what ${getter.name} answers", context.asksModelField(pool.getValue(MEDIA_EXT).method(forWidth, label), getter))
         }
         assertReads("pickerImageVersions", MEDIA, read)
         assertReads("imageCandidates", IMAGE_INFO, candidates)
-        val listed = pool.getValue(PANDO_IMAGE_INFO).methods.single { it.name == candidates.name && it.parameterTypes.isEmpty() }
+        val listed = pool.getValue(PANDO_IMAGE_INFO).methods.toList().one("$what: the tree-backed sizes' ${candidates.name}") {
+            it.name == candidates.name && it.parameterTypes.isEmpty()
+        }
         assertTrue(
             "$what: the candidates aren't of the pick's class",
             listed.code().any { it.opcode == Opcode.NEW_INSTANCE && (it.reference() as TypeReference).type == EXTENDED_IMAGE_URL },
@@ -282,9 +297,15 @@ class FullResolutionPhotosHookTest {
         }
     }
 
-    private fun ClassDef.method(reference: MethodReference): Method = methods.single {
+    private fun ClassDef.method(reference: MethodReference, label: String): Method = methods.toList().one("$label: $type's $reference") {
         it.name == reference.name && it.returnType == reference.returnType &&
             it.parameterTypes.map(CharSequence::toString) == reference.parameterTypes.map(CharSequence::toString)
+    }
+
+    /** The one element matching [predicate], or a failure naming [what] and how many matched. */
+    private fun <T> List<T>.one(what: String, predicate: (T) -> Boolean): T {
+        val matches = filter(predicate)
+        return matches.singleOrNull() ?: throw AssertionError("$what: expected one, found ${matches.size} among ${size}: ${take(40)}")
     }
 
     /** [type], its superclasses and every interface they implement, as far as [pool] holds them. */
