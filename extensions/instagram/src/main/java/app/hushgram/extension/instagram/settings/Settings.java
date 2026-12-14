@@ -5184,9 +5184,9 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_clear_mode_seek_bar", FALSE);
 
     /**
-     * Two fingers on a reel turn Instagram's clear mode on, and two fingers again turn it off, through
-     * the server flag behind Instagram's own pinch (#744,
-     * {@link app.hushgram.extension.instagram.reels.ReelPinchClearMode#pinch}). Read at each pinch, so
+     * Two fingers on a reel turn Instagram's clear mode on, and two fingers again turn it off, as the
+     * Reels viewer's pinch listener hears them lift (#744,
+     * {@link app.hushgram.extension.instagram.reels.ReelPinchClearMode#scaled}). Read at each pinch, so
      * a change needs no restart. Off to start.
      */
     public static final BooleanSetting PINCH_CLEAR_MODE =

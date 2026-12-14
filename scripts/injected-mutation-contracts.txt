@@ -774,6 +774,11 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelClearMode;->settled(Ljava/
 # out, fingers spreading apart never reach the pinch; anywhere else, it isn't the hook the patch wrote.
 # Once-call only: it's the method Hold to download hooks too, and that hook goes in later, in front of it.
 once-call Lapp/hushgram/extension/instagram/reels/ReelPinchClearMode;->touch(Landroid/view/View;Landroid/view/MotionEvent;)V in instance (Landroid/view/View;Landroid/view/MotionEvent;)Z pooled class-holding pinch_to_zoom
+# It also hands the listener's reel to ReelPinchClearMode.scaled first thing in the listener's scale
+# end, the one that logs pinch_to_zoom, which hears every pinch lift from 459 on, where the clear mode
+# flag Instagram read for a pinch is gone. Left out, a pinch never turns clear mode on or off.
+start-call Lapp/hushgram/extension/instagram/reels/ReelPinchClearMode;->scaled(Ljava/lang/Object;)V in instance (Landroid/view/ScaleGestureDetector;)V pooled holding pinch_to_zoom
+once-call Lapp/hushgram/extension/instagram/reels/ReelPinchClearMode;->scaled(Ljava/lang/Object;)V in instance (Landroid/view/ScaleGestureDetector;)V pooled holding pinch_to_zoom
 # The exit button's render, the one loading its icon and drawing its round background (0ErM.A0p on
 # 386214574), hands built() its reel first thing and asks quiet() once, right before its 30 ms buzz,
 # skipping the buzz on a yes (#480); left out, Don't vibrate in clear mode does nothing. Download any

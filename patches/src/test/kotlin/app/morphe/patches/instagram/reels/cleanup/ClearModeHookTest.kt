@@ -19,7 +19,6 @@ import app.morphe.patches.instagram.download.reel.addMuteButtonToClearMode
 import app.morphe.patches.instagram.download.reel.findClearModeRowAdd
 import app.morphe.patches.instagram.misc.extension.PURGE_MARKER
 import app.morphe.patches.instagram.misc.extension.markers
-import app.morphe.patches.instagram.misc.flags.FlagLoad
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -33,7 +32,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -717,20 +715,9 @@ class ClearModeHookTest {
         }
         val known = (loading + near + touching).mapTo(HashSet()) { it.type }
         val types = (items + inlinedTypes + handlerTypes + tagged + scrollStates + called).filter { it.startsWith("L") && it !in known }.toSet()
-        // Pinch for clear mode's read of its flag sits in the action the pinch listener runs, which reads the reel state too.
-        val pinchReaders = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == stateType } }) { method ->
-            method.code().any { it.opcode == Opcode.CONST_WIDE && (it as WideLiteralInstruction).wideLiteral == PINCH_CLEAR_MODE_FLAG }
-        }.mapTo(HashSet()) { it.definingClass }
-        assertTrue("$name: nothing reads the pinch flag", pinchReaders.isNotEmpty())
-        // And it writes the reel's clear mode state through an interface or the store's static write,
-        // which the patch checks are public, along with everything its stub casts to.
-        val writeCalls = setOf(Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE, Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)
-        val pinchWrites = FixtureDex.classes(bundle, pinchReaders).values.flatMap { it.methods }.flatMap { it.code() }
-            .filter { it.opcode in writeCalls }
-            .mapNotNull { it.methodRef() }
-            .filter { call -> call.returnType == "V" && call.parameterTypes.map(Any::toString).lastOrNull() == "Z" }
-            .flatMap { call -> listOf(call.definingClass) + call.parameterTypes.map(Any::toString) }
-            .filterTo(HashSet()) { it.startsWith("LX/") }
+        // Pinch for clear mode's pinch listener, the one whose scale end logs a pinch.
+        val pinchListeners = FixtureDex.classesLoading(bundle, PINCH_TO_ZOOM)
+        assertTrue("$name: nothing loads $PINCH_TO_ZOOM", pinchListeners.isNotEmpty())
         // The seek bar row's builder (458): the static methods loading the row's transition key, what
         // they take, the row's state among it, and what they make, the scrubber among it.
         val rowBuilders = FixtureDex.classesLoading(bundle, SCRUBBER_ROW_TRANSITION)
@@ -742,7 +729,7 @@ class ClearModeHookTest {
         val rowTypes = rowBuilderMethods.flatMap { method ->
             method.parameterTypes.map(Any::toString) + method.code().filter { it.opcode == Opcode.NEW_INSTANCE }.mapNotNull { it.type() }
         }.filterTo(HashSet()) { it.startsWith("LX/") }
-        val sliced = (loading + near + touching + rowBuilders + FixtureDex.classes(bundle, types + pinchReaders + pinchWrites + rowTypes).values)
+        val sliced = (loading + near + touching + rowBuilders + pinchListeners + FixtureDex.classes(bundle, types + rowTypes).values)
             .distinctBy { it.type }
         val classes = FixtureDex.withStringPools(bundle, sliced).distinctBy { it.type } +
             ExtensionDex.classDef(CLEAR_MODE) + ExtensionDex.classDef(MUTE_ICON_TYPE) + ExtensionDex.classDef(REEL_PINCH_CLEAR_MODE)
@@ -827,58 +814,40 @@ class ClearModeHookTest {
         val reelId = context.method(CLEAR_MODE, CLEAR_MODE_ID_STUB)
         assertEquals("$name: the stub reads the reel's id", "$itemType->getId()$stringType", reelId[1].referenceText())
 
-        pinchHooks(context, name, pinch, found.button, stateType, itemType)
+        pinchHooks(context, name, pinch, found.button, itemType)
     }
 
     /**
-     * Pinch for clear mode (#744) on 456: the one read of the pinch flag sits in a method asking
-     * whether the reel is in clear mode and is answered through the hook right after its
-     * move-result, ahead of the branch it decides. The two writes of the reel's state after that ask
-     * become calls to [PINCH_CLEAR_MODE_TURN] with the same registers, and the state stub makes the
-     * write. In the exit button's render, which Keep clear mode on hooked first, the icon's drawable
-     * goes through [CLEAR_MODE_EXIT_ICON] right before the icon's call, and the circle and the tap
-     * each go through [CLEAR_MODE_EXIT_PART] right after their move-results, with the modifier they
-     * were handed, cast back. Nothing else in the render moves.
+     * Pinch for clear mode (#744) from 459: the pinch listener, a SimpleOnGestureListener that is
+     * also its scale detector's listener and whose scale end logs a pinch, holds the reel Keep clear
+     * mode on found in one field, and its scale end hands that reel to [PINCH_CLEAR_MODE_SCALED]
+     * first thing, read into its first local from `this`. Nothing else in the scale end changes. In
+     * the exit button's render, which Keep clear mode on hooked first, the icon's drawable goes
+     * through [CLEAR_MODE_EXIT_ICON] right before the icon's call, and the circle and the tap each go
+     * through [CLEAR_MODE_EXIT_PART] right after their move-results, with the modifier they were
+     * handed, cast back. Nothing else in the render moves.
      */
     private fun pinchHooks(
         context: BytecodePatchContext,
         name: String,
         found: PinchClearModeHooks,
         button: Method,
-        stateType: String,
         itemType: String,
     ) {
-        val load = found.pinch
-        assertEquals("$name: the pinch flag is a yes or no", "Z", load.answer)
-        assertTrue("$name: the pinch flag's read is its own", !load.shared)
+        val listener = context.classDefBy(found.listener)
+        assertEquals("$name: the pinch listener is a gesture listener", "Landroid/view/GestureDetector\$SimpleOnGestureListener;", listener.superclass)
+        assertTrue("$name: and its scale detector's", "Landroid/view/ScaleGestureDetector\$OnScaleGestureListener;" in listener.interfaces.map(Any::toString))
+        assertEquals("$name: its field holds the reel", itemType, found.item.type)
+        assertEquals("$name: the field is the listener's own", found.listener, found.item.definingClass)
         assertEquals("$name: the exit button is Keep clear mode on's", "$button", "${found.button}")
         val first = found.parts ?: throw AssertionError("$name: the exit button's parts weren't found")
-        val stock = context.mutableClassDefBy(load.type).methods.single { it.sameAs(load) }.code()
-        assertTrue("$name: the reader asks the reel state", stock.any { (it as? ReferenceInstruction)?.reference.let { ref -> ref is FieldReference && ref.definingClass == stateType } })
-        val write = found.write
-        val takes = write.parameterTypes.map(Any::toString)
-        val static = found.static
-        if (static) {
-            // Where Redex inlined the interface's method: the store's static write, handed the reel, the state's key, the store and a boxed yes or no.
-            assertEquals("$name: the pinch's static write takes the reel, a key, a store, a value and a yes or no", 5, takes.size)
-            assertEquals("$name: the reel first", itemType, takes[0])
-            assertEquals("$name: then an object and a yes or no", listOf(anyType, "Z"), takes.drop(3))
-            assertEquals("$name: the hook for a static write", PINCH_CLEAR_MODE_WRITE, found.hook)
-        } else {
-            assertEquals("$name: the pinch's write takes the reel and a yes or no", listOf(itemType, "Z"), takes)
-            assertEquals("$name: the hook for an interface's write", PINCH_CLEAR_MODE_TURN, found.hook)
+        val scaleEnd = {
+            context.mutableClassDefBy(found.listener).methods.single {
+                it.name == "onScaleEnd" && it.parameterTypes.map(Any::toString) == listOf("Landroid/view/ScaleGestureDetector;")
+            }
         }
-        assertEquals("$name: two writes, on and off", 2, found.writes.size)
-        assertTrue("$name: both after the flag's read", found.writes.all { it > load.resultAt + 1 })
-        val calls = if (static) setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE) else setOf(Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE)
-        assertTrue("$name: both the same kind of call", found.writes.all { stock[it].opcode in calls })
-        assertTrue("$name: the write's class is public", AccessFlags.PUBLIC.isSet(context.classDefBy(write.definingClass).accessFlags))
-        val casts = if (static) takes.take(3) else listOf(write.definingClass, itemType)
-        for (type in casts) assertTrue("$name: $type is public", AccessFlags.PUBLIC.isSet(context.classDefBy(type).accessFlags))
-        if (static) {
-            val writer = context.classDefBy(write.definingClass).methods.single { it.name == write.name && it.parameterTypes.map(Any::toString) == takes }
-            assertTrue("$name: the static write is public", AccessFlags.PUBLIC.isSet(writer.accessFlags) && AccessFlags.STATIC.isSet(writer.accessFlags))
-        }
+        val stockEnd = scaleEnd().code()
+        val endRegisters = scaleEnd().implementation!!.registerCount
         val renderMethod = {
             context.mutableClassDefBy(button.definingClass).methods.single {
                 it.name == button.name && it.returnType == button.returnType &&
@@ -898,35 +867,15 @@ class ClearModeHookTest {
 
         context.pinchClearMode(found)
 
-        val read = context.mutableClassDefBy(load.type).methods.single { it.sameAs(load) }.code()
-        assertEquals("$name: two instructions go in after the read", stock.size + 2, read.size)
-        assertCall("$name: the pinch hook", read[load.resultAt + 1], PINCH_CLEAR_MODE, listOf(load.register))
-        assertEquals("$name: the pinch hook's answer", Opcode.MOVE_RESULT, read[load.resultAt + 2].opcode)
-        assertEquals("$name: into the read's register", load.register, (read[load.resultAt + 2] as OneRegisterInstruction).registerA)
-        assertEquals("$name: then the branch it decides", stock[load.resultAt + 1].opcode, read[load.resultAt + 3].opcode)
-        assertTrue("$name: Instagram's read stays", read[load.callAt].methodRef()?.returnType == "Z")
-        for (at in found.writes) {
-            // The flag's hook went in above the writes, two instructions.
-            assertCall("$name: the write's hook", read[at + 2], found.hook, stock[at].registers())
-        }
-        assertEquals(
-            "$name: nothing else in the reader changes",
-            stock.filterIndexed { at, _ -> at !in found.writes }.map { it.opcode },
-            read.filterIndexed { at, _ -> at !in (load.resultAt + 1..load.resultAt + 2) && at - 2 !in found.writes }.map { it.opcode },
-        )
-        val state = context.method(REEL_PINCH_CLEAR_MODE, if (static) PINCH_CLEAR_MODE_PUT_STUB else PINCH_CLEAR_MODE_STATE_STUB)
-        val original = if (static) Opcode.INVOKE_STATIC else Opcode.INVOKE_INTERFACE
-        assertEquals(
-            "$name: the write stub",
-            List(casts.size) { Opcode.CHECK_CAST } + listOf(original, Opcode.RETURN_VOID),
-            state.take(casts.size + 2).map { it.opcode },
-        )
-        assertEquals("$name: the write stub casts", casts, state.take(casts.size).map { it.type() })
-        assertEquals("$name: the write stub makes the pinch's write", "$write", state[casts.size].referenceText())
-        assertEquals("$name: with everything the write takes", takes.indices.map { it } + if (static) emptyList() else listOf(takes.size), state[casts.size].registers())
-        // The other shape's stub stays empty.
-        val other = context.method(REEL_PINCH_CLEAR_MODE, if (static) PINCH_CLEAR_MODE_STATE_STUB else PINCH_CLEAR_MODE_PUT_STUB)
-        assertEquals("$name: the other write stub only returns", listOf(Opcode.RETURN_VOID), other.map { it.opcode })
+        val end = scaleEnd().code()
+        assertEquals("$name: three instructions go first into the scale end", stockEnd.size + 3, end.size)
+        assertEquals("$name: `this` moved into the first local", Opcode.MOVE_OBJECT_FROM16, end[0].opcode)
+        assertEquals("$name: from `this`", listOf(0, endRegisters - 2), (end[0] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
+        assertEquals("$name: the reel read from the listener", Opcode.IGET_OBJECT, end[1].opcode)
+        assertEquals("$name: from its field", found.itemField, end[1].referenceText())
+        assertEquals("$name: into the first local", listOf(0, 0), (end[1] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
+        assertCall("$name: the pinch hook", end[2], PINCH_CLEAR_MODE_SCALED, listOf(0))
+        assertEquals("$name: nothing else in the scale end changes", stockEnd.map { it.opcode }, end.drop(3).map { it.opcode })
 
         val after = render()
         assertEquals("$name: eight instructions go into the render", before.size + 8, after.size)
@@ -954,20 +903,13 @@ class ClearModeHookTest {
         assertEquals("$name: nothing else in the render changes", before.map { it.opcode }, unhooked.map { it.opcode })
     }
 
-    private fun Method.sameAs(load: FlagLoad) =
-        name == load.name && returnType == load.returnType && parameterTypes.map(CharSequence::toString) == load.parameters
-
     /** Hide the exit button in clear mode (#744): every hook it and Pinch for clear mode write is in the extension, public and static. */
     @Test
     fun thePinchHooksAreInTheExtension() {
         val declared = ExtensionDex.classDef(REEL_PINCH_CLEAR_MODE).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        val stubs = listOf(
-            "$REEL_PINCH_CLEAR_MODE->$PINCH_CLEAR_MODE_STATE_STUB($anyType${anyType}Z)V",
-            "$REEL_PINCH_CLEAR_MODE->$PINCH_CLEAR_MODE_PUT_STUB($anyType$anyType$anyType${anyType}Z)V",
-        )
-        for (hook in listOf(PINCH_CLEAR_MODE, PINCH_CLEAR_MODE_TURN, PINCH_CLEAR_MODE_WRITE, CLEAR_MODE_EXIT_ICON, CLEAR_MODE_EXIT_PART) + stubs) {
+        for (hook in listOf(PINCH_CLEAR_MODE_SCALED, CLEAR_MODE_EXIT_ICON, CLEAR_MODE_EXIT_PART, PINCH_CLEAR_MODE_TOUCH)) {
             assertTrue("$hook is not in the extension: $declared", hook in declared)
         }
     }

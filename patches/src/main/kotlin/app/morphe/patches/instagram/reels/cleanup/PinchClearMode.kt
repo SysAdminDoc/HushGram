@@ -5,16 +5,13 @@
 package app.morphe.patches.instagram.reels.cleanup
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.jumpTargets
+import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.patchLog
-import app.morphe.patches.instagram.misc.flags.FlagLoad
-import app.morphe.patches.instagram.misc.flags.answerFlagLoads
-import app.morphe.patches.instagram.misc.flags.findFlagLoads
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -28,50 +25,33 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 internal const val PINCH_CLEAR_MODE_PART = "Clean up Reels: Pinch for clear mode"
 internal const val REEL_PINCH_CLEAR_MODE = "$EXTENSION_PACKAGE/reels/ReelPinchClearMode;"
-internal const val PINCH_CLEAR_MODE = "$REEL_PINCH_CLEAR_MODE->pinch(I)Z"
+internal const val PINCH_CLEAR_MODE_SCALED = "$REEL_PINCH_CLEAR_MODE->scaled(Ljava/lang/Object;)V"
 internal const val EXIT_BUTTON_DRAWABLE = "Landroid/graphics/drawable/Drawable;"
 internal const val CLEAR_MODE_EXIT_ICON = "$REEL_PINCH_CLEAR_MODE->exitIcon($EXIT_BUTTON_DRAWABLE)$EXIT_BUTTON_DRAWABLE"
 internal const val CLEAR_MODE_EXIT_PART = "$REEL_PINCH_CLEAR_MODE->exitPart(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
-internal const val PINCH_CLEAR_MODE_TURN = "$REEL_PINCH_CLEAR_MODE->turn(Ljava/lang/Object;Ljava/lang/Object;I)V"
-internal const val PINCH_CLEAR_MODE_WRITE =
-    "$REEL_PINCH_CLEAR_MODE->write(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;I)V"
-internal const val PINCH_CLEAR_MODE_STATE_STUB = "state"
-internal const val PINCH_CLEAR_MODE_PUT_STUB = "put"
 private const val OBJECT = "Ljava/lang/Object;"
+private const val SCALE_DETECTOR = "Landroid/view/ScaleGestureDetector;"
 
 /**
- * The server flag behind Instagram's own pinch for clear mode, read each time two fingers lift off a
- * reel, in the action the Reels viewer hands its pinch listener (`LX/0BV9;->invoke` on 456's
- * 386214574, called from `LX/0DCL;->onScaleEnd`). Yes writes the reel's clear mode state on, and
- * logs PINCH_TO_ZOOM_IN, or off with PINCH_TO_ZOOM_OUT when the state says it's in it already. On
- * 456 nothing redraws for that write, so the reel looks the same. 386214534 and 386214574 write
- * through an interface (`LX/0mqG;->HUn`), and 386214562 and 386214575, where Redex inlined that
- * method, through the store's own static write (`LX/07C2;->A08` on 386214575), handed the state's
- * key and a boxed yes or no. The listener only gets the pinch
- * while Instagram's zoom for Reels is off.
- */
-// 458 moved it from 457's 0x81057f000a1998.
-internal const val PINCH_CLEAR_MODE_FLAG = 0x810579000a195aL
-
-/**
- * Where Pinch for clear mode goes (#744): the flag's read, the pinch's two writes of the reel's
- * clear mode state and the method they call, and, where Keep clear mode on found the exit button's
- * render, the three places in it that Hide the exit button in clear mode changes.
+ * Where Pinch for clear mode goes (#744): the Reels viewer's pinch listener and its field holding
+ * the reel it was made for, and, where Keep clear mode on found the exit button's render, the three
+ * places in it that Hide the exit button in clear mode changes.
+ *
+ * Up to 458, the listener's scale end ran an action that read a server flag and, with it on, wrote
+ * the reel's clear mode state, which showed nothing, so the patch answered the flag and handed the
+ * writes to the extension. 459 dropped the flag and the action: its scale end (`LX/0KDL` on
+ * 386513489) only logs a zoom, so the listener's scale end hands the extension its reel first thing,
+ * each time two fingers lift off a reel. The listener only gets the pinch while Instagram's zoom for
+ * Reels doesn't take it.
  */
 internal class PinchClearModeHooks(
-    val pinch: FlagLoad,
-    /** How many instructions the read's method had when the read was found. */
-    val length: Int,
-    /** The two writes, on and off, by index in the read's method. */
-    val writes: List<Int>,
-    val write: MethodReference,
-    /** Whether [write] is the store's static write rather than an interface's method. */
-    val static: Boolean,
+    val listener: String,
+    /** The listener's field holding its reel. */
+    val item: FieldReference,
     val button: Method?,
     val parts: ExitButtonParts?,
 ) {
-    /** The extension's hook the writes are handed to. */
-    val hook: String get() = if (static) PINCH_CLEAR_MODE_WRITE else PINCH_CLEAR_MODE_TURN
+    val itemField: String get() = "${item.definingClass}->${item.name}:${item.type}"
 }
 
 /**
@@ -110,129 +90,70 @@ internal fun BytecodePatchContext.findPinchClearModeWhereItFits(clearMode: Clear
 }
 
 /**
- * The one read of [PINCH_CLEAR_MODE_FLAG], which has to be the flag's own, decide a branch right
- * away and sit in a method that reads the reel state's clear mode flag, the way the pinch's action
- * asks whether to turn clear mode on or off. After that ask come the pinch's two writes of the
- * reel's state, one per branch, both to one method: an interface's, taking the reel Keep clear mode
- * on found and a yes or no, or a public class's static one, taking the reel, a key, a store, a value
- * and a yes or no. Every class the extension's stub casts to has to be public. Then the exit button's parts in the render [clearMode]
- * found, or null with a warning where they don't fit. Fails before anything changes when the read
- * isn't so, or when Keep clear mode on wasn't found, since its handler is what turns clear mode on
- * and off.
+ * The Reels viewer's pinch listener ([pinchListeners], one of them), its one scale end, which nothing
+ * may jump back to the start of and which needs a local for the hook, and the listener's one field
+ * holding the reel Keep clear mode on found. Then the exit button's parts in the render [clearMode]
+ * found, or null with a warning where they don't fit. Fails before anything changes when the
+ * listener isn't so, or when Keep clear mode on wasn't found, since its handler is what turns clear
+ * mode on and off.
  */
 internal fun BytecodePatchContext.findPinchClearMode(clearMode: ClearModeHooks?): PinchClearModeHooks {
     if (clearMode == null) stopPinch("Keep clear mode on's places weren't found, so nothing can turn clear mode on and off for a pinch")
     val button = clearMode.button
-    val id = PINCH_CLEAR_MODE_FLAG.toString(16)
-    val loads = findFlagLoads(PINCH_CLEAR_MODE_PART, PINCH_CLEAR_MODE_FLAG, "Z")
-    val load = loads.singleOrNull() ?: stopPinch("expected one read of the pinch flag $id, found ${loads.size}")
-    if (load.shared) stopPinch("the read of $id in ${load.type}->${load.name} is shared with another flag")
-    val method = classDefBy(load.type).methods.single {
-        it.name == load.name && it.returnType == load.returnType && it.parameterTypes.map(CharSequence::toString) == load.parameters
+    val (listener, item) = findPinchScaleEnd(clearMode.item)
+    if (classDefBy(REEL_PINCH_CLEAR_MODE).methods.count { it.isScaledHook() } != 1) {
+        stopPinch("$REEL_PINCH_CLEAR_MODE has no static void scaled(Object)")
     }
-    val code = method.implementation!!.instructions.toList()
-    val test = code.getOrNull(load.resultAt + 1)
-    if (test == null || (test.opcode != Opcode.IF_EQZ && test.opcode != Opcode.IF_NEZ) ||
-        (test as OneRegisterInstruction).registerA != load.register
-    ) {
-        stopPinch("${load.type}->${load.name} doesn't test the answer of $id right after reading it")
-    }
-    if (load.resultAt + 1 in method.jumpTargets()) stopPinch("${load.type}->${load.name} jumps to its test of $id, so the answer would be skipped")
-    val flag = reelClearModeFlag()
-    val asks = code.indexOfFirst { instruction ->
-        val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-        instruction.opcode == Opcode.IGET_BOOLEAN && field != null && field.definingClass == flag.definingClass &&
-            field.name == flag.name && field.type == flag.type
-    }
-    if (asks < 0) stopPinch("${load.type}->${load.name} reads $id without asking whether the reel is in clear mode")
-    val writes = code.indices.filter { it > asks && code[it].writesReelState(clearMode.item) }
-    if (writes.size != 2) {
-        stopPinch("expected the pinch's two writes of the reel's clear mode state in ${load.type}->${load.name}, found ${writes.size}")
-    }
-    val write = (code[writes[0]] as ReferenceInstruction).reference as MethodReference
-    if (writes.any { "${(code[it] as ReferenceInstruction).reference}" != "$write" || code[it].opcode != code[writes[0]].opcode }) {
-        stopPinch("the pinch's two writes of the reel's clear mode state call different methods")
-    }
-    val static = code[writes[0]].opcode == Opcode.INVOKE_STATIC || code[writes[0]].opcode == Opcode.INVOKE_STATIC_RANGE
-    val target = classDefByOrNull(write.definingClass)
-    if (target == null || !AccessFlags.PUBLIC.isSet(target.accessFlags)) {
-        stopPinch("the pinch writes the reel's clear mode state through ${write.definingClass}, which the extension can't reach")
-    }
-    if (static && target.methods.none { it.isPublicStatic(write) }) {
-        stopPinch("the pinch's write ${write.name} in ${write.definingClass} isn't a public static method the extension can call")
-    }
-    val unreachable = write.stubCasts(static).firstOrNull { type ->
-        val cast = classDefByOrNull(type)
-        cast == null || !AccessFlags.PUBLIC.isSet(cast.accessFlags)
-    }
-    if (unreachable != null) stopPinch("the pinch's write takes $unreachable, which the extension can't reach")
-    val stub = classDefBy(REEL_PINCH_CLEAR_MODE).methods.count { it.isWriteStub(static) }
-    if (stub != 1) stopPinch("$REEL_PINCH_CLEAR_MODE has no static void ${stubName(static)}${stubParameters(static)}")
     val parts = try {
         button.exitButtonParts()
     } catch (unknown: PatchException) {
         patchLog.warning("${unknown.message}. Pinch for clear mode goes in without Hide the exit button in clear mode.")
         null
     }
-    return PinchClearModeHooks(load, code.size, writes, write, static, button.takeIf { parts != null }, parts)
+    return PinchClearModeHooks(listener, item, button.takeIf { parts != null }, parts)
+}
+
+/** The pinch listener's type and its one instance field holding a reel of type [item], checked as [findPinchClearMode] says. */
+internal fun BytecodePatchContext.findPinchScaleEnd(item: String): Pair<String, FieldReference> {
+    val listeners = pinchListeners()
+    val listener = listeners.singleOrNull() ?: stopPinch("expected one pinch listener logging $PINCH_TO_ZOOM, found ${listeners.size}")
+    val ends = listener.methods.filter { it.isScaleEnd() }
+    val end = ends.singleOrNull() ?: stopPinch("expected one scale end in ${listener.type}, found ${ends.size}")
+    end.requireScaleEndHookable(listener.type)
+    val items = listener.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == item }
+    val field = items.singleOrNull() ?: stopPinch("expected one field of ${listener.type} holding its reel, a $item, found ${items.size}")
+    return listener.type to field
+}
+
+/** An instance onScaleEnd(ScaleGestureDetector) answering nothing. */
+internal fun Method.isScaleEnd(): Boolean =
+    name == "onScaleEnd" && returnType == "V" && !AccessFlags.STATIC.isSet(accessFlags) &&
+        parameterTypes.map(CharSequence::toString) == listOf(SCALE_DETECTOR)
+
+private fun Method.isScaledHook(): Boolean =
+    name == "scaled" && returnType == "V" && AccessFlags.STATIC.isSet(accessFlags) && parameterTypes.map(CharSequence::toString) == listOf(OBJECT)
+
+/** The scale end's hook borrows its first local and goes in first, where nothing may jump back to. */
+private fun Method.requireScaleEndHookable(listener: String) {
+    if (implementation == null) stopPinch("$listener->onScaleEnd has no body")
+    if (localRegisterCount() < 1) stopPinch("$listener->onScaleEnd has no local register for the hook")
+    if (0 in jumpTargets()) stopPinch("$listener->onScaleEnd jumps back to its start")
 }
 
 /**
- * Whether [this] writes the reel's ([item]) state, answering nothing: an interface's method taking
- * the reel and a yes or no, or a static one taking the reel, a key, a store, a value and a yes or no.
- */
-private fun Instruction.writesReelState(item: String): Boolean {
-    val call = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return false
-    if (call.returnType != "V") return false
-    val types = call.parameterTypes.map(CharSequence::toString)
-    return when (opcode) {
-        Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE -> types == listOf(item, "Z")
-        Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE ->
-            types.size == 5 && types[0] == item && types[1].startsWith("L") && types[2].startsWith("L") && types[3] == OBJECT && types[4] == "Z"
-        else -> false
-    }
-}
-
-/** The classes the extension's stub casts to before making [this] write: its interface and the reel, or the reel, key and store. */
-private fun MethodReference.stubCasts(static: Boolean): List<String> {
-    val types = parameterTypes.map(CharSequence::toString)
-    return if (static) types.take(3) else listOf(definingClass, types[0])
-}
-
-private fun Method.isPublicStatic(write: MethodReference): Boolean =
-    name == write.name && returnType == write.returnType && AccessFlags.PUBLIC.isSet(accessFlags) && AccessFlags.STATIC.isSet(accessFlags) &&
-        parameterTypes.map(CharSequence::toString) == write.parameterTypes.map(CharSequence::toString)
-
-private fun stubName(static: Boolean) = if (static) PINCH_CLEAR_MODE_PUT_STUB else PINCH_CLEAR_MODE_STATE_STUB
-
-private fun stubParameters(static: Boolean) =
-    if (static) "(Object, Object, Object, Object, boolean)" else "(Object, Object, boolean)"
-
-private fun Method.isWriteStub(static: Boolean): Boolean =
-    name == stubName(static) && returnType == "V" && AccessFlags.STATIC.isSet(accessFlags) &&
-        parameterTypes.map(CharSequence::toString) == if (static) listOf(OBJECT, OBJECT, OBJECT, OBJECT, "Z") else listOf(OBJECT, OBJECT, "Z")
-
-/**
- * Answers the pinch flag through [PINCH_CLEAR_MODE] and hands the pinch's two writes of the reel's
- * clear mode state to [PINCH_CLEAR_MODE_TURN], with the same registers, and fills the extension's
- * state stub with the write, so the extension can let it through. Where the exit button's parts were
- * found, it also hands the button's icon to [CLEAR_MODE_EXIT_ICON] and its circle and tap to
- * [CLEAR_MODE_EXIT_PART], each with the modifier from before it, so a hidden button keeps its place
- * and size but draws nothing and takes no tap. Its visibility handler stays, which is how Instagram
- * hears the button leave the screen and ends clear mode on a swipe. Goes in after Keep clear mode
- * on's hooks, so the render's places are found again in the hooked render, and stops when they
- * aren't the ones found before.
+ * Hands the pinch listener's reel to [PINCH_CLEAR_MODE_SCALED] first thing in its scale end, read
+ * into the scale end's first local from `this`, which a hook at the start always finds in place.
+ * Where the exit button's parts were found, it also hands the button's icon to [CLEAR_MODE_EXIT_ICON]
+ * and its circle and tap to [CLEAR_MODE_EXIT_PART], each with the modifier from before it, so a
+ * hidden button keeps its place and size but draws nothing and takes no tap. Its visibility handler
+ * stays, which is how Instagram hears the button leave the screen and ends clear mode on a swipe.
+ * Goes in after Keep clear mode on's hooks, so the render's places are found again in the hooked
+ * render, and stops when they aren't the ones found before.
  */
 internal fun BytecodePatchContext.pinchClearMode(found: PinchClearModeHooks) {
-    val load = found.pinch
-    val reader = mutableClassDefBy(load.type).methods.single {
-        it.name == load.name && it.returnType == load.returnType && it.parameterTypes.map(CharSequence::toString) == load.parameters
-    }
-    val code = reader.implementation!!.instructions.toList()
-    if (code.size != found.length || found.writes.any { "${(code[it] as? ReferenceInstruction)?.reference}" != "${found.write}" }) {
-        stopPinch("${load.type}->${load.name} changed after the read of the pinch flag was found")
-    }
-    val stub = mutableClassDefBy(REEL_PINCH_CLEAR_MODE).methods.single { it.isWriteStub(found.static) }
+    val end = mutableClassDefBy(found.listener).methods.filter { it.isScaleEnd() }.singleOrNull()
+        ?: stopPinch("${found.listener}'s scale end changed after it was found")
+    end.requireScaleEndHookable(found.listener)
     val render = found.button?.let { button ->
         mutableClassDefBy(button.definingClass).methods.single {
             it.name == button.name && it.parameterTypes.map(Any::toString) == button.parameterTypes.map(Any::toString) &&
@@ -244,29 +165,15 @@ internal fun BytecodePatchContext.pinchClearMode(found: PinchClearModeHooks) {
         if (!again.sameShape(found.parts!!)) stopPinch("the exit button's render changed shape after its places were found")
         again
     }
-    // One instruction for one, so nothing below moves and the flag's read stays where it was found.
-    // The hook takes as many registers as the write, all but the last an object, so they carry over as they are.
-    found.writes.forEach { at ->
-        val call = code[at]
-        val turn = if (call is RegisterRangeInstruction) {
-            "invoke-static/range { v${call.startRegister} .. v${call.startRegister + call.registerCount - 1} }, ${found.hook}"
-        } else {
-            "invoke-static { ${call.pinchRegisters().joinToString { "v$it" }} }, ${found.hook}"
-        }
-        reader.replaceInstruction(at, turn)
-    }
-    val write = found.write
-    val casts = write.stubCasts(found.static).mapIndexed { register, type -> "check-cast p$register, $type" }.joinToString("\n")
-    val original = if (found.static) "invoke-static { p0, p1, p2, p3, p4 }, $write" else "invoke-interface { p0, p1, p2 }, $write"
-    stub.addInstructions(
+    // `this` may sit past v15, so it's moved down before the read.
+    end.addInstructions(
         0,
         """
-            $casts
-            $original
-            return-void
+            move-object/from16 v0, p0
+            iget-object v0, v0, ${found.itemField}
+            invoke-static { v0 }, $PINCH_CLEAR_MODE_SCALED
         """,
     )
-    answerFlagLoads(listOf(load to PINCH_CLEAR_MODE))
     if (render != null && parts != null) hideExitButton(render, parts)
 }
 

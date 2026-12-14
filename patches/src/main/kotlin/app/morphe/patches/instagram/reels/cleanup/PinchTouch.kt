@@ -13,6 +13,7 @@ import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -37,7 +38,7 @@ internal class PinchTouch(val owner: String, val name: String, val first: Int)
  *
  * Instagram's Reels viewer feeds a reel's touches to a pinch listener of its own, a
  * SimpleOnGestureListener that is also the ScaleGestureDetector's listener, whose scale end loads
- * [PINCH_TO_ZOOM] (`LX/0DCL` on 386214574). The method taking the reel's view and the event and
+ * [PINCH_TO_ZOOM] (`LX/0DCL` on 386214574, `LX/0KDL` on 386513489). The method taking the reel's view and the event and
  * answering whether it took them is the one handing the event to the detector, and it's the one that
  * hears a second finger land. Two fingers spreading out from close together only start the pinch once
  * they're as far apart as the phone's least pinch width, about an inch, and by then the list around
@@ -50,10 +51,7 @@ internal fun BytecodePatchContext.findPinchTouch(): PinchTouch? {
         patchLog.warning("$PINCH_CLEAR_MODE_PART: $why. Pinch for clear mode goes in without keeping the list out of a spread.")
         return null
     }
-    val listeners = classesLoadingString(PINCH_TO_ZOOM).filter { owner ->
-        owner.superclass == SIMPLE_GESTURE_LISTENER && SCALE_LISTENER in owner.interfaces.map(CharSequence::toString) &&
-            owner.methods.any { it.name == "onScaleEnd" && loadsString(it, PINCH_TO_ZOOM) }
-    }
+    val listeners = pinchListeners()
     val listener = listeners.singleOrNull() ?: return skip("expected one pinch listener logging $PINCH_TO_ZOOM, found ${listeners.size}")
     val touches = listener.methods.filter { it.isReelTouch() }
     val touch = touches.singleOrNull()
@@ -61,6 +59,15 @@ internal fun BytecodePatchContext.findPinchTouch(): PinchTouch? {
     if (0 in touch.jumpTargets()) return skip("${listener.type}->${touch.name} jumps back to its start")
     val first = touch.parameterRegisterNumber(0)
     return PinchTouch(listener.type, touch.name, first)
+}
+
+/**
+ * The Reels viewer's pinch listeners: each SimpleOnGestureListener that is also a
+ * ScaleGestureDetector's listener and whose scale end loads [PINCH_TO_ZOOM].
+ */
+internal fun BytecodePatchContext.pinchListeners(): List<ClassDef> = classesLoadingString(PINCH_TO_ZOOM).filter { owner ->
+    owner.superclass == SIMPLE_GESTURE_LISTENER && SCALE_LISTENER in owner.interfaces.map(CharSequence::toString) &&
+        owner.methods.any { it.isScaleEnd() && loadsString(it, PINCH_TO_ZOOM) }
 }
 
 /** An instance method taking a view and a motion event, answering a yes or no, that hands the event to a scale detector. */

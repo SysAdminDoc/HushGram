@@ -8,6 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
@@ -27,6 +28,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -65,6 +67,42 @@ class PinchTouchFixtureTest {
         assertNull("a listener that isn't a gesture listener", PatchContexts.of(listOf(listener(LISTENER, gesture = false))).findPinchTouch())
         assertNull("no touch feeding the detector", PatchContexts.of(listOf(listener(LISTENER, feeds = false))).findPinchTouch())
     }
+
+    /**
+     * From 459, Pinch for clear mode hands the listener's reel to the extension first thing in its
+     * scale end, read from `this` into the first local, and the scale end runs on as it was.
+     */
+    @Test
+    fun theScaleEndHandsItsReelOverFirstThing() {
+        val context = PatchContexts.of(listOf(listener(LISTENER)))
+        val (owner, item) = context.findPinchScaleEnd(REEL)
+        assertEquals(LISTENER, owner)
+        assertEquals("reel", item.name)
+        val stock = scaleEndOf(context.classDefBy(LISTENER)).code()
+        context.pinchClearMode(PinchClearModeHooks(owner, item, null, null))
+        val now = scaleEndOf(context.mutableClassDefBy(LISTENER)).code()
+        assertEquals("`this` into the first local", Opcode.MOVE_OBJECT_FROM16, now[0].opcode)
+        assertEquals("the reel read from it", "$LISTENER->reel:$REEL", now[1].reference())
+        assertEquals("then handed over", PINCH_CLEAR_MODE_SCALED, now[2].reference())
+        assertEquals("the scale end runs on as it was", stock.map { it.opcode }, now.drop(3).map { it.opcode })
+    }
+
+    /** A listener without one reel field, or a scale end the hook can't go first in, fails the pinch before anything changes. */
+    @Test
+    fun aScaleEndThePatchCantHookFails() {
+        for ((case, listener) in listOf(
+            "no reel field" to listener(LISTENER, reels = 0),
+            "two reel fields" to listener(LISTENER, reels = 2),
+            "no local for the hook" to listener(LISTENER, endRegisters = 2),
+            "a jump back to the start" to listener(LISTENER, endJumpsBack = true),
+        )) {
+            val context = PatchContexts.of(listOf(listener))
+            val failure = assertThrows(case, PatchException::class.java) { context.findPinchScaleEnd(REEL) }
+            assertTrue("$case: ${failure.message}", failure.message!!.startsWith(PINCH_CLEAR_MODE_PART))
+        }
+    }
+
+    private fun scaleEndOf(owner: ClassDef): Method = owner.methods.single { it.name == "onScaleEnd" }
 
     @Test
     fun eachDeclaredBuildHandsItsTouchOver() {
@@ -130,6 +168,7 @@ class PinchTouchFixtureTest {
         const val VIEW = "Landroid/view/View;"
         const val EVENT = "Landroid/view/MotionEvent;"
         const val DETECTOR = "Landroid/view/ScaleGestureDetector;"
+        const val REEL = "Lfixture/Reel;"
         val PUBLIC = AccessFlags.PUBLIC.value
         val PUBLIC_FINAL = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
 
@@ -146,11 +185,23 @@ class PinchTouchFixtureTest {
 
         /**
          * A pinch listener shaped like Instagram 456's: a gesture listener and scale listener whose scale end
-         * logs pinch_to_zoom ([logs]), and whose touch hands the event to the detector ([feeds]).
+         * logs pinch_to_zoom ([logs]), and whose touch hands the event to the detector ([feeds]). From
+         * 459 it holds the reel it was made for ([reels] fields of it), and its scale end has
+         * [endRegisters] registers, one local at three, and may jump back to its start.
          */
-        fun listener(owner: String, logs: Boolean = true, gesture: Boolean = true, feeds: Boolean = true): ClassDef {
-            val end = method(owner, "onScaleEnd", listOf(DETECTOR), "V", 3, """
+        fun listener(
+            owner: String,
+            logs: Boolean = true,
+            gesture: Boolean = true,
+            feeds: Boolean = true,
+            reels: Int = 1,
+            endRegisters: Int = 3,
+            endJumpsBack: Boolean = false,
+        ): ClassDef {
+            val end = method(owner, "onScaleEnd", listOf(DETECTOR), "V", endRegisters, """
+                :start
                 const-string v0, "${if (logs) PINCH_TO_ZOOM else "something_else"}"
+                ${if (endJumpsBack) "if-eqz v0, :start" else ""}
                 return-void
             """.trimIndent())
             val feed = if (feeds) "invoke-virtual {v1, p2}, $SCALE_TOUCH\nmove-result v0" else "const/4 v0, 0x0"
@@ -165,7 +216,8 @@ class PinchTouchFixtureTest {
             """.trimIndent())
             val superclass = if (gesture) SIMPLE_GESTURE_LISTENER else "Ljava/lang/Object;"
             val field = ImmutableField(owner, "detector", DETECTOR, PUBLIC_FINAL, null, null, null)
-            return ImmutableClassDef(owner, PUBLIC, superclass, listOf(SCALE_LISTENER), null, null, listOf(field), listOf(end, touch))
+            val reelFields = (0 until reels).map { ImmutableField(owner, if (it == 0) "reel" else "otherReel", REEL, PUBLIC_FINAL, null, null, null) }
+            return ImmutableClassDef(owner, PUBLIC, superclass, listOf(SCALE_LISTENER), null, null, listOf(field) + reelFields, listOf(end, touch))
         }
     }
 }

@@ -844,11 +844,9 @@ public final class ReelClearMode {
     // ------------------------------------------------------------------ a pinch (#744)
 
     /**
-     * A pinch on [item], where Instagram's own pinch would only write the reel's clear mode state,
-     * which shows nothing. A reel a viewer's handler put in clear mode, and that hasn't left it, is
+     * A pinch on [item]. A reel a viewer's handler put in clear mode, and that hasn't left it, is
      * taken out of it through that handler with the reason Instagram's pinch gives. Any other reel is
-     * put in it the way the Full screen icon does. True when Instagram did either, so the pinch's own
-     * write is skipped. Never throws.
+     * put in it the way the Full screen icon does. True when Instagram did either. Never throws.
      */
     public static boolean pinched(@Nullable Object item) {
         try {

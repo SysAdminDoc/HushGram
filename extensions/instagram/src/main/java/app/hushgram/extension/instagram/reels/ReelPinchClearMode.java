@@ -25,15 +25,14 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * Pinch for clear mode (#744): two fingers on a reel turn Instagram's clear mode on, and two
  * fingers again turn it off.
  *
- * <p>Instagram 456 has half of this itself, behind a server flag. The Reels viewer hands its pinch
- * listener an action that runs each time two fingers lift off a reel, and with the flag on that
- * action writes the reel's clear mode state, on or off, and logs it. Nothing redraws for that write,
- * so the reel looks the same. The patch answers the flag through {@link #pinch} and hands the write
- * to {@link #turn} (or {@link #write}), which turns clear mode on or off through the handler Instagram's own menu row
- * uses, with the reason Instagram's pinch gives ({@link ReelClearMode#pinched}). The listener only
- * gets the pinch while Instagram's zoom for Reels is off, so with Pinch to zoom on, two fingers zoom
- * instead. The reel's touch hands each event to {@link #touch} first, and a second finger landing
- * keeps the list around the reel out of the gesture, so fingers spreading apart get there too.
+ * <p>The Reels viewer's pinch listener hears each time two fingers lift off a reel. Up to 458 it ran
+ * an action there that, behind a server flag, wrote the reel's clear mode state without redrawing
+ * anything; 459 dropped the flag and the action. The patch hands the listener's reel to
+ * {@link #scaled} first thing in its scale end, which turns clear mode on or off through the handler
+ * Instagram's own menu row uses, with the reason a pinch gives where the build has one
+ * ({@link ReelClearMode#pinched}). With Pinch to zoom on, two fingers zoom instead. The reel's touch
+ * hands each event to {@link #touch} first, and a second finger landing keeps the list around the
+ * reel out of the gesture, so fingers spreading apart get there too.
  *
  * <p>A reel in clear mode draws a round exit button in its corner. Hide the exit button in clear
  * mode keeps that button where it is and as big as it was, but draws nothing there and takes no tap:
@@ -52,56 +51,18 @@ public final class ReelPinchClearMode {
     }
 
     /**
-     * The pinch flag: Instagram's answer ([answer] nonzero for yes), or yes while Pinch for clear
-     * mode is on. Instagram's answer otherwise, or when anything here fails.
+     * The hook, first thing in the pinch listener's scale end, with the reel the listener was made
+     * for, each time two fingers lift off it. While Pinch for clear mode is on and nothing else takes
+     * the pinch, the reel is put in clear mode or taken out of it the way Instagram's menu row does
+     * ({@link ReelClearMode#pinched}). Otherwise, or when anything here fails, nothing changes.
      */
-    public static boolean pinch(int answer) {
-        boolean instagram = answer != 0;
+    public static void scaled(@Nullable Object item) {
         try {
+            if (item == null || !on() || zoomTakesPinch()) return;
             HookStatus.invoked(FAMILY);
-            return instagram || on();
+            ReelClearMode.pinched(item);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "pinch for clear mode", failure);
-            return instagram;
-        }
-    }
-
-    /**
-     * The hook, in place of the pinch action's write of the reel's clear mode state, with what it
-     * writes to, the reel and the state asked for ([on] nonzero for in clear mode). While Pinch for
-     * clear mode is on, the reel is put in clear mode or taken out of it the way Instagram's menu row
-     * does, and the write, which shows nothing, is skipped. Otherwise, or when Instagram did neither,
-     * the write goes through as it would.
-     */
-    public static void turn(@Nullable Object target, @Nullable Object item, int on) {
-        if (!pinched(item)) state(target, item, on != 0);
-    }
-
-    /** Filled in by the patch: the pinch action's own write of the reel's clear mode state. Only what it writes to and a reel may be passed. */
-    public static void state(Object target, Object item, boolean on) {
-    }
-
-    /**
-     * {@link #turn} for builds whose pinch action writes the state through a static call instead
-     * (456's 386214562 and 386214575), with what that call takes: the reel, the state's key, the
-     * store it goes in, the value and whether the store tells anyone ([notify] nonzero for yes).
-     */
-    public static void write(@Nullable Object item, @Nullable Object key, @Nullable Object store, @Nullable Object value, int notify) {
-        if (!pinched(item)) put(item, key, store, value, notify != 0);
-    }
-
-    /** Filled in by the patch: that static write. Only a reel, its state's key and its store may be passed. */
-    public static void put(Object item, Object key, Object store, Object value, boolean notify) {
-    }
-
-    private static boolean pinched(@Nullable Object item) {
-        try {
-            if (!on()) return false;
-            HookStatus.invoked(FAMILY);
-            return ReelClearMode.pinched(item);
-        } catch (Throwable failure) {
-            HookStatus.threw(FAMILY, "pinch for clear mode", failure);
-            return false;
         }
     }
 

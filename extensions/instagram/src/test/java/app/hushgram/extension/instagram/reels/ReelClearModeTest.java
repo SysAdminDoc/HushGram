@@ -1748,49 +1748,24 @@ public class ReelClearModeTest {
     }
 
     /**
-     * The hook in place of the pinch's write: with Pinch for clear mode on, the pinch goes through
-     * the handler. Off, nothing is asked and the write goes through as Instagram has it.
+     * The hook in the pinch listener's scale end: with Pinch for clear mode on, each pinch goes
+     * through the handler, turning clear mode on and then off again. Off, nothing is asked.
      */
     @Test
-    public void thePinchsWriteGoesThroughTheHandlerOnlyWithTheSwitchOn() {
+    public void aPinchGoesThroughTheHandlerOnlyWithTheSwitchOn() {
         try {
             Reel first = reel("reel 0");
             viewer.page = first;
             ReelClearMode.ready(viewer.handler);
-            Object target = new Object();
-            ReelPinchClearMode.turn(target, first, 1);
+            ReelPinchClearMode.scaled(first);
             assertEquals("off, nothing is asked", 0, viewer.asked);
 
             Settings.PINCH_CLEAR_MODE.save(true);
-            ReelPinchClearMode.turn(target, first, 1);
+            ReelPinchClearMode.scaled(first);
             assertEquals(List.of("reel 0 PINCH_TO_ZOOM_IN"), viewer.turnedOn);
-            ReelPinchClearMode.turn(target, first, 0);
+            ReelPinchClearMode.scaled(first);
             assertEquals(List.of("reel 0 PINCH_TO_ZOOM_OUT"), viewer.leaves);
-            ReelPinchClearMode.turn(target, null, 1);
-            assertEquals("no reel asks nothing", 1, viewer.turnedOn.size());
-        } finally {
-            Settings.PINCH_CLEAR_MODE.resetToDefault();
-        }
-    }
-
-    /** Builds whose pinch writes through the store's static write (386214562, 386214575) go the same way through {@link ReelPinchClearMode#write}. */
-    @Test
-    public void theStaticWriteOfAPinchGoesThroughTheHandlerToo() {
-        try {
-            Reel first = reel("reel 0");
-            viewer.page = first;
-            ReelClearMode.ready(viewer.handler);
-            Object key = new Object();
-            Object store = new Object();
-            ReelPinchClearMode.write(first, key, store, Boolean.TRUE, 1);
-            assertEquals("off, nothing is asked", 0, viewer.asked);
-
-            Settings.PINCH_CLEAR_MODE.save(true);
-            ReelPinchClearMode.write(first, key, store, Boolean.TRUE, 1);
-            assertEquals(List.of("reel 0 PINCH_TO_ZOOM_IN"), viewer.turnedOn);
-            ReelPinchClearMode.write(first, key, store, Boolean.FALSE, 1);
-            assertEquals(List.of("reel 0 PINCH_TO_ZOOM_OUT"), viewer.leaves);
-            ReelPinchClearMode.write(null, key, store, Boolean.TRUE, 1);
+            ReelPinchClearMode.scaled(null);
             assertEquals("no reel asks nothing", 1, viewer.turnedOn.size());
         } finally {
             Settings.PINCH_CLEAR_MODE.resetToDefault();
