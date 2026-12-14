@@ -189,6 +189,27 @@ class HideProfileBannersHookTest {
         assertFiltered("with a flag", wrapped, before, after)
     }
 
+    /**
+     * 459's armeabi-v7a and x86 builds make the header's data in the register the session was read
+     * from (0Go5.A02 on 386513438), so the filter takes the session from the register it was read
+     * into. A session lost as well is refused in [anUnfamiliarRowFailsThePatch].
+     */
+    @Test
+    fun aSessionWhoseHolderIsReusedIsHandedOverFromItsOwnRegister() {
+        val patch = PatchContexts.of(classes(holderReused = true))
+        val found = patch.findMuseBannerBuilder()
+        val kind = patch.findBannerKind(found)
+        val wrapped = patch.findBannerRow(found)
+        assertEquals("the register the session was read into", 1, wrapped.sessionKept)
+        val before = patch.mutableClassDefBy(header).methods.single { it.name == "row" }.code()
+
+        patch.hideProfileBanners(kind, wrapped)
+
+        val after = patch.mutableClassDefBy(header).methods.single { it.name == "row" }.code()
+        assertFiltered("holder reused", wrapped, before, after)
+        assertEquals("a session kept on is read once", 1, after.count { it.opcode == Opcode.IGET_OBJECT })
+    }
+
     /** A builder that calls the common class's constructor itself is followed straight to the field. */
     @Test
     fun aBuilderCallingTheCommonConstructorIsFollowedToo() {
@@ -206,6 +227,7 @@ class HideProfileBannersHookTest {
             "no session" to classes(session = false),
             "the list replaced before the wrapping" to classes(flagged = true, listReplaced = true),
             "a way to the wrapping around the header" to classes(flagged = true, jumpAround = true),
+            "the session and its holder replaced" to classes(holderReused = true, sessionLost = true),
         )
         for ((case, classes) in refusals) {
             val patch = PatchContexts.of(classes)
@@ -391,25 +413,32 @@ class HideProfileBannersHookTest {
         }
     }
 
-    /** The session read again, the filter over the list, its answer back in the list's register, then the stock code. */
+    /**
+     * The session read again (or, kept on, its own register), the filter over the list, its answer
+     * back in the list's register, then the stock code.
+     */
     private fun assertFiltered(what: String, wrapped: BannerRow, before: List<Instruction>, after: List<Instruction>) {
         val at = wrapped.at
-        val read = after[at]
-        assertEquals("$what: session read", Opcode.IGET_OBJECT, read.opcode)
-        assertEquals("$what: from the holder", wrapped.holder, (read as TwoRegisterInstruction).registerB)
-        assertEquals("$what: the session field", wrapped.session.toString(), (read as ReferenceInstruction).reference.toString())
-        val scratch = (read as OneRegisterInstruction).registerA
-        val call = after[at + 1]
+        val kept = wrapped.sessionKept
+        val added = if (kept == null) 3 else 2
+        val session = kept ?: run {
+            val read = after[at]
+            assertEquals("$what: session read", Opcode.IGET_OBJECT, read.opcode)
+            assertEquals("$what: from the holder", wrapped.holder, (read as TwoRegisterInstruction).registerB)
+            assertEquals("$what: the session field", wrapped.session.toString(), (read as ReferenceInstruction).reference.toString())
+            (read as OneRegisterInstruction).registerA
+        }
+        val call = after[at + added - 2]
         assertEquals("$what: the filter", FILTER_BANNERS, call.referenceText())
         val arguments = (call as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD, it.registerE).take(it.registerCount) }
-        assertEquals("$what: list, profile ID, session", listOf(wrapped.list, wrapped.profileId, scratch), arguments)
-        assertEquals("$what: answer", Opcode.MOVE_RESULT_OBJECT, after[at + 2].opcode)
-        assertEquals("$what: into the list's register", wrapped.list, (after[at + 2] as OneRegisterInstruction).registerA)
+        assertEquals("$what: list, profile ID, session", listOf(wrapped.list, wrapped.profileId, session), arguments)
+        assertEquals("$what: answer", Opcode.MOVE_RESULT_OBJECT, after[at + added - 1].opcode)
+        assertEquals("$what: into the list's register", wrapped.list, (after[at + added - 1] as OneRegisterInstruction).registerA)
         assertEquals("$what: after the header's data is made", Opcode.INVOKE_DIRECT, after[at - 1].opcode)
-        assertEquals("$what: then Instagram's own code", before[at].opcode, after[at + 3].opcode)
+        assertEquals("$what: then Instagram's own code", before[at].opcode, after[at + added].opcode)
         assertEquals("$what: one filter", 1, after.count { it.referenceText() == FILTER_BANNERS })
         val stock = before.filter { it.opcode != Opcode.NOP }.map { it.kind() }
-        val patched = (after.take(at) + after.drop(at + 3)).filter { it.opcode != Opcode.NOP }.map { it.kind() }
+        val patched = (after.take(at) + after.drop(at + added)).filter { it.opcode != Opcode.NOP }.map { it.kind() }
         assertEquals("$what: the rest is as it was", stock, patched)
     }
 
@@ -447,6 +476,8 @@ class HideProfileBannersHookTest {
         flagged: Boolean = false,
         listReplaced: Boolean = false,
         jumpAround: Boolean = false,
+        holderReused: Boolean = false,
+        sessionLost: Boolean = false,
     ): List<ClassDef> {
         val static = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
         val constructor = AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value
@@ -470,8 +501,14 @@ class HideProfileBannersHookTest {
             invoke-direct { v2, v0, v1 }, $made-><init>($string$string)V
             return-object v2
         """
+        // Reused, the holder's register takes something else once the session is read, as in 459's
+        // 0Go5.A02 on 386513438; lost, the session's own register does too.
         val sessionRead = if (session) {
-            "iget-object v1, p1, $holder->session:$BANNER_SESSION"
+            """
+                iget-object v1, p1, $holder->session:$BANNER_SESSION
+                ${if (holderReused) "const/4 p1, 0x0" else ""}
+                ${if (sessionLost) "const/4 v1, 0x0" else ""}
+            """
         } else {
             "const/4 v1, 0x0"
         }
