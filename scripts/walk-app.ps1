@@ -183,6 +183,9 @@ function Test-WalkCategoryPage {
     $nodes = @(Get-WalkVisibleNodes -Document $Document | Where-Object { $_.GetAttribute('package') -ceq $Package })
     $backs = @($nodes | Where-Object { $_.GetAttribute('content-desc') -ceq 'Back' -and $_.GetAttribute('clickable') -ceq 'true' })
     if ($backs.Count -ne 1) { return $false }
+    # Since 0.0.24 the bar stays empty on a category's page, which its one selected chip names instead.
+    $chipTitles = @(Get-WalkCategoryChipTitles -Visible $nodes)
+    if ($chipTitles.Count -eq 1 -and $chipTitles[0] -ceq $Title) { return $true }
     $bar = [regex]::Match($backs[0].GetAttribute('bounds'), '^\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]$')
     if (-not $bar.Success) { return $false }
     $barTop = [int]$bar.Groups[2].Value; $barBottom = [int]$bar.Groups[4].Value
@@ -476,7 +479,12 @@ function Invoke-WalkApp {
                 $overview = Read-WalkCapture
                 $rootDestination = @($destinations | Where-Object { $_.kind -ceq 'settings-root' })[0]
                 Add-WalkObservation $rootDestination $overview
-                $pages = @((Get-WalkVisibleNodes $overview.ParsedXml) | Where-Object { $_.GetAttribute('text') -ieq 'Show all settings as a list' }).Count -gt 0
+                # Long-list mode leads with "Show settings by category". Page mode shows "Show all settings as a
+                # list" at the bottom of the category rows, often below the first screen, so its absence alone
+                # doesn't mean long-list mode.
+                $overviewTexts = @((Get-WalkVisibleNodes $overview.ParsedXml) | ForEach-Object { $_.GetAttribute('text') })
+                $pages = @($overviewTexts | Where-Object { $_ -ieq 'Show all settings as a list' }).Count -gt 0 -or
+                    -not @($overviewTexts | Where-Object { $_ -ieq 'Show settings by category' }).Count
                 foreach ($destination in @($destinations | Where-Object { $_.kind -ceq 'settings' })) {
                     # In the saved long-list mode, observe headings and rows without changing its mode.
                     $navigationDestination = [pscustomobject]@{ id=$destination.id; title=$destination.title; kind=$destination.kind

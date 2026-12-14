@@ -169,6 +169,49 @@ function Get-SettingsPlanDocument {
     }
     return ,$document
 }
+function Get-ChipPagePlanDocument {
+    param($Destination, [string[]]$Chips, [string[]]$Open = @($Destination.title), [string]$Hero = $Destination.title)
+    # A category's page since 0.0.24 as S25 walk a1720897 capture-0014 dumped it: Back alone in the bar
+    # (HushgramPreferenceFragment.showTitle), then in the list the Search row, the chip strip
+    # (CategoryStrip: HorizontalScrollView > LinearLayout > a Button per chip holding an ImageView and
+    # the name, the open one selected), the hero (PageHero: tile and name) and the rows.
+    $document = Get-SettingsPlanDocument $Destination -Page
+    $bar = $document.DocumentElement.FirstChild.FirstChild
+    [void]$bar.RemoveChild($bar.LastChild)
+    $bar.FirstChild.SetAttribute('clickable','true')
+    $chipNodes = @($Chips | ForEach-Object {
+        Get-PlanNode -Class 'android.widget.Button' -Selected $(if ($_ -cin $Open) { 'true' } else { 'false' }) -Children (
+            (Get-PlanNode -Class 'android.widget.ImageView') + (Get-PlanNode -Class 'android.widget.TextView' -Text $_))
+    }) -join ''
+    $fragment = $document.CreateDocumentFragment()
+    $fragment.InnerXml = (Get-PlanNode -Class 'android.widget.LinearLayout' -Children (Get-PlanNode -Class 'android.widget.EditText' -Text 'Search settings')) +
+        (Get-PlanNode -Class 'android.widget.HorizontalScrollView' -Children (Get-PlanNode -Class 'android.widget.LinearLayout' -Children $chipNodes)) +
+        (Get-PlanNode -Class 'android.widget.LinearLayout' -Children (
+            (Get-PlanNode -Class 'android.widget.ImageView') + (Get-PlanNode -Class 'android.widget.TextView' -Text $Hero)))
+    $list = $document.SelectSingleNode('//node[@resource-id="android:id/list"]')
+    [void]$list.PrependChild($fragment)
+    $rowTop = 128
+    foreach ($row in @($list.ChildNodes)) {
+        foreach ($uiNode in @($row.SelectNodes('descendant-or-self::node'))) {
+            $uiNode.SetAttribute('bounds', ('[0,{0}][720,{1}]' -f $rowTop, ($rowTop + 160)))
+        }
+        # Side by side within a row, each chip and each chip's icon and name.
+        $left = 0
+        foreach ($chip in @($row.SelectNodes('./node/node[@class="android.widget.Button"]'))) {
+            $chip.SetAttribute('clickable','true')
+            $chip.SetAttribute('bounds', ('[{0},{1}][{2},{3}]' -f $left, $rowTop, ($left + 240), ($rowTop + 160)))
+            $chip.FirstChild.SetAttribute('bounds', ('[{0},{1}][{2},{3}]' -f $left, $rowTop, ($left + 60), ($rowTop + 160)))
+            $chip.LastChild.SetAttribute('bounds', ('[{0},{1}][{2},{3}]' -f ($left + 60), $rowTop, ($left + 240), ($rowTop + 160)))
+            $left += 240
+        }
+        if ($row.ChildNodes.Count -eq 2 -and $row.FirstChild.GetAttribute('class') -ceq 'android.widget.ImageView') {
+            $row.FirstChild.SetAttribute('bounds', ('[0,{0}][120,{1}]' -f $rowTop, ($rowTop + 160)))
+            $row.LastChild.SetAttribute('bounds', ('[120,{0}][720,{1}]' -f $rowTop, ($rowTop + 160)))
+        }
+        $rowTop += 160
+    }
+    return ,$document
+}
 function Assert-PlanContent($Destination, [xml]$Document, [bool]$Expected, [string]$Case) {
     $result = Test-WalkDestinationContent -Destination $Destination -Document $Document -Package $script:package
     Assert-PlanTest ($result.Valid -eq $Expected) "$Case returned $($result.Valid): $($result.Reason)"
@@ -365,6 +408,119 @@ try {
         $visibleTargets=@(Get-WalkVisibleNodes $document | Where-Object { $_.GetAttribute('resource-id') -ceq "${script:package}:id/coverage_target" })
         Assert-PlanTest (($visibleTargets.Count -eq 1) -eq ($shape -cin @('gap','lower','hidden'))) "Combined sibling coverage failed for $shape."
     }
+    # Instagram 458's floating tab bar draws a childless View over the bar's lower half to shade the
+    # system navigation area (S25 walk f50c8ba7 capture-0001). The walk taps a tab at its center, under it.
+    function Get-FloatingTabBarDocument([scriptblock]$Mutation) {
+        $tabs=(Get-PlanNode -Id 'feed_tab' -Bounds '[56,2070][249,2205]') + (Get-PlanNode -Id 'clips_tab' -Bounds '[249,2070][442,2205]')
+        $wrapper=Get-PlanNode -Id 'layout_container_main_wrapper' -Bounds '[0,96][1080,2340]' -Children (
+            (Get-PlanNode -Id 'tab_bar' -Class 'android.widget.LinearLayout' -Bounds '[0,2047][1080,2340]' -Children $tabs) +
+            (Get-PlanNode -Id 'floating_tab_bar_nav_bar_gradient' -Class 'android.view.View' -Bounds '[0,2137][1080,2340]'))
+        $document=[xml]('<hierarchy>' + (Get-PlanNode -Bounds '[0,0][1080,2340]' -Children $wrapper) + '</hierarchy>')
+        $holder=$document.SelectSingleNode("//node[@resource-id='${script:package}:id/layout_container_main_wrapper']")
+        $bar=$holder.FirstChild; $gradient=$holder.LastChild
+        $bar.SetAttribute('drawing-order','6'); $gradient.SetAttribute('drawing-order','17')
+        $gradient.SetAttribute('clickable','false'); $gradient.SetAttribute('scrollable','false')
+        if ($Mutation) { & $Mutation $gradient $holder }
+        return ,$document
+    }
+    function Test-FloatingTabCenter([xml]$Document) {
+        $tab=$Document.SelectSingleNode("//node[@resource-id='${script:package}:id/feed_tab']")
+        $visible=[Collections.Generic.HashSet[Xml.XmlNode]]::new()
+        foreach($uiNode in @(Get-WalkVisibleNodes -Document $Document -GeometryOnly)) { [void]$visible.Add($uiNode) }
+        # The point the walk taps: the middle of feed_tab's bounds.
+        $point=[pscustomobject]@{ Left=152; Top=2138; Right=153; Bottom=2139 }
+        Test-WalkNodeUncovered -Node $tab -Visible $visible -Geometry ([Collections.Generic.Dictionary[Xml.XmlNode,object]]::new()) -TargetArea $point
+    }
+    Assert-PlanTest (Test-FloatingTabCenter (Get-FloatingTabBarDocument)) 'The floating tab bar shade hid the Home tab center.'
+    $floatingControls=[ordered]@{
+        'labeled shade'={ param($g) $g.SetAttribute('content-desc','Cover') }
+        'clickable shade'={ param($g) $g.SetAttribute('clickable','true') }
+        'scrollable shade'={ param($g) $g.SetAttribute('scrollable','true') }
+        'selected shade'={ param($g) $g.SetAttribute('selected','true') }
+        'disabled shade'={ param($g) $g.SetAttribute('enabled','false') }
+        'focusable shade'={ param($g) $g.SetAttribute('focusable','true') }
+        'populated shade'={ param($g) [void]$g.AppendChild($g.CloneNode($false)) }
+        'ImageView shade'={ param($g) $g.SetAttribute('class','android.widget.ImageView') }
+        'other parent'={ param($g,$p) $p.SetAttribute('resource-id',"${script:package}:id/other_container") }
+        'no tab bar beside it'={ param($g,$p) $p.FirstChild.SetAttribute('resource-id',"${script:package}:id/other_bar") }
+    }
+    foreach($name in $floatingControls.Keys) {
+        Assert-PlanTest (-not (Test-FloatingTabCenter (Get-FloatingTabBarDocument $floatingControls[$name]))) "A floating tab bar $name still counted as harmless."
+    }
+    # Home's header can carry HushGram's Settings gear beside Notifications (S25 walk b97918ff capture-0002).
+    function Get-HeaderGearDocument([scriptblock]$Mutation) {
+        $document=Get-NativePlanDocument $homeDestination
+        $fragment=$document.CreateDocumentFragment()
+        $fragment.InnerXml=Get-PlanNode -Id 'action_bar_buttons_container_right' -Class 'android.widget.LinearLayout' -Bounds '[540,40][720,150]' -Children (
+            (Get-PlanNode -Id 'news_tab' -Description 'Notifications' -Bounds '[540,40][630,150]') +
+            (Get-PlanNode -Class 'android.widget.ImageView' -Description 'HushGram settings' -Bounds '[630,40][720,150]'))
+        [void]$document.SelectSingleNode("//node[@resource-id='${script:package}:id/main_feed_action_bar']").AppendChild($fragment)
+        $gear=$document.SelectSingleNode('//node[@content-desc="HushGram settings"]')
+        $gear.SetAttribute('clickable','true')
+        if ($Mutation) { & $Mutation $gear $document }
+        return ,$document
+    }
+    Assert-PlanContent $homeDestination (Get-HeaderGearDocument) $true 'Home with the header Settings gear'
+    $gearControls=[ordered]@{
+        'gear with text'={ param($g) $g.SetAttribute('text','HushGram settings') }
+        'gear in another row'={ param($g) $g.ParentNode.SetAttribute('resource-id',"${script:package}:id/other_row") }
+        'gear with a child'={ param($g) [void]$g.AppendChild($g.CloneNode($false)) }
+        'second settings label'={ param($g,$d)
+            $more=$d.CreateDocumentFragment()
+            $more.InnerXml=Get-PlanNode -Class 'android.widget.TextView' -Text 'HushGram settings' -Bounds '[0,40][300,150]'
+            [void]$g.ParentNode.ParentNode.AppendChild($more) }
+    }
+    foreach($name in $gearControls.Keys) {
+        Assert-PlanContent $homeDestination (Get-HeaderGearDocument $gearControls[$name]) $false "Home header Settings label: $name"
+    }
+    # Instagram's clear mode fades a reel's author row and buttons out (S25 walk ec67f721 capture-0006).
+    # Clear mode as the S25 dumps it (walks ec67f721 and 89c52a44 capture-0006): the reel's item holds
+    # its named video and, drawn after it at the same bounds, one anonymous overlay holding the author
+    # row and the button column, with everything readable in it faded.
+    function Get-ClearModeReelDocument([scriptblock]$Mutation) {
+        $document=Get-NativePlanDocument $reelsDestination -Bare
+        $full='[0,240][720,1456]'
+        $reelLabel='Reel by test.account. Double tap to play or pause.'
+        $fragment=$document.CreateDocumentFragment()
+        $fragment.InnerXml=Get-PlanNode -Class 'android.view.ViewGroup' -Bounds $full -Children (
+            (Get-PlanNode -Id 'clips_media_component' -Class 'android.view.ViewGroup' -Bounds $full -Description $reelLabel -Children (
+                Get-PlanNode -Id 'clips_video_container' -Bounds $full -Description $reelLabel)) +
+            (Get-PlanNode -Class 'android.view.ViewGroup' -Bounds $full -Children (
+                (Get-PlanNode -Id 'clips_touchable_background' -Class 'android.view.ViewGroup' -Bounds $full -Visible 'false') +
+                (Get-PlanNode -Class 'android.view.ViewGroup' -Bounds $full -Children (
+                    (Get-PlanNode -Id 'clips_media_info_component' -Class 'android.view.ViewGroup' -Bounds '[0,1300][600,1440]' -Children (
+                        Get-PlanNode -Id 'clips_author_username' -Class 'android.widget.Button' -Text 'test.account' -Visible 'false' -Bounds '[100,1350][400,1400]')) +
+                    (Get-PlanNode -Id 'clips_ufi_component' -Class 'android.view.ViewGroup' -Visible 'false' -Bounds '[600,600][720,1440]' -Children (
+                        (Get-PlanNode -Id 'like_button' -Class 'android.view.ViewGroup' -Description 'Like' -Visible 'false' -Bounds '[600,600][720,700]') +
+                        (Get-PlanNode -Id 'comment_button' -Class 'android.widget.ImageView' -Description 'Comment' -Visible 'false' -Bounds '[600,760][720,860]'))))) +
+                (Get-PlanNode -Id 'clips_bottom_legibility_gradient_component' -Class 'android.view.ViewGroup' -Bounds '[0,1200][720,1456]'))))
+        $pagerNode=$document.SelectSingleNode("//node[@resource-id='${script:package}:id/clips_viewer_view_pager']")
+        [void]$pagerNode.AppendChild($fragment)
+        $item=$pagerNode.LastChild
+        $item.FirstChild.SetAttribute('drawing-order','1')
+        $item.LastChild.SetAttribute('drawing-order','2')
+        $item.LastChild.SetAttribute('clickable','false')
+        $item.LastChild.SelectSingleNode("./node[@resource-id='${script:package}:id/clips_bottom_legibility_gradient_component']").SetAttribute('drawing-order','1')
+        @($item.LastChild.SelectNodes('./node'))[1].SetAttribute('drawing-order','4')
+        if ($Mutation) { & $Mutation $document }
+        return ,$document
+    }
+    Assert-PlanContent $reelsDestination (Get-ClearModeReelDocument) $true 'A reel in clear mode'
+    $clearControls=[ordered]@{
+        'unnamed video'={ param($d) $d.SelectSingleNode('//node[contains(@resource-id,"clips_media_component")]').SetAttribute('content-desc','') }
+        'hidden video'={ param($d) $d.SelectSingleNode('//node[contains(@resource-id,"clips_media_component")]').SetAttribute('visible-to-user','false') }
+        'no faded Comment'={ param($d) $c=$d.SelectSingleNode('//node[contains(@resource-id,"comment_button")]'); [void]$c.ParentNode.RemoveChild($c) }
+        'buttons outside the button column'={ param($d) $d.SelectSingleNode('//node[contains(@resource-id,"clips_ufi_component")]').SetAttribute('resource-id',"${script:package}:id/other_column") }
+        'a readable overlay'={ param($d) $d.SelectSingleNode('//node[contains(@resource-id,"clips_author_username")]').SetAttribute('visible-to-user','true') }
+        'an overlay drawn under the video'={ param($d) $d.SelectSingleNode('//node[contains(@resource-id,"clips_media_component")]').ParentNode.LastChild.SetAttribute('drawing-order','1') }
+        'a clickable overlay'={ param($d) $d.SelectSingleNode('//node[contains(@resource-id,"clips_media_component")]').ParentNode.LastChild.SetAttribute('clickable','true') }
+        'a second cover over the reel'={ param($d)
+            $cover=$d.CreateDocumentFragment(); $cover.InnerXml=Get-PlanNode -Class 'android.widget.FrameLayout' -Bounds '[0,240][720,1456]'
+            [void]$d.SelectSingleNode('//node[contains(@resource-id,"clips_viewer_view_pager")]').AppendChild($cover) }
+    }
+    foreach($name in $clearControls.Keys) {
+        Assert-PlanContent $reelsDestination (Get-ClearModeReelDocument $clearControls[$name]) $false "Reel in clear mode: $name"
+    }
     foreach ($destination in @($all | Where-Object kind -CEQ 'native')) {
         $document=Get-NativePlanDocument $destination
         $fragment=$document.CreateDocumentFragment()
@@ -518,8 +674,52 @@ try {
     $section = $all | Where-Object id -CEQ 'settings-privacy'
     $overview = $all | Where-Object id -CEQ 'settings-root'
     Assert-PlanContent $overview (Get-SettingsPlanDocument $overview) $true 'Settings root with Search scrolled offscreen'
+    # Category-page mode: the overview's first screen is group headings and category rows only, with
+    # "HushGram is on" hidden while running and the list toggle at the bottom (S25 walk e5628926 capture-0011).
+    $pageOverviewRows = @('Privacy','Ads and privacy','Meta AI','Messages','Content','Feed','Explore','Reels')
+    Assert-PlanContent $overview (Get-SettingsPlanDocument $overview -Headings @('Privacy','Content') -Rows $pageOverviewRows) $true 'Settings root in category-page mode'
+    $document = Get-SettingsPlanDocument $overview -Headings @('Privacy','Content') -Rows $pageOverviewRows
+    foreach ($titleNode in @($document.SelectNodes('//node[@resource-id="android:id/title"]'))) {
+        if ($titleNode.GetAttribute('text') -cne $titleNode.GetAttribute('text').ToUpperInvariant()) { $titleNode.ParentNode.SetAttribute('enabled','false') }
+    }
+    Assert-PlanContent $overview $document $false 'Category-page overview with every category row disabled'
+    Assert-PlanContent $overview (Get-SettingsPlanDocument $overview -Headings @('Privacy','Content') -Rows @('Privacy','Content')) $false 'Category-page overview with only group headings'
+    Assert-PlanContent $overview (Get-SettingsPlanDocument $overview -Rows @('Not a category')) $false 'Settings root with an unknown row'
+    $listPolicy = $policyText | ConvertFrom-Json
+    foreach ($category in $listPolicy.categories) { $category.page = $false }
+    $listPolicyPath = Join-Path $tempRoot 'policy-no-pages.json'
+    $listPolicy | ConvertTo-Json -Depth 32 | Set-Content -LiteralPath $listPolicyPath
+    $listOverview = @(Get-WalkRequiredDestinations -CatalogPath $catalogPath -SelectedPatches $allNames -PolicyPath $listPolicyPath) |
+        Where-Object id -CEQ 'settings-root'
+    Assert-PlanContent $listOverview (Get-SettingsPlanDocument $listOverview -Headings @('Privacy','Content') -Rows $pageOverviewRows) $false 'Category titles count as overview rows only for page categories'
     Assert-PlanContent $section (Get-SettingsPlanDocument $section) $true 'Long-list settings section'
     Assert-PlanContent $section (Get-SettingsPlanDocument $section -Page) $true 'Category page toolbar'
+    # Since 0.0.24 the page leaves its bar empty and its selected chip names it (S25 walk a1720897 capture-0014).
+    $chipNames = @($section.title,'Meta AI','Messages')
+    Assert-PlanContent $section (Get-ChipPagePlanDocument $section -Chips $chipNames) $true 'Category page named by its selected chip'
+    Assert-PlanContent $section (Get-ChipPagePlanDocument $section -Chips @('Meta AI',$section.title,'Messages')) $true 'Selected chip mid-strip'
+    Assert-PlanContent $section (Get-ChipPagePlanDocument $section -Chips $chipNames -Open @()) $false 'Category page with no chip selected'
+    Assert-PlanContent $section (Get-ChipPagePlanDocument $section -Chips $chipNames -Open @('Meta AI')) $false 'Selected chip names another category'
+    Assert-PlanContent $section (Get-ChipPagePlanDocument $section -Chips $chipNames -Open @($section.title,'Meta AI')) $false 'Two selected chips'
+    Assert-PlanContent $section (Get-ChipPagePlanDocument $section -Chips @('Meta AI','Messages','Feed',$section.title)) $false 'Selected chip scrolled off the strip'
+    Assert-PlanContent $pause (Get-ChipPagePlanDocument $pause -Chips $chipNames -Hero $pause.title) $false 'A page named for another category'
+    $document = Get-ChipPagePlanDocument $section -Chips $chipNames
+    @($document.SelectNodes('//node[@selected="true"]'))[0].SetAttribute('clickable','false')
+    Assert-PlanContent $section $document $false 'Selected chip that is not clickable'
+    # Where the strip sits, read with every node visible so only the structure decides. Scrolled down, the
+    # strip's pinned copy over the list (CategoryStrip.pinned, added beside the list) names the page.
+    foreach ($placement in @(
+            @{ case='in the list'; move={ param($document, $strip) }; expected=$section.title },
+            @{ case='pinned beside the list'; move={ param($document, $strip) [void]$document.DocumentElement.FirstChild.AppendChild($strip) }; expected=$section.title },
+            @{ case='in the bar'; move={ param($document, $strip) [void]$document.DocumentElement.FirstChild.FirstChild.AppendChild($strip) }; expected='' },
+            @{ case='under the root alone'; move={ param($document, $strip)
+                $holder = $document.CreateElement('node'); $holder.SetAttribute('class','android.widget.FrameLayout')
+                [void]$holder.AppendChild($strip); [void]$document.DocumentElement.FirstChild.AppendChild($holder) }; expected='' })) {
+        $document = Get-ChipPagePlanDocument $section -Chips $chipNames
+        & $placement.move $document $document.SelectSingleNode('//node[@class="android.widget.HorizontalScrollView"]')
+        $named = @(Get-WalkCategoryChipTitles -Visible @($document.SelectNodes('//node'))) -join '|'
+        Assert-PlanTest ($named -ceq $placement.expected) "A chip strip $($placement.case) named '$named'."
+    }
     Assert-PlanContent $pause (Get-SettingsPlanDocument $pause) $true 'Open Pause section on the overview'
     Assert-PlanContent $pause (Get-SettingsPlanDocument $pause -Page) $true 'Pause category toolbar'
     foreach($destination in @($section,$overview)) {

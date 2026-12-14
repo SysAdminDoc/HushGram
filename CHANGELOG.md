@@ -188,6 +188,11 @@ Every HushGram release, newest first.
 * **Tooling:** The preflight no longer scans test texts against the sources. It flagged texts the tests build at run time, and the tests themselves already say when a text moved.
 * **Tooling:** Built on Gradle 9.9.4 and the Morphe patches plugin 2.3.0 (now `software.morphe.patches` from the Gradle Plugin Portal), with Guava 33.8.0, Bouncy Castle 1.87, Netty 4.1.141 and Commons Lang 3.22.0. Gradle 9.8.2 had GHSA-3cfg-jpcr-gfp3 and four high advisories.
 * **Tooling:** The dependency audit has a reviewed exception for HttpClient 4.5.6 (GHSA-7r82-7xv7-xcpj). Only Android Lint's own tool classpath carries it, and lint never sends it a URI from outside the build.
+* **Tooling:** The release walk taps the tabs on Instagram 458's floating tab bar. It used to count the shade Instagram draws over the bottom of the bar as covering them, so it sent no tap.
+* **Tooling:** The release walk no longer mistakes the Settings gear on Home's header for open HushGram settings.
+* **Tooling:** The release walk counts a reel playing in Instagram's clear mode as loaded. Clear mode fades the author row and buttons, and the walk used to call that reel empty.
+* **Tooling:** The release walk reads the settings overview in category-page mode, where the first screen shows only the category rows.
+* **Tooling:** The release walk knows a category's own page by its selected chip, since 0.0.24 left the bar above it empty.
 * **Tooling:** Morphe Desktop 2.7.0 has its reviewed advisory exceptions. Its Bouncy Castle files are the same ones 2.6.3 carried, so that review moved over to the new JAR.
 * **Tooling:** The story header tests size their long name to the test run's fonts, so they pass in the whole runtime suite. The profile row's leak check runs the main looper first, since Android 17 keeps a closed window until then.
 * **Tooling:** The direct and download patch tests no longer run out of memory. Copied fixture classes kept their whole dex through lists of type names, the model class cache kept every patch context, and fingerprints kept their last match.

@@ -124,8 +124,12 @@ function Get-WalkRequiredDestinations {
             $destinations.Add([pscustomobject]@{ id=$category.id; title=$category.title; kind='settings'; page=$category.page
                 anchors=$anchors; headings=$headingTitles; builder=$category.builder })
         }
+        # In category-page mode the overview hides "HushGram is on" unless paused and moves "Show all
+        # settings as a list" to the bottom, so its first screen holds only the category rows, each titled
+        # with its category (S25 walk e5628926 capture-0011). A page category's title is a row there.
         $overview.anchors = @('HushGram is on','HushGram is paused','Show all settings as a list','Show settings by category') +
-            @($destinations | Where-Object { $_.kind -ceq 'settings' } | ForEach-Object { $_.anchors } | Select-Object -Unique)
+            @($destinations | Where-Object { $_.kind -ceq 'settings' } | ForEach-Object { $_.anchors } | Select-Object -Unique) +
+            @($destinations | Where-Object { $_.kind -ceq 'settings' -and $_.page } | ForEach-Object { $_.title } | Select-Object -Unique)
     }
     if (@($destinations.id | Select-Object -Unique).Count -ne $destinations.Count) { throw 'Duplicate walkthrough destinations.' }
     $destinations.ToArray()
@@ -210,6 +214,18 @@ function Test-WalkNodeUncovered {
                 $Inert.GetAttribute('scrollable') -ceq 'false' -and $Inert.GetAttribute('selected') -ceq 'false' -and
                 -not $Inert.GetAttribute('resource-id') -and
                 [string]::IsNullOrWhiteSpace($Inert.GetAttribute('text') + $Inert.GetAttribute('content-desc') + $Inert.GetAttribute('hint'))
+        }
+        # Instagram 458's floating tab bar shades the system navigation area with a childless contentless
+        # View drawn after tab_bar and over its lower half, tab centers included, while the PNG shows every
+        # tab icon (S25 walk f50c8ba7 capture-0001, 2026-12-14). It takes no touch, so a tap reaches the tab.
+        if ($Candidate.GetAttribute('class') -ceq 'android.view.View' -and
+            $Candidate.GetAttribute('resource-id') -ceq ($prefix + 'floating_tab_bar_nav_bar_gradient')) {
+            return $Candidate.ChildNodes.Count -eq 0 -and -not (Test-WalkInteractiveFlag $Candidate) -and
+                $Candidate.GetAttribute('enabled') -ceq 'true' -and $Candidate.GetAttribute('clickable') -ceq 'false' -and
+                $Candidate.GetAttribute('scrollable') -ceq 'false' -and $Candidate.GetAttribute('selected') -ceq 'false' -and
+                [string]::IsNullOrWhiteSpace($Candidate.GetAttribute('text') + $Candidate.GetAttribute('content-desc') + $Candidate.GetAttribute('hint')) -and
+                $Candidate.ParentNode.GetAttribute('resource-id') -ceq ($prefix + 'layout_container_main_wrapper') -and
+                @($Candidate.ParentNode.SelectNodes('./node') | Where-Object { $_.GetAttribute('resource-id') -ceq ($prefix + 'tab_bar') }).Count -eq 1
         }
         # A carousel post draws its tag hints layer as a childless contentless ViewGroup over the
         # photo, at the photo's bounds, while the PNG shows the photo (S22 release walk 2026-11-13).
@@ -408,6 +424,29 @@ function Get-WalkSlidTabBar {
     ,$bars[0]
 }
 
+function Get-WalkCategoryChipTitles {
+    param([object[]]$Visible)
+    # Since 0.0.24 a category's own page leaves the bar beside Back empty (HushgramPreferenceFragment.showTitle)
+    # and names itself in its hero and in the chip strip, where its own chip is the one selected
+    # (CategoryStrip: chip.setSelected(open)). Once the page scrolls, the strip's pinned copy over the list
+    # keeps that chip on screen (S25 walk a1720897 capture-0014). A chip is a Button in the strip's row,
+    # its name a TextView in it.
+    $visibleNodes = [Collections.Generic.HashSet[Xml.XmlNode]]::new()
+    foreach ($uiNode in @($Visible)) { [void]$visibleNodes.Add($uiNode) }
+    foreach ($chip in @($Visible)) {
+        if ($chip.GetAttribute('class') -cne 'android.widget.Button' -or $chip.GetAttribute('selected') -cne 'true' -or
+            $chip.GetAttribute('clickable') -cne 'true' -or $chip.ParentNode.GetAttribute('class') -cne 'android.widget.LinearLayout') { continue }
+        $strip = $chip.ParentNode.ParentNode
+        if ($null -eq $strip -or $strip.Name -cne 'node' -or $strip.GetAttribute('class') -cne 'android.widget.HorizontalScrollView') { continue }
+        $inList = $strip.SelectNodes('ancestor::node[@resource-id="android:id/list"]').Count -eq 1
+        $pinned = $strip.ParentNode.SelectNodes('./node[@resource-id="android:id/list"]').Count -eq 1
+        if (-not ($inList -or $pinned)) { continue }
+        $names = @($chip.SelectNodes('./node') | Where-Object {
+            $visibleNodes.Contains($_) -and $_.GetAttribute('class') -ceq 'android.widget.TextView' -and $_.GetAttribute('text').Trim() })
+        if ($names.Count -eq 1) { $names[0].GetAttribute('text') }
+    }
+}
+
 function Test-WalkDestinationContent {
     param($Destination, [xml]$Document, [string]$Package)
     function Get-WalkContentFailure([string]$Reason) { [pscustomobject]@{ Valid=$false; Reason=$Reason } }
@@ -496,7 +535,10 @@ function Test-WalkDestinationContent {
         $_.SelectNodes('ancestor::node[@resource-id="android:id/list"]').Count -eq 0
     })
     $isHeaderBar = $barTitles.Count -eq 0 -and $backButtons.Count -eq 1 -and $headerNames.Count -eq 1
-    $isSettingsSurface = $preferenceLists.Count -eq 1 -and ($barTitles.Count -eq 1 -or $isHeaderBar)
+    # A category's own page: an empty bar, no overview header, and one selected chip that names it.
+    $chipTitles = @(Get-WalkCategoryChipTitles -Visible $nodes)
+    $isPageBar = $barTitles.Count -eq 0 -and $backButtons.Count -eq 1 -and $headerNames.Count -eq 0 -and $chipTitles.Count -eq 1
+    $isSettingsSurface = $preferenceLists.Count -eq 1 -and ($barTitles.Count -eq 1 -or $isHeaderBar -or $isPageBar)
     function Test-WalkPreferenceTitle([string]$Title, [switch]$RequireEnabled) {
         foreach ($titleNode in @(Get-WalkIdNode 'android:id/title')) {
             if ($titleNode.GetAttribute('class') -cne 'android.widget.TextView' -or $titleNode.GetAttribute('text') -ine $Title) { continue }
@@ -513,7 +555,7 @@ function Test-WalkDestinationContent {
     }
     if ($Destination.kind -cin @('settings-root','settings')) {
         if (-not $isSettingsSurface) { return Get-WalkContentFailure 'The HushGram settings surface is not visible.' }
-        $barTitle = if ($isHeaderBar) { 'HushGram' } else { $barTitles[0].GetAttribute('text') }
+        $barTitle = if ($isHeaderBar) { 'HushGram' } elseif ($isPageBar) { $chipTitles[0] } else { $barTitles[0].GetAttribute('text') }
         $isRootBar = $barTitle -ceq 'HushGram'
         if ($Destination.kind -ceq 'settings-root' -and -not $isRootBar) {
             return Get-WalkContentFailure 'The settings overview is not visible.'
@@ -546,7 +588,21 @@ function Test-WalkDestinationContent {
             return Get-WalkContentFailure 'The settings section has no verified enabled content row.'
         }
     } elseif ($Destination.kind -ceq 'native') {
-        if ($isSettingsSurface -or $labels.Contains('Search settings') -or $labels.Contains('HushGram settings') -or
+        # Tab bar's Settings button on Home's header (SettingsHeaderButton, #404) is a childless clickable
+        # ImageView labeled "HushGram settings" beside Notifications (S25 walk b97918ff capture-0002). It opens
+        # the settings and isn't them, so only that exact gear is left out of the label that means settings.
+        $settingsLabelNodes = @($nodes | Where-Object {
+            $labeled = $_
+            @(@('text','content-desc','hint') | Where-Object { $labeled.GetAttribute($_).Trim() -ieq 'HushGram settings' }).Count })
+        $headerGears = @($settingsLabelNodes | Where-Object {
+            $_.GetAttribute('class') -ceq 'android.widget.ImageView' -and -not $_.GetAttribute('resource-id') -and
+            $_.ChildNodes.Count -eq 0 -and $_.GetAttribute('clickable') -ceq 'true' -and $_.GetAttribute('enabled') -ceq 'true' -and
+            $_.GetAttribute('content-desc') -ceq 'HushGram settings' -and -not $_.GetAttribute('text').Trim() -and
+            -not $_.GetAttribute('hint').Trim() -and
+            $_.ParentNode.GetAttribute('resource-id') -ceq "${Package}:id/action_bar_buttons_container_right" -and
+            $_.SelectNodes("ancestor::node[@resource-id='${Package}:id/main_feed_action_bar']").Count -eq 1
+        })
+        if ($isSettingsSurface -or $labels.Contains('Search settings') -or $settingsLabelNodes.Count -gt $headerGears.Count -or
             ($labels.Contains('Pause HushGram') -and $labels.Contains('Debug logging'))) {
             return Get-WalkContentFailure 'HushGram settings cover the native destination.'
         }
@@ -624,7 +680,40 @@ function Test-WalkDestinationContent {
                     $controls = @($children | Where-Object { $_.GetAttribute('resource-id') -ceq "${Package}:id/clips_ufi_component" })
                     $hasInfo = @($info | Where-Object { (Test-WalkNodeLabel $_) -or @(Get-WalkDescendant $_ | Where-Object { Test-WalkNodeLabel $_ }).Count -gt 0 }).Count -gt 0
                     $hasControls = @($controls | Where-Object { (Test-WalkNodeLabel $_) -or @(Get-WalkDescendant $_ | Where-Object { Test-WalkNodeLabel $_ }).Count -gt 0 }).Count -gt 0
-                    $hasContent = $hasContent -or ($hasInfo -and $hasControls)
+                    # Instagram's clear mode (its fullscreen view, which Keep clear mode on carries from reel to
+                    # reel, #138) fades the author row and buttons out, so only the playing reel shows (S25 walks
+                    # ec67f721 and 89c52a44 capture-0006). The reel's item holds its named video and, drawn after
+                    # it at the same bounds, the overlay that holds the author row and the button column. In
+                    # clear mode that overlay still sits over the video while nothing in it reads, so the
+                    # video counts only when that overlay is all that covers it, shows no label, and keeps the
+                    # faded Like and Comment in its button column.
+                    $inClearMode = $false
+                    if (-not $hasControls) {
+                        $geometric = [Collections.Generic.HashSet[Xml.XmlNode]]::new()
+                        foreach ($uiNode in @(Get-WalkVisibleNodes -Document $Document -GeometryOnly)) { [void]$geometric.Add($uiNode) }
+                        foreach ($media in @($pager.SelectNodes(".//node[@resource-id='${Package}:id/clips_media_component']"))) {
+                            if (-not $geometric.Contains($media) -or $media.GetAttribute('content-desc') -cnotmatch '^Reel by \S.*\.') { continue }
+                            $mediaOrder = 0
+                            if (-not [int]::TryParse($media.GetAttribute('drawing-order'), [ref]$mediaOrder) -or $mediaOrder -lt 1) { continue }
+                            $overlays = @($media.ParentNode.SelectNodes('./node') | Where-Object { -not [object]::ReferenceEquals($_, $media) })
+                            if ($overlays.Count -ne 1) { continue }
+                            $overlay = $overlays[0]
+                            $overlayOrder = 0
+                            if ($overlay.GetAttribute('class') -cne 'android.view.ViewGroup' -or $overlay.GetAttribute('resource-id') -or
+                                (Test-WalkNodeLabel $overlay) -or $overlay.GetAttribute('clickable') -cne 'false' -or
+                                -not [int]::TryParse($overlay.GetAttribute('drawing-order'), [ref]$overlayOrder) -or $overlayOrder -le $mediaOrder -or
+                                @($overlay.SelectNodes('.//node') | Where-Object { $geometric.Contains($_) -and (Test-WalkNodeLabel $_) }).Count) { continue }
+                            $fadedButtons = @($overlay.SelectNodes(".//node[@resource-id='${Package}:id/clips_ufi_component']//node") | Where-Object {
+                                $_.GetAttribute('resource-id') -cin @("${Package}:id/like_button", "${Package}:id/comment_button") -and
+                                -not $geometric.Contains($_) -and (Test-WalkNodeLabel $_) })
+                            if (@($fadedButtons | ForEach-Object { $_.GetAttribute('resource-id') } | Select-Object -Unique).Count -ne 2) { continue }
+                            $underOverlay = [Collections.Generic.HashSet[Xml.XmlNode]]::new($geometric)
+                            [void]$underOverlay.Remove($overlay)
+                            $mediaGeometry = [Collections.Generic.Dictionary[Xml.XmlNode,object]]::new()
+                            if (Test-WalkNodeUncovered -Node $media -Visible $underOverlay -Geometry $mediaGeometry) { $inClearMode = $true }
+                        }
+                    }
+                    $hasContent = $hasContent -or ($hasInfo -and $hasControls) -or $inClearMode
                 }
             }
             'inbox' {
