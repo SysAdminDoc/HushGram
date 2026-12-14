@@ -8,6 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.direct.seen.visualCode
 import app.morphe.patches.instagram.direct.seen.visualReference
@@ -24,9 +25,20 @@ import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -132,6 +144,26 @@ class SavedHomeHookTest {
         assertFalse(linkOnly.backArrow)
         assertFalse(linkOnly.reelsTab)
         assertTrue(linkOnly.exploreSaved)
+    }
+
+    /**
+     * 459's maker returns an abstract class both Saved screens extend (08h3 from 0XBd.A00 on 386513489):
+     * a return that extends Fragment counts, and one that doesn't leaves the maker out.
+     */
+    @Test
+    fun aMakerReturningItsOwnFragmentIsFound() {
+        val maker = "LX/0XBd;->A00(Lcom/instagram/common/session/UserSession;LX/0UKE;)LX/08h3;"
+        val screens = PatchContexts.of(
+            listOf(menuMaker(), abstractType("LX/08h3;", "LX/08An;"), abstractType("LX/08An;", "Landroidx/fragment/app/Fragment;")),
+        ).findSavedScreens()
+        assertEquals("the menu's maker", maker, screens.menuMaker)
+        assertEquals("the tabbed screen", "LX/0SBl;", screens.tabbed)
+        assertEquals("the grid", "LX/0SCg;", screens.grid)
+
+        val refusal = assertThrows(PatchException::class.java) {
+            PatchContexts.of(listOf(menuMaker(), abstractType("LX/08h3;", "Ljava/lang/Object;"))).findSavedScreens()
+        }
+        assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains("expected one maker of the tabbed Saved screen, found 0"))
     }
 
     /** Returns the build's name, so the caller can count the builds it read. */
@@ -309,6 +341,14 @@ class SavedHomeHookTest {
         fun slice(bundle: File): List<ClassDef> = slices.getOrPut(bundle) {
             val kept = LinkedHashMap<String, ClassDef>()
             for (classDef in FixtureDex.classesLoading(bundle, INITIAL_TAB)) kept.putIfAbsent(classDef.type, classDef)
+            // 459's maker returns an abstract Fragment both screens extend (08h3 on 386513489), which the patch walks up.
+            var returned = kept.values.flatMap { it.methods }
+                .filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.firstOrNull()?.toString() == "Lcom/instagram/common/session/UserSession;" }
+                .map { it.returnType }.filter { it.startsWith("LX/") }.toSet()
+            while (returned.isNotEmpty()) {
+                val read = FixtureDex.classes(bundle, returned).values.filter { kept.putIfAbsent(it.type, it) == null }
+                returned = read.mapNotNull { it.superclass }.filter { it.startsWith("LX/") && it !in kept }.toSet()
+            }
             val screens = PatchContexts.of(kept.values.toList()).findSavedScreens()
             val more = setOf(screens.tabbed, screens.grid, SAVED_LINK_SCREEN, EXPLORE_ACTION_BAR)
             for (classDef in FixtureDex.classes(bundle, more).values) kept.putIfAbsent(classDef.type, classDef)
@@ -320,6 +360,30 @@ class SavedHomeHookTest {
             for (classDef in FixtureDex.classes(bundle, counters).values) kept.putIfAbsent(classDef.type, classDef)
             kept.values.toList()
         }
+
+        /**
+         * The profile menu's maker as 459's 0XBd.A00 has it: the tab key loaded, the tabbed screen made, the
+         * grid's maker called, and the screen handed back as 08h3.
+         */
+        fun menuMaker(): ClassDef {
+            val grid = ImmutableMethodReference("LX/0SCg;", "A00", listOf("LX/01xi;", "Ljava/lang/String;", "Z", "Z", "Z"), "LX/0SCg;")
+            val code = listOf(
+                ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(INITIAL_TAB)),
+                ImmutableInstruction21c(Opcode.NEW_INSTANCE, 1, ImmutableTypeReference("LX/0SBl;")),
+                ImmutableInstruction35c(Opcode.INVOKE_STATIC, 5, 2, 0, 3, 3, 3, grid),
+                ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1),
+            )
+            val method = ImmutableMethod(
+                "LX/0XBd;", "A00",
+                listOf("Lcom/instagram/common/session/UserSession;", "LX/0UKE;").map { ImmutableMethodParameter(it, null, null) }, "LX/08h3;",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value, null, null,
+                ImmutableMethodImplementation(4, code, null, null),
+            )
+            return ImmutableClassDef("LX/0XBd;", AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;", null, null, null, emptyList(), listOf(method))
+        }
+
+        fun abstractType(type: String, superclass: String): ClassDef =
+            ImmutableClassDef(type, AccessFlags.PUBLIC.value or AccessFlags.ABSTRACT.value, superclass, null, null, null, emptyList(), emptyList())
 
         fun BytecodePatchContext.status(name: String): Int =
             (classDefBy(SETTINGS_STATUS).methods.first { it.name == name }.implementation!!.instructions.first() as NarrowLiteralInstruction).narrowLiteral

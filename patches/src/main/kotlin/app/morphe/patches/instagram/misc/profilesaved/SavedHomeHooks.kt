@@ -16,6 +16,7 @@ import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.extendsClass
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -100,7 +101,7 @@ private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single { it.name == method.name && it.parameters() == method.parameters() }
 
 /**
- * The two Saved screens and what makes them. [menuMaker] is the static `(UserSession, tab)Fragment`
+ * The two Saved screens and what makes them. [menuMaker] is the static `(UserSession, tab)` returning a Fragment
  * the profile menu's Saved calls: it makes the [tabbed] screen, or, for an account Instagram hasn't
  * given that screen, the [grid] through [gridMaker], the same call the Saved link's screen makes.
  */
@@ -324,16 +325,18 @@ internal fun hookExploreSaved(found: ExploreSaved) {
 }
 
 /**
- * The menu's maker is the one static `(UserSession, X)Fragment` loading [INITIAL_TAB]. The screen it
- * makes with new-instance, or through its own class's one-parameter static factory (457's armeabi-v7a
- * moves the construction into 0L1R.A00), is the tabbed one. The static `(X, String, Z, Z, Z)` it calls
- * otherwise makes the grid.
+ * The menu's maker is the one static `(UserSession, X)` loading [INITIAL_TAB] that returns a Fragment:
+ * Fragment itself, or a class this build says extends it (459 returns 08h3 from 0XBd.A00 on 386513489,
+ * an abstract Fragment both Saved screens extend). The screen it makes with new-instance, or through
+ * its own class's one-parameter static factory (457's armeabi-v7a moves the construction into
+ * 0L1R.A00), is the tabbed one. The static `(X, String, Z, Z, Z)` it calls otherwise makes the grid.
  */
 internal fun BytecodePatchContext.findSavedScreens(): SavedScreens {
     val makers = classesLoadingString(INITIAL_TAB).flatMap { owner ->
         owner.methods.filter { method ->
-            method.isStatic() && method.returnType == FRAGMENT && method.parameters().size == 2 &&
-                method.parameters()[0] == USER_SESSION && loadsString(method, INITIAL_TAB)
+            method.isStatic() && method.parameters().size == 2 && method.parameters()[0] == USER_SESSION &&
+                (method.returnType == FRAGMENT || method.returnType.startsWith("L") && extendsClass(method.returnType, FRAGMENT)) &&
+                loadsString(method, INITIAL_TAB)
         }
     }
     val maker = makers.singleOrNull() ?: refuse("expected one maker of the tabbed Saved screen, found ${makers.size}")
