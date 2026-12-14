@@ -21,7 +21,7 @@ import java.io.File
  *
  * The patcher fills its class pool from an APK's dex files, and what takes a pool directly is
  * internal to it: the context's constructor, the pool's class and its setter. They are reached by
- * their JVM names, pinned to morphe-patcher 2.8.2. A bump that renames one fails here, naming it,
+ * their JVM names, pinned to morphe-patcher 2.9.0. A bump that renames one fails here, naming it,
  * rather than leaving a test that never ran the patch. Nothing is written to disk: the context only
  * names its work folders until something compiles the dex, which no test here asks for.
  *
@@ -31,9 +31,9 @@ import java.io.File
  *
  * Each new context also ends the last one's run the way the patcher does once it compiles a run's
  * dex: every fingerprint lets go of the method it last matched. Without that a fingerprint, a static
- * object, keeps that method and the fixture build behind it, so an area's test JVM piles up one
- * build per class that patched one until it runs out of heap (the 0.0.25 pre-gate's direct and
- * download areas, with a fork every 10 classes).
+ * object, keeps that method and the classes behind it for as long as the test JVM runs. Classes
+ * from a fixture build come through [app.morphe.patches.instagram.DetachedCopy], so what a test
+ * keeps never holds the build's whole dex.
  */
 internal object PatchContexts {
     fun of(classes: Collection<ClassDef>): BytecodePatchContext {
@@ -44,7 +44,7 @@ internal object PatchContexts {
         // Patcher 2.4.0 hands PackageMetadata the bundle's OBB files after the signature block; a
         // context with no APK has none. 2.7.0 adds whether the manifest asks for embedded dex and
         // its minSdk, read off the APK: no APK here, so neither, and null skips the minSdk check.
-        // 2.8.1 keeps all seven, and the context's constructor and the pool's members as 2.7.0 had them.
+        // 2.8.1 through 2.9.0 keep all seven, and the context's constructor and the pool's members as 2.7.0 had them.
         val metadata = metadataType.getConstructor(
             String::class.java, String::class.java, String::class.java,
             Class.forName("com.reandroid.archive.block.ApkSignatureBlock"), Map::class.java,

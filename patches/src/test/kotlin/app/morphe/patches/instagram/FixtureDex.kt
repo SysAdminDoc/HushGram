@@ -19,7 +19,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import java.io.File
 import java.nio.ByteBuffer
@@ -29,8 +28,8 @@ import java.util.zip.ZipInputStream
 /**
  * Reads the classes a fixture test needs out of an Instagram bundle's base APK, or out of a plain
  * base APK (an `.apk` file, as [app.morphe.Fixtures.otherBuilds] hands out), one dex at a time, so
- * no APK lands on disk and no more than one dex is held at once. What it hands back are immutable
- * copies, which keep none of the dex they came from.
+ * no APK lands on disk and no more than one dex is held at once. What it hands back are
+ * [DetachedCopy] copies, which keep none of the dex they came from.
  */
 internal object FixtureDex {
     private val DEX = Regex("""classes\d*\.dex""")
@@ -57,14 +56,15 @@ internal object FixtureDex {
 
     /**
      * Every dex of the bundle, one at a time, for a test that looks for several things in one
-     * pass. Whatever [visit] keeps has to be copied out, as the other readers here do.
+     * pass. Whatever [visit] keeps has to be copied out with [DetachedCopy], as the other readers
+     * here do: a plain `ImmutableClassDef.of` copy keeps the whole dex.
      */
     fun forEach(bundle: File, visit: (DexBackedDexFile) -> Unit) = forEachDex(bundle, visit)
 
     /** Which bundle each class handed out here came from, by identity, so a slice can be completed. */
     private val origin: MutableMap<ClassDef, String> = com.google.common.collect.MapMaker().weakKeys().makeMap()
 
-    private fun copy(bundle: File, classDef: ClassDef): ClassDef = ImmutableClassDef.of(classDef).also { origin[it] = bundle.canonicalPath }
+    private fun copy(bundle: File, classDef: ClassDef): ClassDef = DetachedCopy.of(classDef).also { origin[it] = bundle.canonicalPath }
 
     private val modelClassesCache = java.util.concurrent.ConcurrentHashMap<String, Map<String, ClassDef>>()
 
