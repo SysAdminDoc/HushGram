@@ -364,15 +364,6 @@ class ReelFillHookTest {
         assertEquals("$label: only the two checks ask", setOf(tall, sized).map { it.toString() }.toSet(), hooked.map { it.toString() }.toSet())
     }
 
-    /**
-     * #618: the story binder asks first, with its holder and whether the story has a sticker in the
-     * list Instagram's own shared-reel check reads, which a reshared post is in too, and a yes lays
-     * out the whole screen before anything else runs. The whole-screen
-     * layout hands the holder and its frame over in front of its one return, and every branch that
-     * went to the return reaches the hand-over first. So does the second (holder) layout, which sized
-     * a shared reel's frame back to the whole room right after. Every other build of the declared
-     * versions too.
-     */
     /** [types] and every app class they extend or implement, read from [bundle]. */
     private fun ancestry(bundle: File, types: Set<String>): List<ClassDef> {
         val found = mutableMapOf<String, ClassDef>()
@@ -385,6 +376,15 @@ class ReelFillHookTest {
         return found.values.toList()
     }
 
+    /**
+     * #618: the story binder asks first, with its holder and whether the story has a sticker in the
+     * list Instagram's own shared-reel check reads, which a reshared post is in too, and a yes lays
+     * out the whole screen before anything else runs. The whole-screen
+     * layout hands the holder and its frame over in front of its one return, and every branch that
+     * went to the return reaches the hand-over first. So does the second (holder) layout, which sized
+     * a shared reel's frame back to the whole room right after. Every other build of the declared
+     * versions too.
+     */
     @Test
     fun eachBuildLaysStoriesOutAsTheyBind() {
         eachDeclaredBundle(::laysStoriesOutAsTheyBind)
