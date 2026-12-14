@@ -188,6 +188,19 @@ class KeepReelsAutoScrollHookTest {
         assertInstallAnswered("asking directly", context.method(viewerBuilder, "build"), offered, scroller)
     }
 
+    /**
+     * From 459 the long-press action is a merged lambda keeping the activity as an Object it casts
+     * as it reads it, and its choice is still read right after it saves it.
+     */
+    @Test
+    fun anActionCastingItsActivityIsStillRead() {
+        val context = PatchContexts.of(classes(toggleActivity = "cast") + ExtensionDex.classDef(SETTINGS_STATUS))
+
+        keepReelsAutoScrollPatch.execute(context)
+
+        assertChoiceAfterSave("casting its activity", context.method(tabAction, "run"), "$preference->setEnabled($prefs" + "Z)V")
+    }
+
     /** The completed duration choices pass the exact native timestamp after the native save. */
     @Test
     fun everyDurationChoiceIsRememberedAfterItIsSaved() {
@@ -286,7 +299,8 @@ class KeepReelsAutoScrollHookTest {
             classes(pauseString = "auto_scroll_v2") to "$callers $plugin->handle",
             classes(otherSavers = 1) to "$callers $plugin->handle",
             classes(toggles = 0) to "$callers $plugin->handle",
-            classes(toggleKeepsActivity = false) to "$tabAction, which saves to $preference->setEnabled($prefs" + "Z)V, keeps no $MAIN_ACTIVITY",
+            classes(toggleActivity = "none") to "$tabAction, which saves to $preference->setEnabled($prefs" + "Z)V, keeps no $MAIN_ACTIVITY",
+            classes(toggleActivity = "otherCast") to "$tabAction, which saves to $preference->setEnabled($prefs" + "Z)V, keeps no $MAIN_ACTIVITY",
             classes(toggleTakes = listOf("I")) to "isn't an instance method taking and returning nothing",
             classes(toggleSaves = 2) to "calls $preference->setEnabled($prefs" + "Z)V 2 times, expected once",
             classes(jumpAfterSave = true) to "has no place right after its call to $preference->setEnabled($prefs" + "Z)V",
@@ -488,7 +502,7 @@ class KeepReelsAutoScrollHookTest {
 
         val savers = found.values.flatMap { type -> type.methods.filter { m -> m.code().any { it.calls(setter) } }.map { type to it } }
         assertEquals("${label}: the setter's callers", 3, savers.size)
-        val (_, toggle) = savers.single { (type, _) -> type.fields.any { it.type == MAIN_ACTIVITY } }
+        val (_, toggle) = savers.single { (type, method) -> type.keepsMainActivity(method) }
         assertEquals("${label}: the long-press action", sites.toggle.toString(), "${toggle.definingClass}->${toggle.name}()")
         assertChoiceAfterSave(label, context.method(toggle), setter.text())
         val (_, pause) = savers.single { (_, method) -> method.name == "onPause" }
@@ -717,7 +731,7 @@ class KeepReelsAutoScrollHookTest {
         pauseString: String = AUTO_SCROLL_SURFACE,
         otherSavers: Int = 0,
         toggles: Int = 1,
-        toggleKeepsActivity: Boolean = true,
+        toggleActivity: String = "field",
         toggleTakes: List<String> = emptyList(),
         toggleSaves: Int = 1,
         jumpAfterSave: Boolean = false,
@@ -868,8 +882,20 @@ class KeepReelsAutoScrollHookTest {
         }
         val toggleClasses = (0 until toggles).map {
             val saves = (0 until toggleSaves).joinToString("\n") { "invoke-static { v1, v2 }, $setter" }
-            val fields = listOf("on" to "Z") + if (toggleKeepsActivity) listOf("activity" to MAIN_ACTIVITY) else emptyList()
+            // "field" keeps the activity as itself (through 458), "cast" as an Object the action casts
+            // right as it reads it (459's merged lambda), "otherCast" casts another class's field, "none" keeps none.
+            val fields = listOf("on" to "Z") + when (toggleActivity) {
+                "field" -> listOf("activity" to MAIN_ACTIVITY)
+                "cast" -> listOf("activity" to "Ljava/lang/Object;")
+                else -> emptyList()
+            }
+            val read = when (toggleActivity) {
+                "cast" -> "iget-object v1, p0, $tabAction->activity:Ljava/lang/Object;\ncheck-cast v1, $MAIN_ACTIVITY"
+                "otherCast" -> "iget-object v1, p0, $viewer->activity:Ljava/lang/Object;\ncheck-cast v1, $MAIN_ACTIVITY"
+                else -> ""
+            }
             classDef(tabAction, listOf(method(tabAction, "run", toggleTakes, "V", 3, body = """
+                $read
                 iget-boolean v0, p0, $tabAction->on:Z
                 xor-int/lit8 v2, v0, 0x1
                 const/4 v1, 0x0
