@@ -47,6 +47,12 @@ import org.junit.Test
 import java.io.File
 import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 
+/** The conditional branches an opener may put between its read of the chain's flag and the flag's test. */
+private val CONDITIONAL_BRANCHES = setOf(
+    Opcode.IF_EQ, Opcode.IF_NE, Opcode.IF_LT, Opcode.IF_GE, Opcode.IF_GT, Opcode.IF_LE,
+    Opcode.IF_EQZ, Opcode.IF_NEZ, Opcode.IF_LTZ, Opcode.IF_GEZ, Opcode.IF_GTZ, Opcode.IF_LEZ,
+)
+
 /** Only received reels (#460): the method that registers a chat's messages for the chain asks the extension first. */
 class OnlyReceivedReelsTest {
     private val session = "Lcom/instagram/common/session/UserSession;"
@@ -721,10 +727,11 @@ class OnlyReceivedReelsTest {
         }
         val gate = gateType ?: throw AssertionError("$name: no class loads the chat reels flag")
         val read = PatchContexts.of(classes.values).findChatReels()
+        // Up to 458 the collector's constructor asked the test; 459 asks it in a static of the class.
         FixtureDex.forEach(bundle) { dex ->
             for (classDef in dex.classes) {
                 val asks = classDef.methods.any { m ->
-                    m.name == "<init>" && m.visualCode().any {
+                    m.visualCode().any {
                         val ref = it.visualReference() as? MethodReference
                         ref != null && ref.definingClass == read.type && ref.name == read.name
                     }
@@ -732,7 +739,7 @@ class OnlyReceivedReelsTest {
                 if (asks) callers += ImmutableClassDef.of(classDef)
             }
         }
-        assertTrue("$name: no constructor asks $gate", callers.isNotEmpty())
+        assertTrue("$name: no class asks $gate", callers.isNotEmpty())
         for (classDef in callers) classes[classDef.type] = classDef
 
         // The wrappers the collectors take, their message fields' types and their ancestors.
@@ -874,9 +881,18 @@ class OnlyReceivedReelsTest {
         val rebuilt = shut.opener.implementation!!.instructions.toList()
         assertEquals("$name: the rebuild read is asked once", 1, rebuilt.count { it.text() == REBUILT })
         val asked = rebuilt.indexOfFirst { it.text() == REBUILT }
-        val flagRead = rebuilt[asked - 1]
-        assertEquals("$name: right after the chain's flag is read", "$rebuild", "${(flagRead as ReferenceInstruction).reference}")
+        // Up to 458 the flag's read comes right before; 459 tests whether the chain is this screen's
+        // between the read and its test (LX/0IBl;->A01 on 386513489), and the ask goes before the test.
+        val readAt = (asked - 3 until asked).lastOrNull { at ->
+            rebuilt.getOrNull(at)?.let { it.opcode == Opcode.IGET_BOOLEAN && "${(it as ReferenceInstruction).reference}" == "$rebuild" } == true
+        } ?: throw AssertionError("$name: the chain's flag isn't read within three instructions before the ask")
+        val flagRead = rebuilt[readAt]
         val answer = (flagRead as TwoRegisterInstruction).registerA
+        assertTrue("$name: only tests of other registers between the read and the ask", rebuilt.subList(readAt + 1, asked).all { between ->
+            between.opcode in CONDITIONAL_BRANCHES &&
+                ((between as? OneRegisterInstruction)?.registerA ?: -1) != answer &&
+                ((between as? TwoRegisterInstruction)?.let { it.registerA == answer || it.registerB == answer } != true)
+        })
         assertEquals("$name: its answer replaces the read", answer, (rebuilt[asked + 1] as OneRegisterInstruction).registerA)
         assertEquals("$name: and Instagram tests it", Opcode.IF_NEZ, rebuilt[asked + 2].opcode)
         assertTrue("$name: the reset follows", rebuilt.subList(asked + 3, minOf(rebuilt.size, asked + 16)).any { it.opcode == Opcode.IPUT_BOOLEAN && "${(it as ReferenceInstruction).reference}" == "$rebuild" })

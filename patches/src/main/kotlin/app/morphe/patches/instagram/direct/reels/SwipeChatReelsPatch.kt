@@ -328,9 +328,9 @@ private fun fieldsTouched(method: Method, opcode: Opcode, owner: String): Set<St
 
 /**
  * Finds the method that registers a chat's messages for the chain before anything changes. The class
- * holding it has a constructor, handed the session first, that asks the chat reels test [read] and keeps
- * the answer in a flag; the method is the one instance method of that class taking one object and
- * returning nothing that reads such a flag. The object holds one field typed as a subclass of the
+ * holding it asks the chat reels test [read] (in that constructor up to 458, in a static of its own
+ * since 459) and has a constructor, handed the session first, that keeps flags; the method is the one
+ * instance method of that class taking one object and returning nothing that reads such a flag. The object holds one field typed as a subclass of the
  * direct message class [fields] reads (the message itself), with three locals for the hook and nothing
  * jumping to the method's first instruction. The method asks the object, with nothing, for one reel
  * item: an object holding one [MEDIA], which has its id getter. The object also holds one public
@@ -341,8 +341,10 @@ internal fun BytecodePatchContext.findReelCollector(
     read: FlagLoad = findChatReels(),
     fields: MessageFields = findMessageFields(),
 ): ReelCollector {
-    val gates = methodsCalling(read.type, read.name).filter {
-        it.name == "<init>" && it.parameterTypes.firstOrNull()?.toString() == USER_SESSION
+    // Up to 458 the constructor asked the test itself. 459 asks it in a static of the same class
+    // (LX/03Ue;->A00 on 386513489), and the chat screen hands the answers to the constructor.
+    val gates = methodsCalling(read.type, read.name).map { it.definingClass }.distinct().flatMap { owner ->
+        classDefBy(owner).methods.filter { it.name == "<init>" && it.parameterTypes.firstOrNull()?.toString() == USER_SESSION }
     }
     val collectors = gates.map { it.definingClass }.distinct().flatMap { owner ->
         val flags = gates.filter { it.definingClass == owner }.flatMap { fieldsTouched(it, Opcode.IPUT_BOOLEAN, owner) }.toSet()
