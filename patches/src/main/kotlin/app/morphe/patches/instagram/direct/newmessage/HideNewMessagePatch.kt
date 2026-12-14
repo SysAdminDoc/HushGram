@@ -59,6 +59,9 @@ internal const val FOUND_ROWS = "$SUGGESTIONS->results(Ljava/lang/Object;Ljava/l
 /** What the recipient pickers' controller says when it's built without its list, which only its constructor loads. */
 internal const val PICKER_ADAPTER = "igRecyclerViewAdapter must not be null"
 
+/** The key the recipient pickers' controller (RecipientPickerController) saves its picks under, which only it loads. */
+internal const val PICKER_STATE = "RecipientPickerController.SELECTED_RECIPIENTS_USER_IDS"
+
 /** The row key only the recipient row controller (InteropRecipientAdapterDataController) builds. */
 internal const val COMMUNITY_ROW = "_community_row_"
 
@@ -232,7 +235,10 @@ internal class PickerRows(
  * The recipient row controller is the one class loading [COMMUNITY_ROW]. It fills its rows from
  * one list of suggestions, `(List)V`, or from a search's matches, `(String, List)V`. The pickers'
  * controller, the class whose constructor loads [PICKER_ADAPTER], makes one and stores it in a
- * field: that one is marked, and the share sheet's rows stay as they are.
+ * field: that one is marked, and the share sheet's rows stay as they are. 459 drops that message
+ * (LX/0JNi;-><init> on 386513489), so with no constructor loading it, the controller is the class
+ * loading [PICKER_STATE], and its constructor that makes the row controller and keeps it in a field
+ * of its own class is the one.
  */
 internal fun BytecodePatchContext.findPickerRows(): PickerRows {
     val owners = classesLoadingString(COMMUNITY_ROW).filter { owner -> owner.methods.any { loadsString(it, COMMUNITY_ROW) } }
@@ -248,6 +254,10 @@ internal fun BytecodePatchContext.findPickerRows(): PickerRows {
 
     val sites = classesLoadingString(PICKER_ADAPTER).flatMap { owner ->
         owner.methods.filter { it.name == "<init>" && loadsString(it, PICKER_ADAPTER) }.mapNotNull { init -> storedRows(init, rows.type) }
+    }.ifEmpty {
+        classesLoadingString(PICKER_STATE).filter { owner -> owner.methods.any { loadsString(it, PICKER_STATE) } }.flatMap { owner ->
+            owner.methods.filter { it.name == "<init>" && keepsOwn(it, rows.type) }.mapNotNull { init -> storedRows(init, rows.type) }
+        }
     }
     val (init, store) = sites.singleOrNull()
         ?: refuse("expected one picker controller making ${rows.type}, found ${sites.size}")
@@ -255,6 +265,12 @@ internal fun BytecodePatchContext.findPickerRows(): PickerRows {
     val markAt = store + 1
     if (markAt >= init.code().size || markAt in init.jumpTargets()) refuse("${init.definingClass}-><init> jumps to right after it stores ${rows.type}")
     return PickerRows(rows.type, suggested.name, results.name, mutable(init.definingClass, init.name, init.parameters()), markAt, register)
+}
+
+/** Whether [init] stores a [rows] in a field of its own class. */
+private fun keepsOwn(init: Method, rows: String): Boolean = init.code().any { instruction ->
+    instruction.opcode == Opcode.IPUT_OBJECT &&
+        (instruction.reference() as? FieldReference)?.let { it.type == rows && it.definingClass == init.definingClass } == true
 }
 
 /** Where [init] stores the [rows] it makes, made, built and stored in that order, or null when it makes none. */

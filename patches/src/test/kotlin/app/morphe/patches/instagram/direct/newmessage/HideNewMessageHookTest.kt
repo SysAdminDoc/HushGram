@@ -78,7 +78,7 @@ class HideNewMessageHookTest {
     fun eachPartGoesInWithoutTheOther() {
         val bundle = declaredBundles().first()
         val all = slice(bundle)
-        val picker = FixtureDex.classesLoadingAny(bundle, setOf(COMMUNITY_ROW, PICKER_ADAPTER)).map { it.type }.toSet()
+        val picker = FixtureDex.classesLoadingAny(bundle, setOf(COMMUNITY_ROW, PICKER_ADAPTER, PICKER_STATE)).map { it.type }.toSet()
 
         val pickerOnly = PatchContexts.of(all.filter { it.type in picker })
         assertFalse("no bar to find", pickerOnly.addGhostModeEntry())
@@ -224,7 +224,8 @@ class HideNewMessageHookTest {
         /**
          * What the patch reads in a build: the ghost patch's two slices, the classes reading the older
          * bar's tap field (the built configuration copying it), the classes reading the built
-         * configuration's tap field (the binder), and the classes loading the picker's two strings.
+         * configuration's tap field (the binder), and the classes loading the picker's strings (459 drops
+         * the adapter's, and its controller is the class loading its saved picks' key).
          */
         fun slice(bundle: File): List<ClassDef> = slices.get(bundle) {
             val kept = LinkedHashMap<String, ClassDef>()
@@ -235,7 +236,7 @@ class HideNewMessageHookTest {
                     method.visualCode().any { it.opcode == Opcode.IGET_OBJECT && (it.visualReference() as? FieldReference)?.let { ref -> "${ref.definingClass}->${ref.name}:${ref.type}" } in field }
                 }
             }
-            val copiers = FixtureDex.classesLoadingAny(bundle, setOf(COMMUNITY_ROW, PICKER_ADAPTER), reads(setOf(tap)))
+            val copiers = FixtureDex.classesLoadingAny(bundle, setOf(COMMUNITY_ROW, PICKER_ADAPTER, PICKER_STATE), reads(setOf(tap)))
             for (classDef in copiers) kept.putIfAbsent(classDef.type, classDef)
             val built = copiers.flatMap { owner ->
                 owner.methods.filter { it.name == "<init>" }.flatMap { it.visualCode() }
