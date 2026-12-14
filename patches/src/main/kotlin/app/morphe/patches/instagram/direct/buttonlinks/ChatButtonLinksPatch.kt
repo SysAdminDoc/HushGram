@@ -116,7 +116,8 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * at [hookAt] it tests the card row list in [list] right before copying it into the model, jumping
  * to [skipTo] when there is none, with the message in [message]. The reads are the message's
  * [cards], a card's [cardButtons], a button's [title] and [url], the [textButtons] under a text
- * message and the card row model's constructor [row]. The dispatcher is [dispatcherType]->
+ * message and the card row model [rowType]'s constructor [row], or, for a build that makes the row
+ * inline and has none (459's 386513438), the [rowFields] it stores into. The dispatcher is [dispatcherType]->
  * [dispatcherName], whose parameters at [activityParameter], [actionParameter] and [textParameter]
  * are the chat's activity, the row's action and the row's text. [rowHandlers] are the rows of the
  * list More opens that keep their row in a field and hand the dispatcher another text.
@@ -137,7 +138,9 @@ internal class ButtonLinkSite(
     val buttonType: String,
     val title: FieldReference,
     val url: FieldReference,
-    val row: MethodReference,
+    val row: MethodReference?,
+    val rowType: String,
+    val rowFields: RowFields?,
     val textButtons: FieldReference,
     val dispatcherType: String,
     val dispatcherName: String,
@@ -202,40 +205,140 @@ internal fun BytecodePatchContext.requireButtonLinkHooks() {
     }
 }
 
-/** Whether [method] reads two lists before it loads the word and makes a (words, icon, text) row after it. */
-private fun BytecodePatchContext.makesCardRows(method: Method): Boolean {
+/**
+ * A card row a maker makes after the word, the object in [made]: by the row model's (words, icon,
+ * text) constructor [ctor] at [at], or, where Redex inlined that constructor (459's 386513438), by a
+ * `new-instance` of [type] at [start] handed to `Object.<init>` that the maker stores the words, icon
+ * and text into by hand, [fields], its last store at [at]. [words] and [text] are the registers it
+ * takes them from.
+ */
+private class MadeRow(
+    val start: Int,
+    val at: Int,
+    val made: Int,
+    val words: Int,
+    val text: Int,
+    val type: String,
+    val ctor: MethodReference?,
+    val fields: RowFields?,
+)
+
+/** A card row model's own fields for its words, icon and text, for a build that makes it inline. */
+internal class RowFields(val words: FieldReference, val icon: FieldReference, val text: FieldReference)
+
+private const val OBJECT_INIT = "Ljava/lang/Object;-><init>()V"
+
+/** The first card row [code] makes after [load], by constructor or inline, or null when it makes none. */
+private fun BytecodePatchContext.rowAfter(code: List<Instruction>, load: Int): MadeRow? {
+    for (at in load + 1 until code.size) {
+        val call = code[at].call()
+        if (code[at].opcode == Opcode.INVOKE_DIRECT && call?.name == "<init>" && call.returnType == "V" &&
+            call.parameters() == listOf(STRING, INTEGER, STRING)
+        ) {
+            val (made, words, _, text) = code[at].arguments()
+            return MadeRow(at, at, made, words, text, call.definingClass, call, null)
+        }
+        inlineRowAt(code, at)?.let { return it }
+    }
+    return null
+}
+
+/**
+ * The card row made inline at [at]: a `new-instance` handed to `Object.<init>` right after, then
+ * stores of two strings and an Integer into three fields of its own class, as 459's 386513438 makes
+ * LX/09Op; in LX/06ZF;->A0G. Null when [at] starts no such row.
+ */
+private fun BytecodePatchContext.inlineRowAt(code: List<Instruction>, at: Int): MadeRow? {
+    if (code[at].opcode != Opcode.NEW_INSTANCE) return null
+    val made = (code[at] as OneRegisterInstruction).registerA
+    val type = (code[at].reference() as TypeReference).type
+    val init = code.getOrNull(at + 1) ?: return null
+    if (init.opcode != Opcode.INVOKE_DIRECT || "${init.call()}" != OBJECT_INIT || init.arguments() != listOf(made)) return null
+    val stores = code.drop(at + 2).takeWhile { it.opcode == Opcode.IPUT_OBJECT && (it as TwoRegisterInstruction).registerB == made }
+    val fields = stores.map { it.field()!! }
+    if (fields.any { it.definingClass != type } || fields.map { it.type }.sorted() != listOf(INTEGER, STRING, STRING) ||
+        fields.map { "$it" }.toSet().size != 3
+    ) {
+        return null
+    }
+    val (words, text) = wordsAndText(type, fields.filter { it.type == STRING })
+    val icon = fields.single { it.type == INTEGER }
+    fun from(field: FieldReference) = (stores[fields.indexOfFirst { "$it" == "$field" }] as TwoRegisterInstruction).registerA
+    return MadeRow(at, at + 1 + stores.size, made, from(words), from(text), type, null, RowFields(words, icon, text))
+}
+
+/**
+ * Which of a card row model's two string fields, [strings], holds its words and which its text, for
+ * a build that makes the row inline and so has no constructor to tell by. The model's hashCode reads
+ * its words first, then its text, then its icon (LX/09Op;->hashCode on 386513438 reads A02, A01, A00;
+ * 386513440's constructor of LX/0lR9; stores its words, its first parameter, in A02, and its hashCode
+ * reads the same order). Fails when the hashCode doesn't read both.
+ */
+private fun BytecodePatchContext.wordsAndText(type: String, strings: List<FieldReference>): Pair<FieldReference, FieldReference> {
+    val hash = classDefByOrNull(type)?.methods?.singleOrNull { it.name == "hashCode" && it.parameterTypes.isEmpty() && it.returnType == "I" }
+        ?: refuse("the card row $type made inline has no hashCode to tell its words from its text by")
+    val names = strings.map { "$it" }
+    val read = hash.code().filter { it.opcode == Opcode.IGET_OBJECT }.map { "${it.field()}" }.filter { it in names }.distinct()
+    if (read.size != 2) refuse("$type->hashCode doesn't read both of the card row's strings, so its words can't be told from its text")
+    val words = strings.single { "$it" == read[0] }
+    return words to strings.single { "$it" == read[1] }
+}
+
+/** The calls to an ImmutableList getter taking nothing before [end]: a message's cards and a card's buttons among them. */
+private fun listsBefore(code: List<Instruction>, end: Int): List<Int> = (0 until end).filter { at ->
+    val call = code[at].call()
+    code[at].opcode == Opcode.INVOKE_VIRTUAL && call != null && call.parameterTypes.isEmpty() && call.returnType == IMMUTABLE_LIST
+}
+
+/**
+ * Where the menu model's maker makes its card rows: [builder] reads the message's cards and a
+ * card's buttons before [at], where it loads the word itself, or, on 459's 386513438 and 386513440,
+ * calls [maker] in its loop over the buttons, a static of its own class that Redex moved the loop's
+ * body into (LX/06ZF;->A0G and LX/08QD;->A0F), which loads the word at [makerLoad] and hands back the
+ * list it adds the row [row] to. [outlined] tells the two apart.
+ */
+private class RowMaker(val builder: Method, val at: Int, val maker: Method, val makerLoad: Int, val row: MadeRow) {
+    val outlined get() = maker !== builder
+}
+
+/** [method] as a maker of card rows: itself reading two lists before the word, or its one caller in its own class doing so. */
+private fun BytecodePatchContext.rowMaker(method: Method): RowMaker? {
     val code = method.code()
-    val load = code.indices.firstOrNull { stringLoadedAt(code, it) == LONG_PRESS_BUTTON } ?: return false
-    val lists = (0 until load).count { at ->
-        val call = code[at].call()
-        code[at].opcode == Opcode.INVOKE_VIRTUAL && call != null && call.parameterTypes.isEmpty() && call.returnType == IMMUTABLE_LIST
+    val load = code.indices.firstOrNull { stringLoadedAt(code, it) == LONG_PRESS_BUTTON } ?: return null
+    val row = rowAfter(code, load) ?: return null
+    if (listsBefore(code, load).size >= 2) return RowMaker(method, load, method, load, row)
+    if (!AccessFlags.STATIC.isSet(method.accessFlags)) return null
+    val calls = classDefBy(method.definingClass).methods.flatMap { caller ->
+        val callerCode = caller.code()
+        callerCode.indices.filter { "${callerCode[it].call()}" == method.signature() }.map { caller to it }
     }
-    return lists >= 2 && (load + 1 until code.size).any { at ->
-        val call = code[at].call()
-        code[at].opcode == Opcode.INVOKE_DIRECT && call?.name == "<init>" && call.parameters() == listOf(STRING, INTEGER, STRING)
-    }
+    val (caller, at) = calls.singleOrNull() ?: return null
+    if (listsBefore(caller.code(), at).size < 2) return null
+    return RowMaker(caller, at, method, load, row)
 }
 
 /** Finds every place the patch changes and every read the stubs make, before anything changes. */
 internal fun BytecodePatchContext.findChatButtonLinks(): ButtonLinkSite {
     requireButtonLinkHooks()
     // The string pool and code asking it for the word load it too, so the maker is the one that
-    // also reads a card's buttons before the word and makes a card row after it.
-    val builders = classesLoadingString(LONG_PRESS_BUTTON).flatMap { it.methods }
-        .filter { loadsString(it, LONG_PRESS_BUTTON) && makesCardRows(it) }
-    val builder = builders.singleOrNull()
-        ?: refuse("expected one method reading card buttons around \"$LONG_PRESS_BUTTON\", found ${builders.size}")
+    // also makes a card row after the word, where it or its caller reads a card's buttons before it.
+    val makers = classesLoadingString(LONG_PRESS_BUTTON).flatMap { it.methods }
+        .filter { loadsString(it, LONG_PRESS_BUTTON) }.mapNotNull { rowMaker(it) }
+    val made = makers.singleOrNull()
+        ?: refuse("expected one method reading card buttons around \"$LONG_PRESS_BUTTON\", found ${makers.size}")
+    val builder = made.builder
     val code = builder.code()
     val where = "${builder.definingClass}->${builder.name}"
-    val load = code.indices.filter { stringLoadedAt(code, it) == LONG_PRESS_BUTTON }.singleOrNull()
-        ?: refuse("$where doesn't load \"$LONG_PRESS_BUTTON\" once")
+    val makerCode = made.maker.code()
+    val makerWhere = "${made.maker.definingClass}->${made.maker.name}"
+    makerCode.indices.filter { stringLoadedAt(makerCode, it) == LONG_PRESS_BUTTON }.singleOrNull()
+        ?: refuse("$makerWhere doesn't load \"$LONG_PRESS_BUTTON\" once")
+    // Where the builder loads the word, or calls the maker that does.
+    val load = made.at
 
     // The card's buttons come from the message's first card: message.cards(), the first one, a
     // cast to the card, card.buttons(), and the loop over them that compares each one's kind.
-    val lists = (0 until load).filter { at ->
-        val call = code[at].call()
-        code[at].opcode == Opcode.INVOKE_VIRTUAL && call != null && call.parameterTypes.isEmpty() && call.returnType == IMMUTABLE_LIST
-    }
+    val lists = listsBefore(code, load)
     if (lists.size < 2) refuse("$where reads no card buttons before \"$LONG_PRESS_BUTTON\"")
     val (cardsAt, buttonsAt) = lists.takeLast(2)
     val cards = code[cardsAt].call()!!
@@ -246,36 +349,42 @@ internal fun BytecodePatchContext.findChatButtonLinks(): ButtonLinkSite {
     val messageType = cards.definingClass
     val message = code[cardsAt].arguments().single()
 
-    // The row: the card row model's (words, icon, text) constructor after the comparison, added to the list.
-    val rowAt = (load + 1 until code.size).firstOrNull { at ->
-        val call = code[at].call()
-        code[at].opcode == Opcode.INVOKE_DIRECT && call?.name == "<init>" && call.returnType == "V" &&
-            call.parameters() == listOf(STRING, INTEGER, STRING)
-    } ?: refuse("$where makes no card row after \"$LONG_PRESS_BUTTON\"")
-    val row = code[rowAt].call()!!
-    val (made, words, _, text) = code[rowAt].arguments()
+    // The row: the card row model made after the comparison, by its (words, icon, text) constructor
+    // or inline, and added to the list.
+    val row = made.row
     fun stringField(register: Int): FieldReference {
-        val read = (load + 1 until rowAt).lastOrNull { code[it].writes(register) }?.let { code[it] }
+        val read = (made.makerLoad + 1 until row.start).lastOrNull { makerCode[it].writes(register) }?.let { makerCode[it] }
         val field = read?.field()
-        if (read?.opcode != Opcode.IGET_OBJECT || field?.type != STRING) refuse("$where doesn't read a card row's words and text off the button")
+        if (read?.opcode != Opcode.IGET_OBJECT || field?.type != STRING) refuse("$makerWhere doesn't read a card row's words and text off the button")
         return field
     }
-    val title = stringField(words)
-    val url = stringField(text)
+    val title = stringField(row.words)
+    val url = stringField(row.text)
     val buttonType = title.definingClass
-    if (url.definingClass != buttonType) refuse("$where reads a card row's words and text off two kinds of object")
-    val buttonCasts = (buttonsAt + 1 until load).filter { code[it].opcode == Opcode.CHECK_CAST }
-        .map { (code[it].reference() as TypeReference).type }
-    if (buttonType !in buttonCasts) refuse("$where doesn't cast each card button to $buttonType")
-    val adds = (rowAt + 1 until minOf(rowAt + 4, code.size)).filter {
-        val call = code[it].call()
-        call?.name == "add" && call.parameters() == listOf(OBJECT) && code[it].arguments().getOrNull(1) == made
+    if (url.definingClass != buttonType) refuse("$makerWhere reads a card row's words and text off two kinds of object")
+    // Each button is cast before its kind is compared: in the builder's loop, or first thing in the maker it calls.
+    val castsBeforeWord = if (made.outlined) makerCode.take(made.makerLoad) else code.subList(buttonsAt + 1, load)
+    val buttonCasts = castsBeforeWord.filter { it.opcode == Opcode.CHECK_CAST }.map { (it.reference() as TypeReference).type }
+    if (buttonType !in buttonCasts) refuse("$makerWhere doesn't cast each card button to $buttonType")
+    val adds = (row.at + 1 until minOf(row.at + 4, makerCode.size)).filter {
+        val call = makerCode[it].call()
+        call?.name == "add" && call.parameters() == listOf(OBJECT) && makerCode[it].arguments().getOrNull(1) == row.made
     }
-    val addAt = adds.singleOrNull() ?: refuse("$where doesn't add its card row to a list")
-    val list = listKeptIn(code, rowAt, addAt, where)
+    val addAt = adds.singleOrNull() ?: refuse("$makerWhere doesn't add its card row to a list")
+    val list = if (!made.outlined) listKeptIn(code, row.at, addAt, where) else {
+        // The maker hands back the list it adds to, and the builder keeps the answer for the next button.
+        val added = makerCode[addAt].arguments()[0]
+        val returns = makerCode.filter { it.opcode == Opcode.RETURN_OBJECT }
+        if (returns.isEmpty() || returns.any { (it as OneRegisterInstruction).registerA != added }) {
+            refuse("$makerWhere doesn't hand back the list it adds its card row to")
+        }
+        val kept = code.getOrNull(load + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT }
+            ?: refuse("$where doesn't keep the list $makerWhere hands back")
+        (kept as OneRegisterInstruction).registerA
+    }
 
     // The test of the list right before the model copies it.
-    val tests = (rowAt + 1 until code.size - 1).filter { at ->
+    val tests = ((if (made.outlined) load + 1 else row.at + 1) until code.size - 1).filter { at ->
         val next = code[at + 1].call()
         code[at].opcode == Opcode.IF_EQZ && (code[at] as OneRegisterInstruction).registerA == list &&
             code[at + 1].opcode in STATIC_CALLS && next?.parameters() == listOf(ITERABLE) && code[at + 1].arguments() == listOf(list)
@@ -300,15 +409,26 @@ internal fun BytecodePatchContext.findChatButtonLinks(): ButtonLinkSite {
     val (menu, actions) = findMenuHandler()
     val dispatcher = actionDispatcher(menu, actions)
     val rowHandlers = rowHandlers(dispatcher, menu, actions)
-    for ((type, what) in listOf(messageType to "message", cardButtons.definingClass to "card", buttonType to "button", row.definingClass to "card row")) {
+    for ((type, what) in listOf(messageType to "message", cardButtons.definingClass to "card", buttonType to "button", row.type to "card row")) {
         val classDef = classDefByOrNull(type) ?: continue
         if (!AccessFlags.PUBLIC.isSet(classDef.accessFlags)) refuse("the $what class $type isn't public")
     }
+    // The row stub stores into an inline row's fields itself, so they have to take a store from outside.
+    row.fields?.let { fields ->
+        val declared = classDefByOrNull(row.type)?.fields?.toList().orEmpty()
+        for (field in listOf(fields.words, fields.icon, fields.text)) {
+            val flags = declared.singleOrNull { it.name == field.name && it.type == field.type }?.accessFlags
+                ?: refuse("the card row ${row.type} has no field ${field.name}")
+            if (!AccessFlags.PUBLIC.isSet(flags) || AccessFlags.FINAL.isSet(flags) || AccessFlags.STATIC.isSet(flags)) {
+                refuse("the card row's field $field can't be set from the extension")
+            }
+        }
+    }
     return ButtonLinkSite(
         builder.definingClass, builder.name, builder.parameters(), builder.returnType, hookAt, list, message, skipTo,
-        messageType, cards, cardButtons.definingClass, cardButtons, buttonType, title, url, row, textButtons,
-        dispatcher.type, dispatcher.name, dispatcher.parameters, dispatcher.activity, dispatcher.action, dispatcher.text,
-        rowHandlers, scratch,
+        messageType, cards, cardButtons.definingClass, cardButtons, buttonType, title, url, row.ctor, row.type, row.fields,
+        textButtons, dispatcher.type, dispatcher.name, dispatcher.parameters, dispatcher.activity, dispatcher.action,
+        dispatcher.text, rowHandlers, scratch,
     )
 }
 
@@ -362,24 +482,32 @@ private fun requireMessageHeld(
  * message's own type or one of its superclasses that a method loading [TEXT_BUTTONS_KEY] stores
  * within [PARSE_REACH] instructions after the key, or that a branch there jumps to. 458 keeps one
  * store per field at the end of its shared key reader and jumps to it (02kp.A00 on 386421780 puts
- * A1O at @2557). One field across every such method.
+ * A1O at @2557). 459's 386513438 and 386513440 move the key's case into a static of the parser's
+ * own class handed the message and the JSON parser (03yV.A06 stores 013G.A1M, 02Rb.A06 stores
+ * 08p6.A1M), so a list field of the message that such a static stores counts as stored there. One
+ * field across every such method.
  */
 private fun BytecodePatchContext.findTextButtons(messageType: String): FieldReference {
     val owners = mutableSetOf<String>()
     var type: String? = messageType
     while (type != null && type.startsWith("L") && owners.add(type)) type = classDefByOrNull(type)?.superclass
+    fun Instruction.storedList() = field()?.takeIf { opcode == Opcode.IPUT_OBJECT && it.type == LIST && it.definingClass in owners }
     val fields = classesLoadingString(TEXT_BUTTONS_KEY).flatMap { it.methods }.filter { loadsString(it, TEXT_BUTTONS_KEY) }
         .flatMap { method ->
             val code = method.code()
             val address = IntArray(code.size + 1)
             code.forEachIndexed { index, instruction -> address[index + 1] = address[index] + instruction.codeUnits }
             val atAddress = address.withIndex().associate { (index, units) -> units to index }
-            fun stored(index: Int) = code.getOrNull(index)?.field()?.takeIf {
-                code[index].opcode == Opcode.IPUT_OBJECT && it.type == LIST && it.definingClass in owners
+            fun stored(index: Int) = code.getOrNull(index)?.storedList()
+            fun storedByCase(index: Int): FieldReference? {
+                val call = code[index].takeIf { it.opcode in STATIC_CALLS }?.call() ?: return null
+                if (call.definingClass != method.definingClass || call.returnType != "V" || call.parameters().firstOrNull() !in owners) return null
+                val case = classDefByOrNull(call.definingClass)?.methods?.singleOrNull { it.signature() == "$call" } ?: return null
+                return case.code().firstNotNullOfOrNull { it.storedList() }
             }
             code.indices.filter { stringLoadedAt(code, it) == TEXT_BUTTONS_KEY }.mapNotNull { at ->
                 (at + 1 until minOf(at + PARSE_REACH, code.size)).firstNotNullOfOrNull { index ->
-                    stored(index) ?: (code[index] as? OffsetInstruction)?.let { branch ->
+                    stored(index) ?: storedByCase(index) ?: (code[index] as? OffsetInstruction)?.let { branch ->
                         atAddress[address[index] + branch.codeOffset]?.let(::stored)
                     }
                 }
@@ -729,11 +857,27 @@ internal fun BytecodePatchContext.applyChatButtonLinks(site: ButtonLinkSite) {
             return-object v0
         """)
     }
-    fill("row", 1, """
-        new-instance v0, ${site.row.definingClass}
-        invoke-direct { v0, p0, p1, p2 }, ${site.row}
-        return-object v0
-    """)
+    val row = site.row
+    val fields = site.rowFields
+    if (row != null) {
+        fill("row", 1, """
+            new-instance v0, ${site.rowType}
+            invoke-direct { v0, p0, p1, p2 }, $row
+            return-object v0
+        """)
+    } else if (fields != null) {
+        // Made the way Instagram's own maker makes it inline.
+        fill("row", 1, """
+            new-instance v0, ${site.rowType}
+            invoke-direct { v0 }, $OBJECT_INIT
+            iput-object p0, v0, ${fields.words}
+            iput-object p1, v0, ${fields.icon}
+            iput-object p2, v0, ${fields.text}
+            return-object v0
+        """)
+    } else {
+        refuse("the card row ${site.rowType} has neither a constructor nor fields to make it with")
+    }
 }
 
 /** Replaces the stub [name]'s body with [body], which uses [locals] registers of its own. */

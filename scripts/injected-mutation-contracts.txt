@@ -5890,8 +5890,10 @@ sole-call Lapp/hushgram/extension/instagram/reels/ReelScreenSleep;->newWakeLock(
 # 386215122, the one method reading card buttons around xma_long_press_action) hands its card row list and the message
 # to ChatButtonLinks.rows in place of the list's test, right before the model copies the list, and
 # tests the answer instead. Left out, a message with link buttons gets no Copy link row; twice or
-# elsewhere, it isn't the list the patch means.
-once-call Lapp/hushgram/extension/instagram/direct/ChatButtonLinks;->rows(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List; in instance ()Ljava/lang/Object; pooled holding xma_long_press_action
+# elsewhere, it isn't the list the patch means. 459's 386513438 and 386513440 move the loop's body,
+# which loads the word, into a static beside the maker (06ZF.A0G, 08QD.A0F), so the maker is named
+# by its class: the one instance ()Object method of a class loading the word on every 459 build.
+once-call Lapp/hushgram/extension/instagram/direct/ChatButtonLinks;->rows(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List; in instance ()Ljava/lang/Object; pooled class-holding xma_long_press_action
 # The menu's action dispatcher (0UnR.A08 on 386215122, the void method the chat's handler for that
 # menu hands every action but More on to with the activity, and the one the rows of the list More
 # opens call straight) asks ChatButtonLinks.picked first and returns on a yes, so a Copy link row's

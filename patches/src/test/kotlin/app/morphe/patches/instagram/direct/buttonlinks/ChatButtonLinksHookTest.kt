@@ -25,6 +25,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -43,6 +44,8 @@ class ChatButtonLinksHookTest {
     private companion object {
         /** What a held message's menu row carries: its action and its text. */
         const val LONG_PRESS_DATA = "Lcom/instagram/direct/messagethread/interaction/longpressaction/LongPressActionData;"
+        const val STRING = "Ljava/lang/String;"
+        const val INTEGER = "Ljava/lang/Integer;"
     }
 
     @Test
@@ -79,7 +82,11 @@ class ChatButtonLinksHookTest {
     private fun builds(bundle: File, label: String) {
         val classes = slice(bundle)
         val context = PatchContexts.of(classes)
-        val site = context.findChatButtonLinks()
+        val site = try {
+            context.findChatButtonLinks()
+        } catch (failure: PatchException) {
+            throw AssertionError("$label: ${failure.message}", failure)
+        }
         val stockBuilder = classes.single { it.type == site.builderType }.methods.single { it.name == site.builderName && it.parameters() == site.builderParameters }
         val stockDispatcher = classes.single { it.type == site.dispatcherType }.methods.single { it.name == site.dispatcherName && it.parameters() == site.dispatcherParameters }
         val stock = stockBuilder.code()
@@ -89,8 +96,40 @@ class ChatButtonLinksHookTest {
         // What the stubs will read is what the model's own code reads.
         assertEquals("$where: the test is the list's", Opcode.IF_EQZ, stock[site.hookAt].opcode)
         assertEquals("$where: right before the copy", listOf(site.list), stock[site.hookAt + 1].arguments())
-        assertEquals("$where: the row model takes (words, icon, text)", rowParameters, site.row.parameters())
+        val row = site.row
+        val rowFields = site.rowFields
+        if (row != null) {
+            assertEquals("$where: the row model takes (words, icon, text)", rowParameters, row.parameters())
+            assertEquals("$where: the row is the constructor's", site.rowType, row.definingClass)
+        } else {
+            assertTrue("$where: a row made inline names its fields", rowFields != null)
+            assertEquals("$where: an inline row keeps its words, icon and text in its own fields",
+                listOf(site.rowType to STRING, site.rowType to INTEGER, site.rowType to STRING),
+                listOf(rowFields!!.words, rowFields.icon, rowFields.text).map { it.definingClass to it.type })
+        }
+        // 459's 386513438 moves the loop's body into a static beside the maker (06ZF.A0G) and makes the
+        // row inline: its words go in 09Op.A02 off the button's A05, its text in A01 off A03 (LX/09Op;'s
+        // hashCode reads A02, A01, A00; 386513440's constructor stores its first parameter in A02).
+        if (label.contains("386513438")) {
+            assertEquals("$where: the inline row",
+                listOf("LX/06ZF;", "LX/09Op;", "LX/09Op;->A02:$STRING", "LX/09Op;->A00:$INTEGER", "LX/09Op;->A01:$STRING",
+                    "LX/08Ee;->A05:$STRING", "LX/08Ee;->A03:$STRING"),
+                listOf(site.builderType, site.rowType, "${rowFields?.words}", "${rowFields?.icon}", "${rowFields?.text}", "${site.title}", "${site.url}"))
+        }
+        if (label.contains("386513440")) {
+            assertEquals("$where: the outlined maker's row",
+                listOf("LX/08QD;", "LX/0lR9;-><init>($STRING$INTEGER$STRING)V", "LX/06s2;->A05:$STRING", "LX/06s2;->A03:$STRING"),
+                listOf(site.builderType, "$row", "${site.title}", "${site.url}"))
+        }
         assertEquals("$where: the text buttons are a list", "Ljava/util/List;", site.textButtons.type)
+        // 459's 386513438 and 386513440 parse the key in a static of the parser's class (03yV.A06, 02Rb.A06).
+        val textButtons = when {
+            label.contains("386513438") -> "LX/013G;->A1M:Ljava/util/List;"
+            label.contains("386513440") -> "LX/08p6;->A1M:Ljava/util/List;"
+            label.contains("386513489") -> "LX/08o6;->A1M:Ljava/util/List;"
+            else -> null
+        }
+        if (textButtons != null) assertEquals("$where: the text buttons", textButtons, "${site.textButtons}")
         assertEquals("$where: a card is read off the message", site.messageType, site.cards.definingClass)
         // Every row handler of the menu that hands a row's action on with the chat's activity, the
         // rows of the list More opens among them, reaches the guarded dispatcher (#852: those rows
@@ -236,7 +275,18 @@ class ChatButtonLinksHookTest {
         assertTrue("$where: card buttons", stub("cardButtons").any { it.reference().toString() == site.cardButtons.toString() })
         assertTrue("$where: words", stub("buttonTitle").any { it.reference().toString() == site.title.toString() })
         assertTrue("$where: link", stub("buttonUrl").any { it.reference().toString() == site.url.toString() })
-        assertTrue("$where: row", stub("row").any { it.reference().toString() == site.row.toString() })
+        if (row != null) {
+            assertTrue("$where: row", stub("row").any { it.reference().toString() == row.toString() })
+        } else {
+            val made = stub("row")
+            assertEquals("$where: an inline row is made as Instagram makes it",
+                listOf(Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT, Opcode.IPUT_OBJECT, Opcode.IPUT_OBJECT, Opcode.IPUT_OBJECT, Opcode.RETURN_OBJECT),
+                made.map { it.opcode })
+            assertEquals("$where: Object's constructor, then the words, icon and text from the stub's parameters",
+                listOf(site.rowType, "Ljava/lang/Object;-><init>()V", "${rowFields!!.words}", "${rowFields.icon}", "${rowFields.text}"),
+                made.take(5).map { it.reference().toString() })
+            assertEquals("$where: words, icon and text in that order", listOf(1, 2, 3), made.subList(2, 5).map { (it as TwoRegisterInstruction).registerA })
+        }
         assertTrue("$where: the words and the link are two fields", site.title != site.url)
     }
 
@@ -251,17 +301,26 @@ class ChatButtonLinksHookTest {
         val found = FixtureDex.classesLoadingAny(bundle, strings) { classDef ->
             classDef.fields.any { it.type == MESSAGE_ACTIONS } && classDef.fields.any { it.type == "Lcom/instagram/model/direct/DirectThreadKey;" }
         }
-        // Some builds ask a string pool for the word, so every list reader in a method making a
-        // (words, icon, text) row comes along, the message's class among them.
-        val messageTypes = found.flatMap { it.methods }.filter { method ->
-            method.code().any { (it.reference() as? MethodReference)?.let { call -> call.name == "<init>" && call.parameters() == rowParameters } == true }
-        }.flatMap { method ->
+        // Some builds ask a string pool for the word, so every list reader in a method loading it, or
+        // calling one of its own class's that does (459's 386513438 and 386513440 move the loop's body
+        // into a static beside the maker), comes along, the message's class among them, and so does
+        // every class such a method makes an object of, the card row a build makes inline among them.
+        val byType = found.associateBy { it.type }
+        val loaders = found.flatMap { it.methods }.filter { FixtureDex.loads(it, LONG_PRESS_BUTTON, byType) }
+        val loaderKeys = loaders.mapTo(HashSet()) { "${it.definingClass}->${it.name}(${it.parameters().joinToString("")})${it.returnType}" }
+        val callers = found.flatMap { it.methods }.filter { method ->
+            method.code().any { "${it.reference()}" in loaderKeys && (it.reference() as? MethodReference)?.definingClass == method.definingClass }
+        }
+        val messageTypes = (loaders + callers).flatMap { method ->
             method.code().mapNotNull { it.reference() as? MethodReference }
                 .filter { it.parameterTypes.isEmpty() && it.returnType == "Lcom/google/common/collect/ImmutableList;" && it.definingClass.startsWith("LX/") }
                 .map { it.definingClass }
         }.toSet()
+        val rowTypes = loaders.flatMap { method ->
+            method.code().filter { it.opcode == Opcode.NEW_INSTANCE }.map { (it.reference() as TypeReference).type }
+        }.filter { it.startsWith("LX/") }.toSet()
         val chain = mutableMapOf<String, ClassDef>()
-        var wanted = messageTypes
+        var wanted = messageTypes + rowTypes
         while (wanted.isNotEmpty()) {
             val more = FixtureDex.classes(bundle, wanted)
             chain += more
@@ -278,7 +337,7 @@ class ChatButtonLinksHookTest {
         return FixtureDex.withStringPools(bundle, found + chain.values.filter { it.type !in types }) + ExtensionDex.classDef(CHAT_BUTTON_LINKS)
     }
 
-    private val rowParameters = listOf("Ljava/lang/String;", "Ljava/lang/Integer;", "Ljava/lang/String;")
+    private val rowParameters = listOf(STRING, INTEGER, STRING)
 
     /** Whether this calls a void method taking the chat's activity and a row's [action]. */
     private fun Instruction.handsOnAction(action: String): Boolean {
