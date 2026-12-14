@@ -185,6 +185,7 @@ Every HushGram release, newest first.
 * HushGram's settings now come in Russian and Ukrainian, thanks to MANCrimSon in #978. Pick either one under `Settings language`, or let it follow Instagram's language.
 * `Stop the analytics upload alarm` under Battery is now `Skip the upload wake-up`. It skips the alarm that wakes your phone five minutes later to send usage events. Instagram still sends them the next time you use the app.
 * **Tooling:** The release checks no longer run the README patch name test, the mirror link test or the release notes parser copy. All three only checked docs and tooling.
+* **Tooling:** The preflight no longer scans test texts against the sources. It flagged texts the tests build at run time, and the tests themselves already say when a text moved.
 * **Tooling:** Built on Gradle 9.9.4 and the Morphe patches plugin 2.3.0 (now `software.morphe.patches` from the Gradle Plugin Portal), with Guava 33.8.0, Bouncy Castle 1.87, Netty 4.1.141 and Commons Lang 3.22.0. Gradle 9.8.2 had GHSA-3cfg-jpcr-gfp3 and four high advisories.
 * **Tooling:** Morphe Desktop 2.7.0 has its reviewed advisory exceptions. Its Bouncy Castle files are the same ones 2.6.3 carried, so that review moved over to the new JAR.
 * **Tooling:** The story header tests size their long name to the test run's fonts, so they pass in the whole runtime suite. The profile row's leak check runs the main looper first, since Android 17 keeps a closed window until then.

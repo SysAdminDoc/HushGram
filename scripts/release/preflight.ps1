@@ -13,14 +13,11 @@
        source census too: the index push refuses one past its 14 days, and that push comes after
        the gate, the walk and the publish.
     4. The CHANGELOG section the notes are built from: every bullet typed and short, no dashes.
-    5. The tests a code-only commit left stale, read from the sources in under a second: every
-       method verifyAndroidBoundaries requires is still a test method, and every text the settings
-       tests expect is still in the extension sources or the translation tables.
-    6. One Gradle build through the machine's queue: the catalog regenerated and compared with the
+    5. One Gradle build through the machine's queue: the catalog regenerated and compared with the
        committed one, the patch tests that read no Instagram APK (the README table, the
        categories, the notices and source checks), so the patch tests' long fixture scans aren't
        what finds a README row out of step, and the bundle (:patches:buildAndroid).
-    7. verify-all-patches.ps1 on each declared build's fixture with that bundle: every patch
+    6. verify-all-patches.ps1 on each declared build's fixture with that bundle: every patch
        applied in one run, the manifest and resource table checks, and DexDiff's injected-code
        contracts (scripts/injected-mutation-contracts.txt), which otherwise first run in the gate.
        About three minutes, in a work folder under the temp folder that's removed after.
@@ -129,11 +126,6 @@ $notes = @('-3.13', '-I', (Join-Path $PSScriptRoot 'release_notes.py'), '--check
 if ($Version) { $notes += @('--version', $Version) }
 & py @notes
 if ($LASTEXITCODE -ne 0) { Stop-Preflight "release_notes.py exited $LASTEXITCODE" }
-Complete-Step
-
-Start-Step 'the test names and texts the sources still have'
-& py -3.13 -I (Join-Path $PSScriptRoot 'stale_tests.py') --root $Root
-if ($LASTEXITCODE -ne 0) { Stop-Preflight "stale_tests.py exited $LASTEXITCODE" }
 Complete-Step
 
 if (-not $SkipGradle) {
